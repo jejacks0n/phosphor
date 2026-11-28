@@ -3,7 +3,7 @@ import { serializeBase } from '@/document/baseRecords.js';
 import { exactly, pixelRuns, splitChange } from '@/document/changes.js';
 import { keepRoomLedger } from '@/document/autosaveStore.js';
 import { MOST_CHANGE_BYTES, packProject, readChange, readLayerOp } from '@/social/wire.js';
-import { SAVED_KEYS, lockedAmong, randomId, stackOnWire, writeLayerRuns } from '@/store/project/shared.js';
+import { SAVED_KEYS, lockedAmong, randomId, reached, stackOnWire, writeLayerRuns } from '@/store/project/shared.js';
 import { boundsOf, flushSoon } from '@/store/project/sharing.js';
 import { MOST_SHAPES, isShapeKey } from '@/document/shapes.js';
 import { onLayer } from '@/document/layerInfo.js';
@@ -73,17 +73,17 @@ export const sharingHostActions = {
   },
 
   // An artist's change, undo or redo reaching the host, in the order they're heard. Null when it can't be
-  // taken, for the room to answer (hosting.js): one that would change an art layer someone else is drawing in can't
-  // be, nor can one past the shapes a drawing holds. What it has on a layer deleted since is left out (withoutRemoved), even
-  // all of it: a change with nothing left still takes a number, so its echo comes. Otherwise it's numbered and
-  // sent, and it's what was numbered that comes back. My open stroke's slice goes first, or the ledger would
+  // taken, for the room to answer (hosting.js): one that would change what someone else is in (lockedBy), or put
+  // something there, can't be, nor can one past the shapes a drawing holds. What it has on a layer deleted since is
+  // left out (withoutRemoved), even all of it: a change with nothing left still takes a number, so its echo comes.
+  // Otherwise it's numbered and sent, and it's what was numbered that comes back. My open stroke's slice goes first, or the ledger would
   // read my unsent paint as what's beneath theirs.
   takeFromArtist(by, message) {
     const sharing = this._sharing;
     if (sharing?.role !== 'host' || !this.paintLayer) return null;
     const change = message.t === 'change' ? readChange(withoutRemoved(this, message), boundsOf(this)) : message;
     if (!change || (change.cells && tooManyShapes(this, change.cells))) return null;
-    if (lockedAmong(this, change.cells?.map(([key]) => key) ?? this._ledger.keysOf(change.stroke), by)) return null;
+    if (lockedAmong(this, reached(change.cells ?? this._ledger.recordsOf(change.stroke)), by)) return null;
     this.sendSlice();
     const numbered = change.t === 'undo' ? this._ledger.undo(by, change.stroke)
       : change.t === 'redo' ? this._ledger.redo(by, change.stroke)

@@ -34,7 +34,7 @@ export const useDrawingStore = defineStore('drawing', () => {
   const paused = ref(false);      // an artist's: no host to number anything
   const waiting = ref([]);        // an artist's, while paused: a box in grid pixels for each stroke with no number
   const connected = ref([]);      // a host's: the subs with a connection now (an artist can have dropped out)
-  const cursors = ref({});        // sub -> { at, view, name, inside, layer }: inside, the art layer they're drawing in, or null; layer, the one picked
+  const cursors = ref({});        // sub -> { at, view, name, inside, layer }: inside, the art layer or outermost group they're in, or null; layer, the one picked
   const showCursors = ref(true);
   const notice = ref(null);
   let undoSaid = false;
@@ -88,10 +88,10 @@ export const useDrawingStore = defineStore('drawing', () => {
 
   // Where this person's pointer is on the art, a cell or null: for others to see. Their view goes with it, and by
   // itself when it moves without the pointer (a wheel, a scrollbar, the window): someone may be following it. So
-  // does the art layer they're drawing in, and the layer they've picked: stepping in or out, or picking, sends it at once.
+  // does what they're in (insideKey), and the layer they've picked: stepping in or out, or picking, sends it at once.
   // Until it's heard, others could change the layer under them, or delete it.
   let pointedAt = null;
-  const cursorNow = () => ({ at: pointedAt, view: workspace.sharedView, inside: project.artInside, layer: workspace.pickedLayer });
+  const cursorNow = () => ({ at: pointedAt, view: workspace.sharedView, inside: project.insideKey, layer: workspace.pickedLayer });
   function pointAt(at) {
     pointedAt = at;
     if (project._sharing && !paused.value) myCursor.push(cursorNow());
@@ -104,36 +104,39 @@ export const useDrawingStore = defineStore('drawing', () => {
     myCursor.push(cursorNow());
     myCursor.flush();
   };
-  watch([() => project.artInside, () => workspace.pickedLayer], () => {
+  watch([() => project.insideKey, () => workspace.pickedLayer], () => {
     if (project._sharing || hostParts.hosting()) sendNow();
   }, { flush: 'sync' });
 
-  // Who's drawing in an art layer: their sub, mine while I'm in it, or null. The project keeps who's in which, as the
-  // cursors say, for what it refuses (an edit to a layer someone else is in, stepping into one). The host keeps the
-  // first to step into a layer (noteCursor), so someone who stepped in too, before hearing of it, hears it held by
+  // Who's in an art layer or a group: their sub, mine while I'm in it, or null. The project keeps who's in which, as the
+  // cursors say, for what it refuses (an edit to what someone else is in, stepping into it). The host keeps the
+  // first to step into one (noteCursor), so someone who stepped in too, before hearing of it, hears it held by
   // someone else: they're stepped out, and told who has it.
-  // Someone heard as inside none while I'm in a layer no one else has (the one who had it stepped out as I was turned
+  // Someone heard as inside none while I'm in one no one else has (the one who had it stepped out as I was turned
   // away, in one broadcast) sends it again, and has it.
   watch(cursors, (all) => {
     const named = (sub, name) => name || artistNames.value[sub] || t('social.drawing.someoneElse');
     project._locks = Object.fromEntries(Object.entries(all).filter(([, { inside }]) => inside).map(([sub, { inside, name }]) => [sub, { key: inside, name: named(sub, name) }]));
     project._picks = Object.fromEntries(Object.entries(all).filter(([, { layer }]) => layer).map(([sub, { layer, name }]) => [sub, { layer, name: named(sub, name) }]));
-    const inside = project.artInside, holder = inside && Object.keys(all).find((sub) => sub !== me() && all[sub].inside === inside);
+    const inside = project.insideKey, holder = inside && Object.keys(all).find((sub) => sub !== me() && all[sub].inside === inside);
     if (holder) {
-      project.leaveArt();
-      workspace.editorTab = 'vector';
+      if (project.artInside) {
+        project.leaveArt();
+        workspace.editorTab = 'vector';
+      }
+      if (workspace.groupPath.length) workspace.stepInside([]);
       toast(t('art.lockedBy', { name: project._locks[holder].name }));
     } else if (inside && project._sharing && all[me()] && all[me()].inside !== inside) sendNow();
   }, { flush: 'sync', immediate: true });
   const lockedBy = (key) => project.lockedBy(key);
-  // What a layer someone else is drawing in says, or null; and anyone else in any layer, for what that turns off.
+  // What a record someone else has says, or null; and anyone else in anything, for what that turns off.
   const lockedWords = (key) => lockedAmong(project, [key]);
   const someoneInside = computed(() => anyoneInside(project));
   // Everyone else's picked layer, sub -> layer id, as their cursors say.
   const layersPicked = computed(() => new Map(Object.entries(cursors.value).filter(([sub, { layer }]) => layer && sub !== me()).map(([sub, { layer }]) => [sub, layer])));
 
   // Drawing again, after a pause, a reconnect or the host's reload: what's sent while there's no one to hear it is lost,
-  // so the art layer I'm in (or that I've stepped out of it meanwhile) goes again.
+  // so what I'm in (or that I've stepped out of it meanwhile) goes again.
   function goOn() {
     hostChanging.value = false;
     paused.value = false;

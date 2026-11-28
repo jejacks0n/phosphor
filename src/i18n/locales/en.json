@@ -2187,6 +2187,7 @@
     "editTitle": "Draw inside this art layer. Changes will appear across all frames where this layer is used",
     "lockedBy": "{name} is currently editing this layer",
     "someoneInside": "{name} is currently editing an art layer",
+    "someoneInsideGroup": "{name} is currently editing a group",
     "editing": "Editing art layer",
     "done": "Done",
     "doneTitle": "Exit art layer editing (Esc)",

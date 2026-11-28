@@ -941,7 +941,7 @@ test('dropping a layer leaves a stroke\'s other layers, and a vector layer\'s sh
   go(ledger.submit('a', 'both', { cells: [['L2:0,0', X], ['1,1', Y], ['v:one', SHAPE], ['v:two', OTHER]], runs: [] }));
   ledger.dropLayer('L2');
   ledger.dropLayer('V2');
-  assert.deepEqual(ledger.keysOf('both'), ['1,1', 'v:two']);
+  assert.deepEqual(ledger.recordsOf('both'), [['v:two', null], ['v:two', OTHER]]); // its shapes', not '1,1'
   assert.deepEqual(go(ledger.undo('a', 'both')).cells, [['1,1', null], ['v:two', null]]);
 });
 
