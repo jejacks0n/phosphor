@@ -18,6 +18,9 @@ test("the wand's Set BG and Set FG recolor the cells it selected; Select's do th
   await page.getByRole('button', { name: 'Set FG', exact: true }).click();
   expect([await base(page, 4, 8), await base(page, 4, 9)]).toEqual(['#008080', '#ff00ff']);
 
+  // The wand's selection set down first: its cells depend on the random characters, and when they reach (10, 4) a Select
+  // drag from there would move the selection instead of making a new one.
+  await page.keyboard.press('Escape');
   await page.keyboard.press('m');
   // Row 4, below the view's edge zone, where a Select drag scrolls it by how long the drag takes.
   await drag(page, await cellPoint(page, 10, 4), await cellPoint(page, 11, 4));
