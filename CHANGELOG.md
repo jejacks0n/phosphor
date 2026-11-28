@@ -84,6 +84,9 @@ under Unreleased.
 - An Amiga file in a Latin-1 font shows its Û, Ü, Ý, Þ and ß, and its ° ± ², where CP437 keeps the blocks and shades:
   they showed as stand-ins or were taken for blocks. A cell keeps its byte from font to font, so a block a font
   doesn't draw shows that byte's glyph in a Latin-1 font.
+- Installing from the Marketplace failed on a Phosphor opened over plain http at an address other than localhost (a
+  development server reached from a phone, say): the browser gives such a page no way to check a plugin's files, so
+  Phosphor now checks them itself there.
 - With the Brush or the Eraser picked, the pointer over the rulers was hidden and the tool's outline lay across them,
   and a press on a ruler drew or erased the art the outline reached. Over the rulers the pointer is now theirs, and the
   tool shows nothing there or while a guide or zero is dragged out of them.
