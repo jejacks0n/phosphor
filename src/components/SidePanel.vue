@@ -111,6 +111,10 @@ watch(() => room.inRoom, async (inRoom, was) => {
   heading.focus();
 }, { immediate: true });
 
+// A Social that found no key looks again each time it's opened. Picking its tab shows the lobby anew, whose mount asks;
+// a panel folded or shut keeps the lobby, so opening it on that tab asks here (boot runs one check, however many ask).
+watch(() => shown.value && tab.value === 'social', (open) => { if (open && social.supported === false) social.showLobby(); });
+
 const pick = (name) => { workspace.sidePanelTab = name; };
 watch(historyShown, (shown) => { if (!shown && tab.value === 'history') pick('layers'); });   // hidden while it shows
 

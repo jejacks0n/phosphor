@@ -1708,7 +1708,7 @@
   "social": {
     "unsupported": "This browser does not support the security features required for Social rooms.",
     "insecurePage": "Social rooms need a secure page. Open Phosphor at an https address.",
-    "noStorage": "Social rooms couldn't keep a key in this browser's storage. A private window or blocked site data can cause this.",
+    "noStorage": "Social rooms couldn't keep a key in this browser's storage. A private window or blocked site data can cause this. Opening Social again tries once more.",
     "agreeTerms": "I am 13 or older and agree to the {terms}, {privacy}, and {guidelines}",
     "nav": {
       "cancel": "Cancel",

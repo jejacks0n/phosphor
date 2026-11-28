@@ -1,7 +1,7 @@
 // The side panel (SidePanel.vue): LAYERS, and Social, which is CHAT while you're in a room; its width from its edge's keys,
 // kept in the browser and held between its narrowest and widest; folding away on the » at its tabs' right end (and the « of EditTabs.vue in the same spot),
 // and the count of what was said while the chat wasn't showing. Dragging the edge with a real pointer is tests/e2e/side-panel.spec.js.
-import { test, expect, afterEach, beforeAll, afterAll, onTestFinished } from 'vitest';
+import { test, expect, vi, afterEach, beforeAll, afterAll, onTestFinished } from 'vitest';
 import { page } from 'vitest/browser';
 import { createApp, h, nextTick } from 'vue';
 import { i18n } from '@/i18n';
@@ -336,6 +336,33 @@ test('on a narrow screen, going into a room leaves it shut on CHAT, « counting 
   expect(host.querySelector('span.unread')).toBe(null);
   expect(host.querySelector('aside.chat').checkVisibility()).toBe(true);
   expect(tabs()).toEqual([['Layers', 'false'], ['Chat', 'true']]);
+});
+
+// The lobby asks for a key as it's shown (LobbyPage's mount). On a narrow screen it stays mounted while the panel's shut,
+// so the panel opening on it is what asks again.
+test('a narrow screen\'s panel, shut and opened again on a Social that had no key, asks for one again, and says why meanwhile', async () => {
+  await narrow();
+  let asked;
+  const { workspace, social } = await mount((room, { workspace, social }) => {
+    workspace.sidePanelTab = 'social';
+    asked = vi.spyOn(social, 'showLobby').mockResolvedValue();
+  });
+  onTestFinished(() => asked.mockRestore());
+  Object.assign(social, { supported: false, unsupportedKey: 'social.noStorage' });
+  await nextTick();
+  expect(panel().textContent).toContain('Social rooms couldn\'t keep a key');
+  expect(asked).toHaveBeenCalledTimes(1);   // the lobby's mount: nothing asks again on its own
+
+  workspace.toggleSidePanel();   // opened
+  await nextTick();
+  expect(asked).toHaveBeenCalledTimes(2);
+  workspace.toggleSidePanel();   // shut
+  await nextTick();
+  expect(asked).toHaveBeenCalledTimes(2);
+  social.supported = true;
+  workspace.toggleSidePanel();
+  await nextTick();
+  expect(asked).toHaveBeenCalledTimes(2);
 });
 
 test('a narrow screen\'s panel, open when the window widens, is the wide one (folded or not, as kept); narrowed again, it starts shut', async () => {
