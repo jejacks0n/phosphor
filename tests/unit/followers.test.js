@@ -3,6 +3,7 @@ import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { apply, localBounds, makeShape, rotation, screenMatrix } from '../../src/document/shapes.js';
 import { makeArt } from '../../src/document/artLayers.js';
+import { makeGroup } from '../../src/document/groups.js';
 import { placeFollowers, shownShapes } from '../../src/document/followers.js';
 
 const close = (a, b, eps = 1e-3) => assert.ok(Math.abs(a - b) <= eps, `${a} vs ${b}`);
@@ -87,6 +88,15 @@ test('the same records place as the same object', () => {
   const p = line(0, 0, 20, 0), f = square(50, 50, { follow: { key: 'v:p' }, along: 0.5 });
   assert.equal(placed([['v:p', p], ['v:f', f]]), placed([['v:p', p], ['v:f', f]]));
   assert.notEqual(placed([['v:p', p], ['v:f', f]]), placed([['v:p', line(0, 0, 30, 0)], ['v:f', f]]));
+});
+
+test('followers place in world space across groups', () => {
+  const turned = placed([['v:g', makeGroup({ m: rotation(Math.PI / 2, 50, 50) })], ['v:p', line(0, 0, 20, 0)], ['v:f', square(50, 50, { follow: { key: 'v:p' }, along: 0.5, in: 'v:g' })]]);
+  at(turned, 10, 0); // a follower in a group turned 90° on a top-level line
+  close(Math.atan2(turned.m[1], turned.m[0]), Math.PI / 2); // the group's turn carried
+  assert.equal('in' in turned, false);
+  const lifted = placed([['v:g', makeGroup({ m: [1, 0, 0, 1, 0, 30] })], ['v:p', line(0, 0, 20, 0, { in: 'v:g' })], ['v:f', square(50, 50, { follow: { key: 'v:p' }, along: 0.5 })]]);
+  at(lifted, 10, 30); // a top-level follower on a line inside a group moved down 30
 });
 
 test('the same Map when nothing follows', () => {

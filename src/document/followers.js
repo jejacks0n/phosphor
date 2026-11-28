@@ -2,9 +2,11 @@
  * Followers placed on their paths, and guides dropped from what's drawn: one pass over a frame's shapes (key to
  * shape), after every shape on it is worked out, since a follower's place depends on another shape there.
  *
- * placeFollowers(shapes, aspect) gives the shapes with each follower (a record with `follow`) moved onto its path, or the same
- * Map when nothing changes. A follower's path is the shape `follow.key` names, if it's there, has an outline (no art
- * layer) and follows nothing itself (no chains); with none, the follower is left as it is, on its own Transform.
+ * placeFollowers(shapes, aspect) gives the shapes resolved (groups.js: resolveGroups, each leaf in grid pixels, no group
+ * record among them) with each follower (a record with `follow`) moved onto its path there, so a follower and its path in
+ * different groups meet where they show; the same Map when there are no groups and nothing changes. A follower's path is
+ * the shape `follow.key` names, if it's there, has an outline (no art layer) and follows nothing itself (no chains); with
+ * none, the follower is left as it is, on its own Transform.
  *   where   the share of the path's length: its Start or End riding one (follow.ride), held to 0..1, else the
  *           follower's own Along, held to 0..1 on an open path, around and around a closed one
  *   center  (centerOf) a shape's: the middle of its own box through its m (the Keys panel's X and Y); an art layer's: its box's
@@ -19,6 +21,7 @@
  */
 import { allClosed, apply, localBounds, multiply, rotation, transformed, translation } from './shapes.js';
 import { isArt } from './artLayers.js';
+import { resolveGroups } from './groups.js';
 import { measure } from './pathLength.js';
 import { snapPoint } from '../lib/vectorSnap.js';
 
@@ -52,7 +55,8 @@ function place(shape, path, aspect) {
   return out;
 }
 
-export function placeFollowers(shapes, aspect = 1) {
+export function placeFollowers(records, aspect = 1) {
+  const shapes = resolveGroups(records);
   let out = shapes;
   for (const [key, shape] of shapes) {
     const path = shape.follow && shapes.get(shape.follow.key);

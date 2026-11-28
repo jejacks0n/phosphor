@@ -1,8 +1,9 @@
 // A group's record: a transform and a stacking order that the records inside it share.
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { IDENTITY, makeShape, rectShape, shapeFromStranger, withShape } from '../../src/document/shapes.js';
-import { isGroup, makeGroup } from '../../src/document/groups.js';
+import { IDENTITY, makeShape, rectShape, rotation, shapeFromStranger, stacked, withShape } from '../../src/document/shapes.js';
+import { makeArt } from '../../src/document/artLayers.js';
+import { MOST_GROUP_DEPTH, ancestorsOf, descendantsOf, groupBounds, hasArtWithin, isGroup, makeGroup, outermostBelow, parentOf, resolveGroups, worldMatrixOf } from '../../src/document/groups.js';
 import { tweenPart } from '../../src/document/tweens.js';
 
 test('a group record is frozen, its defaults left out, and survives JSON', () => {
@@ -47,4 +48,89 @@ test('a group\'s transform tweens as a shape\'s', () => {
 test('a group turns and scales about its own origin', () => {
   const a = makeGroup({}), b = makeGroup({ m: [2, 0, 0, 2, 0, 0] });
   assert.deepEqual(tweenPart('transform', a, b, 0.5).m, [1.5, 0, 0, 1.5, 0, 0]);
+});
+
+const rect = (extra = {}, box = [0, 0, 4, 4]) => withShape(rectShape(...box), extra);
+const art = (extra = {}) => makeArt({ m: [1, 0, 0, 1, 0, 0], art: { cols: 2, rows: 1, cells: [[0, 'A', '#ffffff', null]] }, ...extra });
+
+test('resolving a map with no groups gives back the same map', () => {
+  const map = new Map([['v:a', rect()], ['v:b', rect({ z: 1 })]]);
+  assert.equal(resolveGroups(map), map);
+});
+test('a member\'s world transform is its group\'s times its own, nested', () => {
+  const map = new Map([
+    ['v:A', makeGroup({ m: [1, 0, 0, 1, 10, 0] })],
+    ['v:B', makeGroup({ m: [2, 0, 0, 2, 0, 0], in: 'v:A' })],
+    ['v:s', rect({ m: [1, 0, 0, 1, 1, 1], in: 'v:B' })],
+  ]);
+  const out = resolveGroups(map), leaf = out.get('v:s');
+  assert.deepEqual(leaf.m, [2, 0, 0, 2, 12, 2]);
+  assert.deepEqual([...out.keys()], ['v:s']); // no group record in the result
+  assert.equal('in' in leaf, false);
+});
+test('tree order: a group\'s members draw in its place among its siblings', () => {
+  const map = new Map([
+    ['v:s2', rect({ z: 2 })], ['v:m1', rect({ z: 1, in: 'v:g' })], ['v:g', makeGroup({ z: 1 })],
+    ['v:m0', rect({ z: 0, in: 'v:g' })], ['v:s0', rect({ z: 0 })],
+  ]);
+  assert.deepEqual(stacked(resolveGroups(map)).map(([key]) => key), ['v:s0', 'v:m0', 'v:m1', 'v:s2']);
+  assert.deepEqual(stacked(resolveGroups(map)).map(([, leaf]) => leaf.z), [0, 1, 2, 3]);
+});
+test('a member whose group isn\'t there is neither drawn nor hit; a loop or a group on another layer draws it at the top level', () => {
+  const own = [1, 0, 0, 1, 3, 3], moved = makeGroup({ m: [1, 0, 0, 1, 10, 0] });
+  const missing = resolveGroups(new Map([['v:s', rect({ m: own, in: 'v:gone' })], ['v:t', rect()]]));
+  assert.equal(missing.has('v:s'), false);
+  assert.equal(resolveGroups(new Map([['v:s', rect({ m: own, in: 'v:t' })], ['v:t', rect()]])).has('v:s'), false); // names a shape, not a group
+  const looped = resolveGroups(new Map([['v:A', makeGroup({ m: moved.m, in: 'v:B' })], ['v:B', makeGroup({ m: moved.m, in: 'v:A' })], ['v:s', rect({ m: own, in: 'v:A' })]]));
+  assert.deepEqual(looped.get('v:s').m, own);
+  const across = resolveGroups(new Map([['v:g', makeGroup({ m: moved.m, layer: 'L2' })], ['v:s', rect({ m: own, in: 'v:g' })]]));
+  assert.deepEqual(across.get('v:s').m, own);
+});
+test('nesting past MOST_GROUP_DEPTH draws the deep record at the top level', () => {
+  const map = new Map();
+  for (let i = 0; i <= MOST_GROUP_DEPTH; i++) map.set(`v:g${i}`, makeGroup({ m: [1, 0, 0, 1, 1, 0], ...(i && { in: `v:g${i - 1}` }) }));
+  map.set('v:deep', rect({ in: `v:g${MOST_GROUP_DEPTH}` })); // MOST_GROUP_DEPTH + 1 groups over it
+  map.set('v:held', rect({ in: `v:g${MOST_GROUP_DEPTH - 1}` })); // MOST_GROUP_DEPTH
+  const out = resolveGroups(map);
+  assert.equal(out.get('v:deep').m[4], 0);
+  assert.equal(out.get('v:held').m[4], MOST_GROUP_DEPTH);
+  assert.equal(ancestorsOf(map, 'v:held').length, MOST_GROUP_DEPTH);
+  assert.equal(parentOf(map, 'v:deep'), null);
+});
+test('an art layer in a scaled or offset group lands on whole cells', () => {
+  const offset = resolveGroups(new Map([['v:g', makeGroup({ m: [1, 0, 0, 1, 0.6, 1.2] })], ['v:a', art({ in: 'v:g' })]])).get('v:a');
+  assert.ok(Number.isInteger(offset.m[4]) && offset.m[5] % 2 === 0, `${offset.m}`);
+  const scaled = resolveGroups(new Map([['v:g', makeGroup({ m: [2, 0, 0, 2, 0.6, 1.2] })], ['v:a', art({ m: [1, 0, 0, 1, 3, 2], in: 'v:g' })]])).get('v:a');
+  assert.deepEqual(scaled.m, [1, 0, 0, 1, 7, 6]); // its corner at (6.6, 5.2), on whole cells
+});
+test('the same frame resolves to the same objects', () => {
+  const map = new Map([['v:g', makeGroup({ m: [1, 0, 0, 1, 5, 0] })], ['v:s', rect({ in: 'v:g' })], ['v:t', rect({ z: 1 })]]);
+  assert.equal(resolveGroups(map).get('v:s'), resolveGroups(map).get('v:s'));
+  assert.equal(resolveGroups(new Map(map)).get('v:t'), resolveGroups(map).get('v:t'));
+  assert.equal(resolveGroups(map).get('v:t'), map.get('v:t')); // a top-level record that comes out as it is, is itself
+});
+test('outermostBelow, ancestorsOf, descendantsOf, groupBounds on a two-level tree', () => {
+  const map = new Map([
+    ['v:O', makeGroup({ m: [1, 0, 0, 1, 10, 0] })],
+    ['v:s1', rect({ in: 'v:O' })],
+    ['v:I', makeGroup({ z: 1, m: [2, 0, 0, 2, 0, 0], in: 'v:O' })],
+    ['v:s2', rect({ m: [1, 0, 0, 1, 1, 1], in: 'v:I' }, [0, 0, 2, 2])],
+  ]);
+  assert.deepEqual(ancestorsOf(map, 'v:s2'), ['v:I', 'v:O']);
+  assert.deepEqual(ancestorsOf(map, 'v:O'), []);
+  assert.deepEqual([parentOf(map, 'v:s1'), parentOf(map, 'v:O')], ['v:O', null]);
+  assert.deepEqual(descendantsOf(map, 'v:O'), ['v:s1', 'v:I', 'v:s2']);
+  assert.deepEqual(descendantsOf(map, 'v:I'), ['v:s2']);
+  assert.equal(outermostBelow(map, 'v:s2', []), 'v:O');
+  assert.equal(outermostBelow(map, 'v:s2', ['v:O']), 'v:I');
+  assert.equal(outermostBelow(map, 'v:s2', ['v:O', 'v:I']), 'v:s2');
+  assert.equal(outermostBelow(map, 'v:s1', ['v:O', 'v:I']), null); // not in the group stepped into
+  assert.deepEqual(worldMatrixOf(map, 'v:I'), [2, 0, 0, 2, 10, 0]);
+  assert.deepEqual(worldMatrixOf(map, 'v:s2'), [2, 0, 0, 2, 12, 2]);
+  assert.deepEqual(groupBounds(map, 'v:O'), { x0: 0, y0: 0, x1: 6, y1: 6 }); // s1's 0..4, s2's 1..3 doubled
+  assert.deepEqual(groupBounds(map, 'v:I'), { x0: 1, y0: 1, x1: 3, y1: 3 });
+  assert.equal(groupBounds(new Map([['v:e', makeGroup({})]]), 'v:e'), null);
+  assert.equal(hasArtWithin(map, 'v:O'), false);
+  assert.equal(hasArtWithin(new Map([...map, ['v:a', art({ in: 'v:I' })]]), 'v:O'), true);
+  assert.deepEqual(groupBounds(new Map([['v:t', makeGroup({ m: rotation(Math.PI / 2) })], ['v:r', rect({ in: 'v:t' })]]), 'v:t'), { x0: 0, y0: 0, x1: 4, y1: 4 }); // in its own space, unturned
 });
