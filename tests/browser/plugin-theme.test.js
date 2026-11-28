@@ -53,12 +53,58 @@ test('a plugin theme puts its base and its colors on the page, and Dark takes th
   expect(html.dataset.theme).toBe('dark');
   expect(property('--surface-0')).toBe('#10162b');
   expect(getComputedStyle(document.body).backgroundColor).toBe('rgb(16, 22, 43)');
-  expect(kept()).toEqual({ theme: MIDNIGHT, base: 'dark', colors: JSON.parse(midnight).themes[0].colors });
+  expect(kept()).toEqual({ theme: MIDNIGHT, base: 'dark', colors: JSON.parse(midnight).themes[0].colors, fonts: {} });
 
   workspace.theme = 'dark';
   await nextTick();
   expect(property('--surface-0')).toBe('');
   expect(localStorage.getItem(THEME_CACHE_KEY)).toBe(null);
+});
+
+// A theme's fonts (level 2): the interface's faces and its sizes, scaled and snapped, as global.css's tokens; the art's
+// font stays the drawing's.
+const VGA = { ui: ['IBM VGA 8x16', 'monospace'], mono: ['IBM VGA 8x16', 'monospace'], scale: 1.25, snap: 8 };
+const withFonts = () => {
+  const raw = JSON.parse(midnight);
+  return { ...raw, phosphor: 2, id: 'jane.vga', themes: [{ ...raw.themes[0], id: 'vga', name: 'VGA', fonts: VGA }] };
+};
+const sized = (px) => {
+  const el = document.body.appendChild(document.createElement('span'));
+  el.style.fontSize = `var(--ui-${px})`;
+  const size = getComputedStyle(el).fontSize;
+  el.remove();
+  return size;
+};
+
+test('a theme with fonts sets the interface\'s faces and sizes, and Dark puts them back', async () => {
+  const { pinia, plugins, workspace } = stores();
+  mount(pinia);
+  await plugins.install(withFonts());
+  workspace.theme = 'plugin:jane.vga/vga';
+  await nextTick();
+  expect(property('--ui-font-family')).toBe('"IBM VGA 8x16", monospace');
+  expect(property('--ui-mono-font-family')).toBe('"IBM VGA 8x16", monospace');
+  expect(getComputedStyle(document.body).fontFamily).toBe('"IBM VGA 8x16", monospace');
+  expect([sized(12), sized(13), sized(10), sized(7), sized(18)]).toEqual(['16px', '16px', '16px', '8px', '24px']); // 15, 16.25, 12.5, 8.75, 22.5 to eights
+  expect(property('--display-font-family')).toBe('');
+  expect(kept()).toMatchObject({ theme: 'plugin:jane.vga/vga', fonts: VGA });
+
+  workspace.theme = 'dark';
+  await nextTick();
+  expect(['--ui-font-family', '--ui-mono-font-family', '--ui-font-scale', '--ui-font-snap'].map(property)).toEqual(['', '', '', '']);
+  expect([sized(12), sized(13), sized(7)]).toEqual(['12px', '13px', '7px']);
+});
+
+test('started with plugins off, a theme\'s fonts are left out too', async () => {
+  localStorage.setItem(THEME_CACHE_KEY, JSON.stringify({ ...DUSK, fonts: VGA }));
+  const { pinia, plugins, workspace } = stores();
+  plugins.off = true;
+  workspace.theme = DUSK.theme;
+  mount(pinia);
+  await plugins.load();
+  await nextTick();
+  expect(property('--ui-font-family')).toBe('');
+  expect(sized(12)).toBe('12px');
 });
 
 test('a theme from a plugin this tab has not loaded is painted from the kept copy, which is left as it is', async () => {

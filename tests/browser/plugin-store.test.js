@@ -44,6 +44,7 @@ test('a manifest read from a file is installed on, listed, and still there after
   expect(again.themes).toEqual([{
     ref: MIDNIGHT, name: 'Midnight', base: 'dark',
     colors: JSON.parse(midnight).themes[0].colors, // every color it sets, as its file has them
+    fonts: {},
   }]);
 });
 
@@ -57,7 +58,7 @@ test('a file that is not a manifest is refused in words, and nothing is stored',
   // A field Phosphor doesn't know isn't left out, and a plugin for a higher level says so whatever else it has.
   await expect(store.read(file(changed((m) => { m.themes[0].fonts = { ui: 'serif' }; }))))
     .rejects.toMatchObject({ userMessage: 'The manifest has a field this Phosphor doesn\'t know: “themes[0].fonts”.' });
-  await expect(store.read(file(changed((m) => { m.phosphor = 2; m.themes[0].fonts = { ui: 'serif' }; }))))
+  await expect(store.read(file(changed((m) => { m.phosphor = 99; m.themes[0].fonts = { ui: 'serif' }; }))))
     .rejects.toMatchObject({ userMessage: 'This plugin was made for a newer Phosphor.' });
   expect(await loadPlugins()).toEqual([]);
 });
@@ -104,7 +105,7 @@ test('a stored record that is no longer a good manifest is skipped', async () =>
   const { store } = stores();
   const manifest = JSON.parse(midnight);
   await putPlugin({ id: 'phosphor.midnight', manifest, enabled: true, source: 'file', installedAt: 1 });
-  await putPlugin({ id: 'jane.later', manifest: { ...manifest, id: 'jane.later', phosphor: 2 }, enabled: true, source: 'file', installedAt: 2 });
+  await putPlugin({ id: 'jane.later', manifest: { ...manifest, id: 'jane.later', phosphor: 99 }, enabled: true, source: 'file', installedAt: 2 });
   await store.load();
   expect(store.plugins.map(({ id }) => id)).toEqual(['phosphor.midnight']);
 });
@@ -122,7 +123,7 @@ test('a theme kept from before the slots were renamed stays installed, its color
   workspace.theme = MIDNIGHT;
   await store.load();
   expect(store.plugins.map(({ id }) => id)).toEqual(['phosphor.midnight']);
-  expect(store.themes).toEqual([{ ref: MIDNIGHT, name: 'Midnight', base: 'dark', colors }]);
+  expect(store.themes).toEqual([{ ref: MIDNIGHT, name: 'Midnight', base: 'dark', colors, fonts: {} }]);
   expect(workspace.theme).toBe(MIDNIGHT);
   // A new name set beside an old one wins, and a file's manifest gets no such reading: there the old names are refused.
   await putPlugin({ id: 'phosphor.midnight', manifest: { ...manifest, themes: [{ ...manifest.themes[0], colors: { white: '#111111', 'text-on-accent': '#222222' } }] }, enabled: true, source: 'file', installedAt: 2 });

@@ -53,6 +53,9 @@ under Unreleased.
   more strongly.
 - Once a pen has drawn on the art, fingers no longer draw: one finger pans the view and two pinch to zoom, so a hand
   resting on the screen leaves no marks.
+- A plugin's theme can set the interface's fonts as well as its colors: the face of its words and of its numbers and
+  names, how much bigger or smaller they are, and a pixel size to round them to, so a pixel font stays sharp. The art
+  keeps the font the drawing chooses. A theme with fonts needs plugin API level 2 ([Plugins](docs/plugins.md#a-themes-fonts)).
 
 ### Changed
 
