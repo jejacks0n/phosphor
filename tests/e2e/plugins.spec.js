@@ -70,6 +70,25 @@ test('plugins=off loads without the theme, keeps the choice, and the dialog can 
   await expect(pluginThemes(page)).toHaveCount(0);
 });
 
+// index.html paints a kept theme's fonts by themes.js's rules before the app starts, checking each family itself: a
+// list with anything that could end the CSS value is left out, the rest of the fonts kept.
+test('a kept theme\'s fonts are there before the app starts, and a family that isn\'t plain is left out', async ({ page, context }) => {
+  await context.addInitScript(() => {
+    localStorage.setItem('phosphor.theme', 'plugin:jane.vga/vga');
+    localStorage.setItem('phosphor.themeColors', JSON.stringify({ theme: 'plugin:jane.vga/vga', base: 'dark', colors: {},
+      fonts: { ui: ['IBM VGA 8x16', 'monospace'], mono: ['x"; } body { display: none'], scale: 1.25, snap: 8 } }));
+  });
+  await page.route('**/assets/*.js', (route) => route.abort());
+  await page.goto('/');
+  const look = await page.evaluate(() => {
+    const el = document.documentElement, probe = document.createElement('span');
+    probe.style.fontSize = 'var(--ui-12)';
+    document.documentElement.append(probe);
+    return { ui: getComputedStyle(el).getPropertyValue('--ui-font-family'), mono: el.style.getPropertyValue('--ui-mono-font-family'), size: getComputedStyle(probe).fontSize };
+  });
+  expect(look).toEqual({ ui: '"IBM VGA 8x16", monospace', mono: '', size: '16px' });
+});
+
 test('a damaged kept copy loads as Dark', async ({ page, context }) => {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error));

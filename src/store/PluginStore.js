@@ -146,7 +146,7 @@ export const usePluginStore = defineStore('plugins', {
       return !record ? 'absent' : record.enabled ? 'on' : 'off';
     },
     themes: (state) => (state.off ? [] : state.plugins.filter(({ enabled }) => enabled).flatMap(({ id, manifest }) =>
-      manifest.themes.map(({ id: theme, name, base, colors }) => ({ ref: themeRef(id, theme), name, base, colors })))),
+      manifest.themes.map(({ id: theme, name, base, colors, fonts = {} }) => ({ ref: themeRef(id, theme), name, base, colors, fonts })))),
     // How many of each a plugin's registered script adds.
     partsOf: (state) => (pluginId) => {
       const count = (slice) => Object.values(slice).filter((item) => item.pluginId === pluginId).length;

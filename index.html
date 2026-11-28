@@ -35,7 +35,7 @@
     <script>
       // The theme before the first paint, as useTheme.js sets it after: the one picked (dark until one is), or with
       // System the computer's. A plugin's theme is painted from the copy kept of it (src/plugins/themes.js), its base
-      // and, unless the address says plugins=off, its hex colors; with no copy of that theme, dark.
+      // and, unless the address says plugins=off, its hex colors and its fonts; with no copy of that theme, dark.
       try {
         const html = document.documentElement, theme = localStorage.getItem('phosphor.theme');
         const light = theme === 'light' || (theme === 'system' && matchMedia('(prefers-color-scheme: light)').matches);
@@ -48,6 +48,14 @@
               for (const [key, value] of Object.entries(copy.colors || {})) {
                 if (/^[a-z0-9-]+$/.test(key) && /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(value)) html.style.setProperty(`--${key}`, value);
               }
+              // Its fonts, as themes.js fontProperties writes them: each family a generic one, bare, or a plain name, quoted.
+              const fonts = copy.fonts || {}, generic = ['serif', 'sans-serif', 'monospace', 'cursive', 'fantasy', 'system-ui', 'ui-serif', 'ui-sans-serif', 'ui-monospace', 'ui-rounded', 'math', 'emoji', 'fangsong'];
+              const stack = (list) => Array.isArray(list) && list.length && list.every((name) => /^[A-Za-z0-9](?:[A-Za-z0-9 ._-]{0,58}[A-Za-z0-9])?$/.test(name))
+                && list.map((name) => (generic.includes(name) ? name : `"${name}"`)).join(', ');
+              if (stack(fonts.ui)) html.style.setProperty('--ui-font-family', stack(fonts.ui));
+              if (stack(fonts.mono)) html.style.setProperty('--ui-mono-font-family', stack(fonts.mono));
+              if (typeof fonts.scale === 'number' && fonts.scale >= 0.75 && fonts.scale <= 2) html.style.setProperty('--ui-font-scale', String(fonts.scale));
+              if (Number.isInteger(fonts.snap) && fonts.snap >= 1 && fonts.snap <= 16) html.style.setProperty('--ui-font-snap', `${fonts.snap}px`);
             }
           }
         }

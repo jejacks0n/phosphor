@@ -1,5 +1,5 @@
 // The theme on <html>, for global.css: the one picked (with System the computer's, following a change), a plugin's as
-// its base and its colors. A plugin theme shown is kept in localStorage, so index.html paints it before the app starts
+// its base, its colors and its fonts. A plugin theme shown is kept in localStorage, so index.html paints it before the app starts
 // next time; a plugin this tab hasn't loaded (another tab installed it) is looked for once.
 import { watch, watchEffect } from 'vue';
 import { useMediaQuery } from '@vueuse/core';
@@ -21,7 +21,7 @@ export function useTheme() {
     applyTheme(document.documentElement, shown);
     if (plugins.off) return;
     if (!isPluginTheme(value)) storage((s) => s.removeItem(THEME_CACHE_KEY));
-    else if (shown.known) storage((s) => s.setItem(THEME_CACHE_KEY, JSON.stringify({ theme: value, base: shown.base, colors: shown.colors })));
+    else if (shown.known) storage((s) => s.setItem(THEME_CACHE_KEY, JSON.stringify({ theme: value, base: shown.base, colors: shown.colors, fonts: shown.fonts })));
   });
 
   const lookedFor = new Set();

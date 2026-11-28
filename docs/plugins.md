@@ -173,7 +173,7 @@ The fields:
 
 | Field | What it is | Rules |
 |---|---|---|
-| `phosphor` | The plugin API level the plugin needs ([Levels](#levels)). | `1`, the only level so far. A level higher than this Phosphor's is refused: "This plugin was made for a newer Phosphor." |
+| `phosphor` | The plugin API level the plugin needs ([Levels](#levels)). | `1`, or `2` for a theme with `fonts`. A level higher than this Phosphor's is refused: "This plugin was made for a newer Phosphor." |
 | `id` | Who made it and what it is: `author.name`. The same id installed again replaces the plugin. | Lowercase letters, digits and hyphens on each side of one dot, each side beginning and ending with a letter or a digit; 64 characters at most. |
 | `name` | The plugin's name, as the dialog shows it. | Required; 60 characters at most. |
 | `version` | Its version, in [semver](https://semver.org) (`1.0.0`, `1.1.0-beta`). | Required, without a `v` and without build metadata (`1.0.0+5` is refused). |
@@ -193,6 +193,7 @@ Each theme:
 | `name` | The theme's name, as the select shows it. | Required; 40 characters at most. |
 | `base` | `dark` or `light`: Phosphor's own theme under it, which gives every color it doesn't set, and the theme Phosphor goes to when this one isn't there. | `dark` or `light`. |
 | `colors` | The colors it sets. | Each key is one of the color slots below; each value a hex color: `#rgb`, `#rrggbb` or `#rrggbbaa`. |
+| `fonts` | The interface's faces and the size of its words ([A theme's fonts](#a-themes-fonts)). | Optional; level 2. |
 
 The color slots, and what each colors (a theme that sets them all changes the whole interface, as the official Midnight and OLED, dark ones, and Rain, a light one, do; the
 art's own colors aren't a theme's):
@@ -223,7 +224,36 @@ names that level.
 
 Not slots: the backdrops behind dialogs, what's drawn over the art to show on any art (the Brush's circle, a selection's
 dashes, the dark rings around a guide and another person's cursor), the black behind a Marketplace preview and a room's
-picture, the logo and the fonts.
+picture, and the logo. The fonts are a theme's `fonts`, below.
+
+#### A theme's fonts
+
+A theme can set the faces the interface's words are drawn in and how big they are, with `fonts` (level 2, so a plugin
+with it says `"phosphor": 2`). These set the whole interface in IBM's VGA font:
+
+```json
+"fonts": { "ui": ["IBM VGA 8x16", "monospace"], "mono": ["IBM VGA 8x16", "monospace"], "scale": 1.3333, "snap": 8 }
+```
+
+| Field | What it is | Rules |
+|---|---|---|
+| `ui` | The face of the interface's words: labels, buttons, menus, dialogs. | Optional; a list of 1 to 8 families, the first one the computer has is used. |
+| `mono` | The face of the interface's numbers, names and codes: number fields, a value's tooltip, a slider's value, a person's name in a room. | Optional; a list as for `ui`. |
+| `scale` | How much bigger (or smaller) every word of the interface is: `1.25` makes 12-pixel words 15. | Optional; a number from 0.75 to 2. |
+| `snap` | Rounds every size to a multiple of this many pixels, after `scale`, and never under one: a pixel font is sharp only at its own size (16 for IBM VGA 8x16) and its multiples, so `8` with a `scale` of 1.3333 makes most words 16. | Optional; a whole number from 1 to 16. |
+
+A family is a generic family (`serif`, `sans-serif`, `monospace`, `cursive`, `fantasy`, `system-ui`, `ui-serif`,
+`ui-sans-serif`, `ui-monospace`, `ui-rounded`, `math`, `emoji`, `fangsong`) or a font's name: letters, digits, spaces,
+dots, hyphens and underscores, beginning and ending with a letter or a digit, 60 characters at most. Anything else (a
+quote, a semicolon, a bracket) refuses the plugin, naming the field (`themes[0].fonts.ui`). Nothing is downloaded: a
+name is a font on the computer, or one of the two that come with Phosphor, `IBM VGA 8x16` and `JetBrains Mono`. End the
+list with a generic family, for a computer that has none of the others.
+
+A theme's fonts are the interface's only. The art is drawn in the font the drawing chooses, and so are the characters
+the interface shows as the art has them (the character palette, a font's tiles, the line styles, the character under
+the cursor), whatever the theme. Bigger words need room: Phosphor's panels are laid out for its own sizes, so try a
+`scale` over 1.3 on a narrow window before you share it. Plugins off (`plugins=off`) leaves the fonts out with the
+colors.
 
 A plugin's words (`name`, `author`, `description`, `license`, a theme's `name`, and in a script every `name` and
 choice) are plain text on one line, in any language: no line breaks, no control characters, and none of the marks that
@@ -231,13 +261,14 @@ turn text's direction around (U+200E, U+200F, U+061C, U+202A to U+202E, U+2066 t
 the plugin, naming the field.
 
 A key that isn't a slot, or a value that isn't hex, refuses the whole manifest, and the dialog names it. A field
-Phosphor doesn't know refuses it too ("The manifest has a field this Phosphor doesn't know: “fonts”."), in the manifest
+Phosphor doesn't know refuses it too ("The manifest has a field this Phosphor doesn't know: “font”."), in the manifest
 and in a theme: nothing of a plugin is quietly left out ([Levels](#levels)). The file can be 64 KB at most. Every word in it is shown as you wrote it, as text: never as
 markup, and never translated.
 
 ### Levels
 
-`phosphor` is the level of the plugin API a plugin needs. Everything on this page is level 1. When a later Phosphor adds
+`phosphor` is the level of the plugin API a plugin needs. Everything on this page is level 1 but a theme's `fonts`, which
+came in at level 2. When a later Phosphor adds
 something a plugin can use (a field in the manifest, a color slot, a new kind of option, a call a script is handed), the
 level goes up by one, and this page says which level each thing came in at. Name the lowest level that has everything
 your plugin uses:

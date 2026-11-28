@@ -10,13 +10,14 @@ import { parse } from '../lib/semver.js';
 // it with the new thing left out. A reader takes every level from 1 up to its own. That's why a field Phosphor doesn't
 // know refuses a plugin at any level (unknownField, and the script's readers the same): at a level this copy knows,
 // it's a slip, not something newer.
-export const API_LEVEL = 1;
+// Level 2 added a theme's fonts.
+export const API_LEVEL = 2;
 export const MOST_MANIFEST_BYTES = 65536;
 export const MOST_SCRIPT_BYTES = 1048576;
 export const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 
-// The color custom properties of :root in global.css, without their dashes, in its order. --logo and the fonts aren't
-// slots. accent-glow is worked out from the accent unless a theme sets it. The list can grow, never shrink: a slot
+// The color custom properties of :root in global.css, without their dashes, in its order. --logo isn't a slot, and the
+// fonts are a theme's fonts (readFonts). accent-glow is worked out from the accent unless a theme sets it. The list can grow, never shrink: a slot
 // this copy doesn't know refuses a manifest, so a theme that sets a slot added later isn't read by a copy of Phosphor
 // from before it.
 export const COLOR_SLOTS = Object.freeze([
@@ -93,15 +94,50 @@ const isPreview = (value) => {
 // a stranger's word, shown).
 const FIELDS = ['phosphor', 'id', 'name', 'version', 'author', 'description', 'homepage', 'license', 'preview', 'themes', 'script'];
 const THEME_FIELDS = ['id', 'name', 'base', 'colors'];
+const FONTS_LEVEL = 2;
+const themeFields = (level) => (level >= FONTS_LEVEL ? [...THEME_FIELDS, 'fonts'] : THEME_FIELDS);
 const onlyKnown = (raw, fields, at = '') => {
   const key = Object.keys(raw).find((each) => !fields.includes(each));
   if (key !== undefined) throw new ManifestError('unknownField', { field: `${at}${key.slice(0, 40)}` });
 };
 
-const readTheme = (raw, i, seen) => {
+// A theme's fonts (level 2): the interface's face (ui) and its monospace one (mono), each a list of family names, and
+// how its text sizes go (scale, times each; snap, in px, what each is rounded to, so a pixel font lands on its own size).
+// A family is a generic one (monospace) or a name of letters, digits, spaces, dots, hyphens and underscores, so a
+// stranger's list can't break out of the CSS property it goes into (fontStack writes it).
+export const GENERIC_FAMILIES = Object.freeze(['serif', 'sans-serif', 'monospace', 'cursive', 'fantasy', 'system-ui', 'ui-serif',
+  'ui-sans-serif', 'ui-monospace', 'ui-rounded', 'math', 'emoji', 'fangsong']);
+const FAMILY = /^[A-Za-z0-9](?:[A-Za-z0-9 ._-]{0,58}[A-Za-z0-9])?$/;
+const MOST_FAMILIES = 8;
+export const MOST_SCALE = 2, LEAST_SCALE = 0.75, MOST_SNAP = 16;
+const FONT_FIELDS = ['ui', 'mono', 'scale', 'snap'];
+export const goodFamily = (name) => typeof name === 'string' && (GENERIC_FAMILIES.includes(name) || FAMILY.test(name));
+// A list of families as CSS writes it: a generic family bare, a name quoted (it holds no quote or backslash).
+export const fontStack = (families) => families.map((name) => (GENERIC_FAMILIES.includes(name) ? name : `"${name}"`)).join(', ');
+// Whether fonts is a theme's fonts as it's kept: checked here and again on a copy kept for the first paint (themes.js).
+export function goodFonts(fonts) {
+  if (!isObject(fonts) || Object.keys(fonts).some((key) => !FONT_FIELDS.includes(key))) return false;
+  const list = (value) => value === undefined || (Array.isArray(value) && value.length && value.length <= MOST_FAMILIES && value.every(goodFamily));
+  return list(fonts.ui) && list(fonts.mono)
+    && (fonts.scale === undefined || (Number.isFinite(fonts.scale) && fonts.scale >= LEAST_SCALE && fonts.scale <= MOST_SCALE))
+    && (fonts.snap === undefined || (Number.isInteger(fonts.snap) && fonts.snap >= 1 && fonts.snap <= MOST_SNAP));
+}
+const readFonts = (raw, at) => {
+  if (!isObject(raw)) throw new ManifestError('badField', { field: at });
+  onlyKnown(raw, FONT_FIELDS, `${at}.`);
+  const fonts = {};
+  for (const key of FONT_FIELDS) {
+    if (raw[key] === undefined) continue;
+    if (!goodFonts({ [key]: raw[key] })) throw new ManifestError('badField', { field: `${at}.${key}` });
+    fonts[key] = Array.isArray(raw[key]) ? Object.freeze([...raw[key]]) : raw[key];
+  }
+  return Object.freeze(fonts);
+};
+
+const readTheme = (raw, i, seen, level) => {
   const at = `themes[${i}]`;
   if (!isObject(raw)) throw new ManifestError('badField', { field: at });
-  onlyKnown(raw, THEME_FIELDS, `${at}.`);
+  onlyKnown(raw, themeFields(level), `${at}.`);
   const id = text(raw, `${at}.id`, 40, { test: (value) => THEME_ID.test(value) && !seen.has(value) });
   seen.add(id);
   const name = text(raw, `${at}.name`, 40);
@@ -115,7 +151,9 @@ const readTheme = (raw, i, seen) => {
     }
     colors[key] = value;
   }
-  return Object.freeze({ id, name, base: raw.base, colors: Object.freeze(colors) });
+  const theme = { id, name, base: raw.base, colors: Object.freeze(colors) };
+  if (raw.fonts !== undefined) theme.fonts = readFonts(raw.fonts, `${at}.fonts`);
+  return Object.freeze(theme);
 };
 
 // A manifest's text into a frozen manifest, or a ManifestError.
@@ -145,6 +183,6 @@ export function readManifest(source) {
   if (!Array.isArray(themes) || themes.length > MOST_THEMES) throw new ManifestError('badField', { field: 'themes' });
   if (!themes.length && !manifest.script) throw new ManifestError('nothing');
   const seen = new Set();
-  manifest.themes = Object.freeze(themes.map((theme, i) => readTheme(theme, i, seen)));
+  manifest.themes = Object.freeze(themes.map((theme, i) => readTheme(theme, i, seen, level)));
   return Object.freeze(manifest);
 }

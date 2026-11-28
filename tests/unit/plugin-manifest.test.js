@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { test, expect } from 'vitest';
-import { readManifest, ManifestError, API_LEVEL, COLOR_SLOTS, MOST_MANIFEST_BYTES } from '../../src/plugins/manifest.js';
+import { readManifest, ManifestError, API_LEVEL, COLOR_SLOTS, MOST_MANIFEST_BYTES, fontStack } from '../../src/plugins/manifest.js';
 
 const text = readFileSync(new URL('../../plugins/midnight/phosphor-plugin.json', import.meta.url), 'utf8');
 const good = () => JSON.parse(text);
@@ -30,13 +30,13 @@ test('a field Phosphor doesn\'t know refuses the manifest, named, in the manifes
 });
 
 test('the level: a whole number from 1 to this Phosphor\'s own is taken and kept, a higher one is newer whatever else it has', () => {
-  expect(API_LEVEL).toBe(1);
+  expect(API_LEVEL).toBe(2);
   expect(readManifest(JSON.stringify(good())).phosphor).toBe(1);
-  for (const level of [API_LEVEL + 1, 7, 1.5]) {
+  for (const level of [API_LEVEL + 1, 7, API_LEVEL + 0.5]) {
     const error = refused((m) => { m.phosphor = level; m.fonts = {}; m.themes[0].fonts = {}; });
     expect([level, error?.code]).toEqual([level, 'newer']);
   }
-  for (const level of [0, -1, '1', null, undefined, true, NaN]) {
+  for (const level of [0, -1, 1.5, '1', null, undefined, true, NaN]) {
     const error = refused((m) => { m.phosphor = level; });
     expect([level, error?.code, error?.detail]).toEqual([level, 'badField', { field: 'phosphor' }]);
   }
@@ -52,7 +52,7 @@ test.each([
 });
 
 test.each([
-  [(m) => { m.phosphor = 2; }, 'newer', {}],
+  [(m) => { m.phosphor = API_LEVEL + 1; }, 'newer', {}],
   [(m) => { m.themes = []; }, 'nothing', {}],
   [(m) => { m.id = 'Jane.Midnight'; }, 'badField', { field: 'id' }],
   [(m) => { m.id = 'midnight'; }, 'badField', { field: 'id' }],
@@ -81,6 +81,50 @@ test.each([
   const error = refused(change);
   expect(error).toBeInstanceOf(ManifestError);
   expect({ code: error.code, detail: error.detail }).toEqual({ code, detail });
+});
+
+// A theme's fonts are level 2: at level 1 the field isn't known (the test above), and a level-2 manifest has them.
+const withFonts = (fonts) => { const raw = good(); raw.phosphor = 2; raw.themes[0].fonts = fonts; return JSON.stringify(raw); };
+const fontsRefused = (fonts) => { try { readManifest(withFonts(fonts)); } catch (error) { return [error.code, error.detail.field]; } return null; };
+
+test('a theme\'s fonts read as themselves, frozen; each part may be left out', () => {
+  const fonts = { ui: ['IBM VGA 8x16', 'monospace'], mono: ['Fira Code', 'ui-monospace'], scale: 1.25, snap: 8 };
+  const [theme] = readManifest(withFonts(fonts)).themes;
+  expect(theme.fonts).toEqual(fonts);
+  expect(Object.isFrozen(theme.fonts) && Object.isFrozen(theme.fonts.ui)).toBe(true);
+  expect(readManifest(withFonts({ scale: 0.75 })).themes[0].fonts).toEqual({ scale: 0.75 });
+  expect(readManifest(withFonts({})).themes[0].fonts).toEqual({});
+  expect(readManifest(manifestWith({ phosphor: 2 })).themes[0].fonts).toBe(undefined);
+});
+
+// A family goes into a CSS property, so it's a generic family or a plain name, and nothing that could end the value.
+test.each([
+  [[], ['badField', 'themes[0].fonts']],
+  ['serif', ['badField', 'themes[0].fonts']],
+  [{ ui: 'serif' }, ['badField', 'themes[0].fonts.ui']],
+  [{ ui: [] }, ['badField', 'themes[0].fonts.ui']],
+  [{ ui: Array(9).fill('serif') }, ['badField', 'themes[0].fonts.ui']],
+  [{ ui: ['Fira"; color: red'] }, ['badField', 'themes[0].fonts.ui']],
+  [{ ui: ['a; } body { display: none'] }, ['badField', 'themes[0].fonts.ui']],
+  [{ ui: ['url(x)'] }, ['badField', 'themes[0].fonts.ui']],
+  [{ ui: ['Fira\\'] }, ['badField', 'themes[0].fonts.ui']],
+  [{ mono: [' Fira'] }, ['badField', 'themes[0].fonts.mono']],
+  [{ mono: ['x'.repeat(61)] }, ['badField', 'themes[0].fonts.mono']],
+  [{ mono: [5] }, ['badField', 'themes[0].fonts.mono']],
+  [{ scale: 3 }, ['badField', 'themes[0].fonts.scale']],
+  [{ scale: 0.5 }, ['badField', 'themes[0].fonts.scale']],
+  [{ scale: '1.2' }, ['badField', 'themes[0].fonts.scale']],
+  [{ snap: 0 }, ['badField', 'themes[0].fonts.snap']],
+  [{ snap: 17 }, ['badField', 'themes[0].fonts.snap']],
+  [{ snap: 2.5 }, ['badField', 'themes[0].fonts.snap']],
+  [{ display: ['serif'] }, ['unknownField', 'themes[0].fonts.display']],
+])('bad fonts are refused, named: %j', (fonts, refusal) => {
+  expect(fontsRefused(fonts)).toEqual(refusal);
+});
+
+test('a list of families is written for CSS: a generic family bare, a name quoted', () => {
+  expect(fontStack(['IBM VGA 8x16', 'Fira Code', 'monospace'])).toBe('"IBM VGA 8x16", "Fira Code", monospace');
+  expect(fontStack(['system-ui', 'sans-serif'])).toBe('system-ui, sans-serif');
 });
 
 const manifestWith = (change) => {
@@ -134,8 +178,9 @@ test('optional fields left out read as empty', () => {
 test('the slots are the color properties of :root in global.css', () => {
   const css = readFileSync(new URL('../../src/assets/global.css', import.meta.url), 'utf8');
   const root = css.slice(css.indexOf(':root {'), css.indexOf('}', css.indexOf(':root {')));
-  const NOT_SLOTS = ['logo', 'display-font-family', 'ui-font-family', 'display-font-size', 'display-line-height'];
-  const declared = [...root.matchAll(/^\s*--([a-z0-9-]+):/gm)].map(([, name]) => name).filter((name) => !NOT_SLOTS.includes(name));
+  const NOT_SLOTS = ['logo', 'display-font-family', 'display-font-size', 'display-line-height'];
+  const declared = [...root.matchAll(/^\s*--([a-z0-9-]+):/gm)].map(([, name]) => name)
+    .filter((name) => !NOT_SLOTS.includes(name) && !name.startsWith('ui-')); // the interface's fonts and sizes: a theme's fonts
   expect([...COLOR_SLOTS]).toEqual(declared);
   // The slots a theme has had since the first: none may go, or a kept theme would be refused.
   for (const slot of ['background', 'accent', 'surface-0', 'border', 'text', 'text-inverted']) expect(COLOR_SLOTS).toContain(slot);
