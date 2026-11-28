@@ -22,7 +22,7 @@ export const KEYS = {
   frames: ['animation.prevFrame', 'animation.nextFrame', 'animation.newFrame'],
   app: ['general.undo', 'general.redo', 'file.save', 'file.saveAs', 'file.export', 'file.open',
     'view.zoomIn', 'view.zoomOut', 'view.zoomBack', 'general.help', 'ui.commandList',
-    'layer.above', 'layer.below', 'layer.newCells', 'layer.newVector',
+    'layer.above', 'layer.below', 'layer.newCells', 'layer.newVector', 'vector.group', 'vector.ungroup',
     'tab.picture', 'tab.ansi', 'tab.sauce', 'tab.room', 'tab.keptFromBrowser', 'panels.social'],
   editing: ['colors.openFg', 'colors.openBg', 'colors.swap', 'colors.fgPrev', 'colors.fgNext', 'colors.bgPrev', 'colors.bgNext',
     'colors.takeUnder', 'colors.takeUnderWithChar', 'characters.setPrev', 'characters.setNext', 'edit.flipCell', 'edit.mirror', 'edit.altArrowsElsewhere'],

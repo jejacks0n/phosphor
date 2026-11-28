@@ -25,12 +25,24 @@ Vector shapes render at the picture's own detail, finer than the grid. With **By
 ### Shapes and the Rest of the Drawing
 
 - **Pinned characters**: Where a shape covers a pinned character (one an opened `.ans` file set), the shape's conversion shows instead. Move the shape away and the character comes back.
-- **Limit**: A drawing holds up to 1,000 shapes on a frame.
+- **Limit**: A drawing holds up to 1,000 shapes and groups on a frame.
 - **Undo**: Undo and redo take every change to shapes back one step at a time.
 - **Clear layer**: Clearing a drawing layer leaves shapes alone.
 - **Canvas size**: A drawing with shapes counts as drawn on when you resize the canvas: it grows or trims on the right and bottom, and shapes keep their place.
 - **Hidden layers**: Shapes on a hidden vector layer can still be selected and edited on VECTOR.
 - **Several vector layers**: The tools reach the shapes on every vector layer. A click picks the shape that shows on top there, whichever layer it's on, and the layer picked in LAYERS follows the shape you select, so the next shape you draw and **Merge down** act on that layer.
+
+### Groups
+
+A group holds shapes, art layers, and other groups, so you can treat them as one: a character's arm, and inside it the hand. Select what goes in it and press **Cmd+G** (**Ctrl+G**), the **Group** button in the options row, or **Group** in [the right-click menu](#the-right-click-menu). Everything in a group is on one vector layer, and what you group has to be at one level: beside each other at the top, or in the same group. A group of one is fine.
+
+- **One thing**: A click on any shape in a group selects the whole group, with one box round it. Move, scale, and rotate it as you would a shape. A group with an art layer anywhere in it only moves, by whole cells.
+- **Step in**: Double-click (or double-tap) a group, or choose **Step into group**. A click then picks what's in it, and a double-click on a group inside goes a level further. What you draw or paste goes into the group. A dashed frame marks the group you're in, and nothing else dims.
+- **Step out**: **Esc** with nothing selected goes up one level. A click outside the group's frame goes to the top, as **Done** in the options row does.
+- **Names**: Groups are named **Group 1**, **Group 2**, and so on. Inside a group, its name is on a tag on the frame: double-click it (tap it on a touch screen) and type to rename it.
+- **Ungroup**: **Shift+Cmd+G** (**Shift+Ctrl+G**) or **Ungroup** puts what's in the selected groups back a level up, looking as it did and selected. In an animation, a group's keys go on to what was in it: the key frames look the same, and frames between them can differ where the group turned, scaled, or eased differently from what's in it.
+- **Everything in it**: Delete, Copy, Cut, Paste, and Duplicate take a group with everything in it. A fill or outline color set with a group selected sets every shape in it. A group whose last shape is deleted goes too.
+- **Stacking**: Forward, Back, To front, and To back move a group past the shapes beside it, and inside a group they never take anything out of it.
 
 ---
 
@@ -89,12 +101,13 @@ The tools' outlines, boxes, and handles are drawn in color over a dark rim, so t
 ### Vector Select (`V`)
 
 Use Vector select to select, move, scale, and rotate shapes:
-- **Select**: Click a shape to select it; where shapes overlap, the top one there, inside the selection's box too. **Shift**-click adds a shape to the selection, or removes it. Drag a box over empty canvas to select every shape it touches (with **Shift**, they're added). Click empty canvas or press **Esc** to deselect.
-- **Select all**: **Cmd+A** (**Ctrl+A**) selects every shape on the frame, from any VECTOR tool (it switches to Vector select and finishes a Pen shape first).
+- **Select**: Click a shape to select it, or the [group](#groups) it's in; where shapes overlap, the top one there, inside the selection's box too. **Shift**-click adds a shape to the selection, or removes it. Drag a box over empty canvas to select every shape it touches (with **Shift**, they're added). Click empty canvas or press **Esc** to deselect.
+- **Select all**: **Cmd+A** (**Ctrl+A**) selects every shape and group on the frame (inside a group, everything in it), from any VECTOR tool (it switches to Vector select and finishes a Pen shape first).
 - **Move**: Drag inside the selection box. Hold **Shift** once you're moving to keep it straight across, straight up and down, or at 45°. The arrow keys nudge the selection one pixel (with **Shift**, 10).
 - **Scale**: Drag any of the 8 box handles to scale from the opposite side. Hold **Shift** to keep proportions locked, or **Alt** (**Option** on a Mac) to scale from the middle.
 - **Rotate**: Drag the knob above the selection box. Hold **Shift** to snap one shape to angles in 15° steps (so a rotated one can be squared up again); several shapes turn in 15° steps from where they were. One shape's box turns with it; several shapes share one box, square to the grid.
-- **Edit points**: Double-click (or double-tap) a shape to edit its points with the Node tool, or press **A**. Double-clicking an art layer steps into it.
+- **Edit points**: Double-click (or double-tap) a shape to edit its points with the Node tool, or press **A**. Double-clicking an art layer or a [group](#groups) steps into it.
+- **Right-click**: Opens [the right-click menu](#the-right-click-menu).
 - **Overlapping shapes**: Click again in the same place for the shape under the one selected there, and again for the next one down; after the bottom one it goes back to the top. A drag then moves the one picked. Leave a moment between the clicks, since two quick clicks edit the points of the shape the first one picked (or step into an art layer). A double-click there later clicks down first, so to edit the points of the shape you reached, press **A**. A click anywhere else starts over from the top shape there, and **Shift**-click still adds or takes away the top one. Each shape picked this way is an undo step, as any click that changes the selection is.
 - **Delete**: Press **Delete** or **Backspace**, or click the trash can in the options row.
 - **Clipboard**: **Cmd+C** / **Ctrl+C** copies the selected shapes, **Cmd+X** / **Ctrl+X** cuts them, and **Cmd+V** / **Ctrl+V** pastes them on top, selected, ready to drag into place. The options row has the same Copy, Cut, and Paste buttons.
@@ -224,6 +237,7 @@ With Vector select, the options row has **Copy**, **Cut**, and **Paste**, and wi
 
 - **Forward / Back**: Move the shapes just above the nearest shape they overlap on their own vector layer, or just beneath it. Every other shape keeps its place. Between two vector layers, the layers' order in LAYERS decides which shape is over which.
   The command list (Cmd+K) also has **Selected shapes: To front** and **To back**, which move them to the top or bottom of their own vector layer in one step, and **Duplicate**, copies on top as a paste puts them, leaving the clipboard as it was.
+- **Group / Ungroup**: Puts the selected shapes into a [group](#groups), or takes the selected groups apart.
 - **Join**: Combines two or more shapes into one compound shape: the bottom one as they show (on the lowest vector layer, when they're on several), with its colors, place, and layer, and every outline of the rest. An outline inside another becomes a cutout hole, so a circle and a smaller circle inside it make a ring.
 - **Separate**: Splits a compound shape back into independent outlines, each a shape of its own in the same colors.
 - **Add**: Merges two or more closed shapes into a single outline covering their combined area.
@@ -233,7 +247,13 @@ With Vector select, the options row has **Copy**, **Cut**, and **Paste**, and wi
 
 Add and Subtract keep the bottom shape's colors, outline, and place; the others are gone, and curves stay curves. Edges that meet exactly, as Snap to leaves them, join with no seam and no extra points. The first one you use takes a moment to load. A joined or combined shape can't have more than 500 points.
 
-The buttons are icons, each named when you hover over it, and each change is one undo step. On a phone the row is the same, without the hint.
+**Join**, **Add**, and **Subtract** combine shapes, so they're off with a group or an art layer selected: step into the group to combine its shapes.
+
+The buttons are icons, each named when you hover over it, and each change is one undo step. Group, Ungroup, Join, Add, and Subtract, when off, say why on hover (on a phone, tap one). Where the row is tight, its hint goes first (a phone's row never has it), and the buttons that still don't fit are under **⋯** at its end.
+
+### The Right-Click Menu
+
+Right-click on VECTOR for the selected shapes' commands: **Group**, **Ungroup**, **Step into group**, **Step out**, **Duplicate**, **To front**, **To back**, **Delete**, **Join**, **Add**, and **Subtract**, with their keys. The menu always has them all; the ones that can't run now are grayed, and say why on hover. A right-click on something that isn't selected selects it first, as a click would; on what's selected, or on empty canvas, the selection stays. While you're drawing a Pen shape or dragging, a right-click does nothing. On a Mac, **Ctrl**-click opens it too. There's no long press for it on a touch screen.
 
 ---
 
@@ -247,7 +267,7 @@ The buttons are icons, each named when you hover over it, and each change is one
 
 ## Animation
 
-Each frame has its own shapes. A Blank frame carries the shapes before it, as it carries cells, and changing one there makes it that frame's own. With **Animate** on, the outlines of the shapes a Blank frame carries show dimmed on VECTOR. Playing and exports show each frame's shapes.
+Each frame has its own shapes. A Blank frame carries the shapes before it, as it carries cells, and changing one there makes it that frame's own. With **Animate** on, the outlines of the shapes a Blank frame carries show dimmed on VECTOR. Playing and exports show each frame's shapes. A [group](#groups) lives on the frames its members do, and can be keyed and tweened as a whole.
 
 A shape can tween between its keys, moving, turning, reshaping, and changing color on the frames between. The **Keys** panel over the animation bar shows the selected shape's keys, part by part, to select, ease, add, and delete, and shows each part's value to type over ([Tweens](animation.md#tweens)).
 
@@ -263,7 +283,7 @@ You can attach any shape or art layer to a line or another shape (its path) so i
 5. In the follower's **Along** menu, choose how it follows the path.
 6. Mark the path as a **Guide** if you want it to remain invisible in the final artwork.
 
-An art layer can't be a path, nor can a shape that follows one itself, and a shape that others follow can't follow a path (a message says so). A path can have any number of followers.
+An art layer can't be a path, nor can a [group](#groups) (though a shape in one can be), nor a shape that follows a path itself. A group can't follow a path, and neither can a shape that others follow (a message says so). A path can have any number of followers.
 
 ### How Followers Behave
 

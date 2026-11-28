@@ -8,6 +8,14 @@ under Unreleased.
 
 ### Added
 
+- On VECTOR, shapes and art layers can be put in **groups**, and groups in groups: **Cmd+G** (**Ctrl+G**) or the
+  **Group** button, and **Shift+Cmd+G** or **Ungroup** to take one apart. A click selects the whole group, to move,
+  scale, rotate, copy, restack and color as one, and a double-click steps into it (Esc steps out). Groups are named, and
+  renamed on the tag of the one you're in. In an animation a group can be keyed and tweened as a whole, with what's in
+  it keyed on its own.
+- A **right-click menu** on VECTOR: Group, Ungroup, Step into group, Step out, Duplicate, To front, To back, Delete,
+  Join, Add and Subtract, with their keys, the ones that can't run now grayed with the reason. Those that are new to the
+  command list are there too.
 - A bitmap font has a **Character set**, CP437 or **Latin-1**, guessed from its name (the Amiga's Topaz, MicroKnight,
   P0T-NOoDLE and mOsOul are Latin-1) and set on the Fonts page. In a Latin-1 font, text you type or paste, a `.utf8ans`
   or `.txt` you open, and the character palette's Unicode characters go in as Latin-1's (é, ß, £ as the Amiga has

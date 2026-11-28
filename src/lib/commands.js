@@ -8,6 +8,8 @@
 //   label      () => its words (with .path, its i18n key)
 //   title      () => the command list's words, where they aren't label's: a button's (Export…), or one of a pair that
 //              shares the ? list's line (Zoom in, Zoom out)
+//   name       () => VECTOR's rows': the words alone, as the right-click menu lists them (VectorContextMenu)
+//   menuKey    what that menu prints for its key, where it isn't the first the ? list prints
 //   fixed      a key that stays where it's handled (an arrow that nudges, Escape's chain, Edit Mode's typing): shown in
 //              the ? list, never matched here, never remapped (a run on one is for the command list)
 //   where      (ctx) => whether the key is the app's here at all (not in a field, the right view, not mid-drag)
@@ -39,7 +41,9 @@ import { usePluginStore } from '@/store/PluginStore';
 import { EXPORT_FORMATS } from '@/document/projectIO';
 import { canExportVideo } from '@/lib/VideoFile';
 import { recentCommands } from '@/lib/recentCommands';
-import { addOff, artLayerEmpty, artLayerOff, bakeOff, dimensionsOff, flattenOff, pausedOff, reasonWords } from '@/lib/offReasons';
+import { addOff, artLayerEmpty, artLayerOff, bakeOff, combineOff, dimensionsOff, flattenOff, groupOff, pausedOff, reasonWords, shapesOff, stepInOff, ungroupOff } from '@/lib/offReasons';
+import { loadBooleans } from '@/lib/shapeBooleans.js';
+import { removeStop } from '@/tools/gradientHandles.js';
 import { useMergeDown } from '@/composables/useMergeDown';
 import { duplicateShapes } from '@/composables/vectorClipboard.js';
 import { newFromClipboard } from '@/composables/clipboard.js';
@@ -252,12 +256,47 @@ const newLayer = (kind) => ({
   available: ({ project }) => ok(addOff(project, useDrawingStore())),
   run: ({ workspace }) => workspace.addLayerAbovePick(kind),
 });
-// VECTOR's buttons for the selected shapes.
+// The keys a row shows: its shown words, or its own keys written the platform's way.
+export const shownKeys = (c) => (typeof c.shown === 'function' ? c.shown() : c.shown) ?? keysFor(c.keys ?? []).map((key) => keyLabel(key));
+// VECTOR's buttons for the selected shapes, and the right-click menu's items.
 const chosenShapes = ({ project, workspace }) => workspace.vectorSelected.filter((key) => project.shapes.has(key));
+const onVector = (ctx) => art(ctx) && ctx.view === 'vector';
 const onShapes = (id, key, run) => ({
-  id, group: 'vector', label: said('shortcuts.commands.shapes', () => ({ action: t(key) })),
-  where: (ctx) => art(ctx) && ctx.view === 'vector', available: (ctx) => (chosenShapes(ctx).length ? true : 'shortcuts.reasons.noShapes'), run,
+  id, group: 'vector', label: said('shortcuts.commands.shapes', () => ({ action: t(key) })), name: () => t(key),
+  where: onVector, available: (ctx) => ok(shapesOff(chosenShapes(ctx))), run,
 });
+// Group and Ungroup, with keys: not in a field or mid-drag. The color box open over the art doesn't stop them: the
+// row's buttons and the menu run these too. A Pen shape under way ends first,
+// and the Node tool lets go of the points it was editing, which may not be at your level any more.
+const grouping = (id, key, keys, label, off, act) => ({
+  id, group: 'vector', keys, label: words(label), name: () => t(key), once: true,
+  where: (ctx) => onVector(ctx) && free(ctx) && !ctx.workspace.isPainting,
+  available: (ctx) => ok(off(ctx.project, chosenShapes(ctx))),
+  run: (ctx) => {
+    ctx.project.commitPending();
+    ctx.workspace.vectorPoints = ctx.workspace.vectorPoint = null;
+    act(ctx.project, chosenShapes(ctx));
+  },
+});
+// Join, Add and Subtract: what they made is the selection.
+const combine = (op) => ({
+  id: `vector.${op}`, group: 'vector', label: said('shortcuts.commands.shapes', () => ({ action: t(`vector.${op}`) })), name: () => t(`vector.${op}`),
+  where: onVector, available: (ctx) => ok(combineOff(ctx.project, chosenShapes(ctx), op)),
+  run: async (ctx) => {
+    const { project, workspace } = ctx;
+    if (op !== 'join') await loadBooleans(); // the math loads the first time
+    const key = op === 'join' ? project.joinShapes(chosenShapes(ctx)) : project.combineShapes(chosenShapes(ctx), op);
+    if (key) workspace.vectorSelected = [key];
+  },
+});
+// Delete: a gradient's selected stop, or else the selected shapes, as the Delete key does (vselect).
+const removeShapes = (ctx) => {
+  const { project, workspace } = ctx;
+  if (workspace.vectorStop !== null) return removeStop(project, workspace);
+  const before = project.shapes;
+  project.deleteShapes(chosenShapes(ctx));
+  if (project.shapes !== before) workspace.vectorSelected = []; // or refused (a layer someone's drawing in): still selected
+};
 const restack = (direction) => (ctx) => ctx.project.restackShapes(chosenShapes(ctx), direction);
 // A room's: in one (a host's own, with host), or out of one to start or join another.
 const inRoom = (host) => () => {
@@ -422,7 +461,10 @@ export const COMMANDS = [
   fixed('vector.penEnd', 'vector', words('penEnd'), { shown: ['Enter', 'Esc'] }),
   fixed('vector.penBack', 'vector', words('penBack'), { keys: 'Backspace' }),
   fixed('vector.nudge', 'vector', words('vectorNudge'), { shown: [ARROWS] }),
-  fixed('vector.delete', 'vector', words('vectorDelete'), { keys: ['Delete', 'Backspace'] }),
+  // The key is Vector select's own (vselect's keydown); the run is the button's and the right-click menu's.
+  { ...fixed('vector.delete', 'vector', words('vectorDelete'), { keys: ['Delete', 'Backspace'] }),
+    name: () => t('common.delete'), menuKey: isMac ? '⌫' : 'Delete',
+    where: onVector, available: (ctx) => ok(shapesOff(chosenShapes(ctx))), run: removeShapes },
   fixed('vector.esc', 'vector', words('vectorEsc'), { shown: ['Esc'] }),
 
   // L plays and pauses, comma and period step, N adds a frame of the showing one's kind (held, it goes on adding them).
@@ -547,6 +589,17 @@ export const COMMANDS = [
   onShapes('vector.toFront', 'vector.toFront', restack('toFront')),
   onShapes('vector.toBack', 'vector.toBack', restack('toBack')),
   onShapes('vector.duplicate', 'layers.duplicate', ({ project, workspace }) => duplicateShapes(project, workspace)),
+  grouping('vector.group', 'vector.group', 'Mod+KeyG', 'vectorGroup', groupOff, (project, keys) => project.groupShapes(keys)),
+  grouping('vector.ungroup', 'vector.ungroup', 'Shift+Mod+KeyG', 'vectorUngroup', ungroupOff, (project, keys) => project.ungroupShapes(keys)),
+  // A double-click and Escape are Vector select's own; these are the right-click menu's and the command list's.
+  { ...fixed('vector.stepIn', 'vector', words('vectorStepIn'), { shown: () => [t('shortcuts.rows.doubleClick')] }), name: () => t('vector.stepIn'),
+    where: onVector, available: (ctx) => ok(stepInOff(ctx.project, chosenShapes(ctx))), run: (ctx) => ctx.project.stepIntoGroup(chosenShapes(ctx)[0]) },
+  { ...fixed('vector.stepOut', 'vector', words('vectorStepOut'), { shown: ['Esc'] }), name: () => t('vector.stepOut'),
+    where: onVector, available: ({ workspace }) => (workspace.groupPath.length ? true : 'shortcuts.reasons.notInGroup'),
+    run: ({ project }) => project.stepOutOfGroup() },
+  combine('join'),
+  combine('add'),
+  combine('subtract'),
 
   // A room's: the desktop's Room menu and the room's own buttons (RoomMenu, ChatPanel). The menu runs them by id.
   { id: 'rooms.start', group: 'rooms', label: said('social.lobby.startRoom'), available: outOfRoom,

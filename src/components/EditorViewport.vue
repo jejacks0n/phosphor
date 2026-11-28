@@ -7,6 +7,8 @@ import { useDrawingStore } from '@/store/DrawingStore';
 import ArtistCursors from '@/components/social/ArtistCursors.vue';
 import PauseLayer from '@/components/social/PauseLayer.vue';
 import GuideRulers from '@/components/GuideRulers.vue';
+import VectorContextMenu from '@/components/VectorContextMenu.vue';
+import { rightPick } from '@/tools/vselect.js';
 import { useEditorInteractions } from '@/composables/useEditorInteractions';
 import { pressedWhileBusy } from '@/composables/useBusy';
 import { getTool } from '@/tools';
@@ -17,7 +19,7 @@ import { drawsCells } from '@/tools/shapes';
 import { HANDLES, handlesShown, boxOf } from '@/tools/select';
 import { isArtFile } from '@/lib/ArtFile';
 import { isSvgFile } from '@/lib/SvgFile.js';
-import { isControl, ownsKey } from '@/lib/fields';
+import { isControl, ownsKey, typesIn } from '@/lib/fields';
 import { withShape } from '@/document/shapes.js';
 import { styledKeys } from '@/document/groups.js';
 import { pickedCell } from '@/store/project/reading.js';
@@ -43,6 +45,19 @@ const workspaceStore = useWorkspaceStore();
 const drawingStore = useDrawingStore();
 const tool = computed(() => getTool(workspaceStore.activeTool));
 const toolCtx = () => ({ project: projectStore, workspace: workspaceStore, view: props.view, unit: props.unit });
+
+// The browser's own menu is off over the art. On VECTOR a right-click opens the shapes' menu (VectorContextMenu), what's
+// under it picked first; not mid-drag or while the Pen draws, which it leaves going, nor under a finger (a long press,
+// on some phones: a touch draws at once).
+const contextMenu = useTemplateRef('contextMenu');
+function onContextMenu(event) {
+  if (props.view !== 'vector' || event.pointerType === 'touch' || typesIn(event.target)) return;
+  if (!projectStore.image || !workspaceStore.editMode || workspaceStore.isPainting || workspaceStore.vectorPen) return;
+  const pos = props.coordsAt(event);
+  if (!pos || !props.unit) return;
+  rightPick(toolCtx(), pos);
+  contextMenu.value.open(event.clientX, event.clientY);
+}
 // Mirror mode: a mirroring tool's call runs with the store marked, so its edit-layer writes land on both sides.
 const mirrored = (fn) => withMirror(projectStore, strokeMirror(workspaceStore, projectStore, tool.value), fn);
 const rootRef = useTemplateRef('root');
@@ -449,7 +464,7 @@ defineExpose({ centerContent });
       data-art
       :style="{ cursor: toolCursor }"
       :class="{ 'ruler-drag': rulerDrag }"
-      @contextmenu.prevent
+      @contextmenu.prevent="onContextMenu"
       @mouseenter="isMouseOver = true"
       @mouseleave="isMouseOver = false"
       @pointerenter="overEditor"
@@ -463,6 +478,7 @@ defineExpose({ centerContent });
       @touchcancel.prevent.stop="handleTouchCancel"
       @drop="onDrop"
   >
+    <VectorContextMenu v-if="view === 'vector'" ref="contextMenu"/>
     <div v-if="projectStore._sharing || drawingStore.gettingArt" class="over-art" :style="overArt">
       <ArtistCursors v-if="drawingStore.showCursors" :root="rootRef" :display="unref(display)" :unit="unit"/>
       <PauseLayer v-if="drawingStore.paused"/>

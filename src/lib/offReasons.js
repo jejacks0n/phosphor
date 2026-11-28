@@ -2,6 +2,9 @@
 // values, or null when it's on. The button shows reasonWords(reason) in its title; the row, grayed, says the same.
 import { t } from '@/i18n/index.js';
 import { MOST_LAYERS } from '@/document/layerInfo.js';
+import { isArt } from '@/document/artLayers.js';
+import { isGroup } from '@/document/groups.js';
+import { allClosed } from '@/document/shapes.js';
 import { anyoneInsideWhy, layerName } from '@/store/project/shared.js';
 
 export const reasonWords = (reason) => (reason ? t(...[reason].flat()) : null);
@@ -31,4 +34,24 @@ export function artLayerOff(project) {
   const at = project.layers.findIndex((layer) => layer.id === project.editId), above = project.layers[at + 1];
   if (!project._sharing || above?.kind === 'vector') return null;
   return ['vector.artLayerNeedsVectorAbove', { name: at < 0 ? t('layers.editDefault', { n: 1 }) : layerName(project.layers[at]) }];
+}
+
+// VECTOR's, for the selected records (keys, all on the frame): the options row's buttons, the right-click menu's items
+// and the command list's rows. Someone else being inside one is said by the store as it's tried.
+export const shapesOff = (keys) => (keys.length ? null : 'shortcuts.reasons.noShapes');
+export function groupOff(project, keys) {
+  if (!keys.length) return 'vector.groupNothing';
+  const first = project.shapes.get(keys[0]);
+  return keys.some((key) => project.shapes.get(key).layer !== first.layer || project.shapes.get(key).in !== first.in) ? 'vector.groupApart' : null;
+}
+export const ungroupOff = (project, keys) => (keys.some((key) => isGroup(project.shapes.get(key))) ? null : 'shortcuts.reasons.noGroup');
+export const stepInOff = (project, keys) => (keys.length === 1 && isGroup(project.shapes.get(keys[0])) ? null : 'shortcuts.reasons.oneGroup');
+// Join, Add and Subtract (op): two or more shapes, none a group or an art layer (it has no outline), and for Add and
+// Subtract every outline closed.
+export function combineOff(project, keys, op) {
+  if (keys.length < 2) return 'shortcuts.reasons.twoShapes';
+  const shapes = keys.map((key) => project.shapes.get(key)), action = t(`vector.${op}`);
+  if (shapes.some(isGroup)) return ['vector.combineGroups', { action }];
+  if (shapes.some(isArt)) return ['vector.combineArt', { action }];
+  return op === 'join' || shapes.every(allClosed) ? null : ['vector.combineOpen', { action }];
 }

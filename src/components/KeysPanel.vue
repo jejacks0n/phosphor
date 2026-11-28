@@ -8,6 +8,7 @@ import { usePlayback } from '@/composables/usePlayback';
 import { EASINGS, MOTIONS } from '@/document/tweens.js';
 import { PARTS, partsOf } from '@/document/parts.js';
 import { isArt } from '@/document/artLayers.js';
+import { isGroup } from '@/document/groups.js';
 import { listedParts, partKeys } from '@/document/keys.js';
 import { lifeAt } from '@/document/tweens.js';
 import { MIN_FRAME_PX, MIN_FRAME_PX_PHONE, MOST_FRAME_PX, edgeSpeed, frameAt, labelEvery, laneLayout, xOf, zoomAround } from '@/lib/keyLanes.js';
@@ -63,8 +64,8 @@ const unlisted = computed(() => {
   const one = keys.value && shape.value;
   return one ? partsOf(one).filter((part) => part !== 'along' && !rows.value.some((row) => row.part === part)) : [];
 });
-// Follow a path…: one shape or art layer selected that follows nothing.
-const canFollow = computed(() => !!keys.value && !!shape.value && !shape.value.follow
+// Follow a path…: one shape or art layer selected that follows nothing (a group follows nothing).
+const canFollow = computed(() => !!keys.value && !!shape.value && !isGroup(shape.value) && !shape.value.follow
   && workspace.vectorSelected.filter((key) => project.shapes.has(key)).length === 1);
 // Picking ends, with nothing done, once it couldn't go on: the picker not the one selected shape, the tool not Vector
 // select, VECTOR not showing or Animate off; and with the panel.
@@ -78,7 +79,7 @@ onBeforeUnmount(() => { workspace.pickingPath = null; });
 const follow = computed(() => shape.value?.follow ?? null);
 const RIDES = [['along', 'rideAlong'], ['start', 'rideStart'], ['end', 'rideEnd']];
 const STEPS = [['smooth', 'smooth'], ['half', 'half'], ['cells', 'cells']];
-const guided = computed(() => !!shape.value && !isArt(shape.value)
+const guided = computed(() => !!shape.value && !isArt(shape.value) && !isGroup(shape.value)
   && (!!shape.value.guide || [...project.shapes.values()].some((other) => other.follow?.key === shapeKey.value)));
 const keyAt = (part, i) => keys.value?.rows.get(part).find((k) => k.at === i);
 const deletable = (k) => !!k && k.at !== keys.value.start && !k.fixed;

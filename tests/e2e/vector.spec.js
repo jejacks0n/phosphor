@@ -1236,7 +1236,7 @@ test.describe('on a phone', () => {
     await expect(page.locator('.side-panel')).toHaveCSS('position', 'relative');
   });
 
-  test('the options row has every button, as icons, and no hint; Stroke width is in the Stroke box', async ({ page }) => {
+  test('the options row has every button, as icons, in it or under ⋯, and no hint; Stroke width is in the Stroke box', async ({ page }) => {
     await openApp(page);
     await pickLayer(page);
     const key = await addRect(page, 4, 4, 14, 14);
@@ -1247,11 +1247,18 @@ test.describe('on a phone', () => {
     await expect(row.getByRole('button', { name: 'Fill', exact: true })).toHaveCount(0);
     await expect(row.getByLabel('Stroke width', { exact: true })).toHaveCount(0);
     await expect(row.locator('.hint')).toHaveCount(0);
-    for (const name of ['Forward', 'Back', 'Join', 'Separate', 'Add', 'Subtract', 'Delete']) {
+    for (const name of ['Forward', 'Back', 'Group', 'Ungroup']) {
       const button = row.getByRole('button', { name, exact: true });
       await expect(button).toBeInViewport({ ratio: 1 });
       await expect(button.locator('svg')).toHaveCount(1);
     }
+    await page.locator('.secondary-row .options-more .dropdown-trigger').click();
+    const folded = page.locator('.secondary-row .options-more .dropdown-content');
+    await expect(folded.getByRole('button', { name: 'Delete', exact: true })).toBeVisible();
+    for (const name of ['Join', 'Separate', 'Add', 'Subtract']) {
+      await expect(row.getByRole('button', { name, exact: true }).or(folded.getByRole('button', { name, exact: true }))).toBeVisible();
+    }
+    await page.keyboard.press('Escape');
     await page.locator('.color-pair .chip.bg').click();
     const box = page.locator('.color-popover');
     await expect(box.getByLabel('Stroke width', { exact: true })).toBeVisible();
@@ -1366,4 +1373,49 @@ test('VECTOR\'s Merge down presses the selected shapes into the base', async ({ 
   await expect.poll(() => cells(page)).toEqual(shown);
   await page.keyboard.press('ControlOrMeta+z');
   expect((await shapeList(page)).map((s) => s.key).sort()).toEqual([a, b].sort());
+});
+
+test('Cmd+G groups two shapes, a double-click steps in, Escape steps out, and a right-click\'s Ungroup takes it apart', async ({ page }) => {
+  await openApp(page);
+  await pickLayer(page);
+  await settled(page);
+  const a = await addRect(page, 10, 10, 20, 20), b = await addRect(page, 40, 30, 50, 40);
+  await settled(page);
+  await store(page, 'workspace', (w) => w.setActiveTool('vselect'));
+  const inA = await gridPoint(page, 15, 15), inB = await gridPoint(page, 45, 35);
+  await page.mouse.click(inA.x, inA.y);
+  await page.keyboard.down('Shift');
+  await page.mouse.click(inB.x, inB.y);
+  await page.keyboard.up('Shift');
+  // An off button takes the pointer, so its tooltip says why.
+  const off = page.locator('.vector-options').getByRole('button', { name: 'Ungroup', exact: true });
+  await expect(off).toHaveAttribute('title', 'Select a group to ungroup');
+  expect(await off.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+  })).toBe(true);
+  await page.keyboard.press('ControlOrMeta+g');
+  const [group] = await selected(page);
+  expect(await store(page, 'project', `(p) => [p.shapes.get('${a}').in, p.shapes.get('${b}').in]`)).toEqual([group, group]);
+
+  await page.keyboard.press('Escape');
+  await page.mouse.click(inB.x, inB.y);
+  expect(await selected(page)).toEqual([group]);
+  await page.mouse.dblclick(inA.x, inA.y);
+  await expect(page.locator('.group-tag')).toHaveText('Group 1');
+  await page.waitForTimeout(600); // a click on its own, not a third of the double
+  await page.mouse.click(inA.x, inA.y);
+  await expect.poll(() => selected(page)).toEqual([a]);
+  await page.keyboard.press('Escape'); // deselects
+  await page.keyboard.press('Escape'); // steps out
+  await expect(page.locator('.group-tag')).toHaveCount(0);
+
+  await page.mouse.click(inA.x, inA.y, { button: 'right' });
+  const menu = page.locator('.vector-context .dropdown-content');
+  await expect(menu).toBeVisible();
+  expect(await selected(page)).toEqual([group]);
+  await menu.getByRole('button', { name: /^Ungroup/ }).click();
+  await expect(menu).toBeHidden();
+  expect((await selected(page)).sort()).toEqual([a, b].sort());
+  expect(await store(page, 'project', `(p) => p.shapes.has('${group}')`)).toBe(false);
 });
