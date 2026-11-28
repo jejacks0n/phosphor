@@ -733,10 +733,12 @@ test('the Characters set typed is one undo step, a set picked from ▾ another, 
   keys.mount(document.createElement('div'));
   try {
     input.focus();
+    const set = input.value;
     input.value = '#@x'; // typed, not committed yet
     input.dispatchEvent(new Event('input', { bubbles: true }));
     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', metaKey: true, bubbles: true, cancelable: true }));
     expect(steps()).toBe(2); // the field's own, not the app's
+    input.value = set; // what the field's own undo does, which a dispatched key doesn't; the field commits on blur
     input.blur();
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', metaKey: true, cancelable: true }));
     expect(project.charsOf('edit').chars).toBe('#@');
