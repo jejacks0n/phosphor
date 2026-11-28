@@ -6,7 +6,7 @@ import { getActivePinia } from 'pinia';
 import { i18n } from '@/i18n';
 import { createTestApp, loadImage, settle } from '../support/app.js';
 import { MOST_SHAPES, makeShape, multiply, rectShape, stacked, transformed, translation } from '@/document/shapes.js';
-import { isGroup } from '@/document/groups.js';
+import { isGroup, makeGroup } from '@/document/groups.js';
 import { makeArt } from '@/document/artLayers.js';
 import { placedShapes } from '@/document/followers.js';
 import { copyShapes, cutShapes, duplicateShapes, pasteShapes } from '@/composables/vectorClipboard.js';
@@ -934,3 +934,99 @@ test('a group on a Blank frame that carries it shows no outline of its own, and 
   expect(overlay.querySelectorAll('.vector-overlay path.carried').length).toBeGreaterThan(0);
 });
 
+
+// An art layer is on whole cells in its group and rounded again where it shows, so a group moved by half a cell (a
+// nudge leaves one so) makes the place written for it matter.
+const addArt = (project) => project.addShape(makeArt({ m: [1, 0, 0, 1, 20, 18], art: { cols: 1, rows: 1, cells: [[0, 'A', '#ff0000', null]] } }));
+
+test('ungrouping leaves an art layer where it shows, in groups moved by half a cell', async () => {
+  const { project } = await drawing();
+  const art = addArt(project), inner = project.groupShapes([art]), outer = project.groupShapes([inner]);
+  const at = () => placedShapes(project).get(art).m;
+  const move = (key, x, y) => project.updateShapes([[key, makeGroup({ ...project.shapes.get(key), m: translation(x, y) })]]);
+  for (const [outerBy, innerBy] of [[[0, 1], [0, 1]], [[0.5, 1], [0.5, 0]], [[0, 0], [0, 1]], [[0, 1], [0, 2]]]) {
+    move(outer, ...outerBy);
+    move(inner, ...innerBy);
+    const was = at();
+    for (const group of [inner, outer]) {
+      project.ungroupShapes([group]);
+      expect([outerBy, innerBy, group === inner, at()]).toEqual([outerBy, innerBy, group === inner, was]);
+      project.undo();
+    }
+  }
+});
+
+// Its own tween, its group's and the group's outside: every frame, those between keys too.
+test('ungrouping in an animation leaves an art layer where it showed on every frame', async () => {
+  const { project } = await movie();
+  for (let i = 0; i < 3; i++) project.addFrame('blank');
+  project.showFrame(0);
+  const art = addArt(project), inner = project.groupShapes([art]), outer = project.groupShapes([inner]);
+  moveBy(project, inner, 0, 1);
+  project.showFrame(3);
+  moveBy(project, outer, 0, 1);
+  moveBy(project, inner, 3, 5);
+  project.showFrame(6);
+  moveBy(project, outer, 1, 6);
+  moveBy(project, art, 4, 8);
+  for (const key of [art, inner, outer]) project.setKeyEasing(key, [{ part: 'transform', at: 0 }, { part: 'transform', at: 3 }], 'linear');
+  const everywhere = () => project.frames.map((_, frame) => {
+    project.showFrame(frame);
+    return placedShapes(project).get(art).m.slice(4);
+  });
+  const was = everywhere(), wasKept = kept(project);
+  const eased = () => !!project.frames[0].tweens?.get(art)?.has('transform');
+  expect(eased()).toBe(true);
+  for (const group of [inner, outer]) {
+    project.ungroupShapes([group]);
+    expect([group === inner, everywhere()]).toEqual([group === inner, was]);
+    // Out of the inner group the art steps from frame to frame; out of the outer one its tween still shows the same.
+    expect(eased()).toBe(group === outer);
+    project.undo();
+    expect(everywhere()).toEqual(was);
+    expect(kept(project)).toEqual(wasKept); // the easings Ungroup took and the keys it added
+  }
+});
+
+// The art is in a group inside the one ungrouped, eased unlike it: that group carries its keys, and between them one
+// tween can't follow both.
+test('ungrouping a group in an animation leaves an art layer deeper in it where it showed on every frame', async () => {
+  const { project } = await movie();
+  for (let i = 0; i < 3; i++) project.addFrame('blank');
+  project.showFrame(0);
+  const art = addArt(project), sub = project.groupShapes([art]), group = project.groupShapes([sub]);
+  project.showFrame(6);
+  moveBy(project, sub, 12, 24);
+  moveBy(project, group, 20, 2);
+  project.setKeyEasing(sub, [{ part: 'transform', at: 0 }], 'easeIn');
+  project.setKeyEasing(group, [{ part: 'transform', at: 0 }], 'linear');
+  const everywhere = () => project.frames.map((_, frame) => {
+    project.showFrame(frame);
+    return placedShapes(project).get(art).m.slice(4);
+  });
+  const was = everywhere();
+  project.ungroupShapes([group]);
+  expect(everywhere()).toEqual(was);
+});
+
+// A whole cell a frame: the frames between show the same tweened as they did, so the art isn't keyed on each.
+test('ungrouping keeps an art layer\'s tween when every frame shows as it did', async () => {
+  const { project } = await movie();
+  project.showFrame(0);
+  const art = addArt(project), group = project.groupShapes([art]);
+  project.showFrame(3);
+  moveBy(project, group, 3, 6);
+  project.setKeyEasing(group, [{ part: 'transform', at: 0 }], 'linear');
+  project.ungroupShapes([group]);
+  expect(project.frames[0].tweens.get(art).has('transform')).toBe(true);
+  expect([1, 2].map((at) => !!project.frames[at].changes.get(art)?.cell)).toEqual([false, false]);
+});
+
+test('someone inside an art layer deeper in a group refuses ungrouping it in an animation, which may key the layer', async () => {
+  const { project } = await movie();
+  project.showFrame(0);
+  const art = addArt(project), sub = project.groupShapes([art]), group = project.groupShapes([sub]);
+  project._locks = { ann: { key: art, name: 'Ann' } };
+  expect(project.ungroupShapes([group])).toEqual([]);
+  expect(project.shapes.has(group)).toBe(true);
+});
