@@ -1343,6 +1343,7 @@ the cursor, as one undo step, without leaving Edit Mode.
 - **Cmd / Ctrl + Z**: Undo your last action.
 - **Cmd / Ctrl + Shift + Z**: Redo.
 - **Cmd / Ctrl + C / X / V**: Copy, cut, and paste selections. **Cmd / Ctrl + A** selects the whole canvas.
+- **Cmd / Ctrl + G**: On VECTOR, group the selected shapes ([Groups](vector.md#groups)). **Shift + Cmd / Ctrl + G** ungroups.
 - **Cmd / Ctrl + S**: Save the project. **Cmd / Ctrl + E**: Export.
 - **F1 to F12**: In Edit Mode, type characters from your active character palette
   ([Typing Text Directly](characters.md#typing-text-directly)). On a Mac you may need to hold **Fn**, or turn on
@@ -1581,8 +1582,10 @@ list, and opens either when clicked; it shows only with a mouse or trackpad, whe
   - **Layers**, on the picked one: **Layer: Rename**, **Layer: Duplicate**, **Layer: Delete**, **Layer: Hide** or
     **Layer: Show**, and **Layer: Pick the base**; and **Make art layer** from the selection.
   - **VECTOR**, on the selected shapes: **Selected shapes: Forward**, **Back**, **To front** and **To back** (the top or
-    bottom of their own vector layer), and **Duplicate** (copies on top, selected, as a paste puts them, leaving the
-    clipboard as it was).
+    bottom of their own vector layer), **Duplicate** (copies on top, selected, as a paste puts them, leaving the
+    clipboard as it was), **Group selected shapes**, **Ungroup selected groups**, **Step into the selected group**,
+    **Step out of the group** ([Groups](vector.md#groups)), **Delete selected shapes**, and **Selected shapes: Join**,
+    **Add** and **Subtract**.
   - **Rooms**: **Start a room**, **Join a Room…**, **Copy link** (**Copy address** in the desktop app), **Settings and
     stats**, **End room** (asked first), **Leave Room** and **Show others' cursors**.
   - **Tool options**: each tool's checkboxes, toggles and choices in the tab showing, with the tool's name first

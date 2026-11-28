@@ -1,11 +1,12 @@
 <script setup>
 // VECTOR's options row. With Vector select: Copy, Cut and Paste, and with shapes selected Forward and Back (the
-// stacking order), Join, Separate, Add, Subtract and Delete (one shape's gradient's selected stop, or else the shapes), each one
+// stacking order), Group and Ungroup, Join, Separate, Add, Subtract and Delete (one shape's gradient's selected stop, or else the shapes), each one
 // undo step, and on one shape with two gradients Fill or Stroke. Fill and Stroke, and the stroke's width, caps,
 // joins and miter limit, are the color pair's (ColorsPage, useVectorStyle). While Follow a path… picks (the Keys
 // panel's), the hint says how, on a phone too. While a shape's points are edited,
 // the Point row: the selected point Smooth, Free or Sharp, and Delete (the selected stop of its gradient, or else the
-// point); Esc or empty canvas ends it. With one art layer selected, Edit art steps into it. On a shape with two gradients, Fill or Stroke too. The buttons are icons, named in their titles; a phone's rows have no label or hint.
+// point); Esc or empty canvas ends it. Group, Ungroup, Join, Add, Subtract and Delete run the commands
+// table's rows, and one that can't run is off with its reason in its title. With one art layer selected, Edit art steps into it. On a shape with two gradients, Fill or Stroke too. The buttons are icons, named in their titles; a phone's rows have no label or hint.
 import { computed } from 'vue';
 import { useMediaQuery } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
@@ -14,9 +15,9 @@ import { useProjectStore } from '@/store/ProjectStore';
 import { useDrawingStore } from '@/store/DrawingStore';
 import { useWorkspaceStore } from '@/store/WorkspaceStore';
 import { useVectorStyle } from '@/composables/useVectorStyle.js';
-import { allClosed, allPoints, isGradient, setFree, setSmooth } from '@/document/shapes.js';
+import { allPoints, isGradient, setFree, setSmooth } from '@/document/shapes.js';
 import { isArt } from '@/document/artLayers.js';
-import { loadBooleans } from '@/lib/shapeBooleans.js';
+import { commandById, commandContext, reasonWords, runCommand } from '@/lib/commands';
 import { gradientKey, gradientSlot, removeStop } from '@/tools/gradientHandles.js';
 import { deleteSelectedPoint, pickedPoints } from '@/tools/vnode.js';
 import { copyShapes, cutShapes, pasteShapes } from '@/composables/vectorClipboard.js';
@@ -33,7 +34,6 @@ const style = useVectorStyle(), { selected } = style;
 const editing = computed(() => workspace.activeTool === 'vselect' && selected.value.length > 0);
 const styling = computed(() => ['vselect', 'vnode', 'pen', 'vshape'].includes(workspace.activeTool));
 
-const forward = () => project.restackShapes(selected.value, 'forward');
 const copy = () => copyShapes(project, workspace);
 const cut = () => cutShapes(project, workspace);
 const paste = () => pasteShapes(project, workspace);
@@ -41,37 +41,27 @@ const paste = () => pasteShapes(project, workspace);
 const pasteTitle = computed(() => (workspace.vectorClipboard
   ? t('vector.pasteTitle', { key: shortcut('mod', 'V') })
   : t('toolbar.selection.pasteElsewhereTitle', { key: shortcut('mod', 'V') })));
-// Join and Separate: the selection afterwards is what they made. Not an art layer: it has no outlines.
-const canJoin = computed(() => selected.value.length > 1 && !selected.value.some((key) => isArt(project.shapes.get(key))));
+// The commands table's rows: run as a key or the right-click menu runs them, and why each can't run now (or null).
+const run = (id) => runCommand(id, commandContext(project, workspace));
+const off = computed(() => {
+  const ctx = commandContext(project, workspace);
+  return Object.fromEntries(['group', 'ungroup', 'join', 'add', 'subtract'].map((name) => {
+    const why = commandById(`vector.${name}`).available(ctx);
+    return [name, why === true ? null : reasonWords(why)];
+  }));
+});
+// Separate: the selection afterwards is what it made.
 const canSeparate = computed(() => !!project.shapes.get(selected.value[0])?.more);
-const join = () => {
-  const key = project.joinShapes(selected.value);
-  if (key) workspace.vectorSelected = [key];
-};
 const separate = () => {
   const keys = project.separateShape(selected.value[0]);
   if (keys) workspace.vectorSelected = keys;
 };
-// Add and Subtract: two or more closed shapes, the result selected. The math loads the first time.
-const canCombine = computed(() => selected.value.length > 1 && selected.value.every((key) => allClosed(project.shapes.get(key))));
-const combine = async (op) => {
-  await loadBooleans();
-  const key = project.combineShapes(selected.value, op);
-  if (key) workspace.vectorSelected = [key];
-};
-const back = () => project.restackShapes(selected.value, 'back');
 // Edit art: one art layer selected. Stepping in shows the ANSI tab, where the usual tools draw in it. Off while someone
 // else in the room is drawing in it, and its title says who.
 const artKey = computed(() => (selected.value.length === 1 && isArt(project.shapes.get(selected.value[0])) ? selected.value[0] : null));
 const artLocked = computed(() => artKey.value && drawing.lockedWords(artKey.value));
 const editArt = () => {
   if (project.enterArt(artKey.value)) workspace.editorTab = 'output';
-};
-const remove = () => {
-  if (workspace.vectorStop !== null) return removeStop(project, workspace);
-  const before = project.shapes;
-  project.deleteShapes(selected.value);
-  if (project.shapes !== before) workspace.vectorSelected = []; // or refused (a layer someone's drawing in): still selected
 };
 // The Point row: the shape whose points are edited, and its selected point.
 const pointsOf = computed(() => workspace.activeTool === 'vnode' && workspace.vectorPoints && project.shapes.get(workspace.vectorPoints));
@@ -115,7 +105,7 @@ const gradientOf = (slot) => {
       <span v-if="!phone" class="option-label">{{ t('vector.gradientLabel') }}</span>
       <button v-for="slot in ['fill', 'stroke']" :key="slot" class="text" :title="t('vector.gradientSlotTitle')" :aria-pressed="gradientSlot(twoGradients, workspace) === slot" @click="gradientOf(slot)">{{ t(`vector.${slot}`) }}</button>
     </template>
-    <span v-if="!phone" class="hint">{{ t('vector.pointsHint') }}</span>
+    <span v-if="!phone" class="hint extra">{{ t('vector.pointsHint') }}</span>
   </div>
   <div v-else-if="editing || styling" class="tool-setting-group vector-options">
     <template v-if="workspace.activeTool === 'vselect'">
@@ -126,20 +116,24 @@ const gradientOf = (slot) => {
     <template v-if="editing">
       <button v-if="artKey" class="text" :title="artLocked || t('art.editTitle')" :disabled="!!artLocked" :data-off-reason="artLocked ? '' : undefined" @click="editArt">{{ t('art.edit') }}</button>
       <div class="divider"/>
-      <button :title="t('vector.forwardTitle')" :aria-label="t('vector.forward')" @click="forward"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" aria-hidden="true"><path fill-rule="evenodd" d="M320 32 496 208H384V352H256V208H144ZM320 384 576 480 320 576 64 480ZM320 432 192 480 320 528 448 480Z"/></svg></button>
-      <button :title="t('vector.backTitle')" :aria-label="t('vector.back')" @click="back"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" aria-hidden="true"><path fill-rule="evenodd" d="M256 32H384V176H496L320 352 144 176H256ZM320 384 576 480 320 576 64 480ZM320 432 192 480 320 528 448 480Z"/></svg></button>
-      <button :title="t('vector.joinTitle')" :aria-label="t('vector.join')" :disabled="!canJoin" @click="join"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" aria-hidden="true"><circle cx="232" cy="320" r="168"/><circle cx="408" cy="320" r="168"/></svg></button>
+      <button :title="t('vector.forwardTitle')" :aria-label="t('vector.forward')" @click="run('vector.forward')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" aria-hidden="true"><path fill-rule="evenodd" d="M320 32 496 208H384V352H256V208H144ZM320 384 576 480 320 576 64 480ZM320 432 192 480 320 528 448 480Z"/></svg></button>
+      <button :title="t('vector.backTitle')" :aria-label="t('vector.back')" @click="run('vector.backward')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" aria-hidden="true"><path fill-rule="evenodd" d="M256 32H384V176H496L320 352 144 176H256ZM320 384 576 480 320 576 64 480ZM320 432 192 480 320 528 448 480Z"/></svg></button>
+      <div class="divider"/>
+      <button :title="off.group ?? t('vector.groupTitle', { key: shortcut('mod', 'G') })" :aria-label="t('vector.group')" :disabled="!!off.group" :data-off-reason="off.group ? '' : undefined" @click="run('vector.group')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" aria-hidden="true"><path d="M64 64H208V112H112V208H64ZM432 64H576V208H528V112H432ZM64 432H112V528H208V576H64ZM528 432H576V576H432V528H528ZM176 176H312V312H176ZM328 328H464V464H328Z"/></svg></button>
+      <button :title="off.ungroup ?? t('vector.ungroupTitle', { key: shortcut('shift', 'mod', 'G') })" :aria-label="t('vector.ungroup')" :disabled="!!off.ungroup" :data-off-reason="off.ungroup ? '' : undefined" @click="run('vector.ungroup')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" aria-hidden="true"><path d="M80 80H288V288H80ZM352 352H560V560H352ZM400 64H576V240H528V112H400ZM64 400H112V528H240V576H64Z"/></svg></button>
+      <div class="divider"/>
+      <button :title="off.join ?? t('vector.joinTitle')" :aria-label="t('vector.join')" :disabled="!!off.join" :data-off-reason="off.join ? '' : undefined" @click="run('vector.join')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" aria-hidden="true"><circle cx="232" cy="320" r="168"/><circle cx="408" cy="320" r="168"/></svg></button>
       <button :title="t('vector.separateTitle')" :aria-label="t('vector.separate')" :disabled="!canSeparate" @click="separate"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" aria-hidden="true"><circle cx="168" cy="320" r="128"/><circle cx="472" cy="320" r="128"/></svg></button>
-      <button :title="t('vector.addTitle')" :aria-label="t('vector.add')" :disabled="!canCombine" @click="combine('add')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" aria-hidden="true"><path d="M96 96H384V256H544V544H256V384H96Z"/></svg></button>
-      <button :title="t('vector.subtractTitle')" :aria-label="t('vector.subtract')" :disabled="!canCombine" @click="combine('subtract')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" aria-hidden="true"><path d="M96 96H384V256H256V384H96Z"/><path fill-rule="evenodd" opacity=".45" d="M256 256H544V544H256ZM296 296V504H504V296Z"/></svg></button>
-      <button :title="t('vector.deleteTitle')" :aria-label="t('common.delete')" aria-keyshortcuts="Delete Backspace" @click="remove" v-html="TRASH"/>
+      <button :title="off.add ?? t('vector.addTitle')" :aria-label="t('vector.add')" :disabled="!!off.add" :data-off-reason="off.add ? '' : undefined" @click="run('vector.add')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" aria-hidden="true"><path d="M96 96H384V256H544V544H256V384H96Z"/></svg></button>
+      <button :title="off.subtract ?? t('vector.subtractTitle')" :aria-label="t('vector.subtract')" :disabled="!!off.subtract" :data-off-reason="off.subtract ? '' : undefined" @click="run('vector.subtract')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" aria-hidden="true"><path d="M96 96H384V256H256V384H96Z"/><path fill-rule="evenodd" opacity=".45" d="M256 256H544V544H256ZM296 296V504H504V296Z"/></svg></button>
+      <button :title="t('vector.deleteTitle')" :aria-label="t('common.delete')" aria-keyshortcuts="Delete Backspace" @click="run('vector.delete')" v-html="TRASH"/>
       <template v-if="twoGradients">
         <div class="divider"/>
         <span v-if="!phone" class="option-label">{{ t('vector.gradientLabel') }}</span>
         <button v-for="slot in ['fill', 'stroke']" :key="slot" class="text" :title="t('vector.gradientSlotTitle')" :aria-pressed="gradientSlot(twoGradients, workspace) === slot" @click="gradientOf(slot)">{{ t(`vector.${slot}`) }}</button>
       </template>
       <span v-if="workspace.pickingPath" class="hint">{{ t('vector.pickPathHint') }}</span>
-      <span v-else-if="!phone" class="hint">{{ t('vector.selectHint') }}</span>
+      <span v-else-if="!phone" class="hint extra">{{ t('vector.selectHint') }}</span>
     </template>
   </div>
 </template>

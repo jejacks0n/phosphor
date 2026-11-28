@@ -20,6 +20,7 @@ import VectorOverlay from '@/components/VectorOverlay.vue';
 import EditToolbar from '@/components/EditToolbar.vue';
 import AnsiEditor from '@/components/AnsiEditor.vue';
 import KeyValues from '@/components/KeyValues.vue';
+import KeysPanel from '@/components/KeysPanel.vue';
 
 async function drawing() {
   const app = await createTestApp();
@@ -706,7 +707,6 @@ test('the Keys panel shows a shape in a group where it shows, and typing X moves
   await nextTick();
   expect(corner(project, a)).toMatchObject({ x: 12, y: 4 });
   expect(x.value).toBe('20');
-  expect((await mount(KeyValues, { part: 'transform', shapeKey: g })).querySelector('input')).toBeNull(); // a group's: not yet
 });
 
 test('with a group elsewhere, an art layer drawn into past its corner stays where its cells are', async () => {
@@ -1029,4 +1029,134 @@ test('someone inside an art layer deeper in a group refuses ungrouping it in an 
   project._locks = { ann: { key: art, name: 'Ann' } };
   expect(project.ungroupShapes([group])).toEqual([]);
   expect(project.shapes.has(group)).toBe(true);
+});
+
+// The commands, the options row's buttons and the Keys panel.
+
+const buttons = (host) => [...host.querySelectorAll('.secondary-row .vector-options > button')];
+const label = (el) => (el.getAttribute('aria-label') || el.textContent).trim();
+const named = (host, name) => buttons(host).find((el) => label(el) === name);
+
+test('Group and Ungroup sit after Forward and Back; on a phone they stay in sight and Delete goes into ⋯', async () => {
+  const { project, workspace, keys: [a, b] } = await drawing(); // the browser tests' window is a phone's width
+  workspace.editorTab = 'vector';
+  workspace.vectorSelected = [a, b];
+  const host = await mount(EditToolbar);
+  host.style.width = '320px'; // a small phone's
+  const frames = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  await frames();
+  await frames();
+  const order = buttons(host).map(label);
+  expect(order.slice(order.indexOf('Forward'))).toEqual(['Forward', 'Back', 'Group', 'Ungroup', 'Join', 'Separate', 'Add', 'Subtract', 'Delete']);
+  const shown = buttons(host).filter((el) => el.offsetParent).map(label);
+  expect(shown).toEqual(expect.arrayContaining(['Group', 'Ungroup']));
+  expect(shown).not.toContain('Delete');
+  host.querySelector('.options-more .dropdown-trigger').click();
+  await frames();
+  const folded = [...document.querySelectorAll('.options-more .dropdown-content button')].map((el) => el.textContent.trim());
+  expect(folded).toContain('Delete');
+  expect(folded).not.toContain('Group');
+  expect(folded).not.toContain('Ungroup');
+
+  expect([named(host, 'Ungroup').disabled, named(host, 'Ungroup').title]).toEqual([true, 'Select a group to ungroup']);
+  expect(named(host, 'Ungroup').hasAttribute('data-off-reason')).toBe(true);
+  named(host, 'Group').click();
+  await nextTick();
+  const [g] = workspace.vectorSelected;
+  expect(isGroup(project.shapes.get(g))).toBe(true);
+  workspace.vectorSelected = [g, project.addShape(rectShape(30, 30, 38, 38))];
+  await nextTick();
+  for (const name of ['Join', 'Add', 'Subtract']) {
+    expect([named(host, name).disabled, named(host, name).title]).toEqual([true, `${name} combines shapes, not groups: step into the group to combine its shapes`]);
+  }
+  workspace.vectorSelected = [g];
+  await nextTick();
+  named(host, 'Ungroup').click();
+  await nextTick();
+  expect(project.shapes.has(g)).toBe(false);
+});
+
+test('a selected group shows Transform and Z, and Add key offers only those', async () => {
+  const { project, workspace, keys: [a, b] } = await drawing();
+  project.setAnimate(true);
+  const g = project.groupShapes([a, b]);
+  project.addFrame('blank');
+  Object.assign(workspace, { editorTab: 'vector', vectorSelected: [g] });
+  const host = await mount(KeysPanel);
+  host.querySelector('.add-key .dropdown-trigger').click();
+  await nextTick();
+  expect([...document.querySelectorAll('.add-key .dropdown-content button')].map((el) => el.textContent.trim())).toEqual(['Transform', 'Stack']);
+  project.addKey(g, 'transform');
+  project.updateShapes([[g, transformed(project.shapes.get(g), translation(4, 2))]]);
+  project.addKey(g, 'z');
+  await nextTick();
+  const rows = () => [...host.querySelectorAll('div.row[data-part]')].map((row) => row.dataset.part);
+  expect(rows()).toEqual(['transform', 'z']);
+  expect(host.querySelector('.guide')).toBeNull();
+
+  const values = await mount(KeyValues, { part: 'transform', shapeKey: g });
+  const read = () => [...values.querySelectorAll('input')].map((input) => input.value);
+  expect(read()).toEqual(['16', '8', '0', '100', '100']); // the middle of what's in it (2..22 by 2..10), where it shows
+  const type = async (i, value) => {
+    const input = values.querySelectorAll('input')[i];
+    input.value = value;
+    input.dispatchEvent(new Event('change'));
+    await nextTick();
+  };
+  await type(0, '20');
+  expect(project.shapes.get(g).m).toEqual([1, 0, 0, 1, 8, 2]);
+  expect(project.shapes.get(a).m).toEqual([1, 0, 0, 1, 0, 0]);
+  await type(2, '180');
+  expect(read().slice(0, 3)).toEqual(['20', '8', '180']); // it turns about that middle
+  expect(project.shapes.get(g).m[0]).toBeCloseTo(-1, 5);
+
+  // Stack counts what's beside it: the group and the third shape.
+  const stack = await mount(KeyValues, { part: 'z', shapeKey: g });
+  expect(stack.textContent.trim()).toBe('1 of 2');
+});
+
+test('a nested group shows X and Y where it shows; one holding an art layer has X and Y alone, on whole cells', async () => {
+  const { project, keys: [a, b, c] } = await drawing();
+  const inner = project.groupShapes([a]), outer = project.groupShapes([inner, b]);
+  project.updateShapes([[outer, transformed(project.shapes.get(outer), translation(10, 0))]]);
+  const values = await mount(KeyValues, { part: 'transform', shapeKey: inner });
+  const x = () => values.querySelector('input');
+  expect(x().value).toBe('16'); // a's middle, 6, carried by the outer group
+  x().value = '26';
+  x().dispatchEvent(new Event('change'));
+  await nextTick();
+  expect(corner(project, a)).toMatchObject({ x: 22, y: 2 });
+  expect(project.shapes.get(outer).m.slice(4)).toEqual([10, 0]);
+
+  const art = project.addShape(makeArt({ m: [1, 0, 0, 1, 20, 18], art: { cols: 1, rows: 1, cells: [[0, 'A', '#ff0000', null]] } }));
+  const held = project.groupShapes([art, c]);
+  const cells = await mount(KeyValues, { part: 'transform', shapeKey: held });
+  const [cx, cy] = cells.querySelectorAll('input');
+  expect(cells.querySelectorAll('input')).toHaveLength(2);
+  const was = [Number(cx.value), Number(cy.value)];
+  cy.value = String(was[1] + 3.2);
+  cy.dispatchEvent(new Event('change'));
+  await nextTick();
+  expect(project.shapes.get(held).m.slice(4)).toEqual([0, 4]);
+});
+
+// moveKeys names where the keys went, which for a group can be a frame it can't live on; the panel keeps only live ones.
+test('a group\'s key moved where nothing of it is doesn\'t stay selected in the Keys panel', async () => {
+  const { project, workspace } = await drawing();
+  project.setAnimate(true);
+  project.addFrame('blank');
+  const d = project.addShape(rectShape(30, 30, 38, 38));
+  const g = project.groupShapes([d]);
+  project.addFrame('blank');
+  project.updateShapes([[g, transformed(project.shapes.get(g), translation(2, 0))]]); // keyed on frame 3: a Transform row
+  project.showFrame(1);
+  Object.assign(workspace, { editorTab: 'vector', vectorSelected: [g] });
+  await mount(KeysPanel);
+  for (const drag of [null, {}]) {
+    workspace.selectedKeys = project.moveKeys(g, [{ part: 'transform', at: 1 }], -1, drag); // back to frame 1, where d isn't
+    await nextTick();
+    expect(project.frames[0].changes.has(g)).toBe(false);
+    expect(workspace.selectedKeys).toEqual([]);
+    if (drag) project.endKeyDrag(drag);
+  }
 });

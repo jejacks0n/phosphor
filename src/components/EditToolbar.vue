@@ -112,7 +112,7 @@ const moreTools = computed(() => tools.value.filter(({ slot }) => hiddenSlots.va
 // where it is, out of the layout (data-folded: an attribute, so Vue's class patching leaves it), and the menu's items
 // are copies of it that press it, taken again as the menu opens (a disabled state, a title or a check may have changed
 // since). A divider, or a group, left with nothing after it folds too. A row too wide even with all of them folded
-// (sliders and segmented choices can't fold) folds nothing and scrolls, as before.
+// (sliders and segmented choices can't fold) folds nothing and scrolls, as before. VECTOR's hint goes before any button.
 const optionsRow = useTemplateRef('optionsRow');
 const foldedOptions = ref([]);
 const FOLDABLE = ':scope > .tool-setting-group > button, :scope > .tool-setting-group > label.checkbox-wrapper';
@@ -143,6 +143,8 @@ function fitOptions() {
   row.querySelectorAll('[data-folded]').forEach((el) => el.removeAttribute('data-folded'));
   more.hidden = true;
   const folded = [];
+  // VECTOR's hint goes first: no button gives way to words about the canvas.
+  if (over()) row.querySelectorAll(':scope > .vector-options > span.hint.extra').forEach((el) => el.setAttribute('data-folded', ''));
   if (over()) {
     more.hidden = false;
     const foldables = [...row.querySelectorAll(FOLDABLE)];
@@ -840,6 +842,7 @@ div.secondary-row::-webkit-scrollbar {
 }
 
 div.secondary-row [data-folded],
+div.vector-options > :deep([data-folded]),
 div.secondary-row > .options-more[hidden] {
   display: none;
 }
@@ -1150,7 +1153,25 @@ div.vector-options > :deep(button) {
   border: 1px solid var(--border);
 }
 
-/* A phone's VECTOR row is its widest: its buttons a little narrower and closer, it fits a 375px phone. */
+/* An off button with a reason still takes the pointer, for its tooltip to say it, and looks no different under it. */
+div.vector-options > :deep(button[data-off-reason]:disabled) {
+  pointer-events: auto;
+}
+@media (hover: hover) {
+  div.vector-options > :deep(button:disabled:hover) {
+    transform: none;
+    background: var(--surface-2);
+    border-color: var(--border);
+    box-shadow: 0 1px 2px color-mix(in srgb, var(--shadow) 20%, transparent);
+  }
+
+  div.vector-options > :deep(button:disabled:hover svg) {
+    fill: var(--text-faint);
+    color: var(--text-faint);
+  }
+}
+
+/* A phone's VECTOR row is its widest: its buttons a little narrower and closer, so fewer of them fold into ⋯. */
 @media (max-width: 768px) {
   div.tool-setting-group.vector-options {
     gap: 4px;

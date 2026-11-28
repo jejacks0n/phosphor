@@ -1,4 +1,5 @@
 import { ref, unref } from 'vue';
+import { isMac } from '@/lib/keyLabels';
 import { dragZoom, stepZoom } from '@/lib/zoom';
 import { onIOS } from '@/lib/platform';
 import { usePlayback } from '@/composables/usePlayback';
@@ -218,7 +219,8 @@ export function useEditorInteractions(options) {
     // Ignore touch-based pointer events to let handleTouchStart manage them
     // with the appropriate delay and multi-touch logic.
     if (event.pointerType === 'touch') return;
-    if (event.button === 2) return; // the right button draws nothing
+    // The right button draws nothing; nor, on a Mac's VECTOR, does Ctrl-click, which opens its menu as a right-click does.
+    if (event.button === 2 || (isMac && event.ctrlKey && workspaceStore?.editorTab === 'vector')) return;
 
     // Safari fix: if focus is stuck in a dropdown/select, the first click on the
     // canvas might be consumed just to clear focus. Proactively blurring

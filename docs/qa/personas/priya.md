@@ -36,6 +36,7 @@ every key, easing and path where she left it.
 - VECTOR's Shape tool, the Pen, Vector select and the Node tool, Fill and Stroke
   ([Vector shapes](../../vector.md)), and importing SVG ([Importing SVG](../../vector.md#importing-svg)).
 - Art layers: Make art layer, Edit art, Done ([Art layers](../../vector.md#art-layers)).
+- Groups: Cmd+G, double-click to step in, the right-click menu ([Groups](../../vector.md#groups)).
 - The Keys panel: keys per part, easings, motion, values, key drags ([Tweens](../../animation.md#tweens),
   [The Keys panel](../../animation.md#the-keys-panel)).
 - Start and End, Follow a path…, Along, Guide ([Following a path](../../animation.md#following-a-path),
@@ -55,7 +56,7 @@ every key, easing and path where she left it.
 - A blank canvas at its default size: 80 columns by 25 lines (Dimensions 80 by 50), 2,000 cells.
 - 24 frames at 12 frames per second (8 to begin with), the last held for 0.5 s: 48,000 cells across the frames.
 - 12 items on one vector layer: the 4 shapes from `gradients.svg`, a ball, a curve, a spark line, two dots that follow
-  them, and 3 art layers (each a few cells to a 10 by 4 block).
+  them, and 3 art layers (each a few cells to a 10 by 4 block). Step 32 adds an arm, a hand and their group at the end.
 - Three cells layers at most (Base, Layer 1 and one more); one vector layer.
 - Bigger: 160 columns by 50 lines (8,000 cells, 192,000 across 24 frames).
 - At the edge: 40,000 cells a frame, the most animation holds; 201 by 200 lines (40,200 cells) is just past it.
@@ -458,5 +459,31 @@ Alt+`,` while typing in Edit Mode (it types; Escape first), and Bake with the sl
 **Free time:** she'd export the GIF again at 160 by 50 and time it, export animated .utf8ans and play it in the
 terminal, look for a PNG sequence or an MP4, try Merge down with frames (it's off: a layer is under every frame) and
 say whether its title says why, and open the GIF in a second page to watch it loop.
+
+## Groups
+
+### 32. Group an arm and swing it
+- Does: on frame 1, draws a long ellipse for a character's arm and a small circle at its end for the hand, selects both
+  with Vector select and presses Cmd+G; on frame 3 turns the group by the knob above its box, then gives the group's
+  frame 1 Transform key Linear. Back on frame 1, double-clicks the group, clicks the hand, and on frame 3 drags it a
+  little, giving its frame 1 Transform key Linear too. Presses Escape twice and plays. Then stops on frame 1,
+  right-clicks the arm and chooses Ungroup.
+- Expects: Cmd+G puts one box round both, and a click on either selects the two; the turn keys the group's Transform,
+  and + Add key offers only Transform and Stack for it (no Follow a path…); the arm and hand turn together over frames 1
+  to 3. A double-click shows a dashed frame round the group with its name ("Group 1") in a tag, "Editing group" and Done
+  in the options row, and nothing else dims; the hand keys on its own, and moves within the arm's swing. The first
+  Escape deselects and the second steps out. The right-click menu selects the group first and lists every command, the
+  ones that can't run grayed and saying why on hover; Ungroup leaves both shapes selected, looking the same on frames 1
+  and 3 (frame 2 can differ, since the group turned) ([Groups](../../vector.md#groups),
+  [The right-click menu](../../vector.md#the-right-click-menu)).
+- Probes: `undo-redo`: undo the Ungroup and check the group and its keys come back, then redo it; `again`: group the
+  arm, group that group with the ball, step two levels in, and leave with Done; `out-of-order`: select the group and
+  look at Join, Add and Subtract (off), and right-click while the Pen has a curve under way (nothing
+  opens, and the curve goes on); `back-out`: open the right-click menu and press Escape; `interrupt`: rename the group
+  on its tag and press Escape mid-name; `extremes`: a name of 40 characters and emoji.
+- Rated: yes, wants Cmd+G, and Enter to step in
+
+**Free time:** she'd try to drag a shape into a group from LAYERS, give the group a color and see every shape take it,
+and copy the group to another frame.
 
 ## Known

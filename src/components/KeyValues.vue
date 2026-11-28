@@ -4,8 +4,8 @@ import { useI18n } from 'vue-i18n';
 import { useProjectStore } from '@/store/ProjectStore';
 import { useWorkspaceStore } from '@/store/WorkspaceStore';
 import { usePlayback } from '@/composables/usePlayback';
-import { allPoints, invert, isGradient, multiply, stacked, strokeOf, withShape } from '@/document/shapes.js';
-import { movedBy } from '@/document/groups.js';
+import { allPoints, invert, isGradient, multiply, rectShape, stacked, strokeOf, translation, withShape } from '@/document/shapes.js';
+import { groupBounds, hasArtWithin, isGroup, movedBy, worldMatrixOf } from '@/document/groups.js';
 import { isArt } from '@/document/artLayers.js';
 import { transformValues, withTransformValue } from '@/lib/shapeValues.js';
 import { pathOf, placedShapes } from '@/document/followers.js';
@@ -13,15 +13,23 @@ import { pathOf, placedShapes } from '@/document/followers.js';
 // One Keys panel row's values on the frame showing: typing one changes the shape there, which keys that part there
 // (the store notes what an edit changed). A follower on its path shows its X and Y there, not typed (the path decides),
 // and its Turn and Scale as its own (Face the path turns it on top); its Along is a percent, or, moving with the
-// path's Start or End, that tip's, not typed. A shape in a group shows its X and Y where it shows too.
+// path's Start or End, that tip's, not typed. A shape in a group shows its X and Y where it shows too. A group's are
+// those of the box round what's in it; one with an art layer in it only moves, so it has X and Y, on whole cells.
 const props = defineProps({ part: { type: String, required: true }, shapeKey: { type: String, required: true } });
 const { t } = useI18n();
 const project = useProjectStore();
 const workspace = useWorkspaceStore();
 const playback = usePlayback();
 
-const shape = computed(() => project.shapes.get(props.shapeKey) ?? null); // the record, which typing changes
-const placed = computed(() => placedShapes(project).get(props.shapeKey)); // where it shows
+const record = computed(() => project.shapes.get(props.shapeKey) ?? null); // which typing changes
+// A group has no outline: a rectangle of the box round what's in it, in its own space, stands for it, carried by the
+// transform given. Null for a shape, or a group with nothing showing.
+const box = computed(() => (isGroup(record.value) ? groupBounds(project.shapes, props.shapeKey, project.pixelAspect) : null));
+const standIn = (m) => withShape(rectShape(box.value.x0, box.value.y0, box.value.x1, box.value.y1), { m, in: record.value.in });
+const shape = computed(() => (box.value ? standIn(record.value.m) : record.value));
+const placed = computed(() => (box.value ? standIn(worldMatrixOf(project.shapes, props.shapeKey)) // where it shows
+  : placedShapes(project).get(props.shapeKey)));
+const cells = computed(() => !!box.value && hasArtWithin(project.shapes, props.shapeKey)); // a group that only moves
 const onPath = computed(() => !!pathOf(placedShapes(project), props.shapeKey));
 // X and Y where it shows (a follower's on its path), the rest its own.
 const values = computed(() => {
@@ -33,11 +41,14 @@ const values = computed(() => {
 const tip = computed(() => (onPath.value && shape.value.follow.ride ? project.shapes.get(shape.value.follow.key) : null));
 const look = computed(() => (shape.value ? strokeOf(shape.value) : null));
 const pointCount = computed(() => allPoints(shape.value).length);
-const place = computed(() => stacked(project.shapes, project.shapeRank).findIndex(([key]) => key === props.shapeKey) + 1);
+// The stacking order among what's beside it: in the same group, or at the top.
+const beside = computed(() => stacked([...project.shapes].filter(([, each]) => each.in === record.value.in), project.shapeRank));
+const place = computed(() => beside.value.findIndex(([key]) => key === props.shapeKey) + 1);
 const FIELDS = [['x', 0.5], ['y', 0.5], ['turn', 1], ['scaleX', 1], ['scaleY', 1]];
 // An art layer's: its corner, on whole cells (a column across, two grid pixels down).
 const ART_FIELDS = [['x', 1, 'artX'], ['y', 2, 'artY']];
-const fields = computed(() => (isArt(shape.value) ? ART_FIELDS : FIELDS));
+const CELL_FIELDS = [['x', 1], ['y', 2]]; // a group's with an art layer in it
+const fields = computed(() => (isArt(shape.value) ? ART_FIELDS : cells.value ? CELL_FIELDS : FIELDS));
 
 // What's being typed, until it's set or left: playing redraws the values with every frame, and a field bound to the
 // value alone would be written back over the typing.
@@ -52,13 +63,19 @@ const set = (name, event) => {
   playback.pause();
   const value = parseFloat(event.target.value), share = SHARES.includes(name);
   if (Number.isFinite(value)) {
-    const next = name === 'width' ? withShape(shape.value, { width: Math.min(64, Math.max(0.5, value)) })
-      : share ? withShape(shape.value, { [name]: Math.min(100, Math.max(0, value)) / 100 })
-        : shape.value.in && (name === 'x' || name === 'y') ? movedThere(name, value)
-          : withTransformValue(shape.value, name, value, project.pixelAspect);
-    project.updateShapes([[props.shapeKey, next]]);
+    const next = cells.value ? movedByCells(name, value)
+      : name === 'width' ? withShape(shape.value, { width: Math.min(64, Math.max(0.5, value)) })
+        : share ? withShape(shape.value, { [name]: Math.min(100, Math.max(0, value)) / 100 })
+          : shape.value.in && (name === 'x' || name === 'y') ? movedThere(name, value)
+            : withTransformValue(shape.value, name, value, project.pixelAspect);
+    project.updateShapes([[props.shapeKey, box.value ? withShape(record.value, { m: next.m }) : next]]);
   }
   event.target.value = inUse(name);
+};
+// A group with an art layer in it moves by whole cells: a column across, two grid pixels down.
+const movedByCells = (name, value) => {
+  const by = name === 'x' ? translation(Math.round(value - values.value.x), 0) : translation(0, 2 * Math.round((value - values.value.y) / 2));
+  return withShape(shape.value, { m: movedBy(project.shapes, props.shapeKey, by) });
 };
 // In a group, X and Y are where it shows: typed, it moves there, written back through the group.
 const movedThere = (name, value) => {
@@ -87,7 +104,6 @@ const cased = (word) => word[0].toUpperCase() + word.slice(1);
 </script>
 
 <template>
-  <!-- A group has no values here yet: it's not among what shows. -->
   <div v-if="shape && placed" class="values">
     <template v-if="part === 'transform'">
       <label v-for="[name, step, title = name] in fields" :key="name" :title="t(`keysPanel.values.${title}Title`)">
@@ -110,7 +126,7 @@ const cased = (word) => word[0].toUpperCase() + word.slice(1);
     <button v-else-if="part === 'stroke'" class="chip" :class="{ none: !shape.stroke }" :style="chipStyle(shape.stroke)" :aria-label="t('keysPanel.values.stroke')" :title="t('keysPanel.values.stroke')" @click="openColor('bg')"></button>
     <span v-else-if="part === 'outline'" class="dim">{{ t('keysPanel.values.outline', { n: pointCount }, pointCount) }}</span>
     <span v-else-if="part === 'style'" class="dim">{{ t(`vector.cap${cased(look.cap)}`) }} · {{ t(`vector.join${cased(look.join)}`) }}</span>
-    <span v-else-if="part === 'z'" class="dim">{{ t('keysPanel.values.stack', { n: place, m: project.shapes.size }) }}</span>
+    <span v-else-if="part === 'z'" class="dim">{{ t('keysPanel.values.stack', { n: place, m: beside.length }) }}</span>
   </div>
 </template>
 

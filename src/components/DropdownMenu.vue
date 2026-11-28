@@ -13,6 +13,7 @@ const props = defineProps({
   up: { type: Boolean, default: false }, // opens above the trigger, for a trigger at the bottom of the window
 });
 
+const emit = defineEmits(['close']); // shut, by any way: a choice, Escape, a press outside, a scroll
 const isOpen = ref(false);
 const position = ref(null);
 const root = useTemplateRef('root');
@@ -32,8 +33,9 @@ const showMenu = (el) => {
 };
 async function toggle() {
   if (props.disabled) return;
-  isOpen.value = !isOpen.value;
-  if (!isOpen.value || anchored) return;
+  if (isOpen.value) return close();
+  isOpen.value = true;
+  if (anchored) return;
   const rect = root.value.getBoundingClientRect();
   const edge = props.up ? { bottom: `${document.documentElement.clientHeight - rect.top + 4}px` } : { top: `${rect.bottom + 4}px` };
   position.value = props.align === 'left'
@@ -45,7 +47,11 @@ async function toggle() {
   if (menu.left < MARGIN) position.value = { ...edge, left: `${MARGIN}px` };
   else if (menu.right > width - MARGIN) position.value = { ...edge, right: `${MARGIN}px` };
 }
-const close = () => { isOpen.value = false; };
+const close = () => {
+  if (!isOpen.value) return;
+  isOpen.value = false;
+  emit('close');
+};
 // A field in the menu that takes typing has the focus: a phone's keyboard coming up for it resizes the window and
 // scrolls the page to show the field, which isn't leaving the menu.
 const TYPED = 'input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=color]), textarea, select, [contenteditable]';

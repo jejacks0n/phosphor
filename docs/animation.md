@@ -256,6 +256,8 @@ A path that others follow, or one marked as a guide, has a **Guide** button on t
 
 ### Art Layers
 
+A [group](vector.md#groups) has only two parts too, Transform and Stack: keying them moves, turns, scales, or restacks everything in it together, and you can step in and key what's inside on its own. Its **X** and **Y** are the middle of the box round what's in it, and its Stack counts what's beside it. A group with an art layer in it has just **X** and **Y**, on whole cells.
+
 An [art layer](vector.md#art-layers) has only two parts, Transform and Stack (and Along while it follows a path), so those are its only rows and all **+ Add key** offers, with **Follow a path…**. Its Transform has just **X** and **Y**, its top left corner: X in columns, Y in grid pixels, two to a line. A value typed between cells lands on the nearest whole cell.
 
 ---

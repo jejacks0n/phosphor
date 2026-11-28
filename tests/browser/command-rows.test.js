@@ -194,9 +194,49 @@ test('Selected shapes: to front and to back restack as one step, on VECTOR with 
   expect(workspace.vectorClipboard).toBeFalsy(); // a duplicate isn't a copy
 });
 
+test('Group, Ungroup, Step into and out, Join, Add, Subtract and Delete: VECTOR\'s rows, each off with its reason', async () => {
+  const { project, workspace } = await drawing();
+  const [a, b] = [0, 10].map((x) => project.addShape(rectShape(x, 0, x + 6, 6, { fill: '#ff0000' })));
+  const reason = (id) => reasonOf(id, project, workspace);
+  const run = (id) => runCommand(id, ctxOf(project, workspace));
+  expect(listedCommands(ctxOf(project, workspace)).map(({ id }) => id)).not.toContain('vector.group'); // not on VECTOR
+  workspace.editorTab = 'vector';
+  workspace.vectorSelected = [];
+  expect(['group', 'ungroup', 'stepIn', 'stepOut', 'delete', 'join', 'add', 'subtract'].map((id) => reason(`vector.${id}`))).toEqual([
+    'Select shapes to group.', 'Select a group to ungroup', 'Select one group to step into', 'Not inside a group', 'Select shapes first',
+    'Select two or more shapes', 'Select two or more shapes', 'Select two or more shapes']);
+  workspace.vectorSelected = [a];
+  expect(reason('vector.ungroup')).toBe('Select a group to ungroup');
+  expect(reason('vector.stepIn')).toBe('Select one group to step into');
+  workspace.vectorSelected = [a, b];
+  run('vector.group');
+  const [g] = workspace.vectorSelected;
+  expect(project.shapes.get(g).group).toBe(true);
+  workspace.vectorSelected = [g, project.addShape(rectShape(0, 10, 6, 16, { fill: '#ff0000' }))];
+  expect(reason('vector.add')).toBe('Add combines shapes, not groups: step into the group to combine its shapes');
+  workspace.vectorSelected = [g];
+  run('vector.stepIn');
+  expect(workspace.vectorInside).toEqual([g]);
+  workspace.vectorSelected = [a, g]; // two levels
+  expect(reason('vector.group')).toBe('Only shapes on one layer and at one level can be grouped.');
+  run('vector.stepOut');
+  expect(workspace.vectorInside).toEqual([]);
+  const art = project.addShape(makeArt({ m: [1, 0, 0, 1, 2, 2], art: { cols: 1, rows: 1, cells: [[0, 'A', '#ff0000', null]] } }));
+  const line = project.addShape({ ...rectShape(0, 12, 6, 18, { stroke: '#ff0000' }), closed: false });
+  workspace.vectorSelected = [a, art];
+  expect(reason('vector.join')).toBe('Join combines shapes, not art layers');
+  workspace.vectorSelected = [g, line];
+  run('vector.ungroup');
+  workspace.vectorSelected = [a, line];
+  expect(reason('vector.join')).toBe(true);
+  expect(reason('vector.subtract')).toBe('Subtract needs closed shapes');
+  run('vector.delete');
+  expect([project.shapes.has(a), project.shapes.has(line), workspace.vectorSelected]).toEqual([false, false, []]);
+});
+
 test('every row added here has words in en and fr, and a reason with words in both', async () => {
   const { project, workspace } = await drawing();
-  const ids = COMMANDS.filter((c) => /^(drawing\.(bake|flatten|mergeDown|canvasSize|animate|font)|layer\.|vector\.(forward|backward|toFront|toBack|duplicate)|rooms\.)/.test(c.id));
+  const ids = COMMANDS.filter((c) => /^(drawing\.(bake|flatten|mergeDown|canvasSize|animate|font)|layer\.|vector\.(forward|backward|toFront|toBack|duplicate|group|ungroup|stepIn|stepOut|delete|join|add|subtract)|rooms\.)/.test(c.id));
   expect(ids.length).toBeGreaterThan(20);
   for (const c of ids) {
     expect(te(c.label.path, 'en') && te(c.label.path, 'fr'), c.id).toBe(true);
