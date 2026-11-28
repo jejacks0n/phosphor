@@ -867,17 +867,25 @@ div.tool-group > * {
   color: var(--text-faint);
 }
 
+/* Hovered, the trigger is on surface-3 (DropdownMenu's), so its icon is text, as a hovered tool's is. */
 .tools-menu :deep(.dropdown-trigger:hover) svg,
 .options-more :deep(.dropdown-trigger:hover) svg,
-.snap-menu :deep(.dropdown-trigger:hover svg),
+.snap-menu :deep(.dropdown-trigger:hover svg) {
+  fill: var(--text);
+  color: var(--text);
+}
+
 .tools-menu button.choice.on :deep(svg) {
   fill: var(--text-on-accent);
   color: var(--text-on-accent);
 }
 
-/* The active tool is in the menu: the ⋯ lights up like a tool button; so does a phone's magnet when it snaps. */
+/* The active tool is in the menu: the ⋯ lights up like a tool button, hovered or not; so does a phone's magnet when it
+   snaps. */
 .tools-menu.holds-active :deep(.dropdown-trigger),
-.snap-menu.on :deep(.dropdown-trigger) {
+.tools-menu.holds-active :deep(.dropdown-trigger:hover:not(:disabled)),
+.snap-menu.on :deep(.dropdown-trigger),
+.snap-menu.on :deep(.dropdown-trigger:hover:not(:disabled)) {
   background: var(--accent);
   border-color: var(--accent);
 }
@@ -937,8 +945,13 @@ span.slot-corner {
   pointer-events: none;
 }
 
-span.slot-corner.lit,
+/* Hovered, over its tool's button, unlit: text, as a hovered tool's icon is; lit, on the accent, hovered or not. */
 .tool-slot :deep(.dropdown-trigger:hover) span.slot-corner {
+  border-bottom-color: var(--text);
+}
+
+span.slot-corner.lit,
+.tool-slot :deep(.dropdown-trigger:hover) span.slot-corner.lit {
   border-bottom-color: var(--text-on-accent);
 }
 

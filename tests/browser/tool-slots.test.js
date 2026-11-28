@@ -1,7 +1,7 @@
 // Toolbar slots (EditToolbar, tools/groups.js): a group's tools share one slot showing the one last chosen, with a
 // corner that opens the rest; the ⋯ menu lists a hidden slot's tools one by one.
 import { test, expect, afterEach, beforeAll, afterAll } from 'vitest';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { createApp, nextTick } from 'vue';
 import { createTestApp, settle } from '../support/app.js';
 import { i18n } from '@/i18n';
@@ -123,4 +123,28 @@ test('with the active tool in the ⋯ menu, only the ⋯ and that tool\'s icons 
   const fills = Object.fromEntries(choices().map((b) => [b.textContent.trim(), getComputedStyle(b.querySelector('svg')).fill]));
   expect(fills.Zoom).toBe('rgb(1, 2, 3)');
   expect(Object.entries(fills).filter(([name, fill]) => name !== 'Zoom' && fill !== 'rgb(0, 170, 170)')).toEqual([]);
+});
+
+// Hovered, the ⋯ is on surface-3, so its icon is text, as the other tools' are; holding the tool in use, it stays lit,
+// on the accent with text-on-accent. Under BBS text-on-accent is black and surface-3 blue, so a mix-up hides the dots.
+test('a hovered ⋯ shows its icon in text, or stays lit holding the tool in use', async () => {
+  const { workspace } = await toolbar('output', 420);
+  for (const [name, value] of Object.entries({ '--text': 'rgb(255, 255, 255)', '--text-on-accent': 'rgb(1, 2, 3)', '--surface-3': 'rgb(0, 0, 170)', '--accent': 'rgb(85, 255, 255)' })) {
+    host.style.setProperty(name, value);
+  }
+  workspace.setActiveTool('pencil'); // a tool on the row, not in the menu
+  await frame();
+  const more = host.querySelector('article.tools-menu:not(.tool-slot) .dropdown-trigger');
+  await userEvent.hover(more);
+  expect([getComputedStyle(more).backgroundColor, getComputedStyle(more.querySelector('svg')).fill]).toEqual(['rgb(0, 0, 170)', 'rgb(255, 255, 255)']);
+  workspace.setActiveTool('zoom');
+  await frame();
+  expect([getComputedStyle(more).backgroundColor, getComputedStyle(more.querySelector('svg')).fill]).toEqual(['rgb(85, 255, 255)', 'rgb(1, 2, 3)']);
+  // A slot's corner, over its tool's button: text when hovered, text-on-accent when lit (its tool in use), hovered or not.
+  const slot = host.querySelector('article.tool-slot'), corner = () => getComputedStyle(slot.querySelector('span.slot-corner')).borderBottomColor;
+  await userEvent.hover(slot.querySelector('.dropdown-trigger'));
+  expect(corner()).toBe('rgb(255, 255, 255)');
+  workspace.setActiveTool(slot.querySelector('[data-tool]').dataset.tool);
+  await frame();
+  expect(corner()).toBe('rgb(1, 2, 3)');
 });

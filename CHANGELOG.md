@@ -86,7 +86,9 @@ under Unreleased.
   they showed as stand-ins or were taken for blocks. A cell keeps its byte from font to font, so a block a font
   doesn't draw shows that byte's glyph in a Latin-1 font.
 - With the tool in use in the toolbar's ⋯ menu, the menu's other icons took that tool's color, so they all but vanished
-  under Light. A menu whose words don't fit beside its button now opens on the other side rather than wrapping them.
+  under Light. Hovered or tapped, the ⋯ and a tool group's corner took a lit button's color on an unlit button, hard to
+  see under Light too. A menu whose words don't fit beside its button now opens on the other side rather than wrapping
+  them.
 - Installing from the Marketplace failed on a Phosphor opened over plain http at an address other than localhost (a
   development server reached from a phone, say): the browser gives such a page no way to check a plugin's files, so
   Phosphor now checks them itself there.
