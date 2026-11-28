@@ -1982,6 +1982,7 @@ test('a re-fetch doesn\'t lose changes numbered while it travels, and asks once'
   await reach(room, ann);
   checkNow(room);
   await expect.poll(() => asked().length, PATIENT).toBe(2);
+  await expect.poll(() => ann.project._sharing.asked, PATIENT).toBe(false); // the project's landed: asking isn't having it
   await allMatch(room, ann);
 });
 
