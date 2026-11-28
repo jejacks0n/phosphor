@@ -160,6 +160,9 @@ test('shows the character code under the cursor', async () => {
   project.setDrawingFont({ name: 'Topaz', height: 8, bytes: new Uint8Array(256 * 8) });
   await settle(project); // a font of another height draws the grid again, and typing waits for that
   expect(await at('␀')).toBe('0');
+  // Topaz is Latin-1 (#204): the cell at E9 (CP437's Θ) is é, said as Latin-1 says it, in the bar's own font
+  expect(await at('Θ')).toBe('233');
+  expect(host.querySelector('b.glyph').textContent).toBe('é');
   project.setDrawingFont(lowerAt240);
   await settle(project);
   expect(await at('▄')).toBe('240'); // the slot this font draws it from

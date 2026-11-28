@@ -166,9 +166,17 @@ describe('machineOf and charsOf', () => {
     expect(charsOf('viler/SYSTEM/FREEBSD/ISO07.F16')).toBe('greek');
     expect(charsOf('viler/SYSTEM/FREEBSD/ISO08.F16')).toBe('hebrew');
     expect(charsOf('viler/SYSTEM/FREEBSD/ISO01.F16')).toBe('latin1');
-    expect(charsOf('viler/SYSTEM/FREEBSD/ISO15_T.F16')).toBe('latin1');
-    expect(charsOf('moebius/discmaster/Xen-Wide-ISO9.f08')).toBe('latin1');
-    expect(charsOf('moebius/discmaster/ISOTopazPL.f08')).toBe('latin1');
+    expect(charsOf('viler/SYSTEM/FREEBSD/ISO01_T.F16')).toBe('latin1');
+    expect(charsOf('viler/SYSTEM/FREEBSD/ISO15_T.F16')).toBe('latin'); // a Latin script, but not Latin-1
+    expect(charsOf('moebius/discmaster/Xen-Wide-ISO9.f08')).toBe('latin');
+    expect(charsOf('moebius/discmaster/ISOTopazPL.f08')).toBe('latin');
+  });
+
+  it('Latin-1 is what the Fonts page\'s switch calls Latin-1, other Latin code pages are latin (#204)', () => {
+    for (const p of ['viler/SYSTEM/FREEDOS/CPIWIN12/CP1252.F16', 'moebius/discmaster/topaz.f08', 'moebius/discmaster/topaz_2x.f16', 'moebius/amiga/Topaz_a1200.F16'])
+      expect(charsOf(p), p).toBe('latin1');
+    for (const p of ['viler/SYSTEM/FREEDOS/CPIWIN12/CP1250.F16', 'viler/SYSTEM/FREEDOS/CPIISO12/CP912.F16', 'moebius/discmaster/TopazPL.f08', 'moebius/discmaster/topaz-CZ.f08', 'moebius/discmaster/Topaz852.f08'])
+      expect(charsOf(p), p).toBe('latin');
   });
 
   it('each name rule matches whole words, so unrelated fonts stay cp437', () => {

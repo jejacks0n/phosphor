@@ -1000,7 +1000,7 @@
       "groupPicked": "{n} picked",
       "tagReady": "Ready to paint",
       "tagGroups": {"machine": "Machine", "shape": "Shape", "chars": "Characters", "collection": "Collection", "other": "Other"},
-      "charsets": {"cp437": "CP437", "latin1": "Latin-1", "hebrew": "Hebrew", "arabic": "Arabic", "cyrillic": "Cyrillic", "greek": "Greek", "armenian": "Armenian", "petscii": "PETSCII"},
+      "charsets": {"cp437": "CP437", "latin1": "Latin-1", "latin": "Other Latin", "hebrew": "Hebrew", "arabic": "Arabic", "cyrillic": "Cyrillic", "greek": "Greek", "armenian": "Armenian", "petscii": "PETSCII"},
       "load": "+ Load",
       "loadTitle": "Load a font from your computer: a bitmap font (.F01 to .F32, or a PNG sheet), or a monospaced TrueType, OpenType, or WOFF font",
       "inUse": "In use",

@@ -3,7 +3,7 @@
 import { CP437, cp437Substitute } from './Cp437.js';
 import { graphemes } from './CharWidth.js';
 import { t } from '@/i18n';
-import { BLOCKS, CP437_BLOCKS, NARROW_WIDTHS, SAMPLE_CHARS, findBlocks, fontId, glyphRows, lit, litDrawn, maskOf, narrowWidthOf, ownWidthOf } from './BitmapGlyphs.js';
+import { BLOCKS, CP437_BLOCKS, NARROW_WIDTHS, SAMPLE_CHARS, findBlocks, fontId, glyphRows, guessCharset, lit, litDrawn, maskOf, narrowWidthOf, ownWidthOf } from './BitmapGlyphs.js';
 
 export { BLOCKS, CP437_BLOCKS, NARROW_WIDTHS, findBlocks, fontId, glyphRows, maskOf, narrowWidthOf, ownWidthOf };
 
@@ -98,9 +98,9 @@ export const fitFont = (char, font = null) => {
 };
 
 // A bitmap font's character set: 'latin1' (ISO 8859-1, as the Amiga's fonts are) or 'cp437'. Its own when it has one
-// (the Fonts page's switch), else guessed from its name. No font, a display font: CP437.
-const LATIN1_NAMES = /^(topaz(plus)?([12](plus)?|a500|a1200|kickstartv\d+)?|microknight(plus)?|p0tnoodle|mosoul|iso0?1t?|iso88591|cp819)(doubled|2x)?$/;
-export const guessCharset = (name = '') => (LATIN1_NAMES.test(name.toLowerCase().replace(/\+/g, 'plus').replace(/[^a-z0-9]/g, '')) ? 'latin1' : 'cp437');
+// (the Fonts page's switch), else guessed from its name (guessCharset, in BitmapGlyphs.js for the library's script). No
+// font, a display font: CP437.
+export { guessCharset };
 export const CHARSETS = Object.freeze(['cp437', 'latin1']);
 export const charsetOf = (font) => (!font ? 'cp437' : CHARSETS.includes(font.charset) ? font.charset : guessCharset(font.name));
 

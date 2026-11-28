@@ -1,6 +1,6 @@
 // Builds the font library's index from the mirrored files. Runs under plain Node: imports only modules that load there.
 import { CP437 } from '../src/lib/Cp437.js';
-import { findBlocks, fontId, glyphRows, ownWidthOf, SAMPLE_CHARS } from '../src/lib/BitmapGlyphs.js';
+import { findBlocks, fontId, glyphRows, guessCharset, ownWidthOf, SAMPLE_CHARS } from '../src/lib/BitmapGlyphs.js';
 import { LINKED_FONTS } from '../src/lib/linkedFonts.js';
 
 const SAMPLE_SLOTS = [...SAMPLE_CHARS].map((c) => CP437.indexOf(c));
@@ -58,7 +58,14 @@ const WORD_CHARS = [
   [/TOPAZ/, 'latin1'],
 ];
 
+// A Latin script's code page is Latin-1 only when the name says so as the Fonts page's switch does (guessCharset); the rest
+// (ISO 8859-2 to -16, Windows 1250, the Polish Topazes) are 'latin', other Latin, in CP437's names in the app.
 export function charsOf(path) {
+  const chars = scriptOf(path);
+  return chars === 'latin1' && guessCharset(nameOf(path)) !== 'latin1' ? 'latin' : chars;
+}
+
+function scriptOf(path) {
   const parts = path.split('/');
   const [collection, top] = parts;
   if (collection === 'moebius') {

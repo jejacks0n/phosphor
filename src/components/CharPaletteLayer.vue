@@ -73,7 +73,8 @@ const fold = (key) => { folds.value = open(key) ? [...folds.value, key] : folds.
 const visible = computed(() => groups.value.flatMap(g => (open(g.key) ? g.rows : [])));
 
 // Whether a glyph can go in a cell: one or two columns wide, as a terminal lays it out; with a drawing font, one it holds.
-const fits = (char) => fitsGrid(char) && (!project.drawingFont || slotOf(char, project.drawingFont) !== null);
+// A slot whose own character a block took has none to put in (tookFrom).
+const fits = (char) => fitsGrid(char) && (!project.drawingFont || (slotOf(char, project.drawingFont) !== null && !tookFrom(char)));
 const code = (char) => `U+${char.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')}`;
 // A glyph as text: in a Latin-1 font, the character its slot is (a cell holds é as CP437's Θ: BitmapFont.toText).
 const asText = (char) => toText(char, project.drawingFont);
@@ -237,9 +238,10 @@ const onDrop = (event, index) => {
 };
 
 // A font slot whose own character a block took (Blocks, on the Fonts page) has a private-use stand-in in the sheet.
+// A Latin-1 font's are its letters' (Û at DB), held by number whatever block it draws.
 const tookFrom = (char) => {
   const n = char.codePointAt(0) - 0xE000, font = project.drawingFont;
-  if (!font || n < 0 || n > 255) return null;
+  if (!font || latin1.value || n < 0 || n > 255) return null;
   const from = slotOf(SLOT_CHARS[n], font);
   return from === null ? null : { n, char: SLOT_CHARS[n], from };
 };

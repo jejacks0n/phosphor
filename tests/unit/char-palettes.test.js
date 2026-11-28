@@ -28,7 +28,8 @@ test("Character palettes: the built-in sets, glyph lists, fork naming, what a ce
   // What a cell may hold: one character, one or two columns wide (a terminal's width, not the
   // display font's advance), assigned and not private use.
   for (const ok of ['╬', '中', '🙂', '﷽', '☺', '👍🏽']) assert.equal(fitsGrid(ok), true, ok);
-  for (const bad of ['', '\u0301', 'ab', '\u200d', '\u00ad', '\ufeff', String.fromCharCode(0xd800), '\uE000', '\u0378']) assert.equal(fitsGrid(bad), false, escape(bad));
+  for (const bad of ['', '\u0301', 'ab', '\u200d', '\u00ad', '\ufeff', String.fromCharCode(0xd800), '\uE100', '\uF8FF', '\u0378']) assert.equal(fitsGrid(bad), false, escape(bad));
+  for (const slot of ['\uE000', '\uE0DF', '\uE0FF']) assert.equal(fitsGrid(slot), true, escape(slot)); // a font's slot by number (#204)
   assert.deepEqual(parseFind('U+2605'), { kind: 'code', chars: ['★'] });
   assert.deepEqual(parseFind('u+1fb00'), { kind: 'code', chars: ['🬀'] });
   assert.deepEqual(parseFind('box'), { kind: 'block', query: 'box' });
