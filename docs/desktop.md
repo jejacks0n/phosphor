@@ -93,7 +93,8 @@ You can join your own room from another window, by its address (`127.0.0.1:31337
 else, and since both windows go by your name, the one joining shows with its fingerprint: "ann #3f9a wants to join".
 Only one window at a time holds this computer's key, the one rooms know you by: the first window to open the Social tab
 or a room takes it. Each other window makes a key of its own when it first does, kept while that window is open,
-through its reloads.
+through its reloads. If Phosphor can't read this computer's saved key back, it makes a new one in its place, and rooms
+then know this computer as someone new, with a new fingerprint.
 
 ## Opening and saving
 

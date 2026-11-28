@@ -51,11 +51,18 @@ async function readOrMakeKey() {
     await withStore('readwrite', (keys) => keys.add(made, 'device'));
     return made;
   } catch (error) {
-    // Another tab stored its key first: use that one, so the browser has just the one. Any other
-    // failure (a quota, a browser that won't store keys) is loadKey's failure.
-    const theirs = await withStore('readonly', (keys) => keys.get('device'));
-    if (!theirs) throw error;
-    return theirs;
+    // The key is taken: another tab stored its own first, and that one is used, so the browser has just the one. Any
+    // other failure (a quota, a browser that won't store keys) is loadKey's failure.
+    if (error?.name !== 'ConstraintError') throw error;
+    // Or what's stored can't be read back, and reads as nothing: the new key takes its place. Read and replaced in one
+    // transaction, so of two tabs finding it unreadable, the second reads the first's.
+    const theirs = await withStore('readwrite', (keys) => {
+      const read = keys.get('device');
+      read.onsuccess = () => { if (!read.result) keys.put(made, 'device'); };
+      return read;
+    });
+    if (!theirs) console.warn('The saved Social key could not be read back, so a new one replaced it.');
+    return theirs ?? made;
   }
 }
 
