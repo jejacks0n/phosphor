@@ -33,7 +33,7 @@ p {
   border: 1px solid var(--border);
   border-radius: 4px;
   background: var(--surface-1);
-  font-size: 12px;
+  font-size: var(--ui-12);
   color: var(--text);
 }
 </style>

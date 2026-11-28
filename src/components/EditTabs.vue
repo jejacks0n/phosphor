@@ -202,7 +202,7 @@ button.tab {
   padding: 5px 24px;
   cursor: pointer;
   font-family: inherit;
-  font-size: 13px;
+  font-size: var(--ui-13);
   font-weight: normal;
   line-height: normal;
   user-select: none;
@@ -288,7 +288,7 @@ label.animate {
   align-items: center;
   gap: 6px;
   margin-left: auto;
-  font-size: 12px;
+  font-size: var(--ui-12);
   color: var(--text-muted);
   cursor: pointer;
   user-select: none;

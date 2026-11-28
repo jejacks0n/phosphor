@@ -346,7 +346,7 @@ div.color-list button.add {
   border-radius: 3px;
   box-shadow: none;
   background: transparent;
-  font-size: 14px;
+  font-size: var(--ui-14);
   line-height: 1;
   color: var(--text-muted);
 }

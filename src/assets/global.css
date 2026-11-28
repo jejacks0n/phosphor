@@ -5,6 +5,28 @@
   --logo: url('/logo.png');
   /* The interface's own words: each platform's system face. */
   --ui-font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  /* The interface's numbers, names and codes, in one width. */
+  --ui-mono-font-family: "JetBrains Mono", monospace;
+  /* The interface's text sizes, each a --ui-<px>: times a theme's scale and rounded to its snap, never under one snap
+     (a pixel font is sharp only at its own size and its multiples). A size here is a bare px only on a line marked
+     fixed (the art's own characters); tests/unit/ui-font-sizes.test.js holds that. */
+  --ui-font-scale: 1;
+  --ui-font-snap: 1px;
+  --ui-7: max(var(--ui-font-snap), round(calc(7px * var(--ui-font-scale)), var(--ui-font-snap)));
+  --ui-8: max(var(--ui-font-snap), round(calc(8px * var(--ui-font-scale)), var(--ui-font-snap)));
+  --ui-9: max(var(--ui-font-snap), round(calc(9px * var(--ui-font-scale)), var(--ui-font-snap)));
+  --ui-10: max(var(--ui-font-snap), round(calc(10px * var(--ui-font-scale)), var(--ui-font-snap)));
+  --ui-11: max(var(--ui-font-snap), round(calc(11px * var(--ui-font-scale)), var(--ui-font-snap)));
+  --ui-12: max(var(--ui-font-snap), round(calc(12px * var(--ui-font-scale)), var(--ui-font-snap)));
+  --ui-13: max(var(--ui-font-snap), round(calc(13px * var(--ui-font-scale)), var(--ui-font-snap)));
+  --ui-14: max(var(--ui-font-snap), round(calc(14px * var(--ui-font-scale)), var(--ui-font-snap)));
+  --ui-15: max(var(--ui-font-snap), round(calc(15px * var(--ui-font-scale)), var(--ui-font-snap)));
+  --ui-16: max(var(--ui-font-snap), round(calc(16px * var(--ui-font-scale)), var(--ui-font-snap)));
+  --ui-17: max(var(--ui-font-snap), round(calc(17px * var(--ui-font-scale)), var(--ui-font-snap)));
+  --ui-18: max(var(--ui-font-snap), round(calc(18px * var(--ui-font-scale)), var(--ui-font-snap)));
+  --ui-20: max(var(--ui-font-snap), round(calc(20px * var(--ui-font-scale)), var(--ui-font-snap)));
+  --ui-22: max(var(--ui-font-snap), round(calc(22px * var(--ui-font-scale)), var(--ui-font-snap)));
+  --ui-32: max(var(--ui-font-snap), round(calc(32px * var(--ui-font-scale)), var(--ui-font-snap)));
   /* The ANSI view's font: displayFonts.js sets these to the chosen one. */
   --display-font-family: "JetBrains Mono", monospace;
   --display-font-size: 17px;
@@ -75,7 +97,7 @@ body {
 
 h3 {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--ui-14);
   text-transform: uppercase;
   letter-spacing: 0.1em;
   color: var(--accent);
@@ -87,7 +109,7 @@ button {
   padding: 10px 12px;
   cursor: pointer;
   font-family: inherit;
-  font-size: 12px;
+  font-size: var(--ui-12);
   font-weight: 600;
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   color: var(--text-dim);
@@ -122,7 +144,7 @@ button.active {
 }
 
 button.primary {
-  font-size: 13px;
+  font-size: var(--ui-13);
   padding: 12px;
   background: var(--accent-hot);
   color: var(--text-inverted);
@@ -157,7 +179,7 @@ button.link {
   background: transparent;
   border: none;
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--ui-11);
   font-weight: 600;
   letter-spacing: 0.05em;
   cursor: pointer;
@@ -179,7 +201,7 @@ span.unread {
   box-sizing: border-box;
   border-radius: 8px;
   background: var(--accent);
-  font-size: 10px;
+  font-size: var(--ui-10);
   font-weight: 600;
   text-align: center;
   color: var(--text-on-accent);
@@ -192,7 +214,7 @@ input, select, textarea {
   padding: 8px 12px;
   border-radius: 6px;
   font-family: inherit;
-  font-size: 13px;
+  font-size: var(--ui-13);
   transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
   background: var(--surface-0);
   border: 1px solid var(--border-subtle);
@@ -214,7 +236,7 @@ textarea:focus {
   border-color: var(--accent);
 }
 input.mono {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--ui-mono-font-family);
 }
 
 input[type=checkbox], input[type=radio] {
@@ -406,8 +428,8 @@ span.value-tooltip {
   color: var(--text-on-accent);
   padding: 4px 8px;
   border-radius: 4px;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 12px;
+  font-family: var(--ui-mono-font-family);
+  font-size: var(--ui-12);
   font-weight: bold;
   pointer-events: none;
   opacity: 0;

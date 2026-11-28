@@ -456,7 +456,7 @@ div.ruler-zero.h {
 
 div.ruler-pill, div.ruler-drag-pill {
   position: absolute;
-  font: 600 11px/1 'JetBrains Mono', monospace;
+  font: 600 11px/1 'JetBrains Mono', monospace; /* fixed: as the ruler's numbers, drawn on its canvas */
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   padding: 4px 6px;

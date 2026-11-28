@@ -144,7 +144,7 @@ section.lobby-picture {
 }
 h3 {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--ui-12);
   font-weight: 500;
   color: var(--text);
 }

@@ -202,7 +202,7 @@ div.side-panel {
   margin-left: 2px;
   border-radius: 5px;
   background: var(--surface-1);
-  font-size: 12px;
+  font-size: var(--ui-12);
   color: var(--text-dim);
 }
 div.side-panel.folded {   /* folded away: no width at all, EditTabs' « brings it back */
@@ -326,7 +326,7 @@ div.tabs button[role='tab'] {
   box-shadow: none;
   background: none;
   font-family: inherit;
-  font-size: 11px;
+  font-size: var(--ui-11);
   font-weight: normal;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -366,7 +366,7 @@ span.beta {   /* raised over the end of SOCIAL */
   position: absolute;
   top: 8px;
   right: 6px;
-  font-size: 8px;
+  font-size: var(--ui-8);
   font-weight: normal;
   letter-spacing: 0.04em;
   text-transform: lowercase;

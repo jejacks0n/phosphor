@@ -82,7 +82,7 @@ button.group-head {
   background: none;
   color: var(--text-muted);
   font: inherit;
-  font-size: 10px;
+  font-size: var(--ui-10);
   font-weight: 600; /* as the list's group titles (FloatingPanel's div.group) */
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -126,7 +126,7 @@ input.find {
   background: var(--surface-2);
   color: var(--text);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--ui-12);
 }
 
 div.chips {
@@ -143,7 +143,7 @@ div.chips button {
   background: var(--surface-1);
   color: var(--text);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--ui-12);
   cursor: pointer;
 }
 

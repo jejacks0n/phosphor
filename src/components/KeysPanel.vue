@@ -473,7 +473,7 @@ section.keys-panel {
   padding: 2px 0 6px;
   background: var(--surface-2);
   border-top: 1px solid var(--border);
-  font-size: 12px;
+  font-size: var(--ui-12);
   color: var(--text);
   outline: none;
 }
@@ -547,12 +547,12 @@ span.nav button {
   align-items: center;
   justify-content: center;
   width: 20px;
-  font-size: 10px;
+  font-size: var(--ui-10);
   font-weight: 400;
   color: var(--text-muted);
 }
 span.nav button.here {
-  font-size: 12px;
+  font-size: var(--ui-12);
 }
 span.nav button.here.on {
   color: var(--accent);
@@ -580,7 +580,7 @@ button.frame {
   position: absolute;
   top: 8px;
   width: 20px;
-  font-size: 10px;
+  font-size: var(--ui-10);
   font-weight: 400;
   font-variant-numeric: tabular-nums;
   color: var(--text-muted);
@@ -724,7 +724,7 @@ div.divider {
 }
 p.heading {
   margin: 2px 10px 0;
-  font-size: 11px;
+  font-size: var(--ui-11);
   color: var(--text-muted);
   white-space: nowrap;
 }
@@ -744,7 +744,7 @@ button.guide {
   flex: none;
   height: 26px;
   padding: 0 8px;
-  font-size: 12px;
+  font-size: var(--ui-12);
 }
 button.guide[aria-pressed='true'] {
   background: var(--accent);
@@ -824,7 +824,7 @@ article.values-menu :deep(div.values) {
 article.values-menu :deep(input) {
   width: 52px;
   height: 26px;
-  font-size: 12px;
+  font-size: var(--ui-12);
 }
 article.values-menu :deep(button.chip) { /* the box's own look for its items, undone */
   width: 22px;
@@ -863,7 +863,7 @@ div.row > button.here {
   height: 22px;
   margin: 0 8px 0 auto;
   padding: 0;
-  font-size: 12px;
+  font-size: var(--ui-12);
   font-weight: 400;
   color: var(--text-muted);
 }
@@ -912,7 +912,7 @@ div.row > article.values-menu + button.here {
     justify-content: center;
   }
   article.values-menu :deep(input) { /* 16px: Safari on a phone zooms the page to anything smaller when it's focused */
-    font-size: 16px;
+    font-size: var(--ui-16);
     height: 32px;
     width: 60px;
   }
@@ -946,7 +946,7 @@ div.row > article.values-menu + button.here {
   }
   div.row div.lead {
     padding: 0 0 0 6px;
-    font-size: 10px;
+    font-size: var(--ui-10);
   }
   span.tick {
     top: 6px;

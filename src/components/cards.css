@@ -19,7 +19,7 @@ li.card {
   border: 1px solid var(--border-subtle);
   border-radius: 8px;
   background: var(--surface-1);
-  font-size: 13px;
+  font-size: var(--ui-13);
 }
 
 div.art {
@@ -37,7 +37,7 @@ div.art.preview {   /* the author's characters, as a drawing shows them */
   overflow: hidden;
   background: #000; /* the art's own ground, whatever the theme */
   color: var(--accent);
-  font: 15px/1.05 'JetBrains Mono', monospace;
+  font: 15px/1.05 'JetBrains Mono', monospace; /* fixed: a preview of the art */
   letter-spacing: 1px;
   white-space: pre;
 }
@@ -67,7 +67,7 @@ a.name:hover {
   text-decoration: underline;
 }
 span.version, span.author {
-  font-size: 12px;
+  font-size: var(--ui-12);
   color: var(--text-muted);
 }
 span.badge {   /* as the Installed rows' */
@@ -75,7 +75,7 @@ span.badge {   /* as the Installed rows' */
   padding: 1px 5px;
   border: 1px solid var(--accent);
   border-radius: 4px;
-  font-size: 9px;
+  font-size: var(--ui-9);
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -99,7 +99,7 @@ div.foot {
   gap: 8px;
   margin-top: auto;
   padding-top: 8px;
-  font-size: 12px;
+  font-size: var(--ui-12);
   color: var(--text-muted);
 }
 div.foot button {

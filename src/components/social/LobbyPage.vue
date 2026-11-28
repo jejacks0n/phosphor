@@ -163,7 +163,7 @@ section.lobby {
   min-height: 0;
   padding: 12px;
   overflow: auto;
-  font-size: 12px;
+  font-size: var(--ui-12);
   color: var(--text-dim);
 }
 
@@ -194,7 +194,7 @@ div.you {
 }
 h3.here {   /* as SAUCE's labels */
   margin: 0 0 8px;
-  font-size: 11px;
+  font-size: var(--ui-11);
   font-weight: 600;
   letter-spacing: normal;
   text-transform: uppercase;
@@ -210,13 +210,13 @@ span.name {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--ui-mono-font-family);
   color: var(--text);
 }
 span.tag {
   padding: 1px 6px;
   border-radius: 10px;
-  font-size: 10px;
+  font-size: var(--ui-10);
   color: var(--text-muted);
   border: 1px solid var(--border-light);
 }
@@ -239,7 +239,7 @@ div.confirm {
 }
 p.help {
   margin: 8px 0 0;
-  font-size: 11px;
+  font-size: var(--ui-11);
   line-height: 1.4;
   color: var(--text-muted);
 }
@@ -266,7 +266,7 @@ header {
 }
 header h2 {   /* as SAUCE's title */
   margin: 0;
-  font-size: 13px;
+  font-size: var(--ui-13);
   font-weight: bold;
   text-transform: uppercase;
   letter-spacing: 0.1em;
@@ -291,7 +291,7 @@ select.filter {   /* right of the title, as small as its words, on the panel as 
   margin-left: auto;
   align-self: center;
   padding: 2px 6px;
-  font-size: 11px;
+  font-size: var(--ui-11);
 }
 select.filter:not(:hover, :focus) {   /* hovered and focused, a field's own look */
   background: transparent;
@@ -352,7 +352,7 @@ div.state {
 }
 div.state h3 {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--ui-13);
   letter-spacing: normal;
   text-transform: none;
   color: var(--text);

@@ -186,7 +186,7 @@ footer.ansi-status {
   padding: 4px 12px;
   background: var(--surface-1);
   color: var(--text-muted);
-  font: 11px ui-monospace, Menlo, monospace;
+  font: var(--ui-11) var(--ui-mono-font-family);
   white-space: nowrap;
 }
 
@@ -263,7 +263,7 @@ kbd {
 }
 
 b.glyph {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', monospace; /* fixed: a character as the art has it */
 }
 
 i.swatch {

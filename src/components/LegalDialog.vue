@@ -45,7 +45,7 @@ const dialogTitle = computed(() => t(`legal.titles.${props.page}`));
 .legal-body :deep(h2),
 .legal-body :deep(p),
 .legal-body :deep(li) {
-  font-family: 'IBM VGA 8x16', 'JetBrains Mono', monospace;
+  font-family: 'IBM VGA 8x16', 'JetBrains Mono', monospace; /* fixed: set in VGA, as About is */
 }
 
 .legal-body :deep(h1),
@@ -56,17 +56,17 @@ const dialogTitle = computed(() => t(`legal.titles.${props.page}`));
 
 .legal-body :deep(h1) {
   margin: 0 0 8px;
-  font-size: 32px;
+  font-size: var(--ui-32);
 }
 
 .legal-body :deep(h2) {
   margin: 36px 0 12px;
-  font-size: 22px;
+  font-size: var(--ui-22);
 }
 
 .legal-body :deep(p),
 .legal-body :deep(li) {
-  font-size: 18px;
+  font-size: var(--ui-18);
   color: var(--text-dim);
 }
 

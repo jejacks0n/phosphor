@@ -116,7 +116,7 @@ div.floating-panel {
   overflow: hidden;
   outline: none;
   transition: width 0.25s ease;
-  font-size: 13px;
+  font-size: var(--ui-13);
   color: var(--text);
 }
 
@@ -295,7 +295,7 @@ div.floating-panel.editing.maximized :deep(div.page.fonts > div.list-side) {
   background: var(--surface-2);
   color: var(--text);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--ui-12);
 }
 
 :deep(div.top button) {
@@ -305,7 +305,7 @@ div.floating-panel.editing.maximized :deep(div.page.fonts > div.list-side) {
   background: var(--surface-3);
   color: var(--text-dim);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--ui-12);
   cursor: pointer;
   white-space: nowrap;
 }
@@ -326,7 +326,7 @@ div.floating-panel.editing.maximized :deep(div.page.fonts > div.list-side) {
   align-items: center;
   justify-content: space-between;
   padding: 6px 12px 2px;
-  font-size: 10px;
+  font-size: var(--ui-10);
   font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -393,12 +393,12 @@ div.floating-panel.editing.maximized :deep(div.page.fonts > div.list-side) {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  font-size: 12px;
+  font-size: var(--ui-12);
   color: var(--text);
 }
 
 :deep(div.name em) {
-  font-size: 9px;
+  font-size: var(--ui-9);
   font-style: normal;
   letter-spacing: 0.05em;
   color: var(--text-muted);
@@ -420,7 +420,7 @@ div.floating-panel.editing.maximized :deep(div.page.fonts > div.list-side) {
 }
 
 :deep(span.title) {
-  font-size: 15px;
+  font-size: var(--ui-15);
   font-weight: 600;
   color: var(--text);
   padding: 2px 4px;
@@ -429,7 +429,7 @@ div.floating-panel.editing.maximized :deep(div.page.fonts > div.list-side) {
 }
 
 :deep(span.meta) {
-  font-size: 12px;
+  font-size: var(--ui-12);
   color: var(--text-muted);
 }
 
@@ -440,7 +440,7 @@ div.floating-panel.editing.maximized :deep(div.page.fonts > div.list-side) {
   background: transparent;
   color: var(--text-dim);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--ui-12);
   cursor: pointer;
 }
 
@@ -486,7 +486,7 @@ div.floating-panel.editing.maximized :deep(div.page.fonts > div.list-side) {
   padding: 4px 8px;
   border-radius: 4px;
   color: var(--text-dim);
-  font-size: 12px;
+  font-size: var(--ui-12);
   text-decoration: none;
 }
 
@@ -502,7 +502,7 @@ div.floating-panel.editing.maximized :deep(div.page.fonts > div.list-side) {
 }
 
 :deep(div.note) {
-  font-size: 11px;
+  font-size: var(--ui-11);
   color: var(--text-muted);
   padding: 2px 4px;
 }
@@ -514,8 +514,8 @@ div.floating-panel.editing.maximized :deep(div.page.fonts > div.list-side) {
 }
 
 :deep(div.info) {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 11px;
+  font-family: var(--ui-mono-font-family);
+  font-size: var(--ui-11);
   color: var(--text-dim);
   min-height: 16px;
 }
@@ -565,7 +565,7 @@ div.floating-panel.editing.maximized :deep(div.page.fonts > div.list-side) {
   background: transparent;
   color: var(--text);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--ui-12);
   text-align: left;
   white-space: nowrap;
   cursor: pointer;

@@ -326,7 +326,7 @@ div.color-popover div.foot {
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 11px;
+  font-size: var(--ui-11);
   color: var(--text-muted);
 }
 
@@ -341,7 +341,7 @@ div.head button {
   border-radius: 4px;
   background: var(--surface-3);
   color: var(--text-dim);
-  font-size: 11px;
+  font-size: var(--ui-11);
   cursor: pointer;
 }
 
@@ -390,7 +390,7 @@ div.stroke-settings :deep(div.label-row) {
 }
 
 div.stroke-settings :deep(div.label-row label) {
-  font-size: 11px;
+  font-size: var(--ui-11);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -432,7 +432,7 @@ div.stroke-settings .settings {
 }
 
 div.stroke-settings .option-label {
-  font-size: 11px;
+  font-size: var(--ui-11);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -486,7 +486,7 @@ div.kinds button {
   border-radius: 4px;
   background: var(--surface-2);
   color: var(--text-dim);
-  font-size: 11px;
+  font-size: var(--ui-11);
   cursor: pointer;
 }
 
@@ -567,7 +567,7 @@ label.native {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 11px;
+  font-size: var(--ui-11);
   font-family: monospace;
   color: var(--text-dim);
   cursor: pointer;
@@ -584,7 +584,7 @@ label.native input[type="color"] {
 }
 
 div.row-label {
-  font-size: 10px;
+  font-size: var(--ui-10);
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--text-muted);
@@ -598,7 +598,7 @@ button.row-label.fold {
   border: none;
   background: none;
   font: inherit;
-  font-size: 10px;
+  font-size: var(--ui-10);
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--text-muted);

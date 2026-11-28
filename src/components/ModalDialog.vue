@@ -248,7 +248,7 @@ dialog.modal-dialog.tall {
 
 h2 {   /* as SAUCE's title and the SOCIAL pages' headings */
   margin: 0 0 4px;
-  font-size: 14px;
+  font-size: var(--ui-14);
   font-weight: bold;
   line-height: 18px; /* one height in every system font, so the × stays on its line */
   text-transform: uppercase;
@@ -259,7 +259,7 @@ h2 {   /* as SAUCE's title and the SOCIAL pages' headings */
 p.sub {
   margin: 0 0 14px;
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: var(--ui-13);
   line-height: 1.45;
 }
 

@@ -170,13 +170,13 @@ span.name {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--ui-mono-font-family);
   color: var(--text);
 }
 span.tag {
   padding: 0 6px;
   border-radius: 10px;
-  font-size: 10px;
+  font-size: var(--ui-10);
   color: var(--text-muted);
   border: 1px solid var(--border-light);
 }
@@ -189,11 +189,11 @@ section.follow label {
   align-items: center;
   gap: 6px;
   padding: 3px 12px;
-  font-size: 11px;
+  font-size: var(--ui-11);
   color: var(--text-muted);
 }
 span.what {
-  font-size: 11px;
+  font-size: var(--ui-11);
   color: var(--text-faint);
   white-space: nowrap;
 }

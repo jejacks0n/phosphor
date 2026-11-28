@@ -131,7 +131,7 @@ div.stock {
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 12px;
-  font-size: 13px;
+  font-size: var(--ui-13);
 }
 
 div.stock span.name {
@@ -142,7 +142,7 @@ span.sample {
   padding: 2px 6px;
   border-radius: 3px;
   background: var(--surface-0);
-  font-size: 16px;
+  font-size: var(--ui-16);
   line-height: 1.2;
   white-space: pre;
 }
@@ -171,7 +171,7 @@ div.top-row input {
   background: var(--surface-2);
   color: var(--text);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--ui-13);
 }
 
 div.tiles { /* the eleven pieces in one row of equal columns across the card, as a palette's slots are */
@@ -187,7 +187,7 @@ div.tiles button.tile { /* narrow: the glyph over its piece and slot */
   row-gap: 2px;
   min-width: 0;
   padding: 4px 2px;
-  font-size: 10px;
+  font-size: var(--ui-10);
 }
 
 div.tiles button.tile span.glyph {
@@ -204,7 +204,7 @@ div.tiles button.tile span.slot {
 }
 
 span.status {
-  font-size: 12px;
+  font-size: var(--ui-12);
   color: var(--text-muted);
 }
 

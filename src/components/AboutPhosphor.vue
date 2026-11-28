@@ -257,8 +257,8 @@ p {
 }
 
 p, li {
-  font-family: 'IBM VGA 8x16', 'JetBrains Mono', monospace;
-  font-size: 18px;
+  font-family: 'IBM VGA 8x16', 'JetBrains Mono', monospace; /* fixed: About is set in VGA */
+  font-size: 18px; /* fixed: About is set in VGA */
   color: var(--text-dim);
 }
 
@@ -277,8 +277,8 @@ button.link.inline {
 
 p.build {
   margin: 2px 0 0;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 11px;
+  font-family: var(--ui-mono-font-family);
+  font-size: var(--ui-11);
   color: var(--text-muted);
 }
 
@@ -311,15 +311,15 @@ section.licenses span.license {
 section.licenses details a {
   display: block;
   margin: 4px 0 0 18px;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 12px;
+  font-family: var(--ui-mono-font-family);
+  font-size: var(--ui-12);
   overflow-wrap: anywhere;
 }
 
 section.licenses pre {
   margin: 8px 0 12px 18px;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 11px;
+  font-family: var(--ui-mono-font-family);
+  font-size: var(--ui-11);
   white-space: pre-wrap;
   color: var(--text-muted);
 }

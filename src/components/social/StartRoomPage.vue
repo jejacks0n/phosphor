@@ -101,7 +101,7 @@ div.start-room {   /* as the room's Settings and stats (HostRoomPage), inset onl
   display: flex;
   flex-direction: column;
   gap: 10px;
-  font-size: 12px;
+  font-size: var(--ui-12);
   color: var(--text-dim);
 }
 h2 {
@@ -114,7 +114,7 @@ p.no-art {   /* in place of the lobby picture: nothing to share yet */
   border-left-width: 3px;
   border-radius: 4px;
   background: color-mix(in srgb, var(--warning) 10%, transparent);
-  font-size: 13px;
+  font-size: var(--ui-13);
   color: var(--warning);
 }
 p.why {
@@ -122,7 +122,7 @@ p.why {
 }
 p.why button {
   margin-left: 6px;
-  font-size: 12px;
+  font-size: var(--ui-12);
 }
 
 /* Two columns, or one under the other when there isn't room, as Settings and stats' are; one when there's no lobby
@@ -159,7 +159,7 @@ section.settings {
 }
 h3 {   /* as Settings and stats' boxes' headings */
   margin: 0;
-  font-size: 12px;
+  font-size: var(--ui-12);
   font-weight: 500;
   color: var(--text);
 }
@@ -185,7 +185,7 @@ fieldset {
 legend {   /* as the labels */
   margin-bottom: 8px;
   padding: 0;
-  font-size: 11px;
+  font-size: var(--ui-11);
   font-weight: 600;
   text-transform: uppercase;
   color: var(--text-faint);
@@ -203,7 +203,7 @@ textarea {
 }
 p.help {
   margin: -4px 0 0;
-  font-size: 11px;
+  font-size: var(--ui-11);
   color: var(--text-muted);
 }
 p.count {

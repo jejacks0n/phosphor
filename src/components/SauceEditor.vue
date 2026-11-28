@@ -185,7 +185,7 @@ div.editor-container {
 
 p {
   margin: 0 0 10px;
-  font-size: 12px;
+  font-size: var(--ui-12);
   line-height: 1.5;
   color: var(--text-muted);
 }
@@ -215,7 +215,7 @@ div.label-row {
 
 label,
 span.label {
-  font-size: 11px;
+  font-size: var(--ui-11);
   font-weight: 600;
   text-transform: uppercase;
   color: var(--text-faint);
@@ -234,7 +234,7 @@ p.lines { margin: 0; }
 
 h4 {
   margin: 8px 0 0;
-  font-size: 12px;
+  font-size: var(--ui-12);
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -246,7 +246,7 @@ label.check {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--ui-13);
   font-weight: normal;
   text-transform: none;
   color: var(--text);

@@ -244,7 +244,7 @@ function cancel() {
 
 <style scoped>
 div.layers-list {
-  font-size: 12px;
+  font-size: var(--ui-12);
 }
 p.none {
   margin: 0;
@@ -293,7 +293,7 @@ button.pick {
   border: 0;
   background: none;
   box-shadow: none;
-  font-size: 12px;
+  font-size: var(--ui-12);
   text-align: left;
   color: var(--text-dim);
 }

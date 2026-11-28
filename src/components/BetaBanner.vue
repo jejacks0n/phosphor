@@ -35,7 +35,7 @@ p.stage {
   border-radius: 9px / 12px; /* a tube's corners: rounder down the sides */
   background: radial-gradient(ellipse at 50% 45%, color-mix(in srgb, var(--ink) 24%, var(--glass)) 0%, color-mix(in srgb, var(--ink) 9%, var(--glass)) 100%);
   box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.5), 0 0 0 1px color-mix(in srgb, var(--ink) 45%, #000), 0 0 12px color-mix(in srgb, var(--ink) 20%, transparent);
-  font: 16px/16px 'IBM VGA 8x16', 'JetBrains Mono', monospace;
+  font: 16px/16px 'IBM VGA 8x16', 'JetBrains Mono', monospace; /* fixed: the screen's own VGA */
   letter-spacing: 0;
   text-align: center;
   white-space: pre;

@@ -83,7 +83,7 @@ div.watch-room {
   min-height: 0;
   box-sizing: border-box;
   padding: 16px;
-  font-size: 12px;
+  font-size: var(--ui-12);
   color: var(--text-dim);
 }
 
@@ -93,7 +93,7 @@ h2 {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 16px;
+  font-size: var(--ui-16);
   font-weight: 600;
   color: var(--text);
 }
@@ -153,7 +153,7 @@ div.zoom {   /* past the art's scrollbars */
   border: 1px solid var(--border);
   border-radius: 4px;
   background: var(--surface-1);
-  font: 11px ui-monospace, Menlo, monospace;
+  font: var(--ui-11) var(--ui-mono-font-family);
 }
 div.zoom span {
   width: 4ch;

@@ -76,7 +76,7 @@ div.reading {
   padding: 0 18px 12px;
   overflow: auto;
   border-bottom: 1px solid var(--border);
-  font-size: 13px;
+  font-size: var(--ui-13);
   line-height: 1.5;
   color: var(--text-dim);
   outline: none;
@@ -88,7 +88,7 @@ div.reading:focus-visible {
 
 h4 {
   margin: 14px 0 4px;
-  font-size: 13px;
+  font-size: var(--ui-13);
   color: var(--text);
 }
 
@@ -111,7 +111,7 @@ label.agree {
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  font-size: 12px;
+  font-size: var(--ui-12);
   line-height: 1.5;
   color: var(--text-dim);
 }
@@ -137,6 +137,6 @@ div.actions {
 
 div.actions button {   /* Accept no taller than Not now */
   padding: 10px 12px;
-  font-size: 12px;
+  font-size: var(--ui-12);
 }
 </style>

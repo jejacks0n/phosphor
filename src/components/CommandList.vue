@@ -129,7 +129,7 @@ div.rows {
 
 h4 {
   margin: 12px 8px 4px;
-  font-size: 11px;
+  font-size: var(--ui-11);
   font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -143,7 +143,7 @@ h4 {
   gap: 10px;
   padding: 5px 8px;
   border-radius: 4px;
-  font-size: 13px;
+  font-size: var(--ui-13);
   cursor: pointer;
 }
 [role="option"].active {
@@ -161,7 +161,7 @@ span.words {
 
 span.reason {
   max-width: 50%;
-  font-size: 12px;
+  font-size: var(--ui-12);
   text-align: right;
 }
 
@@ -170,7 +170,7 @@ kbd {
   border-radius: 4px;
   background: var(--surface-3);
   color: var(--text);
-  font: 12px var(--ui-font-family); /* the system font draws ⌃⌥⇧⌘ as the Mac's menus do; a monospace one's ⇧ is tiny */
+  font: var(--ui-12) var(--ui-font-family); /* the system font draws ⌃⌥⇧⌘ as the Mac's menus do; a monospace one's ⇧ is tiny */
   letter-spacing: 0.1em;
   white-space: nowrap;
 }
@@ -180,7 +180,7 @@ kbd {
 
 p.none {
   margin: 12px 0 0;
-  font-size: 13px;
+  font-size: var(--ui-13);
   color: var(--text-muted);
 }
 </style>
