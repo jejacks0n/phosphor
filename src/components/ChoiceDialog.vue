@@ -65,12 +65,12 @@ button.choice:focus-visible {
 button.choice b {
   display: block;
   margin-bottom: 2px;
-  font-size: var(--ui-15);
+  font-size: var(--ui-15, 15px);
 }
 
 button.choice span {
   color: var(--text-muted);
-  font-size: var(--ui-13);
+  font-size: var(--ui-13, 13px);
 }
 
 button.choice.alternative {
@@ -85,7 +85,7 @@ span.warn {
   display: block;
   margin-top: 6px;
   color: #ffcf6e !important;
-  font-size: var(--ui-12) !important;
+  font-size: var(--ui-12, 12px) !important;
 }
 
 span.cost {

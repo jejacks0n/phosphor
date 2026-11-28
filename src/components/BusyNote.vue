@@ -24,7 +24,7 @@ div.busy-note {
   border: 1px solid var(--border-light);
   background: var(--surface-2);
   color: var(--text);
-  font-size: var(--ui-12);
+  font-size: var(--ui-12, 12px);
   white-space: nowrap;
   box-shadow: 0 4px 14px color-mix(in srgb, var(--shadow) 50%, transparent);
   overflow: hidden;

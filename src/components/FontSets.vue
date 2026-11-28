@@ -113,7 +113,7 @@ div.set input {
   background: var(--surface-2);
   color: var(--text);
   font: inherit;
-  font-size: var(--ui-13);
+  font-size: var(--ui-13, 13px);
 }
 
 div.set input.name {
@@ -135,7 +135,7 @@ label.stock {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: var(--ui-13);
+  font-size: var(--ui-13, 13px);
   color: var(--text);
 }
 

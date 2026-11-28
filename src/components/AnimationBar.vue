@@ -241,7 +241,7 @@ button.play:disabled, button.step:disabled {
 output.indicator {
   min-width: 56px;
   text-align: center;
-  font-size: var(--ui-13);
+  font-size: var(--ui-13, 13px);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--text);
@@ -322,7 +322,7 @@ label.field {
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: var(--ui-12);
+  font-size: var(--ui-12, 12px);
   color: var(--text-dim);
   white-space: nowrap;
 }
@@ -391,7 +391,7 @@ label.ghost-frames {
   align-items: center;
   gap: 8px;
   padding: 6px 8px;
-  font-size: var(--ui-12);
+  font-size: var(--ui-12, 12px);
   color: var(--text-dim);
   white-space: nowrap;
 }
@@ -416,7 +416,7 @@ label.strength {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: var(--ui-12);
+  font-size: var(--ui-12, 12px);
   color: var(--text-dim);
 }
 label.strength input {
@@ -426,13 +426,13 @@ label.strength input {
 }
 
 span.full {
-  font-size: var(--ui-12);
+  font-size: var(--ui-12, 12px);
   color: var(--warning);
 }
 
 p.heading {
   margin: 2px 10px 4px;
-  font-size: var(--ui-11);
+  font-size: var(--ui-11, 11px);
   color: var(--text-muted);
   white-space: nowrap;
 }
@@ -504,7 +504,7 @@ button.keys.active svg {
   }
   label.field input, label.ghost-frames input { /* 16px: Safari on a phone zooms the page to anything smaller when it's focused */
     width: 44px;
-    font-size: var(--ui-16);
+    font-size: var(--ui-16, 16px);
     appearance: textfield;
   }
   label.field input::-webkit-inner-spin-button, label.ghost-frames input::-webkit-inner-spin-button {

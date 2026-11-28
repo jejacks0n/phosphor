@@ -11,7 +11,7 @@ button.tile {
   background: var(--surface-1);
   color: var(--text);
   font: inherit;
-  font-size: var(--ui-11);
+  font-size: var(--ui-11, 11px);
   line-height: 1.2;
   cursor: pointer;
 }
@@ -85,7 +85,7 @@ button.tile.missing span.slot {
 p.note {
   flex-basis: 100%;
   margin: 0;
-  font-size: var(--ui-12);
+  font-size: var(--ui-12, 12px);
   line-height: 1.45;
   color: var(--text-muted);
 }

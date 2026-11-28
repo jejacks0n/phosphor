@@ -177,7 +177,7 @@ div.help-tooltip {
   width: 180px;
   padding: 8px 12px;
   font-family: var(--ui-font-family);
-  font-size: var(--ui-11);
+  font-size: var(--ui-11, 11px);
   font-weight: normal;
   font-style: normal;
   line-height: 1.4;

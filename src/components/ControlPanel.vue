@@ -479,7 +479,7 @@ legend {
   opacity: 0.8;
   justify-content: space-between;
   align-items: center;
-  font-size: var(--ui-11);
+  font-size: var(--ui-11, 11px);
   font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -493,7 +493,7 @@ legend button {
   border: none;
   box-shadow: none !important;
   background: transparent;
-  font-size: var(--ui-10);
+  font-size: var(--ui-10, 10px);
   color: var(--text-faint);
 }
 
@@ -513,7 +513,7 @@ legend span.sub {
 /* A line under a section's title: what it's about. */
 p.note {
   margin: -8px 0 12px;
-  font-size: var(--ui-11);
+  font-size: var(--ui-11, 11px);
   font-style: italic;
   color: var(--text-muted);
 }
@@ -573,7 +573,7 @@ legend button.fold span.chip {
   padding: 0 4px;
   border: 1px solid var(--border-subtle);
   border-radius: 3px;
-  font-size: var(--ui-9);
+  font-size: var(--ui-9, 9px);
   font-weight: 400;
   color: var(--text-faint);
 }
@@ -631,7 +631,7 @@ button.palettes {
 }
 
 :deep(label) {
-  font-size: var(--ui-12);
+  font-size: var(--ui-12, 12px);
   font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -645,8 +645,8 @@ button.palettes {
 }
 
 :deep(span.value) {
-  font-family: var(--ui-mono-font-family);
-  font-size: var(--ui-11);
+  font-family: var(--ui-mono-font-family, "JetBrains Mono", monospace);
+  font-size: var(--ui-11, 11px);
   color: var(--text-muted);
   white-space: nowrap;
 }

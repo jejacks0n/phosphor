@@ -56,17 +56,17 @@ const dialogTitle = computed(() => t(`legal.titles.${props.page}`));
 
 .legal-body :deep(h1) {
   margin: 0 0 8px;
-  font-size: var(--ui-32);
+  font-size: var(--ui-32, 32px);
 }
 
 .legal-body :deep(h2) {
   margin: 36px 0 12px;
-  font-size: var(--ui-22);
+  font-size: var(--ui-22, 22px);
 }
 
 .legal-body :deep(p),
 .legal-body :deep(li) {
-  font-size: var(--ui-18);
+  font-size: var(--ui-18, 18px);
   color: var(--text-dim);
 }
 

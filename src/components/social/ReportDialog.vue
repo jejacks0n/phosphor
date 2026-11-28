@@ -97,7 +97,7 @@ function report() {
 <style scoped>
 p.rules {
   margin: 0 0 12px;
-  font-size: var(--ui-13);
+  font-size: var(--ui-13, 13px);
 }
 button.link.inline {
   padding: 0;
@@ -113,7 +113,7 @@ fieldset {
   margin: 0 0 14px;
   padding: 0;
   border: 0;
-  font-size: var(--ui-13);
+  font-size: var(--ui-13, 13px);
 }
 legend {
   margin-bottom: 6px;
@@ -142,7 +142,7 @@ p.reported {
   border: 1px solid var(--border-light);
   border-radius: 12px;
   color: var(--text);
-  font-size: var(--ui-13);
+  font-size: var(--ui-13, 13px);
   box-shadow: 0 20px 40px color-mix(in srgb, var(--shadow) 60%, transparent);
 }
 p.reported:empty {   /* waiting for its words: there for screen readers, not seen */

@@ -541,7 +541,7 @@ span.lock {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: var(--ui-11);
+  font-size: var(--ui-11, 11px);
   color: var(--text-muted);
 }
 
@@ -591,7 +591,7 @@ div.slot.over {
 }
 
 div.slot small {
-  font-size: var(--ui-8);
+  font-size: var(--ui-8, 8px);
   color: var(--text-muted);
   line-height: 1;
 }
@@ -612,7 +612,7 @@ button.clear {
   border-radius: 50%;
   background: transparent;
   color: var(--text-muted);
-  font-size: var(--ui-11);
+  font-size: var(--ui-11, 11px);
   line-height: 1;
   cursor: pointer;
   display: none;
@@ -631,14 +631,14 @@ span.badge {
   position: absolute;
   bottom: 1px;
   right: 2px;
-  font-size: var(--ui-7);
+  font-size: var(--ui-7, 7px);
   color: var(--accent);
   line-height: 1;
 }
 
 div.hint {
   min-height: 16px;
-  font-size: var(--ui-11);
+  font-size: var(--ui-11, 11px);
   color: var(--text-muted);
 }
 
@@ -678,7 +678,7 @@ div.sources div.tabs button {
   box-shadow: none;
   color: var(--text-muted);
   font: inherit;
-  font-size: var(--ui-11);
+  font-size: var(--ui-11, 11px);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   white-space: nowrap;
@@ -713,7 +713,7 @@ div.sources div.tabs input {
   background: var(--surface-2);
   color: var(--text);
   font: inherit;
-  font-size: var(--ui-11);
+  font-size: var(--ui-11, 11px);
 }
 
 div.pane {
@@ -743,7 +743,7 @@ div.blocks button {
   background: var(--surface-1);
   color: var(--text-dim);
   font: inherit;
-  font-size: var(--ui-11);
+  font-size: var(--ui-11, 11px);
   cursor: pointer;
 }
 

@@ -120,20 +120,20 @@ input.size {
 
 p.problem {
   margin: 6px 0 0;
-  font-size: var(--ui-12);
+  font-size: var(--ui-12, 12px);
   line-height: 1.4;
   color: var(--danger);
 }
 
 p.credit {
   margin: 6px 0 0;
-  font-size: var(--ui-12);
+  font-size: var(--ui-12, 12px);
   color: var(--text-muted);
 }
 
 p.hosts-font {
   margin: 6px 0 0;
-  font-size: var(--ui-12);
+  font-size: var(--ui-12, 12px);
   line-height: 1.4;
   color: var(--text-faint);
 }

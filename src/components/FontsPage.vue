@@ -764,7 +764,7 @@ div.filters-sheet div.filters-head {
 }
 div.filters-sheet h3.title {
   flex: 1;
-  font-size: var(--ui-16);
+  font-size: var(--ui-16, 16px);
 }
 div.filters-sheet button.close-sheet {
   position: absolute;
@@ -803,19 +803,19 @@ div.filters-head button:not(.close-sheet) { /* Clear all; the sheet's close butt
   background: none;
   color: var(--accent);
   font: inherit;
-  font-size: var(--ui-12);
+  font-size: var(--ui-12, 12px);
   cursor: pointer;
 }
 
 div.filters-head button.fold {
   color: var(--text-muted);
-  font-size: var(--ui-14);
+  font-size: var(--ui-14, 14px);
 }
 
 .library-note {
   margin: 0;
   padding: 6px 12px;
-  font-size: var(--ui-12);
+  font-size: var(--ui-12, 12px);
   color: var(--text-muted);
 }
 
@@ -824,7 +824,7 @@ div.filters-head button.fold {
 }
 
 div.credit {
-  font-size: var(--ui-12);
+  font-size: var(--ui-12, 12px);
   color: var(--text-muted);
 }
 
@@ -846,7 +846,7 @@ div.sections button[role='tab'] {
   background: none;
   color: var(--text-muted);
   font: inherit;
-  font-size: var(--ui-11);
+  font-size: var(--ui-11, 11px);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   cursor: pointer;
@@ -896,7 +896,7 @@ div.charset-row {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  font-size: var(--ui-12);
+  font-size: var(--ui-12, 12px);
 }
 
 span.width-label {
@@ -915,7 +915,7 @@ span.count {
 p.problem {
   margin: 0;
   padding: 6px 12px;
-  font-size: var(--ui-12);
+  font-size: var(--ui-12, 12px);
   line-height: 1.4;
   color: var(--danger);
 }
@@ -987,7 +987,7 @@ div.sample-text {
   border: 1px solid var(--surface-3);
   border-radius: 4px;
   background: var(--surface-0);
-  font-size: var(--ui-18);
+  font-size: var(--ui-18, 18px);
   line-height: 1.5;
   white-space: pre;
   overflow-x: auto;
@@ -1008,7 +1008,7 @@ div.tag-chips button.chip {
   background: var(--surface-1);
   color: var(--text);
   font: inherit;
-  font-size: var(--ui-12);
+  font-size: var(--ui-12, 12px);
   cursor: pointer;
   max-width: 60px; /* one line each, cut short (the whole of it on hover) */
   overflow: hidden;
@@ -1022,7 +1022,7 @@ dl.origin {
   gap: 2px 12px;
   margin: 0;
   padding: 6px 0;
-  font-size: var(--ui-12);
+  font-size: var(--ui-12, 12px);
 }
 
 dl.origin dt {

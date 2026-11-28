@@ -186,7 +186,7 @@ footer.ansi-status {
   padding: 4px 12px;
   background: var(--surface-1);
   color: var(--text-muted);
-  font: var(--ui-11) var(--ui-mono-font-family);
+  font: var(--ui-11, 11px) var(--ui-mono-font-family, "JetBrains Mono", monospace);
   white-space: nowrap;
 }
 

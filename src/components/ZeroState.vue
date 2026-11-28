@@ -155,7 +155,7 @@ svg.icon {
 p {
   margin: 0 0 28px;
   font-family: inherit;
-  font-size: var(--ui-18);
+  font-size: var(--ui-18, 18px);
   font-weight: 500;
   text-wrap: balance;
   color: var(--text-dim);
@@ -174,7 +174,7 @@ div.actions button {
   flex: 1 1 0; /* they share what room the line has; a label stays on one line, so that's what sends one under */
   min-height: 42px;
   padding: 0 24px;
-  font-size: var(--ui-13);
+  font-size: var(--ui-13, 13px);
   white-space: nowrap;
 }
 
@@ -222,7 +222,7 @@ section.recent {
 
 section.recent h2 {
   margin: 0 0 8px;
-  font-size: var(--ui-13);
+  font-size: var(--ui-13, 13px);
   font-weight: 600;
   color: var(--text-muted);
 }
@@ -251,7 +251,7 @@ section.recent li button {
   background: none;
   box-shadow: none;
   text-align: left;
-  font-size: var(--ui-13);
+  font-size: var(--ui-13, 13px);
   font-weight: normal;
   color: var(--text-muted);
 }
@@ -286,7 +286,7 @@ section.recent span.name {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-size: var(--ui-14);
+  font-size: var(--ui-14, 14px);
   color: var(--text);
 }
 
@@ -305,7 +305,7 @@ section.recent span.status {
   text-overflow: ellipsis;
   border: 1px solid var(--border-light);
   border-radius: 999px;
-  font-size: var(--ui-11);
+  font-size: var(--ui-11, 11px);
 }
 
 section.recent span.status.changed {
@@ -366,7 +366,7 @@ section.recent li button:disabled span.go {
   div.drop-zone.listed p {
     grid-area: text;
     margin: 0;
-    font-size: var(--ui-14);
+    font-size: var(--ui-14, 14px);
     font-weight: normal;
     color: var(--text-muted);
   }
@@ -421,7 +421,7 @@ section.keys {
 
 section.keys h2 {
   margin: 0 0 8px;
-  font-size: var(--ui-10);
+  font-size: var(--ui-10, 10px);
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -441,7 +441,7 @@ section.keys button {
   background: none;
   box-shadow: none;
   text-align: left;
-  font-size: var(--ui-12);
+  font-size: var(--ui-12, 12px);
   font-weight: normal;
   color: var(--text);
 }
@@ -462,7 +462,7 @@ section.keys kbd { /* as the shortcuts list's keys */
   border-radius: 4px;
   background: var(--surface-3);
   color: var(--text);
-  font: var(--ui-12) var(--ui-font-family);
+  font: var(--ui-12, 12px) var(--ui-font-family);
   letter-spacing: 0.1em;
   white-space: nowrap;
 }
@@ -507,7 +507,7 @@ section.keys kbd { /* as the shortcuts list's keys */
   div.actions button {
     flex: none;
     min-height: 48px;
-    font-size: var(--ui-15);
+    font-size: var(--ui-15, 15px);
   }
 
   section.recent {

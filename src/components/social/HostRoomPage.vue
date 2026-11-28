@@ -205,7 +205,7 @@ div.host-room {
   flex-direction: column;
   gap: 10px;
   min-height: 0;   /* inset by the Settings and stats dialog's own padding, which scrolls it */
-  font-size: var(--ui-12);
+  font-size: var(--ui-12, 12px);
   color: var(--text-dim);
 }
 
@@ -220,7 +220,7 @@ h2 {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--ui-16);
+  font-size: var(--ui-16, 16px);
   font-weight: 600;
   color: var(--text);
 }
@@ -277,7 +277,7 @@ p.status.unseen {   /* for screen readers only: the button says it */
   white-space: nowrap;
 }
 span.link-text {
-  font-family: var(--ui-mono-font-family);
+  font-family: var(--ui-mono-font-family, "JetBrains Mono", monospace);
   color: var(--text);
   overflow-wrap: anywhere;
   user-select: all;
@@ -300,7 +300,7 @@ span.tag {   /* as the chat panel's tags */
   padding: 1px 6px;
   border: 1px solid var(--border-light);
   border-radius: 10px;
-  font-size: var(--ui-10);
+  font-size: var(--ui-10, 10px);
   color: var(--text-muted);
 }
 ul.notes {
@@ -322,14 +322,14 @@ dl.numbers div {
   background: var(--surface-0);
 }
 dt {   /* as SAUCE's labels */
-  font-size: var(--ui-11);
+  font-size: var(--ui-11, 11px);
   font-weight: 600;
   text-transform: uppercase;
   color: var(--text-faint);
 }
 dd {
   margin: 2px 0 0;
-  font-size: var(--ui-20);
+  font-size: var(--ui-20, 20px);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--text);
@@ -353,7 +353,7 @@ section.settings {
 }
 h3 {
   margin: 0;
-  font-size: var(--ui-12);
+  font-size: var(--ui-12, 12px);
   font-weight: 500;
   color: var(--text);
 }
@@ -387,7 +387,7 @@ label.kick {   /* under Allow guests, as part of it */
 }
 p.count {
   margin-top: -4px;
-  font-size: var(--ui-11);
+  font-size: var(--ui-11, 11px);
   text-align: right;
 }
 </style>

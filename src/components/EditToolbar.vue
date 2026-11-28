@@ -990,7 +990,7 @@ div.segmented button.on {
 
 span.hint,
 div.vector-options > :deep(span.hint) {
-  font-size: var(--ui-12);
+  font-size: var(--ui-12, 12px);
   color: var(--text-muted);
   white-space: nowrap;
 }
@@ -1010,7 +1010,7 @@ span.hint span.touch {
 
 span.option-label,
 div.vector-options > :deep(span.option-label) {
-  font-size: var(--ui-11);
+  font-size: var(--ui-11, 11px);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -1022,7 +1022,7 @@ button.text,
 div.vector-options > :deep(button.text) {
   width: auto;
   padding: 4px 10px;
-  font-size: var(--ui-12);
+  font-size: var(--ui-12, 12px);
   color: var(--text-dim);
 }
 
@@ -1061,7 +1061,7 @@ div.tool-setting-group {
 }
 
 div.tool-setting-group :deep(label) {
-  font-size: var(--ui-11);
+  font-size: var(--ui-11, 11px);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -1077,7 +1077,7 @@ div.tool-setting-group :deep(input[type=range]) {
 /* A slider's value beside it (setting.readout), two digits wide so the row doesn't shift. */
 div.tool-setting-group :deep(span.readout) {
   min-width: 2ch;
-  font-size: var(--ui-11);
+  font-size: var(--ui-11, 11px);
   font-variant-numeric: tabular-nums;
   color: var(--text);
 }
@@ -1092,7 +1092,7 @@ label.color-wrapper {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: var(--ui-11);
+  font-size: var(--ui-11, 11px);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;

@@ -304,7 +304,7 @@ nav.format-list {
 }
 
 div.group-label {
-  font-size: var(--ui-10);
+  font-size: var(--ui-10, 10px);
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -335,15 +335,15 @@ button.format-btn:disabled { opacity: 0.35; cursor: default; }
 
 span.format-name {
   flex: 1;
-  font-size: var(--ui-12);
+  font-size: var(--ui-12, 12px);
   font-weight: 500;
   color: var(--text-muted);
 }
 button.format-btn.selected span.format-name { color: var(--text); }
 
 span.format-ext {
-  font-family: var(--ui-mono-font-family);
-  font-size: var(--ui-9);
+  font-family: var(--ui-mono-font-family, "JetBrains Mono", monospace);
+  font-size: var(--ui-9, 9px);
   color: var(--text-faint);
   background: var(--surface-3);
   border-radius: 3px;
@@ -362,7 +362,7 @@ div.format-detail {
 }
 
 p.detail-desc {
-  font-size: var(--ui-13);
+  font-size: var(--ui-13, 13px);
   color: var(--text-muted);
   line-height: 1.5;
   margin: 0;
@@ -371,7 +371,7 @@ p.detail-desc {
 div.option-block { display: flex; flex-direction: column; gap: 6px; }
 
 div.option-label {
-  font-size: var(--ui-11);
+  font-size: var(--ui-11, 11px);
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -399,19 +399,19 @@ button.smooth-btn {
 }
 button.smooth-btn:hover { border-color: var(--accent); }
 button.smooth-btn.selected { border-color: var(--accent); }
-button.smooth-btn b { font-size: var(--ui-13); }
-button.smooth-btn span { font-size: var(--ui-12); color: var(--text-muted); }
+button.smooth-btn b { font-size: var(--ui-13, 13px); }
+button.smooth-btn span { font-size: var(--ui-12, 12px); color: var(--text-muted); }
 
 label.sauce-choice {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: var(--ui-13);
+  font-size: var(--ui-13, 13px);
   color: var(--text);
 }
 
 p.note {
-  font-size: var(--ui-12);
+  font-size: var(--ui-12, 12px);
   color: var(--text-muted);
   line-height: 1.4;
   margin: 0;
@@ -451,7 +451,7 @@ span.char {
 span.arrow { color: var(--text-faint); }
 span.count {
   margin-left: auto;
-  font-size: var(--ui-12);
+  font-size: var(--ui-12, 12px);
   color: var(--text-muted);
 }
 p.problem { color: var(--danger); }
@@ -482,8 +482,8 @@ span.filename-ext {
   border-left: none;
   border-radius: 0 6px 6px 0;
   padding: 7px 10px;
-  font-family: var(--ui-mono-font-family);
-  font-size: var(--ui-12);
+  font-family: var(--ui-mono-font-family, "JetBrains Mono", monospace);
+  font-size: var(--ui-12, 12px);
   color: var(--text-faint);
   line-height: 1.4;
 }
