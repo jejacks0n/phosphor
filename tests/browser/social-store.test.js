@@ -195,6 +195,22 @@ for (const [what, breakIt, words] of NO_KEY) {
   });
 }
 
+test('A failed check doesn\'t stick: opening SOCIAL again checks again, and one still running isn\'t started twice', async () => {
+  const server = fakeServer();
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const opened = vi.spyOn(indexedDB, 'open').mockImplementationOnce(() => { throw new DOMException('No IndexedDB here', 'InvalidStateError'); });
+  await social.start(at(''));
+  await Promise.all([social.boot(), social.boot()]);
+  expect(opened).toHaveBeenCalledTimes(1);
+  expect([social.supported, social.unsupportedKey]).toEqual([false, 'social.noStorage']);
+
+  await social.showLobby();
+  expect(social.supported).toBe(true);
+  expect(server.sent('GET', '/api/me')).toHaveLength(1);
+  await goLive(await lastSocket(1));
+  expect(social.lobbyStatus).toBe('live');
+});
+
 test('?verified=1 says the email is confirmed and leaves the URL without it, keeping other params', async () => {
   fakeServer();
   const replaceState = vi.spyOn(history, 'replaceState').mockImplementation(() => {});

@@ -117,7 +117,7 @@ export const useSocialStore = defineStore('social', {
     busy: false,
     started: false,
     lobbyWanted: false,  // the lobby has been shown
-    _boot: null,         // boot()'s promise, once asked for
+    _boot: null,         // boot()'s promise, once asked for (and none again once it found no key)
     _codePending: false, // a two-factor code is waited for (signIn's challenge, or the return from the server): its address is an arrival only then
     _roomLink: null,     // the room to go to once you're known: a ?room= link's (it asks first) or the one you signed in from
     _roomLinkAsks: false,
@@ -215,8 +215,9 @@ export const useSocialStore = defineStore('social', {
       if (workspace.sidePanelTab === 'social') workspace.sidePanelTab = 'layers';
     },
 
-    // This browser's key, then who you are; once, however often it's asked for. Everything SOCIAL does starts
-    // here, so here's where it waits for its question to be answered: no key and no request until then.
+    // This browser's key, then who you are; once, however often it's asked for, except that a check that found no key
+    // is run again the next time it's asked for. Everything SOCIAL does starts here, so here's where it waits for its
+    // question to be answered: no key and no request until then.
     boot() {
       this._boot ??= (async () => {
         if (!this.allowed) await until(() => this.allowed).toBe(true);
@@ -228,6 +229,7 @@ export const useSocialStore = defineStore('social', {
           if (this.me?.needsOnboarding) this.page = 'onboarding';
         }
         this.supported = !!key;
+        if (!key) this._boot = null;
       })();
       return this._boot;
     },

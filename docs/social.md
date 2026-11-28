@@ -618,7 +618,8 @@ closes the dialog, as Escape does, as on a phone, and the page stays where it wa
 - **Reconnecting…**: The lobby lost its connection for a moment (a dropped Wi-Fi, say). The rooms stay, dimmed,
   until it's back. On your room's dashboard it means the same for the room's connection.
 - **This browser does not support the security features required for Social rooms.**: It lacks the signing Social
-  uses (older Safari, for one). The rest of Phosphor works as usual, as it does with the two below.
+  uses (older Safari, for one). The rest of Phosphor works as usual. This and the two below aren't kept for good:
+  opening Social again (its tab, or the panel on it) checks again.
 - **Social rooms need a secure page. Open Phosphor at an https address.**: The browser gives a page the signing Social
   uses only over https (or on your own computer, at localhost).
 - **Social rooms couldn't keep a key in this browser's storage.**: The browser wouldn't save or read Social's signing

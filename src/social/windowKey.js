@@ -22,12 +22,12 @@ const keep = (storage, record) => {
   } catch { /* no storage: the key lasts until the next reload */ }
 };
 
-// True if this window now holds the computer's key's lock: held until the window goes.
+// The computer's key's lock, if this window now holds it (until the window goes, or calls what this gives), or null.
 const takeDeviceLock = (locks) => new Promise((resolve) => {
   locks.request(DEVICE_LOCK, { ifAvailable: true }, (lock) => {
-    resolve(Boolean(lock));
-    return lock ? new Promise(() => {}) : undefined;
-  }).catch(() => resolve(false));
+    if (!lock) return resolve(null);
+    return new Promise((release) => resolve(release));
+  }).catch(() => resolve(null));
 });
 
 async function ownKey(storage) {
@@ -51,9 +51,14 @@ export async function windowKey({ deviceKey = loadKey, locks = navigator.locks, 
   if (!locks) return deviceKey();
   if (kept(storage)?.jwk) return ownKey(storage);
   // ponytail: a reload races any window booting at that moment for the computer's key; the loser makes its own key
-  if (await takeDeviceLock(locks)) {
+  const release = await takeDeviceLock(locks);
+  if (release) {
     keep(storage, { device: true });
-    return deviceKey();
+    // No key this time: the lock is let go, or the next try would find it held and make the window a key of its own.
+    return deviceKey().catch((error) => {
+      release();
+      throw error;
+    });
   }
   return ownKey(storage);
 }

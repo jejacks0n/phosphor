@@ -13,7 +13,7 @@ const fakeLocks = () => {
     request: (name, _options, callback) => {
       if (held.has(name)) return Promise.resolve(callback(null));
       held.add(name);
-      return Promise.resolve(callback({ name }));
+      return Promise.resolve(callback({ name })).then((value) => { held.delete(name); return value; });   // free once the callback's done
     },
     free: (name) => held.delete(name),
   };
@@ -75,6 +75,15 @@ test("once the computer's key is free, the next new window takes it", async () =
   await windowKey({ deviceKey, locks, storage: fakeStorage() });
   locks.free(DEVICE_LOCK);
   expect(await windowKey({ deviceKey, locks, storage: fakeStorage() })).toBe(device);
+});
+
+test("a computer's key that couldn't be had leaves its lock free, so the window's next try takes it", async () => {
+  const { device, deviceKey } = await makeDevice();
+  const locks = fakeLocks();
+  const storage = fakeStorage();
+  await expect(windowKey({ deviceKey: async () => { throw new Error('quota'); }, locks, storage })).rejects.toThrow('quota');
+  expect(await windowKey({ deviceKey, locks, storage })).toBe(device);
+  expect(locks.held.has(DEVICE_LOCK)).toBe(true);
 });
 
 test("no Web Locks: the computer's key", async () => {

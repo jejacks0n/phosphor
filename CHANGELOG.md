@@ -87,6 +87,7 @@ under Unreleased.
   gets a new nickname; signed in, you stay signed in.
 - When Social can't run, it now says which it is: the browser lacks the signing rooms use, the page isn't on https, or
   the browser wouldn't keep the key in its storage. The browser's console has the error.
+- A Social that couldn't run stayed that way until the page was reloaded. Opening Social again now checks again.
 - An Amiga file in a Latin-1 font shows its Û, Ü, Ý, Þ and ß, and its ° ± ², where CP437 keeps the blocks and shades:
   they showed as stand-ins or were taken for blocks. A cell keeps its byte from font to font, so a block a font
   doesn't draw shows that byte's glyph in a Latin-1 font.

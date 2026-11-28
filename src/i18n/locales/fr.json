@@ -1708,7 +1708,7 @@
   "social": {
     "unsupported": "Ce navigateur ne prend pas en charge les fonctionnalités de sécurité requises pour les salles Social.",
     "insecurePage": "Les salles Social ont besoin d'une page sécurisée. Ouvrez Phosphor à une adresse https.",
-    "noStorage": "Les salles Social n'ont pas pu conserver de clé dans le stockage de ce navigateur. Une fenêtre privée ou des données de site bloquées peuvent en être la cause.",
+    "noStorage": "Les salles Social n'ont pas pu conserver de clé dans le stockage de ce navigateur. Une fenêtre privée ou des données de site bloquées peuvent en être la cause. Rouvrir Social fait un nouvel essai.",
     "agreeTerms": "J'ai 13 ans ou plus et j'accepte les {terms}, la {privacy} et les {guidelines}",
     "nav": {
       "cancel": "Annuler",
