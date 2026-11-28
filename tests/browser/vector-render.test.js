@@ -16,6 +16,7 @@ import vshape from '@/tools/vshape.js';
 import { gradientDrag, gradientHandles, gradientKey } from '@/tools/gradientHandles.js';
 import { DOUBLE_MS } from '@/tools/handlePick.js';
 import { font8 } from '../support/blockFonts.js';
+import { makeGroup } from '@/document/groups.js';
 
 // performance.now, moved past a double-click's window by each call of what it returns: a click after that is a
 // click again (the next handle there), not a double-click (a stop's color).
@@ -1026,6 +1027,22 @@ test('vector layers above the picture share one canvas to draw their shapes on, 
       expect([x, y, inside ? data[o + 1] === 255 && data[o + 3] === 255 : data[o + 3] === 0]).toEqual([x, y, true]);
     }
   }
+});
+
+test('a group\'s shapes draw where the group puts them, as the same shapes ungrouped', async () => {
+  const { project } = await gradient(40, 40);
+  const g = [1.5, 0, 0, 1.5, 3, 4], a = rectShape(0, 0, 4, 4, RED), b = rectShape(5, 1, 8, 7, { fill: '#0000ff', z: 1 });
+  const pixels = async (shapes) => {
+    expect(project.setShapes(new Map(shapes))).toBe(true);
+    project.commitEdit();
+    await settle(project);
+    const canvas = project._shapeLayer.canvas;
+    return [...ctx2d(canvas).getImageData(0, 0, canvas.width, canvas.height).data];
+  };
+  const grouped = await pixels([['v:g', makeGroup({ m: g })], ['v:a', withShape(a, { in: 'v:g' })], ['v:b', withShape(b, { in: 'v:g' })]]);
+  const flat = await pixels([['v:a', transformed(a, g)], ['v:b', transformed(b, g)]]);
+  expect(grouped.some((v, i) => i % 4 === 3 && v > 0)).toBe(true); // something drew
+  expect(grouped).toEqual(flat);
 });
 
 // Two vector layers, the upper one's shape drawn first: shapes are numbered across every layer as they're drawn, so the

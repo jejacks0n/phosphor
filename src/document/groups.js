@@ -9,11 +9,17 @@
  *   name   what the person called it, as a layer's name is (goodLayerName); absent when empty
  *   in     the key of the group it's in; absent at the top level
  *   layer  the vector layer it's on, as a shape's
- * Optional fields are written only when present. Nothing here touches a canvas, and shapes.js imports this.
+ * Optional fields are written only when present. Nothing here touches a canvas, and shapes.js imports this (and this
+ * uses shapes.js, followers.js and layerInfo.js, which import it, only inside functions).
+ *
+ * resolveGroups turns a frame's records into its leaves in grid pixels, so what draws and hits them (followers.js'
+ * placeFollowers resolves first) needs no group logic; the rest find a record's place in the tree.
  */
 
-import { MOST_M, MOST_SHIFT, MOST_Z, goodShapeLayer, isGoodShapeKey, rounded } from './artLayers.js';
+import { MOST_M, MOST_SHIFT, MOST_Z, goodShapeLayer, isArt, isGoodShapeKey, onCells, rounded } from './artLayers.js';
+import { placeFollowers } from './followers.js';
 import { goodLayerName } from './layerInfo.js';
+import { curveBounds, invert, multiply, stacked, withShape } from './shapes.js';
 
 export const MOST_GROUP_DEPTH = 32;
 export const isGroup = (record) => !!record && record.group === true;
@@ -39,4 +45,100 @@ export function groupFromStranger(value) {
   if ('name' in value && (typeof value.name !== 'string' || goodLayerName(value.name) !== value.name)) return null;
   if (('in' in value && !isGoodShapeKey(value.in)) || ('layer' in value && !goodShapeLayer(value.layer))) return null;
   return makeGroup(value);
+}
+
+// A record's place in the tree, by walking up its `in` links: its ancestors, innermost first ([] at the top level), or
+// null when it isn't drawn or hit. A link that names no group on the frame drops it (its group hasn't arrived in a room
+// yet, or has ended), and everything under it. Its own `in` naming a group on another layer, its walk coming round to
+// a key again (a loop) or going past MOST_GROUP_DEPTH puts it at the top level, as if it had no `in` (only a bad file
+// makes these; the next slice may fix them). An ancestor's `in` naming a group on another layer ends the walk there.
+const layerOf = (record) => record.layer ?? 'vector';
+function chainOf(shapes, key) {
+  const chain = [];
+  for (let record = shapes.get(key); record?.in;) {
+    const up = shapes.get(record.in);
+    if (!isGroup(up)) return null;
+    if (layerOf(up) !== layerOf(record)) break;
+    if (record.in === key || chain.includes(record.in) || chain.length === MOST_GROUP_DEPTH) return [];
+    chain.push(record.in);
+    record = up;
+  }
+  return chain;
+}
+
+export const parentOf = (shapes, key) => chainOf(shapes, key)?.[0] ?? null;
+export const ancestorsOf = (shapes, key) => chainOf(shapes, key) ?? [];
+// ponytail: every record's chain walked per call; index the members per Map if a drag's box feels it.
+export const descendantsOf = (shapes, key) => [...shapes.keys()].filter((k) => chainOf(shapes, k)?.includes(key));
+export const hasArtWithin = (shapes, key) => descendantsOf(shapes, key).some((k) => isArt(shapes.get(k)));
+
+// A group's or a record's transform into grid pixels: its ancestors' m's times its own (an art layer's on whole cells).
+export function worldMatrixOf(shapes, key) {
+  const record = shapes.get(key);
+  const m = ancestorsOf(shapes, key).reduce((m, up) => multiply(shapes.get(up).m, m), record.m);
+  return isArt(record) ? onCells(m) : m;
+}
+
+// The record among key and its ancestors that's directly in the group inside.at(-1) (the path of groups stepped into,
+// outermost first; empty: the top level), or null when key isn't in it.
+export function outermostBelow(shapes, key, inside = []) {
+  const chain = [key, ...ancestorsOf(shapes, key)], i = inside.length ? chain.indexOf(inside.at(-1)) : chain.length;
+  return i > 0 ? chain[i - 1] : null;
+}
+
+// What's in a group, where it shows (a follower on its path, placed with aspect), as a box in the group's own space round
+// the curves (curveBounds), or null for an empty group.
+export function groupBounds(shapes, key, aspect = 1) {
+  const placed = placeFollowers(shapes, aspect), back = invert(worldMatrixOf(shapes, key));
+  let box = null;
+  for (const k of descendantsOf(shapes, key)) {
+    const leaf = placed.get(k);
+    if (!leaf) continue;
+    const b = curveBounds({ ...leaf, m: multiply(back, leaf.m) }); // not made again: an art layer's would land on whole cells
+    box = box ? { x0: Math.min(box.x0, b.x0), y0: Math.min(box.y0, b.y0), x1: Math.max(box.x1, b.x1), y1: Math.max(box.y1, b.y1) } : b;
+  }
+  return box;
+}
+
+// A frame's records (key to record) as what's drawn and hit: every shape and art layer in grid pixels, no group record
+// among them. A leaf's m is its ancestors' m's times its own (an art layer's on whole cells), its z its place in the tree
+// counted on its layer (top-level records by z, ties by key, as stacked; a group's members in its place, by their z, depth
+// first), and it has no `in`. The same Map when there are no groups and no `in`. A resolved copy is kept per record, with
+// its m and z, so the same frame gives the same objects (ShapeLayer diffs by identity); a record that comes out as it
+// is, is itself.
+const resolvedOf = new WeakMap(); // record -> { m, z, out }
+const same = (a, b) => a.every((v, i) => v === b[i]);
+function leafOf(record, m, z) {
+  if (!record.in && record.z === z && same(record.m, m)) return record;
+  const held = resolvedOf.get(record);
+  if (held?.z === z && same(held.m, m)) return held.out;
+  const out = withShape(record, { m, z, in: undefined });
+  resolvedOf.set(record, { m, z, out });
+  return out;
+}
+
+export function resolveGroups(shapes) {
+  let grouped = false;
+  for (const record of shapes.values()) if (record.in || isGroup(record)) { grouped = true; break; }
+  if (!grouped) return shapes;
+  const members = new Map(); // parent key (null: the top level) -> [[key, record]]
+  for (const [key, record] of shapes) {
+    const chain = chainOf(shapes, key);
+    if (!chain) continue;
+    const up = chain[0] ?? null;
+    if (!members.has(up)) members.set(up, []);
+    members.get(up).push([key, record]);
+  }
+  const out = new Map(), counts = new Map(); // layer -> the next z on it
+  const walk = (up, world) => {
+    for (const [key, record] of stacked(members.get(up) ?? [])) {
+      const m = world ? multiply(world, record.m) : record.m;
+      if (isGroup(record)) { walk(key, m); continue; }
+      const layer = layerOf(record), z = counts.get(layer) ?? 0;
+      counts.set(layer, z + 1);
+      out.set(key, leafOf(record, m, z));
+    }
+  };
+  walk(null, null);
+  return out;
 }
