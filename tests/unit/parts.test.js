@@ -2,7 +2,8 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { rectShape, transformed, translation, withShape } from '../../src/document/shapes.js';
-import { ALL_PARTS, PARTS, PART_FIELDS, changedParts, withParts } from '../../src/document/parts.js';
+import { makeGroup } from '../../src/document/groups.js';
+import { ALL_PARTS, PARTS, PART_FIELDS, changedParts, partsOf, withParts } from '../../src/document/parts.js';
 
 const A = rectShape(0, 0, 4, 4, { fill: '#ff0000', stroke: '#000000' });
 const GRADIENT = { type: 'linear', stops: [[0, '#ff0000'], [1, '#0000ff']], m: [1, 0, 0, 1, 0, 0] };
@@ -34,4 +35,8 @@ test('a shape with some parts taken from another', () => {
   assert.equal(mixed.cap, 'butt');
   assert.deepEqual([...mixed.m], [...A.m]);
   assert.equal(withParts(withShape(A, { cap: 'butt' }), A, new Set(['style'])).cap, undefined); // the default, absent
+});
+
+test('a group has a transform and a stacking order', () => {
+  assert.deepEqual(partsOf(makeGroup({})), ['transform', 'z']);
 });

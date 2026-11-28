@@ -4,6 +4,7 @@ import { allPoints, apply, gridMatrix, isGradient, outlines, screenMatrix, withS
 import { snapPoint } from '../lib/vectorSnap.js';
 import { ALL_PARTS, PART_FIELDS, partsOf } from './parts.js';
 import { isArt, onCells } from './artLayers.js';
+import { isGroup } from './groups.js';
 
 export const EASINGS = Object.freeze(['linear', 'easeIn', 'easeOut', 'easeInOut', 'elastic']);
 // How a movie's tweens move shapes: smoothly, or by half cells or whole cells (as VECTOR's Snap to steps them).
@@ -74,6 +75,7 @@ function tweenOutlines(a, b, t) {
 
 // The middle of a shape's points, in its own coordinates.
 function pivot(shape) {
+  if (isGroup(shape)) return [0, 0]; // a group has no points: it turns about its own origin
   const points = allPoints(shape), xs = points.map(([x]) => x), ys = points.map(([, y]) => y);
   return points.length ? [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2] : [0, 0];
 }

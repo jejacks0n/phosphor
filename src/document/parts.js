@@ -1,5 +1,6 @@
 // A shape's parts: what a key frame can set on its own, leaving the rest to the key frames before it (tweens.js).
 import { isArt } from './artLayers.js';
+import { isGroup } from './groups.js';
 import { withShape } from './shapes.js';
 
 export const PART_FIELDS = Object.freeze({
@@ -16,10 +17,11 @@ export const PART_FIELDS = Object.freeze({
 });
 export const PARTS = Object.freeze(Object.keys(PART_FIELDS));
 export const ALL_PARTS = Object.freeze(new Set(PARTS));
+const GROUP_PARTS = Object.freeze(['transform', 'z']);
 const ART_PARTS = Object.freeze(['transform', 'along', 'z']);
 
-// The parts a shape has: an art layer's record moves and stacks only.
-export const partsOf = (shape) => (isArt(shape) ? ART_PARTS : PARTS);
+// The parts a shape has: an art layer's record moves and stacks (and follows), a group's moves and stacks.
+export const partsOf = (shape) => (isGroup(shape) ? GROUP_PARTS : isArt(shape) ? ART_PARTS : PARTS);
 
 const valueOf = (shape, name) => JSON.stringify(PART_FIELDS[name].map((field) => shape[field]));
 export const samePart = (a, b, name) => valueOf(a, name) === valueOf(b, name);
