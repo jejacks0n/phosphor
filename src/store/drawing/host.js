@@ -103,8 +103,8 @@ export function hostSide({ project, me, artist, artists, invited, invitation, pa
     sendCursorsSoon();
   }
 
-  // The first to step into an art layer has it: someone else inside it too, who stepped in before hearing, is inside
-  // none here, and hearing that steps them out (DrawingStore).
+  // The first to step into an art layer or a group has it: someone else inside it too, who stepped in before
+  // hearing, is inside none here, and hearing that steps them out (DrawingStore).
   function noteCursor(sub, { at, view, inside = null, layer = null }, name) {
     const taken = inside && Object.entries(cursors.value).some(([other, cursor]) => other !== sub && cursor.inside === inside);
     cursors.value = { ...cursors.value, [sub]: { at, view, name, inside: taken ? null : inside, layer } };

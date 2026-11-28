@@ -2187,6 +2187,7 @@
     "editTitle": "Dessiner à l'intérieur de ce calque d'art. Les modifications apparaîtront sur toutes les images où ce calque est utilisé",
     "lockedBy": "{name} modifie actuellement ce calque",
     "someoneInside": "{name} modifie actuellement un calque d'art",
+    "someoneInsideGroup": "{name} modifie actuellement un groupe",
     "editing": "Modification du calque d'art",
     "done": "Terminé",
     "doneTitle": "Quitter la modification du calque d'art (Échap)",

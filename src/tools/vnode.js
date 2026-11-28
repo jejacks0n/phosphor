@@ -14,6 +14,8 @@
 // the pointer taken back through that transform to the shape's own pixels, so its points change as on any shape. A
 // shape in a group you're not in steps into its group (stepTo).
 import { t } from '@/i18n/index.js';
+import { toast } from '@/composables/useToast';
+import { lockedAmong } from '@/store/project/shared.js';
 import { allPoints, apply, deletePoint, invert, moveHandle, movePoint, nearestOnOutline, splitAt, stacked, worldPoints } from '@/document/shapes.js';
 import { snappedEnd } from '@/tools/shapes.js';
 import { snapAlong, snapMode, snapPoint } from '@/lib/vectorSnap.js';
@@ -92,9 +94,16 @@ export function deleteSelectedPoint(project, workspace) {
   if (!next) workspace.vectorPoints = null;
 }
 
-// The group a shape's in stepped into (or out to the top), as its points are taken.
+// The group a shape's in stepped into (or out to the top), as its points are taken. Not one someone else in the room is
+// in: false, and a toast says who.
 const stepTo = (project, workspace, key) => {
+  const locked = lockedAmong(project, [key]);
+  if (locked) {
+    toast(locked);
+    return false;
+  }
   workspace.vectorInside = ancestorsOf(project.shapes, key).reverse();
+  return true;
 };
 
 // The points (indices) of a shape in a box, grid pixels.
@@ -113,8 +122,7 @@ function endMarquee(project, workspace) {
   const placed = placedShapes(project);
   if (!key) {
     key = stacked(placed, project.shapeRank).reverse().find(([, shape]) => pointsIn(shape, box).length)?.[0];
-    if (!key) return;
-    stepTo(project, workspace, key);
+    if (!key || !stepTo(project, workspace, key)) return;
     workspace.vectorPoints = key;
     project.selectShapes([key]);
     choose(workspace, []);
@@ -142,7 +150,7 @@ export default {
       return true;
     }
     choose(workspace, []);
-    stepTo(project, workspace, hit);
+    if (!stepTo(project, workspace, hit)) return true;
     workspace.vectorPoints = hit; // another shape's points (a press on one of them takes it at once)
     project.selectShapes([hit]);
     return handlesPress(ctx, pos, radius, event);

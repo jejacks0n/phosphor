@@ -597,8 +597,8 @@ export function bytesHeld(...held) {
   return bytes;
 }
 
-// In a room, who's drawing in the first of keys that's an art layer someone other than by is drawing in (lockedBy), or
-// null; and their name, never a sub.
+// In a room, who has the first of keys that someone other than by has, an art layer or a group they're in or what's in
+// one (lockedBy), or null; and their name, never a sub.
 function holderOf(project, keys, by) {
   for (const key of keys) {
     const holder = isShapeKey(key) && project.lockedBy(key);
@@ -608,14 +608,18 @@ function holderOf(project, keys, by) {
 }
 const nameOf = (project, sub) => project._locks[sub]?.name || t('social.drawing.someoneElse');
 
-// What refuses an edit to an art layer someone else is drawing in: the words saying who, or null.
+// What a change to records ([[key, record or null]]) reaches: the keys, and the group each record is to be in, so that
+// nothing is put in a group someone else is in.
+export const reached = (records) => records.flatMap(([key, record]) => [key, record?.in]);
+
+// What refuses an edit to what someone else is in: the words saying who, or null.
 export function lockedAmong(project, keys, by = project._by) {
   const holder = holderOf(project, keys, by);
   return holder && t('art.lockedBy', { name: nameOf(project, holder) });
 }
 
-// The same for anyone else inside any art layer, which what goes to the room as the project (a whole-layer step, a new
-// grid) would step out of it.
+// The same for anyone else inside any art layer or group, which what goes to the room as the project (a whole-layer
+// step, a new grid) would step out of it.
 export function anyoneInside(project) {
   const why = anyoneInsideWhy(project);
   return why && t(...why);
@@ -623,7 +627,9 @@ export function anyoneInside(project) {
 // The same as offReasons.js's reasons are: [key, values], or null (the command list's Dimensions).
 export function anyoneInsideWhy(project) {
   const holder = holderOf(project, Object.values(project._locks).map(({ key }) => key), project._by);
-  return holder ? ['art.someoneInside', { name: nameOf(project, holder) }] : null;
+  if (!holder) return null;
+  const group = isGroup(project.shapes.get(project._locks[holder].key));
+  return [group ? 'art.someoneInsideGroup' : 'art.someoneInside', { name: nameOf(project, holder) }];
 }
 
 // A group lives exactly where its members do, in an animation: what each frame shows of its groups, by frame, taken

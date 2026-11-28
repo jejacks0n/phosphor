@@ -6,6 +6,7 @@ import {
   fontOnWire, fontFor, packSnapshot, unpackSnapshot, readChange, packProject, unpackProject, readCursor, readCursors, readLayers, readLayerOp,
 } from '../../src/social/wire.js';
 import { MOST_LAYERS } from '../../src/document/layerInfo.js';
+import { newShapeKey } from '../../src/document/shapes.js';
 import { cleanEntry } from '../../src/document/editCells.js';
 import { withPins, EMPTY_BASE } from '../../src/document/baseRecords.js';
 import { hex2rgb } from '../../src/lib/ColorUtils.js';
@@ -442,6 +443,8 @@ test('a cursor carries which art layer its artist is inside, and only a shape ke
   assert.deepEqual(readCursor({ t: 'cursor', at: null, view: null, name: 'ann', inside: 'v:abc' }), { at: null, view: null, name: 'ann', inside: 'v:abc', layer: null });
   for (const inside of [5, 'x:1', 'v:', 'v:a b', {}, null]) assert.equal(readCursor({ at: null, view: null, name: 'ann', inside }).inside, null);
   assert.equal(readCursors({ a: { at: null, view: null, name: 'ann', inside: 'v:abc' } }).a.inside, 'v:abc');
+  const group = newShapeKey(); // a group someone is inside goes the same way, by its key
+  assert.equal(readCursor({ at: null, view: null, name: 'ann', inside: group }).inside, group);
 });
 
 test('a cursor carries the layer its artist picked, and only a layer id', () => {

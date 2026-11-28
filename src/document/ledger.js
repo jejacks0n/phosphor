@@ -20,6 +20,7 @@
 import { hashCell, hashPixel, eachPixel, pack, changeBytes, splitChange, Tail } from './changes.js';
 import { TILE } from './History.js';
 import { isLayerId, keyLayer, layerKey, onLayer } from './layerInfo.js';
+import { isShapeKey } from './shapes.js';
 
 // In a room; alone, History's limits decide and tell us through forget.
 const MOST_STROKES = 50;
@@ -178,8 +179,15 @@ export class Ledger {
     for (const record of this.#stacks.strokes.values()) if (record.by === from) record.by = to;
   }
 
-  // The cell keys a stroke has written: what its undo or redo could change.
-  keysOf(stroke) { return [...(this.#stacks.strokes.get(stroke)?.cells.keys() ?? [])]; }
+  // What its undo or redo moves between at each shape it wrote, for what that would reach (a room's locks): [key, what's
+  // under it] and [key, what it wrote]. Reads only what's held.
+  recordsOf(stroke) {
+    const record = this.#stacks.strokes.get(stroke);
+    return [...(record?.cells ?? [])].filter(([key]) => isShapeKey(key)).flatMap(([key, value]) => {
+      const { strokes, base } = this.#stacks.cells.get(key), below = strokes.slice(0, strokes.indexOf(record)).findLast((other) => !other.undone);
+      return [[key, below ? below.cells.get(key) : base], [key, value]];
+    });
+  }
 
   // About what a stroke holds, for History's byte limit.
   bytesOf(stroke) { return this.#stacks.strokes.get(stroke)?.bytes ?? 0; }

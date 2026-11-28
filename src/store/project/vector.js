@@ -19,7 +19,7 @@ import { cellIndex, charRowsOf } from '@/lib/Cells.js';
 import { withPins, withoutPins } from '@/document/baseRecords.js';
 import { ctx2d } from '@/lib/Canvas.js';
 import { hex2rgb, rgb2hex } from '@/lib/ColorUtils.js';
-import { bytesHeld, groupLooks, keepGroups, layerName, levelCells, lockedAmong, paintFrom, putLayer, putStack, putStates, shapesOfStack, stackState } from '@/store/project/shared.js';
+import { bytesHeld, groupLooks, keepGroups, layerName, levelCells, lockedAmong, paintFrom, putLayer, putStack, putStates, reached, shapesOfStack, stackState } from '@/store/project/shared.js';
 import { centerOf, pathOf, placedShapes } from '@/document/followers.js';
 import { setPartsAt } from '@/document/tweens.js';
 import { measure } from '@/document/pathLength.js';
@@ -57,16 +57,19 @@ function bringsTooMany(project) {
 }
 
 export const vectorActions = {
-  // The shapes as they now are, part of the edit that's open (or one begun for them). Not while it changes an art
-  // layer someone else in the room is drawing in (lockedBy): it can be selected, not moved, restacked or deleted, and
-  // a toast says who's in it. Nor a first shape when the vector layer it brings would be one more than a drawing holds.
-  // Whether they're the shapes now.
+  // The shapes as they now are, part of the edit that's open (or one begun for them). Not while it changes what someone
+  // else in the room is in (lockedBy: an art layer, or a group and what's in it), or puts a record there: that can be
+  // selected, not moved, restacked or deleted, and a toast says who's in it. Nor a first shape when the vector layer it
+  // brings would be one more than a drawing holds. Whether they're the shapes now.
   setShapes(next) {
     this.ensureLayer();
     if (!this.paintLayer) return false;
     if (next === this.shapes) return true;
     if (next.size && bringsTooMany(this)) return false;
-    const locked = lockedAmong(this, Object.values(this._locks).map(({ key }) => key).filter((key) => next.get(key) !== this.shapes.get(key)));
+    // With no one in anything there's nothing to compare: this runs at every move of a drag.
+    const changed = Object.keys(this._locks).length
+      ? [...new Set([...this.shapes.keys(), ...next.keys()])].filter((key) => next.get(key) !== this.shapes.get(key)) : [];
+    const locked = lockedAmong(this, reached(changed.map((key) => [key, next.get(key)])));
     if (locked) {
       toast(locked);
       return false;
@@ -286,11 +289,11 @@ export const vectorActions = {
   // path: placedShapes). Each edit is then one step changing the layer on every frame it's on (commitArt), and undo goes
   // back no further than here.
   // What's pending is committed first; the selection and any float go. Leaving the ANSI tab steps out. False for a key
-  // that's no art layer, when you're inside one already, or for one someone else in the room is drawing in
-  // (lockedBy): one person at a time, and while its vector layer is hidden (a toast says so). An animation playing is paused first (once none of those refuses), on the frame
+  // that's no art layer, when you're inside one already, or for one someone else in the room is drawing in, or in a
+  // group they're in (lockedBy): one person at a time, and while its vector layer is hidden (a toast says so). An animation playing is paused first (once none of those refuses), on the frame
   // showing, as a press would, which would otherwise step out again; false too if the layer isn't on that frame.
   enterArt(key) {
-    if (!isArt(this.shapes.get(key)) || this._artInside || this.lockedBy(key)) return false;
+    if (!isArt(this.shapes.get(key)) || this._artInside || lockedAmong(this, [key])) return false;
     if (this.layerHidden(this.shapes.get(key).layer ?? 'vector')) { // its vector layer: inside, every stroke would be refused
       toast(t('layers.hiddenToast'));
       return false;
@@ -443,9 +446,15 @@ export const vectorActions = {
   },
 
   // Step into a group: what's picked, drawn and pasted is then what's in it, until stepOutOfGroup. Not an undo step,
-  // and the selection goes. False for a key that's no group on the frame showing.
+  // and the selection goes. False for a key that's no group on the frame showing, or for one someone else in the room is
+  // in (lockedBy), and a toast says who.
   stepIntoGroup(key) {
     if (!isGroup(this.shapes.get(key))) return false;
+    const locked = lockedAmong(this, [key]);
+    if (locked) {
+      toast(locked);
+      return false;
+    }
     useWorkspaceStore().stepInside([...ancestorsOf(this.shapes, key).reverse(), key]);
     return true;
   },

@@ -36,8 +36,8 @@
  *                                               { kind: 'move', id, to }, { kind: 'duplicate', id }, { kind: 'rename', id, name }.
  *                                               Nothing changes until the host's 'layers' comes
  *   { t: 'undo', stroke } / { t: 'redo', stroke }   the whole stroke, the artist's own
- *   { t: 'cursor', at, view, inside, layer }    where the artist's pointer is, the part of the art in view, the art layer they're in,
- *                                               and the layer they've picked
+ *   { t: 'cursor', at, view, inside, layer }    where the artist's pointer is, the part of the art in view, the art layer or group
+ *                                               they're in, and the layer they've picked
  *   { t: 'artist-hello', has, epoch }           first thing on a connection: the last number held in that epoch
  *                                               (-1: none, send the project; also what a check that
  *                                               didn't match asks)

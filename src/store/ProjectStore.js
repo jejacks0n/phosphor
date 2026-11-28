@@ -8,6 +8,7 @@ import { layersFromOld, lowerGroup, sameChars } from '@/document/layerInfo.js';
 import { MOST_GHOST_FRAMES, ghostCell, ghostFade, ghostedCells, pictureOwners, tinted } from '@/lib/ghostCells.js';
 import { artBounds } from '@/document/artLayers.js';
 import { placedShapes } from '@/document/followers.js';
+import { ancestorsOf, outermostBelow } from '@/document/groups.js';
 import { MAX_ANIMATION_CELLS, MAX_FRAME_CELLS, maxFramesFor, MAX_COLS, charRowsOf, lockedGrid, maxColsBeside, maxRowsBeside } from '@/lib/Cells.js';
 import { charModeOf } from '@/lib/CharResolver.js';
 import { isUniform, onGrid } from '@/lib/ImageProcessor.js';
@@ -269,10 +270,20 @@ export const useProjectStore = defineStore('project', {
     // The layer what's drawn on the edit layer's fields lands on: the cells layer in use, or inside an art layer the vector
     // layer the art layer is on.
     drawsOn: (state) => (state._artInside ? state.shapes.get(state._artInside.key)?.layer ?? 'vector' : state.editId),
-    // Who's drawing in an art layer: me while I'm in it, or whoever else the room says is, or null. Only one at a time:
-    // no one else steps in (enterArt) or changes it (setShapes, and a host what an artist sends: takeFromArtist).
-    lockedBy: (state) => (key) => (state._artInside?.key === key ? state._by
-      : Object.keys(state._locks).find((sub) => sub !== state._by && state._locks[sub].key === key) ?? null),
+    // What I'm in, which no one else in a room may be meanwhile: the outermost group I'm in, or that the art layer stepped
+    // into is in, else that art layer, or null. All of what's in it goes with it (lockedBy).
+    insideKey: (state) => (state._artInside ? outermostBelow(state.shapes, state._artInside.key) : useWorkspaceStore().groupPath[0] ?? null),
+    // Who has a record, by being in it or in a group it's in: me (insideKey), or whoever else the room says, or null. Only
+    // one at a time: no one else steps in (enterArt, stepIntoGroup) or changes it (setShapes, and a host what an artist
+    // sends: takeFromArtist).
+    lockedBy() {
+      const mine = this.insideKey;
+      return (key) => {
+        const keys = [key, ...ancestorsOf(this.shapes, key)];
+        if (keys.includes(mine)) return this._by;
+        return Object.keys(this._locks).find((sub) => sub !== this._by && keys.includes(this._locks[sub].key)) ?? null;
+      };
+    },
     layerById: (state) => (id) => state.layers.find((layer) => layer.id === id),
     // A shape's vector layer's place in the stack, for stacked(shapes, rank): shapes are numbered (z) across every vector
     // layer in the order they were drawn, so which is over which is its layer's place first, then its z. Everything that

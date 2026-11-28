@@ -15,7 +15,7 @@ import { carriesError } from '@/lib/CharResolver.js';
 import { useWorkspaceStore } from '@/store/WorkspaceStore.js';
 import { toast } from '@/composables/useToast';
 import { keyLayer } from '@/document/layerInfo.js';
-import { ALONE, bytesHeld, lockedAmong, newLedger, paintFrom, randomId, runsPatch, swappable, withLayer } from '@/store/project/shared.js';
+import { ALONE, bytesHeld, lockedAmong, newLedger, paintFrom, randomId, reached, runsPatch, swappable, withLayer } from '@/store/project/shared.js';
 
 const NO_CHANGE = { cells: [], runs: [] };
 
@@ -477,10 +477,10 @@ function cancelSent(project, stroke) {
   project._ledger.forget(stroke.id);
 }
 
-// Whether a step can't be undone or redone now: in a room, it reaches an art layer someone else is drawing in (a
+// Whether a step can't be undone or redone now: in a room, it reaches what someone else is in (lockedBy) (a
 // host's, whose steps the ledger holds; an artist's is the host's to refuse). A toast says who.
 function lockedStep(project, entry) {
-  const words = entry?.stroke && project._sharing && lockedAmong(project, project._ledger.keysOf(entry.stroke));
+  const words = entry?.stroke && project._sharing && lockedAmong(project, reached(project._ledger.recordsOf(entry.stroke)));
   if (words) toast(words);
   return !!words;
 }
