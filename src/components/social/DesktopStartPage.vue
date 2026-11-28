@@ -85,7 +85,7 @@ section.lobby {
   min-height: 0;
   padding: 12px;
   overflow: auto;
-  font-size: 12px;
+  font-size: var(--ui-12);
   color: var(--text-dim);
 }
 p.notice {
@@ -115,7 +115,7 @@ form {
 }
 h2 {   /* as SAUCE's title */
   margin: 0;
-  font-size: 13px;
+  font-size: var(--ui-13);
   font-weight: bold;
   text-transform: uppercase;
   letter-spacing: 0.1em;
@@ -125,14 +125,14 @@ label {   /* as SAUCE's labels */
   display: flex;
   flex-direction: column;
   gap: 6px;
-  font-size: 11px;
+  font-size: var(--ui-11);
   font-weight: 600;
   text-transform: uppercase;
   color: var(--text-faint);
 }
 p.help {
   margin: -4px 0 0;
-  font-size: 11px;
+  font-size: var(--ui-11);
   line-height: 1.4;
   color: var(--text-muted);
 }

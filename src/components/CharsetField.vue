@@ -86,7 +86,7 @@ div.charset-field {
 input {
   padding-right: 34px;
   font-family: var(--display-font-family);
-  font-size: min(var(--display-font-size), 16px);
+  font-size: min(var(--display-font-size), 16px); /* fixed: the art's characters */
   -webkit-font-smoothing: var(--display-font-smoothing, antialiased);
   -moz-osx-font-smoothing: var(--display-moz-font-smoothing, grayscale);
 }

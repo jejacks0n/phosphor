@@ -68,7 +68,7 @@ button.end {   /* as Exit, in its place for a watcher */
   white-space: nowrap;   /* a long room name wraps instead */
   padding: 3px 8px;
   border-radius: 4px;
-  font-size: 12px;
+  font-size: var(--ui-12);
   font-weight: 600;
 }
 </style>

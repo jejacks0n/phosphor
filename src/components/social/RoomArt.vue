@@ -320,8 +320,8 @@ canvas {
   border-radius: 0 0 4px 0;
   background: rgba(0, 0, 0, 0.85);
   color: #ffffff;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 11px;
+  font-family: var(--ui-mono-font-family);
+  font-size: var(--ui-11);
   line-height: 16px;
   white-space: nowrap;
 }
@@ -347,8 +347,8 @@ button.host-tag:active {
   background: rgba(0, 0, 0, 0.85);
   color: #ffffff;   /* the color itself is the border and the pill: a dark one is hard to read on black */
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 11px;
+  font-family: var(--ui-mono-font-family);
+  font-size: var(--ui-11);
   font-weight: 400;
   line-height: 16px;
   white-space: nowrap;

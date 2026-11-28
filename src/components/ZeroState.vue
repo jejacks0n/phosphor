@@ -155,7 +155,7 @@ svg.icon {
 p {
   margin: 0 0 28px;
   font-family: inherit;
-  font-size: 18px;
+  font-size: var(--ui-18);
   font-weight: 500;
   text-wrap: balance;
   color: var(--text-dim);
@@ -174,7 +174,7 @@ div.actions button {
   flex: 1 1 0; /* they share what room the line has; a label stays on one line, so that's what sends one under */
   min-height: 42px;
   padding: 0 24px;
-  font-size: 13px;
+  font-size: var(--ui-13);
   white-space: nowrap;
 }
 
@@ -222,7 +222,7 @@ section.recent {
 
 section.recent h2 {
   margin: 0 0 8px;
-  font-size: 13px;
+  font-size: var(--ui-13);
   font-weight: 600;
   color: var(--text-muted);
 }
@@ -251,7 +251,7 @@ section.recent li button {
   background: none;
   box-shadow: none;
   text-align: left;
-  font-size: 13px;
+  font-size: var(--ui-13);
   font-weight: normal;
   color: var(--text-muted);
 }
@@ -286,7 +286,7 @@ section.recent span.name {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-size: 14px;
+  font-size: var(--ui-14);
   color: var(--text);
 }
 
@@ -305,7 +305,7 @@ section.recent span.status {
   text-overflow: ellipsis;
   border: 1px solid var(--border-light);
   border-radius: 999px;
-  font-size: 11px;
+  font-size: var(--ui-11);
 }
 
 section.recent span.status.changed {
@@ -366,7 +366,7 @@ section.recent li button:disabled span.go {
   div.drop-zone.listed p {
     grid-area: text;
     margin: 0;
-    font-size: 14px;
+    font-size: var(--ui-14);
     font-weight: normal;
     color: var(--text-muted);
   }
@@ -421,7 +421,7 @@ section.keys {
 
 section.keys h2 {
   margin: 0 0 8px;
-  font-size: 10px;
+  font-size: var(--ui-10);
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -441,7 +441,7 @@ section.keys button {
   background: none;
   box-shadow: none;
   text-align: left;
-  font-size: 12px;
+  font-size: var(--ui-12);
   font-weight: normal;
   color: var(--text);
 }
@@ -462,7 +462,7 @@ section.keys kbd { /* as the shortcuts list's keys */
   border-radius: 4px;
   background: var(--surface-3);
   color: var(--text);
-  font: 12px var(--ui-font-family);
+  font: var(--ui-12) var(--ui-font-family);
   letter-spacing: 0.1em;
   white-space: nowrap;
 }
@@ -507,7 +507,7 @@ section.keys kbd { /* as the shortcuts list's keys */
   div.actions button {
     flex: none;
     min-height: 48px;
-    font-size: 15px;
+    font-size: var(--ui-15);
   }
 
   section.recent {

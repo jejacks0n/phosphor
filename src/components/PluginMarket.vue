@@ -101,7 +101,7 @@ div.market {   /* a column in the dialog's tab panel, the cards taking what's le
 
 p.intro {
   margin: 0 0 10px;
-  font-size: 13px;
+  font-size: var(--ui-13);
   line-height: 1.45;
   color: var(--text-muted);
 }
@@ -126,7 +126,7 @@ div.find select {
   align-items: center;
   gap: 8px 12px;
   margin: 0;
-  font-size: 13px;
+  font-size: var(--ui-13);
   color: var(--text-muted);
 }
 div.none p {

@@ -34,7 +34,7 @@ span.username {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--ui-mono-font-family);
   color: var(--text);
 }
 </style>

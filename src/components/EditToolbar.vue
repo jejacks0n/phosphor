@@ -988,7 +988,7 @@ div.segmented button.on {
 
 span.hint,
 div.vector-options > :deep(span.hint) {
-  font-size: 12px;
+  font-size: var(--ui-12);
   color: var(--text-muted);
   white-space: nowrap;
 }
@@ -1008,7 +1008,7 @@ span.hint span.touch {
 
 span.option-label,
 div.vector-options > :deep(span.option-label) {
-  font-size: 11px;
+  font-size: var(--ui-11);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -1020,7 +1020,7 @@ button.text,
 div.vector-options > :deep(button.text) {
   width: auto;
   padding: 4px 10px;
-  font-size: 12px;
+  font-size: var(--ui-12);
   color: var(--text-dim);
 }
 
@@ -1059,7 +1059,7 @@ div.tool-setting-group {
 }
 
 div.tool-setting-group :deep(label) {
-  font-size: 11px;
+  font-size: var(--ui-11);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -1075,7 +1075,7 @@ div.tool-setting-group :deep(input[type=range]) {
 /* A slider's value beside it (setting.readout), two digits wide so the row doesn't shift. */
 div.tool-setting-group :deep(span.readout) {
   min-width: 2ch;
-  font-size: 11px;
+  font-size: var(--ui-11);
   font-variant-numeric: tabular-nums;
   color: var(--text);
 }
@@ -1090,7 +1090,7 @@ label.color-wrapper {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 11px;
+  font-size: var(--ui-11);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -1215,8 +1215,8 @@ div.vector-options > :deep(button:disabled) {
   flex-shrink: 0;
   width: 2ch;
   margin-right: 8px;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 13px;
+  font-family: 'JetBrains Mono', monospace; /* fixed: a character as the art has it */
+  font-size: 13px; /* fixed: a character as the art has it */
   line-height: 1;
 }
 

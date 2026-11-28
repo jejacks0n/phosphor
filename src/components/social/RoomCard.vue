@@ -92,12 +92,12 @@ div.info {
   display: flex;
   flex-direction: column;
   padding: 9px 10px 10px;
-  font-size: 11px;
+  font-size: var(--ui-11);
   color: var(--text-muted);
 }
 
 div.name {
-  font-size: 13px;
+  font-size: var(--ui-13);
   font-weight: 600;
   color: var(--text);
   white-space: nowrap;
@@ -115,7 +115,7 @@ div.host-line {
 span.host {
   flex: 1;
   min-width: 0;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--ui-mono-font-family);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -128,7 +128,7 @@ div.meta {
 
 div.blocked {
   margin-top: 4px;
-  font-size: 10px;
+  font-size: var(--ui-10);
   color: var(--text-faint);
 }
 
@@ -156,6 +156,6 @@ div.reason {
 button.join {
   flex: none;
   padding: 5px 10px;
-  font-size: 11px;
+  font-size: var(--ui-11);
 }
 </style>

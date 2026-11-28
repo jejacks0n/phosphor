@@ -99,7 +99,7 @@ li {
   align-items: center;
   gap: 10px;
   padding: 3px 12px;
-  font-size: 13px;
+  font-size: var(--ui-13);
 }
 
 span.reason {
@@ -113,13 +113,13 @@ span.size {
 
 p.none {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--ui-13);
   color: var(--text-muted);
 }
 
 p.problem {
   margin: 8px 0 0;
-  font-size: 13px;
+  font-size: var(--ui-13);
   color: var(--danger);
 }
 

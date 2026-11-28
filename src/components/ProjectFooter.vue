@@ -77,7 +77,7 @@ const themes = computed(() => [
 <style scoped>
 footer.project-footer {
   margin: 12px 0 50px; /* as wide as the buttons above */
-  font-size: 10px;
+  font-size: var(--ui-10);
   text-align: center;
   line-height: 1.6;
   color: var(--text);
@@ -158,7 +158,7 @@ div.copyright {
   width: 100%;
   height: 28px;
   font-family: inherit;
-  font-size: 12px;
+  font-size: var(--ui-12);
   padding: 2px 8px;
   color: var(--text-dim);
   border-radius: 6px;

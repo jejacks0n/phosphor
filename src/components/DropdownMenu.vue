@@ -134,7 +134,7 @@ button.dropdown-trigger {
   height: 26px;
   border-radius: 4px;
   cursor: pointer;
-  font-size: 12px;
+  font-size: var(--ui-12);
   font-weight: 600;
   background: var(--surface-2);
   border: 1px solid var(--border);
@@ -224,7 +224,7 @@ div.dropdown-content :deep(button) {
   border: none;
   padding: 6px 10px;
   height: auto;
-  font-size: 12px;
+  font-size: var(--ui-12);
   border-radius: 4px;
   text-align: left;
   gap: 8px;

@@ -270,13 +270,13 @@ svg.vector-overlays {
 }
 .trim-label text {
   fill: white;
-  font-size: 11px;
+  font-size: var(--ui-11);
   text-anchor: middle;
 }
 
 .locked {
   fill: var(--accent, #4aa3ff);
-  font-size: 12px;
+  font-size: var(--ui-12);
 }
 
 .carried {

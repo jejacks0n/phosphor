@@ -155,7 +155,7 @@ span.help-glyph {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  font-size: 10px;
+  font-size: 10px; /* fixed: the i in its 10px circle */
   font-family: serif;
   font-weight: bold;
   transition: all 0.2s ease;
@@ -177,7 +177,7 @@ div.help-tooltip {
   width: 180px;
   padding: 8px 12px;
   font-family: var(--ui-font-family);
-  font-size: 11px;
+  font-size: var(--ui-11);
   font-weight: normal;
   font-style: normal;
   line-height: 1.4;

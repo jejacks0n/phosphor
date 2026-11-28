@@ -304,7 +304,7 @@ nav.format-list {
 }
 
 div.group-label {
-  font-size: 10px;
+  font-size: var(--ui-10);
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -335,15 +335,15 @@ button.format-btn:disabled { opacity: 0.35; cursor: default; }
 
 span.format-name {
   flex: 1;
-  font-size: 12px;
+  font-size: var(--ui-12);
   font-weight: 500;
   color: var(--text-muted);
 }
 button.format-btn.selected span.format-name { color: var(--text); }
 
 span.format-ext {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 9px;
+  font-family: var(--ui-mono-font-family);
+  font-size: var(--ui-9);
   color: var(--text-faint);
   background: var(--surface-3);
   border-radius: 3px;
@@ -362,7 +362,7 @@ div.format-detail {
 }
 
 p.detail-desc {
-  font-size: 13px;
+  font-size: var(--ui-13);
   color: var(--text-muted);
   line-height: 1.5;
   margin: 0;
@@ -371,7 +371,7 @@ p.detail-desc {
 div.option-block { display: flex; flex-direction: column; gap: 6px; }
 
 div.option-label {
-  font-size: 11px;
+  font-size: var(--ui-11);
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -399,19 +399,19 @@ button.smooth-btn {
 }
 button.smooth-btn:hover { border-color: var(--accent); }
 button.smooth-btn.selected { border-color: var(--accent); }
-button.smooth-btn b { font-size: 13px; }
-button.smooth-btn span { font-size: 12px; color: var(--text-muted); }
+button.smooth-btn b { font-size: var(--ui-13); }
+button.smooth-btn span { font-size: var(--ui-12); color: var(--text-muted); }
 
 label.sauce-choice {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--ui-13);
   color: var(--text);
 }
 
 p.note {
-  font-size: 12px;
+  font-size: var(--ui-12);
   color: var(--text-muted);
   line-height: 1.4;
   margin: 0;
@@ -443,15 +443,15 @@ ul.replacements li {
 }
 span.char {
   width: 1.4em;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 17px;
+  font-family: 'JetBrains Mono', monospace; /* fixed: a character as the art has it */
+  font-size: 17px; /* fixed: a character as the art has it */
   text-align: center;
   color: var(--text);
 }
 span.arrow { color: var(--text-faint); }
 span.count {
   margin-left: auto;
-  font-size: 12px;
+  font-size: var(--ui-12);
   color: var(--text-muted);
 }
 p.problem { color: var(--danger); }
@@ -482,8 +482,8 @@ span.filename-ext {
   border-left: none;
   border-radius: 0 6px 6px 0;
   padding: 7px 10px;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 12px;
+  font-family: var(--ui-mono-font-family);
+  font-size: var(--ui-12);
   color: var(--text-faint);
   line-height: 1.4;
 }

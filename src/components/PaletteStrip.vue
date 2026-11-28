@@ -95,7 +95,7 @@ button.key {
 
 button.key small {
   padding-top: 2px;
-  font-size: 8px;
+  font-size: var(--ui-8);
   line-height: 1;
   color: var(--text-muted);
 }

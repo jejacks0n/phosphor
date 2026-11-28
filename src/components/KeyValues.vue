@@ -127,7 +127,7 @@ input {
   min-height: 0;
   padding: 0 4px;
   box-sizing: border-box;
-  font: 11px 'JetBrains Mono', monospace;
+  font: var(--ui-11) var(--ui-mono-font-family);
   border-radius: 3px;
 }
 span.dim {

@@ -293,7 +293,7 @@ p.empty,
 p.none {
   margin: 0;
   padding: 6px 12px;
-  font-size: 12px;
+  font-size: var(--ui-12);
   line-height: 1.4;
   color: var(--text-muted);
 }
@@ -325,7 +325,7 @@ form.get {
   gap: 6px 8px;
   padding: 10px 12px;
   border-top: 1px solid var(--surface-3);
-  font-size: 12px;
+  font-size: var(--ui-12);
   color: var(--text-muted);
 }
 
@@ -368,7 +368,7 @@ p.get-note {
   flex: none;
   margin: 0;
   padding: 0 12px 10px;
-  font-size: 12px;
+  font-size: var(--ui-12);
   line-height: 1.4;
 }
 
@@ -390,7 +390,7 @@ p.locked,
 p.use-note,
 p.full-color {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--ui-12);
   line-height: 1.45;
   color: var(--text-muted);
 }
@@ -421,8 +421,8 @@ div.colors-palettes :deep(div.swatch > i) {
 }
 
 div.colors-palettes :deep(div.swatch > span) {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 10px;
+  font-family: var(--ui-mono-font-family);
+  font-size: var(--ui-10);
   text-align: center;
   color: var(--text-muted);
 }
@@ -436,7 +436,7 @@ p.put-back {
   margin: 0;
   padding-top: 10px;
   border-top: 1px solid var(--surface-3);
-  font-size: 12px;
+  font-size: var(--ui-12);
   color: var(--text-muted);
 }
 

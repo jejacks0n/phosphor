@@ -51,7 +51,7 @@ ol {
   padding: 4px 8px;
   overflow: auto;
   list-style: none;
-  font-size: 11px;
+  font-size: var(--ui-11);
   line-height: 1.5;
   color: var(--text-dim);
 }

@@ -46,7 +46,7 @@ div.app-toast {
   border-radius: 6px;
   background: var(--toast);
   color: var(--toast-text);
-  font-size: 12px;
+  font-size: var(--ui-12);
   box-shadow: 0 4px 14px color-mix(in srgb, var(--shadow) 50%, transparent);
   cursor: pointer; /* a click closes it */
 }
