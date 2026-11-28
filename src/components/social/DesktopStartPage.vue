@@ -45,7 +45,7 @@ async function join() {
 <template>
   <!-- Not "social" in a class or id: content blockers hide those. A section.lobby, as LobbyPage, for the side panel's focus. -->
   <section class="lobby" :aria-label="t('sidePanel.lobby')">
-    <p v-if="social.supported === false" class="unsupported">{{ t('social.unsupported') }}</p>
+    <p v-if="social.supported === false" class="unsupported">{{ t(social.unsupportedKey) }}</p>
     <template v-else>
       <p v-if="social.notice && social.page === 'lobby'" class="notice" role="status">
         <span>{{ social.notice }}</span>

@@ -58,6 +58,12 @@ const hosting = (fields) => ({ room }) => Object.assign(room, {
 });
 const claims = (fields) => ({ sub: 'me-sub-0000', name: 'me', guest: false, verified: true, key: 'k', exp: 0, ...fields });
 
+test('DesktopStartPage with no key says why, in the start page\'s place', async () => {
+  await mount(DesktopStartPage, ({ social }) => Object.assign(social, { supported: false, unsupportedKey: 'social.noStorage', _boot: Promise.resolve() }));
+  expect(host.textContent).toContain('Social rooms couldn\'t keep a key');
+  expect(button('Start a room')).toBeUndefined();
+});
+
 test('DesktopStartPage needs a name before Host or Join', async () => {
   const { social } = await mount(DesktopStartPage);
   expect(host.textContent).toContain('The people you connect with see your IP address.');
