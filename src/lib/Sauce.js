@@ -10,6 +10,12 @@ import { CP437, cp437Byte, cp437Substitute } from './Cp437.js';
 // message (a channel carries 256 KB, and an emoji is 4 bytes) against, say, a pasted log file.
 export const MOST_COMMENT_LINES = 255;
 const COMMENT_WIDTH = 64;
+// The font names SAUCE's spec gives (FontName), offered on the SAUCE tab's Font name field; any other may be typed.
+export const SAUCE_FONT_NAMES = Object.freeze([
+  'IBM VGA', 'IBM VGA50', 'IBM VGA25G', 'IBM EGA', 'IBM EGA43',
+  'Amiga Topaz 1', 'Amiga Topaz 1+', 'Amiga Topaz 2', 'Amiga Topaz 2+', 'Amiga P0T-NOoDLE', 'Amiga MicroKnight', 'Amiga MicroKnight+', 'Amiga mOsOul',
+  'C64 PETSCII unshifted', 'C64 PETSCII shifted', 'Atari ATASCII',
+]);
 export const SAUCE_WIDTHS = { title: 35, author: 20, group: 20, date: 8, fontName: 20, comments: 32 * 1024 };
 
 // What SAUCE text can't hold: control characters (C0, tab and ESC among them, DEL and C1), which a terminal printing

@@ -215,6 +215,11 @@ test('For other viewers: Font name (20, counted) and Letter spacing, with a line
   expect(project.sauceFontName).toBe('Amiga Topaz 1+ and t');
   expect(noteOf('sauce-font').textContent.trim()).toBe('Only 20 characters fit.');
 
+  // SAUCE's own font names offered, any other still typed (#204)
+  const offered = [...field('sauce-font').list.options].map((o) => o.value);
+  expect(offered).toHaveLength(16);
+  expect(offered).toEqual(expect.arrayContaining(['IBM VGA', 'IBM VGA25G', 'IBM EGA43', 'Amiga Topaz 1+', 'Amiga P0T-NOoDLE', 'Amiga mOsOul', 'C64 PETSCII shifted', 'Atari ATASCII']));
+
   const spacing = () => [...host.querySelectorAll('[aria-label="Letter spacing"] button')].map((b) => `${b.textContent.trim()}${b.getAttribute('aria-pressed') === 'true' ? '*' : ''}`);
   expect(spacing()).toEqual(['Not set', '8px*', '9px']); // a new drawing's: 8px
   host.querySelectorAll('[aria-label="Letter spacing"] button')[2].click();

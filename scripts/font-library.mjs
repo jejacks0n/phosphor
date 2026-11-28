@@ -36,6 +36,7 @@ export const SAUCE_NAMES = {
   'IBM EGA': 'moebius/ibm/CP437.F14',
   'IBM EGA43': 'moebius/ibm/CP437.F08',
   'IBM VGA50': 'moebius/ibm/CP437.F08',
+  'IBM VGA25G': 'moebius/ibm/CP437.F19',
   'Amiga Topaz 1': 'moebius/amiga/Topaz_a500.F16',
   'Amiga Topaz 1+': 'moebius/amiga/TopazPlus_a500.F16',
   'Amiga Topaz 2': 'moebius/amiga/Topaz_a1200.F16',
