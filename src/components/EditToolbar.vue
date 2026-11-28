@@ -164,6 +164,8 @@ function fitOptions() {
   if (!same) takeFolded();
 }
 useResizeObserver(optionsRow, fitOptions);
+// A theme's fonts change what the row holds without changing its size or its contents: fit it again once they're on.
+watch(() => workspace.theme, () => requestAnimationFrame(fitOptions));
 // Its buttons come and go with the tool and the selection; the menu's own items aren't the row's.
 useMutationObserver(optionsRow, (records) => {
   if (records.some(({ target }) => !target.closest?.('.options-more') && !target.parentElement?.closest('.options-more'))) fitOptions();
