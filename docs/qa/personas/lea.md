@@ -452,7 +452,7 @@ and sideways.
   and the color box's Palettes tab; reloads; then picks OLED again.
 - Expects: BBS's card says Official and 1 theme, and its question "Install BBS 1.0.0?", "Official" and "Adds 1 theme.
   Runs no code."; with BBS picked every word of the interface is in the blocky VGA font of an old PC, most of them at
-  one size and sharp, not blurred, and only the 16 CGA colors show around the art: black panels, blue fields and buttons,
+  one size and sharp, not blurred, and only the 16 CGA colors show: black panels and black around the art, blue fields and buttons,
   bright cyan and magenta for what's chosen; her selfie's characters are in the drawing's own font as before; the words
   are bigger, yet nothing in the settings, the toolbar or Layers is cut off or pushed past 390 wide; the (i)'s tip shows
   black words on gray; the reload is in VGA from the first moment; OLED puts back her phone's own font and sizes

@@ -10,7 +10,7 @@ import { parse } from '../lib/semver.js';
 // it with the new thing left out. A reader takes every level from 1 up to its own. That's why a field Phosphor doesn't
 // know refuses a plugin at any level (unknownField, and the script's readers the same): at a level this copy knows,
 // it's a slip, not something newer.
-// Level 2 added a theme's fonts.
+// Level 2 added a theme's fonts and the checkerboard slot.
 export const API_LEVEL = 2;
 export const MOST_MANIFEST_BYTES = 65536;
 export const MOST_SCRIPT_BYTES = 1048576;
@@ -23,12 +23,15 @@ export const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 export const COLOR_SLOTS = Object.freeze([
   'background', 'background-highlight',
   'accent', 'accent-hot', 'accent-hover', 'accent-glow', 'accent-faint', 'danger', 'danger-hover', 'warning', 'success',
-  'surface-dark', 'surface-0', 'surface-1', 'surface-2', 'surface-3', 'surface-4', 'surface-light',
+  'surface-dark', 'surface-0', 'surface-1', 'surface-2', 'surface-3', 'surface-4', 'surface-light', 'checkerboard',
   'border', 'border-subtle', 'border-light',
   'text', 'text-dim', 'text-muted', 'text-faint', 'text-inverted', 'text-on-accent',
   'shadow', 'guide', 'tooltip', 'toast', 'toast-text', 'wand-fill',
 ]);
 const SLOTS = new Set(COLOR_SLOTS);
+// The level each slot came in at, where it isn't 1: a theme of a lower level that sets it is refused as for a slot this
+// copy doesn't know, as a copy from before the slot would refuse it.
+const SLOT_LEVELS = { checkerboard: 2 };
 
 // The names three slots had before the first release, which a theme installed back then is still kept with: white and
 // black were renamed for what they color, and border-dark, which nothing used, went. What a browser kept (a plugin's
@@ -145,7 +148,7 @@ const readTheme = (raw, i, seen, level) => {
   if (!isObject(raw.colors)) throw new ManifestError('badField', { field: `${at}.colors` });
   const colors = {};
   for (const [key, value] of Object.entries(raw.colors)) {
-    if (!SLOTS.has(key)) throw new ManifestError('unknownColor', { theme: name, key });
+    if (!SLOTS.has(key) || (SLOT_LEVELS[key] ?? 1) > level) throw new ManifestError('unknownColor', { theme: name, key });
     if (typeof value !== 'string' || !HEX.test(value)) {
       throw new ManifestError('badColor', { theme: name, key, value: String(value) });
     }

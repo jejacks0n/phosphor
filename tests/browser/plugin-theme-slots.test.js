@@ -107,3 +107,22 @@ test('the Magic Wand\'s tint is the wand-fill slot\'s color, and a theme picked 
   await frame();
   expect(middle()).toEqual([255, 0, 0, 255]);
 });
+
+// The checkerboard's light squares (level 2) follow surface-0, as they did before they had a slot, under Dark, Light and
+// a theme that sets only surface-0; a theme that sets the slot colors them apart from the fields.
+test('the checkerboard\'s light squares follow surface-0 until a theme sets them', async () => {
+  const square = document.body.appendChild(document.createElement('div'));
+  square.style.backgroundColor = 'var(--checkerboard)';
+  const color = () => getComputedStyle(square).backgroundColor;
+  try {
+    expect(color()).toBe('rgb(26, 26, 26)'); // Dark's surface-0
+    applyTheme(html, { base: 'light', colors: {} });
+    expect(color()).toBe('rgb(240, 240, 240)'); // Light's
+    themed({ 'surface-0': '#0000aa' });
+    expect(color()).toBe('rgb(0, 0, 170)');
+    themed({ 'surface-0': '#0000aa', checkerboard: '#000000' });
+    expect(color()).toBe('rgb(0, 0, 0)');
+  } finally {
+    square.remove();
+  }
+});

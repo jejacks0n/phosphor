@@ -55,6 +55,7 @@
   --surface-3: #333;
   --surface-4: #3a3a3a;
   --surface-light: #fff;
+  --checkerboard: var(--surface-0);  /* the checkerboard's light squares behind see-through art, surface-dark the dark ones (EditWorkspace.vue) */
 
   /* Borders */
   --border: #333;
