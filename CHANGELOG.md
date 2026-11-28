@@ -8,6 +8,9 @@ under Unreleased.
 
 ### Added
 
+- The SAUCE tab's **Font name** offers SAUCE's own font names as you type (IBM VGA, IBM VGA25G, IBM EGA43, the Amiga
+  fonts, C64 PETSCII, Atari ATASCII and the rest), and still takes any name. **IBM VGA25G** is now one of the names the
+  font library knows: an `.ans` that names it opens in the 8×19 CP437 font, and using that font sets the name.
 - The Select tool adds to and takes away from a selection: **Shift**-drag adds a rectangle, **Alt**-drag (**Option** on a
   Mac) takes one away, and both together keep only the overlap, so two rectangles apart, or one with a hole, are one
   selection. The Magic Wand takes the same keys: **Alt**-click takes what matches away, **Shift+Alt**-click keeps only

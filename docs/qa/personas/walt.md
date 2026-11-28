@@ -244,7 +244,8 @@ bytes of the original and the export outside the art.
 - Rated: yes, wants Tab to iCE colors, then Space
 
 **Free time:** he'd check the SAUCE Date, Font name and Letter spacing (type a 9-digit date and a 25-character font
-name, set 9px and back to what the file had, and compare the export's record byte for byte), clear every field and
+name, pick Amiga Topaz 2+ from the names Font name offers, set 9px and back to what the file had, and compare the
+export's record byte for byte), clear every field and
 export (an empty SAUCE: an opened file's empty date and font name stay empty), compare
 SAUCE in a .utf8ans export with what its Export dialog lists, and check SAUCE's help text.
 

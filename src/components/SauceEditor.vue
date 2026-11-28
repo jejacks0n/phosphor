@@ -6,7 +6,7 @@ import { useDrawingStore } from '@/store/DrawingStore';
 import ProjectActions from '@/components/ProjectActions.vue';
 import ToggleGroup from '@/components/ToggleGroup.vue';
 import FieldCount from '@/components/FieldCount.vue';
-import { MOST_COMMENT_LINES, SAUCE_WIDTHS, charCount, fitField, keptFields, letterSpacingOf, sauceText } from '@/lib/Sauce.js';
+import { MOST_COMMENT_LINES, SAUCE_FONT_NAMES, SAUCE_WIDTHS, charCount, fitField, keptFields, letterSpacingOf, sauceText } from '@/lib/Sauce.js';
 import { formatNumber } from '@/i18n/format.js';
 
 const project = useProjectStore();
@@ -24,7 +24,7 @@ const FIELDS = [
   { key: 'sauceGroup', id: 'sauce-group', label: 'sauce.group', placeholder: () => t('sauce.groupPlaceholder'), width: SAUCE_WIDTHS.group, counted: true },
   { key: 'sauceDate', id: 'sauce-date', label: 'sauce.dateLabel', placeholder: () => t(kept.value ? 'sauce.emptyInFile' : 'sauce.datePlaceholder'), width: SAUCE_WIDTHS.date, digits: true },
   { key: 'sauceUserComments', id: 'sauce-comments', label: 'sauce.comments', placeholder: () => t('sauce.commentsPlaceholder'), width: SAUCE_WIDTHS.comments, lines: true },
-  { key: 'sauceFontName', id: 'sauce-font', label: 'sauce.fontName', placeholder: () => (kept.value ? t('sauce.emptyInFile') : 'IBM VGA'), width: SAUCE_WIDTHS.fontName, counted: true, viewers: true },
+  { key: 'sauceFontName', id: 'sauce-font', label: 'sauce.fontName', placeholder: () => (kept.value ? t('sauce.emptyInFile') : 'IBM VGA'), width: SAUCE_WIDTHS.fontName, counted: true, viewers: true, list: 'sauce-font-names' },
 ];
 const cleanOf = ({ lines = false, digits = false }) => (digits ? (raw) => raw.replace(/\D/g, '') : (raw) => sauceText(raw, lines));
 const describedBy = (f) => [f.counted && `${f.id}-count`, f.lines && 'sauce-comments-count', f.digits && 'sauce-date-format', `${f.id}-note`].filter(Boolean).join(' ');
@@ -126,11 +126,15 @@ function fit(event, f) {
                 :value="project[f.key]"
                 type="text"
                 :inputmode="f.digits ? 'numeric' : null"
+                :list="f.list"
                 :placeholder="f.placeholder()"
                 :aria-describedby="describedBy(f)"
                 @input="fit($event, f)"
                 @compositionend="fit($event, f)"
             >
+            <datalist v-if="f.list" :id="f.list">
+              <option v-for="name in SAUCE_FONT_NAMES" :key="name" :value="name" />
+            </datalist>
             <template v-if="f.lines">
               <p v-if="linesNote" id="sauce-comments-count" class="lines" :class="{ over: fit255.cut }">{{ linesNote }}</p>
               <span id="sauce-comments-spoken" class="spoken" aria-live="polite">{{ linesSpoken }}</span>

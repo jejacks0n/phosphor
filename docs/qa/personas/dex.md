@@ -301,6 +301,8 @@ look at what covers what, and check what Merge down's tooltip says.
   width keeps what fits and a line under the field names the rest (an emoji takes one place); "2 of 255 SAUCE lines"
   shows under his comment; the comments are saved in the file; the address shows the
   SAUCE tab.
+- Also expects: Font name offers SAUCE's own names (IBM VGA, IBM VGA25G, IBM EGA43, the Amiga ones, C64 PETSCII,
+  Atari ATASCII) as he types `IBM`, and still takes a name of his own.
 - Probes: `extremes`: paste 40 characters with `é`, `€` and an emoji into Title; `interrupt`: go to ANSI and back and
   check the fields kept what he typed.
 - Rated: yes, wants ← → with a tab focused, then Tab to Title
