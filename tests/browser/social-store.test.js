@@ -175,15 +175,25 @@ test('The lobby asked for while a link back is still finding out who you are con
   expect(social.lobbyStatus).toBe('live');
 });
 
-test('A browser without Ed25519, or without IndexedDB, is unsupported, and nothing is asked of the server', async () => {
-  const server = fakeServer();
-  vi.spyOn(indexedDB, 'open').mockImplementation(() => { throw new DOMException('No IndexedDB here', 'InvalidStateError'); });
-  await social.start(at(''));
-  await social.showLobby();
-  expect(social.supported).toBe(false);
-  expect(server.requests).toHaveLength(0);
-  expect(sockets).toHaveLength(0);
-});
+// Each way there's no key, with what SOCIAL says of it.
+const NO_KEY = [
+  ['a page that isn\'t secure', () => vi.stubGlobal('isSecureContext', false), 'social.insecurePage'],
+  ['a browser without Ed25519', () => vi.spyOn(crypto.subtle, 'generateKey').mockRejectedValue(new DOMException('Unrecognized name', 'NotSupportedError')), 'social.unsupported'],
+  ['storage that can\'t be opened', () => vi.spyOn(indexedDB, 'open').mockImplementation(() => { throw new DOMException('No IndexedDB here', 'InvalidStateError'); }), 'social.noStorage'],
+];
+for (const [what, breakIt, words] of NO_KEY) {
+  test(`With ${what}, SOCIAL says why, in the console too, and nothing is asked of the server`, async () => {
+    const server = fakeServer();
+    const warned = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    breakIt();
+    await social.start(at(''));
+    await social.showLobby();
+    expect([social.supported, social.unsupportedKey]).toEqual([false, words]);
+    expect(warned).toHaveBeenCalled();
+    expect(server.requests).toHaveLength(0);
+    expect(sockets).toHaveLength(0);
+  });
+}
 
 test('?verified=1 says the email is confirmed and leaves the URL without it, keeping other params', async () => {
   fakeServer();

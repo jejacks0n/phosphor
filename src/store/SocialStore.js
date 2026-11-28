@@ -75,6 +75,22 @@ const keptGuestPass = () => {
 
 const withToken = (turnstileToken) => (turnstileToken ? { 'x-turnstile-token': turnstileToken } : undefined);
 
+// This browser's key (a desktop window's: windowKey), or why there's none, as the words SOCIAL says of it, with
+// the error in the console.
+async function takeKey() {
+  if (!globalThis.isSecureContext) {   // there's no WebCrypto there
+    console.warn('Social: this page isn\'t a secure context, so there\'s no signing key.');
+    return { why: 'social.insecurePage' };
+  }
+  if (!await ed25519Supported()) return { why: 'social.unsupported' };
+  try {
+    return { key: await (DESKTOP ? windowKey() : loadKey()) };
+  } catch (error) {   // no IndexedDB (a private window in some browsers), or one that won't keep the key
+    console.warn('Social: the signing key couldn\'t be read or saved.', error);
+    return { why: 'social.noStorage' };
+  }
+}
+
 // The SOCIAL tab: you (/api/me), your pass, the lobby and the page shown, and every account action
 // against the server. One lobby connection at a time; a new pass (signing in or out, a rename) means a
 // new connection, while a renewed pass waits for the next hello and leaves the live one alone. Nothing
@@ -85,7 +101,8 @@ export const useSocialStore = defineStore('social', {
     consentVersion: useLocalStorage(CONSENT_KEY, 0, { writeDefaults: false }),   // the version of SOCIAL's question this browser accepted (consent.js)
     desktopName: DESKTOP ? useLocalStorage('phosphor-desktop-name', '', { writeDefaults: false }) : '',   // the desktop app's name for you (setDesktopName)
     _roomGoesOn: false,  // this load is coming back to a room, which that question doesn't interrupt (allowed)
-    supported: null,     // null until checked: false when this browser can't do Ed25519 or IndexedDB
+    supported: null,     // null until checked: false when there's no key to be had here
+    unsupportedKey: 'social.unsupported',   // the words for why, while supported is false
     me: null,            // /api/me's body; null signed out
     page: 'lobby',       // the page open over everything (SocialDialogs), or 'lobby' for none: 'sign-in' | 'create' | 'forgot' | 'reset' | 'onboarding' | 'account' | 'blocked' | 'two-factor' | 'start-room'
     resetToken: null,
@@ -203,15 +220,14 @@ export const useSocialStore = defineStore('social', {
     boot() {
       this._boot ??= (async () => {
         if (!this.allowed) await until(() => this.allowed).toBe(true);
-        const supported = await ed25519Supported() && await (DESKTOP ? windowKey() : loadKey()).then(
-          (key) => { this._key = markRaw(key); return true; },
-          () => false,   // no IndexedDB (a private window in some browsers): the same plain message
-        );
-        if (supported && !DESKTOP) {
+        const { key, why } = await takeKey();
+        if (key) this._key = markRaw(key);
+        else this.unsupportedKey = why;
+        if (key && !DESKTOP) {
           await Promise.all([this.refreshMe(), this.loadProviders()]);
           if (this.me?.needsOnboarding) this.page = 'onboarding';
         }
-        this.supported = supported;
+        this.supported = !!key;
       })();
       return this._boot;
     },

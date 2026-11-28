@@ -10,7 +10,8 @@ export async function ed25519Supported() {
   try {
     await crypto.subtle.generateKey(ED25519, false, ['sign', 'verify']);
     return true;
-  } catch {
+  } catch (error) {
+    console.warn('Social: this browser\'s WebCrypto can\'t do Ed25519.', error);
     return false;
   }
 }

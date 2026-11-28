@@ -68,7 +68,7 @@ onBeforeUnmount(() => clearInterval(tick));
 <template>
   <!-- Not "social" in a class or id: content blockers hide those, and the lobby goes blank. -->
   <section class="lobby" :aria-label="t('sidePanel.lobby')" @dragover.prevent @drop.prevent> <!-- a dropped file isn't opened by the browser -->
-    <p v-if="social.supported === false" class="unsupported">{{ t('social.unsupported') }}</p>
+    <p v-if="social.supported === false" class="unsupported">{{ t(social.unsupportedKey) }}</p>
     <template v-else>
       <p v-if="social.notice && social.page === 'lobby'" class="notice" role="status">
         <span>{{ social.notice }}</span>
