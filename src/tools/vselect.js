@@ -14,6 +14,12 @@
 // step its Along by 1% (Shift: 10%); moving with its path's Start or End, neither moves it. While Follow a path… picks
 // (workspace.pickingPath), a click on a shape that can be a path (pathAt) links the picker to it, and Esc or a click on
 // empty canvas ends the pick; either way nothing else happens.
+// Groups: what's picked is the record at the level you're in (workspace.groupPath) that holds the shape pressed, by a
+// click, a Shift-click, a box or a click again. A double-click on a group steps into it; Esc with nothing selected
+// steps out a level; a click outside the box of the group you're in, on nothing in it, steps out to the top and takes
+// what's there (a box dragged from there still selects inside). A group's box is its own, turned with it; dragging,
+// scaling and turning it change its transform alone, and one with an art layer in it only moves. A shape in a group is
+// shown where it shows, and what a drag does is written back through its group (movedBy).
 import { t } from '@/i18n/index.js';
 import { isArt } from '@/document/artLayers.js';
 import { allClosed, apply, curveBounds, invert, localBounds, multiply, nearestOnOutline, rotation, scaling, translation, transformed, withShape } from '@/document/shapes.js';
@@ -24,7 +30,8 @@ import { snappedEnd } from '@/tools/shapes.js';
 import { snapAlong, snapMode, snapPoint } from '@/lib/vectorSnap.js';
 import { shapeAt, shapesAt, shapesTouching } from '@/lib/shapeHits.js';
 import { gradientDrag, stopKeys } from '@/tools/gradientHandles.js';
-import { centerOf, placedShapes } from '@/document/followers.js';
+import { centerOf, pathOf, placedShapes } from '@/document/followers.js';
+import { descendantsOf, groupBounds, hasArtWithin, isGroup, movedBy, outermostBelow, worldMatrixOf } from '@/document/groups.js';
 import { DOUBLE_MS, DOUBLE_PX, handlePicker } from '@/tools/handlePick.js';
 
 const REACH = 22;          // CSS px from a trim handle that a press takes it (a 44px hit area)
@@ -35,18 +42,25 @@ const SNAP = Math.PI / 12; // 15°
 export const handleRadius = () => (matchMedia('(pointer: coarse)').matches ? 14 : 6);
 
 // The selection's box in grid pixels: one shape's own (turned with it), or several's together, square to the
-// grid. corners run top-left, top-right, bottom-right, bottom-left. cells: an art layer is in it, so it only moves.
-export function selectionBox(shapes, keys) {
-  const chosen = keys.map((key) => shapes.get(key)).filter(Boolean);
+// grid. A group's is its contents' in its own space (groupBounds), turned with it. corners run top-left, top-right,
+// bottom-right, bottom-left. cells: an art layer is in it, so it only moves.
+// shapes: what shows (placed); records: the document's, which say what's a group and what's in it; aspect: pixelAspect.
+export function selectionBox(shapes, keys, records = shapes, aspect = 1) {
+  const chosen = keys.filter((key) => shapes.has(key) || isGroup(records.get(key)));
   if (!chosen.length) return null;
-  const cells = chosen.some(isArt);
+  const cells = chosen.some((key) => (isGroup(records.get(key)) ? hasArtWithin(records, key) : isArt(shapes.get(key))));
   if (chosen.length === 1) {
-    const shape = chosen[0], { x0, y0, x1, y1 } = localBounds(shape);
-    const corners = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(([x, y]) => apply(shape.m, x, y));
-    return { corners, center: apply(shape.m, (x0 + x1) / 2, (y0 + y1) / 2), local: { m: shape.m, x0, y0, x1, y1 }, cells };
+    const [key] = chosen, group = isGroup(records.get(key));
+    const bounds = group ? groupBounds(records, key, aspect) : localBounds(shapes.get(key));
+    if (!bounds) return null;
+    const { x0, y0, x1, y1 } = bounds, m = group ? worldMatrixOf(records, key) : shapes.get(key).m;
+    const corners = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(([x, y]) => apply(m, x, y));
+    return { corners, center: apply(m, (x0 + x1) / 2, (y0 + y1) / 2), local: { m, x0, y0, x1, y1 }, cells };
   }
+  const leaves = chosen.flatMap((key) => (isGroup(records.get(key)) ? descendantsOf(records, key) : [key])).map((key) => shapes.get(key)).filter(Boolean);
+  if (!leaves.length) return null;
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  for (const shape of chosen) {
+  for (const shape of leaves) {
     const b = curveBounds(shape); // round the curves, not their handles, as one shape's box is
     x0 = Math.min(x0, b.x0); y0 = Math.min(y0, b.y0); x1 = Math.max(x1, b.x1); y1 = Math.max(y1, b.y1);
   }
@@ -60,7 +74,7 @@ export function trimHandles(project, workspace) {
   const chosen = workspace.vectorSelected.filter((key) => project.shapes.has(key));
   if (!project.animate || !project.hasFrames || workspace.activeTool !== 'vselect' || chosen.length !== 1) return null;
   const [key] = chosen, shape = placedShapes(project).get(key), life = lifeAt(project.frames, key, project.frame)[0];
-  if (isArt(shape) || life === undefined) return null;
+  if (!shape || isArt(shape) || life === undefined) return null; // no shape: a group, which has none
   const listed = listedParts(project.frames, key, life), along = measure(shape);
   const handles = ['start', 'end'].filter((part) => listed.includes(part)).map((part) => {
     const share = shape[part] ?? (part === 'end' ? 1 : 0);
@@ -99,14 +113,18 @@ function inside(corners, { x, y }) {
   return true;
 }
 
-// The shapes as they were at the press, each changed by change(shown, placed) → its new transform (or null: as it
-// was), where it shows (placed: a follower on its path). A follower's record gets the transform that its placement
-// (shown.m over its own m: the move onto the path, and Face the path's turn) carries to that.
+// The records as they were at the press, each changed by change(shown, onPath) → its new transform (or null: as it
+// was), where it shows (onPath: a follower on its path). A follower's record gets the transform that its placement
+// (shown.m over its own m: the move onto the path, and Face the path's turn) carries to that; one in a group, the
+// transform its groups carry to it.
 function reshape(project, drag, change) {
   const changes = [];
-  for (const [key, shape, shown] of drag.start) {
-    const m = change(shown, shown !== shape);
-    if (m) changes.push([key, withShape(shape, { m: shown === shape ? m : multiply(shape.m, multiply(invert(shown.m), m)) })]); // one the document wouldn't keep, it doesn't take
+  for (const [key, shape, shown, onPath] of drag.start) {
+    const m = change(shown, onPath);
+    if (!m) continue;
+    const own = onPath ? multiply(shape.m, multiply(invert(shown.m), m))
+      : shape.in ? movedBy(project.shapes, key, multiply(m, invert(shown.m)), shape) : m;
+    changes.push([key, withShape(shape, { m: own })]); // one the document wouldn't keep, it doesn't take
   }
   project.updateShapes(changes);
 }
@@ -187,24 +205,29 @@ function trimTo(project, workspace, drag, pos) {
 let drag = null, lastPress = null, lastClick = null; // lastClick: where the last click on shapes let go unmoved
 const pick = handlePicker();
 
-// A drag of the box's (or a marquee) let go: a second click on a shape, not moved, edits its points (on an art layer,
-// steps into it); any other click on shapes selects the next one down from a click again (click.next), or the top one
+// A drag of the box's (or a marquee) let go: a second click on a shape, not moved, edits its points (on an art layer
+// or a group, steps into it); any other click on shapes selects the next one down from a click again (click.next), or the top one
 // there if it isn't selected.
 function endDrag(project, workspace) {
   if (!drag) return;
-  const { click, moved, kind, keys, shift, from } = drag;
+  const { click, moved, kind, keys, shift, from, out } = drag;
   drag = null;
   if (kind === 'marquee') {
     const box = workspace.vectorMarquee;
     workspace.vectorMarquee = null;
-    const touched = box ? shapesTouching(placedShapes(project), box, project.shapeRank, project.pixelAspect) : [];
+    if (!box && out) { // a click outside the group you're in: out to the top
+      workspace.vectorInside = []; // not stepInside: the selection changes as a step
+      project.selectShapes(out.hit ? [out.hit] : []);
+      return;
+    }
+    const touched = box ? atLevel(project.shapes, shapesTouching(placedShapes(project), box, project.shapeRank, project.pixelAspect), workspace.groupPath) : [];
     if (box || !shift) project.selectShapes(shift ? [...keys, ...touched.filter((key) => !keys.includes(key))] : touched);
     return;
   }
   workspace.vectorTrim = null;
   project.commitEdit();
   if (moved || !click) return;
-  const { again, enter, next, top } = click;
+  const { again, enter, into, next, top } = click;
   if (again) {
     workspace.vectorSelected = [again];
     workspace.setActiveTool('vnode');
@@ -212,6 +235,8 @@ function endDrag(project, workspace) {
     workspace.vectorPoint = null;
   } else if (enter) {
     if (project.enterArt(enter)) workspace.editorTab = 'output';
+  } else if (into) {
+    project.stepIntoGroup(into);
   } else {
     lastClick = from;
     const picked = next ?? (top && !workspace.vectorSelected.includes(top) ? top : null);
@@ -224,10 +249,18 @@ function endDrag(project, workspace) {
 
 const selected = (workspace, project) => workspace.vectorSelected.filter((key) => project.shapes.has(key));
 
-// A drag of the shapes keys begun: each [key, record, where it shows]; of one follower on its path alone, a slide along it.
+// The records at the level you're in (path: the groups stepped into) that hold the shapes leaves, each once; one
+// outside the group you're in is left out.
+const atLevel = (records, leaves, path) => [...new Set(leaves.map((key) => outermostBelow(records, key, path)).filter(Boolean))];
+
+// A record as it shows: placed, or for a group, with its transform into grid pixels.
+const shownAs = (project, placed, key) => placed.get(key) ?? { ...project.shapes.get(key), m: worldMatrixOf(project.shapes, key) };
+
+// A drag of the records keys begun: each [key, record, as it shows, on its path]; of one follower on its path alone, a
+// slide along it.
 const grab = (project, placed, keys, box, pos, shift) => (kind, extra = {}) => {
-  const start = (extra.keys ?? keys).map((key) => [key, project.shapes.get(key), placed.get(key)]);
-  if (kind === 'move' && start.length === 1 && start[0][1] !== start[0][2]) kind = 'slide';
+  const start = (extra.keys ?? keys).map((key) => [key, project.shapes.get(key), shownAs(project, placed, key), !!pathOf(placed, key)]);
+  if (kind === 'move' && start.length === 1 && start[0][3]) kind = 'slide';
   drag = { kind, from: pos, box, start, shift, ...extra };
   project.beginEdit();
   return true;
@@ -253,7 +286,8 @@ export default {
 
   begin(ctx, pos, event) {
     const { project, workspace, unit } = ctx, shift = !!event?.shiftKey, radius = handleRadius(), tol = radius / unit.x;
-    const placed = placedShapes(project), keys = selected(workspace, project), box = selectionBox(placed, keys); // where they show
+    const records = project.shapes, path = workspace.groupPath, boxOf = (chosen) => selectionBox(placed, chosen, records, project.pixelAspect);
+    const placed = placedShapes(project), keys = selected(workspace, project), box = boxOf(keys); // where they show
     const at = grab(project, placed, keys, box, pos, shift), clicked = lastClick;
     lastClick = null;
     if (workspace.pickingPath) { // Follow a path…: a click picks the path, or on empty canvas, ends the pick
@@ -270,29 +304,35 @@ export default {
       const own = boxGrips(box, unit, pos, at, workspace);
       if (pick.press([...trims.filter((c) => c.d <= REACH), ...own.filter((c) => c.d <= radius), ...gradientDrag.candidates(ctx, pos, radius)], pos, unit)) return true;
     } else pick.reset();
-    const hits = [...shapesAt(placed, pos.x, pos.y, tol, true, project.shapeRank, project.pixelAspect)], hit = hits[0] ?? null;
+    const under = [...shapesAt(placed, pos.x, pos.y, tol, true, project.shapeRank, project.pixelAspect)];
+    const hits = atLevel(records, under, path), hit = hits[0] ?? null;
     // A click again where the last one let go, with the one shape selected among those there: the press is that
     // shape's (a drag moves it), and let go unmoved it selects the next one down (see endDrag).
     const step = !shift && clicked && keys.length === 1 && hits.includes(keys[0]) && near(pos, clicked, unit, DOUBLE_PX), own = step ? keys[0] : hit;
-    // A second click edits points; an art layer has none, so it steps into the layer (see endDrag).
+    // A second click edits points; an art layer and a group have none, so it steps into them (see endDrag).
     const now = performance.now(), second = own && lastPress?.key === own && now - lastPress.time < DOUBLE_MS && near(pos, lastPress.pos, unit, DOUBLE_PX);
-    const art = isArt(project.shapes.get(own)), again = second && !art, enter = second && art;
+    const art = isArt(records.get(own)), group = isGroup(records.get(own));
+    const again = second && !art && !group, enter = second && art, into = second && group;
     lastPress = { key: own, time: now, pos };
-    const click = { again: again && own, enter: enter && own, next: step && !second ? hits[(hits.indexOf(own) + 1) % hits.length] : null, top: hit };
+    const click = { again: again && own, enter: enter && own, into: into && own, next: step && !second ? hits[(hits.indexOf(own) + 1) % hits.length] : null, top: hit };
+    // Nothing of the group you're in here, and outside its box: let go unmoved, out to the top and what's there.
+    const frame = path.length && !hits.length && !shift && boxOf([path.at(-1)]);
+    const out = frame && !inside(frame.corners, pos) ? { hit: atLevel(records, under, [])[0] ?? null } : null;
+    const level = keys.filter((key) => outermostBelow(records, key, path) === key);
     const marquee = () => {
-      drag = { kind: 'marquee', from: pos, keys, shift };
+      drag = { kind: 'marquee', from: pos, keys: level, shift, out };
       return true;
     };
     if (shift) {
       if (!hit) return marquee();
-      project.selectShapes(keys.includes(hit) ? keys.filter((key) => key !== hit) : [...keys, hit]);
+      project.selectShapes(keys.includes(hit) ? keys.filter((key) => key !== hit) : [...level, hit]);
       return false;
     }
     // A second click on a shape (pressed and let go without moving) edits its points, or steps into an art layer: see end.
     if (step || (box && inside(box.corners, pos))) return at('move', { click });
     if (hit) {
       project.selectShapes([hit]);
-      return at('move', { keys: [hit], box: selectionBox(placed, [hit]), click });
+      return at('move', { keys: [hit], box: boxOf([hit]), click });
     }
     return marquee(); // let go where it was pressed: a click on empty canvas, which deselects
   },
@@ -302,7 +342,7 @@ export default {
   // which this tool's move, end and cancel then carry on. Anywhere else, the box's inside too, is the other tool's.
   pressHandles(ctx, pos) {
     const { project, workspace, unit } = ctx, radius = handleRadius();
-    const placed = placedShapes(project), keys = selected(workspace, project), box = selectionBox(placed, keys);
+    const placed = placedShapes(project), keys = selected(workspace, project), box = selectionBox(placed, keys, project.shapes, project.pixelAspect);
     const grips = box ? boxGrips(box, unit, pos, grab(project, placed, keys, box, pos, false), workspace).filter((c) => c.d <= radius) : [];
     return pick.press([...grips, ...gradientDrag.candidates(ctx, pos, radius)], pos, unit);
   },
@@ -368,7 +408,7 @@ export default {
     }
     if (stopKeys(project, workspace, event)) return true;
     if (event.key === 'Escape') {
-      if (!keys.length) return false;
+      if (!keys.length) return project.stepOutOfGroup();
       project.selectShapes([]);
       return true;
     }
@@ -380,12 +420,13 @@ export default {
       return true;
     }
     if (dx === undefined) return false;
-    const step = event.shiftKey ? 10 : 1, tall = keys.some((key) => isArt(project.shapes.get(key))) ? 2 : 1; // a cell is two grid pixels tall
-    const placed = placedShapes(project);
+    const records = project.shapes, placed = placedShapes(project), step = event.shiftKey ? 10 : 1;
+    const art = (key) => (isGroup(records.get(key)) ? hasArtWithin(records, key) : isArt(records.get(key)));
+    const tall = keys.some(art) ? 2 : 1; // a cell is two grid pixels tall
     project.updateShapes(keys.map((key) => {
-      const shape = project.shapes.get(key);
-      if (placed.get(key) === shape) return [key, transformed(shape, translation(dx * step, dy * step * tall))];
-      const path = placed.get(shape.follow.key); // on its path: along it, right and down forward
+      const shape = records.get(key), path = pathOf(placed, key);
+      if (!path) return [key, withShape(shape, { m: movedBy(records, key, translation(dx * step, dy * step * tall)) })];
+      // On its path: along it, right and down forward.
       return [key, shape.follow.ride ? shape : withShape(shape, { along: heldShare(path, (shape.along ?? 0) + (dx + dy) * step / 100) })];
     }));
     return true;

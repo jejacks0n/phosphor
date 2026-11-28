@@ -8,15 +8,20 @@
 // an art layer someone else is drawing in shows its box, saying who. Every guide shows its outline, thin and dashed,
 // selected or not, since it draws nothing else; a selected follower's path shows dashed in the accent, and while
 // Follow a path… picks, the shape under the pointer that could be the path shows thick in it. Shapes are read where
-// they show (placedShapes: a follower on its path). It takes no pointer events, and shows nothing while the
+// they show (placedShapes: a follower on its path). Its drawing takes no pointer events, and shows nothing while the
 // animation plays. It's drawn twice: first dark and wider (the halo, its own group so
 // nothing that looks for the overlay's handles finds it twice), then in color, so it reads over any art.
-import { computed } from 'vue';
+// A selected group outlines what's in it, in its own box. Stepped into a group, a dashed frame round it (its box,
+// turned with it) carries its name in a tag at the frame's top-left corner, nothing dimmed. The tag is the one thing
+// here that takes the pointer (and keeps it from the art): a double-click, a click on a phone or from the keys, makes
+// it a field, as a layer row's name is: Enter or leaving keeps the name, Esc doesn't.
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
 import { useProjectStore } from '@/store/ProjectStore';
 import { useDrawingStore } from '@/store/DrawingStore';
 import { useWorkspaceStore } from '@/store/WorkspaceStore';
 import { t } from '@/i18n';
 import { pathData, withOutlines, worldPoints } from '@/document/shapes.js';
+import { descendantsOf, isGroup } from '@/document/groups.js';
 import { measure } from '@/document/pathLength.js';
 import { placedShapes } from '@/document/followers.js';
 import { boxHandles, handleRadius, pathAt, selectionBox, trimHandles } from '@/tools/vselect.js';
@@ -44,12 +49,15 @@ const style = computed(() => {
 
 const shown = computed(() => !!props.unit && !workspace.playing);
 const placed = computed(() => placedShapes(project)); // where they show: a follower on its path
-const selected = computed(() => workspace.vectorSelected.filter((key) => placed.value.has(key)));
-const outlines = computed(() => selected.value.map((key) => pathData(placed.value.get(key), props.unit.x, props.unit.y)));
+const selected = computed(() => workspace.vectorSelected.filter((key) => project.shapes.has(key)));
+// The selected shapes where they show: a group's are what's in it.
+const chosen = computed(() => selected.value.flatMap((key) => (isGroup(project.shapes.get(key)) ? descendantsOf(project.shapes, key) : [key]))
+  .filter((key) => placed.value.has(key)));
+const outlines = computed(() => chosen.value.map((key) => pathData(placed.value.get(key), props.unit.x, props.unit.y)));
 // Every guide's outline, thin and dashed, selected or not: it draws nothing else, so this is where it's found. And the
 // paths the selected followers follow, dashed in the accent.
 const guides = computed(() => (!props.unit ? [] : [...placed.value.values()].filter((shape) => shape.guide).map((shape) => pathData(shape, props.unit.x, props.unit.y))));
-const followed = computed(() => (!props.unit ? [] : [...new Set(selected.value.map((key) => placed.value.get(key).follow?.key))]
+const followed = computed(() => (!props.unit ? [] : [...new Set(chosen.value.map((key) => placed.value.get(key).follow?.key))]
   .filter((key) => placed.value.has(key)).map((key) => pathData(placed.value.get(key), props.unit.x, props.unit.y))));
 // Follow a path…: the shape under the pointer the picker could follow.
 const pickable = computed(() => {
@@ -61,16 +69,51 @@ const pickable = computed(() => {
 const carried = computed(() => {
   if (!props.unit || !project.hasFrames || !project.animate) return [];
   void project.shapes; void project.frames; // what the carried set is worked out from
-  return [...project.inheritedShapes()].filter((key) => !selected.value.includes(key)).map((key) => pathData(placed.value.get(key), props.unit.x, props.unit.y));
+  return [...project.inheritedShapes()].filter((key) => placed.value.has(key) && !chosen.value.includes(key)).map((key) => pathData(placed.value.get(key), props.unit.x, props.unit.y));
 });
 
+const boxOf = (keys) => selectionBox(placed.value, keys, project.shapes, project.pixelAspect);
+const polygon = (corners) => corners.map(({ x, y }) => `${x},${y}`).join(' ');
 const box = computed(() => {
   if (workspace.activeTool === 'vnode' || !selected.value.length) return null;
-  const b = selectionBox(placed.value, selected.value);
+  const b = boxOf(selected.value);
   if (!b) return null;
   const { handles, top, knob } = boxHandles(b, props.unit);
-  return { corners: b.corners.map(px).map(({ x, y }) => `${x},${y}`).join(' '), handles: handles.map(px), top: px(top), knob: knob && px(knob) };
+  return { corners: polygon(b.corners.map(px)), handles: handles.map(px), top: px(top), knob: knob && px(knob) };
 });
+
+// The group you're in: its frame, and its tag's place and name.
+const within = computed(() => {
+  const key = props.unit && workspace.groupPath.at(-1), b = key && boxOf([key]);
+  if (!b) return null;
+  const corners = b.corners.map(px), left = props.display?.clientLeft ?? 0, top = props.display?.clientTop ?? 0;
+  return { key, name: project.shapes.get(key).name, corners: polygon(corners), tag: { left: `${left + corners[0].x}px`, top: `${top + corners[0].y}px` } };
+});
+const renaming = ref(null), draft = ref(''), field = useTemplateRef('field');
+async function rename() {
+  renaming.value = within.value.key;
+  draft.value = within.value.name ?? '';
+  await nextTick();
+  field.value?.select();
+}
+// A phone has no double-click; a click from the keys (detail 0) has none either.
+const tap = (e) => {
+  if (!e.detail || matchMedia('(pointer: coarse)').matches) rename();
+};
+function keep() {
+  const key = renaming.value;
+  renaming.value = null;
+  if (key) project.renameGroup(key, draft.value);
+}
+const enter = (e) => {
+  if (e.isComposing) return; // confirming an IME's word, not the name
+  e.preventDefault();
+  keep();
+};
+const cancel = () => {
+  renaming.value = null;
+};
+watch(() => workspace.groupPath.at(-1), keep); // stepped out while typing: the name's kept
 
 // The one selected shape's Start and End handles, the outline between them left undrawn dashed, and the label of the one
 // being dragged.
@@ -94,10 +137,10 @@ const trim = computed(() => {
 
 // The art layers someone else is drawing in: each one's box, and the words over its top-left corner.
 const locks = computed(() => (!props.unit ? [] : [...new Set(Object.values(project._locks).map(({ key }) => key))]).flatMap((key) => {
-  const words = drawing.lockedWords(key), b = words && selectionBox(placed.value, [key]);
+  const words = drawing.lockedWords(key), b = words && boxOf([key]);
   if (!b) return [];
   const corners = b.corners.map(px);
-  return [{ key, words, corners: corners.map(({ x, y }) => `${x},${y}`).join(' '), at: corners[0] }];
+  return [{ key, words, corners: polygon(corners), at: corners[0] }];
 }));
 
 const points = computed(() => {
@@ -152,6 +195,7 @@ const r = computed(() => handleRadius() / 2 + 1);
         <polygon :points="lock.corners" class="box"/>
         <text :x="lock.at.x" :y="lock.at.y - 4" class="locked">{{ lock.words }}</text>
       </g>
+      <polygon v-if="within" :points="within.corners" class="group-frame"/>
       <template v-if="box">
         <polygon :points="box.corners" class="box"/>
         <template v-if="box.knob">
@@ -189,6 +233,13 @@ const r = computed(() => handleRadius() / 2 + 1);
       </template>
     </g>
   </svg>
+  <div v-if="shown && within" class="group-tag" :style="within.tag" @pointerdown.stop @mousedown.stop @touchstart.stop @touchmove.stop @touchend.stop @touchcancel.stop>
+    <input
+        v-if="renaming" ref="field" v-model="draft" maxlength="40" :size="Math.max(6, draft.length + 1)" :aria-label="t('vector.groupNameLabel')"
+        @keydown.enter="enter" @keydown.esc.prevent.stop="cancel" @blur="keep"
+    >
+    <button v-else :title="t('vector.renameGroupTitle')" @click="tap" @dblclick="rename" @keydown.f2.prevent="rename">{{ within.name ?? t('vector.group') }}</button>
+  </div>
 </template>
 
 <style scoped>
@@ -228,6 +279,45 @@ svg.vector-overlays {
 }
 .vector-halo .stop.on {
   stroke-width: 5px;
+}
+
+.group-frame {
+  fill: none;
+  stroke: var(--accent, #4aa3ff);
+  stroke-width: 1px;
+  stroke-dasharray: 6 4;
+  vector-effect: non-scaling-stroke;
+}
+.vector-halo .group-frame {
+  stroke: var(--halo);
+  stroke-width: 3px;
+  stroke-dasharray: none;
+}
+
+.group-tag {
+  position: absolute;
+  z-index: 1002;
+  transform: translateY(-100%);
+}
+.group-tag button, .group-tag input {
+  display: block;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 2px 8px;
+  border: 1px solid var(--accent);
+  border-radius: 4px 4px 0 0;
+  background: var(--accent);
+  color: var(--text-on-accent);
+  font: inherit;
+  font-size: var(--ui-12, 12px);
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.group-tag button:hover {
+  background: var(--accent);
+  color: var(--text-on-accent);
 }
 
 .outline, .box, .arm {

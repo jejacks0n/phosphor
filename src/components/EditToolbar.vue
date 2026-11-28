@@ -270,7 +270,8 @@ function answerCrop(yes) {
 watch(() => workspace.cropRequest, crop);
 // VECTOR's options row (VectorOptions), with Vector select, the Pen and the Shape tool. It stays up with
 // nothing selected, so selecting a shape doesn't move the canvas under the pointer.
-const vectorRow = computed(() => workspace.editorTab === 'vector' && ['vselect', 'vnode', 'pen', 'vshape'].includes(workspace.activeTool));
+// Inside a group it shows with any tool, for the way out.
+const vectorRow = computed(() => workspace.editorTab === 'vector' && (workspace.groupPath.length > 0 || ['vselect', 'vnode', 'pen', 'vshape'].includes(workspace.activeTool)));
 
 // The pixel view's preview of the ANSI layer: edit cells drawn over the image at pixel scale.
 const OVERLAY_SETTING = computed(() => ({ key: 'ansiOverlay', label: t('toolbar.overlay.shortLabel'), title: t('toolbar.overlay.title'), min: 0, max: 100, unit: '%' }));
@@ -678,6 +679,13 @@ const SNAP_ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"
       <div v-if="project.artInside" class="tool-setting-group">
         <span class="option-label">{{ t('art.editing') }}</span>
         <button class="text" :title="t('art.doneTitle')" aria-keyshortcuts="Escape" @click="stepOut">{{ t('art.done') }}</button>
+        <div class="divider"/>
+      </div>
+      <!-- Stepped into a group: the same, and Done goes to the top (Esc steps out a level). Here, not in
+           VectorOptions: that keeps one root, which is how this row's styles reach it. -->
+      <div v-if="workspace.editorTab === 'vector' && workspace.groupPath.length" class="tool-setting-group">
+        <span class="option-label">{{ t('vector.editingGroup') }}</span>
+        <button class="text" :title="t('vector.doneGroupTitle')" @click="workspace.stepInside([])">{{ t('art.done') }}</button>
         <div class="divider"/>
       </div>
       <VectorOptions v-if="workspace.editorTab === 'vector'"/>

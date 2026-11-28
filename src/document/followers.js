@@ -55,12 +55,20 @@ function place(shape, path, aspect) {
   return out;
 }
 
+// The path key is moved onto among shapes (a frame's leaves, or what they're placed as), or null: it follows none
+// that's there and can be followed. A placed copy differing from its record says nothing (a group anywhere on the frame
+// makes copies), so this is asked.
+export function pathOf(shapes, key) {
+  const shape = shapes.get(key), path = shape?.follow && shapes.get(shape.follow.key);
+  return path && !isArt(path) && !path.follow ? path : null;
+}
+
 export function placeFollowers(records, aspect = 1) {
   const shapes = resolveGroups(records);
   let out = shapes;
   for (const [key, shape] of shapes) {
-    const path = shape.follow && shapes.get(shape.follow.key);
-    if (!path || isArt(path) || path.follow) continue;
+    const path = pathOf(shapes, key);
+    if (!path) continue;
     if (out === shapes) out = new Map(shapes);
     out.set(key, place(shape, path, aspect));
   }

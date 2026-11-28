@@ -13,13 +13,14 @@
  * uses shapes.js, followers.js and layerInfo.js, which import it, only inside functions).
  *
  * resolveGroups turns a frame's records into its leaves in grid pixels, so what draws and hits them (followers.js'
- * placeFollowers resolves first) needs no group logic; the rest find a record's place in the tree.
+ * placeFollowers resolves first) needs no group logic; the rest find a record's place in the tree, and write a change
+ * to where something shows back into the group it's in.
  */
 
 import { MOST_M, MOST_SHIFT, MOST_Z, goodShapeLayer, isArt, isGoodShapeKey, onCells, rounded } from './artLayers.js';
 import { placeFollowers } from './followers.js';
 import { goodLayerName } from './layerInfo.js';
-import { curveBounds, invert, multiply, stacked, withShape } from './shapes.js';
+import { apply, curveBounds, invert, multiply, stacked, withShape } from './shapes.js';
 
 export const MOST_GROUP_DEPTH = 32;
 export const isGroup = (record) => !!record && record.group === true;
@@ -86,6 +87,48 @@ export function outermostBelow(shapes, key, inside = []) {
   return i > 0 ? chain[i - 1] : null;
 }
 
+// The box round a box's corners carried through m.
+function boxThrough(m, { x0, y0, x1, y1 }) {
+  const at = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(([x, y]) => apply(m, x, y)), xs = at.map((p) => p.x), ys = at.map((p) => p.y);
+  return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
+}
+
+// The path of groups stepped into (outermost first) as far as it still holds: each a group on the frame, directly in
+// the one before it.
+export function stillInside(shapes, path) {
+  const at = path.findIndex((key, i) => !isGroup(shapes.get(key)) || parentOf(shapes, key) !== (path[i - 1] ?? null));
+  return at < 0 ? path : path.slice(0, at);
+}
+
+// A record's m once w (in grid pixels) has changed where it shows: written back through its group's inverse.
+export function movedBy(shapes, key, w, record = shapes.get(key)) {
+  const up = parentOf(shapes, key);
+  if (!up) return multiply(w, record.m);
+  const world = worldMatrixOf(shapes, up);
+  return multiply(invert(world), multiply(w, multiply(world, record.m)));
+}
+
+// An art layer's place in a group whose transform is world, to show at at (on cells, in grid pixels). It's on whole
+// cells there and rounded again where it shows, which through the inverse alone can move it a cell: so of the cells
+// round that place, the ones that show at at, else the nearest (a group scaled up has its cells further apart).
+function artCellsIn(world, at) {
+  const p = apply(invert(world), at[4], at[5]), x = Math.round(p.x), y = 2 * Math.round(p.y / 2);
+  const off = (m) => { const w = onCells(multiply(world, m)); return Math.hypot(w[4] - at[4], w[5] - at[5]); };
+  return [0, -1, 1].flatMap((dx) => [0, -2, 2].map((dy) => [1, 0, 0, 1, x + dx, y + dy])).reduce((best, m) => (off(m) < off(best) ? m : best));
+}
+
+// A shape made where it shows (in grid pixels), as a record in the group up: on its layer, its transform through its
+// inverse (an art layer's on the cells there that show where it was).
+export function intoGroup(shapes, shape, up) {
+  const world = worldMatrixOf(shapes, up);
+  return withShape(shape, { in: up, layer: shapes.get(up).layer, m: isArt(shape) ? artCellsIn(world, shape.m) : multiply(invert(world), shape.m) });
+}
+
+// The records a Fill or a stroke's style changes for keys: a group's are every shape in it, its art layers left alone.
+export const styledKeys = (shapes, keys) => keys.flatMap((key) => (isGroup(shapes.get(key))
+  ? descendantsOf(shapes, key).filter((k) => !isGroup(shapes.get(k)) && !isArt(shapes.get(k)))
+  : [key]));
+
 // What's in a group, where it shows (a follower on its path, placed with aspect), as a box in the group's own space round
 // the curves (curveBounds), or null for an empty group.
 export function groupBounds(shapes, key, aspect = 1) {
@@ -94,7 +137,8 @@ export function groupBounds(shapes, key, aspect = 1) {
   for (const k of descendantsOf(shapes, key)) {
     const leaf = placed.get(k);
     if (!leaf) continue;
-    const b = curveBounds({ ...leaf, m: multiply(back, leaf.m) }); // not made again: an art layer's would land on whole cells
+    // An art layer's box is read off its place alone, so its corners are taken back instead.
+    const b = isArt(leaf) ? boxThrough(back, curveBounds(leaf)) : curveBounds({ ...leaf, m: multiply(back, leaf.m) });
     box = box ? { x0: Math.min(box.x0, b.x0), y0: Math.min(box.y0, b.y0), x1: Math.max(box.x1, b.x1), y1: Math.max(box.y1, b.y1) } : b;
   }
   return box;

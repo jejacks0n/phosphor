@@ -11,7 +11,8 @@
 // edit, worked out each move from the shape as it was at the press. Keys: Delete or Backspace deletes the
 // selected stop or point, Esc lets a stop go or stops editing; the rest are Vector select's (the arrows, Delete
 // with nothing selected, Esc then). A shape is found and edited where it shows (placedShapes: a follower on its path),
-// the pointer taken back through that transform to the shape's own pixels, so its points change as on any shape.
+// the pointer taken back through that transform to the shape's own pixels, so its points change as on any shape. A
+// shape in a group you're not in steps into its group (stepTo).
 import { t } from '@/i18n/index.js';
 import { allPoints, apply, deletePoint, invert, moveHandle, movePoint, nearestOnOutline, splitAt, stacked, worldPoints } from '@/document/shapes.js';
 import { snappedEnd } from '@/tools/shapes.js';
@@ -20,6 +21,7 @@ import { shapeAt } from '@/lib/shapeHits.js';
 import { gradientDrag, removeStop } from '@/tools/gradientHandles.js';
 import { handlePicker } from '@/tools/handlePick.js';
 import { placedShapes } from '@/document/followers.js';
+import { ancestorsOf } from '@/document/groups.js';
 import vselect, { handleRadius } from '@/tools/vselect.js';
 
 let drag = null; // { kind: 'point' | 'handle', key, i, at, start, shown (start where it shows), all?, which?, alone?, anchor? } or { kind: 'marquee', from, shift, empty }
@@ -90,6 +92,11 @@ export function deleteSelectedPoint(project, workspace) {
   if (!next) workspace.vectorPoints = null;
 }
 
+// The group a shape's in stepped into (or out to the top), as its points are taken.
+const stepTo = (project, workspace, key) => {
+  workspace.vectorInside = ancestorsOf(project.shapes, key).reverse();
+};
+
 // The points (indices) of a shape in a box, grid pixels.
 const pointsIn = (shape, { x0, y0, x1, y1 }) => worldPoints(shape).flatMap((p, i) => (p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1 ? [i] : []));
 
@@ -107,6 +114,7 @@ function endMarquee(project, workspace) {
   if (!key) {
     key = stacked(placed, project.shapeRank).reverse().find(([, shape]) => pointsIn(shape, box).length)?.[0];
     if (!key) return;
+    stepTo(project, workspace, key);
     workspace.vectorPoints = key;
     project.selectShapes([key]);
     choose(workspace, []);
@@ -134,6 +142,7 @@ export default {
       return true;
     }
     choose(workspace, []);
+    stepTo(project, workspace, hit);
     workspace.vectorPoints = hit; // another shape's points (a press on one of them takes it at once)
     project.selectShapes([hit]);
     return handlesPress(ctx, pos, radius, event);

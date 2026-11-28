@@ -4,15 +4,16 @@ import { useI18n } from 'vue-i18n';
 import { useProjectStore } from '@/store/ProjectStore';
 import { useWorkspaceStore } from '@/store/WorkspaceStore';
 import { usePlayback } from '@/composables/usePlayback';
-import { allPoints, isGradient, stacked, strokeOf, withShape } from '@/document/shapes.js';
+import { allPoints, invert, isGradient, multiply, stacked, strokeOf, withShape } from '@/document/shapes.js';
+import { movedBy } from '@/document/groups.js';
 import { isArt } from '@/document/artLayers.js';
 import { transformValues, withTransformValue } from '@/lib/shapeValues.js';
-import { placedShapes } from '@/document/followers.js';
+import { pathOf, placedShapes } from '@/document/followers.js';
 
 // One Keys panel row's values on the frame showing: typing one changes the shape there, which keys that part there
 // (the store notes what an edit changed). A follower on its path shows its X and Y there, not typed (the path decides),
 // and its Turn and Scale as its own (Face the path turns it on top); its Along is a percent, or, moving with the
-// path's Start or End, that tip's, not typed.
+// path's Start or End, that tip's, not typed. A shape in a group shows its X and Y where it shows too.
 const props = defineProps({ part: { type: String, required: true }, shapeKey: { type: String, required: true } });
 const { t } = useI18n();
 const project = useProjectStore();
@@ -21,10 +22,10 @@ const playback = usePlayback();
 
 const shape = computed(() => project.shapes.get(props.shapeKey) ?? null); // the record, which typing changes
 const placed = computed(() => placedShapes(project).get(props.shapeKey)); // where it shows
-const onPath = computed(() => !!shape.value && placed.value !== shape.value);
+const onPath = computed(() => !!pathOf(placedShapes(project), props.shapeKey));
 // X and Y where it shows (a follower's on its path), the rest its own.
 const values = computed(() => {
-  if (!shape.value) return null;
+  if (!shape.value || !placed.value) return null;
   const { x, y } = transformValues(placed.value, project.pixelAspect);
   return { ...transformValues(shape.value, project.pixelAspect), x, y };
 });
@@ -53,10 +54,17 @@ const set = (name, event) => {
   if (Number.isFinite(value)) {
     const next = name === 'width' ? withShape(shape.value, { width: Math.min(64, Math.max(0.5, value)) })
       : share ? withShape(shape.value, { [name]: Math.min(100, Math.max(0, value)) / 100 })
-        : withTransformValue(shape.value, name, value, project.pixelAspect);
+        : shape.value.in && (name === 'x' || name === 'y') ? movedThere(name, value)
+          : withTransformValue(shape.value, name, value, project.pixelAspect);
     project.updateShapes([[props.shapeKey, next]]);
   }
   event.target.value = inUse(name);
+};
+// In a group, X and Y are where it shows: typed, it moves there, written back through the group.
+const movedThere = (name, value) => {
+  const there = withTransformValue(placed.value, name, value, project.pixelAspect);
+  if (there === placed.value) return shape.value;
+  return withShape(shape.value, { m: movedBy(project.shapes, props.shapeKey, multiply(there.m, invert(placed.value.m))) });
 };
 // Escape backs out of the typing: the field shows the value in use again, and the blur after it sets nothing.
 const back = (name, event) => {
@@ -79,7 +87,8 @@ const cased = (word) => word[0].toUpperCase() + word.slice(1);
 </script>
 
 <template>
-  <div v-if="shape" class="values">
+  <!-- A group has no values here yet: it's not among what shows. -->
+  <div v-if="shape && placed" class="values">
     <template v-if="part === 'transform'">
       <label v-for="[name, step, title = name] in fields" :key="name" :title="t(`keysPanel.values.${title}Title`)">
         {{ t(`keysPanel.values.${name}`) }}

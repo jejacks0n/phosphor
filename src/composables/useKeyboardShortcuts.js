@@ -2,6 +2,7 @@ import { onMounted, onBeforeUnmount, watch, toRaw } from 'vue';
 import { getTool } from '@/tools';
 import { keepOnGrid, normalizeRect } from '@/document/editCells';
 import { stacked } from '@/document/shapes.js';
+import { outermostBelow } from '@/document/groups.js';
 import { charRowsOf } from '@/lib/Cells';
 import { copySelection, decodeBlock } from '@/composables/clipboard';
 import { readClipboardHtml } from '@/lib/clipboardBlocks';
@@ -184,7 +185,8 @@ export function useKeyboardShortcuts(projectStore, workspaceStore) {
     }
     if (key === 'a') {
       workspaceStore.setActiveTool('vselect');
-      projectStore.selectShapes(stacked(projectStore.shapes, projectStore.shapeRank).map(([k]) => k));
+      const path = workspaceStore.groupPath; // what's at the level you're in, not a group's members with it
+      projectStore.selectShapes(stacked(projectStore.shapes, projectStore.shapeRank).map(([k]) => k).filter((k) => outermostBelow(projectStore.shapes, k, path) === k));
     } else if (!{ c: copyShapes, x: cutShapes, v: pasteShapes }[key](projectStore, workspaceStore)) return false;
     e.preventDefault();
     return true;

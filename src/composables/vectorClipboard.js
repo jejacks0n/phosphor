@@ -7,20 +7,23 @@
 // paste again past the last. A follower pasted with its path follows the pasted path; pasted alone, the path it was
 // copied from, if it can follow that here (addShapes). Pasted on PIXEL or ANSI, where a cells layer is picked, they get
 // a vector layer of their own directly above it, picked, so VECTOR shows them selected (pasteShapes' above). A group
-// selected goes with everything in it, and comes in with it (only the group moves for the offset). Where a copy would
+// selected goes with everything in it, and comes in with it (only the group moves for the offset); a member copied on its
+// own pastes where it showed. Into the group you're in, a paste goes in it (addShapes). Where a copy would
 // land is judged by its shapes and art layers where they show: a group's own record has no place.
 import { stacked, transformed, translation, withShape } from '@/document/shapes.js';
-import { descendantsOf, isGroup, resolveGroups } from '@/document/groups.js';
+import { descendantsOf, isGroup, resolveGroups, worldMatrixOf } from '@/document/groups.js';
 import { VERSION, clipboardHtml } from '@/lib/clipboardBlocks.js';
 import { copyEvent } from '@/composables/clipboard.js';
 
 const OFFSET = 2; // grid pixels
 
-// The selected records, bottom to top, each group's records after it (in their order inside it).
+// The selected records, bottom to top, each group's records after it (in their order inside it). One whose group isn't
+// copied with it is copied as it shows: in no group, its transform into grid pixels.
 function chosen(project, workspace) {
   const picked = stacked(project.shapes, project.shapeRank).filter(([key]) => workspace.vectorSelected.includes(key)), seen = new Set();
   return picked.flatMap((entry) => [entry, ...(isGroup(entry[1]) ? stacked(descendantsOf(project.shapes, entry[0]).map((key) => [key, project.shapes.get(key)])) : [])])
-    .filter(([key]) => !seen.has(key) && seen.add(key));
+    .filter(([key]) => !seen.has(key) && seen.add(key))
+    .map(([key, shape]) => [key, shape.in && !seen.has(shape.in) ? withShape(shape, { in: undefined, m: worldMatrixOf(project.shapes, key) }) : shape]);
 }
 
 // copied: [key, shape], bottom to top.

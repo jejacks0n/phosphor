@@ -9,9 +9,9 @@ import { t } from '@/i18n';
 import { toast } from '@/composables/useToast';
 import { usePlayback } from '@/composables/usePlayback.js';
 import { useWorkspaceStore } from '@/store/WorkspaceStore.js';
-import { IDENTITY, MOST_POINTS, MOST_SHAPES, allClosed, apply, isGradient, isShapeKey, joined, multiply, makeShape, nearestOnOutline, newShapeKey, sameShape, separated, shapeBounds, shapeFromStranger, stacked, styleColors, withShape } from '@/document/shapes.js';
+import { IDENTITY, MOST_POINTS, MOST_SHAPES, allClosed, apply, isGradient, isShapeKey, joined, multiply, makeShape, nearestOnOutline, newShapeKey, sameShape, separated, shapeBounds, shapeFromStranger, stacked, styleColors, translation, withShape } from '@/document/shapes.js';
 import { artBounds, artCellOf, artFromStranger, isArt, onCells } from '@/document/artLayers.js';
-import { MOST_GROUP_DEPTH, ancestorsOf, descendantsOf, isGroup, makeGroup, resolveGroups } from '@/document/groups.js';
+import { MOST_GROUP_DEPTH, ancestorsOf, descendantsOf, intoGroup, isGroup, makeGroup, movedBy, outermostBelow, parentOf, resolveGroups, worldMatrixOf } from '@/document/groups.js';
 import { cellKey, parseKey } from '@/document/editCells.js';
 import { MOST_LAYERS, goodLayerName, lowerGroup } from '@/document/layerInfo.js';
 import PaintLayer from '@/document/PaintLayer.js';
@@ -20,7 +20,7 @@ import { withPins, withoutPins } from '@/document/baseRecords.js';
 import { ctx2d } from '@/lib/Canvas.js';
 import { hex2rgb, rgb2hex } from '@/lib/ColorUtils.js';
 import { bytesHeld, groupLooks, keepGroups, layerName, levelCells, lockedAmong, paintFrom, putLayer, putStack, putStates, shapesOfStack, stackState } from '@/store/project/shared.js';
-import { centerOf, placedShapes } from '@/document/followers.js';
+import { centerOf, pathOf, placedShapes } from '@/document/followers.js';
 import { setPartsAt } from '@/document/tweens.js';
 import { measure } from '@/document/pathLength.js';
 import { readSvgFile, svgLeftOut, svgRefusal } from '@/lib/SvgFile.js';
@@ -111,8 +111,8 @@ export const vectorActions = {
     return rects;
   },
 
-  // A new shape on top of the rest, on the vector layer picked; its key, or null at the most a document holds, or for one
-  // a file wouldn't keep.
+  // A new shape on top of the rest, made where it shows, on the vector layer picked, or in the group you're in (on that
+  // group's layer); its key, or null at the most a document holds, or for one a file wouldn't keep.
   addShape(shape) {
     this.ensureLayer();
     if (!this.paintLayer) return null;
@@ -120,8 +120,9 @@ export const vectorActions = {
       toast(t('vector.tooMany', { count: MOST_SHAPES }));
       return null;
     }
-    const key = newShapeKey(), own = ownsEdit(this);
-    const z = Math.max(0, ...[...this.shapes.values()].map((s) => s.z + 1)), added = withShape(shape, { z, layer: pickedVector(this) });
+    const key = newShapeKey(), own = ownsEdit(this), up = useWorkspaceStore().groupPath.at(-1);
+    const z = Math.max(0, ...[...this.shapes.values()].map((s) => s.z + 1)), made = withShape(shape, { z, layer: pickedVector(this) });
+    const added = up ? intoGroup(this.shapes, made, up) : made;
     if (!keeps(added) || !this.setShapes(new Map(this.shapes).set(key, added))) return null;
     if (own) this.commitEdit();
     return key;
@@ -133,8 +134,9 @@ export const vectorActions = {
   // were copied from, in their order, so a follower that comes in with its path follows the path's copy; one whose link
   // couldn't be made now (its path isn't here, is an art layer, follows one itself, or is the shape) follows none. A
   // record in a group copied with it is in the group's copy (siblings in their order, the group anywhere before or after
-  // them), one whose group wasn't copied at the top; only those at the top are selected. The keys.
-  addShapes(shapes, fromKeys = null, layer = pickedVector(this)) {
+  // them), one whose group wasn't copied at the top; only those at the top are selected. Inside a group the top is that
+  // group (and its layer), unless they're for another layer, which steps out. The keys.
+  addShapes(shapes, fromKeys = null, layer) {
     if (this.shapes.size + shapes.length > MOST_SHAPES) {
       toast(t('vector.tooMany', { count: MOST_SHAPES }));
       return [];
@@ -144,6 +146,9 @@ export const vectorActions = {
     const own = ownsEdit(this), next = new Map(this.shapes), keys = [], workspace = useWorkspaceStore();
     let z = Math.max(0, ...[...this.shapes.values()].map((shape) => shape.z + 1));
     const copies = new Map(); // a key copied from to its copy's
+    const inside = workspace.groupPath.at(-1);
+    const up = inside && (layer === undefined || layer === workspace.groupLayer) ? inside : undefined;
+    layer = up ? this.shapes.get(up).layer : layer ?? pickedVector(this);
     if (layer === 'vector') layer = undefined; // a shape on the first one has no layer field
     shapes.forEach((shape, i) => {
       const made = makeShape({ ...shape, z, layer });
@@ -158,6 +163,7 @@ export const vectorActions = {
       const shape = next.get(key), to = shape.follow && copies.get(shape.follow.key);
       if (to) next.set(key, withShape(shape, { follow: { ...shape.follow, key: to } }));
       if (shape.in) next.set(key, withShape(next.get(key), { in: copies.get(shape.in) })); // in its group's copy, or with none at the top
+      if (up && !next.get(key).in) next.set(key, intoGroup(this.shapes, next.get(key), up));
     }
     for (const key of keys) {
       const shape = next.get(key), path = shape.follow && next.get(shape.follow.key);
@@ -166,7 +172,8 @@ export const vectorActions = {
     if (keys.length && !this.setShapes(next)) return [];
     if (own) this.commitEdit();
     workspace.setActiveTool('vselect');
-    workspace.vectorSelected = keys.filter((key) => !next.get(key).in); // a copied group's, not what's in it
+    if (inside && !up && keys.length) workspace.stepInside([]);
+    workspace.vectorSelected = keys.filter((key) => next.get(key).in === up); // a copied group's, not what's in it
     return keys;
   },
 
@@ -261,7 +268,7 @@ export const vectorActions = {
   setArtContent(key, art, [dx, dy] = [0, 0]) {
     const shape = this.shapes.get(key);
     if (!isArt(shape)) return false;
-    const moved = ({ z, m, follow, along, layer }) => artFromStranger({ z, m: [m[0], m[1], m[2], m[3], m[4] + dx, m[5] + dy], art, ...(follow && { follow }), ...(along && { along }), ...(layer && { layer }) }); // its link and its vector layer kept
+    const moved = ({ z, m, follow, along, layer, in: up }) => artFromStranger({ z, m: [m[0], m[1], m[2], m[3], m[4] + dx, m[5] + dy], art, ...(follow && { follow }), ...(along && { along }), ...(layer && { layer }), ...(up && { in: up }) }); // its link, vector layer and group kept
     const next = moved(shape);
     if (next && sameShape(next, shape)) return false;
     if (!next || (this.hasFrames && !this.frames.every(({ changes }) => !isArt(changes.get(key)?.cell) || moved(changes.get(key).cell)))) {
@@ -311,7 +318,7 @@ export const vectorActions = {
   },
 
   // Step out: what's pending is committed, the drawing comes back, the layer's drawn with the shapes again, and it's
-  // what's selected on VECTOR.
+  // what's selected on VECTOR (or the group holding it, at the level you're in).
   leaveArt() {
     const inside = this._artInside;
     if (!inside) return;
@@ -324,7 +331,8 @@ export const vectorActions = {
     this.hasPaint = inside.hasPaint;
     this._artInside = null;
     redraw(this);
-    if (this.shapes.has(inside.key)) useWorkspaceStore().vectorSelected = [inside.key];
+    const workspace = useWorkspaceStore();
+    if (this.shapes.has(inside.key)) workspace.vectorSelected = [outermostBelow(this.shapes, inside.key, workspace.groupPath) ?? inside.key];
   },
 
   // The drawing's cells as a whole, with the art layer stepped into as it is now (cells are its own view inside it),
@@ -388,7 +396,9 @@ export const vectorActions = {
       if (col < 0 || row < 0 || col >= cols || row >= rows) drawn.push({ col, row, cell });
     }
     const made = drawn.length ? artOfCells(drawn) : { m: shown.m, art: { cols: 1, rows: 1, cells: [] } }; // all erased: an empty layer, where it was
-    const by = shown === shape ? [made.m[4] - shape.m[4], made.m[5] - shape.m[5]] : [0, 0];
+    // In a group, the move is written back through it, held to the whole cells an art layer sits on.
+    const moved = pathOf(placedShapes(this), key) ? shape.m : movedBy(this.shapes, key, translation(made.m[4] - shown.m[4], made.m[5] - shown.m[5]));
+    const by = [Math.round(moved[4] - shape.m[4]), 2 * Math.round((moved[5] - shape.m[5]) / 2)];
     inside.writing = true;
     try {
       this.setArtContent(key, made.art, by); // too big: it says so
@@ -430,6 +440,22 @@ export const vectorActions = {
     layer.loadGrid(image);
     this.hasPaint = layer.hasPaint;
     redraw(this, area);
+  },
+
+  // Step into a group: what's picked, drawn and pasted is then what's in it, until stepOutOfGroup. Not an undo step,
+  // and the selection goes. False for a key that's no group on the frame showing.
+  stepIntoGroup(key) {
+    if (!isGroup(this.shapes.get(key))) return false;
+    useWorkspaceStore().stepInside([...ancestorsOf(this.shapes, key).reverse(), key]);
+    return true;
+  },
+
+  // Out of the group you're in, a level up. False at the top.
+  stepOutOfGroup() {
+    const workspace = useWorkspaceStore(), path = workspace.groupPath;
+    if (!path.length) return false;
+    workspace.stepInside(path.slice(0, -1));
+    return true;
   },
 
   // A group goes with everything in it.
@@ -810,22 +836,28 @@ export const vectorActions = {
   // key frame that doesn't key its Transform, whose own place isn't what shows, or a frame without the path) its Along
   // stays as it was. One step; false, with a toast, for
   // an art layer as the path, a path that follows one itself, or a follower other shapes follow (no chains), and with
-  // none for a key that isn't here, or the same key twice.
+  // none for a key that isn't here, the same key twice, or a group (it has no outline, and follows nothing), as Join
+  // refuses one. In a group, the path and the follower's middle are taken where they show.
   followPath(followerKey, pathKey) {
     const follower = this.shapes.get(followerKey), path = this.shapes.get(pathKey);
-    if (!follower || !path || followerKey === pathKey) return false;
+    if (!follower || !path || followerKey === pathKey || isGroup(follower) || isGroup(path)) return false;
     const refusal = isArt(path) ? 'vector.followArt' : path.follow ? 'vector.followFollower' : followedBy(this, followerKey) ? 'vector.followIsPath' : null;
     if (refusal) {
       toast(t(refusal));
       return false;
     }
-    const nearest = (shape, on) => {
-      const { x, y } = centerOf(shape), { segment, t: at } = nearestOnOutline(on, x, y);
+    // records: the frame's, key to record, which say what group the follower's in.
+    const nearest = (shape, records, on) => {
+      const up = parentOf(records, followerKey);
+      const { x, y } = centerOf(up ? withShape(shape, { m: multiply(worldMatrixOf(records, up), shape.m) }) : shape);
+      const { segment, t: at } = nearestOnOutline(on, x, y);
       return Math.min(1, Math.max(0, measure(on).shareOf(segment, at))); // withShape rounds it
     };
+    const frames = framesOf(this);
     return this.changeEverywhere([[followerKey, (shape, at) => {
-      const on = at === undefined ? path : setPartsAt(this.frames, followerKey, at).has('transform') && this.resolvedOf(at).get(pathKey)?.cell;
-      return withShape(shape, { follow: { key: pathKey }, along: on ? nearest(shape, on) : shape.along });
+      const records = at === undefined ? this.shapes : setPartsAt(this.frames, followerKey, at).has('transform') && frames(at);
+      const on = records && resolveGroups(records).get(pathKey);
+      return withShape(shape, { follow: { key: pathKey }, along: on ? nearest(shape, records, on) : shape.along });
     }]], { keyLike: { along: 'transform' } });
   },
 

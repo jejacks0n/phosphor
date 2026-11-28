@@ -30,6 +30,7 @@ import { refusalWords, usePluginStore } from '@/store/PluginStore';
 import { useProjectStore } from '@/store/ProjectStore';
 import { useRoomStore } from '@/store/RoomStore';
 import { firstUnderMark, sayFailed, toolOption, valuesOf } from '@/tools/pluginTool.js';
+import { intoGroup } from '@/document/groups.js';
 
 // { from, key, kind, plugin (a plugin shape's pluginShapes entry, as the drag began), outlines (its, once its outline
 // was called; null when that failed), values (the options' values it was called with) }
@@ -222,8 +223,9 @@ export default {
     const shape = shapeFor(workspace, drag, to, workspace.isShiftPressed, project.pixelAspect);
     if (!drag.key) drag.key = project.addShape(shape);
     else {
-      const { z, layer } = project.shapes.get(drag.key); // what addShape gave it: its place in the stack and its vector layer
-      project.updateShapes([[drag.key, withShape(shape, { z, layer })]]);
+      const { z, layer, in: up } = project.shapes.get(drag.key); // what addShape gave it: its place in the stack, its vector layer and its group
+      const next = withShape(shape, { z, layer });
+      project.updateShapes([[drag.key, up ? intoGroup(project.shapes, next, up) : next]]);
     }
   },
 

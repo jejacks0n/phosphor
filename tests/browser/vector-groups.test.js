@@ -1,14 +1,25 @@
 // Groups on VECTOR, as the store makes and unmakes them: Group and Ungroup as one undo step each, the rest of the vector
 // layer's actions taking a group with everything in it, and both on every frame of an animation.
-import { test, expect } from 'vitest';
-import { createTestApp, loadImage } from '../support/app.js';
-import { MOST_SHAPES, multiply, rectShape, stacked, transformed, translation } from '@/document/shapes.js';
+import { test, expect, afterEach } from 'vitest';
+import { createApp, h, nextTick } from 'vue';
+import { getActivePinia } from 'pinia';
+import { i18n } from '@/i18n';
+import { createTestApp, loadImage, settle } from '../support/app.js';
+import { MOST_SHAPES, makeShape, multiply, rectShape, stacked, transformed, translation } from '@/document/shapes.js';
 import { isGroup } from '@/document/groups.js';
 import { makeArt } from '@/document/artLayers.js';
 import { placedShapes } from '@/document/followers.js';
 import { copyShapes, cutShapes, duplicateShapes, pasteShapes } from '@/composables/vectorClipboard.js';
 import { useVectorStyle } from '@/composables/useVectorStyle.js';
 import { toastMessage } from '@/composables/useToast';
+import { worldPoints } from '@/document/shapes.js';
+import vselect from '@/tools/vselect.js';
+import vnode from '@/tools/vnode.js';
+import { useKeyboardShortcuts } from '@/composables/useKeyboardShortcuts';
+import VectorOverlay from '@/components/VectorOverlay.vue';
+import EditToolbar from '@/components/EditToolbar.vue';
+import AnsiEditor from '@/components/AnsiEditor.vue';
+import KeyValues from '@/components/KeyValues.vue';
 
 async function drawing() {
   const app = await createTestApp();
@@ -631,3 +642,295 @@ test('a group ends where its members do: a member deleted before the other\'s de
   expect(held()).toBe('abg abg bg bg');
   changes(project, held, () => project.deleteShapes([b]), 'abg ag - -');
 });
+
+// Picking and stepping.
+
+let mounted = [];
+afterEach(() => {
+  for (const app of mounted) app.unmount();
+  mounted = [];
+});
+
+async function mount(component, props = {}) {
+  const host = document.createElement('div');
+  document.body.append(host);
+  const app = createApp({ render: () => h(component, props) }).use(getActivePinia()).use(i18n);
+  app.mount(host);
+  mounted.push({ unmount: () => { app.unmount(); host.remove(); } });
+  await nextTick();
+  return host;
+}
+
+const contextOf = ({ project, workspace }) => ({ project, workspace, view: 'vector', unit: { x: 8, y: 8 } });
+const key = (k) => new KeyboardEvent('keydown', { key: k });
+const corner = (project, k) => worldPoints(placedShapes(project).get(k))[0];
+
+// a and c in a group, which goes on top: b, ungrouped, is placed as a copy of its record (its z changes).
+async function elsewhere() {
+  const app = await drawing();
+  const { project, workspace, keys: [a, b, c] } = app;
+  project.groupShapes([a, c]);
+  workspace.vectorSelected = [b];
+  expect(placedShapes(project).get(b)).not.toBe(project.shapes.get(b));
+  vselect.cancel({ workspace });
+  return { ...app, a, b, c };
+}
+
+test('with a group elsewhere, a nudge and a drag move an ungrouped shape', async () => {
+  const app = await elsewhere();
+  const { project, b } = app, ctx = contextOf(app);
+  vselect.keydown(ctx, key('ArrowRight'));
+  expect(project.shapes.get(b).m.slice(4)).toEqual([1, 0]);
+  vselect.begin(ctx, { x: 19, y: 6 }, {});
+  vselect.move(ctx, { x: 19, y: 6 }, { x: 22, y: 8 });
+  vselect.end(ctx);
+  expect(project.shapes.get(b).m.slice(4)).toEqual([4, 2]);
+});
+
+test('with a group elsewhere, the Keys panel shows an ungrouped shape\'s X and Y, to be typed', async () => {
+  const { b } = await elsewhere();
+  const host = await mount(KeyValues, { part: 'transform', shapeKey: b });
+  const [x, y] = host.querySelectorAll('input');
+  expect([x.value, y.value, x.disabled]).toEqual(['18', '6', false]);
+});
+
+test('the Keys panel shows a shape in a group where it shows, and typing X moves it there', async () => {
+  const { project, keys: [a] } = await drawing();
+  const g = project.groupShapes([a]);
+  project.updateShapes([[g, transformed(project.shapes.get(g), [2, 0, 0, 2, 0, 0])]]);
+  const host = await mount(KeyValues, { part: 'transform', shapeKey: a });
+  const [x] = host.querySelectorAll('input');
+  expect(x.value).toBe('12');
+  x.value = '20';
+  x.dispatchEvent(new Event('change'));
+  await nextTick();
+  expect(corner(project, a)).toMatchObject({ x: 12, y: 4 });
+  expect(x.value).toBe('20');
+  expect((await mount(KeyValues, { part: 'transform', shapeKey: g })).querySelector('input')).toBeNull(); // a group's: not yet
+});
+
+test('with a group elsewhere, an art layer drawn into past its corner stays where its cells are', async () => {
+  const { project, keys: [a] } = await drawing();
+  const art = project.addShape(makeArt({ m: [1, 0, 0, 1, 20, 20], art: { cols: 1, rows: 1, cells: [[0, 'A', '#ff0000', null]] } }));
+  project.restackShapes([project.groupShapes([a, project.addShape(rectShape(30, 2, 34, 6, { fill: '#00ff00' }))])], 'toBack'); // the art layer is placed as a copy
+  expect(placedShapes(project).get(art)).not.toBe(project.shapes.get(art));
+  project.enterArt(art);
+  project.typeAt(19, 9, 'B', { fg: '#00ff00' }); // up and to the left
+  project.commitEdit();
+  project.leaveArt();
+  expect(project.shapes.get(art).m).toEqual([1, 0, 0, 1, 19, 18]);
+});
+
+test('an art layer in a moved group, drawn into past its corner, stays where its cells are', async () => {
+  const { project } = await drawing();
+  const art = project.addShape(makeArt({ m: [1, 0, 0, 1, 20, 20], art: { cols: 1, rows: 1, cells: [[0, 'A', '#ff0000', null]] } }));
+  const g = project.groupShapes([art]);
+  moveBy(project, g, 4, 2);
+  project.enterArt(art);
+  project.typeAt(23, 10, 'B', { fg: '#00ff00' });
+  project.commitEdit();
+  project.leaveArt();
+  expect(placedShapes(project).get(art).m).toEqual([1, 0, 0, 1, 23, 20]);
+  expect(project.shapes.get(art)).toMatchObject({ m: [1, 0, 0, 1, 19, 18], in: g });
+});
+
+test('a member copied on its own pastes where it showed, and into the group you\'re in', async () => {
+  const app = await drawing();
+  const { project, workspace, keys: [a, b, c] } = app;
+  const g = project.groupShapes([a]);
+  moveBy(project, g, 20, 20);
+  const h2 = project.groupShapes([b]);
+  moveBy(project, h2, 3, 3);
+  project.stepIntoGroup(g);
+  workspace.vectorSelected = [a];
+  copyShapes(project, workspace);
+  project.stepOutOfGroup();
+  let had = new Set(project.shapes.keys());
+  const pasted = () => {
+    expect(pasteShapes(project, workspace)).toBe(true);
+    const [made] = [...project.shapes.keys()].filter((k) => !had.has(k));
+    had = new Set(project.shapes.keys());
+    return made;
+  };
+  const top = pasted();
+  expect(project.shapes.get(top).in).toBeUndefined();
+  expect(corner(project, top)).toMatchObject({ x: 24, y: 24 }); // where a shows (22, 22), stepped off it
+  project.stepIntoGroup(h2);
+  const into = pasted();
+  expect(project.shapes.get(into).in).toBe(h2);
+  expect(corner(project, into)).toMatchObject({ x: 26, y: 26 }); // past the one just pasted
+  expect(project.shapes.has(c)).toBe(true);
+});
+
+test('a group can\'t follow a path or be followed; a shape in a group can be the path, and follows where it shows', async () => {
+  const { project, keys: [a, b, c] } = await drawing();
+  project.setAnimate(true);
+  const line = project.addShape(makeShape({ points: [[0, 20, 0, 0, 0, 0, 0], [40, 20, 0, 0, 0, 0, 0]], closed: false, stroke: '#00ff00' }));
+  const g = project.groupShapes([a]);
+  moveBy(project, g, 20);
+  const records = new Map(project.shapes);
+  expect(project.followPath(b, g)).toBe(false);
+  expect(project.followPath(g, line)).toBe(false);
+  expect(project.shapes).toEqual(records);
+  expect(project.followPath(a, line)).toBe(true); // a shows round (26, 6)
+  expect(project.shapes.get(a).along).toBeCloseTo(0.65, 3);
+  const [x, y] = placedShapes(project).get(a).m.slice(4); // on the line, its middle at (26, 20)
+  expect(x).toBeCloseTo(20, 1);
+  expect(y).toBeCloseTo(14, 1);
+  const lines = project.groupShapes([line]);
+  moveBy(project, lines, 4);
+  expect(project.followPath(c, lines)).toBe(false);
+  expect(project.followPath(c, line)).toBe(true); // c's middle (6, 34), the line from 4 to 44
+  expect(project.shapes.get(c).along).toBeCloseTo(0.05, 3);
+});
+
+test('a lone drag of a follower whose path is gone moves it', async () => {
+  const app = await elsewhere();
+  const { project, b } = app, ctx = contextOf(app);
+  project.updateShapes([[b, makeShape({ ...project.shapes.get(b), follow: { key: 'v:gone' } })]]);
+  vselect.begin(ctx, { x: 18, y: 6 }, {});
+  vselect.move(ctx, { x: 18, y: 6 }, { x: 21, y: 6 });
+  vselect.end(ctx);
+  vselect.keydown(ctx, key('ArrowRight'));
+  expect(project.shapes.get(b).m.slice(4)).toEqual([4, 0]);
+});
+
+test('Select all on VECTOR takes what\'s at the level you\'re in', async () => {
+  const { project, workspace, keys: [a, b, c] } = await drawing();
+  const g = project.groupShapes([a, b]);
+  workspace.editorTab = 'vector';
+  await mount({ setup() { useKeyboardShortcuts(project, workspace); return () => null; } });
+  const all = () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', metaKey: true, cancelable: true }));
+  all();
+  expect(workspace.vectorSelected).toEqual([g, c]);
+  project.stepIntoGroup(g);
+  all();
+  expect(workspace.vectorSelected).toEqual([a, b]);
+});
+
+test('the Node tool on a shape in another group steps into that group and picks it', async () => {
+  const app = await drawing();
+  const { project, workspace, keys: [a, b, c] } = app, ctx = contextOf(app);
+  const inner = project.groupShapes([a]), outer = project.groupShapes([inner, b]);
+  workspace.vectorSelected = [];
+  workspace.setActiveTool('vnode');
+  const click = (at) => {
+    vnode.begin(ctx, at, {});
+    vnode.end(ctx);
+  };
+  click({ x: 6, y: 6 });
+  expect(workspace.vectorInside).toEqual([outer, inner]);
+  expect([workspace.vectorPoints, workspace.vectorSelected]).toEqual([a, [a]]);
+  click({ x: 6, y: 34 }); // c, at the top
+  expect(workspace.vectorInside).toEqual([]);
+  expect([workspace.vectorPoints, workspace.vectorSelected]).toEqual([c, [c]]);
+  // A box over points with none edited steps in to the shape it takes.
+  workspace.vectorPoints = null;
+  vnode.begin(ctx, { x: 12, y: 0 }, {});
+  vnode.move(ctx, { x: 12, y: 0 }, { x: 23, y: 11 });
+  vnode.end(ctx);
+  expect([workspace.vectorPoints, workspace.vectorInside]).toEqual([b, [outer]]);
+});
+
+test('the eyedropper with a group selected colors the shapes in it', async () => {
+  const { project, workspace, keys: [a, b, c] } = await drawing();
+  project.updateShapes([[c, { ...project.shapes.get(c), fill: '#00ff00' }]]);
+  const g = project.groupShapes([a, b]);
+  workspace.editorTab = 'vector';
+  const host = await mount(AnsiEditor, { view: 'vector' });
+  await settle(project);
+  workspace.setActiveTool('picker');
+  project.selectShapes([g]);
+  await nextTick();
+  const display = host.querySelector('.canvas-container').firstElementChild, r = display.getBoundingClientRect();
+  const at = { clientX: r.left + (6 * r.width) / project.cols, clientY: r.top + (34 * r.height) / project.rows, bubbles: true, button: 0 };
+  display.dispatchEvent(new PointerEvent('pointerdown', { ...at, pointerType: 'mouse', pointerId: 1 }));
+  window.dispatchEvent(new PointerEvent('pointerup', { ...at, pointerType: 'mouse', pointerId: 1 }));
+  expect([a, b].map((key) => project.shapes.get(key).fill)).toEqual(['#00ff00', '#00ff00']);
+});
+
+test('inside a group, its frame and name tag show and nothing dims; the tag renames it', async () => {
+  const app = await drawing();
+  const { project, workspace, keys: [a, b] } = app;
+  const g = project.groupShapes([a, b]);
+  workspace.editorTab = 'vector';
+  const overlay = await mount(VectorOverlay, { unit: { x: 10, y: 10 } });
+  const options = await mount(EditToolbar);
+  const frame = () => overlay.querySelector('.vector-overlay .group-frame');
+  const tag = () => overlay.querySelector('.group-tag');
+  const said = () => [...options.querySelectorAll('.option-label, button.text')].map((el) => el.textContent.trim());
+  expect([frame(), tag()]).toEqual([null, null]);
+  expect(overlay.querySelector('.vector-overlay .box')).not.toBeNull(); // the group selected: its box
+  expect(said()).not.toContain('Editing group');
+
+  project.stepIntoGroup(g);
+  await nextTick();
+  expect(frame().getAttribute('points')).toBe('20,20 220,20 220,100 20,100');
+  expect(getComputedStyle(frame()).strokeDasharray).not.toBe('none');
+  expect(tag().textContent.trim()).toBe('Group 1');
+  expect(overlay.querySelectorAll('.carried, .dim')).toHaveLength(0);
+  expect(said()).toEqual(expect.arrayContaining(['Editing group', 'Done']));
+  // It looks as the art layer's Editing row does, and the row's own icon buttons keep their look.
+  const label = [...options.querySelectorAll('.option-label')].find((el) => el.textContent.trim() === 'Editing group');
+  expect(getComputedStyle(label).textTransform).toBe('uppercase');
+  expect(getComputedStyle(options.querySelector('.vector-options button svg')).width).toBe('16px');
+
+  const type = async (name, last) => {
+    tag().querySelector('button').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    await nextTick();
+    const field = tag().querySelector('input');
+    expect(field.maxLength).toBe(40);
+    expect(document.activeElement).toBe(field);
+    field.value = name;
+    field.dispatchEvent(new Event('input'));
+    field.dispatchEvent(new KeyboardEvent('keydown', { key: last, bubbles: true, cancelable: true }));
+    await nextTick();
+  };
+  await type('Lens', 'Enter');
+  expect(project.shapes.get(g).name).toBe('Lens');
+  expect(tag().textContent.trim()).toBe('Lens');
+  await type('Other', 'Escape');
+  expect(project.shapes.get(g).name).toBe('Lens');
+  expect(tag().querySelector('input')).toBeNull();
+  expect(workspace.vectorInside).toEqual([g]); // the field's Escape didn't step out
+
+  // A press on the tag isn't the art's.
+  let reached = 0;
+  for (const type of ['pointerdown', 'mousedown', 'touchstart']) overlay.addEventListener(type, () => reached++);
+  for (const type of ['pointerdown', 'mousedown', 'touchstart']) tag().querySelector('button').dispatchEvent(new Event(type, { bubbles: true }));
+  expect(reached).toBe(0);
+
+  // Stepping out while typing keeps the name.
+  tag().querySelector('button').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+  await nextTick();
+  const field = tag().querySelector('input');
+  field.value = 'Kept';
+  field.dispatchEvent(new Event('input'));
+  project.stepOutOfGroup();
+  await nextTick();
+  expect(project.shapes.get(g).name).toBe('Kept');
+  expect([frame(), tag()]).toEqual([null, null]);
+
+  project.stepIntoGroup(g);
+  workspace.vectorSelected = [a];
+  workspace.setActiveTool('vnode');
+  workspace.vectorPoints = a;
+  await nextTick();
+  expect(said()).toContain('Editing group'); // with the Point row too
+  [...options.querySelectorAll('button')].find((el) => el.textContent.trim() === 'Done').click();
+  await nextTick();
+  expect([workspace.vectorInside, workspace.vectorSelected, workspace.vectorPoints]).toEqual([[], [], null]);
+  expect([frame(), tag()]).toEqual([null, null]);
+});
+
+test('a group on a Blank frame that carries it shows no outline of its own, and the overlay draws', async () => {
+  const { project, workspace, keys: [a, b] } = await drawing();
+  project.setAnimate(true);
+  project.groupShapes([a, b]);
+  project.addFrame('blank');
+  workspace.vectorSelected = [];
+  workspace.editorTab = 'vector';
+  const overlay = await mount(VectorOverlay, { unit: { x: 10, y: 10 } });
+  expect(overlay.querySelectorAll('.vector-overlay path.carried').length).toBeGreaterThan(0);
+});
+

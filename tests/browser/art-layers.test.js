@@ -3,7 +3,8 @@
 import { test, expect } from 'vitest';
 import { createTestApp, loadImage, settle, cellsKey } from '../support/app.js';
 import { isArt, makeArt, MOST_ART_BYTES, artBytes } from '@/document/artLayers.js';
-import { rectShape, withShape } from '@/document/shapes.js';
+import { rectShape, transformed, translation, withShape } from '@/document/shapes.js';
+import { placedShapes } from '@/document/followers.js';
 import { partKeys } from '@/document/keys.js';
 import { toastMessage } from '@/composables/useToast';
 import vnode from '@/tools/vnode.js';
@@ -833,4 +834,24 @@ test('Make art layer refused for a hidden layer inside an art layer leaves you i
   expect(toastMessage.value).toBe('Make the layer visible to draw on it');
   expect(project.artInside).toBe(key);
   project.leaveArt();
+});
+
+// The group's moved by half a cell, as a nudge leaves it: the art layer still lands on the cells it's made of.
+test('Make art layer inside a nudged group leaves the drawing as it was', async () => {
+  const { project, workspace } = await blank();
+  workspace.pickLayer(project.addLayer('vector')); // above Layer 1, where Make art layer puts its art
+  const rect = drawn(project);
+  const group = project.groupShapes([rect]);
+  project.updateShapes([[group, transformed(project.shapes.get(group), translation(0, 1))]]);
+  const before = cellsKey(project);
+  workspace.editorTab = 'vector';
+  project.stepIntoGroup(group);
+  workspace.editorTab = 'output';
+  select(workspace, 1, 0, 6, 2);
+  const key = project.makeArtLayer();
+  expect(project.shapes.get(key).in).toBe(group);
+  expect(placedShapes(project).get(key).m).toEqual([1, 0, 0, 1, 2, 2]);
+  await settle(project);
+  expect(cellsKey(project)).toEqual(before);
+  expect([workspace.groupPath, workspace.vectorSelected]).toEqual([[group], [key]]);
 });

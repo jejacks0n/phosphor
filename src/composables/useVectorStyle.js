@@ -8,8 +8,7 @@ import { computed } from 'vue';
 import { useProjectStore } from '@/store/ProjectStore';
 import { useWorkspaceStore } from '@/store/WorkspaceStore';
 import { STROKE_DEFAULTS, allClosed, fillAs, isGradient, strokeOf, withShape } from '@/document/shapes.js';
-import { isArt } from '@/document/artLayers.js';
-import { descendantsOf, isGroup } from '@/document/groups.js';
+import { styledKeys } from '@/document/groups.js';
 
 export function useVectorStyle() {
   const project = useProjectStore();
@@ -18,9 +17,7 @@ export function useVectorStyle() {
   const selected = computed(() => workspace.vectorSelected.filter((key) => project.shapes.has(key)));
   const editing = computed(() => selected.value.length > 0 && !workspace.vectorPen);
   const drawing = () => ['pen', 'vshape'].includes(workspace.activeTool);
-  const styled = computed(() => selected.value.flatMap((key) => (isGroup(project.shapes.get(key))
-    ? descendantsOf(project.shapes, key).filter((k) => !isGroup(project.shapes.get(k)) && !isArt(project.shapes.get(k)))
-    : [key])));
+  const styled = computed(() => styledKeys(project.shapes, selected.value));
   const first = computed(() => editing.value && project.shapes.get(styled.value[0]));
 
   const value = (slot) => {

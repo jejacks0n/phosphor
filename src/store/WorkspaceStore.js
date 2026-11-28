@@ -17,6 +17,7 @@ import { useDrawingStore } from '@/store/DrawingStore';
 import { usePluginStore } from '@/store/PluginStore';
 import { useRoomStore } from '@/store/RoomStore';
 import { groupOf } from '@/tools/groups';
+import { stillInside } from '@/document/groups.js';
 import { withKept } from '@/store/kept';
 import { snapsLate } from '@/lib/CharResolver';
 import { brushOffered, isSolverRef } from '@/plugins/solvers';
@@ -151,6 +152,7 @@ export const useWorkspaceStore = defineStore('workspace', {
 
     // The VECTOR tab
     vectorSelected: [],      // the keys of the shapes Vector select has selected (follows project.shapes: one gone drops out)
+    vectorInside: [],        // the groups stepped into, outermost first (read as groupPath; stepping is no undo step)
     vectorPoints: null,      // the key of the shape whose points are being edited (a double-click), or null
     vectorPoint: null,       // the point selected there: its index, or null (the last taken, with more)
     vectorPicked: [],        // the points taken with it (Shift, a box), it among them: indices (vnode's pickedPoints)
@@ -173,6 +175,11 @@ export const useWorkspaceStore = defineStore('workspace', {
   }),
   getters: {
     shownPick: (state) => (useProjectStore().artInside ? useProjectStore().drawsOn : state.pickedLayer), // inside an art layer its vector layer's row shows as picked
+    groupPath: (state) => stillInside(useProjectStore().shapes, state.vectorInside), // as far as it holds: one deleted, undone or not on this frame is out
+    groupLayer() { // the layer the group you're in is on, its id, or null outside one
+      const key = this.groupPath.at(-1);
+      return key ? useProjectStore().shapes.get(key).layer ?? 'vector' : null;
+    },
     // A plugin's brush that's gone (its plugin dropped or off, or a room started) reads as the Brush.
     activeTool(state) {
       const id = state[toolKey(state.editorTab)];
@@ -243,19 +250,29 @@ export const useWorkspaceStore = defineStore('workspace', {
     },
   },
   actions: {
+    // The groups you're in set to path. The level is left, so its selection and points go. Inside one, its layer is the
+    // one picked: what's drawn goes into the group, so that's what LAYERS shows.
+    stepInside(path) {
+      this.vectorInside = path;
+      if (this.groupLayer) this.pickedLayer = this.groupLayer;
+      this.vectorSelected = [];
+      this.vectorPicked = [];
+      this.vectorPoints = this.vectorPoint = this.vectorStop = null;
+    },
+
     // Pick a layer: the tabs follow. A vector layer is the VECTOR tab; the cells layers share PIXEL and ANSI, so picking
     // one steps out of an art layer, makes it the one the tools draw on (project.useLayer) and leaves VECTOR for the art tab
     // last shown. False when refused: a layer that isn't there, or the base, which isn't an artist's to pick, nor from inside
-    // an art layer.
+    // an art layer. Any layer but the one the group you're in is on steps out of every group.
     pickLayer(id) {
       const project = useProjectStore(), layer = project.layerById(id);
-      if (!layer) return false;
+      if (!layer || (id === 'base' && (useDrawingStore().hostOnly || project.artInside))) return false;
+      if (this.groupLayer && id !== this.groupLayer) this.stepInside([]);
       if (layer.kind === 'vector') {
         this.pickedLayer = id;
         this.editorTab = 'vector';
         return true;
       }
-      if (id === 'base' && (useDrawingStore().hostOnly || project.artInside)) return false;
       if (project.artInside) project.leaveArt();
       this.pickedLayer = id;
       project.useLayer(id);
@@ -560,10 +577,14 @@ export function followLayerPick({ workspace, project, drawing }) {
   const stops = [
     watch(() => workspace.pickedLayer, (id) => {
       if (project.layerById(id)?.kind === 'cells') workspace.lastCellsPick = id;
+      // A vector pick that isn't the group's, however it came (its picked layer deleted, say): out of every group, as
+      // pickLayer steps. The cells pick an art tab makes stays in: an art layer's entered by it.
+      else if (workspace.groupLayer && kindOf(id) === 'vector' && id !== workspace.groupLayer) workspace.stepInside([]);
     }, { flush: 'sync', immediate: true }),
     watch(() => workspace.editorTab, (tab) => {
       const kind = kindOf(workspace.pickedLayer);
-      if (tab === 'vector' && kind !== 'vector') pick(project.layers.findLast((layer) => layer.kind === 'vector')?.id ?? 'vector', { tabs: false });
+      // Back on VECTOR inside a group (from an art layer in it, or a look at the art tabs): its layer.
+      if (tab === 'vector' && kind !== 'vector') pick(workspace.groupLayer ?? project.layers.findLast((layer) => layer.kind === 'vector')?.id ?? 'vector', { tabs: false });
       else if ((tab === 'input' || tab === 'output') && kind === 'vector') pick(cellsPick(), { tabs: false });
     }, { flush: 'sync', immediate: true }),
     watch(() => project.layers, (now, was) => {
