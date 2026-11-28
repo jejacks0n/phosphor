@@ -4,7 +4,7 @@ import { test, expect, vi, beforeEach, afterEach } from 'vitest';
 import { ed25519Supported, loadKey, forgetKey, sign, proof, verifySignature } from '@/social/keys';
 import { decodePass, requestPass, renewAt, passKey, verifyPass } from '@/social/pass';
 import { toBase64url, fromBase64url } from '@/social/base64url';
-import { ownSocialDatabase } from '../support/socialDatabase.js';
+import { ownSocialDatabase, plantUnreadableKey } from '../support/socialDatabase.js';
 
 let deleteDatabase;
 
@@ -97,6 +97,15 @@ test('When another tab stored its key first, loadKey uses that one', async () =>
     return add.call(this, value, key);
   });
   expect((await loadKey()).publicKey).toBe('theirs');
+});
+
+test('A stored key that can\'t be read back is replaced: the new one signs, and the next loadKey reads it', async () => {
+  const old = await plantUnreadableKey();
+  const key = await loadKey();
+  expect(key.publicKey).not.toBe(old);
+  expect(await verify(key.publicKey, 'hello', await sign(key.privateKey, 'hello'))).toBe(true);
+  forgetKey();
+  expect((await loadKey()).publicKey).toBe(key.publicKey);
 });
 
 test('A signature verifies with the public key; a proof signs its message with its timestamp', async () => {

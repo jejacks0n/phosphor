@@ -1,9 +1,10 @@
 // A desktop window's key: the computer's for one window at a time, its own for the rest.
-import { test, expect } from 'vitest';
+import { test, expect, vi } from 'vitest';
 import { windowKey, DEVICE_LOCK, WINDOW_KEY } from '@/social/windowKey';
 import { makeSelfPass, verifySelfPass } from '@/social/selfPass';
-import { sign, verifySignature } from '@/social/keys';
+import { sign, verifySignature, loadKey, forgetKey } from '@/social/keys';
 import { toBase64url } from '@/social/base64url';
+import { ownDatabase, plantUnreadableKey } from '../support/socialDatabase.js';
 
 const fakeLocks = () => {
   const held = new Set();
@@ -79,4 +80,16 @@ test("once the computer's key is free, the next new window takes it", async () =
 test("no Web Locks: the computer's key", async () => {
   const { device, deviceKey } = await makeDevice();
   expect(await windowKey({ deviceKey, locks: undefined, storage: fakeStorage() })).toBe(device);
+});
+
+test('a computer\'s key that can\'t be read back is replaced, and the window takes the new one', async () => {
+  const deleteDatabase = ownDatabase('phosphor-social', 'desktop-window-key');
+  forgetKey();
+  await deleteDatabase();
+  const old = await plantUnreadableKey();
+  const key = await windowKey({ locks: fakeLocks(), storage: fakeStorage() });
+  expect(key.publicKey).not.toBe(old);
+  forgetKey();
+  expect((await loadKey()).publicKey).toBe(key.publicKey);
+  vi.restoreAllMocks();
 });

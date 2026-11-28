@@ -1,4 +1,5 @@
 import { vi } from 'vitest';
+import { loadKey, forgetKey } from '@/social/keys';
 
 // The browser test files run in parallel in one origin, so they share its IndexedDB. A file that
 // deletes a database between its tests would wipe what another file is using, or be blocked by its
@@ -17,3 +18,21 @@ export function ownDatabase(shared, name) {
 }
 
 export const ownSocialDatabase = (name) => ownDatabase('phosphor-social', name);
+
+// A `device` key the browser holds but can't read back: get answers nothing and add says it's taken, until a put
+// replaces it. The record is a real one, so add's ConstraintError is the browser's own; only get is faked. Gives the
+// public key that can't be read.
+export async function plantUnreadableKey() {
+  const { publicKey } = await loadKey();
+  forgetKey();
+  const { get, put } = IDBObjectStore.prototype;
+  let unreadable = true;
+  vi.spyOn(IDBObjectStore.prototype, 'get').mockImplementation(function (key) {
+    return get.call(this, unreadable && key === 'device' ? 'nothing' : key);
+  });
+  vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (...args) {
+    unreadable = false;
+    return put.apply(this, args);
+  });
+  return publicKey;
+}

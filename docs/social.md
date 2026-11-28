@@ -96,6 +96,9 @@ Signed in, you're a **member**; otherwise you're a **guest**.
   draw, block or report.
 - **Your nickname** stays with this browser: a reload, another tab, or signing out keeps it. A private window,
   clearing the site's data, or a while away gives you a new one.
+- **Your browser's key**: Social knows your browser by a signing key it makes and keeps there. If the browser can't read
+  the saved key back (Safari can lose one this way), Phosphor makes a new one in its place, much as clearing the site's
+  data would: a guest gets a new nickname. Signed in, you stay signed in.
 - **Members** with a confirmed email can chat, start public or unlisted rooms, and report. Any member can block, and a
   host can invite any member in the room to draw.
 - **Sign in to chat**: In a room, a guest's chat panel shows this in place of the message box. It opens the sign-in

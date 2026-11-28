@@ -82,6 +82,9 @@ under Unreleased.
 
 ### Fixed
 
+- Social could say the browser didn't support what rooms need when it did: a signing key saved in the browser that
+  couldn't be read back (seen in Safari on an iPhone) stopped it. Phosphor now makes a new key in its place. A guest
+  gets a new nickname; signed in, you stay signed in.
 - An Amiga file in a Latin-1 font shows its Û, Ü, Ý, Þ and ß, and its ° ± ², where CP437 keeps the blocks and shades:
   they showed as stand-ins or were taken for blocks. A cell keeps its byte from font to font, so a block a font
   doesn't draw shows that byte's glyph in a Latin-1 font.
