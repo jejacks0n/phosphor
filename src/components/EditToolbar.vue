@@ -882,7 +882,7 @@ div.tool-group > * {
   border-color: var(--accent);
 }
 
-.tools-menu.holds-active :deep(svg),
+.tools-menu.holds-active :deep(.dropdown-trigger svg),
 .snap-menu.on :deep(.dropdown-trigger svg) {
   fill: var(--text-on-accent);
   color: var(--text-on-accent);

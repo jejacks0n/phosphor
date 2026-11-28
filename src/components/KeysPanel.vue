@@ -814,6 +814,7 @@ article.values-menu :deep(.dropdown-trigger) > svg {
 }
 article.values-menu :deep(div.dropdown-content) {
   min-width: 0;
+  width: auto; /* its values wrap into the room beside the trigger, rather than lie in one row */
   padding: 8px 10px;
 }
 article.values-menu :deep(div.values) {
