@@ -130,3 +130,25 @@ test('the Hand\'s row switches mirror mode with Mirror drawing, not in VECTOR', 
   await frames();
   expect(box()).toBeUndefined();
 });
+
+// A theme with bigger words (its fonts, on <html>) makes the row's buttons wider while the row stays as wide and holds
+// the same buttons: the row is fitted again when the theme changes, not left running past its edge. (global.css isn't
+// loaded here, so the words are made bigger as the theme's sizes would make them, by a rule of the test's own.)
+test('a theme with bigger words folds the row\'s end as it comes in, and Dark puts it back', async () => {
+  const { workspace } = await selecting(1100); // the Select row fits, just, at the row's own sizes
+  expect(more().offsetParent).toBe(null);
+  const bigger = document.head.appendChild(document.createElement('style'));
+  try {
+    // as tall as it was, as the app's row is (its buttons' heights are set), so no resize says the words changed
+    bigger.textContent = `div.secondary-row { font-size: 24px; height: ${row().offsetHeight}px; box-sizing: border-box; }`;
+    workspace.theme = 'plugin:jane.big/big';
+    await frames();
+    expect(more().offsetParent).not.toBe(null);
+    expect(row().scrollWidth).toBeLessThanOrEqual(row().clientWidth);
+  } finally {
+    bigger.remove();
+  }
+  workspace.theme = 'dark';
+  await frames();
+  expect(more().offsetParent).toBe(null);
+});
