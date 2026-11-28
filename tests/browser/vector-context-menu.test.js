@@ -240,10 +240,16 @@ test('open, a Cmd or Ctrl shortcut does nothing: no cut, undo, delete or paste',
     for (const key of ['x', '{Backspace}', '{Delete}', 'z', 'v', 'a']) await userEvent.keyboard(`{${mod}>}${key}{/${mod}}`);
   }
   expect([project.shapes === before, workspace.vectorSelected, menu() !== null]).toEqual([true, [a, b], true]);
-  // Save's chord doesn't fall through to the browser's own Save Page.
-  const event = new KeyboardEvent('keydown', { key: 's', metaKey: true, bubbles: true, cancelable: true });
-  document.activeElement.dispatchEvent(event);
-  expect(event.defaultPrevented).toBe(true);
+  // Each comes out spent, so neither the browser (Find again, zoom, Save Page) nor the desktop app's menu bar runs it.
+  const left = [];
+  for (const mod of ['metaKey', 'ctrlKey']) {
+    for (const key of ['s', 'z', 'Z', 'g', 'k', '+']) {
+      const event = new KeyboardEvent('keydown', { key, [mod]: true, bubbles: true, cancelable: true });
+      document.activeElement.dispatchEvent(event);
+      if (!event.defaultPrevented) left.push(`${mod} ${key}`);
+    }
+  }
+  expect(left).toEqual([]);
 });
 
 test('Tab shuts the menu', async () => {
@@ -252,4 +258,13 @@ test('Tab shuts the menu', async () => {
   await userEvent.keyboard('{Tab}');
   await nextTick();
   expect([menu(), document.activeElement, project.shapes.has(a)]).toEqual([null, document.body, true]);
+});
+
+test('with the color box open, the menu\'s Group still groups', async () => {
+  const { project, workspace, keys: [a, b] } = await drawing();
+  workspace.vectorSelected = [a, b];
+  workspace.colorBox = 'bg';
+  await rightClick(project, 6, 6);
+  await userEvent.click(item('Group'));
+  expect(isGroup(project.shapes.get(workspace.vectorSelected[0]))).toBe(true);
 });

@@ -35,14 +35,14 @@ async function open(x, y) {
   if (root.value) trigger().focus({ preventScroll: true }); // so ↓ goes into the items
 }
 // Open, ↑ and ↓ walk the items, stopping at the ends; Enter and Space press one; Tab shuts the menu. No other key
-// reaches the art or the app's shortcuts, Cmd and Ctrl ones included (the app's Save, Open and Export don't fall through
-// to the browser's). Taken on the way down, before DropdownMenu's own arrows, which walk out to its button.
+// reaches the art or the app's shortcuts, Cmd and Ctrl ones included, which are spent too, so neither the browser nor
+// the desktop app's menu bar runs one (Undo, say). Taken on the way down, before DropdownMenu's own arrows, which walk
+// out to its button.
 function keys(event) {
   if (!root.value.querySelector('.dropdown-content')) return;
   event.stopPropagation();
   const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
-  const fileChord = (event.metaKey || event.ctrlKey) && ['s', 'o', 'e'].includes(event.key.toLowerCase());
-  if (step || fileChord || event.key === 'Tab') event.preventDefault();
+  if (step || event.metaKey || event.ctrlKey || event.key === 'Tab') event.preventDefault();
   if (event.key === 'Tab') return menu.value.close();
   if (!step) return;
   const on = [...root.value.querySelectorAll('.dropdown-content button:not(:disabled)')];
