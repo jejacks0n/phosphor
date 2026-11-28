@@ -589,7 +589,7 @@ export const COMMANDS = [
   onShapes('vector.toFront', 'vector.toFront', restack('toFront')),
   onShapes('vector.toBack', 'vector.toBack', restack('toBack')),
   onShapes('vector.duplicate', 'layers.duplicate', ({ project, workspace }) => duplicateShapes(project, workspace)),
-  grouping('vector.group', 'vector.group', 'Mod+KeyG', 'vectorGroup', groupOff, (project, keys) => project.groupShapes(keys)),
+  grouping('vector.group', 'vector.groupAction', 'Mod+KeyG', 'vectorGroup', groupOff, (project, keys) => project.groupShapes(keys)),
   grouping('vector.ungroup', 'vector.ungroup', 'Shift+Mod+KeyG', 'vectorUngroup', ungroupOff, (project, keys) => project.ungroupShapes(keys)),
   // A double-click and Escape are Vector select's own; these are the right-click menu's and the command list's.
   { ...fixed('vector.stepIn', 'vector', words('vectorStepIn'), { shown: () => [t('shortcuts.rows.doubleClick')] }), name: () => t('vector.stepIn'),

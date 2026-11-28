@@ -14,8 +14,8 @@ under Unreleased.
   renamed on the tag of the one you're in. In an animation a group can be keyed and tweened as a whole, with what's in
   it keyed on its own.
 - A **right-click menu** on VECTOR: Group, Ungroup, Step into group, Step out, Duplicate, To front, To back, Delete,
-  Join, Add and Subtract, with their keys, the ones that can't run now grayed with the reason. Those that are new to the
-  command list are there too.
+  Join, Add and Subtract, with their keys, the ones that can't run now grayed with the reason. The command list has them
+  too.
 - A bitmap font has a **Character set**, CP437 or **Latin-1**, guessed from its name (the Amiga's Topaz, MicroKnight,
   P0T-NOoDLE and mOsOul are Latin-1) and set on the Fonts page. In a Latin-1 font, text you type or paste, a `.utf8ans`
   or `.txt` you open, and the character palette's Unicode characters go in as Latin-1's (é, ß, £ as the Amiga has
@@ -104,6 +104,8 @@ under Unreleased.
   or in a folded group. The list now scrolls to it, and unfolds its group.
 - A change to a layer's **Choose characters** or other character settings made while **Blend into source image** was
   still working went with the layer, and the base didn't take it. Those settings now hold until it's done.
+- Where VECTOR's options row was too narrow for its buttons (a phone, say), the ones moved under ⋯ stayed in the row
+  too, and every button ended up listed there. The row now keeps what fits, and ⋯ has the rest.
 - Social could say the browser didn't support what rooms need when it did: a signing key saved in the browser that
   couldn't be read back (seen in Safari on an iPhone) stopped it. Phosphor now makes a new key in its place. A guest
   gets a new nickname; signed in, you stay signed in.

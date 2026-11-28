@@ -212,6 +212,7 @@ test('Group, Ungroup, Step into and out, Join, Add, Subtract and Delete: VECTOR\
   run('vector.group');
   const [g] = workspace.vectorSelected;
   expect(project.shapes.get(g).group).toBe(true);
+  expect(reason('vector.group')).toBe('This is already a group.'); // the one group alone
   workspace.vectorSelected = [g, project.addShape(rectShape(0, 10, 6, 16, { fill: '#ff0000' }))];
   expect(reason('vector.add')).toBe('Add combines shapes, not groups: step into the group to combine its shapes');
   workspace.vectorSelected = [g];

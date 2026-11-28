@@ -469,18 +469,18 @@ say whether its title says why, and open the GIF in a second page to watch it lo
   little, giving its frame 1 Transform key Linear too. Presses Escape twice and plays. Then stops on frame 1,
   right-clicks the arm and chooses Ungroup.
 - Expects: Cmd+G puts one box round both, and a click on either selects the two; the turn keys the group's Transform,
-  and + Add key offers only Transform and Stack for it (no Follow a path…); the arm and hand turn together over frames 1
+  and + Add key then offers only Stack for it (no Follow a path…); the arm and hand turn together over frames 1
   to 3. A double-click shows a dashed frame round the group with its name ("Group 1") in a tag, "Editing group" and Done
   in the options row, and nothing else dims; the hand keys on its own, and moves within the arm's swing. The first
   Escape deselects and the second steps out. The right-click menu selects the group first and lists every command, the
-  ones that can't run grayed and saying why on hover; Ungroup leaves both shapes selected, looking the same on frames 1
+  ones that can't run grayed and saying why on hover (Group among them, for one group alone); Ungroup leaves both shapes selected, looking the same on frames 1
   and 3 (frame 2 can differ, since the group turned) ([Groups](../../vector.md#groups),
   [The right-click menu](../../vector.md#the-right-click-menu)).
 - Probes: `undo-redo`: undo the Ungroup and check the group and its keys come back, then redo it; `again`: group the
   arm, group that group with the ball, step two levels in, and leave with Done; `out-of-order`: select the group and
-  look at Join, Add and Subtract (off), and right-click while the Pen has a curve under way (nothing
-  opens, and the curve goes on); `back-out`: open the right-click menu and press Escape; `interrupt`: rename the group
-  on its tag and press Escape mid-name; `extremes`: a name of 40 characters and emoji.
+  look at Group, Join, Add and Subtract (off), and right-click while the Pen has a curve under way (nothing
+  opens, and the curve goes on); `back-out`: open the right-click menu, walk it with the arrows, press Delete (nothing goes) and then Escape; `interrupt`: rename the group
+  on its tag and press Escape mid-name; `extremes`: a name of 40 characters and emoji, and a short window with the group at the art's top (its tag moves inside the frame).
 - Rated: yes, wants Cmd+G, and Enter to step in
 
 **Free time:** she'd try to drag a shape into a group from LAYERS, give the group a color and see every shape take it,

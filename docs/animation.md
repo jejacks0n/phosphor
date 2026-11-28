@@ -191,6 +191,8 @@ On VECTOR with Animate on, the Keys panel sits over the bar, its frames lined up
 
 Type a value and press Enter, or leave the field, and the part is keyed on the frame showing with it, as if you had edited the shape there. Undo takes it back. Escape before Enter puts the field back to the value in use and changes nothing.
 
+A [group](vector.md#groups) has only two parts, Transform and Stack: keying them moves, turns, scales, or restacks everything in it together, and you can step in and key what's inside on its own. Its **X** and **Y** are the middle of the box round what's in it, and its Stack counts what's beside it. A group with an art layer in it has just **X** and **Y**, on whole cells.
+
 **Selecting keys**:
 
 - **Click a diamond**: Selects it and shows its frame.
@@ -255,8 +257,6 @@ A path that others follow, or one marked as a guide, has a **Guide** button on t
 **Move a shape along a curve**: Draw the curve, have the shape follow it, key Along at 0% on the first frame and 100% on the last, and choose an easing. **Rotate to face path** turns it as the curve turns, and **Guide** hides the curve.
 
 ### Art Layers
-
-A [group](vector.md#groups) has only two parts too, Transform and Stack: keying them moves, turns, scales, or restacks everything in it together, and you can step in and key what's inside on its own. Its **X** and **Y** are the middle of the box round what's in it, and its Stack counts what's beside it. A group with an art layer in it has just **X** and **Y**, on whole cells.
 
 An [art layer](vector.md#art-layers) has only two parts, Transform and Stack (and Along while it follows a path), so those are its only rows and all **+ Add key** offers, with **Follow a path…**. Its Transform has just **X** and **Y**, its top left corner: X in columns, Y in grid pixels, two to a line. A value typed between cells lands on the nearest whole cell.
 

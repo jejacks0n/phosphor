@@ -849,6 +849,37 @@ test('the eyedropper with a group selected colors the shapes in it', async () =>
   expect([a, b].map((key) => project.shapes.get(key).fill)).toEqual(['#00ff00', '#00ff00']);
 });
 
+test('the group\'s name tag stays in view: above the frame, or inside it where there\'s no room above', async () => {
+  const { project, workspace, keys: [a, , c] } = await drawing();
+  workspace.editorTab = 'vector';
+  const host = await mount(AnsiEditor, { view: 'vector' });
+  host.style.cssText = 'display: flex; flex-direction: column; width: 360px; height: 240px'; // shorter than the art: none of it above the first row
+  await settle(project);
+  const view = () => host.querySelector('[data-art]');
+  const measure = async () => {
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    await nextTick();
+    return {
+      tag: host.querySelector('.group-tag button').getBoundingClientRect(),
+      frame: host.querySelector('.group-frame').getBoundingClientRect(),
+      seen: view().getBoundingClientRect(),
+    };
+  };
+  const g = project.groupShapes([a, c]); // y 2 to 38, the top near the art's first row
+  project.stepIntoGroup(g);
+  view().scrollTop = 0;
+  let { tag, frame, seen } = await measure();
+  expect(frame.top - seen.top).toBeLessThan(tag.height); // no room above
+  expect(Math.abs(tag.top - seen.top)).toBeLessThan(2);
+  view().scrollTop = 40; // the frame's top out of view, the group not: the tag stays
+  ({ tag, frame, seen } = await measure());
+  expect(frame.top).toBeLessThan(seen.top);
+  expect(Math.abs(tag.top - seen.top)).toBeLessThan(2);
+  host.style.height = '700px'; // the art centered: room above it
+  ({ tag, frame } = await measure());
+  expect(Math.abs(tag.bottom - frame.top)).toBeLessThan(2);
+});
+
 test('inside a group, its frame and name tag show and nothing dims; the tag renames it', async () => {
   const app = await drawing();
   const { project, workspace, keys: [a, b] } = app;
