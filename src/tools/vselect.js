@@ -254,12 +254,14 @@ const selected = (workspace, project) => workspace.vectorSelected.filter((key) =
 const atLevel = (records, leaves, path) => [...new Set(leaves.map((key) => outermostBelow(records, key, path)).filter(Boolean))];
 
 // A right-click's pick (EditorViewport, before its menu): the record under pos at your level is selected, as a step,
-// unless it already is. By a click's rules, one outside the box of the group you're in, on nothing in it, steps out to
+// unless a selected one is there, covered or not, which keeps the selection. By a click's rules, one outside the box of the group you're in, on nothing in it, steps out to
 // the top and takes what's there. On nothing, the selection stays.
 export function rightPick({ project, workspace, unit }, pos) {
   const placed = placedShapes(project), records = project.shapes, path = workspace.groupPath;
   const under = [...shapesAt(placed, pos.x, pos.y, handleRadius() / unit.x, true, project.shapeRank, project.pixelAspect)];
-  let hit = atLevel(records, under, path)[0];
+  const level = atLevel(records, under, path);
+  if (level.some((key) => workspace.vectorSelected.includes(key))) return;
+  let hit = level[0];
   if (!hit && path.length) {
     const frame = selectionBox(placed, [path.at(-1)], records, project.pixelAspect), top = atLevel(records, under, [])[0];
     if (top && frame && !inside(frame.corners, pos)) {
@@ -267,7 +269,7 @@ export function rightPick({ project, workspace, unit }, pos) {
       hit = top;
     }
   }
-  if (!hit || workspace.vectorSelected.includes(hit)) return;
+  if (!hit) return;
   workspace.vectorPoints = workspace.vectorPoint = workspace.vectorStop = null; // the Node tool's, on another shape
   project.selectShapes([hit]);
 }

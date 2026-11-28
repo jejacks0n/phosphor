@@ -10,6 +10,7 @@ import { createTestApp, loadImage, settle } from '../support/app.js';
 import { rectShape } from '@/document/shapes.js';
 import { isGroup } from '@/document/groups.js';
 import { keyLabel } from '@/lib/keymap';
+import { useKeyboardShortcuts } from '@/composables/useKeyboardShortcuts';
 import AnsiEditor from '@/components/AnsiEditor.vue';
 
 let mounted = null, host = null;
@@ -30,7 +31,12 @@ async function drawing(view = 'vector') {
   workspace.setActiveTool('vselect');
   host = document.createElement('div');
   document.body.append(host);
-  mounted = createApp({ render: () => h(AnsiEditor, { view }) }).use(getActivePinia()).use(i18n);
+  mounted = createApp({
+    setup() {
+      useKeyboardShortcuts(project, workspace);
+      return () => h(AnsiEditor, { view });
+    },
+  }).use(getActivePinia()).use(i18n);
   mounted.mount(host);
   await settle(project);
   return { ...app, keys };
@@ -55,6 +61,11 @@ const menu = () => document.querySelector('.vector-context .dropdown-content');
 const items = () => [...menu()?.querySelectorAll('button') ?? []];
 const name = (el) => el.querySelector('.name').textContent.trim();
 const item = (words) => items().find((el) => name(el) === words);
+const focused = () => {
+  const el = document.activeElement;
+  return el.closest('.vector-context .dropdown-content') ? name(el) : el;
+};
+const trigger = () => document.querySelector('.vector-context .dropdown-trigger');
 const ORDER = ['Group', 'Ungroup', 'Step into group', 'Step out', 'Duplicate', 'To front', 'To back', 'Delete', 'Join', 'Add', 'Subtract'];
 
 test('a right-click on a shape not selected selects it (its outermost group) and opens the menu at the pointer', async () => {
@@ -97,14 +108,31 @@ test('on what\'s selected, and on empty canvas, it keeps the selection', async (
   expect(menu()).not.toBeNull();
 });
 
+test('on a point where any selected shape is, though another covers it, it keeps the selection', async () => {
+  const { project, workspace, keys: [a, , c] } = await drawing();
+  const over = project.addShape({ ...rectShape(2, 2, 10, 10), fill: '#00ff00' });
+  for (const selected of [[a], [a, c]]) {
+    workspace.vectorSelected = selected;
+    await rightClick(project, 6, 6);
+    expect(workspace.vectorSelected).toEqual(selected);
+  }
+  workspace.vectorSelected = [c];
+  await rightClick(project, 6, 6);
+  expect(workspace.vectorSelected).toEqual([over]); // none selected there: the one on top
+});
+
 test('an item that doesn\'t apply is off with its reason', async () => {
   const { project, keys: [a, b] } = await drawing();
   await rightClick(project, 6, 6);
   expect([item('Ungroup').disabled, item('Ungroup').title]).toEqual([true, 'Select a group to ungroup']);
   expect([item('Group').disabled, item('Group').title]).toEqual([false, '']);
   const g = project.groupShapes([a]);
+  project.selectShapes([g]);
+  await rightClick(project, 6, 6);
+  expect([item('Group').disabled, item('Group').title]).toEqual([true, 'This is already a group.']);
   project.selectShapes([g, b]);
   await rightClick(project, 6, 6);
+  expect(item('Group').disabled).toBe(false);
   expect([item('Add').disabled, item('Add').title]).toEqual([true, 'Add combines shapes, not groups: step into the group to combine its shapes']);
 });
 
@@ -160,14 +188,68 @@ test('shut by Escape or a choice, the menu keeps no focus, so Space doesn\'t ope
     await nextTick();
     expect(menu()).toBeNull();
   }
-  expect(document.querySelector('.vector-context .dropdown-trigger').tabIndex).toBe(-1);
+  expect(trigger().tabIndex).toBe(-1);
 });
 
-test('with the color box open, the menu\'s Group still groups', async () => {
+test('before any right-click, the menu\'s button is no stop for Tab', async () => {
+  await drawing();
+  expect(trigger().tabIndex).toBe(-1);
+  await userEvent.tab({ shift: true }); // back from the page's start: to its last stop
+  expect(document.activeElement.closest('.vector-context')).toBeNull();
+});
+
+test('open, the arrows stay in its items, no key reaches the shapes, and Enter picks', async () => {
   const { project, workspace, keys: [a, b] } = await drawing();
   workspace.vectorSelected = [a, b];
-  workspace.colorBox = 'bg';
   await rightClick(project, 6, 6);
-  await userEvent.click(item('Group'));
+  const on = items().filter((el) => !el.disabled).map(name), walked = [];
+  await userEvent.keyboard('{ArrowUp}{ArrowUp}');
+  expect(focused()).toBe(on[0]);
+  for (let i = 0; i < on.length + 2; i++) {
+    walked.push(focused());
+    await userEvent.keyboard('{ArrowDown}');
+  }
+  expect(walked).toEqual([...on, on.at(-1), on.at(-1)]); // stops at the end, as the app's other menus do
+  const before = project.shapes;
+  await userEvent.keyboard('{ArrowLeft}{ArrowRight}{Home}{End}{PageDown}{Delete}{Backspace}{Shift>}{ArrowRight}{/Shift}');
+  expect([focused(), project.shapes === before, menu() !== null]).toEqual([on.at(-1), true, true]);
+  // A press on an off item or the padding takes no focus from the menu.
+  await userEvent.click(item('Ungroup'), { force: true });
+  await userEvent.click(menu().querySelector('.divider'), { force: true });
+  await userEvent.keyboard('{Delete}');
+  expect([menu().contains(document.activeElement), project.shapes === before]).toEqual([true, true]);
+  while (focused() !== 'Group') await userEvent.keyboard('{ArrowUp}');
+  await userEvent.keyboard('{Enter}');
+  await nextTick();
+  expect(menu()).toBeNull();
   expect(isGroup(project.shapes.get(workspace.vectorSelected[0]))).toBe(true);
+  // Shut, the keys are the shapes' again.
+  const grouped = project.shapes;
+  await userEvent.keyboard('{ArrowRight}');
+  expect(project.shapes).not.toBe(grouped);
+});
+
+test('open, a Cmd or Ctrl shortcut does nothing: no cut, undo, delete or paste', async () => {
+  const { project, workspace, keys: [a, b] } = await drawing();
+  workspace.vectorSelected = [a, b];
+  project.addShape(rectShape(14, 30, 22, 38)); // a step to undo
+  project.selectShapes([a, b]);
+  await rightClick(project, 6, 6);
+  const before = project.shapes;
+  for (const mod of ['Meta', 'Control']) {
+    for (const key of ['x', '{Backspace}', '{Delete}', 'z', 'v', 'a']) await userEvent.keyboard(`{${mod}>}${key}{/${mod}}`);
+  }
+  expect([project.shapes === before, workspace.vectorSelected, menu() !== null]).toEqual([true, [a, b], true]);
+  // Save's chord doesn't fall through to the browser's own Save Page.
+  const event = new KeyboardEvent('keydown', { key: 's', metaKey: true, bubbles: true, cancelable: true });
+  document.activeElement.dispatchEvent(event);
+  expect(event.defaultPrevented).toBe(true);
+});
+
+test('Tab shuts the menu', async () => {
+  const { project, keys: [a] } = await drawing();
+  await rightClick(project, 6, 6);
+  await userEvent.keyboard('{Tab}');
+  await nextTick();
+  expect([menu(), document.activeElement, project.shapes.has(a)]).toEqual([null, document.body, true]);
 });

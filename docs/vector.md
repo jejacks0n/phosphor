@@ -34,12 +34,12 @@ Vector shapes render at the picture's own detail, finer than the grid. With **By
 
 ### Groups
 
-A group holds shapes, art layers, and other groups, so you can treat them as one: a character's arm, and inside it the hand. Select what goes in it and press **Cmd+G** (**Ctrl+G**), the **Group** button in the options row, or **Group** in [the right-click menu](#the-right-click-menu). Everything in a group is on one vector layer, and what you group has to be at one level: beside each other at the top, or in the same group. A group of one is fine.
+A group holds shapes, art layers, and other groups, so you can treat them as one: a character's arm, and inside it the hand. Select what goes in it and press **Cmd+G** (**Ctrl+G**), the **Group** button in the options row, or **Group** in [the right-click menu](#the-right-click-menu). Everything in a group is on one vector layer, and what you group has to be at one level: beside each other at the top, or in the same group. One shape alone can be grouped; one group alone can't, being a group already.
 
 - **One thing**: A click on any shape in a group selects the whole group, with one box round it. Move, scale, and rotate it as you would a shape. A group with an art layer anywhere in it only moves, by whole cells.
 - **Step in**: Double-click (or double-tap) a group, or choose **Step into group**. A click then picks what's in it, and a double-click on a group inside goes a level further. What you draw or paste goes into the group. A dashed frame marks the group you're in, and nothing else dims.
 - **Step out**: **Esc** with nothing selected goes up one level. A click outside the group's frame goes to the top, as **Done** in the options row does.
-- **Names**: Groups are named **Group 1**, **Group 2**, and so on. Inside a group, its name is on a tag on the frame: double-click it (tap it on a touch screen) and type to rename it.
+- **Names**: Groups are named **Group 1**, **Group 2**, and so on. Inside a group, its name is on a tag on the frame: double-click it (tap it on a touch screen) and type to rename it. Where there's no room for the tag above the frame (a group at the top of a short window, or scrolled past), it moves down inside it.
 - **Ungroup**: **Shift+Cmd+G** (**Shift+Ctrl+G**) or **Ungroup** puts what's in the selected groups back a level up, looking as it did and selected. In an animation, a group's keys go on to what was in it: the key frames look the same, and frames between them can differ where the group turned, scaled, or eased differently from what's in it.
 - **Everything in it**: Delete, Copy, Cut, Paste, and Duplicate take a group with everything in it. A fill or outline color set with a group selected sets every shape in it. A group whose last shape is deleted goes too.
 - **Stacking**: Forward, Back, To front, and To back move a group past the shapes beside it, and inside a group they never take anything out of it.
@@ -249,11 +249,11 @@ Add and Subtract keep the bottom shape's colors, outline, and place; the others 
 
 **Join**, **Add**, and **Subtract** combine shapes, so they're off with a group or an art layer selected: step into the group to combine its shapes.
 
-The buttons are icons, each named when you hover over it, and each change is one undo step. Group, Ungroup, Join, Add, and Subtract, when off, say why on hover (on a phone, tap one). Where the row is tight, its hint goes first (a phone's row never has it), and the buttons that still don't fit are under **⋯** at its end.
+The buttons are icons, each named when you hover over it, and each change is one undo step. Group, Ungroup, Join, Add, and Subtract, when off, say why on hover (on a phone, tap one). Where the row is tight, its hint goes first (a phone's row never has it), and the buttons that still don't fit are under **⋯** at its end. An off one under **⋯** is grayed and says why only to a tap, not on hover; with a mouse, [the right-click menu](#the-right-click-menu) says why.
 
 ### The Right-Click Menu
 
-Right-click on VECTOR for the selected shapes' commands: **Group**, **Ungroup**, **Step into group**, **Step out**, **Duplicate**, **To front**, **To back**, **Delete**, **Join**, **Add**, and **Subtract**, with their keys. The menu always has them all; the ones that can't run now are grayed, and say why on hover. A right-click on something that isn't selected selects it first, as a click would; on what's selected, or on empty canvas, the selection stays. While you're drawing a Pen shape or dragging, a right-click does nothing. On a Mac, **Ctrl**-click opens it too. There's no long press for it on a touch screen.
+Right-click on VECTOR for the selected shapes' commands: **Group**, **Ungroup**, **Step into group**, **Step out**, **Duplicate**, **To front**, **To back**, **Delete**, **Join**, **Add**, and **Subtract**, with their keys. The menu always has them all; the ones that can't run now are grayed, and say why on hover. A right-click on something that isn't selected selects it first, as a click would; on a point where anything selected is, even under another shape, or on empty canvas, the selection stays. **↑** and **↓** walk the items, **Enter** picks one, and **Esc** or **Tab** closes the menu. While it's open, no other key reaches the shapes, **Cmd** (**Ctrl**) shortcuts included. While you're drawing a Pen shape or dragging, a right-click does nothing. On a Mac, **Ctrl**-click opens it too. There's no long press for it on a touch screen.
 
 ---
 
@@ -283,7 +283,7 @@ You can attach any shape or art layer to a line or another shape (its path) so i
 5. In the follower's **Along** menu, choose how it follows the path.
 6. Mark the path as a **Guide** if you want it to remain invisible in the final artwork.
 
-An art layer can't be a path, nor can a [group](#groups) (though a shape in one can be), nor a shape that follows a path itself. A group can't follow a path, and neither can a shape that others follow (a message says so). A path can have any number of followers.
+An art layer can't be a path, nor can a [group](#groups) (though a shape in one can be), nor a shape that follows a path itself. A shape that others follow can't follow a path (a message says so), and a group isn't offered **Follow a path…**. A path can have any number of followers.
 
 ### How Followers Behave
 

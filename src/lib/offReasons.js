@@ -42,6 +42,7 @@ export const shapesOff = (keys) => (keys.length ? null : 'shortcuts.reasons.noSh
 export function groupOff(project, keys) {
   if (!keys.length) return 'vector.groupNothing';
   const first = project.shapes.get(keys[0]);
+  if (keys.length === 1 && isGroup(first)) return 'vector.groupAlready';
   return keys.some((key) => project.shapes.get(key).layer !== first.layer || project.shapes.get(key).in !== first.in) ? 'vector.groupApart' : null;
 }
 export const ungroupOff = (project, keys) => (keys.some((key) => isGroup(project.shapes.get(key))) ? null : 'shortcuts.reasons.noGroup');

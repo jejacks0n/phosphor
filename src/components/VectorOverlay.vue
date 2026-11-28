@@ -16,6 +16,7 @@
 // here that takes the pointer (and keeps it from the art): a double-click, a click on a phone or from the keys, makes
 // it a field, as a layer row's name is: Enter or leaving keeps the name, Esc doesn't.
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
+import { useEventListener, useResizeObserver } from '@vueuse/core';
 import { useProjectStore } from '@/store/ProjectStore';
 import { useDrawingStore } from '@/store/DrawingStore';
 import { useWorkspaceStore } from '@/store/WorkspaceStore';
@@ -83,11 +84,29 @@ const box = computed(() => {
 });
 
 // The group you're in: its frame, and its tag's place and name.
+// The view the art scrolls in: the group's tag is kept inside it, so it's placed again as it scrolls or changes size.
+const view = computed(() => props.display?.closest('[data-art]'));
+const moved = ref(0), bump = () => { moved.value++; };
+useEventListener(view, 'scroll', bump, { passive: true });
+useResizeObserver(view, bump);
+useResizeObserver(() => props.display, bump);
+watch(() => workspace.rulers, bump, { flush: 'post' });
+
+// The tag sits above the frame's corner. Where the view has no room for it there (the group at the art's top in a short
+// window, or scrolled past) it comes down to the view's top, under the rulers' 20px, inside the frame.
+function tagShift(corners, top) {
+  void moved.value;
+  if (!view.value) return '-100%';
+  const anchor = props.display.getBoundingClientRect().top + top + corners[0].y;
+  const off = view.value.getBoundingClientRect().top + (workspace.rulers ? 20 : 0) - anchor;
+  return `clamp(-100%, ${off}px, ${Math.max(...corners.map((c) => c.y)) - corners[0].y}px)`;
+}
+
 const within = computed(() => {
   const key = props.unit && workspace.groupPath.at(-1), b = key && boxOf([key]);
   if (!b) return null;
   const corners = b.corners.map(px), left = props.display?.clientLeft ?? 0, top = props.display?.clientTop ?? 0;
-  return { key, name: project.shapes.get(key).name, corners: polygon(corners), tag: { left: `${left + corners[0].x}px`, top: `${top + corners[0].y}px` } };
+  return { key, name: project.shapes.get(key).name, corners: polygon(corners), tag: { left: `${left + corners[0].x}px`, top: `${top + corners[0].y}px`, transform: `translateY(${tagShift(corners, top)})` } };
 });
 const renaming = ref(null), draft = ref(''), field = useTemplateRef('field');
 async function rename() {
@@ -297,7 +316,6 @@ svg.vector-overlays {
 .group-tag {
   position: absolute;
   z-index: 1002;
-  transform: translateY(-100%);
 }
 .group-tag button, .group-tag input {
   display: block;

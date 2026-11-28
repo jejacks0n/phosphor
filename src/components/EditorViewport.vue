@@ -346,11 +346,12 @@ const overEditor = (e) => { if (e.pointerType !== 'touch') workspaceStore.pointe
 // The keys that scroll a focused view (Page Up and Down, Home, End, the arrows: Cmd+arrows on a Mac), with nothing
 // focused (a file just opened, say) or focus on something that doesn't use the key itself (a tab just clicked), scroll
 // this one, as if it had been clicked: it takes the focus first, and the browser's own scroll follows the key.
+// Not from a dialog, nor from VECTOR's right-click menu, which keeps the focus while it's open.
 const SCROLL_KEYS = new Set(['PageUp', 'PageDown', 'Home', 'End', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
 const focusForScroll = (e) => {
   const el = document.activeElement;
   if (!SCROLL_KEYS.has(e.key)) return;
-  if (!el || el === document.body || (isControl(el) && !ownsKey(el, e) && !el.closest('dialog, [role="dialog"]'))) rootRef.value?.focus({ preventScroll: true });
+  if (!el || el === document.body || (isControl(el) && !ownsKey(el, e) && !el.closest('dialog, [role="dialog"], .vector-context'))) rootRef.value?.focus({ preventScroll: true });
 };
 
 // The rulers lie over the view's top and left; the content gets room beside them (div.canvas-viewport.ruled),

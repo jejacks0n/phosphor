@@ -1,10 +1,10 @@
 <script setup>
 // VECTOR's right-click menu, at the pointer (EditorViewport opens it): every command for shapes and groups, always in
 // the same order, the ones that can't run now off with why in their tooltip, keys on the right. The rows are the
-// commands table's (src/lib/commands.js). The menu is DropdownMenu's, so the arrows walk it and Escape or a press
-// outside shuts it; its button is an empty one where the pointer was. On the body, out of the art: a press on an item
-// is no stroke.
-import { nextTick, ref, shallowRef, useTemplateRef } from 'vue';
+// commands table's (src/lib/commands.js). The menu is DropdownMenu's, so Escape or a press outside shuts it; its button
+// is an empty one where the pointer was. Open, the keyboard is its own (keys). On the body, out of the art: a press on
+// an item is no stroke.
+import { nextTick, onMounted, ref, shallowRef, useTemplateRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import DropdownMenu from '@/components/DropdownMenu.vue';
 import { commandById, commandContext, reasonWords, runCommand, shownKeys } from '@/lib/commands';
@@ -18,6 +18,8 @@ const project = useProjectStore(), workspace = useWorkspaceStore();
 const menu = useTemplateRef('menu'), root = useTemplateRef('root');
 const at = ref({ left: '0px', top: '0px' });
 const groups = shallowRef([]); // as they are when it opens; what's chosen is asked again as it runs
+const trigger = () => root.value.querySelector('.dropdown-trigger');
+onMounted(() => { trigger().tabIndex = -1; }); // nothing to see, so no stop for Tab
 
 async function open(x, y) {
   const ctx = commandContext(project, workspace);
@@ -30,10 +32,21 @@ async function open(x, y) {
   await nextTick();
   menu.value.open();
   await nextTick();
-  const trigger = root.value?.querySelector('.dropdown-trigger');
-  if (!trigger) return;
-  trigger.tabIndex = -1; // nothing to see, so no stop for Tab
-  trigger.focus({ preventScroll: true }); // so ↓ goes into the items
+  if (root.value) trigger().focus({ preventScroll: true }); // so ↓ goes into the items
+}
+// Open, ↑ and ↓ walk the items, stopping at the ends; Enter and Space press one; Tab shuts the menu. No other key
+// reaches the art or the app's shortcuts, Cmd and Ctrl ones included (the app's Save, Open and Export don't fall through
+// to the browser's). Taken on the way down, before DropdownMenu's own arrows, which walk out to its button.
+function keys(event) {
+  if (!root.value.querySelector('.dropdown-content')) return;
+  event.stopPropagation();
+  const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+  const fileChord = (event.metaKey || event.ctrlKey) && ['s', 'o', 'e'].includes(event.key.toLowerCase());
+  if (step || fileChord || event.key === 'Tab') event.preventDefault();
+  if (event.key === 'Tab') return menu.value.close();
+  if (!step) return;
+  const on = [...root.value.querySelectorAll('.dropdown-content button:not(:disabled)')];
+  on[Math.min(Math.max(on.indexOf(event.target) + step, 0), on.length - 1)]?.focus();
 }
 // Shut, it keeps no focus: Space there would open it again, where the pointer was.
 const leave = () => {
@@ -48,7 +61,8 @@ defineExpose({ open });
 
 <template>
   <Teleport to="body">
-    <div ref="root" class="vector-context" :style="at" @contextmenu.prevent>
+    <!-- A press takes no focus, so one on an off item or the padding leaves the keys with the menu. -->
+    <div ref="root" class="vector-context" :style="at" @contextmenu.prevent @pointerdown.prevent @keydown.capture="keys">
       <DropdownMenu ref="menu" align="left" :label="t('vector.menu')" :trigger-label="t('vector.menu')" :close-on-select="false" @close="leave">
         <template #trigger><span></span></template>
         <template v-for="(group, i) in groups" :key="i">
