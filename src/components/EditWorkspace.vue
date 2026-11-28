@@ -316,7 +316,7 @@ section.edit-workspace {
 section.edit-workspace.editing.image {
   background-size: 20px 20px;
   background-position: 0 0, 0 10px, 10px -10px, -10px 0;
-  background-color: var(--surface-0);
+  background-color: var(--checkerboard);
   background-image: linear-gradient(45deg, var(--surface-dark) 25%, transparent 25%),
   linear-gradient(-45deg, var(--surface-dark) 25%, transparent 25%),
   linear-gradient(45deg, transparent 75%, var(--surface-dark) 75%),

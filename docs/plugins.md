@@ -207,7 +207,8 @@ art's own colors aren't a theme's):
 | `danger`, `danger-hover` | Remove and other danger buttons, and the words that say something failed. |
 | `warning`, `success` | Notes that warn, and ones that say something worked. |
 | `surface-0` … `surface-4` | The page behind everything (`surface-0`), then panels, buttons, fields and menus, each a step up. |
-| `surface-dark`, `surface-light` | The checkerboard behind see-through art; a primary button on hover. |
+| `surface-dark`, `surface-light` | The checkerboard's dark squares, behind see-through art and around it; a primary button on hover. |
+| `checkerboard` | The checkerboard's light squares. Left out, it's `surface-0`. Level 2. |
 | `border`, `border-subtle`, `border-light` | Borders, from a button's to a list's lines to the dialogs' edges. |
 | `text`, `text-dim`, `text-muted`, `text-faint` | Words, from the brightest to hints and placeholders; a dialog's close button (`text-muted`, and `text` on hover). |
 | `text-inverted` | Words on a primary button (Install, Export), whose ground is `accent-hot`. |
@@ -219,8 +220,8 @@ art's own colors aren't a theme's):
 | `toast`, `toast-text` | The toast's ground and its words. |
 | `wand-fill` | The Magic Wand's tint over what it selected. Its see-through is its own, so give it as `#rrggbbaa`. |
 
-Every slot here is level 1 ([Levels](#levels)). A slot added later comes with a higher level, and a theme that sets it
-names that level.
+Every slot here is level 1 but `checkerboard`, level 2 ([Levels](#levels)). A slot added later comes with a higher
+level, and a theme that sets it names that level; a theme of a lower level that sets it is refused, naming it.
 
 Not slots: the backdrops behind dialogs, what's drawn over the art to show on any art (the Brush's circle, a selection's
 dashes, the dark rings around a guide and another person's cursor), the black behind a Marketplace preview and a room's
@@ -267,8 +268,8 @@ markup, and never translated.
 
 ### Levels
 
-`phosphor` is the level of the plugin API a plugin needs. Everything on this page is level 1 but a theme's `fonts`, which
-came in at level 2. When a later Phosphor adds
+`phosphor` is the level of the plugin API a plugin needs. Everything on this page is level 1 but a theme's `fonts` and the
+`checkerboard` slot, which came in at level 2. When a later Phosphor adds
 something a plugin can use (a field in the manifest, a color slot, a new kind of option, a call a script is handed), the
 level goes up by one, and this page says which level each thing came in at. Name the lowest level that has everything
 your plugin uses:

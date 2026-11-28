@@ -239,13 +239,14 @@
               "danger-hover": "#ffff55",
               "warning": "#ffff55",
               "success": "#55ff55",
-              "surface-dark": "#0000aa",
+              "surface-dark": "#000000",
               "surface-0": "#0000aa",
               "surface-1": "#000000",
               "surface-2": "#0000aa",
               "surface-3": "#0000aa",
               "surface-4": "#555555",
               "surface-light": "#ffffff",
+              "checkerboard": "#000000",
               "border": "#555555",
               "border-subtle": "#555555",
               "border-light": "#aaaaaa",
@@ -277,7 +278,7 @@
           }
         ]
       },
-      "manifestHash": "6b9f72642f0361d4c8785569a04fe2f3afbafa422973586cc37585c2165a9c54"
+      "manifestHash": "bde66421d52cb79a1f72e3a0203d164fc89c1d1a94e3ef1556be8a11393a9b87"
     },
     {
       "official": true,

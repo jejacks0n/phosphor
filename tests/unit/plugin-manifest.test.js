@@ -87,6 +87,16 @@ test.each([
 const withFonts = (fonts) => { const raw = good(); raw.phosphor = 2; raw.themes[0].fonts = fonts; return JSON.stringify(raw); };
 const fontsRefused = (fonts) => { try { readManifest(withFonts(fonts)); } catch (error) { return [error.code, error.detail.field]; } return null; };
 
+// The checkerboard's light squares are a slot of level 2: a level-1 theme that sets it is refused as a copy from before
+// the slot would refuse it, and a level-2 one keeps it.
+test('the checkerboard slot is level 2', () => {
+  const raw = good();
+  raw.themes[0].colors.checkerboard = '#000000';
+  expect(() => readManifest(JSON.stringify(raw))).toThrow(expect.objectContaining({ code: 'unknownColor', detail: { theme: 'Midnight', key: 'checkerboard' } }));
+  raw.phosphor = 2;
+  expect(readManifest(JSON.stringify(raw)).themes[0].colors.checkerboard).toBe('#000000');
+});
+
 test('a theme\'s fonts read as themselves, frozen; each part may be left out', () => {
   const fonts = { ui: ['IBM VGA 8x16', 'monospace'], mono: ['Fira Code', 'ui-monospace'], scale: 1.25, snap: 8 };
   const [theme] = readManifest(withFonts(fonts)).themes;
@@ -185,7 +195,7 @@ test('the slots are the color properties of :root in global.css', () => {
   // The slots a theme has had since the first: none may go, or a kept theme would be refused.
   for (const slot of ['background', 'accent', 'surface-0', 'border', 'text', 'text-inverted']) expect(COLOR_SLOTS).toContain(slot);
   for (const slot of ['text-on-accent', 'tooltip', 'accent-glow', 'shadow', 'guide', 'toast', 'toast-text', 'wand-fill']) expect(COLOR_SLOTS).toContain(slot);
-  expect(COLOR_SLOTS).toHaveLength(33);
+  expect(COLOR_SLOTS).toHaveLength(34);
 });
 
 // A slot is named for what it colors, and a slot can never be taken away once a theme may set it: so none is kept that
@@ -249,13 +259,14 @@ test('the marks over the art and the ground behind a picture use no slot for the
   }
 });
 
-// The official themes each set every slot, so any of them changes the whole interface: Midnight and OLED dark, Rain
-// light. OLED's background, and the checkerboard's dark squares, are black: an OLED screen's pixels off.
-test('Midnight and OLED are dark themes and Rain a light one, each setting every color slot', () => {
+// The official themes each set every slot of their level, so any of them changes the whole interface: Midnight and OLED
+// dark, Rain light, all level 1, which hasn't the checkerboard (theirs follows surface-0, as it always has). OLED's
+// background, and the checkerboard's dark squares, are black: an OLED screen's pixels off.
+test('Midnight and OLED are dark themes and Rain a light one, each setting every color slot of level 1', () => {
   for (const [path, base] of [['../../plugins/midnight/phosphor-plugin.json', 'dark'], ['../../plugins/rain/phosphor-plugin.json', 'light'], ['../../plugins/oled/phosphor-plugin.json', 'dark']]) {
     const [theme] = readManifest(readFileSync(new URL(path, import.meta.url), 'utf8')).themes;
     expect([path, theme.base]).toEqual([path, base]);
-    expect(Object.keys(theme.colors).sort()).toEqual([...COLOR_SLOTS].sort());
+    expect(Object.keys(theme.colors).sort()).toEqual(COLOR_SLOTS.filter((slot) => slot !== 'checkerboard').sort());
   }
   const [oled] = readManifest(readFileSync(new URL('../../plugins/oled/phosphor-plugin.json', import.meta.url), 'utf8')).themes;
   expect([oled.colors.background, oled.colors['surface-dark']]).toEqual(['#000000', '#000000']);
@@ -269,6 +280,7 @@ test('BBS is a dark theme of the 16 CGA colors in the VGA font, setting every co
   const manifest = readManifest(readFileSync(new URL('../../plugins/bbs/phosphor-plugin.json', import.meta.url), 'utf8'));
   const [bbs] = manifest.themes;
   expect([manifest.phosphor, bbs.base]).toEqual([2, 'dark']);
+  expect([bbs.colors.background, bbs.colors.checkerboard, bbs.colors['surface-dark']]).toEqual(['#000000', '#000000', '#000000']); // around the art, black
   expect(Object.keys(bbs.colors).sort()).toEqual([...COLOR_SLOTS].sort());
   const cga = CGA_COLORS_STR.split(' ');
   const notCga = Object.entries(bbs.colors).filter(([slot, hex]) => !cga.includes(hex.slice(0, 7)) || (hex.length > 7 && !['wand-fill', 'background-highlight'].includes(slot)));
