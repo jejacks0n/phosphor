@@ -5,8 +5,11 @@ import { createTestApp, loadImage } from '../support/app.js';
 import { makeShape, rectShape } from '@/document/shapes.js';
 import { makeArt } from '@/document/artLayers.js';
 import { centerOf, placedShapes } from '@/document/followers.js';
-import vselect from '@/tools/vselect.js';
+import vselect, { boxHandles, selectionBox } from '@/tools/vselect.js';
 import { DOUBLE_MS } from '@/tools/handlePick.js';
+import vshape from '@/tools/vshape.js';
+import pen from '@/tools/pen.js';
+import { transformed, translation, worldPoints } from '@/document/shapes.js';
 
 async function drawing() {
   const app = await createTestApp();
@@ -365,4 +368,292 @@ test('a click again reaches an art layer under a shape, a double-click then step
   press(ctx, { x: 16, y: 16 }); // at once: a double-click on the art layer picked
   expect(project._artInside?.key).toBe(art);
   expect(workspace.editorTab).toBe('output');
+});
+
+// Groups. The two squares at the top (a, b) and the one at the bottom (c): x 2..22, y 2..38 between them.
+const esc = (ctx) => vselect.keydown(ctx, new KeyboardEvent('keydown', { key: 'Escape' }));
+
+async function groups() {
+  const app = await drawing();
+  vselect.cancel(app.ctx); // no click from an earlier test
+  return { ...app, apart: doubleClickClock() };
+}
+
+// inner: a and b; outer: inner and c.
+async function nested() {
+  const app = await groups();
+  const { project, workspace, keys: [a, b, c] } = app;
+  const inner = project.groupShapes([a, b]), outer = project.groupShapes([inner, c]);
+  workspace.vectorSelected = [];
+  project.clearHistory();
+  return { ...app, a, b, c, inner, outer };
+}
+
+test('a click on a grouped shape selects its outermost group; a double-click steps in and a click then selects inside', async () => {
+  const { project, workspace, ctx, apart, a, inner, outer } = await nested();
+  press(ctx, { x: 6, y: 6 });
+  expect(workspace.vectorSelected).toEqual([outer]);
+  const version = project.history.version;
+  press(ctx, { x: 6, y: 6 }); // at once: a double-click
+  expect(workspace.vectorInside).toEqual([outer]);
+  expect(workspace.vectorSelected).toEqual([]);
+  expect(project.history.version).toBe(version); // stepping is no undo step
+  press(ctx, { x: 6, y: 6 });
+  expect(workspace.vectorSelected).toEqual([inner]);
+  press(ctx, { x: 6, y: 6 });
+  expect(workspace.vectorInside).toEqual([outer, inner]);
+  apart();
+  press(ctx, { x: 6, y: 6 });
+  expect(workspace.vectorSelected).toEqual([a]);
+  press(ctx, { x: 6, y: 6 }); // and a shape's double-click still edits its points
+  expect(workspace.activeTool).toBe('vnode');
+  expect(workspace.vectorPoints).toBe(a);
+});
+
+test('Esc deselects first, then steps out one level; a click on empty canvas outside the group steps out to the top', async () => {
+  const { project, workspace, ctx, apart, a, b, c, inner, outer } = await nested();
+  const stepTo = () => {
+    expect(project.stepIntoGroup(inner)).toBe(true);
+    expect(workspace.vectorInside).toEqual([outer, inner]);
+  };
+  stepTo();
+  project.selectShapes([a]);
+  expect(esc(ctx)).toBe(true);
+  expect([workspace.vectorSelected, workspace.vectorInside]).toEqual([[], [outer, inner]]);
+  expect(esc(ctx)).toBe(true);
+  expect(workspace.vectorInside).toEqual([outer]);
+  expect(esc(ctx)).toBe(true);
+  expect(workspace.vectorInside).toEqual([]);
+  expect(esc(ctx)).toBe(false);
+  expect(project.stepOutOfGroup()).toBe(false);
+  expect(project.stepIntoGroup(a)).toBe(false); // no group
+
+  stepTo();
+  press(ctx, { x: 6, y: 6 });
+  press(ctx, { x: 12, y: 6 }); // between a and b, inside the group's box: still inside
+  expect([workspace.vectorSelected, workspace.vectorInside]).toEqual([[], [outer, inner]]);
+  apart();
+  press(ctx, { x: 6, y: 6 });
+  press(ctx, { x: 30, y: 20 }); // empty canvas, outside
+  expect([workspace.vectorSelected, workspace.vectorInside]).toEqual([[], []]);
+  project.undo();
+  expect(workspace.vectorSelected).toEqual([a]);
+
+  workspace.vectorSelected = [];
+  stepTo();
+  press(ctx, { x: 30, y: 20 }, [{ x: 4, y: 4 }]); // a box dragged from outside selects inside
+  expect([workspace.vectorSelected, workspace.vectorInside]).toEqual([[a, b], [outer, inner]]);
+  workspace.vectorSelected = [];
+  apart();
+  press(ctx, { x: 6, y: 34 }); // c, outside the group stepped into: out, and what's there at the top
+  expect([workspace.vectorSelected, workspace.vectorInside]).toEqual([[outer], []]);
+  expect(project.shapes.has(c)).toBe(true);
+});
+
+test('Shift-click adds and takes away at the level you\'re in', async () => {
+  const { workspace, project, ctx, a, b, inner } = await nested();
+  project.stepIntoGroup(inner);
+  press(ctx, { x: 6, y: 6 });
+  press(ctx, { x: 18, y: 6 }, [], { shiftKey: true });
+  expect(workspace.vectorSelected).toEqual([a, b]);
+  press(ctx, { x: 6, y: 34 }, [], { shiftKey: true }); // outside the level: nothing
+  expect(workspace.vectorSelected).toEqual([a, b]);
+  expect(workspace.vectorInside.at(-1)).toBe(inner);
+});
+
+test('dragging a group moves only its record', async () => {
+  const { project, workspace, ctx, keys: [a, b] } = await groups();
+  const g = project.groupShapes([a, b]), was = project.shapes.get(g).m;
+  workspace.vectorSelected = [];
+  const records = new Map(project.shapes);
+  press(ctx, { x: 6, y: 6 }, [{ x: 9, y: 10 }]);
+  expect(workspace.vectorSelected).toEqual([g]);
+  expect(project.shapes.get(g).m).toEqual([was[0], was[1], was[2], was[3], was[4] + 3, was[5] + 4]);
+  for (const key of [a, b]) expect(project.shapes.get(key)).toBe(records.get(key));
+  vselect.keydown(ctx, new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+  expect(project.shapes.get(g).m.slice(4)).toEqual([4, 4]);
+  for (const key of [a, b]) expect(project.shapes.get(key)).toBe(records.get(key));
+});
+
+test('a shape inside a moved group drags and nudges by what the pointer does', async () => {
+  const { project, workspace, ctx, keys: [a, b] } = await groups();
+  const g = project.groupShapes([a, b]);
+  project.updateShapes([[g, transformed(project.shapes.get(g), [2, 0, 0, 2, 0, 0])]]);
+  workspace.vectorSelected = [];
+  project.stepIntoGroup(g);
+  const corner = () => worldPoints(placedShapes(project).get(a))[0];
+  const was = corner();
+  press(ctx, { x: 12, y: 12 }, [{ x: 16, y: 14 }]);
+  expect(workspace.vectorSelected).toEqual([a]);
+  expect(corner()).toMatchObject({ x: was.x + 4, y: was.y + 2 });
+  vselect.keydown(ctx, new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+  expect(corner()).toMatchObject({ x: was.x + 5, y: was.y + 2 });
+});
+
+test('scaling and turning a group change its m about its box; a group with an art layer in it only moves', async () => {
+  const { project, workspace, ctx, keys: [a, b, c] } = await groups();
+  const g = project.groupShapes([a, b]);
+  const unit = ctx.unit, box = () => selectionBox(placedShapes(project), [g], project.shapes, project.pixelAspect);
+  expect(box().corners).toEqual([{ x: 2, y: 2 }, { x: 22, y: 2 }, { x: 22, y: 10 }, { x: 2, y: 10 }]);
+  const records = new Map(project.shapes);
+  press(ctx, boxHandles(box(), unit).handles[2], [{ x: 42, y: 18 }]);
+  expect(project.shapes.get(g).m).toEqual([2, 0, 0, 2, -2, -2]);
+  expect(box().corners[2]).toEqual({ x: 42, y: 18 });
+  const { knob } = boxHandles(box(), unit), { center } = box();
+  press(ctx, knob, [{ x: center.x + 10, y: center.y }]); // a quarter turn
+  expect(project.shapes.get(g).m[1]).toBeCloseTo(2);
+  expect(box().center.x).toBeCloseTo(center.x);
+  for (const key of [a, b]) expect(project.shapes.get(key)).toBe(records.get(key));
+
+  const art = project.addShape(makeArt({ m: [1, 0, 0, 1, 30, 20], art: { cols: 2, rows: 1, cells: [[0, 'A', '#ff0000', null]] } }));
+  const mixed = project.groupShapes([c, art]);
+  workspace.vectorSelected = [mixed];
+  const own = selectionBox(placedShapes(project), [mixed], project.shapes, project.pixelAspect);
+  expect(boxHandles(own, unit)).toMatchObject({ handles: [], knob: null });
+  press(ctx, { x: 6, y: 34 }, [{ x: 7.4, y: 34 }]); // whole cells
+  expect(project.shapes.get(mixed).m).toEqual([1, 0, 0, 1, 1, 0]);
+  vselect.keydown(ctx, new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+  expect(project.shapes.get(mixed).m).toEqual([1, 0, 0, 1, 1, 2]);
+});
+
+test('a marquee selects at the level you\'re in', async () => {
+  const { project, workspace, ctx, keys: [a, b, c] } = await groups();
+  const g = project.groupShapes([a, b]);
+  workspace.vectorSelected = [];
+  press(ctx, { x: 0, y: 0 }, [{ x: 39, y: 39 }]);
+  expect(workspace.vectorSelected).toEqual([g, c]);
+  workspace.vectorSelected = [];
+  project.stepIntoGroup(g);
+  press(ctx, { x: 0, y: 0 }, [{ x: 39, y: 39 }]);
+  expect(workspace.vectorSelected).toEqual([a, b]);
+});
+
+test('click again in the same place cycles down at the level you\'re in', async () => {
+  const { project, workspace, bottom, middle, top, apart, ctx } = await stacked();
+  const sub = project.groupShapes([middle, top]), outer = project.groupShapes([bottom, sub]);
+  workspace.vectorSelected = [];
+  project.stepIntoGroup(outer);
+  const picked = [];
+  for (let i = 0; i < 3; i++) {
+    press(ctx, { x: 16, y: 16 });
+    picked.push(...workspace.vectorSelected);
+    apart();
+  }
+  expect(picked).toEqual([sub, bottom, sub]);
+});
+
+test('a group gone drops out of the path stepped into', async () => {
+  const { project, workspace, inner, outer, a, b } = await nested();
+  project.stepIntoGroup(inner);
+  project.deleteShapes([a, b]);
+  expect(workspace.groupPath).toEqual([outer]);
+  project.undo();
+  project.deleteShapes([outer]);
+  expect(workspace.groupPath).toEqual([]);
+});
+
+test('a shape drawn while inside a group goes into it, where it\'s drawn', async () => {
+  const { project, workspace, ctx, keys: [a] } = await groups();
+  const g = project.groupShapes([a]);
+  project.updateShapes([[g, transformed(project.shapes.get(g), translation(20, 0))]]);
+  project.stepIntoGroup(g);
+  const where = (key) => worldPoints(placedShapes(project).get(key)).map(({ x, y }) => [Math.round(x * 100) / 100, Math.round(y * 100) / 100]);
+  const added = project.addShape({ ...rectShape(10, 20, 14, 24), fill: '#00ff00' });
+  expect(project.shapes.get(added).in).toBe(g);
+  expect(where(added)[0]).toEqual([10, 20]);
+
+  let had = new Set(project.shapes.keys());
+  const made = () => [...project.shapes.keys()].filter((key) => !had.has(key));
+  workspace.setActiveTool('vshape');
+  workspace.vectorShapeKind = 'rect';
+  workspace.vectorSelected = [];
+  vshape.begin(ctx, { x: 10, y: 26 });
+  vshape.move(ctx, { x: 10, y: 26 }, { x: 12, y: 28 });
+  vshape.move(ctx, { x: 12, y: 28 }, { x: 16, y: 30 }); // a second move, of the record there
+  vshape.end(ctx);
+  const [drawn] = made();
+  expect(project.shapes.get(drawn).in).toBe(g);
+  expect(where(drawn)).toContainEqual([10, 26]);
+  expect(where(drawn)).toContainEqual([16, 30]);
+
+  had = new Set(project.shapes.keys());
+  workspace.setActiveTool('pen');
+  workspace.vectorSelected = [];
+  const click = (at, to = at) => {
+    pen.begin(ctx, at);
+    if (to !== at) pen.move(ctx, at, to);
+    pen.end(ctx);
+  };
+  click({ x: 30, y: 30 });
+  click({ x: 36, y: 30 }, { x: 38, y: 30 }); // a smooth point
+  click({ x: 36, y: 36 });
+  click({ x: 30, y: 30 }); // its first point, where it shows: closed
+  const [penned] = made();
+  expect(project.shapes.get(penned)).toMatchObject({ in: g, closed: true });
+  expect(where(penned)).toEqual([[30, 30], [36, 30], [36, 36]]);
+
+  const pasted = project.addShapes([makeShape({ ...rectShape(1, 1, 3, 3), fill: '#00ff00' })]);
+  expect(project.shapes.get(pasted[0]).in).toBe(g);
+  expect(project.shapes.get(pasted[0]).layer).toBeUndefined();
+  expect(where(pasted[0])[0]).toEqual([1, 1]);
+  expect(workspace.vectorSelected).toEqual(pasted);
+});
+
+
+// What's drawn goes where LAYERS says, so the layer picked and the group you're in never differ.
+test('picking a layer that isn\'t the group\'s steps out of every group; its own keeps you in', async () => {
+  const { project, workspace, inner, outer } = await nested();
+  const other = project.addLayer('vector');
+  for (const pick of [other, 'edit', 'base']) {
+    workspace.pickLayer('vector');
+    project.stepIntoGroup(inner);
+    workspace.pickLayer('vector');
+    expect(workspace.groupPath).toEqual([outer, inner]);
+    workspace.pickLayer(pick);
+    expect([pick, workspace.vectorInside]).toEqual([pick, []]);
+  }
+  workspace.pickLayer(other);
+  const drawn = project.addShape(rectShape(1, 1, 3, 3, { fill: '#00ff00' }));
+  expect(project.shapes.get(drawn)).toMatchObject({ layer: other });
+  expect(project.shapes.get(drawn).in).toBeUndefined();
+});
+
+test('stepping in picks the group\'s layer, and VECTOR comes back from an art layer to it, inside', async () => {
+  const { project, workspace, inner, outer } = await nested();
+  const other = project.addLayer('vector'); // above the group's
+  workspace.pickLayer(other);
+  project.stepIntoGroup(inner);
+  expect(workspace.pickedLayer).toBe('vector');
+
+  const art = project.addShape(makeArt({ m: [1, 0, 0, 1, 20, 20], art: { cols: 2, rows: 1, cells: [[0, 'A', '#ff0000', null]] } }));
+  expect(project.enterArt(art)).toBe(true);
+  workspace.editorTab = 'output';
+  expect(workspace.groupPath).toEqual([outer, inner]); // the cells pick that comes with the art layer
+  project.leaveArt();
+  workspace.editorTab = 'vector';
+  expect([workspace.pickedLayer, workspace.groupPath, workspace.vectorSelected]).toEqual(['vector', [outer, inner], [art]]);
+
+  // From inside the art layer, another layer picked: out of the groups, with what holds the art selected at the top.
+  for (const pick of [other, 'edit']) {
+    workspace.pickLayer('vector');
+    project.stepIntoGroup(inner);
+    project.enterArt(art);
+    workspace.editorTab = 'output';
+    workspace.pickLayer(pick);
+    expect([pick, project.artInside, workspace.vectorInside, workspace.vectorSelected]).toEqual([pick, null, [], [outer]]);
+  }
+});
+
+// A layer deleted from the art tabs moves the pick by itself, not through pickLayer.
+test('the pick landing on another vector layer by itself steps out too', async () => {
+  const { project, workspace } = await nested();
+  const below = project.addLayer('vector', 'base'), cells = project.addLayer('cells', below), above = project.addLayer('vector', cells);
+  workspace.pickLayer(cells); // the art tabs' pick from here on
+  workspace.pickLayer(above);
+  const group = project.groupShapes([project.addShape(rectShape(1, 1, 3, 3, { fill: '#00ff00' }))]);
+  project.stepIntoGroup(group);
+  workspace.editorTab = 'output';
+  expect([workspace.pickedLayer, workspace.groupPath]).toEqual([cells, [group]]); // a look at the art tabs keeps you in
+  project.deleteLayer(cells);
+  expect([workspace.pickedLayer, workspace.editorTab, workspace.vectorInside]).toEqual([below, 'vector', []]);
 });

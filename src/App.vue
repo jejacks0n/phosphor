@@ -18,6 +18,7 @@ import { setGlyphRasterizer, rasterizeCoverage, useBitmapCoverage } from '@/lib/
 import { bitmapOf, setDisplayFont } from '@/lib/displayFonts';
 import { loadFonts } from '@/lib/userFonts';
 import { charRowsOf } from '@/lib/Cells';
+import { isGroup } from '@/document/groups.js';
 import { chooseCommand } from '@/lib/commands';
 
 import EditWorkspace from '@/components/EditWorkspace.vue';
@@ -101,11 +102,15 @@ watch(() => workspace.activeTool, (tool) => {
   if (workspace.heldTool) return;
   if (tool !== 'vnode') workspace.vectorPoints = workspace.vectorPoint = null;
   if (tool !== 'vnode') workspace.vectorStop = null;
-  else if (!workspace.vectorPoints) workspace.vectorPoints = workspace.vectorSelected.find((key) => project.shapes.has(key)) ?? null;
+  // A group has no points of its own.
+  else if (!workspace.vectorPoints) workspace.vectorPoints = workspace.vectorSelected.find((key) => project.shapes.has(key) && !isGroup(project.shapes.get(key))) ?? null;
 });
 
-// VECTOR's selection follows the shapes: one undone, deleted, or gone with a frame or a room's change drops out.
+// VECTOR's selection, and the groups stepped into, follow the shapes: one undone, deleted, or gone with a frame or a
+// room's change drops out.
 watch(() => project.shapes, (shapes) => {
+  const path = workspace.groupPath;
+  if (path.length !== workspace.vectorInside.length) workspace.vectorInside = path;
   const kept = workspace.vectorSelected.filter((key) => shapes.has(key));
   if (kept.length !== workspace.vectorSelected.length) workspace.vectorSelected = kept;
   if (workspace.vectorPoints && !shapes.has(workspace.vectorPoints)) workspace.vectorPoints = workspace.vectorPoint = null;

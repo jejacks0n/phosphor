@@ -19,6 +19,7 @@ import { isArtFile } from '@/lib/ArtFile';
 import { isSvgFile } from '@/lib/SvgFile.js';
 import { isControl, ownsKey } from '@/lib/fields';
 import { withShape } from '@/document/shapes.js';
+import { styledKeys } from '@/document/groups.js';
 import { pickedCell } from '@/store/project/reading.js';
 import { gridAt } from '@/lib/CellCanvas';
 import { strokeMirror, withMirror, mirrorAxes, mirrorOps, mirrorPoint, axisLines } from '@/lib/mirror';
@@ -113,7 +114,7 @@ function pickAt(pos, event) {
     if (!keys.length) workspaceStore.vectorStyle = { ...workspaceStore.vectorStyle, [slot]: hex };
     else {
       projectStore.beginEdit();
-      projectStore.updateShapes(keys.map((key) => [key, withShape(projectStore.shapes.get(key), { [slot]: hex })]));
+      projectStore.updateShapes(styledKeys(projectStore.shapes, keys).map((key) => [key, withShape(projectStore.shapes.get(key), { [slot]: hex })]));
     }
     return;
   }

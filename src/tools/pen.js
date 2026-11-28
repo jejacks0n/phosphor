@@ -12,6 +12,7 @@ import vselect, { handleRadius } from '@/tools/vselect.js';
 import { snappedEnd } from '@/tools/shapes.js';
 import { stopKeys } from '@/tools/gradientHandles.js';
 import { snapAlong, snapMode, snapPoint } from '@/lib/vectorSnap.js';
+import { placedShapes } from '@/document/followers.js';
 
 const SMOOTH_PX = 3; // a drag past this many CSS px makes the point smooth
 
@@ -32,7 +33,7 @@ export default {
   begin(ctx, pos) {
     const { project, workspace, unit } = ctx;
     if (!project._stroke?.pen && vselect.pressHandles(ctx, pos)) return (onHandle = true); // while one's drawn, every press is a point
-    const key = project._stroke?.pen, shape = key && project.shapes.get(key), world = shape ? worldPoints(shape) : [];
+    const key = project._stroke?.pen, shape = key && placedShapes(project).get(key), world = shape ? worldPoints(shape) : []; // where it shows: in a group, its record isn't
     if (world.length >= 3 && near(pos, world[0], unit, handleRadius())) {
       project.finishPen({ closed: true });
       return false;

@@ -3,7 +3,7 @@ import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { IDENTITY, makeShape, rectShape, rotation, shapeFromStranger, stacked, withShape } from '../../src/document/shapes.js';
 import { makeArt } from '../../src/document/artLayers.js';
-import { MOST_GROUP_DEPTH, ancestorsOf, descendantsOf, groupBounds, hasArtWithin, isGroup, makeGroup, outermostBelow, parentOf, resolveGroups, worldMatrixOf } from '../../src/document/groups.js';
+import { MOST_GROUP_DEPTH, ancestorsOf, descendantsOf, groupBounds, hasArtWithin, intoGroup, isGroup, makeGroup, outermostBelow, parentOf, resolveGroups, worldMatrixOf } from '../../src/document/groups.js';
 import { tweenPart } from '../../src/document/tweens.js';
 
 test('a group record is frozen, its defaults left out, and survives JSON', () => {
@@ -133,4 +133,31 @@ test('outermostBelow, ancestorsOf, descendantsOf, groupBounds on a two-level tre
   assert.equal(hasArtWithin(map, 'v:O'), false);
   assert.equal(hasArtWithin(new Map([...map, ['v:a', art({ in: 'v:I' })]]), 'v:O'), true);
   assert.deepEqual(groupBounds(new Map([['v:t', makeGroup({ m: rotation(Math.PI / 2) })], ['v:r', rect({ in: 'v:t' })]]), 'v:t'), { x0: 0, y0: 0, x1: 4, y1: 4 }); // in its own space, unturned
+});
+test('groupBounds takes an art layer\'s box into a scaled or turned group\'s own space', () => {
+  const scaled = new Map([['v:g', makeGroup({ m: [2, 0, 0, 2, 0, 0] })], ['v:a', art({ m: [1, 0, 0, 1, 4, 4], in: 'v:g' })]]);
+  const world = resolveGroups(scaled).get('v:a'), box = groupBounds(scaled, 'v:g');
+  const { cols, rows } = world.art, [x, y] = world.m.slice(4);
+  assert.deepEqual(box, { x0: x / 2, y0: y / 2, x1: (x + cols) / 2, y1: (y + 2 * rows) / 2 });
+  const turned = new Map([['v:g', makeGroup({ m: rotation(Math.PI / 2) })], ['v:a', art({ m: [1, 0, 0, 1, -8, 4], in: 'v:g' })]]);
+  const there = resolveGroups(turned).get('v:a'), [tx, ty] = there.m.slice(4), b = groupBounds(turned, 'v:g');
+  // A quarter turn back: world (x, y) is (y, -x) in the group.
+  const want = { x0: ty, y0: -(tx + there.art.cols), x1: ty + 2 * there.art.rows, y1: -tx };
+  for (const side of ['x0', 'y0', 'x1', 'y1']) assert.ok(Math.abs(b[side] - want[side]) < 1e-9, `${side}: ${b[side]} for ${want[side]}`);
+});
+// An art layer is on whole cells in its group too, and rounded again where it shows: put in, it shows where it was.
+test('an art layer put into a moved group shows on the cells it was made on', () => {
+  const shows = (m, at) => {
+    const group = new Map([['v:g', makeGroup({ m })]]);
+    group.set('v:a', intoGroup(group, art({ m: [1, 0, 0, 1, ...at] }), 'v:g'));
+    return resolveGroups(group).get('v:a').m.slice(4);
+  };
+  const offsets = [-3, -1, -0.5, 0, 0.5, 1, 1.5, 3, 7.25];
+  for (const dx of offsets) for (const dy of offsets) for (const at of [[20, 20], [21, 18], [-3, -2], [0, 0]]) {
+    assert.deepEqual(shows([1, 0, 0, 1, dx, dy], at), at, `offset ${dx}, ${dy} for ${at}`);
+  }
+  assert.deepEqual(shows([0.5, 0, 0, 0.5, 1, 3], [20, 20]), [20, 20]);
+  assert.deepEqual(shows([0, 1, -1, 0, 0, 1], [20, 20]), [20, 20]); // turned
+  // Three times as big, its cells there are 3 across and 6 down apart: the nearest.
+  assert.deepEqual(shows([3, 0, 0, 3, 0, 0], [20, 20]), [21, 18]);
 });
