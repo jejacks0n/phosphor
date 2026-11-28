@@ -1343,9 +1343,10 @@ the cursor, as one undo step, without leaving Edit Mode.
 - **Cmd / Ctrl + Z**: Undo your last action.
 - **Cmd / Ctrl + Shift + Z**: Redo.
 - **Cmd / Ctrl + C / X / V**: Copy, cut, and paste selections. **Cmd / Ctrl + A** selects the whole canvas.
-- **Cmd / Ctrl + G**: On VECTOR, group the selected shapes ([Groups](vector.md#groups)). **Shift + Cmd / Ctrl + G** ungroups.
-- **Right-click**: On VECTOR, the menu of commands for shapes and groups ([The Right-Click Menu](vector.md#the-right-click-menu)).
-  On a Mac, **Ctrl**-click opens it too.
+- **Cmd / Ctrl + G**: On VECTOR, group the selected shapes ([Groups](vector.md#groups)). **Shift + Cmd / Ctrl + G**
+  ungroups.
+- **Right-click**: On VECTOR, the menu of commands for shapes and groups
+  ([The Right-Click Menu](vector.md#the-right-click-menu)). On a Mac, **Ctrl**-click opens it too.
 - **Cmd / Ctrl + S**: Save the project. **Cmd / Ctrl + E**: Export.
 - **F1 to F12**: In Edit Mode, type characters from your active character palette
   ([Typing Text Directly](characters.md#typing-text-directly)). On a Mac you may need to hold **Fn**, or turn on
