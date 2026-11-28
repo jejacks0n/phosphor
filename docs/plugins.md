@@ -195,7 +195,7 @@ Each theme:
 | `colors` | The colors it sets. | Each key is one of the color slots below; each value a hex color: `#rgb`, `#rrggbb` or `#rrggbbaa`. |
 | `fonts` | The interface's faces and the size of its words ([A theme's fonts](#a-themes-fonts)). | Optional; level 2. |
 
-The color slots, and what each colors (a theme that sets them all changes the whole interface, as the official Midnight and OLED, dark ones, and Rain, a light one, do; the
+The color slots, and what each colors (a theme that sets them all changes the whole interface, as the official Midnight, OLED and BBS, dark ones, and Rain, a light one, do; the
 art's own colors aren't a theme's):
 
 | Slot | What it colors |
@@ -229,7 +229,7 @@ picture, and the logo. The fonts are a theme's `fonts`, below.
 #### A theme's fonts
 
 A theme can set the faces the interface's words are drawn in and how big they are, with `fonts` (level 2, so a plugin
-with it says `"phosphor": 2`). These set the whole interface in IBM's VGA font:
+with it says `"phosphor": 2`). These are the official BBS theme's, which set the whole interface in IBM's VGA font:
 
 ```json
 "fonts": { "ui": ["IBM VGA 8x16", "monospace"], "mono": ["IBM VGA 8x16", "monospace"], "scale": 1.3333, "snap": 8 }
@@ -240,7 +240,7 @@ with it says `"phosphor": 2`). These set the whole interface in IBM's VGA font:
 | `ui` | The face of the interface's words: labels, buttons, menus, dialogs. | Optional; a list of 1 to 8 families, the first one the computer has is used. |
 | `mono` | The face of the interface's numbers, names and codes: number fields, a value's tooltip, a slider's value, a person's name in a room. | Optional; a list as for `ui`. |
 | `scale` | How much bigger (or smaller) every word of the interface is: `1.25` makes 12-pixel words 15. | Optional; a number from 0.75 to 2. |
-| `snap` | Rounds every size to a multiple of this many pixels, after `scale`, and never under one: a pixel font is sharp only at its own size (16 for IBM VGA 8x16) and its multiples, so `8` with a `scale` of 1.3333 makes most words 16. | Optional; a whole number from 1 to 16. |
+| `snap` | Rounds every size to a multiple of this many pixels, after `scale`, and never under one: a pixel font is sharp at its own size (16 for IBM VGA 8x16) and its multiples, and on a screen of two device pixels to one (most Macs', many phones') at half its size too. BBS's `8`, with a `scale` of 1.3333, makes most words 16 and the smallest 8. | Optional; a whole number from 1 to 16. |
 
 A family is a generic family (`serif`, `sans-serif`, `monospace`, `cursive`, `fantasy`, `system-ui`, `ui-serif`,
 `ui-sans-serif`, `ui-monospace`, `ui-rounded`, `math`, `emoji`, `fangsong`) or a font's name: letters, digits, spaces,
@@ -877,8 +877,8 @@ Raise `version` with every change you publish: it's the only thing that makes an
 
 ## Listing a plugin
 
-Official plugins live in Phosphor's repository, one folder each directly under `plugins/` (Midnight, OLED, Rain, Outlines,
-Smear, Superformula and Aberration are there), each with a `phosphor-plugin.json`. They aren't part of Phosphor's build: people
+Official plugins live in Phosphor's repository, one folder each directly under `plugins/` (Midnight, OLED, BBS, Rain,
+Outlines, Smear, Superformula and Aberration are there), each with a `phosphor-plugin.json`. They aren't part of Phosphor's build: people
 install them from the Marketplace. The ids starting `phosphor.` are kept for them, and a community listing that uses one
 is left out.
 
