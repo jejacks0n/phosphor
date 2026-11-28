@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { onIOS } from '@/lib/platform';
+import { composedIntoCells, typeIntoCells } from '@/lib/BitmapFont';
 
 // A text field you can type any characters into, with a ▾ that offers ready-made sets. The ▾ is a
 // native <select> laid invisibly over it, so the sets open in the system's own menu, like the other
@@ -11,9 +12,14 @@ const props = defineProps({
   modelValue: { type: String, required: true },
   presets: { type: Array, required: true }, // [{ name, chars, group? }]
   id: { type: String, required: true },
+  font: { type: Object, default: null }, // the drawing's bitmap font, in whose set typed text goes in (typeIntoCells)
 });
 const emit = defineEmits(['update:modelValue']);
 const { t } = useI18n();
+
+// The field holds characters as cells do, drawn in the drawing's face, so a Latin-1 font's é shows as the Θ that is its
+// byte; what's typed or pasted in goes in at its byte (typeIntoCells), and commits on blur as on change.
+const commit = (event) => { if (event.target.value !== props.modelValue) emit('update:modelValue', event.target.value); };
 
 // iOS draws a select's options in its own font, whatever the page asks, so a set's characters wouldn't look as
 // they're drawn (and wrap onto more lines): there the sets go by their names alone.
@@ -50,7 +56,10 @@ function pick(event) {
         :placeholder="t('panel.chars.placeholder')"
         autocomplete="off"
         spellcheck="false"
-        @change="emit('update:modelValue', $event.target.value)"
+        @beforeinput="typeIntoCells($event, font)"
+        @compositionend="composedIntoCells($event, font)"
+        @change="commit"
+        @blur="commit"
     >
     <select :aria-label="t('panel.chars.setsAria')" :value="current" @change="pick">
       <option v-if="current < 0" :value="-1" disabled>{{ t('common.custom') }}</option>

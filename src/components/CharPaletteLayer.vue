@@ -8,7 +8,7 @@ import { usePaletteStore } from '@/store/PaletteStore';
 import { UNICODE_BLOCKS, fitsGrid, parseFind } from '@/lib/charPalettes';
 import { CP437, cp437Byte, isCp437 } from '@/lib/Cp437';
 import { cellWidth } from '@/lib/CharWidth';
-import { SLOT_CHARS, slotChars, slotOf } from '@/lib/BitmapFont';
+import { SLOT_CHARS, charsetOf, fromText, slotChars, slotOf, toText } from '@/lib/BitmapFont';
 import { ownsKey } from '@/lib/fields';
 import { toast } from '@/composables/useToast';
 import { writePaletteFile, readPaletteFile, paletteFileName } from '@/lib/PaletteFile';
@@ -75,6 +75,9 @@ const visible = computed(() => groups.value.flatMap(g => (open(g.key) ? g.rows :
 // Whether a glyph can go in a cell: one or two columns wide, as a terminal lays it out; with a drawing font, one it holds.
 const fits = (char) => fitsGrid(char) && (!project.drawingFont || slotOf(char, project.drawingFont) !== null);
 const code = (char) => `U+${char.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')}`;
+// A glyph as text: in a Latin-1 font, the character its slot is (a cell holds é as CP437's Θ: BitmapFont.toText).
+const asText = (char) => toText(char, project.drawingFont);
+const latin1 = computed(() => charsetOf(project.drawingFont) === 'latin1');
 
 // The glyphs the source pane shows, plus a note above them.
 const range = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => String.fromCodePoint(from + i));
@@ -87,7 +90,10 @@ const visibleBlocks = computed(() => {
 const pane = computed(() => {
   const shown = allPane.value;
   if (!project.drawingFont) return shown;
-  return { ...shown, chars: tab.value === 'cp437' && !findResult.value ? slotChars(project.drawingFont) : shown.chars.filter((c) => slotOf(c, project.drawingFont) !== null) };
+  if (tab.value === 'cp437' && !findResult.value) return { ...shown, chars: slotChars(project.drawingFont) };
+  // Unicode's characters are text: a Latin-1 font holds é at its own byte (fromText), and has none of what Latin-1 lacks.
+  const held = latin1.value ? [...new Set(shown.chars.flatMap((c) => { const h = fromText(c, project.drawingFont); return h === ' ' && c !== ' ' ? [] : [h]; }))] : shown.chars;
+  return { ...shown, chars: held.filter((c) => slotOf(c, project.drawingFont) !== null) };
 });
 // A font drawing has no Unicode tab: its font tab stands in for it (a block find still shows under it, filtered).
 const tab = computed(() => (font.value && source.value === 'unicode' ? 'cp437' : source.value));
@@ -110,7 +116,7 @@ const paneHeight = computed(() => project.drawingFont?.height ?? 16);
 const paneSize = computed(() => `${paneHeight.value < 12 ? 2 * paneHeight.value : paneHeight.value}px`);
 const { zoom, show, close: closeZoom, press, release, pressedLong } = useGlyphZoom('button.g');
 const pressGlyph = (event, i, char) => press(event, (e) => zoom.value?.n !== i && show(e, i, char, 'var(--display-font-family)', paneHeight.value));
-const zoomLabel = (char) => (project.drawingFont ? t('palette.fonts.slot', { n: slotOf(char, project.drawingFont), char }) : `${code(char)} ${char}`);
+const zoomLabel = (char) => (project.drawingFont ? t('palette.fonts.slot', { n: slotOf(char, project.drawingFont), char: asText(char) }) : `${code(char)} ${char}`);
 const zoomOut = () => { closeZoom(); keepKeys(); };
 watch(() => pane.value.chars, closeZoom);
 const sourceTab = computed(() => (findResult.value?.kind === 'block' && !font.value ? 'unicode' : tab.value));
@@ -242,11 +248,11 @@ const info = computed(() => {
   if (!char) return t('palette.layer.hoverDefault');
   const took = tookFrom(char);
   if (took) return [t('palette.fonts.slot', { n: took.n, char }), t('palette.layer.infoBlockTook', took)].join(' · ');
-  const byte = cp437Byte(char);
+  const byte = latin1.value ? slotOf(char, project.drawingFont) : cp437Byte(char); // a Latin-1 font's byte is its slot
   const slot = current.value.glyphs.indexOf(char);
   const parts = [
-    `${char}  ${code(char)}`,
-    byte !== null && isCp437(char) ? t('palette.layer.infoCp437', { byte }) : t('palette.layer.infoUtf8Only'),
+    `${asText(char)}  ${code(asText(char))}`,
+    byte !== null && (latin1.value || isCp437(char)) ? t(latin1.value ? 'palette.layer.infoLatin1' : 'palette.layer.infoCp437', { byte }) : t('palette.layer.infoUtf8Only'),
   ];
   if (!fitsGrid(char)) parts.push(t('palette.layer.infoDoesntFit'));
   else if (!fits(char)) parts.push(t('palette.layer.infoCantUse'));

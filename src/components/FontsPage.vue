@@ -9,7 +9,7 @@ import { notSetUp } from '@/lib/fontSetup';
 import { useFontActions, FONT_FILES } from '@/composables/useFontActions';
 import { setFontWidth } from '@/composables/useFontWidth';
 import { storedBitmapFont, registerBitmapFont, releaseBitmapFont, familyOf, storeFontPart, withPart } from '@/lib/userFonts';
-import { parseRawFont, narrowWidthOf, fontId, fontKey, encodeBlocks, blocksOf, findBlocks, sampleOf, slotChars, withBlock, BLOCKS, SLOT_DRAG } from '@/lib/BitmapFont';
+import { CHARSETS, charsetOf, toText, parseRawFont, narrowWidthOf, fontId, fontKey, encodeBlocks, blocksOf, foundBlocks, sampleOf, slotChars, withBlock, BLOCKS, SLOT_DRAG } from '@/lib/BitmapFont';
 import { writePaletteFile, paletteFileName } from '@/lib/PaletteFile';
 import { downloadBlob } from '@/document/projectIO';
 import { SAMPLE_CHARS } from '@/lib/BitmapGlyphs';
@@ -233,6 +233,16 @@ const widthLit = computed(() => Object.fromEntries(widths.value.map((w) => [w, w
 const widthOptions = computed(() => widths.value.map((w) => ({ key: String(w), label: String(w), disabled: widthOff.value, title: widthOff.value ? t('palette.fonts.widthInRoom') : undefined, reason: widthOff.value })));
 const setWidth = (w) => run(() => (isDrawn.value ? setFontWidth(drawn.value, w) : storePart(chosen.value.id, 'width', w)));
 const meta = computed(() => (bitmap.value ? shapeOf(widthNow.value, chosen.value.height) : size(chosen.value)));
+// The font's character set (CP437, or Latin-1 as the Amiga's fonts are): what typed, pasted and exported text means.
+// The drawing's (one undo step that changes no cell: setDrawingFontCharset) or the browser's copy's; a library font
+// not kept has none to set. Off for an artist, as Width is.
+const charsetNow = computed(() => (font.value ? charsetOf(font.value) : 'cp437'));
+const charsetShown = computed(() => bitmap.value && !!font.value && (isDrawn.value || isStored.value));
+const charsetOptions = computed(() => CHARSETS.map((key) => ({ key, label: t(`palette.fonts.charset.${key}`), disabled: widthOff.value, title: widthOff.value ? t('palette.fonts.charsetInRoom') : undefined, reason: widthOff.value })));
+const setCharset = (charset) => run(async () => {
+  if (isDrawn.value) project.setDrawingFontCharset(charset);
+  else await storePart(chosen.value.id, 'charset', charset);
+});
 
 // A listed bitmap font as a drawing holds one: { name, height, bytes }.
 const bitmapOf = (f) => (f.id === drawnId.value ? drawn.value : storedBitmapFont(f.id));
@@ -256,8 +266,8 @@ watch(() => [bitmap.value && !isDrawn.value && chosen.value.id, stored.value], a
   if (!id) return;
   const entry = stored.value.find((f) => f.id === id);
   if (kept.value && entry) { // the same font: its parts are the list's (set at once by setPart), its glyphs the same
-    const { name, height, blocks, lines, sets } = toRaw(entry); // not the store's proxies: its parts go back to the browser's store
-    kept.value = { name, height, bytes: kept.value.bytes, ...(blocks && { blocks }), ...(lines && { lines }), ...(sets && { sets }) };
+    const { name, height, blocks, lines, sets, charset } = toRaw(entry); // not the store's proxies: its parts go back to the browser's store
+    kept.value = { name, height, bytes: kept.value.bytes, ...(blocks && { blocks }), ...(lines && { lines }), ...(sets && { sets }), ...(charset && { charset }) };
     return;
   }
   const got = await storedBitmapFont(id).catch(() => null);
@@ -290,9 +300,9 @@ const blockAt = computed(() => {
   return at;
 });
 const readout = (n) => {
-  const at = blockAt.value.get(n), char = chars.value[n];
+  const at = blockAt.value.get(n), char = toText(chars.value[n], font.value); // a Latin-1 font's slot as its letter
   if (!at) return t('palette.fonts.slot', { n, char });
-  const found = font.value.blocks && findBlocks({ ...font.value, blocks: undefined });
+  const found = font.value.blocks && foundBlocks({ ...font.value, blocks: undefined });
   const block = at.map((i) => t(`palette.fonts.blockLong.${BLOCKS[i].key}`)).join(', ');
   return t(found && at.some((i) => found[i] !== n) ? 'palette.fonts.slotBlockSet' : 'palette.fonts.slotBlock', { n, char, block });
 };
@@ -349,7 +359,7 @@ const removed = ({ entry, at }) => {
 };
 // These blocks (undefined: found again).
 const setBlocks = (blocks) => {
-  const found = blocks && findBlocks({ ...font.value, blocks: undefined });
+  const found = blocks && foundBlocks({ ...font.value, blocks: undefined });
   setPart('blocks', found?.every((s, i) => s === blocks[i]) ? undefined : blocks); // where the pixels put them: found, not set
 };
 // A slot for the picked block or piece, or for the block a slot was dragged onto (pick).
@@ -542,7 +552,7 @@ const exportPalettes = () => {
         </span>
       </div>
       <!-- Use this font and the star, with Display width on their line -->
-      <div v-if="!isInUse || (isStored && held) || (bitmap && font && widths.length)" class="use-row">
+      <div v-if="!isInUse || (isStored && held) || (bitmap && font && widths.length) || charsetShown" class="use-row">
         <div v-if="!isInUse || (isStored && held)" class="actions">
           <button v-if="!isInUse" class="ghost use" :disabled="hostsFont || !!roomOff" :title="roomOff ?? undefined" :data-off-reason="roomOff ? '' : undefined" @click="apply">{{ t('palette.fonts.use') }}</button>
           <!-- a library font in Favorites: the star takes it out (one of your own files has Remove in the … menu) -->
@@ -559,6 +569,17 @@ const exportPalettes = () => {
               @update:model-value="setWidth(+Object.keys($event).find((k) => $event[k]))"
           />
           <span v-if="widthNow < 8" class="width-note">{{ t('palette.fonts.widthNarrowNote', { width: widthNow }) }}</span>
+        </div>
+        <div v-if="charsetShown" class="charset-row">
+          <span class="width-label">{{ t('palette.fonts.charset.label') }}</span>
+          <ToggleGroup
+              class="charset-switch"
+              single
+              :model-value="{ cp437: charsetNow === 'cp437', latin1: charsetNow === 'latin1' }"
+              :options="charsetOptions"
+              :label="t('palette.fonts.charset.label')"
+              @update:model-value="setCharset(Object.keys($event).find((k) => $event[k]))"
+          />
         </div>
       </div>
       <template v-if="bitmap && font">
@@ -859,9 +880,18 @@ div.use-row {
   gap: 8px 16px;
 }
 
-/* It takes the rest of the line, so a narrow font's note wraps under the switch rather than the switch under the buttons. */
+/* It takes the rest of the line, so a narrow font's note wraps under the switch rather than the switch under the buttons.
+   The character set's row is laid out the same, on a line of its own under them. */
 div.width-row {
   flex: 1 1 0;
+}
+
+div.charset-row {
+  flex-basis: 100%;
+}
+
+div.width-row,
+div.charset-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;

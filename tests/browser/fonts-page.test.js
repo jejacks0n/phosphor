@@ -1786,6 +1786,35 @@ test('a stored font not in use shows 7 · 8 and pressing stores its answer witho
   expect(fontId(project.drawingFont)).toBe(fontId(fontA()));
 });
 
+// The Character set switch (#204): CP437 or Latin-1, guessed from the name until it's set; the drawing's an undo step that
+// changes no cell, a stored font's kept in this browser.
+const charsetButtons = () => [...host.querySelectorAll('.charset-switch button')];
+const charsetPressed = () => charsetButtons().filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.textContent.trim());
+
+test('the drawing\'s font shows Character set CP437 · Latin-1, an Amiga font\'s guessed Latin-1; a press sets it', async () => {
+  const { project } = await mount({ font: { ...fontA(), name: 'Topaz a500' } });
+  expect(charsetButtons().map((b) => b.textContent.trim())).toEqual(['CP437', 'Latin-1']);
+  expect(charsetPressed()).toEqual(['Latin-1']);
+  const cells = project.cells.map((cell) => cell.char).join('');
+  await press(charsetButtons()[0]);
+  await waitFor(() => project.fontCharset === 'cp437');
+  expect(charsetPressed()).toEqual(['CP437']);
+  expect(project.cells.map((cell) => cell.char).join('')).toBe(cells);
+  project.undo();
+  await waitFor(() => charsetPressed()[0] === 'Latin-1');
+});
+
+test('a stored font not in use keeps its character set in this browser, the drawing untouched', async () => {
+  const { project, workspace, b } = await mount();
+  await press(row(b.name));
+  await waitFor(() => charsetButtons().length);
+  expect(charsetPressed()).toEqual(['CP437']);
+  await press(charsetButtons()[1]);
+  await vi.waitFor(async () => expect((await storedBitmapFont(b.id)).charset).toBe('latin1'), PATIENT);
+  expect(workspace.userFonts.find((f) => f.id === b.id).charset).toBe('latin1');
+  expect(project.fontCharset).toBe('');
+});
+
 test('the rows read each font\'s width: the drawing\'s as drawn, a stored one\'s remembered width, else its own', async () => {
   const { project, workspace } = await mount({ font: { ...slim(), width: 7 } });
   const size = (name) => row(name).querySelector('.name em').textContent;

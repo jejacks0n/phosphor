@@ -344,8 +344,8 @@ function onKeyDown(event) {
                 <div class="label-group"><label for="chars">{{ t('panel.chars.label') }}</label><HelpInfo :name="t('panel.chars.label')" :text="help('chars')" /></div>
                 <span class="value">{{ charsetName }}</span>
               </div>
-              <CharsetField v-if="store.renderStyle === 'ansi'" id="chars" v-model="own.chars" :presets="ansiPresets"/>
-              <CharsetField v-else id="chars" v-model="own.charsAscii" :presets="asciiPresets"/>
+              <CharsetField v-if="store.renderStyle === 'ansi'" id="chars" v-model="own.chars" :presets="ansiPresets" :font="store.drawingFont"/>
+              <CharsetField v-else id="chars" v-model="own.charsAscii" :presets="asciiPresets" :font="store.drawingFont"/>
             </div>
 
             <div v-if="showSeed" class="field">

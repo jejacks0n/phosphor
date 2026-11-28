@@ -220,5 +220,5 @@ export function readArtFile(bytes, name, knownBlocks) {
   // colors of their own), and a CP437 one is on with ESC[?33h, else off when it blinks, as on DOS, and on when it never
   // does (nothing in it blinks either way).
   const iceColors = sauce ? sauce.iceColors : !cp437 || (iceCode ?? !blinked);
-  return { cols, rows, cells, sauce, palette: ['cga', 'vga', 'none'][depth], notUtf8, iceColors };
+  return { cols, rows, cells, sauce, palette: ['cga', 'vga', 'none'][depth], notUtf8, iceColors, text: !cp437 }; // text: read as UTF-8, so its characters are text (BitmapFont.fromText), not bytes
 }

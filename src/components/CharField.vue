@@ -7,7 +7,7 @@ import { useProjectStore } from '@/store/ProjectStore';
 import { usePaletteStore } from '@/store/PaletteStore';
 import DropdownMenu from '@/components/DropdownMenu.vue';
 import { cellWidth, graphemes, usableChar } from '@/lib/CharWidth';
-import { SLOT_CHARS, fitFont, slotChars } from '@/lib/BitmapFont';
+import { SLOT_CHARS, fitFont, fromText, slotChars } from '@/lib/BitmapFont';
 
 const props = defineProps({ modelValue: String, label: String });
 const emit = defineEmits(['update:modelValue']);
@@ -23,7 +23,7 @@ const slotPicked = (c) => emit('update:modelValue', !project.drawingFont && c ==
 
 function typed(event) {
   const g = graphemes(event.target.value).at(-1);
-  if (g && usableChar(g) && cellWidth(g) === 1) emit('update:modelValue', shown(g));
+  if (g && usableChar(g) && cellWidth(g) === 1) emit('update:modelValue', shown(fromText(g, project.drawingFont))); // typed text: a Latin-1 font's é at its byte
   event.target.value = props.modelValue; // a refused one puts the character back; an accepted one is shown by the prop
 }
 </script>

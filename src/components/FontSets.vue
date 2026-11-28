@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { slotChars, slotOf } from '@/lib/BitmapFont';
+import { composedIntoCells, slotChars, slotOf, typeIntoCells } from '@/lib/BitmapFont';
 import { nextId } from '@/lib/FontLines';
 import { TRASH } from '@/components/icons';
 
@@ -75,6 +75,8 @@ defineExpose({ slot });
           :disabled="disabled"
           :title="disabled ? reason : undefined"
           @focus="emit('pick', s.id)"
+          @beforeinput="typeIntoCells($event, font)"
+          @compositionend="composedIntoCells($event, font)"
           @input="typed"
           @change="done(s, $event)"
           @blur="done(s, $event)"

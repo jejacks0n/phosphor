@@ -1,4 +1,5 @@
 <script setup>
+import { cellsAs } from '@/lib/BitmapFont';
 import { ref, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import ModalDialog from '@/components/ModalDialog.vue';
@@ -47,11 +48,12 @@ const name = ref(timestamped(project.filename ?? 'untitled'));
 const saving = ref(false);
 const problem = ref('');
 const stem = computed(() => fileStem(name.value, extension.value));
+// A Latin-1 font's cells as the bytes the file holds (BitmapFont.cellsAs), so its ß and Ü are no stand-ins.
 const listed = (cells) => [...AnsiFile.unmappable(cells)].map(([char, { count, as }]) => ({ char, count, as }));
-const replacements = ref(props.ext === 'ans' ? listed(project.cells) : []);
+const replacements = ref(props.ext === 'ans' ? listed(cellsAs(project.cells, project.drawingFont, 'bytes')) : []);
 // An animated .ans: what every frame holds, once they're built.
 if (props.ext === 'ansimation') {
-  project.animationCells().then((frames) => { replacements.value = listed((function* all() { for (const cells of frames) yield* cells; })()); });
+  project.animationCells().then((frames) => { replacements.value = listed((function* all() { for (const cells of frames) yield* cellsAs(cells, project.drawingFont, 'bytes'); })()); });
 }
 
 async function save() {

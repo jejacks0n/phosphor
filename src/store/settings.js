@@ -28,6 +28,7 @@ export const SETTINGS = [
   { key: 'fontBlocks', default: '', group: 'setup', pipeline: false }, // the slots the drawing's font draws its eight blocks from (BitmapFont.encodeBlocks), '' for the ones found
   { key: 'fontLines', default: '', group: 'setup', pipeline: false, most: MOST_FONT_PART }, // the font's own line styles (FontLines.encodeLines), '' for none
   { key: 'fontSets', default: '', group: 'setup', pipeline: false, most: MOST_FONT_PART }, // the font's own character sets (FontLines.encodeSets), '' for none
+  { key: 'fontCharset', default: '', group: 'setup', pipeline: false }, // the font's character set, 'cp437' or 'latin1' (BitmapFont.CHARSETS); '' guessed from its name
   { key: 'charsAscii', default: ' .:*%#@', group: 'setup', pipeline: false, most: MOST_LIST },
   { key: 'seed', default: () => generateSlug(2), group: 'setup', get help() { return t('settings.seed.help'); } },
   { key: 'charChoice', default: 'random', group: 'setup', pipeline: false, get help() { return t('settings.charChoice.help'); } },

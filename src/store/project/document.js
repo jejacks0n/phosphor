@@ -11,7 +11,7 @@ import { cellsPng } from '@/lib/PngFile.js';
 import { AnsiFile } from '@/lib/AnsiFile.js';
 import { readArtFile } from '@/lib/ArtFile.js';
 import { knownBlocksOf, loadFonts, addBitmapFont, storedBitmapFont } from '@/lib/userFonts.js';
-import { decodeBlocks, decodeFont, fontChars, fontId } from '@/lib/BitmapFont.js';
+import { bytesAsCells, cellsAs, charsetOf, decodeBlocks, decodeFont, fontChars, fontId, fromText } from '@/lib/BitmapFont.js';
 import { sauceFont } from '@/lib/fontLibrary.js';
 import { asksWidth, fontSettingsOf } from '@/store/project/font.js';
 import { notSetUp } from '@/lib/fontSetup.js';
@@ -134,7 +134,7 @@ function showParts({ settings, imageBuffer, editCells, baseRecords, shapes, laye
   const own = this.layers; // replaceImage starts them over
   const pickedBefore = useWorkspaceStore().pickedLayer; // and the pick
   // A setting the file doesn't have (it's older than the setting) is its default, not the last document's.
-  this.replaceImage(image, imageBuffer, { ...settingDefaults(), ...settings, ...(!settings?.fontBitmap && !this._takingProject && { fontBitmap: this.fontBitmap, fontName: this.fontName, fontBlocks: this.fontBlocks, fontLines: this.fontLines, fontSets: this.fontSets, fontWidth: this.fontWidth }), filename, fileExt, savedToFile: false, ...(documentId && { documentId }), ...(fileId !== undefined && { fileId }) });
+  this.replaceImage(image, imageBuffer, { ...settingDefaults(), ...settings, ...(!settings?.fontBitmap && !this._takingProject && { fontBitmap: this.fontBitmap, fontName: this.fontName, fontBlocks: this.fontBlocks, fontLines: this.fontLines, fontSets: this.fontSets, fontWidth: this.fontWidth, fontCharset: this.fontCharset }), filename, fileExt, savedToFile: false, ...(documentId && { documentId }), ...(fileId !== undefined && { fileId }) });
   try {
     // Saved with its scale: the whole layer, reaching past the grid if it was shrunk. Older
     // files: paint at the image's size or the grid's.
@@ -316,7 +316,7 @@ export const documentActions = {
         }
       }
       // An XBin's own font, with the lines, sets and width answer kept in this browser for it.
-      const own = art.xbin && art.font && { ...art.font, lines: stored?.lines, sets: stored?.sets, width: stored?.width };
+      const own = art.xbin && art.font && { ...art.font, lines: stored?.lines, sets: stored?.sets, width: stored?.width, ...(stored?.charset && { charset: stored.charset }) };
       const ask = asksWidth(named ?? own); // narrow with no answer: opened narrow, and asked
       const settings = {
         ...settingDefaults(),
@@ -324,7 +324,7 @@ export const documentActions = {
         rows: 2 * art.rows,
         ...nameOf(file),
         // the font in use stays, but an XBin sets it: its own, or none (IBM VGA, below)
-        ...(named || art.xbin ? fontSettingsOf(named ?? own) : { fontBitmap: this.fontBitmap, fontName: this.fontName, fontBlocks: this.fontBlocks, fontLines: this.fontLines, fontSets: this.fontSets, fontWidth: this.fontWidth }),
+        ...(named || art.xbin ? fontSettingsOf(named ?? own) : { fontBitmap: this.fontBitmap, fontName: this.fontName, fontBlocks: this.fontBlocks, fontLines: this.fontLines, fontSets: this.fontSets, fontWidth: this.fontWidth, fontCharset: this.fontCharset }),
         ...(Array.isArray(art.palette) && art.palette.some((hex, i) => hex !== PALETTES.cga[ANSI_OF_DOS[i]].hex)
           ? { quantize: 'palette', palette: art.palette.join(' ') } // an XBin's own 16, in its DOS order
           : { quantize: Array.isArray(art.palette) ? 'cga' : art.palette }),
@@ -345,7 +345,12 @@ export const documentActions = {
       };
       // As an image: the cells drawn into the picture in the font the drawing opens in, and the base alone, nothing pinned,
       // with the characters picked again By shape from the file's own (fitted to that font, as processParams fits them).
-      const font = layer === 'picture' && drawingFontOf({ ...sauceDefaults(), ...settings });
+      // In a Latin-1 font a UTF-8 file's characters are text, é going in at its byte (fromText), and a CP437 file's are its
+      // bytes, each its slot's own (bytesAsCells). An XBin's are its font's slots already.
+      const drawn = drawingFontOf({ ...sauceDefaults(), ...settings });
+      if (art.text && charsetOf(drawn) === 'latin1') art = { ...art, cells: art.cells.map((cell) => (cell && !cell.wide ? { ...cell, char: fromText(cell.char, drawn) } : cell)) };
+      else if (!art.xbin) art = { ...art, cells: bytesAsCells(art.cells, drawn) };
+      const font = layer === 'picture' && drawn;
       // A slot 0 (␀) comes only with an XBin's font, which the drawing opens in, so it's that font's glyph (with no font
       // the reader gives byte 0 as CP437's space).
       const used = layer === 'picture' && [...new Set(art.cells.map((cell) => cell.char))].join(''), chars = font ? fontChars(used, font) : used;
@@ -551,7 +556,7 @@ export const documentActions = {
     const lines = charRowsOf(this.rows);
     // The drawing as its .utf8ans export with no SAUCE, for a terminal the file is printed in (docs/pho.md, In a
     // terminal); made only when the file can be laid out for one.
-    const art = async () => new Uint8Array(await new AnsiFile(this.cols, lines, this.artDrawingCells({ steady: true })).toBlob({ utf8: true, colorMode: this.quantize, iceColors: this.sauceIceColors, sauce: false }).arrayBuffer());
+    const art = async () => new Uint8Array(await new AnsiFile(this.cols, lines, cellsAs(this.artDrawingCells({ steady: true }), this.drawingFont, 'text')).toBlob({ utf8: true, colorMode: this.quantize, iceColors: this.sauceIceColors, sauce: false }).arrayBuffer());
     return new Blob([await phoFile(await cellsPng(this.cols, lines, this.artDrawingCells()), project, useWorkspaceStore().saveForTerminal ? art : null)], { type: 'application/octet-stream' });
   },
 
@@ -691,12 +696,13 @@ export const documentActions = {
       if (blink) this.commitPending();
       const still = blink && this.steadyCells();
       const frames = blink ? [true, false].map((lit) => still.map((cell) => blinkCell(cell, blink, lit))) : await this.animationCells();
+      const as = (kind) => frames.map((frame) => cellsAs(frame, this.drawingFont, kind)); // a Latin-1 font's text and bytes (BitmapFont.cellsAs)
       const durations = blink ? [BLINK_MS, BLINK_MS] : this.frames.map((frame) => frameDuration(frame, this.fps));
       if (format === 'ansimation' || format === 'utf8ansimation') {
         const utf8 = format === 'utf8ansimation';
-        return new Blob([AnsiFile.animationBytes(this.cols, lines, frames, { utf8, colorMode: this.quantize, iceColors: this.sauceIceColors, sauce: sauce && this.sauceFields() })], { type: 'application/octet-stream' });
+        return new Blob([AnsiFile.animationBytes(this.cols, lines, as(utf8 ? 'text' : 'bytes'), { utf8, colorMode: this.quantize, iceColors: this.sauceIceColors, sauce: sauce && this.sauceFields() })], { type: 'application/octet-stream' });
       } else if (format === 'cast') {
-        return new Blob([castText(this.cols, lines, frames, durations.map((ms) => ms / 1000), { colorMode: this.quantize })], { type: 'application/x-asciicast' });
+        return new Blob([castText(this.cols, lines, as('text'), durations.map((ms) => ms / 1000), { colorMode: this.quantize })], { type: 'application/x-asciicast' });
       } else if (format === 'mp4') {
         const bytes = await videoFile(frames, this.cols, lines, durations, {
           smooth: useWorkspaceStore().smoothText,
@@ -770,15 +776,15 @@ export const documentActions = {
     if (ext === 'bin' && this.quantize !== 'cga') throw Object.assign(new Error('BinaryText holds CGA\'s 16'), { userMessage: t('export.errors.binPalette') });
     const blob = await busyWhile(saving(`${filename}.${ext}`), async () => {
       const cells = this.steadyCells(); // without iCE colors, as the ANSI view shows them
-      if (ext === 'txt') return new Blob([`${selectionText(cells, this.cols, { c0: 0, r0: 0, c1: this.cols - 1, r1: lines - 1 })}\n`], { type: 'text/plain;charset=utf-8' });
+      if (ext === 'txt') return new Blob([`${selectionText(cellsAs(cells, this.drawingFont, 'text'), this.cols, { c0: 0, r0: 0, c1: this.cols - 1, r1: lines - 1 })}\n`], { type: 'text/plain;charset=utf-8' });
       return (ext === 'png'
         ? drawnCells(this.cols, lines, { smooth }, ({ width, height, rgba }) => pngBlob(width, height, rgba(cells)))
         : ext === 'xb'
         // NON_BLINK as the drawing shows it: blinking only in a 16-color drawing, so another palette's 8 to 15 stay steady
           ? new Blob([writeXBin({ cols: this.cols, rows: lines, cells, palette: this.xbinPalette, font: this.drawingFont ?? await vgaBitmapFont(), sauce: sauce && this.sauceFields(), iceColors: !this.blinkingBackgrounds })], { type: 'application/octet-stream' })
           : ext === 'bin'
-            ? new Blob([writeBinaryText({ cols: this.cols, rows: lines, cells, sauce: this.sauceFields() })], { type: 'application/octet-stream' })
-            : new AnsiFile(this.cols, lines, cells).toBlob({
+            ? new Blob([writeBinaryText({ cols: this.cols, rows: lines, cells: cellsAs(cells, this.drawingFont, 'bytes'), sauce: this.sauceFields() })], { type: 'application/octet-stream' })
+            : new AnsiFile(this.cols, lines, cellsAs(cells, this.drawingFont, ext === 'utf8ans' ? 'text' : 'bytes')).toBlob({
               sauce: sauce && this.sauceFields(),
               colorMode: this.quantize,
               iceColors: this.sauceIceColors,
