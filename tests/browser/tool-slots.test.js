@@ -107,3 +107,20 @@ test('a narrow toolbar lists a hidden slot\'s tools one by one in the ⋯ menu',
   choices().find((b) => b.textContent.trim() === 'Zoom').click();
   expect(workspace.activeTool).toBe('zoom');
 });
+
+// The ⋯ lights up with the active tool in it, its icon in text-on-accent; the menu's other icons keep text-faint, as
+// under a theme whose text-on-accent is the menu's own black (BBS) they'd vanish.
+test('with the active tool in the ⋯ menu, only the ⋯ and that tool\'s icons take text-on-accent', async () => {
+  const { workspace } = await toolbar('output', 420);
+  host.style.setProperty('--text-faint', 'rgb(0, 170, 170)');
+  host.style.setProperty('--text-on-accent', 'rgb(1, 2, 3)');
+  workspace.setActiveTool('zoom');
+  await frame();
+  const more = host.querySelector('article.tools-menu:not(.tool-slot) .dropdown-trigger');
+  expect(getComputedStyle(more.querySelector('svg')).fill).toBe('rgb(1, 2, 3)');
+  more.click();
+  await nextTick();
+  const fills = Object.fromEntries(choices().map((b) => [b.textContent.trim(), getComputedStyle(b.querySelector('svg')).fill]));
+  expect(fills.Zoom).toBe('rgb(1, 2, 3)');
+  expect(Object.entries(fills).filter(([name, fill]) => name !== 'Zoom' && fill !== 'rgb(0, 170, 170)')).toEqual([]);
+});

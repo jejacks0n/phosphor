@@ -162,6 +162,7 @@ div.dropdown-content {
   color: inherit;
   border-radius: 6px;
   min-width: 140px;
+  width: max-content; /* its longest item's width, so it flips where that doesn't fit rather than wrap into the room left */
   max-width: calc(100vw - 8px);
   display: flex;
   flex-direction: column;

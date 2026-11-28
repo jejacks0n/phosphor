@@ -61,6 +61,26 @@ test('at the window\'s edges it flips to the side that fits', async () => {
   expect(at.top).toBeGreaterThanOrEqual(0);
 });
 
+// It's as wide as its longest item: it flips where that doesn't fit, rather than squeezing into the room on the side it
+// lines up with and wrapping (a theme's bigger words made the ⋯ menu's "Swap cell FG/BG" wrap at a phone's width).
+test('where its items don\'t fit on the side it lines up with, it flips rather than wrap them', async () => {
+  host = document.createElement('div');
+  Object.assign(host.style, { position: 'fixed', right: '120px', top: '200px' });
+  document.body.append(host);
+  app = createApp({
+    render: () => h(DropdownMenu, { label: 'Menu', align: 'left' }, () => ['One', 'An item too long to fit on that side'].map((name) => h('button', name))),
+  }).use(i18n);
+  app.mount(host);
+  host.querySelector('.dropdown-trigger').click();
+  await nextTick();
+  const menu = host.querySelector('.dropdown-content');
+  for (const animation of menu.getAnimations()) animation.finish();
+  const [short, long] = [...menu.querySelectorAll('button')].map((button) => button.getBoundingClientRect().height);
+  expect(long).toBe(short);
+  const trigger = host.querySelector('.dropdown-trigger').getBoundingClientRect(), at = menu.getBoundingClientRect();
+  expect(Math.round(at.right)).toBe(Math.round(trigger.right));
+});
+
 test('nothing it\'s in clips it: in a small box that hides what overflows, and is transformed, its last item takes a press', async () => {
   const { menu } = await open({ box: { width: '80px', height: '30px', overflow: 'hidden', transform: 'translateX(0)' } });
   const last = [...menu.querySelectorAll('button')].at(-1), { left, top, width, height } = last.getBoundingClientRect();
