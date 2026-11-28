@@ -4,6 +4,7 @@ import { charRowsOf } from '@/lib/Cells';
 import { usePaletteStore } from '@/store/PaletteStore';
 import { toast } from '@/composables/useToast';
 import { cellWidth } from '@/lib/CharWidth';
+import { fromText } from '@/lib/BitmapFont.js';
 import { isFormField, isTextInput, typesIn } from '@/lib/fields';
 import { snapCursor } from '@/document/wideChars';
 import { t } from '@/i18n/index.js';
@@ -11,7 +12,8 @@ import { refusesHidden, sayColorsKept } from '@/tools';
 import { refusedNoCells, sayBaseOnEveryFrame } from '@/store/project/shared.js';
 
 // Type one character at the Text tool's cursor and move right by its width (the keyboard and the
-// F-key strip). The cursor never rests on a wide character's trail.
+// F-key strip). The cursor never rests on a wide character's trail. char: as a cell holds it (a palette's glyph); typed
+// text goes through typeKey, which gives it the byte the drawing's font's set does (BitmapFont.fromText).
 export function typeAtCursor(project, workspace, char) {
   const cursor = workspace.textCursor;
   if (!cursor || refusesHidden({ project, workspace })) return;
@@ -48,6 +50,9 @@ export function flipAtCursor(project, workspace) {
   project.commitEdit();
 }
 
+// Text from the keyboard, an input method or a paste, at the cursor: in a Latin-1 font, é at its byte.
+const typeKey = (project, workspace, char) => typeAtCursor(project, workspace, project.drawingFont ? fromText(char, project.drawingFont) : char);
+
 // A paste: typed from the cursor (typeLines), one undo step of its own.
 export function typeText(project, workspace, text) {
   project.commitPending();
@@ -70,7 +75,7 @@ function typeLines(project, workspace, text) {
       workspace.textCursor = snapCursor(project.cells, project.cols, moveCursor({ col: start.col, row }, 0, 1, project.cols, charRowsOf(project.rows)), 0);
     } else if (!full) {
       const before = workspace.textCursor.col;
-      typeAtCursor(project, workspace, action.char);
+      typeKey(project, workspace, action.char);
       full = workspace.textCursor.col - before < cellWidth(action.char);
     }
   }
@@ -107,7 +112,7 @@ export function useTextTool(project, workspace, textInput) {
     const { col, row } = workspace.textCursor ?? {};
     const mode = workspace.typingMode;
     switch (action.type) {
-      case 'char': typeAtCursor(project, workspace, action.char); break;
+      case 'char': typeKey(project, workspace, action.char); break;
       case 'move': move(action.dc, action.dr); break;
       case 'home': move(-col, 0); break;
       case 'end': move(project.cols, 0); break;

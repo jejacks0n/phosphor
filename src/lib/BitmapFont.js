@@ -32,13 +32,23 @@ const memo = (make) => {
   };
 };
 
-export const blocksOf = memo((font) => font.blocks ?? findBlocks(font));
+// The blocks a font's pixels put where (findBlocks), but in a Latin-1 font none at its CP437 home: those slots are
+// Latin-1's ° ± ² Û Ü Ý Þ ß, which a shade's or a block's test can take for one. Set on the Fonts page, a block goes anywhere.
+export const foundBlocks = (font) => {
+  const found = findBlocks(font);
+  return charsetOf(font) === 'latin1' ? found.map((s, i) => (s === BLOCKS[i].slot ? null : s)) : found;
+};
+export const blocksOf = memo((font) => font.blocks ?? foundBlocks(font));
 
 // The character each slot is held as: the block characters at their font's slots, and the characters
 // those slots displaced in the slots left over. A slot several blocks share is held as the block whose
 // CP437 home it is, else the first of them in BLOCKS order.
 export const slotChars = (font) => (font ? fontSlotChars(font) : SLOT_CHARS);
+// A Latin-1 font's slots go by their bytes, every one: a block it draws (found, or set on the Blocks tab) is another name
+// for its slot (slotsOf), and CP437's block slots, Latin-1's ° ± ² Û Ü Ý Þ ß, are held by number. So no block moves a
+// byte, and a file reads and saves as it is whatever blocks the font keeps where.
 const fontSlotChars = memo((font) => {
+  if (charsetOf(font) === 'latin1') return SLOT_CHARS.map((c, i) => (BLOCK_CHARS.has(c) ? String.fromCodePoint(0xE000 + i) : c));
   const chars = new Array(256);
   const displaced = [];
   blocksOf(font).forEach((s, i) => {
@@ -67,11 +77,105 @@ export const slotsOf = memo((font) => {
 export const slotOf = (char, font = null) => (font ? slotsOf(font) : SLOTS).get(char.normalize('NFC')) ?? null;
 // Whether the font has a slot for each of the ten quadrant characters (no font, a display font, does).
 export const hasQuadrants = (font = null) => !font || [...'▘▝▖▗▚▞▛▜▙▟'].every((c) => slotOf(c, font) !== null);
+// A slot as a character by its number, U+E000 + slot: what a cell holds for a slot no character is left for (fontSlotChars),
+// and, as text, a slot of a Latin-1 font that Latin-1 gives no character (toText).
+const PRIVATE = 0xE000;
+const slotByNumber = (char) => {
+  const code = char.length === 1 ? char.charCodeAt(0) - PRIVATE : -1;
+  return code >= 0 && code < 256 ? code : null;
+};
+const HOMES = new Map(BLOCKS.map((b) => [b.char, b.slot]));
+
+// What a cell's character shows as in font: itself when the font has a slot for it. Another font's slot by number goes
+// to the same slot here, and in a Latin-1 font a block it doesn't draw to its CP437 home, so a cell keeps its byte from
+// font to font (Ü, Ý and ß sit where CP437 has ▄, ▌ and ▀). Else the nearest CP437 character it has, or a space.
 export const fitFont = (char, font = null) => {
   if (slotOf(char, font) !== null) return char;
+  const slot = slotByNumber(char) ?? (charsetOf(font) === 'latin1' ? HOMES.get(char) : undefined);
+  if (slot !== undefined && slot !== null) return slotChars(font)[slot];
   const near = cp437Substitute(char);
   return slotOf(near, font) !== null ? near : ' ';
 };
+
+// A bitmap font's character set: 'latin1' (ISO 8859-1, as the Amiga's fonts are) or 'cp437'. Its own when it has one
+// (the Fonts page's switch), else guessed from its name. No font, a display font: CP437.
+const LATIN1_NAMES = /^(topaz(plus)?([12](plus)?|a500|a1200|kickstartv\d+)?|microknight(plus)?|p0tnoodle|mosoul|iso0?1t?|iso88591|cp819)(doubled|2x)?$/;
+export const guessCharset = (name = '') => (LATIN1_NAMES.test(name.toLowerCase().replace(/\+/g, 'plus').replace(/[^a-z0-9]/g, '')) ? 'latin1' : 'cp437');
+export const CHARSETS = Object.freeze(['cp437', 'latin1']);
+export const charsetOf = (font) => (!font ? 'cp437' : CHARSETS.includes(font.charset) ? font.charset : guessCharset(font.name));
+
+// The bytes Latin-1 gives a character: printable ASCII, and A0 to FF.
+const latinSlot = (slot) => (slot >= 0x20 && slot < 0x7F) || slot >= 0xA0;
+
+// Text from outside the drawing (typed, pasted, read from a UTF-8 file, a Characters field) as a cell holds it in font.
+// A CP437 font holds it as it is. A Latin-1 font holds a Latin-1 character at its byte (é at E9, which a cell holds as
+// CP437 names that slot, Θ), a slot by number (toText's) at that slot, a block at the slot the font draws it from, and
+// anything else as its ASCII stand-in or a space: never at the slot CP437 would put it (é at 82), which in Latin-1 is
+// another character's or none.
+export function fromText(char, font = null) {
+  if (charsetOf(font) !== 'latin1') return char;
+  const c = char.normalize('NFC'), code = [...c].length === 1 ? c.codePointAt(0) : -1;
+  const slot = slotByNumber(c) ?? (code >= 0 && code < 256 && latinSlot(code) ? code : null);
+  if (slot !== null) return slotChars(font)[slot];
+  if (HOMES.has(c) && slotOf(c, font) !== null) return c;
+  const near = cp437Substitute(c), n = near.charCodeAt(0);
+  return near.length === 1 && n >= 0x20 && n < 0x7F ? near : ' ';
+}
+
+// Cells a CP437 file or a Moebius block was read into (each byte as CP437's character), as a Latin-1 font holds those
+// bytes: each its slot's own character (slotChars), so the byte where CP437 keeps █ stays Û, wherever the font draws a
+// solid. A CP437 font's cells as they are.
+export function bytesAsCells(cells, font) {
+  if (charsetOf(font) !== 'latin1') return cells;
+  const names = slotChars(font);
+  return cells.map((cell) => {
+    const byte = cell && !cell.wide ? SLOTS.get(cell.char) : undefined;
+    return byte === undefined || names[byte] === cell.char ? cell : { ...cell, char: names[byte] };
+  });
+}
+
+// A field that holds characters as cells do, drawn in the font's face (the Characters field, a font's set): its
+// beforeinput. Text typed or pasted in a Latin-1 font goes in at the bytes fromText gives it, in place of what the
+// browser would put; whether it did. setRangeText fires no input, so the field commits on blur too.
+const INSERTS = new Set(['insertText', 'insertFromPaste', 'insertReplacementText']);
+export function typeIntoCells(event, font) {
+  if (!event.data || charsetOf(font) !== 'latin1' || !INSERTS.has(event.inputType)) return false;
+  event.preventDefault();
+  const field = event.target;
+  field.setRangeText(graphemes(event.data).map((g) => fromText(g, font)).join(''), field.selectionStart, field.selectionEnd, 'end');
+  return true;
+}
+// Its compositionend: what a dead key or an input method put in (a composition isn't one beforeinput can stop), taken
+// out again from before the caret and put in at its bytes.
+export function composedIntoCells(event, font) {
+  const field = event.target, end = field.selectionEnd, start = end - (event.data?.length ?? 0);
+  if (!event.data || charsetOf(font) !== 'latin1' || field.value.slice(start, end) !== event.data) return false;
+  field.setRangeText(graphemes(event.data).map((g) => fromText(g, font)).join(''), start, end, 'end');
+  return true;
+}
+
+// A cell's character as text, the other way: itself in a CP437 font; in a Latin-1 one the Latin-1 character of its slot,
+// a block as itself, and a slot Latin-1 gives no character as that slot by number, so the text comes back to the same
+// slots (fromText) and no character stands for two.
+export function toText(char, font = null) {
+  if (charsetOf(font) !== 'latin1') return char;
+  const c = fitFont(char, font), slot = slotOf(c, font);
+  if (slot === null || HOMES.has(c)) return c;
+  return String.fromCodePoint(latinSlot(slot) ? slot : PRIVATE + slot);
+}
+
+// Cells as a file or a copy in font's set holds them. 'text' (a UTF-8 file, plain text, a copy): toText's characters.
+// 'bytes' (.ans, .bin): the character CP437 gives each cell's slot, so the file holds the bytes the cells show. A CP437
+// font's (and no font's) cells as they are. A wide character's two cells stay as they are: no bitmap font draws one.
+export function cellsAs(cells, font, kind) {
+  if (charsetOf(font) !== 'latin1') return cells;
+  const seen = new Map();
+  const as = (char) => {
+    if (!seen.has(char)) seen.set(char, kind === 'text' ? toText(char, font) : SLOT_CHARS[slotOf(fitFont(char, font), font) ?? 32]);
+    return seen.get(char);
+  };
+  return cells.map((cell) => (cell && !cell.wide ? { ...cell, char: as(cell.char) } : cell));
+}
 
 export function fontChars(chars, font = null) {
   const seen = new Set();
@@ -144,11 +248,12 @@ export const ninthSlots = memo((font) => {
   return slots;
 });
 
-// A font's id, its blocks too once they aren't where CP437 puts them, and its drawn width once that isn't 8 (at 9 the
+// A font's id, its blocks too once they aren't where CP437 puts them, Latin-1 when it's in that set, and its drawn width once that isn't 8 (at 9 the
 // ninth column follows the blocks and the line styles, so the key holds the slots it repeats).
 export function fontKey(font) {
   const blocks = blocksOf(font), w = font.cellWidth ?? 8;
-  const key = blocks.every((s, i) => s === CP437_BLOCKS[i]) ? fontId(font) : `${fontId(font)}-${blocks.map((s) => s ?? 'x').join('.')}`;
+  const set = blocks.every((s, i) => s === CP437_BLOCKS[i]) ? fontId(font) : `${fontId(font)}-${blocks.map((s) => s ?? 'x').join('.')}`;
+  const key = charsetOf(font) === 'latin1' ? `${set}-latin1` : set; // its slots go by byte: another face's characters (fontSlotChars)
   if (w === 8) return key;
   return w === 9 ? `${key}-w9-${[...ninthSlots(font)].sort((a, b) => a - b).join('.')}` : `${key}-w${w}`;
 }

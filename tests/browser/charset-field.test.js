@@ -63,3 +63,41 @@ test('without groups the options are flat', async () => {
   const select = await mountWith(PRESETS);
   expect(select.querySelector('optgroup')).toBeNull();
 });
+
+// Its characters are cells' (a Latin-1 font's é is the Θ that is its byte, drawn in the font's face), so text typed or
+// pasted in a Latin-1 font goes in at Latin-1's bytes (#204), and commits on leaving the field.
+test('in a Latin-1 font, typed and pasted text goes in at its bytes and commits on blur', async () => {
+  const font = { name: 'Topaz a500', height: 16, bytes: new Uint8Array(256 * 16) };
+  const changes = [];
+  host = document.createElement('div');
+  document.body.append(host);
+  app = createApp({ render: () => h(CharsetField, { id: 'chars', modelValue: 'ab', presets: PRESETS, font, 'onUpdate:modelValue': (v) => changes.push(v) }) }).use(i18n);
+  app.mount(host);
+  await nextTick();
+  const input = host.querySelector('input');
+  input.focus();
+  input.setSelectionRange(2, 2);
+  for (const [data, inputType] of [['é', 'insertText'], ['ß!', 'insertFromPaste']]) {
+    const event = new InputEvent('beforeinput', { data, inputType, cancelable: true, bubbles: true });
+    input.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+  }
+  expect(input.value).toBe('abΘ\uE0DF!'); // é at E9 (CP437's Θ), ß at DF (no ▀ in this font: the slot by number)
+  // a dead key's é (Option+E, E on a Mac) comes in as a composition, which beforeinput can't stop
+  input.setRangeText('é', 5, 5, 'end');
+  input.dispatchEvent(new CompositionEvent('compositionend', { data: 'é', bubbles: true }));
+  expect(input.value).toBe('abΘ\uE0DF!Θ');
+  input.blur();
+  expect(changes).toEqual(['abΘ\uE0DF!Θ']);
+});
+
+test('in a CP437 font, the browser types as it always has', async () => {
+  host = document.createElement('div');
+  document.body.append(host);
+  app = createApp({ render: () => h(CharsetField, { id: 'chars', modelValue: 'ab', presets: PRESETS, font: null }) }).use(i18n);
+  app.mount(host);
+  await nextTick();
+  const event = new InputEvent('beforeinput', { data: 'é', inputType: 'insertText', cancelable: true, bubbles: true });
+  host.querySelector('input').dispatchEvent(event);
+  expect(event.defaultPrevented).toBe(false);
+});

@@ -1,4 +1,4 @@
-import { drawnWidthOf, encodeBlocks, encodeFont, fontId, narrowWidthOf, pixelAspectOf } from '@/lib/BitmapFont.js';
+import { CHARSETS, charsetOf, drawnWidthOf, encodeBlocks, encodeFont, fontId, narrowWidthOf, pixelAspectOf } from '@/lib/BitmapFont.js';
 import { storeFontPart, withPart } from '@/lib/userFonts.js';
 import { encodeLines, encodeSets } from '@/lib/FontLines.js';
 import { notSetUp } from '@/lib/fontSetup.js';
@@ -21,7 +21,7 @@ const heightOf = (font) => font?.height ?? 16;
 const tallOf = (font, width, nine) => 16 * pixelAspectOf(font && { ...font, cellWidth: drawnWidthOf(font, width, nine) });
 // The settings that hold the drawing's font.
 // settings: the step's own, which may carry others along (the SAUCE font name, Letter spacing), so its before does too.
-const fontKeysOf = (project, settings = {}) => ({ fontBitmap: project.fontBitmap, fontName: project.fontName, fontWidth: project.fontWidth, fontBlocks: project.fontBlocks, fontLines: project.fontLines, fontSets: project.fontSets, ...Object.fromEntries(Object.keys(settings).map((key) => [key, project[key]])) });
+const fontKeysOf = (project, settings = {}) => ({ fontBitmap: project.fontBitmap, fontName: project.fontName, fontWidth: project.fontWidth, fontBlocks: project.fontBlocks, fontLines: project.fontLines, fontSets: project.fontSets, fontCharset: project.fontCharset, ...Object.fromEntries(Object.keys(settings).map((key) => [key, project[key]])) });
 // The parts of the same font a step changes, which undo and redo keep in this browser's copy of it too (keepCopy).
 const partsOf = (before, after) => (before.fontBitmap === after.fontBitmap ? Object.keys(PART_KEYS).filter((key) => after[key] !== before[key]) : []);
 // A font narrower than 8 with no answer (its remembered width) yet: drawn at its own width until it has one, and asked.
@@ -36,6 +36,7 @@ export function fontSettingsOf(font) {
     fontBlocks: font?.blocks ? encodeBlocks(font.blocks) : '',
     fontLines: font?.lines ? encodeLines(font.lines) : '',
     fontSets: font?.sets ? encodeSets(font.sets) : '',
+    fontCharset: CHARSETS.includes(font?.charset) ? font.charset : '',
   };
 }
 // A font's name for a toast; none is the font picked in the Font field.
@@ -165,7 +166,7 @@ function switched(project, settings, picture, w, oldFit, fitAspect, from, to) {
   project.pushWholeLayer(() => apply(before), () => apply(after), bytesHeld(base, before.base, ...layers, after.image !== before.image && after.image), { everyFrame: true });
 }
 
-// The parts of the drawing's font a step changed ('width', 'blocks', 'lines', 'sets'), put in this browser's copy of the font
+// The parts of the drawing's font a step changed ('width', 'blocks', 'lines', 'sets', 'charset'), put in this browser's copy of the font
 // too when it has one, as they now are: an undo or redo, so an XBin opened later gets what the drawing shows. Only
 // while the copy still holds what the step left there (from: the settings undone or redone from): an edit made to the
 // copy since, which has no undo, stays. No from: whatever the copy holds (a width answered). Only the step's maker has
@@ -184,8 +185,8 @@ function keepCopy(project, parts, from, bare) {
     }, () => {}); // the copy removed since: nothing to keep
   }
 }
-const PART_KEYS = { fontWidth: 'width', fontBlocks: 'blocks', fontLines: 'lines', fontSets: 'sets' };
-const ENCODE = { width: String, blocks: encodeBlocks, lines: encodeLines, sets: encodeSets };
+const PART_KEYS = { fontWidth: 'width', fontBlocks: 'blocks', fontLines: 'lines', fontSets: 'sets', fontCharset: 'charset' };
+const ENCODE = { width: String, blocks: encodeBlocks, lines: encodeLines, sets: encodeSets, charset: String };
 
 // Something drawn a refit would leave in the wrong place (resizesCanvas), or a working copy with content (its pixels are
 // grid pixels, so it stretches): newHeight regrids, and a cell of another width alone keeps the grid (with frames too).
@@ -257,5 +258,18 @@ export const fontActions = {
       else fontStep(this, font, after, unanswered); // the same height: never a Promise (keepsGrid has no working copy stretched)
     }
     if (own) keepCopy(this, ['fontWidth']);
+  },
+
+  // The drawing's font in a character set (BitmapFont.CHARSETS: 'cp437', or 'latin1' as the Amiga's fonts are), which says
+  // what text typed, pasted, opened from a UTF-8 file or exported as text means. Cells hold bytes, so none is rewritten:
+  // every cell keeps its byte and its glyph. One undo step, kept on this browser's copy of the font too (keepCopy). The
+  // set it's already in (its own, or the one its name gives) is no step.
+  setDrawingFontCharset(charset) {
+    const font = this.drawingFont;
+    if (!font || !CHARSETS.includes(charset) || charsetOf(font) === charset) return;
+    const after = { ...fontKeysOf(this), fontCharset: charset };
+    if (!this.image) this.$patch(after); // no drawing yet: the next one's, with nothing to undo
+    else fontStep(this, font, after);
+    keepCopy(this, ['fontCharset']);
   },
 };

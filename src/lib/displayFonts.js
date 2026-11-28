@@ -8,7 +8,7 @@
  * The 8x16 fonts share the IBM VGA font's cell, so a character one lacks falls back to the next on
  * the same grid (src/assets/fonts/README.md); wide characters and emoji come from the system's fonts.
  */
-import { decodeBlocks, decodeFont, fitFont, fontKey, drawnWidthOf, glyphRows, ninthSlots, slotOf } from './BitmapFont.js';
+import { CHARSETS, decodeBlocks, decodeFont, fitFont, fontKey, drawnWidthOf, glyphRows, ninthSlots, slotOf } from './BitmapFont.js';
 import { decodeLines } from './FontLines.js';
 import { registerBitmapFont, releaseBitmapFont } from './userFonts.js';
 
@@ -82,12 +82,12 @@ const MOST_BITMAPS = 4;
 // narrow width; anything else is 8) and the line styles that 9 repeats a column for, decoded once for each source,
 // blocks, width and lines (null when it doesn't decode), for the MOST_BITMAPS last used.
 const bitmaps = new Map();
-export function bitmapOf({ source, name, blocks, width, lines }) {
-  const key = `${source}|${blocks ?? ''}|${width}|${lines ?? ''}`;
+export function bitmapOf({ source, name, blocks, width, lines, charset }) {
+  const key = `${source}|${blocks ?? ''}|${width}|${lines ?? ''}|${name}|${charset ?? ''}`; // the name too: a set it doesn't name is guessed from it
   let font = bitmaps.get(key);
   if (font === undefined) {
     const decoded = decodeFont(source, name), set = decodeBlocks(blocks), l = decodeLines(lines);
-    font = decoded && { ...decoded, ...(set && { blocks: set }), ...(l && { lines: l }) };
+    font = decoded && { ...decoded, ...(set && { blocks: set }), ...(l && { lines: l }), ...(CHARSETS.includes(charset) && { charset }) };
     if (font) font.cellWidth = drawnWidthOf(font, typeof width === 'number' ? width : 0, width === 9);   // 9, the font's own narrow width, else 8
   }
   bitmaps.delete(key);

@@ -129,9 +129,9 @@ const ownWidthPart = (bytes) => { const own = narrowWidthOf({ bytes }); return o
 export async function loadFonts() {
   const stored = await inStore('readonly', (fonts) => fonts.getAll());
   const usable = [];
-  for (const { id, name, kind, lineHeight, height, data, blocks, lines, sets, width } of stored) {
+  for (const { id, name, kind, lineHeight, height, data, blocks, lines, sets, width, charset } of stored) {
     if (kind === 'bitmap') {
-      usable.push({ id, name, kind, height, ...ownWidthPart(data), ...(width && { width }), ...(blocks && { blocks }), ...(lines && { lines }), ...(sets && { sets }) });
+      usable.push({ id, name, kind, height, ...ownWidthPart(data), ...(width && { width }), ...(blocks && { blocks }), ...(lines && { lines }), ...(sets && { sets }), ...(charset && { charset }) });
       continue;
     }
     try {
@@ -188,8 +188,8 @@ export async function addBitmapFont(file) {
     font = parseRawFont(new Uint8Array(await file.arrayBuffer()), name);
   }
   const id = fontId(font), entry = { id, name: linkedFontOf(id)?.name ?? name, kind: 'bitmap', height: font.height };
-  const old = await inStore('readonly', (fonts) => fonts.get(id)); // the same font again keeps its blocks, lines and sets
-  const { blocks, lines, sets, width } = old ?? {}, kept = { ...(width && { width }), ...(blocks && { blocks }), ...(lines && { lines }), ...(sets && { sets }) };
+  const old = await inStore('readonly', (fonts) => fonts.get(id)); // the same font again keeps its blocks, lines, sets and character set
+  const { blocks, lines, sets, width, charset } = old ?? {}, kept = { ...(width && { width }), ...(blocks && { blocks }), ...(lines && { lines }), ...(sets && { sets }), ...(charset && { charset }) };
   await inStore('readwrite', (fonts) => fonts.put({ ...entry, data: font.bytes, ...kept }));
   return { ...entry, ...ownWidthPart(font.bytes), ...kept };
 }
@@ -198,12 +198,12 @@ export async function addBitmapFont(file) {
 export async function storedBitmapFont(id) {
   const record = await inStore('readonly', (fonts) => fonts.get(id));
   if (!record) throw new Error(t('font.errors.missing'));
-  return { name: record.name, height: record.height, bytes: record.data, ...(record.width && { width: record.width }), ...(record.blocks && { blocks: record.blocks }), ...(record.lines && { lines: record.lines }), ...(record.sets && { sets: record.sets }) };
+  return { name: record.name, height: record.height, bytes: record.data, ...(record.width && { width: record.width }), ...(record.blocks && { blocks: record.blocks }), ...(record.lines && { lines: record.lines }), ...(record.sets && { sets: record.sets }), ...(record.charset && { charset: record.charset }) };
 }
 
 // Keep one part of a stored bitmap font's own setup: key 'width' (the answer to drawing it narrow: its own width, or 8), 'blocks' (the slots its block characters are drawn from),
-// 'lines' (its line styles, FontLines.encodeLines) or 'sets' (its character sets); value null: none, so the font
-// goes back to the found ones. The caller refreshes workspace.userFonts (loadFonts, or the font's entry). Read and
+// 'lines' (its line styles, FontLines.encodeLines), 'sets' (its character sets) or 'charset' (its character set, 'cp437' or
+// 'latin1': BitmapFont.CHARSETS); value null: none, so the font goes back to the found ones (the guessed set). The caller refreshes workspace.userFonts (loadFonts, or the font's entry). Read and
 // written in one transaction, so writes made one after another land in that order, none built on a record another
 // has since changed. when: given the part as kept, whether to write (in the same transaction); whether it wrote.
 export async function storeFontPart(id, key, value, { when = () => true } = {}) {

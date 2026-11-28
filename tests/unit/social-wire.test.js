@@ -99,14 +99,14 @@ test('a size from a stranger is held to the font field\'s range, and a size that
 const bitmapSpec = (height = 8, blocks = '', name = 'Slab') => {
   const font = { name, height, bytes: Uint8Array.from({ length: 256 * height }, (_, i) => (i * 7) % 256) };
   const drawn = blocks ? { ...font, blocks: blocks.split('.').map((s) => (s === 'x' ? null : +s)) } : font;
-  return { id: fontId(font), name, family: familyOf(fontKey(drawn)), size: 12, lineHeight: 1, bitmap: true, height, source: encodeFont(font), blocks, width: 8, lines: '' };
+  return { id: fontId(font), name, family: familyOf(fontKey(drawn)), size: 12, lineHeight: 1, bitmap: true, height, source: encodeFont(font), blocks, width: 8, lines: '', charset: '' };
 };
 
 test('a drawing\'s bitmap font goes on the wire whole, and comes off it as the host\'s spec', () => {
   const moved = encodeBlocks(CP437_BLOCKS.map((s, i) => (i === 0 ? 1 : s)));
   for (const spec of [bitmapSpec(), bitmapSpec(16, moved), bitmapSpec(32)]) {
     const onWire = fontOnWire(spec);
-    assert.deepEqual(onWire, { bitmap: true, name: spec.name, height: spec.height, size: 12, source: spec.source, blocks: spec.blocks, width: 8, lines: '' });
+    assert.deepEqual(onWire, { bitmap: true, name: spec.name, height: spec.height, size: 12, source: spec.source, blocks: spec.blocks, width: 8, lines: '', charset: '' });
     assert.deepEqual(fontFor(JSON.parse(JSON.stringify(onWire))), spec);
   }
   assert.notEqual(fontFor(fontOnWire(bitmapSpec(16, moved))).family, fontFor(fontOnWire(bitmapSpec(16))).family);   // its own face
@@ -115,6 +115,14 @@ test('a drawing\'s bitmap font goes on the wire whole, and comes off it as the h
   assert.equal(long.name, 'n'.repeat(60));
   assert.equal(fontFor({ ...fontOnWire(bitmapSpec()), size: 1e9 }).size, 64);
   assert.equal(fontFor({ ...fontOnWire(bitmapSpec()), size: 'big' }).size, 8);   // its height
+});
+
+test('a bitmap font\'s character set comes off the wire, in a face of its own; one a stranger makes up is the name\'s guess (#204)', () => {
+  const latin = fontFor(fontOnWire({ ...bitmapSpec(), charset: 'latin1' }));
+  assert.equal(latin.charset, 'latin1');
+  assert.notEqual(latin.family, fontFor(fontOnWire(bitmapSpec())).family);   // its slots go by byte: its own face's characters
+  assert.equal(fontFor({ ...fontOnWire(bitmapSpec()), charset: 'koi8' }).charset, '');
+  assert.equal(fontFor({ ...fontOnWire(bitmapSpec()), charset: { x: 1 } }).family, fontFor(fontOnWire(bitmapSpec())).family);
 });
 
 test('a bitmap font\'s width comes off the wire when it is 8, 9 or the font\'s own, and is 8 otherwise', () => {

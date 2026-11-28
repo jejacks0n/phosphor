@@ -82,7 +82,7 @@
  */
 import { hex2rgb } from '../lib/ColorUtils.js';
 import { DISPLAY_FONTS, DEFAULT_FONT, MIN_FONT_SIZE, MAX_FONT_SIZE, bitmapOf } from '../lib/displayFonts.js';
-import { MAX_FONT_HEIGHT, decodeBlocks, fontId, fontKey } from '../lib/BitmapFont.js';
+import { CHARSETS, MAX_FONT_HEIGHT, decodeBlocks, fontId, fontKey } from '../lib/BitmapFont.js';
 import { familyOf } from '../lib/userFonts.js';
 import { MAX_COLS, MAX_LINES, MAX_CELLS } from '../lib/Cells.js';
 import { usableChar } from '../lib/CharWidth.js';
@@ -109,11 +109,11 @@ const WIDE = { lead: 1, trail: 2 };
 const WIDE_NAMES = [undefined, 'lead', 'trail'];
 const HEX = /^#[0-9a-f]{6}$/i;
 
-// The host's displayFontSpec as sent: a drawing's bitmap font whole (its base64 and blocks, as the settings hold them),
+// The host's displayFontSpec as sent: a drawing's bitmap font whole (its base64, blocks and character set, as the settings hold them),
 // its name held to MOST_NAME; one of Phosphor's by id; null for a TrueType font loaded from the host's computer, which
 // can't be sent.
 export function fontOnWire(spec) {
-  if (spec.bitmap) return { bitmap: true, name: spec.name.slice(0, MOST_NAME), height: spec.height, size: spec.size, source: spec.source, blocks: spec.blocks, width: spec.width, lines: spec.lines };
+  if (spec.bitmap) return { bitmap: true, name: spec.name.slice(0, MOST_NAME), height: spec.height, size: spec.size, source: spec.source, blocks: spec.blocks, width: spec.width, lines: spec.lines, charset: spec.charset ?? '' };
   return DISPLAY_FONTS.some((f) => f.id === spec.id) ? { id: spec.id, size: spec.size } : null;
 }
 
@@ -132,13 +132,14 @@ export function fontFor(onWire) {
 
 const MOST_FONT_LINES = 8192;   // the longest lines text a stranger sends
 
-function bitmapFontFor({ name, source, blocks, size, width, lines }) {
+function bitmapFontFor({ name, source, blocks, size, width, lines, charset }) {
   if (typeof name !== 'string' || name.length > MOST_NAME || typeof source !== 'string' || source.length > MOST_FONT_SOURCE) return null;
   if (typeof blocks !== 'string' || (blocks && !decodeBlocks(blocks))) return null;   // '': none, so they're found
   if (typeof lines !== 'string' || lines.length > MOST_FONT_LINES) lines = '';   // lines only shape a ninth column: none is no harm
-  const font = bitmapOf({ source, name, blocks, width, lines });   // a width that isn't 8, 9 or the font's own is 8
+  if (!CHARSETS.includes(charset)) charset = '';   // a set it doesn't know: the one its name gives (charsetOf)
+  const font = bitmapOf({ source, name, blocks, width, lines, charset });   // a width that isn't 8, 9 or the font's own is 8
   if (!font) return null;
-  return { id: fontId(font), name, family: familyOf(fontKey(font)), size: sizeOf(size, font.height), lineHeight: 1, bitmap: true, height: font.height, source, blocks, width: font.cellWidth, lines };
+  return { id: fontId(font), name, family: familyOf(fontKey(font)), size: sizeOf(size, font.height), lineHeight: 1, bitmap: true, height: font.height, source, blocks, width: font.cellWidth, lines, charset };
 }
 
 // Cells as [char, fg, bg] (a fourth item for a wide half), the colors as indexes into a table.

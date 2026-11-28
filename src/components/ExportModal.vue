@@ -1,4 +1,5 @@
 <script setup>
+import { cellsAs } from '@/lib/BitmapFont';
 import { ref, computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import ModalDialog from '@/components/ModalDialog.vue';
@@ -66,13 +67,14 @@ const tooTall = computed(() => ['ansimation', 'utf8ansimation'].includes(selecte
 // .ans and .bin are CP437: the characters they can't keep and what each becomes (a .bin keeps the glyphs on control
 // bytes, which an .ans can't). An animated .ans lists what every frame holds, once they're built (a format picked
 // meanwhile keeps its own list).
+// A Latin-1 font's cells as the bytes the file holds (BitmapFont.cellsAs), so its ß and Ü are no stand-ins.
 const listed = (cells, byteOf) => [...AnsiFile.unmappable(cells, byteOf)].map(([char, { count, as }]) => ({ char, count, as }));
 const replacements = ref([]);
 watch(selectedId, (id) => {
-  replacements.value = id === 'ans' ? listed(project.cells) : id === 'bin' ? listed(project.cells, cp437Byte) : [];
+  replacements.value = id === 'ans' ? listed(cellsAs(project.cells, project.drawingFont, 'bytes')) : id === 'bin' ? listed(cellsAs(project.cells, project.drawingFont, 'bytes'), cp437Byte) : [];
   if (id !== 'ansimation') return;
   project.animationCells().then((frames) => {
-    if (selectedId.value === id) replacements.value = listed((function* all() { for (const cells of frames) yield* cells; })());
+    if (selectedId.value === id) replacements.value = listed((function* all() { for (const cells of frames) yield* cellsAs(cells, project.drawingFont, 'bytes'); })());
   });
 }, { immediate: true });
 

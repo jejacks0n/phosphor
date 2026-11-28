@@ -1,4 +1,5 @@
 import { MAX_CELLS, MAX_COLS, MAX_LINES, selectionText } from '@/lib/Cells';
+import { bytesAsCells, cellsAs } from '@/lib/BitmapFont.js';
 import { ctx2d } from '@/lib/Canvas';
 import { VERSION, clipboardHtml, moebiusData, readClipboardHtml } from '@/lib/clipboardBlocks';
 import { flatBlock } from '@/store/project/selection.js';
@@ -24,8 +25,8 @@ export function copySelection(project, workspace, rect, ids) {
   workspace.clipboard = block;
   workspace.clipboardId = id;
   workspace.clipboardText = null;
-  const text = selectionText(project.cells, project.cols, rect);
-  const html = clipboardHtml({ ...moebiusData(project.cells, project.cols, rect, project.quantize), phosphor: encodeBlock(flatBlock(block), id) });
+  const text = selectionText(cellsAs(project.cells, project.drawingFont, 'text'), project.cols, rect); // a Latin-1 font's é as é, and its bytes in Moebius's block
+  const html = clipboardHtml({ ...moebiusData(cellsAs(project.cells, project.drawingFont, 'bytes'), project.cols, rect, project.quantize), phosphor: encodeBlock(flatBlock(block), id) });
   const written = () => { if (workspace.clipboardId === id) workspace.clipboardText = text; };
   if (copyEvent(text, html)) written();
   else navigator.clipboard?.writeText(text).then(written, () => {});
@@ -88,7 +89,8 @@ async function canvasOf(url) {
 // What the system clipboard holds that a drawing can be made of, read outside a paste event (navigator.clipboard.read:
 // browsers allow it in the press that asked, some after a Paste prompt of their own). The first of: shapes or a Select
 // block copied in Phosphor (this tab's own copy as it is now, another tab's as it came), a Moebius block, a picture, text.
-// { shapes, keys }, { block }, { picture: File } or { text }; null with none of those. When the browser won't say, what
+// { shapes, keys }, { block } (moebius: true for Moebius's, whose cells are bytes: BitmapFont.bytesAsCells), { picture: File }
+// or { text }; null with none of those. When the browser won't say, what
 // this tab copied itself stands in (on VECTOR its shapes first, elsewhere its block), and with neither, { refused: true }.
 // items: the clipboard as read already, in read's form (the desktop app's menu hands it: handedItems).
 export async function clipboardHeld(workspace, items = null) {
@@ -109,7 +111,7 @@ export async function clipboardHeld(workspace, items = null) {
   const html = await part((type) => type === 'text/html'), found = html && readClipboardHtml(await html.text());
   if (found?.shapes) return found.shapes.id === workspace.vectorClipboardId && ownShapes ? ownShapes : { shapes: found.shapes.shapes, keys: found.shapes.keys ?? null };
   if (found?.phosphor) return found.phosphor.id === workspace.clipboardId && ownBlock ? ownBlock : { block: await decodeBlock(found.phosphor) };
-  if (found?.moebius) return { block: found.moebius };
+  if (found?.moebius) return { block: found.moebius, moebius: true };
   const picture = await part((type) => type.startsWith('image/'));
   if (picture) return { picture: new File([picture], `clipboard.${picture.type.slice(6).replace(/[^a-z0-9].*$/, '')}`, { type: picture.type }) };
   const text = (await (await part((type) => type === 'text/plain'))?.text() ?? '').replace(/\r\n/g, '\n');
@@ -172,7 +174,8 @@ export async function newFromClipboard(project, workspace, items = null) {
         project.editVersion++; // opened as a file is, but it's no file: unsaved, so leaving it asks and autosave keeps it
       } else if (block) {
         if (!(await project.setBlankCanvas({ cols: block.w, rows: 2 * block.h, withLayer: true }))) return false;
-        await busyWhile(t('busy.pasting'), () => project.pasteSelection(block, 0, 0));
+        const pasted = held.moebius ? { ...block, cells: bytesAsCells(block.cells, project.drawingFont) } : block; // Moebius's bytes, as a Latin-1 font holds them
+        await busyWhile(t('busy.pasting'), () => project.pasteSelection(pasted, 0, 0));
       } else {
         const canvas = shapesCanvas(shapes, project.pixelAspect);
         if (!(await project.setBlankCanvas({ cols: canvas.cols, rows: 2 * canvas.lines }))) return false;

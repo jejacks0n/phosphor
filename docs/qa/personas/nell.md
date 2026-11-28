@@ -320,6 +320,12 @@ change one cell on the way.
 - Probes: `extremes`: shrink the window while in full screen, down past a phone's width and back.
 - Rated: no (fonts)
 
+### 35. An Amiga font's letters
+- Does: uses Amiga Topaz 2+ from the library, types `Größe café £5` with the Text tool, pastes `naïve` from a text editor, types `é` into the Characters field and a fill's character, then exports `.txt`, `.utf8ans` and `.ans`; opens the Fonts page and reads its Character set switch, presses CP437, reads the `.txt` export again, and undoes; opens an Amiga `.ans` with ü and ß in IBM VGA and switches to Topaz 2+.
+- Expects: the switch shows CP437 and Latin-1 with Latin-1 pressed; every letter shows as typed, in Topaz's own glyphs; the `.txt` and `.utf8ans` say `Größe café £5` and `naïve`, and the `.ans` holds Latin-1's bytes (ö F6, ß DF, é E9, £ A3); CP437 changes no cell, and the `.txt` then reads CP437's characters for the same bytes (`Gr÷▀e`); undo puts Latin-1 back; the file shows `ü` and `ß` in Topaz where IBM VGA showed `ⁿ` and `▀`.
+- Probes: `extremes`: type `€` and `Θ` in Topaz (a space or a lookalike, never another letter); `undo-redo`: switch the set three times and undo all three.
+- Rated: no (fonts)
+
 **Free time:** she'd make a second style, draw a spiral with each, and undo the lot.
 
 ## Known

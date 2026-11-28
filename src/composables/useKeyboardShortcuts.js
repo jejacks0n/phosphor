@@ -5,6 +5,7 @@ import { stacked } from '@/document/shapes.js';
 import { charRowsOf } from '@/lib/Cells';
 import { copySelection, decodeBlock } from '@/composables/clipboard';
 import { readClipboardHtml } from '@/lib/clipboardBlocks';
+import { bytesAsCells } from '@/lib/BitmapFont.js';
 import { typeText, typingNow } from '@/composables/useTextTool';
 import { takeKey } from '@/lib/commands';
 import { ownsKey, typesIn } from '@/lib/fields';
@@ -258,7 +259,7 @@ export function useKeyboardShortcuts(projectStore, workspaceStore) {
     }
     if (found?.phosphor && !(own && found.phosphor.id === workspaceStore.clipboardId)) {
       decodeBlock(found.phosphor).then((block) => { if (!projectStore._paused) _pasteBlock(at, block); }, () => { if (text) _typeText(at, text); });
-    } else if (found?.moebius) _pasteBlock(at, found.moebius);
+    } else if (found?.moebius) _pasteBlock(at, { ...found.moebius, cells: bytesAsCells(found.moebius.cells, projectStore.drawingFont) }); // Moebius's bytes, as a Latin-1 font holds them
     else if (own && (found?.phosphor || !text || ours === null || text === ours)) _pasteBlock(at);
     else if (text) _typeText(at, text);
   };
