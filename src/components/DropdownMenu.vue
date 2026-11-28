@@ -164,6 +164,7 @@ div.dropdown-content {
   min-width: 140px;
   width: max-content; /* its longest item's width, so it flips where that doesn't fit rather than wrap into the room left */
   max-width: calc(100vw - 8px);
+  box-sizing: border-box; /* the max with its padding and border, so a menu at the max stays in the window */
   display: flex;
   flex-direction: column;
   padding: 4px;

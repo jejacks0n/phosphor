@@ -81,6 +81,32 @@ test('where its items don\'t fit on the side it lines up with, it flips rather t
   expect(Math.round(at.right)).toBe(Math.round(trigger.right));
 });
 
+// Too wide for either side, it wraps at the window's width less 8px, its padding and border inside that too: at its
+// max, the animation bar's Add frame menu on a 320 phone ran 2px off the window.
+test('too wide for either side, it stays in the window, below its trigger or above it with up', async () => {
+  const width = document.documentElement.clientWidth;
+  for (const up of [false, true]) {
+    host = document.createElement('div');
+    Object.assign(host.style, { position: 'fixed', left: `${width / 2 - 20}px`, top: '300px' });
+    document.body.append(host);
+    app = createApp({
+      render: () => h(DropdownMenu, { label: 'Menu', up }, () => ['One', 'An item far too long to fit on either side of its trigger, or in the window on one line'].map((name) => h('button', name))),
+    }).use(i18n);
+    app.mount(host);
+    host.querySelector('.dropdown-trigger').click();
+    await nextTick();
+    const menu = host.querySelector('.dropdown-content');
+    for (const animation of menu.getAnimations()) animation.finish();
+    const trigger = host.querySelector('.dropdown-trigger').getBoundingClientRect(), at = menu.getBoundingClientRect();
+    expect(at.left, `up: ${up}`).toBeGreaterThanOrEqual(0);
+    expect(at.right, `up: ${up}`).toBeLessThanOrEqual(width);
+    expect(at.width, `up: ${up}`).toBeLessThanOrEqual(width - 8); // its border and padding inside the window less 8px too
+    expect(Math.round(up ? trigger.top - at.bottom : at.top - trigger.bottom), `up: ${up}`).toBe(4);
+    app.unmount();
+    host.remove();
+  }
+});
+
 test('nothing it\'s in clips it: in a small box that hides what overflows, and is transformed, its last item takes a press', async () => {
   const { menu } = await open({ box: { width: '80px', height: '30px', overflow: 'hidden', transform: 'translateX(0)' } });
   const last = [...menu.querySelectorAll('button')].at(-1), { left, top, width, height } = last.getBoundingClientRect();
