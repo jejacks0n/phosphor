@@ -261,6 +261,34 @@ test('Midnight and OLED are dark themes and Rain a light one, each setting every
   expect([oled.colors.background, oled.colors['surface-dark']]).toEqual(['#000000', '#000000']);
 });
 
+// BBS is text mode: every color one of the 16 CGA colors (ColorUtils.js), see-through only where a slot has to be (the
+// Magic Wand's tint, over the art) or is off (the glow over the art's corner), and the interface in IBM's VGA font,
+// its sizes snapped to eights so the font is drawn at its own 16 pixels or 8.
+test('BBS is a dark theme of the 16 CGA colors in the VGA font, setting every color slot', async () => {
+  const { CGA_COLORS_STR } = await import('../../src/lib/ColorUtils.js');
+  const manifest = readManifest(readFileSync(new URL('../../plugins/bbs/phosphor-plugin.json', import.meta.url), 'utf8'));
+  const [bbs] = manifest.themes;
+  expect([manifest.phosphor, bbs.base]).toEqual([2, 'dark']);
+  expect(Object.keys(bbs.colors).sort()).toEqual([...COLOR_SLOTS].sort());
+  const cga = CGA_COLORS_STR.split(' ');
+  const notCga = Object.entries(bbs.colors).filter(([slot, hex]) => !cga.includes(hex.slice(0, 7)) || (hex.length > 7 && !['wand-fill', 'background-highlight'].includes(slot)));
+  expect(notCga).toEqual([]);
+  expect(bbs.fonts).toEqual({ ui: ['IBM VGA 8x16', 'monospace'], mono: ['IBM VGA 8x16', 'monospace'], scale: 1.3333, snap: 8 });
+  for (const words of ['text', 'text-dim', 'text-muted', 'text-faint']) { // faint too: it's a field's placeholder, on blue
+    for (const ground of ['background', 'surface-0', 'surface-1', 'surface-2', 'surface-3']) {
+      expect([words, ground, contrast(bbs.colors[words], bbs.colors[ground]) >= 4.5]).toEqual([words, ground, true]);
+    }
+  }
+  // surface-4 is CGA's dark gray: only the Animate switch's track, a hovered clear button and a chosen command's keys
+  // are on it, in text; the switch's thumb, in text-dim, is a part of a control, held to 3:1.
+  expect(contrast(bbs.colors.text, bbs.colors['surface-4'])).toBeGreaterThanOrEqual(4.5);
+  expect(contrast(bbs.colors['text-dim'], bbs.colors['surface-4'])).toBeGreaterThanOrEqual(3);
+  expect(contrast(bbs.colors['text-on-accent'], bbs.colors.accent)).toBeGreaterThanOrEqual(4.5);
+  expect(contrast(bbs.colors['text-on-accent'], bbs.colors.tooltip)).toBeGreaterThanOrEqual(4.5);
+  expect(contrast(bbs.colors['text-inverted'], bbs.colors['accent-hot'])).toBeGreaterThanOrEqual(4.5);
+  for (const ground of ['danger', 'danger-hover']) expect(contrast(bbs.colors['text-on-accent'], bbs.colors[ground])).toBeGreaterThanOrEqual(4.5);
+});
+
 // WCAG's contrast ratio of two #rrggbb colors, from their relative luminance.
 const luminance = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255)
   .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
