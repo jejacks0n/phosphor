@@ -8,7 +8,7 @@ import { useDrawingStore } from '@/store/DrawingStore';
 import { getEffectiveColor } from '@/lib/PixelTransforms';
 import { getTool } from '@/tools';
 import { selectOp } from '@/tools/select';
-import { slotOf } from '@/lib/BitmapFont';
+import { slotOf, toText } from '@/lib/BitmapFont';
 import { cp437Byte } from '@/lib/Cp437';
 import { shortcut } from '@/lib/keyLabels';
 import { useLayerName } from '@/composables/useLayerName';
@@ -35,6 +35,8 @@ const pick = computed(() => workspace.lastPick);
 const shown = (hex) => getEffectiveColor(hex, project, project.activePalette);
 // The character's code, in decimal: its slot in the drawing's font, else its CP437 byte; none when it has neither.
 const code = (char) => (project.drawingFont ? slotOf(char, project.drawingFont) : cp437Byte(char));
+// The character as text, in the bar's font: a Latin-1 font's slot as its letter (BitmapFont.toText), é where CP437 has Θ.
+const glyph = (char) => (char === ' ' ? '␣' : project.drawingFont ? toText(char, project.drawingFont) : char);
 
 const cursor = computed(() => workspace.textCursor);
 const cell = computed(() => cursor.value && project.cells[cursor.value.row * project.cols + cursor.value.col]);
@@ -116,7 +118,7 @@ const backTo100 = () => {
     <template v-if="tool === 'text'">
       <template v-if="cursor && cell">
         <span>Col <b class="col">{{ cursor.col + 1 }}</b> Row <b class="row">{{ cursor.row + 1 }}</b></span>
-        <span>Char <b class="glyph">{{ cell.char === ' ' ? '␣' : cell.char }}</b><template v-if="code(cell.char) !== null"> <b class="code">{{ code(cell.char) }}</b></template> <span class="origin">{{ t(`status.origin.${origin('char')}`) }}</span></span>
+        <span>Char <b class="glyph">{{ glyph(cell.char) }}</b><template v-if="code(cell.char) !== null"> <b class="code">{{ code(cell.char) }}</b></template> <span class="origin">{{ t(`status.origin.${origin('char')}`) }}</span></span>
         <span>FG <i class="swatch" :title="cell.fg.hex" :style="{ backgroundColor: cell.fg.hex }"></i><b class="hex">{{ cell.fg.hex }}</b> <span class="origin">{{ t(`status.origin.${origin('fg')}`) }}</span></span>
         <span>BG <i class="swatch" :title="cell.bg.hex" :style="{ backgroundColor: cell.bg.hex }"></i><b class="hex">{{ cell.bg.hex }}</b> <span class="origin">{{ t(`status.origin.${origin('bg')}`) }}</span></span>
       </template>

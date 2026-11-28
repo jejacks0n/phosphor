@@ -1000,7 +1000,7 @@
       "groupPicked": "{n} choisi | {n} choisis",
       "tagReady": "Prête à peindre",
       "tagGroups": {"machine": "Machine", "shape": "Forme", "chars": "Caractères", "collection": "Collection", "other": "Autre"},
-      "charsets": {"cp437": "CP437", "latin1": "Latin-1", "hebrew": "Hébreu", "arabic": "Arabe", "cyrillic": "Cyrillique", "greek": "Grec", "armenian": "Arménien", "petscii": "PETSCII"},
+      "charsets": {"cp437": "CP437", "latin1": "Latin-1", "latin": "Autre latin", "hebrew": "Hébreu", "arabic": "Arabe", "cyrillic": "Cyrillique", "greek": "Grec", "armenian": "Arménien", "petscii": "PETSCII"},
       "load": "+ Charger",
       "loadTitle": "Charger une police depuis votre ordinateur : une police matricielle (.F01 à .F32, ou une planche PNG), ou une police à chasse fixe TrueType, OpenType ou WOFF",
       "inUse": "Utilisée",

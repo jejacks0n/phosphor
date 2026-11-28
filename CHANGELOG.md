@@ -11,7 +11,8 @@ under Unreleased.
 - A bitmap font has a **Character set**, CP437 or **Latin-1**, guessed from its name (the Amiga's Topaz, MicroKnight,
   P0T-NOoDLE and mOsOul are Latin-1) and set on the Fonts page. In a Latin-1 font, text you type or paste, a `.utf8ans`
   or `.txt` you open, and the character palette's Unicode characters go in as Latin-1's (é, ß, £ as the Amiga has
-  them), and the `.utf8ans`, `.txt`, Cast and copied text say them; `.ans`, `.bin` and XBin files keep their bytes.
+  them), and the `.utf8ans`, `.txt`, Cast and copied text, the status bar and the character palette say them; `.ans`,
+  `.bin` and XBin files keep their bytes.
 - The SAUCE tab's **Font name** offers SAUCE's own font names as you type (IBM VGA, IBM VGA25G, IBM EGA43, the Amiga
   fonts, C64 PETSCII, Atari ATASCII and the rest), and still takes any name. **IBM VGA25G** is now one of the names the
   font library knows: an `.ans` that names it opens in the 8×19 CP437 font, and using that font sets the name.
@@ -55,6 +56,9 @@ under Unreleased.
 
 ### Changed
 
+- The font library's **Latin-1** character set holds the fonts Phosphor reads as Latin-1 (the Amiga's, ISO 8859-1,
+  CP819, CP1252); the other Latin code pages (ISO 8859-2 and on, Windows 1250, the Polish and Czech Topazes) are under
+  **Other Latin**.
 - The Magic Wand's selection works with the Select tool: copy, cut, **Delete**, moves, **Stamp**, flips and Rotate act
   on its cells alone, leaving the rest of the rectangle around them as it is. Drag one of its cells to move it.
 - With Vector select, a click on a shape inside the selection's box selects that shape, the top one there; it used to

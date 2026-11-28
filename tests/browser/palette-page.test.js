@@ -286,6 +286,21 @@ test('a font slot whose character a block took says why it can\u2019t be used, a
   expect(palettes.active.glyphs).toEqual(before);
 });
 
+test('a Latin-1 font\'s slot where CP437 keeps █ is its own letter, wherever the font draws a solid (#204)', async () => {
+  const { project, palettes } = await mount();
+  project.setDrawingFont({ ...fontA(), name: 'Topaz', blocks: [0xA0, null, null, null, null, null, null, null] }); // its solid at A0, as Topaz a1200 has it
+  await nextTick();
+  await press(button('Edit'));
+  const glyph = host.querySelectorAll('.grid button.g')[219];
+  expect(glyph.classList.contains('bad')).toBe(false);
+  await userEvent.hover(glyph);
+  await expect.poll(() => host.querySelector('.info').textContent).toContain('Latin-1 219');
+  expect(host.querySelector('.info').textContent).toMatch(/^Û/);
+  expect(host.querySelector('.info').textContent).not.toContain('drawn from');
+  await press(glyph);
+  expect(palettes.active.glyphs).toContain('\uE0DB'); // the slot by number, as the cell holds it
+});
+
 test('the Unicode tab gives way to the font tab when the drawing gets a font', async () => {
   const on = () => host.querySelector('.sources .tabs button.on')?.textContent.trim();
   const glyphs = () => [...host.querySelectorAll('.grid button.g')].map((b) => b.textContent);

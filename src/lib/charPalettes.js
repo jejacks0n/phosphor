@@ -65,9 +65,10 @@ export function forkName(name, existingNames) {
 }
 
 // Whether a character can go in a palette: one a cell can hold (one or two columns wide, as a
-// terminal lays it out), assigned and not private use.
+// terminal lays it out), assigned and not private use, but for a bitmap font's slot by number (U+E000 plus the slot:
+// a Latin-1 font's Û or ß, BitmapFont.fitFont), which any font draws from that slot.
 export function fitsGrid(char) {
-  return usableChar(char) && !/\p{Cn}|\p{Co}/u.test(char);
+  return /^[\uE000-\uE0FF]$/.test(char) || (usableChar(char) && !/\p{Cn}|\p{Co}/u.test(char));
 }
 
 // The find field: a code point (U+2605), part of a Unicode block's name, or pasted characters.
