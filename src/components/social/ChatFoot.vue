@@ -142,8 +142,8 @@ span.who-am-i {   /* on the box's top border and hiding it: each half the color 
   max-width: calc(100% - 16px);
   padding: 0 4px;
   background: linear-gradient(var(--surface-1) 50%, var(--surface-0) 50%);
-  font-family: var(--ui-mono-font-family);
-  font-size: var(--ui-10);
+  font-family: var(--ui-mono-font-family, "JetBrains Mono", monospace);
+  font-size: var(--ui-10, 10px);
   line-height: 14px;
   white-space: nowrap;
   color: var(--text-muted);
@@ -152,7 +152,7 @@ span.who-am-i > span {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: var(--ui-12);
+  font-size: var(--ui-12, 12px);
 }
 span.who-am-i :deep(article.dropdown) {
   display: flex;
@@ -165,8 +165,8 @@ span.who-am-i :deep(.dropdown-trigger) {
   border: 0;
   background: transparent;
   color: var(--text-muted);
-  font-family: var(--ui-mono-font-family);
-  font-size: var(--ui-10);
+  font-family: var(--ui-mono-font-family, "JetBrains Mono", monospace);
+  font-size: var(--ui-10, 10px);
   line-height: 14px;
   box-shadow: none;
   font-weight: normal;
@@ -192,7 +192,7 @@ div.box textarea:focus {
   border-radius: 0;
   background: transparent;
   box-shadow: none;
-  font-size: var(--ui-13);
+  font-size: var(--ui-13, 13px);
   line-height: 18px;
   resize: none;
 }
@@ -220,7 +220,7 @@ div.box button.send.ready:hover {
 
 p.refused {
   margin: 0;
-  font-size: var(--ui-11);
+  font-size: var(--ui-11, 11px);
   color: var(--text-muted);
 }
 p.refused:not(:empty) {
@@ -232,7 +232,7 @@ button.sign-in {
 p.confirm,
 p.silenced {
   margin: 0;
-  font-size: var(--ui-12);
+  font-size: var(--ui-12, 12px);
   text-align: center;
   color: var(--text-muted);
 }

@@ -58,7 +58,7 @@ section.came-by {
 }
 h3 {
   margin: 0;
-  font-size: var(--ui-12);
+  font-size: var(--ui-12, 12px);
   font-weight: 500;
   color: var(--text);
 }
@@ -70,7 +70,7 @@ table {
 }
 th {   /* as SAUCE's labels */
   padding: 0 0 6px 12px;
-  font-size: var(--ui-11);
+  font-size: var(--ui-11, 11px);
   font-weight: 600;
   text-align: left;
   text-transform: uppercase;

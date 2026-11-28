@@ -45,7 +45,7 @@ div.toggle-group button {
   padding: 4px 10px;
   border: 1px solid var(--border);
   border-radius: 0;
-  font-size: var(--ui-12);
+  font-size: var(--ui-12, 12px);
   color: var(--text-dim);
 }
 

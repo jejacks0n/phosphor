@@ -171,7 +171,7 @@ div.counted {
   margin-bottom: 4px;
 }
 div.counted label {
-  font-size: var(--ui-12);
+  font-size: var(--ui-12, 12px);
   font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -186,17 +186,17 @@ textarea {
 }
 p {
   margin: 0;
-  font-size: var(--ui-13);
+  font-size: var(--ui-13, 13px);
 }
 label.include {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: var(--ui-13);
+  font-size: var(--ui-13, 13px);
 }
 p.what {
   margin: 4px 0 14px 24px; /* under the checkbox's words */
-  font-size: var(--ui-12);
+  font-size: var(--ui-12, 12px);
   color: var(--text-muted);
 }
 p.what.off {
@@ -211,7 +211,7 @@ p.public {
 }
 p.with {
   margin-top: 4px;
-  font-size: var(--ui-12);
+  font-size: var(--ui-12, 12px);
   color: var(--text-muted);
 }
 p.error {
@@ -220,7 +220,7 @@ p.error {
 }
 p.sent:not(:empty) {
   margin: 12px 0 16px; /* off the title, as the form is */
-  font-size: var(--ui-14);
+  font-size: var(--ui-14, 14px);
 }
 p.sent a {
   color: var(--accent);

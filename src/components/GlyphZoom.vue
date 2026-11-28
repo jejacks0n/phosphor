@@ -61,7 +61,7 @@ div.glyph {
 div.caption {
   margin-top: 6px;
   color: var(--text-muted);
-  font-size: var(--ui-11);
+  font-size: var(--ui-11, 11px);
   text-align: center;
 }
 </style>

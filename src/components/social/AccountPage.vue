@@ -384,7 +384,7 @@ section {
 }
 h3 {
   margin: 0;
-  font-size: var(--ui-12);
+  font-size: var(--ui-12, 12px);
   font-weight: 600;
   color: var(--text);
 }
@@ -416,14 +416,14 @@ span.detail {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--ui-11);
+  font-size: var(--ui-11, 11px);
   color: var(--text-muted);
 }
 span.username {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-family: var(--ui-mono-font-family);
+  font-family: var(--ui-mono-font-family, "JetBrains Mono", monospace);
   color: var(--text);
 }
 p.help, p.forgot {
@@ -440,7 +440,7 @@ div.qr {
   background: #fff;
 }
 code.key, ul.codes {
-  font-family: var(--ui-mono-font-family);
+  font-family: var(--ui-mono-font-family, "JetBrains Mono", monospace);
   color: var(--text);
 }
 ul.codes {

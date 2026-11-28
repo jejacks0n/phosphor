@@ -83,7 +83,7 @@ div.groups {
 
 h4 {
   margin: 14px 0 6px;
-  font-size: var(--ui-11);
+  font-size: var(--ui-11, 11px);
   font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -100,7 +100,7 @@ dl {
   grid-template-columns: 11em 1fr;
   gap: 6px 14px;
   margin: 0;
-  font-size: var(--ui-13);
+  font-size: var(--ui-13, 13px);
 }
 
 dt {
@@ -123,14 +123,14 @@ kbd {
   border-radius: 4px;
   background: var(--surface-3);
   color: var(--text);
-  font: var(--ui-12) var(--ui-font-family); /* the system font draws ⌃⌥⇧⌘ as the Mac's menus do; a monospace one's ⇧ is tiny */
+  font: var(--ui-12, 12px) var(--ui-font-family); /* the system font draws ⌃⌥⇧⌘ as the Mac's menus do; a monospace one's ⇧ is tiny */
   letter-spacing: 0.1em;
   white-space: nowrap;
 }
 
 p.note {
   margin: 12px 0 0;
-  font-size: var(--ui-12);
+  font-size: var(--ui-12, 12px);
   color: var(--text-muted);
 }
 

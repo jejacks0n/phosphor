@@ -258,7 +258,7 @@ div.room {
 h2 {
   margin: 0;
   overflow-wrap: anywhere;
-  font-size: var(--ui-14);
+  font-size: var(--ui-14, 14px);
   font-weight: 600;
   color: var(--text);
 }
@@ -271,7 +271,7 @@ p.host span.person {
 p.host {
   margin: 5px 0 0;
   overflow-wrap: anywhere;
-  font-family: var(--ui-mono-font-family);
+  font-family: var(--ui-mono-font-family, "JetBrains Mono", monospace);
   color: var(--text-muted);
 }
 div.tools {
@@ -290,12 +290,12 @@ button.exit {   /* as the host's ⋯ in its place */
   white-space: nowrap;   /* a long room name wraps instead */
   padding: 3px 8px;
   border-radius: 4px;
-  font-size: var(--ui-12);
+  font-size: var(--ui-12, 12px);
   font-weight: 600;
 }
 button.report-room {
   padding: 0;
-  font-size: var(--ui-10);
+  font-size: var(--ui-10, 10px);
   font-weight: 400;
   color: var(--text-faint);
 }
@@ -314,7 +314,7 @@ p.pinned span {
   display: flex;
   justify-content: space-between;
   margin-bottom: 2px;
-  font-size: var(--ui-10);
+  font-size: var(--ui-10, 10px);
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--text-faint);
@@ -339,7 +339,7 @@ div.answers {
 div.answers button {   /* half the row each, and Accept no taller than Not now */
   flex: 1 1 0;
   padding: 10px 12px;
-  font-size: var(--ui-12);
+  font-size: var(--ui-12, 12px);
 }
 p.drawing-notice {
   display: flex;
@@ -359,7 +359,7 @@ label.show-cursors {
   gap: 6px;
   padding: 6px 12px;
   border-bottom: 1px solid var(--border);
-  font-size: var(--ui-11);
+  font-size: var(--ui-11, 11px);
   color: var(--text-muted);
 }
 
@@ -372,7 +372,7 @@ div.list {
 }
 p.more, p.joined, p.presence {
   margin: 6px 0;
-  font-size: var(--ui-11);
+  font-size: var(--ui-11, 11px);
   text-align: center;
   color: var(--text-faint);
 }
@@ -385,7 +385,7 @@ p.presence span {
   overflow-wrap: anywhere;
 }
 span.person {   /* a name in a line of words */
-  font-family: var(--ui-mono-font-family);
+  font-family: var(--ui-mono-font-family, "JetBrains Mono", monospace);
   font-weight: 600;
   color: var(--text);
 }
@@ -417,14 +417,14 @@ span.name {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-family: var(--ui-mono-font-family);
+  font-family: var(--ui-mono-font-family, "JetBrains Mono", monospace);
   font-weight: 600;
   color: var(--text);
 }
 span.tag {
   padding: 0 6px;
   border-radius: 10px;
-  font-size: var(--ui-10);
+  font-size: var(--ui-10, 10px);
   color: var(--text-muted);
   border: 1px solid var(--border-light);
 }
@@ -438,7 +438,7 @@ span.when > * {
   grid-area: 1 / 1;
 }
 time {
-  font-size: var(--ui-10);
+  font-size: var(--ui-10, 10px);
   color: var(--text-faint);
 }
 p.text {
@@ -447,7 +447,7 @@ p.text {
   color: var(--text);
 }
 p.muted {
-  font-size: var(--ui-10);
+  font-size: var(--ui-10, 10px);
   font-style: italic;
   color: var(--text-faint);
 }
@@ -462,7 +462,7 @@ span.actions {   /* as the time; see-through until wanted (not hidden, so Tab st
 }
 div.message button.link:is(.report, .delete) {
   padding: 0;
-  font-size: var(--ui-10);
+  font-size: var(--ui-10, 10px);
   font-weight: 400;
   letter-spacing: normal;
   color: var(--text-faint);

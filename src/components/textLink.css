@@ -6,7 +6,7 @@ button.text {
   box-shadow: none !important;
   background: transparent;
   font: inherit;
-  font-size: var(--ui-10);
+  font-size: var(--ui-10, 10px);
   font-weight: 600;
   text-transform: uppercase;
   color: var(--text-faint);

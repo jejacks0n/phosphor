@@ -14,7 +14,7 @@ const { t } = useI18n();
 
 <style scoped>
 span.count {
-  font-size: var(--ui-12);
+  font-size: var(--ui-12, 12px);
   font-weight: normal;
   font-variant-numeric: tabular-nums;
   color: var(--text-faint);

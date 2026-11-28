@@ -277,8 +277,8 @@ button.link.inline {
 
 p.build {
   margin: 2px 0 0;
-  font-family: var(--ui-mono-font-family);
-  font-size: var(--ui-11);
+  font-family: var(--ui-mono-font-family, "JetBrains Mono", monospace);
+  font-size: var(--ui-11, 11px);
   color: var(--text-muted);
 }
 
@@ -311,15 +311,15 @@ section.licenses span.license {
 section.licenses details a {
   display: block;
   margin: 4px 0 0 18px;
-  font-family: var(--ui-mono-font-family);
-  font-size: var(--ui-12);
+  font-family: var(--ui-mono-font-family, "JetBrains Mono", monospace);
+  font-size: var(--ui-12, 12px);
   overflow-wrap: anywhere;
 }
 
 section.licenses pre {
   margin: 8px 0 12px 18px;
-  font-family: var(--ui-mono-font-family);
-  font-size: var(--ui-11);
+  font-family: var(--ui-mono-font-family, "JetBrains Mono", monospace);
+  font-size: var(--ui-11, 11px);
   white-space: pre-wrap;
   color: var(--text-muted);
 }

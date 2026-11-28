@@ -23,7 +23,7 @@ div.tab-strip button[role='tab'] {
   background: none;
   color: var(--text-muted);
   font: inherit;
-  font-size: var(--ui-11);
+  font-size: var(--ui-11, 11px);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   cursor: pointer;
@@ -53,7 +53,7 @@ div.tab-strip button[role='tab'] span.count {
   padding: 0 5px;
   border-radius: 8px;
   background: var(--surface-2);
-  font-size: var(--ui-10);
+  font-size: var(--ui-10, 10px);
   font-weight: 400;
   letter-spacing: 0;
   color: var(--text-muted);

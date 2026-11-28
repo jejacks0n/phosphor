@@ -98,7 +98,7 @@ const linkIsYours = computed(() => room.reclaimable.some((r) => r.id === social.
 <style scoped>
 p.replaces {
   margin: 0 0 12px;
-  font-size: var(--ui-12);
+  font-size: var(--ui-12, 12px);
   color: var(--text-muted);
 }
 div.actions {
@@ -124,7 +124,7 @@ div.people-forms p.notice {
   padding: 8px 10px;
   border-radius: 4px;
   background: var(--surface-2);
-  font-size: var(--ui-12);
+  font-size: var(--ui-12, 12px);
   line-height: 1.4;
   color: var(--text-muted);
 }
@@ -137,7 +137,7 @@ div.people-forms div.form-page {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  font-size: var(--ui-12);
+  font-size: var(--ui-12, 12px);
   color: var(--text-dim);
 }
 div.people-forms div.form-page button.back {
@@ -146,7 +146,7 @@ div.people-forms div.form-page button.back {
 }
 div.people-forms :is(div.form-page, div.start-room, div.host-room) h2 {   /* as SAUCE's title */
   margin: 0;
-  font-size: var(--ui-14);
+  font-size: var(--ui-14, 14px);
   font-weight: bold;
   text-transform: uppercase;
   letter-spacing: 0.1em;
@@ -171,7 +171,7 @@ div.people-forms div.form-page p.or {   /* a rule with "or" in it */
   align-items: center;
   gap: 12px;
   margin: 0;
-  font-size: var(--ui-11);
+  font-size: var(--ui-11, 11px);
   font-weight: 600;
   text-transform: uppercase;
   color: var(--text-faint);
@@ -186,7 +186,7 @@ div.people-forms :is(div.form-page, div.start-room, section.settings) label:not(
   display: flex;
   flex-direction: column;
   gap: 6px;
-  font-size: var(--ui-11);
+  font-size: var(--ui-11, 11px);
   font-weight: 600;
   text-transform: uppercase;
   color: var(--text-faint);
@@ -216,7 +216,7 @@ div.people-forms div.form-page a {
 div.people-forms div.form-page p.help,
 div.people-forms div.form-page p.error {
   margin: -10px 0 0;   /* 6px under its field, as a label is over it */
-  font-size: var(--ui-11);
+  font-size: var(--ui-11, 11px);
   line-height: 1.4;
   color: var(--text-muted);
 }
@@ -225,7 +225,7 @@ div.people-forms div.form-page p.error {
 }
 div.people-forms div.form-page form p.error[role=alert] {
   margin: 0;
-  font-size: var(--ui-12);
+  font-size: var(--ui-12, 12px);
 }
 div.people-forms div.form-page hr {
   margin: 0;

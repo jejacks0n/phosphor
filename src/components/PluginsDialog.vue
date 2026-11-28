@@ -307,7 +307,7 @@ div.plugins, div[role='tabpanel'] {
 
 p.intro {
   margin: 0 0 10px;
-  font-size: var(--ui-13);
+  font-size: var(--ui-13, 13px);
   line-height: 1.45;
   color: var(--text-muted);
 }
@@ -328,7 +328,7 @@ li {   /* its text, with its buttons beside it; under it on a narrow window */
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 0 12px;
   padding: 10px 12px;
-  font-size: var(--ui-13);
+  font-size: var(--ui-13, 13px);
 }
 li > :not(div.text, div.act) {
   grid-column: 1 / -1;
@@ -370,7 +370,7 @@ span.badge {   /* as a marketplace card's */
   padding: 1px 5px;
   border: 1px solid var(--accent);
   border-radius: 4px;
-  font-size: var(--ui-9);
+  font-size: var(--ui-9, 9px);
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -432,7 +432,7 @@ p.description {
 
 p.note, p.none {
   margin: 0 0 10px;
-  font-size: var(--ui-13);
+  font-size: var(--ui-13, 13px);
   color: var(--text-muted);
 }
 p.note {
@@ -451,7 +451,7 @@ div.pending p.warn {
 
 p.problem {
   margin: 8px 0 0;
-  font-size: var(--ui-13);
+  font-size: var(--ui-13, 13px);
   color: var(--danger);
 }
 

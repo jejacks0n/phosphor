@@ -68,8 +68,8 @@ div.artist-cursor {
 span.tag, button.off-view {
   background: rgba(0, 0, 0, 0.85);
   color: #ffffff;
-  font-family: var(--ui-mono-font-family);
-  font-size: var(--ui-11);
+  font-family: var(--ui-mono-font-family, "JetBrains Mono", monospace);
+  font-size: var(--ui-11, 11px);
   line-height: 16px;
   white-space: nowrap;
 }

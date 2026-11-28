@@ -125,7 +125,7 @@ function cancel() {
 label {
   display: block;
   margin-bottom: 4px;
-  font-size: var(--ui-12);
+  font-size: var(--ui-12, 12px);
   font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -148,7 +148,7 @@ label.choice {
   align-items: center;
   gap: 8px;
   margin: 14px 0 0;
-  font-size: var(--ui-13);
+  font-size: var(--ui-13, 13px);
   font-weight: normal;
   letter-spacing: normal;
   text-transform: none;
@@ -157,14 +157,14 @@ label.choice {
 
 span.ext {
   flex-shrink: 0;
-  font-family: var(--ui-mono-font-family);
-  font-size: var(--ui-13);
+  font-family: var(--ui-mono-font-family, "JetBrains Mono", monospace);
+  font-size: var(--ui-13, 13px);
   color: var(--text-muted);
 }
 
 p.note {
   margin: 14px 0 6px;
-  font-size: var(--ui-13);
+  font-size: var(--ui-13, 13px);
   line-height: 1.45;
   color: var(--text-muted);
 }
@@ -207,23 +207,23 @@ span.arrow {
 
 span.count {
   margin-left: auto;
-  font-size: var(--ui-12);
+  font-size: var(--ui-12, 12px);
   color: var(--text-muted);
 }
 
 p.hint code {
-  font-family: var(--ui-mono-font-family);
+  font-family: var(--ui-mono-font-family, "JetBrains Mono", monospace);
 }
 
 p.hint {
   margin: 6px 0 0;
-  font-size: var(--ui-12);
+  font-size: var(--ui-12, 12px);
   color: var(--text-muted);
 }
 
 p.problem {
   margin: 8px 0 0;
-  font-size: var(--ui-13);
+  font-size: var(--ui-13, 13px);
   color: var(--danger);
 }
 
