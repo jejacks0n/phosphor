@@ -95,7 +95,7 @@ export function moveRange(frames, key, refs) {
 }
 
 // frame with key's entries as entry says ({ cell, parts, eases, motion }), or taken off with none: a new object.
-function withKey(frame, key, entry) {
+export function withKey(frame, key, entry) {
   const put = (map, value) => {
     const next = new Map(map ?? []);
     if (value) next.set(key, value);

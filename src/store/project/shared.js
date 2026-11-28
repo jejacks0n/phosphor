@@ -14,6 +14,10 @@ import { hex2rgb, rgb2hex } from '@/lib/ColorUtils.js';
 import { CHARSETS, decodeBlocks, decodeFont, drawnWidthOf } from '@/lib/BitmapFont.js';
 import { decodeLines, decodeSets } from '@/lib/FontLines.js';
 import { isShapeKey } from '@/document/shapes.js';
+import { EMPTY_STATE, cellState } from '@/document/frames.js';
+import { withKey } from '@/document/keys.js';
+import { tweenReach } from '@/document/tweens.js';
+import { isGroup } from '@/document/groups.js';
 import { shownShapes } from '@/document/followers.js';
 import { layerChars, layerKey, newLayerId, nextNumber } from '@/document/layerInfo.js';
 import { hashCell, hashPixel, pack } from '@/document/changes.js';
@@ -620,4 +624,80 @@ export function anyoneInside(project) {
 export function anyoneInsideWhy(project) {
   const holder = holderOf(project, Object.values(project._locks).map(({ key }) => key), project._by);
   return holder ? ['art.someoneInside', { name: nameOf(project, holder) }] : null;
+}
+
+// A group lives exactly where its members do, in an animation: what each frame shows of its groups, by frame, taken
+// before something changes the frames (null when there's nothing to keep).
+export function groupLooks(project) {
+  if (!project.hasFrames || !project.frames.some((frame) => [...frame.changes.values()].some(({ cell }) => isGroup(cell)))) return null;
+  return new Map(project.frames.map((frame, i) => [frame, new Map([...project.resolvedOf(i)].flatMap(([key, { cell }]) => (isGroup(cell) ? [[key, cell]] : [])))]));
+}
+
+const frameFields = ({ changes, tweens, motions, parts, splits }) => ({ changes, tweens, motions, parts, splits });
+
+// After that change (frames added, deleted or moved, keys moved, a delete): every frame is left showing a group exactly
+// when it shows something inside it. A record whose group the frame doesn't show (and its group's group, and so on) gets
+// a record of each one missing: as that frame showed it before (looked, groupLooks'), else as the nearest frame did,
+// the last before, else the first after, and it carries on from that frame (one no frame showed stays missing). A group
+// left with nothing inside ends there: its own record, keys and easings come off the frame, and one carried from before
+// is erased. The frames changed, as putStates takes them. Worked out from the frames' own records, without resolvedOf:
+// mid-change, that would note what's showing as the wrong frame's.
+export function keepGroups(project, looked) {
+  if (!looked) return [];
+  const frames = project.frames, records = [];
+  const nearest = (at, key) => {
+    for (let j = at; j >= 0; j--) if (looked.get(frames[j])?.has(key)) return looked.get(frames[j]).get(key);
+    for (let j = at + 1; j < frames.length; j++) if (looked.get(frames[j])?.has(key)) return looked.get(frames[j]).get(key);
+    return null;
+  };
+  let shown = new Map(); // the shapes the frame shows, key to record (resolveOver's, for shapes)
+  frames.forEach((frame, at) => {
+    const carried = frame.kind === 'blank' ? shown : new Map(), next = new Map(carried), held = new Set(); // held: groups with something inside
+    for (const [key, { cell }] of frame.changes) {
+      if (!isShapeKey(key)) continue;
+      if (cell) next.set(key, cell);
+      else next.delete(key);
+    }
+    let state = frame;
+    const put = (key, record) => {
+      if (state === frame) state = { ...frame, changes: new Map(frame.changes) };
+      state.changes.set(key, record);
+    };
+    for (const record of [...next.values()]) {
+      if (isGroup(record)) continue;
+      for (let up = record.in; up && !held.has(up); up = next.get(up).in) {
+        if (!next.has(up)) {
+          const found = nearest(at, up);
+          if (!found) break;
+          put(up, cellState(found, 0, 0));
+          next.set(up, found);
+        }
+        held.add(up);
+      }
+    }
+    for (const [key, record] of next) {
+      if (!isGroup(record) || held.has(key)) continue;
+      state = withKey(state, key);
+      if (state.splits?.has(key)) state.splits = new Set([...state.splits].filter((each) => each !== key));
+      if (carried.has(key)) state.changes.set(key, EMPTY_STATE);
+      next.delete(key);
+    }
+    if (state !== frame) records.push({ frame, was: frameFields(frame), state: frameFields(state) });
+    shown = next;
+  });
+  if (records.length) putStates(project, records, 'state');
+  return records;
+}
+
+// Each of records' frames as its state there (which: 'state', or 'was').
+export function putStates(project, records, which) {
+  for (const record of records) {
+    const at = project.frames.indexOf(record.frame);
+    if (at < 0) continue;
+    const reach = tweenReach(project.frames, at); // a tween across, before
+    Object.assign(record.frame, record[which]);
+    project.staleFrames(Math.min(at, reach, tweenReach(project.frames, at))); // and after
+    project.staleFrames(at);
+  }
+  project.frames = [...project.frames];
 }

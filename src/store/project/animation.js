@@ -16,7 +16,7 @@ import { changedParts, partsOf, samePart } from '@/document/parts.js';
 import { addedKey, deletedKeys, moveRange, movedKeys, partKeys } from '@/document/keys.js';
 import { MOST_LAYERS, keyLayer, layerKey } from '@/document/layerInfo.js';
 import PaintLayer from '@/document/PaintLayer.js';
-import { lockedAmong, newLedger, putLayer } from '@/store/project/shared.js';
+import { groupLooks, keepGroups, lockedAmong, newLedger, putLayer } from '@/store/project/shared.js';
 import { t } from '@/i18n';
 import { toast } from '@/composables/useToast';
 import { useWorkspaceStore } from '@/store/WorkspaceStore.js';
@@ -429,6 +429,80 @@ function putRecords(project, records, unkey, keyLike) {
   project.frames = [...frames];
 }
 
+// changeEverywhere's carry ([[key, from]]): wherever from has a record keying its Transform, on a frame key shows
+// on, key gets a key for it too, valued as it shows there and eased as its own tween across it (addedKey); and
+// where from's Transform jumps there (holds, then changes), key is keyed on the frame before as well, so no tween of its
+// own runs into the jump. Then where key's Transform holds while from's tweens, it takes from's easing and motion, as
+// far as it holds still: to its next key, or the frame before that when it jumps there, or the last frame it shows on
+// (keyed there). { frames, patch }: the frames as they'd be (each one changed a copy) and their new states, at to
+// { changes, tweens, motions, parts }. For Ungroup: the frames between keys look as they did when both only move, with
+// linear tweens or eased alike between keys on the same frames (a curve begun again at a key of key's own isn't the one
+// it cuts, and a turn pivots about each one's own middle); elsewhere only the key frames do.
+function carriedKeys(project, carry) {
+  let frames = project.frames;
+  const patch = new Map(), take = (more) => {
+    if (!more?.size) return;
+    frames = frames.map((frame, at) => (more.has(at) ? { ...frame, ...more.get(at) } : frame));
+    for (const [at, state] of more) patch.set(at, { ...patch.get(at), ...state });
+  };
+  const add = (key, part, at) => take(addedKey(frames, key, part, at, project.pixelAspect));
+  const jumps = (key, a, b) => !samePart(frames[a].changes.get(key).cell, frames[b].changes.get(key).cell, 'transform');
+  for (const [key, from] of carry) {
+    frames.forEach((_, at) => {
+      if (!frames[at].changes.get(from)?.cell) return;
+      if (!setPartsAt(frames, from, at).has('transform')) return;
+      if (lifeAt(frames, key, at).length) add(key, 'transform', at);
+      const before = partKeys(frames, from, at)?.rows.get('transform').findLast((k) => k.at < at);
+      if (before && !before.easing && lifeAt(frames, key, at - 1).length && jumps(from, before.at, at)) add(key, 'transform', at - 1);
+    });
+    frames.forEach((_, at) => {
+      if (!frames[at].changes.get(key)?.cell || frames[at].tweens?.get(key)?.has('transform')) return;
+      const keys = partKeys(frames, key, at), own = keys?.rows.get('transform') ?? [], j = own.findIndex((k) => k.at === at);
+      const theirs = j < 0 ? null : partKeys(frames, from, at)?.rows.get('transform').findLast((k) => k.at <= at);
+      if (!theirs?.easing) return;
+      const next = own[j + 1]?.at, stop = next === undefined ? keys.end : jumps(key, at, next) ? next - 1 : next;
+      if (stop <= at) return; // no frame between to move on
+      if (stop !== next) add(key, 'transform', stop);
+      const frame = frames[at], eases = new Map(frame.tweens?.get(key) ?? []).set('transform', theirs.easing);
+      take(new Map([[at, { tweens: withEases(frame.tweens, key, eases), motions: withMotion(frame.motions, key, theirs.motion) }]]));
+    });
+  }
+  return { frames, patch };
+}
+
+// changeEverywhere's stack: on each frame each of keys shows on, its z what ranks says for that frame (none there: left
+// as it is), keyed wherever it changes. Z only steps, so it's said outright, frame by frame, and its easings go.
+function stackKeys(project, { keys, ranks }) {
+  const aspect = project.pixelAspect;
+  for (const key of keys) {
+    project.frames.forEach((frame, at) => {
+      const want = ranks[at].get(key);
+      if (want === undefined || !lifeAt(project.frames, key, at).length) return;
+      const eases = frame.tweens?.get(key);
+      if (eases?.has('z')) frame.tweens = withEases(frame.tweens, key, new Map([...eases].filter(([name]) => name !== 'z')));
+      if (!frame.changes.get(key)?.cell || !setPartsAt(project.frames, key, at).has('z')) {
+        if (shapeAt(project.frames, key, at, { aspect }).z === want) return;
+        for (const [i, state] of addedKey(project.frames, key, 'z', at, aspect)) Object.assign(project.frames[i], state);
+      }
+      const cell = frame.changes.get(key).cell;
+      if (cell.z !== want) frame.changes = new Map(frame.changes).set(key, cellState(withShape(cell, { z: want }), 0, 0));
+    });
+  }
+  for (const frame of project.frames) frame.resolved = frame.built = null;
+}
+
+// keys (a Set) taken off every frame: their records, keys, easings, motions and splits.
+function dropKeys(project, keys) {
+  for (const frame of project.frames) {
+    if (![...keys].some((key) => frame.changes.has(key))) continue;
+    frame.changes = new Map([...frame.changes].filter(([key]) => !keys.has(key)));
+    frame.tweens = rekeyed(frame.tweens, keys);
+    frame.motions = rekeyed(frame.motions, keys);
+    frame.parts = rekeyed(frame.parts, keys);
+    if (frame.splits?.size) frame.splits = new Set([...frame.splits].filter((key) => !keys.has(key)));
+  }
+}
+
 // Whether every record a change makes is one a file would keep; an art layer's that isn't says it's too big.
 function kept(shapes) {
   const bad = shapes.find((shape) => !shapeFromStranger(shape));
@@ -473,11 +547,13 @@ function pushFrames(project, before, after, unselect = false) {
   project.pushEdit({ frameOp: true, undo: put(before), redo: put(after), bytes: 0 });
 }
 
-// One undo step around a change to the frames: change makes the new list and says which frame shows. Easings it leaves
-// no tween for go (dropStrays).
+// One undo step around a change to the frames: change makes the new list and says which frame shows. Each frame is left
+// showing a group exactly when it shows something inside it (keepGroups), and easings the change leaves no tween for go
+// (dropStrays).
 function frameStep(project, change, unselect = false) {
-  const before = framesNow(project);
+  const looked = groupLooks(project), before = framesNow(project);
   const showing = change();
+  keepGroups(project, looked);
   dropStrays(project.frames);
   const after = { ...framesNow(project), showing };
   pushFrames(project, before, after, unselect);
@@ -771,11 +847,19 @@ export const animationActions = {
   // changes, [[key, change(shape, at)]]: every record of each shape changed wherever it's held, each frame's own (a key
   // frame's, a Duplicate's, at its index) or the still's (at undefined): one undo step, putRecords's with frames, else
   // updateShapes's. unkey: parts of those shapes keyed nowhere after it; keyLike: parts keyed where another is, eased as
-  // it is (putRecords). False, and no step, when nothing changes, for an
-  // art layer someone else in the room is drawing in (a toast says who, as setShapes's), or when a record it makes is
-  // one a file wouldn't keep.
-  changeEverywhere(changes, { unkey = [], keyLike = {} } = {}) {
-    const locked = lockedAmong(this, changes.map(([key]) => key));
+  // it is (putRecords). With frames, three more, for Group and Ungroup: put() gives records put on frames as they are,
+  // [[at, key, record]] (null: the key's life ends there), worked out once the frame showing is set down; carry,
+  // [[key, from]]: key keyed first for its Transform wherever from keys it on a frame both are on (carriedKeys),
+  // so its changes have records there; drop: keys taken off every frame; stack ({ keys, ranks }): each of keys' z on
+  // every frame it shows on made what ranks (a Map of key to z for each frame) says there (stackKeys). False, and no
+  // step, when nothing changes, for an art layer someone else in the room is drawing in (a toast says who, as
+  // setShapes's), or when a record it makes is one a file wouldn't keep.
+  changeEverywhere(changes, { unkey = [], keyLike = {}, put = null, carry = [], drop = [], stack = null } = {}) {
+    const restacked = (stack?.keys ?? []).filter((key) => this.hasFrames && stack.ranks.some((ranks, i) => {
+      const was = ranks.has(key) && this.resolvedOf(i).get(key)?.cell;
+      return was && was.z !== ranks.get(key);
+    }));
+    const locked = lockedAmong(this, [...changes.map(([key]) => key), ...drop, ...restacked]);
     if (locked) {
       toast(locked);
       return false;
@@ -789,18 +873,23 @@ export const animationActions = {
     }
     if (!this.image) return false;
     settleFrame(this, { keys: true });
+    const { frames, patch } = carriedKeys(this, carry);
     const records = [], unkeyed = unkey.length ? changes.map(([key]) => [key, unkey]) : [];
-    this.frames.forEach((frame, at) => {
+    frames.forEach((frame, at) => {
       for (const [key, change] of changes) {
         const cell = frame.changes.get(key)?.cell, next = cell && change(cell, at);
         if (cell && !sameShape(next, cell)) records.push([at, key, next]);
       }
     });
+    records.push(...(put?.() ?? []));
     const keyedThere = (frame, key, name) => frame.parts?.get(key)?.has(name) || frame.tweens?.get(key)?.has(name);
-    if (!records.length && !this.frames.some((frame) => unkeyed.some(([key, names]) => names.some((name) => keyedThere(frame, key, name))))) return false;
-    if (!kept(records.map(([, , shape]) => shape))) return false;
+    if (!records.length && !patch.size && !drop.length && !restacked.length && !this.frames.some((frame) => unkeyed.some(([key, names]) => names.some((name) => keyedThere(frame, key, name))))) return false;
+    if (!kept(records.map(([, , shape]) => shape).filter(Boolean))) return false;
     frameStep(this, () => {
+      for (const [at, state] of patch) Object.assign(this.frames[at], state);
+      if (drop.length) dropKeys(this, new Set(drop));
       putRecords(this, records, unkeyed, keyLike);
+      if (stack) stackKeys(this, stack);
       return this.currentFrame;
     });
     return true;
@@ -823,12 +912,14 @@ export const animationActions = {
     if (!this.image) return refs;
     if (drag?.before) putFrames(this, drag.before, { draw: false });
     else settleFrame(this, { keys: true });
+    const looked = drag && groupLooks(this); // the frames as the drag began, before they're noted for undo
     if (drag) drag.before ??= framesNow(this);
     const { least, most } = moveRange(this.frames, shapeKey, refs), step = clamped(by, least, most);
     const start = drag && refs.length ? partKeys(this.frames, shapeKey, refs[0].at)?.start : undefined;
     const moved = movedKeys(this.frames, shapeKey, refs, step, this.pixelAspect);
     if (drag) {
       putKeys(this, shapeKey, moved.patch);
+      if (keepGroups(this, looked).length) dropStrays(this.frames);
       // The shape's start dragged past the frame showing: the frame it now begins on shows, so it stays in view.
       arrive(this, refs.some(({ at }) => at === start) ? Math.max(this.frame, start + step) : this.frame);
     } else if (moved.patch.size) {

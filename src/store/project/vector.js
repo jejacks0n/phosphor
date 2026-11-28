@@ -9,16 +9,17 @@ import { t } from '@/i18n';
 import { toast } from '@/composables/useToast';
 import { usePlayback } from '@/composables/usePlayback.js';
 import { useWorkspaceStore } from '@/store/WorkspaceStore.js';
-import { IDENTITY, MOST_POINTS, MOST_SHAPES, allClosed, apply, isGradient, joined, multiply, makeShape, nearestOnOutline, newShapeKey, sameShape, separated, shapeBounds, shapeFromStranger, stacked, styleColors, withShape } from '@/document/shapes.js';
-import { artBounds, artCellOf, artFromStranger, isArt } from '@/document/artLayers.js';
+import { IDENTITY, MOST_POINTS, MOST_SHAPES, allClosed, apply, isGradient, isShapeKey, joined, multiply, makeShape, nearestOnOutline, newShapeKey, sameShape, separated, shapeBounds, shapeFromStranger, stacked, styleColors, withShape } from '@/document/shapes.js';
+import { artBounds, artCellOf, artFromStranger, isArt, onCells } from '@/document/artLayers.js';
+import { MOST_GROUP_DEPTH, ancestorsOf, descendantsOf, isGroup, makeGroup, resolveGroups } from '@/document/groups.js';
 import { cellKey, parseKey } from '@/document/editCells.js';
-import { MOST_LAYERS, lowerGroup } from '@/document/layerInfo.js';
+import { MOST_LAYERS, goodLayerName, lowerGroup } from '@/document/layerInfo.js';
 import PaintLayer from '@/document/PaintLayer.js';
 import { cellIndex, charRowsOf } from '@/lib/Cells.js';
 import { withPins, withoutPins } from '@/document/baseRecords.js';
 import { ctx2d } from '@/lib/Canvas.js';
 import { hex2rgb, rgb2hex } from '@/lib/ColorUtils.js';
-import { bytesHeld, layerName, levelCells, lockedAmong, paintFrom, putLayer, putStack, shapesOfStack, stackState } from '@/store/project/shared.js';
+import { bytesHeld, groupLooks, keepGroups, layerName, levelCells, lockedAmong, paintFrom, putLayer, putStack, putStates, shapesOfStack, stackState } from '@/store/project/shared.js';
 import { centerOf, placedShapes } from '@/document/followers.js';
 import { setPartsAt } from '@/document/tweens.js';
 import { measure } from '@/document/pathLength.js';
@@ -130,8 +131,9 @@ export const vectorActions = {
   // layer field holds it, undefined for 'vector'), as one step; selected,
   // with Vector select. One a file wouldn't keep is left out; past a frame's shapes none come in, and a toast says so. fromKeys: the keys they
   // were copied from, in their order, so a follower that comes in with its path follows the path's copy; one whose link
-  // couldn't be made now (its path isn't here, is an art layer, follows one itself, or is the shape) follows none. The
-  // keys.
+  // couldn't be made now (its path isn't here, is an art layer, follows one itself, or is the shape) follows none. A
+  // record in a group copied with it is in the group's copy (siblings in their order, the group anywhere before or after
+  // them), one whose group wasn't copied at the top; only those at the top are selected. The keys.
   addShapes(shapes, fromKeys = null, layer = pickedVector(this)) {
     if (this.shapes.size + shapes.length > MOST_SHAPES) {
       toast(t('vector.tooMany', { count: MOST_SHAPES }));
@@ -155,6 +157,7 @@ export const vectorActions = {
     for (const key of keys) {
       const shape = next.get(key), to = shape.follow && copies.get(shape.follow.key);
       if (to) next.set(key, withShape(shape, { follow: { ...shape.follow, key: to } }));
+      if (shape.in) next.set(key, withShape(next.get(key), { in: copies.get(shape.in) })); // in its group's copy, or with none at the top
     }
     for (const key of keys) {
       const shape = next.get(key), path = shape.follow && next.get(shape.follow.key);
@@ -163,7 +166,7 @@ export const vectorActions = {
     if (keys.length && !this.setShapes(next)) return [];
     if (own) this.commitEdit();
     workspace.setActiveTool('vselect');
-    workspace.vectorSelected = keys;
+    workspace.vectorSelected = keys.filter((key) => !next.get(key).in); // a copied group's, not what's in it
     return keys;
   },
 
@@ -225,7 +228,8 @@ export const vectorActions = {
   // [[key, Shape | null]]: each shape there replaced, or deleted with null. A key that's gone stays gone, one the
   // same as it was (an art layer given a Fill, which it hasn't) is no change, and a shape a file wouldn't keep
   // (squashed flat, past the limits) stays as it was: a drag stops there. An art layer with no room left for its
-  // longer numbers (moved far, restacked high) says so.
+  // longer numbers (moved far, restacked high) says so. A group lives exactly where its members do: one whose last
+  // member goes, goes with it (emptied), and in an animation every later frame follows (groupsReturning).
   updateShapes(changes) {
     const own = ownsEdit(this);
     let next = this.shapes;
@@ -240,8 +244,13 @@ export const vectorActions = {
       else next.delete(key);
     }
     if (next === this.shapes) return;
+    const gone = changes.map(([key]) => key).filter((key) => this.shapes.has(key) && !next.has(key));
+    emptied(this.shapes, next, gone);
+    const returning = own && this.hasFrames && gone.some((key) => this.shapes.get(key).in || isGroup(this.shapes.get(key)))
+      ? groupsReturning(this) : null;
     this.setShapes(next);
     if (own) this.commitEdit();
+    returning?.();
   },
 
   // An art layer's drawing (its art: cols, rows and cells) changed, and the layer moved by by ([dx, dy] grid pixels,
@@ -423,8 +432,11 @@ export const vectorActions = {
     redraw(this, area);
   },
 
+  // A group goes with everything in it.
   deleteShapes(keys) {
-    this.updateShapes(keys.map((key) => [key, null]));
+    const all = new Set(keys);
+    for (const key of keys) if (isGroup(this.shapes.get(key))) for (const inside of descendantsOf(this.shapes, key)) all.add(inside);
+    this.updateShapes([...all].map((key) => [key, null]));
   },
 
   // The Pen: a point on the shape it's drawing, or a shape begun with it, in workspace.vectorStyle's colors (one
@@ -596,11 +608,11 @@ export const vectorActions = {
   },
 
   // Join: the shapes keys made one, the bottom one (its key, style and place) with every outline of the rest, so
-  // that an outline inside another is a hole. One step; the key, or null with under two, an art layer among them (it
-  // has no outlines: joined, it would be lost), or past a shape's points.
+  // that an outline inside another is a hole. One step; the key, or null with under two, an art layer or a group among
+  // them (it has no outlines: joined, it would be lost), or past a shape's points.
   joinShapes(keys) {
     const order = stacked(this.shapes, this.shapeRank).filter(([key]) => keys.includes(key)); // as they show: a layer's place before z
-    if (order.length < 2 || order.some(([, shape]) => isArt(shape))) return null;
+    if (order.length < 2 || order.some(([, shape]) => isArt(shape) || isGroup(shape))) return null;
     const [[bottomKey, bottom], ...rest] = order, shape = joined(bottom, rest.map(([, s]) => s));
     if (!shape || !keeps(shape)) {
       toast(t('vector.joinTooBig', { count: MOST_POINTS }));
@@ -612,11 +624,11 @@ export const vectorActions = {
 
   // Add or Subtract (op): the shapes keys made one, their union, or the bottom one with the rest cut out of it
   // (shapeBooleans: loadBooleans first). The result is the bottom one, its key, style and place; the rest go. One
-  // step; the key, or null with under two shapes, an open outline or an art layer among them (allClosed: it has no
-  // outline), past a shape's points, or nothing left (then they all go).
+  // step; the key, or null with under two shapes, an open outline, an art layer or a group among them (allClosed: it has
+  // no outline), past a shape's points, or nothing left (then they all go).
   combineShapes(keys, op) {
     const order = stacked(this.shapes, this.shapeRank).filter(([key]) => keys.includes(key)); // as they show: a layer's place before z
-    if (order.length < 2 || !order.every(([, shape]) => allClosed(shape))) return null;
+    if (order.length < 2 || !order.every(([, shape]) => !isGroup(shape) && allClosed(shape))) return null;
     const [[bottomKey, bottom], ...rest] = order, shape = combined(bottom, rest.map(([, s]) => s), op);
     if (shape && !keeps(shape)) {
       toast(t('vector.joinTooBig', { count: MOST_POINTS }));
@@ -646,36 +658,150 @@ export const vectorActions = {
     return keys;
   },
 
+  // Group: the records keys (on one vector layer, beside each other: the same `in`) put in a new group at the place of
+  // the topmost of them, its transform the identity so nothing moves, named "Group n" (n one past the highest the
+  // drawing's groups have, on any frame, so a number below it isn't given again). They keep their order inside it. In an
+  // animation the group lives wherever any of them does (groupFrames), and they keep their keys; each frame is stacked
+  // by its own order (groupedRanks), z keyed where it must be. One undo step, the
+  // selection with it, and the group's selected after; its key, or null, with a toast saying why, for none, records on
+  // different layers or levels, one someone else is drawing in, at the most a drawing holds, or one past MOST_GROUP_DEPTH.
+  groupShapes(keys) {
+    const shapes = this.shapes, picked = [...new Set(keys)].filter((key) => shapes.has(key));
+    const refused = (words) => {
+      toast(words);
+      return null;
+    };
+    if (!picked.length) return refused(t('vector.groupNothing'));
+    const first = shapes.get(picked[0]), layer = first.layer, up = first.in;
+    if (picked.some((key) => shapes.get(key).layer !== layer || shapes.get(key).in !== up)) return refused(t('vector.groupApart'));
+    const locked = lockedAmong(this, picked);
+    if (locked) return refused(locked);
+    // One more record on every frame the group lives on, and a file with a frame past the most doesn't open.
+    const all = framesOf(this), full = this.hasFrames
+      ? this.frames.some((_, i) => all(i).size >= MOST_SHAPES && picked.some((key) => all(i).has(key)))
+      : shapes.size >= MOST_SHAPES;
+    if (full) return refused(t('vector.tooMany', { count: MOST_SHAPES }));
+    const deepest = Math.max(...picked.flatMap((key) => [key, ...(isGroup(shapes.get(key)) ? descendantsOf(shapes, key) : [])]).map((key) => ancestorsOf(shapes, key).length));
+    if (deepest >= MOST_GROUP_DEPTH) return refused(t('vector.groupTooDeep', { count: MOST_GROUP_DEPTH }));
+    const key = newShapeKey(), name = t('vector.groupName', { n: nextGroupNumber(this) });
+    const groupOf = (z) => makeGroup({ z, name, in: up, layer });
+    const done = selecting(this, [key]);
+    if (this.hasFrames) {
+      const ranks = this.frames.map((_, i) => groupedRanks(all(i), picked, key, up));
+      const put = () => groupFrames(this, picked, key, (i) => groupOf(ranks[i].get(key)));
+      const stack = { keys: [...new Set(ranks.flatMap((each) => [...each.keys()]))], ranks };
+      if (!this.changeEverywhere(picked.map((k) => [k, (shape) => withShape(shape, { in: key })]), { put, stack })) return null;
+    } else {
+      const ranks = groupedRanks(shapes, picked, key, up), next = new Map(shapes).set(key, groupOf(ranks.get(key)));
+      for (const [k, z] of ranks) {
+        if (k === key) continue;
+        const shape = shapes.get(k), into = picked.includes(k);
+        if (into || shape.z !== z) next.set(k, withShape(shape, { z, ...(into && { in: key }) }));
+      }
+      this.ensureLayer();
+      if (!this.paintLayer) return null;
+      const own = ownsEdit(this);
+      if (!this.setShapes(next)) return null;
+      if (own) this.commitEdit();
+    }
+    done();
+    return key;
+  },
+
+  // Ungroup: each group among keys gone, what was in it a level up, where it was in the stacking order (that level
+  // numbered again from the bottom), each transform the group's times its own (an art layer's held to whole cells), so
+  // nothing moves. In an animation on every frame at once, each frame's members with that frame's group transform in
+  // theirs, and keyed for their Transform wherever the group was (changeEverywhere's carry), so every frame looks as
+  // it did where carriedKeys can make it, and the key frames do; every frame keeps its drawing order, z keyed where it
+  // must be. Nothing done ([]) when a record it makes is one a file
+  // wouldn't keep. One undo step, the selection with it; the members' keys, selected after ([]: no group among keys, nothing
+  // done). A group inside another one also ungrouped stays a group.
+  ungroupShapes(keys) {
+    const shapes = this.shapes, chosen = new Set(keys.filter((key) => isGroup(shapes.get(key))));
+    const groups = [...chosen].filter((key) => !ancestorsOf(shapes, key).some((up) => chosen.has(up)));
+    const members = groups.flatMap((g) => stacked([...shapes].filter(([, shape]) => shape.in === g)).map(([key]) => key));
+    if (!groups.length) return [];
+    const done = selecting(this, members);
+    const levels = new Set(groups.map((g) => shapes.get(g).in ?? null));
+    if (this.hasFrames) {
+      this.noteFrame();
+      const at = framesOf(this), ranks = this.frames.map((_, i) => ungroupedRanks(at(i), groups, levels));
+      const carry = new Map(); // every member on any frame (one may have ended before this one) to its group
+      for (const frame of this.frames) for (const [key, { cell }] of frame.changes) if (groups.includes(cell?.in)) carry.set(key, cell.in);
+      const changes = [...carry.keys()].map((key) => [key, (shape, i) => {
+        if (!groups.includes(shape.in)) return shape;
+        const group = at(i).get(shape.in);
+        return group ? carriedUp(shape, group) : withShape(shape, { in: shapes.get(shape.in).in });
+      }]);
+      const stack = { keys: [...new Set(ranks.flatMap((each) => [...each.keys()]))].filter((key) => !groups.includes(key)), ranks };
+      if (!this.changeEverywhere(changes, { carry: [...carry], drop: groups, stack })) return [];
+    } else {
+      const next = new Map(shapes);
+      for (const [key, z] of ungroupedRanks(shapes, groups, levels)) {
+        const shape = shapes.get(key), group = groups.includes(shape.in) && shapes.get(shape.in);
+        if (group) next.set(key, withShape(carriedUp(shape, group), { z }));
+        else if (shape.z !== z) next.set(key, withShape(shape, { z }));
+      }
+      if (![...next.values()].every(keeps)) return []; // as changeEverywhere refuses with frames
+      for (const g of groups) next.delete(g);
+      this.ensureLayer();
+      if (!this.paintLayer) return [];
+      const own = ownsEdit(this);
+      if (!this.setShapes(next)) return [];
+      if (own) this.commitEdit();
+    }
+    done();
+    return members;
+  },
+
+  // A group's name (goodLayerName's rule) on every record of it, as one undo step. Whether it changed: an empty name, the
+  // one it has, or a key that's no group changes nothing. Refused as any record's change is (changeEverywhere).
+  renameGroup(key, name) {
+    const group = this.shapes.get(key), named = goodLayerName(name);
+    if (!isGroup(group) || !named || named === group.name) return false;
+    return this.changeEverywhere([[key, (record) => (isGroup(record) ? withShape(record, { name: named }) : record)]]);
+  },
+
   // Each shape moves in the stacking order to just above the nearest shape it overlaps above it (forward), or
   // just beneath the nearest beneath it (back); one with none there stays. To the top of its own vector layer (toFront)
   // or its bottom (toBack), keeping their own order. Every other pair keeps its order: the shapes are numbered again from
-  // the bottom, and those whose number changed are the step.
+  // the bottom, and those whose number changed are the step. All among the records beside each (the same `in`: a
+  // group's members, or the top level), a group overlapping where its shapes show.
   restackShapes(keys, direction) {
-    let order = stacked(this.shapes).map(([key]) => key);
-    const layerOf = (key) => this.shapes.get(key).layer ?? 'vector';
-    const moving = new Set(keys), up = direction === 'forward', sequence = up ? [...order].reverse() : [...order];
-    if (direction === 'toFront' || direction === 'toBack') {
-      // Each layer's shapes in the places they hold now, the moving ones first or last among them.
-      for (const layer of new Set(keys.filter((key) => this.shapes.has(key)).map(layerOf))) {
-        const mine = order.filter((key) => layerOf(key) === layer), still = mine.filter((key) => !moving.has(key)), going = mine.filter((key) => moving.has(key));
-        const next = direction === 'toFront' ? [...still, ...going] : [...going, ...still];
-        let i = 0;
-        order = order.map((key) => (layerOf(key) === layer ? next[i++] : key));
+    const shapes = this.shapes, grouped = [...shapes.values()].some((shape) => shape.in || isGroup(shape));
+    const layerOf = (key) => shapes.get(key).layer ?? 'vector', inOf = (key) => shapes.get(key).in ?? null;
+    const leaves = grouped ? resolveGroups(shapes) : shapes;
+    const boundsOf = (key) => (isGroup(shapes.get(key))
+      ? descendantsOf(shapes, key).filter((k) => leaves.has(k)).map((k) => shapeBounds(leaves.get(k), this.pixelAspect)).reduce(union, null)
+      : shapeBounds(leaves.get(key) ?? shapes.get(key), this.pixelAspect));
+    const moving = new Set(keys), up = direction === 'forward', changes = [];
+    for (const level of grouped ? new Set(keys.filter((key) => shapes.has(key)).map(inOf)) : [null]) {
+      let order = stacked(grouped ? [...shapes].filter(([key]) => inOf(key) === level) : shapes).map(([key]) => key);
+      const sequence = up ? [...order].reverse() : [...order];
+      if (direction === 'toFront' || direction === 'toBack') {
+        // Each layer's shapes in the places they hold now, the moving ones first or last among them.
+        for (const layer of new Set(order.filter((key) => moving.has(key)).map(layerOf))) {
+          const mine = order.filter((key) => layerOf(key) === layer), still = mine.filter((key) => !moving.has(key)), going = mine.filter((key) => moving.has(key));
+          const next = direction === 'toFront' ? [...still, ...going] : [...going, ...still];
+          let i = 0;
+          order = order.map((key) => (layerOf(key) === layer ? next[i++] : key));
+        }
+      } else for (const key of sequence) {
+        if (!moving.has(key)) continue;
+        const at = order.indexOf(key), bounds = boundsOf(key);
+        for (let i = at + (up ? 1 : -1); i >= 0 && i < order.length; i += up ? 1 : -1) {
+          const other = order[i], theirs = !moving.has(other) && layerOf(other) === layerOf(key) && boundsOf(other);
+          // Only past a shape on its own vector layer: the layers' order decides between two on different ones, so a step
+          // past one of those would show nothing. An empty group overlaps nothing.
+          if (!bounds || !theirs || !meets(bounds, theirs)) continue;
+          order.splice(at, 1);
+          order.splice(i, 0, key);
+          break;
+        }
       }
-    } else for (const key of sequence) {
-      if (!moving.has(key)) continue;
-      const at = order.indexOf(key), bounds = shapeBounds(this.shapes.get(key), this.pixelAspect);
-      for (let i = at + (up ? 1 : -1); i >= 0 && i < order.length; i += up ? 1 : -1) {
-        const other = order[i];
-        // Only past a shape on its own vector layer: the layers' order decides between two on different ones, so a step
-        // past one of those would show nothing.
-        if (moving.has(other) || layerOf(other) !== layerOf(key) || !meets(bounds, shapeBounds(this.shapes.get(other), this.pixelAspect))) continue;
-        order.splice(at, 1);
-        order.splice(i, 0, key);
-        break;
-      }
+      changes.push(...order.flatMap((key, z) => (shapes.get(key).z === z ? [] : [[key, withShape(shapes.get(key), { z })]])));
     }
-    this.updateShapes(order.flatMap((key, z) => (this.shapes.get(key).z === z ? [] : [[key, withShape(this.shapes.get(key), { z })]])));
+    this.updateShapes(changes);
   },
 
   // Follow path: the shape or art layer followerKey follows pathKey's outline for its whole life, every record of it
@@ -721,6 +847,138 @@ export const vectorActions = {
     return this.changeEverywhere(keys.map((key) => [key, (shape) => (isArt(shape) ? shape : withShape(shape, { guide: !!on }))]));
   },
 };
+
+// One past the highest n of a "Group n" name among the drawing's groups: the frame showing's and, with frames, each
+// frame's own records (a group deleted here can still be on another frame).
+function nextGroupNumber(project) {
+  const records = [...project.shapes.values()];
+  for (const frame of project.frames) for (const [key, { cell }] of frame.changes) if (isShapeKey(key)) records.push(cell);
+  let most = 0;
+  for (const record of records) {
+    if (!isGroup(record) || !record.name) continue;
+    for (const n of record.name.match(/\d+/g) ?? []) if (record.name === t('vector.groupName', { n: Number(n) })) most = Math.max(most, Number(n));
+  }
+  return most + 1;
+}
+
+// Each frame's records, key to record, as it shows them (resolvedOf: tweened): at(i), worked out once each. Only keys,
+// when given.
+function framesOf(project, keys = null) {
+  const held = new Map();
+  return (i) => {
+    if (!held.has(i)) held.set(i, new Map([...project.resolvedOf(i)].filter(([key, { cell }]) => cell && isShapeKey(key) && (!keys || keys.includes(key))).map(([key, { cell }]) => [key, cell])));
+    return held.get(i);
+  };
+}
+
+// The group Group makes, on the frames (changeEverywhere's put: [[at, key, record or null]]): it lives wherever any of
+// keys does, its own record where it starts (and on a Wipe or a Duplicate, which carry nothing), ended (null) on the
+// Blank frame where none of them is left. made(i): its record on frame i.
+function groupFrames(project, keys, key, made) {
+  const at = framesOf(project, keys), put = [];
+  let lived = false;
+  project.frames.forEach((frame, i) => {
+    const live = at(i).size > 0, carries = i > 0 && frame.kind === 'blank' && lived;
+    if (live && !carries) put.push([i, key, made(i)]);
+    else if (!live && carries) put.push([i, key, null]);
+    lived = live;
+  });
+  return put;
+}
+
+// Group's stacking on a frame's records (key to record): picked, beside each other in up, gathered in their order where
+// the topmost of them is, numbered from 0 inside the group (key), which takes that place among the rest. Those keep their
+// z's but where one wouldn't be above the one under it, so no two are left level for their keys to decide. Key to z, for
+// all of them; with none of picked there, the rest as they are.
+function groupedRanks(records, picked, key, up) {
+  const level = stacked([...records].filter(([, record]) => (record.in ?? null) === (up ?? null)));
+  const inIt = level.filter(([k]) => picked.includes(k)), top = inIt.at(-1)?.[0];
+  let z = -Infinity;
+  const ranks = new Map(level.flatMap(([k, record]) => {
+    if (picked.includes(k) && k !== top) return [];
+    if (!top) return [[k, record.z]];
+    z = Math.max(record.z, z + 1);
+    return [[k === top ? key : k, z]];
+  }));
+  inIt.forEach(([k], i) => ranks.set(k, i));
+  return ranks;
+}
+
+// Ungroup's stacking: on a frame's records (key to record), each of levels (the `in`s the groups are in) numbered again
+// from the bottom, with what's in a group of groups where the group was, in its order. Key to its new z.
+function ungroupedRanks(records, groups, levels) {
+  const ranks = new Map();
+  for (const level of levels) {
+    stacked([...records].filter(([, record]) => (record.in ?? null) === level))
+      .flatMap(([key]) => (groups.includes(key) ? stacked([...records].filter(([, record]) => record.in === key)).map(([k]) => k) : [key]))
+      .forEach((key, z) => ranks.set(key, z));
+  }
+  return ranks;
+}
+
+// A member of group a level up: in the group's own group, its transform the group's times its own (an art layer's on
+// whole cells).
+function carriedUp(shape, group) {
+  const m = multiply(group.m, shape.m);
+  return withShape(shape, { in: group.in, m: isArt(shape) ? onCells(m) : m });
+}
+
+// The groups in next (the shapes as they'll be) left with nothing in them by the keys gone from shapes are taken out
+// of it, and the groups that leaves with nothing, all the way up.
+function emptied(shapes, next, gone) {
+  for (const key of gone) {
+    for (let up = shapes.get(key).in; up && isGroup(next.get(up)) && ![...next.values()].some((shape) => shape.in === up);) {
+      const above = next.get(up).in;
+      next.delete(up);
+      up = above;
+    }
+  }
+}
+
+// Before a delete of a group or something in one, in an animation: what to call once its step is recorded. The delete
+// carries forward, so a later frame where a member comes back through a key of its own gets its groups back, and one
+// where only a group's own key is left loses the group (keepGroups). Part of the delete's step: undone, so is that.
+function groupsReturning(project) {
+  const looked = groupLooks(project), version = project.history.version;
+  return () => {
+    const entry = project.history.version !== version && project.history.last;
+    if (!entry) return;
+    project.noteFrame(); // the delete set down, and carried forward
+    const records = keepGroups(project, looked);
+    if (!records.length) return;
+    const { undo, redo } = entry;
+    // After the step's own undo or redo, which shows the delete's frame: the frame showing is then none of these.
+    entry.undo = () => {
+      undo();
+      putStates(project, records, 'was');
+    };
+    entry.redo = () => {
+      redo();
+      project.noteFrame();
+      putStates(project, records, 'state');
+    };
+  };
+}
+
+// The step a change is about to record takes the selection back with its undo, and puts keys back with its redo: call
+// what this returns once it's recorded, and keys are selected now. None recorded, they're selected all the same.
+function selecting(project, keys) {
+  const workspace = useWorkspaceStore(), before = workspace.vectorSelected, version = project.history.version;
+  return () => {
+    workspace.vectorSelected = keys;
+    const entry = project.history.version !== version && project.history.last;
+    if (!entry) return;
+    const { undo, redo } = entry;
+    entry.undo = () => {
+      undo();
+      workspace.vectorSelected = before;
+    };
+    entry.redo = () => {
+      redo();
+      workspace.vectorSelected = keys;
+    };
+  };
+}
 
 // Whether any record of any shape follows key: the frame showing's, and with frames each frame's own.
 const followedBy = (project, key) => [...project.shapes.values()].some((shape) => shape.follow?.key === key)

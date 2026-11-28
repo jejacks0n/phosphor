@@ -6,15 +6,22 @@
 // frame has copies of them there already, 2 grid pixels right and down from those, so they're seen to land, and each
 // paste again past the last. A follower pasted with its path follows the pasted path; pasted alone, the path it was
 // copied from, if it can follow that here (addShapes). Pasted on PIXEL or ANSI, where a cells layer is picked, they get
-// a vector layer of their own directly above it, picked, so VECTOR shows them selected (pasteShapes' above).
-import { stacked, transformed, translation } from '@/document/shapes.js';
+// a vector layer of their own directly above it, picked, so VECTOR shows them selected (pasteShapes' above). A group
+// selected goes with everything in it, and comes in with it (only the group moves for the offset). Where a copy would
+// land is judged by its shapes and art layers where they show: a group's own record has no place.
+import { stacked, transformed, translation, withShape } from '@/document/shapes.js';
+import { descendantsOf, isGroup, resolveGroups } from '@/document/groups.js';
 import { VERSION, clipboardHtml } from '@/lib/clipboardBlocks.js';
 import { copyEvent } from '@/composables/clipboard.js';
 
 const OFFSET = 2; // grid pixels
 
-const chosen = (project, workspace) => stacked(project.shapes, project.shapeRank).filter(([key]) => workspace.vectorSelected.includes(key));
-const moved = (shapes, by) => shapes.map((shape) => transformed(shape, translation(by, by)));
+// The selected records, bottom to top, each group's records after it (in their order inside it).
+function chosen(project, workspace) {
+  const picked = stacked(project.shapes, project.shapeRank).filter(([key]) => workspace.vectorSelected.includes(key)), seen = new Set();
+  return picked.flatMap((entry) => [entry, ...(isGroup(entry[1]) ? stacked(descendantsOf(project.shapes, entry[0]).map((key) => [key, project.shapes.get(key)])) : [])])
+    .filter(([key]) => !seen.has(key) && seen.add(key));
+}
 
 // copied: [key, shape], bottom to top.
 function keep(workspace, copied) {
@@ -52,9 +59,13 @@ export function pasteShapes(project, workspace, copied = workspace.vectorClipboa
     above = null;
   }
   const spot = (shape) => JSON.stringify([shape.points, shape.more, shape.m, shape.art]), carried = project.inheritedShapes();
-  const here = new Set([...project.shapes].filter(([key]) => !carried.has(key)).map(([, shape]) => spot(shape)));
+  const here = new Set([...resolveGroups(project.shapes)].filter(([key]) => !carried.has(key)).map(([, shape]) => spot(shape)));
+  const top = (shape) => !shape.in || !keys?.includes(shape.in); // what's in a group copied with it moves with the group
+  const moved = (by) => copied.map((shape) => (top(shape) ? transformed(shape, translation(by, by)) : shape));
+  // The copies' shapes where they'd show: one whose group isn't copied with it is at the top, as addShapes puts it.
+  const spots = (records) => [...resolveGroups(new Map(records.map((shape, i) => [keys?.[i] ?? i, shape.in && top(shape) ? withShape(shape, { in: undefined }) : shape]))).values()].map(spot);
   let copies = copied;
-  for (let k = 1; k <= 100 && copies.some((shape) => here.has(spot(shape))); k++) copies = moved(copied, k * OFFSET);
+  for (let k = 1; k <= 100 && spots(copies).some((each) => here.has(each)); k++) copies = moved(k * OFFSET);
   if (!above) return project.addShapes(copies, keys), true;
   const [made] = project.addShapesAbove(copies, keys, above) ?? []; // (refused while the drawing is held: nothing)
   if (made) workspace.pickLayer(project.shapes.get(made).layer ?? 'vector');

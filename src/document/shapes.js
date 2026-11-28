@@ -355,7 +355,8 @@ export function pathData(shape, sx = 1, sy = 1) {
 export const stacked = (shapes, rank = null) => [...shapes].sort(([ka, a], [kb, b]) => (rank ? rank(a) - rank(b) : 0) || a.z - b.z || (ka < kb ? -1 : ka > kb ? 1 : 0));
 
 // Copies of shapes (key to shape) on the vector layer with the id layer (null: 'vector', which a shape doesn't name), each
-// under a new key, a follower whose path is among them following the path's copy: { shapes, keyMap }, keyMap each key
+// under a new key, a follower whose path is among them following the path's copy, and a record in a group among them in
+// the group's copy (one whose group isn't, at the top): { shapes, keyMap }, keyMap each key
 // copied to its copy's. A keyMap given is used and added to, so the records other frames hold of them copy to the same
 // keys.
 export function copyShapes(shapes, layer, keyMap = new Map()) {
@@ -363,7 +364,7 @@ export function copyShapes(shapes, layer, keyMap = new Map()) {
   const copies = new Map();
   for (const [key, shape] of shapes) {
     const path = shape.follow && keyMap.get(shape.follow.key);
-    copies.set(keyMap.get(key), withShape(shape, { layer, ...(path && { follow: { ...shape.follow, key: path } }) }));
+    copies.set(keyMap.get(key), withShape(shape, { layer, ...(path && { follow: { ...shape.follow, key: path } }), ...(shape.in && { in: keyMap.get(shape.in) }) }));
   }
   return { shapes: copies, keyMap };
 }
