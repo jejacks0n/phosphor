@@ -11,6 +11,7 @@ import { cellKey, parseKey } from '@/document/editCells.js';
 import { cellIndex, charRowsOf } from '@/lib/Cells.js';
 import { copyShapes, isShapeKey, newShapeKey, sameShape, shapeFromStranger, withShape } from '@/document/shapes.js';
 import { isArt } from '@/document/artLayers.js';
+import { intoGroup, parentOf, worldMatrixOf } from '@/document/groups.js';
 import { MOTIONS, lifeAt, setPartsAt, shapeAt, tweenReach, tweenedAt, workedOutAt } from '@/document/tweens.js';
 import { changedParts, partsOf, samePart } from '@/document/parts.js';
 import { addedKey, deletedKeys, moveRange, movedKeys, partKeys } from '@/document/keys.js';
@@ -491,6 +492,43 @@ function stackKeys(project, { keys, ranks }) {
   for (const frame of project.frames) frame.resolved = frame.built = null;
 }
 
+// changeEverywhere's place: art layers that are to show where they did on every frame (key to, for each frame, the
+// transform it showed with there, or null). One some frame would show elsewhere (a tween between keys rounds its own
+// way, a group's carried keys can't follow two eased unlike, and what's right on whole cells in a group can change as
+// that group moves) steps instead, as z does: its Transform's easings go, and it's keyed on each frame it must be.
+function placeKeys(project, place) {
+  const aspect = project.pixelAspect;
+  // The art layer and the groups it's in, as the frames have them now.
+  const chain = (key, at) => {
+    const records = new Map();
+    for (let k = key; k && !records.has(k) && lifeAt(project.frames, k, at).length; k = records.get(k).in) records.set(k, shapeAt(project.frames, k, at, { aspect }));
+    return records;
+  };
+  for (const [key, wanted] of place) {
+    const off = (at) => {
+      const want = wanted[at], records = want && chain(key, at);
+      if (!records?.has(key)) return false;
+      const now = worldMatrixOf(records, key);
+      return now[4] !== want[4] || now[5] !== want[5];
+    };
+    if (!project.frames.some((_, at) => off(at))) continue;
+    for (const frame of project.frames) {
+      const eases = frame.tweens?.get(key);
+      if (eases?.has('transform')) frame.tweens = withEases(frame.tweens, key, new Map([...eases].filter(([name]) => name !== 'transform')));
+    }
+    project.frames.forEach((_, at) => {
+      if (!off(at)) return;
+      if (!project.frames[at].changes.get(key)?.cell || !setPartsAt(project.frames, key, at).has('transform')) {
+        for (const [i, state] of addedKey(project.frames, key, 'transform', at, aspect)) Object.assign(project.frames[i], state);
+      }
+      const records = chain(key, at), up = parentOf(records, key), frame = project.frames[at];
+      const { m } = up ? intoGroup(records, withShape(records.get(key), { m: wanted[at] }), up) : { m: wanted[at] };
+      frame.changes = new Map(frame.changes).set(key, cellState(withShape(frame.changes.get(key).cell, { m }), 0, 0));
+    });
+  }
+  for (const frame of project.frames) frame.resolved = frame.built = null;
+}
+
 // keys (a Set) taken off every frame: their records, keys, easings, motions and splits.
 function dropKeys(project, keys) {
   for (const frame of project.frames) {
@@ -851,15 +889,16 @@ export const animationActions = {
   // [[at, key, record]] (null: the key's life ends there), worked out once the frame showing is set down; carry,
   // [[key, from]]: key keyed first for its Transform wherever from keys it on a frame both are on (carriedKeys),
   // so its changes have records there; drop: keys taken off every frame; stack ({ keys, ranks }): each of keys' z on
-  // every frame it shows on made what ranks (a Map of key to z for each frame) says there (stackKeys). False, and no
+  // every frame it shows on made what ranks (a Map of key to z for each frame) says there (stackKeys); place: art layers
+  // made to show on every frame where it says (placeKeys). False, and no
   // step, when nothing changes, for an art layer someone else in the room is drawing in (a toast says who, as
   // setShapes's), or when a record it makes is one a file wouldn't keep.
-  changeEverywhere(changes, { unkey = [], keyLike = {}, put = null, carry = [], drop = [], stack = null } = {}) {
+  changeEverywhere(changes, { unkey = [], keyLike = {}, put = null, carry = [], drop = [], stack = null, place = null } = {}) {
     const restacked = (stack?.keys ?? []).filter((key) => this.hasFrames && stack.ranks.some((ranks, i) => {
       const was = ranks.has(key) && this.resolvedOf(i).get(key)?.cell;
       return was && was.z !== ranks.get(key);
     }));
-    const locked = lockedAmong(this, [...changes.map(([key]) => key), ...drop, ...restacked]);
+    const locked = lockedAmong(this, [...changes.map(([key]) => key), ...drop, ...restacked, ...(place?.keys() ?? [])]);
     if (locked) {
       toast(locked);
       return false;
@@ -890,6 +929,7 @@ export const animationActions = {
       if (drop.length) dropKeys(this, new Set(drop));
       putRecords(this, records, unkeyed, keyLike);
       if (stack) stackKeys(this, stack);
+      if (place) placeKeys(this, place);
       return this.currentFrame;
     });
     return true;

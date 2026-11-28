@@ -735,8 +735,8 @@ export const vectorActions = {
   },
 
   // Ungroup: each group among keys gone, what was in it a level up, where it was in the stacking order (that level
-  // numbered again from the bottom), each transform the group's times its own (an art layer's held to whole cells), so
-  // nothing moves. In an animation on every frame at once, each frame's members with that frame's group transform in
+  // numbered again from the bottom), each transform the group's times its own (an art layer's held to whole cells:
+  // carriedUp), so nothing moves, and an art layer shows on the same cells on every frame. In an animation on every frame at once, each frame's members with that frame's group transform in
   // theirs, and keyed for their Transform wherever the group was (changeEverywhere's carry), so every frame looks as
   // it did where carriedKeys can make it, and the key frames do; every frame keeps its drawing order, z keyed where it
   // must be. Nothing done ([]) when a record it makes is one a file
@@ -756,16 +756,18 @@ export const vectorActions = {
       for (const frame of this.frames) for (const [key, { cell }] of frame.changes) if (groups.includes(cell?.in)) carry.set(key, cell.in);
       const changes = [...carry.keys()].map((key) => [key, (shape, i) => {
         if (!groups.includes(shape.in)) return shape;
-        const group = at(i).get(shape.in);
-        return group ? carriedUp(shape, group) : withShape(shape, { in: shapes.get(shape.in).in });
+        return at(i).get(shape.in) ? carriedUp(at(i), shape) : withShape(shape, { in: shapes.get(shape.in).in });
       }]);
+      // Where each art layer anywhere in them shows on each frame, which it's to stay (changeEverywhere's place).
+      const within = this.frames.map((_, i) => new Set(groups.flatMap((g) => descendantsOf(at(i), g)).filter((key) => isArt(at(i).get(key)))));
+      const place = new Map([...new Set(within.flatMap((keys) => [...keys]))].map((key) => [key, within.map((keys, i) => (keys.has(key) ? worldMatrixOf(at(i), key) : null))]));
       const stack = { keys: [...new Set(ranks.flatMap((each) => [...each.keys()]))].filter((key) => !groups.includes(key)), ranks };
-      if (!this.changeEverywhere(changes, { carry: [...carry], drop: groups, stack })) return [];
+      if (!this.changeEverywhere(changes, { carry: [...carry], drop: groups, stack, place })) return [];
     } else {
       const next = new Map(shapes);
       for (const [key, z] of ungroupedRanks(shapes, groups, levels)) {
-        const shape = shapes.get(key), group = groups.includes(shape.in) && shapes.get(shape.in);
-        if (group) next.set(key, withShape(carriedUp(shape, group), { z }));
+        const shape = shapes.get(key);
+        if (groups.includes(shape.in)) next.set(key, withShape(carriedUp(shapes, shape), { z }));
         else if (shape.z !== z) next.set(key, withShape(shape, { z }));
       }
       if (![...next.values()].every(keeps)) return []; // as changeEverywhere refuses with frames
@@ -948,11 +950,13 @@ function ungroupedRanks(records, groups, levels) {
   return ranks;
 }
 
-// A member of group a level up: in the group's own group, its transform the group's times its own (an art layer's on
-// whole cells).
-function carriedUp(shape, group) {
-  const m = multiply(group.m, shape.m);
-  return withShape(shape, { in: group.in, m: isArt(shape) ? onCells(m) : m });
+// A member of a group a level up, records being what's there before (a frame's): in the group's own group, its
+// transform the group's times its own. An art layer is on whole cells there and rounded again where it shows, so inside
+// a group it takes the cells there that show where it did (intoGroup).
+function carriedUp(records, shape) {
+  const group = records.get(shape.in), m = multiply(group.m, shape.m), up = parentOf(records, shape.in);
+  if (!isArt(shape) || !up) return withShape(shape, { in: group.in, m: isArt(shape) ? onCells(m) : m });
+  return intoGroup(records, withShape(shape, { m: multiply(worldMatrixOf(records, up), m) }), up);
 }
 
 // The groups in next (the shapes as they'll be) left with nothing in them by the keys gone from shapes are taken out
