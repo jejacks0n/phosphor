@@ -37,6 +37,9 @@
  *   width   the stroke's width in grid pixels across, as wide down on screen (onScreen); it doesn't scale with the shape
  *   m       [a, b, c, d, e, f]: local to grid pixels, x' = a x + c y + e, y' = b x + d y + f
  *   z       stacking order, low first (ties go by key)
+ *   in      the key of the group it's in (groups.js); absent at the top level, and the same on every frame
+ * A group's record is { z, m, group: true, name?, in?, layer? } (groups.js): a transform and a stacking order that the
+ * records with its key in their `in` share; makeShape, withShape and shapeFromStranger hand it on, as they do an art layer's.
  * An art layer's record is a shape of another kind, { z, m, art } (artLayers.js): hand-drawn cells that only move on
  * whole cells, with no points, fill or stroke; makeShape, withShape, shapeFromStranger and shapeBounds hand it on.
  * Grid pixels are a column wide and half a line tall. Numbers are rounded as they're written (points to
@@ -47,7 +50,8 @@
 
 import { hex2rgb, rgb2hex } from '@/lib/ColorUtils.js';
 import { goodPluginRef, goodPluginValues } from '@/plugins/filters.js';
-import { SHAPE_KEY, alongShare, artBounds, artFromStranger, goodAlong, goodFollow, goodShapeLayer, isArt, makeArt, makeFollow } from './artLayers.js';
+import { MOST_M, MOST_SHIFT, MOST_Z, alongShare, artBounds, artFromStranger, goodAlong, goodFollow, goodShapeLayer, isArt, isGoodShapeKey, makeArt, makeFollow } from './artLayers.js';
+import { groupFromStranger, isGroup, makeGroup } from './groups.js';
 export const SHAPE_PREFIX = 'v:';
 export const MOST_SHAPES = 1000; // a frame's, from a file, a project or a room
 export const MOST_POINTS = 500;  // a shape's, across its outlines: the biggest still fits in one room message
@@ -55,12 +59,9 @@ export const MOST_OUTLINES = 200;
 export const STROKE_DEFAULTS = Object.freeze({ rule: 'nonzero', cap: 'round', join: 'round', miter: 4, align: 'center' });
 const MOST_COORD = 20000;
 const MOST_WIDTH = 64;
-const MOST_Z = 1e6;
-const MOST_M = 1e4;       // a transform's stretch
-const MOST_SHIFT = 1e7;   // and its move: turned or grown about a point far down the grid, a shape moves further than any point is
 const HEX = /^#[0-9a-f]{6}$/i;
 const FIELDS = ['z', 'closed', 'points', 'fill', 'stroke', 'width', 'm'];
-const OPTIONAL = ['more', 'rule', 'cap', 'join', 'miter', 'align', 'start', 'end', 'follow', 'along', 'guide', 'layer', 'made'];
+const OPTIONAL = ['more', 'rule', 'cap', 'join', 'miter', 'align', 'start', 'end', 'follow', 'along', 'guide', 'layer', 'made', 'in'];
 const RULES = ['evenodd'], CAPS = ['butt', 'square'], JOINS = ['miter', 'bevel'], ALIGNS = ['inside', 'outside', 'left', 'right']; // the values other than the default
 const GRADIENTS = ['linear', 'radial'];
 export const MOST_STOPS = 16;
@@ -68,7 +69,7 @@ export const KAPPA = 0.5523; // a cubic's handle length for a quarter circle, as
 
 export const IDENTITY = Object.freeze([1, 0, 0, 1, 0, 0]);
 export const isShapeKey = (key) => typeof key === 'string' && key.startsWith(SHAPE_PREFIX);
-export const isShape = (value) => !!value && (Array.isArray(value.points) || isArt(value));
+export const isShape = (value) => !!value && (Array.isArray(value.points) || isArt(value) || isGroup(value));
 export const isGradient = (fill) => !!fill && typeof fill === 'object';
 
 // A gradient's color at offset o, its stops mixed.
@@ -126,8 +127,9 @@ const makeMade = ({ kind, box, values }) => Object.freeze({
   kind, box: Object.freeze(box.map((v) => round(v, 2))), values: Object.freeze(Object.fromEntries(Object.keys(values).sort().map((id) => [id, values[id]]))),
 });
 
-export function makeShape({ points, closed, fill = null, stroke = null, width = 1, m = IDENTITY, z = 0, more, rule, cap, join, miter, align, start, end, follow, along, guide, layer, art, made }) {
-  if (art) return makeArt({ z, m, art, follow, along, layer });
+export function makeShape({ points, closed, fill = null, stroke = null, width = 1, m = IDENTITY, z = 0, more, rule, cap, join, miter, align, start, end, follow, along, guide, layer, art, made, group, name, in: inKey }) {
+  if (group) return makeGroup({ z, m, name, in: inKey, layer });
+  if (art) return makeArt({ z, m, art, follow, along, layer, in: inKey });
   const shape = {
     z,
     closed: !!closed,
@@ -150,6 +152,7 @@ export function makeShape({ points, closed, fill = null, stroke = null, width = 
   if (guide) shape.guide = true;
   if (layer && layer !== 'vector') shape.layer = layer;
   if (made) shape.made = makeMade(made);
+  if (inKey) shape.in = inKey;
   return Object.freeze(shape);
 }
 
@@ -648,9 +651,11 @@ function goodMade(made) {
 export function shapeFromStranger(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
   if ('art' in value) return artFromStranger(value);
+  if ('group' in value) return groupFromStranger(value);
   const keys = Object.keys(value);
   if (!FIELDS.every((f) => f in value) || !keys.every((k) => FIELDS.includes(k) || OPTIONAL.includes(k))) return null;
   const { z, closed, points, fill, stroke, width, m, more, rule, cap, join, miter, align, start, end, follow, along, guide, layer, made } = value;
+  if ('in' in value && !isGoodShapeKey(value.in)) return null;
   if (!Number.isInteger(z) || Math.abs(z) > MOST_Z || typeof closed !== 'boolean') return null;
   if (!goodFill(fill) || !goodFill(stroke)) return null;
   if (!finite(width, MOST_WIDTH) || width < 0) return null;
@@ -672,10 +677,10 @@ export function shapeFromStranger(value) {
   if (('follow' in value && !goodFollow(follow, false)) || ('along' in value && !goodAlong(along)) || ('guide' in value && guide !== true)) return null;
   if ('layer' in value && !goodShapeLayer(layer)) return null;
   if ('made' in value && !goodMade(made)) return null;
-  return makeShape({ z, closed, points, fill, stroke, width, m, more, rule, cap, join, miter, align, start, end, follow, along, guide, layer, made });
+  return makeShape({ z, closed, points, fill, stroke, width, m, more, rule, cap, join, miter, align, start, end, follow, along, guide, layer, made, in: value.in });
 }
 
-export const isGoodShapeKey = (key) => typeof key === 'string' && SHAPE_KEY.test(key);
+export { isGoodShapeKey };
 
 export const serializeShapes = (map) => [...map];
 
