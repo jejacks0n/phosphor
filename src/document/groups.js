@@ -177,17 +177,19 @@ export function groupBounds(shapes, key, aspect = 1) {
 // A frame's records (key to record) as what's drawn and hit: every shape and art layer in grid pixels, no group record
 // among them. A leaf's m is its ancestors' m's times its own (an art layer's on whole cells), its z its place in the tree
 // counted on its layer (top-level records by z, ties by key, as stacked; a group's members in its place, by their z, depth
-// first), and it has no `in`. The same Map when there are no groups and no `in`. A resolved copy is kept per record, with
-// its m and z, so the same frame gives the same objects (ShapeLayer diffs by identity); a record that comes out as it
-// is, is itself.
-const resolvedOf = new WeakMap(); // record -> { m, z, out }
+// first), and it has no `in`. The same Map when there are no groups and no `in`. Resolved copies are kept per record, with
+// their m and z, so the same frame gives the same objects (ShapeLayer diffs by identity), a few of them, as a record also
+// resolves elsewhere in between (a tweening group's middle, tweens.js' contentsMiddle, is read off its key frame with the
+// group taken out of its own); a record that comes out as it is, is itself.
+// ponytail: four places a record resolves to in turn; a frame of tweening groups nested deeper than three renews them.
+const resolvedOf = new WeakMap(); // record -> [{ m, z, out }], the latest first
 const same = (a, b) => a.every((v, i) => v === b[i]);
 function leafOf(record, m, z) {
   if (!record.in && record.z === z && same(record.m, m)) return record;
-  const held = resolvedOf.get(record);
-  if (held?.z === z && same(held.m, m)) return held.out;
+  const held = resolvedOf.get(record) ?? [], found = held.find((h) => h.z === z && same(h.m, m));
+  if (found) return found.out;
   const out = withShape(record, { m, z, in: undefined });
-  resolvedOf.set(record, { m, z, out });
+  resolvedOf.set(record, [{ m, z, out }, ...held.slice(0, 3)]);
   return out;
 }
 

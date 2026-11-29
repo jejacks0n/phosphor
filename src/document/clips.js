@@ -31,15 +31,17 @@ export function clippingKeys(records) {
 }
 
 const infoOf = new WeakMap(); // a copy -> { entries } (under clips) or { group } (a clip)
-const copies = new WeakMap(); // placed leaf -> { by: what its info was made of, out }
+const copies = new WeakMap(); // placed leaf -> [{ by: what its info was made of, out }], the latest first
 
+// A few copies a leaf, as it can be placed under other clips in between (groups.js' leafOf keeps a few for the same
+// reason: a tweening group's middle is read with the group taken out of its own).
 function copyOf(leaf, by, info) {
-  let held = copies.get(leaf);
-  if (held?.by.length !== by.length || !by.every((v, i) => v === held.by[i])) {
-    copies.set(leaf, held = { by, out: Object.freeze({ ...leaf }) });
-    infoOf.set(held.out, info);
-  }
-  return held.out;
+  const held = copies.get(leaf) ?? [], found = held.find((h) => h.by.length === by.length && by.every((v, i) => v === h.by[i]));
+  if (found) return found.out;
+  const out = Object.freeze({ ...leaf });
+  infoOf.set(out, info);
+  copies.set(leaf, [{ by, out }, ...held.slice(0, 3)]);
+  return out;
 }
 
 export function withClips(placed, records) {
