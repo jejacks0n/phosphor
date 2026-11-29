@@ -13,11 +13,11 @@ import { cellWidth } from '@/lib/CharWidth.js';
 import { hex2rgb, rgb2hex } from '@/lib/ColorUtils.js';
 import { CHARSETS, decodeBlocks, decodeFont, drawnWidthOf } from '@/lib/BitmapFont.js';
 import { decodeLines, decodeSets } from '@/lib/FontLines.js';
-import { isShapeKey } from '@/document/shapes.js';
+import { isShapeKey, shapeFromStranger } from '@/document/shapes.js';
 import { EMPTY_STATE, cellState } from '@/document/frames.js';
 import { withKey } from '@/document/keys.js';
 import { tweenReach } from '@/document/tweens.js';
-import { isGroup } from '@/document/groups.js';
+import { isGroup, pressedOut } from '@/document/groups.js';
 import { shownShapes } from '@/document/followers.js';
 import { layerChars, layerKey, newLayerId, nextNumber } from '@/document/layerInfo.js';
 import { hashCell, hashPixel, pack } from '@/document/changes.js';
@@ -328,6 +328,15 @@ export function withLayer(project, id, fn) {
   } finally {
     swapLayer(project, was);
   }
+}
+
+// The shapes once a merge has pressed the leaves taken (pressedOut), or null, with a toast saying why, when a guide it
+// would lift out of a pressed group is more than a file keeps (stretched past it by its groups).
+export function afterPress(shapes, taken) {
+  const out = pressedOut(shapes, taken);
+  if ([...out].every(([key, record]) => record === shapes.get(key) || shapeFromStranger(record))) return out;
+  toast(t('vector.guideTooBig'));
+  return null;
 }
 
 // Whether a merge is refused because one of the layers with the ids is hidden, with a toast saying so: hiding never

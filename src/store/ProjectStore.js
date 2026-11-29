@@ -285,9 +285,10 @@ export const useProjectStore = defineStore('project', {
       };
     },
     layerById: (state) => (id) => state.layers.find((layer) => layer.id === id),
-    // A shape's vector layer's place in the stack, for stacked(shapes, rank): shapes are numbered (z) across every vector
-    // layer in the order they were drawn, so which is over which is its layer's place first, then its z. Everything that
-    // asks what's on top (a click, a box, Join's bottom shape, a copy's order) asks with this.
+    // A shape's vector layer's place in the stack, for stacked(shapes, rank). z orders a record among its siblings (top-level
+    // shapes and groups numbered across every vector layer), so which is over which is its layer's place first, then its z:
+    // of the leaves resolveGroups gives, or of one level's records. Everything that asks what's on top (a click, a box,
+    // Join's bottom shape, a copy's order) asks with this.
     shapeRank: (state) => (shape) => state.layers.findIndex((layer) => layer.id === (shape.layer ?? 'vector')),
     // The vector layer is there once it's added, or with the drawing's first shape, and stays when its last one goes.
     hasVectorLayer: (state) => state.layers.some((layer) => layer.kind === 'vector'),

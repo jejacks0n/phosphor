@@ -19,7 +19,7 @@ import { cellIndex, charRowsOf } from '@/lib/Cells.js';
 import { withPins, withoutPins } from '@/document/baseRecords.js';
 import { ctx2d } from '@/lib/Canvas.js';
 import { hex2rgb, rgb2hex } from '@/lib/ColorUtils.js';
-import { bytesHeld, groupLooks, keepGroups, layerName, levelCells, lockedAmong, paintFrom, putLayer, putStack, putStates, reached, shapesOfStack, stackState } from '@/store/project/shared.js';
+import { afterPress, bytesHeld, groupLooks, keepGroups, layerName, levelCells, lockedAmong, paintFrom, putLayer, putStack, putStates, reached, shapesOfStack, stackState } from '@/store/project/shared.js';
 import { centerOf, pathOf, placedShapes } from '@/document/followers.js';
 import { setPartsAt } from '@/document/tweens.js';
 import { measure } from '@/document/pathLength.js';
@@ -524,18 +524,23 @@ export const vectorActions = {
     if (shape && shape.points.length >= 2 && this.shapes.has(key)) workspace.vectorSelected = [key];
   },
 
-  // The shapes keys, every shape beneath one of them whose bounds overlap it where it shows, and the followers of each
-  // pressed path or guide named in keys (which would leave it otherwise), and so on: what a merge presses into the base
-  // together, so that nothing shown changes. Never a guide, which draws nothing and stays a shape. layer: only the
+  // The shapes keys (a group's key: all that's in it), every shape beneath one of them whose bounds overlap it where it
+  // shows, the followers of each pressed path or guide named in keys (which would leave it otherwise), the rest of the
+  // outermost group of each one in a group, and so on: what a merge presses into the base together, so that nothing shown
+  // changes and no group is left half pressed. Never a guide, which draws nothing and stays a shape. layer: only the
   // shapes on the vector layer with that id.
   // ponytail: passes until nothing's added, each O(n²) over the shapes' bounds; a stacking-ordered sweep or a spatial
   // index if merges of many shapes lag.
   pressedKeys(keys, layer = null) {
     const placed = pressable(this, layer), order = stacked(placed).filter(([, shape]) => !shape.guide);
-    const named = new Set(keys.filter((key) => placed.has(key))), pressed = new Set([...named].filter((key) => !placed.get(key).guide));
+    const within = keys.flatMap((key) => (isGroup(this.shapes.get(key)) ? descendantsOf(this.shapes, key) : [key]));
+    const named = new Set(within.filter((key) => placed.has(key))), pressed = new Set([...named].filter((key) => !placed.get(key).guide));
+    const top = new Map(order.map(([key]) => [key, ancestorsOf(this.shapes, key).at(-1)]));
     for (let size = -1; size !== pressed.size;) {
       size = pressed.size;
       for (const [key, shape] of order) if (shape.follow && (pressed.has(shape.follow.key) || named.has(shape.follow.key))) pressed.add(key);
+      const groups = new Set([...pressed].map((key) => top.get(key)).filter(Boolean));
+      for (const [key] of order) if (groups.has(top.get(key))) pressed.add(key);
       for (let i = order.length - 1; i >= 0; i--) { // top down: each one added is below, and looked at later
         const [key, shape] = order[i];
         if (!pressed.has(key)) continue;
@@ -546,15 +551,17 @@ export const vectorActions = {
     return pressed;
   },
 
-  // The layers with the shapes pressed (a Set) in the base, as they're drawn: { base (a snapshot), shapes (the rest, and
-  // every guide, which draws nothing), baseRecords (without the pins they cover, since the shapes' pixels are what shows
-  // there, and with their art layers' characters) }.
+  // The layers with the shapes pressed (a Set, whole groups: pressedKeys') in the base, as they're drawn: { base (a
+  // snapshot), shapes (the rest, and every guide, which draws nothing; no record of a pressed group: pressedOut),
+  // baseRecords (without the pins they cover, since the shapes' pixels are what shows there, and with their art layers'
+  // characters) }. Null, with a toast, when a guide couldn't come out of its group (afterPress).
   pressShapes(pressed) {
     this.syncShapeLayers();
     const lower = pressable(this);
     pressed = new Set([...pressed].filter((key) => lower.has(key)));
+    const shapes = afterPress(this.shapes, pressed);
+    if (!shapes) return null;
     const { canvas, covered, pins } = this._shapeLayer.pressed(pressed);
-    const shapes = new Map([...this.shapes].filter(([key, shape]) => !pressed.has(key) || shape.guide));
     return { base: { canvas, hasPaint: true }, shapes, baseRecords: withPins(withoutPins(this.baseRecords, covered), pins) };
   },
 

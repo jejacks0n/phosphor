@@ -11,6 +11,7 @@ import { EMPTY_BASE, withPins, withoutPins } from '@/document/baseRecords.js';
 import { cellState } from '@/document/frames.js';
 import { makeArt, isArt } from '@/document/artLayers.js';
 import { finerStops, isGradient, isShape, shapeBounds, shapeFromStranger, stacked, withShape } from '@/document/shapes.js';
+import { ancestorsOf, isGroup } from '@/document/groups.js';
 import { cellKey, parseKey, bakeEditCells, bakeEntry, mergeEntry, mergeKind, isPaintBlock, isFrozen, isLaid, ownEntry, shownEntry } from '@/document/editCells.js';
 import { loadImage } from '@/document/projectIO.js';
 import { ctx2d, canvasPng } from '@/lib/Canvas.js';
@@ -21,7 +22,7 @@ import { rgb2hex, hex2rgb, sharedIndex } from '@/lib/ColorUtils.js';
 import { findUniform, processedImage, workingScale, fittingScale } from '@/lib/ImageProcessor.js';
 import { bakedCanvas, getEffectiveColor } from '@/lib/PixelTransforms.js';
 import { useWorkspaceStore } from '@/store/WorkspaceStore.js';
-import { copyOf, over, bytesHeld, blackPicture, layerName, levelCells, paintFrom, putLayer, putSettings, putStack, readsOf, refusedHidden, stackState } from '@/store/project/shared.js';
+import { afterPress, copyOf, over, bytesHeld, blackPicture, layerName, levelCells, paintFrom, putLayer, putSettings, putStack, readsOf, refusedHidden, stackState } from '@/store/project/shared.js';
 import { layerChars, lowerGroup, sameChars } from '@/document/layerInfo.js';
 import { placedShapes } from '@/document/followers.js';
 import { CHAR_KEYS, RESET_GROUPS, getSetting, groupDefaults } from '@/store/settings.js';
@@ -37,7 +38,11 @@ const bakedPaint = (paint, params) => (isGradient(paint)
 const bakedArt = (shape, params) => makeArt({
   ...shape, art: { ...shape.art, cells: shape.art.cells.map(([i, char, top, bottom]) => [i, char, top && getEffectiveColor(top, params), bottom && getEffectiveColor(bottom, params)]) },
 });
-const bakedShape = (shape, params) => isArt(shape) ? bakedArt(shape, params) : withShape(shape, { fill: bakedPaint(shape.fill, params), stroke: bakedPaint(shape.stroke, params) });
+// A group has no colors of its own: its record is kept as it is.
+const bakedShape = (shape, params) => {
+  if (isGroup(shape)) return shape;
+  return isArt(shape) ? bakedArt(shape, params) : withShape(shape, { fill: bakedPaint(shape.fill, params), stroke: bakedPaint(shape.stroke, params) });
+};
 const bakedShapes = (shapes, params) => new Map([...shapes].map(([key, shape]) => [key, bakedShape(shape, params)]));
 
 // A frame's changes with the color transforms burnt in, as Bake does to the edit layer: a stored color, then
@@ -86,6 +91,9 @@ function putState(project, state) {
 function mergeStep(project, before, after, bytes) {
   const apply = (state) => {
     putState(project, state);
+    // Part of a layer merged into another can take the group you're in there, its layer no longer the one picked: out.
+    const workspace = useWorkspaceStore(), { groupLayer, pickedLayer } = workspace;
+    if (groupLayer && groupLayer !== pickedLayer && project.layerById(pickedLayer)?.kind === 'vector') workspace.stepInside([]);
     project.render();
   };
   apply(after);
@@ -171,6 +179,7 @@ function pressLayer(project, id, rect, keys) {
   if (!pressed.size && !whole) return false; // none, or guides alone with no followers: nothing to press, and no step
   const before = { base: project.baseLayer.snapshot(), shapes: project.shapes, baseRecords: project.baseRecords, stack: stackState(project) };
   const done = pressed.size ? project.pressShapes(pressed) : { base: before.base, shapes: project.shapes, baseRecords: project.baseRecords };
+  if (!done) return false;
   const after = { ...done, stack: whole ? without(before.stack, id) : before.stack };
   return mergeStep(project, before, after, bytesHeld(before.base, after.base));
 }
@@ -187,7 +196,10 @@ function throughCells(project, id) {
     project.render();
   };
   const made = putLayer(project, 'cells', 'base', project.baseChars);
-  shapesOnCells(project, id, made.id, { step: false });
+  if (!shapesOnCells(project, id, made.id, { step: false })) {
+    back();
+    return false;
+  }
   // What shows now, as the second merge reads it (levelCells: the lower group's cells), made at once as unlike makes it:
   // a render would come a frame later, and the merge would read the vector layer's look over cells no layer holds now.
   project.composite();
@@ -356,7 +368,7 @@ function freezeUnlike(project, state, under, indexes, was, frozen, next, into, a
 // an art layer gives a character, or one the shapes cover whole where the paint shows otherwise than they did (unlike), is
 // written there instead, exactly as it showed (frozenCells; freezeUnlike): at the shapes' soft edge it stays paint.
 // step: false puts it in place with no undo step and nothing drawn (mergeShapesIntoPicture's first half, whose step
-// holds it).
+// holds it). False, nothing changed, when a guide couldn't come out of its group (afterPress).
 function shapesOnCells(project, id, under, { step = true } = {}) {
   project.syncShapeLayers();
   const shapes = project._upperShapes.get(id), { cols } = project, reached = [];
@@ -376,7 +388,9 @@ function shapesOnCells(project, id, under, { step = true } = {}) {
   if (shapes?.drawsShapes) from.drawOver(shapes);
   const before = { stack: stackState(project), shapes: project.shapes };
   const into = mergedPaint(project, project.paintOf(under), [], from, null), next = new Map(project.cellsOf(under));
-  const kept = new Map([...project.shapes].filter((entry) => !onLayerId(id)(entry) || entry[1].guide)); // guides draw nothing: they stay
+  // Guides draw nothing: they stay, out of any group pressed.
+  const kept = afterPress(project.shapes, new Set([...project.shapes].filter((entry) => onLayerId(id)(entry) && !isGroup(entry[1])).map(([key]) => key)));
+  if (!kept) return false;
   const guided = [...kept].some(onLayerId(id));
   const after = () => {
     const merged = withData(before.stack, under, { editCells: next, paintLayer: into, hasPaint: into.hasPaint });
@@ -389,16 +403,21 @@ function shapesOnCells(project, id, under, { step = true } = {}) {
 }
 
 // Merge down of the vector layer with the id into the vector layer under it: its shapes (only those with keys, when
-// given) move onto that layer and stay shapes, above the ones already there, as they showed. Every shape is numbered
-// again in the order it's stacked (its layer's place, then z), so the moved ones' numbers are above that layer's own
-// whatever order they were drawn in. With no keys the layer leaves the stack, its guides moved with the rest. False, and
-// no step, with nothing to move, or (with a toast) when an art layer has no room for its new number.
+// given: a key in a group brings its whole outermost group) move onto that layer and stay shapes, above the ones already
+// there, as they showed. Every top-level record, a shape or a group, is numbered again in the order it's stacked (its
+// layer's place, then z), so the moved ones' numbers are above that layer's own whatever order they were drawn in; what's
+// in a group keeps its number among its siblings and moves with it. With no keys the layer leaves the stack, its guides
+// moved with the rest. False, and no step, with nothing to move, or (with a toast) when an art layer has no room for its
+// new number.
 function shapesOnVector(project, id, under, keys) {
   const rank = (shape) => project.layers.findIndex((layer) => layer.id === (shape.layer ?? 'vector'));
-  const moves = ([key, shape]) => (shape.layer ?? 'vector') === id && (!keys || keys.includes(key));
+  const topOf = (key) => ancestorsOf(project.shapes, key).at(-1) ?? key, chosen = keys && new Set(keys.map(topOf));
+  const moves = ([key, shape]) => (shape.layer ?? 'vector') === id && (!chosen || chosen.has(topOf(key)));
   if (keys && ![...project.shapes].some(moves)) return false;
   const next = new Map(), to = under === 'vector' ? undefined : under; // a shape on the first vector layer names none
-  stacked(project.shapes, rank).forEach((entry, z) => next.set(entry[0], withShape(entry[1], { z, ...(moves(entry) && { layer: to }) })));
+  const place = (entry, changes) => next.set(entry[0], withShape(entry[1], { ...changes, ...(moves(entry) && { layer: to }) }));
+  stacked([...project.shapes].filter(([key]) => topOf(key) === key), rank).forEach((entry, z) => place(entry, { z }));
+  for (const entry of project.shapes) if (!next.has(entry[0])) place(entry, {}); // what's in a group
   if (![...next.values()].every((shape) => shapeFromStranger(shape))) {
     toast(t('art.tooBig'));
     return false;
@@ -459,7 +478,8 @@ export const mergingActions = {
       };
       // A still's shapes on the vector layers on the bottom are pressed into the base (pressShapes takes only those); the
       // rest, and an animation's, stay shapes, in baked colors. Every cells layer's colors are baked.
-      const pressed = !this.hasFrames && this.shapes.size ? this.pressShapes(new Set(this.shapes.keys())) : null;
+      const pressed = !this.hasFrames && this.shapes.size ? this.pressShapes(new Set(this.shapes.keys())) : undefined;
+      if (pressed === null) return; // a guide couldn't come out of its group (a toast says so)
       const bakedData = ({ editCells, paintLayer, hasPaint }) => ({
         editCells: bakeEditCells(editCells, params), hasPaint,
         paintLayer: paintLayer?.hasPaint ? paintFrom(paintLayer, baked(paintLayer.snapshot())) : paintLayer,
@@ -873,7 +893,10 @@ export const mergingActions = {
       this.render();
     };
     const made = putLayer(this, 'cells', 'base', this.baseChars);
-    shapesOnCells(this, id, made.id, { step: false });
+    if (!shapesOnCells(this, id, made.id, { step: false })) {
+      back();
+      return false;
+    }
     if (!this.cellsOf(made.id).size && !this.paintOf(made.id)?.hasPaint) { // they reach no cell: nothing for the picture
       back();
       return this.mergeDown(id);

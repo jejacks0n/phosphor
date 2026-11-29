@@ -3,6 +3,7 @@ import { useProjectStore } from '@/store/ProjectStore';
 import { useDrawingStore } from '@/store/DrawingStore';
 import { layerName, refusedHidden } from '@/store/project/shared.js';
 import { sameChars } from '@/document/layerInfo.js';
+import { isGroup } from '@/document/groups.js';
 import { busyWhile } from '@/composables/useBusy';
 import { reasonWords } from '@/lib/offReasons';
 import { t } from '@/i18n';
@@ -37,7 +38,7 @@ export function useMergeDown() {
   const offFor = (id) => reasonWords(offWhy(id));
   // Whether the layer with the id has anything on it to merge.
   const hasAny = (id) => (project.layerById(id)?.kind === 'vector'
-    ? [...project.shapes.values()].some((shape) => (shape.layer ?? 'vector') === id && !shape.guide)
+    ? [...project.shapes.values()].some((shape) => (shape.layer ?? 'vector') === id && !shape.guide && !isGroup(shape))
     : project.cellsOf(id).size > 0 || !!project.paintOf(id)?.hasPaint);
   // Whether the layer's paint or shapes would convert otherwise in the layer under it.
   const otherChars = (id) => {
