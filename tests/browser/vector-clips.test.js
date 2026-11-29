@@ -122,7 +122,7 @@ test('a union of an evenodd clip with a hole and a nonzero one shows where eithe
   expect([at(project, 14, 14), at(project, 33, 33)]).toEqual(outside); // the hole alone, and past both
 });
 
-test('two clips of a union that abut off whole pixels leave no seam, and two that overlap edge on edge cut as before', async () => {
+test('where two clips of a union abut off whole pixels their shares add up, and two that overlap edge on edge cut as before', async () => {
   const { project } = await drawing();
   project.setLayerHidden('base', true); // what shows is the shapes alone: a pixel's alpha is the mask's
   await settle(project);
@@ -133,9 +133,12 @@ test('two clips of a union that abut off whole pixels leave no seam, and two tha
     const { keys } = await clipped(project, [red], [a, b]);
     const seam = alpha(x, y), apart = [alpha(x - dx, y - dy), alpha(x + dx, y + dy)], alone = [];
     for (const key of keys.slice(1)) {
+      const record = project.shapes.get(key);
       await move(project, key, 200, 200);
       alone.push(alpha(x, y));
-      await move(project, key, 0, 0);
+      project.updateShapes([[key, record]]);
+      project.commitEdit();
+      await settle(project);
     }
     expect(alone.every((v) => v > 0 && v < 255), `${x}, ${y}: ${alone}`).toBe(true);
     expect([seam, ...apart], `${x}, ${y}`).toEqual([Math.min(255, alone[0] + alone[1]), 255, 255]);
@@ -144,6 +147,9 @@ test('two clips of a union that abut off whole pixels leave no seam, and two tha
     const y0 = 2 + 6 * i;
     await abut(rectShape(1, y0, 9, y0 + 5, RED), rectShape(2, y0, x, y0 + 5), rectShape(x, y0, 8, y0 + 5), [x, y0 + 2], [1, 0]);
   }
+  // One placed by its transform, its edge's x worked out as 2.2 + 1.1, a hair past the other's 3.3: still apart.
+  const nudged = withShape(rectShape(0.9, 20, 2.2, 25), { m: [1, 0, 0, 1, 1.1, 0] });
+  await abut(rectShape(1, 20, 9, 25, RED), nudged, rectShape(3.3, 20, 8, 25), [3.3, 22], [1, 0]);
   for (const [i, y] of [24.7, 30.4].entries()) { // and across, .8 and .6 of the way down one
     const x0 = 12 + 10 * i;
     await abut(rectShape(x0, 20, x0 + 8, 36, RED), rectShape(x0, 21, x0 + 8, y), rectShape(x0, y, x0 + 8, 35), [x0 + 4, y], [0, 1]);

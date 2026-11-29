@@ -347,13 +347,13 @@ export default class ShapeLayer {
       mask.clearRect(x0, y0, rw, rh);
       const before = [];
       for (const clip of shapes) {
-        // A clip whose box is apart from every one before it (edges may touch) covers nothing they do, so what each covers
-        // of a pixel adds up (lighter), and two that abut off whole pixels leave no seam. One over another is laid on as a
-        // layer (source-over), as adding would count an edge they share twice.
-        // ponytail: clips that abut with boxes that overlap (two triangles on a diagonal) keep a faint seam; one path,
-        // their union made by booleans, would close it.
-        const b = curveBounds(clip);
-        mask.globalCompositeOperation = before.some((o) => b.x0 < o.x1 && o.x0 < b.x1 && b.y0 < o.y1 && o.y0 < b.y1) ? 'source-over' : 'lighter';
+        // A clip whose box is apart from every one before it (edges may touch, or pass by a float's last digits: e) covers
+        // nothing they do, so what each covers of a pixel adds up (lighter), and two that abut off whole pixels leave no
+        // seam. One over another is laid on as a layer (source-over), as adding would count an edge they share twice.
+        // ponytail: clips that abut with boxes that overlap (two triangles on a diagonal), or with a clip before the second
+        // whose box overlaps it, keep a faint seam; one path, their union made by booleans, would close it.
+        const b = curveBounds(clip), e = 1e-6;
+        mask.globalCompositeOperation = before.some((o) => b.x0 < o.x1 - e && o.x0 < b.x1 - e && b.y0 < o.y1 - e && o.y0 < b.y1 - e) ? 'source-over' : 'lighter';
         before.push(b);
         mask.fillStyle = '#000000';
         mask.fill(this.#clipPath(clip, k), strokeOf(clip).rule);
