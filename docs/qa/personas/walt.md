@@ -305,7 +305,7 @@ long file (time the reload), and press Back from a fresh start screen.
   from the screenshot.
 - Probes: `again`: open the member list too, then `RA-FIFTY.ANS` with Open as an image and set Blur to 3: it opens
   as a picture (nothing pinned, Choose characters on By shape with the file's own characters), looks like the file
-  (though shades can turn into solid blocks and thin letters come out darker; its lines, `─`, stay lines), and the Blur
+  (though a few shades can turn into solid blocks and thin letters come out darker; its lines, `─`, stay lines), and the Blur
   softens it; `extremes`:
   open them on a phone-sized view.
 - Rated: yes, wants Cmd+O

@@ -384,9 +384,10 @@ file**, and Phosphor asks what you'd like to do with the art, then opens it as a
   so the image filters (Blur, Sharpen, Edges and the rest) and the color sliders work on it as on any picture. Nothing
   is pinned and the base has no pixels of its own: the base is all there is, as when you open a picture. **Choose
   characters** starts on **By shape** with the characters the file uses as the character set, so the converter picks
-  each cell's character again from the picture, and some come out different from the file's: shades (`░ ▒ ▓`) can
-  become solid blocks, a wide character becomes narrow ones, and thin characters can come out darker in ANSI. Spaces,
-  the full block, the half blocks (`█ ▀ ▄ ▌ ▐`) and thin lines such as `─` come back as they were. The picture is drawn
+  each cell's character again from the picture, and some come out different from the file's: a shade (`░ ▒ ▓`) can
+  become a solid block when the mix is close to one of its colors (more often with **Solids** up), or the same mix
+  the other way round (`▓` as `░` with its colors swapped), a wide character becomes narrow ones, and thin characters
+  can come out darker in ANSI. Spaces, the full block, the half blocks (`█ ▀ ▄ ▌ ▐`) and thin lines such as `─` come back as they were. The picture is drawn
   at 4 pixels a grid pixel (fewer for a very long file), one pixel for each of By shape's samples, each mixed as By
   shape sees it at the drawing's **Pattern light**, in the drawing's font or the reference font.
 - **Cancel**: Opens nothing.

@@ -326,8 +326,12 @@ const N = SAMPLES.w * SAMPLES.h;
 // (shown: what the cell shows at each sample, for Floyd–Steinberg), one object overwritten by the
 // next call. Per glyph, in order:
 // - ANSI: fg the mask-weighted mean of the samples, bg the mean weighted by the rest (all of one:
-//   the plain mean), each snapped; shown mixChannel(bg, fg, mask); scored by squared error. A solid
-//   at the samples' mean (snapped) wins ties and within Solids' tolerance, written as bestMatcher's.
+//   the plain mean), each snapped; shown mixChannel(bg, fg, mask); scored by squared error. A flat
+//   glyph (░ ▒ ▓: one ink at every sample) would get the mean for both, so with a palette it's fitted
+//   as Best match fits one: of every flat glyph's mixes of two palette colors (flatMixes), the one
+//   nearest the samples' mean (nearestMix) gives its glyph that pair, and the other flat glyphs keep
+//   the masked means (one color: never better than the solid). A solid at the samples' mean (snapped)
+//   wins ties and within Solids' tolerance, written as bestMatcher's.
 // - Color ASCII: bg black, fg the least-squares ink over black (sum of mask x sample over sum of mask
 //   squared), snapped, shown mixChannel(0, fg, mask).
 // - Monochrome ASCII: white on black, scored against the samples' brightness (0..255, rgb2gray's).
@@ -360,6 +364,10 @@ function makeShapeMatcher(palette, glyphs, light, style) {
     for (const m of mask) { m1 += m; m0 += 1 - m; m2 += m * m; }
     return { char, mask, m1, m0, m2, levels: Float64Array.from(levels), at: Uint8Array.from(mask, (m) => levels.indexOf(m)), gray: Float64Array.from(mask, (m) => mixChannel(0, 255, m, light)) };
   });
+  // The flat glyphs' mixes (ANSI with a palette), as Best match's: flat's gi is the glyph's index.
+  const flat = [];
+  prepared.forEach(({ char, mask, levels }, gi) => { if (levels.length === 1 && mask[0] > 0 && mask[0] < 1) flat.push({ gi, char, ink: mask[0] }); });
+  const mixes = palette && style === 'ansi' && flat.length ? flatMixes(palette, flat, light) : null;
   const most = Math.max(1, ...prepared.map((g) => g.levels.length));
   const shownAt = new Float64Array(most * 3), lum = new Float64Array(N);
   const res = { char: '', fg: null, bg: null, shown: new Float32Array(N * 3) };
@@ -416,16 +424,29 @@ function makeShapeMatcher(palette, glyphs, light, style) {
       for (let i = 0; i < N * 3; i += 3) e += (solid[0] - s[i]) ** 2 + (solid[1] - s[i + 1]) ** 2 + (solid[2] - s[i + 2]) ** 2;
       bound = e - tolerance;
     }
+    // The flat mix nearest the mean: its glyph (in prepared) and its two colors.
+    let mixGi = -1, mixF = null, mixB = null;
+    if (mixes) {
+      const mix = nearestMix(mixes, sum[0] / N, sum[1] / N, sum[2] / N);
+      mixGi = flat[mixes.glyph[mix]].gi; mixF = palette[mixes.fg[mix]]; mixB = palette[mixes.bg[mix]];
+    }
     let best = bound, won = null, wonFg = null, wonBg = null;
-    for (const g of prepared) {
-      const { mask, m1, m0, m2 } = g;
+    for (let gi = 0; gi < prepared.length; gi++) {
+      const g = prepared[gi], { mask, m1, m0, m2 } = g;
+      let F, B = null;
+      if (gi === mixGi) { // the nearest flat mix's glyph: its pair
+        F = mixF; B = mixB;
+        fg[0] = F.r; fg[1] = F.g; fg[2] = F.b; bg[0] = B.r; bg[1] = B.g; bg[2] = B.b;
+        const e = errOf(g, s, best);
+        if (e < best) { best = e; won = g; wonFg = F; wonBg = B; bestFg.set(fg); bestBg.set(bg); }
+        continue;
+      }
       fit.fill(0); fitBg.fill(0);
       for (let i = 0, j = 0; i < N; i++, j += 3) {
         const m = mask[i];
         fit[0] += m * s[j]; fit[1] += m * s[j + 1]; fit[2] += m * s[j + 2];
         if (ansi) { const u = 1 - m; fitBg[0] += u * s[j]; fitBg[1] += u * s[j + 1]; fitBg[2] += u * s[j + 2]; }
       }
-      let F, B = null;
       if (ansi) {
         for (let k = 0; k < 3; k++) { fit[k] = m1 ? fit[k] / m1 : sum[k] / N; fitBg[k] = m0 ? fitBg[k] / m0 : sum[k] / N; }
         F = snap(fit, fg); B = snap(fitBg, bg);
@@ -451,7 +472,7 @@ function makeShapeMatcher(palette, glyphs, light, style) {
     }
     return res;
   }
-  return { kind: 'shape', palette, glyphs, solidChar, light, style, white, match };
+  return { kind: 'shape', palette, glyphs, solidChar, light, style, white, table: mixes, flat, match };
 }
 
 // By shape over the grid: a cell ({ char, fg, bg }) for each of lines x cols, from samples (RGBA,

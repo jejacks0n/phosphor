@@ -852,9 +852,11 @@ test('a render that lands after a file of another size opened composes nothing, 
 const fileChars = (art) => [...new Set(art.cells.map((cell) => cell.char))].sort().join('');
 const sortedChars = (chars) => [...new Set(chars)].sort().join('');
 // A cell's look: a space shows its background, a full block or a character in one color its foreground, and ▀ and ▐
-// are ▄ and ▌ with their colors swapped, so each of those pairs is one look.
+// are ▄ and ▌ with their colors swapped, so each of those pairs is one look; so are ▓ and ░ swapped, and ▒ either way.
 const lookOf = (char, fg, bg) => {
   [fg, bg] = [fg.toLowerCase(), bg.toLowerCase()];
+  if (char === '▓') [char, fg, bg] = ['░', bg, fg];
+  if (char === '▒' && fg > bg) [fg, bg] = [bg, fg];
   if (char === ' ') return `solid ${bg}`;
   if (char === '█' || fg === bg) return `solid ${fg}`;
   if (char === '▀' || char === '▐') return `${char === '▀' ? '▄' : '▌'} ${bg} ${fg}`;
@@ -916,11 +918,10 @@ test('opened as an image, a wide character is drawn across both its cells', asyn
 });
 
 // The plan predicted 9 cells in 10 would come back as the file has them. On past-the-edge.ans, 1,208 of 1,440 did
-// (0.839) with the picture at 10 pixels a grid pixel, and 0.870 at 4: By shape samples a cell 4 by 8, which averages the
-// shades (░ ▒ ▓) into solids, and in ANSI its foreground fit pulls a thin character's color toward the background's (■,
-// letters). So it holds what By shape can draw exactly, the cells whose ink stops at a sample's edge (a space, █, ▀, ▄,
-// and ▌ and ▐, which split a grid pixel down the middle: 2 samples, 2 of the picture's pixels), every one; and a floor
-// for the whole file just under what was measured.
+// (0.839) with the picture at 10 pixels a grid pixel and shades By shape couldn't pick; with the picture at 4 and the
+// shades, 1,439 do (0.999). So it holds what By shape draws exactly, the cells whose ink stops at a sample's edge (a
+// space, █, ▀, ▄, and ▌ and ▐, which split a grid pixel down the middle: 2 samples, 2 of the picture's pixels), every
+// one; and a floor for the whole file a little under what was measured.
 test('opened as an image, the cells By shape draws exactly come back as the file has them, and most of the rest do', async () => {
   const { project, art } = await openAsPicture(await pastTheEdge());
   const looks = art.cells.map((cell, i) => {
@@ -930,7 +931,26 @@ test('opened as an image, the cells By shape draws exactly come back as the file
   const exact = looks.filter(({ char }) => [' ', '█', '▀', '▄', '▌', '▐'].includes(char));
   expect(exact.length).toBeGreaterThan(1000);
   expect(exact.filter(({ file, shown }) => file !== shown)).toEqual([]);
-  expect(sameLooks(project, art)).toBeGreaterThanOrEqual(0.86);
+  expect(sameLooks(project, art)).toBeGreaterThanOrEqual(0.98);
+});
+
+// flatland.ans (160 x 150, CGA, mostly ░ ▒ ▓ ▄ ▀ █ ▌ ▐ with ─ lines and some text) is the owner's.
+const flatland = async () => new File([await (await fetch('/tests/fixtures/ansi/flatland.ans')).blob()], 'flatland.ans');
+// By shape picks a shade for a flat mix of two palette colors, so flatland's shades come back. Measured at Solids 25%
+// (the default): 0.926 of the cells, ░ 2,249 of 2,506, ▒ 1,430 of 1,632, ▓ 792 of 2,039: ▓ of a dark color on black
+// mixes to within Solids' tolerance of its foreground, so the solid takes it. At Solids 0, ▓ 2,028 of 2,039.
+test('opened as an image, flatland keeps its shades', async () => {
+  const { project, art } = await openAsPicture(await flatland());
+  const share = (char) => {
+    const cells = art.cells.map((cell, i) => [cell, project.cells[i]]).filter(([cell]) => cell.char === char);
+    return cells.filter(([cell, shown]) => lookOf(shown.char, shown.fg.hex, shown.bg.hex) === lookOf(cell.char, cell.fg, cell.bg)).length / cells.length;
+  };
+  expect(sameLooks(project, art)).toBeGreaterThanOrEqual(0.9);
+  expect(share('░')).toBeGreaterThanOrEqual(0.85);
+  expect(share('▒')).toBeGreaterThanOrEqual(0.82);
+  project.solids = 0;
+  await settle(project);
+  expect(share('▓')).toBeGreaterThanOrEqual(0.95);
 });
 
 // The picture is drawn at the processing scale, 4 pixels a grid pixel (2 or 1 for a very long file), so By shape's
@@ -938,7 +958,6 @@ test('opened as an image, the cells By shape draws exactly come back as the file
 // blank canvas's 10 a sample was 2.5 pixels and a thin mark blurred across two rows; at 8, a bitmap font's whole pixels
 // were averaged 2 x 2 in plain light. flatland.ans (160 x 150, CGA) is the owner's: its 253 box-drawing lines (─) all
 // came out as █.
-const flatland = async () => new File([await (await fetch('/tests/fixtures/ansi/flatland.ans')).blob()], 'flatland.ans');
 const linesBack = (project, art) => art.cells.map((cell, i) => [cell, project.cells[i]]).filter(([cell, shown]) => cell.char === '─'
   && lookOf(shown.char, shown.fg.hex, shown.bg.hex) === lookOf(cell.char, cell.fg, cell.bg)).length;
 test('opened as an image, the picture is 4 pixels a grid pixel, so a thin line comes back', async () => {

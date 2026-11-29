@@ -6,7 +6,7 @@
  * order), in 32-bit floats, so a near-tie can tip the other way now and then.
  *
  * Its own WebGL2 context, made the first time it's asked for (WebGLProcessor's is WebGL1). The
- * samples (bytes), the glyphs' masks or inks, the palette and Best match's mixes go up as textures;
+ * samples (bytes), the glyphs' masks or inks, the palette and the flat glyphs' mixes go up as textures;
  * each cell comes back as two pixels, [fg, glyph] and [bg, 0], fg and bg its palette indexes with a
  * palette, else their colors; glyph 255 is the solid.
  */
@@ -95,6 +95,9 @@ const BY_SHAPE = `
 uniform sampler2D ph_masks; // a glyph's mask a row (32 x ph_glyphs, a plugin solver's own after them)
 uniform int ph_glyphs;      // the layer's set
 uniform int uStyle;       // 0 ANSI, 1 Color ASCII, 2 Monochrome ASCII
+uniform bool ph_mixes;         // the flat glyphs' mixes (ANSI with a palette): each 15-bit box's nearest, and its glyph, fg and bg
+uniform usampler2D ph_mixLut;  // 256 x 128
+uniform usampler2D ph_mixOf;   // ${MIX_ROW} a row
 const int ph_N = 32;
 
 void byShape() {
@@ -133,8 +136,14 @@ void byShape() {
     for (int i = 0; i < ph_N; i++) { vec3 d = solid - s[i]; e += dot(d, d); }
     best = e - ph_tolerance;
   }
-  int won = -1, wonF = -1, wonB = -1;
+  int won = -1, wonF = -1, wonB = -1, mixG = -1, mixF = 0, mixB = 0;
   vec3 wonFg = vec3(0), wonBg = vec3(0);
+  if (ansi && ph_mixes) { // the flat mix nearest the mean: its glyph gets its pair
+    ivec3 r = ivec3(floor(mean + 0.5)) >> 3;
+    int key = r.x << 10 | r.y << 5 | r.z, mix = int(texelFetch(ph_mixLut, ivec2(key & 255, key >> 8), 0).r);
+    uvec4 of = texelFetch(ph_mixOf, ivec2(mix % ${MIX_ROW}, mix / ${MIX_ROW}), 0);
+    mixG = int(of.x); mixF = int(of.y); mixB = int(of.z);
+  }
   for (int g = 0; g < ph_glyphs; g++) {
     vec3 f = vec3(0), b = vec3(0);
     float m1 = 0.0, m0 = 0.0, m2 = 0.0;
@@ -146,7 +155,10 @@ void byShape() {
     }
     vec3 fg, bg = vec3(0);
     int fi, bi = -1;
-    if (ansi) {
+    if (g == mixG) {
+      fi = mixF; fg = paletteColor(fi);
+      bi = mixB; bg = paletteColor(bi);
+    } else if (ansi) {
       fi = snap(m1 != 0.0 ? f / m1 : mean, fg);
       bi = snap(m0 != 0.0 ? b / m0 : mean, bg);
     } else fi = snap(m2 != 0.0 ? f / m2 : vec3(0), fg);
@@ -419,7 +431,7 @@ export default class ShapeMatcher {
     const [sw, sh] = best ? [1, 2] : [4, 8];
     if (strength > 0 && style !== 'bayer') return null;
     if (core.glyphs.length > MAX_GLYPHS || palette?.length > MAX_COLORS || cols * sw > this.maxSize || gl.isContextLost()) return null;
-    if (best && core.table?.glyph.length > MAX_MIXES) return null;
+    if (core.table?.glyph.length > MAX_MIXES) return null;
     const { c0, c1, l0, l1 } = cellRange(area, cols, lines), w = c1 - c0, h = Math.max(0, l1 - l0);
     const fg = new Uint8Array(w * h * 4), bg = new Uint8Array(w * h * 4);
     if (!w || !h) return { fg, bg, c0, c1, l0, l1 };
@@ -438,7 +450,7 @@ export default class ShapeMatcher {
     gl.uniform1i(u('ph_colors'), palette?.length ?? 0);
     gl.uniform1f(u('uLight'), core.light);
     gl.uniform1f(u('ph_tolerance'), tolerance ?? 0);
-    const units = best ? { ph_samples: 0, ph_palette: 1, uInks: 2, uMixLut: 3, uMixRgb: 4, uMixOf: 5 } : { ph_samples: 0, ph_palette: 1, ph_masks: 2 };
+    const units = best ? { ph_samples: 0, ph_palette: 1, uInks: 2, uMixLut: 3, uMixRgb: 4, uMixOf: 5 } : { ph_samples: 0, ph_palette: 1, ph_masks: 2, ph_mixLut: 4, ph_mixOf: 5 };
     for (const [name, unit] of Object.entries(units)) gl.uniform1i(u(name), unit);
     this.#bind(1, this.#textures.palette);
     if (best) {
@@ -448,7 +460,7 @@ export default class ShapeMatcher {
     } else {
       gl.uniform1i(u('ph_glyphs'), core.glyphs.length);
       gl.uniform1i(u('uStyle'), STYLES.indexOf(core.style));
-      this.#bind(2, this.#textures.masks);
+      this.#bindShapeMixes(u);
     }
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.#frame.fb);
@@ -489,6 +501,7 @@ export default class ShapeMatcher {
     const gl = this.#gl, { def, glyphs, palette } = matcher, reach = def.reach, refines = !!def.refine;
     if (strength > 0 && style !== 'bayer') return null;
     if (glyphs.length > MAX_GLYPHS || palette?.length > MAX_COLORS || cols * SAMPLES.w > this.maxSize || gl.isContextLost()) return null;
+    if (matcher.shape.core.table?.glyph.length > MAX_MIXES) return null; // byShape()'s
     if (Math.floor(this.maxSize / SAMPLES.h) <= 2 * reach) return null; // no band with its margins fits
     const solve = this.#pluginProgram(matcher, 'solve'), refine = refines ? this.#pluginProgram(matcher, 'refine') : null;
     if (!solve || (refines && !refine)) return null;
@@ -561,9 +574,9 @@ export default class ShapeMatcher {
       else if (kind === 'color') gl.uniform3f(u(`opt_${id}`), parseInt(value.slice(1, 3), 16), parseInt(value.slice(3, 5), 16), parseInt(value.slice(5), 16));
       else gl.uniform1i(u(`opt_${id}`), kind === 'checkbox' ? Number(value) : value);
     }
-    for (const [name, unit] of Object.entries({ ph_samples: 0, ph_palette: 1, ph_masks: 2, ph_picks: 3 })) gl.uniform1i(u(name), unit);
+    for (const [name, unit] of Object.entries({ ph_samples: 0, ph_palette: 1, ph_masks: 2, ph_picks: 3, ph_mixLut: 4, ph_mixOf: 5 })) gl.uniform1i(u(name), unit);
     this.#bind(1, this.#textures.palette);
-    this.#bind(2, this.#textures.masks);
+    this.#bindShapeMixes(u);
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.#frame.fb);
     gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
@@ -658,10 +671,11 @@ export default class ShapeMatcher {
       this.#palette = palette;
     }
     if (this.#core === core) return;
-    if (core.kind !== 'best') { // By shape's, or a plugin solver's (the set's, then its own)
+    if (core.kind !== 'best') { // By shape's, or a plugin solver's (the set's, then its own), and By shape's flat mixes
       const n = core.glyphs.length, data = new Float32Array(32 * Math.max(1, n));
       core.glyphs.forEach((g, i) => data.set(g.mask, i * 32));
       this.#texture('masks', gl.R32F, gl.RED, gl.FLOAT, 32, Math.max(1, n), data);
+      this.#uploadMixes(core.kind === 'plugin' ? core.shape.core : core);
     } else {
       const n = core.twoInk.length, data = new Float32Array(4 * Math.max(1, n));
       core.twoInk.forEach(({ gi, a, c, halves }, j) => data.set([a, c, gi, halves ? 1 : 0], j * 4));
@@ -671,7 +685,15 @@ export default class ShapeMatcher {
     this.#core = core;
   }
 
-  // Best match's flat mixes as textures, and each 15-bit box's nearest (uMixLut), worked out on the GPU.
+  // By shape's masks (unit 2) and flat mixes (4 and 5; with none, still textures of their kind, which a draw needs).
+  #bindShapeMixes(u) {
+    this.#gl.uniform1i(u('ph_mixes'), this.#mixes > 0);
+    this.#bind(2, this.#textures.masks);
+    this.#bind(4, this.#textures.mixLut);
+    this.#bind(5, this.#textures.mixOf);
+  }
+
+  // Best match's or By shape's flat mixes as textures, and each 15-bit box's nearest (uMixLut), worked out on the GPU.
   #uploadMixes(core) {
     const gl = this.#gl, table = core.table, n = table ? table.glyph.length : 0;
     this.#mixes = n;
