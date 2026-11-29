@@ -1058,19 +1058,19 @@ async function twoVectorLayers() {
   return { ...app, lower, upper, top, under, over };
 }
 
-test('R10: a click picks the shape that shows on top, on whichever vector layer, and the pick follows it', async () => {
+test('R10: a click picks the shape that shows on top of the picked vector layer, past one on another layer over it', async () => {
   const { project, workspace, lower, upper, top, over } = await twoVectorLayers();
+  workspace.editorTab = 'vector';
   workspace.setActiveTool('vselect');
   const ctx = { project, workspace, view: 'vector', unit: { x: 8, y: 8 } };
   const click = (pos) => { vselect.begin(ctx, pos, {}); vselect.end(ctx); };
   expect(workspace.pickedLayer).toBe(lower);
   click({ x: 15, y: 15 }); // all three overlap here: the upper layer's is what shows
-  expect(workspace.vectorSelected).toEqual([top]);
-  expect(workspace.pickedLayer).toBe(upper);
-  project.selectShapes([]);
-  click({ x: 25, y: 25 }); // past the upper layer's shape
   expect(workspace.vectorSelected).toEqual([over]);
   expect(workspace.pickedLayer).toBe(lower);
+  workspace.pickLayer(upper);
+  click({ x: 15, y: 15 });
+  expect(workspace.vectorSelected).toEqual([top]);
 });
 
 test('R10: Bring forward steps past the next shape on its own vector layer, not one on another layer', async () => {

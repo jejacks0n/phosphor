@@ -12,6 +12,7 @@ import { takeKey } from '@/lib/commands';
 import { ownsKey, typesIn } from '@/lib/fields';
 import { usePlayback } from '@/composables/usePlayback';
 import { copyShapes, cutShapes, pasteShapes } from '@/composables/vectorClipboard.js';
+import { reachable } from '@/tools/vselect.js';
 import { busyWhile } from '@/composables/useBusy';
 import { t } from '@/i18n';
 
@@ -169,7 +170,7 @@ export function useKeyboardShortcuts(projectStore, workspaceStore) {
     return true;
   };
 
-  // Cmd/Ctrl+A, C, X and V on VECTOR, not the page's: A selects every shape on the frame, bottom to top, with
+  // Cmd/Ctrl+A, C, X and V on VECTOR, not the page's: A selects every shape on the picked layer, bottom to top, with
   // Vector select; C copies the selected shapes and X cuts them (vectorClipboard.js); V is left to the browser,
   // whose paste event has another tab's shapes (_handlePaste), and pastes this tab's when there's no paste event.
   // A Pen shape under way ends first.
@@ -186,7 +187,7 @@ export function useKeyboardShortcuts(projectStore, workspaceStore) {
     if (key === 'a') {
       workspaceStore.setActiveTool('vselect');
       const path = workspaceStore.groupPath; // what's at the level you're in, not a group's members with it
-      projectStore.selectShapes(stacked(projectStore.shapes, projectStore.shapeRank).map(([k]) => k).filter((k) => outermostBelow(projectStore.shapes, k, path) === k));
+      projectStore.selectShapes(stacked(reachable(projectStore, workspaceStore, projectStore.shapes), projectStore.shapeRank).map(([k]) => k).filter((k) => outermostBelow(projectStore.shapes, k, path) === k));
     } else if (!{ c: copyShapes, x: cutShapes, v: pasteShapes }[key](projectStore, workspaceStore)) return false;
     e.preventDefault();
     return true;

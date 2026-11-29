@@ -1,4 +1,5 @@
-// Vector select (the VECTOR tab): click a shape to select it (Shift adds or takes it away), or drag a box over
+// Vector select (the VECTOR tab): it reaches the shapes on the vector layer picked in LAYERS, and those alone
+// (reachable), as the Node tool, the right-click and Select all do. Click a shape to select it (Shift adds or takes it away), or drag a box over
 // empty canvas to select every shape it touches (Shift: adds them); each change of the selection is an undo
 // step (selectShapes). Then drag inside the box to move (Shift: straight across, up and down, or at 45°), a handle to scale (Shift keeps the proportions, Alt scales from the middle)
 // or the knob above it to rotate (Shift: one shape to angles in steps of 15°, several by them). A second click on a shape edits its points with the
@@ -81,6 +82,14 @@ export function trimHandles(project, workspace) {
     return { part, share, at: along.at(share) };
   });
   return handles.length ? { key, shape, handles } : null;
+}
+
+// The shapes the VECTOR tools reach: those of shapes (records, or as they show) on the vector layer picked. All of them
+// while a cells layer is, which VECTOR never is.
+export function reachable(project, workspace, shapes = placedShapes(project)) {
+  const picked = workspace.pickedLayer;
+  if (project.layerById(picked)?.kind === 'cells') return shapes;
+  return new Map([...shapes].filter(([, shape]) => (shape.layer ?? 'vector') === picked));
 }
 
 const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
@@ -220,7 +229,7 @@ function endDrag(project, workspace) {
       project.selectShapes(out.hit ? [out.hit] : []);
       return;
     }
-    const touched = box ? atLevel(project.shapes, shapesTouching(placedShapes(project), box, project.shapeRank, project.pixelAspect), workspace.groupPath) : [];
+    const touched = box ? atLevel(project.shapes, shapesTouching(reachable(project, workspace), box, project.shapeRank, project.pixelAspect), workspace.groupPath) : [];
     if (box || !shift) project.selectShapes(shift ? [...keys, ...touched.filter((key) => !keys.includes(key))] : touched);
     return;
   }
@@ -258,7 +267,7 @@ const atLevel = (records, leaves, path) => [...new Set(leaves.map((key) => outer
 // the group you're in, on nothing in it, steps out to the top and takes what's there. On nothing, the selection stays.
 export function rightPick({ project, workspace, unit }, pos) {
   const placed = placedShapes(project), records = project.shapes, path = workspace.groupPath;
-  const under = [...shapesAt(placed, pos.x, pos.y, handleRadius() / unit.x, true, project.shapeRank, project.pixelAspect)];
+  const under = [...shapesAt(reachable(project, workspace, placed), pos.x, pos.y, handleRadius() / unit.x, true, project.shapeRank, project.pixelAspect)];
   const level = atLevel(records, under, path);
   if (level.some((key) => workspace.vectorSelected.includes(key))) return;
   let hit = level[0];
@@ -325,7 +334,7 @@ export default {
       const own = boxGrips(box, unit, pos, at, workspace);
       if (pick.press([...trims.filter((c) => c.d <= REACH), ...own.filter((c) => c.d <= radius), ...gradientDrag.candidates(ctx, pos, radius)], pos, unit)) return true;
     } else pick.reset();
-    const under = [...shapesAt(placed, pos.x, pos.y, tol, true, project.shapeRank, project.pixelAspect)];
+    const under = [...shapesAt(reachable(project, workspace, placed), pos.x, pos.y, tol, true, project.shapeRank, project.pixelAspect)];
     const hits = atLevel(records, under, path), hit = hits[0] ?? null;
     // A click again where the last one let go, with the one shape selected among those there: the press is that
     // shape's (a drag moves it), and let go unmoved it selects the next one down (see endDrag).

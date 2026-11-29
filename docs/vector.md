@@ -29,8 +29,8 @@ Vector shapes render at the picture's own detail, finer than the grid. With **By
 - **Undo**: Undo and redo take every change to shapes back one step at a time.
 - **Clear layer**: Clearing a drawing layer leaves shapes alone.
 - **Canvas size**: A drawing with shapes counts as drawn on when you resize the canvas: it grows or trims on the right and bottom, and shapes keep their place.
-- **Hidden layers**: Shapes on a hidden vector layer can still be selected and edited on VECTOR.
-- **Several vector layers**: The tools reach the shapes on every vector layer. A click picks the shape that shows on top there, whichever layer it's on, and the layer picked in LAYERS follows the shape you select, so the next shape you draw and **Merge down** act on that layer.
+- **Hidden layers**: Shapes on a hidden vector layer can still be selected and edited on VECTOR, with that layer selected.
+- **Several vector layers**: The tools reach the shapes on the vector layer selected in LAYERS, and those alone, as the drawing tools do on drawing layers. A click, a box, the Node tool, the right-click menu, and **Select all** pass over the shapes on other vector layers, even ones lying on top. To edit another layer's shapes, select it in LAYERS first. Selecting another vector layer deselects. Undo that brings back a selection on another layer selects that layer too. A trip to PIXEL or ANSI comes back to the vector layer you were on.
 
 ### Groups
 
@@ -101,8 +101,8 @@ The tools' outlines, boxes, and handles are drawn in color over a dark rim, so t
 ### Vector Select (`V`)
 
 Use Vector select to select, move, scale, and rotate shapes:
-- **Select**: Click a shape to select it, or the [group](#groups) it's in; where shapes overlap, the top one there, inside the selection's box too. **Shift**-click adds a shape to the selection, or removes it. Drag a box over empty canvas to select every shape it touches (with **Shift**, they're added). Click empty canvas or press **Esc** to deselect.
-- **Select all**: **Cmd+A** (**Ctrl+A**) selects every shape and group on the frame (inside a group, everything in it), from any VECTOR tool (it switches to Vector select and finishes a Pen shape first).
+- **Select**: Click a shape to select it, or the [group](#groups) it's in; where shapes on the selected vector layer overlap, the top one there, inside the selection's box too. **Shift**-click adds a shape to the selection, or removes it. Drag a box over empty canvas to select every shape it touches (with **Shift**, they're added). Click empty canvas or press **Esc** to deselect.
+- **Select all**: **Cmd+A** (**Ctrl+A**) selects every shape and group on the selected vector layer, on the frame showing (inside a group, everything in it), from any VECTOR tool (it switches to Vector select and finishes a Pen shape first).
 - **Move**: Drag inside the selection box. Hold **Shift** once you're moving to keep it straight across, straight up and down, or at 45°. The arrow keys nudge the selection one pixel (with **Shift**, 10).
 - **Scale**: Drag any of the 8 box handles to scale from the opposite side. Hold **Shift** to keep proportions locked, or **Alt** (**Option** on a Mac) to scale from the middle.
 - **Rotate**: Drag the knob above the selection box. Hold **Shift** to snap one shape to angles in 15° steps (so a rotated one can be squared up again); several shapes turn in 15° steps from where they were. One shape's box turns with it; several shapes share one box, square to the grid.
@@ -238,7 +238,7 @@ With Vector select, the options row has **Copy**, **Cut**, and **Paste**, and wi
 - **Forward / Back**: Move the shapes just above the nearest shape they overlap on their own vector layer, or just beneath it. Every other shape keeps its place. Between two vector layers, the layers' order in LAYERS decides which shape is over which.
   The command list (Cmd+K) also has **Selected shapes: To front** and **To back**, which move them to the top or bottom of their own vector layer in one step, and **Duplicate**, copies on top as a paste puts them, leaving the clipboard as it was.
 - **Group / Ungroup**: Puts the selected shapes into a [group](#groups), or takes the selected groups apart.
-- **Join**: Combines two or more shapes into one compound shape: the bottom one as they show (on the lowest vector layer, when they're on several), with its colors, place, and layer, and every outline of the rest. An outline inside another becomes a cutout hole, so a circle and a smaller circle inside it make a ring.
+- **Join**: Combines two or more shapes into one compound shape: the bottom one as they show, with its colors, place, and layer, and every outline of the rest. An outline inside another becomes a cutout hole, so a circle and a smaller circle inside it make a ring.
 - **Separate**: Splits a compound shape back into independent outlines, each a shape of its own in the same colors.
 - **Add**: Merges two or more closed shapes into a single outline covering their combined area.
 - **Subtract**: Cuts the upper closed shapes out of the bottom one (a shape cut out of the middle of another leaves a hole). A Subtract that leaves nothing deletes them all.
@@ -280,7 +280,7 @@ You can attach any shape or art layer to a line or another shape (its path) so i
 1. Turn on **Animate**.
 2. Select the one shape or art layer you want to animate, with Vector select.
 3. In the **Keys** panel, open **+ Add key** and choose **Follow a path…** at the bottom.
-4. Click the line or shape you want to follow. A shape that can be the path is drawn thick in the accent color under the pointer. The follower's middle goes onto the path at the point nearest where it was. **Esc**, a click on empty canvas, choosing another tool or tab, or turning Animate off cancels.
+4. Click the line or shape you want to follow, on any vector layer. A shape that can be the path is drawn thick in the accent color under the pointer. The follower's middle goes onto the path at the point nearest where it was. **Esc**, a click on empty canvas, choosing another tool or tab, or turning Animate off cancels.
 5. In the follower's **Along** menu, choose how it follows the path.
 6. Mark the path as a **Guide** if you want it to remain invisible in the final artwork.
 
