@@ -10,7 +10,7 @@
  *   in     the key of the group it's in; absent at the top level
  *   layer  the vector layer it's on, as a shape's
  * Optional fields are written only when present. Nothing here touches a canvas, and shapes.js imports this (and this
- * uses shapes.js, followers.js and layerInfo.js, which import it, only inside functions).
+ * uses shapes.js, followers.js, clips.js and layerInfo.js, which import it, only inside functions).
  *
  * resolveGroups turns a frame's records into its leaves in grid pixels, so what draws and hits them (followers.js'
  * placeFollowers resolves first) needs no group logic; the rest find a record's place in the tree, and write a change
@@ -18,6 +18,7 @@
  */
 
 import { MOST_M, MOST_SHIFT, MOST_Z, goodShapeLayer, isArt, isGoodShapeKey, onCells, rounded } from './artLayers.js';
+import { clipGroupOf, clipsOf, cutBox, unionBox } from './clips.js';
 import { placeFollowers } from './followers.js';
 import { goodLayerName } from './layerInfo.js';
 import { apply, curveBounds, invert, multiply, stacked, withShape } from './shapes.js';
@@ -146,19 +147,22 @@ export function pressedOut(shapes, taken) {
   return out;
 }
 
-// What's in a group, where it shows (a follower on its path, placed with aspect), as a box in the group's own space round
-// the curves (curveBounds), or null for an empty group.
+// What shows of a group's contents, where it shows (a follower on its path, placed with aspect), as a box in the group's
+// own space round the curves (curveBounds): each cut by the clips of the group and those under it, never of those above,
+// and no clip's own box among them. With nothing left, the box of the group's own clip; null with none (an empty group).
 export function groupBounds(shapes, key, aspect = 1) {
-  const placed = placeFollowers(shapes, aspect), back = invert(worldMatrixOf(shapes, key));
-  let box = null;
+  const placed = placeFollowers(shapes, aspect), back = invert(worldMatrixOf(shapes, key)), above = ancestorsOf(shapes, key);
+  // An art layer's box is read off its place alone, so its corners are taken back instead.
+  const boxOf = (leaf) => (isArt(leaf) ? boxThrough(back, curveBounds(leaf)) : curveBounds({ ...leaf, m: multiply(back, leaf.m) }));
+  const boxes = [], own = [];
   for (const k of descendantsOf(shapes, key)) {
     const leaf = placed.get(k);
     if (!leaf) continue;
-    // An art layer's box is read off its place alone, so its corners are taken back instead.
-    const b = isArt(leaf) ? boxThrough(back, curveBounds(leaf)) : curveBounds({ ...leaf, m: multiply(back, leaf.m) });
-    box = box ? { x0: Math.min(box.x0, b.x0), y0: Math.min(box.y0, b.y0), x1: Math.max(box.x1, b.x1), y1: Math.max(box.y1, b.y1) } : b;
+    const clipped = clipGroupOf(leaf);
+    if (!clipped) boxes.push(cutBox(boxOf(leaf), clipsOf(leaf).filter(({ group }) => !above.includes(group)), boxOf));
+    else if (clipped === key) own.push(boxOf(leaf));
   }
-  return box;
+  return unionBox(boxes) ?? unionBox(own);
 }
 
 // A frame's records (key to record) as what's drawn and hit: every shape and art layer in grid pixels, no group record

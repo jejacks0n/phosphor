@@ -4,9 +4,9 @@
  *
  * placeFollowers(shapes, aspect) gives the shapes resolved (groups.js: resolveGroups, each leaf in grid pixels, no group
  * record among them) with each follower (a record with `follow`) moved onto its path there, so a follower and its path in
- * different groups meet where they show; the same Map when there are no groups and nothing changes. A follower's path is
- * the shape `follow.key` names, if it's there, has an outline (no art layer) and follows nothing itself (no chains); with
- * none, the follower is left as it is, on its own Transform.
+ * different groups meet where they show, and then the clips over each said (clips.js: withClips); the same Map when there
+ * are no groups and nothing changes. A follower's path is the shape `follow.key` names, if it's there, has an outline (no
+ * art layer) and follows nothing itself (no chains); with none, the follower is left as it is, on its own Transform.
  *   where   the share of the path's length: its Start or End riding one (follow.ride), held to 0..1, else the
  *           follower's own Along, held to 0..1 on an open path, around and around a closed one
  *   center  (centerOf) a shape's: the middle of its own box through its m (the Keys panel's X and Y); an art layer's: its box's
@@ -16,12 +16,14 @@
  *           the turn as they are on screen, where a grid pixel is aspect as tall as it's wide
  * A placed record is kept per (follower record, path record), with its aspect: records are frozen and replaced on
  * change, so the same pair gives the same object and ShapeLayer sees no change.
- * shownShapes(shapes, aspect) is that with guides then left out: what's drawn. placedShapes(project) is a store's shapes placed,
- * guides kept: what VECTOR shows (its overlay, hits, boxes, the Keys panel's values); edits change the records themselves.
+ * shownShapes(shapes, aspect) is that with guides and clips then left out: what's drawn. placedShapes(project) is a
+ * store's shapes placed, guides and clips kept: what VECTOR shows (its overlay, hits, boxes, the Keys panel's values);
+ * edits change the records themselves.
  */
 import { allClosed, apply, localBounds, multiply, rotation, transformed, translation } from './shapes.js';
 import { isArt } from './artLayers.js';
 import { resolveGroups } from './groups.js';
+import { clipGroupOf, withClips } from './clips.js';
 import { measure } from './pathLength.js';
 import { snapPoint } from '../lib/vectorSnap.js';
 
@@ -72,7 +74,7 @@ export function placeFollowers(records, aspect = 1) {
     if (out === shapes) out = new Map(shapes);
     out.set(key, place(shape, path, aspect));
   }
-  return out;
+  return withClips(out, records);
 }
 
 export const placedShapes = (project) => placeFollowers(project.shapes, project.pixelAspect);
@@ -81,7 +83,7 @@ export function shownShapes(shapes, aspect = 1) {
   const placed = placeFollowers(shapes, aspect);
   let out = placed;
   for (const [key, shape] of placed) {
-    if (!shape.guide) continue;
+    if (!shape.guide && !clipGroupOf(shape)) continue;
     if (out === placed) out = new Map(placed);
     out.delete(key);
   }
