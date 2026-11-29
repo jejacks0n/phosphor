@@ -21,7 +21,7 @@ import { ctx2d } from '@/lib/Canvas.js';
 import { hex2rgb, rgb2hex } from '@/lib/ColorUtils.js';
 import { afterPress, everyRecord, bytesHeld, groupLooks, keepGroups, layerName, levelCells, lockedAmong, paintFrom, putLayer, putStack, putStates, reached, recordsKept, shapesOfStack, stackState } from '@/store/project/shared.js';
 import { centerOf, pathOf, placedShapes } from '@/document/followers.js';
-import { isClip, overlapBounds, withClips } from '@/document/clips.js';
+import { clipGroupOf, isClip, overlapBounds, withClips } from '@/document/clips.js';
 import { makeClipOff, topmost } from '@/lib/offReasons.js';
 import { setPartsAt } from '@/document/tweens.js';
 import { measure } from '@/document/pathLength.js';
@@ -846,7 +846,8 @@ export const vectorActions = {
   // or its bottom (toBack), keeping their own order. Every other pair keeps its order: the shapes are numbered again from
   // the bottom, and those whose number changed are the step. All among the records beside each (the same `in`: a
   // group's members, or the top level), a group overlapping where its shapes show. A clip, and what clips hide, is
-  // passed by (a step past it would show nothing); one moving with nothing to show is measured whole.
+  // passed by (a step past it would show nothing). One moving with nothing to show (a clip too) is measured whole, and
+  // so are the others it would pass, as stepped in they're all there, but for a clip, whose place changes nothing.
   restackShapes(keys, direction) {
     const shapes = this.shapes, grouped = [...shapes.values()].some((shape) => shape.in || isGroup(shape));
     const layerOf = (key) => shapes.get(key).layer ?? 'vector', inOf = (key) => shapes.get(key).in ?? null;
@@ -868,9 +869,10 @@ export const vectorActions = {
         }
       } else for (const key of sequence) {
         if (!moving.has(key)) continue;
-        const at = order.indexOf(key), bounds = boundsOf(key, overlapBounds) ?? boundsOf(key, shapeBounds);
+        const at = order.indexOf(key), shown = boundsOf(key, overlapBounds), bounds = shown ?? boundsOf(key, shapeBounds);
+        const whole = (leaf, aspect) => (clipGroupOf(leaf) ? null : shapeBounds(leaf, aspect));
         for (let i = at + (up ? 1 : -1); i >= 0 && i < order.length; i += up ? 1 : -1) {
-          const other = order[i], theirs = !moving.has(other) && layerOf(other) === layerOf(key) && boundsOf(other, overlapBounds);
+          const other = order[i], theirs = !moving.has(other) && layerOf(other) === layerOf(key) && boundsOf(other, shown ? overlapBounds : whole);
           // Only past a shape on its own vector layer: the layers' order decides between two on different ones, so a step
           // past one of those would show nothing. An empty group overlaps nothing.
           if (!bounds || !theirs || !meets(bounds, theirs)) continue;
