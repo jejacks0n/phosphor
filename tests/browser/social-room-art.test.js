@@ -36,6 +36,9 @@ function mount(props) {
 const frames = async (n = 3) => {
   for (let i = 0; i < n; i++) await new Promise((resolve) => requestAnimationFrame(resolve));
 };
+// The art is drawn, and its box sized, in an animation frame, and a machine busy with other test files draws few:
+// Chromium has drawn none for over a second there (ansi-blink.test.js), past a wait's default deadline.
+const PATIENT = { timeout: 10_000 };
 
 test('a host\'s view past the grid is held to its last cell, and tracking scrolls there without looking around', async () => {
   await createTestApp();
@@ -53,7 +56,7 @@ test('a host\'s view past the grid is held to its last cell, and tracking scroll
 test('each new view of the host\'s is centered while tracking, and not once looking around', async () => {
   await createTestApp();
   const { state, scroll, box, seen } = mount({ hostView: { col: 40, row: 20, cols: 10, rows: 4 } });
-  await expect.poll(() => box.style.width).toBe('80px'); // in the VGA font, loaded
+  await expect.poll(() => box.style.width, PATIENT).toBe('80px'); // in the VGA font, loaded
   await frames();
   expect([scroll.scrollLeft + scroll.clientWidth / 2, scroll.scrollTop + scroll.clientHeight / 2]).toEqual([45 * 8, 22 * 16]);
   state.hostView = { col: 10, row: 10, cols: 10, rows: 4 };
@@ -72,12 +75,12 @@ test('each new view of the host\'s is centered while tracking, and not once look
 test('the middle of what\'s in view, in cells, is told as it changes (a room report\'s picture is centered there)', async () => {
   await createTestApp();
   const { scroll, box, seen } = mount({ hostView: { col: 40, row: 20, cols: 10, rows: 4 } });
-  await expect.poll(() => box.style.width).toBe('80px');
+  await expect.poll(() => box.style.width, PATIENT).toBe('80px');
   await frames();
   expect(seen.lookingAt).toEqual({ middleCol: 45, middleRow: 22 });   // centered on the host's view
   scroll.scrollLeft = 0;
   scroll.scrollTop = 0;
-  await expect.poll(() => seen.lookingAt).toEqual({ middleCol: 100 / 8, middleRow: 50 / 16 });   // the 200 x 100 px box's middle
+  await expect.poll(() => seen.lookingAt, PATIENT).toEqual({ middleCol: 100 / 8, middleRow: 50 / 16 });   // the 200 x 100 px box's middle
 });
 
 test('the zoom that fits all of the host\'s view in the window is told while tracking, and not once looking around', async () => {
@@ -85,17 +88,17 @@ test('the zoom that fits all of the host\'s view in the window is told while tra
   const fits = [], last = () => fits.at(-1);
   // A view of 240 x 192 px at 100%, in a 200 x 100 window: its height is what has to fit.
   const { state, scroll, box } = mount({ hostView: { col: 10, row: 10, cols: 30, rows: 12 }, onFit: (fit) => fits.push(fit) });
-  await expect.poll(() => box.style.width).toBe('240px');
+  await expect.poll(() => box.style.width, PATIENT).toBe('240px');
   await frames();
-  await expect.poll(last).toBeLessThan(0.75);
+  await expect.poll(last, PATIENT).toBeLessThan(0.75);
   state.zoom = last();
-  await expect.poll(() => box.getBoundingClientRect().height).toBeLessThanOrEqual(scroll.clientHeight);
+  await expect.poll(() => box.getBoundingClientRect().height, PATIENT).toBeLessThanOrEqual(scroll.clientHeight);
   await frames();
   expect(box.getBoundingClientRect().height).toBeGreaterThan(scroll.clientHeight * 0.75);   // no smaller than it needs
   expect(box.getBoundingClientRect().width).toBeLessThanOrEqual(scroll.clientWidth);
 
   state.hostView = { col: 40, row: 20, cols: 10, rows: 4 };   // fits at 100%
-  await expect.poll(last).toBe(1);
+  await expect.poll(last, PATIENT).toBe(1);
 
   fits.length = 0;
   state.tracking = false;
@@ -108,7 +111,7 @@ test('the fit doesn\'t change as the host\'s scroll brings a whole line in and o
   await createTestApp();
   const fits = [];
   const { state, box } = mount({ hostView: { col: 10, row: 10, cols: 60, rows: 31 }, onFit: (fit) => fits.push(fit) });
-  await expect.poll(() => box.style.width).toBe('480px');
+  await expect.poll(() => box.style.width, PATIENT).toBe('480px');
   await frames();
   const fit = fits.at(-1);
   state.hostView = { col: 10, row: 11, cols: 60, rows: 30 };
@@ -122,7 +125,7 @@ test('no fit for a window with no size (its tab hidden), so the art isn\'t shrun
   await createTestApp();
   const fits = [];
   const { box } = mount({ hostView: { col: 40, row: 20, cols: 10, rows: 4 }, onFit: (fit) => fits.push(fit) });
-  await expect.poll(() => box.style.width).toBe('80px');
+  await expect.poll(() => box.style.width, PATIENT).toBe('80px');
   await frames();
   expect(fits.at(-1)).toBe(1);
   fits.length = 0;
@@ -134,9 +137,9 @@ test('no fit for a window with no size (its tab hidden), so the art isn\'t shrun
 test('at a zoom of 0.5 the cells and the box are half size, and the box is centered', async () => {
   await createTestApp();
   const { state, scroll, box } = mount({ hostView: { col: 40, row: 20, cols: 10, rows: 4 } });
-  await expect.poll(() => box.style.width).toBe('80px');   // 8 px cells until the zoom is
+  await expect.poll(() => box.style.width, PATIENT).toBe('80px');   // 8 px cells until the zoom is
   state.zoom = 0.5;
-  await expect.poll(() => box.style.width).toBe('40px');
+  await expect.poll(() => box.style.width, PATIENT).toBe('40px');
   await frames();
   expect([box.style.left, box.style.top, box.style.height]).toEqual(['160px', '160px', '32px']);
   expect(scroll.querySelector('.sizer').style.width).toBe('400px');
@@ -146,11 +149,11 @@ test('at a zoom of 0.5 the cells and the box are half size, and the box is cente
 test('a new zoom sizes its first window by the new zoom\'s cells, not the old one\'s', async () => {
   await createTestApp();
   const { state, box } = mount({ hostView: { col: 40, row: 20, cols: 10, rows: 4 } });
-  await expect.poll(() => box.style.width).toBe('80px');
+  await expect.poll(() => box.style.width, PATIENT).toBe('80px');
   await frames();
   const resize = vi.spyOn(CellCanvas.prototype, 'resize');
   state.zoom = 0.5;
-  await expect.poll(() => box.style.width).toBe('40px');
+  await expect.poll(() => box.style.width, PATIENT).toBe('40px');
   await frames();
   const windows = resize.mock.calls.map(([cols, rows]) => `${cols}x${rows}`);
   expect(new Set(windows).size).toBe(1);   // the window at 0.5 from the first pass
@@ -161,16 +164,16 @@ test('the host\'s bitmap font is the art\'s: its own cells, and a change to its 
   const square = { name: 'Square', height: 8, bytes: Uint8Array.from({ length: 256 * 8 }, (_, i) => (i * 13) % 256) };
   const font = { bitmap: true, name: 'Square', height: 8, size: 8, source: encodeFont(square), blocks: '' };   // as the host sends it
   const { state, box } = mount({ art: { ...art, font }, hostView: { col: 40, row: 20, cols: 10, rows: 4 } });
-  await expect.poll(() => [box.style.width, box.style.height]).toEqual(['80px', '32px']);   // 8 x 8 cells, not VGA's 8 x 16
+  await expect.poll(() => [box.style.width, box.style.height], PATIENT).toEqual(['80px', '32px']);   // 8 x 8 cells, not VGA's 8 x 16
   const canvas = host.querySelector('canvas');
   state.art = { ...art, font: { ...font, blocks: encodeBlocks(CP437_BLOCKS.map((s, i) => (i === 0 ? 1 : s))) } };
-  await expect.poll(() => host.querySelector('canvas')).not.toBe(canvas);   // its own face, drawn afresh
+  await expect.poll(() => host.querySelector('canvas'), PATIENT).not.toBe(canvas);   // its own face, drawn afresh
 });
 
 test('Ctrl+wheel asks for a zoom instead of looking around, and takes the page\'s zoom from the browser', async () => {
   await createTestApp();
   const { scroll, box, seen } = mount({ hostView: { col: 40, row: 20, cols: 10, rows: 4 }, zoom: 0.5 });
-  await expect.poll(() => box.style.width).toBe('40px');
+  await expect.poll(() => box.style.width, PATIENT).toBe('40px');
   const wheel = (init) => {
     const event = new WheelEvent('wheel', { cancelable: true, ...init });
     scroll.dispatchEvent(event);
@@ -189,7 +192,7 @@ test('Ctrl+wheel asks for a zoom instead of looking around, and takes the page\'
 test('Ctrl+wheel at the end of the range does nothing', async () => {
   await createTestApp();
   const { scroll, box, seen } = mount({ hostView: { col: 40, row: 20, cols: 10, rows: 4 } });
-  await expect.poll(() => box.style.width).toBe('80px');
+  await expect.poll(() => box.style.width, PATIENT).toBe('80px');
   scroll.dispatchEvent(new WheelEvent('wheel', { cancelable: true, ctrlKey: true, deltaY: -100 }));
   expect(seen.zoom).toBeUndefined();
 });
@@ -197,7 +200,7 @@ test('Ctrl+wheel at the end of the range does nothing', async () => {
 test('a zoom while looking around keeps the cell in the middle of the view; a pointer\'s, the cell under it', async () => {
   await createTestApp();
   const { state, scroll, box } = mount({ hostView: { col: 0, row: 0, cols: 2, rows: 1 }, tracking: false });
-  await expect.poll(() => box.style.width).toBe('16px');
+  await expect.poll(() => box.style.width, PATIENT).toBe('16px');
   scroll.scrollLeft = 300;
   scroll.scrollTop = 200;
   await frames();
@@ -206,17 +209,17 @@ test('a zoom while looking around keeps the cell in the middle of the view; a po
   expect(middle()).toEqual([50, 15.625]);
 
   state.zoom = 0.5;
-  await expect.poll(() => box.style.width).toBe('8px');
+  await expect.poll(() => box.style.width, PATIENT).toBe('8px');
   await frames();
   expect(middle()).toEqual([50, 15.625]);
 
   state.zoom = 1;
-  await expect.poll(() => box.style.width).toBe('16px');
+  await expect.poll(() => box.style.width, PATIENT).toBe('16px');
   await frames();
   const rect = scroll.getBoundingClientRect();
   scroll.dispatchEvent(new WheelEvent('wheel', { cancelable: true, ctrlKey: true, deltaY: 69.3, clientX: rect.left + 20, clientY: rect.top + 10 }));
   state.zoom = 0.5;
-  await expect.poll(() => box.style.width).toBe('8px');
+  await expect.poll(() => box.style.width, PATIENT).toBe('8px');
   await frames();
   expect([(scroll.scrollLeft + 20) / 4, (scroll.scrollTop + 10) / 8]).toEqual([40, 13.125]);
 });
@@ -237,26 +240,26 @@ const middleOf = (el) => { const r = el.getBoundingClientRect(); return [r.left 
 test('art smaller than the view sits in its middle, and the middle in cells is the art\'s', async () => {
   await createTestApp();
   const { scroll, seen } = mount({ art: smallArt(10, 3), hostView: { col: 0, row: 0, cols: 10, rows: 3 } });
-  await expect.poll(() => host.querySelector('.sizer').style.width).toBe('80px');
+  await expect.poll(() => host.querySelector('.sizer').style.width, PATIENT).toBe('80px');
   await frames();
   const [artX, artY] = middleOf(host.querySelector('.sizer')), [viewX, viewY] = middleOf(scroll);
   expect(Math.abs(artX - viewX)).toBeLessThanOrEqual(0.5);
   expect(Math.abs(artY - viewY)).toBeLessThanOrEqual(0.5);
   expect([scroll.scrollLeft, scroll.scrollTop]).toEqual([0, 0]);
-  await expect.poll(() => seen.lookingAt).toEqual({ middleCol: 5, middleRow: 1.5 });
+  await expect.poll(() => seen.lookingAt, PATIENT).toEqual({ middleCol: 5, middleRow: 1.5 });
 });
 
 test('art narrow and tall centers across and scrolls down from its first line; scrolled from the box, the tag stays in view', async () => {
   await createTestApp();
   const { scroll, tag, state } = mount({ art: smallArt(10, 50), hostView: { col: 0, row: 0, cols: 10, rows: 3 } });
-  await expect.poll(() => host.querySelector('.sizer').style.width).toBe('80px');
+  await expect.poll(() => host.querySelector('.sizer').style.width, PATIENT).toBe('80px');
   await frames();
   const sizer = host.querySelector('.sizer');
   expect(sizer.getBoundingClientRect().left - scroll.getBoundingClientRect().left).toBe(60);
   expect(scroll.scrollTop).toBe(0);   // the first line can be seen
   state.tracking = false;
   scroll.scrollTop = 400;
-  await expect.poll(() => getComputedStyle(tag().querySelector('svg.arrow-icon')).rotate).toBe('270deg');   // drawn, pointing up
+  await expect.poll(() => getComputedStyle(tag().querySelector('svg.arrow-icon')).rotate, PATIENT).toBe('270deg');   // drawn, pointing up
   await frames();
   const [view, placed] = [scroll.getBoundingClientRect(), tag().getBoundingClientRect()];
   expect(placed.left).toBeGreaterThanOrEqual(view.left);   // inside the view, measured from where the art starts
@@ -266,7 +269,7 @@ test('art narrow and tall centers across and scrolls down from its first line; s
 test('art bigger than the view starts at its corner: nothing past it to the left or above', async () => {
   await createTestApp();
   const { scroll, state } = mount({ hostView: { col: 0, row: 0, cols: 10, rows: 3 } });
-  await expect.poll(() => host.querySelector('.sizer').style.width).toBe('800px');
+  await expect.poll(() => host.querySelector('.sizer').style.width, PATIENT).toBe('800px');
   await frames();
   state.tracking = false;
   scroll.scrollLeft = scroll.scrollTop = 0;
@@ -287,7 +290,7 @@ const rgb = (hex) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 1
 test('the box and its tag are in the host\'s color, with a shadow so they show on any art', async () => {
   await createTestApp();
   const { box, tag } = mount({ hostView: { col: 40, row: 20, cols: 10, rows: 4 }, host: 'wren' });   // a tag that fits the 200 px
-  await expect.poll(() => box.style.width).toBe('80px');
+  await expect.poll(() => box.style.width, PATIENT).toBe('80px');
   await frames();
   const color = rgb(nameColor('wren'));
   expect(getComputedStyle(box).outlineColor).toBe(color);
@@ -309,7 +312,7 @@ test('the box and its tag are in the host\'s color, with a shadow so they show o
 test('the tag is the Track button: pressed while tracking, and pressing it while looking around tracks (not looking around)', async () => {
   await createTestApp();
   const { state, tag, seen } = mount({ hostView: { col: 40, row: 20, cols: 10, rows: 4 } });
-  await expect.poll(() => tag()?.getAttribute('aria-pressed')).toBe('true');
+  await expect.poll(() => tag()?.getAttribute('aria-pressed'), PATIENT).toBe('true');
   expect(tag().getAttribute('aria-label')).toBe('Track ansi-fan');
   state.tracking = false;
   await nextTick();
@@ -323,7 +326,7 @@ test('the tag is the Track button: pressed while tracking, and pressing it while
 test('scrolled away from the box, the tag stays in sight at the edge nearest it, with an arrow toward it', async () => {
   await createTestApp();
   const { state, scroll, tag } = mount({ hostView: { col: 80, row: 40, cols: 10, rows: 4 }, tracking: false });
-  await expect.poll(() => tag() !== null).toBe(true);
+  await expect.poll(() => tag() !== null, PATIENT).toBe(true);
   scroll.scrollLeft = 0;
   scroll.scrollTop = 0;
   await frames();
@@ -341,7 +344,7 @@ test('scrolled away from the box, the tag stays in sight at the edge nearest it,
 test('the tag is part of the box: it moves with it in the same frame, and holds to the corner in view when the box is bigger than the view', async () => {
   await createTestApp();
   const { state, box, tag, scroll } = mount({ hostView: { col: 40, row: 20, cols: 10, rows: 4 }, host: 'wren' });
-  await expect.poll(() => box.style.width).toBe('80px');
+  await expect.poll(() => box.style.width, PATIENT).toBe('80px');
   await frames();
   state.hostView = { col: 10, row: 30, cols: 10, rows: 4 };
   await nextTick();   // no frame between: the box and its tag move together
@@ -362,7 +365,7 @@ test('boxed false draws no host\'s box or tag, and still scrolls to the view whi
   await frames();
   expect(host.querySelector('.host-view')).toBeNull();
   expect(host.querySelector('.host-tag')).toBeNull();
-  await expect.poll(() => scroll.scrollTop).toBeGreaterThan(0);
+  await expect.poll(() => scroll.scrollTop, PATIENT).toBeGreaterThan(0);
   expect(seen.lookArounds).toBe(0);
 });
 
@@ -373,7 +376,7 @@ const boxes = () => [...host.querySelectorAll('.other-view')];
 test('a new watcher follows the host, and only that box shows', async () => {
   await createTestApp();
   const { box, tag, state } = mount({ hostView: { col: 40, row: 20, cols: 10, rows: 4 }, others: [] });
-  await expect.poll(() => box.style.width).toBe('80px');
+  await expect.poll(() => box.style.width, PATIENT).toBe('80px');
   expect(host.querySelectorAll('.host-view').length).toBe(1);
   expect(boxes()).toEqual([]);
   expect(tag().getAttribute('aria-label')).toBe('Track ansi-fan');
@@ -386,13 +389,13 @@ test('choosing an artist in the people list follows them: their box is the track
   await createTestApp();
   const fits = [];
   const { state, box, tag } = mount({ hostView: { col: 40, row: 20, cols: 10, rows: 4 }, onFit: (fit) => fits.push(fit) });
-  await expect.poll(() => box.style.width).toBe('80px');
+  await expect.poll(() => box.style.width, PATIENT).toBe('80px');
   await frames();
   expect(fits.at(-1)).toBe(1);
   Object.assign(state, { host: 'tin_owl', hostView: { col: 10, row: 10, cols: 30, rows: 12 } });   // 240 x 192 px at 100%, in 200 x 100
-  await expect.poll(() => box.style.width).toBe('240px');
+  await expect.poll(() => box.style.width, PATIENT).toBe('240px');
   await frames();
-  await expect.poll(() => fits.at(-1)).toBeLessThan(0.75);
+  await expect.poll(() => fits.at(-1), PATIENT).toBeLessThan(0.75);
   expect(tag().getAttribute('aria-label')).toBe('Track tin_owl');
   expect(getComputedStyle(box).outlineColor).toBe(rgb(nameColor('tin_owl')));
 });
@@ -400,8 +403,8 @@ test('choosing an artist in the people list follows them: their box is the track
 test('Show everyone adds the others\' boxes and tags in their own colors, and turning it off removes them', async () => {
   await createTestApp();
   const { state, box } = mount({ hostView: { col: 40, row: 20, cols: 10, rows: 4 }, others: others('tin_owl', 'wren') });
-  await expect.poll(() => box.style.width).toBe('80px');
-  await expect.poll(() => boxes().length).toBe(2);
+  await expect.poll(() => box.style.width, PATIENT).toBe('80px');
+  await expect.poll(() => boxes().length, PATIENT).toBe(2);
   await frames();
   const [owl, wren] = boxes();
   expect([owl.style.left, owl.style.top, owl.style.width, owl.style.height]).toEqual(['80px', '480px', '80px', '64px']);
@@ -420,7 +423,7 @@ test('hiding the box keeps following: no box or tag, and the view is still cente
   await createTestApp();
   const fits = [];
   const { state, scroll, seen } = mount({ hostView: { col: 40, row: 20, cols: 10, rows: 4 }, showBox: false, onFit: (fit) => fits.push(fit) });
-  await expect.poll(() => fits.at(-1)).toBe(1);
+  await expect.poll(() => fits.at(-1), PATIENT).toBe(1);
   await frames();
   expect(host.querySelector('.host-view')).toBe(null);
   expect(host.querySelector('.host-tag')).toBe(null);
