@@ -82,6 +82,10 @@ under Unreleased.
 
 ### Fixed
 
+- **By shape** never picked a shade (`░ ▒ ▓`) in ANSI: it always drew a cell that mixed two colors as one solid
+  color. With the CGA or VGA palette, a shade now gets the two palette colors whose mix comes closest, as with
+  **Best match**, so a picture's flat mixes come out as shades, and art opened with **Open as an image** keeps most of
+  its shades.
 - **Open as an image** turned thin lines (`─`) and other fine marks into solid blocks, and the half blocks `▌ ▐` could
   blur. The art is now drawn into the source image so that each cell lines up with how By shape samples it, and a
   shade's mix of its two colors is drawn as By shape sees it at the drawing's **Pattern light**.

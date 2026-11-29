@@ -4,7 +4,7 @@
 import { test, expect, vi, afterEach } from 'vitest';
 import { createTestApp, loadImage, settle } from '../support/app.js';
 import ShapeMatcher from '@/lib/ShapeMatcher.js';
-import { shapeMatcher, resolveShapes, bestMatcher, resolveGrid, SAMPLES } from '@/lib/CharResolver.js';
+import { shapeMatcher, resolveShapes, bestMatcher, resolveGrid, mixChannel, SAMPLES } from '@/lib/CharResolver.js';
 import { referenceMask, referenceInk, loadReferenceFont } from '@/lib/GlyphCoverage.js';
 import { PALETTES } from '@/lib/ColorUtils.js';
 
@@ -102,6 +102,34 @@ test('a grid taller than a texture can be is matched in bands, and an area gives
   const raw = samplesOf(cols, 2 * lines + 1, 1, 1); // an odd last row, left out
   const bestCells = gpu.resolve(raw, cols, lines, best, { strength: 0.7, style: 'bayer' }).cells;
   expect(agreement(key(bestCells), key(resolveGrid(raw, cols, 2 * lines + 1, best, { strength: 0.7, style: 'bayer' }).cells))).toBeGreaterThanOrEqual(0.99);
+});
+
+// Each cell one flat mix of two CGA colors (░ ▒ ▓'s inks, a pair by the cell's place) at Pattern light 1: what a shade
+// in a picture of ANSI art looks like.
+function flatMixSamples(cols, lines) {
+  const data = new Uint8ClampedArray(cols * 4 * lines * 8 * 4), cga = PALETTES.cga;
+  for (let i = 0; i < cols * lines; i++) {
+    const col = i % cols, line = (i - col) / cols, fg = cga[(i * 5 + 1) % 16], bg = cga[(i * 3) % 16], ink = [0.25, 0.5, 0.75][i % 3];
+    const v = [fg.r, fg.g, fg.b].map((f, k) => mixChannel([bg.r, bg.g, bg.b][k], f, ink, 1));
+    for (let y = 0; y < 8; y++) for (let x = 0; x < 4; x++) data.set([...v, 255], ((line * 8 + y) * cols * 4 + col * 4 + x) * 4);
+  }
+  return data;
+}
+
+// A flat glyph (░ ▒ ▓) gets the palette pair whose mix is nearest the cell's mean, from Best match's table (its
+// nearest by 15-bit box, on the GPU as in the JavaScript), so By shape can pick a shade.
+test('By shape on the GPU picks a shade for a flat mix of two palette colors, as the JavaScript does', async () => {
+  await loadReferenceFont();
+  const glyphs = [...'▄▀▌▐░▒▓█'].map((char) => ({ char, mask: referenceMask(char, SAMPLES.w, SAMPLES.h) }));
+  const matcher = shapeMatcher({ palette: PALETTES.cga, glyphs, solids: 0.25, light: 1, renderStyle: 'ansi' });
+  const cols = 16, lines = 12, samples = flatMixSamples(cols, lines);
+  for (const dither of [{}, { strength: 0.7, style: 'bayer' }]) {
+    const gpu = ShapeMatcher.shared().resolve(samples, cols, lines, matcher, dither);
+    expect(gpu, 'the GPU matched').not.toBe(null);
+    const js = resolveShapes(samples, cols, lines, matcher, dither).cells;
+    expect(agreement(key(gpu.cells), key(js)), JSON.stringify(dither)).toBeGreaterThanOrEqual(0.99);
+    if (!dither.strength) expect(js.filter((c) => '░▒▓'.includes(c.char)).length).toBeGreaterThanOrEqual(0.8 * cols * lines);
+  }
 });
 
 test('the GPU says when it can\'t match (more than 256 colors), and the JavaScript does it', async () => {

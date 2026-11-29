@@ -6,7 +6,7 @@ import { createTestApp, loadImage, settle } from '../support/app.js';
 import { onSolver } from '../support/pluginSolvers.js';
 import ShapeMatcher from '@/lib/ShapeMatcher.js';
 import { pluginMatcher, resolvePlugin, grownArea } from '@/lib/PluginSolve.js';
-import { SAMPLES, cellRange, shapeMatcher } from '@/lib/CharResolver.js';
+import { SAMPLES, cellRange, shapeMatcher, mixChannel } from '@/lib/CharResolver.js';
 import { referenceMask, loadReferenceFont } from '@/lib/GlyphCoverage.js';
 import { PALETTES } from '@/lib/ColorUtils.js';
 import { readScript } from '@/plugins/script';
@@ -289,6 +289,25 @@ float codeOf(int k) { return k >= 0 ? 40.0 + float(k) * 30.0 : 0.0; }`,
     } finally {
       gpu.maxSize = maxSize;
     }
+  });
+
+  // By shape fits a flat glyph (░ ▒ ▓) the palette pair whose mix is nearest the cell's mean; byShape() in a shader does too.
+  test('byShape() in a solver\'s shader picks a shade for a flat mix of two palette colors, as look.byShape() does', async () => {
+    await loadReferenceFont();
+    const def = solver({ reach: 1, solve: (cell, look) => look.byShape(), shader: { solve: 'byShape();' } });
+    const glyphs = [...'▄▀█ ░▒▓', ...OWN].map((char, i) => ({ char, mask: referenceMask(char, SAMPLES.w, SAMPLES.h), own: i >= 7 }));
+    const matcher = pluginMatcher({ def, ref: REF, palette: PALETTES.cga, glyphs, solids: 0.25, light: 1, renderStyle: 'ansi' });
+    const cols = 12, lines = 8, cga = PALETTES.cga, samples = new Uint8ClampedArray(cols * 4 * lines * 8 * 4);
+    for (let i = 0; i < cols * lines; i++) { // each cell a flat mix of two CGA colors
+      const col = i % cols, line = (i - col) / cols, fg = cga[(i * 5 + 1) % 16], bg = cga[(i * 3) % 16], ink = [0.25, 0.5, 0.75][i % 3];
+      const v = [fg.r, fg.g, fg.b].map((f, k) => mixChannel([bg.r, bg.g, bg.b][k], f, ink, 1));
+      for (let y = 0; y < 8; y++) for (let x = 0; x < 4; x++) samples.set([...v, 255], ((line * 8 + y) * cols * 4 + col * 4 + x) * 4);
+    }
+    const gpu = ShapeMatcher.shared().resolve(samples, cols, lines, matcher, {});
+    expect(gpu, 'the GPU matched').not.toBe(null);
+    const js = key(resolvePlugin(samples, cols, lines, matcher, {}).cells), shown = key(gpu.cells);
+    expect(shown.filter((k, i) => k === js[i]).length / js.length).toBeGreaterThanOrEqual(0.99);
+    expect(gpu.cells.filter((c) => '░▒▓'.includes(c.char)).length).toBeGreaterThanOrEqual(0.8 * cols * lines);
   });
 
   test('a shader that writes past put() is held to the set and the palette, and switched off by the check', async () => {

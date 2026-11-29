@@ -188,6 +188,33 @@ test('By shape: a palette color is a solid, and Solids takes one within the tole
   assert.deepEqual(at(1, bar), ['█', '#555555', '#555555']);
 });
 
+// ░ ▒ ▓ have a flat mask: the same ink at every sample. Fitting fg and bg as the masked means gives both the cell's mean,
+// one color, so a shade could only ever show as a solid. With a palette, a flat glyph's two colors are the pair whose mix
+// comes nearest the cell's mean, as Best match's flat mixes are.
+const flats = () => [['░', 0.25], ['▒', 0.5], ['▓', 0.75]].map(([char, ink]) => ({ char, mask: new Float32Array(32).fill(ink) }));
+const flatSamples = (bg, fg, ink, light) => {
+  const s = new Float32Array(96);
+  for (let i = 0; i < 32; i++) for (let k = 0; k < 3; k++) s[i * 3 + k] = Math.round(mixChannel(bg[k], fg[k], ink, light));
+  return s;
+};
+test('By shape: a flat mix of two palette colors picks a shade, at any Pattern light and Solids', () => {
+  const red = [170, 0, 0], blue = [0, 0, 170], black = [0, 0, 0];
+  for (const light of [0, 1]) {
+    for (const solids of [0, 0.25]) {
+      const m = shapeMatcher({ palette: CGA, glyphs: [...masks('▄', '▌', '█'), ...flats()], solids, light, renderStyle: 'ansi' });
+      const at = `light ${light}, solids ${solids}`;
+      assert.deepEqual(pick(m.match(flatSamples(black, red, 0.5, light))), ['▒', '#aa0000', '#000000'], at);
+      assert.deepEqual(pick(m.match(flatSamples(black, blue, 0.25, light))), ['░', '#0000aa', '#000000'], at);
+      const r = m.match(flatSamples(red, blue, 0.75, light)); // ▓ blue on red, or ░ red on blue: the same mix
+      assert.ok(['▓ #0000aa #aa0000', '░ #aa0000 #0000aa'].includes(pick(r).join(' ')), `${at}: ${pick(r)}`);
+      assert.deepEqual(pick(m.match(flatSamples(black, red, 1, light))), ['█', '#aa0000', '#aa0000'], at); // a palette color stays a solid
+    }
+  }
+  // Without a palette a mix is just a color: the solid's as close.
+  const free = shapeMatcher({ palette: null, glyphs: [...masks('▄', '█'), ...flats()], solids: 0, light: 1, renderStyle: 'ansi' });
+  assert.equal(free.match(flatSamples(black, red, 0.5, 1)).char, '█');
+});
+
 test('Monochrome ASCII By shape: a vertical bar of ink picks | over -', () => {
   const m = shapeMatcher({ palette: null, glyphs: masks('-', '|'), solids: 0, light: 0, renderStyle: 'ascii' });
   const r = m.match(samplesOf([1, 0, 3, 8], [200, 200, 200]));
