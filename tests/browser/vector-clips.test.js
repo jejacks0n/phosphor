@@ -795,6 +795,23 @@ test('a guide under a clip is measured whole: in the group\'s box, beside anothe
   expect(await opened(project, workspace, [group])).toEqual([32, 20]);
 });
 
+test('Merge down of an area over a guide outside its group\'s clip presses its follower, as with no clip', async () => {
+  for (const clip of [false, true]) {
+    const { project } = await drawing();
+    const guide = makeShape({ points: [[4, 31, 0, 0, 0, 0, 0], [36, 31, 0, 0, 0, 0, 0]], closed: false, guide: true });
+    const shapes = [rectShape(0, 0, 40, 24, RED), guide];
+    let g;
+    if (clip) [, g] = (await clipped(project, shapes, [box(10, 10, 20, 20)])).keys;
+    else project.groupShapes([project.addShape(shapes[0]), g = project.addShape(shapes[1])]);
+    const f = project.addShape(rectShape(4, 33, 8, 37, RED));
+    expect(project.followPath(f, g)).toBe(true); // it shows at (6, 31), away from the area
+    await settle(project);
+    expect(await project.mergeDown('vector', { c0: 30, r0: 15, c1: 31, r1: 15 }), `clip ${clip}`).toBe(true); // the guide's line alone
+    expect(project.shapes.has(f), `clip ${clip}`).toBe(false);
+    expect(project.shapes.has(g), `clip ${clip}`).toBe(true);
+  }
+});
+
 test('a group whose clip hides all but a guide boxes as the guide, and its copy\'s canvas is the guide\'s', async () => {
   const { project, workspace } = await drawing();
   const guide = makeShape({ points: [[4, 30, 0, 0, 0, 0, 0], [36, 30, 0, 0, 0, 0, 0]], closed: false, guide: true });
