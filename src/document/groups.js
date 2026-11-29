@@ -129,7 +129,7 @@ export function intoGroup(shapes, shape, up) {
 // The records a Fill or a stroke's style changes for keys: a group's are every shape in it, its art layers and the
 // shapes clipping there left alone.
 export function styledKeys(shapes, keys) {
-  const clipping = keys.some((key) => isGroup(shapes.get(key))) && clippingKeys(shapes); // asked only of a group
+  const clipping = keys.some((key) => isGroup(shapes.get(key))) ? clippingKeys(shapes) : new Set(); // asked only of a group
   return keys.flatMap((key) => (isGroup(shapes.get(key))
     ? descendantsOf(shapes, key).filter((k) => !isGroup(shapes.get(k)) && !isArt(shapes.get(k)) && !clipping.has(k))
     : [key]));
