@@ -82,6 +82,8 @@ under Unreleased.
 
 ### Fixed
 
+- A change to a layer's **Choose characters** or other character settings made while **Blend into source image** was
+  still working went with the layer, and the base didn't take it. Those settings now hold until it's done.
 - Social could say the browser didn't support what rooms need when it did: a signing key saved in the browser that
   couldn't be read back (seen in Safari on an iPhone) stopped it. Phosphor now makes a new key in its place. A guest
   gets a new nickname; signed in, you stay signed in.
