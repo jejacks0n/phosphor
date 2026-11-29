@@ -1,7 +1,7 @@
 // Followers and guides: a shape or art layer that follows a path is drawn on it, wherever shapes are drawn (the
 // still, a movie's built frames, Merge down and Bake), and VECTOR finds it there; a guide draws nothing but its
 // outline on VECTOR.
-import { test, expect, afterEach } from 'vitest';
+import { test, expect, afterEach, vi, onTestFinished } from 'vitest';
 import { createApp, h, nextTick } from 'vue';
 import { getActivePinia } from 'pinia';
 import { i18n } from '@/i18n';
@@ -14,6 +14,7 @@ import { listedParts } from '@/document/keys.js';
 import { ease } from '@/document/tweens.js';
 import { clipboardHtml, readClipboardHtml } from '@/lib/clipboardBlocks.js';
 import { copyShapes, cutShapes, pasteShapes } from '@/composables/vectorClipboard.js';
+import { newFromClipboard } from '@/composables/clipboard';
 import { loadBooleans } from '@/lib/shapeBooleans.js';
 import { toastMessage } from '@/composables/useToast';
 import vselect, { selectionBox } from '@/tools/vselect.js';
@@ -434,6 +435,37 @@ test('a follower copied with its path follows the pasted path; pasted alone, it 
   copyShapes(project, workspace);
   pasteShapes(project, workspace);
   expect(project.shapes.get(workspace.vectorSelected[0]).follow).toEqual({ key: p });
+});
+
+test('Forward and Back measure a follower where it shows, in no group and in one', async () => {
+  for (const grouped of [false, true]) {
+    const { project } = await drawing();
+    const p = project.addShape(path()), f = project.addShape(square(10, 8)); // it shows at (10, 20)
+    project.followPath(f, p);
+    const over = project.addShape(rectShape(9, 17, 11, 19, { fill: '#0000ff' })); // over where it shows, not its record
+    if (grouped) project.groupShapes([p, f, over]);
+    project.commitEdit();
+    const z = (key) => project.shapes.get(key).z;
+    project.restackShapes([f], 'forward');
+    expect(z(f), `grouped ${grouped}`).toBeGreaterThan(z(over));
+    project.restackShapes([f], 'back');
+    expect(z(f), `grouped ${grouped}`).toBeLessThan(z(over));
+  }
+});
+
+test('New from Clipboard of a follower copied with its path makes a canvas round where it shows', async () => {
+  const { project, workspace } = await drawing();
+  const p = project.addShape(path()), f = project.addShape(square(10, 8)); // it shows at (10, 20)
+  project.followPath(f, p);
+  workspace.vectorSelected = [p, f];
+  expect(copyShapes(project, workspace)).toBe(true);
+  project.markSaved();
+  vi.spyOn(navigator.clipboard, 'read').mockRejectedValue(new DOMException('no', 'NotAllowedError'));
+  onTestFinished(() => vi.restoreAllMocks());
+  expect(await newFromClipboard(project, workspace)).toBe(true);
+  await settle(project);
+  expect([project.cols, project.rows]).toEqual([22, 4]); // x 3.5 to 24.5 (the path's stroke), y 18 to 22 (the square)
+  expect(red(project, 10 - 3, 1)).toBe(true); // the square, where it shows, at (10, 20) less the canvas's corner (3, 18)
 });
 
 test('a follower pasted from another tab with its path follows the pasted path', async () => {

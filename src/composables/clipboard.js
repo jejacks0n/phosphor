@@ -4,8 +4,9 @@ import { ctx2d } from '@/lib/Canvas';
 import { VERSION, clipboardHtml, moebiusData, readClipboardHtml } from '@/lib/clipboardBlocks';
 import { flatBlock } from '@/store/project/selection.js';
 import { shapeBounds, transformed, translation, withShape } from '@/document/shapes.js';
-import { parentOf, resolveGroups } from '@/document/groups.js';
-import { overlapBounds, withClips } from '@/document/clips.js';
+import { parentOf } from '@/document/groups.js';
+import { overlapBounds } from '@/document/clips.js';
+import { placeFollowers } from '@/document/followers.js';
 import { useDrawingStore } from '@/store/DrawingStore';
 import { busyWhile } from '@/composables/useBusy';
 import { toast } from '@/composables/useToast';
@@ -130,13 +131,13 @@ export function handedItems({ html = null, text = null, png = null } = {}) {
 
 // The canvas a drawing made of shapes takes: their bounds (shapeBounds, strokes and all), out to whole cells so an art
 // layer keeps its place on them and nothing is cut mid-cell, no bigger than a drawing can be. { cols, lines, shapes }: the
-// shapes moved so the bounds' corner is the canvas's. keys: the keys they were copied from, which a group's members name;
-// the bounds are of what shows (cut by clips; with clips hiding all of it, of everything), and only what's in no group
-// moves (with its group, the rest).
+// shapes moved so the bounds' corner is the canvas's. keys: the keys they were copied from, which a group's members name
+// and a follower's path; the bounds are of what shows, where it shows (a follower copied with its path, on it; cut by
+// clips; with clips hiding all of it, of everything), and only what's in no group moves (with its group, the rest).
 function shapesCanvas(shapes, keys, aspect) {
   // One whose group isn't copied with it is at the top, as addShapes puts it.
   const records = new Map(shapes.map((shape, i) => [keys?.[i] ?? i, shape.in && !keys?.includes(shape.in) ? withShape(shape, { in: undefined }) : shape]));
-  const leaves = [...withClips(resolveGroups(records), records).values()];
+  const leaves = [...placeFollowers(records, aspect).values()]; // where they show: a follower copied with its path on it
   const showing = leaves.map((leaf) => overlapBounds(leaf, aspect)).filter(Boolean);
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const { x, y, w, h } of showing.length ? showing : leaves.map((leaf) => shapeBounds(leaf, aspect))) {

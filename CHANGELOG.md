@@ -113,6 +113,9 @@ under Unreleased.
   or in a folded group. The list now scrolls to it, and unfolds its group.
 - A change to a layer's **Choose characters** or other character settings made while **Blend into source image** was
   still working went with the layer, and the base didn't take it. Those settings now hold until it's done.
+- On VECTOR, **Forward** and **Back** judged a shape following a path by where its own place was, not where it shows on
+  the path, so it passed shapes it wasn't over and not the ones it was. **New from Clipboard** of a follower copied with
+  its path made the canvas round its own place too. Both go by where it shows.
 - Where VECTOR's options row was too narrow for its buttons (a phone, say), the ones moved under ⋯ stayed in the row
   too, and every button ended up listed there. The row now keeps what fits, and ⋯ has the rest.
 - Social could say the browser didn't support what rooms need when it did: a signing key saved in the browser that
