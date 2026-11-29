@@ -18,7 +18,7 @@ import { fitRect } from '@/lib/Canvas.js';
 import { charRowsOf, isWideChar, layoutWide, layoutWideRows, gridFits, lockedGrid, maxColsBeside, maxRowsBeside } from '@/lib/Cells.js';
 import { isUniform, workingScale } from '@/lib/ImageProcessor.js';
 import { baseParams } from '@/store/settings.js';
-import { NUDGE_MS, boundsOf, bytesHeld, fitHeld, lowerEdits, lowerPaint, putStack, stackState, useBase } from '@/store/project/shared.js';
+import { NUDGE_MS, boundsOf, bytesHeld, fitHeld, lowerEdits, lowerPaint, putStack, stackState, useBase, recordsKept } from '@/store/project/shared.js';
 import { useWorkspaceStore } from '@/store/WorkspaceStore.js';
 import { toast } from '@/composables/useToast.js';
 import { busyMessage, busyWhile } from '@/composables/useBusy.js';
@@ -373,6 +373,10 @@ export const renderingActions = {
       frames: before.frames && before.frames.map(({ kind, changes }, at) => ({ kind, changes: cells(changes, records(at)) })),
       guides: croppedGuides(workspace, -c0, -r0, cols, newLines),
     };
+    // Moved, a shape can be one no file keeps (an art layer taken past its bytes by longer numbers), and with it every
+    // shape is lost on reopening: nothing's cut then.
+    const moved = [...after.shapes.values(), ...(after.frames || []).flatMap(({ changes }) => [...changes].filter(([key, { cell }]) => cell && isShapeKey(key)).map(([, { cell }]) => cell))];
+    if (!recordsKept(moved)) return;
     // The guides and zero swap back only while they're as the other side left them: one moved since stays.
     const apply = (state, from) => {
       putGridState(this, state.grid);

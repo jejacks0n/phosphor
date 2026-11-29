@@ -8,6 +8,8 @@ import { clipboardHtml } from '@/lib/clipboardBlocks';
 import { cellIndex, charRowsOf } from '@/lib/Cells';
 import { rectShape, shapeBounds } from '@/document/shapes.js';
 import { toastMessage, closeToast } from '@/composables/useToast';
+import { MOST_ART_BYTES, makeArt } from '@/document/artLayers.js';
+import { artFilling } from '../support/records.js';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -207,4 +209,23 @@ test('a copy that can\'t be read back (a block whose picture is broken) says so,
   expect(await newFromClipboard(project, workspace)).toBe(false);
   expect(toastMessage.value).toBe('Could not make a drawing of what the clipboard holds.');
   expect(size(project)).toEqual([20, 10]);
+});
+
+// The new drawing starts at what's copied, so an art layer far right of another shape moves to longer numbers.
+test('New from clipboard that would take an art layer past its size is refused, the drawing left as it was', async () => {
+  const { project, workspace } = await drawing();
+  const art = project.addShape(makeArt({ m: [1, 0, 0, 1, 0, 0], art: { cols: 1, rows: 1, cells: [[0, 'A', '#ff0000', null]] } }));
+  project.setArtContent(art, artFilling(project.shapes.get(art), MOST_ART_BYTES));
+  const left = project.addShape(rectShape(-100, 0, -90, 10, { fill: '#00ff00' }));
+  workspace.editorTab = 'vector';
+  project.selectShapes([art, left]);
+  copyShapes(project, workspace);
+  project.markSaved();
+  refuses(); // the tab's own copy
+  const shapes = project.shapes, cols = project.cols;
+  toastMessage.value = null;
+  expect(await newFromClipboard(project, workspace)).toBe(false);
+  expect(toastMessage.value).toBe('That would make the art layer too big, so nothing changed.');
+  expect(project.shapes).toBe(shapes);
+  expect(project.cols).toBe(cols);
 });
