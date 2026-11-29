@@ -1,7 +1,8 @@
 // The Shape tool (the VECTOR tab): drag from corner to corner for a rectangle, an ellipse or a polygon
 // (Sides: 3 to 12), drawn live and made a path, one undo step. Shift makes it a square, a circle
-// or a regular polygon, on screen in any font; Snap to puts both corners on the grid. It gets the next shape's style (workspace.vectorStyle) and is selected when it's
-// made; a click without a drag makes nothing. The selection's box shows here as with Vector select, and its handles
+// or a regular polygon, on screen in any font; Snap to puts both corners on the grid. It gets the next shape's style
+// (workspace.vectorStyle) and is selected from the drag's first move, so its outline shows as it's drawn, in the
+// background's color too; a click without a drag makes nothing. The selection's box shows here as with Vector select, and its handles
 // work the same (vselect.pressHandles): the size handles, the turn knob, and the one selected shape's gradient ends and
 // stops, ahead of drawing. A drag anywhere else, inside the box too, draws a new shape.
 //
@@ -221,7 +222,7 @@ export default {
     }
     if (drag.outlines === null) return; // its outline failed: this drag draws nothing
     const shape = shapeFor(workspace, drag, to, workspace.isShiftPressed, project.pixelAspect);
-    if (!drag.key) drag.key = project.addShape(shape);
+    if (!drag.key) workspace.vectorSelected = [(drag.key = project.addShape(shape))]; // selected now, so its outline shows as it's drawn
     else {
       const { z, layer, in: up } = project.shapes.get(drag.key); // what addShape gave it: its place in the stack, its vector layer and its group
       const next = withShape(shape, { z, layer });

@@ -322,8 +322,8 @@ dithered, and compare the dither at 80 and at 200 columns.
 ### 21. Add a vector layer and draw a shape
 - Does: presses Add vector layer, picks the Shape tool, drags an Ellipse with Shift held, then sets its Fill and its
   Stroke from the color box.
-- Expects: "Vector 1" is added above the picked layer and picked, and the tabs become VECTOR and SAUCE; the shape is a
-  circle, selected, converted with the picture (palette and dither reach it); a color picked with it selected goes to
+- Expects: "Vector 1" is added above the picked layer and picked, and the tabs become VECTOR and SAUCE; the circle's
+  outline and box show as she drags; the shape is a circle, selected, converted with the picture (palette and dither reach it); a color picked with it selected goes to
   it as one undo step.
 - Probes: `out-of-order`: with Vector 1 picked, look for ANSI to paint on (it isn't offered until a cells layer is
   picked) and record how she gets back; `again`: draw a second shape right away; `out-of-order`: still on the Shape tool,
