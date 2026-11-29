@@ -345,10 +345,20 @@ export default class ShapeLayer {
     from.clip();
     for (const { shapes } of unions) {
       mask.clearRect(x0, y0, rw, rh);
+      const before = [];
       for (const clip of shapes) {
+        // A clip whose box is apart from every one before it (edges may touch) covers nothing they do, so what each covers
+        // of a pixel adds up (lighter), and two that abut off whole pixels leave no seam. One over another is laid on as a
+        // layer (source-over), as adding would count an edge they share twice.
+        // ponytail: clips that abut with boxes that overlap (two triangles on a diagonal) keep a faint seam; one path,
+        // their union made by booleans, would close it.
+        const b = curveBounds(clip);
+        mask.globalCompositeOperation = before.some((o) => b.x0 < o.x1 && o.x0 < b.x1 && b.y0 < o.y1 && o.y0 < b.y1) ? 'source-over' : 'lighter';
+        before.push(b);
         mask.fillStyle = '#000000';
         mask.fill(this.#clipPath(clip, k), strokeOf(clip).rule);
       }
+      mask.globalCompositeOperation = 'source-over';
       from.globalCompositeOperation = 'destination-in';
       from.drawImage(mask.canvas, x0, y0, rw, rh, x0, y0, rw, rh);
       from.globalCompositeOperation = 'source-over';
