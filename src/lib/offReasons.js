@@ -58,8 +58,10 @@ export function makeClipOff(project, keys) {
   if (keys.length < 2) return 'vector.clipNothing';
   if (hasClip(project, keys)) return 'vector.groupClip';
   if (apart(project, keys)) return 'vector.groupApart';
-  const [, top] = topmost(project, keys);
-  return isGroup(top) || isArt(top) || top.guide ? 'vector.clipTop' : null;
+  const [topKey, top] = topmost(project, keys);
+  if (isGroup(top) || isArt(top) || top.guide) return 'vector.clipTop';
+  // Nothing but guides under it: nothing to clip, and the mark would be ignored (clippingKeys).
+  return keys.every((key) => key === topKey || project.shapes.get(key).guide) ? 'vector.clipNothing' : null;
 }
 // The groups Release clip works on: those among keys that have a clip, and those of the clips among keys; with none, the
 // innermost group of path (the ones stepped into) that has one.
