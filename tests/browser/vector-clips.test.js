@@ -645,6 +645,18 @@ test('a clip dragged off what it clips is found from outside by its outline, and
   expect(clickAt(app, 12, 12)).toEqual([group]);
 });
 
+test('R18: an art layer\'s cell whose middle is on a straight line clip\'s end shows, so its group isn\'t one nothing of shows', async () => {
+  const app = await drawing(), { project, workspace } = app;
+  const line = makeShape({ points: [[4.5, 5, 0, 0, 0, 0, 0], [30, 30, 0, 0, 0, 0, 0]], closed: false, stroke: '#0000ff', width: 1 });
+  const { group, keys: [art] } = await clipped(project, [letters(4, 4, 'A')], [line]); // the cell's middle: (4.5, 5)
+  expect(keptCells(placed(project, art)).map(([i]) => i)).toEqual([0]);
+  workspace.setActiveTool('vselect');
+  const ctx = { project, workspace, view: 'vector', unit: { x: 8, y: 8 } }, host = await overlayOf();
+  expect(drawn(host, 'path.outline.clipping')).toEqual([]);
+  expect(clickAt({ project, workspace, ctx }, 17, 17)).toEqual([]); // on the line, off the cell
+  expect(clickAt({ project, workspace, ctx }, 4.5, 5)).toEqual([group]);
+});
+
 test('a clipped group nothing of shows inside a clipped group that shows is found only stepped into the outer one', async () => {
   const app = await drawing(), { project, workspace } = app;
   const s = project.addShape(rectShape(4, 4, 10, 10, RED));
@@ -1584,6 +1596,9 @@ test('a Blank frame\'s carried outlines are cut to the clips over their shapes',
   workspace.stepInside([g]); // stepped into, the group's own clip no longer limits
   await nextTick();
   expect(drawn(host, 'path.carried').every((el) => !el.getAttribute('clip-path'))).toBe(true);
+  // The clip, dotted, is black and white: no carried accent under its dashes.
+  expect(drawn(host, 'path.outline.clipping').map((el) => el.getAttribute('d'))).toEqual([dOf(placed(project, clip))]);
+  expect(drawn(host, 'path.carried').map((el) => el.getAttribute('d'))).not.toContain(dOf(placed(project, clip)));
 });
 
 test('stepped in, an art layer the clip hides is traced as its box', async () => {

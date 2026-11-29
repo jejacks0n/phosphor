@@ -48,7 +48,8 @@ export function hiddenGroups(placed, records, aspect = 1, inside = []) {
     if (clipGroupOf(leaf)) continue;
     if (!leaf.guide) { // a guide shows, whole
       const limits = limitsOn(leaf, inside);
-      if (!limits.length || limits.some(({ shapes }) => shapes.every(flat))) continue;
+      // An art layer's box is its cells that show (showingBounds), exact: a cell's middle on a line's end shows.
+      if (!limits.length || (!isArt(leaf) && limits.some(({ shapes }) => shapes.every(flat)))) continue;
       const { w, h } = shownBounds(leaf, aspect, limits);
       if (!(w && h)) continue;
     }
