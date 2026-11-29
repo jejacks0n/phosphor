@@ -9,14 +9,14 @@ import { createTestApp, loadImage, settle, cellsKey } from '../support/app.js';
 import { ellipseShape, makeShape, pathData, rectShape, withShape } from '@/document/shapes.js';
 import { font8 } from '../support/blockFonts.js';
 import { makeArt } from '@/document/artLayers.js';
-import { clipGroupOf, keptCells, shownBounds } from '@/document/clips.js';
+import { clipGroupOf, clipsOf, insideClips, keptCells, shownBounds } from '@/document/clips.js';
 import vselect, { pathAt, rightPick, selectionBox } from '@/tools/vselect.js';
 import vnode from '@/tools/vnode.js';
 import { shapeAt, shapesTouching } from '@/lib/shapeHits.js';
 import { copyShapes } from '@/composables/vectorClipboard.js';
 import { newFromClipboard } from '@/composables/clipboard';
 import { placedShapes } from '@/document/followers.js';
-import { cellIndex } from '@/lib/Cells.js';
+import { cellIndex, isWideChar } from '@/lib/Cells.js';
 import { readProject, writeProject } from '@/document/projectIO.js';
 import { ctx2d } from '@/lib/Canvas.js';
 import { duplicateShapes, pasteShapes } from '@/composables/vectorClipboard.js';
@@ -619,6 +619,46 @@ test('R18: a box over only a blank cell that shows takes the art layer, and over
   const { keys: [key] } = await clipped(project, [art], [box(0, 0, 2.6, 40)]); // keeps columns 0 to 2
   const over = (x) => shapesTouching(placedShapes(project), { x0: x, y0: 5, x1: x + 0.05, y1: 6 });
   expect([over(2.1), over(3.5)]).toEqual([[key], []]);
+});
+
+// Whether a box meets a cell of an art layer whose middle is inside its clips (R18), every cell asked: the plain loop.
+function touchesByLoop(leaf, { x0, y0, x1, y1 }) {
+  const { m, art: { cols, rows, cells } } = leaf, leads = new Set();
+  for (const [i, char] of cells) if (char && !(i % cols && leads.has(i - 1)) && isWideChar(char)) leads.add(i);
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < cols; col++) {
+      const x = m[4] + col, y = m[5] + 2 * row, i = row * cols + col, second = col > 0 && leads.has(i - 1);
+      if (x > x1 || x + 1 <= x0 || y > y1 || y + 2 <= y0) continue;
+      if (insideClips(x + (second ? 0 : leads.has(i) ? 1 : 0.5), y + 1, clipsOf(leaf))) return true;
+    }
+  }
+  return false;
+}
+
+test('R18: a box takes an art layer under a round clip, or a square one, as the plain loop over its cells does, asked again too', async () => {
+  // Blank cells, and two-column characters (one at the end of a row, its second column past the layer's box).
+  const cells = [[0, 'A', BLUE, YELLOW], [3, '漢', BLUE, YELLOW], [4, null, BLUE, YELLOW], [11, '日', BLUE, YELLOW], [17, 'B', BLUE, YELLOW],
+    [26, '漢', BLUE, YELLOW], [27, null, BLUE, YELLOW], [40, 'C', BLUE, YELLOW], [58, '日', BLUE, YELLOW], [70, 'D', BLUE, YELLOW]];
+  // The square's edges run through middles: the first 漢's two columns' at x 7, the tenth column's at 12.5, the first
+  // row's at y 5 and the third's at 9.
+  for (const clip of [ellipseShape(4.3, 5.2, 13.7, 14.6), box(7, 5, 12.5, 9)]) {
+    const { project } = await drawing();
+    const { keys: [key] } = await clipped(project, [makeArt({ z: 0, m: [1, 0, 0, 1, 3, 4], art: { cols: 12, rows: 6, cells } })], [clip]);
+    const leaf = placed(project, key), shapes = placedShapes(project);
+    let taken = 0, boxes = 0;
+    for (let x0 = 0; x0 < 18; x0 += 0.7) {
+      for (let y0 = 0; y0 < 18; y0 += 0.9) {
+        for (const [w, h] of [[0.05, 0.05], [1.3, 2.5], [4, 0.05], [0.05, 6]]) {
+          const area = { x0, y0, x1: x0 + w, y1: y0 + h }, want = touchesByLoop(leaf, area);
+          for (const ask of [1, 2]) expect(shapesTouching(shapes, area).includes(key), `${JSON.stringify(area)}, asked ${ask}`).toBe(want);
+          taken += want;
+          boxes++;
+        }
+      }
+    }
+    expect(taken).toBeGreaterThan(boxes / 10); // both answers are asked about
+    expect(taken).toBeLessThan(boxes * 0.9);
+  }
 });
 
 test('R18: Merge down takes an art layer under a clip by the cells it keeps: of a shape beneath, or of a selected area', async () => {
