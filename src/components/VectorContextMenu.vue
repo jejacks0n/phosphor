@@ -11,7 +11,7 @@ import { commandById, commandContext, reasonWords, runCommand, shownKeys } from 
 import { useProjectStore } from '@/store/ProjectStore';
 import { useWorkspaceStore } from '@/store/WorkspaceStore';
 
-const GROUPS = [['group', 'ungroup'], ['stepIn', 'stepOut'], ['duplicate', 'toFront', 'toBack', 'delete'], ['join', 'add', 'subtract']];
+const GROUPS = [['group', 'ungroup', 'makeClip', 'releaseClip'], ['stepIn', 'stepOut'], ['duplicate', 'toFront', 'toBack', 'delete'], ['join', 'add', 'subtract']];
 
 const { t } = useI18n();
 const project = useProjectStore(), workspace = useWorkspaceStore();

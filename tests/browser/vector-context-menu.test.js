@@ -66,7 +66,7 @@ const focused = () => {
   return el.closest('.vector-context .dropdown-content') ? name(el) : el;
 };
 const trigger = () => document.querySelector('.vector-context .dropdown-trigger');
-const ORDER = ['Group', 'Ungroup', 'Step into group', 'Step out', 'Duplicate', 'To front', 'To back', 'Delete', 'Join', 'Add', 'Subtract'];
+const ORDER = ['Group', 'Ungroup', 'Make clip', 'Release clip', 'Step into group', 'Step out', 'Duplicate', 'To front', 'To back', 'Delete', 'Join', 'Add', 'Subtract'];
 
 test('a right-click on a shape not selected selects it (its outermost group) and opens the menu at the pointer', async () => {
   const { project, workspace, keys: [a, b, c] } = await drawing();
@@ -126,6 +126,8 @@ test('an item that doesn\'t apply is off with its reason', async () => {
   await rightClick(project, 6, 6);
   expect([item('Ungroup').disabled, item('Ungroup').title]).toEqual([true, 'Select a group to ungroup']);
   expect([item('Group').disabled, item('Group').title]).toEqual([false, '']);
+  expect([item('Release clip').disabled, item('Release clip').title]).toEqual([true, 'Select a clip to release']);
+  expect([item('Make clip').disabled, item('Make clip').title]).toEqual([true, 'Select the shapes to clip, with the clip shape on top.']);
   const g = project.groupShapes([a]);
   project.selectShapes([g]);
   await rightClick(project, 6, 6);
@@ -147,6 +149,19 @@ test('choosing Group groups the selection, the press on the item never reaching 
   expect(workspace.vectorSelected).toHaveLength(1);
   expect(isGroup(project.shapes.get(workspace.vectorSelected[0]))).toBe(true);
   expect(project.shapes.get(a).in).toBe(workspace.vectorSelected[0]);
+});
+
+test('Make clip and Release clip from the menu, neither with a key', async () => {
+  const { project, workspace, keys: [a, b] } = await drawing();
+  workspace.vectorSelected = [a, b];
+  await rightClick(project, 6, 6);
+  expect([item('Make clip'), item('Release clip')].map((el) => el.querySelector('.keys').textContent)).toEqual(['', '']);
+  await userEvent.click(item('Make clip'));
+  const [g] = workspace.vectorSelected;
+  expect(project.shapes.get(b)).toMatchObject({ clip: true, in: g });
+  await rightClick(project, 6, 6);
+  await userEvent.click(item('Release clip'));
+  expect('clip' in project.shapes.get(b)).toBe(false);
 });
 
 test('inside a group, a right-click outside it steps out to the top and takes what\'s there', async () => {

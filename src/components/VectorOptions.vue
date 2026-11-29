@@ -1,12 +1,13 @@
 <script setup>
 // VECTOR's options row. With Vector select: Copy, Cut and Paste, and with shapes selected Forward and Back (the
-// stacking order), Group and Ungroup, Join, Separate, Add, Subtract and Delete (one shape's gradient's selected stop, or else the shapes), each one
+// stacking order), Group and Ungroup, Make clip (Release clip with a clip, or a group with one, selected), Join,
+// Separate, Add, Subtract and Delete (one shape's gradient's selected stop, or else the shapes), each one
 // undo step, and on one shape with two gradients Fill or Stroke. Fill and Stroke, and the stroke's width, caps,
 // joins and miter limit, are the color pair's (ColorsPage, useVectorStyle). While Follow a path… picks (the Keys
 // panel's), the hint says how, on a phone too. While a shape's points are edited,
 // the Point row: the selected point Smooth, Free or Sharp, and Delete (the selected stop of its gradient, or else the
-// point); Esc or empty canvas ends it. Group, Ungroup, Join, Add, Subtract and Delete run the commands
-// table's rows, and one that can't run is off with its reason in its title. With one art layer selected, Edit art steps into it. On a shape with two gradients, Fill or Stroke too. The buttons are icons, named in their titles; a phone's rows have no label or hint.
+// point); Esc or empty canvas ends it. Group, Ungroup, Make clip, Release clip, Join, Add, Subtract and Delete run the
+// commands table's rows, and one that can't run is off with its reason in its title. With one art layer selected, Edit art steps into it. On a shape with two gradients, Fill or Stroke too. The buttons are icons, named in their titles; a phone's rows have no label or hint.
 import { computed } from 'vue';
 import { useMediaQuery } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
@@ -19,6 +20,7 @@ import { allPoints, isGradient, setFree, setSmooth } from '@/document/shapes.js'
 import { isArt } from '@/document/artLayers.js';
 import { isClip } from '@/document/clips.js';
 import { commandById, commandContext, reasonWords, runCommand } from '@/lib/commands';
+import { clipGroupsAt } from '@/lib/offReasons';
 import { gradientKey, gradientSlot, removeStop } from '@/tools/gradientHandles.js';
 import { deleteSelectedPoint, pickedPoints } from '@/tools/vnode.js';
 import { copyShapes, cutShapes, pasteShapes } from '@/composables/vectorClipboard.js';
@@ -46,11 +48,13 @@ const pasteTitle = computed(() => (workspace.vectorClipboard
 const run = (id) => runCommand(id, commandContext(project, workspace));
 const off = computed(() => {
   const ctx = commandContext(project, workspace);
-  return Object.fromEntries(['group', 'ungroup', 'join', 'add', 'subtract'].map((name) => {
+  return Object.fromEntries(['group', 'ungroup', 'makeClip', 'releaseClip', 'join', 'add', 'subtract'].map((name) => {
     const why = commandById(`vector.${name}`).available(ctx);
     return [name, why === true ? null : reasonWords(why)];
   }));
 });
+// The one button for clips: Release clip with a clip, or a group with one, selected; else Make clip.
+const clipAction = computed(() => (clipGroupsAt(project, selected.value).length ? 'releaseClip' : 'makeClip'));
 // Separate: off for a clip; the selection afterwards is what it made.
 const canSeparate = computed(() => {
   const shape = project.shapes.get(selected.value[0]);
@@ -125,6 +129,7 @@ const gradientOf = (slot) => {
       <div class="divider"/>
       <button :title="off.group ?? t('vector.groupTitle', { key: shortcut('mod', 'G') })" :aria-label="t('vector.groupAction')" :disabled="!!off.group" :data-off-reason="off.group ? '' : undefined" @click="run('vector.group')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" aria-hidden="true"><path d="M64 64H208V112H112V208H64ZM432 64H576V208H528V112H432ZM64 432H112V528H208V576H64ZM528 432H576V576H432V528H528ZM176 176H312V312H176ZM328 328H464V464H328Z"/></svg></button>
       <button :title="off.ungroup ?? t('vector.ungroupTitle', { key: shortcut('shift', 'mod', 'G') })" :aria-label="t('vector.ungroup')" :disabled="!!off.ungroup" :data-off-reason="off.ungroup ? '' : undefined" @click="run('vector.ungroup')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" aria-hidden="true"><path d="M80 80H288V288H80ZM352 352H560V560H352ZM400 64H576V240H528V112H400ZM64 400H112V528H240V576H64Z"/></svg></button>
+      <button :title="off[clipAction] ?? t(`vector.${clipAction}Title`)" :aria-label="t(`vector.${clipAction}`)" :disabled="!!off[clipAction]" :data-off-reason="off[clipAction] ? '' : undefined" @click="run(`vector.${clipAction}`)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" aria-hidden="true"><path d="M64 64H192V112H112V192H64ZM448 64H576V192H528V112H448ZM64 448H112V528H192V576H64ZM528 448H576V576H448V528H528Z"/><path fill-rule="evenodd" d="M320 128A192 192 0 1 1 320 512A192 192 0 1 1 320 128ZM320 176A144 144 0 1 0 320 464A144 144 0 1 0 320 176Z"/><path d="M240 240H400V400H240Z"/></svg></button>
       <div class="divider"/>
       <button :title="off.join ?? t('vector.joinTitle')" :aria-label="t('vector.join')" :disabled="!!off.join" :data-off-reason="off.join ? '' : undefined" @click="run('vector.join')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" aria-hidden="true"><circle cx="232" cy="320" r="168"/><circle cx="408" cy="320" r="168"/></svg></button>
       <button :title="t('vector.separateTitle')" :aria-label="t('vector.separate')" :disabled="!canSeparate" @click="separate"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" aria-hidden="true"><circle cx="168" cy="320" r="128"/><circle cx="472" cy="320" r="128"/></svg></button>

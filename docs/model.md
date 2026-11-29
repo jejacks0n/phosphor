@@ -699,7 +699,8 @@ A cell of an art layer under a clip shows, its character and both halves' colors
 
 The art layer keeps every cell, so moving the clip or the art shows them again. Merge down, Bake, Flatten and exports take only the cells that show.
 
-- Lives in: `insideClips` and `keptCells` in `src/document/clips.js` (`shownBounds`, the box of the cells kept); `ShapeLayer`
+- Lives in: `insideClips`, `cellShows` (the middle test, which hits on VECTOR use too) and `keptCells` in
+  `src/document/clips.js` (`shownBounds`, the box of the cells kept); `ShapeLayer`
   reads `keptCells` wherever it draws or presses an art layer (`src/document/ShapeLayer.js`).
 - Checked by: `tests/browser/vector-clips.test.js › R18: …` (2.4 and 2.6, a middle on the edge, an evenodd hole and nested
   clips, two-column characters, Make art layer's 日, a moved clip against everything drawn again, Merge down onto the base

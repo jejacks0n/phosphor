@@ -6,7 +6,7 @@ import { createApp, h, nextTick } from 'vue';
 import { getActivePinia } from 'pinia';
 import { i18n } from '@/i18n';
 import { createTestApp, loadImage, settle, cellsKey } from '../support/app.js';
-import { ellipseShape, makeShape, rectShape, withShape } from '@/document/shapes.js';
+import { ellipseShape, makeShape, pathData, rectShape, withShape } from '@/document/shapes.js';
 import { font8 } from '../support/blockFonts.js';
 import { makeArt } from '@/document/artLayers.js';
 import { clipGroupOf, keptCells, shownBounds } from '@/document/clips.js';
@@ -26,6 +26,9 @@ import { loadBooleans } from '@/lib/shapeBooleans.js';
 import vshape from '@/tools/vshape.js';
 import EditToolbar from '@/components/EditToolbar.vue';
 import KeysPanel from '@/components/KeysPanel.vue';
+import VectorOptions from '@/components/VectorOptions.vue';
+import VectorOverlay from '@/components/VectorOverlay.vue';
+import { commandById, commandContext, listedCommands, runCommand } from '@/lib/commands';
 
 const RED = { fill: '#ff0000' };
 
@@ -705,10 +708,10 @@ function stillTheClip({ project, clip, group }, before) {
   expect(project.shapes.get(clip)).toMatchObject({ clip: true, in: group });
 }
 
-async function mounted(component) {
+async function mounted(component, props) {
   const host = document.createElement('div');
   document.body.append(host);
-  const app = createApp({ render: () => h(component) }).use(getActivePinia()).use(i18n);
+  const app = createApp({ render: () => h(component, props) }).use(getActivePinia()).use(i18n);
   app.mount(host);
   onTestFinished(() => { app.unmount(); host.remove(); });
   await nextTick();
@@ -1023,4 +1026,134 @@ test('a style for a selected group leaves its clip\'s alone, and takes a shape w
   project.selectShapes([group]);
   useVectorStyle().set('fill', '#0000ff');
   expect(project.shapes.get(clip)).toMatchObject({ fill: '#0000ff', clip: true });
+});
+
+// The button, the commands and the overlay.
+
+test('the options row\'s button reads Make clip, Release clip with a clip selected, and is off with its reason', async () => {
+  const { project, workspace } = await drawing();
+  const a = project.addShape(box(4, 4, 30, 30)), b = project.addShape(box(10, 10, 20, 20));
+  const art = project.addShape(letters(0, 4, 'AB'));
+  workspace.editorTab = 'vector';
+  workspace.setActiveTool('vselect');
+  project.selectShapes([a, art]);
+  const host = await mounted(VectorOptions);
+  const button = (name) => host.querySelector(`button[aria-label="${name}"]`);
+  const state = (name) => [button(name).disabled, button(name).title, 'offReason' in button(name).dataset];
+  expect(state('Make clip')).toEqual([true, 'The shape on top makes the clip, so it can\'t be a group, an art layer, or a guide.', true]);
+  expect(button('Release clip')).toBeNull();
+  expect(button('Make clip').previousElementSibling.getAttribute('aria-label')).toBe('Ungroup');
+  project.selectShapes([a, b]);
+  await nextTick();
+  expect(state('Make clip')).toEqual([false, 'Show the other selected shapes only inside the top one', false]);
+  button('Make clip').click();
+  await nextTick();
+  const [g] = workspace.vectorSelected;
+  expect(project.shapes.get(b)).toMatchObject({ clip: true, in: g });
+  expect(button('Make clip')).toBeNull();
+  expect(state('Release clip')).toEqual([false, 'Make the clip an ordinary shape again', false]);
+  project.stepIntoGroup(g);
+  project.selectShapes([b]); // the clip itself
+  await nextTick();
+  expect(button('Release clip')).not.toBeNull();
+  project.selectShapes([a]);
+  await nextTick();
+  expect(button('Release clip')).toBeNull();
+  project.selectShapes([b]);
+  await nextTick();
+  button('Release clip').click();
+  await nextTick();
+  expect('clip' in project.shapes.get(b)).toBe(false);
+});
+
+test('the command list has Make clip and Release clip, and Release clip works stepped in with nothing selected', async () => {
+  const { project, workspace } = await drawing();
+  const a = project.addShape(box(4, 4, 30, 30)), b = project.addShape(box(10, 10, 20, 20));
+  workspace.editorTab = 'vector';
+  const ctx = () => commandContext(project, workspace);
+  const listed = () => listedCommands(ctx()).filter(({ id }) => /\.(make|release)Clip$/.test(id)).map((c) => (c.title ?? c.label)());
+  expect(listed()).toEqual(['Clip the selected shapes to the top one', 'Release the selected clip']);
+  expect(commandById('vector.releaseClip').available(ctx())).toBe('shortcuts.reasons.noClip');
+  project.selectShapes([a, b]);
+  workspace.vectorPoints = a;
+  runCommand('vector.makeClip', ctx());
+  const [g] = workspace.vectorSelected;
+  expect([project.shapes.get(b).clip, workspace.vectorPoints]).toEqual([true, null]);
+  project.stepIntoGroup(g);
+  expect(commandById('vector.releaseClip').available(ctx())).toBe(true);
+  runCommand('vector.releaseClip', ctx());
+  expect('clip' in project.shapes.get(b)).toBe(false);
+});
+
+// The overlay's own drawing (the color layer, not the halo), and what an attribute's url(#id) names.
+const drawn = (host, selector) => [...host.querySelectorAll(`.vector-overlay ${selector}`)];
+const named = (host, el, attribute) => host.querySelector(`[id="${el.getAttribute(attribute).match(/^url\(#(.+)\)$/)[1]}"]`);
+const outlinesBy = (host) => Object.fromEntries(drawn(host, 'path.outline:not(.cut):not(.clipping)').map((el) => [el.getAttribute('d'), el]));
+const dOf = (shape) => pathData(shape, 8, 8);
+const overlayOf = () => mounted(VectorOverlay, { unit: { x: 8, y: 8 } });
+
+test('the overlay with no clips has no clip path, mask or new class', async () => {
+  const { project, workspace } = await drawing();
+  const g = project.groupShapes([project.addShape(box(4, 4, 30, 30)), project.addShape(box(10, 10, 20, 20))]);
+  const host = await overlayOf();
+  const extras = () => host.querySelector('defs, clipPath, mask, [clip-path], [mask], .clipping, .cut');
+  project.selectShapes([g]);
+  await nextTick();
+  expect(drawn(host, 'path.outline').length).toBeGreaterThan(1);
+  expect(extras()).toBeNull();
+  workspace.stepInside([g]);
+  await nextTick();
+  expect(extras()).toBeNull();
+});
+
+test('a selected clipped group\'s outlines are cut to its clips, chained outward, but the clip and a guide whole', async () => {
+  const { project } = await drawing();
+  const red = project.addShape(box(4, 4, 30, 30)), guide = project.addShape({ ...box(2, 2, 6, 6), guide: true });
+  const inner = project.addShape(box(10, 10, 25, 25)), outer = project.addShape(box(15, 15, 35, 35));
+  const first = project.groupShapes([red, inner], { clip: true });
+  const second = project.groupShapes([first, guide, outer], { clip: true });
+  project.selectShapes([second]);
+  const host = await overlayOf();
+  const cut = outlinesBy(host);
+  const clipped = (key) => cut[dOf(placed(project, key))].getAttribute('clip-path');
+  expect([clipped(outer), clipped(guide)]).toEqual([null, null]);
+  expect(clipped(inner)).toBeNull(); // a clip is outlined whole, an inner group's too
+  const deepest = named(host, cut[dOf(placed(project, red))], 'clip-path'); // red: in both clips
+  expect([...deepest.children].map((el) => [el.getAttribute('d'), el.getAttribute('clip-rule')])).toEqual([[dOf(placed(project, inner)), 'nonzero']]);
+  const above = named(host, deepest, 'clip-path');
+  expect([...above.children].map((el) => el.getAttribute('d'))).toEqual([dOf(placed(project, outer))]);
+  expect(above.getAttribute('clip-path')).toBeNull();
+  expect(host.querySelectorAll('clipPath')).toHaveLength(2); // one a chain, shared by the halo and the color
+  expect(host.querySelector('.clipping, .cut, mask')).toBeNull(); // not stepped in
+});
+
+test('stepped in, the clip is dotted, and faint outlines trace what\'s cut away, behind a mask over the clip', async () => {
+  const { project, workspace } = await drawing();
+  const red = project.addShape(box(4, 4, 30, 30)), clip = project.addShape(box(10, 10, 20, 20));
+  const g = project.groupShapes([red, clip], { clip: true });
+  const host = await overlayOf();
+  workspace.stepInside([g]);
+  await nextTick();
+  const d = (els) => els.map((el) => el.getAttribute('d'));
+  expect(d(drawn(host, 'path.outline.clipping'))).toEqual([dOf(placed(project, clip))]); // nothing selected
+  const cut = drawn(host, 'path.outline.cut');
+  expect(d(cut)).toEqual([dOf(placed(project, red))]);
+  const mask = named(host, cut[0].closest('[mask]'), 'mask');
+  expect(mask.tagName).toBe('mask');
+  expect([...mask.children].map((el) => [el.tagName, el.getAttribute('fill'), el.getAttribute('d')]))
+    .toEqual([['rect', 'white', null], ['path', 'black', dOf(placed(project, clip))]]);
+  project.selectShapes([red]); // at the level stepped into, outlined whole
+  await nextTick();
+  expect(outlinesBy(host)[dOf(placed(project, red))].getAttribute('clip-path')).toBeNull();
+  expect(drawn(host, 'path.outline.clipping')).toHaveLength(1);
+});
+
+test('stepped in, an art layer the clip hides is traced as its box', async () => {
+  const { project, workspace } = await drawing();
+  const art = project.addShape(letters(0, 4, 'ABCD', 'EFGH')), clip = project.addShape(box(20, 20, 30, 30));
+  const g = project.groupShapes([art, clip], { clip: true });
+  const host = await overlayOf();
+  workspace.stepInside([g]);
+  await nextTick();
+  expect(drawn(host, 'path.outline.cut').map((el) => el.getAttribute('d'))).toEqual([dOf(box(0, 4, 4, 8))]);
 });
