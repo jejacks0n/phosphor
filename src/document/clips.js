@@ -2,7 +2,7 @@
  * Clips: a group's members marked `clip`, together (each under its own fill rule), are its clip. What else is in the
  * group, at any depth, shows only inside it, and the clips themselves draw nothing; nested clips intersect. A mark at
  * the top level, or in a group that holds nothing but clips and guides (on that frame), is ignored: that shape is an
- * ordinary one there.
+ * ordinary one there. An art layer under a clip isn't cut: it shows by whole cells (keptCells, docs/model.md R18).
  *
  * withClips says this of a frame's placed leaves (followers.js' placeFollowers calls it): a leaf under clips, and a
  * clip, is a frozen copy that clipsOf and clipGroupOf know, kept per leaf, so the same frame gives the same objects
@@ -12,7 +12,8 @@
 
 import { isArt } from './artLayers.js';
 import { ancestorsOf, parentOf } from './groups.js';
-import { curveBounds, shapeBounds } from './shapes.js';
+import { curveBounds, pathData, shapeBounds, strokeOf } from './shapes.js';
+import { isWideChar } from '../lib/Cells.js';
 
 // The keys of the records that clip on these records: marked (only a shape with outlines is), directly in a group that
 // also directly holds something to clip.
@@ -72,11 +73,60 @@ function meet(a, b) {
 // A box cut to each entry's clips, their boxes by boxOf: null when it misses all of one entry's.
 export const cutBox = (box, entries, boxOf) => entries.reduce((b, { shapes }) => b && unionBox(shapes.map((clip) => meet(b, boxOf(clip)))), box);
 
-// A leaf's shapeBounds cut to its clips: where it can show. With nothing to show w or h is 0, and x and y then mean
-// nothing (skip it). An art layer is the exception: it's drawn whole for now (ShapeLayer), so its box is whole.
+let context = null; // made when first asked: node's tests import this, with no canvas
+const paths = new WeakMap(); // clip leaf -> its outline in grid pixels
+
+// Whether a point in grid pixels is inside every entry (clipsOf's), an entry being any of its clips, each under its own
+// fill rule. An open outline closes, and a point on one is inside.
+export function insideClips(x, y, entries) {
+  context ??= document.createElement('canvas').getContext('2d');
+  return entries.every(({ shapes }) => shapes.some((clip) => {
+    let path = paths.get(clip);
+    if (!path) paths.set(clip, path = new Path2D(pathData(clip)));
+    return context.isPointInPath(path, x, y, strokeOf(clip).rule);
+  }));
+}
+
+const kept = new WeakMap(); // art leaf under clips -> the cells of its art that show
+
+// The cells (art.cells' entries) of an art layer that show: all of them under no clip, else those whose middle is inside
+// the clips (R18). A two-column character's middle is the two columns', and the entry at its second goes with it.
+export function keptCells(leaf) {
+  const { m, art } = leaf, entries = clipsOf(leaf);
+  if (!entries.length) return art.cells;
+  let out = kept.get(leaf);
+  if (out) return out;
+  let second = -1, shown = false; // a two-column character's second cell, and whether the two show
+  out = art.cells.filter(([i, char]) => {
+    if (i === second) return shown;
+    const col = i % art.cols, wide = !!char && isWideChar(char);
+    const shows = insideClips(m[4] + col + (wide ? 1 : 0.5), m[5] + 2 * Math.floor(i / art.cols) + 1, entries);
+    if (wide && col + 1 < art.cols) [second, shown] = [i + 1, shows];
+    return shows;
+  });
+  kept.set(leaf, out);
+  return out;
+}
+
+// The box of the cells an art layer under clips keeps, a two-column character's both columns (the second can be past
+// the layer's own box: Make art layer holds nothing there); w and h 0 with none.
+function keptBounds(leaf) {
+  const { m, art } = leaf;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const [i, char] of keptCells(leaf)) {
+    const x = m[4] + (i % art.cols), y = m[5] + 2 * Math.floor(i / art.cols);
+    x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + (char && isWideChar(char) ? 2 : 1)); y1 = Math.max(y1, y + 2);
+  }
+  return x1 > x0 ? { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } : { x: m[4], y: m[5], w: 0, h: 0 };
+}
+
+// A leaf's shapeBounds cut to its clips: where it can show (an art layer's, the box of the cells it keeps). With nothing
+// to show w or h is 0, and x and y then mean nothing (skip it).
 export function shownBounds(leaf, aspect = 1) {
-  const whole = shapeBounds(leaf, aspect), entries = clipsOf(leaf);
-  if (!entries.length || isArt(leaf)) return whole;
+  const entries = clipsOf(leaf);
+  if (entries.length && isArt(leaf)) return keptBounds(leaf);
+  const whole = shapeBounds(leaf, aspect);
+  if (!entries.length) return whole;
   const { x, y, w, h } = whole, box = cutBox({ x0: x, y0: y, x1: x + w, y1: y + h }, entries, curveBounds);
   return box ? { x: box.x0, y: box.y0, w: box.x1 - box.x0, h: box.y1 - box.y0 } : { x, y, w: 0, h: 0 };
 }

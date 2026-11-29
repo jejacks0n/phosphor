@@ -20,7 +20,7 @@ import { charRowsOf } from '../lib/Cells.js';
 import { coverageOf } from '../lib/GlyphCoverage.js';
 import { cellKey } from './editCells.js';
 import { isArt } from './artLayers.js';
-import { clipsOf, shownBounds } from './clips.js';
+import { clipsOf, keptCells, shownBounds } from './clips.js';
 import { dirtyRect, invert, isGradient, multiply, onScreen, pathData, scaling, shapeBounds, stacked, strokeAlign, strokeOf } from './shapes.js';
 import { sidePath } from '../lib/shapeHits.js';
 import { measure } from './pathLength.js';
@@ -207,7 +207,7 @@ export default class ShapeLayer {
     for (const [, shape] of this.#order) {
       if (!isArt(shape)) continue;
       const { m, art } = shape;
-      for (const [i, char] of art.cells) {
+      for (const [i, char] of keptCells(shape)) {
         const col = m[4] + (i % art.cols), row = m[5] / 2 + Math.floor(i / art.cols);
         if (char !== null && col >= 0 && row >= 0 && col < cols && row < rows) cells.add(`${col},${row}`);
       }
@@ -253,7 +253,7 @@ export default class ShapeLayer {
       }
       flush();
       const { m, art } = shape;
-      for (const [i, char] of art.cells) {
+      for (const [i, char] of keptCells(shape)) {
         const col = m[4] + (i % art.cols), row = m[5] / 2 + Math.floor(i / art.cols);
         if (char !== null && col >= 0 && col < cols && row >= 0 && row < rows) chars[row * cols + col] = char;
       }
@@ -308,9 +308,10 @@ export default class ShapeLayer {
     return path;
   }
 
-  // A shape drawn, cut to the clips over it (clips.js: clipsOf; an art layer draws whole). A clip of one shape is a canvas
-  // clip, which intersects as nested clips do. A group's several are a union, which a canvas can't clip to: the shape is
-  // drawn on a canvas of its own and cut by a mask of all of them, each under its own fill rule, then drawn on.
+  // A shape drawn, cut to the clips over it (clips.js: clipsOf). An art layer is never cut: the cells it keeps draw whole
+  // (paintArt). A clip of one shape is a canvas clip, which intersects as nested clips do. A group's several are a union,
+  // which a canvas can't clip to: the shape is drawn on a canvas of its own and cut by a mask of all of them, each under
+  // its own fill rule, then drawn on.
   // ponytail: a full-size canvas pair per leaf under a union; cut them to the leaf's shownBounds if that lags.
   #paint(ctx, shape, k) {
     const entries = isArt(shape) ? [] : clipsOf(shape);
@@ -390,7 +391,7 @@ export default class ShapeLayer {
       }
       flush();
       const { m, art } = shape;
-      for (const [i, char] of art.cells) {
+      for (const [i, char] of keptCells(shape)) {
         const col = m[4] + (i % art.cols), row = m[5] / 2 + Math.floor(i / art.cols);
         if (char !== null && col >= c0 && col < c1 && row >= r0 && row < r1) this.#chars[row * cols + col] = char;
       }
@@ -470,9 +471,10 @@ function offHalfSteps(ctx, own, width, height) {
 }
 
 // An art layer at k canvas pixels per grid pixel: each cell's halves as solid blocks in their colors, nothing for
-// a see-through one. It sits on whole cells, so nothing is smoothed.
-function paintArt(ctx, { m, art }, k) {
-  for (const [i, , top, bottom] of art.cells) {
+// a see-through one, or for one a clip drops (keptCells). It sits on whole cells, so nothing is smoothed.
+function paintArt(ctx, shape, k) {
+  const { m, art } = shape;
+  for (const [i, , top, bottom] of keptCells(shape)) {
     const x = (m[4] + (i % art.cols)) * k, y = (m[5] + 2 * Math.floor(i / art.cols)) * k;
     if (top) {
       ctx.fillStyle = top;

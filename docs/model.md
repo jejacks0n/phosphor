@@ -693,6 +693,18 @@ Set FG recolors an area.
   its options; a cell a layer above shows, on a layer and on the base; a cell a vector layer under the picked layer
   reaches); `tests/browser/mirror.test.js › R17: …` (on a layer and on the base); `tests/browser/social-sharing.test.js › R17: …`.
 
+### R18. An art layer under a clip shows by whole cells, by each cell's middle.
+
+A cell of an art layer under a clip shows, its character and both halves' colors, when its middle (half a column across, one grid pixel down from its top) is inside every clip over it, each under its own fill rule. Otherwise the whole cell is see-through, as a cell the art layer never drew is. So the edge steps by whole cells, and a character is never cut. A two-column character counts as one cell twice as wide, judged by the middle of the two together.
+
+The art layer keeps every cell, so moving the clip or the art shows them again. Merge down, Bake, Flatten and exports take only the cells that show.
+
+- Lives in: `insideClips` and `keptCells` in `src/document/clips.js` (`shownBounds`, the box of the cells kept); `ShapeLayer`
+  reads `keptCells` wherever it draws or presses an art layer (`src/document/ShapeLayer.js`).
+- Checked by: `tests/browser/vector-clips.test.js › R18: …` (2.4 and 2.6, a middle on the edge, an evenodd hole and nested
+  clips, two-column characters, Make art layer's 日, a moved clip against everything drawn again, Merge down onto the base
+  and onto a cells layer, Bake, Flatten, stepped into the art layer and out).
+
 ## Where the rules are walked and what else they reach
 
 Maya's QA script walks R2–R11 as a person would, in ANSI and in Color ASCII ([How my layers blend](qa/personas/maya.md#how-my-layers-blend));
