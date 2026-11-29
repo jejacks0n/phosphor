@@ -2,7 +2,7 @@
  * The vector layer's shapes, as data. A shape is a path of points with cubic Bézier handles, a fill and a
  * stroke, kept as shapes until it's baked or merged (docs/vector.md). Nothing here touches a canvas.
  *
- * Shape = { z, closed, points, fill, stroke, width, m, more?, rule?, cap?, join?, miter?, align?, start?, end?, follow?, along?, guide?, layer?, made? }, frozen:
+ * Shape = { z, closed, points, fill, stroke, width, m, more?, rule?, cap?, join?, miter?, align?, start?, end?, follow?, along?, guide?, layer?, made?, clip? }, frozen:
  *   points  [[x, y, inX, inY, outX, outY, smooth], ...] in the shape's own (local) grid pixels; a handle is an
  *           offset from its point, 0, 0 for none; smooth (1 or 0): its handles stay in line when one moves
  *   closed  whether that outline closes
@@ -25,6 +25,8 @@
  *           kind 'polygon' or a plugin shape's ref, box [x0, y0, x1, y1] the box it was drawn in (local, to 1/100),
  *           values its options by id ({ sides } for a polygon). It's a part of the outline (parts.js), and goes when the
  *           outlines change without it (withShape): a shape whose points were edited is a path
+ *   clip    true: in a group, the shape clips what else is in it and draws nothing itself (clips.js); never a guide;
+ *           absent: an ordinary shape. The same on every frame
  * The optional fields are written only when they aren't the default, so a shape that uses none of them is
  * exactly what it was before they existed (an older copy of Phosphor refuses a shape with a field it doesn't
  * know, and with it the whole file's shapes or a room's whole change). A point's index is flat: the first
@@ -61,7 +63,7 @@ const MOST_COORD = 20000;
 const MOST_WIDTH = 64;
 const HEX = /^#[0-9a-f]{6}$/i;
 const FIELDS = ['z', 'closed', 'points', 'fill', 'stroke', 'width', 'm'];
-const OPTIONAL = ['more', 'rule', 'cap', 'join', 'miter', 'align', 'start', 'end', 'follow', 'along', 'guide', 'layer', 'made', 'in'];
+const OPTIONAL = ['more', 'rule', 'cap', 'join', 'miter', 'align', 'start', 'end', 'follow', 'along', 'guide', 'layer', 'made', 'in', 'clip'];
 const RULES = ['evenodd'], CAPS = ['butt', 'square'], JOINS = ['miter', 'bevel'], ALIGNS = ['inside', 'outside', 'left', 'right']; // the values other than the default
 const GRADIENTS = ['linear', 'radial'];
 export const MOST_STOPS = 16;
@@ -127,7 +129,7 @@ const makeMade = ({ kind, box, values }) => Object.freeze({
   kind, box: Object.freeze(box.map((v) => round(v, 2))), values: Object.freeze(Object.fromEntries(Object.keys(values).sort().map((id) => [id, values[id]]))),
 });
 
-export function makeShape({ points, closed, fill = null, stroke = null, width = 1, m = IDENTITY, z = 0, more, rule, cap, join, miter, align, start, end, follow, along, guide, layer, art, made, group, name, in: inKey }) {
+export function makeShape({ points, closed, fill = null, stroke = null, width = 1, m = IDENTITY, z = 0, more, rule, cap, join, miter, align, start, end, follow, along, guide, layer, art, made, group, name, in: inKey, clip }) {
   if (group) return makeGroup({ z, m, name, in: inKey, layer });
   if (art) return makeArt({ z, m, art, follow, along, layer, in: inKey });
   const shape = {
@@ -153,6 +155,7 @@ export function makeShape({ points, closed, fill = null, stroke = null, width = 
   if (layer && layer !== 'vector') shape.layer = layer;
   if (made) shape.made = makeMade(made);
   if (inKey) shape.in = inKey;
+  if (clip && !guide) shape.clip = true; // a guide is never drawn, so it can't clip, and no file reads both
   return Object.freeze(shape);
 }
 
@@ -655,7 +658,7 @@ export function shapeFromStranger(value) {
   if ('group' in value) return groupFromStranger(value);
   const keys = Object.keys(value);
   if (!FIELDS.every((f) => f in value) || !keys.every((k) => FIELDS.includes(k) || OPTIONAL.includes(k))) return null;
-  const { z, closed, points, fill, stroke, width, m, more, rule, cap, join, miter, align, start, end, follow, along, guide, layer, made } = value;
+  const { z, closed, points, fill, stroke, width, m, more, rule, cap, join, miter, align, start, end, follow, along, guide, layer, made, clip } = value;
   if ('in' in value && !isGoodShapeKey(value.in)) return null;
   if (!Number.isInteger(z) || Math.abs(z) > MOST_Z || typeof closed !== 'boolean') return null;
   if (!goodFill(fill) || !goodFill(stroke)) return null;
@@ -678,7 +681,8 @@ export function shapeFromStranger(value) {
   if (('follow' in value && !goodFollow(follow, false)) || ('along' in value && !goodAlong(along)) || ('guide' in value && guide !== true)) return null;
   if ('layer' in value && !goodShapeLayer(layer)) return null;
   if ('made' in value && !goodMade(made)) return null;
-  return makeShape({ z, closed, points, fill, stroke, width, m, more, rule, cap, join, miter, align, start, end, follow, along, guide, layer, made, in: value.in });
+  if ('clip' in value && (clip !== true || 'guide' in value)) return null;
+  return makeShape({ z, closed, points, fill, stroke, width, m, more, rule, cap, join, miter, align, start, end, follow, along, guide, layer, made, in: value.in, clip });
 }
 
 export { isGoodShapeKey };
