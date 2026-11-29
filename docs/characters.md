@@ -270,8 +270,8 @@ Those fonts (TrueType and the built-in ones) don't change how an image converts,
 In a drawing with a bitmap font, a palette you make (or a built-in one you copy by editing it) belongs to that font. With a TrueType or built-in font in use, a palette you make is for any font until you tie it to that font with **Tie to <font>** in the editor's head. The Palettes page lists, in this order:
 
 - **For <font>**: the palettes tied to the font in use, shown first while it's in use (for a TrueType or built-in font, once one is tied to it).
-- **Built-in**.
 - **Yours**, whose **…** menu has **New palette**, **Import** and **Export**.
+- **Built-in**.
 - **For fonts not loaded**, folded at first ([For Fonts Not Loaded](#for-fonts-not-loaded)).
 
 Each group's title counts the palettes in it that match the filter ("Built-in · 9"), and the filter's **×** clears it. Each group folds on its title, as the Fonts page's do, and the folds are remembered in this browser. A fold only tidies the list: the strip's previous and next palette buttons still go through a folded group's palettes.

@@ -62,6 +62,7 @@ under Unreleased.
 
 ### Changed
 
+- The character palette's Palettes page lists **Yours** above **Built-in**, as the Fonts page does.
 - The font library's **Latin-1** character set holds the fonts Phosphor reads as Latin-1 (the Amiga's, ISO 8859-1,
   CP819, CP1252); the other Latin code pages (ISO 8859-2 and on, Windows 1250, the Polish and Czech Topazes) are under
   **Other Latin**.
@@ -89,6 +90,8 @@ under Unreleased.
 - **Open as an image** turned thin lines (`─`) and other fine marks into solid blocks, and the half blocks `▌ ▐` could
   blur. The art is now drawn into the source image so that each cell lines up with how By shape samples it, and a
   shade's mix of its two colors is drawn as By shape sees it at the drawing's **Pattern light**.
+- The **…** menu beside **Yours** on the character palette's Palettes page was cut off by the bottom of the list. It
+  now opens over the layer, and above the **…** when there's no room below it.
 - A change to a layer's **Choose characters** or other character settings made while **Blend into source image** was
   still working went with the layer, and the base didn't take it. Those settings now hold until it's done.
 - Social could say the browser didn't support what rooms need when it did: a signing key saved in the browser that
