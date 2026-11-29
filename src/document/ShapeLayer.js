@@ -20,6 +20,7 @@ import { charRowsOf } from '../lib/Cells.js';
 import { coverageOf } from '../lib/GlyphCoverage.js';
 import { cellKey } from './editCells.js';
 import { isArt } from './artLayers.js';
+import { clipsOf, shownBounds } from './clips.js';
 import { dirtyRect, invert, isGradient, multiply, onScreen, pathData, scaling, shapeBounds, stacked, strokeAlign, strokeOf } from './shapes.js';
 import { sidePath } from '../lib/shapeHits.js';
 import { measure } from './pathLength.js';
@@ -123,15 +124,17 @@ export default class ShapeLayer {
       this.#paths = new WeakMap();
       if (shapes.size || this.#shapes.size) bounds.push({ x: 0, y: 0, w: this.#base.cols, h: this.#base.rows });
     }
+    // A box with nothing to show (a clip took it all) has no place: it's left out.
+    const shown = (shape) => { const box = shownBounds(shape, aspect); return clipsOf(shape).length && !(box.w && box.h) ? null : box; };
     for (const [key, shape] of shapes) {
       const was = this.#shapes.get(key);
       if (was === shape) continue;
-      bounds.push(shapeBounds(shape, aspect));
-      if (was) bounds.push(shapeBounds(was, aspect));
+      bounds.push(shown(shape));
+      if (was) bounds.push(shown(was));
     }
-    for (const [key, shape] of this.#shapes) if (!shapes.has(key)) bounds.push(shapeBounds(shape, aspect));
+    for (const [key, shape] of this.#shapes) if (!shapes.has(key)) bounds.push(shown(shape));
     this.#shapes = shapes;
-    this.#order = stacked(shapes, rank).map(([key, shape]) => [key, shape, shapeBounds(shape, aspect)]);
+    this.#order = stacked(shapes, rank).map(([key, shape]) => [key, shape, shown(shape)]);
     this.#hasArt = this.#order.some(([, shape]) => isArt(shape));
     if (!this.#hasArt) this.#scratch = null;
     const rect = dirtyRect(...bounds);
@@ -298,8 +301,38 @@ export default class ShapeLayer {
     return held.path;
   }
 
+  // A clip shape's outline in canvas pixels: trimmedPath's geometry without the trim, down as paintShape draws it.
+  #clipPath(clip, k) {
+    const path = new Path2D();
+    path.addPath(new Path2D(pathData(onScreen(clip, this.#aspect), k, k)), new DOMMatrix([1, 0, 0, 1 / this.#aspect, 0, 0]));
+    return path;
+  }
+
+  // A shape drawn, cut to the clips over it (clips.js: clipsOf; an art layer draws whole). A clip of one shape is a canvas
+  // clip, which intersects as nested clips do. A group's several are a union, which a canvas can't clip to: the shape is
+  // drawn on a canvas of its own and cut by a mask of all of them, each under its own fill rule, then drawn on.
+  // ponytail: a full-size canvas pair per leaf under a union; cut them to the leaf's shownBounds if that lags.
   #paint(ctx, shape, k) {
-    paintShape(ctx, shape, k, isArt(shape) ? null : this.#path(shape, k), this.#aspect);
+    const entries = isArt(shape) ? [] : clipsOf(shape);
+    if (!entries.length) return paintShape(ctx, shape, k, isArt(shape) ? null : this.#path(shape, k), this.#aspect);
+    const { width, height } = ctx.canvas, unions = entries.filter(({ shapes }) => shapes.length > 1);
+    ctx.save();
+    for (const { shapes: [clip, ...more] } of entries) if (!more.length) ctx.clip(this.#clipPath(clip, k), strokeOf(clip).rule);
+    let from = ctx;
+    if (unions.length) from = ctx2d(newCanvas(width, height));
+    paintShape(from, shape, k, this.#path(shape, k), this.#aspect);
+    for (const { shapes } of unions) {
+      const mask = ctx2d(newCanvas(width, height));
+      for (const clip of shapes) {
+        mask.fillStyle = '#000000';
+        mask.fill(this.#clipPath(clip, k), strokeOf(clip).rule);
+      }
+      from.globalCompositeOperation = 'destination-in';
+      from.drawImage(mask.canvas, 0, 0);
+      from.globalCompositeOperation = 'source-over';
+    }
+    if (from !== ctx) ctx.drawImage(from.canvas, 0, 0);
+    ctx.restore();
   }
 
   // Draw a rect (layer pixels, whole cells, inside the canvas) again: the shapes that meet it, then the base
@@ -312,7 +345,7 @@ export default class ShapeLayer {
     // Unclipped and untranslated: either would antialias an edge a little differently from a drawing of the
     // whole. Shapes that reach past the rect leave pixels outside it on this canvas; only the rect is read, and
     // a later rect is cleared before it's drawn.
-    const drawing = ownCanvas(this.#base.canvas.width, this.#base.canvas.height), own = ctx2d(drawing), drawn = this.#order.filter(([, , bounds]) => meets(bounds, grid)).map(([, shape]) => shape);
+    const drawing = ownCanvas(this.#base.canvas.width, this.#base.canvas.height), own = ctx2d(drawing), drawn = this.#order.filter(([, , bounds]) => bounds && meets(bounds, grid)).map(([, shape]) => shape);
     own.clearRect(x, y, w, h);
     for (const shape of drawn) this.#paint(own, shape, k);
 
