@@ -1,10 +1,10 @@
 // A group's record: a transform and a stacking order that the records inside it share.
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { IDENTITY, makeShape, rectShape, rotation, shapeFromStranger, stacked, withShape } from '../../src/document/shapes.js';
+import { IDENTITY, apply, makeShape, rectShape, rotation, shapeFromStranger, stacked, withShape } from '../../src/document/shapes.js';
 import { makeArt } from '../../src/document/artLayers.js';
 import { MOST_GROUP_DEPTH, ancestorsOf, descendantsOf, groupBounds, hasArtWithin, intoGroup, isGroup, makeGroup, outermostBelow, parentOf, pressedOut, resolveGroups, worldMatrixOf } from '../../src/document/groups.js';
-import { tweenPart } from '../../src/document/tweens.js';
+import { shapeAt, tweenPart } from '../../src/document/tweens.js';
 
 test('a group record is frozen, its defaults left out, and survives JSON', () => {
   const g = makeGroup({ z: 3, m: [2, 0, 0, 2, 10.123456, 4] });
@@ -45,9 +45,17 @@ test('a group\'s transform tweens as a shape\'s', () => {
   const a = makeGroup({}), b = makeGroup({ m: [1, 0, 0, 1, 10, 0] });
   assert.deepEqual(tweenPart('transform', a, b, 0.5).m, [1, 0, 0, 1, 5, 0]);
 });
-test('a group turns and scales about its own origin', () => {
-  const a = makeGroup({}), b = makeGroup({ m: [2, 0, 0, 2, 0, 0] });
-  assert.deepEqual(tweenPart('transform', a, b, 0.5).m, [1.5, 0, 0, 1.5, 0, 0]);
+test('a group turns and scales about the middle of what\'s in it on its first key', () => {
+  const state = (cell) => ({ cell }), turned = [-1, 0, 0, -1, 80, 40], scaled = [3, 0, 0, 3, -80, -40]; // each about (40, 20)
+  for (const m of [turned, scaled]) {
+    const frames = [
+      { kind: 'blank', changes: new Map([['v:g', state(makeGroup({}))], ['v:s', state(rectShape(36, 18, 44, 22, { in: 'v:g' }))]]), tweens: new Map([['v:g', new Map([['transform', 'linear']])]]) },
+      { kind: 'blank', changes: new Map() },
+      { kind: 'blank', changes: new Map([['v:g', state(makeGroup({ m }))]]) },
+    ];
+    const middle = apply(shapeAt(frames, 'v:g', 1).m, 40, 20);
+    assert.ok(Math.hypot(middle.x - 40, middle.y - 20) < 1e-3, `${m}: ${middle.x}, ${middle.y}`);
+  }
 });
 
 const rect = (extra = {}, box = [0, 0, 4, 4]) => withShape(rectShape(...box), extra);
