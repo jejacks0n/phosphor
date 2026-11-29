@@ -6,11 +6,12 @@
  * changedSince.
  *
  * Shapes are drawn alone into a canvas every layer shares, then over a copy of the base's rect. A redraw covers whole
- * cells and draws every shape that reaches the rect, unclipped, so a part comes out as the whole would; it
+ * cells and draws every shape that reaches the rect, not cut to it, so a part comes out as the whole would; it
  * reads back each cell's character (charAt): an art layer's where it's the topmost thing there, the conversion's
  * where a shape reaches over it (or over a pinned character), the base's pin otherwise (Renderer.pinAt).
  * ponytail: a canvas the base layer's size a layer while shapes exist (up to MAX_LAYER_DIM a side), and the one they
- * share, another while an art layer does; tile them if that's too much memory on large documents.
+ * share, another while an art layer does, and a shared pair once a union of clips is drawn; tile them if that's too much
+ * memory on large documents.
  *
  * Alone (no base layer: a vector layer above the lower group), it's the shapes' own drawing at the grid it's told
  * (grid), copied a rect at a time as over a base, and the Renderer lays it over the cells under it (composeUpper).
@@ -20,8 +21,8 @@ import { charRowsOf } from '../lib/Cells.js';
 import { coverageOf } from '../lib/GlyphCoverage.js';
 import { cellKey } from './editCells.js';
 import { isArt } from './artLayers.js';
-import { clipsOf, keptCells, overlapBounds } from './clips.js';
-import { dirtyRect, invert, isGradient, multiply, onScreen, pathData, scaling, shapeBounds, stacked, strokeAlign, strokeOf } from './shapes.js';
+import { clipsOf, cutBox, keptCells, overlapBounds } from './clips.js';
+import { curveBounds, dirtyRect, invert, isGradient, multiply, onScreen, pathData, scaling, shapeBounds, stacked, strokeAlign, strokeOf } from './shapes.js';
 import { sidePath } from '../lib/shapeHits.js';
 import { measure } from './pathLength.js';
 
@@ -32,6 +33,11 @@ const newCanvas = (w, h) => Object.assign(document.createElement('canvas'), { wi
 // again each time; keep one a size then.
 let shared = null;
 const ownCanvas = (w, h) => (shared?.width === Math.max(1, w) && shared.height === Math.max(1, h) ? shared : (shared = newCanvas(w, h)));
+// The pair a shape under a union of clips is drawn alone on and cut by a mask on (#paint), as shared is shared: #paint
+// never runs inside itself, and each union's mask is drawn on the shape before the next one's is made, so one pair serves
+// every leaf, every union over it and every layer. What's left on them past a leaf's pixels is never read.
+let spares = null;
+const unionCanvases = (w, h) => (spares?.[0].width === w && spares[0].height === h ? spares : (spares = [newCanvas(w, h), newCanvas(w, h)]));
 const meets = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
 export default class ShapeLayer {
@@ -310,29 +316,45 @@ export default class ShapeLayer {
 
   // A shape drawn, cut to the clips over it (clips.js: clipsOf). An art layer is never cut: the cells it keeps draw whole
   // (paintArt). A clip of one shape is a canvas clip, which intersects as nested clips do. A group's several are a union,
-  // which a canvas can't clip to: the shape is drawn on a canvas of its own and cut by a mask of all of them, each under
-  // its own fill rule, then drawn on.
-  // ponytail: a full-size canvas pair per leaf under a union; cut them to the leaf's shownBounds if that lags.
+  // which a canvas can't clip to: the shape is drawn alone (unionCanvases), cut by a mask of each union's clips, each
+  // under its own fill rule, then drawn on. Only the pixels the shape and every entry's clips can all reach are cleared,
+  // cut and drawn on: their boxes, each a canvas pixel bigger, met (cutBox), so a pixel two edges share is in.
   #paint(ctx, shape, k) {
     const entries = isArt(shape) ? [] : clipsOf(shape);
     if (!entries.length) return paintShape(ctx, shape, k, isArt(shape) ? null : this.#path(shape, k), this.#aspect);
-    const { width, height } = ctx.canvas, unions = entries.filter(({ shapes }) => shapes.length > 1);
+    const unions = entries.filter(({ shapes }) => shapes.length > 1);
     ctx.save();
     for (const { shapes: [clip, ...more] } of entries) if (!more.length) ctx.clip(this.#clipPath(clip, k), strokeOf(clip).rule);
-    let from = ctx;
-    if (unions.length) from = ctx2d(newCanvas(width, height));
+    if (!unions.length) {
+      paintShape(ctx, shape, k, this.#path(shape, k), this.#aspect);
+      return ctx.restore();
+    }
+    const grow = ({ x0, y0, x1, y1 }) => ({ x0: x0 - 1 / k, y0: y0 - 1 / k, x1: x1 + 1 / k, y1: y1 + 1 / k });
+    const { x, y, w, h } = shapeBounds(shape, this.#aspect), { width, height } = ctx.canvas;
+    const box = cutBox(grow({ x0: x, y0: y, x1: x + w, y1: y + h }), entries, (clip) => grow(curveBounds(clip)));
+    if (!box) return ctx.restore(); // nothing of it can show
+    const x0 = Math.max(0, Math.floor(box.x0 * k)), y0 = Math.max(0, Math.floor(box.y0 * k));
+    const rw = Math.min(width, Math.ceil(box.x1 * k)) - x0, rh = Math.min(height, Math.ceil(box.y1 * k)) - y0;
+    if (rw <= 0 || rh <= 0) return ctx.restore(); // nor on the canvas
+    const [from, mask] = unionCanvases(width, height).map(ctx2d);
+    from.clearRect(x0, y0, rw, rh);
     paintShape(from, shape, k, this.#path(shape, k), this.#aspect);
+    from.save();
+    from.beginPath();
+    from.rect(x0, y0, rw, rh); // a cut on whole pixels: destination-in clears all it's let reach
+    from.clip();
     for (const { shapes } of unions) {
-      const mask = ctx2d(newCanvas(width, height));
+      mask.clearRect(x0, y0, rw, rh);
       for (const clip of shapes) {
         mask.fillStyle = '#000000';
         mask.fill(this.#clipPath(clip, k), strokeOf(clip).rule);
       }
       from.globalCompositeOperation = 'destination-in';
-      from.drawImage(mask.canvas, 0, 0);
+      from.drawImage(mask.canvas, x0, y0, rw, rh, x0, y0, rw, rh);
       from.globalCompositeOperation = 'source-over';
     }
-    if (from !== ctx) ctx.drawImage(from.canvas, 0, 0);
+    from.restore();
+    ctx.drawImage(from.canvas, x0, y0, rw, rh, x0, y0, rw, rh);
     ctx.restore();
   }
 
