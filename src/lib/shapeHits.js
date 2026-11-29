@@ -17,8 +17,8 @@ export function sidePath(shape, side, pad = 0, k = 1) {
 }
 
 // The clips that limit a leaf's hits: those over it, but for the groups stepped into (inside, outermost first). None
-// limits a guide, which VECTOR outlines whole.
-export const limitsOn = (shape, inside) => (shape.guide ? [] : clipsOf(shape).filter(({ group }) => !inside.includes(group)));
+// limits a guide, which VECTOR outlines whole: it's under none (clips.js' withClips).
+export const limitsOn = (shape, inside) => clipsOf(shape).filter(({ group }) => !inside.includes(group));
 
 // Whether (x, y) hits a placed leaf. An art layer: anywhere in its box. A guide: within tol of its outline alone. Any
 // other shape: on its fill (under its fill rule: a hole isn't on it), or within tol of its outline (or of its stroke's

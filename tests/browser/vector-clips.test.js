@@ -749,6 +749,24 @@ test('a clip doesn\'t limit a guide: it\'s hit, boxed and followed where its out
   expect(clickAt({ project, workspace, ctx: { project, workspace, view: 'vector', unit: { x: 8, y: 8 } } }, 32, 30)).toEqual([group]);
 });
 
+test('a guide under a clip is measured whole: in the group\'s box, beside another shape, and in a copy\'s canvas', async () => {
+  const { project, workspace } = await drawing();
+  const guide = makeShape({ points: [[4, 30, 0, 0, 0, 0, 0], [36, 30, 0, 0, 0, 0, 0]], closed: false, guide: true });
+  const { group } = await clipped(project, [rectShape(0, 0, 40, 24, RED), guide], [box(10, 10, 20, 20)]);
+  const beside = project.addShape(rectShape(36, 36, 38, 38, RED));
+  expect(cornersOf(project, [group])).toEqual([4, 10, 36, 30]); // what the clip shows of the red, and the guide's line
+  expect(cornersOf(project, [group, beside])).toEqual([4, 10, 38, 38]);
+  expect(await opened(project, workspace, [group])).toEqual([32, 20]);
+});
+
+test('a group whose clip hides all but a guide boxes as the guide, and its copy\'s canvas is the guide\'s', async () => {
+  const { project, workspace } = await drawing();
+  const guide = makeShape({ points: [[4, 30, 0, 0, 0, 0, 0], [36, 30, 0, 0, 0, 0, 0]], closed: false, guide: true });
+  const { group } = await clipped(project, [rectShape(30, 0, 40, 8, RED), guide], [box(10, 10, 20, 20)]);
+  expect(cornersOf(project, [group])).toEqual([4, 30, 36, 30]);
+  expect(await opened(project, workspace, [group])).toEqual([32, 2]);
+});
+
 // Make clip, Release clip, and every writer.
 
 const CLIP_STAYS = 'A clip stays with its group: release it first.';

@@ -6,8 +6,8 @@
  *
  * withClips says this of a frame's placed leaves (followers.js' placeFollowers calls it): a leaf under clips, and a
  * clip, is a frozen copy that clipsOf and clipGroupOf know, kept per leaf, so the same frame gives the same objects
- * (ShapeLayer diffs by identity) and moving a clip renews what it's over. Nothing here touches a canvas at load, and
- * this, groups.js, followers.js and shapes.js use each other only inside functions.
+ * (ShapeLayer diffs by identity) and moving a clip renews what it's over. A guide is under none. Nothing here touches a
+ * canvas at load, and this, groups.js, followers.js and shapes.js use each other only inside functions.
  */
 
 import { isArt } from './artLayers.js';
@@ -54,14 +54,14 @@ export function withClips(placed, records) {
     clips.get(group).push(clip);
   }
   for (const [key, leaf] of placed) {
-    if (clipping.has(key)) continue;
+    if (clipping.has(key) || leaf.guide) continue; // no clip limits a guide: it's measured, hit and outlined whole
     const entries = ancestorsOf(records, key).reverse().filter((up) => clips.has(up)).map((group) => ({ group, shapes: clips.get(group) }));
     if (entries.length) out.set(key, copyOf(leaf, entries.flatMap((e) => [e.group, ...e.shapes]), { entries }));
   }
   return out;
 }
 
-// The clips over a leaf, outermost first: [{ group, shapes }]; [] for none, and for a clip.
+// The clips over a leaf, outermost first: [{ group, shapes }]; [] for none, and for a clip or a guide.
 export const clipsOf = (leaf) => infoOf.get(leaf)?.entries ?? [];
 // The group a clip leaf clips (it draws nothing), or null for any other leaf.
 export const clipGroupOf = (leaf) => infoOf.get(leaf)?.group ?? null;
