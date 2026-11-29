@@ -938,6 +938,22 @@ test('a member that only abuts its clip\'s edge shows nothing: no part of the gr
   }
 });
 
+test('Merge down presses nothing of a member that only abuts its clip\'s edge, as the screen shows nothing, on whole pixels or off them', async () => {
+  // Off whole pixels the edge's canvas pixel is partly the clip's and partly the member's: a canvas clip, or a union's
+  // mask, lets a sliver of the member through there (alpha 40 at x 20.3, a scale of 4) that the screen never draws.
+  for (const edge of [20, 20.3]) {
+    for (const clips of [[box(10, 10, edge, 20)], [box(10, 10, 15, 20), box(15, 10, edge, 20)]]) {
+      const { project } = await drawing();
+      await clipped(project, [rectShape(12, 12, 14, 18, RED), rectShape(edge, 10, edge + 10, 20, RED)], clips);
+      const layer = project._shapeLayer, { width, height } = layer.canvas, name = `${edge}, ${clips.length} clips`;
+      const { canvas, covered } = layer.pressed(project.pressedKeys([...project.shapes.keys()])); // everything, as shown
+      expect([...ctx2d(canvas).getImageData(0, 0, width, height).data], name).toEqual(bytes(project));
+      const reached = layer.reachedCells().filter((i) => layer.charAt(i % project.cols, Math.floor(i / project.cols)) === null);
+      expect(covered.map(({ col, row }) => row * project.cols + col).sort((a, b) => a - b), name).toEqual(reached);
+    }
+  }
+});
+
 test('a straight line under a clip, flat itself, still has its place in the group\'s box', async () => {
   const { project } = await drawing();
   const line = makeShape({ points: [[12, 15, 0, 0, 0, 0, 0], [30, 15, 0, 0, 0, 0, 0]], closed: false, stroke: '#ff0000', width: 1 });
