@@ -657,3 +657,25 @@ test('the pick landing on another vector layer by itself steps out too', async (
   project.deleteLayer(cells);
   expect([workspace.pickedLayer, workspace.editorTab, workspace.vectorInside]).toEqual([below, 'vector', []]);
 });
+
+// Its outline shows from the drag's first move (the overlay outlines what's selected), so a shape in the background's
+// color is seen as it's drawn.
+test('a shape the Shape tool draws is selected from the drag\'s first move, and undo puts the selection before it back', async () => {
+  const { project, workspace, keys: [a], ctx } = await drawing();
+  workspace.vectorSelected = [a];
+  workspace.setActiveTool('vshape');
+  workspace.vectorShapeKind = 'rect';
+  const had = new Set(project.shapes.keys());
+  vshape.begin(ctx, { x: 26, y: 20 }, {});
+  expect(workspace.vectorSelected).toEqual([a]); // a press alone draws nothing yet
+  vshape.move(ctx, { x: 26, y: 20 }, { x: 30, y: 24 });
+  const [drawn] = [...project.shapes.keys()].filter((key) => !had.has(key));
+  expect(workspace.vectorSelected).toEqual([drawn]);
+  vshape.move(ctx, { x: 30, y: 24 }, { x: 34, y: 28 });
+  expect(workspace.vectorSelected).toEqual([drawn]);
+  vshape.end(ctx);
+  expect(workspace.vectorSelected).toEqual([drawn]);
+  project.undo();
+  expect(project.shapes.has(drawn)).toBe(false);
+  expect(workspace.vectorSelected).toEqual([a]);
+});

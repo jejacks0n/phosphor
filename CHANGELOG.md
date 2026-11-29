@@ -76,6 +76,8 @@ under Unreleased.
 
 ### Changed
 
+- On VECTOR, a shape you drag out with the **Shape** tool shows its outline and box while you drag, not only once you
+  let go, so a shape in the background's color can be seen as it's drawn.
 - The character palette's Palettes page lists **Yours** above **Built-in**, as the Fonts page does.
 - On VECTOR, the tools reach the shapes on the vector layer selected in LAYERS, and those alone: clicks, boxes, the
   Node tool and **Select all** pass over other layers' shapes, and selecting another layer deselects. Before, a click
