@@ -132,6 +132,10 @@ under Unreleased.
   refused, saying why, where it left a drawing that opened again with no shapes, or took the cells and made nothing.
 - A font of another height leaves a shape scaled to almost nothing as it was, where it left a drawing that opened again
   with no shapes.
+- In an animation, Undo could bring back what you had deleted or erased on a frame: with a shape or a cell deleted on a
+  later frame and then on an earlier one, undoing the earlier delete could show it on the later frame again. A cell you
+  typed could be lost the same way, where an earlier frame had come to show the same.
+- In an animation brought down to one frame, Undo could put a shape back as it was before a key was moved there.
 
 ## 0.9.0-alpha (2026-11-26)
 

@@ -4,6 +4,7 @@ import { test, expect } from 'vitest';
 import { createTestApp, loadImage, settle, cellsKey } from '../support/app.js';
 import { cellIndex } from '@/lib/Cells.js';
 import { rectShape, transformed, translation } from '@/document/shapes.js';
+import { partKeys } from '@/document/keys.js';
 
 const INK = { fg: '#ffee00', bg: '#0044aa' };
 
@@ -530,4 +531,147 @@ test('a resize that resamples, undone from another frame, puts every frame back'
   project.redo();
   await settle(project);
   expect(await frames()).toEqual(after);
+});
+
+// What each frame shows of cells and shapes, as a movie plays it, or of a movie down to one frame, what's live.
+function showing(project) {
+  const sorted = (entries) => JSON.stringify([...entries].sort(([a], [b]) => a.localeCompare(b)));
+  if (!project.hasFrames) return [sorted(project.shapes), sorted(project.editCells)];
+  project.noteFrame();
+  return project.frames.map((_, at) => sorted([...project.resolvedOf(at)].filter(([, state]) => state.cell)));
+}
+const shapeCounts = (project) => showing(project).map((frame) => JSON.parse(frame).filter(([key]) => key.startsWith('v:')).length);
+const charsAt = (project, col, row) => {
+  project.noteFrame();
+  return project.frames.map((_, at) => project.resolvedOf(at).get(`${col},${row}`)?.cell?.char ?? '.').join('');
+};
+const square = (x) => rectShape(x, 2, x + 6, 8, { fill: '#ff0000' });
+
+// The erase on frame 4 has nothing left to erase once frame 1's goes too, and it's still a step that isn't undone.
+test('a shape deleted on a later frame stays deleted there when a later delete on an earlier one is undone', async () => {
+  const { project } = await animated(4);
+  const shape = project.addShape(square(2));
+  project.showFrame(3);
+  project.deleteShapes([shape]);
+  project.showFrame(0);
+  project.deleteShapes([shape]);
+  project.showFrame(3);
+  project.addShape(square(12)); // a note of frame 4, with nothing for its delete to erase
+  project.undo();
+  project.undo();
+  expect(shapeCounts(project)).toEqual([1, 1, 1, 0]);
+});
+
+test('a cell erased on a later frame stays erased there when a later erase on an earlier one is undone', async () => {
+  const { project } = await animated(4);
+  const erase = () => { project.clearEditCells([{ col: 2, row: 1 }]); project.commitEdit(); };
+  type(project, 2, 1, 'X');
+  project.showFrame(3);
+  erase();
+  project.showFrame(0);
+  erase();
+  project.showFrame(3);
+  type(project, 5, 1, 'Y');
+  project.undo();
+  project.undo();
+  expect(charsAt(project, 2, 1)).toBe('XXX.');
+});
+
+test('a frame keeps the cell it typed, though an earlier frame came to match it, through an undo on it', async () => {
+  const { project } = await animated(3);
+  project.showFrame(1);
+  type(project, 2, 1, 'X');
+  project.showFrame(0);
+  type(project, 2, 1, 'X');
+  project.showFrame(1);
+  project.clearEditCells([{ col: 2, row: 1 }]);
+  project.commitEdit();
+  project.undo();
+  project.undo(); // the first frame's typing: the second's, done before it, isn't undone
+  expect(charsAt(project, 2, 1)).toBe('.XX');
+});
+
+// What a key action or Group did to a frame its ledger never heard of, down to one frame too.
+async function downToOne(change) {
+  const { project } = await animated(2);
+  const shape = project.addShape(square(2));
+  const made = change(project, shape);
+  project.showFrame(1);
+  project.deleteFrame();
+  return { project, shape, made };
+}
+
+test('a movie down to one frame undoes a move to where a key moved there had put the shape', async () => {
+  const { project, shape } = await downToOne((project, shape) => {
+    project.showFrame(1);
+    project.updateShapes([[shape, transformed(project.shapes.get(shape), translation(4, 0))]]);
+    project.moveKeys(shape, [{ part: 'transform', at: 1 }], -1);
+  });
+  const x = () => project.shapes.get(shape).m[4];
+  expect(x()).toBe(4);
+  project.updateShapes([[shape, transformed(project.shapes.get(shape), translation(0, 2))]]);
+  project.undo();
+  expect(x()).toBe(4);
+});
+
+test('a movie down to one frame undoes a delete with the shape still in its group', async () => {
+  const { project, shape, made: group } = await downToOne((project, shape) => project.groupShapes([shape]));
+  project.deleteShapes([shape]);
+  project.undo();
+  expect(project.shapes.get(shape).in).toBe(group);
+  expect(project.shapes.has(group)).toBe(true);
+});
+
+// Whole histories, undone to the start and redone to the end: every frame shows at each step what it did when that step
+// was made. The seeds are ones that once didn't.
+const SEEDS = [156, 253, 301, 541, 567, 1011, 1043];
+test.each(SEEDS)('a whole history of frames, cells and shapes undoes and redoes as it went (seed %i)', async (seed) => {
+  let state = seed * 7919;
+  const below = (n) => { state = (state * 48271) % 2147483647; return state % n; };
+  const { project } = await createTestApp();
+  await loadImage(project, '/tests/fixtures/images/gradient.png', { cols: 20, rows: 20 });
+  project.setAnimate(true);
+  for (let i = 0; i < 3; i++) project.addFrame(below(4) ? 'blank' : ['wipe', 'duplicate'][below(2)]);
+  project.showFrame(0);
+  const first = project.addShape(rectShape(2, 2, 8, 8));
+  project.addShape(rectShape(12, 2, 18, 8));
+  if (seed % 2) project.groupShapes([first]);
+  const states = [showing(project)];
+  for (let step = 0; step < 14; step++) {
+    project.showFrame(below(project.frames.length));
+    const keys = [...project.shapes.keys()], key = keys.length ? keys[below(keys.length)] : null;
+    const op = ['add', 'delf', 'movef', 'del', 'move', 'keys', 'drag', 'del', 'type', 'erase', 'shape', 'ungroup'][below(12)];
+    const version = project.history.version, col = below(3);
+    if (op === 'add') project.addFrame(['blank', 'blank', 'wipe', 'duplicate'][below(4)]);
+    else if (op === 'delf') project.deleteFrame();
+    else if (op === 'movef') project.moveFrame(project.frame, below(project.frames.length));
+    else if (op === 'type') { project.writeEditCells([{ col, row: 1, attrs: { char: 'XY'[below(2)], ...INK } }]); project.commitEdit(); }
+    else if (op === 'erase') { project.clearEditCells([{ col, row: 1 }]); project.commitEdit(); }
+    else if (op === 'shape') project.addShape(rectShape(2, 12, 8, 18));
+    else if (!key) continue;
+    else if (op === 'del') project.deleteShapes([key]);
+    else if (op === 'move') project.updateShapes([[key, transformed(project.shapes.get(key), translation(below(9) - 4, 0))]]);
+    else if (op === 'ungroup') project.ungroupShapes(keys);
+    else {
+      const row = partKeys(project.frames, key, project.frame)?.rows.get('transform');
+      if (!row) continue;
+      const refs = [{ part: 'transform', at: row[below(row.length)].at }], by = below(5) - 2;
+      if (op === 'keys') project.moveKeys(key, refs, by);
+      else {
+        const drag = {};
+        project.moveKeys(key, refs, below(5) - 2, drag);
+        project.moveKeys(key, refs, by, drag);
+        project.endKeyDrag(drag);
+      }
+    }
+    if (project.history.version !== version) states.push(showing(project));
+  }
+  for (let i = states.length - 2; i >= 0; i--) {
+    project.undo();
+    expect(showing(project), `undone to step ${i}`).toEqual(states[i]);
+  }
+  for (let i = 1; i < states.length; i++) {
+    project.redo();
+    expect(showing(project), `redone to step ${i}`).toEqual(states[i]);
+  }
 });

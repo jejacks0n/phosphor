@@ -30,7 +30,7 @@ export const historyActions = {
     // layers: the other cells layers onLayer took it onto, each with its cells as of its last slice (applyChange keeps
     // that in step with another's writes); noted is null there, since leaving a layer sends its slice.
     const noted = this._noted, current = noted?.frame === this.currentFrame && noted.history === this.history.version && noted.edit === this.editVersion;
-    this._stroke = markRaw({ id: randomId(), editCells: this.editCells, layers: new Map(), shapes: this.shapes, baseRecords: this.baseRecords, keys: [], hold: !!this._floating, startShapes: this.shapes, startFrame: this.hasFrames && current ? { ...this.currentFrame } : null, vectorSelected: useWorkspaceStore().vectorSelected });
+    this._stroke = markRaw({ id: randomId(), editCells: this.editCells, layers: new Map(), shapes: this.shapes, baseRecords: this.baseRecords, keys: [], hold: !!this._floating, startShapes: this.shapes, startChanges: this.currentFrame.changes, startFrame: this.hasFrames && current ? { ...this.currentFrame } : null, vectorSelected: useWorkspaceStore().vectorSelected });
     this.paintLayer.beginStroke();
     this.baseLayer.beginStroke();
   },
@@ -126,6 +126,8 @@ export const historyActions = {
     // What typing pushed past a row's edge, or brought back from there (shared.js: pastEdge), goes with the step.
     const pastEdge = stroke.pastEdge === undefined ? null : { before: stroke.pastEdge, after: this._pastEdge };
     const drawnAsArtist = this._sharing?.role === 'artist';
+    // The cells it changed that the frame had of its own, as the edit found them, for undo to hand back (putShapesBack).
+    const owned = [...(stroke.cells ?? [])].flatMap((key) => (stroke.startChanges.has(key) ? [[key, stroke.startChanges.get(key)]] : []));
     const records = { before: stroke.baseRecords, after: this.baseRecords };
     const frame = this.currentFrame, ledger = this._ledger; // undoing goes back to the frame it was drawn on, and its ledger
     // On a frame, its shapes as they were before this edit, for undo (shapesBefore), and as it left them, for redo: a key
@@ -160,7 +162,7 @@ export const historyActions = {
       this.setBaseRecords(records[side]);
       if (basePatch || records.before !== records.after) this.sendBase(basePatch, side);
       this.ownStroke(side, id, also, sent);
-      this.putShapesBack(side === 'before' ? shapesBefore : shapesAfter);
+      this.putShapesBack(side === 'before' ? shapesBefore : shapesAfter, side === 'before' ? owned : []);
     };
     this.pushEdit({
       stroke: id,
