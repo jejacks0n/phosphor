@@ -8,7 +8,8 @@ import { DISPLAY_FONTS, DEFAULT_FONT } from '@/lib/displayFonts.js';
 import PaintLayer, { resizeTransform } from '@/document/PaintLayer.js';
 import { followPicture, parseKey } from '@/document/editCells.js';
 import { isArt } from '@/document/artLayers.js';
-import { transformed } from '@/document/shapes.js';
+import { hasArtWithin, isGroup, movedBy, parentOf } from '@/document/groups.js';
+import { withShape } from '@/document/shapes.js';
 import { bytesHeld, fitHeld, putStack, stackState, stretchedPicture, useBase } from '@/store/project/shared.js';
 import { useWorkspaceStore } from '@/store/WorkspaceStore.js';
 import { toast } from '@/composables/useToast.js';
@@ -76,8 +77,8 @@ function newHeight(project, font, settings, from, to, unanswered) {
 }
 
 // newHeight's with something drawn: paint layers and the base's own pixels follow the picture, a working copy is stretched
-// with the grid, vector shapes move with it, and characters, pins (with their two pixels) and art layers keep their
-// cells (docs/model.md R1). One whole-layer step that swaps objects, so the steps before it stay undoable.
+// with the grid, vector shapes move with it (followShapes), and characters, pins (with their two pixels) and art layers
+// keep their cells (docs/model.md R1). One whole-layer step that swaps objects, so the steps before it stay undoable.
 function regrid(project, font, settings, from, to) {
   if (project._artInside) project.leaveArt(); // a whole-layer step: on the drawing, not the art layer you're in
   project.commitPending();
@@ -101,6 +102,16 @@ function regrid(project, font, settings, from, to) {
   };
   if (project.imageIsWorkingCopy && !isUniform(image)) return stretchedPicture(image, from / to).then(go); // its pixels are grid pixels
   return go({ image, imageBuffer: project.imageBuffer }); // a one-color picture fills any grid: only its fit changes
+}
+
+// The shapes moved with the picture by w; art layers keep their cells. A group takes it for everything in it, but one
+// with an art layer anywhere in it can't be scaled (its art would come off its cells): what's in it takes it instead.
+function followShapes(shapes, w) {
+  const takes = (key) => !isArt(shapes.get(key)) && !(isGroup(shapes.get(key)) && hasArtWithin(shapes, key));
+  return new Map([...shapes].map(([key, shape]) => {
+    const up = parentOf(shapes, key);
+    return [key, takes(key) && !(up && takes(up)) ? withShape(shape, { m: movedBy(shapes, key, w) }) : shape];
+  }));
 }
 
 // regrid's step: the after built from the drawing as it is (before: its objects, untouched), put in place and pushed.
@@ -143,7 +154,7 @@ function switched(project, settings, picture, w, oldFit, fitAspect, from, to) {
   const after = {
     settings: { ...settings, aspectRatio: ratio > 0 ? ratio * to / from : project.aspectRatio, baseScale: base.scale, paintScale: project.paintScale && edit.paintLayer.scale },
     ...picture, base, stack: { ...before.stack, data }, edit,
-    shapes: new Map([...project.shapes].map(([key, shape]) => [key, isArt(shape) ? shape : transformed(shape, m)])),
+    shapes: followShapes(project.shapes, m),
   };
 
   // In this order: the grid first (ensureLayer would resize again otherwise), and the edit layer's paint before the stack,

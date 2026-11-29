@@ -3,7 +3,8 @@ import { bytesAsCells, cellsAs } from '@/lib/BitmapFont.js';
 import { ctx2d } from '@/lib/Canvas';
 import { VERSION, clipboardHtml, moebiusData, readClipboardHtml } from '@/lib/clipboardBlocks';
 import { flatBlock } from '@/store/project/selection.js';
-import { shapeBounds, transformed, translation } from '@/document/shapes.js';
+import { shapeBounds, transformed, translation, withShape } from '@/document/shapes.js';
+import { parentOf, resolveGroups } from '@/document/groups.js';
 import { useDrawingStore } from '@/store/DrawingStore';
 import { busyWhile } from '@/composables/useBusy';
 import { toast } from '@/composables/useToast';
@@ -127,17 +128,20 @@ export function handedItems({ html = null, text = null, png = null } = {}) {
 
 // The canvas a drawing made of shapes takes: their bounds (shapeBounds, strokes and all), out to whole cells so an art
 // layer keeps its place on them and nothing is cut mid-cell, no bigger than a drawing can be. { cols, lines, shapes }: the
-// shapes moved so the bounds' corner is the canvas's.
-function shapesCanvas(shapes, aspect) {
+// shapes moved so the bounds' corner is the canvas's. keys: the keys they were copied from, which a group's members name;
+// the bounds are of what shows, and only what's in no group moves (with its group, the rest).
+function shapesCanvas(shapes, keys, aspect) {
+  // One whose group isn't copied with it is at the top, as addShapes puts it.
+  const records = new Map(shapes.map((shape, i) => [keys?.[i] ?? i, shape.in && !keys?.includes(shape.in) ? withShape(shape, { in: undefined }) : shape]));
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  for (const shape of shapes) {
+  for (const shape of resolveGroups(records).values()) {
     const { x, y, w, h } = shapeBounds(shape, aspect);
     [x0, y0, x1, y1] = [Math.min(x0, x), Math.min(y0, y), Math.max(x1, x + w), Math.max(y1, y + h)];
   }
   const dx = Math.floor(x0), dy = 2 * Math.floor(y0 / 2);
   const cols = Math.min(MAX_COLS, Math.max(1, Math.ceil(x1 - dx)));
   const lines = Math.min(MAX_LINES, Math.floor(MAX_CELLS / cols), Math.max(1, Math.ceil((y1 - dy) / 2)));
-  return { cols, lines, shapes: shapes.map((shape) => transformed(shape, translation(-dx, -dy))) };
+  return { cols, lines, shapes: shapes.map((shape, i) => (parentOf(records, keys?.[i] ?? i) ? shape : transformed(shape, translation(-dx, -dy)))) };
 }
 
 // New from clipboard (the command list's): a new drawing the size of what the clipboard holds, with it in. A Select block
@@ -177,7 +181,7 @@ export async function newFromClipboard(project, workspace, items = null) {
         const pasted = held.moebius ? { ...block, cells: bytesAsCells(block.cells, project.drawingFont) } : block; // Moebius's bytes, as a Latin-1 font holds them
         await busyWhile(t('busy.pasting'), () => project.pasteSelection(pasted, 0, 0));
       } else {
-        const canvas = shapesCanvas(shapes, project.pixelAspect);
+        const canvas = shapesCanvas(shapes, held.keys, project.pixelAspect);
         if (!(await project.setBlankCanvas({ cols: canvas.cols, rows: 2 * canvas.lines }))) return false;
         workspace.editorTab = 'vector';
         project.addShapes(canvas.shapes, held.keys);
