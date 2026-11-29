@@ -122,6 +122,42 @@ test('a union of an evenodd clip with a hole and a nonzero one shows where eithe
   expect([at(project, 14, 14), at(project, 33, 33)]).toEqual(outside); // the hole alone, and past both
 });
 
+test('two clips of a union that abut off whole pixels leave no seam, and two that overlap edge on edge cut as before', async () => {
+  const { project } = await drawing();
+  project.setLayerHidden('base', true); // what shows is the shapes alone: a pixel's alpha is the mask's
+  await settle(project);
+  const k = project._shapeLayer.scale, alpha = (x, y) => pixel(project, Math.floor(x * k), Math.floor(y * k))[3];
+  // Where they meet, the mask is what each covers of the pixel, added (each read with the other moved off): the
+  // rasterizer's own shares, which needn't come to a whole pixel (254 down, as low as 230 across). Beside it, all of it.
+  const abut = async (red, a, b, [x, y], [dx, dy]) => {
+    const { keys } = await clipped(project, [red], [a, b]);
+    const seam = alpha(x, y), apart = [alpha(x - dx, y - dy), alpha(x + dx, y + dy)], alone = [];
+    for (const key of keys.slice(1)) {
+      await move(project, key, 200, 200);
+      alone.push(alpha(x, y));
+      await move(project, key, 0, 0);
+    }
+    expect(alone.every((v) => v > 0 && v < 255), `${x}, ${y}: ${alone}`).toBe(true);
+    expect([seam, ...apart], `${x}, ${y}`).toEqual([Math.min(255, alone[0] + alone[1]), 255, 255]);
+  };
+  for (const [i, x] of [5.3, 5.6, 5.95].entries()) { // a seam down, .2, .4 and .8 of the way across a canvas pixel
+    const y0 = 2 + 6 * i;
+    await abut(rectShape(1, y0, 9, y0 + 5, RED), rectShape(2, y0, x, y0 + 5), rectShape(x, y0, 8, y0 + 5), [x, y0 + 2], [1, 0]);
+  }
+  for (const [i, y] of [24.7, 30.4].entries()) { // and across, .8 and .6 of the way down one
+    const x0 = 12 + 10 * i;
+    await abut(rectShape(x0, 20, x0 + 8, 36, RED), rectShape(x0, 21, x0 + 8, y), rectShape(x0, y, x0 + 8, 35), [x0 + 4, y], [0, 1]);
+  }
+  // Overlapping with their bottoms on one line, off whole pixels: under both, the edge is each one's, unioned as two
+  // layers of it (1 − (1 − a)²), as it was; under one, its own; inside both, all of it.
+  await clipped(project, [rectShape(10, 2, 38, 16, RED)], [rectShape(11, 3, 24, 12.3), rectShape(18, 3, 34, 12.3)]);
+  const one = alpha(30, 12.3), both = alpha(21, 12.3);
+  expect(one).toBeGreaterThan(40);
+  expect(one).toBeLessThan(110);
+  expect(Math.abs(both - (one + one * (255 - one) / 255))).toBeLessThanOrEqual(1);
+  expect([alpha(21, 8), alpha(13, 12.3)]).toEqual([255, one]);
+});
+
 // Two clips marked in a group of the given keys: its key.
 async function clippedBy(project, keys, clips) {
   const marks = clips.map((shape) => project.addShape(shape));
