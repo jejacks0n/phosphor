@@ -149,20 +149,21 @@ export function pressedOut(shapes, taken) {
 
 // What shows of a group's contents, where it shows (a follower on its path, placed with aspect), as a box in the group's
 // own space round the curves (curveBounds): each cut by the clips of the group and those under it, never of those above,
-// and no clip's own box among them. With nothing left, the box of the group's own clip; null with none (an empty group).
+// and no clip's own box among them. With nothing left, the box of the group's own clip, or, with none, of the clips under
+// it; null only for a group with nothing in it.
 export function groupBounds(shapes, key, aspect = 1) {
   const placed = placeFollowers(shapes, aspect), back = invert(worldMatrixOf(shapes, key)), above = ancestorsOf(shapes, key);
   // An art layer's box is read off its place alone, so its corners are taken back instead.
   const boxOf = (leaf) => (isArt(leaf) ? boxThrough(back, curveBounds(leaf)) : curveBounds({ ...leaf, m: multiply(back, leaf.m) }));
-  const boxes = [], own = [];
+  const boxes = [], own = [], under = [];
   for (const k of descendantsOf(shapes, key)) {
     const leaf = placed.get(k);
     if (!leaf) continue;
     const clipped = clipGroupOf(leaf);
     if (!clipped) boxes.push(cutBox(boxOf(leaf), clipsOf(leaf).filter(({ group }) => !above.includes(group)), boxOf));
-    else if (clipped === key) own.push(boxOf(leaf));
+    else (clipped === key ? own : under).push(boxOf(leaf));
   }
-  return unionBox(boxes) ?? unionBox(own);
+  return unionBox(boxes) ?? unionBox(own) ?? unionBox(under);
 }
 
 // A frame's records (key to record) as what's drawn and hit: every shape and art layer in grid pixels, no group record
