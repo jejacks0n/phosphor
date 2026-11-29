@@ -71,6 +71,13 @@ const open = (key) => !folds.value.includes(key);
 const fold = (key) => { folds.value = open(key) ? [...folds.value, key] : folds.value.filter((k) => k !== key); };
 // The rows on screen, in order (a folded group has none).
 const visible = computed(() => groups.value.flatMap(g => (open(g.key) ? g.rows : [])));
+// The current palette's row brought into view: its group unfolded if it was folded, and the list scrolled to it. For a
+// palette just made (New, Duplicate, a built-in's copy on its first edit) and a step with the arrow keys.
+const reveal = (id) => {
+  const group = groups.value.find(g => g.rows.some(p => p.id === id));
+  if (group && !open(group.key)) fold(group.key);
+  nextTick(() => root.value?.querySelector('.row.current')?.scrollIntoView({ block: 'nearest' }));
+};
 
 // Whether a glyph can go in a cell: one or two columns wide, as a terminal lays it out; with a drawing font, one it holds.
 // A slot whose own character a block took has none to put in (tookFrom).
@@ -135,7 +142,9 @@ const aimHint = () => {
 // Every edit goes through the store; the first edit to a built-in edits your copy instead.
 const followFork = ({ id, forked }) => {
   currentId.value = id;
-  if (forked) toast(t('palette.forkedToast', { name: forked }));
+  if (!forked) return;
+  reveal(id);
+  toast(t('palette.forkedToast', { name: forked }));
 };
 const assign = (index, char, advance = true) => {
   if (char && !fits(char)) {
@@ -180,6 +189,7 @@ const createPalette = (tied) => {
   const id = palettes.create();
   palettes.tie(id, tied ? inUse.value : null);
   currentId.value = id;
+  reveal(id);
   startEditing();
 };
 const tie = (to) => {
@@ -210,7 +220,9 @@ const onImport = async (event) => {
 };
 const duplicate = () => {
   const id = palettes.duplicate(current.value.id);
-  if (id) currentId.value = id;
+  if (!id) return;
+  currentId.value = id;
+  reveal(id);
 };
 const remove = () => {
   palettes.remove(current.value.id);
@@ -286,7 +298,7 @@ const onKeyDown = (event) => {
     if (next) {
       currentId.value = next.id;
       if (!editing.value) use(next.id);
-      nextTick(() => root.value?.querySelector('.row.current')?.scrollIntoView({ block: 'nearest' }));
+      reveal(next.id);
     }
   } else if (event.key === 'Enter' && event.target === root.value) {
     use(currentId.value);

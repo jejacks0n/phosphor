@@ -92,6 +92,8 @@ under Unreleased.
   shade's mix of its two colors is drawn as By shape sees it at the drawing's **Pattern light**.
 - The **…** menu beside **Yours** on the character palette's Palettes page was cut off by the bottom of the list. It
   now opens over the layer, and above the **…** when there's no room below it.
+- A palette you made, duplicated or copied on the character palette's Palettes page could be out of view in the list,
+  or in a folded group. The list now scrolls to it, and unfolds its group.
 - A change to a layer's **Choose characters** or other character settings made while **Blend into source image** was
   still working went with the layer, and the base didn't take it. Those settings now hold until it's done.
 - Social could say the browser didn't support what rooms need when it did: a signing key saved in the browser that
