@@ -11,13 +11,15 @@
 // they show (placedShapes: a follower on its path). Its drawing takes no pointer events, and shows nothing while the
 // animation plays. It's drawn twice: first dark and wider (the halo, its own group so
 // nothing that looks for the overlay's handles finds it twice), then in color, so it reads over any art.
-// A selected group outlines what's in it, in its own box. Clips: an outline is cut to the clips over its shape, but
-// for those of a group stepped into; a clip stepped into is dotted black and white, and so is the clip of a group nothing
-// of shows, to be found by; faint outlines trace what the clips stepped into cut away of the group you're in (an art
-// layer's box: it has no outline). With no clips, none of this is in the drawing.
-// Stepped into a group, a dashed frame round it (its box, turned with it) carries its name in a tag at the frame's top-left corner, nothing dimmed. The tag is the one thing
-// here that takes the pointer (and keeps it from the art): a double-click, a click on a phone or from the keys, makes
-// it a field, as a layer row's name is: Enter or leaving keeps the name, Esc doesn't.
+// A selected group outlines what's in it, in its own box. Clips: an outline, a carried one too, is cut to the clips
+// over its shape, but for those of a group stepped into; a clip stepped into is dotted black and white, selected or
+// not, and so is the clip of a group nothing of shows, to be found by; thin, faint gray lines trace what the clips
+// stepped into cut away of the group you're in (an art layer's box: it has no outline). With no clips, none of this
+// is in the drawing.
+// Stepped into a group, a dashed frame round it (its box, turned with it) carries its name in a tag at the frame's
+// top-left corner, nothing dimmed. The tag is the one thing here that takes the pointer (and keeps it from the art): a
+// double-click, a click on a phone or from the keys, makes it a field, as a layer row's name is: Enter or leaving
+// keeps the name, Esc doesn't.
 import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue';
 import { useEventListener, useResizeObserver } from '@vueuse/core';
 import { useProjectStore } from '@/store/ProjectStore';
@@ -74,25 +76,29 @@ function chainOf(entries, chains, name) {
   }
   return url;
 }
-// Each outline cut to the clips over its shape that limit a press there (limitsOn: none of a group stepped into, none on
-// a guide).
-const outlines = computed(() => {
-  const chains = new Map(); // the chain's groups -> its clip path
-  const paths = chosen.value.map((key) => {
-    const leaf = placed.value.get(key);
-    return { d: pathData(leaf, props.unit.x, props.unit.y), url: chainOf(limitsOn(leaf, workspace.groupPath), chains, 'c') };
-  });
-  return { paths, chains: [...chains.values()] };
-});
-// The clips of the groups stepped into (dotted), and what they cut away of the group you're in: the outlines of what it
-// draws, shown only outside where all of them let show (a mask, black there: through, their chain).
+// The clips of the groups stepped into, dotted.
 const stepped = computed(() => (!props.unit ? [] : [...placed.value.values()].filter((leaf) => workspace.groupPath.includes(clipGroupOf(leaf)))));
 // And, dotted too, the clips of the groups nothing of shows from here (hiddenGroups), where a press finds them.
 const found = computed(() => {
   const groups = props.unit ? hiddenGroups(placed.value, project.shapes, project.pixelAspect, workspace.groupPath) : new Set();
   return groups.size ? [...placed.value.values()].filter((leaf) => groups.has(clipGroupOf(leaf))) : [];
 });
-const clipping = computed(() => [...stepped.value, ...found.value].map(clipOutline));
+const dotted = computed(() => [...stepped.value, ...found.value]);
+// Each outline cut to the clips over its shape that limit a press there (limitsOn: none of a group stepped into, none on
+// a guide).
+const outlines = computed(() => {
+  const chains = new Map(); // the chain's groups -> its clip path
+  const outline = (key) => {
+    const leaf = placed.value.get(key);
+    return { d: pathData(leaf, props.unit.x, props.unit.y), url: chainOf(limitsOn(leaf, workspace.groupPath), chains, 'c') };
+  };
+  // A clip dotted is black and white, selected or not: it has no accent outline under its dashes.
+  const paths = chosen.value.filter((key) => !dotted.value.includes(placed.value.get(key))).map(outline);
+  return { paths, carried: carriedKeys.value.map(outline), chains: [...chains.values()] };
+});
+const clipping = computed(() => dotted.value.map(clipOutline));
+// What the clips stepped into cut away of the group you're in: the outlines of what it draws, shown only outside where
+// all of them let show (a mask, black there: through, their chain).
 const cutAway = computed(() => {
   const entries = workspace.groupPath.map((group) => ({ group, shapes: stepped.value.filter((leaf) => clipGroupOf(leaf) === group) }))
     .filter(({ shapes }) => shapes.length);
@@ -121,11 +127,12 @@ const pickable = computed(() => {
   const key = at && pathAt(placed.value, workspace.pickingPath, at, handleRadius() / props.unit.x, project.pixelAspect, workspace.groupPath);
   return key ? pathData(placed.value.get(key), props.unit.x, props.unit.y) : null;
 });
-// On a Blank frame, the shapes it carries from the frame before: their outlines, dimmed. Only with Animate on.
-const carried = computed(() => {
+// On a Blank frame, the shapes it carries from the frame before: their outlines, dimmed and cut to the clips as theirs
+// are, since the carried shape shows cut. Only with Animate on.
+const carriedKeys = computed(() => {
   if (!props.unit || !project.hasFrames || !project.animate) return [];
   void project.shapes; void project.frames; // what the carried set is worked out from
-  return [...project.inheritedShapes()].filter((key) => placed.value.has(key) && !chosen.value.includes(key)).map((key) => pathData(placed.value.get(key), props.unit.x, props.unit.y));
+  return [...project.inheritedShapes()].filter((key) => placed.value.has(key) && !chosen.value.includes(key));
 });
 
 const boxOf = (keys) => selectionBox(placed.value, keys, project.shapes, project.pixelAspect);
@@ -273,7 +280,7 @@ const r = computed(() => handleRadius() / 2 + 1);
         <path v-for="(d, i) in cutAway.paths" :key="i" :d="d" class="outline cut"/>
       </g>
       <path v-for="(d, i) in guides" :key="`g${i}`" :d="d" class="outline guide"/>
-      <path v-for="(d, i) in carried" :key="`c${i}`" :d="d" class="outline carried"/>
+      <path v-for="(path, i) in outlines.carried" :key="`c${i}`" :d="path.d" :clip-path="path.url" class="outline carried"/>
       <path v-for="(path, i) in outlines.paths" :key="i" :d="path.d" :clip-path="path.url" class="outline"/>
       <path v-for="(clip, i) in clipping" :key="`k${i}`" :d="clip.d" class="outline clipping"/>
       <path v-for="(d, i) in followed" :key="`f${i}`" :d="d" class="outline followed"/>
@@ -422,8 +429,13 @@ svg.vector-overlays {
   stroke: white;
   stroke-dasharray: 2 3;
 }
+/* What a clip cuts away: thin, faint and neutral, not the accent of the carried outlines. */
 .cut {
+  stroke: var(--text-muted, #888);
   opacity: 0.4;
+}
+.vector-halo .cut {
+  display: none; /* a rim under a faint line would make it heavy */
 }
 
 .guide, .vector-halo .guide {
