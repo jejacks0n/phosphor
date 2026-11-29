@@ -1511,6 +1511,62 @@ test('stepped in, the clip is dotted, and faint outlines trace what\'s cut away,
   expect(drawn(host, 'path.outline.clipping')).toHaveLength(1);
 });
 
+test('a selected clip stays black and white: no accent outline under its dashes, and its box and handles show it selected', async () => {
+  const { project, workspace } = await drawing();
+  const red = project.addShape(box(4, 4, 30, 30)), clip = project.addShape(box(10, 10, 20, 20));
+  const g = project.groupShapes([red, clip], { clip: true });
+  const host = await overlayOf();
+  workspace.stepInside([g]);
+  project.selectShapes([clip]);
+  await nextTick();
+  expect(outlinesBy(host)[dOf(placed(project, clip))]).toBeUndefined();
+  expect(drawn(host, 'path.outline.clipping')).toHaveLength(1);
+  expect(host.querySelectorAll('.vector-halo path.outline.clipping')).toHaveLength(1);
+  expect(drawn(host, 'polygon.box, rect.handle').length).toBeGreaterThan(1);
+  const style = getComputedStyle(drawn(host, 'path.outline.clipping')[0]);
+  expect([style.stroke, style.strokeDasharray.replace(/px/g, '')]).toEqual(['rgb(255, 255, 255)', '2, 3']);
+});
+
+test('the traces of what a clip cuts away are thin, faint and gray, not the accent, solid', async () => {
+  const { project, workspace } = await drawing();
+  const g = project.groupShapes([project.addShape(box(4, 4, 30, 30)), project.addShape(box(10, 10, 20, 20))], { clip: true });
+  const host = await overlayOf();
+  workspace.stepInside([g]);
+  await nextTick();
+  const [cut] = drawn(host, 'path.outline.cut');
+  const colorOf = (value) => {
+    const probe = Object.assign(document.createElement('span'), {}); // a theme color, as the browser resolves it
+    probe.style.color = value;
+    host.append(probe);
+    const { color } = getComputedStyle(probe);
+    probe.remove();
+    return color;
+  };
+  const cs = getComputedStyle(cut);
+  expect([cs.stroke, cs.opacity, cs.strokeWidth, cs.strokeDasharray]).toEqual([colorOf('var(--text-muted, #888)'), '0.4', '1px', 'none']);
+  expect(cs.stroke).not.toBe(colorOf('var(--accent, #4aa3ff)'));
+  expect(getComputedStyle(drawn(host, 'path.outline.cut')[0].closest('.vector-halo') ?? cut).display).toBe('inline');
+});
+
+test('a Blank frame\'s carried outlines are cut to the clips over their shapes', async () => {
+  const { project, workspace } = await drawing();
+  project.setAnimate(true);
+  const red = project.addShape(box(4, 4, 30, 30)), clip = project.addShape(box(10, 10, 20, 20));
+  const g = project.groupShapes([red, clip], { clip: true });
+  project.addFrame('blank');
+  workspace.editorTab = 'vector';
+  project.selectShapes([]); // a selected shape is outlined, not carried
+  const host = await overlayOf();
+  await nextTick();
+  const carried = drawn(host, 'path.carried');
+  expect(carried.map((el) => el.getAttribute('d'))).toContain(dOf(placed(project, red)));
+  const mine = carried.find((el) => el.getAttribute('d') === dOf(placed(project, red)));
+  expect([...named(host, mine, 'clip-path').children].map((el) => el.getAttribute('d'))).toEqual([dOf(placed(project, clip))]);
+  workspace.stepInside([g]); // stepped into, the group's own clip no longer limits
+  await nextTick();
+  expect(drawn(host, 'path.carried').every((el) => !el.getAttribute('clip-path'))).toBe(true);
+});
+
 test('stepped in, an art layer the clip hides is traced as its box', async () => {
   const { project, workspace } = await drawing();
   const art = project.addShape(letters(0, 4, 'ABCD', 'EFGH')), clip = project.addShape(box(20, 20, 30, 30));
