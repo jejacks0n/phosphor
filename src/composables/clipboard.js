@@ -10,6 +10,7 @@ import { busyWhile } from '@/composables/useBusy';
 import { toast } from '@/composables/useToast';
 import { t } from '@/i18n';
 import { formatNumber } from '@/i18n/format';
+import { recordsKept } from '@/store/project/shared.js';
 
 // Copy a selection: the block (the picked layer's cells and paint; with All layers on, each shown layer's, the base's pixels and what shapes show) on Phosphor's own
 // clipboard, and on the system clipboard its characters as plain text (for a terminal, a chat, a
@@ -168,6 +169,10 @@ export async function newFromClipboard(project, workspace, items = null) {
   if (block && (block.w > MAX_COLS || block.h > MAX_LINES || block.w * block.h > MAX_CELLS)) {
     return toast(t('clipboard.tooBig', { cols: block.w, rows: block.h, maxCols: MAX_COLS, maxLines: formatNumber(MAX_LINES), maxCells: formatNumber(MAX_CELLS) })), false;
   }
+  // Moved to the new canvas's corner, a shape can be one no file keeps (an art layer taken past its bytes by longer
+  // numbers): said before the drawing that's open is left.
+  const canvas = shapes && shapesCanvas(shapes, held.keys, project.pixelAspect);
+  if (canvas && !recordsKept(canvas.shapes)) return false;
   const open = async () => {
     try {
       if (!project.image) workspace.editorTab = shapes ? 'vector' : 'output'; // from the start screen, chosen first: the address moves once
@@ -181,7 +186,6 @@ export async function newFromClipboard(project, workspace, items = null) {
         const pasted = held.moebius ? { ...block, cells: bytesAsCells(block.cells, project.drawingFont) } : block; // Moebius's bytes, as a Latin-1 font holds them
         await busyWhile(t('busy.pasting'), () => project.pasteSelection(pasted, 0, 0));
       } else {
-        const canvas = shapesCanvas(shapes, held.keys, project.pixelAspect);
         if (!(await project.setBlankCanvas({ cols: canvas.cols, rows: 2 * canvas.lines }))) return false;
         workspace.editorTab = 'vector';
         project.addShapes(canvas.shapes, held.keys);

@@ -8,7 +8,10 @@ import { i18n } from '@/i18n';
 import EditToolbar from '@/components/EditToolbar.vue';
 import { useRoomStore } from '@/store/RoomStore';
 import { font8 } from '../support/blockFonts.js';
-import { rectShape } from '@/document/shapes.js';
+import { rectShape, transformed, translation } from '@/document/shapes.js';
+import { MOST_ART_BYTES, makeArt } from '@/document/artLayers.js';
+import { toastMessage } from '@/composables/useToast';
+import { artFilling, keptByFile } from '../support/records.js';
 import { mirrorAxes } from '@/lib/mirror';
 
 const INK = { fg: '#ffffff', bg: '#000000' };
@@ -213,4 +216,29 @@ test('the Select row\'s Crop, beside Set FG and Set BG: off with nothing selecte
   await settle(project);
   expect([project.cols, project.rows]).toEqual([4, 4]);
   useRoomStore().role = null;
+});
+
+// An art layer as large as one can be: a move to longer numbers takes it past that, and no file keeps such a record,
+// nor, with it, any shape.
+const fullArt = (project) => {
+  const art = project.addShape(makeArt({ m: [1, 0, 0, 1, 0, 0], art: { cols: 1, rows: 1, cells: [[0, 'A', '#ff0000', null]] } }));
+  return { art, fill: () => expect(project.setArtContent(art, artFilling(project.shapes.get(art), MOST_ART_BYTES))).toBe(true) };
+};
+
+test.each([['showing', false], ['not showing', true]])('Crop that would take an art layer past its size on the frame %s is refused, and says so', async (_, hidden) => {
+  const { project, crop } = await scene({ cols: 40, rows: 40 });
+  if (hidden) project.setAnimate(true);
+  const { art, fill } = fullArt(project);
+  if (hidden) { // frame 2's own place for it has the longer numbers, and is cropped to shorter ones
+    project.addFrame('blank');
+    project.updateShapes([[art, transformed(project.shapes.get(art), translation(20, 20))]]);
+  }
+  fill();
+  await settle(project);
+  const was = { cols: project.cols, rows: project.rows, shapes: new Map(project.shapes), version: project.history.version, frames: project.frames.map(({ changes }) => changes) };
+  toastMessage.value = null;
+  await crop({ c0: 10, r0: 5, c1: 39, r1: 19 });
+  expect(toastMessage.value).toBe('That would make the art layer too big, so nothing changed.');
+  expect({ cols: project.cols, rows: project.rows, shapes: project.shapes, version: project.history.version, frames: project.frames.map(({ changes }) => changes) }).toEqual(was);
+  await keptByFile(project);
 });

@@ -1072,6 +1072,8 @@ with no key of its own.
 - **What's Cut Off**: The layers' cells and paint outside the selection are gone, what a shrink had kept past the edge
   too. Undo brings all of it back: the crop is one undo step, for every frame, from wherever you are.
 - **A Selection with Gaps**: Crop cuts to its bounds, the rectangle around it.
+- **A Full Art Layer**: Moving an art layer that holds nearly all it can may take it past its limit. Crop is then
+  refused, a message says why, and nothing changes.
 - **After It**: The selection is dropped. While the picture runs past the edge, a change of **Dimensions** is a canvas
   resize and a font of another height keeps the picture under the cells, never a rescale, so the picture keeps where
   the crop left it. A crop with all of the
