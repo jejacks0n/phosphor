@@ -1600,7 +1600,8 @@ test('the traces of what a clip cuts away are thin, faint and gray, not the acce
   const cs = getComputedStyle(cut);
   expect([cs.stroke, cs.opacity, cs.strokeWidth, cs.strokeDasharray]).toEqual([colorOf('var(--text-muted, #888)'), '0.4', '1px', 'none']);
   expect(cs.stroke).not.toBe(colorOf('var(--accent, #4aa3ff)'));
-  expect(getComputedStyle(host.querySelector('.vector-halo path.outline.cut')).display).toBe('none'); // no halo under it
+  const rim = getComputedStyle(host.querySelector('.vector-halo path.outline.cut'));
+  expect([rim.display, rim.opacity]).toEqual(['inline', '0.25']); // a faint rim under it: the gray line alone is lost on mid-gray art
 });
 
 test('a Blank frame\'s carried outlines are cut to the clips over their shapes', async () => {

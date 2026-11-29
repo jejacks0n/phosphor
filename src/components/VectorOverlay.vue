@@ -436,7 +436,7 @@ svg.vector-overlays {
   opacity: 0.4;
 }
 .vector-halo .cut {
-  display: none; /* a rim under a faint line would make it heavy */
+  opacity: 0.25; /* a faint rim, so a trace still shows over mid-gray art, where the gray line alone is lost */
 }
 
 .guide, .vector-halo .guide {
