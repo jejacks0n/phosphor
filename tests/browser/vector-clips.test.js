@@ -2,7 +2,7 @@
 // cells it converts to, and in a built frame. Each test asserts red inside the clip and the base's own pixel outside.
 import { test, expect, vi, onTestFinished } from 'vitest';
 import { createTestApp, loadImage, settle, cellsKey } from '../support/app.js';
-import { makeShape, rectShape, withShape } from '@/document/shapes.js';
+import { ellipseShape, makeShape, rectShape, withShape } from '@/document/shapes.js';
 import { font8 } from '../support/blockFonts.js';
 import { makeArt } from '@/document/artLayers.js';
 import { clipGroupOf, keptCells, shownBounds } from '@/document/clips.js';
@@ -613,4 +613,61 @@ test('Merge down takes an art layer under a clip by the cells it keeps: of a sha
     expect(await project.mergeDown('vector', { c0: 2, r0: 2, c1: 2, r1: 2 }), `${edge}`).toBe(kept); // the third column alone
     expect(project.shapes.has(art)).toBe(!kept);
   }
+});
+
+// The leaves a marquee over (x0, y0) to (x1, y1) touches, from outside every group.
+const touched = (project, x0, y0, x1, y1) => shapesTouching(placedShapes(project), { x0, y0, x1, y1 }, null, project.pixelAspect);
+
+test('a member that only abuts its clip\'s edge shows nothing: no part of the group\'s box, and no box takes it', async () => {
+  for (const abutting of [rectShape(20, 10, 30, 20, RED), rectShape(12, 20, 18, 30, RED)]) {
+    const { project } = await drawing();
+    const { group, keys: [a] } = await clipped(project, [abutting], [box(10, 10, 20, 20)]);
+    expect(cornersOf(project, [group]), 'alone: the clip\'s own box').toEqual([10, 10, 20, 20]);
+    expect(touched(project, 2, 2, 38, 38)).not.toContain(a); // wholly inside the box
+    expect(touched(project, 18, 18, 22, 22)).not.toContain(a); // across the shared edge
+    const shown = project.addShape(rectShape(12, 12, 16, 16, RED));
+    project.updateShapes([[shown, withShape(project.shapes.get(shown), { in: group })]]);
+    project.commitEdit();
+    expect(cornersOf(project, [group]), 'beside what shows').toEqual([12, 12, 16, 16]);
+  }
+});
+
+test('a straight line under a clip, flat itself, still has its place in the group\'s box', async () => {
+  const { project } = await drawing();
+  const line = makeShape({ points: [[12, 15, 0, 0, 0, 0, 0], [30, 15, 0, 0, 0, 0, 0]], closed: false, stroke: '#ff0000', width: 1 });
+  const { group, keys: [key] } = await clipped(project, [line], [box(10, 10, 20, 20)]);
+  expect(cornersOf(project, [group])).toEqual([12, 15, 20, 15]);
+  expect(touched(project, 2, 2, 38, 38)).toContain(key);
+});
+
+test('a box round a shape the hole or the corner of its clip hides takes nothing', async () => {
+  const ring = makeShape({ ...rectShape(5, 5, 35, 35, { rule: 'evenodd' }), more: [[true, box(12, 12, 28, 28).points]] });
+  for (const [name, clip, hidden, shown] of [
+    ['in a ring\'s hole', ring, [16, 16, 24, 24], [6, 6, 10, 10]],
+    ['in a round clip\'s corner', ellipseShape(10, 10, 30, 30), [10, 10, 12, 12], [18, 18, 22, 22]],
+  ]) {
+    const { project, workspace } = await drawing();
+    const { group, keys: [a, b] } = await clipped(project, [rectShape(...hidden, RED), rectShape(...shown, RED)], [clip]);
+    const [x0, y0, x1, y1] = hidden;
+    expect(touched(project, x0 - 0.5, y0 - 0.5, x1 + 0.5, y1 + 0.5), name).not.toContain(a);
+    const [s0, t0, s1, t1] = shown;
+    expect(touched(project, s0 - 0.5, t0 - 0.5, s1 + 0.5, t1 + 0.5), name).toContain(b);
+    workspace.setActiveTool('vselect');
+    project.deleteShapes([b]);
+    project.selectShapes([]);
+    press(vselect, { project, workspace, view: 'vector', unit: { x: 8, y: 8 } }, { x: x0 - 0.9, y: y0 - 0.9 }, { x: x1 + 0.5, y: y1 + 0.5 });
+    expect(workspace.vectorSelected, name).not.toContain(group);
+  }
+});
+
+test('a clip doesn\'t limit a guide: it\'s hit, boxed and followed where its outline shows', async () => {
+  const { project, workspace } = await drawing();
+  const guide = makeShape({ points: [[4, 30, 0, 0, 0, 0, 0], [36, 30, 0, 0, 0, 0, 0]], closed: false, guide: true });
+  const { group, keys: [, key] } = await clipped(project, [rectShape(0, 0, 40, 24, RED), guide], [box(10, 10, 20, 20)]);
+  expect(project.shapes.get(key).guide).toBe(true);
+  expect(shapeAt(placedShapes(project), 32, 30, 0.5)).toBe(key);
+  expect(pathAt(placedShapes(project), 'v:none', { x: 32, y: 30 }, 0.5)).toBe(key);
+  expect(touched(project, 30, 28, 34, 32)).toEqual([key]);
+  workspace.setActiveTool('vselect');
+  expect(clickAt({ project, workspace, ctx: { project, workspace, view: 'vector', unit: { x: 8, y: 8 } } }, 32, 30)).toEqual([group]);
 });

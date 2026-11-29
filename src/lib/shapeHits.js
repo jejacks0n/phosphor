@@ -19,8 +19,9 @@ export function sidePath(shape, side, pad = 0, k = 1) {
   return path;
 }
 
-// The clips that limit a leaf's hits: those over it, but for the groups stepped into (inside, outermost first).
-export const limitsOn = (shape, inside) => clipsOf(shape).filter(({ group }) => !inside.includes(group));
+// The clips that limit a leaf's hits: those over it, but for the groups stepped into (inside, outermost first). None
+// limits a guide, which VECTOR outlines whole.
+export const limitsOn = (shape, inside) => (shape.guide ? [] : clipsOf(shape).filter(({ group }) => !inside.includes(group)));
 
 // Under clips (clips.js) a shape is hit only where it shows, unless their group is stepped into (inside). A clip itself
 // is hit only when its group is in open, and then as a guide is.
@@ -82,22 +83,22 @@ function touchesArt(shape, { x0, y0, x1, y1 }, limits) {
 
 // The keys of the shapes a box (grid pixels) touches, bottom to top: wholly inside it, or its fill or stroke
 // found at points sampled over where the two overlap. aspect: hitsShape's (a stroke reaches 1 / aspect as far down).
-// inside: the groups stepped into, as hitsShape's: under other clips a shape's box is cut to theirs, an art layer is
-// touched on a cell that shows, and a clip is passed over unless its group is one of them.
+// inside: the groups stepped into, as hitsShape's: under other clips a shape is sampled where its box meets theirs, never
+// taken by its box alone; an art layer is touched on a cell that shows; and a clip is passed over unless its group is one
+// of them.
 // ponytail: about 4000 samples a shape, each grown by half the spacing, so over a big overlap a shape that
-// close to the box's edge counts; exact geometry (curves against the box's edges) if that's ever noticed. "Wholly
-// inside" under a clip goes by the clip's box, so a shape whose box alone meets a round clip counts.
+// close to the box's edge counts, and under a clip a sliver of what shows narrower than the spacing can be missed; exact
+// geometry (curves against the box's edges) if that's ever noticed.
 export function shapesTouching(shapes, box, rank = null, aspect = 1, inside = []) {
   const { x0, y0, x1, y1 } = box;
   return stacked(shapes, rank).filter(([, shape]) => {
     const clip = clipGroupOf(shape), limits = limitsOn(shape, inside);
     if (clip && !inside.includes(clip)) return false;
     if (isArt(shape) && limits.length) return touchesArt(shape, box, limits);
-    const b = curveBounds(shape), pad = strokeReach(shape), padY = pad / aspect, cut = (of) => cutBox(of, limits, curveBounds);
-    const whole = cut(b);
-    if (whole && whole.x0 >= x0 && whole.y0 >= y0 && whole.x1 <= x1 && whole.y1 <= y1) return true;
+    const b = curveBounds(shape), pad = strokeReach(shape), padY = pad / aspect;
+    if (!limits.length && b.x0 >= x0 && b.y0 >= y0 && b.x1 <= x1 && b.y1 <= y1) return true;
     if (isArt(shape)) return b.x0 <= x1 && b.x1 >= x0 && b.y0 <= y1 && b.y1 >= y0; // its box, touched
-    const reach = cut({ x0: b.x0 - pad, y0: b.y0 - padY, x1: b.x1 + pad, y1: b.y1 + padY });
+    const reach = cutBox({ x0: b.x0 - pad, y0: b.y0 - padY, x1: b.x1 + pad, y1: b.y1 + padY }, limits, curveBounds);
     if (!reach) return false;
     const ax = Math.max(x0, reach.x0), ay = Math.max(y0, reach.y0), bx = Math.min(x1, reach.x1), by = Math.min(y1, reach.y1);
     if (ax > bx || ay > by) return false;

@@ -66,11 +66,14 @@ export const clipGroupOf = (leaf) => infoOf.get(leaf)?.group ?? null;
 export const unionBox = (boxes) => boxes.reduce((a, b) => (a && b
   ? { x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1) }
   : a ?? b), null);
+// Where a and b overlap, or null: nowhere, or only where a abuts b, nothing of it showing (a box the cut made flat; a
+// straight line's own box is flat, and stays).
 function meet(a, b) {
   const box = { x0: Math.max(a.x0, b.x0), y0: Math.max(a.y0, b.y0), x1: Math.min(a.x1, b.x1), y1: Math.min(a.y1, b.y1) };
-  return box.x0 <= box.x1 && box.y0 <= box.y1 ? box : null;
+  const holds = (lo, hi) => box[lo] < box[hi] || (box[lo] === box[hi] && a[lo] === a[hi]);
+  return holds('x0', 'x1') && holds('y0', 'y1') ? box : null;
 }
-// A box cut to each entry's clips, their boxes by boxOf: null when it misses all of one entry's.
+// A box cut to each entry's clips, their boxes by boxOf: null when it misses, or only abuts, all of one entry's.
 export const cutBox = (box, entries, boxOf) => entries.reduce((b, { shapes }) => b && unionBox(shapes.map((clip) => meet(b, boxOf(clip)))), box);
 
 let context = null; // made when first asked: node's tests import this, with no canvas
