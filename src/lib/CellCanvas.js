@@ -44,21 +44,26 @@ export function backingScale(cssWidth, cssHeight, dpr, maxSide = Infinity) {
 export function cellGeometry(advance, scale, capped = false, font = DISPLAY_FONT) {
   const round = capped ? Math.floor : Math.round;
   const odd = font.bitmap && font.height % 2 === 1;
+  const line = font.size * font.lineHeight;
   if (font.bitmap) {
     // A bitmap font's height follows its width, so the cell keeps the font's shape at every zoom: rounded each on its
     // own, an 8×8 cell went 9×8, 9×10, 10×10. Its width steps by the fewest pixels (1 or 2) that give a whole height
-    // of the font's shape, even unless the font is odd; past 2 (8×14: 4 by 7, an odd 7) by 1, to the nearest height.
-    const ratio = (font.size * font.lineHeight) / advance;
+    // of the font's shape, even unless the font is odd.
+    const ratio = line / advance;
     const whole = (n) => Math.abs(n * ratio - Math.round(n * ratio)) < 1e-3 && (odd || Math.round(n * ratio) % 2 === 0);
-    const step = whole(1) ? 1 : whole(2) ? 2 : 1;
-    const cw = Math.max(step, round((advance * scale) / step) * step);
-    const ch = odd ? Math.max(1, round(cw * ratio)) : Math.max(2, round((cw * ratio) / 2) * 2);
-    return { cw, ch, cellWidth: cw / scale, lineHeight: ch / scale };
+    const step = whole(1) ? 1 : whole(2) ? 2 : 0;
+    if (step) {
+      const cw = Math.max(step, round((advance * scale) / step) * step);
+      const ch = odd ? Math.max(1, round(cw * ratio)) : Math.max(2, round((cw * ratio) / 2) * 2);
+      return { cw, ch, cellWidth: cw / scale, lineHeight: ch / scale };
+    }
+    // When none does (8×14: 4 by 7, an odd 7), it goes as any other font. Led by its width, its height gained 1.75 px
+    // a step, rounded to an even 2, so every 8th step it couldn't grow (12×22 went 13×22).
   }
   // Any other font's width follows its rounded height by its shape, so a zoom scales a cell both ways at once.
-  const line = font.size * font.lineHeight;
-  const ch = round((line * scale) / 2) * 2;
-  const cw = round((ch * advance) / line);
+  const unit = odd ? 1 : 2;
+  const ch = Math.max(unit, round((line * scale) / unit) * unit);
+  const cw = Math.max(1, round((ch * advance) / line));
   return { cw, ch, cellWidth: cw / scale, lineHeight: ch / scale };
 }
 
