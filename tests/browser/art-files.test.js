@@ -19,6 +19,7 @@ import { blankScale } from '@/store/project/document';
 import { writeProject } from '@/document/projectIO.js';
 import { loadReferenceFont } from '@/lib/GlyphCoverage';
 import { drawGlyphCell } from '@/lib/glyphPicture';
+import { mixChannel } from '@/lib/CharResolver';
 
 const plain = (hex) => { const n = parseInt(hex.slice(1), 16); const r = n >> 16, g = (n >> 8) & 255, b = n & 255; return { r, g, b, hex: rgb2hex({ r, g, b }), c: [r, g, b] }; };
 const COLORS = {
@@ -70,8 +71,23 @@ test('opened as an image before the reference font has loaded, a letter is drawn
   const ctx = Object.assign(document.createElement('canvas'), { width: w, height: h }).getContext('2d');
   ctx.drawImage(project.image, 0, 0);
   const want = Object.assign(document.createElement('canvas'), { width: w, height: h }).getContext('2d');
-  drawGlyphCell(want, cell, 0, 0, w);
+  drawGlyphCell(want, cell, 0, 0, w, { light: project.patternLight / 100 });
   expect([...ctx.getImageData(0, 0, w, h).data]).toEqual([...want.getImageData(0, 0, w, h).data]);
+});
+
+// By shape scores partial ink with Pattern light's blend, so the picture is drawn with it, at the Pattern light the drawing
+// opens with (its default), which stays as it is.
+test('opened as an image, a shade is drawn in the picture as By shape mixes it, at the drawing\'s Pattern light', async () => {
+  const { project } = await createTestApp(), cells = [buildCell(PALETTES.cga[0], PALETTES.cga[4], '▒', 'ansi')];
+  const file = await artFile('shade.ans', 1, 1, cells, { colorMode: 'cga' });
+  await project.openArtFile(file, { layer: 'picture' });
+  await settle(project);
+  expect(project.patternLight).toBe(100);
+  const { naturalWidth: w, naturalHeight: h } = project.image;
+  const ctx = Object.assign(document.createElement('canvas'), { width: w, height: h }).getContext('2d');
+  ctx.drawImage(project.image, 0, 0);
+  const { r, g, b } = PALETTES.cga[4];
+  expect([...ctx.getImageData(0, 0, 1, 1).data]).toEqual([...[r, g, b].map((v) => Math.round(mixChannel(0, v, 0.5, 1))), 255]);
 });
 
 test('a CGA .ans opens as a document: its cells, size, palette and SAUCE, nothing to undo or save', async () => {

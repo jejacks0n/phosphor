@@ -107,15 +107,16 @@ export const blankScale = (cols, rows) => Math.max(1, Math.min(BLANK_CANVAS_SCAL
 
 // An art file's cells as a picture, each its glyph in its two colors (glyphPicture.js) in font, a blank canvas's size:
 // { image, imageBuffer }. A glyph the drawing font lacks is the reference font's, so that loads first (a fallback font's
-// would be baked into the picture).
-async function artPicture(art, font) {
+// would be baked into the picture). Partial ink is mixed at Pattern light light (0..1), the drawing's, as By shape scores
+// it when it picks the characters again, so a shade it draws is one By shape can find.
+async function artPicture(art, font, light) {
   await loadReferenceFont();
   const m = blankScale(art.cols, 2 * art.rows);
   const canvas = Object.assign(document.createElement('canvas'), { width: art.cols * m, height: 2 * art.rows * m });
   const ctx = ctx2d(canvas);
   ctx.fillStyle = 'black';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
-  drawArtCells(ctx, art.cells.map((cell, i) => ({ col: i % art.cols, row: Math.floor(i / art.cols), ...cell })), m, { font });
+  drawArtCells(ctx, art.cells.map((cell, i) => ({ col: i % art.cols, row: Math.floor(i / art.cols), ...cell })), m, { font, light });
   const blob = await canvasPng(canvas);
   return { image: await loadImage(blob), imageBuffer: await blob.arrayBuffer() };
 }
@@ -358,7 +359,7 @@ export const documentActions = {
         withLayer: layer !== 'picture',
         ...settings,
         // its pixels grid pixels, as a working copy's are: it fills the grid in any cell shape (gridPicture)
-        ...(layer === 'picture' && { picture: artPicture(art, font), imageIsWorkingCopy: true, charChoice: 'shape', charChoiceAscii: 'shape', chars, charsAscii: chars }),
+        ...(layer === 'picture' && { picture: artPicture(art, font, settings.patternLight / 100), imageIsWorkingCopy: true, charChoice: 'shape', charChoiceAscii: 'shape', chars, charsAscii: chars }),
       });
       if (!opened) return;
       if (art.xbin && !art.font) useWorkspaceStore().displayFont = 'vga'; // an XBin with no font of its own is drawn in IBM VGA's
