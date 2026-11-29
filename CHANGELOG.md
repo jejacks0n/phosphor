@@ -116,7 +116,8 @@ under Unreleased.
   still working went with the layer, and the base didn't take it. Those settings now hold until it's done.
 - On VECTOR, **Forward** and **Back** judged a shape following a path by where its own place was, not where it shows on
   the path, so it passed shapes it wasn't over and not the ones it was. **New from Clipboard** of a follower copied with
-  its path made the canvas round its own place too. Both go by where it shows.
+  its path made the canvas round its own place too. Both go by where it shows. And a paste landed 2 grid pixels off
+  where it was copied from when the shape there had since been put on a path, which had moved it away.
 - Where VECTOR's options row was too narrow for its buttons (a phone, say), the ones moved under ⋯ stayed in the row
   too, and every button ended up listed there. The row now keeps what fits, and ⋯ has the rest.
 - Social could say the browser didn't support what rooms need when it did: a signing key saved in the browser that
