@@ -191,7 +191,7 @@ On VECTOR with Animate on, the Keys panel sits over the bar, its frames lined up
 
 Type a value and press Enter, or leave the field, and the part is keyed on the frame showing with it, as if you had edited the shape there. Undo takes it back. Escape before Enter puts the field back to the value in use and changes nothing.
 
-A [group](vector.md#groups) has only two parts, Transform and Stack: keying them moves, turns, scales, or restacks everything in it together, and you can step in and key what's inside on its own. Its **X** and **Y** are the middle of the box round what's in it, and its Stack counts what's beside it. A group with an art layer in it has just **X** and **Y**, on whole cells.
+A [group](vector.md#groups) has only two parts, Transform and Stack: keying them moves, turns, scales, or restacks everything in it together, and you can step in and key what's inside on its own. Between two keys it turns and scales about the middle of what's in it. Its **X** and **Y** are the middle of the box round what's in it, and its Stack counts what's beside it. A group with an art layer in it has just **X** and **Y**, on whole cells.
 
 **Selecting keys**:
 

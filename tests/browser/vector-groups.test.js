@@ -5,8 +5,8 @@ import { createApp, h, nextTick } from 'vue';
 import { getActivePinia } from 'pinia';
 import { i18n } from '@/i18n';
 import { createTestApp, loadImage, settle } from '../support/app.js';
-import { MOST_SHAPES, isShapeKey, makeShape, multiply, rectShape, rotation, stacked, transformed, translation } from '@/document/shapes.js';
-import { isGroup, makeGroup } from '@/document/groups.js';
+import { MOST_SHAPES, apply, isShapeKey, makeShape, multiply, rectShape, rotation, stacked, transformed, translation } from '@/document/shapes.js';
+import { groupBounds, isGroup, makeGroup, worldMatrixOf } from '@/document/groups.js';
 import { MOST_ART_BYTES, artBytes, makeArt } from '@/document/artLayers.js';
 import { readProject, writeProject } from '@/document/projectIO.js';
 import { placedShapes } from '@/document/followers.js';
@@ -1422,6 +1422,58 @@ test('a font of another height leaves a group it would squash past what a file k
   await settle(project);
   expect(project.pixelAspect).not.toBe(height);
   await keptByFile(project);
+});
+
+// The middle of what's in a group, where it shows.
+function middleOf(project, g) {
+  const { x0, y0, x1, y1 } = groupBounds(project.shapes, g, project.pixelAspect);
+  return apply(worldMatrixOf(project.shapes, g), (x0 + x1) / 2, (y0 + y1) / 2);
+}
+
+test.each([
+  ['turned', (c, aspect) => rotation(Math.PI, c.x, c.y, aspect)],
+  ['scaled', (c) => [3, 0, 0, 3, -2 * c.x, -2 * c.y]],
+])('a group %s between two keys does it in place, and ungrouped looks the same on the keys', async (how, about) => {
+  const { project, a, b } = await movie();
+  project.updateShapes([[a, transformed(project.shapes.get(a), translation(20, 10))], [b, transformed(project.shapes.get(b), translation(20, 10))]]);
+  const g = project.groupShapes([a, b]), middle = middleOf(project, g);
+  project.addKey(g, 'transform');
+  project.showFrame(2);
+  project.updateShapes([[g, transformed(project.shapes.get(g), about(middle, project.pixelAspect))]]);
+  project.showFrame(0);
+  project.setKeyEasing(g, [{ part: 'transform', at: 0 }], 'linear');
+  project.showFrame(1);
+  const halfway = middleOf(project, g);
+  expect(halfway.x).toBeCloseTo(middle.x, 2);
+  expect(halfway.y).toBeCloseTo(middle.y, 2);
+  const keyed = () => [0, 2].map((at) => {
+    project.showFrame(at);
+    return shown(project);
+  });
+  const was = keyed();
+  expect(project.ungroupShapes([g])).toEqual([a, b]);
+  keyed().forEach((frame, i) => closeTo(frame, was[i]));
+});
+
+// The group turns from frame 1 to frame 3 while a member's own move, from frame 0, runs to frame 2: what the member
+// shows on frame 1 hangs on its key on frame 2, so the group's middle mustn't.
+test('a member moved on a frame between its group\'s keys stays where it\'s put, the group keyed nowhere', async () => {
+  const { project, a, b } = await movie();
+  project.setKeyEasing(a, [{ part: 'transform', at: 0 }], 'linear');
+  project.showFrame(1);
+  const g = project.groupShapes([a, b]);
+  project.addKey(g, 'transform');
+  project.showFrame(3);
+  project.updateShapes([[g, transformed(project.shapes.get(g), rotation(Math.PI / 2, 10, 5, project.pixelAspect))]]);
+  project.showFrame(1);
+  project.setKeyEasing(g, [{ part: 'transform', at: 1 }], 'linear');
+  project.showFrame(2);
+  moveBy(project, a, 6);
+  const put = shown(project).get(a);
+  project.showFrame(0);
+  project.showFrame(2);
+  closeTo(new Map([[a, shown(project).get(a)]]), new Map([[a, put]]));
+  expect(project.frames[2].changes.has(g)).toBe(false);
 });
 
 // A follower in a group that's moved, scaled and turned is turned and scaled as the same follower in no group.

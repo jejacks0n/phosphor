@@ -1,10 +1,10 @@
 // Tweens: a shape worked out part way between two of its versions (its key frames), with the timing that eases it.
 import { hex2rgb, rgb2hex } from '@/lib/ColorUtils.js';
-import { allPoints, apply, gridMatrix, isGradient, outlines, screenMatrix, withShape } from './shapes.js';
+import { allPoints, apply, gridMatrix, isGradient, isShapeKey, outlines, screenMatrix, withShape } from './shapes.js';
 import { snapPoint } from '../lib/vectorSnap.js';
 import { ALL_PARTS, PART_FIELDS, partsOf } from './parts.js';
 import { isArt, onCells } from './artLayers.js';
-import { isGroup } from './groups.js';
+import { descendantsOf, groupBounds, isGroup } from './groups.js';
 
 export const EASINGS = Object.freeze(['linear', 'easeIn', 'easeOut', 'easeInOut', 'elastic']);
 // How a movie's tweens move shapes: smoothly, or by half cells or whole cells (as VECTOR's Snap to steps them).
@@ -75,9 +75,33 @@ function tweenOutlines(a, b, t) {
 
 // The middle of a shape's points, in its own coordinates.
 function pivot(shape) {
-  if (isGroup(shape)) return [0, 0]; // a group has no points: it turns about its own origin
+  if (isGroup(shape)) return [0, 0]; // a group has no points: what's in it says (contentsMiddle), [0, 0] with nothing there
   const points = allPoints(shape), xs = points.map(([x]) => x), ys = points.map(([, y]) => y);
   return points.length ? [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2] : [0, 0];
+}
+
+// A group turns and scales about the middle of what's in it (groups.js: groupBounds) on the key its tween leaves
+// (frame at, holding it as group), in the group's own space; undefined with nothing there. Read off what's keyed up to
+// that frame, a Transform's from a frame that sets it, not off what shows there: that can hang on frames after, and an
+// edit on one would move the pivot under the frames between, keying the group where nobody did.
+// ponytail: walks back to the last frame that isn't Blank each time; cache per (group, at) if long movies of groups lag.
+function contentsMiddle(frames, key, group, at, aspect) {
+  const records = new Map(), partial = new Map();
+  for (let j = at; j >= 0; j--) {
+    for (const [k, { cell }] of frames[j].changes) {
+      if (!isShapeKey(k) || records.has(k)) continue;
+      if (cell && frames[j].parts?.get(k)?.has('transform') === false) {
+        if (!partial.has(k)) partial.set(k, cell);
+      } else records.set(k, cell);
+    }
+    if (frames[j].kind !== 'blank') break;
+  }
+  for (const [k, cell] of partial) if (!records.get(k)) records.set(k, cell);
+  const top = withShape(group, { in: undefined }); // what's in it is all that's boxed, in its own space
+  records.set(key, top);
+  const within = new Map([[key, top], ...descendantsOf(records, key).map((k) => [k, records.get(k)])]);
+  const box = groupBounds(within, key, aspect);
+  return box ? [(box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2] : undefined;
 }
 
 const fieldsOf = (shape, name) => Object.fromEntries(PART_FIELDS[name].map((field) => [field, shape[field]]));
@@ -168,9 +192,9 @@ function partTweens(frames, key, life, i, keyed = keyFramesOf(frames, key, life)
   }));
 }
 
-// A tweened transform m of a shape tweening from `from`, moved so its middle has gone whole steps of motion.
-function snappedMove(from, m, motion) {
-  const [px, py] = pivot(from), was = apply(from.m, px, py), now = apply(m, px, py);
+// A tweened transform m of a shape tweening from `from`, moved so its middle (at) has gone whole steps of motion.
+function snappedMove(from, m, motion, at = pivot(from)) {
+  const [px, py] = at, was = apply(from.m, px, py), now = apply(m, px, py);
   const step = snapPoint({ x: now.x - was.x, y: now.y - was.y }, motion);
   return [m[0], m[1], m[2], m[3], m[4] + step.x - (now.x - was.x), m[5] + step.y - (now.y - was.y)];
 }
@@ -188,11 +212,12 @@ export function shapeAt(frames, key, i, { life = lifeAt(frames, key, i), keyed, 
   for (const [name, { a, b, easing }] of partTweens(frames, key, life, i, keyed)) {
     const t = easing && b !== undefined && a !== i ? ease(easing, (i - a) / (b - a)) : 0;
     if (a !== at || t) own = false;
-    Object.assign(fields, t ? tweenPart(name, stored(a), stored(b), t, undefined, aspect) : fieldsOf(stored(a), name));
+    const middle = t && name === 'transform' && isGroup(stored(a)) ? contentsMiddle(frames, key, stored(a), a, aspect) : undefined;
+    Object.assign(fields, t ? tweenPart(name, stored(a), stored(b), t, middle, aspect) : fieldsOf(stored(a), name));
     if (name !== 'transform') continue;
     const motion = frames[a].motions?.get(key) ?? 'smooth';
     transformAt = a;
-    if (t && motion !== 'smooth' && !isArt(stored(a))) fields.m = snappedMove(stored(a), fields.m, motion);
+    if (t && motion !== 'smooth' && !isArt(stored(a))) fields.m = snappedMove(stored(a), fields.m, motion, middle);
   }
   return own ? stored(at) : withShape(stored(transformAt), fields);
 }
