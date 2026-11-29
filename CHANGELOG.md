@@ -19,8 +19,8 @@ under Unreleased.
   faintly, and the clip moves and reshapes as any shape. An art layer under a clip shows by whole cells. **Release
   clip** makes it an ordinary shape again.
 - A **right-click menu** on VECTOR: Group, Ungroup, Make clip, Release clip, Step into group, Step out, Duplicate, To
-  front, To back, Delete, Join, Add and Subtract, with their keys, the ones that can't run now grayed with the reason. The command list has them
-  too.
+  front, To back, Delete, Join, Add and Subtract, with their keys, the ones that can't run now grayed with the reason.
+  The command list has them too.
 - A bitmap font has a **Character set**, CP437 or **Latin-1**, guessed from its name (the Amiga's Topaz, MicroKnight,
   P0T-NOoDLE and mOsOul are Latin-1) and set on the Fonts page. In a Latin-1 font, text you type or paste, a `.utf8ans`
   or `.txt` you open, and the character palette's Unicode characters go in as Latin-1's (é, ß, £ as the Amiga has

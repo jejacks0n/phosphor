@@ -17,6 +17,7 @@ import { copyShapes } from '@/composables/vectorClipboard.js';
 import { newFromClipboard } from '@/composables/clipboard';
 import { placedShapes } from '@/document/followers.js';
 import { cellIndex } from '@/lib/Cells.js';
+import { readProject, writeProject } from '@/document/projectIO.js';
 import { ctx2d } from '@/lib/Canvas.js';
 import { duplicateShapes, pasteShapes } from '@/composables/vectorClipboard.js';
 import { useVectorStyle } from '@/composables/useVectorStyle.js';
@@ -598,7 +599,7 @@ test('New from Clipboard of a group its clip hides whole makes a canvas of the s
 });
 
 // A clip to 2.6 keeps columns 0 to 2 of the art (the third past its edge); to 2.4, columns 0 and 1.
-test('an art layer is hit and boxed by the cells it keeps, past the clip\'s edge too', async () => {
+test('R18: an art layer is hit and boxed by the cells it keeps, past the clip\'s edge too', async () => {
   for (const [edge, kept] of [[2.6, true], [2.4, false]]) {
     const { project, workspace } = await drawing();
     const { group, keys: [art] } = await clipped(project, [letters(0, 4, 'ABCD', 'EFGH')], [box(0, 0, edge, 40)]);
@@ -612,7 +613,15 @@ test('an art layer is hit and boxed by the cells it keeps, past the clip\'s edge
   }
 });
 
-test('Merge down takes an art layer under a clip by the cells it keeps: of a shape beneath, or of a selected area', async () => {
+test('R18: a box over only a blank cell that shows takes the art layer, and over only one cut away takes nothing', async () => {
+  const { project } = await drawing();
+  const art = makeArt({ z: 0, m: [1, 0, 0, 1, 0, 4], art: { cols: 4, rows: 1, cells: [[0, 'A', BLUE, YELLOW]] } }); // columns 1 to 3 blank
+  const { keys: [key] } = await clipped(project, [art], [box(0, 0, 2.6, 40)]); // keeps columns 0 to 2
+  const over = (x) => shapesTouching(placedShapes(project), { x0: x, y0: 5, x1: x + 0.05, y1: 6 });
+  expect([over(2.1), over(3.5)]).toEqual([[key], []]);
+});
+
+test('R18: Merge down takes an art layer under a clip by the cells it keeps: of a shape beneath, or of a selected area', async () => {
   for (const [edge, kept] of [[2.6, true], [2.4, false]]) {
     const { project } = await drawing();
     const { keys: [art] } = await clipped(project, [letters(0, 4, 'ABCD', 'EFGH')], [box(0, 0, edge, 40)]);
@@ -767,6 +776,27 @@ test('Release clip makes a still\'s clips ordinary shapes, in one step', async (
   expect(project.history.version).toBe(version + 1);
   expect('clip' in project.shapes.get(clip)).toBe(false);
   expect(project.shapes.get(clip).in).toBe(group);
+});
+
+test('a file\'s clip marks draw: a top-level one as an ordinary shape, a group\'s two clips as the union of them', async () => {
+  const { project } = await drawing();
+  const BLUE = { fill: '#0000ff' };
+  const [member, one, two] = [rectShape(2, 2, 30, 30, RED), rectShape(4, 4, 10, 10, BLUE), rectShape(20, 20, 26, 26, BLUE)].map((shape) => project.addShape(shape));
+  const group = project.groupShapes([member, one, two]);
+  const lone = project.addShape(rectShape(32, 4, 38, 10, RED));
+  const parts = await project.projectParts();
+  const marked = new Map(parts.shapes); // what a stranger's file says: the marks are the file's own
+  for (const key of [one, two, lone]) marked.set(key, { ...marked.get(key), clip: true });
+  const file = new File([await writeProject({ imageBuffer: project.imageBuffer, ...parts, shapes: marked })], 'clips.phosphor');
+  const { project: other } = await createTestApp();
+  await other.openParts(await readProject(file), { filename: 'clips' });
+  await settle(other);
+  expect(other.shapes.get(lone)).toMatchObject({ clip: true });
+  expect(other.shapes.get(two)).toMatchObject({ clip: true, in: group });
+  expect([at(other, 35, 7), at(other, 33, 5)].every(isRed)).toBe(true); // the top-level mark is no clip
+  expect([at(other, 6, 6), at(other, 22, 22)].every(isRed)).toBe(true); // inside either clip
+  expect([at(other, 15, 15), at(other, 28, 28), at(other, 3, 3)].some(isRed)).toBe(false); // inside the member, outside both
+  expect(at(other, 6, 6)).toEqual([255, 0, 0, 255]); // and the clips draw nothing of their own
 });
 
 test('Release clip is offered on a frame whose own clip was deleted, for the clips the other frames still hold', async () => {
