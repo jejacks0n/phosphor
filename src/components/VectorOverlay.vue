@@ -12,9 +12,9 @@
 // animation plays. It's drawn twice: first dark and wider (the halo, its own group so
 // nothing that looks for the overlay's handles finds it twice), then in color, so it reads over any art.
 // A selected group outlines what's in it, in its own box. Clips: an outline is cut to the clips over its shape, but
-// for those of a group stepped into; a clip stepped into is dotted black and white, and faint outlines trace what the
-// clips stepped into cut away of the group you're in (an art layer's box: it has no outline). With no clips, none of
-// this is in the drawing.
+// for those of a group stepped into; a clip stepped into is dotted black and white, and so is the clip of a group nothing
+// of shows, to be found by; faint outlines trace what the clips stepped into cut away of the group you're in (an art
+// layer's box: it has no outline). With no clips, none of this is in the drawing.
 // Stepped into a group, a dashed frame round it (its box, turned with it) carries its name in a tag at the frame's top-left corner, nothing dimmed. The tag is the one thing
 // here that takes the pointer (and keeps it from the art): a double-click, a click on a phone or from the keys, makes
 // it a field, as a layer row's name is: Enter or leaving keeps the name, Esc doesn't.
@@ -27,7 +27,7 @@ import { t } from '@/i18n';
 import { pathData, rectShape, shapeBounds, strokeOf, withOutlines, worldPoints } from '@/document/shapes.js';
 import { isArt } from '@/document/artLayers.js';
 import { clipGroupOf } from '@/document/clips.js';
-import { limitsOn } from '@/lib/shapeHits.js';
+import { hiddenGroups, limitsOn } from '@/lib/shapeHits.js';
 import { descendantsOf, isGroup } from '@/document/groups.js';
 import { measure } from '@/document/pathLength.js';
 import { placedShapes } from '@/document/followers.js';
@@ -87,7 +87,12 @@ const outlines = computed(() => {
 // The clips of the groups stepped into (dotted), and what they cut away of the group you're in: the outlines of what it
 // draws, shown only outside where all of them let show (a mask, black there: through, their chain).
 const stepped = computed(() => (!props.unit ? [] : [...placed.value.values()].filter((leaf) => workspace.groupPath.includes(clipGroupOf(leaf)))));
-const clipping = computed(() => stepped.value.map(clipOutline));
+// And, dotted too, the clips of the groups nothing of shows from here (hiddenGroups), where a press finds them.
+const found = computed(() => {
+  const groups = props.unit ? hiddenGroups(placed.value, project.shapes, project.pixelAspect, workspace.groupPath) : new Set();
+  return groups.size ? [...placed.value.values()].filter((leaf) => groups.has(clipGroupOf(leaf))) : [];
+});
+const clipping = computed(() => [...stepped.value, ...found.value].map(clipOutline));
 const cutAway = computed(() => {
   const entries = workspace.groupPath.map((group) => ({ group, shapes: stepped.value.filter((leaf) => clipGroupOf(leaf) === group) }))
     .filter(({ shapes }) => shapes.length);
