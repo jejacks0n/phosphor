@@ -25,7 +25,7 @@ import { castText } from '@/lib/CastFile.js';
 import { MAX_GIF_PIXELS, drawnCells, gifDelay, gifFile } from '@/lib/GifFile.js';
 import { pngBlob } from '@/lib/PngFile.js';
 import { videoFile } from '@/lib/VideoFile.js';
-import { findUniform, gpuMaxSide } from '@/lib/ImageProcessor.js';
+import { findUniform, gpuMaxSide, MOST_SCALE } from '@/lib/ImageProcessor.js';
 
 import { charRowsOf, lockedGrid, selectionText } from '@/lib/Cells.js';
 import { PALETTES, rgb2hex } from '@/lib/ColorUtils.js';
@@ -105,15 +105,16 @@ const saving = (name) => t('document.saving', { name });
 // than the GPU processes (gpuMaxSide) and Safari draws (16M pixels a canvas), and at least 1.
 export const blankScale = (cols, rows) => Math.max(1, Math.min(BLANK_CANVAS_SCALE, Math.floor(gpuMaxSide() / Math.max(cols, rows)), Math.floor(Math.sqrt(16_000_000 / (cols * rows)))));
 
-// An art file's cells as a picture, each its glyph in its two colors (glyphPicture.js) in font, at the largest power of
-// two pixels a grid pixel within a blank canvas's scale (8; 4, 2 or 1 for a long file): { image, imageBuffer }. The
-// processing scale (4) then averages it 2 x 2 or repeats it evenly, so By shape's 4 x 8 samples of a cell each cover
-// whole pixels of it (at 10 a sample was 2.5 pixels, and a thin line blurred across two). A glyph the drawing font lacks is the reference font's, so that loads first (a fallback font's
+// An art file's cells as a picture, each its glyph in its two colors (glyphPicture.js) in font, at the processing scale
+// (MOST_SCALE, 4 pixels a grid pixel; 2 or 1 for a file too long for a blank canvas of 4): { image, imageBuffer }. So
+// By shape's 4 x 8 samples of a cell are its pixels, each the glyph's ink over that sample (as By shape's mask has it)
+// mixed at light, with nothing resampled: at 10 a sample was 2.5 pixels and a thin line blurred across two, and at 8 a
+// bitmap font's whole pixels were averaged 2 x 2 in plain light, not as By shape mixes them. A glyph the drawing font lacks is the reference font's, so that loads first (a fallback font's
 // would be baked into the picture). Partial ink is mixed at Pattern light light (0..1), the drawing's, as By shape scores
 // it when it picks the characters again, so a shade it draws is one By shape can find.
 async function artPicture(art, font, light) {
   await loadReferenceFont();
-  const m = 2 ** Math.floor(Math.log2(blankScale(art.cols, 2 * art.rows)));
+  const m = Math.min(MOST_SCALE, 2 ** Math.floor(Math.log2(blankScale(art.cols, 2 * art.rows))));
   const canvas = Object.assign(document.createElement('canvas'), { width: art.cols * m, height: 2 * art.rows * m });
   const ctx = ctx2d(canvas);
   ctx.fillStyle = 'black';
