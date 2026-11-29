@@ -93,6 +93,31 @@ test('the drawing\'s font\'s palettes come first', async () => {
   expect((await yours('Export')).disabled).toBe(true); // none of yours to export
 });
 
+// A new palette the list doesn't show is brought into view: scrolled to, its group unfolded if it was folded.
+test('a new palette is scrolled into view in the list, its group unfolded', async () => {
+  await mount({ font: false, setup: (p) => { for (let i = 0; i < 20; i++) named(p, `Mine ${i}`); } }); // yours, for any font
+  const list = host.querySelector('.list');
+  const shows = () => {
+    const at = host.querySelector('.row.current')?.getBoundingClientRect(), box = list.getBoundingClientRect();
+    return !!at && at.top >= box.top - 1 && at.bottom <= box.bottom + 1; // within a pixel: a row's edge can fall between two
+  };
+  list.scrollTop = 0;
+  // Chosen as a person does, the item focused and its click the browser's own (Enter): Vue's work runs between the click's
+  // listeners, so the list scrolls before the menu, closing, gives the focus back to its ….
+  (await yours('New palette')).focus();
+  await userEvent.keyboard('{Enter}');
+  await frame();
+  expect(list.scrollHeight).toBeGreaterThan(list.clientHeight); // the list scrolls, so the new one at Yours' end began out of view
+  expect(shows()).toBe(true);
+  await press(group('Yours').querySelector('button.group-head')); // folded
+  expect(host.querySelector('.row.current')).toBeNull();
+  await press(moreButton());
+  await press(button('Duplicate', host.querySelector('.head .more')));
+  await frame();
+  expect(group('Yours').querySelector('button.group-head').getAttribute('aria-expanded')).toBe('true');
+  expect(shows()).toBe(true);
+});
+
 test('+ New under the font\'s group makes a tied palette', async () => {
   const { palettes } = await mount();
   await press(button('＋ New', group('For A')));

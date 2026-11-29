@@ -53,12 +53,13 @@ const typing = () => !!content.value?.contains(document.activeElement) && docume
 const handleResize = () => { if (!typing()) close(); };
 const open = () => { if (!isOpen.value) toggle(); };
 defineExpose({ open, close });
-// An item chosen closes the menu; focus that was on the item goes back to the trigger, not to the page.
+// An item chosen closes the menu; focus that was on the item goes back to the trigger, not to the page. It doesn't scroll
+// to the trigger, which was just pressed: what the item brought into view (a palette it made) stays there.
 function chosen() {
   if (!props.closeOnSelect) return;
   const had = content.value?.contains(document.activeElement);
   close();
-  if (had) root.value.querySelector('.dropdown-trigger').focus();
+  if (had) root.value.querySelector('.dropdown-trigger').focus({ preventScroll: true });
 }
 // Scrolling what holds the menu would leave it behind, so it closes. Something beside it, a chat
 // keeping up with its messages, say, doesn't move it.
