@@ -621,6 +621,22 @@ test('R18: a box over only a blank cell that shows takes the art layer, and over
   expect([over(2.1), over(3.5)]).toEqual([[key], []]);
 });
 
+// As an art layer under no clip has its whole box, drawn on or not.
+test('R18: an art layer under a clip has the box of the cells that show, drawn on or not: the group\'s, a merge\'s and a copy\'s', async () => {
+  const blank = (cells) => makeArt({ z: 0, m: [1, 0, 0, 1, 0, 4], art: { cols: 4, rows: 2, cells } }); // the second row blank
+  for (const [name, cells] of [['one A', [[0, 'A', BLUE, YELLOW]]], ['nothing drawn', []]]) {
+    const { project, workspace } = await drawing();
+    const { group, keys: [key] } = await clipped(project, [blank(cells)], [box(0, 0, 2.6, 40)]); // keeps columns 0 to 2
+    expect(shownBounds(placed(project, key)), name).toEqual({ x: 0, y: 4, w: 3, h: 4 });
+    expect(cornersOf(project, [group]), name).toEqual([0, 4, 3, 8]);
+    expect(shapeAt(placedShapes(project), 2.2, 7, 0), name).toBe(key); // a blank cell inside the group's box
+    expect(await opened(project, workspace, [group]), name).toEqual([3, 4]);
+  }
+  const { project } = await drawing();
+  await clipped(project, [blank([[0, 'A', BLUE, YELLOW]])], [box(0, 0, 2.6, 40)]);
+  expect(await project.mergeDown('vector', { c0: 2, r0: 3, c1: 2, r1: 3 })).toBe(true); // a blank cell that shows
+});
+
 // Whether a box meets a cell of an art layer whose middle is inside its clips (R18), every cell asked: the plain loop.
 function touchesByLoop(leaf, { x0, y0, x1, y1 }) {
   const { m, art: { cols, rows, cells } } = leaf, leads = new Set();

@@ -148,22 +148,33 @@ export function keptCells(leaf, entries = clipsOf(leaf)) {
   return (kept.get(leaf)[entries.length] ??= leaf.art.cells.filter(([i]) => cellShows(leaf, i, entries)));
 }
 
-// The box of the cells an art layer under clips keeps, a two-column character's both columns (the second can be past
-// the layer's own box: Make art layer holds nothing there); w and h 0 with none.
-function keptBounds(leaf, entries) {
-  const { m, art } = leaf;
+const showing = new WeakMap(); // art leaf under clips -> the box of its cells that show under n of them, at [n]
+
+// The box of the cells of an art layer under clips that show, drawn on or not, as one under none has its whole box; a
+// two-column character's both columns (the second can be past the layer's own box: Make art layer holds nothing there).
+// w and h 0 with none.
+// ponytail: every cell whose middle is within the clips' box is asked once a leaf; scan from the edges in if a big art
+// layer under a big clip lags.
+function showingBounds(leaf, entries) {
+  if (!showing.has(leaf)) showing.set(leaf, []);
+  const held = showing.get(leaf);
+  if (held[entries.length]) return held[entries.length];
+  const { m, art: { cols } } = leaf, wides = leadsOf(leaf.art), within = cellsWithin(leaf, entries);
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  for (const [i, char] of keptCells(leaf, entries)) {
-    const x = m[4] + (i % art.cols), y = m[5] + 2 * Math.floor(i / art.cols);
-    x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + (char && isWideChar(char) ? 2 : 1)); y1 = Math.max(y1, y + 2);
+  for (let row = within?.r0 ?? 0; within && row <= within.r1; row++) {
+    for (let col = within.c0; col <= within.c1; col++) {
+      const i = row * cols + col, x = m[4] + col, y = m[5] + 2 * row;
+      if (!cellShows(leaf, i, entries)) continue;
+      x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + (wides.has(i) ? 2 : 1)); y1 = Math.max(y1, y + 2);
+    }
   }
-  return x1 > x0 ? { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } : { x: m[4], y: m[5], w: 0, h: 0 };
+  return (held[entries.length] = Object.freeze(x1 > x0 ? { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } : { x: m[4], y: m[5], w: 0, h: 0 }));
 }
 
 // A leaf's shapeBounds cut to its clips (or to entries, a tail of them): where it can show (an art layer's, the box of
-// the cells it keeps). With nothing to show w or h is 0, and x and y then mean nothing (skip it).
+// the cells that show, drawn on or not). With nothing to show w or h is 0, and x and y then mean nothing (skip it).
 export function shownBounds(leaf, aspect = 1, entries = clipsOf(leaf)) {
-  if (entries.length && isArt(leaf)) return keptBounds(leaf, entries);
+  if (entries.length && isArt(leaf)) return showingBounds(leaf, entries);
   const whole = shapeBounds(leaf, aspect);
   if (!entries.length) return whole;
   const { x, y, w, h } = whole, box = cutBox({ x0: x, y0: y, x1: x + w, y1: y + h }, entries, curveBounds);
