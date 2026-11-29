@@ -14,7 +14,9 @@ import { SOFTWARE_GL, launchWithout } from './tests/support/chromiumArgs.js';
 // The unit tests alone (npm run test:unit, and CI's test job, which has no Chromium) don't launch one to ask it.
 const projects = process.argv.flatMap((arg, i, all) => (arg === '--project' ? [all[i + 1]] : arg.startsWith('--project=') ? [arg.slice(10)] : []));
 const unitOnly = projects.length > 0 && projects.every((name) => name === 'unit');
-const launchOptions = unitOnly ? {} : await launchWithout(['WebRtcHideLocalIpsWithMdns'], SOFTWARE_GL);
+// A key's scroll jumps, with no animation: Chromium sometimes ends a key's smooth scroll without having moved the view
+// (scrollend, no scroll, its size unchanged), once in some fifty runs of the file that presses them, on a busy machine.
+const launchOptions = unitOnly ? {} : await launchWithout(['WebRtcHideLocalIpsWithMdns'], [...SOFTWARE_GL, '--disable-smooth-scrolling']);
 
 const DESKTOP_TESTS = 'tests/browser/desktop-*.test.js';
 const browserTests = () => ({  // (fresh each time: Vitest names a project's instances in place)
