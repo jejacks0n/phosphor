@@ -16,13 +16,14 @@ import { downloadBlob } from '@/document/projectIO';
 import FontsPage from '@/components/FontsPage.vue';
 import FloatingPanel from '@/components/FloatingPanel.vue';
 import ArrowIcon from '@/components/ArrowIcon.vue';
+import DropdownMenu from '@/components/DropdownMenu.vue';
 import GlyphZoom from '@/components/GlyphZoom.vue';
 import { useGlyphZoom } from '@/composables/useGlyphZoom';
 
 // The character palette layer: one element in two sizes. Compact, it's the list of palettes (each
 // shown as its 12 glyphs) for choosing one; Edit grows the same element into the editor, with the
 // selected palette's slots and glyph sources. Built-ins are locked: the first edit makes your copy.
-// The list puts the drawing's bitmap font's palettes first, then the built-ins, yours, and (folded)
+// The list puts the drawing's bitmap font's palettes first, then yours, the built-ins, and (folded)
 // yours for fonts not loaded. Beside the Palettes page is the Fonts page (FontsPage), always the wide size. Its frame,
 // the sizes and forms the layer takes, is FloatingPanel's.
 const emit = defineEmits(['close']);
@@ -44,7 +45,6 @@ const hint = ref({ text: '', warn: false });
 const hoveredChar = ref(null);
 const tieOpen = ref(false);         // the editor head's tie menu
 const moreOpen = ref(false);        // the editor head's … menu: Duplicate and Export
-const yoursOpen = ref(false);       // Yours' … menu: New palette, Import and Export
 const importer = useTemplateRef('importer');
 const onFonts = computed(() => workspace.paletteLayerPage === 'fonts');
 const fontsPage = useTemplateRef('fontsPage');
@@ -60,8 +60,8 @@ const isUnloaded = (p) => palettes.unloaded.some(u => u.id === p.id);
 const groups = computed(() => [
   // a bitmap font's group always shows, to offer + New; another font's once a palette is tied to it
   (font.value || palettes.tied.length) && { key: 'tied', label: t('palette.layer.forFont', { name: inUse.value.name }), rows: palettes.tied.filter(matches) },
-  { key: 'builtin', label: t('common.builtIn'), rows: palettes.builtins.filter(matches) },
   { key: 'yours', label: t('common.yours'), rows: palettes.general.filter(matches) },
+  { key: 'builtin', label: t('common.builtIn'), rows: palettes.builtins.filter(matches) },
   palettes.unloaded.length && { key: 'unloaded', label: t('palette.layer.unloaded'), rows: palettes.unloaded.filter(matches) },
 ].filter(Boolean));
 // Every group folds on its title, as the Fonts page's do, and stays folded in this browser; For fonts not loaded starts
@@ -295,7 +295,7 @@ const onKeyDown = (event) => {
   } else if (event.key === 'Backspace' && editing.value) {
     assign(target.value, '', false);
   } else if (event.key === 'Escape') {
-    if (tieOpen.value || moreOpen.value || yoursOpen.value) tieOpen.value = moreOpen.value = yoursOpen.value = false;
+    if (tieOpen.value || moreOpen.value) tieOpen.value = moreOpen.value = false;
     else if (editing.value && !fromFonts.value) editing.value = false;
     else emit('close');
   } else {
@@ -304,11 +304,10 @@ const onKeyDown = (event) => {
   event.preventDefault();
 };
 
-// A press anywhere but in the tie or a … menu shuts it (a press outside the layer is FloatingPanel's: it closes the layer).
+// A press anywhere but in the tie or the head's … menu shuts it (a press outside the layer is FloatingPanel's: it closes the layer).
 const onPointerDown = (event) => {
   if (tieOpen.value && !event.target.closest?.('.tie')) tieOpen.value = false;
   if (moreOpen.value && !event.target.closest?.('.head .more')) moreOpen.value = false;
-  if (yoursOpen.value && !event.target.closest?.('.group .more')) yoursOpen.value = false;
 };
 
 // Leaving the editor unmounts whatever had focus in it: keep the keyboard on the layer.
@@ -368,14 +367,13 @@ onBeforeUnmount(() => {
               <span v-if="g.key === 'tied'" class="actions">
                 <button class="new" @click="createPalette(true)">{{ t('palette.layer.newBtn') }}</button>
               </span>
-              <span v-if="g.key === 'yours'" class="more">
-                <button class="ghost" :title="t('palette.layer.yoursMoreAria')" :aria-label="t('palette.layer.yoursMoreAria')" :aria-expanded="yoursOpen" @click="yoursOpen = !yoursOpen">…</button>
-                <span v-if="yoursOpen" class="menu">
-                  <button @click="yoursOpen = false; createPalette(false); keepKeys()">{{ t('palette.layer.newPalette') }}</button>
-                  <button @click="yoursOpen = false; importer.click()">{{ t('palette.layer.import') }}</button>
-                  <button :disabled="!palettes.all.some(p => !p.builtin)" @click="yoursOpen = false; exportYours(); keepKeys()">{{ t('palette.layer.export') }}</button>
-                </span>
-              </span>
+              <!-- a popover, so the list's scrolling doesn't cut it off, flipped above the … where there's no room below -->
+              <DropdownMenu v-if="g.key === 'yours'" class="more" :label="t('palette.layer.yoursMoreAria')" :trigger-label="t('palette.layer.yoursMoreAria')">
+                <template #trigger>…</template>
+                <button @click="createPalette(false); keepKeys()">{{ t('palette.layer.newPalette') }}</button>
+                <button @click="importer.click()">{{ t('palette.layer.import') }}</button>
+                <button :disabled="!palettes.all.some(p => !p.builtin)" @click="exportYours(); keepKeys()">{{ t('palette.layer.export') }}</button>
+              </DropdownMenu>
             </div>
             <template v-if="open(g.key)">
               <div
@@ -500,8 +498,20 @@ div.page.editing div.row div.glyphs {
   overflow: visible;
 }
 
-/* Yours' … menu reads as the editor head's, not as the group's title it hangs from. */
-div.group span.more span.menu {
+/* Yours' …: a plain ghost button, as the editor head's is, and its menu doesn't take the group title's capitals. */
+div.group .more :deep(button.dropdown-trigger) {
+  height: auto;
+  padding: 4px 8px;
+  border: none;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: var(--ui-12, 12px);
+}
+div.group .more :deep(button.dropdown-trigger:hover:not(:disabled)) {
+  background: var(--surface-3);
+  color: var(--text);
+}
+div.group .more :deep(div.dropdown-content) {
   font-weight: normal;
   letter-spacing: normal;
   text-transform: none;

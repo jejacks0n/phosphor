@@ -45,9 +45,31 @@ const group = (label) => [...host.querySelectorAll('.group')].find((g) => g.quer
 const button = (text, within = host) => [...within.querySelectorAll('button')].find((b) => b.textContent.trim() === text);
 const row = (name) => [...host.querySelectorAll('.row')].find((r) => r.querySelector('.name span').textContent === name);
 const tieButton = () => host.querySelector('.head .tie > button');
-const yours = async (text) => { // an action in Yours' … menu
+const yoursMenu = () => group('Yours').querySelector('.dropdown-content');
+// Two frames with no scroll anywhere. The layer takes the focus as it mounts, which scrolls this test page, and a
+// scroll of what holds a menu closes it, so a menu opens once that's over (in the app the page doesn't scroll).
+const frame = () => new Promise((done) => requestAnimationFrame(done));
+async function scrollsDone() {
+  let moved = true;
+  const on = () => { moved = true; };
+  document.addEventListener('scroll', on, true);
+  while (moved) {
+    moved = false;
+    await frame();
+    await frame();
+  }
+  document.removeEventListener('scroll', on, true);
+}
+// Yours' … menu opened. A moment passes before an item is clicked: Vue skips a click dispatched in the same millisecond
+// the menu mounted (a real click never is), as layers-list.test.js's openMenu says.
+const openYours = async () => {
+  await scrollsDone();
   await press(group('Yours').querySelector('.more > button'));
-  return button(text, group('Yours').querySelector('.menu'));
+  await new Promise((resolve) => setTimeout(resolve, 5));
+};
+const yours = async (text) => { // an action in Yours' … menu
+  await openYours();
+  return button(text, yoursMenu());
 };
 const moreButton = () => host.querySelector('.head .more > button');
 const press = async (el) => {
@@ -62,12 +84,12 @@ const edit = async (name) => {
 test('the drawing\'s font\'s palettes come first', async () => {
   await mount({ setup: (p) => named(p, 'Frogs') });
   expect(host.querySelector('button.dismiss')).toBeNull(); // the narrow list closes by a press outside it
-  expect(headers()).toEqual(['For A', 'Built-in', 'Yours']);
+  expect(headers()).toEqual(['For A', 'Yours', 'Built-in']);
   expect(row('Frogs')).toBeTruthy();
   app.unmount();
   host.remove();
   await mount({ font: false });
-  expect(headers()).toEqual(['Built-in', 'Yours']);
+  expect(headers()).toEqual(['Yours', 'Built-in']);
   expect((await yours('Export')).disabled).toBe(true); // none of yours to export
 });
 
@@ -77,14 +99,14 @@ test('+ New under the font\'s group makes a tied palette', async () => {
   expect(palettes.userPalettes.at(-1).font.id).toBe(fontId(fontA()));
   await press(await yours('New palette'));
   expect(palettes.userPalettes).toHaveLength(2);
-  expect(group('Yours').querySelector('.menu')).toBeNull(); // the menu shuts on its choice
+  expect(yoursMenu()).toBeNull(); // the menu shuts on its choice
   expect(palettes.userPalettes.at(-1).font).toBeNull();
 });
 
 test('each group\'s title counts the palettes the filter leaves; Built-in has no Hide; Yours\' actions are in a … menu', async () => {
   await mount({ setup: (p) => named(p, 'Frogs') });
   const counts = () => [...host.querySelectorAll('.group')].map((g) => g.querySelector('.group-head').textContent.replace(/\s+/g, ' ').trim());
-  expect(counts()).toEqual(['For A · 1', 'Built-in · 9', 'Yours · 0']);
+  expect(counts()).toEqual(['For A · 1', 'Yours · 0', 'Built-in · 9']);
   expect(button('Hide', group('Built-in'))).toBeUndefined();
   expect(button('Show', group('Built-in'))).toBeUndefined();
   expect([...group('Yours').querySelectorAll('button')].map((b) => b.textContent.trim())).toEqual(['Yours · 0', '…']);
@@ -93,11 +115,25 @@ test('each group\'s title counts the palettes the filter leaves; Built-in has no
   filter.value = 'lines';
   filter.dispatchEvent(new Event('input'));
   await nextTick();
-  expect(counts()).toEqual(['For A · 0', 'Built-in · 2', 'Yours · 0']); // Single lines, Double lines
+  expect(counts()).toEqual(['For A · 0', 'Yours · 0', 'Built-in · 2']); // Single lines, Double lines
   expect([...(await yours('Import')).parentElement.querySelectorAll('button')].map((b) => b.textContent.trim())).toEqual(['New palette', 'Import', 'Export']);
   host.querySelector('.list').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
   await nextTick();
-  expect(group('Yours').querySelector('.menu')).toBeNull(); // a press elsewhere shuts it
+  expect(yoursMenu()).toBeNull(); // a press elsewhere shuts it
+});
+
+// With Yours' title at the foot of the list (in a short window, or with Built-in folded), its menu reaches past it: it's
+// drawn over the layer, not cut off by the list's scrolling, and above the … where there's no room below.
+test('Yours\' … menu isn\'t cut off at the foot of the list', async () => {
+  await mount();
+  const list = host.querySelector('.list');
+  list.style.flex = 'none';
+  list.style.height = `${group('Yours').getBoundingClientRect().bottom - list.getBoundingClientRect().top + 8}px`; // Yours' title its last line
+  await openYours();
+  for (const item of yoursMenu().querySelectorAll('button')) {
+    const { left, top, width, height } = item.getBoundingClientRect();
+    expect(document.elementFromPoint(left + width / 2, top + height / 2), item.textContent).toBe(item);
+  }
 });
 
 test('every group folds on its title, as the Fonts page\'s do, remembered; For fonts not loaded starts folded', async () => {
@@ -227,14 +263,14 @@ test('Duplicate, Export and Delete sit in the head\'s … menu', async () => {
 
 test('with a TrueType or built-in font in use, the tie menu ties a palette to it', async () => {
   const { palettes } = await mount({ font: false, setup: (p) => named(p, 'Frogs') });
-  expect(headers()).toEqual(['Built-in', 'Yours']); // no group for the font until a palette is tied to it
+  expect(headers()).toEqual(['Yours', 'Built-in']); // no group for the font until a palette is tied to it
   await edit('Frogs');
   expect(tieButton().textContent.trim()).toBe('Any font');
   expect(tieButton().disabled).toBe(false);
   await press(tieButton());
   await press(button('Tie to JetBrains Mono'));
   expect(palettes.tied.map((p) => p.name)).toEqual(['Frogs']);
-  expect(headers()).toEqual(['For JetBrains Mono', 'Built-in', 'Yours']);
+  expect(headers()).toEqual(['For JetBrains Mono', 'Yours', 'Built-in']);
   expect(tieButton().textContent.trim()).toBe('For JetBrains Mono');
   await press(button('＋ New', group('For JetBrains Mono')));
   expect(palettes.tied).toHaveLength(2); // + New there ties the new one too
@@ -350,7 +386,7 @@ test('palettes for fonts not loaded are reachable', async () => {
       p.tie(id, { id: 'bitmap-deadbeef', name: 'TEST', height: 16 });
     },
   });
-  expect(headers()).toEqual(['For A', 'Built-in', 'Yours', 'For fonts not loaded']);
+  expect(headers()).toEqual(['For A', 'Yours', 'Built-in', 'For fonts not loaded']);
   expect(row('Frogs · TEST')).toBeUndefined();
   await press(group('For fonts not loaded').querySelector('.label'));
   await edit('Frogs · TEST');
@@ -359,7 +395,7 @@ test('palettes for fonts not loaded are reachable', async () => {
   expect(button('Tie to A')).toBeTruthy();
   await press(button('Use with any font'));
   expect(palettes.general.map((p) => p.id)).toContain(id);
-  expect(headers()).toEqual(['For A', 'Built-in', 'Yours']);
+  expect(headers()).toEqual(['For A', 'Yours', 'Built-in']);
   await press(moreButton());
   await press(button('Delete', host.querySelector('.head')));
   expect(palettes.userPalettes.map((p) => p.id)).not.toContain(id);
