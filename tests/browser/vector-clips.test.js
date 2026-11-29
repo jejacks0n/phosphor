@@ -1,11 +1,16 @@
 // Vector clips (#271): a group's members marked clip cut what else is in the group as it's drawn, on the canvas, in the
 // cells it converts to, and in a built frame. Each test asserts red inside the clip and the base's own pixel outside.
-import { test, expect } from 'vitest';
+import { test, expect, vi, onTestFinished } from 'vitest';
 import { createTestApp, loadImage, settle, cellsKey } from '../support/app.js';
 import { makeShape, rectShape, withShape } from '@/document/shapes.js';
 import { font8 } from '../support/blockFonts.js';
 import { makeArt } from '@/document/artLayers.js';
-import { keptCells, shownBounds } from '@/document/clips.js';
+import { clipGroupOf, keptCells, shownBounds } from '@/document/clips.js';
+import vselect, { pathAt, rightPick, selectionBox } from '@/tools/vselect.js';
+import vnode from '@/tools/vnode.js';
+import { shapeAt, shapesTouching } from '@/lib/shapeHits.js';
+import { copyShapes } from '@/composables/vectorClipboard.js';
+import { newFromClipboard } from '@/composables/clipboard';
 import { placedShapes } from '@/document/followers.js';
 import { cellIndex } from '@/lib/Cells.js';
 import { ctx2d } from '@/lib/Canvas.js';
@@ -145,7 +150,8 @@ test('By shape converts the cells outside a clip as they are without the group',
 });
 
 test('Merge down of a shape in the group, Bake and Flatten press a clipped group in with the cells unchanged', async () => {
-  for (const press of [(p, keys) => p.mergeShapes([keys[0]]), (p) => p.bake(), (p) => p.flattenDrawing({ layer: 'edit' })]) {
+  // Merge down leaves the corner's marker a shape: it's only under a part of the red that the clip hides.
+  for (const [press, left] of [[(p, keys) => p.mergeShapes([keys[0]]), 1], [(p) => p.bake(), 0], [(p) => p.flattenDrawing({ layer: 'edit' }), 0]]) {
     const { project } = await drawing({ cols: 30, rows: 30 });
     const [outside] = await bareAt([[25, 25]]);
     const { keys } = await clipped(project, [rectShape(0, 0, 30, 30, RED)], [rectShape(6, 6, 20, 16)]);
@@ -154,7 +160,7 @@ test('Merge down of a shape in the group, Bake and Flatten press a clipped group
     const cells = cellsKey(project);
     await press(project, keys);
     await settle(project);
-    expect(project.shapes.size).toBe(0);
+    expect(project.shapes.size).toBe(left);
     expect(cellsKey(project)).toEqual(cells);
   }
 });
@@ -370,4 +376,241 @@ test('R18: stepped into an art layer under a clip every cell shows as drawn, and
   await settle(project);
   expect(outside()[0]).not.toBe('Z');
   expect(project.shapes.get(keys[0]).art.cells.map(([, char]) => char).join('')).toBe('ABCZEFGH');
+});
+
+// Picking, hits and bounds follow what shows.
+
+// under (2..8) at the bottom, and over it a group clipped to 10..20 of a (4..30) and b (12..36, above a).
+async function picking() {
+  const app = await drawing();
+  const { project, workspace } = app;
+  const under = project.addShape(rectShape(2, 2, 8, 8, RED));
+  const { group, keys: [a, b, clip] } = await clipped(project, [rectShape(4, 4, 30, 30, RED), rectShape(12, 12, 36, 36, RED)], [rectShape(10, 10, 20, 20, { fill: '#0000ff' })]);
+  workspace.setActiveTool('vselect');
+  project.selectShapes([]);
+  const ctx = { project, workspace, view: 'vector', unit: { x: 8, y: 8 } };
+  return { project, workspace, ctx, under, group, a, b, clip };
+}
+function press(tool, ctx, from, to = from) {
+  tool.begin(ctx, from, {});
+  if (to !== from) tool.move(ctx, from, to);
+  tool.end(ctx);
+}
+// What a click at (x, y) selects, from nothing selected.
+const clickAt = ({ project, workspace, ctx }, x, y) => {
+  project.selectShapes([]);
+  press(vselect, ctx, { x, y });
+  return [...workspace.vectorSelected];
+};
+const cornersOf = (project, keys) => {
+  const [a, , c] = selectionBox(placedShapes(project), keys, project.shapes, project.pixelAspect).corners;
+  return [a.x, a.y, c.x, c.y];
+};
+
+test('from outside, a click on a hidden part takes what is under it or nothing, and on a shown part the group', async () => {
+  const app = await picking(), { under, group, project } = app;
+  expect(clickAt(app, 5, 5)).toEqual([under]);
+  expect(clickAt(app, 25, 25)).toEqual([]);
+  expect(clickAt(app, 15, 15)).toEqual([group]);
+  const a = 9 / 16; // in a 9px font too: the point's in grid pixels
+  expect(shapeAt(placedShapes(project), 15, 15, 0, true, null, a)).not.toBeNull();
+  expect(shapeAt(placedShapes(project), 25, 25, 0, true, null, a)).toBeNull();
+});
+
+test('stepped in, a click on a hidden part takes that shape, and on the clip\'s outline the clip', async () => {
+  const app = await picking(), { project, group, b, clip } = app;
+  project.stepIntoGroup(group);
+  expect(clickAt(app, 25, 25)).toEqual([b]);
+  expect(clickAt(app, 15, 15)).toEqual([b]); // inside the clip, which is on top but hit on its outline alone
+  expect(clickAt(app, 10, 15)).toEqual([clip]);
+  expect(clickAt(app, 6, 6)).not.toEqual([clip]);
+});
+
+test('stepped in two levels below a clipped group, hidden parts are still hit, and outside the inner group they are not', async () => {
+  const app = await drawing(), { project, workspace } = app;
+  const a = project.addShape(rectShape(4, 4, 30, 30, RED)), b = project.addShape(rectShape(12, 12, 36, 36, RED));
+  const c = project.addShape(rectShape(30, 2, 38, 8, RED)), d = project.addShape(rectShape(32, 2, 34, 4, RED));
+  const inner = project.groupShapes([c, d]);
+  const { group: middle } = await clipped(project, [rectShape(2, 32, 8, 38, RED)], [box(0, 30, 10, 40)]);
+  const clip = project.addShape(box(10, 10, 20, 20));
+  const deep = project.groupShapes([a, b]), outer = project.groupShapes([deep, inner, middle, clip]);
+  project.updateShapes([[clip, withShape(project.shapes.get(clip), { clip: true })]]);
+  project.commitEdit();
+  await settle(project);
+  workspace.setActiveTool('vselect');
+  project.stepIntoGroup(outer);
+  project.stepIntoGroup(deep);
+  const ctx = { project, workspace, view: 'vector', unit: { x: 8, y: 8 } };
+  expect(clickAt({ project, workspace, ctx }, 25, 25)).toEqual([b]);
+  // Out of the group you're in, on a part the clip above hides: to the top, and nothing there (by a click and a right-click).
+  project.selectShapes([]);
+  press(vselect, ctx, { x: 33, y: 3 });
+  expect([workspace.vectorSelected, workspace.groupPath]).toEqual([[], []]);
+  project.stepIntoGroup(outer);
+  project.stepIntoGroup(deep);
+  rightPick(ctx, { x: 33, y: 3 });
+  expect([workspace.vectorSelected, workspace.groupPath]).toEqual([[], [outer, deep]]);
+});
+
+test('a box round only hidden parts takes nothing from outside, and a box on a shown part the group', async () => {
+  const { ctx, workspace, project, group, under } = await picking();
+  press(vselect, ctx, { x: 24, y: 24 }, { x: 38, y: 38 });
+  expect(workspace.vectorSelected).toEqual([]);
+  press(vselect, ctx, { x: 22, y: 9 }, { x: 9, y: 22 }); // the whole clip
+  expect(workspace.vectorSelected).toEqual([group]);
+  project.selectShapes([]);
+  press(vselect, ctx, { x: 39, y: 11 }, { x: 19, y: 13 }); // a corner of what shows
+  expect(workspace.vectorSelected).toEqual([group]);
+  // The clip's outline is no box's from outside, and every shape's own box is inside this one.
+  const at = (keys) => shapesTouching(new Map([...placedShapes(project)].filter(([key]) => keys.includes(key))), { x0: 0, y0: 0, x1: 40, y1: 40 });
+  expect(at([...placedShapes(project).keys()].filter((key) => clipGroupOf(placedShapes(project).get(key))))).toEqual([]);
+  expect(at([under])).toEqual([under]);
+});
+
+test('the right-click follows the same rules', async () => {
+  const { ctx, workspace, project, under, group } = await picking();
+  rightPick(ctx, { x: 5, y: 5 });
+  expect(workspace.vectorSelected).toEqual([under]);
+  rightPick(ctx, { x: 25, y: 25 });
+  expect(workspace.vectorSelected).toEqual([under]);
+  rightPick(ctx, { x: 15, y: 15 });
+  expect(workspace.vectorSelected).toEqual([group]);
+  expect(project.shapes.has(group)).toBe(true);
+});
+
+test('the Node tool, outside: a selected group\'s clip outline is one click from its points, and with none selected a shown part is', async () => {
+  for (const [selected, at, want] of [[true, { x: 20, y: 15 }, 'clip'], [true, { x: 15, y: 15 }, 'b'], [false, { x: 15, y: 15 }, 'b'], [false, { x: 10, y: 11 }, 'a'], [false, { x: 25, y: 25 }, null]]) {
+    const app = await picking(), { project, workspace, ctx, group } = app;
+    workspace.setActiveTool('vnode');
+    if (selected) project.selectShapes([group]);
+    press(vnode, ctx, at);
+    expect([workspace.vectorPoints, workspace.groupPath], `${at.x},${at.y}`).toEqual([want && app[want], want ? [group] : []]);
+  }
+});
+
+test('the Node tool\'s box takes no hidden points from outside', async () => {
+  const { workspace, ctx } = await picking();
+  workspace.setActiveTool('vnode');
+  press(vnode, ctx, { x: 34, y: 34 }, { x: 38, y: 38 }); // b's corner, hidden
+  expect(workspace.vectorPoints).toBeNull();
+});
+
+test('Follow a path… picks no hidden part from outside the group', async () => {
+  const { project, under, group, b } = await picking();
+  expect(pathAt(placedShapes(project), under, { x: 25, y: 25 }, 0.5)).toBeNull();
+  expect(pathAt(placedShapes(project), under, { x: 25, y: 25 }, 0.5, 1, [group])).toBe(b);
+});
+
+test('a group\'s selection box is what shows: the clip\'s, and with a second shape the union of the two', async () => {
+  const { project, under, group, clip } = await picking();
+  expect(cornersOf(project, [group])).toEqual([10, 10, 20, 20]);
+  expect(cornersOf(project, [group, under])).toEqual([2, 2, 20, 20]);
+  project.stepIntoGroup(group);
+  expect(cornersOf(project, [clip])).toEqual([10, 10, 20, 20]);
+});
+
+test('Forward and Back move a member past the next shape, not just the clip, and a clip can still move', async () => {
+  const { project } = await drawing();
+  const a = project.addShape(rectShape(4, 4, 30, 30, RED)), clip = project.addShape(box(10, 10, 20, 20)), b = project.addShape(rectShape(12, 12, 36, 36, RED));
+  project.groupShapes([a, clip, b]);
+  project.updateShapes([[clip, withShape(project.shapes.get(clip), { clip: true })]]);
+  project.commitEdit();
+  const order = () => [a, clip, b].sort((x, y) => project.shapes.get(x).z - project.shapes.get(y).z);
+  expect(order()).toEqual([a, clip, b]);
+  project.restackShapes([a], 'forward');
+  expect(order()).toEqual([clip, b, a]);
+  project.restackShapes([a], 'back');
+  expect(order()).toEqual([clip, a, b]);
+  project.restackShapes([clip], 'forward');
+  expect(order()).toEqual([a, clip, b]);
+});
+
+test('Forward and Back pass a group only where it shows', async () => {
+  const { project, under, group } = await picking();
+  const over = project.addShape(rectShape(24, 24, 28, 28, RED)); // over hidden parts only
+  const z = (key) => project.shapes.get(key).z;
+  project.restackShapes([over], 'back');
+  expect(z(over)).toBeGreaterThan(z(group));
+  project.restackShapes([under], 'forward'); // under (2..8) meets no shown part of the group
+  expect(z(under)).toBeLessThan(z(group));
+});
+
+test('Merge down takes no group by a hidden part of it: of a shape over one, or of a selected area', async () => {
+  const { project, a, b } = await picking();
+  const over = project.addShape(rectShape(24, 24, 28, 28, RED));
+  expect([...project.pressedKeys([over])]).toEqual([over]);
+  expect(await project.mergeDown('vector', { c0: 32, r0: 16, c1: 35, r1: 17 })).toBe(false); // b's hidden corner
+  await project.mergeShapes([over]);
+  expect(project.shapes.has(over)).toBe(false);
+  expect([a, b].every((key) => project.shapes.has(key))).toBe(true);
+});
+
+test('a selected clip brings its group to a merge, and a clip overlaps nothing', async () => {
+  const { project, group, a, b, clip } = await picking();
+  expect([...project.pressedKeys([clip])].sort()).toEqual([a, b, clip].sort());
+  // A clip far bigger than what it clips: the shape beneath its own box alone stays.
+  const beneath = project.addShape(rectShape(24, 2, 28, 6, RED));
+  project.updateShapes([[beneath, withShape(project.shapes.get(beneath), { z: -1 })], [clip, withShape(project.shapes.get(clip), { m: [4, 0, 0, 4, -40, -40] })],
+    [a, withShape(project.shapes.get(a), { m: [0.2, 0, 0, 0.2, 0, 0] })], [b, withShape(project.shapes.get(b), { m: [0.2, 0, 0, 0.2, 0, 0] })]]);
+  project.commitEdit();
+  expect(project.pressedKeys([group]).has(beneath)).toBe(false);
+});
+
+test('a clip alone in its group is a shape again: a click on its fill selects the group', async () => {
+  const app = await picking(), { project, group, a, b } = app;
+  project.deleteShapes([a, b]);
+  expect(clickAt(app, 15, 15)).toEqual([group]);
+});
+
+// What New from Clipboard makes of a copy of keys: its size in cells.
+async function opened(project, workspace, keys) {
+  project.selectShapes(keys);
+  expect(copyShapes(project, workspace)).toBe(true);
+  project.markSaved();
+  vi.spyOn(navigator.clipboard, 'read').mockRejectedValue(new DOMException('no', 'NotAllowedError'));
+  onTestFinished(() => vi.restoreAllMocks());
+  expect(await newFromClipboard(project, workspace)).toBe(true);
+  await settle(project);
+  return [project.cols, project.rows];
+}
+
+test('New from Clipboard of a clipped group makes a canvas the size of what shows', async () => {
+  const { project, workspace, group } = await picking();
+  expect(await opened(project, workspace, [group])).toEqual([10, 10]);
+});
+
+test('New from Clipboard of a group its clip hides whole makes a canvas of the size it is', async () => {
+  const { project, workspace } = await drawing();
+  const { group } = await clipped(project, [rectShape(30, 30, 36, 36, RED)], [box(10, 10, 20, 20)]);
+  expect(await opened(project, workspace, [group])).toEqual([26, 26]);
+});
+
+// A clip to 2.6 keeps columns 0 to 2 of the art (the third past its edge); to 2.4, columns 0 and 1.
+test('an art layer is hit and boxed by the cells it keeps, past the clip\'s edge too', async () => {
+  for (const [edge, kept] of [[2.6, true], [2.4, false]]) {
+    const { project, workspace } = await drawing();
+    const { group, keys: [art] } = await clipped(project, [letters(0, 4, 'ABCD', 'EFGH')], [box(0, 0, edge, 40)]);
+    const shapes = placedShapes(project), x = kept ? 2.9 : 2.2; // past the edge 2.6; inside the edge 2.4
+    expect(shapeAt(shapes, x, 5, 0), `${edge}`).toBe(kept ? art : null);
+    expect(shapeAt(shapes, 3.5, 5, 0)).toBeNull();
+    expect(shapeAt(shapes, 3.5, 5, 0, true, null, 1, [group])).toBe(art); // stepped in, its whole box
+    expect(shapesTouching(shapes, { x0: x, y0: 5, x1: x + 0.05, y1: 7 })).toEqual(kept ? [art] : []);
+    expect(cornersOf(project, [group])).toEqual([0, 4, kept ? 3 : 2, 8]);
+    expect(await opened(project, workspace, [group])).toEqual([kept ? 3 : 2, 4]);
+  }
+});
+
+test('Merge down takes an art layer under a clip by the cells it keeps: of a shape beneath, or of a selected area', async () => {
+  for (const [edge, kept] of [[2.6, true], [2.4, false]]) {
+    const { project } = await drawing();
+    const { keys: [art] } = await clipped(project, [letters(0, 4, 'ABCD', 'EFGH')], [box(0, 0, edge, 40)]);
+    const beneath = project.addShape(rectShape(2.2, 4.2, 2.8, 5, RED)); // under the third column
+    project.updateShapes([[beneath, withShape(project.shapes.get(beneath), { z: -1 })]]);
+    project.commitEdit();
+    await settle(project);
+    expect(project.pressedKeys([art]).has(beneath), `${edge}`).toBe(kept);
+    project.deleteShapes([beneath]);
+    expect(await project.mergeDown('vector', { c0: 2, r0: 2, c1: 2, r1: 2 }), `${edge}`).toBe(kept); // the third column alone
+    expect(project.shapes.has(art)).toBe(!kept);
+  }
 });

@@ -9,8 +9,9 @@
  *   name   what the person called it, as a layer's name is (goodLayerName); absent when empty
  *   in     the key of the group it's in; absent at the top level
  *   layer  the vector layer it's on, as a shape's
- * Optional fields are written only when present. Nothing here touches a canvas, and shapes.js imports this (and this
- * uses shapes.js, followers.js, clips.js and layerInfo.js, which import it, only inside functions).
+ * Optional fields are written only when present. Nothing here touches a canvas at load (groupBounds does, through
+ * clips.js, asked of an art layer under a clip), and shapes.js imports this (and this uses shapes.js, followers.js,
+ * clips.js and layerInfo.js, which import it, only inside functions).
  *
  * resolveGroups turns a frame's records into its leaves in grid pixels, so what draws and hits them (followers.js'
  * placeFollowers resolves first) needs no group logic; the rest find a record's place in the tree, and write a change
@@ -18,7 +19,7 @@
  */
 
 import { MOST_M, MOST_SHIFT, MOST_Z, goodShapeLayer, isArt, isGoodShapeKey, onCells, rounded } from './artLayers.js';
-import { clipGroupOf, clipsOf, cutBox, unionBox } from './clips.js';
+import { clipGroupOf, clipsOf, cutBox, shownBounds, unionBox } from './clips.js';
 import { placeFollowers } from './followers.js';
 import { goodLayerName } from './layerInfo.js';
 import { apply, curveBounds, invert, multiply, stacked, withShape } from './shapes.js';
@@ -148,9 +149,9 @@ export function pressedOut(shapes, taken) {
 }
 
 // What shows of a group's contents, where it shows (a follower on its path, placed with aspect), as a box in the group's
-// own space round the curves (curveBounds): each cut by the clips of the group and those under it, never of those above,
-// and no clip's own box among them. With nothing left, the box of the group's own clip, or, with none, of the clips under
-// it; null only for a group with nothing in it.
+// own space round the curves (curveBounds): each cut by the clips of the group and those under it, never of those above
+// (an art layer under one: the box of the cells it keeps), and no clip's own box among them. With nothing left, the box of
+// the group's own clip, or, with none, of the clips under it; null only for a group with nothing in it.
 export function groupBounds(shapes, key, aspect = 1) {
   const placed = placeFollowers(shapes, aspect), back = invert(worldMatrixOf(shapes, key)), above = ancestorsOf(shapes, key);
   // An art layer's box is read off its place alone, so its corners are taken back instead.
@@ -160,8 +161,11 @@ export function groupBounds(shapes, key, aspect = 1) {
     const leaf = placed.get(k);
     if (!leaf) continue;
     const clipped = clipGroupOf(leaf);
-    if (!clipped) boxes.push(cutBox(boxOf(leaf), clipsOf(leaf).filter(({ group }) => !above.includes(group)), boxOf));
-    else (clipped === key ? own : under).push(boxOf(leaf));
+    if (clipped) { (clipped === key ? own : under).push(boxOf(leaf)); continue; }
+    const clips = clipsOf(leaf).filter(({ group }) => !above.includes(group));
+    if (!clips.length || !isArt(leaf)) { boxes.push(cutBox(boxOf(leaf), clips, boxOf)); continue; }
+    const { x, y, w, h } = shownBounds(leaf, aspect, clips); // the cells it keeps (R18), which can pass a clip's box
+    if (w && h) boxes.push(boxThrough(back, { x0: x, y0: y, x1: x + w, y1: y + h }));
   }
   return unionBox(boxes) ?? unionBox(own) ?? unionBox(under);
 }
