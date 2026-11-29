@@ -69,6 +69,9 @@ test('a cell\'s width follows its rounded height by the font\'s shape, so a zoom
     [8, { size: 16, lineHeight: 1, bitmap: true, height: 16 }],
     [8, { size: 11, lineHeight: 1, bitmap: true, height: 11 }],
     [4, { size: 16, lineHeight: 1, bitmap: true, height: 16 }],
+    [8, { size: 14, lineHeight: 1, bitmap: true, height: 14 }], // no whole step of its shape (4 by 7): 12×22 went 13×22
+    [8, { size: 12, lineHeight: 1, bitmap: true, height: 12 }],
+    [9, { size: 16, lineHeight: 1, bitmap: true, height: 16 }],
     [10.2, jetbrains],
   ];
   for (const [advance, font] of cases) {

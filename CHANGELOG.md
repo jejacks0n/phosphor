@@ -83,6 +83,9 @@ under Unreleased.
 
 ### Fixed
 
+- Zooming the ANSI view with an 8×14 bitmap font (or any font whose shape has no whole step, as 8×12 and 9×16) now
+  grows its cells both ways together. Every few steps a cell got wider without getting taller, so the art wobbled
+  between squatter and taller as you zoomed.
 - **By shape** never picked a shade (`░ ▒ ▓`) in ANSI: it always drew a cell that mixed two colors as one solid
   color. With the CGA or VGA palette, a shade now gets the two palette colors whose mix comes closest, as with
   **Best match**, so a picture's flat mixes come out as shades, and art opened with **Open as an image** keeps most of
