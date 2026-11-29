@@ -1091,6 +1091,17 @@ const named = (host, el, attribute) => host.querySelector(`[id="${el.getAttribut
 const outlinesBy = (host) => Object.fromEntries(drawn(host, 'path.outline:not(.cut):not(.clipping)').map((el) => [el.getAttribute('d'), el]));
 const dOf = (shape) => pathData(shape, 8, 8);
 const overlayOf = () => mounted(VectorOverlay, { unit: { x: 8, y: 8 } });
+// Whether the traces' mask lets one show at each grid pixel: the overlay's own defs over a red square, rasterized.
+async function tracedAt(host, ...points) {
+  const mask = named(host, drawn(host, 'path.outline.cut')[0].closest('[mask]'), 'mask');
+  const img = new Image();
+  img.src = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320">${
+    new XMLSerializer().serializeToString(host.querySelector('defs'))}<rect width="320" height="320" fill="red" mask="url(#${mask.id})"/></svg>`)}`;
+  await img.decode();
+  const canvas = Object.assign(document.createElement('canvas'), { width: 320, height: 320 }), ctx = canvas.getContext('2d');
+  ctx.drawImage(img, 0, 0);
+  return points.map(([x, y]) => ctx.getImageData(x * 8, y * 8, 1, 1).data[3] > 0);
+}
 
 test('the overlay with no clips has no clip path, mask or new class', async () => {
   const { project, workspace } = await drawing();
@@ -1138,10 +1149,8 @@ test('stepped in, the clip is dotted, and faint outlines trace what\'s cut away,
   expect(d(drawn(host, 'path.outline.clipping'))).toEqual([dOf(placed(project, clip))]); // nothing selected
   const cut = drawn(host, 'path.outline.cut');
   expect(d(cut)).toEqual([dOf(placed(project, red))]);
-  const mask = named(host, cut[0].closest('[mask]'), 'mask');
-  expect(mask.tagName).toBe('mask');
-  expect([...mask.children].map((el) => [el.tagName, el.getAttribute('fill'), el.getAttribute('d')]))
-    .toEqual([['rect', 'white', null], ['path', 'black', dOf(placed(project, clip))]]);
+  expect(named(host, cut[0].closest('[mask]'), 'mask').tagName).toBe('mask');
+  expect(await tracedAt(host, [15, 15], [25, 25], [7, 7])).toEqual([false, true, true]);
   project.selectShapes([red]); // at the level stepped into, outlined whole
   await nextTick();
   expect(outlinesBy(host)[dOf(placed(project, red))].getAttribute('clip-path')).toBeNull();
@@ -1156,4 +1165,31 @@ test('stepped in, an art layer the clip hides is traced as its box', async () =>
   workspace.stepInside([g]);
   await nextTick();
   expect(drawn(host, 'path.outline.cut').map((el) => el.getAttribute('d'))).toEqual([dOf(box(0, 4, 4, 8))]);
+});
+
+test('in an unclipped group inside a clipped one, what the outer clip cuts away is traced', async () => {
+  const { project, workspace } = await drawing();
+  const red = project.addShape(box(4, 4, 30, 30)), small = project.addShape(box(12, 12, 14, 14));
+  const inner = project.groupShapes([red, small]);
+  const clip = project.addShape(box(10, 10, 20, 20)), outer = project.groupShapes([inner, clip], { clip: true });
+  const host = await overlayOf();
+  workspace.stepInside([outer, inner]);
+  await nextTick();
+  expect(drawn(host, 'path.outline.clipping').map((el) => el.getAttribute('d'))).toEqual([dOf(placed(project, clip))]);
+  expect(drawn(host, 'path.outline.cut').map((el) => el.getAttribute('d'))).toEqual([red, small].map((key) => dOf(placed(project, key))));
+  expect(await tracedAt(host, [15, 15], [25, 25], [7, 7])).toEqual([false, true, true]);
+});
+
+test('in nested clips, what either cuts away is traced: only where both let show is left untraced', async () => {
+  const { project, workspace } = await drawing();
+  const red = project.addShape(box(2, 2, 38, 38)), own = project.addShape(box(10, 10, 30, 30));
+  const inner = project.groupShapes([red, own], { clip: true });
+  const above = project.addShape(box(5, 5, 20, 20)), outer = project.groupShapes([inner, above], { clip: true });
+  const host = await overlayOf();
+  workspace.stepInside([outer, inner]);
+  await nextTick();
+  expect(drawn(host, 'path.outline.clipping')).toHaveLength(2);
+  expect(drawn(host, 'path.outline.cut').map((el) => el.getAttribute('d'))).toEqual([dOf(placed(project, red))]);
+  // inside both, inside the inner clip only, inside the outer only, inside neither
+  expect(await tracedAt(host, [15, 15], [25, 25], [7, 7], [35, 35])).toEqual([false, true, true, true]);
 });

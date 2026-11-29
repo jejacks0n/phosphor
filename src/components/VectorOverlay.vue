@@ -13,7 +13,8 @@
 // nothing that looks for the overlay's handles finds it twice), then in color, so it reads over any art.
 // A selected group outlines what's in it, in its own box. Clips: an outline is cut to the clips over its shape, but
 // for those of a group stepped into; a clip stepped into is dotted black and white, and faint outlines trace what the
-// group you're in has cut away (an art layer's box: it has no outline). With no clips, none of this is in the drawing.
+// clips stepped into cut away of the group you're in (an art layer's box: it has no outline). With no clips, none of
+// this is in the drawing.
 // Stepped into a group, a dashed frame round it (its box, turned with it) carries its name in a tag at the frame's top-left corner, nothing dimmed. The tag is the one thing
 // here that takes the pointer (and keeps it from the art): a double-click, a click on a phone or from the keys, makes
 // it a field, as a layer row's name is: Enter or leaving keeps the name, Esc doesn't.
@@ -62,38 +63,48 @@ const chosen = computed(() => selected.value.flatMap((key) => (isGroup(project.s
 // The clips' own SVG ids, and a clip's outline for a clip path or a mask.
 const uid = useId();
 const clipOutline = (clip) => ({ d: pathData(clip, props.unit.x, props.unit.y), rule: strokeOf(clip).rule });
+// The url of a clip path for what's inside all of entries ([{ group, shapes }], outermost first), or none with none: one
+// in chains for each chain of them, each cut by the one before.
+function chainOf(entries, chains, name) {
+  let chain = '', url;
+  for (const { group, shapes } of entries) {
+    chain += ` ${group}`;
+    if (!chains.has(chain)) chains.set(chain, { id: `${uid}${name}${chains.size}`, by: url, shapes: shapes.map(clipOutline) });
+    url = `url(#${chains.get(chain).id})`;
+  }
+  return url;
+}
 // Each outline cut to the clips over its shape that limit a press there (limitsOn: none of a group stepped into, none on
-// a guide): one clip path for each chain of them, outermost first, each cut by the one before.
+// a guide).
 const outlines = computed(() => {
   const chains = new Map(); // the chain's groups -> its clip path
   const paths = chosen.value.map((key) => {
     const leaf = placed.value.get(key);
-    let chain = '', url;
-    for (const { group, shapes } of limitsOn(leaf, workspace.groupPath)) {
-      chain += ` ${group}`;
-      if (!chains.has(chain)) chains.set(chain, { id: `${uid}c${chains.size}`, by: url, shapes: shapes.map(clipOutline) });
-      url = `url(#${chains.get(chain).id})`;
-    }
-    return { d: pathData(leaf, props.unit.x, props.unit.y), url };
+    return { d: pathData(leaf, props.unit.x, props.unit.y), url: chainOf(limitsOn(leaf, workspace.groupPath), chains, 'c') };
   });
   return { paths, chains: [...chains.values()] };
 });
-// The clips of the groups stepped into (dotted), and what the clip of the group you're in cuts away: the outlines of what
-// it draws, shown only outside that clip (a mask, black over it).
+// The clips of the groups stepped into (dotted), and what they cut away of the group you're in: the outlines of what it
+// draws, shown only outside where all of them let show (a mask, black there: through, their chain).
 const stepped = computed(() => (!props.unit ? [] : [...placed.value.values()].filter((leaf) => workspace.groupPath.includes(clipGroupOf(leaf)))));
 const clipping = computed(() => stepped.value.map(clipOutline));
 const cutAway = computed(() => {
-  const inner = workspace.groupPath.at(-1), over = stepped.value.filter((leaf) => clipGroupOf(leaf) === inner);
-  if (!over.length) return null;
-  const traced = descendantsOf(project.shapes, inner).map((key) => placed.value.get(key))
+  const entries = workspace.groupPath.map((group) => ({ group, shapes: stepped.value.filter((leaf) => clipGroupOf(leaf) === group) }))
+    .filter(({ shapes }) => shapes.length);
+  if (!entries.length) return null;
+  const chains = new Map(), through = chainOf(entries, chains, 's');
+  const traced = descendantsOf(project.shapes, workspace.groupPath.at(-1)).map((key) => placed.value.get(key))
     .filter((leaf) => leaf && !leaf.guide && !clipGroupOf(leaf))
     .map((leaf) => {
       if (!isArt(leaf)) return leaf;
       const { x, y, w, h } = shapeBounds(leaf);
       return rectShape(x, y, x + w, y + h);
     });
-  return { id: `${uid}m`, over: over.map(clipOutline), paths: traced.map((leaf) => pathData(leaf, props.unit.x, props.unit.y)) };
+  return { id: `${uid}m`, through, chains: [...chains.values()], paths: traced.map((leaf) => pathData(leaf, props.unit.x, props.unit.y)) };
 });
+// The traces' mask's box, a wide one of its own: by default it's the masked outlines' box, which a straight line has none of.
+// ponytail: 11 canvases across, so a trace more than 5 canvases off the art is lost; the shapes' own box if one is.
+const FAR = { x: '-500%', y: '-500%', width: '1100%', height: '1100%' };
 // Every guide's outline, thin and dashed, selected or not: it draws nothing else, so this is where it's found. And the
 // paths the selected followers follow, dashed in the accent.
 const guides = computed(() => (!props.unit ? [] : [...placed.value.values()].filter((shape) => shape.guide).map((shape) => pathData(shape, props.unit.x, props.unit.y))));
@@ -243,14 +254,12 @@ const r = computed(() => handleRadius() / 2 + 1);
 <template>
   <svg class="vector-overlays" :style="style">
     <defs v-if="shown && (outlines.chains.length || cutAway)">
-      <clipPath v-for="c in outlines.chains" :id="c.id" :key="c.id" :clip-path="c.by">
+      <clipPath v-for="c in [...outlines.chains, ...(cutAway?.chains ?? [])]" :id="c.id" :key="c.id" :clip-path="c.by">
         <path v-for="(clip, i) in c.shapes" :key="i" :d="clip.d" :clip-rule="clip.rule"/>
       </clipPath>
-      <!-- A wide box of its own: by default it's the masked outlines' box, which a straight line has none of. -->
-      <!-- ponytail: 11 canvases across, so a trace more than 5 canvases off the art is lost; the shapes' own box if one is. -->
-      <mask v-if="cutAway" :id="cutAway.id" maskUnits="userSpaceOnUse" x="-500%" y="-500%" width="1100%" height="1100%">
-        <rect x="-500%" y="-500%" width="1100%" height="1100%" fill="white"/>
-        <path v-for="(clip, i) in cutAway.over" :key="i" :d="clip.d" :fill-rule="clip.rule" fill="black"/>
+      <mask v-if="cutAway" :id="cutAway.id" v-bind="FAR" maskUnits="userSpaceOnUse">
+        <rect v-bind="FAR" fill="white"/>
+        <rect v-bind="FAR" fill="black" :clip-path="cutAway.through"/>
       </mask>
     </defs>
     <g v-for="layer in ['vector-halo', 'vector-overlay']" :key="layer" :class="layer" :data-vector-overlay="layer === 'vector-overlay' || null">
