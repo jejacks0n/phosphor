@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { glyphMask, drawArtCells } from '../../src/lib/glyphPicture.js';
+import { mixChannel } from '../../src/lib/CharResolver.js';
 import { slotOf, drawnMaskOf } from '../../src/lib/BitmapFont.js';
 import { referenceMask } from '../../src/lib/GlyphCoverage.js';
 import { fontWith } from '../support/blockFonts.js';
@@ -66,6 +67,20 @@ describe('drawArtCells', () => {
     expect(right).toBeGreaterThan(0);
     expect(nextCell).toBe(0);
     expect(pixel(ctx, 8, 0)).toEqual([0, 255, 0, 255]);
+  });
+
+  // By shape scores a glyph's partial ink with Pattern light's blend (mixChannel), so a picture drawn to be picked again
+  // mixes the same way: ▒ red on black at light 1 is the linear-light mix, at 0 the plain average.
+  it('mixes partial ink at the Pattern light it is given, plain without one', () => {
+    const at = (light) => {
+      const ctx = canvasOf(4, 8);
+      drawArtCells(ctx, [{ col: 0, row: 0, char: '▒', fg: '#aa0000', bg: '#000000' }], 4, { light });
+      return pixel(ctx, 1, 1);
+    };
+    expect(at(1)).toEqual([Math.round(mixChannel(0, 170, 0.5, 1)), 0, 0, 255]);
+    expect(at(1)[0]).toBeGreaterThan(100);
+    expect(at(0)).toEqual([85, 0, 0, 255]);
+    expect(at(undefined)).toEqual([85, 0, 0, 255]);
   });
 
   it('draws a missing foreground and background as black', () => {
