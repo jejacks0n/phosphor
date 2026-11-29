@@ -98,3 +98,10 @@ test('a group\'s box is cut by its own clips and those under it, never by those 
   records.delete('v:a');
   expect(groupBounds(records, 'v:g')).toEqual({ x0: 5, y0: 5, x1: 8, y1: 8 }); // both
 });
+test('a group with no clip of its own, all of it hidden by a clip under it, boxes as the clips under it', () => {
+  const records = new Map([
+    ['v:g', g()], ['v:h', g({ in: 'v:g', m: translation(2, 0) })],
+    ['v:a', box(30, 30, 40, 40, { in: 'v:h' })], ['v:d', box(5, 5, 10, 10, { in: 'v:h', clip: true, z: 1 })],
+  ]);
+  expect(groupBounds(records, 'v:g')).toEqual({ x0: 7, y0: 5, x1: 12, y1: 10 }); // in v:g's space, v:h's move in it
+});
