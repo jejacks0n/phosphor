@@ -15,13 +15,12 @@ import { clipGroupOf, clipsOf, insideClips, keptCells, shownBounds } from '@/doc
 import vselect, { pathAt, rightPick, selectionBox } from '@/tools/vselect.js';
 import vnode from '@/tools/vnode.js';
 import { shapeAt, shapesTouching } from '@/lib/shapeHits.js';
-import { copyShapes } from '@/composables/vectorClipboard.js';
 import { newFromClipboard } from '@/composables/clipboard';
 import { placedShapes } from '@/document/followers.js';
 import { cellIndex, isWideChar } from '@/lib/Cells.js';
 import { readProject, writeProject } from '@/document/projectIO.js';
 import { ctx2d } from '@/lib/Canvas.js';
-import { duplicateShapes, pasteShapes } from '@/composables/vectorClipboard.js';
+import { copyShapes, duplicateShapes, pasteShapes } from '@/composables/vectorClipboard.js';
 import { useVectorStyle } from '@/composables/useVectorStyle.js';
 import { toastMessage } from '@/composables/useToast';
 import { clipGroupsAt, combineOff, groupOff, makeClipOff, releaseClipOff } from '@/lib/offReasons.js';
@@ -1259,6 +1258,18 @@ test('writer: a copy keeps clip only when its group is copied with it', async ()
   expect([...project.shapes.values()].filter((record) => record.in === copy && record.clip)).toHaveLength(1);
   pasteShapes(project, workspace, [project.shapes.get(clip)], [clip]); // its group not among them, at the top
   expect(marks(copies())).toEqual([[undefined, undefined]]);
+});
+
+test('writer: a vector layer duplicated keeps its groups\' clips, each in its group\'s copy, and draws as the original', async () => {
+  const { project, clip, group } = await steppedIn();
+  project.stepOutOfGroup();
+  const id = project.duplicateLayer('vector');
+  const copies = new Map([...project.shapes].filter(([, record]) => record.layer === id)), copy = [...copies].find(([, record]) => record.group)[0];
+  expect(copy).not.toBe(group);
+  expect([...copies.values()].filter((record) => record.clip).map((record) => record.in)).toEqual([copy]);
+  expect(project.shapes.get(clip).clip).toBe(true);
+  await settle(project);
+  expect([[15, 15], [25, 25]].map(([x, y]) => isRed(at(project, x, y)))).toEqual([true, false]);
 });
 
 test('writer: New from Clipboard of a clip alone makes an ordinary shape', async () => {

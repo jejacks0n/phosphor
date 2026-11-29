@@ -937,7 +937,7 @@ export const vectorActions = {
 };
 
 // One past the highest n of a name like it ("Group n", "Clip n") among the drawing's groups, on any frame.
-function nextGroupNumber(project, name) {
+function nextGroupNumber(project, name = 'vector.groupName') {
   let most = 0;
   for (const [, record] of everyRecord(project)) {
     if (!isGroup(record) || !record.name) continue;
