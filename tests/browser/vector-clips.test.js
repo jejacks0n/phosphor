@@ -548,6 +548,21 @@ test('Forward and Back pass a group only where it shows', async () => {
   expect(z(under)).toBeLessThan(z(group));
 });
 
+test('Forward and Back: a shape the clip hides whole passes another hidden one, measured whole, and never the clip', async () => {
+  const { project } = await drawing();
+  const shown = rectShape(12, 12, 16, 16, RED), a = rectShape(30, 30, 36, 36, RED), b = rectShape(32, 32, 38, 38, RED);
+  const { keys: [s, ka, kb, clip] } = await clipped(project, [shown, a, b], [box(10, 10, 20, 20)]);
+  const order = () => [s, ka, kb, clip].sort((x, y) => project.shapes.get(x).z - project.shapes.get(y).z);
+  project.restackShapes([ka], 'forward');
+  expect(order()).toEqual([s, kb, ka, clip]);
+  project.restackShapes([ka], 'forward'); // the clip, over it, is passed by: a's as high as it goes
+  expect(order()).toEqual([s, kb, ka, clip]);
+  project.restackShapes([ka], 'back');
+  expect(order()).toEqual([s, ka, kb, clip]);
+  project.restackShapes([ka], 'back'); // s, shown, doesn't meet a's box
+  expect(order()).toEqual([s, ka, kb, clip]);
+});
+
 test('Merge down takes no group by a hidden part of it: of a shape over one, or of a selected area', async () => {
   const { project, a, b } = await picking();
   const over = project.addShape(rectShape(24, 24, 28, 28, RED));
