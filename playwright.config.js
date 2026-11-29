@@ -4,7 +4,8 @@ import { defineConfig, devices } from '@playwright/test';
 import { SOFTWARE_GL, launchWithout } from './tests/support/chromiumArgs.js';
 
 // Software WebGL, and no mDNS names for the room tests' connections (see vitest.config.js).
-const launchOptions = await launchWithout(['WebRtcHideLocalIpsWithMdns'], SOFTWARE_GL);
+// No smooth scrolling for a key's scroll, as in vitest.config.js (Chromium sometimes ends it without moving the view).
+const launchOptions = await launchWithout(['WebRtcHideLocalIpsWithMdns'], [...SOFTWARE_GL, '--disable-smooth-scrolling']);
 
 export default defineConfig({
   testDir: 'tests/e2e',
