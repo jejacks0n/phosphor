@@ -87,8 +87,10 @@ and a half, measured, and the files share one software WebGL):
 - A fixed time "past the transition" can pass with no frame drawn: wait for the transitions themselves (`hover` in
   `tests/browser/hover-looks.test.js`).
 - A box that's still sliding reads a hair off its size (279.99997 for 280): wait for the slide before measuring it.
-- A key pressed just as a smooth scroll gets to its place can lose its own scroll: wait for `scrollend` before the
-  next key (`scrolls` in `tests/browser/view-keys.test.js`).
+- A key's scroll is a jump in the browser and end-to-end tests (`--disable-smooth-scrolling`, in `vitest.config.js`
+  and `playwright.config.js`): an animated one sometimes ended without having moved the view, why isn't known, so no
+  test sees a key's scroll animated. Its `scrollend` still comes with a frame: wait for it before the next key
+  (`scrolls` in `tests/browser/view-keys.test.js`).
 - In a room, an artist hears of a change a message after the host has it: before the artist's next change, wait for
   the artist's store, not the host's.
 - A selector both the view before a change and the one after it have (the Fonts page's `.info`, under a library font's
