@@ -695,7 +695,7 @@ Set FG recolors an area.
 
 ### R18. An art layer under a clip shows by whole cells, by each cell's middle.
 
-A cell of an art layer under a clip shows, its character and both halves' colors, when its middle (half a column across, one grid pixel down from its top) is inside every clip over it, each under its own fill rule. Otherwise the whole cell is see-through, as a cell the art layer never drew is. So the edge steps by whole cells, and a character is never cut. A two-column character counts as one cell twice as wide, judged by the middle of the two together.
+A cell of an art layer under a clip shows, its character and both halves' colors, when its middle (half a column across, one grid pixel down from its top) is inside every clip over it, each under its own fill rule. A middle exactly on a clip's edge is inside it. Otherwise the whole cell is see-through, as a cell the art layer never drew is. So the edge steps by whole cells, and a character is never cut. A two-column character counts as one cell twice as wide, judged by the middle of the two together.
 
 The art layer keeps every cell, so moving the clip or the art shows them again. Merge down, Bake, Flatten and exports take only the cells that show.
 
