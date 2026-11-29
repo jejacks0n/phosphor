@@ -113,9 +113,11 @@ up to the layer merged into with `ROUNDING` steps of tolerance per channel, char
 (`frozenCells`), marked frozen. A cell the paint covers only in part (a stroke's or a shape's soft edge) stays paint,
 though it may convert otherwise (a character of the layer's own set, a color a step or a palette entry off): what it
 showed held the colors under the paint (the picture's, or a hidden base's black), and a pin would keep them after they
-changed, a gray or black border round a merged shape once the base is hidden or shown. A vector layer merged into a vector layer moves its shapes there as shapes, numbered to stay
-above that layer's own (`shapesOnVector`), and only when the two layers' character settings are the same: under other
-ones the shapes would convert otherwise, and there's nothing to freeze a shape into. A merged vector layer's shapes go into
+changed, a gray or black border round a merged shape once the base is hidden or shown. A vector layer merged into a
+vector layer moves its shapes there as shapes, its groups whole, the shapes and groups at the top numbered to stay above
+that layer's own and what's in a group keeping its own numbers (`shapesOnVector`), and only when the two layers'
+character settings are the same: under other ones the shapes would convert otherwise, and there's nothing to freeze a
+shape into. A merged vector layer's shapes go into
 the paint at their own detail (the base layer's scale), not a grid pixel at a time, so By shape (and plugin solvers, R12) samples them as it
 sampled the shapes (R7). The converter shows the pin and leaves the paint under it alone (the Renderer's `#composeOne` and `#upperCell` lay no paint of the cell's own layer over a
 frozen entry; `layerOver` in `reading.js` the same). Everything else sees paint: the PIXEL view draws the paint, the
@@ -166,11 +168,22 @@ goes into the picture (`mergeIntoPicture`). With character settings of its own i
 base as they show, so Keep crisp cells is the same two merges, into the base exactly (`throughCells`: `shapesOnCells`
 then `onBase`, one undo step), and Blend redraws them in the base's characters, as a cells layer's own are.
 
-- Lives in: `onCells`, `onBase`, `mergeCellOf`, `shapesOnCells`, `shapesOnVector`, `unlike`, `frozenCells`, `freezeUnlike`,
-  `mergeIntoPicture`, `mergeShapesIntoPicture`, `throughCells` in `src/store/project/merging.js`; `mergeKind` in `src/document/editCells.js`; `drawGlyphCell` in
-  `src/lib/glyphPicture.js`; `unfreeze` in `src/store/project/editLayer.js`; the Renderer's `#exactUnder`,
-  `#upperCell` and `#composeOne` (`src/document/Renderer.js`); `layerOver` and `storedLookAt`
-  (`src/store/project/reading.js`) mirror the walk; a paste keeps a frozen cell's paint (`src/store/project/selection.js`).
+No group is left half merged. Wherever a merge or Bake takes some of a vector layer's shapes, a shape in a group brings
+everything in its outermost group, into the base (`pressedKeys`, where what any of it overlaps beneath comes too, as
+under any shape pressed) or onto another vector layer (`shapesOnVector`). Pressed into the base or into a drawing layer,
+that group and the groups in it are gone (`pressedOut`); a guide in it, which draws nothing and is never pressed, stays
+a shape, out of the group, where it was. A merge that would leave such a guide more than a file keeps (stretched past it
+by its groups) is refused, saying why (`afterPress`). In an animation Bake presses nothing, and keeps groups as they
+are.
+
+- Lives in: `onCells`, `onBase`, `mergeCellOf`, `shapesOnCells`, `shapesOnVector`, `unlike`, `frozenCells`,
+  `freezeUnlike`, `mergeIntoPicture`, `mergeShapesIntoPicture`, `throughCells`, `bakedShape` in
+  `src/store/project/merging.js`; `pressedKeys`, `pressShapes` in `src/store/project/vector.js`; `pressedOut` in
+  `src/document/groups.js`; `afterPress` in `src/store/project/shared.js`; `mergeKind` in `src/document/editCells.js`;
+  `drawGlyphCell` in `src/lib/glyphPicture.js`; `unfreeze` in `src/store/project/editLayer.js`; the Renderer's
+  `#exactUnder`, `#upperCell` and `#composeOne` (`src/document/Renderer.js`); `layerOver` and `storedLookAt`
+  (`src/store/project/reading.js`) mirror the walk; a paste keeps a frozen cell's paint
+  (`src/store/project/selection.js`).
 - Checked by: `tests/browser/vector-merge.test.js › Blend into source image puts a vector layer's shapes in the picture …`
   (the canvas within rounding, Blur reaching them, one undo step); `tests/browser/merge.test.js › R3: the report: Keep crisp cells under soft paint …` (Keep crisp cells on
   CGA under Best match, soft Brush and Blur strokes and a dithered vector layer above); `› R3: the report: a shape
@@ -194,7 +207,11 @@ then `onBase`, one undo step), and Blend redraws them in the base's characters, 
   nothing as saved (R7) and, with the shape's own characters, its frozen cells over their paint), `› Merge down of Colors only paint …`, `› a gradient shape merged down under By shape …` and
   `› Merge down of a vector layer into a cells layer puts its shapes in as paint …` and `› Merge down of a vector layer
   into the vector layer under it …`; `tests/browser/block-chars.test.js ›
-  R3: the Eraser in the PIXEL view, or paint laid, in a frozen cell drops the mark …`.
+  R3: the Eraser in the PIXEL view, or paint laid, in a frozen cell drops the mark …`. Groups:
+  `tests/browser/vector-merge.test.js › R3: merging down a vector layer with a group presses it as it shows`, `› R3: a
+  merge that presses one shape of a group presses the whole group …`, `› R3: a guide in a pressed group stays a shape
+  …`, `› R3: a merge that would lift a guide no file could keep out of its group is refused …`, `› R10: a vector layer
+  merged into another moves its groups whole …` and `› R3: Bake keeps a group's records in an animation …`.
 
 ### R4. Retouch keeps a character of someone's own and recolors it; a frozen cell is paint to it.
 
@@ -477,12 +494,16 @@ after `renderedCells` was made (`render`, `rebuildCells`).
 
 ### R10. Which shape is over which is its vector layer's place first, then its number; a shape stays on its layer.
 
-A shape's `z` is numbered across every vector layer, in the order the shapes were drawn: a shape on a lower layer can
-have a higher `z` than one on a layer above it. So `stacked(shapes)` alone is not the order they show in. Everything
-that asks what's on top or underneath asks `stacked(shapes, project.shapeRank)`: a click and a box (`shapeHits.js`),
-the Node tool's box, Join's and Add/Subtract's bottom shape, a copy's order, Select all, the Keys panel's place. Bring
-forward and Send back step only past a shape on the same layer (past one on another layer the press showed nothing).
-Merge down between vector layers numbers every shape again in that order, so the moved ones stay over the layer's own.
+A shape's or group's `z` orders it among its siblings: top-level shapes and groups are numbered across every vector
+layer, and what's in a group is numbered within that group. A record on a lower layer can have a higher `z` than one on
+a layer above it, and records in different groups aren't compared by `z` at all. So `stacked(shapes)` alone is not the
+order they show in. Everything that asks what's on top or underneath asks `stacked(shapes, project.shapeRank)`, of the
+leaves `resolveGroups` gives (their `z` counts each one's place on its layer, through its groups; `placedShapes`) or of
+one level's records: a click and a box (`shapeHits.js`), the Node tool's box, Join's and Add/Subtract's bottom shape, a
+copy's order, Select all, the Keys panel's place. Bring forward and Send back step only past a shape on the same layer
+(past one on another layer the press showed nothing). Merge down between vector layers numbers every shape and group at
+the top again in that order, so the moved ones stay over the layer's own; what's in a group is numbered among its
+siblings, and keeps its number.
 
 A shape's `layer` field says which vector layer it's on (none: the first one, `'vector'`), and anything that builds a
 shape's record again from parts must carry it: the Shape tool's drag and an art layer's drawing read back
@@ -491,10 +512,12 @@ the stored shape keeps it; a record made from scratch needs `layer` named. A sel
 (`selectShapes` moves the pick), so the layer picked is where the selection is.
 
 - Lives in: `shapeRank` (`src/store/ProjectStore.js`), `stacked` (`src/document/shapes.js`), `src/lib/shapeHits.js`,
-  `restackShapes`, `joinShapes`, `combineShapes`, `setArtContent` (`src/store/project/vector.js`), `selectShapes`
-  (`src/store/project/selection.js`), `src/tools/vshape.js`, `shapesOnVector` (`src/store/project/merging.js`).
+  `restackShapes`, `joinShapes`, `combineShapes`, `setArtContent` (`src/store/project/vector.js`), `resolveGroups`
+  (`src/document/groups.js`), `selectShapes` (`src/store/project/selection.js`), `src/tools/vshape.js`, `shapesOnVector`
+  (`src/store/project/merging.js`).
 - Checked by: `tests/browser/vector-render.test.js › R10: …`; `tests/browser/art-layers.test.js › R10: …`;
-  `tests/browser/merge.test.js › Merge down of a vector layer into the vector layer under it …`.
+  `tests/browser/merge.test.js › Merge down of a vector layer into the vector layer under it …`;
+  `tests/browser/vector-merge.test.js › R10: a vector layer merged into another moves its groups whole …`.
 
 ### R12. A plugin solver is a kind of By shape: it sees the picture's neighbors, and paint and upper layers only its own cell.
 

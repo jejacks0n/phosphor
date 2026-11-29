@@ -2222,6 +2222,7 @@
     "groupApart": "Only shapes on one layer and at one level can be grouped.",
     "groupAlready": "This is already a group.",
     "groupTooDeep": "Groups can be nested at most {count} deep.",
+    "guideTooBig": "A guide in that group is stretched too far to come out of it, so nothing changed.",
     "ungroup": "Ungroup",
     "stepIn": "Step into group",
     "stepOut": "Step out",

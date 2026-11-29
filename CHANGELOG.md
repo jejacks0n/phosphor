@@ -12,7 +12,7 @@ under Unreleased.
   **Group** button, and **Shift+Cmd+G** or **Ungroup** to take one apart. A click selects the whole group, to move,
   scale, rotate, copy, restack and color as one, and a double-click steps into it (Esc steps out). Groups are named, and
   renamed on the tag of the one you're in. In an animation a group can be keyed and tweened as a whole, with what's in
-  it keyed on its own.
+  it keyed on its own. Merge down and Bake take a group whole: a shape in one brings the rest of it.
 - A **right-click menu** on VECTOR: Group, Ungroup, Step into group, Step out, Duplicate, To front, To back, Delete,
   Join, Add and Subtract, with their keys, the ones that can't run now grayed with the reason. The command list has them
   too.

@@ -3,7 +3,7 @@ import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { IDENTITY, makeShape, rectShape, rotation, shapeFromStranger, stacked, withShape } from '../../src/document/shapes.js';
 import { makeArt } from '../../src/document/artLayers.js';
-import { MOST_GROUP_DEPTH, ancestorsOf, descendantsOf, groupBounds, hasArtWithin, intoGroup, isGroup, makeGroup, outermostBelow, parentOf, resolveGroups, worldMatrixOf } from '../../src/document/groups.js';
+import { MOST_GROUP_DEPTH, ancestorsOf, descendantsOf, groupBounds, hasArtWithin, intoGroup, isGroup, makeGroup, outermostBelow, parentOf, pressedOut, resolveGroups, worldMatrixOf } from '../../src/document/groups.js';
 import { tweenPart } from '../../src/document/tweens.js';
 
 test('a group record is frozen, its defaults left out, and survives JSON', () => {
@@ -160,4 +160,26 @@ test('an art layer put into a moved group shows on the cells it was made on', ()
   assert.deepEqual(shows([0, 1, -1, 0, 0, 1], [20, 20]), [20, 20]); // turned
   // Three times as big, its cells there are 3 across and 6 down apart: the nearest.
   assert.deepEqual(shows([3, 0, 0, 3, 0, 0], [20, 20]), [21, 18]);
+});
+
+test('pressedOut takes the pressed shapes\' outermost groups, lifting their guides where they showed', () => {
+  const shapes = new Map([
+    ['v:outer', makeGroup({ z: 3, m: [1, 0, 0, 1, 5, 2] })],
+    ['v:inner', makeGroup({ z: 0, m: [2, 0, 0, 2, 0, 0], in: 'v:outer' })],
+    ['v:a', rect({ in: 'v:outer', z: 1 })],
+    ['v:b', rect({ in: 'v:inner', z: 0 })],
+    ['v:g1', rect({ in: 'v:inner', z: 1, guide: true })],
+    ['v:g2', rect({ in: 'v:outer', z: 2, guide: true })],
+    ['v:other', makeGroup({ z: 4 })],
+    ['v:c', rect({ in: 'v:other' })],
+    ['v:alone', rect({ z: 5 })],
+  ]);
+  const out = pressedOut(shapes, new Set(['v:a', 'v:b', 'v:g1', 'v:alone'])); // a guide is never pressed
+  assert.deepEqual([...out.keys()], ['v:g1', 'v:g2', 'v:other', 'v:c']);
+  for (const key of ['v:other', 'v:c']) assert.equal(out.get(key), shapes.get(key));
+  for (const key of ['v:g1', 'v:g2']) {
+    const guide = out.get(key);
+    assert.deepEqual([guide.in, guide.z, guide.guide, guide.m], [undefined, 3, true, worldMatrixOf(shapes, key)]);
+  }
+  assert.deepEqual(pressedOut(shapes, new Set(['v:g1', 'v:g2'])), shapes); // guides alone press nothing
 });

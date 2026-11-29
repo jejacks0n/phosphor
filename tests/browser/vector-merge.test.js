@@ -6,7 +6,9 @@ import { createApp } from 'vue';
 import EditToolbar from '@/components/EditToolbar.vue';
 import { i18n } from '@/i18n';
 import { createTestApp, loadImage, settle, cellsKey, halves } from '../support/app.js';
-import { ellipseShape, rectShape, withShape } from '@/document/shapes.js';
+import { ellipseShape, rectShape, transformed, translation, withShape } from '@/document/shapes.js';
+import { isGroup } from '@/document/groups.js';
+import { placedShapes } from '@/document/followers.js';
 import { makeArt } from '@/document/artLayers.js';
 import { cellIndex } from '@/lib/Cells.js';
 import { asking, useMergeDown } from '@/composables/useMergeDown';
@@ -582,4 +584,249 @@ test('with no cells layer above the base, undoing that merge leaves none in use 
   project.undo();
   await settle(project);
   expect(state()).toEqual([id, 'vector', null]);
+});
+
+// Groups (docs/model.md R3, R10): pressing takes a whole outermost group and leaves no record of it; a merge between
+// vector layers moves one whole.
+const basePixels = (project) => {
+  const { canvas } = project.baseLayer;
+  return [...canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data];
+};
+const moved = (project, key, dx, dy) => project.updateShapes([[key, transformed(project.shapes.get(key), translation(dx, dy))]]);
+
+test('R3: merging down a vector layer with a group presses it as it shows', async () => {
+  const { project } = await drawing();
+  const a = project.addShape(rectShape(2, 2, 14, 10, { fill: '#ff0000' }));
+  const b = project.addShape(ellipseShape(8, 6, 22, 20, { fill: '#0044aa', stroke: '#ffee00', width: 1.5 }));
+  const c = project.addShape(rectShape(4, 14, 18, 24, { fill: '#00aa00' }));
+  const inner = project.groupShapes([a, b]), outer = project.groupShapes([inner, c]);
+  moved(project, inner, 3, 2);
+  moved(project, outer, 4, 8);
+  await settle(project);
+  const cells = cellsKey(project), grouped = new Map(project.shapes);
+
+  // The same shapes out of their groups, pressed: what the group's merge has to match.
+  project.ungroupShapes([outer]);
+  project.ungroupShapes([inner]);
+  expect(project.mergeDown('vector')).toBe(true);
+  await settle(project);
+  const pixels = basePixels(project);
+  project.undo();
+  project.undo();
+  project.undo();
+  await settle(project);
+  expect(project.shapes).toEqual(grouped);
+
+  for (const merge of [() => project.mergeDown('vector'), () => project.bake()]) {
+    expect(project.canBake).toBe(true);
+    await merge();
+    await settle(project);
+    expect(project.shapes.size).toBe(0); // no group record left
+    expect(project.canBake).toBe(false);
+    expect(basePixels(project)).toEqual(pixels);
+    expect(cellsKey(project)).toEqual(cells);
+    project.undo();
+    await settle(project);
+    expect(project.shapes).toEqual(grouped);
+  }
+});
+
+test('R3: a merge that presses one shape of a group presses the whole group, and leaves no group record behind', async () => {
+  const { project, workspace } = await drawing();
+  const under = project.addShape(rectShape(16, 2, 26, 10, { fill: '#888888' })); // under b alone, which only the group brings
+  const a = project.addShape(rectShape(2, 2, 8, 8, { fill: '#ff0000' }));
+  const b = project.addShape(rectShape(18, 4, 24, 8, { fill: '#0044aa' }));
+  const c = project.addShape(rectShape(2, 20, 8, 26, { fill: '#00ff00' }));
+  const apart = project.addShape(rectShape(20, 30, 28, 38, { fill: '#ffffff' }));
+  const inner = project.groupShapes([a, b]), outer = project.groupShapes([inner, c]);
+  await settle(project);
+  const cells = cellsKey(project), grouped = new Map(project.shapes);
+  expect([...project.pressedKeys([a])].sort()).toEqual([under, a, b, c].sort());
+
+  const merges = [
+    () => project.mergeDown('vector', { c0: 2, r0: 1, c1: 3, r1: 2 }), // a rect touching a alone
+    () => expect(project.mergeShapes([outer])).toBe(true), // VECTOR's Merge down with the group selected
+    () => { // and with a shape selected two groups in
+      workspace.pickLayer('vector');
+      project.stepIntoGroup(inner);
+      workspace.vectorSelected = [a];
+      useMergeDown().mergePicked(workspace);
+      expect([workspace.vectorSelected, workspace.groupPath]).toEqual([[], []]);
+    },
+  ];
+  for (const merge of merges) {
+    merge();
+    await settle(project);
+    expect(keys(project)).toEqual([apart]);
+    expect(cellsKey(project)).toEqual(cells);
+    project.undo();
+    await settle(project);
+    expect(project.shapes).toEqual(grouped);
+    expect(isGroup(project.shapes.get(outer))).toBe(true);
+  }
+});
+
+test('R3: a guide in a pressed group stays a shape, out of the group, where it was', async () => {
+  const { project } = await drawing();
+  const a = project.addShape(rectShape(2, 2, 14, 10, { fill: '#ff0000' })), id = project.shapes.get(a).layer ?? 'vector';
+  const guide = project.addShape(rectShape(2, 20, 14, 26, { fill: '#00ff00' }));
+  project.setGuide([guide], true);
+  const inner = project.groupShapes([guide]);
+  expect(useMergeDown().hasAny(id)).toBe(true);
+  const outer = project.groupShapes([a, inner]);
+  moved(project, outer, 5, 3);
+  await settle(project);
+  const cells = cellsKey(project), at = placedShapes(project).get(guide).m;
+  const stays = () => {
+    expect(keys(project)).toEqual([guide]);
+    const record = project.shapes.get(guide);
+    expect([record.in, record.guide, record.m, record.layer]).toEqual([undefined, true, at, undefined]);
+    expect(placedShapes(project).has(guide)).toBe(true);
+    expect(project.layerById(id)?.kind).toBe('vector'); // the layer stays with its guide
+  };
+  expect(project.mergeDown(id)).toBe(true); // into the base
+  await settle(project);
+  stays();
+  expect(cellsKey(project)).toEqual(cells);
+  project.undo();
+  const under = project.addLayer('cells', 'base'); // into a drawing layer
+  await settle(project);
+  expect(project.mergeDown(id)).toBe(true);
+  await settle(project);
+  stays();
+  expect(project.paintOf(under).hasPaint).toBe(true);
+});
+
+// A guide in a pressed group comes out of it, its transform its groups' times its own: two groups each 200 times as big
+// make one no file keeps, and a file with it would lose every shape.
+test('R3: a merge that would lift a guide no file could keep out of its group is refused, saying why', async () => {
+  const { project } = await drawing();
+  const a = project.addShape(rectShape(2, 2, 14, 10, { fill: '#ff0000' })), id = project.shapes.get(a).layer ?? 'vector';
+  const guide = project.addShape(rectShape(2, 20, 14, 26, { fill: '#00ff00' }));
+  project.setGuide([guide], true);
+  const grow = (key) => project.updateShapes([[key, transformed(project.shapes.get(key), [200, 0, 0, 200, 0, 0])]]);
+  const inner = project.groupShapes([guide]);
+  grow(inner);
+  const outer = project.groupShapes([a, inner]);
+  grow(outer);
+  await settle(project);
+  const refused = async (merge) => {
+    const state = () => [project.shapes, project.layers.map((layer) => layer.id), project.history.version, cellsKey(project)];
+    const before = state();
+    toastMessage.value = null;
+    expect(await merge(), String(merge)).toBeFalsy();
+    await settle(project);
+    expect(toastMessage.value, String(merge)).toBe('A guide in that group is stretched too far to come out of it, so nothing changed.');
+    expect(state(), String(merge)).toEqual(before);
+  };
+  await refused(() => project.mergeDown(id)); // pressed into the base
+  await refused(() => project.mergeShapes([a]));
+  await refused(() => project.bake());
+  await refused(() => project.mergeShapesIntoPicture(id));
+  project.setLayerChars(id, { chars: '▚▞', solids: 0 }); // by way of a drawing layer
+  project.commitLayerChars();
+  await settle(project);
+  await refused(() => project.mergeDown(id));
+  project.undo();
+  project.addLayer('cells', 'base'); // into a drawing layer
+  await settle(project);
+  await refused(() => project.mergeDown(id));
+});
+
+test('a group of guides alone is nothing to merge', async () => {
+  const { project } = await drawing();
+  const guide = project.addShape(rectShape(2, 20, 14, 26, { fill: '#00ff00' })), id = project.shapes.get(guide).layer ?? 'vector';
+  project.setGuide([guide], true);
+  project.groupShapes([guide]);
+  expect(useMergeDown().hasAny(id)).toBe(false);
+});
+
+test('R10: a vector layer merged into another moves its groups whole, above that layer\'s own', async () => {
+  const { project, workspace } = await drawing();
+  const own = project.addShape(rectShape(2, 2, 20, 20, { fill: '#888888' }));
+  const ownB = project.addShape(rectShape(4, 4, 18, 18, { fill: '#444444' }));
+  const ownGroup = project.groupShapes([own, ownB]);
+  const upper = project.addLayer('vector', 'vector');
+  workspace.pickLayer(upper);
+  const a = project.addShape(rectShape(6, 6, 14, 14, { fill: '#ff0000' }));
+  const b = project.addShape(rectShape(10, 10, 18, 18, { fill: '#0044aa' }));
+  const c = project.addShape(rectShape(12, 4, 24, 12, { fill: '#00ff00' }));
+  const inner = project.groupShapes([a, b]), outer = project.groupShapes([inner, c]);
+  const alone = project.addShape(rectShape(2, 24, 10, 30, { fill: '#ffff00' }));
+  await settle(project);
+  const cells = cellsKey(project), before = new Map(project.shapes);
+  const theirs = [a, b, c, inner, outer];
+  // Moved: on the first layer, links and numbers among siblings as they were, and the top ones above the layer's own.
+  const movedWhole = () => {
+    for (const key of theirs) {
+      const record = project.shapes.get(key), was = before.get(key);
+      expect([record.layer, record.in], key).toEqual([undefined, was.in]);
+      if (was.in) expect(record.z, key).toBe(was.z);
+    }
+    expect(project.shapes.get(outer).z).toBeGreaterThan(project.shapes.get(ownGroup).z);
+    expect([own, ownB].map((key) => project.shapes.get(key))).toEqual([own, ownB].map((key) => before.get(key)));
+  };
+
+  expect(project.mergeDown(upper)).toBe(true); // the whole layer
+  await settle(project);
+  movedWhole();
+  expect(project.shapes.get(alone).layer).toBeUndefined();
+  expect(project.layerById(upper)).toBeUndefined();
+  expect(cellsKey(project)).toEqual(cells);
+  project.undo();
+  await settle(project);
+  expect(project.shapes).toEqual(before);
+
+  expect(project.mergeShapes([outer])).toBe(true); // the group selected
+  await settle(project);
+  movedWhole();
+  expect(project.shapes.get(alone).layer).toBe(upper);
+  expect(cellsKey(project)).toEqual(cells);
+  project.undo();
+
+  // A shape picked inside it brings the whole group, and with the group you're in now under another layer than the one
+  // picked, you're out of it: what's drawn next goes where LAYERS says. The same when redo moves it again.
+  project.stepIntoGroup(inner);
+  expect(project.mergeShapes([a])).toBe(true);
+  await settle(project);
+  movedWhole();
+  expect(project.shapes.get(alone).layer).toBe(upper);
+  expect([workspace.pickedLayer, workspace.groupPath]).toEqual([upper, []]);
+  project.undo();
+  project.stepIntoGroup(outer);
+  project.redo();
+  expect([workspace.pickedLayer, workspace.groupPath]).toEqual([upper, []]);
+});
+
+test('R3: Bake keeps a group\'s records in an animation and bakes its shapes\' colors', async () => {
+  const { project } = await drawing();
+  const a = project.addShape(rectShape(2, 2, 10, 10, { fill: '#ff0000' }));
+  const b = project.addShape(rectShape(14, 2, 22, 10, { fill: '#00ff00' }));
+  const g = project.groupShapes([a, b], 'Pair');
+  project.addFrame('blank');
+  moved(project, g, 3, 3);
+  project.showFrame(0);
+  Object.assign(project, SLIDERS);
+  const records = () => project.frames.map((_, i) => {
+    project.showFrame(i);
+    return project.shapes.get(g);
+  });
+  const was = records();
+  project.showFrame(0);
+  await project.bake();
+  await settle(project);
+  const now = records();
+  expect(now).toEqual(was);
+  expect(now[0]).toBe(was[0]); // handed back, not made again (a later frame's is resolved from its keys anew)
+  for (const [i, group] of now.entries()) {
+    project.showFrame(i);
+    expect(isGroup(group), `frame ${i}`).toBe(true);
+    expect([a, b].map((key) => project.shapes.get(key).in), `frame ${i}`).toEqual([g, g]);
+    expect(project.shapes.get(a).fill, `frame ${i}`).not.toBe('#ff0000');
+    expect(project.shapes.get(b).fill, `frame ${i}`).not.toBe('#00ff00');
+  }
+  project.showFrame(0);
+  project.undo();
+  project.showFrame(0);
+  expect(project.shapes.get(a).fill).toBe('#ff0000');
 });

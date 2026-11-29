@@ -129,6 +129,23 @@ export const styledKeys = (shapes, keys) => keys.flatMap((key) => (isGroup(shape
   ? descendantsOf(shapes, key).filter((k) => !isGroup(shapes.get(k)) && !isArt(shapes.get(k)))
   : [key]));
 
+// The records once a merge has pressed the leaves taken (keys; a guide among them stays, as it draws nothing): those are
+// gone, and the outermost group of each with every group in it. A guide in one of those stays, at the top level, where it
+// was, at that group's z.
+export function pressedOut(shapes, taken) {
+  const topOf = (key) => ancestorsOf(shapes, key).at(-1) ?? key;
+  const pressed = (key) => taken.has(key) && !shapes.get(key).guide;
+  const tops = new Set([...shapes.keys()].filter(pressed).map(topOf));
+  const out = new Map();
+  for (const [key, record] of shapes) {
+    if (pressed(key)) continue;
+    const top = topOf(key);
+    if (!tops.has(top)) out.set(key, record);
+    else if (record.guide) out.set(key, withShape(record, { m: worldMatrixOf(shapes, key), z: shapes.get(top).z, in: undefined }));
+  }
+  return out;
+}
+
 // What's in a group, where it shows (a follower on its path, placed with aspect), as a box in the group's own space round
 // the curves (curveBounds), or null for an empty group.
 export function groupBounds(shapes, key, aspect = 1) {
