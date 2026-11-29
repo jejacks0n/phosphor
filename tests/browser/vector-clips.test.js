@@ -842,6 +842,14 @@ test('R18: a box over only a blank cell that shows takes the art layer, and over
   expect([over(2.1), over(3.5)]).toEqual([[key], []]);
 });
 
+test('R18: a box over only the second column of a two-column character whose middle is on the clip\'s right edge takes it', async () => {
+  const { project } = await drawing();
+  const wide = makeArt({ z: 0, m: [1, 0, 0, 1, 0, 4], art: { cols: 2, rows: 1, cells: [[0, '漢', BLUE, YELLOW], [1, null, BLUE, YELLOW]] } });
+  const { keys: [key] } = await clipped(project, [wide], [box(0, 0, 1, 40)]); // its middle, x 1, on the right edge
+  expect(keptCells(placed(project, key)).map(([i]) => i)).toEqual([0, 1]);
+  expect(shapesTouching(placedShapes(project), { x0: 1.5, y0: 5, x1: 1.9, y1: 6 })).toEqual([key]); // the second column only
+});
+
 // As an art layer under no clip has its whole box, drawn on or not.
 test('R18: an art layer under a clip has the box of the cells that show, drawn on or not: the group\'s, a merge\'s and a copy\'s', async () => {
   const blank = (cells) => makeArt({ z: 0, m: [1, 0, 0, 1, 0, 4], art: { cols: 4, rows: 2, cells } }); // the second row blank
@@ -1576,7 +1584,7 @@ test('the traces of what a clip cuts away are thin, faint and gray, not the acce
   const cs = getComputedStyle(cut);
   expect([cs.stroke, cs.opacity, cs.strokeWidth, cs.strokeDasharray]).toEqual([colorOf('var(--text-muted, #888)'), '0.4', '1px', 'none']);
   expect(cs.stroke).not.toBe(colorOf('var(--accent, #4aa3ff)'));
-  expect(getComputedStyle(drawn(host, 'path.outline.cut')[0].closest('.vector-halo') ?? cut).display).toBe('inline');
+  expect(getComputedStyle(host.querySelector('.vector-halo path.outline.cut')).display).toBe('none'); // no halo under it
 });
 
 test('a Blank frame\'s carried outlines are cut to the clips over their shapes', async () => {

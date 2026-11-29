@@ -16,9 +16,9 @@ under Unreleased.
 - On VECTOR, a shape can be a **clip** that shows the rest of its group only inside it. **Make clip** (a button after
   Ungroup, the right-click menu and the command list) groups the selected shapes with the one on top as the clip, which
   draws nothing itself. A double-click steps in, where the clip is dotted black and white, what it cuts away is traced
-  in thin gray lines, and the clip moves and reshapes as any shape. A group the clip hides whole shows the clip's dotted outline,
-  where a click takes the group. An art layer under a clip shows by whole cells. **Release clip** makes it an ordinary
-  shape again.
+  in thin gray lines, and the clip moves and reshapes as any shape. A group the clip hides whole shows the clip's dotted
+  outline, where a click takes the group. An art layer under a clip shows by whole cells. **Release clip** makes it an
+  ordinary shape again.
 - A **right-click menu** on VECTOR: Group, Ungroup, Make clip, Release clip, Step into group, Step out, Duplicate, To
   front, To back, Delete, Join, Add and Subtract, with their keys, the ones that can't run now grayed with the reason.
   The command list has them too.
