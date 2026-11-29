@@ -5,7 +5,7 @@
 // frames. Owns _arrived (what the frame held on arrival), _noted (what noteFrame last saw) and _builder (what
 // builds frames for playing, and what it was prepared for).
 import FrameBuilder from '@/document/FrameBuilder.js';
-import { BASE, CUT, EMPTY_STATE, carriedInto, cellState, dropStrays, frameDiff, isEmptyState, newFrame, paintImage, passedOn, resolveOver, sameChanges, staysAt, withEases } from '@/document/frames.js';
+import { BASE, CUT, EMPTY_STATE, carriedInto, cellState, dropStrays, frameDiff, isEmptyState, newFrame, paintImage, passedOn, resolveOver, sameChanges, sameState, staysAt, withEases } from '@/document/frames.js';
 import { pack } from '@/document/changes.js';
 import { cellKey, parseKey } from '@/document/editCells.js';
 import { cellIndex, charRowsOf } from '@/lib/Cells.js';
@@ -197,6 +197,14 @@ function ownChanges(project, previous) {
     else own.set(key, shape ? cellState(shape, 0, 0) : EMPTY_STATE);
     if (set?.size && set.size < partsOf(shape).length) parts.set(key, set);
   }
+  // A change the frame made stays its own while the frame still shows it, though what carries in has come to match it,
+  // or leaves nothing for an erase to erase: an Undo can change that again, and the frame must show what it did. A
+  // shape's record is decided above (kept); only its erase is left. Edited to match, it shows otherwise and goes.
+  const layers = new Set(frameLayers(project));
+  for (const [key, state] of frame.changes) {
+    if (own.has(key) || !(isShapeKey(key) ? isEmptyState(state) : layers.has(keyLayer(key).id))) continue;
+    if (sameState(cellState(state.cell, state.top, state.bottom), live.get(key) ?? EMPTY_STATE)) own.set(key, state);
+  }
   return { own, tweened: inherited.tweened, parts: parts.size ? parts : null };
 }
 
@@ -293,6 +301,10 @@ function settleFrame(project, { keys = false, stay = false } = {}) {
   note(project);
   if (!keys) keepShown(project); // what's about to change which frames there are can cut a shape's key frames off
 }
+
+// Whether the frame showing has records of its own for an undo to keep up: in a movie, and in what was one, down to one
+// frame (outside a room: what's shared has no frames).
+const recorded = (project) => project.hasFrames || (!project._sharing && project.currentFrame.changes.size > 0);
 
 // An edit on the frame showing undone (before: shapesBefore's): what the frame set of each shape it had of its own, as
 // the edit found it, keys and easings, so a key the edit changed or took away comes back as it was, though the value it
@@ -1026,7 +1038,7 @@ export const animationActions = {
   // it had of its own then is [key, shape, held], held what it set of it, for putShapesBack. Nothing on a still: the
   // ledger's values are right there.
   shapesBefore(keys, shapes, start) {
-    if (!this.hasFrames) return [];
+    if (!recorded(this)) return [];
     const { inherits } = inheritance(this);
     return keys.map((key) => {
       if (start?.changes.get(key)?.cell) {
@@ -1038,18 +1050,26 @@ export const animationActions = {
   },
 
   // Undoing or redoing an edit on a frame: its shapes as shapesBefore said, or as the edit left them, whatever the ledger
-  // kept from the frame's earlier strokes, which a frame change since can have left behind.
-  putShapesBack(before) {
-    if (!this.hasFrames || !before.length) return;
-    const { shapeOf } = inheritance(this), next = new Map(this.shapes);
-    for (const [key, shape] of before) {
-      const now = shape === undefined ? shapeOf(key) : shape;
-      if (now) next.set(key, now);
-      else next.delete(key);
+  // kept from the frame's earlier strokes, which a frame change since can have left behind. Undoing, the cells the edit
+  // changed that the frame had of its own (owned) are handed back to it, and the note keeps those it still shows.
+  putShapesBack(before, owned = []) {
+    if (!recorded(this)) return;
+    if (before.length) {
+      const { shapeOf } = inheritance(this), next = new Map(this.shapes);
+      for (const [key, shape] of before) {
+        const now = shape === undefined ? shapeOf(key) : shape;
+        if (now) next.set(key, now);
+        else next.delete(key);
+      }
+      this.shapes = next;
+      putKeysBack(this, before);
+      this.refreshShapes();
     }
-    this.shapes = next;
-    putKeysBack(this, before);
-    this.refreshShapes();
+    if (!owned.length) return;
+    this.currentFrame.changes = new Map([...this.currentFrame.changes, ...owned]);
+    this.staleFrames(this.frame);
+    this._noted = null;
+    note(this);
   },
 
   // A frame's kind, changes and parts set from outside (a Clear, and its undo), and shown as the frame now resolves.
