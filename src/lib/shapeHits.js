@@ -2,6 +2,7 @@
 // kept for it (the shapes' paths in grid pixels, or on screen where a hit's aspect says; tolerances in grid pixels
 // across).
 import { isArt } from '@/document/artLayers.js';
+import { cellShows, clipGroupOf, clipsOf, cutBox, insideClips } from '@/document/clips.js';
 import { curveBounds, onScreen, pathData, stacked, strokeAlign, strokeOf, strokeReach, strokeSide } from '@/document/shapes.js';
 
 let context = null;
@@ -18,19 +19,31 @@ export function sidePath(shape, side, pad = 0, k = 1) {
   return path;
 }
 
-// An art layer: anywhere in its box. A guide: within tol of its outline alone. Otherwise on its fill (under its fill rule: a hole isn't on it), or within tol of its outline (or of its stroke's edge,
+// The clips that limit a leaf's hits: those over it, but for the groups stepped into (inside, outermost first).
+export const limitsOn = (shape, inside) => clipsOf(shape).filter(({ group }) => !inside.includes(group));
+
+// Under clips (clips.js) a shape is hit only where it shows, unless their group is stepped into (inside). A clip itself
+// is hit only when its group is in open, and then as a guide is.
+// An art layer: anywhere in its box (under clips, on a cell that shows: R18). A guide: within tol of its outline alone. Otherwise on its fill (under its fill rule: a hole isn't on it), or within tol of its outline (or of its stroke's edge,
 // caps and joins as it draws them; a stroke inside or outside the outline, or to a side of it, only there).
 // aspect (pixelAspect): the shape and the point are tested on screen (onScreen), as the shape is drawn, and tol is in
 // screen units (a grid pixel across).
-export function hitsShape(shape, x, y, tol, aspect = 1) {
+export function hitsShape(shape, x, y, tol, aspect = 1, inside = [], open = inside) {
+  // Asked of the placed leaf: onScreen's copy knows nothing of its clips.
+  const clip = clipGroupOf(shape), limits = limitsOn(shape, inside);
+  if (clip && !open.includes(clip)) return false;
   if (isArt(shape)) { // anywhere in its box, drawn on or not
     const { x0, y0, x1, y1 } = curveBounds(shape);
-    return x >= x0 - tol && x <= x1 + tol && y >= y0 - tol && y <= y1 + tol;
+    if (x < x0 - tol || x > x1 + tol || y < y0 - tol || y > y1 + tol) return false;
+    if (!limits.length) return true;
+    const { cols, rows } = shape.art, within = (v, most) => Math.min(most - 1, Math.max(0, Math.floor(v)));
+    return cellShows(shape, within((y - y0) / 2, rows) * cols + within(x - x0, cols), limits);
   }
+  if (limits.length && !insideClips(x, y, limits)) return false;
   shape = onScreen(shape, aspect);
   y *= aspect;
   const c = ctx(), path = new Path2D(pathData(shape)), { rule, cap, join, miter } = strokeOf(shape);
-  if (shape.guide) { // it draws nothing: only its outline, as VECTOR shows it, within tol
+  if (shape.guide || clip) { // it draws nothing: only its outline, as VECTOR shows it, within tol
     Object.assign(c, { lineWidth: 2 * tol, lineCap: 'round', lineJoin: 'round' });
     return c.isPointInStroke(path, x, y);
   }
@@ -48,30 +61,50 @@ export function hitsShape(shape, x, y, tol, aspect = 1) {
 }
 
 // The keys of the shapes at (x, y), topmost first, found as they're asked for. art false: art layers pass unseen.
-// rank: a shape's vector layer's place in the stack (the store's shapeRank), which comes before its z. aspect: hitsShape's.
-export function* shapesAt(shapes, x, y, tol, art = true, rank = null, aspect = 1) {
+// rank: a shape's vector layer's place in the stack (the store's shapeRank), which comes before its z. aspect, inside and
+// open: hitsShape's.
+export function* shapesAt(shapes, x, y, tol, art = true, rank = null, aspect = 1, inside = [], open = inside) {
   const order = stacked(shapes, rank).filter(([, shape]) => art || !isArt(shape));
-  for (let i = order.length - 1; i >= 0; i--) if (hitsShape(order[i][1], x, y, tol, aspect)) yield order[i][0];
+  for (let i = order.length - 1; i >= 0; i--) if (hitsShape(order[i][1], x, y, tol, aspect, inside, open)) yield order[i][0];
 }
 
 // The key of the topmost shape at (x, y), or null. art false: art layers pass unseen (the Node tool has no points on them).
-export const shapeAt = (shapes, x, y, tol, art = true, rank = null, aspect = 1) => shapesAt(shapes, x, y, tol, art, rank, aspect).next().value ?? null;
+export const shapeAt = (...args) => shapesAt(...args).next().value ?? null; // shapesAt's arguments
+
+// Whether a box meets a cell that shows of an art layer under clips.
+function touchesArt(shape, { x0, y0, x1, y1 }, limits) {
+  const { m, art: { cols, rows } } = shape;
+  for (let row = Math.max(0, Math.floor((y0 - m[5]) / 2)); row < rows && m[5] + 2 * row <= y1; row++) {
+    for (let col = Math.max(0, Math.floor(x0 - m[4])); col < cols && m[4] + col <= x1; col++) if (cellShows(shape, row * cols + col, limits)) return true;
+  }
+  return false;
+}
 
 // The keys of the shapes a box (grid pixels) touches, bottom to top: wholly inside it, or its fill or stroke
 // found at points sampled over where the two overlap. aspect: hitsShape's (a stroke reaches 1 / aspect as far down).
+// inside: the groups stepped into, as hitsShape's: under other clips a shape's box is cut to theirs, an art layer is
+// touched on a cell that shows, and a clip is passed over unless its group is one of them.
 // ponytail: about 4000 samples a shape, each grown by half the spacing, so over a big overlap a shape that
-// close to the box's edge counts; exact geometry (curves against the box's edges) if that's ever noticed.
-export function shapesTouching(shapes, { x0, y0, x1, y1 }, rank = null, aspect = 1) {
+// close to the box's edge counts; exact geometry (curves against the box's edges) if that's ever noticed. "Wholly
+// inside" under a clip goes by the clip's box, so a shape whose box alone meets a round clip counts.
+export function shapesTouching(shapes, box, rank = null, aspect = 1, inside = []) {
+  const { x0, y0, x1, y1 } = box;
   return stacked(shapes, rank).filter(([, shape]) => {
-    const b = curveBounds(shape), pad = strokeReach(shape), padY = pad / aspect;
-    if (b.x0 >= x0 && b.y0 >= y0 && b.x1 <= x1 && b.y1 <= y1) return true;
+    const clip = clipGroupOf(shape), limits = limitsOn(shape, inside);
+    if (clip && !inside.includes(clip)) return false;
+    if (isArt(shape) && limits.length) return touchesArt(shape, box, limits);
+    const b = curveBounds(shape), pad = strokeReach(shape), padY = pad / aspect, cut = (of) => cutBox(of, limits, curveBounds);
+    const whole = cut(b);
+    if (whole && whole.x0 >= x0 && whole.y0 >= y0 && whole.x1 <= x1 && whole.y1 <= y1) return true;
     if (isArt(shape)) return b.x0 <= x1 && b.x1 >= x0 && b.y0 <= y1 && b.y1 >= y0; // its box, touched
-    const ax = Math.max(x0, b.x0 - pad), ay = Math.max(y0, b.y0 - padY), bx = Math.min(x1, b.x1 + pad), by = Math.min(y1, b.y1 + padY);
+    const reach = cut({ x0: b.x0 - pad, y0: b.y0 - padY, x1: b.x1 + pad, y1: b.y1 + padY });
+    if (!reach) return false;
+    const ax = Math.max(x0, reach.x0), ay = Math.max(y0, reach.y0), bx = Math.min(x1, reach.x1), by = Math.min(y1, reach.y1);
     if (ax > bx || ay > by) return false;
     const step = Math.max(0.5, Math.sqrt(((bx - ax) * (by - ay) * aspect) / 4000)); // on screen, as tol is
     const nx = Math.ceil((bx - ax) / step), ny = Math.ceil(((by - ay) * aspect) / step);
     for (let j = 0; j <= ny; j++) {
-      for (let i = 0; i <= nx; i++) if (hitsShape(shape, ax + ((bx - ax) * i) / (nx || 1), ay + ((by - ay) * j) / (ny || 1), step / 2, aspect)) return true;
+      for (let i = 0; i <= nx; i++) if (hitsShape(shape, ax + ((bx - ax) * i) / (nx || 1), ay + ((by - ay) * j) / (ny || 1), step / 2, aspect, inside)) return true;
     }
     return false;
   }).map(([key]) => key);

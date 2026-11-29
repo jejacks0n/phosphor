@@ -20,7 +20,7 @@ import { charRowsOf } from '../lib/Cells.js';
 import { coverageOf } from '../lib/GlyphCoverage.js';
 import { cellKey } from './editCells.js';
 import { isArt } from './artLayers.js';
-import { clipsOf, keptCells, shownBounds } from './clips.js';
+import { clipsOf, keptCells, overlapBounds } from './clips.js';
 import { dirtyRect, invert, isGradient, multiply, onScreen, pathData, scaling, shapeBounds, stacked, strokeAlign, strokeOf } from './shapes.js';
 import { sidePath } from '../lib/shapeHits.js';
 import { measure } from './pathLength.js';
@@ -124,8 +124,8 @@ export default class ShapeLayer {
       this.#paths = new WeakMap();
       if (shapes.size || this.#shapes.size) bounds.push({ x: 0, y: 0, w: this.#base.cols, h: this.#base.rows });
     }
-    // A box with nothing to show (a clip took it all) has no place: it's left out.
-    const shown = (shape) => { const box = shownBounds(shape, aspect); return clipsOf(shape).length && !(box.w && box.h) ? null : box; };
+    // A box with nothing to show (a clip took it all) has no place: overlapBounds leaves it out.
+    const shown = (shape) => overlapBounds(shape, aspect);
     for (const [key, shape] of shapes) {
       const was = this.#shapes.get(key);
       if (was === shape) continue;

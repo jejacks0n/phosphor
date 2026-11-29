@@ -87,46 +87,59 @@ export function insideClips(x, y, entries) {
   }));
 }
 
-const kept = new WeakMap(); // art leaf under clips -> the cells of its art that show
+const leads = new WeakMap(); // art -> the indexes of the cells its two-column characters start at
 
-// The cells (art.cells' entries) of an art layer that show: all of them under no clip, else those whose middle is inside
-// the clips (R18). A two-column character's middle is the two columns', and the entry at its second goes with it.
-export function keptCells(leaf) {
-  const { m, art } = leaf, entries = clipsOf(leaf);
-  if (!entries.length) return art.cells;
-  let out = kept.get(leaf);
+function leadsOf(art) {
+  let out = leads.get(art);
   if (out) return out;
-  let second = -1, shown = false; // a two-column character's second cell, and whether the two show
-  out = art.cells.filter(([i, char]) => {
-    if (i === second) return shown;
-    const col = i % art.cols, wide = !!char && isWideChar(char);
-    const shows = insideClips(m[4] + col + (wide ? 1 : 0.5), m[5] + 2 * Math.floor(i / art.cols) + 1, entries);
-    if (wide && col + 1 < art.cols) [second, shown] = [i + 1, shows];
-    return shows;
-  });
-  kept.set(leaf, out);
+  leads.set(art, out = new Set());
+  for (const [i, char] of art.cells) if (char && !(i % art.cols && out.has(i - 1)) && isWideChar(char)) out.add(i);
   return out;
+}
+
+// Whether the cell at index i of an art layer's own grid, drawn on or not, shows under entries: its middle is inside
+// them (R18). A two-column character's middle is the two columns', whichever of the two is asked.
+export function cellShows(leaf, i, entries) {
+  const { m, art } = leaf, wides = leadsOf(art), col = i % art.cols, second = col > 0 && wides.has(i - 1);
+  return insideClips(m[4] + col - (second ? 1 : 0) + (second || wides.has(i) ? 1 : 0.5), m[5] + 2 * Math.floor(i / art.cols) + 1, entries);
+}
+
+const kept = new WeakMap(); // art leaf under clips -> its cells that show under n of them, at [n]
+
+// The cells (art.cells' entries) of an art layer that show: all of them under no clip, else those cellShows says.
+// entries: clipsOf's, or a tail of them (the clips under some group).
+export function keptCells(leaf, entries = clipsOf(leaf)) {
+  if (!entries.length) return leaf.art.cells;
+  if (!kept.has(leaf)) kept.set(leaf, []);
+  return (kept.get(leaf)[entries.length] ??= leaf.art.cells.filter(([i]) => cellShows(leaf, i, entries)));
 }
 
 // The box of the cells an art layer under clips keeps, a two-column character's both columns (the second can be past
 // the layer's own box: Make art layer holds nothing there); w and h 0 with none.
-function keptBounds(leaf) {
+function keptBounds(leaf, entries) {
   const { m, art } = leaf;
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  for (const [i, char] of keptCells(leaf)) {
+  for (const [i, char] of keptCells(leaf, entries)) {
     const x = m[4] + (i % art.cols), y = m[5] + 2 * Math.floor(i / art.cols);
     x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + (char && isWideChar(char) ? 2 : 1)); y1 = Math.max(y1, y + 2);
   }
   return x1 > x0 ? { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } : { x: m[4], y: m[5], w: 0, h: 0 };
 }
 
-// A leaf's shapeBounds cut to its clips: where it can show (an art layer's, the box of the cells it keeps). With nothing
-// to show w or h is 0, and x and y then mean nothing (skip it).
-export function shownBounds(leaf, aspect = 1) {
-  const entries = clipsOf(leaf);
-  if (entries.length && isArt(leaf)) return keptBounds(leaf);
+// A leaf's shapeBounds cut to its clips (or to entries, a tail of them): where it can show (an art layer's, the box of
+// the cells it keeps). With nothing to show w or h is 0, and x and y then mean nothing (skip it).
+export function shownBounds(leaf, aspect = 1, entries = clipsOf(leaf)) {
+  if (entries.length && isArt(leaf)) return keptBounds(leaf, entries);
   const whole = shapeBounds(leaf, aspect);
   if (!entries.length) return whole;
   const { x, y, w, h } = whole, box = cutBox({ x0: x, y0: y, x1: x + w, y1: y + h }, entries, curveBounds);
   return box ? { x: box.x0, y: box.y0, w: box.x1 - box.x0, h: box.y1 - box.y0 } : { x, y, w: 0, h: 0 };
+}
+
+// The box a leaf overlaps others by (a redraw, a merge, a restack, a clipboard's canvas): shownBounds, or null for a
+// clip, which draws nothing, and for a leaf under clips with nothing to show.
+export function overlapBounds(leaf, aspect = 1) {
+  if (clipGroupOf(leaf)) return null;
+  const box = shownBounds(leaf, aspect);
+  return clipsOf(leaf).length && !(box.w && box.h) ? null : box;
 }

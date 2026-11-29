@@ -5,6 +5,7 @@ import { VERSION, clipboardHtml, moebiusData, readClipboardHtml } from '@/lib/cl
 import { flatBlock } from '@/store/project/selection.js';
 import { shapeBounds, transformed, translation, withShape } from '@/document/shapes.js';
 import { parentOf, resolveGroups } from '@/document/groups.js';
+import { overlapBounds, withClips } from '@/document/clips.js';
 import { useDrawingStore } from '@/store/DrawingStore';
 import { busyWhile } from '@/composables/useBusy';
 import { toast } from '@/composables/useToast';
@@ -130,13 +131,15 @@ export function handedItems({ html = null, text = null, png = null } = {}) {
 // The canvas a drawing made of shapes takes: their bounds (shapeBounds, strokes and all), out to whole cells so an art
 // layer keeps its place on them and nothing is cut mid-cell, no bigger than a drawing can be. { cols, lines, shapes }: the
 // shapes moved so the bounds' corner is the canvas's. keys: the keys they were copied from, which a group's members name;
-// the bounds are of what shows, and only what's in no group moves (with its group, the rest).
+// the bounds are of what shows (cut by clips; with clips hiding all of it, of everything), and only what's in no group
+// moves (with its group, the rest).
 function shapesCanvas(shapes, keys, aspect) {
   // One whose group isn't copied with it is at the top, as addShapes puts it.
   const records = new Map(shapes.map((shape, i) => [keys?.[i] ?? i, shape.in && !keys?.includes(shape.in) ? withShape(shape, { in: undefined }) : shape]));
+  const leaves = [...withClips(resolveGroups(records), records).values()];
+  const showing = leaves.map((leaf) => overlapBounds(leaf, aspect)).filter(Boolean);
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  for (const shape of resolveGroups(records).values()) {
-    const { x, y, w, h } = shapeBounds(shape, aspect);
+  for (const { x, y, w, h } of showing.length ? showing : leaves.map((leaf) => shapeBounds(leaf, aspect))) {
     [x0, y0, x1, y1] = [Math.min(x0, x), Math.min(y0, y), Math.max(x1, x + w), Math.max(y1, y + h)];
   }
   const dx = Math.floor(x0), dy = 2 * Math.floor(y0 / 2);

@@ -12,14 +12,16 @@
 // selected stop or point, Esc lets a stop go or stops editing; the rest are Vector select's (the arrows, Delete
 // with nothing selected, Esc then). A shape is found and edited where it shows (placedShapes: a follower on its path),
 // the pointer taken back through that transform to the shape's own pixels, so its points change as on any shape. A
-// shape in a group you're not in steps into its group (stepTo).
+// shape in a group you're not in steps into its group (stepTo). Clips are as Vector select has them (shapeHits.js), but
+// that a selected group's clip is reached too (reachOf).
 import { t } from '@/i18n/index.js';
 import { toast } from '@/composables/useToast';
 import { lockedAmong } from '@/store/project/shared.js';
 import { allPoints, apply, deletePoint, invert, moveHandle, movePoint, nearestOnOutline, splitAt, stacked, worldPoints } from '@/document/shapes.js';
 import { snappedEnd } from '@/tools/shapes.js';
 import { snapAlong, snapMode, snapPoint } from '@/lib/vectorSnap.js';
-import { shapeAt } from '@/lib/shapeHits.js';
+import { limitsOn, shapeAt } from '@/lib/shapeHits.js';
+import { clipGroupOf, insideClips } from '@/document/clips.js';
 import { gradientDrag, removeStop } from '@/tools/gradientHandles.js';
 import { handlePicker } from '@/tools/handlePick.js';
 import { placedShapes } from '@/document/followers.js';
@@ -109,6 +111,16 @@ const stepTo = (project, workspace, key) => {
 // The points (indices) of a shape in a box, grid pixels.
 const pointsIn = (shape, { x0, y0, x1, y1 }) => worldPoints(shape).flatMap((p, i) => (p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1 ? [i] : []));
 
+// What a press reaches of clips: the groups stepped into (inside), and those whose clip shapes can be hit (open), a
+// selected group's among them, so its clip is one click from its points.
+const reachOf = (workspace) => ({ inside: workspace.groupPath, open: [...workspace.groupPath, ...workspace.vectorSelected] });
+
+// Whether a box takes the shape: a point of it in the box that a press there could reach.
+function offers(shape, box, { inside, open }) {
+  const clip = clipGroupOf(shape), limits = limitsOn(shape, inside), points = worldPoints(shape);
+  return (!clip || open.includes(clip)) && pointsIn(shape, box).some((i) => !limits.length || insideClips(points[i].x, points[i].y, limits));
+}
+
 // A box let go: the edited shape's points in it taken (Shift: as well); with none edited, the top shape with
 // points in it edited, those taken. Let go where it was pressed: a click, on empty canvas, stops editing.
 function endMarquee(project, workspace) {
@@ -121,7 +133,8 @@ function endMarquee(project, workspace) {
   let key = project.shapes.has(workspace.vectorPoints) ? workspace.vectorPoints : null;
   const placed = placedShapes(project);
   if (!key) {
-    key = stacked(reachable(project, workspace, placed), project.shapeRank).reverse().find(([, shape]) => pointsIn(shape, box).length)?.[0];
+    const reach = reachOf(workspace);
+    key = stacked(reachable(project, workspace, placed), project.shapeRank).reverse().find(([, shape]) => offers(shape, box, reach))?.[0];
     if (!key || !stepTo(project, workspace, key)) return;
     workspace.vectorPoints = key;
     project.selectShapes([key]);
@@ -144,7 +157,8 @@ export default {
     if (workspace.vectorPoints && project.shapes.has(workspace.vectorPoints)) {
       if (handlesPress(ctx, pos, radius, event) || gradientDrag.line(ctx, pos, radius) || outlinePress(project, workspace, pos, unit, radius)) return true;
     }
-    const hit = shapeAt(reachable(project, workspace), pos.x, pos.y, radius / unit.x, false, project.shapeRank, project.pixelAspect); // an art layer has no points: passed over
+    const { inside, open } = reachOf(workspace);
+    const hit = shapeAt(reachable(project, workspace), pos.x, pos.y, radius / unit.x, false, project.shapeRank, project.pixelAspect, inside, open); // an art layer has no points: passed over
     if (!hit || hit === workspace.vectorPoints) { // empty canvas, or inside the shape edited: a box over points (end)
       drag = { kind: 'marquee', from: pos, shift: !!event?.shiftKey, empty: !hit };
       return true;

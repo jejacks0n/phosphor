@@ -21,6 +21,7 @@ import { ctx2d } from '@/lib/Canvas.js';
 import { hex2rgb, rgb2hex } from '@/lib/ColorUtils.js';
 import { afterPress, bytesHeld, groupLooks, keepGroups, layerName, levelCells, lockedAmong, paintFrom, putLayer, putStack, putStates, reached, recordsKept, shapesOfStack, stackState } from '@/store/project/shared.js';
 import { centerOf, pathOf, placedShapes } from '@/document/followers.js';
+import { overlapBounds, withClips } from '@/document/clips.js';
 import { setPartsAt } from '@/document/tweens.js';
 import { measure } from '@/document/pathLength.js';
 import { readSvgFile, svgLeftOut, svgRefusal } from '@/lib/SvgFile.js';
@@ -534,6 +535,7 @@ export const vectorActions = {
   // outermost group of each one in a group, and so on: what a merge presses into the base together, so that nothing shown
   // changes and no group is left half pressed. Never a guide, which draws nothing and stays a shape. layer: only the
   // shapes on the vector layer with that id.
+  // A shape under clips overlaps only where it shows, and a clip nothing; a clip named still brings its group.
   // ponytail: passes until nothing's added, each O(n²) over the shapes' bounds; a stacking-ordered sweep or a spatial
   // index if merges of many shapes lag.
   pressedKeys(keys, layer = null) {
@@ -541,16 +543,15 @@ export const vectorActions = {
     const within = keys.flatMap((key) => (isGroup(this.shapes.get(key)) ? descendantsOf(this.shapes, key) : [key]));
     const named = new Set(within.filter((key) => placed.has(key))), pressed = new Set([...named].filter((key) => !placed.get(key).guide));
     const top = new Map(order.map(([key]) => [key, ancestorsOf(this.shapes, key).at(-1)]));
+    const boxes = order.map(([, shape]) => overlapBounds(shape, this.pixelAspect));
     for (let size = -1; size !== pressed.size;) {
       size = pressed.size;
       for (const [key, shape] of order) if (shape.follow && (pressed.has(shape.follow.key) || named.has(shape.follow.key))) pressed.add(key);
       const groups = new Set([...pressed].map((key) => top.get(key)).filter(Boolean));
       for (const [key] of order) if (groups.has(top.get(key))) pressed.add(key);
       for (let i = order.length - 1; i >= 0; i--) { // top down: each one added is below, and looked at later
-        const [key, shape] = order[i];
-        if (!pressed.has(key)) continue;
-        const bounds = shapeBounds(shape, this.pixelAspect);
-        for (let j = i - 1; j >= 0; j--) if (!pressed.has(order[j][0]) && meets(bounds, shapeBounds(order[j][1], this.pixelAspect))) pressed.add(order[j][0]);
+        if (!pressed.has(order[i][0]) || !boxes[i]) continue;
+        for (let j = i - 1; j >= 0; j--) if (!pressed.has(order[j][0]) && boxes[j] && meets(boxes[i], boxes[j])) pressed.add(order[j][0]);
       }
     }
     return pressed;
@@ -826,14 +827,15 @@ export const vectorActions = {
   // just beneath the nearest beneath it (back); one with none there stays. To the top of its own vector layer (toFront)
   // or its bottom (toBack), keeping their own order. Every other pair keeps its order: the shapes are numbered again from
   // the bottom, and those whose number changed are the step. All among the records beside each (the same `in`: a
-  // group's members, or the top level), a group overlapping where its shapes show.
+  // group's members, or the top level), a group overlapping where its shapes show. A clip, and what clips hide, is
+  // passed by (a step past it would show nothing); one moving with nothing to show is measured whole.
   restackShapes(keys, direction) {
     const shapes = this.shapes, grouped = [...shapes.values()].some((shape) => shape.in || isGroup(shape));
     const layerOf = (key) => shapes.get(key).layer ?? 'vector', inOf = (key) => shapes.get(key).in ?? null;
-    const leaves = grouped ? resolveGroups(shapes) : shapes;
-    const boundsOf = (key) => (isGroup(shapes.get(key))
-      ? descendantsOf(shapes, key).filter((k) => leaves.has(k)).map((k) => shapeBounds(leaves.get(k), this.pixelAspect)).reduce(union, null)
-      : shapeBounds(leaves.get(key) ?? shapes.get(key), this.pixelAspect));
+    const leaves = grouped ? withClips(resolveGroups(shapes), shapes) : shapes;
+    const measure = (key, box) => (isGroup(shapes.get(key))
+      ? descendantsOf(shapes, key).filter((k) => leaves.has(k)).map((k) => leaves.get(k))
+      : [leaves.get(key) ?? shapes.get(key)]).map((leaf) => box(leaf, this.pixelAspect)).filter(Boolean).reduce(union, null);
     const moving = new Set(keys), up = direction === 'forward', changes = [];
     for (const level of grouped ? new Set(keys.filter((key) => shapes.has(key)).map(inOf)) : [null]) {
       let order = stacked(grouped ? [...shapes].filter(([key]) => inOf(key) === level) : shapes).map(([key]) => key);
@@ -848,9 +850,9 @@ export const vectorActions = {
         }
       } else for (const key of sequence) {
         if (!moving.has(key)) continue;
-        const at = order.indexOf(key), bounds = boundsOf(key);
+        const at = order.indexOf(key), bounds = measure(key, overlapBounds) ?? measure(key, shapeBounds);
         for (let i = at + (up ? 1 : -1); i >= 0 && i < order.length; i += up ? 1 : -1) {
-          const other = order[i], theirs = !moving.has(other) && layerOf(other) === layerOf(key) && boundsOf(other);
+          const other = order[i], theirs = !moving.has(other) && layerOf(other) === layerOf(key) && measure(other, overlapBounds);
           // Only past a shape on its own vector layer: the layers' order decides between two on different ones, so a step
           // past one of those would show nothing. An empty group overlaps nothing.
           if (!bounds || !theirs || !meets(bounds, theirs)) continue;

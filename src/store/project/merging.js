@@ -10,7 +10,7 @@ import { toast } from '@/composables/useToast';
 import { EMPTY_BASE, withPins, withoutPins } from '@/document/baseRecords.js';
 import { cellState } from '@/document/frames.js';
 import { makeArt, isArt } from '@/document/artLayers.js';
-import { finerStops, isGradient, isShape, shapeBounds, shapeFromStranger, stacked, withShape } from '@/document/shapes.js';
+import { finerStops, isGradient, isShape, shapeFromStranger, stacked, withShape } from '@/document/shapes.js';
 import { ancestorsOf, isGroup } from '@/document/groups.js';
 import { cellKey, parseKey, bakeEditCells, bakeEntry, mergeEntry, mergeKind, isPaintBlock, isFrozen, isLaid, ownEntry, shownEntry } from '@/document/editCells.js';
 import { loadImage } from '@/document/projectIO.js';
@@ -25,6 +25,7 @@ import { useWorkspaceStore } from '@/store/WorkspaceStore.js';
 import { afterPress, copyOf, over, bytesHeld, blackPicture, layerName, levelCells, paintFrom, putLayer, putSettings, putStack, readsOf, refusedHidden, stackState } from '@/store/project/shared.js';
 import { layerChars, lowerGroup, sameChars } from '@/document/layerInfo.js';
 import { placedShapes } from '@/document/followers.js';
+import { overlapBounds } from '@/document/clips.js';
 import { CHAR_KEYS, RESET_GROUPS, getSetting, groupDefaults } from '@/store/settings.js';
 import { shallowRef, toRaw } from 'vue';
 
@@ -172,7 +173,8 @@ function onBase(project, id, rect) {
 // all), with those beneath on it that overlap them, pressed into the base layer's pixels, where they stop being shapes.
 function pressLayer(project, id, rect, keys) {
   const area = rect && { x: rect.c0, y: 2 * rect.r0, w: rect.c1 - rect.c0 + 1, h: 2 * (rect.r1 - rect.r0 + 1) };
-  const named = keys ?? [...placedShapes(project)].filter(onLayerId(id)).filter(([, shape]) => !area || meets(shapeBounds(shape, project.pixelAspect), area)).map(([key]) => key);
+  const touched = (shape) => { const box = overlapBounds(shape, project.pixelAspect); return !!box && meets(box, area); }; // where it shows
+  const named = keys ?? [...placedShapes(project)].filter(onLayerId(id)).filter(([, shape]) => !area || touched(shape)).map(([key]) => key);
   // The whole layer goes too, unless it has guides: they're never pressed, so the layer stays with them.
   const guided = [...project.shapes].some((entry) => onLayerId(id)(entry) && entry[1].guide);
   const pressed = project.pressedKeys(named, id), whole = !rect && !keys && !guided;
