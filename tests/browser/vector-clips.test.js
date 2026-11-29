@@ -1,6 +1,8 @@
 // Vector clips (#271): a group's members marked clip cut what else is in the group as it's drawn, on the canvas, in the
-// cells it converts to, and in a built frame. Each test asserts red inside the clip and the base's own pixel outside.
-// Then Make clip and Release clip, and what every other edit does with a clip.
+// cells it converts to, and in a built frame: one clip, a union of several, nested ones, and an art layer by whole cells
+// (R18). A drawing test asserts red inside the clips and the base's own pixel outside. Then what a clip does to hits,
+// boxes, merges, restacking and copies, Make clip and Release clip, what every other edit does with a clip, and the
+// overlay's outlines and traces.
 import { test, expect, vi, onTestFinished } from 'vitest';
 import { createApp, h, nextTick } from 'vue';
 import { getActivePinia } from 'pinia';
@@ -96,6 +98,7 @@ test('nested clips show only where they overlap', async () => {
   expect(isRed(at(project, 20, 20))).toBe(true);
   expect(at(project, 8, 8)).toEqual(outside[0]);
   expect(at(project, 28, 28)).toEqual(outside[1]);
+  expect(at(project, 20, 8)).toEqual(outside[2]); // inside the inner clip, outside the outer
 });
 
 test('two clips in one group are a union, their overlap too, wound opposite ways', async () => {
@@ -108,6 +111,52 @@ test('two clips in one group are a union, their overlap too, wound opposite ways
   expect(isRed(at(project, 12, 12))).toBe(true); // in both
   expect(isRed(at(project, 20, 20))).toBe(true);
   expect(at(project, 20, 30)).toEqual(outside[0]);
+});
+
+test('a union of an evenodd clip with a hole and a nonzero one shows where either lets it, the hole only where the other is', async () => {
+  const outside = await bareAt([[14, 14], [33, 33]]);
+  const { project } = await drawing();
+  const ring = makeShape({ ...rectShape(5, 5, 30, 30, { rule: 'evenodd' }), more: [[true, rectShape(12, 12, 22, 22).points]] });
+  await clipped(project, [rectShape(0, 0, 40, 40, RED)], [ring, rectShape(16, 16, 26, 26)]);
+  expect([[8, 8], [18, 18], [27, 27]].map(([x, y]) => isRed(at(project, x, y)))).toEqual([true, true, true]); // the ring, the hole under the other, both
+  expect([at(project, 14, 14), at(project, 33, 33)]).toEqual(outside); // the hole alone, and past both
+});
+
+// Two clips marked in a group of the given keys: its key.
+async function clippedBy(project, keys, clips) {
+  const marks = clips.map((shape) => project.addShape(shape));
+  const group = project.groupShapes([...keys, ...marks]);
+  project.updateShapes(marks.map((key) => [key, withShape(project.shapes.get(key), { clip: true })]));
+  project.commitEdit();
+  await settle(project);
+  return { group, marks };
+}
+
+test('a union inside a union shows only where both let it', async () => {
+  const points = [[11, 6], [20, 11], [12, 20], [6, 6], [20, 20], [30, 6]];
+  const outside = await bareAt(points.slice(3));
+  const { project } = await drawing();
+  const { group } = await clipped(project, [rectShape(0, 0, 40, 40, RED)], [rectShape(4, 4, 14, 14), rectShape(10, 10, 24, 24)]);
+  await clippedBy(project, [group], [rectShape(8, 0, 40, 12), rectShape(0, 18, 16, 40)]);
+  expect(points.slice(0, 3).map(([x, y]) => isRed(at(project, x, y)))).toEqual([true, true, true]);
+  expect(points.slice(3).map(([x, y]) => at(project, x, y))).toEqual(outside); // in the inner union only, in both but neither's overlap, in the outer only
+});
+
+test('under a union of a curve and a box, off whole pixels, every change draws as everything drawn again', async () => {
+  const { project } = await drawing();
+  const shape = ellipseShape(3.3, 4.7, 33.6, 31.2, { ...RED, stroke: '#00ffff', width: 1.5 });
+  const { keys } = await clipped(project, [shape], [ellipseShape(6.2, 7.9, 21.7, 23.3), rectShape(17.45, 12.15, 29.35, 27.85)]);
+  expect(isRed(at(project, 14, 15))).toBe(true);
+  await asDrawnWhole(project);
+  const nudge = async (key, x, y) => {
+    project.updateShapes([[key, withShape(project.shapes.get(key), { m: [1, 0, 0, 1, x, y] })]]);
+    project.commitEdit();
+    await settle(project);
+    await asDrawnWhole(project);
+  };
+  await nudge(keys[1], 1.37, -0.61); // one clip
+  await nudge(keys[2], -2.13, 1.29); // the other
+  await nudge(keys[0], 0.71, 0.43); // the shape under them
 });
 
 test('moving only the clip draws again, and the canvas equals everything drawn again', async () => {
@@ -163,19 +212,22 @@ test('By shape converts the cells outside a clip as they are without the group',
   expect(after).not.toEqual(before);
 });
 
-test('Merge down of a shape in the group, Bake and Flatten press a clipped group in with the cells unchanged', async () => {
+test('Merge down of a shape in the group, Bake and Flatten press a clipped group in with the cells unchanged, under one clip or a union', async () => {
   // Merge down leaves the corner's marker a shape: it's only under a part of the red that the clip hides.
-  for (const [press, left] of [[(p, keys) => p.mergeShapes([keys[0]]), 1], [(p) => p.bake(), 0], [(p) => p.flattenDrawing({ layer: 'edit' }), 0]]) {
-    const { project } = await drawing({ cols: 30, rows: 30 });
-    const [outside] = await bareAt([[25, 25]]);
-    const { keys } = await clipped(project, [rectShape(0, 0, 30, 30, RED)], [rectShape(6, 6, 20, 16)]);
-    expect(isRed(at(project, 10, 10))).toBe(true);
-    expect(at(project, 25, 25)).toEqual(outside);
-    const cells = cellsKey(project);
-    await press(project, keys);
-    await settle(project);
-    expect(project.shapes.size).toBe(left);
-    expect(cellsKey(project)).toEqual(cells);
+  const one = [rectShape(6, 6, 20, 16)], union = [rectShape(6, 6, 14.3, 16), rectShape(14.3, 6, 20, 16), ellipseShape(9.6, 3.2, 17.7, 9.1)];
+  for (const clips of [one, union]) {
+    for (const [press, left] of [[(p, keys) => p.mergeShapes([keys[0]]), 1], [(p) => p.bake(), 0], [(p) => p.flattenDrawing({ layer: 'edit' }), 0]]) {
+      const { project } = await drawing({ cols: 30, rows: 30 });
+      const [outside] = await bareAt([[25, 25]]);
+      const { keys } = await clipped(project, [rectShape(0, 0, 30, 30, RED)], clips);
+      expect(isRed(at(project, 10, 10))).toBe(true);
+      expect(at(project, 25, 25)).toEqual(outside);
+      const cells = cellsKey(project);
+      await press(project, keys);
+      await settle(project);
+      expect(project.shapes.size, `${clips.length} clips`).toBe(left);
+      expect(cellsKey(project), `${clips.length} clips`).toEqual(cells);
+    }
   }
 });
 
@@ -286,15 +338,16 @@ test('R18: a two-column character is kept or dropped by the middle of the two to
   const wide = makeArt({ z: 0, m: [1, 0, 0, 1, 10, 10], art: { cols: 2, rows: 1, cells: [[0, '漢', BLUE, YELLOW], [1, null, BLUE, YELLOW]] } });
   const inside = box(10.7, 8, 11.2, 14); // the middle alone
   const halves = [box(10, 8, 10.7, 14), box(11.3, 8, 14, 14)]; // two clips, a union: both columns' own middles, not the two's
+  const bare = (await drawing()).project, k = bare._shapeLayer.scale, under = [10, 11].map((col) => pixel(bare, col * k, 10 * k));
   for (const [clips, kept] of [[[inside], true], [halves, false]]) {
     const { project } = await drawing();
     const { keys } = await clipped(project, [wide], clips);
-    const leaf = placed(project, keys[0]), k = project._shapeLayer.scale;
+    const leaf = placed(project, keys[0]);
     expect(keptCells(leaf).map(([i]) => i)).toEqual(kept ? [0, 1] : []);
     expect(project._shapeLayer.charAt(10, 5)).toBe(kept ? '漢' : undefined);
     expect([...project._shapeLayer.artCells()]).toEqual(kept ? ['10,5'] : []);
-    expect([10, 11].map((col) => [shownAt(project, col, 5).char, shownAt(project, col, 5).wide].join() === `漢,${col === 10 ? 'lead' : 'trail'}`)).toEqual([kept, kept]);
-    for (const col of [10, 11]) expect(pixel(project, col * k, 10 * k).join() === '0,0,255,255').toBe(kept);
+    expect([10, 11].map((col) => [shownAt(project, col, 5).char === '漢', shownAt(project, col, 5).wide])).toEqual(kept ? [[true, 'lead'], [true, 'trail']] : [[false, undefined], [false, undefined]]);
+    expect([10, 11].map((col) => pixel(project, col * k, 10 * k))).toEqual(kept ? [[0, 0, 255, 255], [0, 0, 255, 255]] : under);
     expect(shownBounds(leaf)).toMatchObject(kept ? { x: 10, y: 10, w: 2, h: 2 } : { w: 0, h: 0 });
   }
 });
