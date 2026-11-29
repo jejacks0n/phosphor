@@ -501,7 +501,8 @@ say whether its title says why, and open the GIF in a second page to watch it lo
   layer and draw a cell outside the circle (it shows while she's in, and not after Done); `out-of-order`: select a
   shape with an art layer above it, then one with a group above it, and read why Make clip is off; `back-out`: inside,
   with nothing selected, right-click and walk to Release clip, then Escape; `extremes`: a circle too small to hold any cell's middle,
-  and one drawn far larger than the canvas.
+  one drawn far larger than the canvas, and one dragged off both while inside: stepped out, its dotted outline still
+  shows, and a click on it takes the group.
 - Rated: yes, wants a key for Make clip (Cmd+K, its words, Enter is the path today)
 
 **Free time:** she'd try to drag a shape into a group from LAYERS, give the group a color and see every shape take it,

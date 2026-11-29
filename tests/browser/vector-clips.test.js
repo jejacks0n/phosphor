@@ -597,6 +597,55 @@ test('the right-click follows the same rules', async () => {
   expect(project.shapes.has(group)).toBe(true);
 });
 
+// A clipped group of a (4..16), b in a group of its own (20..36) and a clip over them, in a picking setup.
+async function hiddenBy(clipShape, ...more) {
+  const app = await drawing(), { project, workspace } = app;
+  const a = project.addShape(rectShape(4, 4, 16, 16, RED)), inner = project.groupShapes([project.addShape(rectShape(20, 20, 36, 36, RED))]);
+  const others = more.map((shape) => project.addShape(shape)), clip = project.addShape(clipShape);
+  const group = project.groupShapes([a, inner, ...others, clip], { clip: true });
+  await settle(project);
+  workspace.setActiveTool('vselect');
+  project.selectShapes([]);
+  return { project, workspace, ctx: { project, workspace, view: 'vector', unit: { x: 8, y: 8 } }, a, group, clip };
+}
+const slanted = () => makeShape({ points: [[6, 6, 0, 0, 0, 0, 0], [34, 30, 0, 0, 0, 0, 0]], closed: false, stroke: '#0000ff', width: 1 }); // y = 18 at x = 20
+
+test('a group a straight line clips shows nothing, and from outside the line is clicked, boxed and right-clicked for the group, at the level you\'re in', async () => {
+  const app = await hiddenBy(slanted()), { project, workspace, ctx, group } = app;
+  expect([[10, 10], [28, 28], [20, 18]].map(([x, y]) => isRed(at(project, x, y)))).toEqual([false, false, false]);
+  expect(clickAt(app, 20, 18)).toEqual([group]); // on the line
+  expect(clickAt(app, 10, 12)).toEqual([]); // off it, on a part it hides
+  project.selectShapes([]);
+  press(vselect, ctx, { x: 25, y: 2 }, { x: 30, y: 26 }); // a box over a piece of the line
+  expect(workspace.vectorSelected).toEqual([group]);
+  project.selectShapes([]);
+  press(vselect, ctx, { x: 30, y: 2 }, { x: 38, y: 12 }); // one off it
+  expect(workspace.vectorSelected).toEqual([]);
+  rightPick(ctx, { x: 20, y: 18 });
+  expect(workspace.vectorSelected).toEqual([group]);
+  const outer = project.groupShapes([group]);
+  expect(clickAt(app, 20, 18)).toEqual([outer]);
+  project.stepIntoGroup(outer);
+  expect(clickAt(app, 20, 18)).toEqual([group]);
+});
+
+test('a group its clip hides but for a guide is found by the guide, not the clip\'s outline', async () => {
+  const app = await hiddenBy(slanted(), { ...rectShape(30, 2, 38, 6), guide: true }), { group } = app;
+  expect(clickAt(app, 20, 18)).toEqual([]);
+  expect(clickAt(app, 34, 2)).toEqual([group]);
+});
+
+test('a clip dragged off what it clips is found from outside by its outline, and dragged back over it, isn\'t', async () => {
+  const app = await hiddenBy(rectShape(30, 30, 40, 40)), { project, group, clip } = app; // over b's corner
+  expect(clickAt(app, 38, 30)).toEqual([]); // on the outline, nothing of the group there
+  await move(project, clip, 0, -28); // to 30..40 by 2..12: off a and b
+  expect(clickAt(app, 38, 12)).toEqual([group]);
+  expect(clickAt(app, 35, 7)).toEqual([]); // inside it: nothing there
+  await move(project, clip, -20, -20); // to 10..20: over a's corner
+  expect(clickAt(app, 18, 20)).toEqual([]); // on the outline, off a
+  expect(clickAt(app, 12, 12)).toEqual([group]);
+});
+
 test('the Node tool, outside: a selected group\'s clip outline is one click from its points, and with none selected a shown part is', async () => {
   for (const [selected, at, want] of [[true, { x: 20, y: 15 }, 'clip'], [true, { x: 15, y: 15 }, 'b'], [false, { x: 15, y: 15 }, 'b'], [false, { x: 10, y: 11 }, 'a'], [false, { x: 25, y: 25 }, null]]) {
     const app = await picking(), { project, workspace, ctx, group } = app;
@@ -1486,4 +1535,16 @@ test('in nested clips, what either cuts away is traced: only where both let show
   expect(drawn(host, 'path.outline.cut').map((el) => el.getAttribute('d'))).toEqual([dOf(placed(project, red))]);
   // inside both, inside the inner clip only, inside the outer only, inside neither
   expect(await tracedAt(host, [15, 15], [25, 25], [7, 7], [35, 35])).toEqual([false, true, true, true]);
+});
+
+test('from outside, the clip of a group nothing of shows is dotted, nothing selected, till something shows again', async () => {
+  const { project, clip } = await hiddenBy(slanted()), host = await overlayOf();
+  const dotted = () => drawn(host, 'path.outline.clipping').map((el) => el.getAttribute('d'));
+  expect(dotted()).toEqual([dOf(placed(project, clip))]);
+  expect(host.querySelector('.cut, mask')).toBeNull(); // nothing traced: not stepped in
+  const square = await hiddenBy(rectShape(30, 2, 40, 12)), off = dOf(placed(square.project, square.clip)), second = await overlayOf();
+  expect(drawn(second, 'path.outline.clipping').map((el) => el.getAttribute('d'))).toEqual([off]);
+  await move(square.project, square.clip, -20, 8); // to 10..20: over a's corner
+  await nextTick();
+  expect(drawn(second, 'path.outline.clipping')).toEqual([]);
 });
