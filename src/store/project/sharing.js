@@ -49,7 +49,7 @@ export const DRAWING_ACTIONS = [
   'deleteSelection', 'pasteSelection', 'stampSelection', 'floatSelection', 'turnSelection', 'scaleSelection', 'deleteInWand', 'recolorSelection', 'recolorCells', 'moveSelection',
   'deleteIn', 'pasteAt', 'selectionEdit',
   'addShape', 'makeArtLayer', 'setArtContent', 'enterArt', 'updateShapes', 'deleteShapes', 'restackShapes', 'joinShapes', 'combineShapes', 'separateShape', 'addSvg', 'addShapes', 'addShapesAbove', 'penPoint', 'penBack',
-  'groupShapes', 'ungroupShapes', 'renameGroup',
+  'groupShapes', 'releaseClip', 'ungroupShapes', 'renameGroup',
   'followPath', 'stopFollowing', 'setFollow', 'setGuide',
   'addLayer', 'deleteLayer', 'moveLayer', 'duplicateLayer', 'renameLayer', // a layers message is numbered, and nothing is while paused
   'undo', 'redo',

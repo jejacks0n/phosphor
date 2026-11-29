@@ -21,7 +21,8 @@ import { ctx2d } from '@/lib/Canvas.js';
 import { hex2rgb, rgb2hex } from '@/lib/ColorUtils.js';
 import { afterPress, bytesHeld, groupLooks, keepGroups, layerName, levelCells, lockedAmong, paintFrom, putLayer, putStack, putStates, reached, recordsKept, shapesOfStack, stackState } from '@/store/project/shared.js';
 import { centerOf, pathOf, placedShapes } from '@/document/followers.js';
-import { overlapBounds, withClips } from '@/document/clips.js';
+import { isClip, overlapBounds, withClips } from '@/document/clips.js';
+import { makeClipOff, topmost } from '@/lib/offReasons.js';
 import { setPartsAt } from '@/document/tweens.js';
 import { measure } from '@/document/pathLength.js';
 import { readSvgFile, svgLeftOut, svgRefusal } from '@/lib/SvgFile.js';
@@ -142,7 +143,8 @@ export const vectorActions = {
   // group's), none come in, and a toast says why. A
   // record in a group copied with it is in the group's copy (siblings in their order, the group anywhere before or after
   // them), one whose group wasn't copied at the top; only those at the top are selected. Inside a group the top is that
-  // group (and its layer), unless they're for another layer, which steps out. The keys.
+  // group (and its layer), unless they're for another layer, which steps out. A clip stays one only with its group
+  // among the copies. The keys.
   addShapes(shapes, fromKeys = null, layer) {
     if (this.shapes.size + shapes.length > MOST_SHAPES) {
       toast(t('vector.tooMany', { count: MOST_SHAPES }));
@@ -169,7 +171,8 @@ export const vectorActions = {
     for (const key of keys) {
       const shape = next.get(key), to = shape.follow && copies.get(shape.follow.key);
       if (to) next.set(key, withShape(shape, { follow: { ...shape.follow, key: to } }));
-      if (shape.in) next.set(key, withShape(next.get(key), { in: copies.get(shape.in) })); // in its group's copy, or with none at the top
+      // In its group's copy, or with none at the top, and then no clip.
+      if (shape.in || shape.clip) next.set(key, withShape(next.get(key), { in: copies.get(shape.in), ...(!copies.has(shape.in) && { clip: undefined }) }));
       if (up && !next.get(key).in) next.set(key, intoGroup(this.shapes, next.get(key), up));
     }
     for (const key of keys) {
@@ -664,10 +667,10 @@ export const vectorActions = {
 
   // Join: the shapes keys made one, the bottom one (its key, style and place) with every outline of the rest, so
   // that an outline inside another is a hole. One step; the key, or null with under two, an art layer or a group among
-  // them (it has no outlines: joined, it would be lost), or past a shape's points.
+  // them (it has no outlines: joined, it would be lost), a clip (release it first), or past a shape's points.
   joinShapes(keys) {
     const order = stacked(this.shapes, this.shapeRank).filter(([key]) => keys.includes(key)); // as they show: a layer's place before z
-    if (order.length < 2 || order.some(([, shape]) => isArt(shape) || isGroup(shape))) return null;
+    if (order.length < 2 || order.some(([, shape]) => isArt(shape) || isGroup(shape) || isClip(shape))) return null;
     const [[bottomKey, bottom], ...rest] = order, shape = joined(bottom, rest.map(([, s]) => s));
     if (!shape || !keeps(shape)) {
       toast(t('vector.joinTooBig', { count: MOST_POINTS }));
@@ -680,10 +683,10 @@ export const vectorActions = {
   // Add or Subtract (op): the shapes keys made one, their union, or the bottom one with the rest cut out of it
   // (shapeBooleans: loadBooleans first). The result is the bottom one, its key, style and place; the rest go. One
   // step; the key, or null with under two shapes, an open outline, an art layer or a group among them (allClosed: it has
-  // no outline), past a shape's points, or nothing left (then they all go).
+  // no outline), a clip, past a shape's points, or nothing left (then they all go).
   combineShapes(keys, op) {
     const order = stacked(this.shapes, this.shapeRank).filter(([key]) => keys.includes(key)); // as they show: a layer's place before z
-    if (order.length < 2 || !order.every(([, shape]) => !isGroup(shape) && allClosed(shape))) return null;
+    if (order.length < 2 || !order.every(([, shape]) => !isGroup(shape) && !isClip(shape) && allClosed(shape))) return null;
     const [[bottomKey, bottom], ...rest] = order, shape = combined(bottom, rest.map(([, s]) => s), op);
     if (shape && !keeps(shape)) {
       toast(t('vector.joinTooBig', { count: MOST_POINTS }));
@@ -694,10 +697,10 @@ export const vectorActions = {
   },
 
   // Separate: each of the shape's outlines a shape of its own, the first keeping its key (and the path it follows, if
-  // any), all where it was in the stacking order. One step; the keys, or null for a shape of one outline.
+  // any), all where it was in the stacking order. One step; the keys, or null for a shape of one outline, or a clip.
   separateShape(key) {
     const shape = this.shapes.get(key);
-    if (!shape?.more) return null;
+    if (!shape?.more || isClip(shape)) return null;
     const parts = separated(shape).map((part, i) => (i ? withShape(part, { follow: undefined, along: undefined }) : part));
     if (this.shapes.size - 1 + parts.length > MOST_SHAPES) {
       toast(t('vector.tooMany', { count: MOST_SHAPES }));
@@ -720,14 +723,19 @@ export const vectorActions = {
   // by its own order (groupedRanks), z keyed where it must be. One undo step, the
   // selection with it, and the group's selected after; its key, or null, with a toast saying why, for none, records on
   // different layers or levels, one someone else is drawing in, at the most a drawing holds, one past MOST_GROUP_DEPTH,
-  // or a record a file wouldn't keep (an art layer with no room to name its group).
-  groupShapes(keys) {
+  // or a record a file wouldn't keep (an art layer with no room to name its group). A clip among them isn't grouped: it
+  // stays with its own group.
+  // clip (Make clip): the one on top on the frame showing is marked the group's clip on every frame, in the same step,
+  // and the group is named "Clip n"; refused too as its button is (makeClipOff).
+  groupShapes(keys, { clip = false } = {}) {
     const shapes = this.shapes, picked = [...new Set(keys)].filter((key) => shapes.has(key));
     const refused = (words) => {
       toast(words);
       return null;
     };
-    if (!picked.length) return refused(t('vector.groupNothing'));
+    const why = clip ? makeClipOff(this, picked)
+      : !picked.length ? 'vector.groupNothing' : picked.some((key) => isClip(shapes.get(key))) ? 'vector.groupClip' : null;
+    if (why) return refused(t(why));
     const first = shapes.get(picked[0]), layer = first.layer, up = first.in;
     if (picked.some((key) => shapes.get(key).layer !== layer || shapes.get(key).in !== up)) return refused(t('vector.groupApart'));
     const locked = lockedAmong(this, picked);
@@ -739,20 +747,22 @@ export const vectorActions = {
     if (full) return refused(t('vector.tooMany', { count: MOST_SHAPES }));
     const deepest = Math.max(...picked.flatMap((key) => [key, ...(isGroup(shapes.get(key)) ? descendantsOf(shapes, key) : [])]).map((key) => ancestorsOf(shapes, key).length));
     if (deepest >= MOST_GROUP_DEPTH) return refused(t('vector.groupTooDeep', { count: MOST_GROUP_DEPTH }));
-    const key = newShapeKey(), name = t('vector.groupName', { n: nextGroupNumber(this) });
+    const key = newShapeKey(), naming = clip ? 'vector.clipName' : 'vector.groupName';
+    const name = t(naming, { n: nextGroupNumber(this, naming) }), marked = clip ? topmost(this, picked)[0] : null;
+    const into = (k) => ({ in: key, ...(k === marked && { clip: true }) });
     const groupOf = (z) => makeGroup({ z, name, in: up, layer });
     const done = selecting(this, [key]);
     if (this.hasFrames) {
       const ranks = this.frames.map((_, i) => groupedRanks(all(i), picked, key, up));
       const put = () => groupFrames(this, picked, key, (i) => groupOf(ranks[i].get(key)));
       const stack = { keys: [...new Set(ranks.flatMap((each) => [...each.keys()]))], ranks };
-      if (!this.changeEverywhere(picked.map((k) => [k, (shape) => withShape(shape, { in: key })]), { put, stack })) return null;
+      if (!this.changeEverywhere(picked.map((k) => [k, (shape) => withShape(shape, into(k))]), { put, stack })) return null;
     } else {
       const ranks = groupedRanks(shapes, picked, key, up), next = new Map(shapes).set(key, groupOf(ranks.get(key)));
       for (const [k, z] of ranks) {
         if (k === key) continue;
-        const shape = shapes.get(k), into = picked.includes(k);
-        if (into || shape.z !== z) next.set(k, withShape(shape, { z, ...(into && { in: key }) }));
+        const shape = shapes.get(k), member = picked.includes(k);
+        if (member || shape.z !== z) next.set(k, withShape(shape, { z, ...(member && into(k)) }));
       }
       if (!recordsKept([...next].filter(([k, record]) => shapes.get(k) !== record).map(([, record]) => record))) return null;
       this.ensureLayer();
@@ -774,7 +784,7 @@ export const vectorActions = {
   // can make it, and the key frames do; every frame keeps its drawing order, z keyed where it must be. Nothing done ([])
   // when a record it makes is one a file wouldn't keep, and a toast says so. One undo step, the selection with it; the
   // members' keys, selected after ([]: no group among keys, nothing done). A group inside another one also ungrouped
-  // stays a group.
+  // stays a group. A clip among the members is an ordinary shape after.
   ungroupShapes(keys) {
     const shapes = this.shapes, chosen = new Set(keys.filter((key) => isGroup(shapes.get(key))));
     const groups = [...chosen].filter((key) => !ancestorsOf(shapes, key).some((up) => chosen.has(up)));
@@ -789,7 +799,7 @@ export const vectorActions = {
       for (const frame of this.frames) for (const [key, { cell }] of frame.changes) if (groups.includes(cell?.in)) carry.set(key, cell.in);
       const changes = [...carry.keys()].map((key) => [key, (shape, i) => {
         if (!groups.includes(shape.in)) return shape;
-        return at(i).get(shape.in) ? carriedUp(at(i), shape) : withShape(shape, { in: shapes.get(shape.in).in });
+        return at(i).get(shape.in) ? carriedUp(at(i), shape) : withShape(shape, { in: shapes.get(shape.in).in, clip: undefined });
       }]);
       // Where each art layer anywhere in them shows on each frame, which it's to stay (changeEverywhere's place).
       const within = this.frames.map((_, i) => new Set(groups.flatMap((g) => descendantsOf(at(i), g)).filter((key) => isArt(at(i).get(key)))));
@@ -813,6 +823,13 @@ export const vectorActions = {
     }
     done();
     return members;
+  },
+
+  // Release clip: the clips of groups ordinary shapes again, on every frame, as one step; the selection stays. Whether any
+  // was. Refused as any record's change is (changeEverywhere).
+  releaseClip(groups) {
+    const keys = new Set(everyRecord(this).filter(([, record]) => record.clip && groups.includes(record.in)).map(([key]) => key));
+    return this.changeEverywhere([...keys].map((key) => [key, (shape) => withShape(shape, { clip: undefined })]));
   },
 
   // A group's name (goodLayerName's rule) on every record of it, as one undo step. Whether it changed: an empty name, the
@@ -910,21 +927,25 @@ export const vectorActions = {
   },
 
   // Guide on (a shape that draws nothing, its outline on VECTOR) or off, on every record of each of keys; an art layer
-  // is never one. One step.
+  // is never one, and a clip is left as it is (a guide can't clip). One step.
   setGuide(keys, on) {
-    return this.changeEverywhere(keys.map((key) => [key, (shape) => (isArt(shape) ? shape : withShape(shape, { guide: !!on }))]));
+    return this.changeEverywhere(keys.map((key) => [key, (shape) => (isArt(shape) || isClip(shape) ? shape : withShape(shape, { guide: !!on }))]));
   },
 };
 
-// One past the highest n of a "Group n" name among the drawing's groups: the frame showing's and, with frames, each
-// frame's own records (a group deleted here can still be on another frame).
-function nextGroupNumber(project) {
-  const records = [...project.shapes.values()];
-  for (const frame of project.frames) for (const [key, { cell }] of frame.changes) if (isShapeKey(key)) records.push(cell);
+// [key, record] of every shape and group: the frame showing's and, with frames, each frame's own records (one gone
+// here can still be on another frame).
+function everyRecord(project) {
+  const own = project.frames.flatMap((frame) => [...frame.changes].filter(([key, { cell }]) => cell && isShapeKey(key)).map(([key, { cell }]) => [key, cell]));
+  return [...project.shapes, ...own];
+}
+
+// One past the highest n of a name like it ("Group n", "Clip n") among the drawing's groups, on any frame.
+function nextGroupNumber(project, name) {
   let most = 0;
-  for (const record of records) {
+  for (const [, record] of everyRecord(project)) {
     if (!isGroup(record) || !record.name) continue;
-    for (const n of record.name.match(/\d+/g) ?? []) if (record.name === t('vector.groupName', { n: Number(n) })) most = Math.max(most, Number(n));
+    for (const n of record.name.match(/\d+/g) ?? []) if (record.name === t(name, { n: Number(n) })) most = Math.max(most, Number(n));
   }
   return most + 1;
 }
@@ -984,12 +1005,12 @@ function ungroupedRanks(records, groups, levels) {
   return ranks;
 }
 
-// A member of a group a level up, records being what's there before (a frame's): in the group's own group, its
+// A member of a group a level up, records being what's there before (a frame's): in the group's own group, no clip, its
 // transform the group's times its own. An art layer is on whole cells there and rounded again where it shows, so inside
 // a group it takes the cells there that show where it did (intoGroup).
 function carriedUp(records, shape) {
   const group = records.get(shape.in), m = multiply(group.m, shape.m), up = parentOf(records, shape.in);
-  if (!isArt(shape) || !up) return withShape(shape, { in: group.in, m: isArt(shape) ? onCells(m) : m });
+  if (!isArt(shape) || !up) return withShape(shape, { in: group.in, clip: undefined, m: isArt(shape) ? onCells(m) : m });
   return intoGroup(records, withShape(shape, { m: multiply(worldMatrixOf(records, up), m) }), up);
 }
 
