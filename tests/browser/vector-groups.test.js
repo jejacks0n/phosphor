@@ -1,6 +1,6 @@
 // Groups on VECTOR, as the store makes and unmakes them: Group and Ungroup as one undo step each, the rest of the vector
 // layer's actions taking a group with everything in it, and both on every frame of an animation.
-import { test, expect, afterEach } from 'vitest';
+import { test, expect, afterEach, vi } from 'vitest';
 import { createApp, h, nextTick } from 'vue';
 import { getActivePinia } from 'pinia';
 import { i18n } from '@/i18n';
@@ -10,6 +10,8 @@ import { isGroup, makeGroup } from '@/document/groups.js';
 import { makeArt } from '@/document/artLayers.js';
 import { placedShapes } from '@/document/followers.js';
 import { copyShapes, cutShapes, duplicateShapes, pasteShapes } from '@/composables/vectorClipboard.js';
+import { newFromClipboard } from '@/composables/clipboard.js';
+import { font8 } from '../support/blockFonts.js';
 import { useVectorStyle } from '@/composables/useVectorStyle.js';
 import { toastMessage } from '@/composables/useToast';
 import { worldPoints } from '@/document/shapes.js';
@@ -1190,4 +1192,82 @@ test('a group\'s key moved where nothing of it is doesn\'t stay selected in the 
     expect(workspace.selectedKeys).toEqual([]);
     if (drag) project.endKeyDrag(drag);
   }
+});
+
+// Whole-drawing transforms. a and b in a group scaled up and moved, b in a group of its own inside it, moved too; c and
+// an art layer in a group moved by half a cell, c in a group of its own inside that.
+async function scaledGroups() {
+  const app = await drawing(), { project, keys: [a, b, c] } = app;
+  const art = addArt(project), inner = project.groupShapes([b]), outer = project.groupShapes([a, inner]), deep = project.groupShapes([c]), held = project.groupShapes([deep, art]);
+  moveBy(project, inner, 1, 2);
+  project.updateShapes([[outer, transformed(project.shapes.get(outer), [1.5, 0, 0, 1.5, 3, 4])]]);
+  moveBy(project, deep, 2, 0);
+  moveBy(project, held, 0.5, 1);
+  await settle(project);
+  project.clearHistory();
+  return { ...app, art, groups: [outer, inner, held, deep] };
+}
+const ungroupAll = (project, groups) => groups.forEach((key) => project.ungroupShapes([key]));
+// What op leaves the grouped drawing showing, and the same drawing ungrouped first: [got, want, as it was].
+async function bothWays(op) {
+  const { project, groups, art } = await scaledGroups(), was = shown(project);
+  await op(project);
+  await settle(project);
+  const got = shown(project);
+  project.undo();
+  await settle(project);
+  closeTo(shown(project), was);
+  ungroupAll(project, groups);
+  await op(project);
+  await settle(project);
+  return { got, want: shown(project), was, art };
+}
+
+test('Crop moves what\'s in a group once, as it would ungrouped', async () => {
+  const { got, want, was } = await bothWays((project) => project.cropTo({ c0: 2, r0: 1, c1: 37, r1: 19 }));
+  for (const [key, m] of want) expect(m).not.toEqual(was.get(key));
+  closeTo(got, want);
+});
+
+test('a font of another height moves what\'s in a group as it would ungrouped, an art layer in one keeping its cells', async () => {
+  const { got, want, was, art } = await bothWays((project) => project.setDrawingFont(font8));
+  expect([...want].filter(([key, m]) => String(m) !== String(was.get(key))).length).toBe(3); // the shapes moved
+  expect(want.get(art)).toEqual(was.get(art));
+  closeTo(got, want);
+});
+
+test('Crop moves what\'s in a group once on every frame, a member keyed on a frame its group isn\'t included', async () => {
+  const { project, a, b } = await movie();
+  project.showFrame(1);
+  const g = project.groupShapes([a, b]);
+  project.addKey(g, 'transform');
+  project.showFrame(3);
+  moveBy(project, g, 6);
+  project.showFrame(2);
+  expect([project.frames[2].changes.has(a), project.frames[2].changes.has(g)]).toEqual([true, false]);
+  const looks = everyFrame(project);
+  project.showFrame(0);
+  project.cropTo({ c0: 1, r0: 1, c1: 30, r1: 18 });
+  await settle(project);
+  everyFrame(project).forEach((frame, at) => closeTo(frame, new Map([...looks[at]].map(([key, m]) => [key, multiply(translation(-1, -2), m)]))));
+});
+
+test('New from clipboard makes the same drawing of a group as of its shapes ungrouped', async () => {
+  const made = async (ungroup) => {
+    const { project, workspace, groups } = await scaledGroups();
+    if (ungroup) ungroupAll(project, groups);
+    workspace.editorTab = 'vector';
+    project.selectShapes([...project.shapes.keys()].filter((key) => !project.shapes.get(key).in));
+    copyShapes(project, workspace);
+    project.markSaved();
+    vi.spyOn(navigator.clipboard, 'read').mockRejectedValue(new DOMException('no', 'NotAllowedError')); // the tab's own copy
+    expect(await newFromClipboard(project, workspace)).toBe(true);
+    await settle(project);
+    vi.restoreAllMocks();
+    return [[project.cols, project.rows], [...shown(project).values()]];
+  };
+  const want = await made(true), got = await made(false);
+  expect(got[0]).toEqual(want[0]);
+  expect(got[1]).toHaveLength(4);
+  got[1].forEach((m, i) => m.forEach((v, j) => expect(v).toBeCloseTo(want[1][i][j], 3)));
 });

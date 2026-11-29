@@ -9,6 +9,7 @@ import PaintLayer, { resizeTransform } from '@/document/PaintLayer.js';
 import ShapeLayer from '@/document/ShapeLayer.js';
 import { remapBaseRecords } from '@/document/baseRecords.js';
 import { shownShapes } from '@/document/followers.js';
+import { parentOf } from '@/document/groups.js';
 import { lowerGroup } from '@/document/layerInfo.js';
 import { cellKey, parseKey } from '@/document/editCells.js';
 import { isShapeKey, transformed, translation } from '@/document/shapes.js';
@@ -172,12 +173,14 @@ function locked(project) {
 const heldByLock = (project) => toast(t('panel.sizeLocked', { cols: project.cols, rows: project.rows }));
 
 // Crop's parts. Cells keyed 'col,row' moved dc, dr, and those that leave a cols x lines grid gone; a frame's changes hold
-// shapes too (by their keys), moved by m. Every shape moves, a follower too: it's placed on its path, which moves with it.
-function croppedCells(cells, dc, dr, cols, lines, m) {
+// shapes too (by their keys), moved by m. Every shape in no group moves, a follower too (it's placed on its path, which
+// moves with it), and every group in none: what's in a group is in its space (records: the frame's, as it shows), so it
+// comes along.
+function croppedCells(cells, dc, dr, cols, lines, m, records) {
   const out = new Map();
   for (const [key, value] of cells) {
     if (isShapeKey(key)) {
-      out.set(key, value.cell ? { ...value, cell: transformed(value.cell, m) } : value);
+      out.set(key, value.cell && !parentOf(records, key) ? { ...value, cell: transformed(value.cell, m) } : value);
       continue;
     }
     const { col, row } = parseKey(key), c = col + dc, r = row + dr;
@@ -185,7 +188,7 @@ function croppedCells(cells, dc, dr, cols, lines, m) {
   }
   return out;
 }
-const croppedShapes = (shapes, m) => new Map([...shapes].map(([key, shape]) => [key, transformed(shape, m)]));
+const croppedShapes = (shapes, m) => new Map([...shapes].map(([key, shape]) => [key, parentOf(shapes, key) ? shape : transformed(shape, m)]));
 
 // The picture's fit after a crop that starts at grid pixel (x, y), onto cols x rows: a one-color picture (a blank
 // canvas's) fills the new grid; another stays whole, moved by whole grid pixels, so every cell in the crop keeps its
@@ -352,7 +355,9 @@ export const renderingActions = {
     if (cols === this.cols && rows === this.rows) return; // all of it: nothing to cut
 
     const workspace = useWorkspaceStore(), m = translation(-x, -y), newLines = charRowsOf(rows);
-    const cells = (map) => croppedCells(map, -c0, -r0, cols, newLines, m);
+    const cells = (map, records) => croppedCells(map, -c0, -r0, cols, newLines, m, records);
+    // A frame's changes can hold a member without its group, carried from an earlier one: what it shows has both.
+    const records = (at) => new Map([...this.resolvedOf(at)].map(([key, { cell }]) => [key, cell]));
     const stack = stackState(this);
     const before = {
       grid: gridState(this, { cols: this.cols, rows: this.rows }), stack: { data: stack.data }, shapes: this.shapes,
@@ -365,7 +370,7 @@ export const renderingActions = {
         records: remapBaseRecords(this.baseRecords, { offsetX: -x, offsetY: -y, scaleX: 1, scaleY: 1 }, cols, rows) },
       stack: { data: new Map([...stack.data].map(([id, data]) => [id, { ...data, editCells: cells(data.editCells), hasPaint: data.paintLayer ? paints.get(data.paintLayer)?.hasPaint ?? false : data.hasPaint }])) },
       shapes: croppedShapes(this.shapes, m),
-      frames: before.frames && before.frames.map(({ kind, changes }) => ({ kind, changes: cells(changes) })),
+      frames: before.frames && before.frames.map(({ kind, changes }, at) => ({ kind, changes: cells(changes, records(at)) })),
       guides: croppedGuides(workspace, -c0, -r0, cols, newLines),
     };
     // The guides and zero swap back only while they're as the other side left them: one moved since stays.
