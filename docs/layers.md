@@ -387,8 +387,8 @@ file**, and Phosphor asks what you'd like to do with the art, then opens it as a
   each cell's character again from the picture, and some come out different from the file's: shades (`░ ▒ ▓`) can
   become solid blocks, a wide character becomes narrow ones, and thin characters can come out darker in ANSI. Spaces,
   the full block, the half blocks (`█ ▀ ▄ ▌ ▐`) and thin lines such as `─` come back as they were. The picture is drawn
-  at 8 pixels a grid pixel (fewer for a very long file), so each cell lines up with By shape's samples, and a shade is
-  drawn mixed as By shape sees it at the drawing's **Pattern light**.
+  at 4 pixels a grid pixel (fewer for a very long file), one pixel for each of By shape's samples, each mixed as By
+  shape sees it at the drawing's **Pattern light**, in the drawing's font or the reference font.
 - **Cancel**: Opens nothing.
 
 **Edit artwork** and **Draw on top**:
