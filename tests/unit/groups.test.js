@@ -5,6 +5,7 @@ import { IDENTITY, apply, makeShape, rectShape, rotation, shapeFromStranger, sta
 import { makeArt } from '../../src/document/artLayers.js';
 import { MOST_GROUP_DEPTH, ancestorsOf, descendantsOf, groupBounds, hasArtWithin, intoGroup, isGroup, makeGroup, outermostBelow, parentOf, pressedOut, resolveGroups, worldMatrixOf } from '../../src/document/groups.js';
 import { shapeAt, tweenPart } from '../../src/document/tweens.js';
+import { placeFollowers } from '../../src/document/followers.js';
 
 test('a group record is frozen, its defaults left out, and survives JSON', () => {
   const g = makeGroup({ z: 3, m: [2, 0, 0, 2, 10.123456, 4] });
@@ -116,6 +117,31 @@ test('the same frame resolves to the same objects', () => {
   assert.equal(resolveGroups(map).get('v:s'), resolveGroups(map).get('v:s'));
   assert.equal(resolveGroups(new Map(map)).get('v:t'), resolveGroups(map).get('v:t'));
   assert.equal(resolveGroups(map).get('v:t'), map.get('v:t')); // a top-level record that comes out as it is, is itself
+});
+test('working out where a tweening group turns leaves the frame resolving to the same objects', () => {
+  // The middle it turns about is read off its key frame's records, the group taken out of its own group, so they
+  // resolve there to other places and orders than the frame's: what the frame resolved to must still be what it gets.
+  const state = (cell) => ({ cell });
+  // Last, the group first on its layer in an unmoved group with a clip of its own, keyed where it is: its leaves resolve
+  // to the same places there, under one clip fewer.
+  for (const [nested, clip, last] of [[false, false], [false, true], [true, false], [true, true], [true, true, true]]) {
+    const records = new Map([
+      ...(last ? [] : [['v:t', rect({ z: 0 })]]), ['v:g', makeGroup({ z: 1, ...(nested && { in: 'v:p' }) })], ['v:s', rect({ in: 'v:g' })],
+      ...(clip ? [['v:c', rect({ in: 'v:g', clip: true, z: 1 }, [1, 1, 3, 3])]] : []),
+      ...(nested ? [['v:p', makeGroup({ z: 2, ...(!last && { m: [1, 0, 0, 1, 5, 0] }) })], ['v:u', rect({ in: 'v:p', z: 2 })]] : []),
+      ...(last ? [['v:pc', rect({ in: 'v:p', clip: true, z: 3 }, [0, 0, 2, 2])]] : []),
+    ]);
+    const frames = [
+      { kind: 'blank', changes: new Map([...records].map(([key, record]) => [key, state(record)])), tweens: new Map([['v:g', new Map([['transform', 'linear']])]]) },
+      { kind: 'blank', changes: new Map() },
+      { kind: 'blank', changes: new Map([['v:g', state(withShape(records.get('v:g'), { m: last ? [1, 0, 0, 1, 0, 0] : [2, 0, 0, 2, 10, 0] }))]]) },
+    ];
+    const shown = new Map([...records, ['v:g', shapeAt(frames, 'v:g', 1)]]), before = placeFollowers(shown);
+    shapeAt(frames, 'v:g', 1); // frame 1 worked out again, as a change elsewhere on it does
+    const after = placeFollowers(new Map(shown)), label = `nested ${nested}, clip ${clip}${last ? ', unmoved and clipped' : ''}`;
+    assert.deepEqual([...after.keys()], [...before.keys()], label);
+    for (const [key, leaf] of before) assert.equal(after.get(key), leaf, `${label}: ${key}`);
+  }
 });
 test('outermostBelow, ancestorsOf, descendantsOf, groupBounds on a two-level tree', () => {
   const map = new Map([
