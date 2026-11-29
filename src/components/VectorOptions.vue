@@ -53,8 +53,13 @@ const off = computed(() => {
     return [name, why === true ? null : reasonWords(why)];
   }));
 });
-// The one button for clips: Release clip with a clip, or a group with one, selected; else Make clip.
-const clipAction = computed(() => (clipGroupsAt(project, selected.value).length ? 'releaseClip' : 'makeClip'));
+// The one button for clips: Release clip when everything selected is a clip or a group with one; else Make clip (a clipped
+// group and a plain shape together are for a new clip).
+const clipAction = computed(() => {
+  const groups = clipGroupsAt(project, selected.value);
+  const mine = (key) => isClip(project.shapes.get(key)) || groups.includes(key);
+  return selected.value.length && selected.value.every(mine) ? 'releaseClip' : 'makeClip';
+});
 // Separate: off for a clip; the selection afterwards is what it made.
 const canSeparate = computed(() => {
   const shape = project.shapes.get(selected.value[0]);

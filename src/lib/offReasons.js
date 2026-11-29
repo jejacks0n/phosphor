@@ -6,7 +6,7 @@ import { isArt } from '@/document/artLayers.js';
 import { isClip } from '@/document/clips.js';
 import { isGroup } from '@/document/groups.js';
 import { allClosed, stacked } from '@/document/shapes.js';
-import { anyoneInsideWhy, layerName } from '@/store/project/shared.js';
+import { anyoneInsideWhy, everyRecord, layerName } from '@/store/project/shared.js';
 
 export const reasonWords = (reason) => (reason ? t(...[reason].flat()) : null);
 
@@ -64,9 +64,10 @@ export function makeClipOff(project, keys) {
   return keys.every((key) => key === topKey || project.shapes.get(key).guide) ? 'vector.clipNothing' : null;
 }
 // The groups Release clip works on: those among keys that have a clip, and those of the clips among keys; with none, the
-// innermost group of path (the ones stepped into) that has one.
+// innermost group of path (the ones stepped into) that has one. A group with a clip on any frame has one, as Release
+// clip reads them.
 export function clipGroupsAt(project, keys, path = []) {
-  const clipped = new Set([...project.shapes.values()].filter(isClip).map((record) => record.in));
+  const clipped = new Set(everyRecord(project).filter(([, record]) => isClip(record)).map(([, record]) => record.in));
   const groups = keys.flatMap((key) => {
     const record = project.shapes.get(key);
     return isClip(record) ? [record.in] : clipped.has(key) ? [key] : [];

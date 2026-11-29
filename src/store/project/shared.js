@@ -725,3 +725,10 @@ export function putStates(project, records, which) {
   }
   project.frames = [...project.frames];
 }
+
+// [key, record] of every shape and group: the frame showing's and, with frames, each frame's own records (one gone
+// here can still be on another frame).
+export function everyRecord(project) {
+  const own = project.frames.flatMap((frame) => [...frame.changes].filter(([key, { cell }]) => cell && isShapeKey(key)).map(([key, { cell }]) => [key, cell]));
+  return [...project.shapes, ...own];
+}
