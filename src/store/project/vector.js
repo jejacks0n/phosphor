@@ -724,7 +724,8 @@ export const vectorActions = {
   // selection with it, and the group's selected after; its key, or null, with a toast saying why, for none, records on
   // different layers or levels, one someone else is drawing in, at the most a drawing holds, one past MOST_GROUP_DEPTH,
   // or a record a file wouldn't keep (an art layer with no room to name its group). A clip among them isn't grouped: it
-  // stays with its own group.
+  // stays with its own group. A stray mark (on a record in no group, where it's ignored) is dropped, so grouping makes no
+  // clip of it.
   // clip (Make clip): the one on top on the frame showing is marked the group's clip on every frame, in the same step,
   // and the group is named "Clip n"; refused too as its button is (makeClipOff).
   groupShapes(keys, { clip = false } = {}) {
@@ -749,7 +750,7 @@ export const vectorActions = {
     if (deepest >= MOST_GROUP_DEPTH) return refused(t('vector.groupTooDeep', { count: MOST_GROUP_DEPTH }));
     const key = newShapeKey(), naming = clip ? 'vector.clipName' : 'vector.groupName';
     const name = t(naming, { n: nextGroupNumber(this, naming) }), marked = clip ? topmost(this, picked)[0] : null;
-    const into = (k) => ({ in: key, ...(k === marked && { clip: true }) });
+    const into = (k) => ({ in: key, clip: k === marked || undefined });
     const groupOf = (z) => makeGroup({ z, name, in: up, layer });
     const done = selecting(this, [key]);
     if (this.hasFrames) {

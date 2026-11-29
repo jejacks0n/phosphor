@@ -86,9 +86,7 @@ test('nested clips show only where they overlap', async () => {
   const { project } = await drawing();
   const { group } = await clipped(project, [rectShape(0, 0, 40, 40, RED)], [rectShape(5, 5, 25, 25)]);
   const outer = project.addShape(rectShape(15, 15, 35, 35));
-  project.updateShapes([[outer, withShape(project.shapes.get(outer), { clip: true })]]);
-  const up = project.groupShapes([group, outer]);
-  expect(up).not.toBeNull();
+  expect(project.groupShapes([group, outer], { clip: true })).not.toBeNull(); // outer is on top
   project.commitEdit();
   await settle(project);
   expect(isRed(at(project, 20, 20))).toBe(true);
@@ -273,8 +271,7 @@ test('R18: an evenodd clip\'s hole and nested clips drop the cells whose middles
   const { group } = await clipped(project, [letters(10, 10, 'ABCDEFGH', 'IJKLMNOP')], [ring]);
   expect(given(project, 10, 5, 8, 2)).toEqual(['AB...FGH', 'IJKLMNOP']);
   const outer = project.addShape(box(0, 0, 16.4, 40));
-  project.updateShapes([[outer, withShape(project.shapes.get(outer), { clip: true })]]);
-  expect(project.groupShapes([group, outer])).not.toBeNull();
+  expect(project.groupShapes([group, outer], { clip: true })).not.toBeNull(); // outer is on top
   project.commitEdit();
   await settle(project);
   expect(given(project, 10, 5, 8, 2)).toEqual(['AB...F..', 'IJKLMN..']);
@@ -789,10 +786,14 @@ test('the off reasons: Make clip and Release clip, and the store refuses what Ma
   const guide = project.addShape(makeShape({ points: [[4, 30, 0, 0, 0, 0, 0], [36, 30, 0, 0, 0, 0, 0]], closed: false, guide: true }));
   const inner = project.groupShapes([project.addShape(box(30, 30, 34, 34))]);
   for (const above of [art, guide, inner]) expect(makeClipOff(project, [under, above])).toBe('vector.clipTop');
+  const over = project.addShape(box(30, 30, 34, 34));
+  expect(makeClipOff(project, [guide, over])).toBe('vector.clipNothing'); // nothing but a guide to clip
+  expect(makeClipOff(project, [under, guide, over])).toBeNull();
   const before = project.shapes;
   for (const [keys, words] of [
     [[under], 'Select the shapes to clip, with the clip shape on top.'],
     [[], 'Select the shapes to clip, with the clip shape on top.'],
+    [[guide, over], 'Select the shapes to clip, with the clip shape on top.'],
     [[under, inner], "The shape on top makes the clip, so it can't be a group, an art layer, or a guide."],
   ]) {
     toastMessage.value = null;
@@ -801,6 +802,26 @@ test('the off reasons: Make clip and Release clip, and the store refuses what Ma
   }
   expect(project.shapes).toBe(before);
 });
+
+// A file can hold a mark on a shape in no group, where it's ignored.
+for (const animated of [false, true]) {
+  test(`writer: neither Group nor Make clip wakes a stray mark${animated ? ', on any frame' : ''}`, async () => {
+    const { project } = await drawing();
+    const add = (x, clip) => project.addShape(withShape(box(x, 4, x + 3, 8), { clip }));
+    const keys = [add(0, true), add(4, true), add(8), add(12, true), add(16)], [a, b, c, d, e] = keys;
+    if (animated) {
+      project.addFrame('duplicate'); // each frame with records of its own
+      project.updateShapes(keys.map((key) => [key, withShape(project.shapes.get(key), { m: [1, 0, 0, 1, 0, 10] })]));
+    }
+    const records = (key) => (animated ? onEveryFrame(project, key) : [project.shapes.get(key)]);
+    expect(records(a).map((record) => record.clip)).toEqual(animated ? [true, true] : [true]);
+    const plain = project.groupShapes([a, b]);
+    for (const key of [a, b]) expect(marks(records(key))).toEqual(records(key).map(() => [undefined, plain]));
+    const clipped = project.groupShapes([c, d, e], { clip: true }); // e is on top
+    for (const key of [c, d]) expect(marks(records(key))).toEqual(records(key).map(() => [undefined, clipped]));
+    expect(marks(records(e))).toEqual(records(e).map(() => [true, clipped]));
+  });
+}
 
 test('writer: Group and Make clip refuse a clip', async () => {
   const { project, red, clip } = await steppedIn();
