@@ -184,6 +184,17 @@ test('a union inside a union shows only where both let it', async () => {
   expect(points.slice(3).map(([x, y]) => at(project, x, y))).toEqual(outside); // in the inner union only, in both but neither's overlap, in the outer only
 });
 
+test('a shape under a union shows nothing of one drawn under another union before it', async () => {
+  const [outside] = await bareAt([[21, 21]]);
+  const { project } = await drawing();
+  await clipped(project, [rectShape(0, 0, 40, 40, { fill: '#0000ff' })], [rectShape(0, 0, 8, 8), rectShape(8, 0, 16, 8)]);
+  await clipped(project, [ellipseShape(20, 20, 36, 36, RED)], [rectShape(18, 18, 28, 38), rectShape(28, 18, 38, 38)]);
+  project._shapeLayer.reset(); // both drawn, the blue first
+  project._shapeLayer.sync();
+  expect(isRed(at(project, 28, 28))).toBe(true);
+  expect(at(project, 21, 21)).toEqual(outside); // in the ellipse's box, not in it; in the blue, not in its clips
+});
+
 test('under a union of a curve and a box, off whole pixels, every change draws as everything drawn again', async () => {
   const { project } = await drawing();
   const shape = ellipseShape(3.3, 4.7, 33.6, 31.2, { ...RED, stroke: '#00ffff', width: 1.5 });
