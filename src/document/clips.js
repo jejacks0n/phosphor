@@ -10,6 +10,7 @@
  * this, groups.js, followers.js and shapes.js use each other only inside functions.
  */
 
+import { isArt } from './artLayers.js';
 import { ancestorsOf, parentOf } from './groups.js';
 import { curveBounds, shapeBounds } from './shapes.js';
 
@@ -72,10 +73,10 @@ function meet(a, b) {
 export const cutBox = (box, entries, boxOf) => entries.reduce((b, { shapes }) => b && unionBox(shapes.map((clip) => meet(b, boxOf(clip)))), box);
 
 // A leaf's shapeBounds cut to its clips: where it can show. With nothing to show w or h is 0, and x and y then mean
-// nothing (skip it).
+// nothing (skip it). An art layer is the exception: it's drawn whole for now (ShapeLayer), so its box is whole.
 export function shownBounds(leaf, aspect = 1) {
   const whole = shapeBounds(leaf, aspect), entries = clipsOf(leaf);
-  if (!entries.length) return whole;
+  if (!entries.length || isArt(leaf)) return whole;
   const { x, y, w, h } = whole, box = cutBox({ x0: x, y0: y, x1: x + w, y1: y + h }, entries, curveBounds);
   return box ? { x: box.x0, y: box.y0, w: box.x1 - box.x0, h: box.y1 - box.y0 } : { x, y, w: 0, h: 0 };
 }

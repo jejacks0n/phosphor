@@ -4,6 +4,8 @@ import { test, expect } from 'vitest';
 import { createTestApp, loadImage, settle, cellsKey } from '../support/app.js';
 import { makeShape, rectShape, withShape } from '@/document/shapes.js';
 import { font8 } from '../support/blockFonts.js';
+import { makeArt } from '@/document/artLayers.js';
+import { cellIndex } from '@/lib/Cells.js';
 import { ctx2d } from '@/lib/Canvas.js';
 
 const RED = { fill: '#ff0000' };
@@ -140,29 +142,47 @@ test('By shape converts the cells outside a clip as they are without the group',
   expect(after).not.toEqual(before);
 });
 
-test('Merge down, Bake and Flatten press a clipped group in with the cells unchanged', async () => {
-  for (const press of [(p) => p.mergeDown('vector'), (p) => p.bake(), (p) => p.flattenDrawing({ layer: 'edit' })]) {
+test('Merge down of a shape in the group, Bake and Flatten press a clipped group in with the cells unchanged', async () => {
+  for (const press of [(p, keys) => p.mergeShapes([keys[0]]), (p) => p.bake(), (p) => p.flattenDrawing({ layer: 'edit' })]) {
     const { project } = await drawing({ cols: 30, rows: 30 });
-    await clipped(project, [rectShape(0, 0, 30, 30, RED)], [rectShape(6, 6, 20, 16)]);
+    const [outside] = await bareAt([[25, 25]]);
+    const { keys } = await clipped(project, [rectShape(0, 0, 30, 30, RED)], [rectShape(6, 6, 20, 16)]);
+    expect(isRed(at(project, 10, 10))).toBe(true);
+    expect(at(project, 25, 25)).toEqual(outside);
     const cells = cellsKey(project);
-    await press(project);
+    await press(project, keys);
     await settle(project);
     expect(project.shapes.size).toBe(0);
     expect(cellsKey(project)).toEqual(cells);
   }
 });
 
-test('a frame built for playing equals the still, with the clip on every frame', async () => {
+test('an art layer in a clipped group draws whole, partly or wholly outside the clip', async () => {
+  const block = makeArt({ z: 0, m: [1, 0, 0, 1, 5, 6], art: { cols: 5, rows: 1, cells: [[0, 'A', '#0000ff', '#ffff00'], [4, 'C', '#ff00ff', '#00ffff']] } });
+  for (const clip of [rectShape(0, 0, 7, 20), rectShape(20, 20, 28, 28)]) {
+    const { project } = await drawing({ cols: 30, rows: 30 });
+    await clipped(project, [block], [clip]);
+    const shown = (col) => project.cells[cellIndex(col, 3, project.cols)].char;
+    expect([shown(5), shown(9)]).toEqual(['A', 'C']);
+  }
+});
+
+test('a frame built for playing equals the still, with the clip moved on the second frame', async () => {
   const { project } = await drawing({ cols: 30, rows: 30 });
-  await clipped(project, [rectShape(0, 0, 30, 30, RED)], [rectShape(6, 6, 20, 16)]);
-  project.addFrame('duplicate');
-  const group = [...project.shapes.keys()][0];
-  project.changeEverywhere([[group, (shape) => shape]]);
+  const { keys } = await clipped(project, [rectShape(0, 0, 30, 30, RED)], [rectShape(6, 6, 20, 16)]);
+  project.addFrame('duplicate'); // the clip is marked on both
+  project.updateShapes([[keys[1], withShape(project.shapes.get(keys[1]), { m: [1, 0, 0, 1, 10, 10] })]]);
+  project.commitEdit();
   await settle(project);
-  for (let i = 0; i < project.frames.length; i++) {
+  const seen = [];
+  for (const [i, inside, outside] of [[0, [10, 10], [25, 20]], [1, [25, 20], [10, 10]]]) {
     project.showFrame(i);
     await settle(project);
+    expect(isRed(at(project, ...inside)), `frame ${i} inside`).toBe(true);
+    expect(isRed(at(project, ...outside)), `frame ${i} outside`).toBe(false);
+    seen.push(cellsKey(project));
     const built = (await project.builtFrame(i)).cells.map(({ char, fg, bg }) => `${char}${fg.hex}${bg.hex}`);
     expect(built).toEqual(cellsKey(project));
   }
+  expect(seen[0]).not.toEqual(seen[1]);
 });
