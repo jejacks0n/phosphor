@@ -102,9 +102,8 @@ test('the zoom keys are the browser\'s in a field, with Alt, and off the art vie
 });
 
 // A key pressed, and its scroll heard to its end (scrollend) before `there` is asked. The scroll is the browser's own,
-// and smooth: in Chromium a key that lands just as the scroll before it gets to its place sometimes loses its own, so
-// the next key pressed as soon as the position got there didn't always scroll (12 of 600 presses, measured; none of
-// 600 this way). A smooth scroll is made of frames, and a machine busy with other test files draws few: PATIENT.
+// and in these tests a jump (vitest.config.js: an animated one sometimes ended without moving). Its scroll and
+// scrollend still come with a frame, and a machine busy with other test files draws few: PATIENT.
 const PATIENT = { timeout: 5000 };
 async function scrolls(view, key, there) {
   let ended = false;
