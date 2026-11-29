@@ -62,6 +62,20 @@ test('the same records resolve to the same objects; moving the clip renews only 
   expect(next.get('v:a')).not.toBe(first.get('v:a'));
   expect(next.get('v:free')).toBe(first.get('v:free'));
 });
+test('a group moved, or its clip taken away, renews the leaves under it: ShapeLayer draws again what changed', () => {
+  const records = scene(), first = placeFollowers(records);
+  const moved = placeFollowers(new Map(records).set('v:g', withShape(records.get('v:g'), { m: [1, 0, 0, 1, 3, 0] })));
+  expect(moved.get('v:a')).not.toBe(first.get('v:a'));
+  expect(moved.get('v:a').m).toEqual([1, 0, 0, 1, 3, 0]);
+  expect(clipsOf(moved.get('v:a'))[0].shapes[0]).toBe(moved.get('v:c'));
+  expect(moved.get('v:c').m).toEqual([1, 0, 0, 1, 3, 0]);
+  const bare = new Map(records);
+  bare.delete('v:c');
+  const without = placeFollowers(bare);
+  expect(without.get('v:a')).not.toBe(first.get('v:a'));
+  expect(clipsOf(without.get('v:a'))).toEqual([]);
+  expect(placeFollowers(bare).get('v:a')).toBe(without.get('v:a')); // and the same records again, the same leaf
+});
 test('a top-level mark, and a group of nothing but clips and guides, are ignored', () => {
   expect([...shownShapes(new Map([['v:a', box(0, 0, 2, 2, { clip: true })]])).keys()]).toEqual(['v:a']);
   const only = scene(); only.delete('v:a');

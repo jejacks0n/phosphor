@@ -6,7 +6,7 @@ import { createApp, h, nextTick } from 'vue';
 import { getActivePinia } from 'pinia';
 import { i18n } from '@/i18n';
 import { createTestApp, loadImage, settle, cellsKey } from '../support/app.js';
-import { ellipseShape, makeShape, pathData, rectShape, withShape } from '@/document/shapes.js';
+import { ellipseShape, makeShape, pathData, rectShape, rotation, withShape } from '@/document/shapes.js';
 import { font8 } from '../support/blockFonts.js';
 import { makeArt } from '@/document/artLayers.js';
 import { clipGroupOf, clipsOf, insideClips, keptCells, shownBounds } from '@/document/clips.js';
@@ -520,6 +520,27 @@ test('a group\'s selection box is what shows: the clip\'s, and with a second sha
   expect(cornersOf(project, [group, under])).toEqual([2, 2, 20, 20]);
   project.stepIntoGroup(group);
   expect(cornersOf(project, [clip])).toEqual([10, 10, 20, 20]);
+});
+
+test('a turned group with no clip, selected with another shape, boxes round its shapes\' curves, square to the grid', async () => {
+  const { project } = await drawing();
+  const a = project.addShape(rectShape(0, 0, 10, 10, RED)), other = project.addShape(rectShape(20, 20, 22, 22, RED));
+  const group = project.groupShapes([a]);
+  project.updateShapes([[group, withShape(project.shapes.get(group), { m: rotation(Math.PI / 4, 5, 5) })]]);
+  project.commitEdit();
+  const reach = 5 * Math.SQRT2; // the square's half diagonal, turned upright
+  cornersOf(project, [group, other]).forEach((v, i) => expect(v, `${i}`).toBeCloseTo([5 - reach, 5 - reach, 22, 22][i], 3));
+});
+
+test('an open outline as a clip closes, and a point on it is inside', async () => {
+  const outside = await bareAt([[3, 14]]);
+  const { project } = await drawing();
+  const open = makeShape({ points: [[2, 2, 0, 0, 0, 0, 0], [20, 2, 0, 0, 0, 0, 0], [20, 20, 0, 0, 0, 0, 0]], closed: false });
+  const { keys: [a] } = await clipped(project, [rectShape(0, 0, 40, 40, RED)], [open]);
+  const entries = clipsOf(placed(project, a));
+  expect([[16, 6], [11, 11], [10, 2], [20, 10], [6, 14]].map(([x, y]) => insideClips(x, y, entries))).toEqual([true, true, true, true, false]);
+  expect(isRed(at(project, 16, 6))).toBe(true); // inside the line that closes it
+  expect(at(project, 3, 14)).toEqual(outside[0]); // past that line
 });
 
 test('Forward and Back move a member past the next shape, not just the clip, and a clip can still move', async () => {
