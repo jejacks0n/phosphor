@@ -20,8 +20,8 @@ import { withPins, withoutPins } from '@/document/baseRecords.js';
 import { ctx2d } from '@/lib/Canvas.js';
 import { hex2rgb, rgb2hex } from '@/lib/ColorUtils.js';
 import { afterPress, everyRecord, bytesHeld, groupLooks, keepGroups, layerName, levelCells, lockedAmong, paintFrom, putLayer, putStack, putStates, reached, recordsKept, shapesOfStack, stackState } from '@/store/project/shared.js';
-import { centerOf, pathOf, placedShapes } from '@/document/followers.js';
-import { clipGroupOf, isClip, overlapBounds, withClips } from '@/document/clips.js';
+import { centerOf, pathOf, placeFollowers, placedShapes } from '@/document/followers.js';
+import { clipGroupOf, isClip, overlapBounds } from '@/document/clips.js';
 import { makeClipOff, topmost } from '@/lib/offReasons.js';
 import { setPartsAt } from '@/document/tweens.js';
 import { measure } from '@/document/pathLength.js';
@@ -851,7 +851,7 @@ export const vectorActions = {
   restackShapes(keys, direction) {
     const shapes = this.shapes, grouped = [...shapes.values()].some((shape) => shape.in || isGroup(shape));
     const layerOf = (key) => shapes.get(key).layer ?? 'vector', inOf = (key) => shapes.get(key).in ?? null;
-    const leaves = grouped ? withClips(resolveGroups(shapes), shapes) : shapes;
+    const leaves = placeFollowers(shapes, this.pixelAspect); // where they show: a follower on its path
     const boundsOf = (key, box) => (isGroup(shapes.get(key))
       ? descendantsOf(shapes, key).filter((k) => leaves.has(k)).map((k) => leaves.get(k))
       : [leaves.get(key) ?? shapes.get(key)]).map((leaf) => box(leaf, this.pixelAspect)).filter(Boolean).reduce(union, null);
