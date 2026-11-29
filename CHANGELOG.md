@@ -13,8 +13,13 @@ under Unreleased.
   scale, rotate, copy, restack and color as one, and a double-click steps into it (Esc steps out). Groups are named, and
   renamed on the tag of the one you're in. In an animation a group can be keyed and tweened as a whole, with what's in
   it keyed on its own. Merge down and Bake take a group whole: a shape in one brings the rest of it.
-- A **right-click menu** on VECTOR: Group, Ungroup, Step into group, Step out, Duplicate, To front, To back, Delete,
-  Join, Add and Subtract, with their keys, the ones that can't run now grayed with the reason. The command list has them
+- On VECTOR, a shape can be a **clip** that shows the rest of its group only inside it. **Make clip** (a button after
+  Ungroup, the right-click menu and the command list) groups the selected shapes with the one on top as the clip, which
+  draws nothing itself. A double-click steps in, where the clip is dotted black and white, what it cuts away is traced
+  faintly, and the clip moves and reshapes as any shape. An art layer under a clip shows by whole cells. **Release
+  clip** makes it an ordinary shape again.
+- A **right-click menu** on VECTOR: Group, Ungroup, Make clip, Release clip, Step into group, Step out, Duplicate, To
+  front, To back, Delete, Join, Add and Subtract, with their keys, the ones that can't run now grayed with the reason. The command list has them
   too.
 - A bitmap font has a **Character set**, CP437 or **Latin-1**, guessed from its name (the Amiga's Topaz, MicroKnight,
   P0T-NOoDLE and mOsOul are Latin-1) and set on the Fonts page. In a Latin-1 font, text you type or paste, a `.utf8ans`

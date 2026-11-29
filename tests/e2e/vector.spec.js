@@ -1228,6 +1228,23 @@ test.describe('on a phone', () => {
     expect(await store(page, 'project', (p) => p.editVersion)).toBe(before);   // the tap shut it, and drew nothing
   });
 
+  test('Make clip and Release clip are reached under ⋯ on a narrow phone', async ({ page }) => {
+    await openApp(page);
+    await pickLayer(page);
+    const a = await addRect(page, 4, 4, 14, 14), b = await addRect(page, 6, 6, 12, 12);
+    await page.setViewportSize({ width: 320, height: 700 });
+    await store(page, 'workspace', `(w) => { w.setActiveTool('vselect'); w.vectorSelected = ['${a}', '${b}']; }`);
+    const more = page.locator('.secondary-row .options-more .dropdown-trigger');
+    const folded = page.locator('.secondary-row .options-more .dropdown-content');
+    await more.tap();
+    await folded.getByRole('button', { name: 'Make clip', exact: true }).tap();
+    await expect.poll(() => store(page, 'project', `(p) => p.shapes.get('${b}').clip`)).toBe(true);
+    await page.waitForTimeout(400); // a second tap this soon after the first is read as a double tap
+    await more.tap();
+    await folded.getByRole('button', { name: 'Release clip', exact: true }).tap();
+    await expect.poll(() => store(page, 'project', `(p) => p.shapes.get('${b}').clip ?? false`)).toBe(false);
+  });
+
   test('the panel over the art becomes the side panel when the window widens', async ({ page }) => {
     await openApp(page);
     await page.getByRole('button', { name: 'Expand panel' }).tap();
@@ -1418,4 +1435,42 @@ test('Cmd+G groups two shapes, a double-click steps in, Escape steps out, and a 
   await expect(menu).toBeHidden();
   expect((await selected(page)).sort()).toEqual([a, b].sort());
   expect(await store(page, 'project', `(p) => p.shapes.has('${group}')`)).toBe(false);
+});
+
+test('Make clip shows a shape only inside the top one, a double-click steps in, and Release clip brings it back', async ({ page }) => {
+  await openApp(page);
+  await pickLayer(page);
+  await settled(page);
+  // The cell at grid pixel (40, 34), outside the clip to be.
+  const outside = () => store(page, 'project', (p) => { const c = p.cells[17 * p.cols + 40]; return c.char + c.fg.hex + c.bg.hex; });
+  const bare = await outside();
+  await addRect(page, 10, 10, 50, 40);
+  const clip = await addRect(page, 16, 14, 30, 26);
+  await settled(page);
+  const red = await outside();
+  expect(red).not.toBe(bare);
+  await store(page, 'workspace', (w) => w.setActiveTool('vselect'));
+  await page.keyboard.press('ControlOrMeta+a');
+  const row = page.locator('.vector-options');
+  await row.getByRole('button', { name: 'Make clip', exact: true }).click();
+  expect(await store(page, 'project', `(p) => p.shapes.get('${clip}').clip`)).toBe(true);
+  await expect.poll(outside).toBe(bare);
+
+  const shown = await gridPoint(page, 23, 20);
+  await page.waitForTimeout(600);
+  await page.mouse.dblclick(shown.x, shown.y);
+  await expect(page.locator('.group-tag')).toHaveText('Clip 1');
+  await expect(page.locator('.vector-overlay path.clipping')).toHaveCount(1);
+  await expect(page.locator('.vector-overlay path.cut')).toHaveCount(1);
+  await page.waitForTimeout(600); // a click on its own, not a third of the double
+  await page.mouse.click(shown.x, shown.y);
+  await expect.poll(async () => (await selected(page)).length).toBe(1);
+  await page.keyboard.press('Escape'); // deselects
+  await page.keyboard.press('Escape'); // steps out
+  await expect(page.locator('.group-tag')).toHaveCount(0);
+
+  await page.waitForTimeout(600);
+  await page.mouse.click(shown.x, shown.y);
+  await row.getByRole('button', { name: 'Release clip', exact: true }).click();
+  await expect.poll(outside).toBe(red);
 });

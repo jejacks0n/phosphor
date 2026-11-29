@@ -41,7 +41,7 @@ import { usePluginStore } from '@/store/PluginStore';
 import { EXPORT_FORMATS } from '@/document/projectIO';
 import { canExportVideo } from '@/lib/VideoFile';
 import { recentCommands } from '@/lib/recentCommands';
-import { addOff, artLayerEmpty, artLayerOff, bakeOff, combineOff, dimensionsOff, flattenOff, groupOff, pausedOff, reasonWords, shapesOff, stepInOff, ungroupOff } from '@/lib/offReasons';
+import { addOff, artLayerEmpty, artLayerOff, bakeOff, combineOff, dimensionsOff, flattenOff, clipGroupsAt, groupOff, makeClipOff, pausedOff, reasonWords, releaseClipOff, shapesOff, stepInOff, ungroupOff } from '@/lib/offReasons';
 import { loadBooleans } from '@/lib/shapeBooleans.js';
 import { removeStop } from '@/tools/gradientHandles.js';
 import { useMergeDown } from '@/composables/useMergeDown';
@@ -265,17 +265,18 @@ const onShapes = (id, key, run) => ({
   id, group: 'vector', label: said('shortcuts.commands.shapes', () => ({ action: t(key) })), name: () => t(key),
   where: onVector, available: (ctx) => ok(shapesOff(chosenShapes(ctx))), run,
 });
-// Group and Ungroup, with keys: not in a field or mid-drag. The color box open over the art doesn't stop them: the
-// row's buttons and the menu run these too. A Pen shape under way ends first,
-// and the Node tool lets go of the points it was editing, which may not be at your level any more.
+// Group and Ungroup, with keys, and Make clip and Release clip, with none: not in a field or mid-drag. The color box
+// open over the art doesn't stop them: the row's buttons and the menu run these too. A Pen shape under way ends first,
+// and the Node tool lets go of the points it was editing, which may not be at your level any more. off and act are
+// given the groups stepped into too (Release clip's).
 const grouping = (id, key, keys, label, off, act) => ({
-  id, group: 'vector', keys, label: words(label), name: () => t(key), once: true,
+  id, group: 'vector', keys, label, name: () => t(key), once: true,
   where: (ctx) => onVector(ctx) && free(ctx) && !ctx.workspace.isPainting,
-  available: (ctx) => ok(off(ctx.project, chosenShapes(ctx))),
+  available: (ctx) => ok(off(ctx.project, chosenShapes(ctx), ctx.workspace.groupPath)),
   run: (ctx) => {
     ctx.project.commitPending();
     ctx.workspace.vectorPoints = ctx.workspace.vectorPoint = null;
-    act(ctx.project, chosenShapes(ctx));
+    act(ctx.project, chosenShapes(ctx), ctx.workspace.groupPath);
   },
 });
 // Join, Add and Subtract: what they made is the selection.
@@ -589,8 +590,12 @@ export const COMMANDS = [
   onShapes('vector.toFront', 'vector.toFront', restack('toFront')),
   onShapes('vector.toBack', 'vector.toBack', restack('toBack')),
   onShapes('vector.duplicate', 'layers.duplicate', ({ project, workspace }) => duplicateShapes(project, workspace)),
-  grouping('vector.group', 'vector.groupAction', 'Mod+KeyG', 'vectorGroup', groupOff, (project, keys) => project.groupShapes(keys)),
-  grouping('vector.ungroup', 'vector.ungroup', 'Shift+Mod+KeyG', 'vectorUngroup', ungroupOff, (project, keys) => project.ungroupShapes(keys)),
+  grouping('vector.group', 'vector.groupAction', 'Mod+KeyG', words('vectorGroup'), groupOff, (project, keys) => project.groupShapes(keys)),
+  grouping('vector.ungroup', 'vector.ungroup', 'Shift+Mod+KeyG', words('vectorUngroup'), ungroupOff, (project, keys) => project.ungroupShapes(keys)),
+  grouping('vector.makeClip', 'vector.makeClip', undefined, said('shortcuts.commands.vectorMakeClip'), makeClipOff,
+    (project, keys) => project.groupShapes(keys, { clip: true })),
+  grouping('vector.releaseClip', 'vector.releaseClip', undefined, said('shortcuts.commands.vectorReleaseClip'), releaseClipOff,
+    (project, keys, path) => project.releaseClip(clipGroupsAt(project, keys, path))),
   // A double-click and Escape are Vector select's own; these are the right-click menu's and the command list's.
   { ...fixed('vector.stepIn', 'vector', words('vectorStepIn'), { shown: () => [t('shortcuts.rows.doubleClick')] }), name: () => t('vector.stepIn'),
     where: onVector, available: (ctx) => ok(stepInOff(ctx.project, chosenShapes(ctx))), run: (ctx) => ctx.project.stepIntoGroup(chosenShapes(ctx)[0]) },

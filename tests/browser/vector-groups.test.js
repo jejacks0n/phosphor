@@ -1081,7 +1081,7 @@ test('Group and Ungroup sit after Forward and Back; on a phone they stay in sigh
   await frames();
   await frames();
   const order = buttons(host).map(label);
-  expect(order.slice(order.indexOf('Forward'))).toEqual(['Forward', 'Back', 'Group', 'Ungroup', 'Join', 'Separate', 'Add', 'Subtract', 'Delete']);
+  expect(order.slice(order.indexOf('Forward'))).toEqual(['Forward', 'Back', 'Group', 'Ungroup', 'Make clip', 'Join', 'Separate', 'Add', 'Subtract', 'Delete']);
   const shown = buttons(host).filter((el) => el.offsetParent).map(label);
   expect(shown).toEqual(expect.arrayContaining(['Group', 'Ungroup']));
   expect(shown).not.toContain('Delete');

@@ -56,7 +56,8 @@ every key, easing and path where she left it.
 - A blank canvas at its default size: 80 columns by 25 lines (Dimensions 80 by 50), 2,000 cells.
 - 24 frames at 12 frames per second (8 to begin with), the last held for 0.5 s: 48,000 cells across the frames.
 - 12 items on one vector layer: the 4 shapes from `gradients.svg`, a ball, a curve, a spark line, two dots that follow
-  them, and 3 art layers (each a few cells to a 10 by 4 block). Step 32 adds an arm, a hand and their group at the end.
+  them, and 3 art layers (each a few cells to a 10 by 4 block). Step 32 adds an arm, a hand and their group at the end,
+  and step 33 a circle that clips one of the art layers and a shape, released before it ends.
 - Three cells layers at most (Base, Layer 1 and one more); one vector layer.
 - Bigger: 160 columns by 50 lines (8,000 cells, 192,000 across 24 frames).
 - At the edge: 40,000 cells a frame, the most animation holds; 201 by 200 lines (40,200 cells) is just past it.
@@ -483,6 +484,25 @@ say whether its title says why, and open the GIF in a second page to watch it lo
   then Escape; `interrupt`: rename the group on its tag and press Escape mid-name; `extremes`: a name of 40 characters
   and emoji, and a short window with the group at the art's top (its tag moves inside the frame).
 - Rated: yes, wants Cmd+G, and Enter to step in
+
+### 33. Show my art through a circle
+- Does: on frame 1, draws a circle with the Shape tool over one of her art layers and one of the shapes, so it covers
+  part of each, selects the three with Vector select (the circle on top) and presses Make clip, the button after Ungroup.
+  Clicks a part of the shape the circle hides, then a part that shows. Double-clicks the group, goes to frame 3, clicks
+  the circle on its outline and drags it a little, then gives its frame 1 Transform key Linear. Presses Escape twice and
+  plays. Then stops on frame 1, selects the group and presses Release clip.
+- Expects: the circle draws nothing and the two show only inside it, the art layer by whole cells; the group is named
+  "Clip 1" and its box goes round what shows. A click on the hidden part takes nothing of the group. Inside, the circle
+  has a black-and-white dotted outline, faint outlines trace what's cut away, and the button reads Release clip with the circle
+  selected; on frame 3 only the circle has moved, and playing, what shows through it changes. After Release clip the
+  circle shows in its own fill, everything shows whole, and the group and its name stay
+  ([Clips](../../vector.md#clips)).
+- Probes: `undo-redo`: undo the Release clip and the Make clip one at a time and redo both; `again`: step into the art
+  layer and draw a cell outside the circle (it shows while she's in, and not after Done); `out-of-order`: select a
+  shape with an art layer above it, then one with a group above it, and read why Make clip is off; `back-out`: inside,
+  with nothing selected, right-click and walk to Release clip, then Escape; `extremes`: a circle too small to hold any cell's middle,
+  and one drawn far larger than the canvas.
+- Rated: yes, wants a key for Make clip (Cmd+K, its words, Enter is the path today)
 
 **Free time:** she'd try to drag a shape into a group from LAYERS, give the group a color and see every shape take it,
 and copy the group to another frame.

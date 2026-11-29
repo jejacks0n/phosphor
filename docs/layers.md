@@ -1588,7 +1588,8 @@ list, and opens either when clicked; it shows only with a mouse or trackpad, whe
     **Layer: Show**, and **Layer: Pick the base**; and **Make art layer** from the selection.
   - **VECTOR**, on the selected shapes: **Selected shapes: Forward**, **Back**, **To front** and **To back** (the top or
     bottom of their own vector layer), **Duplicate** (copies on top, selected, as a paste puts them, leaving the
-    clipboard as it was), **Group selected shapes**, **Ungroup selected groups**, **Step into the selected group**,
+    clipboard as it was), **Group selected shapes**, **Ungroup selected groups**, **Clip the selected shapes to the top
+    one** and **Release the selected clip** ([Clips](vector.md#clips)), **Step into the selected group**,
     **Step out of the group** ([Groups](vector.md#groups)), **Delete selected shapes**, and **Selected shapes: Join**,
     **Add** and **Subtract**.
   - **Rooms**: **Start a room**, **Join a Room…**, **Copy link** (**Copy address** in the desktop app), **Settings and
