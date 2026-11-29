@@ -225,10 +225,12 @@ export default class ShapeLayer {
   // the base's bytes), so nothing shown changes: { canvas, covered, pins }. covered: the cells ({ col, row }) a pressed
   // shape reaches over, where the converter picks (a base pin there goes); pins: the characters ({ col, row, char })
   // their art layers show, where nothing pressed is over them. An art cell with no character leaves a pin under it.
+  // A shape with no place (overlapBounds: a clip took it all) is left out, as #draw leaves it: one that only abuts its
+  // clip's edge off whole pixels would leave a sliver of the edge's canvas pixel that nothing shows.
   pressed(keys) {
     const base = this.#base, k = base.scale, { width, height } = base.canvas;
     const own = newCanvas(width, height), ownCtx = ctx2d(own);
-    for (const [key, shape] of this.#order) if (keys.has(key)) this.#paint(ownCtx, shape, k);
+    for (const [key, shape, bounds] of this.#order) if (keys.has(key) && bounds) this.#paint(ownCtx, shape, k);
     const canvas = newCanvas(width, height), ctx = ctx2d(canvas), chars = this.#pressedChars(keys);
     const bytes = ctx2d(base.canvas).getImageData(0, 0, width, height), taken = new Set(chars.covered.map(({ col, row }) => row * base.cols + col));
     if (!this.#hideBase) this.#looks(bytes, { x: 0, y: 0 }, (i) => taken.has(i)); // under the cells they take, as #draw lays them
@@ -250,8 +252,8 @@ export default class ShapeLayer {
       scratch.clearRect(0, 0, width, height);
       band = false;
     };
-    for (const [key, shape] of this.#order) {
-      if (!keys.has(key)) continue;
+    for (const [key, shape, bounds] of this.#order) {
+      if (!keys.has(key) || !bounds) continue;
       if (!isArt(shape)) {
         this.#paint(scratch, shape, k);
         band = true;
