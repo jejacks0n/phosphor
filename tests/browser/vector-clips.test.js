@@ -769,6 +769,21 @@ test('Release clip makes a still\'s clips ordinary shapes, in one step', async (
   expect(project.shapes.get(clip).in).toBe(group);
 });
 
+test('Release clip is offered on a frame whose own clip was deleted, for the clips the other frames still hold', async () => {
+  const { project } = await drawing();
+  const [p, q, top] = [0, 1, 2].map((i) => project.addShape(box(4 * i, 4, 4 * i + 3, 8)));
+  const g = project.groupShapes([p, q, top], { clip: true });
+  project.addFrame('duplicate');
+  project.stepIntoGroup(g);
+  project.deleteShapes([top]); // the clip, on this frame only
+  expect(project.shapes.get(g)).toBeDefined();
+  expect(clipGroupsAt(project, [p], [g])).toEqual([g]);
+  expect(releaseClipOff(project, [p], [g])).toBeNull();
+  expect(project.releaseClip(clipGroupsAt(project, [p], [g]))).toBe(true);
+  project.showFrame(0);
+  expect(clipGroupsAt(project, [g])).toEqual([]);
+});
+
 test('the off reasons: Make clip and Release clip, and the store refuses what Make clip\'s button does', async () => {
   const { project } = await drawing();
   const [low, p, q, high] = [0, 1, 2, 3].map((i) => project.addShape(box(4 * i, 4, 4 * i + 3, 8)));
@@ -1064,6 +1079,22 @@ test('the options row\'s button reads Make clip, Release clip with a clip select
   button('Release clip').click();
   await nextTick();
   expect('clip' in project.shapes.get(b)).toBe(false);
+});
+
+test('the options row\'s button is Make clip unless everything selected is a clip or a clipped group', async () => {
+  const { project, workspace } = await drawing();
+  const [a, b, c] = [0, 1, 2].map((i) => project.addShape(box(10 * i, 4, 10 * i + 8, 12)));
+  const g = project.groupShapes([a, b], { clip: true });
+  workspace.editorTab = 'vector';
+  workspace.setActiveTool('vselect');
+  const host = await mounted(VectorOptions);
+  const button = (name) => host.querySelector(`button[aria-label="${name}"]`);
+  project.selectShapes([g]);
+  await nextTick();
+  expect(button('Release clip')).not.toBeNull();
+  project.selectShapes([g, c]);
+  await nextTick();
+  expect([button('Release clip'), button('Make clip') === null]).toEqual([null, false]);
 });
 
 test('the command list has Make clip and Release clip, and Release clip works stepped in with nothing selected', async () => {

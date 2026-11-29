@@ -19,7 +19,7 @@ import { cellIndex, charRowsOf } from '@/lib/Cells.js';
 import { withPins, withoutPins } from '@/document/baseRecords.js';
 import { ctx2d } from '@/lib/Canvas.js';
 import { hex2rgb, rgb2hex } from '@/lib/ColorUtils.js';
-import { afterPress, bytesHeld, groupLooks, keepGroups, layerName, levelCells, lockedAmong, paintFrom, putLayer, putStack, putStates, reached, recordsKept, shapesOfStack, stackState } from '@/store/project/shared.js';
+import { afterPress, everyRecord, bytesHeld, groupLooks, keepGroups, layerName, levelCells, lockedAmong, paintFrom, putLayer, putStack, putStates, reached, recordsKept, shapesOfStack, stackState } from '@/store/project/shared.js';
 import { centerOf, pathOf, placedShapes } from '@/document/followers.js';
 import { isClip, overlapBounds, withClips } from '@/document/clips.js';
 import { makeClipOff, topmost } from '@/lib/offReasons.js';
@@ -933,13 +933,6 @@ export const vectorActions = {
     return this.changeEverywhere(keys.map((key) => [key, (shape) => (isArt(shape) || isClip(shape) ? shape : withShape(shape, { guide: !!on }))]));
   },
 };
-
-// [key, record] of every shape and group: the frame showing's and, with frames, each frame's own records (one gone
-// here can still be on another frame).
-function everyRecord(project) {
-  const own = project.frames.flatMap((frame) => [...frame.changes].filter(([key, { cell }]) => cell && isShapeKey(key)).map(([key, { cell }]) => [key, cell]));
-  return [...project.shapes, ...own];
-}
 
 // One past the highest n of a name like it ("Group n", "Clip n") among the drawing's groups, on any frame.
 function nextGroupNumber(project, name) {
