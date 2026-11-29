@@ -82,6 +82,9 @@ under Unreleased.
 
 ### Fixed
 
+- **Open as an image** turned thin lines (`─`) and other fine marks into solid blocks, and the half blocks `▌ ▐` could
+  blur. The art is now drawn into the source image so that each cell lines up with how By shape samples it, and a
+  shade's mix of its two colors is drawn as By shape sees it at the drawing's **Pattern light**.
 - A change to a layer's **Choose characters** or other character settings made while **Blend into source image** was
   still working went with the layer, and the base didn't take it. Those settings now hold until it's done.
 - Social could say the browser didn't support what rooms need when it did: a signing key saved in the browser that

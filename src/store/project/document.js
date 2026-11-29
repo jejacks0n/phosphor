@@ -105,13 +105,15 @@ const saving = (name) => t('document.saving', { name });
 // than the GPU processes (gpuMaxSide) and Safari draws (16M pixels a canvas), and at least 1.
 export const blankScale = (cols, rows) => Math.max(1, Math.min(BLANK_CANVAS_SCALE, Math.floor(gpuMaxSide() / Math.max(cols, rows)), Math.floor(Math.sqrt(16_000_000 / (cols * rows)))));
 
-// An art file's cells as a picture, each its glyph in its two colors (glyphPicture.js) in font, a blank canvas's size:
-// { image, imageBuffer }. A glyph the drawing font lacks is the reference font's, so that loads first (a fallback font's
+// An art file's cells as a picture, each its glyph in its two colors (glyphPicture.js) in font, at the largest power of
+// two pixels a grid pixel within a blank canvas's scale (8; 4, 2 or 1 for a long file): { image, imageBuffer }. The
+// processing scale (4) then averages it 2 x 2 or repeats it evenly, so By shape's 4 x 8 samples of a cell each cover
+// whole pixels of it (at 10 a sample was 2.5 pixels, and a thin line blurred across two). A glyph the drawing font lacks is the reference font's, so that loads first (a fallback font's
 // would be baked into the picture). Partial ink is mixed at Pattern light light (0..1), the drawing's, as By shape scores
 // it when it picks the characters again, so a shade it draws is one By shape can find.
 async function artPicture(art, font, light) {
   await loadReferenceFont();
-  const m = blankScale(art.cols, 2 * art.rows);
+  const m = 2 ** Math.floor(Math.log2(blankScale(art.cols, 2 * art.rows)));
   const canvas = Object.assign(document.createElement('canvas'), { width: art.cols * m, height: 2 * art.rows * m });
   const ctx = ctx2d(canvas);
   ctx.fillStyle = 'black';
