@@ -437,6 +437,16 @@ test('a follower copied with its path follows the pasted path; pasted alone, it 
   expect(project.shapes.get(workspace.vectorSelected[0]).follow).toEqual({ key: p });
 });
 
+test('a paste lands where it was copied from when the shape there has since been put on a path, which moved it off', async () => {
+  const { project, workspace } = await drawing();
+  const p = project.addShape(path()), f = project.addShape(square(10, 8));
+  workspace.vectorSelected = [f];
+  expect(copyShapes(project, workspace)).toBe(true);
+  project.followPath(f, p); // it shows at (10, 20) now, its record still at (10, 8)
+  expect(pasteShapes(project, workspace)).toBe(true);
+  expect(project.shapes.get(workspace.vectorSelected[0]).m).toEqual(project.shapes.get(f).m); // nothing shows there to land beside
+});
+
 test('Forward and Back measure a follower where it shows, in no group and in one', async () => {
   for (const grouped of [false, true]) {
     const { project } = await drawing();

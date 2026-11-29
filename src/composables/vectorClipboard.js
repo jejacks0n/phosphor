@@ -9,9 +9,11 @@
 // a vector layer of their own directly above it, picked, so VECTOR shows them selected (pasteShapes' above). A group
 // selected goes with everything in it, and comes in with it (only the group moves for the offset); a member copied on its
 // own pastes where it showed. Into the group you're in, a paste goes in it (addShapes). Where a copy would
-// land is judged by its shapes and art layers where they show: a group's own record has no place.
+// land is judged by its shapes and art layers where they show (a follower on its path, or, copied without it, at its
+// record's place): a group's own record has no place.
 import { stacked, transformed, translation, withShape } from '@/document/shapes.js';
-import { descendantsOf, isGroup, resolveGroups, worldMatrixOf } from '@/document/groups.js';
+import { descendantsOf, isGroup, worldMatrixOf } from '@/document/groups.js';
+import { placeFollowers } from '@/document/followers.js';
 import { VERSION, clipboardHtml } from '@/lib/clipboardBlocks.js';
 import { copyEvent } from '@/composables/clipboard.js';
 
@@ -62,11 +64,11 @@ export function pasteShapes(project, workspace, copied = workspace.vectorClipboa
     above = null;
   }
   const spot = (shape) => JSON.stringify([shape.points, shape.more, shape.m, shape.art]), carried = project.inheritedShapes();
-  const here = new Set([...resolveGroups(project.shapes)].filter(([key]) => !carried.has(key)).map(([, shape]) => spot(shape)));
+  const here = new Set([...placeFollowers(project.shapes, project.pixelAspect)].filter(([key]) => !carried.has(key)).map(([, shape]) => spot(shape)));
   const top = (shape) => !shape.in || !keys?.includes(shape.in); // what's in a group copied with it moves with the group
   const moved = (by) => copied.map((shape) => (top(shape) ? transformed(shape, translation(by, by)) : shape));
   // The copies' shapes where they'd show: one whose group isn't copied with it is at the top, as addShapes puts it.
-  const spots = (records) => [...resolveGroups(new Map(records.map((shape, i) => [keys?.[i] ?? i, shape.in && top(shape) ? withShape(shape, { in: undefined }) : shape]))).values()].map(spot);
+  const spots = (records) => [...placeFollowers(new Map(records.map((shape, i) => [keys?.[i] ?? i, shape.in && top(shape) ? withShape(shape, { in: undefined }) : shape])), project.pixelAspect).values()].map(spot);
   let copies = copied;
   for (let k = 1; k <= 100 && spots(copies).some((each) => here.has(each)); k++) copies = moved(k * OFFSET);
   if (!above) return project.addShapes(copies, keys), true;
