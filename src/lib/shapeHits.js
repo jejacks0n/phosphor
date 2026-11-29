@@ -30,8 +30,9 @@ function flat(clip) {
 }
 
 // The groups with clips, none of them stepped into (inside), that nothing of shows: every leaf in them, at any depth, cut
-// away whole by the clips that limit a press there (limitsOn), and no guide in them. Nothing else of one can be found from
-// outside, so a press finds it by its clips' outlines (open, to hitsShape and shapesTouching), and VECTOR outlines them.
+// away whole by the clips that limit a press there (limitsOn), and no guide in them; and none inside a clipped group not
+// stepped into that shows. Nothing else of one can be found from outside, so a press finds it by its clips' outlines
+// (open, to hitsShape and shapesTouching), and VECTOR outlines them.
 // placed: the frame's leaves (placedShapes); records: the document's, which say what's in a group.
 // ponytail: judged by boxes (shownBounds) and clips with no inside; a curve whose box meets its clip's, nothing of
 // either over the other (a circle dragged off a box's corner), counts as showing. Exact geometry if that's noticed.
@@ -41,6 +42,7 @@ export function hiddenGroups(placed, records, aspect = 1, inside = []) {
     const group = clipGroupOf(leaf);
     if (group && !inside.includes(group)) groups.add(group);
   }
+  const clipped = new Set(groups);
   for (const [key, leaf] of placed) {
     if (!groups.size) break;
     if (clipGroupOf(leaf)) continue;
@@ -52,7 +54,8 @@ export function hiddenGroups(placed, records, aspect = 1, inside = []) {
     }
     for (const up of ancestorsOf(records, key)) groups.delete(up);
   }
-  return groups;
+  // One inside a clipped group that shows, not stepped into, is reached as the rest of that group is: stepped in.
+  return new Set([...groups].filter((group) => !ancestorsOf(records, group).some((up) => clipped.has(up) && !groups.has(up))));
 }
 
 // Whether (x, y) hits a placed leaf. An art layer: anywhere in its box. A guide: within tol of its outline alone. Any
