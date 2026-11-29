@@ -15,6 +15,9 @@ import { ancestorsOf, parentOf } from './groups.js';
 import { curveBounds, pathData, shapeBounds, strokeOf } from './shapes.js';
 import { isWideChar } from '../lib/Cells.js';
 
+// Whether a record is a clip, for the writers: marked, and in a group. Where it clips on a frame is clippingKeys'.
+export const isClip = (record) => !!(record?.clip && record.in);
+
 // The keys of the records that clip on these records: marked (only a shape with outlines is), directly in a group that
 // also directly holds something to clip.
 // ponytail: here and in withClips every record's chain is walked again (after resolveGroups'); keep resolveGroups'

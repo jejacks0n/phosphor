@@ -8,6 +8,7 @@ import { usePlayback } from '@/composables/usePlayback';
 import { EASINGS, MOTIONS } from '@/document/tweens.js';
 import { PARTS, partsOf } from '@/document/parts.js';
 import { isArt } from '@/document/artLayers.js';
+import { isClip } from '@/document/clips.js';
 import { isGroup } from '@/document/groups.js';
 import { listedParts, partKeys } from '@/document/keys.js';
 import { lifeAt } from '@/document/tweens.js';
@@ -75,11 +76,11 @@ watch(() => workspace.pickingPath !== null && !picking.value, (stale) => {
   if (stale) workspace.pickingPath = null;
 }, { immediate: true });
 onBeforeUnmount(() => { workspace.pickingPath = null; });
-// The Along menu's choices, and the Guide toggle: for a path with followers on the frame showing, or a guide.
+// The Along menu's choices, and the Guide toggle: for a path with followers on the frame showing that's no clip, or a guide.
 const follow = computed(() => shape.value?.follow ?? null);
 const RIDES = [['along', 'rideAlong'], ['start', 'rideStart'], ['end', 'rideEnd']];
 const STEPS = [['smooth', 'smooth'], ['half', 'half'], ['cells', 'cells']];
-const guided = computed(() => !!shape.value && !isArt(shape.value) && !isGroup(shape.value)
+const guided = computed(() => !!shape.value && !isArt(shape.value) && !isGroup(shape.value) && !isClip(shape.value)
   && (!!shape.value.guide || [...project.shapes.values()].some((other) => other.follow?.key === shapeKey.value)));
 const keyAt = (part, i) => keys.value?.rows.get(part).find((k) => k.at === i);
 const deletable = (k) => !!k && k.at !== keys.value.start && !k.fixed;

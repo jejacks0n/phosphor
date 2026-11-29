@@ -282,6 +282,26 @@ test('group, ungroup and rename travel as one change each', async () => {
   expect([bob.project.shapes.has(outer), bob.project.shapes.get(g).in]).toEqual([false, undefined]);
 });
 
+test('an artist\'s Make clip arrives at the host clipped, and Release clip of a group someone else is in is refused', async () => {
+  const { room, ann, bob, c } = await grouped();
+  setActivePinia(ann.pinia);
+  const over = ann.project.addShape(rect(4, 30));
+  await sameShapes(room, ann, bob);
+  const { n } = room.project._ledger, clip = ann.project.groupShapes([c, over], { clip: true });
+  await sameShapes(room, ann, bob);
+  await wait(100);
+  expect(room.project._ledger.n).toBe(n + 1);
+  expect(room.project.shapes.get(over)).toMatchObject({ clip: true, in: clip });
+  expect(ann.project.stepIntoGroup(clip)).toBe(true);
+  await expect.poll(() => [room.drawing.lockedBy(clip), bob.drawing.lockedBy(clip)], PATIENT).toEqual(['ann', 'ann']);
+  for (const project of [room.project, bob.project]) refused(project, () => expect(project.releaseClip([clip])).toBe(false));
+  ann.project.stepOutOfGroup();
+  await expect.poll(() => bob.drawing.lockedBy(clip), PATIENT).toBe(null);
+  expect(bob.project.releaseClip([clip])).toBe(true);
+  await sameShapes(room, ann, bob);
+  expect(room.project.shapes.get(over)).not.toHaveProperty('clip');
+});
+
 // Changes arrive in slices, so a member can be here before its group is.
 test('a member arriving before its group isn\'t drawn until the group comes', async () => {
   const room = await hosting();

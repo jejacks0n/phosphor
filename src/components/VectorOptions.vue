@@ -17,6 +17,7 @@ import { useWorkspaceStore } from '@/store/WorkspaceStore';
 import { useVectorStyle } from '@/composables/useVectorStyle.js';
 import { allPoints, isGradient, setFree, setSmooth } from '@/document/shapes.js';
 import { isArt } from '@/document/artLayers.js';
+import { isClip } from '@/document/clips.js';
 import { commandById, commandContext, reasonWords, runCommand } from '@/lib/commands';
 import { gradientKey, gradientSlot, removeStop } from '@/tools/gradientHandles.js';
 import { deleteSelectedPoint, pickedPoints } from '@/tools/vnode.js';
@@ -50,8 +51,11 @@ const off = computed(() => {
     return [name, why === true ? null : reasonWords(why)];
   }));
 });
-// Separate: the selection afterwards is what it made.
-const canSeparate = computed(() => !!project.shapes.get(selected.value[0])?.more);
+// Separate: off for a clip; the selection afterwards is what it made.
+const canSeparate = computed(() => {
+  const shape = project.shapes.get(selected.value[0]);
+  return !!shape?.more && !isClip(shape);
+});
 const separate = () => {
   const keys = project.separateShape(selected.value[0]);
   if (keys) workspace.vectorSelected = keys;

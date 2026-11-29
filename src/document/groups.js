@@ -19,7 +19,7 @@
  */
 
 import { MOST_M, MOST_SHIFT, MOST_Z, goodShapeLayer, isArt, isGoodShapeKey, onCells, rounded } from './artLayers.js';
-import { clipGroupOf, clipsOf, cutBox, shownBounds, unionBox } from './clips.js';
+import { clipGroupOf, clippingKeys, clipsOf, cutBox, shownBounds, unionBox } from './clips.js';
 import { placeFollowers } from './followers.js';
 import { goodLayerName } from './layerInfo.js';
 import { apply, curveBounds, invert, multiply, stacked, withShape } from './shapes.js';
@@ -126,10 +126,14 @@ export function intoGroup(shapes, shape, up) {
   return withShape(shape, { in: up, layer: shapes.get(up).layer, m: isArt(shape) ? artCellsIn(world, shape.m) : multiply(invert(world), shape.m) });
 }
 
-// The records a Fill or a stroke's style changes for keys: a group's are every shape in it, its art layers left alone.
-export const styledKeys = (shapes, keys) => keys.flatMap((key) => (isGroup(shapes.get(key))
-  ? descendantsOf(shapes, key).filter((k) => !isGroup(shapes.get(k)) && !isArt(shapes.get(k)))
-  : [key]));
+// The records a Fill or a stroke's style changes for keys: a group's are every shape in it, its art layers and the
+// shapes clipping there left alone.
+export function styledKeys(shapes, keys) {
+  const clipping = keys.some((key) => isGroup(shapes.get(key))) && clippingKeys(shapes); // asked only of a group
+  return keys.flatMap((key) => (isGroup(shapes.get(key))
+    ? descendantsOf(shapes, key).filter((k) => !isGroup(shapes.get(k)) && !isArt(shapes.get(k)) && !clipping.has(k))
+    : [key]));
+}
 
 // The records once a merge has pressed the leaves taken (keys; a guide among them stays, as it draws nothing): those are
 // gone, and the outermost group of each with every group in it. A guide in one of those stays, at the top level, where it

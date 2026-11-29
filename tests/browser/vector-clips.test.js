@@ -1,6 +1,10 @@
 // Vector clips (#271): a group's members marked clip cut what else is in the group as it's drawn, on the canvas, in the
 // cells it converts to, and in a built frame. Each test asserts red inside the clip and the base's own pixel outside.
+// Then Make clip and Release clip, and what every other edit does with a clip.
 import { test, expect, vi, onTestFinished } from 'vitest';
+import { createApp, h, nextTick } from 'vue';
+import { getActivePinia } from 'pinia';
+import { i18n } from '@/i18n';
 import { createTestApp, loadImage, settle, cellsKey } from '../support/app.js';
 import { ellipseShape, makeShape, rectShape, withShape } from '@/document/shapes.js';
 import { font8 } from '../support/blockFonts.js';
@@ -14,6 +18,14 @@ import { newFromClipboard } from '@/composables/clipboard';
 import { placedShapes } from '@/document/followers.js';
 import { cellIndex } from '@/lib/Cells.js';
 import { ctx2d } from '@/lib/Canvas.js';
+import { duplicateShapes, pasteShapes } from '@/composables/vectorClipboard.js';
+import { useVectorStyle } from '@/composables/useVectorStyle.js';
+import { toastMessage } from '@/composables/useToast';
+import { clipGroupsAt, combineOff, groupOff, makeClipOff, releaseClipOff } from '@/lib/offReasons.js';
+import { loadBooleans } from '@/lib/shapeBooleans.js';
+import vshape from '@/tools/vshape.js';
+import EditToolbar from '@/components/EditToolbar.vue';
+import KeysPanel from '@/components/KeysPanel.vue';
 
 const RED = { fill: '#ff0000' };
 
@@ -670,4 +682,324 @@ test('a clip doesn\'t limit a guide: it\'s hit, boxed and followed where its out
   expect(touched(project, 30, 28, 34, 32)).toEqual([key]);
   workspace.setActiveTool('vselect');
   expect(clickAt({ project, workspace, ctx: { project, workspace, view: 'vector', unit: { x: 8, y: 8 } } }, 32, 30)).toEqual([group]);
+});
+
+// Make clip, Release clip, and every writer.
+
+const CLIP_STAYS = 'A clip stays with its group: release it first.';
+const onEveryFrame = (project, key) => project.frames.map((_, i) => project.resolvedOf(i).get(key)?.cell);
+const marks = (records) => records.map((record) => [record.clip, record.in]);
+
+// A red square and a smaller one over it, made a clip by Make clip, and the group stepped into.
+async function steppedIn() {
+  const app = await drawing(), { project, workspace } = app;
+  const red = project.addShape(rectShape(4, 4, 30, 30, RED)), clip = project.addShape(rectShape(10, 10, 20, 20, { fill: '#608040' }));
+  const group = project.groupShapes([red, clip], { clip: true });
+  await settle(project);
+  workspace.editorTab = 'vector';
+  workspace.setActiveTool('vselect');
+  project.stepIntoGroup(group);
+  project.selectShapes([]);
+  return { project, workspace, red, clip, group, ctx: { project, workspace, view: 'vector', unit: { x: 8, y: 8 } } };
+}
+// That the clip's own record was changed by what was done, and is still the group's clip.
+function stillTheClip({ project, clip, group }, before) {
+  expect(project.shapes.get(clip)).not.toBe(before);
+  expect(project.shapes.get(clip)).toMatchObject({ clip: true, in: group });
+}
+
+async function mounted(component) {
+  const host = document.createElement('div');
+  document.body.append(host);
+  const app = createApp({ render: () => h(component) }).use(getActivePinia()).use(i18n);
+  app.mount(host);
+  onTestFinished(() => { app.unmount(); host.remove(); });
+  await nextTick();
+  return host;
+}
+
+test('Make clip groups the shapes and marks the top one, in one step, named Clip n apart from Group n', async () => {
+  const { project, workspace } = await drawing();
+  const [a, b, c, d, e, f] = [0, 1, 2, 3, 4, 5].map((i) => project.addShape(box(4 * i, 4, 4 * i + 3, 8)));
+  const before = project.shapes, version = project.history.version;
+  const g = project.groupShapes([b, a], { clip: true }); // b is on top, whatever order they're given in
+  expect(project.history.version).toBe(version + 1);
+  expect(project.shapes.get(g).name).toBe('Clip 1');
+  expect(project.shapes.get(b)).toMatchObject({ clip: true, in: g });
+  expect(project.shapes.get(a).in).toBe(g);
+  expect('clip' in project.shapes.get(a)).toBe(false);
+  expect(workspace.vectorSelected).toEqual([g]);
+  project.undo();
+  expect(project.shapes).toEqual(before);
+  project.redo();
+  const named = (key) => project.shapes.get(key).name;
+  const second = project.groupShapes([c, d], { clip: true });
+  expect(named(second)).toBe('Clip 2');
+  const plain = project.groupShapes([e, f]);
+  expect(named(plain)).toBe('Group 1');
+});
+
+test('in an animation the shape on top on the frame showing is marked on every frame, and Release clip clears every frame', async () => {
+  const { project, workspace } = await drawing();
+  const a = project.addShape(box(4, 4, 30, 30)), b = project.addShape(box(10, 10, 20, 20));
+  project.addFrame('duplicate');
+  project.restackShapes([a], 'toFront'); // a is on top on the second frame, b on the first
+  expect(project.frame).toBe(1);
+  const g = project.groupShapes([a, b], { clip: true });
+  expect(marks(onEveryFrame(project, a))).toEqual([[true, g], [true, g]]);
+  expect(marks(onEveryFrame(project, b))).toEqual([[undefined, g], [undefined, g]]);
+  project.showFrame(0);
+  project.selectShapes([g]);
+  const version = project.history.version;
+  expect(project.releaseClip([g])).toBe(true);
+  expect(project.history.version).toBe(version + 1);
+  expect(marks(onEveryFrame(project, a))).toEqual([[undefined, g], [undefined, g]]);
+  expect(workspace.vectorSelected).toEqual([g]);
+  expect(project.releaseClip([g])).toBe(false);
+  project.undo();
+  expect(marks(onEveryFrame(project, a))).toEqual([[true, g], [true, g]]);
+});
+
+test('Release clip makes a still\'s clips ordinary shapes, in one step', async () => {
+  const { project, clip, group } = await steppedIn();
+  const version = project.history.version;
+  expect(project.releaseClip([group])).toBe(true);
+  expect(project.history.version).toBe(version + 1);
+  expect('clip' in project.shapes.get(clip)).toBe(false);
+  expect(project.shapes.get(clip).in).toBe(group);
+});
+
+test('the off reasons: Make clip and Release clip, and the store refuses what Make clip\'s button does', async () => {
+  const { project } = await drawing();
+  const [low, p, q, high] = [0, 1, 2, 3].map((i) => project.addShape(box(4 * i, 4, 4 * i + 3, 8)));
+  const g = project.groupShapes([low, p, q, high], { clip: true }); // high is on top
+  project.stepIntoGroup(g);
+  expect([makeClipOff(project, [p, q]), releaseClipOff(project, [p, q], [g])]).toEqual([null, null]);
+  expect([groupOff(project, [p, q]), releaseClipOff(project, [p, q], [])]).toEqual([null, 'shortcuts.reasons.noClip']);
+  expect(clipGroupsAt(project, [p, q], [g])).toEqual([g]);
+  expect([clipGroupsAt(project, [g]), clipGroupsAt(project, [high, g])]).toEqual([[g], [g]]);
+  expect(clipGroupsAt(project, [p])).toEqual([]);
+  expect([makeClipOff(project, []), makeClipOff(project, [p])]).toEqual(['vector.clipNothing', 'vector.clipNothing']);
+  expect(makeClipOff(project, [p, high])).toBe('vector.groupClip');
+  project.stepOutOfGroup();
+  const top = project.addShape(box(30, 30, 34, 34));
+  expect(makeClipOff(project, [p, top])).toBe('vector.groupApart');
+  const under = project.addShape(box(30, 4, 34, 8));
+  const art = project.addShape(makeArt({ m: [1, 0, 0, 1, 30, 20], art: { cols: 1, rows: 1, cells: [[0, 'A', '#ff0000', null]] } }));
+  const guide = project.addShape(makeShape({ points: [[4, 30, 0, 0, 0, 0, 0], [36, 30, 0, 0, 0, 0, 0]], closed: false, guide: true }));
+  const inner = project.groupShapes([project.addShape(box(30, 30, 34, 34))]);
+  for (const above of [art, guide, inner]) expect(makeClipOff(project, [under, above])).toBe('vector.clipTop');
+  const before = project.shapes;
+  for (const [keys, words] of [
+    [[under], 'Select the shapes to clip, with the clip shape on top.'],
+    [[], 'Select the shapes to clip, with the clip shape on top.'],
+    [[under, inner], "The shape on top makes the clip, so it can't be a group, an art layer, or a guide."],
+  ]) {
+    toastMessage.value = null;
+    expect(project.groupShapes(keys, { clip: true })).toBeNull();
+    expect(toastMessage.value).toBe(words);
+  }
+  expect(project.shapes).toBe(before);
+});
+
+test('writer: Group and Make clip refuse a clip', async () => {
+  const { project, red, clip } = await steppedIn();
+  const before = project.shapes;
+  expect(groupOff(project, [clip])).toBe('vector.groupClip');
+  expect(groupOff(project, [red, clip])).toBe('vector.groupClip');
+  for (const [keys, options] of [[[clip], {}], [[red, clip], {}], [[red, clip], { clip: true }]]) {
+    toastMessage.value = null;
+    expect(project.groupShapes(keys, options)).toBeNull();
+    expect(toastMessage.value).toBe(CLIP_STAYS);
+  }
+  expect(project.shapes).toBe(before);
+});
+
+test('writer: Join, Add and Subtract refuse a clip', async () => {
+  await loadBooleans();
+  const { project, red, clip } = await steppedIn();
+  const before = project.shapes;
+  for (const [op, action] of [['join', 'Join'], ['add', 'Add'], ['subtract', 'Subtract']]) {
+    expect(combineOff(project, [red, clip], op)).toEqual(['vector.combineClip', { action }]);
+    expect(op === 'join' ? project.joinShapes([red, clip]) : project.combineShapes([red, clip], op)).toBeNull();
+  }
+  expect(project.shapes).toBe(before);
+});
+
+test('writer: Separate is off for a clip', async () => {
+  const app = await steppedIn(), { project, workspace, red, clip } = app;
+  const two = { more: [[true, box(12, 12, 18, 18).points]] };
+  project.updateShapes([clip, red].map((key) => [key, withShape(project.shapes.get(key), two)]));
+  const before = project.shapes;
+  expect(project.separateShape(clip)).toBeNull();
+  expect(project.shapes).toBe(before);
+  workspace.vectorSelected = [red];
+  const host = await mounted(EditToolbar);
+  const separate = () => host.querySelector('button[aria-label="Separate"]');
+  expect(separate().disabled).toBe(false);
+  workspace.vectorSelected = [clip];
+  await nextTick();
+  expect(separate().disabled).toBe(true);
+});
+
+test('writer: setGuide leaves a clip alone, and the Keys panel offers it no Guide', async () => {
+  const { project, workspace, red, clip, group } = await steppedIn();
+  project.setAnimate(true);
+  project.addFrame('blank');
+  expect(project.followPath(red, clip)).toBe(true);
+  const before = onEveryFrame(project, clip), version = project.history.version;
+  project.setGuide([clip], true);
+  expect(project.history.version).toBe(version);
+  expect(onEveryFrame(project, clip)).toEqual(before);
+  expect(marks(before)).toEqual([[true, group], [true, group]]);
+  workspace.vectorSelected = [clip];
+  const host = await mounted(KeysPanel);
+  const guide = () => host.querySelector('.rest button.guide');
+  expect(guide()).toBeNull();
+  project.releaseClip([group]); // an ordinary path with a follower has one
+  await nextTick();
+  expect(guide()).not.toBeNull();
+});
+
+test('writer: Ungroup drops clip, a level up and at the top, on every frame', async () => {
+  const { project, red, clip, group } = await steppedIn();
+  project.stepOutOfGroup();
+  const other = project.addShape(box(32, 32, 36, 36)), outer = project.groupShapes([group, other]);
+  project.addFrame('duplicate');
+  project.showFrame(0);
+  project.stepIntoGroup(outer);
+  expect(project.ungroupShapes([group])).toEqual([red, clip]);
+  expect(marks(onEveryFrame(project, clip))).toEqual([[undefined, outer], [undefined, outer]]);
+
+  const still = await steppedIn();
+  still.project.stepOutOfGroup();
+  still.project.ungroupShapes([still.group]);
+  expect(still.project.shapes.get(still.clip)).not.toHaveProperty('clip');
+  expect(still.project.shapes.get(still.clip).in).toBeUndefined();
+});
+
+test('writer: Ungroup drops clip on a frame its group has ended on', async () => {
+  const { project, clip, group } = await steppedIn();
+  project.stepOutOfGroup();
+  project.addFrame('wipe');
+  project.addShape(box(1, 1, 2, 2));
+  project.noteFrame();
+  // A record on a frame without its group, which only a damaged project holds.
+  project.frames[1].changes.set(clip, { ...project.frames[0].changes.get(clip) });
+  project.showFrame(0);
+  project.ungroupShapes([group]);
+  const record = project.frames[1].changes.get(clip).cell;
+  expect(record).not.toHaveProperty('clip');
+  expect(record.in).toBeUndefined();
+});
+
+test('writer: a copy keeps clip only when its group is copied with it', async () => {
+  const { project, workspace, clip, group } = await steppedIn();
+  const copies = () => workspace.vectorSelected.map((key) => project.shapes.get(key));
+  workspace.vectorSelected = [clip];
+  duplicateShapes(project, workspace); // alone, into the group it's in
+  expect(marks(copies())).toEqual([[undefined, group]]);
+  project.undo();
+  project.stepOutOfGroup();
+  workspace.vectorSelected = [group];
+  duplicateShapes(project, workspace);
+  const [copy] = workspace.vectorSelected;
+  expect(copy).not.toBe(group);
+  expect([...project.shapes.values()].filter((record) => record.in === copy && record.clip)).toHaveLength(1);
+  pasteShapes(project, workspace, [project.shapes.get(clip)], [clip]); // its group not among them, at the top
+  expect(marks(copies())).toEqual([[undefined, undefined]]);
+});
+
+test('writer: New from Clipboard of a clip alone makes an ordinary shape', async () => {
+  const { project, workspace, clip } = await steppedIn();
+  await opened(project, workspace, [clip]);
+  const records = [...project.shapes.values()];
+  expect(records).toHaveLength(1);
+  expect(records[0]).not.toHaveProperty('clip');
+});
+
+test('a clip stays one through a Vector select drag', async () => {
+  const app = await steppedIn(), { project, ctx, clip } = app;
+  const before = project.shapes.get(clip);
+  press(vselect, ctx, { x: 10, y: 14 }, { x: 13, y: 14 });
+  stillTheClip(app, before);
+});
+
+test('a clip stays one through a Node point move', async () => {
+  const app = await steppedIn(), { project, workspace, ctx, clip } = app;
+  workspace.setActiveTool('vnode');
+  press(vnode, ctx, { x: 10, y: 14 }); // its points
+  const before = project.shapes.get(clip);
+  press(vnode, ctx, { x: 10, y: 10 }, { x: 8, y: 8 });
+  stillTheClip(app, before);
+});
+
+test('a clip stays one through a Shape tool handle drag', async () => {
+  const app = await steppedIn(), { project, workspace, ctx, clip } = app;
+  workspace.setActiveTool('vshape');
+  project.selectShapes([clip]);
+  const before = project.shapes.get(clip), size = project.shapes.size;
+  press(vshape, ctx, { x: 20, y: 20 }, { x: 25, y: 25 });
+  expect(project.shapes.size).toBe(size);
+  stillTheClip(app, before);
+});
+
+test('a clip stays one through a fill change', async () => {
+  const app = await steppedIn(), { project, clip } = app;
+  project.selectShapes([clip]);
+  const before = project.shapes.get(clip);
+  useVectorStyle().set('fill', '#123456');
+  stillTheClip(app, before);
+});
+
+test('a clip stays one through Bake in an animation, on every frame', async () => {
+  const { project, clip, group } = await steppedIn();
+  project.addFrame('duplicate');
+  project.showFrame(0);
+  project.setSlider('contrast', 150);
+  project.commitSliders();
+  await project.bake();
+  await settle(project);
+  const records = onEveryFrame(project, clip);
+  expect(records.map((record) => record.fill)).not.toContain('#608040');
+  expect(marks(records)).toEqual([[true, group], [true, group]]);
+});
+
+test('a clip stays one through Merge down onto another vector layer', async () => {
+  const { project, workspace } = await drawing();
+  const upper = project.addLayer('vector', 'vector');
+  workspace.pickLayer(upper);
+  const red = project.addShape(box(4, 4, 30, 30)), clip = project.addShape(box(10, 10, 20, 20));
+  const group = project.groupShapes([red, clip], { clip: true });
+  expect(project.shapes.get(clip).layer).toBe(upper);
+  expect(project.mergeDown(upper)).toBe(true);
+  expect(project.shapes.get(clip).layer).toBeUndefined();
+  expect(project.shapes.get(clip)).toMatchObject({ clip: true, in: group });
+});
+
+test('a clip stays one through a Transform tween', async () => {
+  const { project, clip, group } = await steppedIn();
+  project.addFrame('blank');
+  project.addFrame('blank');
+  project.updateShapes([[clip, withShape(project.shapes.get(clip), { m: [1, 0, 0, 1, 10, 0] })]]);
+  project.showFrame(0);
+  project.setKeyEasing(clip, [{ part: 'transform', at: 0 }], 'linear');
+  const between = project.resolvedOf(1).get(clip).cell;
+  expect(between.m[4]).toBe(5);
+  expect(between).toMatchObject({ clip: true, in: group });
+  project.showFrame(1);
+  project.updateShapes([[clip, withShape(project.shapes.get(clip), { fill: '#123456' })]]);
+  expect(marks(onEveryFrame(project, clip))).toEqual([[true, group], [true, group], [true, group]]);
+});
+
+test('a style for a selected group leaves its clip\'s alone, and takes a shape whose mark is ignored', async () => {
+  const { project, red, clip, group } = await steppedIn();
+  project.stepOutOfGroup();
+  project.selectShapes([group]);
+  useVectorStyle().set('fill', '#00ff00');
+  expect([project.shapes.get(red).fill, project.shapes.get(clip).fill]).toEqual(['#00ff00', '#608040']);
+  project.deleteShapes([red]); // a group of nothing but its clip: an ordinary shape there
+  project.selectShapes([group]);
+  useVectorStyle().set('fill', '#0000ff');
+  expect(project.shapes.get(clip)).toMatchObject({ fill: '#0000ff', clip: true });
 });

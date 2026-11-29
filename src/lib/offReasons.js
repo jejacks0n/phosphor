@@ -3,8 +3,9 @@
 import { t } from '@/i18n/index.js';
 import { MOST_LAYERS } from '@/document/layerInfo.js';
 import { isArt } from '@/document/artLayers.js';
+import { isClip } from '@/document/clips.js';
 import { isGroup } from '@/document/groups.js';
-import { allClosed } from '@/document/shapes.js';
+import { allClosed, stacked } from '@/document/shapes.js';
 import { anyoneInsideWhy, layerName } from '@/store/project/shared.js';
 
 export const reasonWords = (reason) => (reason ? t(...[reason].flat()) : null);
@@ -39,20 +40,49 @@ export function artLayerOff(project) {
 // VECTOR's, for the selected records (keys, all on the frame): the options row's buttons, the right-click menu's items
 // and the command list's rows. Someone else being inside one is said by the store as it's tried.
 export const shapesOff = (keys) => (keys.length ? null : 'shortcuts.reasons.noShapes');
+// Records on different layers, or at different levels: not to be grouped.
+const apart = (project, keys) => {
+  const first = project.shapes.get(keys[0]);
+  return keys.some((key) => project.shapes.get(key).layer !== first.layer || project.shapes.get(key).in !== first.in);
+};
+const hasClip = (project, keys) => keys.some((key) => isClip(project.shapes.get(key)));
 export function groupOff(project, keys) {
   if (!keys.length) return 'vector.groupNothing';
-  const first = project.shapes.get(keys[0]);
-  if (keys.length === 1 && isGroup(first)) return 'vector.groupAlready';
-  return keys.some((key) => project.shapes.get(key).layer !== first.layer || project.shapes.get(key).in !== first.in) ? 'vector.groupApart' : null;
+  if (hasClip(project, keys)) return 'vector.groupClip';
+  if (keys.length === 1 && isGroup(project.shapes.get(keys[0]))) return 'vector.groupAlready';
+  return apart(project, keys) ? 'vector.groupApart' : null;
 }
+// [key, record] of the one of keys on top (records beside each other): the one Make clip marks.
+export const topmost = (project, keys) => stacked(keys.map((key) => [key, project.shapes.get(key)])).at(-1);
+export function makeClipOff(project, keys) {
+  if (keys.length < 2) return 'vector.clipNothing';
+  if (hasClip(project, keys)) return 'vector.groupClip';
+  if (apart(project, keys)) return 'vector.groupApart';
+  const [, top] = topmost(project, keys);
+  return isGroup(top) || isArt(top) || top.guide ? 'vector.clipTop' : null;
+}
+// The groups Release clip works on: those among keys that have a clip, and those of the clips among keys; with none, the
+// innermost group of path (the ones stepped into) that has one.
+export function clipGroupsAt(project, keys, path = []) {
+  const clipped = new Set([...project.shapes.values()].filter(isClip).map((record) => record.in));
+  const groups = keys.flatMap((key) => {
+    const record = project.shapes.get(key);
+    return isClip(record) ? [record.in] : clipped.has(key) ? [key] : [];
+  });
+  if (groups.length) return [...new Set(groups)];
+  const inner = path.findLast((key) => clipped.has(key));
+  return inner ? [inner] : [];
+}
+export const releaseClipOff = (project, keys, path) => (clipGroupsAt(project, keys, path).length ? null : 'shortcuts.reasons.noClip');
 export const ungroupOff = (project, keys) => (keys.some((key) => isGroup(project.shapes.get(key))) ? null : 'shortcuts.reasons.noGroup');
 export const stepInOff = (project, keys) => (keys.length === 1 && isGroup(project.shapes.get(keys[0])) ? null : 'shortcuts.reasons.oneGroup');
-// Join, Add and Subtract (op): two or more shapes, none a group or an art layer (it has no outline), and for Add and
-// Subtract every outline closed.
+// Join, Add and Subtract (op): two or more shapes, none a group, an art layer (it has no outline) or a clip, and for
+// Add and Subtract every outline closed.
 export function combineOff(project, keys, op) {
   if (keys.length < 2) return 'shortcuts.reasons.twoShapes';
   const shapes = keys.map((key) => project.shapes.get(key)), action = t(`vector.${op}`);
   if (shapes.some(isGroup)) return ['vector.combineGroups', { action }];
   if (shapes.some(isArt)) return ['vector.combineArt', { action }];
+  if (shapes.some(isClip)) return ['vector.combineClip', { action }];
   return op === 'join' || shapes.every(allClosed) ? null : ['vector.combineOpen', { action }];
 }
