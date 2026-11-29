@@ -254,9 +254,12 @@ test('the corner\'s menu resets both zeros and switches mirror mode', async () =
   const { workspace } = await mount();
   workspace.setActiveTool('pencil');
   const item = (name) => [...document.querySelectorAll('.dropdown-content button')].find((b) => b.textContent.includes(name));
+  // A moment passes before an item is clicked: Vue skips a click on the menu (its close on a choice) dispatched in the
+  // same millisecond the menu mounted, so it would stay open and the next open would shut it (a real click never is).
   const open = async () => {
     root.querySelector('.ruler-corner .dropdown-trigger').click();
     await nextTick();
+    await new Promise((resolve) => setTimeout(resolve, 5));
   };
   await open();
   expect(item('Reset positions').disabled).toBe(true);
