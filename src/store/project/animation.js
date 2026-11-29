@@ -9,7 +9,7 @@ import { BASE, CUT, EMPTY_STATE, carriedInto, cellState, dropStrays, frameDiff, 
 import { pack } from '@/document/changes.js';
 import { cellKey, parseKey } from '@/document/editCells.js';
 import { cellIndex, charRowsOf } from '@/lib/Cells.js';
-import { copyShapes, isShapeKey, newShapeKey, sameShape, shapeFromStranger, withShape } from '@/document/shapes.js';
+import { MOST_SHAPES, copyShapes, isShapeKey, newShapeKey, sameShape, withShape } from '@/document/shapes.js';
 import { isArt } from '@/document/artLayers.js';
 import { intoGroup, parentOf, worldMatrixOf } from '@/document/groups.js';
 import { MOTIONS, lifeAt, setPartsAt, shapeAt, tweenReach, tweenedAt, workedOutAt } from '@/document/tweens.js';
@@ -17,7 +17,7 @@ import { changedParts, partsOf, samePart } from '@/document/parts.js';
 import { addedKey, deletedKeys, moveRange, movedKeys, partKeys } from '@/document/keys.js';
 import { MOST_LAYERS, keyLayer, layerKey } from '@/document/layerInfo.js';
 import PaintLayer from '@/document/PaintLayer.js';
-import { groupLooks, keepGroups, lockedAmong, newLedger, putLayer } from '@/store/project/shared.js';
+import { groupLooks, keepGroups, lockedAmong, newLedger, putLayer, recordsKept } from '@/store/project/shared.js';
 import { t } from '@/i18n';
 import { toast } from '@/composables/useToast';
 import { useWorkspaceStore } from '@/store/WorkspaceStore.js';
@@ -541,11 +541,30 @@ function dropKeys(project, keys) {
   }
 }
 
-// Whether every record a change makes is one a file would keep; an art layer's that isn't says it's too big.
-function kept(shapes) {
-  const bad = shapes.find((shape) => !shapeFromStranger(shape));
-  if (isArt(bad)) toast(t('art.tooBigEdit'));
-  return !bad;
+// Whether a frame of states (frames, or framesNow's) shows more shapes than a file holds, counted as one is read
+// (deserializeFrames): a Blank frame carries what's before it.
+function overfull(states) {
+  let shown = new Set();
+  return states.some(({ kind, changes }) => {
+    if (kind !== 'blank') shown = new Set();
+    for (const [key, { cell }] of changes) if (isShapeKey(key)) shown[cell ? 'add' : 'delete'](key);
+    return shown.size > MOST_SHAPES;
+  });
+}
+
+// Whether the frames, changed since before (framesNow's), are ones a file wouldn't keep, with a toast saying why: a
+// shape record changed into one it wouldn't, or (restored: keepGroups put records) a frame left showing too many.
+function unkeepable(project, before, restored) {
+  const was = new Map(before.list.map((frame, at) => [frame, before.states[at].changes]));
+  const changed = project.frames.flatMap((frame) => {
+    const held = was.get(frame);
+    if (held === frame.changes) return []; // this runs at every move of a key drag
+    return [...frame.changes].filter(([key, state]) => isShapeKey(key) && state.cell && held?.get(key) !== state).map(([, state]) => state.cell);
+  });
+  if (!recordsKept(changed)) return true;
+  if (!restored.length || !overfull(project.frames) || overfull(before.states)) return false;
+  toast(t('vector.tooMany', { count: MOST_SHAPES }));
+  return true;
 }
 
 // One undo step setting patchOf(frames)'s keys of a shape (null or empty: nothing to do, and no step).
@@ -587,16 +606,23 @@ function pushFrames(project, before, after, unselect = false) {
 
 // One undo step around a change to the frames: change makes the new list and says which frame shows. Each frame is left
 // showing a group exactly when it shows something inside it (keepGroups), and easings the change leaves no tween for go
-// (dropStrays).
+// (dropStrays). False, and the frames as they were, for a change a file wouldn't keep (unkeepable).
 function frameStep(project, change, unselect = false) {
   const looked = groupLooks(project), before = framesNow(project);
   const showing = change();
-  keepGroups(project, looked);
+  const restored = keepGroups(project, looked);
   dropStrays(project.frames);
+  if (unkeepable(project, before, restored)) {
+    before.list.forEach((frame, at) => Object.assign(frame, before.states[at], { resolved: null, built: null }));
+    project.frames = [...before.list];
+    arrive(project, before.list.indexOf(before.showing), before.showing);
+    return false;
+  }
   const after = { ...framesNow(project), showing };
   pushFrames(project, before, after, unselect);
   arrive(project, project.frames.indexOf(showing), before.showing);
   project.pickPalette();
+  return true;
 }
 
 // What every built frame depends on besides its own state: anything here changing means building them all again.
@@ -892,7 +918,8 @@ export const animationActions = {
   // every frame it shows on made what ranks (a Map of key to z for each frame) says there (stackKeys); place: art layers
   // made to show on every frame where it says (placeKeys). False, and no
   // step, when nothing changes, for an art layer someone else in the room is drawing in (a toast says who, as
-  // setShapes's), or when a record it makes is one a file wouldn't keep.
+  // setShapes's), or when a record it makes, at the end or on the way, is one a file wouldn't keep, or a frame would
+  // show more shapes than one holds (frameStep's).
   changeEverywhere(changes, { unkey = [], keyLike = {}, put = null, carry = [], drop = [], stack = null, place = null } = {}) {
     const restacked = (stack?.keys ?? []).filter((key) => this.hasFrames && stack.ranks.some((ranks, i) => {
       const was = ranks.has(key) && this.resolvedOf(i).get(key)?.cell;
@@ -905,7 +932,7 @@ export const animationActions = {
     }
     if (!this.hasFrames) {
       const next = changes.filter(([key]) => this.shapes.has(key)).map(([key, change]) => [key, change(this.shapes.get(key))]);
-      if (!kept(next.map(([, shape]) => shape))) return false;
+      if (!recordsKept(next.map(([, shape]) => shape))) return false;
       const before = this.shapes;
       this.updateShapes(next);
       return this.shapes !== before;
@@ -923,8 +950,8 @@ export const animationActions = {
     records.push(...(put?.() ?? []));
     const keyedThere = (frame, key, name) => frame.parts?.get(key)?.has(name) || frame.tweens?.get(key)?.has(name);
     if (!records.length && !patch.size && !drop.length && !restacked.length && !this.frames.some((frame) => unkeyed.some(([key, names]) => names.some((name) => keyedThere(frame, key, name))))) return false;
-    if (!kept(records.map(([, , shape]) => shape).filter(Boolean))) return false;
-    frameStep(this, () => {
+    if (!recordsKept(records.map(([, , shape]) => shape).filter(Boolean))) return false;
+    return frameStep(this, () => { // which checks again: carried keys, stack and place write after
       for (const [at, state] of patch) Object.assign(this.frames[at], state);
       if (drop.length) dropKeys(this, new Set(drop));
       putRecords(this, records, unkeyed, keyLike);
@@ -932,7 +959,6 @@ export const animationActions = {
       if (place) placeKeys(this, place);
       return this.currentFrame;
     });
-    return true;
   },
 
   // The keys refs name go, but the shape's first and fixed ones (deletedKeys): one undo step.
@@ -947,7 +973,7 @@ export const animationActions = {
 
   // The keys refs name moved by `by` frames, as far as they can go (moveRange): one undo step, or with drag (the
   // gesture's own object) none until endKeyDrag, each move made from where the drag began. Returns the refs where they
-  // landed.
+  // landed, or as they were for a move a file wouldn't keep (unkeepable).
   moveKeys(shapeKey, refs, by, drag = null) {
     if (!this.image) return refs;
     if (drag?.before) putFrames(this, drag.before, { draw: false });
@@ -959,14 +985,20 @@ export const animationActions = {
     const moved = movedKeys(this.frames, shapeKey, refs, step, this.pixelAspect);
     if (drag) {
       putKeys(this, shapeKey, moved.patch);
-      if (keepGroups(this, looked).length) dropStrays(this.frames);
+      const restored = keepGroups(this, looked);
+      if (restored.length) dropStrays(this.frames);
+      if (unkeepable(this, drag.before, restored)) {
+        putFrames(this, drag.before);
+        return refs;
+      }
       // The shape's start dragged past the frame showing: the frame it now begins on shows, so it stays in view.
       arrive(this, refs.some(({ at }) => at === start) ? Math.max(this.frame, start + step) : this.frame);
     } else if (moved.patch.size) {
-      frameStep(this, () => {
+      const taken = frameStep(this, () => {
         putKeys(this, shapeKey, moved.patch);
         return this.currentFrame;
       }, true);
+      if (!taken) return refs;
     }
     return moved.refs;
   },

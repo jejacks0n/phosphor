@@ -15,8 +15,8 @@ import { usePluginStore } from '@/store/PluginStore.js';
 import { loadImage } from '@/document/projectIO.js';
 import { ctx2d, fitRect } from '@/lib/Canvas.js';
 import PaintLayer from '@/document/PaintLayer.js';
-import { MOST_SHAPES, copyShapes, isShapeKey } from '@/document/shapes.js';
-import { NUDGE_MS, bytesHeld, dropFromSums, emptyFields, layerName, putLayer, putSettings, randomId, swapLayer, refusedInRoom } from '@/store/project/shared.js';
+import { MOST_SHAPES, copyShapes, isShapeKey, shapeFromStranger } from '@/document/shapes.js';
+import { NUDGE_MS, bytesHeld, dropFromSums, emptyFields, layerName, putLayer, putSettings, randomId, recordsKept, swapLayer, refusedInRoom } from '@/store/project/shared.js';
 import { useWorkspaceStore } from '@/store/WorkspaceStore.js';
 import { t } from '@/i18n';
 import { toast } from '@/composables/useToast';
@@ -320,6 +320,9 @@ export const layerActions = {
       own?.restore(paint.snapshot());
       held.data = { editCells: new Map(this.cellsOf(id)), paintLayer: own, hasPaint: !!own?.hasPaint };
     }
+    // A copy names its layer: an art layer near the most bytes has no room for that.
+    const records = keyMap ? [...held.shapes.values(), ...(after ?? []).flatMap(({ changes }) => [...keyMap.values()].map((key) => changes.get(key)?.cell).filter(Boolean))] : [];
+    if (this._sharing?.asker ? !records.every(shapeFromStranger) : !recordsKept(records)) return null; // (an artist's ask: nothing said here)
     if (this._sharing) shareCopy(this, held);
     else {
       putBack(this, held);

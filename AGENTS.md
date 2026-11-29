@@ -36,7 +36,9 @@ hash addresses instead, and the desktop app always has them. The end-to-end test
   - `baseLayer.js`: the base layer's own pixels and pins
   - `selection.js`: copy, cut, paste and floating moves
   - `merging.js`: Merge up, Merge down, Into the image, Bake
-  - `vector.js`: the vector layer's shapes: added, changed, restacked, deleted, and the cells they cover drawn again
+  - `vector.js`: the vector layer's shapes: added, changed, restacked, deleted, and the cells they cover drawn again;
+    groups made, unmade, renamed and stepped into (`groupShapes`, `ungroupShapes`, `renameGroup`, `stepIntoGroup`,
+    `stepOutOfGroup`)
   - `layers.js`: the layers' names, eyes and own character settings (`setLayerChars`), layers added, moved, deleted and duplicated, and the cells layer in use (`useLayer`)
   - `sliders.js`: slider moves as undo steps, and iCE colors as one (`setIceColors`)
   - `font.js`: the drawing's bitmap font (`setDrawingFont`), the width it's drawn at (`setDrawingFontWidth`) and its character set (`setDrawingFontCharset`)
@@ -62,6 +64,11 @@ hash addresses instead, and the desktop app always has them. The end-to-end test
   place that navigates. `addresses.js` is the table of paths, where an address may land, and the path an old hash
   address (`/#/social`) means.
 - `src/document/frames.js` (a frame as data, what it resolves to) and `src/document/FrameBuilder.js` (a frame's cells, made the way a still's are), with `src/composables/usePlayback.js` (playing) and `src/lib/CastFile.js` and `src/lib/GifFile.js` (exports; a GIF's palette and file are made off the page in `src/lib/gifWorker.js`, with `src/lib/GifEncoder.js`): animation.
+- Vector groups ([docs/vector.md](docs/vector.md), Groups): `src/document/groups.js` (a group's record, the tree its
+  records' `in` makes, and `resolveGroups`, which gives what draws and hits shapes their places in grid pixels), the
+  group actions in `src/store/project/vector.js` and `src/components/VectorContextMenu.vue` (VECTOR's right-click menu).
+  Its tests are `tests/unit/groups.test.js`, and `vector-groups.test.js`, `vector-context-menu.test.js` and
+  `social-drawing-groups.test.js` in `tests/browser`.
 - `src/document/`: the document's data (layers, cells, history, files); `projectIO.js` holds the project's file forms and the `.pho` wrapper, a PNG with the project in a chunk of its own, and `phoTerminal.js` the form of it a terminal shows when it's printed, its picture compressed by `src/lib/Deflate.js` when the browser's compression won't do ([docs/pho.md](docs/pho.md); the picture is `cellsPng` in `src/lib/PngFile.js`); `src/lib/`: the libraries
   (cells, colors, the image pipeline, exports); `src/tools/`: one file per tool.
 - What a cells layer holds (paint, paint blocks, characters of someone's own) and what paint, Merge down, Retouch,

@@ -9,7 +9,7 @@ import PaintLayer, { resizeTransform } from '@/document/PaintLayer.js';
 import { followPicture, parseKey } from '@/document/editCells.js';
 import { isArt } from '@/document/artLayers.js';
 import { hasArtWithin, isGroup, movedBy, parentOf } from '@/document/groups.js';
-import { withShape } from '@/document/shapes.js';
+import { shapeFromStranger, withShape } from '@/document/shapes.js';
 import { bytesHeld, fitHeld, putStack, stackState, stretchedPicture, useBase } from '@/store/project/shared.js';
 import { useWorkspaceStore } from '@/store/WorkspaceStore.js';
 import { toast } from '@/composables/useToast.js';
@@ -106,11 +106,13 @@ function regrid(project, font, settings, from, to) {
 
 // The shapes moved with the picture by w; art layers keep their cells. A group takes it for everything in it, but one
 // with an art layer anywhere in it can't be scaled (its art would come off its cells): what's in it takes it instead.
+// One the change would make into a record no file keeps (a group squashed to next to nothing) stays as it was.
 function followShapes(shapes, w) {
   const takes = (key) => !isArt(shapes.get(key)) && !(isGroup(shapes.get(key)) && hasArtWithin(shapes, key));
   return new Map([...shapes].map(([key, shape]) => {
     const up = parentOf(shapes, key);
-    return [key, takes(key) && !(up && takes(up)) ? withShape(shape, { m: movedBy(shapes, key, w) }) : shape];
+    const moved = takes(key) && !(up && takes(up)) && withShape(shape, { m: movedBy(shapes, key, w) });
+    return [key, moved && shapeFromStranger(moved) ? moved : shape];
   }));
 }
 

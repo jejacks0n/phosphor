@@ -5,9 +5,10 @@ import { createApp, h, nextTick } from 'vue';
 import { getActivePinia } from 'pinia';
 import { i18n } from '@/i18n';
 import { createTestApp, loadImage, settle } from '../support/app.js';
-import { MOST_SHAPES, makeShape, multiply, rectShape, stacked, transformed, translation } from '@/document/shapes.js';
+import { MOST_SHAPES, isShapeKey, makeShape, multiply, rectShape, rotation, stacked, transformed, translation } from '@/document/shapes.js';
 import { isGroup, makeGroup } from '@/document/groups.js';
-import { makeArt } from '@/document/artLayers.js';
+import { MOST_ART_BYTES, artBytes, makeArt } from '@/document/artLayers.js';
+import { readProject, writeProject } from '@/document/projectIO.js';
 import { placedShapes } from '@/document/followers.js';
 import { copyShapes, cutShapes, duplicateShapes, pasteShapes } from '@/composables/vectorClipboard.js';
 import { newFromClipboard } from '@/composables/clipboard.js';
@@ -15,7 +16,7 @@ import { font8 } from '../support/blockFonts.js';
 import { useVectorStyle } from '@/composables/useVectorStyle.js';
 import { toastMessage } from '@/composables/useToast';
 import { worldPoints } from '@/document/shapes.js';
-import vselect from '@/tools/vselect.js';
+import vselect, { boxHandles, selectionBox } from '@/tools/vselect.js';
 import vnode from '@/tools/vnode.js';
 import { useKeyboardShortcuts } from '@/composables/useKeyboardShortcuts';
 import VectorOverlay from '@/components/VectorOverlay.vue';
@@ -1270,4 +1271,182 @@ test('New from clipboard makes the same drawing of a group as of its shapes ungr
   expect(got[0]).toEqual(want[0]);
   expect(got[1]).toHaveLength(4);
   got[1].forEach((m, i) => m.forEach((v, j) => expect(v).toBeCloseTo(want[1][i][j], 3)));
+});
+
+// The drawing saved and read back keeps every shape and frame: no record in it is one a file wouldn't keep.
+async function keptByFile(project) {
+  const parts = await readProject(new Blob([await writeProject({ imageBuffer: project.imageBuffer, ...await project.projectParts() })]));
+  const keysOf = (frames) => (frames ?? []).map(({ changes }) => [...changes.keys()].filter(isShapeKey).sort());
+  expect(parts.framesLost).toBe(false);
+  expect([...parts.shapes.keys()].sort()).toEqual([...project.shapes.keys()].sort());
+  expect(keysOf(parts.animation?.frames)).toEqual(keysOf(project.hasFrames ? project.frames : []));
+}
+// An art drawing that makes record (its art apart) bytes long as JSON.
+function artFilling(record, bytes) {
+  const cells = [], art = () => ({ cols: 100, rows: Math.max(1, Math.ceil(cells.length / 100)), cells }), size = () => artBytes({ ...record, art: art() });
+  while (size() <= bytes - 40) cells.push([cells.length, 'x', '#123456', '#654321']);
+  for (let i = 0; size() < bytes; i++) cells[i][1] = 'é'; // a byte more than 'x'
+  expect(size()).toBe(bytes);
+  return art();
+}
+const tinyArt = (m = [1, 0, 0, 1, 0, 0], z) => makeArt({ m, z, art: { cols: 1, rows: 1, cells: [[0, 'A', '#ff0000', null]] } });
+const fill = (project, key, bytes) => expect(project.setArtContent(key, artFilling(project.shapes.get(key), bytes))).toBe(true);
+const TOO_BIG = 'That would make the art layer too big, so nothing changed.';
+const NO_FIT = 'That would put a shape out of range, so nothing changed.';
+
+test('Group that an art layer has no room for is refused, and says so', async () => {
+  const { project, keys: [a] } = await drawing();
+  const art = project.addShape(tinyArt());
+  fill(project, art, MOST_ART_BYTES - 8);
+  const records = new Map(project.shapes), version = project.history.version;
+  toastMessage.value = null;
+  expect(project.groupShapes([a, art])).toBeNull();
+  expect(toastMessage.value).toBe(TOO_BIG);
+  expect(project.shapes).toEqual(records);
+  expect(project.history.version).toBe(version);
+  await keptByFile(project);
+});
+
+test('nothing comes into a group a file would not keep it in: drawn, pasted, duplicated or from an SVG', async () => {
+  const { project, workspace, keys: [a] } = await drawing();
+  const g = project.groupShapes([a]);
+  project.updateShapes([[g, makeGroup({ ...project.shapes.get(g), m: [2000, 0, 0, 2000, 0, 0] })]]); // a shape's way back in is 1/2000: past it
+  project.stepIntoGroup(g);
+  const records = new Map(project.shapes), version = project.history.version;
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10"/></svg>';
+  const tries = [
+    () => expect(project.addShape(rectShape(1, 1, 5, 5, { fill: '#00ff00' }))).toBeNull(),
+    () => expect(project.addShapes([rectShape(1, 1, 5, 5, { fill: '#00ff00' })])).toEqual([]),
+    () => { workspace.vectorSelected = [a]; workspace.vectorClipboard = [rectShape(1, 1, 5, 5, { fill: '#00ff00' })]; pasteShapes(project, workspace, workspace.vectorClipboard, null); },
+    () => expect(project.addSvg(svg)).toEqual([]),
+  ];
+  for (const each of tries) {
+    toastMessage.value = null;
+    each();
+    expect(toastMessage.value).toBe(NO_FIT);
+    expect(project.shapes).toEqual(records);
+  }
+  expect(project.history.version).toBe(version);
+  expect(workspace.groupPath).toEqual([g]);
+  await keptByFile(project);
+});
+
+test('Make art layer in a group that leaves it no room is refused, and the cells stay', async () => {
+  const { project, workspace } = await createTestApp();
+  await project.setBlankCanvas({ withLayer: true, cols: 100, rows: 200 });
+  await settle(project);
+  const rect = project.addShape(rectShape(0, 0, 2, 2, { fill: '#0000ff' }));
+  project.stepIntoGroup(project.groupShapes([rect]));
+  const art = artFilling({ z: 1, m: [1, 0, 0, 1, 0, 0] }, MOST_ART_BYTES - 8); // fits until it names its group
+  project.writeEditCells(art.cells.map(([i, char, bg, fg]) => ({ col: i % 100, row: Math.floor(i / 100), attrs: { char, fg, bg } })));
+  project.commitEdit();
+  const edits = project.editCells, version = project.history.version, records = new Map(project.shapes);
+  workspace.selection = { c0: 0, r0: 0, c1: 99, r1: art.rows - 1 };
+  toastMessage.value = null;
+  expect(project.makeArtLayer()).toBeNull();
+  expect(toastMessage.value).toBe('Selection is too large for an art layer. Please select a smaller area.');
+  expect(project.editCells).toBe(edits);
+  expect(project.shapes).toEqual(records);
+  expect(project.history.version).toBe(version);
+  await keptByFile(project);
+});
+
+test('a vector layer duplicated with an art layer its copy has no room for is refused', async () => {
+  const { project } = await drawing();
+  const art = project.addShape(tinyArt());
+  project.groupShapes([art]);
+  fill(project, art, MOST_ART_BYTES); // the copy names its layer
+  const layers = project.layers.length, version = project.history.version;
+  toastMessage.value = null;
+  expect(project.duplicateLayer('vector')).toBeNull();
+  expect(toastMessage.value).toBe(TOO_BIG);
+  expect(project.layers).toHaveLength(layers);
+  expect(project.history.version).toBe(version);
+  await keptByFile(project);
+});
+
+test('ungrouping in an animation that restacks an art layer past its room is refused, every frame kept', async () => {
+  const { project } = await movie();
+  const rects = Array.from({ length: 8 }, () => project.addShape(rectShape(30, 30, 32, 32, { fill: '#0000ff' }))); // with a and b, 10
+  const art = project.addShape(tinyArt());
+  const inner = project.groupShapes([art]);
+  const others = [...project.shapes.keys()].filter((key) => !isGroup(project.shapes.get(key)) && key !== art);
+  expect(others).toHaveLength(10);
+  expect(rects).toHaveLength(8);
+  project.groupShapes([...others, inner]);
+  expect(project.shapes.get(art).z).toBe(0);
+  fill(project, art, MOST_ART_BYTES); // out of inner it's z 10, a digit more
+  const records = new Map(project.shapes), version = project.history.version, held = project.frames.map(({ changes }) => new Map(changes));
+  toastMessage.value = null;
+  expect(project.ungroupShapes([inner])).toEqual([]);
+  expect(toastMessage.value).toBe(TOO_BIG);
+  expect(project.shapes).toEqual(records);
+  expect(project.frames.map(({ changes }) => changes)).toEqual(held);
+  expect(project.history.version).toBe(version);
+  await keptByFile(project);
+});
+
+// Frame 1 holds one short of the most; frame 2 erases those and has a, in a group.
+async function nearlyFull() {
+  const { project } = await createTestApp();
+  await loadImage(project, '/tests/fixtures/images/gradient.png', { cols: 40, rows: 40 });
+  project.setAnimate(true);
+  project.addFrame('blank');
+  const many = project.addShapes(Array.from({ length: MOST_SHAPES - 1 }, () => rectShape(30, 30, 31, 31, { fill: '#0000ff' })));
+  expect(many).toHaveLength(MOST_SHAPES - 1);
+  project.addFrame('blank');
+  project.deleteShapes(many);
+  const a = project.addShape(rectShape(2, 2, 8, 8, { fill: '#ff0000' })), g = project.groupShapes([a]);
+  return { project, a, g };
+}
+
+test.each([['moved', false], ['dragged', true]])('a member\'s key %s where its group would be one more than a frame holds is refused', async (how, dragged) => {
+  const { project, a } = await nearlyFull();
+  const version = project.history.version, refs = [{ part: 'transform', at: 2 }], drag = dragged ? {} : null;
+  toastMessage.value = null;
+  expect(project.moveKeys(a, refs, -1, drag)).toEqual(refs);
+  if (drag) project.endKeyDrag(drag);
+  expect(toastMessage.value).toBe(`A drawing can hold at most ${MOST_SHAPES} shapes.`);
+  expect(project.history.version).toBe(version);
+  expect(project.frames[1].changes.has(a)).toBe(false);
+  await keptByFile(project);
+});
+
+test('a font of another height leaves a group it would squash past what a file keeps', async () => {
+  const { project, keys: [a] } = await drawing();
+  await project.setDrawingFont(font8);
+  await settle(project);
+  const g = project.groupShapes([a]), height = project.pixelAspect;
+  project.updateShapes([[g, makeGroup({ ...project.shapes.get(g), m: [0.0011, 0, 0, 0.0011, 0, 0] })]]);
+  await project.setDrawingFont(null); // a cell twice as tall: a grid pixel's y shrinks
+  await settle(project);
+  expect(project.pixelAspect).not.toBe(height);
+  await keptByFile(project);
+});
+
+// A follower in a group that's moved, scaled and turned is turned and scaled as the same follower in no group.
+test.each([['turned', 'knob'], ['scaled', 'corner']])('a follower in a group, %s by its handle, does as it would out of it', async (how, handle) => {
+  const unit = { x: 8, y: 8 };
+  const build = async (grouped) => {
+    const app = await drawing(), { project, keys: [a, b] } = app;
+    project.followPath(b, a);
+    const m = multiply(translation(6, 3), multiply(rotation(Math.PI / 6, 10, 10, project.pixelAspect), [1.5, 0, 0, 1.5, 0, 0]));
+    if (grouped) {
+      const g = project.groupShapes([b]);
+      project.updateShapes([[g, makeGroup({ ...project.shapes.get(g), m })]]);
+      project.stepIntoGroup(g);
+    } else project.updateShapes([[b, transformed(project.shapes.get(b), m)]]);
+    app.workspace.vectorSelected = [b];
+    const box = selectionBox(placedShapes(project), [b], project.shapes, project.pixelAspect), grips = boxHandles(box, unit);
+    const from = handle === 'knob' ? grips.knob : grips.handles[2], context = contextOf(app);
+    const before = shown(project).get(b);
+    vselect.begin(context, from, {});
+    vselect.move(context, from, { x: from.x + 5, y: from.y + 4 });
+    vselect.end(context);
+    expect(shown(project).get(b)).not.toEqual(before);
+    return { project, b };
+  };
+  const inGroup = await build(true), got = shown(inGroup.project).get(inGroup.b);
+  const out = await build(false), want = shown(out.project).get(out.b);
+  want.forEach((v, i) => expect(got[i]).toBeCloseTo(v, 2));
 });

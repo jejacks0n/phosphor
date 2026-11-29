@@ -18,6 +18,7 @@ import { EMPTY_STATE, cellState } from '@/document/frames.js';
 import { withKey } from '@/document/keys.js';
 import { tweenReach } from '@/document/tweens.js';
 import { isGroup, pressedOut } from '@/document/groups.js';
+import { isArt } from '@/document/artLayers.js';
 import { shownShapes } from '@/document/followers.js';
 import { layerChars, layerKey, newLayerId, nextNumber } from '@/document/layerInfo.js';
 import { hashCell, hashPixel, pack } from '@/document/changes.js';
@@ -328,6 +329,14 @@ export function withLayer(project, id, fn) {
   } finally {
     swapLayer(project, was);
   }
+}
+
+// Whether every record a change makes is one a file would keep (a project or a movie read with one that isn't loses all
+// its shapes); a toast says why when one isn't.
+export function recordsKept(records) {
+  const bad = records.find((record) => !shapeFromStranger(record));
+  if (bad) toast(t(isArt(bad) ? 'art.tooBigEdit' : 'vector.wouldNotFit'));
+  return !bad;
 }
 
 // The shapes once a merge has pressed the leaves taken (pressedOut), or null, with a toast saying why, when a guide it
