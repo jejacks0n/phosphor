@@ -16,6 +16,7 @@ import { CP437_BLOCKS, SLOT_CHARS } from '@/lib/BitmapFont';
 import { closeToast, toastMessage } from '@/composables/useToast';
 import { slidersAtDefaults } from '@/store/settings';
 import { blankScale } from '@/store/project/document';
+import { gpuMaxSide } from '@/lib/ImageProcessor';
 import { writeProject } from '@/document/projectIO.js';
 import { loadReferenceFont } from '@/lib/GlyphCoverage';
 import { drawGlyphCell } from '@/lib/glyphPicture';
@@ -914,22 +915,44 @@ test('opened as an image, a wide character is drawn across both its cells', asyn
   await expectPicture(project, art);
 });
 
-// The plan predicted 9 cells in 10 would come back as the file has them. Measured on past-the-edge.ans, 1,208 of 1,440
-// do (0.839), with Solids at 25% or 0: By shape samples a cell 4 by 8, which averages the shades (░ ▒ ▓) into solids,
-// and in ANSI its foreground fit pulls a thin character's color toward the background's (■, letters). So it holds what
-// By shape can draw exactly, the cells whose ink stops at a grid pixel's edge (a space, █, ▀, ▄), every one; and a floor
-// for the whole file just under what was measured. ▌ and ▐ split a grid pixel down the middle, which at this file's
-// processing scale (5 pixels a grid pixel) is 2.5 pixels, so they blur at the edge too (21 of their 38 cells differ).
+// The plan predicted 9 cells in 10 would come back as the file has them. On past-the-edge.ans, 1,208 of 1,440 did
+// (0.839) with the picture at 10 pixels a grid pixel, and 0.870 at 8: By shape samples a cell 4 by 8, which averages the
+// shades (░ ▒ ▓) into solids, and in ANSI its foreground fit pulls a thin character's color toward the background's (■,
+// letters). So it holds what By shape can draw exactly, the cells whose ink stops at a sample's edge (a space, █, ▀, ▄,
+// and ▌ and ▐, which split a grid pixel down the middle: 2 samples, or 4 of the picture's pixels), every one; and a floor
+// for the whole file just under what was measured.
 test('opened as an image, the cells By shape draws exactly come back as the file has them, and most of the rest do', async () => {
   const { project, art } = await openAsPicture(await pastTheEdge());
   const looks = art.cells.map((cell, i) => {
     const shown = project.cells[i];
     return { char: cell.char, file: lookOf(cell.char, cell.fg, cell.bg), shown: lookOf(shown.char, shown.fg.hex, shown.bg.hex), at: i };
   });
-  const exact = looks.filter(({ char }) => [' ', '█', '▀', '▄'].includes(char));
+  const exact = looks.filter(({ char }) => [' ', '█', '▀', '▄', '▌', '▐'].includes(char));
   expect(exact.length).toBeGreaterThan(1000);
   expect(exact.filter(({ file, shown }) => file !== shown)).toEqual([]);
-  expect(sameLooks(project, art)).toBeGreaterThanOrEqual(0.82);
+  expect(sameLooks(project, art)).toBeGreaterThanOrEqual(0.86);
+});
+
+// The picture is drawn a power of two pixels a grid pixel (8 at most), so the processing scale (4) takes an even 2 x 2
+// average of it, or repeats it, and By shape's 4 x 8 samples each cover whole pixels of one cell. At a blank canvas's 10
+// they didn't: a sample was 2.5 pixels, and a thin mark blurred across two rows. flatland.ans (160 x 150, CGA) is the
+// owner's: its 253 box-drawing lines (─) all came out as █.
+const flatland = async () => new File([await (await fetch('/tests/fixtures/ansi/flatland.ans')).blob()], 'flatland.ans');
+test('opened as an image, the picture is 8 pixels a grid pixel, so a thin line comes back', async () => {
+  const { project, art } = await openAsPicture(await flatland());
+  expect(project.image.naturalWidth / art.cols).toBe(8);
+  const lines = art.cells.map((cell, i) => [cell, project.cells[i]]).filter(([cell]) => cell.char === '─');
+  expect(lines.length).toBe(253);
+  const back = lines.filter(([cell, shown]) => lookOf(shown.char, shown.fg.hex, shown.bg.hex) === lookOf(cell.char, cell.fg, cell.bg));
+  expect(back.length).toBeGreaterThanOrEqual(240);
+});
+
+test('opened as an image, a file too long for 4 pixels a grid pixel is drawn at 2 or 1, never 3', async () => {
+  const lines = Math.floor(gpuMaxSide() / 6); // 2 grid pixels a line: a blank canvas would be 3 a grid pixel
+  expect(blankScale(1, 2 * lines)).toBe(3);
+  const { project } = await openAsPicture(new File([Array(lines).fill('a').join('\n')], 'long.txt'));
+  expect([project.cols, project.rows]).toEqual([1, 2 * lines]);
+  expect(project.image.naturalWidth).toBe(2);
 });
 
 // Slot 0 (␀) comes in only with an XBin's own font, which the drawing opens in, so there it's the font's glyph; with no
