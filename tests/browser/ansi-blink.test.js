@@ -21,6 +21,10 @@ afterEach(() => {
 });
 
 const cga = PALETTES.cga;
+// The view draws a cell's blink in an animation frame, and a machine busy with other test files draws few: Chromium
+// drew none for 1.3 s while the blink's timer kept turning every 229 ms, so the default second ran out (and none for up
+// to 4.9 s with sixteen files at once, measured). A wait for the next look gets longer.
+const PATIENT = { timeout: 10_000 };
 const css = (hex) => `rgb(${[hex.slice(1, 3), hex.slice(3, 5), hex.slice(5, 7)].map((v) => parseInt(v, 16)).join(', ')})`;
 
 // The ANSI view (its DOM view) of a CGA drawing with white A on bright blue in its first cell; the first cell's run.
@@ -40,7 +44,7 @@ async function mountBlue() {
   app.mount(host);
   await nextTick();
   const first = () => host.querySelector('pre span span');
-  await expect.poll(() => first()?.style.backgroundColor).toBe(css(cga[12].hex));
+  await expect.poll(() => first()?.style.backgroundColor, PATIENT).toBe(css(cga[12].hex));
   return { project, first };
 }
 
@@ -48,13 +52,13 @@ test('without iCE colors a bright background is drawn dark, its letter blinking;
   const { project, first } = await mountBlue();
 
   project.sauceIceColors = false;
-  await expect.poll(() => [first()?.style.backgroundColor, first()?.style.color]).toEqual([css(cga[4].hex), css(cga[15].hex)]);
-  await expect.poll(() => first()?.style.color).toBe(css(cga[4].hex)); // unlit: the letter is the background's color
-  await expect.poll(() => first()?.style.color).toBe(css(cga[15].hex)); // and back
+  await expect.poll(() => [first()?.style.backgroundColor, first()?.style.color], PATIENT).toEqual([css(cga[4].hex), css(cga[15].hex)]);
+  await expect.poll(() => first()?.style.color, PATIENT).toBe(css(cga[4].hex)); // unlit: the letter is the background's color
+  await expect.poll(() => first()?.style.color, PATIENT).toBe(css(cga[15].hex)); // and back
   expect(project.cells[0].bg.hex).toBe(cga[12].hex); // the cells keep it bright: PIXEL, merges and exports read these
 
   project.sauceIceColors = true;
-  await expect.poll(() => first()?.style.backgroundColor).toBe(css(cga[12].hex));
+  await expect.poll(() => first()?.style.backgroundColor, PATIENT).toBe(css(cga[12].hex));
 });
 
 test('with reduced motion asked for, a blinking cell is drawn dark with its letter staying lit', async () => {
@@ -62,7 +66,7 @@ test('with reduced motion asked for, a blinking cell is drawn dark with its lett
   try {
     const { project, first } = await mountBlue();
     project.sauceIceColors = false;
-    await expect.poll(() => first()?.style.backgroundColor).toBe(css(cga[4].hex));
+    await expect.poll(() => first()?.style.backgroundColor, PATIENT).toBe(css(cga[4].hex));
     for (let i = 0; i < 4; i++) { // past two blinks' turns
       await new Promise((resolve) => setTimeout(resolve, 150));
       expect(first().style.color).toBe(css(cga[15].hex));
