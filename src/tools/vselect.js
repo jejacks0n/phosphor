@@ -275,7 +275,7 @@ const atLevel = (records, leaves, path) => [...new Set(leaves.map((key) => outer
 // the group you're in, on nothing in it, steps out to the top and takes what's there. On nothing, the selection stays.
 export function rightPick({ project, workspace, unit }, pos) {
   const placed = placedShapes(project), records = project.shapes, path = workspace.groupPath;
-  const under = (inside) => [...shapesAt(reachable(project, workspace, placed), pos.x, pos.y, handleRadius() / unit.x, true, project.shapeRank, project.pixelAspect, inside)];
+  const under = (stepped) => [...shapesAt(reachable(project, workspace, placed), pos.x, pos.y, handleRadius() / unit.x, true, project.shapeRank, project.pixelAspect, stepped)];
   const level = atLevel(records, under(path), path);
   if (level.some((key) => workspace.vectorSelected.includes(key))) return;
   let hit = level[0];
@@ -342,7 +342,7 @@ export default {
       const own = boxGrips(box, unit, pos, at, workspace);
       if (pick.press([...trims.filter((c) => c.d <= REACH), ...own.filter((c) => c.d <= radius), ...gradientDrag.candidates(ctx, pos, radius)], pos, unit)) return true;
     } else pick.reset();
-    const under = (inside) => [...shapesAt(reachable(project, workspace, placed), pos.x, pos.y, tol, true, project.shapeRank, project.pixelAspect, inside)];
+    const under = (stepped) => [...shapesAt(reachable(project, workspace, placed), pos.x, pos.y, tol, true, project.shapeRank, project.pixelAspect, stepped)];
     const hits = atLevel(records, under(path), path), hit = hits[0] ?? null;
     // A click again where the last one let go, with the one shape selected among those there: the press is that
     // shape's (a drag moves it), and let go unmoved it selects the next one down (see endDrag).

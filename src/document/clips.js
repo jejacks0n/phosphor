@@ -23,7 +23,8 @@ export const isClip = (record) => !!(record?.clip && record.in);
 // ponytail: here and in withClips every record's chain is walked again (after resolveGroups'); keep resolveGroups'
 // chains if a clipped drag feels it. With no mark, nothing is walked.
 export function clippingKeys(records) {
-  const marked = [...records].filter(([, record]) => record.clip).map(([key]) => key);
+  const marked = [];
+  for (const [key, record] of records) if (record.clip) marked.push(key);
   if (!marked.length) return new Set();
   const clipped = new Set([...records].filter(([, record]) => !record.clip && !record.guide).map(([key]) => parentOf(records, key)));
   return new Set(marked.filter((key) => { const up = parentOf(records, key); return !!up && clipped.has(up); }));
@@ -80,18 +81,20 @@ function meet(a, b) {
 export const cutBox = (box, entries, boxOf) => entries.reduce((b, { shapes }) => b && unionBox(shapes.map((clip) => meet(b, boxOf(clip)))), box);
 
 let context = null; // made when first asked: node's tests import this, with no canvas
-const paths = new WeakMap(); // clip leaf -> its outline in grid pixels
+const paths = new WeakMap(); // shape -> its outline as a Path2D (pathData's, in the units its m gives)
+
+// The one 2D context hits are asked on (this file's and shapeHits.js'), and a shape's outline as a Path2D on it, kept
+// per shape (records and leaves are frozen, so the same object has the same outline).
+export const hitContext = () => (context ??= document.createElement('canvas').getContext('2d'));
+export function outlinePath(shape) {
+  let path = paths.get(shape);
+  if (!path) paths.set(shape, path = new Path2D(pathData(shape)));
+  return path;
+}
 
 // Whether a point in grid pixels is inside every entry (clipsOf's), an entry being any of its clips, each under its own
 // fill rule. An open outline closes, and a point on one is inside.
-export function insideClips(x, y, entries) {
-  context ??= document.createElement('canvas').getContext('2d');
-  return entries.every(({ shapes }) => shapes.some((clip) => {
-    let path = paths.get(clip);
-    if (!path) paths.set(clip, path = new Path2D(pathData(clip)));
-    return context.isPointInPath(path, x, y, strokeOf(clip).rule);
-  }));
-}
+export const insideClips = (x, y, entries) => entries.every(({ shapes }) => shapes.some((clip) => hitContext().isPointInPath(outlinePath(clip), x, y, strokeOf(clip).rule)));
 
 const leads = new WeakMap(); // art -> the indexes of the cells its two-column characters start at
 
@@ -103,11 +106,36 @@ function leadsOf(art) {
   return out;
 }
 
+const shows = new WeakMap(); // art leaf -> at [n], under n of its clips: a cell's answer (1 shows, 2 doesn't, 0 not asked)
+
 // Whether the cell at index i of an art layer's own grid, drawn on or not, shows under entries: its middle is inside
-// them (R18). A two-column character's middle is the two columns', whichever of the two is asked.
+// them (R18). A two-column character's middle is the two columns', whichever of the two is asked. entries: clipsOf's,
+// or a tail of them (the clips under some group), by whose length the answer is kept.
 export function cellShows(leaf, i, entries) {
-  const { m, art } = leaf, wides = leadsOf(art), col = i % art.cols, second = col > 0 && wides.has(i - 1);
-  return insideClips(m[4] + col - (second ? 1 : 0) + (second || wides.has(i) ? 1 : 0.5), m[5] + 2 * Math.floor(i / art.cols) + 1, entries);
+  if (!entries.length) return true;
+  const { m, art } = leaf;
+  if (!shows.has(leaf)) shows.set(leaf, []);
+  const seen = (shows.get(leaf)[entries.length] ??= new Uint8Array(art.cols * art.rows));
+  if (!seen[i]) {
+    const wides = leadsOf(art), col = i % art.cols, second = col > 0 && wides.has(i - 1);
+    seen[i] = insideClips(m[4] + col - (second ? 1 : 0) + (second || wides.has(i) ? 1 : 0.5), m[5] + 2 * Math.floor(i / art.cols) + 1, entries) ? 1 : 2;
+  }
+  return seen[i] === 1;
+}
+
+// The cells of an art layer whose middles can be inside entries, in its own grid (columns c0 to c1 and rows r0 to r1,
+// both ends in), or null for none: those whose middles are within every entry's clips' box, edges and all. A cell's
+// middle is half a column across, or on one of its edges for a two-column character's.
+export function cellsWithin(leaf, entries) {
+  const { m, art: { cols, rows } } = leaf, e = 1e-6;
+  let x0 = -Infinity, y0 = -Infinity, x1 = Infinity, y1 = Infinity;
+  for (const { shapes } of entries) {
+    const b = unionBox(shapes.map(curveBounds));
+    [x0, y0, x1, y1] = [Math.max(x0, b.x0), Math.max(y0, b.y0), Math.min(x1, b.x1), Math.min(y1, b.y1)];
+  }
+  const c0 = Math.max(0, Math.ceil(x0 - e - m[4] - 1)), c1 = Math.min(cols - 1, Math.floor(x1 + e - m[4]));
+  const r0 = Math.max(0, Math.ceil((y0 - e - m[5] - 1) / 2)), r1 = Math.min(rows - 1, Math.floor((y1 + e - m[5] - 1) / 2));
+  return c0 <= c1 && r0 <= r1 ? { c0, c1, r0, r1 } : null;
 }
 
 const kept = new WeakMap(); // art leaf under clips -> its cells that show under n of them, at [n]

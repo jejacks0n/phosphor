@@ -1,12 +1,9 @@
-// Which shape is under a point, and how near a point is to one's outline: through Path2D on one 2D context
-// kept for it (the shapes' paths in grid pixels, or on screen where a hit's aspect says; tolerances in grid pixels
-// across).
+// Which shapes are under a point or touch a box, and whether a point is near a shape's outline. Points are in grid
+// pixels; a hit given an aspect (pixelAspect) is asked on screen, as the shape is drawn, its tolerance in screen units.
+// Asked on clips.js' one 2D context (hitContext), with the outlines' Path2Ds kept there too (outlinePath).
 import { isArt } from '@/document/artLayers.js';
-import { cellShows, clipGroupOf, clipsOf, cutBox, insideClips } from '@/document/clips.js';
-import { curveBounds, onScreen, pathData, stacked, strokeAlign, strokeOf, strokeReach, strokeSide } from '@/document/shapes.js';
-
-let context = null;
-const ctx = () => (context ??= document.createElement('canvas').getContext('2d'));
+import { cellShows, cellsWithin, clipGroupOf, clipsOf, cutBox, hitContext, insideClips, outlinePath } from '@/document/clips.js';
+import { curveBounds, onScreen, stacked, strokeAlign, strokeOf, strokeReach, strokeSide } from '@/document/shapes.js';
 
 // A stroke's side (strokeSide, pad wider) as one Path2D at k canvas pixels a grid pixel, to fill (nonzero).
 export function sidePath(shape, side, pad = 0, k = 1) {
@@ -23,10 +20,11 @@ export function sidePath(shape, side, pad = 0, k = 1) {
 // limits a guide, which VECTOR outlines whole.
 export const limitsOn = (shape, inside) => (shape.guide ? [] : clipsOf(shape).filter(({ group }) => !inside.includes(group)));
 
-// Under clips (clips.js) a shape is hit only where it shows, unless their group is stepped into (inside). A clip itself
-// is hit only when its group is in open, and then as a guide is.
-// An art layer: anywhere in its box (under clips, on a cell that shows: R18). A guide: within tol of its outline alone. Otherwise on its fill (under its fill rule: a hole isn't on it), or within tol of its outline (or of its stroke's edge,
-// caps and joins as it draws them; a stroke inside or outside the outline, or to a side of it, only there).
+// Whether (x, y) hits a placed leaf. An art layer: anywhere in its box. A guide: within tol of its outline alone. Any
+// other shape: on its fill (under its fill rule: a hole isn't on it), or within tol of its outline (or of its stroke's
+// edge, caps and joins as it draws them; a stroke inside or outside the outline, or to a side of it, only there).
+// Under clips (clips.js) only where it shows (an art layer, on a cell that shows: R18), but for the clips of the groups
+// stepped into (inside). A clip is hit only when its group is in open, and then as a guide is.
 // aspect (pixelAspect): the shape and the point are tested on screen (onScreen), as the shape is drawn, and tol is in
 // screen units (a grid pixel across).
 export function hitsShape(shape, x, y, tol, aspect = 1, inside = [], open = inside) {
@@ -43,7 +41,7 @@ export function hitsShape(shape, x, y, tol, aspect = 1, inside = [], open = insi
   if (limits.length && !insideClips(x, y, limits)) return false;
   shape = onScreen(shape, aspect);
   y *= aspect;
-  const c = ctx(), path = new Path2D(pathData(shape)), { rule, cap, join, miter } = strokeOf(shape);
+  const c = hitContext(), path = outlinePath(shape), { rule, cap, join, miter } = strokeOf(shape);
   if (shape.guide || clip) { // it draws nothing: only its outline, as VECTOR shows it, within tol
     Object.assign(c, { lineWidth: 2 * tol, lineCap: 'round', lineJoin: 'round' });
     return c.isPointInStroke(path, x, y);
@@ -72,11 +70,13 @@ export function* shapesAt(shapes, x, y, tol, art = true, rank = null, aspect = 1
 // The key of the topmost shape at (x, y), or null. art false: art layers pass unseen (the Node tool has no points on them).
 export const shapeAt = (...args) => shapesAt(...args).next().value ?? null; // shapesAt's arguments
 
-// Whether a box meets a cell that shows of an art layer under clips.
+// Whether a box meets a cell that shows of an art layer under clips, drawn on or not: of the cells it meets, those whose
+// middles can be inside the clips (cellsWithin) are asked.
 function touchesArt(shape, { x0, y0, x1, y1 }, limits) {
-  const { m, art: { cols, rows } } = shape;
-  for (let row = Math.max(0, Math.floor((y0 - m[5]) / 2)); row < rows && m[5] + 2 * row <= y1; row++) {
-    for (let col = Math.max(0, Math.floor(x0 - m[4])); col < cols && m[4] + col <= x1; col++) if (cellShows(shape, row * cols + col, limits)) return true;
+  const { m, art: { cols } } = shape, within = cellsWithin(shape, limits);
+  if (!within) return false;
+  for (let row = Math.max(within.r0, Math.floor((y0 - m[5]) / 2)); row <= within.r1 && m[5] + 2 * row <= y1; row++) {
+    for (let col = Math.max(within.c0, Math.floor(x0 - m[4])); col <= within.c1 && m[4] + col <= x1; col++) if (cellShows(shape, row * cols + col, limits)) return true;
   }
   return false;
 }
@@ -113,7 +113,7 @@ export function shapesTouching(shapes, box, rank = null, aspect = 1, inside = []
 
 // Whether (x, y) is within tol of the outline alone (its stroke left out): where a point can go on it.
 export function nearOutline(shape, x, y, tol) {
-  const c = ctx();
+  const c = hitContext();
   Object.assign(c, { lineWidth: 2 * tol, lineCap: 'round', lineJoin: 'round' });
-  return c.isPointInStroke(new Path2D(pathData(shape)), x, y);
+  return c.isPointInStroke(outlinePath(shape), x, y);
 }

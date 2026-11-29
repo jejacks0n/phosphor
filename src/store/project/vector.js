@@ -851,7 +851,7 @@ export const vectorActions = {
     const shapes = this.shapes, grouped = [...shapes.values()].some((shape) => shape.in || isGroup(shape));
     const layerOf = (key) => shapes.get(key).layer ?? 'vector', inOf = (key) => shapes.get(key).in ?? null;
     const leaves = grouped ? withClips(resolveGroups(shapes), shapes) : shapes;
-    const measure = (key, box) => (isGroup(shapes.get(key))
+    const boundsOf = (key, box) => (isGroup(shapes.get(key))
       ? descendantsOf(shapes, key).filter((k) => leaves.has(k)).map((k) => leaves.get(k))
       : [leaves.get(key) ?? shapes.get(key)]).map((leaf) => box(leaf, this.pixelAspect)).filter(Boolean).reduce(union, null);
     const moving = new Set(keys), up = direction === 'forward', changes = [];
@@ -868,9 +868,9 @@ export const vectorActions = {
         }
       } else for (const key of sequence) {
         if (!moving.has(key)) continue;
-        const at = order.indexOf(key), bounds = measure(key, overlapBounds) ?? measure(key, shapeBounds);
+        const at = order.indexOf(key), bounds = boundsOf(key, overlapBounds) ?? boundsOf(key, shapeBounds);
         for (let i = at + (up ? 1 : -1); i >= 0 && i < order.length; i += up ? 1 : -1) {
-          const other = order[i], theirs = !moving.has(other) && layerOf(other) === layerOf(key) && measure(other, overlapBounds);
+          const other = order[i], theirs = !moving.has(other) && layerOf(other) === layerOf(key) && boundsOf(other, overlapBounds);
           // Only past a shape on its own vector layer: the layers' order decides between two on different ones, so a step
           // past one of those would show nothing. An empty group overlaps nothing.
           if (!bounds || !theirs || !meets(bounds, theirs)) continue;
