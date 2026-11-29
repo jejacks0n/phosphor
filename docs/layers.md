@@ -739,7 +739,8 @@ the canvas changes. Undo brings it back, selected if it was.
     it. A letter typed with no background keeps the picture's own pixels behind it, so it looks the same under any
     palette and slider. The base snaps its pixels to the palette one at a time, so a cell soft paint or a Blur stroke would show
     otherwise as pixels is pinned as it showed.
-  - **Blend into source image**: Your drawing becomes part of the image itself, so every slider and image filter applies
+  - **Blend into source image**: Until it's done, which can take a few seconds on a large drawing, character settings
+    can't be changed. Your drawing becomes part of the image itself, so every slider and image filter applies
     to it, live, like the photo. Paint goes in as it shows, at its own detail over the picture's own pixels, so the
     characters picked from it come back as they were, but for a look-alike here and there (Q for $, L for f). The
     cells you drew go in by kind:

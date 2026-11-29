@@ -212,7 +212,7 @@ export const layerActions = {
   // to layerParams). In a room only the host does it (HOST_ONLY_ACTIONS), and each layer keeps its own. Whether it changed.
   setLayerChars(id, patch) {
     const layer = this.layerById(id), holds = (key) => id === 'base' || layer.kind !== 'cells' || !DITHER_KEYS.includes(key);
-    if (!layer) return false;
+    if (!layer || this._merging) return false; // the layer blending into the image goes, and a change to it would too
     const own = Object.fromEntries(CHAR_KEYS.filter((key) => key in patch && holds(key)).map((key) => [key, patch[key]]));
     const was = this.charsOf(id);
     if (own.solverOptions) { // kept to what a file can hold, the layer's own solver's first (settings.js cleanOptions)
