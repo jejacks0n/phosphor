@@ -128,11 +128,12 @@ const pickable = computed(() => {
   return key ? pathData(placed.value.get(key), props.unit.x, props.unit.y) : null;
 });
 // On a Blank frame, the shapes it carries from the frame before: their outlines, dimmed and cut to the clips as theirs
-// are, since the carried shape shows cut. Only with Animate on. A clip dotted is left out, as from the outlines.
+// are, since the carried shape shows cut. Only with Animate on. A clip is never carried: dotted where its group is open,
+// and drawn nowhere from outside.
 const carriedKeys = computed(() => {
   if (!props.unit || !project.hasFrames || !project.animate) return [];
   void project.shapes; void project.frames; // what the carried set is worked out from
-  return [...project.inheritedShapes()].filter((key) => placed.value.has(key) && !chosen.value.includes(key) && !dotted.value.includes(placed.value.get(key)));
+  return [...project.inheritedShapes()].filter((key) => placed.value.has(key) && !chosen.value.includes(key) && !clipGroupOf(placed.value.get(key)));
 });
 
 const boxOf = (keys) => selectionBox(placed.value, keys, project.shapes, project.pixelAspect);

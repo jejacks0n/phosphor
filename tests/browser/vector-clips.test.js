@@ -1601,6 +1601,7 @@ test('a Blank frame\'s carried outlines are cut to the clips over their shapes',
   expect(carried.map((el) => el.getAttribute('d'))).toContain(dOf(placed(project, red)));
   const mine = carried.find((el) => el.getAttribute('d') === dOf(placed(project, red)));
   expect([...named(host, mine, 'clip-path').children].map((el) => el.getAttribute('d'))).toEqual([dOf(placed(project, clip))]);
+  expect(carried.map((el) => el.getAttribute('d'))).not.toContain(dOf(placed(project, clip))); // from outside a clip is never drawn
   workspace.stepInside([g]); // stepped into, the group's own clip no longer limits
   await nextTick();
   expect(drawn(host, 'path.carried').every((el) => !el.getAttribute('clip-path'))).toBe(true);
