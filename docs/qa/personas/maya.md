@@ -458,9 +458,9 @@ held (the shapes over a hidden layer keep their characters, but for a soft edge 
   layer leaves the stack), Edges and Blur now reach them, and one undo brings them back as shapes; `scope`: before
   pressing, add a second vector layer over Vector 1, pick it and draw a shape (it's on the layer picked, not Vector 1),
   then Merge down: the shape moves to Vector 1, still a shape she can edit, over Vector 1's own, the second layer goes,
-  and nothing on the canvas changes. With shapes overlapping on both vector layers, a click selects the one that shows
-  on top and LAYERS picks its layer, and a click again in the same place a moment later selects the one under it and
-  picks that one's layer; Forward and Back change what she sees in one press.
+  and nothing on the canvas changes. With shapes overlapping on both vector layers, a click selects only the picked
+  layer's, even under the other's, and Cmd+A takes that layer's alone; picking the other layer in LAYERS lets go of the
+  selection, and Delete then removes nothing; a trip to ANSI and back keeps the layer she was on.
 - Rated: yes, wants Cmd+E
 
 ### 30. Bake it

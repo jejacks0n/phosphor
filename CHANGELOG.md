@@ -71,6 +71,10 @@ under Unreleased.
 ### Changed
 
 - The character palette's Palettes page lists **Yours** above **Built-in**, as the Fonts page does.
+- On VECTOR, the tools reach the shapes on the vector layer selected in LAYERS, and those alone: clicks, boxes, the
+  Node tool and **Select all** pass over other layers' shapes, and selecting another layer deselects. Before, a click
+  took the top shape on any layer, so deleting a shape could delete a copy of it on another layer. Going to PIXEL or
+  ANSI and back now keeps the vector layer you were on.
 - The font library's **Latin-1** character set holds the fonts Phosphor reads as Latin-1 (the Amiga's, ISO 8859-1,
   CP819, CP1252); the other Latin code pages (ISO 8859-2 and on, Windows 1250, the Polish and Czech Topazes) are under
   **Other Latin**.

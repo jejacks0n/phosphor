@@ -508,14 +508,17 @@ siblings, and keeps its number.
 A shape's `layer` field says which vector layer it's on (none: the first one, `'vector'`), and anything that builds a
 shape's record again from parts must carry it: the Shape tool's drag and an art layer's drawing read back
 (`setArtContent`) each dropped it once, and the shape jumped to the first vector layer. `withShape(shape, changes)` on
-the stored shape keeps it; a record made from scratch needs `layer` named. A selection follows to its shape's layer
-(`selectShapes` moves the pick), so the layer picked is where the selection is.
+the stored shape keeps it; a record made from scratch needs `layer` named. VECTOR's selection is on the picked
+layer: a click, a box, the Node tool, the right-click and Select all reach that layer's shapes alone, picking another
+vector layer lets go of the selection, and one brought back on another layer (an undo) picks that layer.
 
 - Lives in: `shapeRank` (`src/store/ProjectStore.js`), `stacked` (`src/document/shapes.js`), `src/lib/shapeHits.js`,
   `restackShapes`, `joinShapes`, `combineShapes`, `setArtContent` (`src/store/project/vector.js`), `resolveGroups`
-  (`src/document/groups.js`), `selectShapes` (`src/store/project/selection.js`), `src/tools/vshape.js`, `shapesOnVector`
+  (`src/document/groups.js`), `reachable` (`src/tools/vselect.js`), `followLayerPick` (`src/store/WorkspaceStore.js`),
+  `src/tools/vshape.js`, `shapesOnVector`
   (`src/store/project/merging.js`).
 - Checked by: `tests/browser/vector-render.test.js › R10: …`; `tests/browser/art-layers.test.js › R10: …`;
+  `tests/browser/vector-picked-layer.test.js`;
   `tests/browser/merge.test.js › Merge down of a vector layer into the vector layer under it …`;
   `tests/browser/vector-merge.test.js › R10: a vector layer merged into another moves its groups whole …`.
 

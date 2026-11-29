@@ -114,6 +114,7 @@ export const useWorkspaceStore = defineStore('workspace', {
     viewTab: 'output',       // the art tab last shown, 'input' or 'output' (its view mounts and sets it)
     pickedLayer: 'edit',     // the layer picked in LAYERS, its id; it decides the art tabs, and followLayerPick keeps it in step with editorTab
     lastCellsPick: 'edit',   // the cells layer picked last, which the art tabs go back to from a vector layer
+    lastVectorPick: null,    // the vector layer picked last, which VECTOR goes back to from a cells layer
     tabAddressed: false,     // the landing address named a tab (router.js)
     documentSettled: false,  // autosave has finished bringing back what it can (useAutosave), or the start screen stopped waiting
     documentAnswered: false, // autosave's restore has really finished, however long it took (a room coming back waits for this)
@@ -556,7 +557,9 @@ export const useWorkspaceStore = defineStore('workspace', {
 
 // Keeps pickedLayer in step with editorTab, which many places set (a tab chosen, Make art layer, a key): VECTOR picks the
 // topmost vector layer when a cells layer is picked, and the art tabs pick the cells layer picked last (or the topmost one
-// while it's gone) when a vector layer is. A picked layer that leaves the stack picks the one that was under it (one that
+// while it's gone) when a vector layer is, and VECTOR goes back to the vector layer picked last. VECTOR's selection is
+// on the picked layer: picking another vector layer lets go of the rest, and a selection brought back (an undo) on
+// another one picks it. A picked layer that leaves the stack picks the one that was under it (one that
 // can be picked: an artist's isn't the base), a base picked becoming an artist's picks as the art tabs do, and a new
 // document picks its edit layer (or its topmost cells layer). Every pick made here goes through pick, so the tools draw on
 // it (project.useLayer). Returns a function that stops it.
@@ -565,6 +568,8 @@ export function followLayerPick({ workspace, project, drawing }) {
   const kindOf = (id) => project.layerById(id)?.kind ?? (id === 'vector' ? 'vector' : 'cells');
   const pickable = (layer) => layer?.kind === 'cells' && (layer.id !== 'base' || !(drawing.hostOnly || project.artInside));
   const cellsPick = () => (pickable(project.layerById(workspace.lastCellsPick)) ? workspace.lastCellsPick : project.layers.findLast(pickable)?.id ?? 'edit');
+  const vectorPick = () => (project.layerById(workspace.lastVectorPick)?.kind === 'vector' ? workspace.lastVectorPick : project.layers.findLast((layer) => layer.kind === 'vector')?.id ?? 'vector');
+  const layerOf = (key) => project.shapes.get(key) && (project.shapes.get(key).layer ?? 'vector'); // undefined: a shape not there
   // A pick made here: the edit layer's fields are a cells layer picked, and the tabs follow, as pickLayer has them.
   const pick = (id, { tabs = true } = {}) => {
     workspace.pickedLayer = id;
@@ -580,11 +585,16 @@ export function followLayerPick({ workspace, project, drawing }) {
       // A vector pick that isn't the group's, however it came (its picked layer deleted, say): out of every group, as
       // pickLayer steps. The cells pick an art tab makes stays in: an art layer's entered by it.
       else if (workspace.groupLayer && kindOf(id) === 'vector' && id !== workspace.groupLayer) workspace.stepInside([]);
+      if (kindOf(id) !== 'vector') return;
+      workspace.lastVectorPick = id;
+      const here = (key) => (layerOf(key) ?? id) === id; // one not there yet (an undo putting it back) is let be
+      if (!workspace.vectorSelected.every(here)) workspace.vectorSelected = workspace.vectorSelected.filter(here);
+      if (workspace.vectorPoints && !here(workspace.vectorPoints)) workspace.vectorPoints = workspace.vectorPoint = workspace.vectorStop = null;
     }, { flush: 'sync', immediate: true }),
     watch(() => workspace.editorTab, (tab) => {
       const kind = kindOf(workspace.pickedLayer);
       // Back on VECTOR inside a group (from an art layer in it, or a look at the art tabs): its layer.
-      if (tab === 'vector' && kind !== 'vector') pick(workspace.groupLayer ?? project.layers.findLast((layer) => layer.kind === 'vector')?.id ?? 'vector', { tabs: false });
+      if (tab === 'vector' && kind !== 'vector') pick(workspace.groupLayer ?? vectorPick(), { tabs: false });
       else if ((tab === 'input' || tab === 'output') && kind === 'vector') pick(cellsPick(), { tabs: false });
     }, { flush: 'sync', immediate: true }),
     watch(() => project.layers, (now, was) => {
@@ -594,6 +604,7 @@ export function followLayerPick({ workspace, project, drawing }) {
         // bring. A document opens with the bottom and the edit layer and gets its own layers right after, when the
         // topmost of those is picked (document.js: showParts).
         started = project._layersStarted;
+        workspace.lastVectorPick = null; // another document's
         if (workspace.editorTab === 'vector') pick(topVector(), { tabs: false });
         else pick(now.some((layer) => layer.id === 'edit') ? 'edit' : now.findLast((layer) => layer.kind === 'cells').id);
         return;
@@ -610,6 +621,11 @@ export function followLayerPick({ workspace, project, drawing }) {
       const under = was.slice(0, at).findLast((layer) => now.some(({ id }) => id === layer.id) && (layer.kind === 'vector' || pickable(layer)));
       pick(under?.id ?? cellsPick()); // the nearest one still there that can be picked
     }, { flush: 'sync' }),
+    // After whatever set the selection is done: an undo selects before its shapes are back.
+    watch(() => [workspace.vectorSelected, project.shapes], () => {
+      const on = layerOf(workspace.vectorSelected.at(-1));
+      if (on && on !== workspace.pickedLayer && project.layerById(on) && project.layerById(workspace.pickedLayer)?.kind === 'vector') workspace.pickedLayer = on;
+    }),
     watch(() => drawing.hostOnly, (reason) => {
       if (reason && workspace.pickedLayer === 'base') pick(cellsPick());
     }, { flush: 'sync' }),

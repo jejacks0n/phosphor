@@ -121,8 +121,8 @@ Click the **eye icon** next to any layer to hide or show it:
 - **Drawing on Hidden Layers**: You can't draw, erase, fill, swap colors, type, paste or stamp onto a hidden drawing
   layer or a hidden base. Phosphor tells you to "Make the layer visible to draw on it." **Make art layer** is refused
   the same way while the selected layer, or the vector layer above it, is hidden.
-- **Hidden Vector Layers**: On VECTOR, the shapes of a hidden vector layer can still be selected and changed, but you
-  can't step into an art layer on it (**Edit art**).
+- **Hidden Vector Layers**: On VECTOR, with a hidden vector layer selected, its shapes can still be selected and
+  changed, but you can't step into an art layer on it (**Edit art**).
 - **Merging**: These are refused with "Make the layer visible to merge it" while a layer they read or write is
   hidden, and nothing changes:
   - **Merge down** (either way), while the layer being merged or the one under it is hidden. A hidden vector layer
