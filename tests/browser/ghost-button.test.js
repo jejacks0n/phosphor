@@ -49,6 +49,9 @@ test('its box turns the ghost on and off and sets its strength, and stays open w
   expect(host.querySelector('input[type=checkbox]')).toBeNull(); // a button's room until it's asked for
   named(host, 'Ghost')[0].click();
   await nextTick();
+  // A moment passes: a click in the millisecond the box mounted reaches no Vue handler around its target, so the box
+  // would stay open below whether it closed on a choice or not.
+  await new Promise((resolve) => setTimeout(resolve, 5));
   const box = host.querySelector('.ghost .dropdown-content');
   const check = box.querySelector('input[type=checkbox]'), slider = box.querySelector('input[type=range]');
   expect(check.checked).toBe(true);

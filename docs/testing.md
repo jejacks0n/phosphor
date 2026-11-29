@@ -99,6 +99,10 @@ and a half, measured, and the files share one software WebGL):
 - A unit test of a limit at its full size (a ledger at 64 MB, a file at the most lines) runs several times slower on a
   CI runner than here, past the default 5 s once the runner is loaded: when nothing smaller can stand in for it, it
   gets its own deadline with a comment giving its times (`AT_THE_LIMIT` in `tests/unit/ledger.test.js`).
+- A click dispatched in the millisecond a menu mounted reaches the item's own handler but no Vue handler around it (Vue
+  takes an event begun before a listener was added as not its own, by `Date.now`), so the menu doesn't close on the
+  choice, and the next click on its trigger shuts it. Let a moment pass after a menu opens, before an item is clicked
+  (`open` in `tests/browser/guide-rulers.test.js`).
 - A store asked for after an `await` can be another test's: a test that finishes late makes its own Pinia the active
   one again (every Pinia action and getter does). Take `getActivePinia()` right after `createTestApp()`, before the
   next `await`, and ask for later stores by it (`useRoomStore(pinia)`).
