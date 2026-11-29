@@ -645,6 +645,25 @@ test('a clip dragged off what it clips is found from outside by its outline, and
   expect(clickAt(app, 12, 12)).toEqual([group]);
 });
 
+test('a clipped group nothing of shows inside a clipped group that shows is found only stepped into the outer one', async () => {
+  const app = await drawing(), { project, workspace } = app;
+  const s = project.addShape(rectShape(4, 4, 10, 10, RED));
+  const m = project.addShape(rectShape(12, 12, 18, 18, RED)), inner = project.addShape(box(24, 2, 34, 12)); // off m, outside the outer clip
+  const group = project.groupShapes([m, inner], { clip: true });
+  const outer = project.groupShapes([s, group, project.addShape(box(0, 0, 20, 20))], { clip: true });
+  await settle(project);
+  workspace.setActiveTool('vselect');
+  const ctx = { project, workspace, view: 'vector', unit: { x: 8, y: 8 } }, host = await overlayOf();
+  const dotted = () => drawn(host, 'path.outline.clipping').map((el) => el.getAttribute('d'));
+  expect(dotted()).toEqual([]);
+  expect(clickAt({ project, workspace, ctx }, 34, 7)).toEqual([]); // on the inner clip's outline, outside the outer clip
+  expect(clickAt({ project, workspace, ctx }, 6, 6)).toEqual([outer]);
+  project.stepIntoGroup(outer);
+  await nextTick();
+  expect(dotted()).toContain(dOf(placed(project, inner)));
+  expect(clickAt({ project, workspace, ctx }, 34, 7)).toEqual([group]);
+});
+
 test('the Node tool, outside: a selected group\'s clip outline is one click from its points, and with none selected a shown part is', async () => {
   for (const [selected, at, want] of [[true, { x: 20, y: 15 }, 'clip'], [true, { x: 15, y: 15 }, 'b'], [false, { x: 15, y: 15 }, 'b'], [false, { x: 10, y: 11 }, 'a'], [false, { x: 25, y: 25 }, null]]) {
     const app = await picking(), { project, workspace, ctx, group } = app;
