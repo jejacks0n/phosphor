@@ -2208,6 +2208,7 @@
   "vector": {
     "artLayerNeedsVectorAbove": "Ajoutez d'abord un calque vectoriel au-dessus de {name}.",
     "tooMany": "Un dessin peut contenir au plus {count} formes.",
+    "wouldNotFit": "Une forme sortirait des limites, rien n'a donc changé.",
     "followArt": "Les calques d'art ne peuvent pas être suivis. Veuillez sélectionner un tracé ou une forme.",
     "followFollower": "Cette forme suit déjà un tracé et ne peut pas être suivie.",
     "followIsPath": "D'autres formes suivent cette forme, elle ne peut donc pas suivre un autre tracé.",

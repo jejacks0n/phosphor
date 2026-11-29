@@ -2208,6 +2208,7 @@
   "vector": {
     "artLayerNeedsVectorAbove": "Add a vector layer above {name} first.",
     "tooMany": "A drawing can hold at most {count} shapes.",
+    "wouldNotFit": "That would put a shape out of range, so nothing changed.",
     "followArt": "Art layers cannot be followed. Please select a path or shape.",
     "followFollower": "That shape already follows a path and cannot be followed.",
     "followIsPath": "Other shapes follow this shape, so it cannot follow another path.",

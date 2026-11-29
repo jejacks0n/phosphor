@@ -128,6 +128,10 @@ under Unreleased.
 - On a phone, the rulers could end up off to the side of the art after the settings drawer shut.
 - The Brush's **Opacity** and **Build up** no longer carry over into the Pencil, Shapes, the Paint Bucket and the
   Gradient: with the Brush at 50%, a filled circle came out half see-through. They paint at full opacity.
+- An art layer holding nearly all it can no longer costs work: duplicating its vector layer, or **Make art layer**, is
+  refused, saying why, where it left a drawing that opened again with no shapes, or took the cells and made nothing.
+- A font of another height leaves a shape scaled to almost nothing as it was, where it left a drawing that opened again
+  with no shapes.
 
 ## 0.9.0-alpha (2026-11-26)
 
