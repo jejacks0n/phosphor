@@ -704,7 +704,9 @@ The art layer keeps every cell, so moving the clip or the art shows them again. 
   reads `keptCells` wherever it draws or presses an art layer (`src/document/ShapeLayer.js`).
 - Checked by: `tests/browser/vector-clips.test.js › R18: …` (2.4 and 2.6, a middle on the edge, an evenodd hole and nested
   clips, two-column characters, Make art layer's 日, a moved clip against everything drawn again, Merge down onto the base
-  and onto a cells layer, Bake, Flatten, stepped into the art layer and out).
+  and onto a cells layer, Bake, Flatten, stepped into the art layer and out, the box of the cells that show, drawn on or
+  not, a box against the plain loop over the cells, a box over a two-column character's second column with its middle on
+  the clip's right edge, a middle on a straight line clip's end).
 
 ## Where the rules are walked and what else they reach
 
