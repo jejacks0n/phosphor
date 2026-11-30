@@ -553,7 +553,7 @@ test('a clip path that has its own clip-path, or a shape in it that has one, com
   expect(readSvgFile(svg('<clipPath id="c" clip-path="url(#d)"><rect width="10" height="10"/></clipPath><clipPath id="d"><rect x="50" width="10" height="10"/></clipPath><rect width="100" height="100" clip-path="url(#c)"/>')).items).toEqual([]);
 });
 
-test('a clip path with text in it, one not displayed, one that loops, and one that names nothing: what it\'s on comes in whole, and it\'s said', () => {
+test('a clip path with text in it (or a use of it), one not displayed, one that loops, and one that names nothing: what it\'s on comes in whole, and it\'s said', () => {
   for (const defs of [
     '<clipPath id="c"><rect width="50" height="50"/><text y="80">Hi</text></clipPath>',
     '<clipPath id="c" style="display: none"><rect width="50" height="50"/></clipPath>',
@@ -561,9 +561,7 @@ test('a clip path with text in it, one not displayed, one that loops, and one th
     '<clipPath id="c"><rect width="50" height="50" clip-path="url(#c)"/></clipPath>',
     '<clipPath id="other"><rect width="50" height="50"/></clipPath>',
     '<mask id="c"><rect width="50" height="50"/></mask>',
-    '<clipPath id="c"><rect width="50" height="50"/><image href="x.png" width="50" height="50"/></clipPath>',
     '<defs><text id="t" y="80">Hi</text></defs><clipPath id="c"><rect width="50" height="50"/><use href="#t"/></clipPath>',
-    '<defs><image id="i" href="x.png" width="50" height="50"/></defs><clipPath id="c"><use href="#i"/></clipPath>',
   ]) {
     const art = readSvgFile(svg(`${defs}<rect width="100" height="100" clip-path="url(#c)"/>`));
     expect(art.items.map(boxes), defs).toEqual([[[0, 0, 100, 100]]]);
@@ -594,6 +592,16 @@ test('past room, fitSvg folds the clipped groups too once every other has, inner
   const fitted = fitSvg(nested, 4, 0);
   expect(fitted.items.map((item) => (item.group ? 'group' : item.clip ? 'clip' : 'shape'))).toEqual(['group', 'shape', 'shape', 'clip']);
   expect(fitted.items[0]).toMatchObject({ file: true, clipped: true });
+});
+
+test('an image in a clip path is passed over, as Chromium has it: the rest still clips, and with nothing else it hides what it is on', () => {
+  const image = '<image href="x.png" width="50" height="50"/>', rect = '<rect width="50" height="50"/>';
+  const use = '<defs><image id="i" href="x.png" width="50" height="50"/></defs>';
+  for (const [defs, clips] of [[`${rect}${image}`, 1], [`${rect}<use href="#i"/>`, 1], [image, 0], ['<use href="#i"/>', 0]]) {
+    const art = readSvgFile(svg(`${use}<clipPath id="c">${defs}</clipPath><rect width="100" height="100" clip-path="url(#c)"/>`));
+    expect(art.items.filter((item) => item.clip), defs).toHaveLength(clips);
+    expect(art.left.size, defs).toBe(0);
+  }
 });
 
 test('a clip over a shape\'s limits is left out and said, its content coming in unclipped, never refused', () => {
