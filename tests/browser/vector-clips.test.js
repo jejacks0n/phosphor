@@ -1114,6 +1114,27 @@ test('Release clip makes a still\'s clips ordinary shapes, in one step', async (
   expect(project.shapes.get(clip).in).toBe(group);
 });
 
+test('Release clip gives a clip with no paint the next shape\'s style', async () => {
+  const { project, workspace } = await drawing();
+  workspace.vectorStyle = { ...workspace.vectorStyle, fill: '#123456', stroke: '#abcdef', width: 3 };
+  // An imported clip has no paint of its own: released as it was, it would be an ordinary shape no one could see.
+  const text = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><clipPath id="c"><rect width="10" height="20"/></clipPath><rect width="20" height="20" fill="#ff0000" clip-path="url(#c)"/></svg>';
+  project.addSvg(text, 'Cut.svg');
+  const [group] = workspace.vectorSelected, clip = [...project.shapes].find(([, record]) => record.clip)[0];
+  expect(project.shapes.get(clip)).toMatchObject({ fill: null, stroke: null, in: group });
+  const version = project.history.version;
+  expect(project.releaseClip([group])).toBe(true);
+  expect(project.history.version).toBe(version + 1);
+  expect(project.shapes.get(clip)).toMatchObject({ fill: '#123456', stroke: '#abcdef', width: 3, in: group });
+  expect('clip' in project.shapes.get(clip)).toBe(false);
+  project.undo();
+  expect(project.shapes.get(clip)).toMatchObject({ clip: true, fill: null, stroke: null });
+  // One with paint keeps its own.
+  const painted = await steppedIn();
+  painted.project.releaseClip([painted.group]);
+  expect(painted.project.shapes.get(painted.clip)).toMatchObject({ fill: '#608040', stroke: null });
+});
+
 test('a file\'s clip marks draw: a top-level one as an ordinary shape, a group\'s two clips as the union of them', async () => {
   const { project } = await drawing();
   const BLUE = { fill: '#0000ff' };

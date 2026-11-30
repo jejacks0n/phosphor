@@ -6,12 +6,17 @@
 // items are in draw order, and include the file's groups: { group: true, id, name?, in?, clipped? } before its members,
 // each member (a group or an item) with `in`, its group's id, when it has one. A group that holds nothing is left out, and
 // one that holds one thing (with no clip or mask of its own) is folded into it: the thing takes the group's place.
+// An element with a clip-path is a group marked clipped (a shape gets one of its own), its last members the clip path's
+// shapes as clips: { outlines, m, rule (the clip-rule), clip: true, in }, outlines only. Nested clip paths are nested groups.
+// A clip path with its own clip-path, or a shape in it with one, is one clip of its region (readySvg first loads what works
+// it out); one that can't be read comes in as if there were none, and is said.
 // left is what couldn't come in, by kind. The file is parsed as data and never put in the page, so nothing in it
 // runs or loads; something that isn't SVG throws with a userMessage.
 import { t } from '@/i18n/index.js';
-import { IDENTITY, MOST_OUTLINES, MOST_POINTS, localBounds, multiply, rotation, scaling, translation } from '@/document/shapes.js';
+import { IDENTITY, MOST_OUTLINES, MOST_POINTS, curveBounds, invert, localBounds, multiply, rotation, scaling, translation } from '@/document/shapes.js';
 import { MOST_GROUP_DEPTH } from '@/document/groups.js';
 import { parsePathData } from '@/lib/svgPath.js';
+import { areaOf, booleansLoaded, isNoArea, loadBooleans, noArea, outlinesOf as outlinesOfArea, united, within } from '@/lib/shapeBooleans.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const XLINK = 'http://www.w3.org/1999/xlink';
@@ -24,6 +29,12 @@ const MOST_VISITS = 200000; // elements, for ones that fan out and draw nothing
 
 export const isSvgFile = (name) => /\.svg$/i.test(name);
 
+// Before readSvgFile: what works out a clip path's region (shapeBooleans) loaded, when the file may need one. Without it
+// (it didn't load) those clip paths are left out, and said; a plain one still comes in.
+export async function readySvg(text) {
+  if (/clip-path|mask/i.test(text)) await loadBooleans().catch(() => {});
+}
+
 const fail = () => {
   const userMessage = t('vector.svgUnreadable');
   throw Object.assign(new Error(userMessage), { userMessage });
@@ -34,7 +45,7 @@ const INITIAL = {
   fill: 'black', stroke: 'none', 'stroke-width': '1', 'fill-rule': 'nonzero', 'stroke-linecap': 'butt',
   'stroke-linejoin': 'miter', 'stroke-miterlimit': '4', color: 'black', visibility: 'visible', 'stroke-dasharray': 'none',
   'marker-start': 'none', 'marker-mid': 'none', 'marker-end': 'none',
-  display: 'inline', filter: 'none', mask: 'none', 'clip-path': 'none', 'stop-color': 'black',
+  display: 'inline', filter: 'none', mask: 'none', 'clip-path': 'none', 'stop-color': 'black', 'clip-rule': 'nonzero',
 };
 const NOT_INHERITED = new Set(['display', 'filter', 'mask', 'clip-path', 'stop-color']);
 // Not drawn where they are (some are drawn where they're used).
@@ -185,8 +196,9 @@ export function readSvgFile(text) {
   if (!root || root.localName !== 'svg' || root.namespaceURI !== SVG || doc.getElementsByTagName('parsererror').length) fail();
 
   const rules = parseSheet([...doc.getElementsByTagNameNS(SVG, 'style')].map((s) => s.textContent).join('\n'));
-  const left = new Set(), items = [];
-  let visits = 0, truncated = false, groups = 0;
+  const left = new Set();
+  let items = [], visits = 0, truncated = false, groups = 0;
+  let unread = false; // something in a clip path being walked that it can't be read with: it's left out whole
   const byId = (id) => doc.getElementById(id);
 
   // An element's own declared values: presentation attributes, then the sheet, then its style attribute.
@@ -338,11 +350,15 @@ export function readSvgFile(text) {
     return outlines.length ? outlines : null;
   };
 
+  const pick = (value, allowed, fallback) => (allowed.includes(value) ? value : fallback);
   const addItem = (el, ctx, style) => {
     if (style.visibility === 'hidden' || style.visibility === 'collapse') return;
     if (items.length >= MOST_ITEMS) return void (truncated = true);
     const outlines = outlinesOf(el, ctx.vw, ctx.vh);
     if (!outlines) return;
+    // A box's or a clip path's: the outlines alone, whatever paints them (a clip's with the area its own clip-path leaves).
+    if (ctx.mode === 'box') return void items.push({ outlines, m: ctx.m });
+    if (ctx.mode === 'clip') return void items.push({ outlines, m: ctx.m, rule: pick(style['clip-rule'], ['nonzero', 'evenodd'], 'nonzero'), ...(ctx.clip && { area: ctx.clip }) });
     const diagonal = Math.hypot(ctx.vw, ctx.vh) / Math.SQRT2;
     const width = length(style['stroke-width'], diagonal) ?? 1;
     const box = () => {
@@ -353,7 +369,6 @@ export function readSvgFile(text) {
     if (!fill && !stroke) return;
     if (stroke && style['stroke-dasharray'] !== 'none' && numbers(style['stroke-dasharray']).some((v) => v > 0)) left.add('dash');
     if (['marker-start', 'marker-mid', 'marker-end'].some((k) => style[k] !== 'none')) left.add('marker');
-    const pick = (value, allowed, fallback) => (allowed.includes(value) ? value : fallback);
     const miter = Number(style['stroke-miterlimit']);
     items.push({
       outlines, m: ctx.m, fill, stroke, width: width > 0 ? width : 1,
@@ -374,17 +389,21 @@ export function readSvgFile(text) {
 
   // A group's name: Inkscape's label, then data-name, then the id.
   const nameOf = (el) => (el.getAttributeNS(INKSCAPE, 'label') || el.getAttribute('data-name') || el.getAttribute('id') || '').trim();
-  // run(ctx) draws what el holds in a group node of its own; the node is dropped when it holds nothing, and folded away
-  // when it holds one thing and has no clip or mask of its own.
-  const grouped = (el, ctx, style, run) => {
-    const node = { group: true, id: ++groups, ...(ctx.group && { in: ctx.group }) }, name = nameOf(el), at = items.length;
+  // run(ctx) draws what el holds in a group node of its own, clips (clipsOf's) its last members, on top as Make clip has
+  // its clip, so they're picked by their outlines over what they clip; the node is dropped when it holds nothing else, and
+  // folded away when it holds one thing and has no clip or mask of its own. Walking a clip path or a box, there are no
+  // groups: run draws straight into the list.
+  const grouped = (el, ctx, style, run, clips = null) => {
+    if (ctx.mode) return run(ctx);
+    const node = { group: true, id: ++groups, ...(ctx.group && { in: ctx.group }), ...(clips && { clipped: true }) }, name = nameOf(el), at = items.length;
     if (name) node.name = name;
     items.push(node);
     run({ ...ctx, group: node.id });
     const members = items.slice(at + 1).filter((item) => item.in === node.id);
-    if (members.length > 1 || (members.length && (style.mask !== 'none' || style['clip-path'] !== 'none'))) return;
+    if (!members.length) return void (items.length = at);
+    for (const clip of clips ?? []) items.push({ ...clip, clip: true, in: node.id });
+    if (clips || members.length > 1 || style.mask !== 'none') return;
     items.splice(at, 1);
-    if (!members.length) return;
     if (node.in) members[0].in = node.in;
     else delete members[0].in;
   };
@@ -395,29 +414,132 @@ export function readSvgFile(text) {
     const drawn = el.localName === 'switch' ? kids.filter((c) => !c.hasAttribute('requiredExtensions')).slice(0, 1) : kids;
     for (const child of drawn) draw(child, ctx);
   };
-  // One element, under ctx: { m, style, vw, vh, chain (the elements drawing it), depth (uses deep) }.
+  const targetOf = (el) => href(el)?.startsWith('#') && byId(href(el).slice(1));
+  // What's drawn in walk's own list, apart from the art's.
+  const collect = (walk) => {
+    const saved = items;
+    items = [];
+    walk();
+    const got = items;
+    items = saved;
+    return got;
+  };
+  // An element's style as its ancestors give it, for one drawn only where it's used (a clip path).
+  const styleOf = (el) => computed(el, el.parentElement?.namespaceURI === SVG ? styleOf(el.parentElement) : null);
+  // The element's bounding box in own (its user space in the art's), as objectBoundingBox has it: its outlines', no
+  // stroke or clip (ctx: the one it's drawn under). [w, 0, 0, h, x, y], or null when it's flat or has none.
+  const boxOf = (el, own, ctx) => {
+    const back = invert(own);
+    if (!back.every(Number.isFinite)) return null;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const { outlines, m } of collect(() => draw(el, { ...ctx, mode: 'box', clip: null }))) {
+      const [first, ...rest] = outlines, b = curveBounds({ points: first.points, closed: first.closed, more: rest.map((o) => [o.closed, o.points]), m: multiply(back, m) });
+      [x0, y0, x1, y1] = [Math.min(x0, b.x0), Math.min(y0, b.y0), Math.max(x1, b.x1), Math.max(y1, b.y1)];
+    }
+    return x1 - x0 > 0 && y1 - y0 > 0 ? [x1 - x0, 0, 0, y1 - y0, x0, y0] : null;
+  };
+  // The clip path url(#id) names, if it can be reached from ctx (no loops, no deeper than uses go).
+  const referred = (value, ctx) => {
+    const url = /^url\(\s*['"]?#([^'")\s]+)['"]?\s*\)$/i.exec(value), ref = url && byId(url[1]);
+    return ref?.localName === 'clipPath' && !ctx.chain.has(ref) && ctx.depth < MOST_USE_DEPTH ? ref : null;
+  };
+  // Clips' area together, each within its own clip-path's.
+  const areaOfAll = (list) => list.reduce((area, item) => {
+    const own = areaOf(item.outlines, item.m, item.rule);
+    return united(area, item.area ? within(own, item.area) : own);
+  }, noArea());
+  // A clip-path's clips for el, drawn under ctx (own: el's user space in the art's): [] for one that hides it all, or
+  // undefined when it can't be read. The shapes in the clip path (and uses of one; a group in it is nothing, as browsers
+  // have it), each under its clip-rule, its units the box's for objectBoundingBox (the clip path's transform outside the
+  // box's), each a clip with its whole transform. With its own clip-path, or a shape in it with one, it's one clip of its
+  // region, in the art's units (the booleans, loaded by readySvg: without them, it can't be read).
+  function clipsOf(value, el, own, ctx) {
+    const ref = referred(value, ctx);
+    if (!ref || styleOf(ref).display === 'none') return undefined; // one not displayed clips nothing, as Chromium has it
+    let into = multiply(own, transformOf(ref.getAttribute('transform')));
+    if (ref.getAttribute('clipPathUnits') === 'objectBoundingBox') {
+      const box = boxOf(el, own, ctx);
+      if (!box) return []; // a flat box hides what it's on
+      into = multiply(into, box);
+    }
+    const chain = new Set(ctx.chain).add(ref), depth = ctx.depth + 1, style = styleOf(ref);
+    const inner = { ...ctx, m: into, style, mode: 'clip', clip: null, group: undefined, chain, depth };
+    const was = unread;
+    unread = false;
+    const list = collect(() => {
+      for (const kid of ref.children) {
+        if (kid.namespaceURI !== SVG) continue;
+        if (kid.localName === 'text') unread = true;
+        else if (SHAPES.has(kid.localName) || (kid.localName === 'use' && SHAPES.has(targetOf(kid)?.localName))) draw(kid, inner);
+      }
+    });
+    const spoiled = unread;
+    unread = was;
+    if (spoiled) return undefined;
+    const above = style['clip-path'] !== 'none';
+    if (!above && !list.some((item) => item.area)) return list;
+    if (!booleansLoaded()) return undefined;
+    let area = areaOfAll(list);
+    if (above) {
+      const more = clipRegion(style['clip-path'], el, own, { ...ctx, chain, depth });
+      if (more === undefined) return undefined;
+      area = within(area, more);
+    }
+    return isNoArea(area) ? [] : [{ outlines: outlinesOfArea(area), m: IDENTITY, rule: 'evenodd' }];
+  }
+  // clipsOf's clips as one area in the art's units, or undefined when they can't be read (the booleans not loaded too).
+  function clipRegion(value, el, own, ctx) {
+    if (!booleansLoaded()) return undefined;
+    const clips = clipsOf(value, el, own, ctx);
+    return clips && areaOfAll(clips);
+  }
+
+  // One element, under ctx: { m, style, vw, vh, chain (the elements drawing it), depth (uses deep), group (the group node
+  // it's in), mode (undefined for the art, 'box' or 'clip' for what's walked to find one: boxOf, clipsOf; neither has
+  // groups, and a box's has no clips), clip (in a clip path, the area its own clip-path leaves, or null) }.
   function draw(el, ctx) {
     if (truncated || ++visits > MOST_VISITS) return void (truncated = true);
     const name = el.localName;
     if (UNDRAWN.has(name)) return;
-    if (LEFT[name]) return void left.add(LEFT[name]);
+    // What can't come in: said, or in a clip path, the whole of it left out.
+    const unreadable = (kind) => {
+      if (ctx.mode === 'clip') unread = true;
+      else if (!ctx.mode) left.add(kind);
+    };
+    if (LEFT[name]) return unreadable(LEFT[name]);
     const style = computed(el, ctx.style);
     if (style.display === 'none') return;
-    if (style.filter !== 'none') left.add('filter');
-    if (style.mask !== 'none') left.add('mask');
-    if (style['clip-path'] !== 'none') left.add('clip');
+    if (style.filter !== 'none' && ctx.mode !== 'clip') unreadable('filter'); // a clip path's shapes are only outlines
+    if (style.mask !== 'none' && ctx.mode !== 'clip') unreadable('mask'); // as Chromium has it, a clip path's shapes have none
     const m = multiply(ctx.m, transformOf(el.getAttribute('transform')));
     const chain = new Set(ctx.chain).add(el), next = { ...ctx, m, style, chain };
-    if (SHAPES.has(name)) return addItem(el, next, style);
-    if (name === 'switch') return children(el, next);
-    if (name === 'g' || name === 'a') return grouped(el, next, style, (inner) => children(el, inner));
+    let clips = null;
+    if (style['clip-path'] !== 'none' && ctx.mode !== 'box') {
+      // A use's are in its user space with its x and y, as browsers have them.
+      const own = name === 'use' ? multiply(m, translation(length(el.getAttribute('x'), ctx.vw) ?? 0, length(el.getAttribute('y'), ctx.vh) ?? 0)) : m;
+      if (ctx.mode === 'clip') {
+        const region = clipRegion(style['clip-path'], el, own, ctx);
+        if (region === undefined) return void (unread = true);
+        next.clip = next.clip ? within(next.clip, region) : region;
+        if (isNoArea(next.clip)) return;
+      } else {
+        clips = clipsOf(style['clip-path'], el, own, ctx);
+        if (clips === undefined) left.add('clip');
+        else if (!clips.length) return;
+      }
+    }
+    if (SHAPES.has(name) || name === 'switch') {
+      const run = (inner) => (name === 'switch' ? children(el, inner) : addItem(el, inner, style));
+      return clips ? grouped(el, next, style, run, clips) : run(next);
+    }
+    if (name === 'g' || name === 'a') return grouped(el, next, style, (inner) => children(el, inner), clips);
     if (name === 'svg') {
       const at = viewport(el, m, length(el.getAttribute('x'), ctx.vw) ?? 0, length(el.getAttribute('y'), ctx.vh) ?? 0,
         length(el.getAttribute('width') ?? '100%', ctx.vw) ?? ctx.vw, length(el.getAttribute('height') ?? '100%', ctx.vh) ?? ctx.vh);
-      return grouped(el, next, style, (inner) => children(el, { ...inner, ...at }));
+      return grouped(el, next, style, (inner) => children(el, { ...inner, ...at }), clips);
     }
     if (name === 'use') {
-      const target = href(el)?.startsWith('#') && byId(href(el).slice(1));
+      const target = targetOf(el);
       if (!target || chain.has(target) || ctx.depth >= MOST_USE_DEPTH) return;
       const x = length(el.getAttribute('x'), ctx.vw) ?? 0, y = length(el.getAttribute('y'), ctx.vh) ?? 0;
       const used = { ...next, depth: ctx.depth + 1 };
@@ -425,11 +547,11 @@ export function readSvgFile(text) {
         const symbolStyle = computed(target, style);
         if (symbolStyle.display === 'none') return;
         const w = length(el.getAttribute('width') ?? '100%', ctx.vw) ?? ctx.vw, h = length(el.getAttribute('height') ?? '100%', ctx.vh) ?? ctx.vh;
-        return grouped(el, used, style, (inner) => children(target, { ...inner, style: symbolStyle, chain: new Set(chain).add(target), ...viewport(target, m, x, y, w, h) }));
+        return grouped(el, used, style, (inner) => children(target, { ...inner, style: symbolStyle, chain: new Set(chain).add(target), ...viewport(target, m, x, y, w, h) }), clips);
       }
-      return grouped(el, used, style, (inner) => draw(target, { ...inner, m: multiply(m, translation(x, y)) }));
+      return grouped(el, used, style, (inner) => draw(target, { ...inner, m: multiply(m, translation(x, y)) }), clips);
     }
-    left.add('other');
+    unreadable('other');
   }
 
   // The art's size: the viewBox's (in width and height when they're given, a percentage meaning the viewBox's),
@@ -448,7 +570,7 @@ export function readSvgFile(text) {
 
   if (!vb && (width === null || height === null)) {
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-    for (const item of items.filter((i) => !i.group)) {
+    for (const item of items.filter((i) => !i.group && !i.clip)) {
       const [a, b, c, d, e, f] = item.m;
       for (const { points } of item.outlines) {
         for (const [x, y, ix, iy, ox, oy] of points) {
@@ -459,7 +581,7 @@ export function readSvgFile(text) {
         }
       }
     }
-    if (!items.some((i) => !i.group)) [x0, y0, x1, y1] = [0, 0, 0, 0];
+    if (!items.some((i) => !i.group && !i.clip)) [x0, y0, x1, y1] = [0, 0, 0, 0];
     for (const item of items.filter((i) => !i.group)) item.m = multiply(translation(-x0, -y0), item.m);
     [width, height] = [x1 - x0, y1 - y0];
   }
@@ -498,7 +620,7 @@ export function fitSvg(art, room, depth) {
     if (items.length - folded.size <= room) break;
     fold(group);
   }
-  items = items.filter((item) => !folded.has(item.id) || !item.group);
+  items = items.filter((item) => (item.group ? !folded.has(item.id) : !(item.clip && folded.has(item.in))));
   for (const item of items) {
     while (folded.has(item.in)) item.in = byId.get(item.in).in;
     if (!item.in) delete item.in;
@@ -506,12 +628,13 @@ export function fitSvg(art, room, depth) {
   return { ...art, items, left };
 }
 
-// Why read art (as fitSvg leaves it) can't come in where there's room for `room` more records, said; null when it can.
+// Why read art (as fitSvg leaves it) can't come in where there's room for `room` more records, said (the shapes it draws
+// counted, its groups and clips not), null when it can.
 export function svgRefusal(art, room) {
-  const shapes = art.items.filter((item) => !item.group);
+  const leaves = art.items.filter((item) => !item.group), shapes = leaves.filter((item) => !item.clip); // the shapes drawn
   if (!art.truncated && !shapes.length) return `${t('vector.svgEmpty')} ${svgLeftOut(art.left)}`.trim();
   let points = 0, outlines = 0;
-  for (const item of shapes) {
+  for (const item of leaves) {
     points = Math.max(points, item.outlines.reduce((n, o) => n + o.points.length, 0));
     outlines = Math.max(outlines, item.outlines.length);
   }

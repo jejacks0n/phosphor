@@ -1,17 +1,23 @@
 // An SVG's art brought in as shapes: fitted to the canvas, its transforms baked into the points, one undo step,
 // selected; and it looks as the browser draws the same file.
 import { test, expect } from 'vitest';
-import { createTestApp } from '../support/app.js';
+import { createTestApp, settle } from '../support/app.js';
 import { toastMessage } from '@/composables/useToast';
 import { IDENTITY, MOST_POINTS, MOST_SHAPES, outlines, scaling, stacked, transformed, worldPoints } from '@/document/shapes.js';
 import { isGroup, MOST_GROUP_DEPTH } from '@/document/groups.js';
-import { paintShape } from '@/document/ShapeLayer.js';
+import ShapeLayer from '@/document/ShapeLayer.js';
+import { placeFollowers } from '@/document/followers.js';
 import { readSvgFile } from '@/lib/SvgFile.js';
+import vselect from '@/tools/vselect.js';
 import { font8 } from '../support/blockFonts.js';
 import rose from '../fixtures/svg/rose-mark.svg?raw';
 import mark from '../fixtures/svg/belle-verriere-mark.svg?raw';
 import logo from '../fixtures/svg/belle-verriere-logo.svg?raw';
 import gradients from '../fixtures/svg/gradients.svg?raw';
+import clips from '../fixtures/svg/clips-and-masks.svg?raw';
+import maya from '../../docs/qa/personas/maya.svg?raw';
+import walt from '../../docs/qa/personas/walt.svg?raw';
+import { booleansLoaded } from '@/lib/shapeBooleans.js';
 
 const svg = (body, attrs = 'viewBox="0 0 100 100"') => `<svg xmlns="http://www.w3.org/2000/svg" ${attrs}>${body}</svg>`;
 
@@ -36,14 +42,30 @@ const white = (w, h) => {
   return ctx;
 };
 
-for (const [name, text] of [['rose', rose], ['mark', mark], ['logo', logo], ['gradients', gradients]]) {
+// A ring across the edge of the circle it's clipped to, and the clip a union of two pieces that abut off whole pixels:
+// two rectangles side by side, and two triangles on a diagonal (whose boxes overlap: the faint seam ShapeLayer leaves).
+const ring = svg('<clipPath id="o"><circle cx="50" cy="50" r="40"/></clipPath><circle cx="50" cy="50" r="40" fill="none" stroke="#203040" stroke-width="10" clip-path="url(#o)"/>');
+const abutting = svg(`<clipPath id="bars"><rect x="5.3" y="5.3" width="20.35" height="40"/><rect x="25.65" y="5.3" width="19.7" height="40"/></clipPath>
+  <clipPath id="halves"><path d="M55.3 5.3 L95.3 5.3 L95.3 45.3 Z"/><path d="M55.3 5.3 L95.3 45.3 L55.3 45.3 Z"/></clipPath>
+  <rect width="50" height="50" fill="#203040" clip-path="url(#bars)"/><rect x="50" width="50" height="50" fill="#203040" clip-path="url(#halves)"/>`, 'viewBox="0 0 100 50"');
+const YARDSTICKS = [['rose', rose], ['mark', mark], ['logo', logo], ['gradients', gradients],
+  // Its masks are Task 3's: left out here, so the browser draws it without them too.
+  ['clips and masks, its masks taken out', clips.replace(/ mask="url\(#[^)]*\)"/g, '')],
+  ['Maya, clipped to a circle', maya], ['Walt, clipped to a circle, his strokes in it', walt], ['a ring across a circle clip', ring],
+  ['two clips that abut off whole pixels', abutting]];
+for (const [name, text] of YARDSTICKS) {
   test(`each yardstick, imported, looks as the browser draws it: ${name}`, async () => {
     const { project } = await blank();
     const K = 4, W = project.cols * K, H = project.rows * K;
+    toastMessage.value = null;
     const keys = project.addSvg(text);
     expect(keys.length).toBeGreaterThan(0);
-    const ours = white(W, H);
-    for (const [, shape] of stacked(project.shapes)) if (!isGroup(shape)) paintShape(ours, shape, K);
+    expect(toastMessage.value).toBeNull(); // nothing left out
+    const ours = white(W, H), layer = new ShapeLayer(null); // drawn as the app draws them: clips cut what they're over
+    layer.grid(project.cols, project.rows, K);
+    layer.set(placeFollowers(project.shapes, project.pixelAspect), null, project.pixelAspect);
+    layer.sync();
+    ours.drawImage(layer.canvas, 0, 0);
 
     const art = readSvgFile(text), fit = fitOf(art, project.cols, project.rows);
     const img = new Image();
@@ -64,7 +86,7 @@ for (const [name, text] of [['rose', rose], ['mark', mark], ['logo', logo], ['gr
       expect([...project.shapes.values()].filter((shape) => typeof shape.fill === 'object')).toHaveLength(4);
       expect([...project.shapes.values()].filter((shape) => shape.stroke && typeof shape.stroke === 'object')).toHaveLength(1);
     }
-    // Under 0.1%: started at 1.5%, and the four differ by 0.012% at most, at edges.
+    // Under 0.1%: started at 1.5%, and they differ by 0.03% at most, at edges.
     expect(differ / (W * H)).toBeLessThan(0.001);
   });
 }
@@ -306,4 +328,71 @@ test('a file of exactly the most shapes opens with no file group, one fewer land
   project.addSvg(rects(MOST_SHAPES - 1), 'Flat.svg');
   expect(project.shapes.size).toBe(MOST_SHAPES);
   expect(groupsOf(project).map(([, record]) => record.name)).toEqual(['Flat']);
+});
+
+test('a Figma frame lands as one clipped group named after the file, its rectangle a clip with no paint you can step into', async () => {
+  const { project, workspace } = await blank();
+  const figma = `<svg width="100" height="80" viewBox="0 0 100 80" fill="none" xmlns="http://www.w3.org/2000/svg"><g clip-path="url(#clip0_1_2)">
+    <rect width="100" height="80" fill="#2d4552"/><circle cx="90" cy="70" r="30" fill="#e2ac4f"/></g>
+    <defs><clipPath id="clip0_1_2"><rect width="100" height="80" fill="white"/></clipPath></defs></svg>`;
+  toastMessage.value = null;
+  project.addSvg(figma, 'Frame 1.svg');
+  expect(booleansLoaded()).toBe(false); // a plain clip path needs no booleans
+  expect(toastMessage.value).toBeNull();
+  const [frame] = workspace.vectorSelected;
+  expect(project.shapes.get(frame)).toMatchObject({ group: true, name: 'Frame 1' });
+  expect(project.shapes.get(frame).in).toBeUndefined();
+  const members = membersOf(project, frame).map((key) => [key, project.shapes.get(key)]);
+  expect(members.map(([, record]) => !!record.clip)).toEqual([false, false, true]); // the clip on top, as Make clip has it
+  const [clipKey, clip] = members[2];
+  expect(clip).toMatchObject({ clip: true, fill: null, stroke: null, in: frame });
+  expect(project.shapes.size).toBe(4);
+  // Stepped in, it's picked by its outline (it has no paint), dragged, and taken by a box round it. The 100 × 80 art lands
+  // at (30, 60), at 1:1.
+  project.stepIntoGroup(frame);
+  const ctx = { project, workspace, view: 'vector', unit: { x: 8, y: 8 } };
+  const press = (from, to = from) => {
+    project.selectShapes([]);
+    vselect.begin(ctx, from, {});
+    if (to !== from) vselect.move(ctx, from, to);
+    vselect.end(ctx);
+    return [...workspace.vectorSelected];
+  };
+  expect(press({ x: 30, y: 100 })).toEqual([clipKey]);
+  const left = () => Math.min(...worldPoints(project.shapes.get(clipKey)).map((p) => p.x));
+  expect(left()).toBeCloseTo(30, 6);
+  press({ x: 30, y: 100 }, { x: 40, y: 100 });
+  expect(left()).toBeCloseTo(40, 6);
+  expect(project.shapes.get(clipKey)).toMatchObject({ clip: true, in: frame });
+  expect(press({ x: 20, y: 50 }, { x: 160, y: 160 })).toContain(clipKey);
+});
+
+test('past the limits with clips, the message counts the shapes drawn, not their clips', async () => {
+  const { project } = await blank();
+  // 340 shapes, each clipped: a group, the shape and its clip, 1,021 records with the file's group.
+  const many = svg(`<clipPath id="c"><rect width="50" height="50"/></clipPath>${Array.from({ length: 340 }, (_, i) => `<rect x="${i % 100}" width="1" height="1" clip-path="url(#c)"/>`).join('')}`);
+  toastMessage.value = null;
+  expect(project.addSvg(many)).toEqual([]);
+  expect(toastMessage.value).toContain('340 shapes');
+});
+
+// Put after the Figma frame's test, which holds that a plain clip path needs no booleans: Open loads them (readySvg).
+test('a clipped SVG\'s cells: what the clip hides converts as if nothing were there, and Open brings in a clip only its region can give', async () => {
+  const text = svg('<clipPath id="c"><rect width="10" height="20"/></clipPath><rect width="20" height="20" fill="#ff0000" clip-path="url(#c)"/>', 'viewBox="0 0 20 20"');
+  const { project } = await blank(30, 30);
+  project.addSvg(text);
+  await settle(project);
+  const red = (col, row) => { const cell = project.cells[row * project.cols + col]; return [cell.fg.hex, cell.bg.hex].includes('#ff0000'); };
+  // Fitted at 1:1, centered: x 5 to 25, the clip leaving 5 to 15; rows of two grid pixels, 5 to 25 down.
+  expect(red(8, 7)).toBe(true);
+  expect(red(20, 7)).toBe(false);
+  expect(booleansLoaded()).toBe(false);
+  const regional = svg('<clipPath id="d"><rect width="20" height="10"/></clipPath><clipPath id="c" clip-path="url(#d)"><rect width="10" height="20"/></clipPath><rect width="20" height="20" fill="#00ff00" clip-path="url(#c)"/>', 'viewBox="0 0 20 20"');
+  toastMessage.value = null;
+  await project.openSvgFile(new File([regional], 'Region.svg', { type: 'image/svg+xml' }));
+  expect(toastMessage.value).toBeNull();
+  const clipsIn = [...project.shapes.values()].filter((record) => record.clip);
+  expect(clipsIn).toHaveLength(1);
+  const xs = worldPoints(clipsIn[0]).map((p) => p.x), ys = worldPoints(clipsIn[0]).map((p) => p.y);
+  expect([Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)].map((v) => Math.round(v * 100) / 100)).toEqual([10, 10]);
 });

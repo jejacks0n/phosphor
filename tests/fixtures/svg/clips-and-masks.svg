@@ -1,0 +1,46 @@
+<svg width="200" height="120" viewBox="0 0 200 120" fill="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<!-- Clip paths and masks as design tools export them, all of them hard-edged, so each comes in cut: a frame clipped as
+     Figma clips one, an alpha mask as Figma writes it, Illustrator's clip group through a style sheet class and a use,
+     a clip in the box's units with its own transform (over a gradient), and a luminance mask cutting a window out of a panel. -->
+<style>
+  .cls-1 { clip-path: url(#clip-path); }
+  .cls-2 { fill: #e2604f; }
+  .cls-3 { fill: #1e1b1d; }
+</style>
+<defs>
+  <path id="leaf" d="M110 10 C150 10 160 40 160 55 C140 55 110 45 110 10 Z"/>
+  <clipPath id="clip-path"><use xlink:href="#leaf" style="overflow:visible"/></clipPath>
+  <clipPath id="clip0_12_34"><rect width="60" height="60" fill="white" transform="translate(10 10)"/></clipPath>
+  <clipPath id="round" clipPathUnits="objectBoundingBox" transform="translate(4 0)"><circle cx="0.5" cy="0.5" r="0.5"/></clipPath>
+  <linearGradient id="violet" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9b5de5"/><stop offset="1" stop-color="#f15bb5"/></linearGradient>
+  <mask id="window">
+    <rect x="0" y="0" width="200" height="120" fill="white"/>
+    <rect x="128" y="78" width="44" height="24" rx="4" fill="black"/>
+  </mask>
+</defs>
+<!-- Figma: a frame and what spills out of it, clipped to the frame -->
+<g clip-path="url(#clip0_12_34)">
+  <rect x="10" y="10" width="60" height="60" fill="#2d4552"/>
+  <circle cx="64" cy="64" r="22" fill="#e2ac4f"/>
+  <path d="M0 40 L40 0 L56 0 L0 56 Z" fill="#7bb2d9"/>
+</g>
+<!-- Figma: an alpha mask, its shape's gray not mattering -->
+<mask id="mask0_12_35" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="10" y="76" width="80" height="40">
+  <ellipse cx="50" cy="96" rx="40" ry="20" fill="#D9D9D9"/>
+</mask>
+<g mask="url(#mask0_12_35)">
+  <rect x="10" y="76" width="40" height="40" fill="#5f8f4e"/>
+  <rect x="50" y="76" width="40" height="40" fill="#c5d86d"/>
+</g>
+<!-- Illustrator: a clip group by its class, the clip path a use of a path -->
+<g class="cls-1">
+  <rect class="cls-2" x="100" y="0" width="70" height="30"/>
+  <rect class="cls-3" x="100" y="30" width="70" height="30"/>
+</g>
+<!-- A clip in the box's units, moved by its transform in the user space -->
+<g clip-path="url(#round)">
+  <rect x="166" y="10" width="28" height="28" fill="url(#violet)"/>
+</g>
+<!-- A luminance mask: white shows, black takes a window out -->
+<rect x="120" y="70" width="60" height="40" rx="6" fill="#2d4552" mask="url(#window)"/>
+</svg>

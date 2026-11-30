@@ -1,8 +1,11 @@
 // Reading an SVG file: its art as outlines in user units, each with its whole transform and its resolved
 // paint, and what couldn't come in noted. Parsed as data, never put in the page.
 import { test, expect, vi } from 'vitest';
-import { readSvgFile, fitSvg, isSvgFile } from '@/lib/SvgFile.js';
-import { apply } from '@/document/shapes.js';
+import { readSvgFile, readySvg, fitSvg, isSvgFile } from '@/lib/SvgFile.js';
+import { booleansLoaded } from '@/lib/shapeBooleans.js';
+import { IDENTITY, apply } from '@/document/shapes.js';
+import { MOST_GROUP_DEPTH } from '@/document/groups.js';
+import clips from '../fixtures/svg/clips-and-masks.svg?raw';
 import rose from '../fixtures/svg/rose-mark.svg?raw';
 import mark from '../fixtures/svg/belle-verriere-mark.svg?raw';
 import logo from '../fixtures/svg/belle-verriere-logo.svg?raw';
@@ -337,4 +340,147 @@ test('fitSvg folds the innermost groups that do not fit, and those past the dept
   expect(depthOf(deep)).toBe(40);
   expect(depthOf(fitSvg(deep, 1000, 0))).toBeLessThanOrEqual(32);
   expect(depthOf(fitSvg(deep, 1000, 30))).toBeLessThanOrEqual(2);
+});
+
+// An item's outlines in the viewport's units as each one's box, [x0, y0, x1, y1] to 1/100, for outlines whose points come
+// back in their own order.
+const boxes = (item) => item.outlines.map(({ points }) => {
+  const w = points.map(([x, y]) => apply(item.m, x, y)), r = (v) => Math.round(v * 100) / 100 + 0;
+  return [Math.min(...w.map((p) => p.x)), Math.min(...w.map((p) => p.y)), Math.max(...w.map((p) => p.x)), Math.max(...w.map((p) => p.y))].map(r);
+});
+const HALF = '<clipPath id="half"><rect width="50" height="100"/></clipPath>';
+// A read's clipped groups, each as [its clips' outlines' boxes, its other members' boxes].
+const clipGroups = (art) => art.items.filter((item) => item.group && item.clipped).map((group) => {
+  const members = art.items.filter((item) => item.in === group.id);
+  return [members.filter((item) => item.clip).flatMap(boxes), members.filter((item) => !item.clip).map((item) => (item.group ? 'group' : boxes(item)))];
+});
+
+test('a clip path comes in as a group with its shapes as clips', () => {
+  expect(booleansLoaded()).toBe(false); // none of this needs the booleans
+  // A shape: a group of the clip and the shape, the clip in the shape's user space (after its transform), its outline and
+  // no paint, under its clip-rule.
+  const one = readSvgFile(svg(`${HALF}<rect id="r" x="20" y="10" width="60" height="30" fill="red" transform="translate(0 5)" clip-path="url(#half)"/>`));
+  const [group, rect, clip] = one.items; // the clip on top, as Make clip has it
+  expect(one.items).toHaveLength(3);
+  expect(group).toMatchObject({ group: true, clipped: true, name: 'r' });
+  expect(clip).toEqual({ outlines: expect.any(Array), m: [1, 0, 0, 1, 0, 5], rule: 'nonzero', clip: true, in: group.id });
+  expect(boxes(clip)).toEqual([[0, 5, 50, 105]]);
+  expect(rect).toMatchObject({ fill: '#ff0000', m: [1, 0, 0, 1, 0, 5], in: group.id });
+  expect(boxes(rect)).toEqual([[20, 15, 80, 45]]); // whole: the clip cuts it as it's drawn
+  expect(one.left.size).toBe(0);
+
+  // A group is the clipped group itself, its clips last, even round one shape; a use is too, its clip offset by its x and y.
+  const g = readSvgFile(svg(`${HALF}<g clip-path="url(#half)"><circle cx="20" cy="20" r="10"/><rect y="50" width="100" height="10"/></g>`));
+  expect(clipGroups(g)).toEqual([[[[0, 0, 50, 100]], [[[10, 10, 30, 30]], [[0, 50, 100, 60]]]]]);
+  expect(clipGroups(readSvgFile(svg(`${HALF}<g clip-path="url(#half)"><rect width="100" height="10"/></g>`)))).toEqual([[[[0, 0, 50, 100]], [[[0, 0, 100, 10]]]]]);
+  const use = readSvgFile(svg('<defs><rect id="sq" width="40" height="40"/></defs><clipPath id="c"><rect width="30" height="30"/></clipPath><use href="#sq" x="20" y="20" clip-path="url(#c)"/>'));
+  expect(clipGroups(use)).toEqual([[[[20, 20, 50, 50]], [[[20, 20, 60, 60]]]]]);
+
+  // The clip path's shapes, each a clip: with no paint still, hidden not; uses of them; its transform; clip-rule.
+  const clipsOf = (defs, on = '<rect width="100" height="100" clip-path="url(#c)"/>') => {
+    const art = readSvgFile(svg(`<defs>${defs}<rect id="sq" width="40" height="40"/><g id="grp"><rect width="40" height="40"/></g></defs>${on}`));
+    return art.items.filter((item) => item.clip);
+  };
+  expect(clipsOf('<clipPath id="c"><rect width="30" height="30" fill="none"/><rect x="60" width="30" height="30" visibility="hidden"/></clipPath>').map(boxes)).toEqual([[[0, 0, 30, 30]]]);
+  expect(clipsOf('<clipPath id="c"><rect width="30" height="30"/><circle cx="70" cy="70" r="10"/></clipPath>').map(boxes)).toEqual([[[0, 0, 30, 30]], [[60, 60, 80, 80]]]);
+  expect(clipsOf('<clipPath id="c" transform="translate(10 20)"><use href="#sq"/></clipPath>').map(boxes)).toEqual([[[10, 20, 50, 60]]]);
+  const ring = clipsOf('<clipPath id="c"><path clip-rule="evenodd" fill-rule="nonzero" d="M0 0H60V60H0Z M20 20H40V40H20Z"/></clipPath>');
+  expect(ring.map((item) => [item.rule, item.outlines.length])).toEqual([['evenodd', 2]]);
+  expect(clipsOf('<clipPath id="c" style="clip-rule: evenodd"><rect width="10" height="10"/></clipPath>')[0].rule).toBe('evenodd'); // inherited
+
+  // objectBoundingBox: the box of the shape or the group, the clip path's transform in the user space outside it.
+  const round = '<clipPath id="o" clipPathUnits="objectBoundingBox"><rect width="0.5" height="1"/></clipPath>';
+  expect(clipGroups(readSvgFile(svg(`${round}<rect x="20" y="20" width="40" height="20" clip-path="url(#o)"/>`)))[0][0]).toEqual([[20, 20, 40, 40]]);
+  const boxed = readSvgFile(svg(`${round}<g clip-path="url(#o)" transform="translate(10 0)"><rect width="20" height="10"/><rect x="40" y="30" width="20" height="10"/></g>`));
+  expect(clipGroups(boxed)[0][0]).toEqual([[10, 0, 40, 40]]); // the group's box is 0 to 60 across, 0 to 40 down
+  const moved = '<clipPath id="o" clipPathUnits="objectBoundingBox" transform="translate(10 0)"><rect width="0.5" height="1"/></clipPath><rect width="40" height="20" clip-path="url(#o)"/>';
+  expect(clipGroups(readSvgFile(svg(moved)))[0][0]).toEqual([[10, 0, 30, 20]]); // translated in user units, not the box's
+
+  // Nested clip paths are nested groups.
+  const nested = readSvgFile(svg(`${HALF}<clipPath id="top"><rect width="100" height="50"/></clipPath><g clip-path="url(#half)"><rect width="100" height="100" clip-path="url(#top)"/><rect width="10" height="10"/></g>`));
+  expect(clipGroups(nested)).toEqual([[[[0, 0, 50, 100]], ['group', [[0, 0, 10, 10]]]], [[[0, 0, 100, 50]], [[[0, 0, 100, 100]]]]]);
+
+  // What clips to nothing brings nothing, and says nothing: a flat box under objectBoundingBox, a group in a clip path
+  // or a use of one (as browsers draw it, they add nothing).
+  for (const text of [
+    svg(`${round}<line x1="0" y1="50" x2="100" y2="50" stroke="black" stroke-width="10" clip-path="url(#o)"/>`),
+    svg('<clipPath id="c"><g><rect width="40" height="40"/></g></clipPath><rect width="100" height="100" clip-path="url(#c)"/>'),
+    svg('<defs><g id="grp"><rect width="40" height="40"/></g></defs><clipPath id="c"><use href="#grp"/></clipPath><rect width="100" height="100" clip-path="url(#c)"/>'),
+  ]) {
+    const art = readSvgFile(text);
+    expect(art.items, text).toEqual([]);
+    expect(art.left.size, text).toBe(0);
+  }
+
+  // A clip path's region without the booleans loaded: what it's on comes in whole, and it's said.
+  const regional = readSvgFile(svg(`${HALF}<clipPath id="c" clip-path="url(#half)"><rect width="100" height="40"/></clipPath><rect width="100" height="100" clip-path="url(#c)"/>`));
+  expect(regional.items.map(boxes)).toEqual([[[0, 0, 100, 100]]]);
+  expect([...regional.left]).toEqual(['clip']);
+});
+
+test('a Figma frame comes in as a clipped group whose clip is the frame\'s rectangle', () => {
+  const art = fitSvg(readSvgFile(clips), 1000, 0);
+  const frame = art.items.find((item) => item.group && item.clipped && art.items.some((m) => m.in === item.id && m.clip && boxes(m)[0][0] === 10));
+  const members = art.items.filter((item) => item.in === frame.id);
+  expect(members.map((item) => !!item.clip)).toEqual([false, false, false, true]);
+  expect(boxes(members[3])).toEqual([[10, 10, 70, 70]]);
+  expect(members[0]).toMatchObject({ fill: '#2d4552' });
+  expect(frame.in).toBe(art.items[0].id); // in the file's group
+});
+
+test('the clips-and-masks fixture: its clip paths as design tools write them come in as clipped groups, its masks still left out', () => {
+  const art = readSvgFile(clips);
+  expect([...art.left]).toEqual(['mask']);
+  expect(clipGroups(art)).toEqual([
+    [[[10, 10, 70, 70]], [[[10, 10, 70, 70]], [[42, 42, 86, 86]], [[0, 0, 56, 56]]]], // Figma's frame
+    [[[110, 10, 160, 55]], [[[100, 0, 170, 30]], [[100, 30, 170, 60]]]], // Illustrator's, by its class, a use of a path
+    [[[170, 10, 198, 38]], [[[166, 10, 194, 38]]]], // in the box's units, moved 4 in the user space
+  ]);
+});
+
+test('fitSvg folds a clipped group only past the depth, its clips with it, and says so', () => {
+  const two = '<rect width="10" height="10"/><rect x="20" width="10" height="10"/>';
+  const art = readSvgFile(svg(`${HALF}<g clip-path="url(#half)">${two}</g><rect width="5" height="5"/>`));
+  expect(fitSvg(art, 2, 0).items.filter((item) => item.clipped || item.clip)).toHaveLength(2); // not folded for room: refused after
+  const folded = fitSvg(art, 1000, MOST_GROUP_DEPTH);
+  expect(folded.items.map((item) => [!!item.group, !!item.clip])).toEqual([[false, false], [false, false], [false, false]]);
+  expect([...folded.left]).toEqual(['clip']);
+});
+
+test('a clip path that has its own clip-path, or a shape in it that has one, comes in as one clip of its region', async () => {
+  await readySvg('<svg clip-path="url(#c)"/>');
+  expect(booleansLoaded()).toBe(true);
+  const clipsOf = (text) => readSvgFile(svg(text)).items.filter((item) => item.clip);
+  // Two shapes, within the clip path's own clip-path: what's in both, one clip in the art's units, filled evenodd.
+  const own = clipsOf('<clipPath id="c" clip-path="url(#d)"><rect width="40" height="40"/><rect x="60" width="40" height="40"/></clipPath><clipPath id="d"><rect x="20" width="60" height="20"/></clipPath><rect width="100" height="100" clip-path="url(#c)"/>');
+  expect(own).toHaveLength(1);
+  expect(own[0]).toMatchObject({ m: IDENTITY, rule: 'evenodd', clip: true });
+  expect(boxes(own[0]).sort()).toEqual([[20, 0, 40, 20], [60, 0, 80, 20]]);
+  // A shape's own clip-path, inside a clip path; a circle's curves kept, each outline closed.
+  const shape = clipsOf('<clipPath id="c"><rect width="60" height="60" clip-path="url(#d)"/><circle cx="80" cy="80" r="10"/></clipPath><clipPath id="d"><rect width="20" height="100"/></clipPath><rect width="100" height="100" clip-path="url(#c)"/>');
+  expect(shape).toHaveLength(1);
+  expect(boxes(shape[0]).sort()).toEqual([[0, 0, 20, 60], [70, 70, 90, 90]]);
+  expect(shape[0].outlines.every((o) => o.closed)).toBe(true);
+  expect(shape[0].outlines.some((o) => o.points.some(([, , ix, iy]) => ix || iy))).toBe(true);
+  // One whose region is nothing brings nothing.
+  expect(readSvgFile(svg('<clipPath id="c" clip-path="url(#d)"><rect width="10" height="10"/></clipPath><clipPath id="d"><rect x="50" width="10" height="10"/></clipPath><rect width="100" height="100" clip-path="url(#c)"/>')).items).toEqual([]);
+});
+
+test('a clip path with text in it, one not displayed, one that loops, and one that names nothing: what it\'s on comes in whole, and it\'s said', () => {
+  for (const defs of [
+    '<clipPath id="c"><rect width="50" height="50"/><text y="80">Hi</text></clipPath>',
+    '<clipPath id="c" style="display: none"><rect width="50" height="50"/></clipPath>',
+    '<clipPath id="c" clip-path="url(#c)"><rect width="50" height="50"/></clipPath>',
+    '<clipPath id="c"><rect width="50" height="50" clip-path="url(#c)"/></clipPath>',
+    '<clipPath id="other"><rect width="50" height="50"/></clipPath>',
+    '<mask id="c"><rect width="50" height="50"/></mask>',
+  ]) {
+    const art = readSvgFile(svg(`${defs}<rect width="100" height="100" clip-path="url(#c)"/>`));
+    expect(art.items.map(boxes), defs).toEqual([[[0, 0, 100, 100]]]);
+    expect([...art.left], defs).toEqual(['clip']);
+  }
+  // A filter on a clip path's shape changes nothing: only its outline counts.
+  const filtered = readSvgFile(svg('<clipPath id="c"><rect width="50" height="50" filter="url(#f)"/></clipPath><rect width="100" height="100" clip-path="url(#c)"/>'));
+  expect(filtered.left.size).toBe(0);
+  expect(filtered.items.filter((item) => item.clip)).toHaveLength(1);
 });

@@ -213,7 +213,8 @@ export const vectorActions = {
   // they're selected, with Vector select. Past a frame's shapes or a shape's points nothing comes in, and a toast
   // says by how much; what couldn't come in is said too. The file's groups come in as groups, all in one named for the file
   // (name, its extension off; it takes the place of a lone group's own), none for a file of one shape (fitSvg: groups
-  // that wouldn't fit fold away). The keys.
+  // that wouldn't fit fold away); a clip path's shapes are their group's clips, outlines with no paint (readySvg first, for
+  // one only its region can give). The keys.
   addSvg(text, name = null) {
     const up = useWorkspaceStore().groupPath.at(-1), space = MOST_SHAPES - this.shapes.size;
     const art = fitSvg(readSvgFile(text), space, up ? ancestorsOf(this.shapes, up).length + 1 : 0), left = new Set(art.left);
@@ -241,8 +242,10 @@ export const vectorActions = {
         return [p.x, p.y, a * ix + c * iy, b * ix + d * iy, a * ox + c * oy, b * ox + d * oy, smooth];
       });
       const [first, ...rest] = item.outlines, baked = (paint) => (isGradient(paint) ? { ...paint, m: multiply(m, paint.m) } : paint);
+      const outline = { closed: first.closed, points: bake(first.points), more: rest.map((o) => [o.closed, bake(o.points)]), m: IDENTITY };
+      if (item.clip) return { ...outline, fill: null, stroke: null, rule: item.rule, clip: true, in: minted.get(item.in) }; // its outline only
       return {
-        closed: first.closed, points: bake(first.points), more: rest.map((o) => [o.closed, bake(o.points)]), m: IDENTITY,
+        ...outline,
         fill: baked(item.fill), stroke: baked(item.stroke), width: Math.min(64, Math.max(0.5, item.width * Math.sqrt(Math.abs(a * d - b * c) * aspect))),
         rule: item.rule, cap: item.cap, join: item.join, miter: item.miter, ...(item.in && { in: minted.get(item.in) }),
       };
@@ -836,11 +839,13 @@ export const vectorActions = {
     return members;
   },
 
-  // Release clip: the clips of groups ordinary shapes again, on every frame, as one step; the selection stays. Whether any
-  // was. Refused as any record's change is (changeEverywhere).
+  // Release clip: the clips of groups ordinary shapes again, on every frame, as one step; the selection stays. One with
+  // neither fill nor stroke (an imported SVG's) takes the style the next shape would (workspace.vectorStyle), so it can be
+  // seen. Whether any was. Refused as any record's change is (changeEverywhere).
   releaseClip(groups) {
     const keys = new Set(everyRecord(this).filter(([, record]) => record.clip && groups.includes(record.in)).map(([key]) => key));
-    return this.changeEverywhere([...keys].map((key) => [key, (shape) => withShape(shape, { clip: undefined })]));
+    const style = styleColors(useWorkspaceStore());
+    return this.changeEverywhere([...keys].map((key) => [key, (shape) => withShape(shape, { clip: undefined, ...(!shape.fill && !shape.stroke && style) })]));
   },
 
   // A group's name (goodLayerName's rule) on every record of it, as one undo step. Whether it changed: an empty name, the
