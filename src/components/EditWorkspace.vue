@@ -11,7 +11,7 @@ import { desktop, fileFrom } from '@/social/desktop';
 import { desktopQuery } from '@/social/config';
 import { holdsProject, loadImage, pickFile, PROJECT_EXTENSION, OLD_PROJECT_EXTENSION, savesInPlace } from '@/document/projectIO';
 import { isArtFile, ART_EXTENSIONS } from '@/lib/ArtFile';
-import { isSvgFile } from '@/lib/SvgFile.js';
+import { isSvgFile, readySvg } from '@/lib/SvgFile.js';
 import { SLOT_CHARS } from '@/lib/BitmapFont';
 import { useKeyboardShortcuts } from '@/composables/useKeyboardShortcuts';
 import { useLayerName } from '@/composables/useLayerName';
@@ -249,6 +249,7 @@ async function chooseArt(choice) {
 async function addSvg(file) {
   if (project._paused) return; // refused, as a paste is
   const was = workspace.editorTab, text = await file.text();
+  await readySvg(text);
   workspace.editorTab = 'vector';
   let keys = [];
   try {

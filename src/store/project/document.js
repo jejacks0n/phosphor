@@ -19,7 +19,7 @@ import { ANSI_OF_DOS, writeBinaryText, writeXBin } from '@/lib/XBinFile.js';
 import { vgaBitmapFont, loadReferenceFont } from '@/lib/GlyphCoverage.js';
 import { drawArtCells } from '@/lib/glyphPicture.js';
 import { ctx2d, canvasPng } from '@/lib/Canvas.js';
-import { fitSvg, readSvgFile, svgRefusal } from '@/lib/SvgFile.js';
+import { fitSvg, readSvgFile, readySvg, svgRefusal } from '@/lib/SvgFile.js';
 import { MOST_SHAPES } from '@/document/shapes.js';
 import { castText } from '@/lib/CastFile.js';
 import { MAX_GIF_PIXELS, drawnCells, gifDelay, gifFile } from '@/lib/GifFile.js';
@@ -386,10 +386,12 @@ export const documentActions = {
   },
 
   // An .svg file as a new document: a blank canvas at the default size, named for the file, on VECTOR with the
-  // file's art as shapes (addSvg). A file that isn't SVG throws (with its userMessage) before anything changes.
+  // file's art as shapes (addSvg, readySvg first). A file that isn't SVG throws (with its userMessage) before anything changes.
   async openSvgFile(file) {
     return busyWhile(opening(file.name), async () => {
-      const text = await file.text(), refusal = svgRefusal(fitSvg(readSvgFile(text), MOST_SHAPES, 0), MOST_SHAPES);
+      const text = await file.text();
+      await readySvg(text);
+      const refusal = svgRefusal(fitSvg(readSvgFile(text), MOST_SHAPES, 0), MOST_SHAPES);
       if (refusal) return void toast(refusal); // the drawing stays
       if (!(await this.setBlankCanvas({ cols: DEFAULT_COLS, rows: DEFAULT_ROWS, ...nameOf(file) }))) return;
       useWorkspaceStore().editorTab = 'vector';

@@ -47,3 +47,22 @@ export function combined(bottom, others, op) {
   const list = fromPaper(path(bottom)[op === 'add' ? 'unite' : 'subtract'](rest, { insert: false }));
   return list.length ? withOutlines(withShape(bottom, { rule: 'evenodd' }), list) : null;
 }
+
+// An SVG's clip paths that need a region (SvgFile.js: one with its own clip-path, or a shape in it with one), made as it
+// comes in: areas in the art's units as paper paths, made only once loadBooleans has run (booleansLoaded).
+export const booleansLoaded = () => !!scope;
+const NONE = { insert: false };
+// Outlines in m's units, filled under rule (open ones as closed, as a fill takes them), as an area in the art's.
+export function areaOf(list, m, rule) {
+  const area = toPaper(list, rule);
+  const [a, b, c, d, e, f] = m;
+  area.transform(new scope.Matrix(a, b, c, d, e, f));
+  return area;
+}
+export const noArea = () => new scope.CompoundPath(NONE);
+export const united = (a, b) => a.unite(b, NONE);
+export const within = (a, b) => a.intersect(b, NONE);
+export const without = (a, b) => a.subtract(b, NONE);
+export const isNoArea = (area) => area.isEmpty() || Math.abs(area.area) <= EPS * EPS;
+// An area back to outlines in the art's units: closed, filled evenodd (they don't cross), curves kept.
+export const outlinesOf = (area) => fromPaper(area);
