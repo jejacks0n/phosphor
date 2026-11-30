@@ -91,6 +91,27 @@ for (const [name, text] of [['rose', rose], ['mark', mark], ['logo', logo], ['gr
   ['Maya, clipped to a circle', maya], ['Walt, clipped to a circle, his strokes in it', walt], ['a ring across a circle clip', ring],
   ['two clips that abut off whole pixels', abutting]]) yardstick(name, text);
 
+// CSS shapes as a clip-path, none needing the booleans: each function on the left in the box Chromium takes when none is
+// named (the stroke's: these are stroked so it shows), on the right in a box named.
+const CSS_PAINT = 'fill="#7a2a20" stroke="#203040" stroke-width="16"'; // both dark, so both count as drawn
+const twoCss = (left, right, extra = '') => svg(`<rect x="15" y="15" width="70" height="70" ${CSS_PAINT} ${extra} style="clip-path: ${left}"/>
+  <rect x="115" y="15" width="70" height="70" ${CSS_PAINT} ${extra} style="clip-path: ${right}"/>`, 'viewBox="0 0 200 100"');
+for (const [name, text] of [
+  ['a CSS inset, its box the stroke\'s, and the fill\'s', twoCss('inset(10%)', 'inset(10%) fill-box')],
+  ['a CSS inset in the viewport\'s box, and in border-box and content-box', svg(`<rect x="15" y="15" width="70" height="70" ${CSS_PAINT} transform="translate(5 5)" style="clip-path: inset(10% 60% 10% 10%) view-box"/>
+    <rect x="115" y="15" width="70" height="70" ${CSS_PAINT} style="clip-path: inset(10%) border-box"/><rect x="115" y="15" width="70" height="70" ${CSS_PAINT} style="clip-path: inset(10%) content-box"/>`, 'viewBox="0 0 200 100"')],
+  ['a CSS inset with round corners, and corners that overlap shrunk together', twoCss('inset(5% 10% 15% round 20% / 10px)', 'inset(10px round 40px 30px 20px) fill-box')],
+  ['a CSS circle', twoCss('circle(40% at 40% 60%)', 'circle(closest-side at 30% 40%) fill-box')],
+  ['a CSS ellipse', twoCss('ellipse(30% 40% at right 10px bottom 40%)', 'ellipse(closest-side farthest-side at 30%) view-box')],
+  ['a CSS polygon, evenodd, and nonzero over clip-rule', twoCss('polygon(evenodd, 50% 0%, 79% 90%, 2% 35%, 98% 35%, 21% 90%)', 'polygon(50% 0%, 79% 90%, 2% 35%, 98% 35%, 21% 90%) fill-box', 'clip-rule="evenodd"')],
+  ['a CSS path', twoCss('path(evenodd, \'M10 10H70V70H10Z M30 30H50V50H30Z\')', 'path(\'M0 0C40 0 60 60 60 30L30 60Z\') fill-box')],
+  // A stroke box isn't the fill's grown by half the stroke: a butt cap stops at the line's end, a miter reaches past.
+  ['a CSS inset on a butt-capped line and a mitered triangle', svg(`<path d="M15 50H85" fill="none" stroke="#203040" stroke-width="16" style="clip-path: inset(10%)"/>
+    <path d="M115 85L150 15L185 85Z" ${CSS_PAINT} style="clip-path: inset(10%)"/>`, 'viewBox="0 0 200 100"')],
+  ['a CSS inset on a group', svg(`<g style="clip-path: inset(10%)"><rect x="5" y="5" width="40" height="40" ${CSS_PAINT}/><rect x="55" y="55" width="40" height="40" fill="#203040"/></g>`)],
+  ['a CSS inset on the outermost svg', svg('<rect x="10" y="10" width="200" height="200" fill="#203040"/><circle cx="110" cy="110" r="60" fill="#e2604f"/>', 'viewBox="10 10 200 200" width="100" height="100" style="clip-path: inset(10% 20% 30% 40%)"')],
+]) yardstick(name, text);
+
 test('big art fits inside the canvas and small art keeps its size, centered', async () => {
   const { project } = await blank();
   const box = (key) => {

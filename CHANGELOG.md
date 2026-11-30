@@ -17,7 +17,8 @@ under Unreleased.
   clips left out and said, rather than being refused. Masks that show or hide come in as clips too (white shows and
   black hides, or under `mask-type: alpha` any painted shape shows), so a Figma alpha mask or a window cut out of a
   panel lands as it looks; a mask that fades is still left out and said. A clip path or mask on the outermost `svg`
-  clips the file's group.
+  clips the file's group. A clip given as a CSS shape (`clip-path: circle(…)`, `ellipse()`, `inset()`, `polygon()` or
+  `path()`, with or without a box such as `fill-box`) comes in as a clip too, sized as browsers size it.
 - On VECTOR, shapes and art layers can be put in **groups**, and groups in groups: **Cmd+G** (**Ctrl+G**) or the
   **Group** button, and **Shift+Cmd+G** or **Ungroup** to take one apart. A click selects the whole group, to move,
   scale, rotate, copy, restack and color as one, and a double-click steps into it (Esc steps out). Groups are named, and
