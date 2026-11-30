@@ -469,7 +469,9 @@ export function readSvgFile(text) {
     const list = collect(() => {
       for (const kid of ref.children) {
         if (kid.namespaceURI !== SVG) continue;
-        if (kid.localName === 'text') unread = true;
+        // Text or an image (or a use of one) can't be read as outlines: the whole clip path is left out, as browsers would clip
+        // to the glyphs or the picture's box.
+        if (['text', 'image'].includes(kid.localName) || (kid.localName === 'use' && ['text', 'image'].includes(targetOf(kid)?.localName))) unread = true;
         else if (SHAPES.has(kid.localName) || (kid.localName === 'use' && SHAPES.has(targetOf(kid)?.localName))) draw(kid, inner);
       }
     });
@@ -596,8 +598,9 @@ export const svgLeftOut = (left) => (left.size
 // Art as it comes in where there's room for `room` more records (groups count, as shapes do) and the group stepped into
 // is `depth` deep (0: none): everything in one group, the file's (marked file: true) unless the file is one group (it
 // is the file's, its clip kept) or one shape; then, folded into the group above, the groups that don't fit: the
-// deepest first, the file's group last, while the records are more than room, and every one past MOST_GROUP_DEPTH. A clipped one folded for
-// depth loses its clip, and the art's left says so. Pure.
+// deepest first, the file's group last, while the records are more than room, and every one past MOST_GROUP_DEPTH. Past
+// room with every other group folded, the clipped ones too, innermost first. A clipped one folded loses its clips, and the
+// art's left says so. Pure.
 export function fitSvg(art, room, depth) {
   let items = art.items.map((item) => ({ ...item }));
   const left = new Set(art.left), top = items.filter((item) => !item.in);
@@ -609,15 +612,18 @@ export function fitSvg(art, room, depth) {
   }
   const groups = items.filter((item) => item.group), byId = new Map(groups.map((group) => [group.id, group])), level = new Map(), folded = new Set();
   for (const group of groups) level.set(group.id, group.in ? level.get(group.in) + 1 : 1); // a group comes after its own
-  const fold = (group) => folded.add(group.id);
-  for (const group of groups) {
-    if (level.get(group.id) <= MOST_GROUP_DEPTH - depth) continue;
+  const clipsIn = new Map();
+  for (const item of items) if (item.clip) clipsIn.set(item.in, (clipsIn.get(item.in) ?? 0) + 1);
+  let records = items.length;
+  const fold = (group) => {
     if (group.clipped) left.add('clip');
-    fold(group);
-  }
-  const fits = groups.filter((group) => !folded.has(group.id) && !group.clipped).sort((a, b) => level.get(b.id) - level.get(a.id));
-  for (const group of fits) {
-    if (items.length - folded.size <= room) break;
+    folded.add(group.id);
+    records -= 1 + (clipsIn.get(group.id) ?? 0); // its clips go with it
+  };
+  for (const group of groups) if (level.get(group.id) > MOST_GROUP_DEPTH - depth) fold(group);
+  const innermost = (list) => list.filter((group) => !folded.has(group.id)).sort((a, b) => level.get(b.id) - level.get(a.id));
+  for (const group of [...innermost(groups.filter((g) => !g.clipped)), ...innermost(groups.filter((g) => g.clipped))]) {
+    if (records <= room) break;
     fold(group);
   }
   items = items.filter((item) => (item.group ? !folded.has(item.id) : !(item.clip && folded.has(item.in))));

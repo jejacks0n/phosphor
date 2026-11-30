@@ -441,7 +441,7 @@ test('the clips-and-masks fixture: its clip paths as design tools write them com
 test('fitSvg folds a clipped group only past the depth, its clips with it, and says so', () => {
   const two = '<rect width="10" height="10"/><rect x="20" width="10" height="10"/>';
   const art = readSvgFile(svg(`${HALF}<g clip-path="url(#half)">${two}</g><rect width="5" height="5"/>`));
-  expect(fitSvg(art, 2, 0).items.filter((item) => item.clipped || item.clip)).toHaveLength(2); // not folded for room: refused after
+  expect(fitSvg(art, 6, 0).items.filter((item) => item.clipped || item.clip)).toHaveLength(2); // room for it all, clip kept
   const folded = fitSvg(art, 1000, MOST_GROUP_DEPTH);
   expect(folded.items.map((item) => [!!item.group, !!item.clip])).toEqual([[false, false], [false, false], [false, false]]);
   expect([...folded.left]).toEqual(['clip']);
@@ -474,6 +474,9 @@ test('a clip path with text in it, one not displayed, one that loops, and one th
     '<clipPath id="c"><rect width="50" height="50" clip-path="url(#c)"/></clipPath>',
     '<clipPath id="other"><rect width="50" height="50"/></clipPath>',
     '<mask id="c"><rect width="50" height="50"/></mask>',
+    '<clipPath id="c"><rect width="50" height="50"/><image href="x.png" width="50" height="50"/></clipPath>',
+    '<defs><text id="t" y="80">Hi</text></defs><clipPath id="c"><rect width="50" height="50"/><use href="#t"/></clipPath>',
+    '<defs><image id="i" href="x.png" width="50" height="50"/></defs><clipPath id="c"><use href="#i"/></clipPath>',
   ]) {
     const art = readSvgFile(svg(`${defs}<rect width="100" height="100" clip-path="url(#c)"/>`));
     expect(art.items.map(boxes), defs).toEqual([[[0, 0, 100, 100]]]);
@@ -483,4 +486,25 @@ test('a clip path with text in it, one not displayed, one that loops, and one th
   const filtered = readSvgFile(svg('<clipPath id="c"><rect width="50" height="50" filter="url(#f)"/></clipPath><rect width="100" height="100" clip-path="url(#c)"/>'));
   expect(filtered.left.size).toBe(0);
   expect(filtered.items.filter((item) => item.clip)).toHaveLength(1);
+});
+
+test('past room, fitSvg folds the clipped groups too once every other has, innermost first, their clips left out and said', () => {
+  const clipped = (n) => readSvgFile(svg(`<clipPath id="c"><rect width="50" height="50"/></clipPath>${Array.from({ length: n }, (_, i) => `<rect x="${i % 100}" width="1" height="1" clip-path="url(#c)"/>`).join('')}`));
+  // 400 clipped shapes: 1,201 records with the file's group, which folds first; then 100 of the clipped groups.
+  const big = fitSvg(clipped(400), 1000, 0);
+  expect(big.items).toHaveLength(1000);
+  expect(big.items.some((item) => item.file)).toBe(false);
+  expect(shapesOf(big).filter((item) => !item.clip)).toHaveLength(400);
+  expect([big.items.filter((item) => item.clipped).length, big.items.filter((item) => item.clip).length]).toEqual([300, 300]);
+  expect(big.items.filter((item) => item.clip).every((clip) => big.items.some((group) => group.id === clip.in && group.clipped))).toBe(true);
+  expect([...big.left]).toEqual(['clip']);
+  // 300: 901 records, every clip kept.
+  const small = fitSvg(clipped(300), 1000, 0);
+  expect([small.items.filter((item) => item.clip).length, small.left.size, small.items.some((item) => item.file)]).toEqual([300, 0, true]);
+  // The inner of two nested clipped groups goes first.
+  const nested = readSvgFile(svg(`${HALF}<g clip-path="url(#half)"><rect width="10" height="10"/><rect width="20" height="20" clip-path="url(#half)"/></g>`));
+  expect(nested.items).toHaveLength(6);
+  const fitted = fitSvg(nested, 4, 0);
+  expect(fitted.items.map((item) => (item.group ? 'group' : item.clip ? 'clip' : 'shape'))).toEqual(['group', 'shape', 'shape', 'clip']);
+  expect(fitted.items[0]).toMatchObject({ file: true, clipped: true });
 });

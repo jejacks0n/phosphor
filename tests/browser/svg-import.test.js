@@ -367,13 +367,26 @@ test('a Figma frame lands as one clipped group named after the file, its rectang
   expect(press({ x: 20, y: 50 }, { x: 160, y: 160 })).toContain(clipKey);
 });
 
-test('past the limits with clips, the message counts the shapes drawn, not their clips', async () => {
+test('past the limits with clips, the clipped groups fold before anything is refused, named Clip n, and the message counts the shapes drawn', async () => {
   const { project } = await blank();
-  // 340 shapes, each clipped: a group, the shape and its clip, 1,021 records with the file's group.
-  const many = svg(`<clipPath id="c"><rect width="50" height="50"/></clipPath>${Array.from({ length: 340 }, (_, i) => `<rect x="${i % 100}" width="1" height="1" clip-path="url(#c)"/>`).join('')}`);
+  const clipped = (n, more = '') => svg(`<clipPath id="c"><rect width="50" height="50"/></clipPath>${Array.from({ length: n }, (_, i) => `<rect x="${i % 100}" width="1" height="1" clip-path="url(#c)"/>`).join('')}${more}`);
+  // 400 shapes, each clipped: 1,201 records with the file's group; it folds, and 100 of the clipped groups with their clips.
   toastMessage.value = null;
-  expect(project.addSvg(many)).toEqual([]);
-  expect(toastMessage.value).toContain('340 shapes');
+  project.addSvg(clipped(400), 'Many.svg');
+  expect(project.shapes.size).toBe(MOST_SHAPES);
+  expect([...project.shapes.values()].filter((record) => !isGroup(record) && !record.clip)).toHaveLength(400);
+  expect([...project.shapes.values()].filter((record) => record.clip)).toHaveLength(300);
+  expect(toastMessage.value).toMatch(/clipping/);
+  // An unclipped group with no name is "Group n", a clipped one "Clip n", as Group and Make clip name theirs.
+  await project.setBlankCanvas({ withLayer: true, cols: 160, rows: 200 });
+  project.addSvg(svg(`<clipPath id="c"><rect width="50" height="50"/></clipPath><g>${two}</g><g clip-path="url(#c)">${two}</g><rect width="5" height="5" clip-path="url(#c)"/>`), 'Named.svg');
+  expect(groupsOf(project).map(([, record]) => record.name)).toEqual(['Named', 'Group 1', 'Clip 1', 'Clip 2']);
+  // Refused past a shape's points, the message counts the shapes drawn (4), not the clips beside them.
+  await project.setBlankCanvas({ withLayer: true, cols: 160, rows: 200 });
+  toastMessage.value = null;
+  const long = `<path d="M0 0 ${Array.from({ length: MOST_POINTS + 10 }, (_, i) => `L${i % 100} ${(i * 7) % 100}`).join(' ')}"/>`;
+  expect(project.addSvg(clipped(3, long))).toEqual([]);
+  expect(toastMessage.value).toContain('4 shapes');
 });
 
 // Put after the Figma frame's test, which holds that a plain clip path needs no booleans: Open loads them (readySvg).
