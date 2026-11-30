@@ -25,8 +25,8 @@ test('an SVG from the start screen opens on VECTOR as shapes', async ({ page }) 
   await imageInput(page).setInputFiles(fixture('svg/rose-mark.svg'));
   await expect(tab(page, 'VECTOR')).toHaveAttribute('aria-selected', 'true');
   await settled(page);
-  expect(await shapeCount(page)).toBe(6);
-  expect(await store(page, 'workspace', (w) => w.vectorSelected.length)).toBe(6);
+  expect(await shapeCount(page)).toBe(7); // its six shapes and the file's group
+  expect(await store(page, 'workspace', (w) => w.vectorSelected.length)).toBe(1); // the file's group
   expect(await store(page, 'workspace', (w) => w.activeTool)).toBe('vselect');
   expect(await store(page, 'project', (p) => p.filename)).toBe('rose-mark');
 });
@@ -35,7 +35,7 @@ test('an SVG dropped on the start screen opens it too', async ({ page }) => {
   await page.goto('/');
   await dropOn(page, 'article.drop-zone', rose, 'rose.svg');
   await expect(tab(page, 'VECTOR')).toHaveAttribute('aria-selected', 'true');
-  expect(await shapeCount(page)).toBe(6);
+  expect(await shapeCount(page)).toBe(7); // its six shapes and the file's group
 });
 
 test('an SVG dropped over a drawing asks Add or Open, and Add puts its shapes in', async ({ page }) => {
@@ -47,7 +47,7 @@ test('an SVG dropped over a drawing asks Add or Open, and Add puts its shapes in
   await question(page).getByRole('button', { name: /Add to this drawing/ }).click();
   await expect(question(page)).toBeHidden();
   await expect(tab(page, 'VECTOR')).toHaveAttribute('aria-selected', 'true');
-  expect(await shapeCount(page)).toBe(6);
+  expect(await shapeCount(page)).toBe(7); // its six shapes and the file's group
   expect(await store(page, 'project', (p) => p.cols)).toBe(cols); // the drawing stays
   await page.keyboard.press('ControlOrMeta+z');
   expect(await shapeCount(page)).toBe(0); // one step
@@ -58,7 +58,7 @@ test('an SVG dropped over a drawing asks Add or Open, and Add puts its shapes in
   await question(page).getByRole('button', { name: /Open as new project/ }).click();
   await expect(tab(page, 'VECTOR')).toHaveAttribute('aria-selected', 'true');
   await expect.poll(() => store(page, 'project', (p) => p.filename)).toBe('rose');
-  expect(await shapeCount(page)).toBe(6);
+  expect(await shapeCount(page)).toBe(7); // its six shapes and the file's group
   expect(await store(page, 'project', (p) => p.canUndo)).toBe(true); // the shapes, one step on the new canvas
 });
 
