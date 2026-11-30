@@ -11,8 +11,10 @@ under Unreleased.
 - An SVG's groups come in as groups. The whole file lands in one group named after it (a file that is one group lands as that group, named for the file; a file of one shape lands as that shape), with the file's own groups inside, named by their Inkscape label, `data-name` or id. Groups that wouldn't fit under the limits are folded into the one above them before the file is refused.
 - An SVG's clip paths come in as clips you can step into and edit: a clipped shape, group or `use` lands as a clipped
   group, the clip path's shapes its clips, so art from design tools (a Figma frame, an Illustrator clip group) looks as
-  it did, outlines crossing the clip's edge included. **Release clip** on a clip with no paint of its own gives it the
-  style a new shape would get, so it shows.
+  it did, outlines crossing the clip's edge included. One with no name from the file is "Clip n", as Make clip names
+  one. A clip with no paint of its own that becomes an ordinary shape (released, ungrouped, or copied on its own) gets
+  the style a new shape would get, so it shows. A file with more clipped groups than fit folds the innermost ones, their
+  clips left out and said, rather than being refused.
 - On VECTOR, shapes and art layers can be put in **groups**, and groups in groups: **Cmd+G** (**Ctrl+G**) or the
   **Group** button, and **Shift+Cmd+G** or **Ungroup** to take one apart. A click selects the whole group, to move,
   scale, rotate, copy, restack and color as one, and a double-click steps into it (Esc steps out). Groups are named, and

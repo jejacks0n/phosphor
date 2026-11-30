@@ -1135,6 +1135,36 @@ test('Release clip gives a clip with no paint the next shape\'s style', async ()
   expect(painted.project.shapes.get(painted.clip)).toMatchObject({ fill: '#608040', stroke: null });
 });
 
+test('a clip with no paint made an ordinary shape by Ungroup, or by a copy without its group, gets the next shape\'s style', async () => {
+  const { project, workspace } = await drawing();
+  workspace.vectorStyle = { ...workspace.vectorStyle, fill: '#123456', stroke: '#abcdef', width: 3 };
+  const text = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><clipPath id="c"><rect width="10" height="20"/></clipPath><rect width="20" height="20" fill="#ff0000" clip-path="url(#c)"/></svg>';
+  const styled = { fill: '#123456', stroke: '#abcdef', width: 3 };
+  project.addSvg(text, 'Cut.svg');
+  let [group] = workspace.vectorSelected, clip = [...project.shapes].find(([, record]) => record.clip)[0];
+  project.ungroupShapes([group]);
+  expect(project.shapes.get(clip)).toMatchObject(styled);
+  expect('clip' in project.shapes.get(clip)).toBe(false);
+  project.undo();
+  expect(project.shapes.get(clip)).toMatchObject({ clip: true, fill: null, stroke: null });
+  // Pasted alone, at the top, and duplicated alone into the group it's in.
+  pasteShapes(project, workspace, [project.shapes.get(clip)], [clip]);
+  const [pasted] = workspace.vectorSelected;
+  expect(project.shapes.get(pasted)).toMatchObject(styled);
+  expect('clip' in project.shapes.get(pasted)).toBe(false);
+  [group] = [...project.shapes].filter(([, record]) => record.group).map(([key]) => key);
+  project.stepIntoGroup(group);
+  workspace.vectorSelected = [clip];
+  duplicateShapes(project, workspace);
+  const [copy] = workspace.vectorSelected;
+  expect(project.shapes.get(copy)).toMatchObject({ ...styled, in: group });
+  expect('clip' in project.shapes.get(copy)).toBe(false);
+  // A painted clip keeps its own.
+  const painted = await steppedIn();
+  painted.project.ungroupShapes([painted.group]);
+  expect(painted.project.shapes.get(painted.clip)).toMatchObject({ fill: '#608040', stroke: null });
+});
+
 test('a file\'s clip marks draw: a top-level one as an ordinary shape, a group\'s two clips as the union of them', async () => {
   const { project } = await drawing();
   const BLUE = { fill: '#0000ff' };

@@ -172,7 +172,7 @@ export const vectorActions = {
       const shape = next.get(key), to = shape.follow && copies.get(shape.follow.key);
       if (to) next.set(key, withShape(shape, { follow: { ...shape.follow, key: to } }));
       // In its group's copy, or with none at the top, and then no clip.
-      if (shape.in || shape.clip) next.set(key, withShape(next.get(key), { in: copies.get(shape.in), ...(!copies.has(shape.in) && { clip: undefined }) }));
+      if (shape.in || shape.clip) next.set(key, copies.has(shape.in) ? withShape(next.get(key), { in: copies.get(shape.in) }) : unclipped(next.get(key), { in: undefined }));
       if (up && !next.get(key).in) next.set(key, intoGroup(this.shapes, next.get(key), up));
     }
     for (const key of keys) {
@@ -230,11 +230,12 @@ export const vectorActions = {
     const fit = [s, 0, 0, s / aspect, (this.cols - art.width * s) / 2, (this.rows - (art.height * s) / aspect) / 2];
     const minted = new Map(art.items.filter((item) => item.group).map((item) => [item.id, newShapeKey()]));
     const label = name?.replace(/\.[^./]+$/, '').trim();
-    let n = nextGroupNumber(this);
+    // One with no name of its own is named as Group and Make clip name theirs: "Group n", or "Clip n" for a clipped one.
+    const next = { 'vector.groupName': nextGroupNumber(this), 'vector.clipName': nextGroupNumber(this, 'vector.clipName') };
     const shapes = art.items.map((item) => {
       if (item.group) {
-        const own = item.file && label ? label : item.name;
-        return { group: true, name: goodLayerName(own) ? own : t('vector.groupName', { n: n++ }), ...(item.in && { in: minted.get(item.in) }) };
+        const own = item.file && label ? label : item.name, naming = item.clipped ? 'vector.clipName' : 'vector.groupName';
+        return { group: true, name: goodLayerName(own) ? own : t(naming, { n: next[naming]++ }), ...(item.in && { in: minted.get(item.in) }) };
       }
       const m = multiply(fit, item.m), [a, b, c, d] = m;
       const bake = (points) => points.map(([x, y, ix, iy, ox, oy, smooth]) => {
@@ -813,7 +814,7 @@ export const vectorActions = {
       for (const frame of this.frames) for (const [key, { cell }] of frame.changes) if (groups.includes(cell?.in)) carry.set(key, cell.in);
       const changes = [...carry.keys()].map((key) => [key, (shape, i) => {
         if (!groups.includes(shape.in)) return shape;
-        return at(i).get(shape.in) ? carriedUp(at(i), shape) : withShape(shape, { in: shapes.get(shape.in).in, clip: undefined });
+        return at(i).get(shape.in) ? carriedUp(at(i), shape) : unclipped(shape, { in: shapes.get(shape.in).in });
       }]);
       // Where each art layer anywhere in them shows on each frame, which it's to stay (changeEverywhere's place).
       const within = this.frames.map((_, i) => new Set(groups.flatMap((g) => descendantsOf(at(i), g)).filter((key) => isArt(at(i).get(key)))));
@@ -839,13 +840,11 @@ export const vectorActions = {
     return members;
   },
 
-  // Release clip: the clips of groups ordinary shapes again, on every frame, as one step; the selection stays. One with
-  // neither fill nor stroke (an imported SVG's) takes the style the next shape would (workspace.vectorStyle), so it can be
-  // seen. Whether any was. Refused as any record's change is (changeEverywhere).
+  // Release clip: the clips of groups ordinary shapes again (unclipped), on every frame, as one step; the selection stays.
+  // Whether any was. Refused as any record's change is (changeEverywhere).
   releaseClip(groups) {
     const keys = new Set(everyRecord(this).filter(([, record]) => record.clip && groups.includes(record.in)).map(([key]) => key));
-    const style = styleColors(useWorkspaceStore());
-    return this.changeEverywhere([...keys].map((key) => [key, (shape) => withShape(shape, { clip: undefined, ...(!shape.fill && !shape.stroke && style) })]));
+    return this.changeEverywhere([...keys].map((key) => [key, (shape) => unclipped(shape)]));
   },
 
   // A group's name (goodLayerName's rule) on every record of it, as one undo step. Whether it changed: an empty name, the
@@ -1016,12 +1015,20 @@ function ungroupedRanks(records, groups, levels) {
   return ranks;
 }
 
+// A record with changes and no clip mark: a clip made an ordinary shape (Release clip, Ungroup, a copy without its group).
+// One with neither fill nor stroke (an imported SVG's) takes the style a new shape would (workspace.vectorStyle), so it
+// can be seen.
+function unclipped(shape, changes = {}) {
+  const paintless = shape.clip && !shape.fill && !shape.stroke;
+  return withShape(shape, { ...changes, clip: undefined, ...(paintless && styleColors(useWorkspaceStore())) });
+}
+
 // A member of a group a level up, records being what's there before (a frame's): in the group's own group, no clip, its
 // transform the group's times its own. An art layer is on whole cells there and rounded again where it shows, so inside
 // a group it takes the cells there that show where it did (intoGroup).
 function carriedUp(records, shape) {
   const group = records.get(shape.in), m = multiply(group.m, shape.m), up = parentOf(records, shape.in);
-  if (!isArt(shape) || !up) return withShape(shape, { in: group.in, clip: undefined, m: isArt(shape) ? onCells(m) : m });
+  if (!isArt(shape) || !up) return unclipped(shape, { in: group.in, m: isArt(shape) ? onCells(m) : m });
   return intoGroup(records, withShape(shape, { m: multiply(worldMatrixOf(records, up), m) }), up);
 }
 
