@@ -89,7 +89,8 @@ const yardstick = (name, text, ready = false) => {
 };
 for (const [name, text] of [['rose', rose], ['mark', mark], ['logo', logo], ['gradients', gradients],
   ['Maya, clipped to a circle', maya], ['Walt, clipped to a circle, his strokes in it', walt], ['a ring across a circle clip', ring],
-  ['two clips that abut off whole pixels', abutting]]) yardstick(name, text);
+  ['two clips that abut off whole pixels', abutting],
+  ['an image in a clip path, passed over as the rest clips', svg('<clipPath id="c"><rect width="50" height="50"/><image href="x.png" width="100" height="100"/></clipPath><rect width="100" height="100" fill="#203040" clip-path="url(#c)"/>')]]) yardstick(name, text);
 
 // CSS shapes as a clip-path, none needing the booleans: each function on the left in the box Chromium takes when none is
 // named (the stroke's: these are stroked so it shows), on the right in a box named.

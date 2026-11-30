@@ -676,9 +676,11 @@ export function readSvgFile(text) {
     const list = collect(() => {
       for (const kid of ref.children) {
         if (kid.namespaceURI !== SVG) continue;
-        // Text or an image (or a use of one) can't be read as outlines: the whole clip path is left out, as browsers would clip
-        // to the glyphs or the picture's box.
-        if (['text', 'image'].includes(kid.localName) || (kid.localName === 'use' && ['text', 'image'].includes(targetOf(kid)?.localName))) unread = true;
+        // Text (or a use of it) can't be read as outlines: the whole clip path is left out, as browsers would clip to the
+        // glyphs. An image (or a use of one) isn't a clip path's child to Chromium, which passes over it: the rest still clips.
+        const named = kid.localName === 'use' ? targetOf(kid)?.localName : kid.localName;
+        if (named === 'text') unread = true;
+        else if (named === 'image') continue;
         else if (SHAPES.has(kid.localName) || (kid.localName === 'use' && SHAPES.has(targetOf(kid)?.localName))) draw(kid, inner);
       }
     });
