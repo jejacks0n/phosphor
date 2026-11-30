@@ -147,6 +147,24 @@ test('a movie\'s palette counts every layer', async () => {
   expect(hexes(project)).toEqual(expect.arrayContaining(['#ff00aa', '#00ffaa']));
 });
 
+test('a movie\'s palette counts the characters typed on a frame, on the lower layer and one above it', async () => {
+  const project = await counted(2);
+  project.showFrame(1);
+  project.typeAt(3, 3, 'A', { fg: '#ff00aa', bg: '#00ffaa' });
+  project.commitEdit();
+  project.showFrame(0);
+  await project.pickPalette();
+  expect(hexes(project)).toEqual(expect.arrayContaining(['#ff00aa', '#00ffaa'])); // the lower layer alone
+  project.showFrame(1);
+  project.useLayer(project.addLayer('cells', 'edit')); // above the lower group
+  project.typeAt(5, 5, 'B', { fg: '#aa00ff', bg: '#ffaa00' });
+  project.commitEdit();
+  await settle(project);
+  project.showFrame(0);
+  await project.pickPalette();
+  expect(hexes(project)).toEqual(expect.arrayContaining(['#ff00aa', '#00ffaa', '#aa00ff', '#ffaa00']));
+});
+
 test('leaving Color count lets the palette go', async () => {
   const project = await counted(2);
   project.quantize = 'vga';

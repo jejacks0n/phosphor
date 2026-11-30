@@ -32,7 +32,7 @@ import { nearestColor, paletteIndex, withIndex } from '../lib/ColorUtils.js';
 import { effectiveColor } from '../lib/PixelTransforms.js';
 import Canvas, { ctx2d, fitRect } from '../lib/Canvas.js';
 import { blockOver, buildCellsFromBytes, buildCell, keepsSeed, seededChar, weightedChar, cellIndex, cellOfPixel, charRowsOf, colorOf, composeCell, coverCell, glyphsOf, halfColors, mix, opensToPaint, pinnedCell } from '../lib/Cells.js';
-import { cellKey, parseKey, shownEntry, isFrozen, isPaintBlock, tintedEntry } from './editCells.js';
+import { cellKey, parseKey, shownEntry, isFrozen, isPaintBlock, tintedEntry, ownEntry } from './editCells.js';
 import { EMPTY_BASE } from './baseRecords.js';
 import { bayerNudge, ditherPixels, nudgeSpread } from '../lib/Dither.js';
 import { snapsLate, resolves, carriesError, bestMatcher, resolveGrid, shapeMatcher, resolveShapes, SAMPLES } from '../lib/CharResolver.js';
@@ -52,7 +52,7 @@ export default class Renderer {
   shapes = null;            // the base layer with the vector layer's shapes over it (ShapeLayer), the store's
   hideBase = false;         // the base's eye is shut: the picture, its own pixels and its pins left out (the store's, set before a render)
   upper = [];               // the layers above the lower group, bottom to top (the store's, set before a render and a compose): { kind: 'cells', cells, paint, params } or { kind: 'vector', layer: ShapeLayer, params }
-  everyLayer = [];          // what the Number palette counts over the picture (countCanvas), bottom to top, hidden layers too (the store's, set before a composite): { layer } drawn as the base is (the base with shapes over it, a vector layer alone) or { paint } (a cells layer's); none while the output is all there is
+  everyLayer = [];          // what the Number palette counts over the picture (countCanvas), bottom to top, hidden layers too (the store's, set before a composite): { layer } drawn as the base is (the base with shapes over it, a vector layer alone) or { paint, cells } (a cells layer's paint and its map); none while the output is all there is
   #count = null;        // countCanvas's canvas
   #pictureCanvas = null; // the pipeline's own picture, even while the base is hidden: what the Number palette counts under every layer
   #pipelineData = null; // pipelineCanvas pixels
@@ -587,8 +587,9 @@ export default class Renderer {
     ctx.fillStyle = 'black';
     ctx.fillRect(0, 0, w, h);
     ctx.drawImage(this.#pictureCanvas, 0, 0, w, h, 0, 0, w, h);
-    for (const { layer, paint } of this.everyLayer) {
+    for (const { layer, paint, cells } of this.everyLayer) {
       if (paint?.hasPaint) this.#drawLayerArea(ctx, paint, params, area);
+      if (cells?.size) layCells(ctx, cells, params);
       if (!layer?.hasPaint) continue;
       if (layer === this.#base) {
         this.#drawBase(ctx, layer, params, area);
@@ -1806,6 +1807,29 @@ function layOver(ctx, image, { x, y, w, h }, ox = 0, oy = 0) {
     }
   }
   ctx.putImageData(under, x, y);
+}
+
+// A cells layer's characters of someone's own (cells: its map) laid over ctx for the Number palette to count: each cell's
+// background in its top grid pixel and its ink in the bottom one, as writeBaseCells stores a pinned character, so art
+// opened to edit counts the colors it counts drawn on top. Each color as it shows, through the color adjustments, as
+// paint is counted. A color left empty (null) shows what's under, so it's skipped.
+function layCells(ctx, cells, params) {
+  const { width: w, height: h } = ctx.canvas, image = ctx.getImageData(0, 0, w, h), d = image.data, shown = new Map();
+  const put = (x, y, hex) => {
+    if (!hex || x >= w || y >= h) return;
+    let color = shown.get(hex);
+    if (!color) shown.set(hex, color = effectiveColor(hex, params));
+    const o = (y * w + x) * 4;
+    d[o] = color.r; d[o + 1] = color.g; d[o + 2] = color.b; d[o + 3] = 255;
+  };
+  for (const [key, entry] of cells) {
+    const own = ownEntry(entry, params.renderStyle);
+    if (!own) continue;
+    const { col, row } = parseKey(key);
+    put(col, 2 * row, own.bg);
+    put(col, 2 * row + 1, own.fg);
+  }
+  ctx.putImageData(image, 0, 0);
 }
 
 // A rect ({ x, y, w, h }) of rows (RGBA bytes, rect.w wide) put into a width-wide image's bytes.

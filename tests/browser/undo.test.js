@@ -370,16 +370,17 @@ async function fuzz(seed, { quantize = 'none', renderStyle = 'ansi', steps = 20,
     if (t.cleared) return { seed, log, problem: 'history cleared mid-run' };
     const err = account(stack, s, d, project, acc, done?.between, t);
     if (err) return { seed, log, problem: err };
-    // a shown state should match a full render of the same document; not while a typing run on the base is open under
-    // the Number palette, which holds still through an open edit (rendering.js: composite) and is picked when it ends
-    const held = !!project._stroke && project.quantize === 'count' && project.editId === 'base';
+    // a shown state should match a full render of the same document; not while a typing run is open under the Number
+    // palette, which counts the characters typed but holds still through an open edit (rendering.js: composite) and is
+    // picked when it ends
+    const held = !!project._stroke?.typing && project.quantize === 'count';
     if (forceRender && !held && s.shown !== s.full && realDiff(s.shown, s.full)) return { seed, log, problem: `step ${i} ${name}: shown cells differ from a full render`, diff: diffCells(s.shown, s.full) };
   }
   closeRun(stack, project, t, acc);
   // A move run that came back where it started undid its step and left it redoable (floatSelection): a redo tail a move
   // left, and still there after undoing and redoing everything. Any other action's is a failure.
   const tail = project.canRedo && redoBy === 'move';
-  // a run still open on the last step (base typing, held above) is checked once it's closed
+  // a run still open on the last step (typing, held above) is checked once it's closed
   const end = await snap(project, workspace, { forceRender });
   if (forceRender && end.shown !== end.full && realDiff(end.shown, end.full)) return { seed, log, problem: 'after closeRun: shown cells differ from a full render', diff: diffCells(end.shown, end.full) };
   const compare = (a, b) => Object.keys(a).filter((k) => k !== 'shown' && a[k] !== b[k] && !(k === 'full' && !forceRender));

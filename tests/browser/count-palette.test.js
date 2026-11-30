@@ -5,6 +5,9 @@ import { test, expect } from 'vitest';
 import { createTestApp, loadImage, settle, cellsKey } from '../support/app.js';
 import { drawnDocument } from '../support/scenes.js';
 import { rectShape } from '@/document/shapes.js';
+import { AnsiFile } from '@/lib/AnsiFile';
+import { buildCell } from '@/lib/Cells';
+import { PALETTES } from '@/lib/ColorUtils';
 
 const hexes = (project) => project.activePalette.map((p) => p.hex.toLowerCase()).sort();
 const line = (y) => Array.from({ length: 10 }, (_, k) => ({ x: 5 + k, y, alpha: 1 }));
@@ -121,7 +124,10 @@ test('paint from before an edit keeps its palette color while the edit holds the
   project.deleteAt(15, 9); // the row after it moves left, and every cell there is drawn again
   await settle(project);
   const shown = cellsKey(project);
+  // A full render in the palette the edit holds (the moved A covers another pixel of the picture, which a recount sees)
+  project.renderer.usePalette(project.activePalette);
   expect(shown).toEqual(await fullRender(project));
+  project.renderer.usePalette(null);
 });
 
 // A block of paint over most of the grid's top half, on the cells layer in use.
@@ -232,4 +238,36 @@ test('with Dither on, a hidden layer and paint on the lower group, the cells are
   await settle(project);
   expect(hexes(project)).toHaveLength(8);
   expect(cellsKey(project)).toEqual(await fullRender(project));
+});
+
+test('a character on a layer counts with its two colors, and undo takes them out again', async () => {
+  const { project } = await blankCount();
+  await settle(project);
+  const before = hexes(project);
+  project.typeAt(3, 3, 'A', { fg: '#ff0000', bg: '#0000ff' });
+  project.commitEdit();
+  await settle(project);
+  expect(hexes(project)).toEqual(expect.arrayContaining(['#ff0000', '#0000ff']));
+  const typed = project.cells[3 * 40 + 3];
+  expect([typed.char, typed.fg.hex.toLowerCase(), typed.bg.hex.toLowerCase()]).toEqual(['A', '#ff0000', '#0000ff']);
+  project.undo();
+  await settle(project);
+  expect(hexes(project)).toEqual(before);
+});
+
+test('an .ans opened to edit its artwork has the colors it has drawn on top', async () => {
+  const cga = [14, 1, 4, 0, 10, 12].map((i) => PALETTES.cga[i]);
+  const cells = Array.from({ length: 8 * 4 }, (_, i) => buildCell(cga[i % 6], cga[(i * 5 + 1) % 6], 'aZ█▀░ '[i % 6], 'ansi'));
+  const file = new File([new AnsiFile(8, 4, cells).toBlob()], 'six.ans');
+  const opened = async (layer) => {
+    const { project } = await createTestApp();
+    await project.openArtFile(file, { layer });
+    await settle(project);
+    Object.assign(project, { quantize: 'count', colorCount: 16 });
+    await settle(project);
+    return { palette: hexes(project), cells: project.cells.map((c) => [c.char, c.fg.hex, c.bg.hex].join()) };
+  };
+  const onTop = await opened('base'), edited = await opened('edit');
+  expect(onTop.palette).toEqual(expect.arrayContaining(cga.map((c) => c.hex.toLowerCase())));
+  expect(edited).toEqual(onTop);
 });
