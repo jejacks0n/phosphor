@@ -249,7 +249,7 @@ async function chooseArt(choice) {
 async function addSvg(file) {
   if (project._paused) return; // refused, as a paste is
   const was = workspace.editorTab, text = await file.text();
-  await readySvg(text);
+  await busyWhile(t('document.opening', { name: file.name }), () => readySvg(text)); // paper.js's chunk can take a moment
   workspace.editorTab = 'vector';
   let keys = [];
   try {
