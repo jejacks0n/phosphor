@@ -1,6 +1,6 @@
 // An SVG's art brought in as shapes: fitted to the canvas, its transforms baked into the points, one undo step,
 // selected; and it looks as the browser draws the same file.
-import { test, expect } from 'vitest';
+import { test, expect, vi, afterEach } from 'vitest';
 import { createTestApp, settle } from '../support/app.js';
 import { toastMessage } from '@/composables/useToast';
 import { IDENTITY, MOST_POINTS, MOST_SHAPES, outlines, scaling, stacked, transformed, worldPoints } from '@/document/shapes.js';
@@ -18,6 +18,10 @@ import clips from '../fixtures/svg/clips-and-masks.svg?raw';
 import maya from '../../docs/qa/personas/maya.svg?raw';
 import walt from '../../docs/qa/personas/walt.svg?raw';
 import { booleansLoaded } from '@/lib/shapeBooleans.js';
+
+vi.mock('@/lib/shapeBooleans.js', { spy: true });
+afterEach(() => vi.mocked(booleansLoaded).mockRestore());
+const noBooleans = () => vi.mocked(booleansLoaded).mockReturnValue(false); // as if paper.js never loaded, whatever ran before
 
 const svg = (body, attrs = 'viewBox="0 0 100 100"') => `<svg xmlns="http://www.w3.org/2000/svg" ${attrs}>${body}</svg>`;
 
@@ -360,8 +364,8 @@ test('a Figma frame lands as one clipped group named after the file, its rectang
     <rect width="100" height="80" fill="#2d4552"/><circle cx="90" cy="70" r="30" fill="#e2ac4f"/></g>
     <defs><clipPath id="clip0_1_2"><rect width="100" height="80" fill="white"/></clipPath></defs></svg>`;
   toastMessage.value = null;
+  noBooleans(); // a plain clip path needs none
   project.addSvg(figma, 'Frame 1.svg');
-  expect(booleansLoaded()).toBe(false); // a plain clip path needs no booleans
   expect(toastMessage.value).toBeNull();
   const [frame] = workspace.vectorSelected;
   expect(project.shapes.get(frame)).toMatchObject({ group: true, name: 'Frame 1' });
@@ -417,13 +421,14 @@ test('past the limits with clips, the clipped groups fold before anything is ref
 test('a clipped SVG\'s cells: what the clip hides converts as if nothing were there, and Open brings in a clip only its region can give', async () => {
   const text = svg('<clipPath id="c"><rect width="10" height="20"/></clipPath><rect width="20" height="20" fill="#ff0000" clip-path="url(#c)"/>', 'viewBox="0 0 20 20"');
   const { project } = await blank(30, 30);
+  noBooleans();
   project.addSvg(text);
   await settle(project);
   const red = (col, row) => { const cell = project.cells[row * project.cols + col]; return [cell.fg.hex, cell.bg.hex].includes('#ff0000'); };
   // Fitted at 1:1, centered: x 5 to 25, the clip leaving 5 to 15; rows of two grid pixels, 5 to 25 down.
   expect(red(8, 7)).toBe(true);
   expect(red(20, 7)).toBe(false);
-  expect(booleansLoaded()).toBe(false);
+  vi.mocked(booleansLoaded).mockRestore();
   const regional = svg('<clipPath id="d"><rect width="20" height="10"/></clipPath><clipPath id="c" clip-path="url(#d)"><rect width="10" height="20"/></clipPath><rect width="20" height="20" fill="#00ff00" clip-path="url(#c)"/>', 'viewBox="0 0 20 20"');
   toastMessage.value = null;
   await project.openSvgFile(new File([regional], 'Region.svg', { type: 'image/svg+xml' }));
