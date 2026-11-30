@@ -903,6 +903,11 @@ export function fitSvg(art, room, depth) {
     records -= 1 + (clipsIn.get(group.id) ?? 0); // its clips go with it
   };
   for (const group of groups) if (level.get(group.id) > MOST_GROUP_DEPTH - depth) fold(group);
+  // A clip over a shape's limits can't be kept: its group is folded, its clips dropped and said, never the file refused.
+  for (const clip of items) {
+    const group = clip.clip && byId.get(clip.in);
+    if (group && !folded.has(group.id) && (clip.outlines.length > MOST_OUTLINES || clip.outlines.reduce((n, o) => n + o.points.length, 0) > MOST_POINTS)) fold(group);
+  }
   const innermost = (list) => list.filter((group) => !folded.has(group.id)).sort((a, b) => level.get(b.id) - level.get(a.id));
   for (const group of [...innermost(groups.filter((g) => !g.clipped)), ...innermost(groups.filter((g) => g.clipped))]) {
     if (records <= room) break;
