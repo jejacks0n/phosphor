@@ -1,10 +1,11 @@
 // Reading an SVG file: its art as outlines in user units, each with its whole transform and its resolved
 // paint, and what couldn't come in noted. Parsed as data, never put in the page.
 import { test, expect, vi } from 'vitest';
-import { readSvgFile, readySvg, fitSvg, isSvgFile } from '@/lib/SvgFile.js';
+import { readSvgFile, readySvg, fitSvg, isSvgFile, svgRefusal } from '@/lib/SvgFile.js';
 import { booleansLoaded, loadBooleans } from '@/lib/shapeBooleans.js';
 import { IDENTITY, apply } from '@/document/shapes.js';
 import { MOST_GROUP_DEPTH } from '@/document/groups.js';
+import { MOST_OUTLINES, MOST_POINTS } from '@/document/shapes.js';
 import clips from '../fixtures/svg/clips-and-masks.svg?raw';
 import rose from '../fixtures/svg/rose-mark.svg?raw';
 import mark from '../fixtures/svg/belle-verriere-mark.svg?raw';
@@ -593,6 +594,24 @@ test('past room, fitSvg folds the clipped groups too once every other has, inner
   const fitted = fitSvg(nested, 4, 0);
   expect(fitted.items.map((item) => (item.group ? 'group' : item.clip ? 'clip' : 'shape'))).toEqual(['group', 'shape', 'shape', 'clip']);
   expect(fitted.items[0]).toMatchObject({ file: true, clipped: true });
+});
+
+test('a clip over a shape\'s limits is left out and said, its content coming in unclipped, never refused', () => {
+  const clipOf = (d) => readSvgFile(svg(`<clipPath id="c"><path d="${d}"/></clipPath><rect width="10" height="10"/><rect width="10" height="10" clip-path="url(#c)"/>`));
+  const many = `M0 0${Array.from({ length: MOST_POINTS + 10 }, (_, i) => `L${i % 90} ${1 + (i % 7)}`).join('')}Z`;
+  const pieces = Array.from({ length: MOST_OUTLINES + 5 }, (_, i) => `M${i % 90} 0h1v1z`).join('');
+  for (const d of [many, pieces]) {
+    const art = clipOf(d), room = 1000;
+    const fitted = fitSvg(art, room, 0);
+    expect(fitted.items.some((item) => item.clip || item.clipped)).toBe(false);
+    expect(shapesOf(fitted)).toHaveLength(2);
+    expect([...fitted.left]).toEqual(['clip']);
+    expect(svgRefusal(fitted, room)).toBe(null);
+  }
+  // A clip within the limits stays.
+  const kept = fitSvg(clipOf('M0 0L50 0L50 50Z'), 1000, 0);
+  expect(kept.items.filter((item) => item.clip)).toHaveLength(1);
+  expect(kept.left.size).toBe(0);
 });
 
 test('a mask that shows comes in as clips, one that hides as its region', async () => {
