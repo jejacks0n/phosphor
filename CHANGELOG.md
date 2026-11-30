@@ -8,6 +8,7 @@ under Unreleased.
 
 ### Added
 
+- An SVG's groups come in as groups. The whole file lands in one group named after it (a file that is one group lands as that group, named for the file; a file of one shape lands as that shape), with the file's own groups inside, named by their Inkscape label, `data-name` or id. Groups that wouldn't fit under the limits are folded into the one above them before the file is refused.
 - On VECTOR, shapes and art layers can be put in **groups**, and groups in groups: **Cmd+G** (**Ctrl+G**) or the
   **Group** button, and **Shift+Cmd+G** or **Ungroup** to take one apart. A click selects the whole group, to move,
   scale, rotate, copy, restack and color as one, and a double-click steps into it (Esc steps out). Groups are named, and

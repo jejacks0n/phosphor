@@ -376,7 +376,7 @@ dithered, and compare the dither at 80 and at 200 columns.
 - Rated: yes, wants Tab to Dither then the arrows
 
 **Free time:** she'd drag Layer 2 above Vector 1 in LAYERS, rename a layer to a long name with emoji, duplicate the
-vector layer, drop `rose-mark.svg` on the drawing and choose Add to this drawing, and hide each layer to see what it
+vector layer, drop `rose-mark.svg` on the drawing and choose Add to this drawing (it lands as one group named `rose-mark`), and hide each layer to see what it
 held (the shapes over a hidden layer keep their characters, but for a soft edge over what it hid).
 
 ## Merging and baking

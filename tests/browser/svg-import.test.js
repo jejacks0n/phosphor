@@ -4,6 +4,7 @@ import { test, expect } from 'vitest';
 import { createTestApp } from '../support/app.js';
 import { toastMessage } from '@/composables/useToast';
 import { IDENTITY, MOST_POINTS, MOST_SHAPES, outlines, scaling, stacked, transformed, worldPoints } from '@/document/shapes.js';
+import { isGroup, MOST_GROUP_DEPTH } from '@/document/groups.js';
 import { paintShape } from '@/document/ShapeLayer.js';
 import { readSvgFile } from '@/lib/SvgFile.js';
 import { font8 } from '../support/blockFonts.js';
@@ -42,7 +43,7 @@ for (const [name, text] of [['rose', rose], ['mark', mark], ['logo', logo], ['gr
     const keys = project.addSvg(text);
     expect(keys.length).toBeGreaterThan(0);
     const ours = white(W, H);
-    for (const [, shape] of stacked(project.shapes)) paintShape(ours, shape, K);
+    for (const [, shape] of stacked(project.shapes)) if (!isGroup(shape)) paintShape(ours, shape, K);
 
     const art = readSvgFile(text), fit = fitOf(art, project.cols, project.rows);
     const img = new Image();
@@ -136,16 +137,16 @@ test('transforms are baked into the points, and the curves\' handles with them',
 
 test('stroke widths scale once with the fit, and not after', async () => {
   const { project } = await blank();
-  const keys = project.addSvg(mark);
+  project.addSvg(mark);
   const art = readSvgFile(mark), { s } = fitOf(art, project.cols, project.rows);
-  const shape = project.shapes.get(keys[0]);
+  const [first] = [...project.shapes].find(([, record]) => !isGroup(record)), shape = project.shapes.get(first);
   expect(shape.width).toBeCloseTo(13 * s, 1);
   expect(shape).toMatchObject({ stroke: '#000000', fill: null, rule: 'evenodd' });
   expect(shape.cap).toBeUndefined(); // round, the default
-  project.updateShapes([[keys[0], transformed(shape, scaling(2, 2))]]);
-  expect(project.shapes.get(keys[0]).width).toBe(shape.width);
+  project.updateShapes([[first, transformed(shape, scaling(2, 2))]]);
+  expect(project.shapes.get(first).width).toBe(shape.width);
   // Thin and thick lines stay in the widths a shape can have.
-  const [thin, thick] = project.addSvg(svg('<path d="M0 0 L100 0" stroke="red" stroke-width="0.01"/><path d="M0 50 L100 50" stroke="red" stroke-width="500"/>'));
+  const [thin, thick] = project.addSvg(svg('<path d="M0 0 L100 0" stroke="red" stroke-width="0.01"/><path d="M0 50 L100 50" stroke="red" stroke-width="500"/>')).filter((key) => !isGroup(project.shapes.get(key)));
   expect([project.shapes.get(thin).width, project.shapes.get(thick).width]).toEqual([0.5, 64]);
 });
 
@@ -154,15 +155,15 @@ test('an import is one undo step, selected, on top, with Vector select', async (
   const first = project.addSvg(svg('<rect width="10" height="10"/>'))[0];
   workspace.setActiveTool('pen');
   const keys = project.addSvg(rose);
-  expect(keys).toHaveLength(6);
-  expect(workspace.vectorSelected).toEqual(keys);
+  expect(keys).toHaveLength(7); // the file's group and its six paths
+  expect(workspace.vectorSelected).toEqual([keys[0]]);
   expect(workspace.activeTool).toBe('vselect');
   const order = stacked(project.shapes).map(([k]) => k);
   expect(order).toEqual([first, ...keys]); // on top, in the file's order
   project.undo();
   expect([...project.shapes.keys()]).toEqual([first]);
   project.redo();
-  expect(project.shapes.size).toBe(7);
+  expect(project.shapes.size).toBe(8);
 });
 
 test('past the limits, nothing comes in, and it says by how much', async () => {
@@ -171,7 +172,7 @@ test('past the limits, nothing comes in, and it says by how much', async () => {
   toastMessage.value = null;
   expect(project.addSvg(many)).toEqual([]);
   expect(project.shapes.size).toBe(0);
-  expect(toastMessage.value).toContain(String(MOST_SHAPES + 5));
+  expect(toastMessage.value).toContain(String(MOST_SHAPES + 6)); // and the file's group
   expect(toastMessage.value).toContain(String(MOST_SHAPES));
   const long = svg(`<path d="M0 0 ${Array.from({ length: MOST_POINTS + 10 }, (_, i) => `L${i % 100} ${(i * 7) % 100}`).join(' ')}"/>`);
   expect(project.addSvg(long)).toEqual([]);
@@ -220,4 +221,77 @@ test('what was left out is said, with how to bring text in; an SVG with nothing 
   expect(project.addSvg(svg('<text>Hi</text>'))).toEqual([]);
   expect(toastMessage.value).toMatch(/curves|paths/i);
   expect(project.shapes.size).toBe(1);
+});
+
+const groupsOf = (project) => [...project.shapes].filter(([, record]) => isGroup(record));
+const membersOf = (project, key) => [...project.shapes].filter(([, record]) => record.in === key).map(([k]) => k);
+const two = '<rect width="10" height="10"/><rect x="20" width="10" height="10"/>';
+
+test('an SVG lands as one group named after the file, its groups inside it', async () => {
+  const { project, workspace } = await blank();
+  const text = svg(`<g id="Layer 1">${two}<g id="inner">${two}</g><g>${two}</g></g>`);
+  project.addSvg(text, 'Logo.svg');
+  const tops = [...project.shapes].filter(([, record]) => isGroup(record) && !record.in);
+  expect(tops.map(([, record]) => record.name)).toEqual(['Logo']); // not Layer 1: the lone group is the file's
+  expect(workspace.vectorSelected).toEqual([tops[0][0]]);
+  const keys = [tops[0][0]];
+  const inner = membersOf(project, keys[0]).map((key) => project.shapes.get(key)).filter(isGroup);
+  expect(inner.map((record) => record.name)).toEqual(['inner', 'Group 1']);
+  expect(project.shapes.size).toBe(1 + 2 + 2 + 2 + 2);
+  expect(project.shapes.get(keys[0]).m).toEqual(IDENTITY);
+  project.undo();
+  expect(project.shapes.size).toBe(0);
+  project.redo();
+  expect(project.shapes.size).toBe(9);
+
+  const lone = project.addSvg(svg('<rect width="10" height="10"/>'), 'One.svg');
+  expect(lone).toHaveLength(1);
+  expect(isGroup(project.shapes.get(lone[0]))).toBe(false);
+  expect(project.shapes.get(lone[0]).in).toBeUndefined();
+
+  const inkscape = svg(`<g inkscape:label="Layer 1" id="layer1">${two}</g>`, 'viewBox="0 0 100 100" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"');
+  project.addSvg(inkscape, 'Logo.svg');
+  const [file] = workspace.vectorSelected;
+  expect(project.shapes.get(file)).toMatchObject({ group: true, name: 'Logo' });
+  expect(membersOf(project, file)).toHaveLength(2);
+  project.addSvg(svg(`<g id="a">${two}</g>`));
+  const [kept] = workspace.vectorSelected;
+  expect(project.shapes.get(kept).name).toBe('a'); // no file name: its own
+  expect(groupsOf(project)).toHaveLength(5);
+});
+
+test('groups past the limits fold before anything is refused', async () => {
+  const { project, workspace } = await blank();
+  const many = svg(Array.from({ length: 400 }, () => `<g>${two}</g>`).join(''));
+  const keys = project.addSvg(many, 'Many.svg');
+  expect(workspace.vectorSelected).toHaveLength(1);
+  keys.splice(0, keys.length, ...workspace.vectorSelected);
+  expect(project.shapes.size).toBeLessThanOrEqual(MOST_SHAPES);
+  expect([...project.shapes.values()].filter((record) => !isGroup(record))).toHaveLength(800);
+  expect(project.shapes.get(keys[0]).name).toBe('Many');
+
+  const depthOf = (key) => (project.shapes.get(key).in ? 1 + depthOf(project.shapes.get(key).in) : 0);
+  const most = () => Math.max(...[...project.shapes.keys()].map(depthOf));
+  const deep = svg('<g>'.repeat(40).replace(/<g>/g, `<g>${two}`) + '</g>'.repeat(40));
+  await project.setBlankCanvas({ withLayer: true, cols: 160, rows: 200 });
+  project.addSvg(deep, 'Deep.svg');
+  expect(most()).toBe(MOST_GROUP_DEPTH);
+
+  // Stepped into a group, it counts from there: the art lands inside it, no deeper than the limit all told.
+  await project.setBlankCanvas({ withLayer: true, cols: 160, rows: 200 });
+  project.addSvg(svg(`<g>${two}</g>`), 'Outer.svg');
+  const [outer] = workspace.vectorSelected;
+  workspace.stepInside([outer]);
+  project.addSvg(deep, 'Deep.svg');
+  const [inside] = workspace.vectorSelected;
+  expect(project.shapes.get(inside)).toMatchObject({ name: 'Deep', in: outer });
+  expect(most()).toBe(MOST_GROUP_DEPTH);
+});
+
+test('openSvgFile opens a file that only fits once its groups fold', async () => {
+  const { project } = await createTestApp();
+  const text = svg(Array.from({ length: 400 }, () => `<g>${two}</g>`).join(''));
+  await project.openSvgFile(new File([text], 'Many.svg', { type: 'image/svg+xml' }));
+  expect([...project.shapes.values()].filter((record) => !isGroup(record))).toHaveLength(800);
+  expect(groupsOf(project).some(([, record]) => record.name === 'Many')).toBe(true);
 });

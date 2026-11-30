@@ -19,7 +19,7 @@ import { ANSI_OF_DOS, writeBinaryText, writeXBin } from '@/lib/XBinFile.js';
 import { vgaBitmapFont, loadReferenceFont } from '@/lib/GlyphCoverage.js';
 import { drawArtCells } from '@/lib/glyphPicture.js';
 import { ctx2d, canvasPng } from '@/lib/Canvas.js';
-import { readSvgFile, svgRefusal } from '@/lib/SvgFile.js';
+import { fitSvg, readSvgFile, svgRefusal } from '@/lib/SvgFile.js';
 import { MOST_SHAPES } from '@/document/shapes.js';
 import { castText } from '@/lib/CastFile.js';
 import { MAX_GIF_PIXELS, drawnCells, gifDelay, gifFile } from '@/lib/GifFile.js';
@@ -389,11 +389,11 @@ export const documentActions = {
   // file's art as shapes (addSvg). A file that isn't SVG throws (with its userMessage) before anything changes.
   async openSvgFile(file) {
     return busyWhile(opening(file.name), async () => {
-      const text = await file.text(), refusal = svgRefusal(readSvgFile(text), MOST_SHAPES);
+      const text = await file.text(), refusal = svgRefusal(fitSvg(readSvgFile(text), MOST_SHAPES, 0), MOST_SHAPES);
       if (refusal) return void toast(refusal); // the drawing stays
       if (!(await this.setBlankCanvas({ cols: DEFAULT_COLS, rows: DEFAULT_ROWS, ...nameOf(file) }))) return;
       useWorkspaceStore().editorTab = 'vector';
-      this.addSvg(text);
+      this.addSvg(text, file.name);
       this.asOpened = true;
     });
   },

@@ -25,7 +25,7 @@ import { clipGroupOf, isClip, overlapBounds } from '@/document/clips.js';
 import { makeClipOff, topmost } from '@/lib/offReasons.js';
 import { setPartsAt } from '@/document/tweens.js';
 import { measure } from '@/document/pathLength.js';
-import { readSvgFile, svgLeftOut, svgRefusal } from '@/lib/SvgFile.js';
+import { fitSvg, readSvgFile, svgLeftOut, svgRefusal } from '@/lib/SvgFile.js';
 import { combined } from '@/lib/shapeBooleans.js';
 import { unitsOf, wandIn } from '@/lib/MagicWand.js';
 
@@ -211,10 +211,13 @@ export const vectorActions = {
   // 1/100, and letters drawn in font units would lose their shape under a kept one), its gradient's with them, and
   // its stroke width scaled with it, once (by s, in grid pixels: the fit's area less its stretch down). One step;
   // they're selected, with Vector select. Past a frame's shapes or a shape's points nothing comes in, and a toast
-  // says by how much; what couldn't come in is said too. The keys.
-  addSvg(text) {
-    const art = readSvgFile(text), left = new Set(art.left);
-    const refusal = svgRefusal(art, MOST_SHAPES - this.shapes.size);
+  // says by how much; what couldn't come in is said too. The file's groups come in as groups, all in one named for the file
+  // (name, its extension off; it takes the place of a lone group's own), none for a file of one shape (fitSvg: groups
+  // that wouldn't fit fold away). The keys.
+  addSvg(text, name = null) {
+    const up = useWorkspaceStore().groupPath.at(-1), space = MOST_SHAPES - this.shapes.size;
+    const art = fitSvg(readSvgFile(text), space, up ? ancestorsOf(this.shapes, up).length + 1 : 0), left = new Set(art.left);
+    const refusal = svgRefusal(art, space);
     if (refusal) {
       toast(refusal);
       return [];
@@ -224,7 +227,14 @@ export const vectorActions = {
     const room = (n) => Math.max(1, n - 4), aspect = this.pixelAspect;
     const s = Math.min(1, ...[[this.cols, art.width, 1], [this.rows, art.height, aspect]].filter(([, n]) => n > 0).map(([c, n, k]) => (room(c) * k) / n));
     const fit = [s, 0, 0, s / aspect, (this.cols - art.width * s) / 2, (this.rows - (art.height * s) / aspect) / 2];
+    const minted = new Map(art.items.filter((item) => item.group).map((item) => [item.id, newShapeKey()]));
+    const label = name?.replace(/\.[^./]+$/, '').trim();
+    let n = nextGroupNumber(this);
     const shapes = art.items.map((item) => {
+      if (item.group) {
+        const own = item.file && label ? label : item.name;
+        return { group: true, name: goodLayerName(own) ? own : t('vector.groupName', { n: n++ }), ...(item.in && { in: minted.get(item.in) }) };
+      }
       const m = multiply(fit, item.m), [a, b, c, d] = m;
       const bake = (points) => points.map(([x, y, ix, iy, ox, oy, smooth]) => {
         const p = apply(m, x, y);
@@ -234,10 +244,10 @@ export const vectorActions = {
       return {
         closed: first.closed, points: bake(first.points), more: rest.map((o) => [o.closed, bake(o.points)]), m: IDENTITY,
         fill: baked(item.fill), stroke: baked(item.stroke), width: Math.min(64, Math.max(0.5, item.width * Math.sqrt(Math.abs(a * d - b * c) * aspect))),
-        rule: item.rule, cap: item.cap, join: item.join, miter: item.miter,
+        rule: item.rule, cap: item.cap, join: item.join, miter: item.miter, ...(item.in && { in: minted.get(item.in) }),
       };
     });
-    const keys = this.addShapes(shapes);
+    const keys = this.addShapes(shapes, art.items.map((item) => (item.group ? minted.get(item.id) : null)));
     if (!keys.length && shapes.length && useWorkspaceStore().groupPath.length) return keys; // refused in the group: addShapes said why
     if (keys.length < shapes.length) left.add('other');
     if (left.size) toast(svgLeftOut(left));

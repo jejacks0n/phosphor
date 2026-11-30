@@ -107,7 +107,7 @@ script. Every section ends with Free time.
 - Does: drops `gradients.svg` on the drawing and chooses Add to this drawing; scales the import down by a corner
   handle with Shift held.
 - Expects: the question offers Add to this drawing and Open as new project; its four shapes land on VECTOR in the frame
-  showing, with their gradients, all selected with Vector select. At 200 by 160 the art is bigger than the 80 by 50
+  showing, with their gradients, in one group named `gradients` (the file's name), selected with Vector select. At 200 by 160 the art is bigger than the 80 by 50
   canvas, so it's scaled down to fit inside it less a margin of 2 grid pixels (about 58 by 46), its proportions kept,
   and centered; check the margin. The whole import is one undo step ([Importing SVG](../../vector.md#importing-svg)).
 - Probes: `back-out`: drop it and press Escape at the question, and check nothing came in; `extremes`: drop

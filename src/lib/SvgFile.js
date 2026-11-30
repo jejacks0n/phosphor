@@ -1,16 +1,21 @@
-// An SVG file read as shapes' makings: { width, height, items, left }. The art's size is in user units after the
+// An SVG file read as shapes' makings: { width, height, items, left, truncated }. The art's size is in user units after the
 // viewBox; each item is one drawn element: its outlines in the element's own units, m the whole transform to the
 // art's viewport (every ancestor's transform, nested viewports, the viewBox), and its paint resolved here (fill and
 // stroke '#rrggbb' or null, either maybe a gradient as shapes have them (in the element's units), the stroke's
 // width in the element's units, the fill rule, cap, join and miter limit).
+// items are in draw order, and include the file's groups: { group: true, id, name?, in?, clipped? } before its members,
+// each member (a group or an item) with `in`, its group's id, when it has one. A group that holds nothing is left out, and
+// one that holds one thing (with no clip or mask of its own) is folded into it: the thing takes the group's place.
 // left is what couldn't come in, by kind. The file is parsed as data and never put in the page, so nothing in it
 // runs or loads; something that isn't SVG throws with a userMessage.
 import { t } from '@/i18n/index.js';
 import { IDENTITY, MOST_OUTLINES, MOST_POINTS, localBounds, multiply, rotation, scaling, translation } from '@/document/shapes.js';
+import { MOST_GROUP_DEPTH } from '@/document/groups.js';
 import { parsePathData } from '@/lib/svgPath.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const XLINK = 'http://www.w3.org/1999/xlink';
+const INKSCAPE = 'http://www.inkscape.org/namespaces/inkscape';
 const MOST_USE_DEPTH = 8;
 const MOST_STOPS = 16;
 // Read no further than this: a few uses inside uses fan out to millions of shapes, and the file's too big anyway.
@@ -181,7 +186,7 @@ export function readSvgFile(text) {
 
   const rules = parseSheet([...doc.getElementsByTagNameNS(SVG, 'style')].map((s) => s.textContent).join('\n'));
   const left = new Set(), items = [];
-  let visits = 0, truncated = false;
+  let visits = 0, truncated = false, groups = 0;
   const byId = (id) => doc.getElementById(id);
 
   // An element's own declared values: presentation attributes, then the sheet, then its style attribute.
@@ -356,6 +361,7 @@ export function readSvgFile(text) {
       cap: pick(style['stroke-linecap'], ['butt', 'round', 'square'], 'butt'),
       join: pick(style['stroke-linejoin'], ['miter', 'round', 'bevel'], 'miter'),
       miter: Number.isFinite(miter) && miter >= 1 ? Math.min(100, miter) : 4,
+      ...(ctx.group && { in: ctx.group }),
     });
   };
 
@@ -364,6 +370,21 @@ export function readSvgFile(text) {
     const vb = viewBoxOf(el);
     const inner = vb ? viewBoxMatrix(vb, w, h, el.getAttribute('preserveAspectRatio')) : IDENTITY;
     return { m: multiply(m, multiply(translation(x, y), inner)), vw: vb ? vb.w : w, vh: vb ? vb.h : h };
+  };
+
+  // A group's name: Inkscape's label, then data-name, then the id.
+  const nameOf = (el) => (el.getAttributeNS(INKSCAPE, 'label') || el.getAttribute('data-name') || el.getAttribute('id') || '').trim();
+  // run(ctx) draws what el holds in a group node of its own; the node is dropped when it holds nothing, and folded away
+  // when it holds one thing and has no clip or mask of its own.
+  const grouped = (el, ctx, style, run) => {
+    const node = { group: true, id: ++groups, ...(ctx.group && { in: ctx.group }) }, name = nameOf(el), at = items.length;
+    if (name) node.name = name;
+    items.push(node);
+    run({ ...ctx, group: node.id });
+    const members = items.slice(at + 1).filter((item) => item.in === node.id);
+    if (members.length > 1 || (members.length && (style.mask !== 'none' || style['clip-path'] !== 'none'))) return;
+    items.splice(at, 1);
+    if (members.length) (node.in ? Object.assign(members[0], { in: node.in }) : delete members[0].in);
   };
 
   const children = (el, ctx) => {
@@ -386,11 +407,12 @@ export function readSvgFile(text) {
     const m = multiply(ctx.m, transformOf(el.getAttribute('transform')));
     const chain = new Set(ctx.chain).add(el), next = { ...ctx, m, style, chain };
     if (SHAPES.has(name)) return addItem(el, next, style);
-    if (name === 'g' || name === 'a' || name === 'switch') return children(el, next);
+    if (name === 'switch') return children(el, next);
+    if (name === 'g' || name === 'a') return grouped(el, next, style, (inner) => children(el, inner));
     if (name === 'svg') {
       const at = viewport(el, m, length(el.getAttribute('x'), ctx.vw) ?? 0, length(el.getAttribute('y'), ctx.vh) ?? 0,
         length(el.getAttribute('width') ?? '100%', ctx.vw) ?? ctx.vw, length(el.getAttribute('height') ?? '100%', ctx.vh) ?? ctx.vh);
-      return children(el, { ...next, ...at });
+      return grouped(el, next, style, (inner) => children(el, { ...inner, ...at }));
     }
     if (name === 'use') {
       const target = href(el)?.startsWith('#') && byId(href(el).slice(1));
@@ -401,9 +423,9 @@ export function readSvgFile(text) {
         const symbolStyle = computed(target, style);
         if (symbolStyle.display === 'none') return;
         const w = length(el.getAttribute('width') ?? '100%', ctx.vw) ?? ctx.vw, h = length(el.getAttribute('height') ?? '100%', ctx.vh) ?? ctx.vh;
-        return children(target, { ...used, style: symbolStyle, chain: new Set(chain).add(target), ...viewport(target, m, x, y, w, h) });
+        return grouped(el, used, style, (inner) => children(target, { ...inner, style: symbolStyle, chain: new Set(chain).add(target), ...viewport(target, m, x, y, w, h) }));
       }
-      return draw(target, { ...used, m: multiply(m, translation(x, y)) });
+      return grouped(el, used, style, (inner) => draw(target, { ...inner, m: multiply(m, translation(x, y)) }));
     }
     left.add('other');
   }
@@ -424,7 +446,7 @@ export function readSvgFile(text) {
 
   if (!vb && (width === null || height === null)) {
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-    for (const item of items) {
+    for (const item of items.filter((i) => !i.group)) {
       const [a, b, c, d, e, f] = item.m;
       for (const { points } of item.outlines) {
         for (const [x, y, ix, iy, ox, oy] of points) {
@@ -435,8 +457,8 @@ export function readSvgFile(text) {
         }
       }
     }
-    if (!items.length) [x0, y0, x1, y1] = [0, 0, 0, 0];
-    for (const item of items) item.m = multiply(translation(-x0, -y0), item.m);
+    if (!items.some((i) => !i.group)) [x0, y0, x1, y1] = [0, 0, 0, 0];
+    for (const item of items.filter((i) => !i.group)) item.m = multiply(translation(-x0, -y0), item.m);
     [width, height] = [x1 - x0, y1 - y0];
   }
   return { width, height, items, left, truncated };
@@ -447,11 +469,47 @@ export const svgLeftOut = (left) => (left.size
   ? t('vector.svgLeftOut', { kinds: [...left].map((kind) => t(`vector.svgKinds.${kind}`)).join(', ') }) + (left.has('text') ? ` ${t('vector.svgTextHint')}` : '')
   : '');
 
-// Why read art can't come in where there's room for `room` more shapes, said; null when it can.
+// Art as it comes in where there's room for `room` more records (groups count, as shapes do) and the group stepped into
+// is `depth` deep (0: none): everything in one group, the file's (marked file: true) unless the file is one group (it
+// is the file's, its clip kept) or one shape; then, folded into the group above, the groups that don't fit: the
+// deepest first while the records are more than room, and every one past MOST_GROUP_DEPTH. A clipped one folded for
+// depth loses its clip, and the art's left says so. Pure.
+export function fitSvg(art, room, depth) {
+  let items = art.items.map((item) => ({ ...item }));
+  const left = new Set(art.left), top = items.filter((item) => !item.in);
+  if (top.length === 1 && top[0].group) top[0].file = true;
+  else if (top.length > 1) {
+    const id = items.reduce((most, item) => Math.max(most, item.id ?? 0), 0) + 1;
+    for (const item of top) item.in = id;
+    items = [{ group: true, id, file: true }, ...items];
+  }
+  const groups = items.filter((item) => item.group), byId = new Map(groups.map((group) => [group.id, group])), level = new Map(), folded = new Set();
+  for (const group of groups) level.set(group.id, group.in ? level.get(group.in) + 1 : 1); // a group comes after its own
+  const fold = (group) => folded.add(group.id);
+  for (const group of groups) {
+    if (level.get(group.id) <= MOST_GROUP_DEPTH - depth) continue;
+    if (group.clipped) left.add('clip');
+    fold(group);
+  }
+  const fits = groups.filter((group) => !folded.has(group.id) && !group.clipped && !group.file).sort((a, b) => level.get(b.id) - level.get(a.id));
+  for (const group of fits) {
+    if (items.length - folded.size <= room) break;
+    fold(group);
+  }
+  items = items.filter((item) => !folded.has(item.id) || !item.group);
+  for (const item of items) {
+    while (folded.has(item.in)) item.in = byId.get(item.in).in;
+    if (!item.in) delete item.in;
+  }
+  return { ...art, items, left };
+}
+
+// Why read art (as fitSvg leaves it) can't come in where there's room for `room` more records, said; null when it can.
 export function svgRefusal(art, room) {
-  if (!art.truncated && !art.items.length) return `${t('vector.svgEmpty')} ${svgLeftOut(art.left)}`.trim();
+  const shapes = art.items.filter((item) => !item.group);
+  if (!art.truncated && !shapes.length) return `${t('vector.svgEmpty')} ${svgLeftOut(art.left)}`.trim();
   let points = 0, outlines = 0;
-  for (const item of art.items) {
+  for (const item of shapes) {
     points = Math.max(points, item.outlines.reduce((n, o) => n + o.points.length, 0));
     outlines = Math.max(outlines, item.outlines.length);
   }
