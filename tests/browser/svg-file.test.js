@@ -1,7 +1,7 @@
 // Reading an SVG file: its art as outlines in user units, each with its whole transform and its resolved
 // paint, and what couldn't come in noted. Parsed as data, never put in the page.
 import { test, expect, vi } from 'vitest';
-import { readSvgFile, isSvgFile } from '@/lib/SvgFile.js';
+import { readSvgFile, fitSvg, isSvgFile } from '@/lib/SvgFile.js';
 import { apply } from '@/document/shapes.js';
 import rose from '../fixtures/svg/rose-mark.svg?raw';
 import mark from '../fixtures/svg/belle-verriere-mark.svg?raw';
@@ -10,6 +10,8 @@ import gradients from '../fixtures/svg/gradients.svg?raw';
 import { multiply, rotation } from '@/document/shapes.js';
 
 const svg = (body, attrs = 'viewBox="0 0 100 100"') => `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" ${attrs}>${body}</svg>`;
+// What a read draws, its groups left out.
+const shapesOf = (art) => art.items.filter((item) => !item.group);
 // An item's first outline's points, in the viewport's units.
 const world = (item, o = 0) => item.outlines[o].points.map(([x, y]) => { const p = apply(item.m, x, y); return [Math.round(p.x * 1000) / 1000 + 0, Math.round(p.y * 1000) / 1000 + 0]; });
 
@@ -23,25 +25,25 @@ test('.svg names are SVG files', () => {
 test('the rose: six stroked paths, round caps and joins from their group, arcs included', () => {
   const art = readSvgFile(rose);
   expect([art.width, art.height]).toEqual([640, 760]);
-  expect(art.items).toHaveLength(6);
-  for (const item of art.items) expect(item).toMatchObject({ stroke: '#000000', width: 26, cap: 'round', join: 'round', fill: null });
+  expect(shapesOf(art)).toHaveLength(6);
+  for (const item of shapesOf(art)) expect(item).toMatchObject({ stroke: '#000000', width: 26, cap: 'round', join: 'round', fill: null });
   // The viewBox starts at (180, 150): its corner is the art's.
-  expect(world(art.items[0])[0]).toEqual([532 - 180, 330 - 150]);
-  expect(art.items[0].outlines[0].points.length).toBeGreaterThan(4); // the arcs are cubics
+  expect(world(shapesOf(art)[0])[0]).toEqual([532 - 180, 330 - 150]);
+  expect(shapesOf(art)[0].outlines[0].points.length).toBeGreaterThan(4); // the arcs are cubics
   expect(art.left.size).toBe(0);
 });
 
 test('the Affinity mark: strokes, the outer svg\'s style, each path\'s matrix', () => {
   const art = readSvgFile(mark);
   expect([art.width, art.height]).toEqual([312, 422]); // width="100%": the viewBox's
-  expect(art.items).toHaveLength(9);
-  for (const item of art.items) expect(item).toMatchObject({ stroke: '#000000', width: 13, cap: 'round', rule: 'evenodd', fill: null });
-  expect(art.items[1].m.map((v) => Math.round(v * 1e6) / 1e6)).toEqual([1, 0, 0, 1, -356.796773, -300.01518]);
+  expect(shapesOf(art)).toHaveLength(9);
+  for (const item of shapesOf(art)) expect(item).toMatchObject({ stroke: '#000000', width: 13, cap: 'round', rule: 'evenodd', fill: null });
+  expect(shapesOf(art)[1].m.map((v) => Math.round(v * 1e6) / 1e6)).toEqual([1, 0, 0, 1, -356.796773, -300.01518]);
 });
 
 test('the Affinity logo: letters of several outlines, nonzero, default black fill', () => {
   const art = readSvgFile(logo);
-  const e = art.items[10];
+  const e = shapesOf(art)[10];
   expect(e.outlines).toHaveLength(2);
   expect(e).toMatchObject({ rule: 'nonzero', fill: '#000000', stroke: null });
   // Font units under ×104 and two translations.
@@ -49,7 +51,7 @@ test('the Affinity logo: letters of several outlines, nonzero, default black fil
   expect([a, b, c, d]).toEqual([104, 0, 0, 104]);
   expect(ex).toBeCloseTo(7.428605 + 52.411738, 5); // the first word's second letter
   expect(f).toBeCloseTo(490.838483 + 59.411565, 5);
-  expect(art.items.filter((i) => i.fill === '#000000').length).toBeGreaterThan(10);
+  expect(shapesOf(art).filter((i) => i.fill === '#000000').length).toBeGreaterThan(10);
 });
 
 test('styles cascade: attribute, sheet, style attribute, inheritance, currentColor, named and rgb colors', () => {
@@ -76,18 +78,18 @@ test('styles cascade: attribute, sheet, style attribute, inheritance, currentCol
     <path d="M0 0 L5 0 L5 5 Z" fill="nonsense"/>
     <path d="M0 0 L5 0 L5 5 Z" fill="#ff000080" stroke="#0f08" stroke-width="4px"/>
   `));
-  expect(art.items.map((i) => i.fill)).toEqual([
+  expect(shapesOf(art).map((i) => i.fill)).toEqual([
     '#0000ff', '#ff6347', '#ff0000', '#0a141e',
     '#aabbcc', '#123456', '#aabbcc', null,
     '#000000', '#000000', '#ff0000',
   ]);
-  expect(art.items[1].width).toBe(3);
-  expect(art.items[4]).toMatchObject({ stroke: '#800080', width: 2, join: 'bevel', rule: 'evenodd', cap: 'butt', miter: 4 });
-  expect(art.items[5].stroke).toBeNull();
-  expect(art.items[6]).toMatchObject({ cap: 'square', miter: 10, join: 'bevel' });
-  expect(art.items[7].stroke).toBe('#123456');
-  expect(art.items[0]).toMatchObject({ stroke: null, width: 1, rule: 'nonzero', cap: 'butt', join: 'miter', miter: 4 });
-  expect(art.items[10]).toMatchObject({ stroke: '#00ff00', width: 4 });
+  expect(shapesOf(art)[1].width).toBe(3);
+  expect(shapesOf(art)[4]).toMatchObject({ stroke: '#800080', width: 2, join: 'bevel', rule: 'evenodd', cap: 'butt', miter: 4 });
+  expect(shapesOf(art)[5].stroke).toBeNull();
+  expect(shapesOf(art)[6]).toMatchObject({ cap: 'square', miter: 10, join: 'bevel' });
+  expect(shapesOf(art)[7].stroke).toBe('#123456');
+  expect(shapesOf(art)[0]).toMatchObject({ stroke: null, width: 1, rule: 'nonzero', cap: 'butt', join: 'miter', miter: 4 });
+  expect(shapesOf(art)[10]).toMatchObject({ stroke: '#00ff00', width: 4 });
 });
 
 test('use, rect with rounded corners, circle, ellipse, line, polyline, polygon', () => {
@@ -262,4 +264,77 @@ test('not an SVG says so', () => {
     try { readSvgFile(text); } catch (e) { error = e; }
     expect(error?.userMessage, text).toMatch(/SVG/);
   }
+});
+
+const groupsIn = (art) => art.items.filter((item) => item.group);
+
+test('a file\'s groups are read as group nodes, folded where they hold one thing', () => {
+  const two = '<rect width="10" height="10"/><rect x="20" width="10" height="10"/>';
+  const [group, ...members] = readSvgFile(svg(`<g id="a">${two}</g>`)).items;
+  expect(group).toMatchObject({ group: true, name: 'a' });
+  expect(group.in).toBeUndefined();
+  expect(members).toHaveLength(2);
+  for (const member of members) expect(member.in).toBe(group.id);
+
+  const one = readSvgFile(svg('<g><g><rect width="10" height="10"/></g></g>'));
+  expect(one.items).toHaveLength(1);
+  expect(groupsIn(one)).toHaveLength(0);
+  expect(one.items[0].in).toBeUndefined();
+  expect(readSvgFile(svg('<g/><g><g/></g>')).items).toEqual([]);
+
+  // A lone group inside a group takes its place: the member then has the outer one.
+  const nested = readSvgFile(svg(`<g id="outer">${two}<g id="inner"><rect width="5" height="5"/></g></g>`));
+  expect(groupsIn(nested)).toHaveLength(1);
+  expect(nested.items.filter((item) => item.in === nested.items[0].id)).toHaveLength(3);
+
+  const defs = `<defs><symbol id="s" viewBox="0 0 10 10">${two}</symbol><symbol id="t" viewBox="0 0 10 10"><rect width="5" height="5"/></symbol></defs>`;
+  expect(groupsIn(readSvgFile(svg(`${defs}<use href="#s"/>`)))).toHaveLength(1);
+  expect(groupsIn(readSvgFile(svg(`${defs}<use href="#t"/>`)))).toHaveLength(0);
+  expect(groupsIn(readSvgFile(svg(`<svg width="20" height="20">${two}</svg>`)))).toHaveLength(1);
+  expect(groupsIn(readSvgFile(svg('<svg width="20" height="20"><rect width="5" height="5"/></svg>')))).toHaveLength(0);
+  expect(groupsIn(readSvgFile(svg(`<a href="#x">${two}</a>`)))).toHaveLength(1);
+  expect(groupsIn(readSvgFile(svg(`<switch><g requiredExtensions="x">${two}</g><g>${two}</g></switch>`)))).toHaveLength(1); // the chosen child's own group
+  const chosen = readSvgFile(svg(`<switch><rect requiredExtensions="x" width="5" height="5"/><rect width="5" height="5"/><rect width="9" height="9"/></switch>`));
+  expect(chosen.items).toHaveLength(1);
+  expect(chosen.items[0].in).toBeUndefined(); // a switch isn't wrapped
+
+  const named = (attrs) => groupsIn(readSvgFile(svg(`<g ${attrs}>${two}</g>`, 'viewBox="0 0 100 100" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"')))[0].name;
+  expect(named('id="i" data-name="d" inkscape:label="l"')).toBe('l');
+  expect(named('id="i" data-name="d"')).toBe('d');
+  expect(named('id="i"')).toBe('i');
+  expect(named('')).toBeUndefined();
+
+  const moved = readSvgFile(svg(`<g transform="translate(10 20)">${two}</g>`));
+  expect(groupsIn(moved)[0]).not.toHaveProperty('m');
+  expect(shapesOf(moved)[0].m).toEqual([1, 0, 0, 1, 10, 20]);
+});
+
+test('fitSvg: a lone top-level group is the file group, one shape has none, and several are wrapped in one', () => {
+  const two = '<rect width="10" height="10"/><rect x="20" width="10" height="10"/>';
+  const lone = fitSvg(readSvgFile(svg(`<g id="a">${two}</g>`)), 1000, 0);
+  expect(lone.items).toHaveLength(3);
+  expect(lone.items[0]).toMatchObject({ group: true, name: 'a', file: true });
+  const single = fitSvg(readSvgFile(svg('<rect width="10" height="10"/>')), 1000, 0);
+  expect(single.items).toHaveLength(1);
+  expect(single.items[0].in).toBeUndefined();
+  const wrapped = fitSvg(readSvgFile(svg(`${two}<g>${two}</g>`)), 1000, 0);
+  expect(wrapped.items.filter((item) => !item.in)).toEqual([expect.objectContaining({ group: true, file: true })]);
+  expect(wrapped.items).toHaveLength(1 + 2 + 1 + 2);
+  expect(fitSvg(readSvgFile(svg('')), 1000, 0).items).toEqual([]);
+});
+
+test('fitSvg folds the innermost groups that do not fit, and those past the depth', () => {
+  const two = '<rect width="10" height="10"/><rect x="20" width="10" height="10"/>';
+  const art = readSvgFile(svg(Array.from({ length: 10 }, () => `<g>${two}</g>`).join('')));
+  const fitted = fitSvg(art, 25, 0);
+  expect(fitted.items).toHaveLength(25);
+  expect(shapesOf(fitted)).toHaveLength(20);
+  expect(fitted.items.filter((item) => item.group).length).toBe(5);
+  expect(new Set(fitted.items.filter((item) => item.in).map((item) => item.in)).size).toBe(5);
+  const deep = readSvgFile(svg('<g>'.repeat(40).replace(/<g>/g, `<g>${two}`) + '</g>'.repeat(40)));
+  const level = (art, item) => (item.in ? 1 + level(art, art.items.find((g) => g.id === item.in)) : 0);
+  const depthOf = (art) => Math.max(...art.items.map((item) => level(art, item)));
+  expect(depthOf(deep)).toBe(40);
+  expect(depthOf(fitSvg(deep, 1000, 0))).toBeLessThanOrEqual(32);
+  expect(depthOf(fitSvg(deep, 1000, 30))).toBeLessThanOrEqual(2);
 });

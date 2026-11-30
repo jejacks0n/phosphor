@@ -252,7 +252,7 @@ async function addSvg(file) {
   workspace.editorTab = 'vector';
   let keys = [];
   try {
-    keys = project.addSvg(text);
+    keys = project.addSvg(text, file.name);
   } catch (error) {
     if (!error.userMessage) throw error;
     toast(error.userMessage);
