@@ -7,7 +7,7 @@ import { IDENTITY, MOST_POINTS, MOST_SHAPES, outlines, scaling, stacked, transfo
 import { isGroup, MOST_GROUP_DEPTH } from '@/document/groups.js';
 import ShapeLayer from '@/document/ShapeLayer.js';
 import { placeFollowers } from '@/document/followers.js';
-import { readSvgFile } from '@/lib/SvgFile.js';
+import { readSvgFile, readySvg } from '@/lib/SvgFile.js';
 import vselect from '@/tools/vselect.js';
 import { font8 } from '../support/blockFonts.js';
 import rose from '../fixtures/svg/rose-mark.svg?raw';
@@ -48,13 +48,10 @@ const ring = svg('<clipPath id="o"><circle cx="50" cy="50" r="40"/></clipPath><c
 const abutting = svg(`<clipPath id="bars"><rect x="5.3" y="5.3" width="20.35" height="40"/><rect x="25.65" y="5.3" width="19.7" height="40"/></clipPath>
   <clipPath id="halves"><path d="M55.3 5.3 L95.3 5.3 L95.3 45.3 Z"/><path d="M55.3 5.3 L95.3 45.3 L55.3 45.3 Z"/></clipPath>
   <rect width="50" height="50" fill="#203040" clip-path="url(#bars)"/><rect x="50" width="50" height="50" fill="#203040" clip-path="url(#halves)"/>`, 'viewBox="0 0 100 50"');
-const YARDSTICKS = [['rose', rose], ['mark', mark], ['logo', logo], ['gradients', gradients],
-  // Its masks are Task 3's: left out here, so the browser draws it without them too.
-  ['clips and masks, its masks taken out', clips.replace(/ mask="url\(#[^)]*\)"/g, '')],
-  ['Maya, clipped to a circle', maya], ['Walt, clipped to a circle, his strokes in it', walt], ['a ring across a circle clip', ring],
-  ['two clips that abut off whole pixels', abutting]];
-for (const [name, text] of YARDSTICKS) {
+// A file imported looks as the browser draws it. ready: readySvg first, as Open and a drop do, for what needs a region.
+const yardstick = (name, text, ready = false) => {
   test(`each yardstick, imported, looks as the browser draws it: ${name}`, async () => {
+    if (ready) await readySvg(text);
     const { project } = await blank();
     const K = 4, W = project.cols * K, H = project.rows * K;
     toastMessage.value = null;
@@ -89,7 +86,10 @@ for (const [name, text] of YARDSTICKS) {
     // Under 0.1%: started at 1.5%, and they differ by 0.03% at most, at edges.
     expect(differ / (W * H)).toBeLessThan(0.001);
   });
-}
+};
+for (const [name, text] of [['rose', rose], ['mark', mark], ['logo', logo], ['gradients', gradients],
+  ['Maya, clipped to a circle', maya], ['Walt, clipped to a circle, his strokes in it', walt], ['a ring across a circle clip', ring],
+  ['two clips that abut off whole pixels', abutting]]) yardstick(name, text);
 
 test('big art fits inside the canvas and small art keeps its size, centered', async () => {
   const { project } = await blank();
@@ -409,3 +409,22 @@ test('a clipped SVG\'s cells: what the clip hides converts as if nothing were th
   const xs = worldPoints(clipsIn[0]).map((p) => p.x), ys = worldPoints(clipsIn[0]).map((p) => p.y);
   expect([Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)].map((v) => Math.round(v * 100) / 100)).toEqual([10, 10]);
 });
+
+// Masks, and the clips-and-masks fixture (a black window in it): after the tests that hold a plain clip path needs no
+// booleans, since these load them (readySvg). The outermost svg's are in its viewport, before its viewBox (given a
+// size and an origin that tell the two apart).
+const ROOT = 'width="200" height="100" viewBox="10 10 100 50"';
+const PART = '<rect x="30" y="20" width="50" height="30" fill="#203040"/><circle cx="60" cy="35" r="12" fill="#e2604f"/>';
+const PANEL = '<rect x="10" y="10" width="100" height="50" fill="#203040"/><circle cx="60" cy="35" r="20" fill="#e2604f"/>';
+for (const [name, text] of [
+  ['clips and masks', clips],
+  ['white, then black, then white again', svg('<mask id="m"><rect width="100" height="100" fill="white"/><rect x="40" width="40" height="100" fill="black"/><circle cx="60" cy="50" r="15" fill="white"/></mask><rect x="5" y="5" width="90" height="90" fill="#203040" mask="url(#m)"/>')],
+  ['a stroke past the mask\'s rectangle', svg('<mask id="m"><rect width="100" height="100" fill="white"/></mask><rect x="20" y="20" width="60" height="60" fill="#e2604f" stroke="#203040" stroke-width="20" mask="url(#m)"/>')],
+  ['in the box\'s units, and a group in the mask', svg('<mask id="m" maskContentUnits="objectBoundingBox"><g fill="white"><circle cx="0.5" cy="0.5" r="0.4"/></g></mask><rect x="10" y="20" width="80" height="60" fill="#203040" mask="url(#m)"/>')],
+  ['a clip-path and a mask on one group', svg('<clipPath id="c"><rect width="60" height="100"/></clipPath><mask id="m"><circle cx="50" cy="50" r="40" fill="white"/></mask><g clip-path="url(#c)" mask="url(#m)"><rect width="100" height="100" fill="#203040"/><rect x="30" y="30" width="40" height="40" fill="#e2604f"/></g>')],
+  ['the outermost svg\'s clip-path', svg(`<clipPath id="c"><rect width="100" height="60"/></clipPath>${PANEL}`, `${ROOT} clip-path="url(#c)"`)],
+  ['the outermost svg\'s mask', svg(`<mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="100"><rect width="100" height="60" fill="white"/><rect x="40" y="20" width="30" height="20"/></mask>${PANEL}`, `${ROOT} mask="url(#m)"`)],
+  // In the box's units, its box is its viewport, not the art's bounds (here only a part of it, off center).
+  ['the outermost svg\'s clip-path in the box\'s units', svg(`<clipPath id="c" clipPathUnits="objectBoundingBox"><circle cx="0.5" cy="0.5" r="0.5"/></clipPath>${PANEL}`, `${ROOT} clip-path="url(#c)"`)],
+  ['the outermost svg\'s mask in the box\'s units', svg(`<mask id="m" maskContentUnits="objectBoundingBox"><rect width="0.5" height="1" fill="white"/></mask>${PART}`, `${ROOT} mask="url(#m)"`)],
+]) yardstick(name, text, true);

@@ -48,7 +48,8 @@ export function combined(bottom, others, op) {
   return list.length ? withOutlines(withShape(bottom, { rule: 'evenodd' }), list) : null;
 }
 
-// An SVG's clip paths that need a region (SvgFile.js: one with its own clip-path, or a shape in it with one), made as it
+// An SVG's clip paths and masks that need a region (SvgFile.js: a clip path with its own clip-path, or a shape in it with
+// one; a mask with black in it, a shape across its rectangle, or a shape in it with its own clip-path or mask), made as it
 // comes in: areas in the art's units as paper paths, made only once loadBooleans has run (booleansLoaded).
 export const booleansLoaded = () => !!scope;
 const NONE = { insert: false };
