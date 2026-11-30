@@ -1,6 +1,6 @@
 // Reading an SVG file: its art as outlines in user units, each with its whole transform and its resolved
 // paint, and what couldn't come in noted. Parsed as data, never put in the page.
-import { test, expect, vi } from 'vitest';
+import { test, expect, vi, afterEach } from 'vitest';
 import { readSvgFile, readySvg, fitSvg, isSvgFile, svgRefusal } from '@/lib/SvgFile.js';
 import { booleansLoaded, loadBooleans } from '@/lib/shapeBooleans.js';
 import { IDENTITY, apply } from '@/document/shapes.js';
@@ -14,6 +14,8 @@ import gradients from '../fixtures/svg/gradients.svg?raw';
 import { multiply, rotation } from '@/document/shapes.js';
 
 vi.mock('@/lib/shapeBooleans.js', { spy: true }); // so a test can have paper.js fail to load
+afterEach(() => vi.mocked(booleansLoaded).mockRestore());
+const noBooleans = () => vi.mocked(booleansLoaded).mockReturnValue(false); // as if paper.js never loaded, whatever ran before
 
 const svg = (body, attrs = 'viewBox="0 0 100 100"') => `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" ${attrs}>${body}</svg>`;
 // What a read draws, its groups left out.
@@ -359,7 +361,7 @@ const clipGroups = (art) => art.items.filter((item) => item.group && item.clippe
 });
 
 test('a clip path comes in as a group with its shapes as clips', () => {
-  expect(booleansLoaded()).toBe(false); // none of this needs the booleans
+  noBooleans(); // none of this needs the booleans
   // A shape: a group of the clip and the shape, the clip in the shape's user space (after its transform), its outline and
   // no paint, under its clip-rule.
   const one = readSvgFile(svg(`${HALF}<rect id="r" x="20" y="10" width="60" height="30" fill="red" transform="translate(0 5)" clip-path="url(#half)"/>`));
@@ -481,12 +483,10 @@ test('a CSS shape on the outermost svg is in its viewport, before the viewBox, t
   expect(clipGroups(art)[0][0]).toEqual([[40, 10, 80, 70]]);
 });
 
-// Put before the first test that loads the booleans (readySvg): a stub that rejects can't unload them.
 test('without paper.js, plain clips still come in', async () => {
-  expect(booleansLoaded()).toBe(false);
+  noBooleans();
   vi.mocked(loadBooleans).mockRejectedValueOnce(new Error('offline'));
   await readySvg(svg('<rect mask="url(#m)"/>'));
-  expect(booleansLoaded()).toBe(false);
   // A plain clip path, a white mask and an alpha one, wholly inside their rectangles: their shapes are the clips.
   for (const defs of [HALF, '<mask id="half"><rect width="50" height="100" fill="white"/></mask>', '<mask id="half" mask-type="alpha"><rect width="50" height="100" fill="#D9D9D9"/></mask>']) {
     const art = readSvgFile(svg(`${defs}<rect width="100" height="100" ${defs.startsWith('<mask') ? 'mask' : 'clip-path'}="url(#half)"/>`));
