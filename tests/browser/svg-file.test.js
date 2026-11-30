@@ -457,6 +457,12 @@ test('a CSS shape as a clip-path comes in as one clip, its box the stroke\'s unl
   // In the element's user space, after its transform; as a presentation attribute too.
   expect(world(on('inset(10%)', `${STROKED} transform="translate(5 0)"`).items.find((item) => item.clip))).toEqual([[23, 18], [87, 18], [87, 82], [23, 82]]);
   expect(clipGroups(readSvgFile(svg('<rect width="100" height="100" clip-path="inset(10px)"/>')))[0][0]).toEqual([[10, 10, 90, 90]]);
+  // A flat box is worked out as any other, as Chromium has it: a line's fill box is 60 by 0, so circle(50%) is of
+  // 60 / √2 (21.21 round its middle), and inset(0) on it has no area, so hides it, nothing said.
+  const LINE = 'd="M20 50H80" stroke="#000" stroke-width="20"';
+  const round = readSvgFile(svg(`<path ${LINE} clip-path="circle(50%) fill-box"/>`));
+  expect([round.left.size, clipGroups(round)]).toEqual([0, [[[[28.79, 28.79, 71.21, 71.21]], [[[20, 50, 80, 50]]]]]]);
+  expect([on('inset(0) fill-box', LINE, 'path').items, on('inset(0) fill-box', LINE, 'path').left.size]).toEqual([[], 0]);
   // A shape with no area hides it all.
   for (const clip of ['inset(0 60% 0 60%)', 'circle(0)', 'polygon(0 0, 10px 10px)']) expect([on(clip).items, on(clip).left.size], clip).toEqual([[], 0]);
   // An unknown function, a bad value or a unit with no size here: left out and said, what it's on coming in whole.

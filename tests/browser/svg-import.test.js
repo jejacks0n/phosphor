@@ -108,6 +108,8 @@ for (const [name, text] of [
   // A stroke box isn't the fill's grown by half the stroke: a butt cap stops at the line's end, a miter reaches past.
   ['a CSS inset on a butt-capped line and a mitered triangle', svg(`<path d="M15 50H85" fill="none" stroke="#203040" stroke-width="16" style="clip-path: inset(10%)"/>
     <path d="M115 85L150 15L185 85Z" ${CSS_PAINT} style="clip-path: inset(10%)"/>`, 'viewBox="0 0 200 100"')],
+  // A flat box (the line's fill box, 70 by 0) is worked out as any other: the circle is of 70 / √2, and cuts the line's ends.
+  ['a CSS circle on a line\'s flat fill box', svg('<path d="M15 50H85" fill="none" stroke="#203040" stroke-width="16" clip-path="circle(50%) fill-box"/>')],
   ['a CSS inset on a group', svg(`<g style="clip-path: inset(10%)"><rect x="5" y="5" width="40" height="40" ${CSS_PAINT}/><rect x="55" y="55" width="40" height="40" fill="#203040"/></g>`)],
   ['a CSS inset on the outermost svg', svg('<rect x="10" y="10" width="200" height="200" fill="#203040"/><circle cx="110" cy="110" r="60" fill="#e2604f"/>', 'viewBox="10 10 200 200" width="100" height="100" style="clip-path: inset(10% 20% 30% 40%)"')],
 ]) yardstick(name, text);
