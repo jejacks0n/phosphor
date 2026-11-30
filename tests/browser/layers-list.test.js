@@ -11,6 +11,7 @@ import { useDrawingStore } from '@/store/DrawingStore';
 import { MOST_LAYERS } from '@/document/layerInfo.js';
 import { ownsKey } from '@/lib/fields';
 import { useTextTool } from '@/composables/useTextTool';
+import { userEvent } from 'vitest/browser';
 
 let app = null, host = null;
 afterEach(() => {
@@ -415,6 +416,19 @@ test('↓ on a focused row focuses and picks the next, ↑ the one above, Home a
   pickOf(0).dispatchEvent(altDown);
   expect(altDown.defaultPrevented).toBe(false);
   expect(workspace.pickedLayer).toBe(top);
+});
+
+// A row picked with the pointer lets go of the focus, so the arrow keys go back to the art: they nudge a selection on the
+// layer just picked, where the row would walk the layers with them. A row reached by the keys keeps it.
+test('a row clicked lets go of the focus; a row walked to keeps it', async () => {
+  const { workspace } = await mount(({ project }) => project.addLayer('cells', 'edit'));
+  await userEvent.click(pickOf(1));
+  expect(workspace.pickedLayer).toBe('edit');
+  expect(document.activeElement).toBe(document.body);
+  pickOf(0).focus();
+  await key(pickOf(0), 'ArrowDown');
+  await nextTick();
+  expect(document.activeElement).toBe(pickOf(1));
 });
 
 test('for an artist End stops at the row above the base, which is off', async () => {

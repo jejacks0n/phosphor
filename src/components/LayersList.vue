@@ -48,6 +48,9 @@ const layers = computed(() => [...project.layers].reverse().map(({ id, kind, hid
 // A click picks the row; a click on the picked row's name renames it (a phone has no double-click). Enter and Space
 // press the row, not its name, so they only pick. The click a drag ends with picks nothing.
 function pick(layer, e) {
+  // Picked with the pointer (a click's detail counts presses; Enter and Space make none), the row lets go of the focus,
+  // so the arrow keys go back to the art and nudge a selection on the layer just picked. Reached by the keys, it walks.
+  if (e.detail) e.currentTarget.blur();
   if (layer.off || dragged) return;
   if (workspace.shownPick === layer.id && e.target.closest('span.name')) rename(layer);
   else workspace.pickLayer(layer.id);
