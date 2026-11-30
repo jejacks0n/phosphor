@@ -172,7 +172,7 @@ test('past the limits, nothing comes in, and it says by how much', async () => {
   toastMessage.value = null;
   expect(project.addSvg(many)).toEqual([]);
   expect(project.shapes.size).toBe(0);
-  expect(toastMessage.value).toContain(String(MOST_SHAPES + 6)); // and the file's group
+  expect(toastMessage.value).toContain(String(MOST_SHAPES + 5));
   expect(toastMessage.value).toContain(String(MOST_SHAPES));
   const long = svg(`<path d="M0 0 ${Array.from({ length: MOST_POINTS + 10 }, (_, i) => `L${i % 100} ${(i * 7) % 100}`).join(' ')}"/>`);
   expect(project.addSvg(long)).toEqual([]);
@@ -294,4 +294,16 @@ test('openSvgFile opens a file that only fits once its groups fold', async () =>
   await project.openSvgFile(new File([text], 'Many.svg', { type: 'image/svg+xml' }));
   expect([...project.shapes.values()].filter((record) => !isGroup(record))).toHaveLength(800);
   expect(groupsOf(project).some(([, record]) => record.name === 'Many')).toBe(true);
+});
+
+test('a file of exactly the most shapes opens with no file group, one fewer lands in one', async () => {
+  const rects = (n) => svg(Array.from({ length: n }, (_, i) => `<rect x="${i % 100}" width="1" height="1"/>`).join(''));
+  const { project } = await createTestApp();
+  await project.openSvgFile(new File([rects(MOST_SHAPES)], 'Flat.svg', { type: 'image/svg+xml' }));
+  expect(project.shapes.size).toBe(MOST_SHAPES);
+  expect(groupsOf(project)).toHaveLength(0);
+  await project.setBlankCanvas({ withLayer: true, cols: 160, rows: 200 });
+  project.addSvg(rects(MOST_SHAPES - 1), 'Flat.svg');
+  expect(project.shapes.size).toBe(MOST_SHAPES);
+  expect(groupsOf(project).map(([, record]) => record.name)).toEqual(['Flat']);
 });

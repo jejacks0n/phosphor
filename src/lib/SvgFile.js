@@ -384,7 +384,9 @@ export function readSvgFile(text) {
     const members = items.slice(at + 1).filter((item) => item.in === node.id);
     if (members.length > 1 || (members.length && (style.mask !== 'none' || style['clip-path'] !== 'none'))) return;
     items.splice(at, 1);
-    if (members.length) (node.in ? Object.assign(members[0], { in: node.in }) : delete members[0].in);
+    if (!members.length) return;
+    if (node.in) members[0].in = node.in;
+    else delete members[0].in;
   };
 
   const children = (el, ctx) => {
@@ -472,7 +474,7 @@ export const svgLeftOut = (left) => (left.size
 // Art as it comes in where there's room for `room` more records (groups count, as shapes do) and the group stepped into
 // is `depth` deep (0: none): everything in one group, the file's (marked file: true) unless the file is one group (it
 // is the file's, its clip kept) or one shape; then, folded into the group above, the groups that don't fit: the
-// deepest first while the records are more than room, and every one past MOST_GROUP_DEPTH. A clipped one folded for
+// deepest first, the file's group last, while the records are more than room, and every one past MOST_GROUP_DEPTH. A clipped one folded for
 // depth loses its clip, and the art's left says so. Pure.
 export function fitSvg(art, room, depth) {
   let items = art.items.map((item) => ({ ...item }));
@@ -491,7 +493,7 @@ export function fitSvg(art, room, depth) {
     if (group.clipped) left.add('clip');
     fold(group);
   }
-  const fits = groups.filter((group) => !folded.has(group.id) && !group.clipped && !group.file).sort((a, b) => level.get(b.id) - level.get(a.id));
+  const fits = groups.filter((group) => !folded.has(group.id) && !group.clipped).sort((a, b) => level.get(b.id) - level.get(a.id));
   for (const group of fits) {
     if (items.length - folded.size <= room) break;
     fold(group);
@@ -514,5 +516,5 @@ export function svgRefusal(art, room) {
     outlines = Math.max(outlines, item.outlines.length);
   }
   if (!art.truncated && art.items.length <= room && points <= MOST_POINTS && outlines <= MOST_OUTLINES) return null;
-  return t('vector.svgTooBig', { shapes: art.truncated ? `${art.items.length}+` : art.items.length, points, mostShapes: room, mostPoints: MOST_POINTS });
+  return t('vector.svgTooBig', { shapes: art.truncated ? `${shapes.length}+` : shapes.length, points, mostShapes: room, mostPoints: MOST_POINTS });
 }
