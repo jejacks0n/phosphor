@@ -430,6 +430,50 @@ test('a Figma frame comes in as a clipped group whose clip is the frame\'s recta
   expect(frame.in).toBe(art.items[0].id); // in the file's group
 });
 
+test('a CSS shape as a clip-path comes in as one clip, its box the stroke\'s unless it names one, and a bad one is left out and said', () => {
+  const STROKED = 'x="20" y="20" width="60" height="60" fill="red" stroke="blue" stroke-width="20"';
+  const on = (clip, attrs = STROKED, tag = 'rect') => readSvgFile(svg(`<${tag} ${attrs} style="clip-path: ${clip}"/>`));
+  const rect = [[[20, 20, 80, 80]]];
+  // The stroke's box (10 to 90) unless one is named: CSS's boxes as SVG's (border and margin the stroke's, padding and
+  // content the fill's), view-box the viewport's.
+  for (const [clip, box] of [['inset(10%)', [18, 18, 82, 82]], ['inset(10%) stroke-box', [18, 18, 82, 82]], ['inset(10%) border-box', [18, 18, 82, 82]],
+    ['inset(10%) margin-box', [18, 18, 82, 82]], ['inset(10%) fill-box', [26, 26, 74, 74]], ['inset(10%) content-box', [26, 26, 74, 74]],
+    ['INSET(10%) PADDING-BOX', [26, 26, 74, 74]], ['view-box inset(10%)', [10, 10, 90, 90]], ['inset(5px 10px 15px 20px) fill-box', [40, 25, 70, 65]],
+    ['circle(10px at 30px 40px) fill-box', [40, 50, 60, 70]], ['circle(closest-side at left 10px top 50%) fill-box', [20, 40, 40, 60]],
+    ['circle(25%) fill-box', [50 - 15, 50 - 15, 50 + 15, 50 + 15]], ['ellipse(10px 20% at right 10px bottom 0) fill-box', [60, 68, 80, 92]],
+    ['ellipse() fill-box', [20, 20, 80, 80]], ['polygon(0 0, 100% 0, 0 100%) fill-box', [20, 20, 80, 80]], ['path(\'M0 0H10V10Z\')', [10, 10, 20, 20]]]) {
+    const art = on(clip);
+    expect([art.left.size, clipGroups(art)], clip).toEqual([0, [[[box], rect]]]);
+    expect(Object.keys(art.items.find((item) => item.clip)).sort(), clip).toEqual(['clip', 'in', 'm', 'outlines', 'rule']);
+  }
+  // A butt-capped line's box is as long as the line, a square cap's longer; a group's is its shapes' together.
+  expect(clipGroups(on('inset(10%)', 'd="M20 50H80" stroke="blue" stroke-width="20"', 'path'))[0][0]).toEqual([[26, 42, 74, 58]]);
+  expect(clipGroups(on('inset(10%)', 'd="M20 50H80" stroke="blue" stroke-width="20" stroke-linecap="square"', 'path'))[0][0]).toEqual([[18, 42, 82, 58]]);
+  const group = readSvgFile(svg(`<g style="clip-path: inset(10%)"><rect width="40" height="40" stroke="blue" stroke-width="20"/><rect x="60" y="60" width="40" height="40"/></g>`));
+  expect(clipGroups(group)[0][0]).toEqual([[1, 1, 89, 89]]);
+  // The fill rule is polygon()'s or path()'s, else nonzero: clip-rule counts for none.
+  const rules = (clip) => on(clip, `${STROKED} clip-rule="evenodd"`).items.find((item) => item.clip).rule;
+  expect(['polygon(evenodd, 0 0, 10px 0, 0 10px)', 'polygon(0 0, 10px 0, 0 10px)', 'path(evenodd, \'M0 0H10V10Z\')', 'circle()'].map(rules)).toEqual(['evenodd', 'nonzero', 'evenodd', 'nonzero']);
+  // In the element's user space, after its transform; as a presentation attribute too.
+  expect(world(on('inset(10%)', `${STROKED} transform="translate(5 0)"`).items.find((item) => item.clip))).toEqual([[23, 18], [87, 18], [87, 82], [23, 82]]);
+  expect(clipGroups(readSvgFile(svg('<rect width="100" height="100" clip-path="inset(10px)"/>')))[0][0]).toEqual([[10, 10, 90, 90]]);
+  // A shape with no area hides it all.
+  for (const clip of ['inset(0 60% 0 60%)', 'circle(0)', 'polygon(0 0, 10px 10px)']) expect([on(clip).items, on(clip).left.size], clip).toEqual([[], 0]);
+  // An unknown function, a bad value or a unit with no size here: left out and said, what it's on coming in whole.
+  for (const clip of ['star(10%)', 'xywh(0 0 10px 10px)', 'inset(10)', 'inset()', 'inset(1px 2px 3px 4px 5px)', 'circle(1em)', 'circle(-10px)',
+    'circle(10px at)', 'circle(10px at top 20px)', 'ellipse(10px)', 'polygon(10% 10%, 20%)', 'polygon()', 'path(M0 0H10V10Z)', 'path(\'\')',
+    'circle(10px) fill-box view-box', 'circle(10px) nowhere-box', 'circle(10px) constructor', 'circle(10px at constructor)', 'inset(10% round -5px)']) {
+    const art = readSvgFile(svg(`<rect width="100" height="100" style="clip-path: ${clip}"/>`));
+    expect([art.items.map(boxes), [...art.left]], clip).toEqual([[[[0, 0, 100, 100]]], ['clip']]);
+  }
+});
+
+test('a CSS shape on the outermost svg is in its viewport, before the viewBox, the viewport its box', () => {
+  const art = fitSvg(readSvgFile(svg('<rect x="10" y="10" width="200" height="200"/>', 'viewBox="10 10 200 200" width="100" height="100" style="clip-path: inset(10% 20% 30% 40%)"')), 1000, 0);
+  expect(art.items[0]).toMatchObject({ file: true, clipped: true });
+  expect(clipGroups(art)[0][0]).toEqual([[40, 10, 80, 70]]);
+});
+
 // Put before the first test that loads the booleans (readySvg): a stub that rejects can't unload them.
 test('without paper.js, plain clips still come in', async () => {
   expect(booleansLoaded()).toBe(false);

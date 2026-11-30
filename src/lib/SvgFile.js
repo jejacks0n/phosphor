@@ -8,6 +8,7 @@
 // one that holds one thing (with no clip or mask of its own) is folded into it: the thing takes the group's place.
 // An element with a clip-path is a group marked clipped (a shape gets one of its own), its last members the clip path's
 // shapes as clips: { outlines, m, rule (the clip-rule), clip: true, in }, outlines only. Nested clip paths are nested groups.
+// A clip-path that's a CSS shape (circle() and the like, cssShape) is one clip, under its own fill rule.
 // A mask that only shows or hides is clips too, its group inside the clip-path's when there are both: its white shapes (or
 // under mask-type alpha, its painted ones), under their fill rule. The outermost svg's clip-path or mask clips a group of
 // everything. A clip path with its own clip-path, or a shape in it with one, and a mask with black in it, a shape across
@@ -197,6 +198,174 @@ function viewBoxMatrix(vb, w, h, par) {
 
 const href = (el) => el.getAttribute('href') ?? el.getAttributeNS(XLINK, 'href');
 
+const ellipseData = (cx, cy, rx, ry) => {
+  const arc = (x, y) => `A${rx} ${ry} 0 0 1 ${x} ${y}`;
+  return `M${cx + rx} ${cy}${arc(cx, cy + ry)}${arc(cx - rx, cy)}${arc(cx, cy - ry)}${arc(cx + rx, cy)}Z`;
+};
+
+// The box round outlines' stroke (pen: { width, cap, join, miter }) in their units, carried by m, as Chromium bounds a
+// stroke box: each segment's sides, its caps (butt, square, round), its joins (a miter's point within the limit, else a
+// bevel; round), a curve in steps. [x0, y0, x1, y1].
+// ponytail: a round join's or cap's circle is taken whole, a hair past where the stroke turns away from it.
+function strokeExtent(outlines, m, { width, cap, join, miter }) {
+  const r = width / 2, out = [];
+  const add = ([x, y], [dx, dy] = [0, 0], by = 1) => out.push([x + dx * by, y + dy * by]);
+  const circle = (p) => { for (let k = 0; k < 16; k++) add(p, [Math.cos((k * Math.PI) / 8), Math.sin((k * Math.PI) / 8)], r); };
+  for (const { closed, points } of outlines) {
+    // As a polyline, a curve in 16 steps, each point marked where the outline has one.
+    const line = points.length ? [[points[0][0], points[0][1], true]] : [];
+    for (let i = 0; i < (closed ? points.length : points.length - 1); i++) {
+      const [ax, ay, , , aox, aoy] = points[i], [bx, by, bix, biy] = points[(i + 1) % points.length];
+      if (!aox && !aoy && !bix && !biy) line.push([bx, by, true]);
+      else {
+        for (let k = 1; k <= 16; k++) {
+          const t = k / 16, u = 1 - t, at = (a, c1, c2, b) => u * u * u * a + 3 * u * u * t * c1 + 3 * u * t * t * c2 + t * t * t * b;
+          line.push([at(ax, ax + aox, bx + bix, bx), at(ay, ay + aoy, by + biy, by), k === 16]);
+        }
+      }
+    }
+    const segs = [];
+    for (let i = 0; i + 1 < line.length; i++) {
+      const a = line[i], b = line[i + 1], long = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (long > 1e-9) segs.push([a, b, [(b[0] - a[0]) / long, (b[1] - a[1]) / long]]);
+    }
+    if (!segs.length) continue;
+    for (const [a, b, [dx, dy]] of segs) for (const p of [a, b]) add(p, [-dy, dx], r), add(p, [dy, -dx], r);
+    segs.forEach(([, b, d], i) => {
+      const next = segs[i + 1] ?? (closed && segs[0]);
+      if (!next || !b[2]) return;
+      if (join === 'round') return circle(b);
+      const e = next[2], cos = d[0] * e[0] + d[1] * e[1], mid = [d[0] - e[0], d[1] - e[1]], long = Math.hypot(...mid);
+      const ratio = 1 / Math.sqrt((1 + cos) / 2); // a miter's length over the stroke's width
+      if (join === 'miter' && long > 1e-9 && ratio <= miter) add(b, mid, (r * ratio) / long);
+    });
+    if (closed) continue;
+    const [start, , d0] = segs[0], [, end, d1] = segs.at(-1);
+    if (cap === 'round') circle(start), circle(end);
+    else if (cap === 'square') {
+      for (const [p, [dx, dy], s] of [[start, d0, -1], [end, d1, 1]]) {
+        const q = [p[0] + s * dx * r, p[1] + s * dy * r];
+        add(q, [-dy, dx], r);
+        add(q, [dy, -dx], r);
+      }
+    }
+  }
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const [x, y] of out) {
+    const px = m[0] * x + m[2] * y + m[4], py = m[1] * x + m[3] * y + m[5];
+    [x0, y0, x1, y1] = [Math.min(x0, px), Math.min(y0, py), Math.max(x1, px), Math.max(y1, py)];
+  }
+  return [x0, y0, x1, y1];
+}
+
+// A CSS shape as clip-path has one (CSS Shapes 1: circle(), ellipse(), inset(), polygon(), path()), with an optional
+// box, as { outlines, m, rule } in the box's user space, { outlines: null } when it has no area (it hides everything),
+// or null when it can't be read (an unknown function, a bad value, a length in em or the like). boxOf(kind) gives the
+// box, [x, y, w, h] or null, for 'fill', 'stroke' or 'view'. As Chromium has them (each checked against its drawing):
+// with none named, the box is the stroke's (the fill's with no stroke); CSS's boxes are SVG's, border-box and
+// margin-box the stroke's, padding-box and content-box the fill's; view-box is the nearest viewport's, at its user
+// space's origin. A circle's percentage is of the box's diagonal over √2, an inset's round corners' of the box, and
+// polygon()'s and path()'s points are from the box's corner, path()'s unscaled. The rule is polygon()'s or path()'s,
+// else nonzero: clip-rule counts for none of them.
+const BOXES = { 'fill-box': 'fill', 'content-box': 'fill', 'padding-box': 'fill', 'stroke-box': 'stroke', 'border-box': 'stroke', 'margin-box': 'stroke', 'view-box': 'view' };
+const NUMBER_ONLY = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i;
+// A <length-percentage>: px, the absolute units, % of ref, or a unitless 0; else null.
+const lengthPercentage = (text, ref) => (NUMBER_ONLY.test(text) && Number(text) !== 0 ? null : length(text, ref));
+// A <position> (one, two or four values) as [x, y] in a w × h box, or null.
+function positionOf(tokens, w, h) {
+  const H = { left: 0, center: 0.5, right: 1 }, V = { top: 0, center: 0.5, bottom: 1 };
+  const x = (s) => (Object.hasOwn(H, s) ? H[s] * w : lengthPercentage(s, w)), y = (s) => (Object.hasOwn(V, s) ? V[s] * h : lengthPercentage(s, h));
+  let t = tokens.map((s) => s.toLowerCase()), at = null;
+  if (t.length === 1) at = t[0] === 'top' || t[0] === 'bottom' ? [w / 2, y(t[0])] : [x(t[0]), h / 2];
+  else if (t.length === 2) {
+    if (t[0] === 'top' || t[0] === 'bottom' || t[1] === 'left' || t[1] === 'right') {
+      if (!(Object.hasOwn(V, t[0]) && Object.hasOwn(H, t[1]))) return null; // swapped, keywords only
+      t = [t[1], t[0]];
+    }
+    at = [x(t[0]), y(t[1])];
+  } else if (t.length === 4) {
+    if (t[0] === 'top' || t[0] === 'bottom') t = [t[2], t[3], t[0], t[1]];
+    const dx = lengthPercentage(t[1], w), dy = lengthPercentage(t[3], h);
+    if (!['left', 'right'].includes(t[0]) || !['top', 'bottom'].includes(t[2]) || dx === null || dy === null) return null;
+    at = [t[0] === 'left' ? dx : w - dx, t[2] === 'top' ? dy : h - dy];
+  }
+  return at && at.every((v) => v !== null) ? at : null;
+}
+function cssShape(value, boxOf) {
+  const found = /^\s*(?:([a-z-]+)\s+)?(circle|ellipse|inset|polygon|path)\(([^)]*)\)\s*(?:([a-z-]+)\s*)?$/i.exec(value);
+  if (!found || (found[1] && found[4])) return null;
+  const named = (found[1] ?? found[4])?.toLowerCase(), kind = named ? Object.hasOwn(BOXES, named) && BOXES[named] : 'stroke', fn = found[2].toLowerCase(), args = found[3].trim();
+  const box = kind && boxOf(kind);
+  if (!box) return null;
+  const [bx, by, w, h] = box, none = { outlines: null };
+  const shape = (d, rule = 'nonzero', m = IDENTITY) => {
+    const outlines = parsePathData(d);
+    return outlines.length ? { outlines, m, rule } : null;
+  };
+  if (fn === 'path') {
+    const p = /^(?:(nonzero|evenodd)\s*,\s*)?(['"])(.*)\2$/is.exec(args);
+    return p && shape(p[3], p[1]?.toLowerCase(), translation(bx, by));
+  }
+  if (fn === 'polygon') {
+    const parts = args.split(',').map((s) => s.trim());
+    const rule = /^(nonzero|evenodd)$/i.test(parts[0]) ? parts.shift().toLowerCase() : 'nonzero';
+    const points = parts.map((part) => {
+      const [px, py, ...more] = part.split(/\s+/), x = lengthPercentage(px, w), y = py === undefined ? null : lengthPercentage(py, h);
+      return more.length || x === null || y === null ? null : [bx + x, by + y];
+    });
+    if (!points.length || points.includes(null)) return null;
+    return points.length < 3 ? none : shape(`M${points.join(' L')}Z`, rule) ?? none;
+  }
+  const tokens = args.split(/\s+/).filter(Boolean);
+  if (fn === 'inset') {
+    const round = tokens.findIndex((s) => s.toLowerCase() === 'round'), sides = round < 0 ? tokens : tokens.slice(0, round);
+    if (!sides.length || sides.length > 4) return null;
+    const [t, r = t, b = t, l = r] = sides, inset = [lengthPercentage(t, h), lengthPercentage(r, w), lengthPercentage(b, h), lengthPercentage(l, w)];
+    // Its corners' radii, as border-radius has them: up to four across, then after a slash up to four down.
+    let radii = [[0, 0], [0, 0], [0, 0], [0, 0]];
+    if (round >= 0) {
+      const [across, down = across, extra] = tokens.slice(round + 1).join(' ').split('/').map((s) => s.trim().split(/\s+/).filter(Boolean));
+      if (extra || !across?.length || across.length > 4 || !down.length || down.length > 4) return null;
+      const four = ([a, b2 = a, c = a, d = b2], ref) => [a, b2, c, d].map((s) => lengthPercentage(s, ref));
+      const rx = four(across, w), ry = four(down, h);
+      if ([...rx, ...ry].some((v) => v === null || v < 0)) return null;
+      radii = rx.map((v, i) => [v, ry[i]]);
+    }
+    if (inset.includes(null)) return null;
+    const x = bx + inset[3], y = by + inset[0], iw = w - inset[1] - inset[3], ih = h - inset[0] - inset[2];
+    if (iw <= 0 || ih <= 0) return none;
+    // Radii that overlap shrink together, by the most any side needs.
+    const [tl, tr, br, bl] = radii, f = Math.min(1, iw / (tl[0] + tr[0]), iw / (bl[0] + br[0]), ih / (tl[1] + bl[1]), ih / (tr[1] + br[1]));
+    // (a corner with either radius 0 is square)
+    const [[a, e], [b2, f2], [c, g], [d, k]] = radii.map(([u, v]) => (u && v ? [u * f, v * f] : [0, 0]));
+    const arc = (rx, ry, ex, ey) => (rx ? `A${rx} ${ry} 0 0 1 ${ex} ${ey}` : '');
+    return shape(`M${x + a} ${y}H${x + iw - b2}${arc(b2, f2, x + iw, y + f2)}V${y + ih - g}${arc(c, g, x + iw - c, y + ih)}`
+      + `H${x + d}${arc(d, k, x, y + ih - k)}V${y + e}${arc(a, e, x + a, y)}Z`) ?? none;
+  }
+  // circle() and ellipse(): radii, then at a position (the center by default).
+  const at = tokens.findIndex((s) => s.toLowerCase() === 'at'), radii = at < 0 ? tokens : tokens.slice(0, at);
+  const center = at < 0 ? [w / 2, h / 2] : positionOf(tokens.slice(at + 1), w, h);
+  if (!center) return null;
+  const [cx, cy] = center;
+  const radius = (s, near, far, ref) => {
+    const word = s?.toLowerCase() ?? 'closest-side';
+    const v = word === 'closest-side' ? near : word === 'farthest-side' ? far : lengthPercentage(s, ref);
+    return v === null || v < 0 ? null : v;
+  };
+  const sidesX = [Math.abs(cx), Math.abs(w - cx)], sidesY = [Math.abs(cy), Math.abs(h - cy)];
+  let rx, ry;
+  if (fn === 'circle') {
+    if (radii.length > 1) return null;
+    rx = ry = radius(radii[0], Math.min(...sidesX, ...sidesY), Math.max(...sidesX, ...sidesY), Math.hypot(w, h) / Math.SQRT2);
+  } else {
+    if (radii.length !== 0 && radii.length !== 2) return null;
+    rx = radius(radii[0], Math.min(...sidesX), Math.max(...sidesX), w);
+    ry = radius(radii[1], Math.min(...sidesY), Math.max(...sidesY), h);
+  }
+  if (rx === null || ry === null) return null;
+  return rx > 0 && ry > 0 ? shape(ellipseData(bx + cx, by + cy, rx, ry)) : none;
+}
+
 export function readSvgFile(text) {
   let doc;
   try {
@@ -350,8 +519,7 @@ export function readSvgFile(text) {
         ry ??= rx;
       }
       if (rx <= 0 || ry <= 0) return null;
-      const arc = (x, y) => `A${rx} ${ry} 0 0 1 ${x} ${y}`;
-      d = `M${cx + rx} ${cy}${arc(cx, cy + ry)}${arc(cx - rx, cy)}${arc(cx, cy - ry)}${arc(cx + rx, cy)}Z`;
+      d = ellipseData(cx, cy, rx, ry);
     } else if (name === 'line') d = `M${n('x1', vw)} ${n('y1', vh)}L${n('x2', vw)} ${n('y2', vh)}`;
     else {
       const v = numbers(el.getAttribute('points'));
@@ -363,16 +531,25 @@ export function readSvgFile(text) {
   };
 
   const pick = (value, allowed, fallback) => (allowed.includes(value) ? value : fallback);
+  const penOf = (style) => {
+    const miter = Number(style['stroke-miterlimit']);
+    return {
+      cap: pick(style['stroke-linecap'], ['butt', 'round', 'square'], 'butt'),
+      join: pick(style['stroke-linejoin'], ['miter', 'round', 'bevel'], 'miter'),
+      miter: Number.isFinite(miter) && miter >= 1 ? Math.min(100, miter) : 4,
+    };
+  };
   const addItem = (el, ctx, style) => {
     if (style.visibility === 'hidden' || style.visibility === 'collapse') return;
     if (items.length >= MOST_ITEMS) return void (truncated = true);
     const outlines = outlinesOf(el, ctx.vw, ctx.vh);
     if (!outlines) return;
-    // A box's or a clip path's: the outlines alone, whatever paints them (a clip's with the area its own clip-path leaves).
-    if (ctx.mode === 'box') return void items.push({ outlines, m: ctx.m });
-    if (ctx.mode === 'clip') return void items.push({ outlines, m: ctx.m, rule: pick(style['clip-rule'], ['nonzero', 'evenodd'], 'nonzero'), ...(ctx.clip && { area: ctx.clip }) });
     const diagonal = Math.hypot(ctx.vw, ctx.vh) / Math.SQRT2;
     const width = length(style['stroke-width'], diagonal) ?? 1;
+    // A box's or a clip path's: the outlines alone, whatever paints them (a clip's with the area its own clip-path leaves);
+    // a stroke box's with the stroke's pen, any stroke but none counting (a see-through one too), as Chromium has it.
+    if (ctx.mode === 'box') return void items.push({ outlines, m: ctx.m, ...(ctx.stroked && width > 0 && !/^none$/i.test(style.stroke) && { pen: { width, ...penOf(style) } }) });
+    if (ctx.mode === 'clip') return void items.push({ outlines, m: ctx.m, rule: pick(style['clip-rule'], ['nonzero', 'evenodd'], 'nonzero'), ...(ctx.clip && { area: ctx.clip }) });
     // A mask's: its fill, and whether it fades (an outline, less than opaque, more than a color: a pattern, a gradient,
     // markers), for maskClipsOf; a paint server isn't read, so nothing in it is said apart from the mask.
     if (ctx.mode === 'mask') {
@@ -391,13 +568,9 @@ export function readSvgFile(text) {
     if (!fill && !stroke) return;
     if (stroke && style['stroke-dasharray'] !== 'none' && numbers(style['stroke-dasharray']).some((v) => v > 0)) left.add('dash');
     if (['marker-start', 'marker-mid', 'marker-end'].some((k) => style[k] !== 'none')) left.add('marker');
-    const miter = Number(style['stroke-miterlimit']);
     items.push({
       outlines, m: ctx.m, fill, stroke, width: width > 0 ? width : 1,
-      rule: pick(style['fill-rule'], ['nonzero', 'evenodd'], 'nonzero'),
-      cap: pick(style['stroke-linecap'], ['butt', 'round', 'square'], 'butt'),
-      join: pick(style['stroke-linejoin'], ['miter', 'round', 'bevel'], 'miter'),
-      miter: Number.isFinite(miter) && miter >= 1 ? Math.min(100, miter) : 4,
+      rule: pick(style['fill-rule'], ['nonzero', 'evenodd'], 'nonzero'), ...penOf(style),
       ...(ctx.group && { in: ctx.group }),
     });
   };
@@ -449,18 +622,19 @@ export function readSvgFile(text) {
   // An element's style as its ancestors give it, for one drawn only where it's used (a clip path).
   const styleOf = (el) => computed(el, el.parentElement?.namespaceURI === SVG ? styleOf(el.parentElement) : null);
   // The element's bounding box in own (its user space in the art's), as objectBoundingBox has it: its outlines', no
-  // stroke, clip or mask (ctx: the one it's drawn under); the outermost svg's is its viewport, as Chromium has it.
-  // [w, 0, 0, h, x, y], or null when it's flat or has none.
-  const boxOf = (el, own, ctx) => {
+  // stroke, clip or mask (ctx: the one it's drawn under), or with stroked, its strokes' too; the outermost svg's is its
+  // viewport, as Chromium has it. [w, 0, 0, h, x, y] (flat, with flat), or null when it's flat or has none.
+  const boxOf = (el, own, ctx, { stroked = false, flat = false } = {}) => {
     if (el === root) return [ctx.vw, 0, 0, ctx.vh, 0, 0];
     const back = invert(own);
     if (!back.every(Number.isFinite)) return null;
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-    for (const { outlines, m } of collect(() => draw(el, { ...ctx, mode: 'box', clip: null }))) {
-      const [first, ...rest] = outlines, b = curveBounds({ points: first.points, closed: first.closed, more: rest.map((o) => [o.closed, o.points]), m: multiply(back, m) });
-      [x0, y0, x1, y1] = [Math.min(x0, b.x0), Math.min(y0, b.y0), Math.max(x1, b.x1), Math.max(y1, b.y1)];
+    for (const { outlines, m, pen } of collect(() => draw(el, { ...ctx, mode: 'box', clip: null, stroked }))) {
+      const [first, ...rest] = outlines, to = multiply(back, m), b = curveBounds({ points: first.points, closed: first.closed, more: rest.map((o) => [o.closed, o.points]), m: to });
+      const [sx0, sy0, sx1, sy1] = pen ? strokeExtent(outlines, to, pen) : [b.x0, b.y0, b.x1, b.y1];
+      [x0, y0, x1, y1] = [Math.min(x0, b.x0, sx0), Math.min(y0, b.y0, sy0), Math.max(x1, b.x1, sx1), Math.max(y1, b.y1, sy1)];
     }
-    return x1 - x0 > 0 && y1 - y0 > 0 ? [x1 - x0, 0, 0, y1 - y0, x0, y0] : null;
+    return flat ? (x1 >= x0 && y1 >= y0 ? [x1 - x0, 0, 0, y1 - y0, x0, y0] : null) : x1 - x0 > 0 && y1 - y0 > 0 ? [x1 - x0, 0, 0, y1 - y0, x0, y0] : null;
   };
   // The clip path or mask (kind) url(#id) names, if it can be reached from ctx (no loops, no deeper than uses go).
   const referred = (value, kind, ctx) => {
@@ -478,6 +652,15 @@ export function readSvgFile(text) {
   // box's), each a clip with its whole transform. With its own clip-path, or a shape in it with one, it's one clip of its
   // region, in the art's units (the booleans, loaded by readySvg: without them, it can't be read).
   function clipsOf(value, el, own, ctx) {
+    if (!/^url\(/i.test(value)) {
+      const shape = cssShape(value, (kind) => {
+        if (kind === 'view' || el === root) return [0, 0, ctx.vw, ctx.vh];
+        const box = boxOf(el, own, ctx, { stroked: kind === 'stroke', flat: true });
+        return box && [box[4], box[5], box[0], box[3]];
+      });
+      if (!shape) return undefined;
+      return shape.outlines ? [{ ...shape, m: multiply(own, shape.m) }] : [];
+    }
     const ref = referred(value, 'clipPath', ctx);
     if (!ref || styleOf(ref).display === 'none') return undefined; // one not displayed clips nothing, as Chromium has it
     let into = multiply(own, transformOf(ref.getAttribute('transform')));
