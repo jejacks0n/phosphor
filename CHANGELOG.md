@@ -8,7 +8,10 @@ under Unreleased.
 
 ### Added
 
-- An SVG's groups come in as groups. The whole file lands in one group named after it (a file that is one group lands as that group, named for the file; a file of one shape lands as that shape), with the file's own groups inside, named by their Inkscape label, `data-name` or id. Groups that wouldn't fit under the limits are folded into the one above them before the file is refused.
+- An SVG's groups come in as groups. The whole file lands in one group named after it (a file that is one group lands as
+  that group, named for the file; a file of one shape lands as that shape), with the file's own groups inside, named by
+  their Inkscape label, `data-name` or id. Groups that wouldn't fit under the limits are folded into the one above them
+  before the file is refused.
 - An SVG's clip paths come in as clips you can step into and edit: a clipped shape, group or `use` lands as a clipped
   group, the clip path's shapes its clips, so art from design tools (a Figma frame, an Illustrator clip group) looks as
   it did, outlines crossing the clip's edge included. One with no name from the file is "Clip n", as Make clip names
