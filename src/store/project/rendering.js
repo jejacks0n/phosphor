@@ -44,7 +44,7 @@ function countedLayers(project) {
   const { layers } = project;
   if (project.quantize !== 'count' || !project._shapeLayer || project._artInside) return [];
   const all = lowerGroup(layers, project.baseChars), shown = project.lowerGroup;
-  if (!all.upper.length && !layers.some((layer) => layer.hidden)) return [];
+  if (!all.upper.length && !layers.some((layer) => layer.hidden) && !(all.cells && project.cellsOf(all.cells).size)) return [];
   let byLayer = null; // the shapes each vector layer draws, made when a scratch layer needs them
   const shapesOn = (ids) => {
     byLayer ??= [...shownShapes(project.shapes, project.pixelAspect)];
@@ -56,9 +56,9 @@ function countedLayers(project) {
     lower.set(shapesOn(all.vectors), (shape) => layers.findIndex((layer) => layer.id === (shape.layer ?? 'vector')), project.pixelAspect);
   }
   const counted = [{ layer: lower.drawsShapes ? lower : project.baseLayer }];
-  if (all.cells) counted.push({ paint: project.paintOf(all.cells) });
+  if (all.cells) counted.push({ paint: project.paintOf(all.cells), cells: project.cellsOf(all.cells) });
   for (const id of all.upper) {
-    if (project.layerById(id).kind === 'cells') counted.push({ paint: project.paintOf(id) });
+    if (project.layerById(id).kind === 'cells') counted.push({ paint: project.paintOf(id), cells: project.cellsOf(id) });
     else if (shown.upper.includes(id)) counted.push({ layer: project._upperShapes.get(id) });
     else {
       const alone = new ShapeLayer(null);

@@ -609,11 +609,13 @@ before: [Tool Keys](#tool-keys)):
   every layer, so a `.ans` export always fits it. Paint and shapes show in the palette's colors in the PIXEL view too,
   on every layer, so they show there in the color of the swatch you painted with (characters show there as they look,
   their two colors blended).
-- **Limited Count**: The colors are picked from everything you see (the picture, your base edits and your paint), so a
-  color you paint with gets a place in the palette. The palette updates when you finish a stroke or a shape: while
-  you're painting, the picture holds still and your stroke shows in its own colors. When the picture has no more
-  colors than the number you set, it keeps exactly its own; when there are more, a new color can move some untouched
-  cells to a neighboring palette color as the palette rebalances. Typed cells' colors don't count toward it yet.
+- **Limited Count**: The colors are picked from everything you see (the picture, your base edits, your paint and the
+  characters on your layers, their color and background both), so a color you paint or type with gets a place in the
+  palette, and art opened to edit keeps its colors as it does drawn on top. The palette updates when you finish a
+  stroke, a shape or a run of typing: while you're painting, the picture holds still and your stroke shows in its own
+  colors, and while you type, a color the palette doesn't have yet shows as its nearest one until you pause. When the
+  picture has no more colors than the number you set, it keeps exactly its own; when there are more, a new color can
+  move some untouched cells to a neighboring palette color as the palette rebalances.
 - **Animation**: In an [animation](animation.md) there's one palette for the whole movie, picked from every frame, so
   colors stay put from frame to frame.
 

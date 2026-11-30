@@ -125,17 +125,18 @@ export default class FrameBuilder {
 
   // The Number palette for a whole movie: what each frame counts, as one picture. Each frame counts what a still's
   // palette is picked from (Renderer.countCanvas): its unsnapped output, or, while anything is hidden or above the lower
-  // group, the picture with every layer over it, hidden ones too (#every). resolved: every frame's.
+  // group or the frame has characters on a layer, the picture with every layer over it, hidden ones too (#every), and
+  // the layers' characters. resolved: every frame's.
   // ponytail: holds every frame's pixels at once while it picks, so this is what the frame limit protects.
   moviePalette(resolved, params) {
     const renderer = this.#renderer, { cols, rows } = params, size = cols * rows * 4, every = this.#every;
     const all = new Uint8ClampedArray(size * resolved.length);
     renderer.usePalette([]); // none to snap to, and none to pick
     const paint = () => new PaintLayer({ cols, rows, scale: 1 });
-    const scratch = every && { // each frame's layers loaded into these in turn
+    const scratch = { // each frame's layers loaded into these in turn
       shapes: renderer.baseLayer ? new ShapeLayer(renderer.baseLayer) : null, // the base shown: it's counted
       paint: paint(),
-      upper: every.upper.map(({ kind }) => {
+      upper: (every?.upper ?? []).map(({ kind }) => {
         if (kind === 'cells') return paint();
         const layer = new ShapeLayer(null);
         layer.grid(cols, rows, this.#paintScale ?? renderer.baseLayer?.scale ?? 1);
@@ -143,10 +144,12 @@ export default class FrameBuilder {
       }),
     };
     resolved.forEach((each, at) => {
-      if (every) renderer.everyLayer = this.#counted(this.#split(each, every), every, scratch, params);
+      const split = this.#split(each, every);
+      // A frame with characters on its lower layer is counted layer by layer too: its output doesn't hold them.
+      if (every || cellsIn(split.states).size) renderer.everyLayer = this.#counted(split, every ?? { upper: [] }, scratch, params);
       else {
-        const { states, shapes } = this.#split(each);
-        this.#compositeLower(states, shapes, params);
+        renderer.everyLayer = [];
+        this.#compositeLower(split.states, split.shapes, params);
       }
       all.set(ctx2d(renderer.countCanvas(params)).getImageData(0, 0, cols, rows).data, at * size);
     });
@@ -161,7 +164,7 @@ export default class FrameBuilder {
     scratch.paint.loadGrid(paintImage(states, params.cols, params.rows));
     return [
       { layer: scratch.shapes?.drawsShapes ? scratch.shapes : this.#renderer.baseLayer },
-      { paint: scratch.paint },
+      { paint: scratch.paint, cells: cellsIn(states) },
       ...every.upper.map(({ id, kind }, at) => {
         const layer = scratch.upper[at], own = upper.get(id) ?? NO_SHAPES;
         if (kind === 'vector') {
@@ -169,7 +172,7 @@ export default class FrameBuilder {
           return { layer };
         }
         layer.loadGrid(paintImage(own, params.cols, params.rows));
-        return { paint: layer };
+        return { paint: layer, cells: cellsIn(own) };
       }),
     ];
   }
