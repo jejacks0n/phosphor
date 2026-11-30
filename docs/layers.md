@@ -28,7 +28,8 @@ shows while your art is showing. With nothing open, or on SAUCE, it says "Layers
     layers, so you stay in the ANSI view with the cursor where it was.
   - **Walking the Rows**: With a row focused (**Tab** to it), **↑** and **↓** select the row above or below as they go,
     and **Home** and **End** the top and the bottom (passing a row that's off). **←** and **→** do nothing there. Focus
-    stays in the list, so Edit Mode's cursor doesn't move.
+    stays in the list, so Edit Mode's cursor doesn't move. A row clicked or tapped doesn't keep the focus, so the arrow
+    keys go back to the art and nudge a selection on the layer just picked.
 - **What Tools Act On**: Every drawing tool acts on the selected layer, the base too
   ([Drawing on the Base](#drawing-on-the-base)), and every tool is offered whichever layer is selected.
   The [Select tool](#the-select-tool) and the [Magic Wand](#the-magic-wand) act on the selected layer too, unless
