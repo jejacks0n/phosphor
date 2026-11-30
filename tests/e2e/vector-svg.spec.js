@@ -79,3 +79,45 @@ test('a broken SVG says so and changes nothing', async ({ page }) => {
   expect(await store(page, 'project', (p) => p.cells.map((c) => c.char).join(''))).toBe(before);
   await expect(tab(page, 'ANSI')).toHaveAttribute('aria-selected', 'true');
 });
+
+// What the fixture comes in as: a clipped group each for Figma's frame, its alpha mask, Illustrator's use, the box's
+// units and the luminance mask's region, in the file's group.
+async function clipsAndMasks(page) {
+  await expect(tab(page, 'VECTOR')).toHaveAttribute('aria-selected', 'true');
+  await settled(page);
+  await expect(toast(page)).toHaveCount(0); // nothing left out: the region clips needed paper.js loaded first
+  const state = await store(page, 'project', (p) => ({
+    clips: [...p.shapes.values()].filter((s) => s.clip).length,
+    groups: [...p.shapes.values()].filter((s) => s.group).length,
+    file: [...p.shapes.entries()].filter(([, s]) => s.group && !s.in).map(([key, s]) => [key, s.name]),
+  }));
+  expect(state.clips).toBe(5);
+  expect(state.groups).toBe(6);
+  expect(state.file).toHaveLength(1);
+  expect(state.file[0][1]).toBe('clips-and-masks');
+  expect(await store(page, 'workspace', (w) => [...w.vectorSelected])).toEqual([state.file[0][0]]);
+}
+
+test('an SVG of clips and masks opens as one group with its clips, nothing left out, and a double-click steps in', async ({ page }) => {
+  await page.goto('/');
+  await imageInput(page).setInputFiles(fixture('svg/clips-and-masks.svg'));
+  await clipsAndMasks(page);
+
+  // A double-click on the picture steps into the file's group, and again into a clipped one, where its clip is dotted.
+  const box = await page.locator('.vector-overlay').boundingBox();
+  await page.waitForTimeout(600);
+  await page.mouse.dblclick(box.x + box.width * 0.25, box.y + box.height * 0.3);
+  await expect(page.locator('.group-tag')).toBeVisible();
+  expect(await store(page, 'workspace', (w) => w.groupPath.length)).toBe(1);
+  await page.waitForTimeout(600);
+  await page.mouse.dblclick(box.x + box.width * 0.25, box.y + box.height * 0.3);
+  await expect.poll(() => store(page, 'workspace', (w) => w.groupPath.length)).toBe(2);
+  await expect(page.locator('.vector-overlay path.clipping').first()).toBeVisible();
+});
+
+test('an SVG of clips and masks dropped over a drawing adds the same, its region clips worked out', async ({ page }) => {
+  await openApp(page);
+  await dropOn(page, '.ansi-editor .display', readFileSync(fixture('svg/clips-and-masks.svg')), 'clips-and-masks.svg');
+  await question(page).getByRole('button', { name: /Add to this drawing/ }).click();
+  await clipsAndMasks(page);
+});
