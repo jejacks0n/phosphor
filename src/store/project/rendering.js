@@ -44,7 +44,8 @@ function countedLayers(project) {
   const { layers } = project;
   if (project.quantize !== 'count' || !project._shapeLayer || project._artInside) return [];
   const all = lowerGroup(layers, project.baseChars), shown = project.lowerGroup;
-  if (!all.upper.length && !layers.some((layer) => layer.hidden) && !(all.cells && project.cellsOf(all.cells).size)) return [];
+  // Characters, on a layer or pinned on the base, count only the colors that show, which the output doesn't know
+  if (!all.upper.length && !layers.some((layer) => layer.hidden) && !(all.cells && project.cellsOf(all.cells).size) && !project.baseRecords.pins.size) return [];
   let byLayer = null; // the shapes each vector layer draws, made when a scratch layer needs them
   const shapesOn = (ids) => {
     byLayer ??= [...shownShapes(project.shapes, project.pixelAspect)];

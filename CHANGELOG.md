@@ -105,8 +105,10 @@ under Unreleased.
 
 - A **Limited count** palette now counts the characters on your layers, their color and background both. An `.ans`
   opened with **Edit artwork** came out all black under Limited count, as the palette was picked from the black base
-  under it alone, and a character you typed showed in the nearest color the picture had rather than its own. Drawings
-  with characters on a layer can pick slightly different colors now.
+  under it alone, and a character you typed showed in the nearest color the picture had rather than its own. A color
+  that doesn't show (a space's color, a `█`'s background) isn't counted, on a layer or the base, so art drawn on top
+  no longer gives a palette place to the gray of its blank cells. Drawings with characters can pick slightly different
+  colors now.
 - Zooming the ANSI view with an 8×14 bitmap font (or any font whose shape has no whole step, as 8×12 and 9×16) now
   grows its cells both ways together. Every few steps a cell got wider without getting taller, so the art wobbled
   between squatter and taller as you zoomed.

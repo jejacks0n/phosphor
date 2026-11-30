@@ -145,8 +145,9 @@ export default class FrameBuilder {
     };
     resolved.forEach((each, at) => {
       const split = this.#split(each, every);
-      // A frame with characters on its lower layer is counted layer by layer too: its output doesn't hold them.
-      if (every || cellsIn(split.states).size) renderer.everyLayer = this.#counted(split, every ?? { upper: [] }, scratch, params);
+      // A frame with characters on its lower layer or the base is counted layer by layer too: its output doesn't hold
+      // them, or not as they show.
+      if (every || renderer.baseRecords.pins.size || cellsIn(split.states).size) renderer.everyLayer = this.#counted(split, every ?? { upper: [] }, scratch, params);
       else {
         renderer.everyLayer = [];
         this.#compositeLower(split.states, split.shapes, params);

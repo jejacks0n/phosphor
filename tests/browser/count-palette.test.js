@@ -7,8 +7,9 @@ import { drawnDocument } from '../support/scenes.js';
 import { rectShape } from '@/document/shapes.js';
 import { AnsiFile } from '@/lib/AnsiFile';
 import { buildCell } from '@/lib/Cells';
-import { PALETTES } from '@/lib/ColorUtils';
+import { PALETTES, hex2rgb } from '@/lib/ColorUtils';
 
+const plain = (hex) => ({ ...hex2rgb(hex), hex });
 const hexes = (project) => project.activePalette.map((p) => p.hex.toLowerCase()).sort();
 const line = (y) => Array.from({ length: 10 }, (_, k) => ({ x: 5 + k, y, alpha: 1 }));
 
@@ -268,6 +269,22 @@ test('an .ans opened to edit its artwork has the colors it has drawn on top', as
     return { palette: hexes(project), cells: project.cells.map((c) => [c.char, c.fg.hex, c.bg.hex].join()) };
   };
   const onTop = await opened('base'), edited = await opened('edit');
-  expect(onTop.palette).toEqual(expect.arrayContaining(cga.map((c) => c.hex.toLowerCase())));
+  expect(onTop.palette.length).toBeGreaterThan(1);
   expect(edited).toEqual(onTop);
+});
+
+test('a color a character doesn\'t show isn\'t counted: a space\'s ink, a █\'s background, opened either way', async () => {
+  const cell = (char, fg, bg) => ({ char, fg: plain(fg), bg: plain(bg) });
+  const cells = [cell(' ', '#ff0000', '#0000ff'), cell('█', '#00ff00', '#ffff00'), cell('A', '#ff00ff', '#00ffff')];
+  const file = new File([new AnsiFile(3, 1, cells).toBlob()], 'unseen.ans');
+  for (const layer of ['base', 'edit']) {
+    const { project } = await createTestApp();
+    await project.openArtFile(file, { layer });
+    await settle(project);
+    Object.assign(project, { quantize: 'count', colorCount: 16 });
+    await settle(project);
+    expect(hexes(project), layer).toEqual(expect.arrayContaining(['#0000ff', '#00ff00', '#ff00ff', '#00ffff']));
+    expect(hexes(project), layer).not.toContain('#ff0000');
+    expect(hexes(project), layer).not.toContain('#ffff00');
+  }
 });

@@ -587,18 +587,38 @@ export default class Renderer {
     ctx.fillStyle = 'black';
     ctx.fillRect(0, 0, w, h);
     ctx.drawImage(this.#pictureCanvas, 0, 0, w, h, 0, 0, w, h);
-    for (const { layer, paint, cells } of this.everyLayer) {
+    this.everyLayer.forEach(({ layer, paint, cells }, at) => {
       if (paint?.hasPaint) this.#drawLayerArea(ctx, paint, params, area);
       if (cells?.size) layCells(ctx, cells, params);
-      if (!layer?.hasPaint) continue;
-      if (layer === this.#base) {
-        this.#drawBase(ctx, layer, params, area);
-        continue;
+      if (!layer?.hasPaint) return;
+      if (layer === this.#base) this.#drawBase(ctx, layer, params, area);
+      else {
+        layer.sync?.();
+        layOver(ctx, this.#upperGrid(layer, params).data, area);
       }
-      layer.sync?.();
-      layOver(ctx, this.#upperGrid(layer, params).data, area);
-    }
+      if (!at) this.#seenPins(ctx, layer); // the base, with any shapes over it
+    });
     return this.#count;
+  }
+
+  // The base's pinned characters as countCanvas counts them, once the base (layer, any shapes over it) is laid on ctx:
+  // a pin holds its background in its top pixel and its ink in the bottom one, and where one of them doesn't show (a
+  // space's ink, a █'s background: showsOnly) the cell counts the one that does in both. Not where a shape reaches.
+  #seenPins(ctx, layer) {
+    const { pins } = this.baseRecords;
+    if (!pins.size) return;
+    const { width: w, height: h } = ctx.canvas;
+    let image = null;
+    for (const [key, char] of pins) {
+      const only = showsOnly(char);
+      if (!only) continue;
+      const { col, row } = parseKey(key);
+      if (col >= w || 2 * row + 1 >= h || layer.charAt?.(col, row) !== undefined) continue;
+      image ??= ctx.getImageData(0, 0, w, h);
+      const top = (2 * row * w + col) * 4, bottom = top + w * 4, [from, to] = only === 'bg' ? [top, bottom] : [bottom, top];
+      image.data.copyWithin(to, from, from + 4);
+    }
+    if (image) ctx.putImageData(image, 0, 0);
   }
 
   // The base layer at grid resolution, the way the pipeline draws the picture: every pixel through
@@ -1811,8 +1831,9 @@ function layOver(ctx, image, { x, y, w, h }, ox = 0, oy = 0) {
 
 // A cells layer's characters of someone's own (cells: its map) laid over ctx for the Number palette to count: each cell's
 // background in its top grid pixel and its ink in the bottom one, as writeBaseCells stores a pinned character, so art
-// opened to edit counts the colors it counts drawn on top. Each color as it shows, through the color adjustments, as
-// paint is counted. A color left empty (null) shows what's under, so it's skipped.
+// opened to edit counts the colors it counts drawn on top; a color that doesn't show (showsOnly) gives way to the other,
+// as a pin's does (#seenPins). Each color as it shows, through the color adjustments, as paint is counted. A color left
+// empty (null) shows what's under, so it's skipped.
 function layCells(ctx, cells, params) {
   const { width: w, height: h } = ctx.canvas, image = ctx.getImageData(0, 0, w, h), d = image.data, shown = new Map();
   const put = (x, y, hex) => {
@@ -1825,11 +1846,19 @@ function layCells(ctx, cells, params) {
   for (const [key, entry] of cells) {
     const own = ownEntry(entry, params.renderStyle);
     if (!own) continue;
-    const { col, row } = parseKey(key);
-    put(col, 2 * row, own.bg);
-    put(col, 2 * row + 1, own.fg);
+    const { col, row } = parseKey(key), only = showsOnly(own.char);
+    put(col, 2 * row, only === 'fg' ? own.fg : own.bg);
+    put(col, 2 * row + 1, only === 'bg' ? own.bg : own.fg);
   }
   ctx.putImageData(image, 0, 0);
+}
+
+// Which of a character's two colors alone shows, when only one does: 'bg' for one with no ink (a space), 'fg' for one
+// inked all over (█); null when both show. The Number palette counts only what shows.
+function showsOnly(char) {
+  const [top, bottom] = coverageOf(char);
+  if (!top && !bottom) return 'bg';
+  return top >= 1 && bottom >= 1 ? 'fg' : null;
 }
 
 // A rect ({ x, y, w, h }) of rows (RGBA bytes, rect.w wide) put into a width-wide image's bytes.
