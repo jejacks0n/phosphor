@@ -2,7 +2,7 @@
 // paint, and what couldn't come in noted. Parsed as data, never put in the page.
 import { test, expect, vi } from 'vitest';
 import { readSvgFile, readySvg, fitSvg, isSvgFile } from '@/lib/SvgFile.js';
-import { booleansLoaded } from '@/lib/shapeBooleans.js';
+import { booleansLoaded, loadBooleans } from '@/lib/shapeBooleans.js';
 import { IDENTITY, apply } from '@/document/shapes.js';
 import { MOST_GROUP_DEPTH } from '@/document/groups.js';
 import clips from '../fixtures/svg/clips-and-masks.svg?raw';
@@ -11,6 +11,8 @@ import mark from '../fixtures/svg/belle-verriere-mark.svg?raw';
 import logo from '../fixtures/svg/belle-verriere-logo.svg?raw';
 import gradients from '../fixtures/svg/gradients.svg?raw';
 import { multiply, rotation } from '@/document/shapes.js';
+
+vi.mock('@/lib/shapeBooleans.js', { spy: true }); // so a test can have paper.js fail to load
 
 const svg = (body, attrs = 'viewBox="0 0 100 100"') => `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" ${attrs}>${body}</svg>`;
 // What a read draws, its groups left out.
@@ -428,14 +430,48 @@ test('a Figma frame comes in as a clipped group whose clip is the frame\'s recta
   expect(frame.in).toBe(art.items[0].id); // in the file's group
 });
 
-test('the clips-and-masks fixture: its clip paths as design tools write them come in as clipped groups, its masks still left out', () => {
+// Put before the first test that loads the booleans (readySvg): a stub that rejects can't unload them.
+test('without paper.js, plain clips still come in', async () => {
+  expect(booleansLoaded()).toBe(false);
+  vi.mocked(loadBooleans).mockRejectedValueOnce(new Error('offline'));
+  await readySvg(svg('<rect mask="url(#m)"/>'));
+  expect(booleansLoaded()).toBe(false);
+  // A plain clip path, a white mask and an alpha one, wholly inside their rectangles: their shapes are the clips.
+  for (const defs of [HALF, '<mask id="half"><rect width="50" height="100" fill="white"/></mask>', '<mask id="half" mask-type="alpha"><rect width="50" height="100" fill="#D9D9D9"/></mask>']) {
+    const art = readSvgFile(svg(`${defs}<rect width="100" height="100" ${defs.startsWith('<mask') ? 'mask' : 'clip-path'}="url(#half)"/>`));
+    expect(clipGroups(art), defs).toEqual([[[[0, 0, 50, 100]], [[[0, 0, 100, 100]]]]]);
+    expect(art.left.size, defs).toBe(0);
+  }
+  // What needs a region: black under luminance, a shape across the mask's rectangle, a shape in it with its own clip, a
+  // clip path with its own: left out, what it's on whole, and said.
+  for (const [defs, on, kind] of [
+    ['<mask id="m"><rect width="100" height="100" fill="white"/><rect x="50" width="50" height="100"/></mask>', 'mask', 'mask'],
+    ['<mask id="m"><rect x="-50" y="-50" width="200" height="200" fill="white"/></mask>', 'mask', 'mask'],
+    [`${HALF}<mask id="m"><rect width="100" height="100" fill="white" clip-path="url(#half)"/></mask>`, 'mask', 'mask'],
+    [`${HALF}<clipPath id="m" clip-path="url(#half)"><rect width="100" height="40"/></clipPath>`, 'clip-path', 'clip'],
+  ]) {
+    const art = readSvgFile(svg(`${defs}<rect width="100" height="100" ${on}="url(#m)"/>`));
+    expect(art.items.map(boxes), defs).toEqual([[[0, 0, 100, 100]]]);
+    expect([...art.left], defs).toEqual([kind]);
+  }
+});
+
+test('the clips-and-masks fixture: its clip paths and masks as design tools write them come in as clipped groups, nothing left out', async () => {
+  await readySvg(clips);
   const art = readSvgFile(clips);
-  expect([...art.left]).toEqual(['mask']);
-  expect(clipGroups(art)).toEqual([
+  expect(art.left.size).toBe(0);
+  const groups = clipGroups(art);
+  expect(groups).toEqual([
     [[[10, 10, 70, 70]], [[[10, 10, 70, 70]], [[42, 42, 86, 86]], [[0, 0, 56, 56]]]], // Figma's frame
+    [[[10, 76, 90, 116]], [[[10, 76, 50, 116]], [[50, 76, 90, 116]]]], // Figma's alpha mask: its ellipse, the clip
     [[[110, 10, 160, 55]], [[[100, 0, 170, 30]], [[100, 30, 170, 60]]]], // Illustrator's, by its class, a use of a path
     [[[170, 10, 198, 38]], [[[166, 10, 194, 38]]]], // in the box's units, moved 4 in the user space
+    [expect.any(Array), [[[120, 70, 180, 110]]]], // a luminance mask with a black window: one clip of its region
   ]);
+  // The window's region: the mask's rectangle (10% round the panel's box) less the window, one evenodd clip.
+  expect(groups[4][0].sort()).toEqual([[114, 66, 186, 114], [128, 78, 172, 102]]);
+  const window = art.items.filter((item) => item.clip).at(-1);
+  expect(window).toMatchObject({ m: IDENTITY, rule: 'evenodd', clip: true });
 });
 
 test('fitSvg folds a clipped group only past the depth, its clips with it, and says so', () => {
@@ -507,4 +543,126 @@ test('past room, fitSvg folds the clipped groups too once every other has, inner
   const fitted = fitSvg(nested, 4, 0);
   expect(fitted.items.map((item) => (item.group ? 'group' : item.clip ? 'clip' : 'shape'))).toEqual(['group', 'shape', 'shape', 'clip']);
   expect(fitted.items[0]).toMatchObject({ file: true, clipped: true });
+});
+
+test('a mask that shows comes in as clips, one that hides as its region', async () => {
+  await readySvg(svg('<rect mask="url(#m)"/>'));
+  const on = (defs, el = '<rect width="100" height="100" fill="red" mask="url(#m)"/>') => readSvgFile(svg(`${defs}${el}`));
+  // White shapes under luminance (the default), wholly inside the mask's rectangle: the shapes themselves, as clips with no
+  // paint, under their fill rule, a circle's curves kept. A group in a mask counts, as it doesn't in a clip path.
+  const white = on('<mask id="m"><rect x="10" y="10" width="30" height="30" fill="white"/><g fill="#fff"><circle cx="70" cy="70" r="10"/></g><path fill="white" fill-rule="evenodd" d="M50 0H60V10H50Z M52 2H58V8H52Z"/></mask>');
+  expect(clipGroups(white)).toEqual([[[[10, 10, 40, 40], [60, 60, 80, 80], [50, 0, 60, 10], [52, 2, 58, 8]], [[[0, 0, 100, 100]]]]]);
+  const shows = white.items.filter((item) => item.clip);
+  expect(shows.map((item) => [Object.keys(item).sort(), item.rule])).toEqual([
+    [['clip', 'in', 'm', 'outlines', 'rule'], 'nonzero'], [['clip', 'in', 'm', 'outlines', 'rule'], 'nonzero'], [['clip', 'in', 'm', 'outlines', 'rule'], 'evenodd']]);
+  expect(shows[1].outlines[0].points.some(([, , ix, iy]) => ix || iy)).toBe(true);
+  expect(white.items[0]).toMatchObject({ group: true, clipped: true });
+  expect(white.left.size).toBe(0);
+  // Under mask-type alpha, any painted shape, its color not mattering; as an attribute or a style.
+  for (const type of ['style="mask-type: alpha"', 'mask-type="alpha"']) {
+    expect(clipGroups(on(`<mask id="m" ${type}><circle cx="50" cy="50" r="20" fill="#D9D9D9"/></mask>`))[0][0], type).toEqual([[30, 30, 70, 70]]);
+  }
+  // maskContentUnits objectBoundingBox: the shapes in the box's units; maskUnits userSpaceOnUse: the rectangle in the user space.
+  expect(clipGroups(on('<mask id="m" maskContentUnits="objectBoundingBox"><rect width="0.5" height="1" fill="white"/></mask>', '<rect x="20" y="20" width="40" height="20" mask="url(#m)"/>'))[0][0]).toEqual([[20, 20, 40, 40]]);
+  expect(clipGroups(on('<mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="40" height="100"><rect x="5" y="5" width="30" height="30" fill="white"/></mask>'))[0][0]).toEqual([[5, 5, 35, 35]]);
+  // The mask on a group makes that group the clipped one, even round one shape.
+  expect(clipGroups(on('<mask id="m"><rect width="50" height="50" fill="white"/></mask>', '<g mask="url(#m)"><rect width="100" height="100"/></g>'))).toEqual([[[[0, 0, 50, 50]], [[[0, 0, 100, 100]]]]]);
+
+  // What hides: one clip of the region, in the art's units, filled evenodd. Black (the default fill) takes away, in order.
+  const region = (defs, el) => {
+    const art = on(defs, el), cut = art.items.filter((item) => item.clip);
+    expect(cut, defs).toHaveLength(1);
+    expect(cut[0], defs).toMatchObject({ m: IDENTITY, rule: 'evenodd', clip: true });
+    expect(art.left.size, defs).toBe(0);
+    return boxes(cut[0]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  };
+  expect(region('<mask id="m"><rect width="100" height="100" fill="white"/><rect x="50" width="50" height="100"/></mask>')).toEqual([[0, 0, 50, 100]]);
+  expect(region('<mask id="m"><rect width="100" height="100" fill="white"/><rect x="50" width="50" height="100" fill="black"/><rect x="70" width="10" height="100" fill="white"/></mask>')).toEqual([[0, 0, 50, 100], [70, 0, 80, 100]]);
+  // A shape across the mask's rectangle: within it (the default, 10% round the box; or the user space's).
+  const big = '<rect x="-50" y="-50" width="200" height="200" fill="white"/>';
+  expect(region(`<mask id="m">${big}</mask>`, '<rect x="20" y="20" width="50" height="50" mask="url(#m)"/>')).toEqual([[15, 15, 75, 75]]);
+  expect(region(`<mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="40" height="100">${big}</mask>`, '<rect x="20" y="20" width="50" height="50" mask="url(#m)"/>')).toEqual([[0, 0, 40, 100]]);
+  // A shape in the mask with its own clip-path or mask.
+  expect(region(`${HALF}<mask id="m"><rect width="100" height="100" fill="white" clip-path="url(#half)"/></mask>`)).toEqual([[0, 0, 50, 100]]);
+  expect(region('<mask id="top"><rect width="100" height="50" fill="white"/></mask><mask id="m"><rect width="50" height="100" fill="white" mask="url(#top)"/></mask>')).toEqual([[0, 0, 50, 50]]);
+
+  // What hides it all brings nothing, and says nothing: an empty mask, one all black, one of no size, a flat box.
+  for (const [defs, el] of [
+    ['<mask id="m"></mask>'],
+    ['<mask id="m"><rect width="100" height="100"/></mask>'],
+    ['<mask id="m" width="0"><rect width="100" height="100" fill="white"/></mask>'],
+    ['<mask id="m"><rect width="100" height="100" fill="white"/></mask>', '<line x1="0" y1="50" x2="100" y2="50" stroke="black" stroke-width="10" mask="url(#m)"/>'],
+  ]) {
+    const art = on(defs, el);
+    expect(art.items, defs).toEqual([]);
+    expect(art.left.size, defs).toBe(0);
+  }
+});
+
+test('a fading mask is left out and said', async () => {
+  await readySvg(svg('<rect mask="url(#m)"/>'));
+  for (const content of [
+    '<rect width="100" height="100" fill="#808080"/>',
+    '<linearGradient id="g"><stop offset="0" stop-color="white"/><stop offset="1" stop-color="white"/></linearGradient><rect width="100" height="100" fill="url(#g)"/>',
+    '<rect width="100" height="100" fill="white" stroke="black"/>',
+    '<rect width="100" height="100" fill="white" opacity="0.5"/>',
+    '<g opacity="0.5"><rect width="100" height="100" fill="white"/></g>',
+    '<rect width="100" height="100" fill="white" fill-opacity="0.5"/>',
+    '<rect width="100" height="100" fill="rgba(255, 255, 255, 0.5)"/>',
+    '<rect width="100" height="100" fill="#ffffff80"/>',
+    '<pattern id="p" width="2" height="2"><rect width="1" height="1" fill="white"/></pattern><rect width="100" height="100" fill="url(#p)"/>',
+    '<path d="M0 0H100V100H0Z" fill="white" marker-start="url(#k)"/>',
+    '<filter id="f"><feGaussianBlur stdDeviation="4"/></filter><rect width="100" height="100" fill="white" filter="url(#f)"/>',
+    '<rect width="100" height="100" fill="white"/><text x="10" y="50">Hi</text>',
+    '<image href="x.png" width="100" height="100"/>',
+    '<rect width="100" height="100" fill="white" mask="url(#m)"/>', // one that loops
+  ]) {
+    const art = readSvgFile(svg(`<mask id="m">${content}</mask><rect x="10" y="10" width="20" height="20" mask="url(#m)"/>`));
+    expect(art.items.map(boxes), content).toEqual([[[10, 10, 30, 30]]]);
+    expect([...art.left], content).toEqual(['mask']);
+  }
+  // One that names nothing, names a clip path, or isn't displayed (it masks nothing, as Chromium has it).
+  for (const defs of ['', HALF, '<mask id="half" style="display: none"><rect width="5" height="5" fill="white"/></mask>']) {
+    const art = readSvgFile(svg(`${defs}<rect width="10" height="10" mask="url(#half)"/>`));
+    expect(art.items.map(boxes), defs).toEqual([[[0, 0, 10, 10]]]);
+    expect([...art.left], defs).toEqual(['mask']);
+  }
+});
+
+test('clip-path and mask on one element nest, clip outside', () => {
+  const MASK = '<mask id="m"><rect width="100" height="50" fill="white"/></mask>';
+  for (const el of ['<rect id="r" width="100" height="100" clip-path="url(#half)" mask="url(#m)"/>', '<g id="r" clip-path="url(#half)" mask="url(#m)"><rect width="100" height="100"/></g>']) {
+    const art = readSvgFile(svg(`${HALF}${MASK}${el}`));
+    expect(art.items.map((item) => (item.group ? 'group' : item.clip ? 'clip' : 'shape')), el).toEqual(['group', 'group', 'shape', 'clip', 'clip']);
+    const [outer, inner] = art.items;
+    expect(outer, el).toMatchObject({ clipped: true, name: 'r' }); // the element's name is the outer group's
+    expect(inner, el).toMatchObject({ clipped: true, in: outer.id });
+    expect(inner.name, el).toBeUndefined();
+    expect(clipGroups(art), el).toEqual([[[[0, 0, 50, 100]], ['group']], [[[0, 0, 100, 50]], [[[0, 0, 100, 100]]]]]);
+    expect(art.left.size, el).toBe(0);
+  }
+  // A clip that hides it all: the mask isn't read, so one that can't be isn't said.
+  const flat = readSvgFile(svg('<clipPath id="o" clipPathUnits="objectBoundingBox"><rect width="1" height="1"/></clipPath><line x2="100" stroke="black" clip-path="url(#o)" mask="url(#nothing)"/>'));
+  expect([flat.items, flat.left.size]).toEqual([[], 0]);
+});
+
+test('the outermost svg\'s clip-path and mask clip the file group', () => {
+  const MASK = '<mask id="m"><rect width="100" height="50" fill="white"/></mask>';
+  const one = '<rect width="100" height="100" fill="red"/>';
+  // Even round one shape, the file group is kept, clipped.
+  for (const [attrs, clip] of [['clip-path="url(#half)"', [[0, 0, 50, 100]]], ['mask="url(#m)"', [[0, 0, 100, 50]]]]) {
+    const art = readSvgFile(svg(`${HALF}${MASK}${one}`, `viewBox="0 0 100 100" ${attrs}`));
+    expect(art.left.size, attrs).toBe(0);
+    const fitted = fitSvg(art, 1000, 0);
+    expect(fitted.items.map((item) => (item.group ? 'group' : item.clip ? 'clip' : 'shape')), attrs).toEqual(['group', 'shape', 'clip']);
+    expect(fitted.items[0], attrs).toMatchObject({ group: true, file: true, clipped: true });
+    expect(clipGroups(fitted), attrs).toEqual([[clip, [[[0, 0, 100, 100]]]]]);
+  }
+  // Both: the clip-path's group the file's, the mask's inside it.
+  const both = fitSvg(readSvgFile(svg(`${HALF}${MASK}${one}<circle cx="50" cy="50" r="10"/>`, 'viewBox="0 0 100 100" clip-path="url(#half)" mask="url(#m)"')), 1000, 0);
+  expect(both.items.map((item) => (item.group ? 'group' : item.clip ? 'clip' : 'shape'))).toEqual(['group', 'group', 'shape', 'shape', 'clip', 'clip']);
+  expect(both.items[0]).toMatchObject({ file: true, clipped: true });
+  expect(both.items[1]).toMatchObject({ clipped: true, in: both.items[0].id });
+  // Without either, one shape has no file group still.
+  expect(fitSvg(readSvgFile(svg(one)), 1000, 0).items.map((item) => !!item.group)).toEqual([false]);
 });
