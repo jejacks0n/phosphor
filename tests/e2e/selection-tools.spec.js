@@ -50,6 +50,9 @@ test('held Shift adds a rectangle to the selection and Alt takes one away, the p
 
   await page.keyboard.press('w');
   await page.getByRole('checkbox', { name: 'Contiguous' }).check();
+  // The foreground exactly: the gradient's characters are random, and its colors along row 2 are near enough that, with
+  // the character not matched, a flood from (9, 2) could reach (2, 2). Its foreground steps across the row every run.
+  await store(page, 'workspace', (w) => { w.wandMatch = { fg: true, bg: false, char: false }; w.wandTolerance = 0; });
   await page.keyboard.down('Alt');
   const at = await cellPoint(page, 9, 2);
   await page.mouse.click(at.x, at.y);
