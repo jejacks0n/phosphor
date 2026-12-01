@@ -1,7 +1,7 @@
 // Reading a Synchronet Ctrl-A file (.msg, and an .asc that holds its codes) into cells.
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { isArtFile, isCtrlA, readArtFile } from '../../src/lib/ArtFile.js';
+import { ctrlANote, isArtFile, isCtrlA, readArtFile } from '../../src/lib/ArtFile.js';
 import { Sauce } from '../../src/lib/Sauce.js';
 import { PALETTES } from '../../src/lib/ColorUtils.js';
 
@@ -148,4 +148,18 @@ test('codes that do nothing aren\'t left out, and a BinaryText says nothing was'
   assert.deepEqual(Object.keys(read(`${A}s${A}pa${A}~`).leftOut), ['pause', 'hotSpot', 'other']); // in the kinds' order
   const bin = readArtFile(Uint8Array.from({ length: 320 }, (_, i) => (i % 2 ? 7 : 65)), 'a.bin'); // one row of 160, no record
   assert.deepEqual([bin.ctrlA, bin.leftOut, bin.atCodes], [false, {}, 0]);
+});
+
+test('a code\'s own characters are never counted as an @-code', () => {
+  assert.equal(read(`x${A}@AB@ y`).atCodes, 0);            // an access code, then plain text
+  assert.equal(read(`x${A}"@NOT@\r\ny @USER@`).atCodes, 1); // an included file's name isn't shown
+});
+
+test('the note names what was left out by kind, and counts the @-codes', () => {
+  assert.equal(ctrlANote({ leftOut: {}, atCodes: 0 }), '');
+  assert.equal(ctrlANote({ leftOut: { delay: 16, access: 1 }, atCodes: 0 }),
+    'Left out 16 delays and 1 access code, which a drawing can\'t keep. An export won\'t have them.');
+  assert.equal(ctrlANote({ leftOut: {}, atCodes: 14 }), '14 @-codes are shown as text.');
+  assert.equal(ctrlANote({ leftOut: { pause: 1 }, atCodes: 1 }),
+    'Left out 1 pause, which a drawing can\'t keep. An export won\'t have it. 1 @-code is shown as text.');
 });
