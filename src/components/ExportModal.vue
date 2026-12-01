@@ -48,11 +48,12 @@ const binPadded = computed(() => binPicked.value && project.cols % 2 === 1);
 const extension = ref(selected.value.ext);
 const stem = computed(() => fileStem(name.value, extension.value));
 // A name typed with another of the format's extensions on it ("main.asc") picks that one; the stem drops it.
-watch(name, (typed) => {
-  const lower = typed.trim().toLowerCase();
+const typedExtension = () => {
+  const lower = name.value.trim().toLowerCase();
   const other = selected.value.exts?.find((ext) => lower.endsWith(`.${ext}`));
   if (other) extension.value = other;
-});
+};
+watch(name, typedExtension);
 
 // The layers that show By shape in place of the plugin solver they chose (their params' standIn), bottom first: what's
 // exported is what shows.
@@ -113,6 +114,7 @@ const quoted = (text) => ([...text].length > 30 ? `${[...text].slice(0, 30).join
 function pickFormat(id) {
   selectedId.value = id;
   extension.value = selected.value.ext;
+  typedExtension(); // a name already typed with the format's other extension
   problem.value = '';
 }
 
@@ -515,10 +517,20 @@ select.filename-ext {
   color: var(--text-faint);
   line-height: 1.4;
 }
+/* The label's box with the browser's own arrow, so it shows it can be changed; hover and focus as the file name's. */
 select.filename-ext {
-  appearance: none; /* the label's box, not the browser's menu button */
-  cursor: pointer;
+  width: auto;
+  height: auto;
   margin: 0;
+  padding-right: 6px;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+select.filename-ext:hover { color: var(--text); border-color: var(--border-light); }
+select.filename-ext:focus {
+  color: var(--text);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-glow);
 }
 
 div.actions {

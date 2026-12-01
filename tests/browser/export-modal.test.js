@@ -808,10 +808,52 @@ test('bright backgrounds with iCE colors on get a note about older boards; witho
   await settle(project);
   const again = mountModal();
   try {
-    const modal = document.querySelector('.modal-dialog:last-of-type') ?? document.querySelector('.modal-dialog');
+    const modal = document.querySelector('.modal-dialog');
     await pick(modal, 'Synchronet Ctrl-A');
     expect(modal.querySelector('.note.ctrla-bright')).toBeNull();
   } finally {
     again.unmount();
+  }
+});
+
+test('a name typed with the other extension under another format picks it when Synchronet Ctrl-A is picked', async () => {
+  const { project } = await ctrlaDrawing();
+  const exported = vi.spyOn(project, 'exportFile').mockResolvedValue();
+  const { closed, unmount } = mountModal();
+  try {
+    const modal = document.querySelector('.modal-dialog');
+    await typeName(modal, 'main.asc'); // ANS is picked
+    await pick(modal, 'Synchronet Ctrl-A');
+    expect(modal.querySelector('.filename-row select').value).toBe('asc');
+    modal.querySelector('button[type=submit]').click();
+    await vi.waitUntil(() => closed.mock.calls.length, PATIENT);
+    expect(exported).toHaveBeenCalledWith('ctrla', expect.objectContaining({ filename: 'main', extension: 'asc' }));
+  } finally {
+    unmount();
+  }
+});
+
+// Nothing in the dialog takes a key typed in the select: its choice changes the extension alone, and Enter in the file
+// name still exports. (A key press on a closed native select differs between platforms, so the choice is made as
+// selectOptions makes it.)
+test('choosing an extension exports nothing and keeps the format; Enter in the file name exports with it', async () => {
+  const { project } = await ctrlaDrawing();
+  const exported = vi.spyOn(project, 'exportFile').mockResolvedValue();
+  const { closed, unmount } = mountModal();
+  try {
+    const modal = document.querySelector('.modal-dialog');
+    await pick(modal, 'Synchronet Ctrl-A');
+    const select = modal.querySelector('.filename-row select');
+    select.focus();
+    await userEvent.selectOptions(select, 'asc');
+    expect(exported).not.toHaveBeenCalled();
+    expect(closed).not.toHaveBeenCalled();
+    expect(modal.querySelector('.format-btn.selected .format-name').textContent.trim()).toBe('Synchronet Ctrl-A');
+    await typeName(modal, 'menu');
+    await userEvent.keyboard('{Enter}');
+    await vi.waitUntil(() => closed.mock.calls.length, PATIENT);
+    expect(exported).toHaveBeenCalledWith('ctrla', expect.objectContaining({ filename: 'menu', extension: 'asc' }));
+  } finally {
+    unmount();
   }
 });
