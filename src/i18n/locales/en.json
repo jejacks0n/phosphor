@@ -1454,6 +1454,8 @@
       "binSauce": "BinaryText keeps its width only in its SAUCE record, so a .bin always has one.",
       "binOddWidth": "BinaryText's width is even, so a blank column is added at the right: the {cols} columns become {wider}.",
       "noSauceNote": "Without SAUCE, other viewers don't know the art's title, author, width or font, and some show bright backgrounds blinking.",
+      "extension": "File extension",
+      "ctrlaBright": "An older Synchronet board ignores the bright-background code, so this drawing's bright backgrounds show as plain ones there.",
       "steadyBlink": "Cells that blink in the ANSI view (iCE colors is off) come out steady here, their backgrounds bright. ANS, XBin, BinaryText and Synchronet Ctrl-A keep the blink.",
       "blinkGif": "Two frames, looping: the cells that blink, their letters on and off as in the ANSI view.",
       "textDropsColors": "Plain text keeps the characters only. This drawing's colors aren't in the file: export ANS to keep them.",

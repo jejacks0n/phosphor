@@ -114,6 +114,7 @@ See [The .pho file](docs/pho.md) to learn how the file is laid out.
 | `.txt` | Plain text with no colors or escape codes | None | UTF-8 |
 | `.xb` | XBin with the drawing's bitmap font and palette inside | 16 or fewer | The font's 256 |
 | `.bin` | BinaryText, the cells alone as DOS editors saved them, its width in its SAUCE record | The 16 CGA colors | CP437 |
+| `.msg`, `.asc` | Synchronet Ctrl-A, a Synchronet board's own screens | The 16 CGA colors | CP437 |
 | `.png` | Picture of the art drawn in its font | All | Drawn in the art's font |
 | `.gif` | Looping image of a movie | 256 (one palette for the whole movie) | Drawn in the art's font |
 | `.mp4` | Video of a movie, when your browser can encode it | All | Drawn in the art's font |

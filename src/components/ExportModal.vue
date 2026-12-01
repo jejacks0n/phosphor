@@ -13,6 +13,7 @@ import { AnsiFile } from '@/lib/AnsiFile';
 import { charRowsOf } from '@/lib/Cells';
 import { MOST_COMMENT_LINES, sauceUnmappable } from '@/lib/Sauce';
 import { cp437Byte } from '@/lib/Cp437';
+import { blinkingBackgrounds } from '@/lib/blink';
 import { EXPORT_FORMATS as FORMATS, fileStem, timestamped } from '@/document/projectIO';
 import { canExportVideo } from '@/lib/VideoFile';
 
@@ -42,7 +43,16 @@ const noBin = computed(() => binPicked.value && project.quantize !== 'cga');
 // Synchronet Ctrl-A holds CGA's 16 alone too.
 const noCtrlA = computed(() => selectedId.value === 'ctrla' && project.quantize !== 'cga');
 const binPadded = computed(() => binPicked.value && project.cols % 2 === 1);
-const stem = computed(() => fileStem(name.value, selected.value.ext));
+// The extension the file is named with: the format's own, or the one picked where a format with more than one shows it
+// (not remembered between exports).
+const extension = ref(selected.value.ext);
+const stem = computed(() => fileStem(name.value, extension.value));
+// A name typed with another of the format's extensions on it ("main.asc") picks that one; the stem drops it.
+watch(name, (typed) => {
+  const lower = typed.trim().toLowerCase();
+  const other = selected.value.exts?.find((ext) => lower.endsWith(`.${ext}`));
+  if (other) extension.value = other;
+});
 
 // The layers that show By shape in place of the plugin solver they chose (their params' standIn), bottom first: what's
 // exported is what shows.
@@ -80,6 +90,14 @@ watch(selectedId, (id) => {
   });
 }, { immediate: true });
 
+// An older Synchronet board ignores the bright-background code, so with iCE colors on a bright background shows plain
+// there. Looked for as the format is picked, since steadyCells walks the drawing.
+const ctrlaBright = ref(false);
+watch(selectedId, (id) => {
+  const bright = id === 'ctrla' && project.sauceIceColors && project.sixteenColors && blinkingBackgrounds(project.sixteenColors);
+  ctrlaBright.value = !!bright && project.steadyCells().some((cell) => cell && bright.has(cell.bg.hex.toLowerCase()));
+}, { immediate: true });
+
 // Every ANSI format writes a SAUCE record unless Include SAUCE is unchecked (checked each time the dialog opens), in
 // CP437 whatever the art is in: the characters of it CP437 lacks, as the export writes it, and the fields each is in.
 // BinaryText always has one (its width is there alone): checked and off, whatever was picked for the others.
@@ -94,6 +112,7 @@ const quoted = (text) => ([...text].length > 30 ? `${[...text].slice(0, 30).join
 
 function pickFormat(id) {
   selectedId.value = id;
+  extension.value = selected.value.ext;
   problem.value = '';
 }
 
@@ -102,7 +121,7 @@ function pickFormat(id) {
 // write (a long GIF) is kept ready, and Share now opens the sheet with the next tap. A new name or format drops it.
 const SHARE_TYPES = { png: 'image/png', gif: 'image/gif', mp4: 'video/mp4' };
 const shareable = computed(() => import.meta.env.VITE_DESKTOP !== '1' && !!SHARE_TYPES[selectedId.value]
-  && !!navigator.canShare?.({ files: [new File([], `art.${selected.value.ext}`, { type: SHARE_TYPES[selectedId.value] })] }));
+  && !!navigator.canShare?.({ files: [new File([], `art.${extension.value}`, { type: SHARE_TYPES[selectedId.value] })] }));
 const ready = ref(null);
 watch([selectedId, name, smooth], () => { ready.value = null; });
 
@@ -128,7 +147,7 @@ async function doExport(share = false) {
   const deliver = share ? (blob, filename) => { file = new File([blob], filename, { type: blob.type }); } : undefined;
   try {
     if (selected.value.animated) await project.exportAnimation(selectedId.value, { filename: stem.value, progress: (part) => { progress.value = part; }, deliver, sauce: withSauce.value });
-    else await project.exportFile(selectedId.value, { filename: stem.value, smooth: smooth.value, deliver, sauce: includesSauce.value });
+    else await project.exportFile(selectedId.value, { filename: stem.value, extension: extension.value, smooth: smooth.value, deliver, sauce: includesSauce.value });
     if (!share) return emit('close');
   } catch (error) {
     console.warn('Could not export', error);
@@ -218,11 +237,13 @@ function cancel() {
         <!-- Animated ANS: too tall/wide warning -->
         <p v-if="tooTall" class="note warn">{{ t('export.modal.tooTall', { cols: project.cols, rows: charRowsOf(project.rows) }) }}</p>
 
+        <p v-if="ctrlaBright" class="note ctrla-bright">{{ t('export.modal.ctrlaBright') }}</p>
+
         <p v-if="binPadded" class="note bin-column">{{ t('export.modal.binOddWidth', { cols: project.cols, wider: project.cols + 1 }) }}</p>
 
         <!-- ANS and BinaryText: the characters they replace -->
         <template v-if="replacements.length">
-          <p class="note">{{ t('save.cp437Note', { count: replacements.length, ext: `.${selected.ext}` }, replacements.length) }}</p>
+          <p class="note">{{ t('save.cp437Note', { count: replacements.length, ext: `.${extension}` }, replacements.length) }}</p>
           <ul class="replacements" :aria-label="t('save.replacementsAria')" tabindex="0">
             <li v-for="r in replacements" :key="r.char">
               <span class="char">{{ r.char }}</span>
@@ -272,7 +293,10 @@ function cancel() {
                 autofocus
                 @focus="$event.target.select()"
             >
-            <span class="filename-ext">.{{ selected.ext }}</span>
+            <select v-if="selected.exts" v-model="extension" class="filename-ext" :aria-label="t('export.modal.extension')">
+              <option v-for="ext in selected.exts" :key="ext" :value="ext">.{{ ext }}</option>
+            </select>
+            <span v-else class="filename-ext">.{{ selected.ext }}</span>
           </div>
           <div class="actions">
             <progress v-if="progress !== null" :value="progress" :aria-label="t('common.exporting')"/>
@@ -478,7 +502,8 @@ input.filename-input {
   border-radius: 6px 0 0 6px;
 }
 
-span.filename-ext {
+span.filename-ext,
+select.filename-ext {
   flex-shrink: 0;
   background: var(--surface-3);
   border: 1px solid var(--border-light);
@@ -489,6 +514,11 @@ span.filename-ext {
   font-size: var(--ui-12, 12px);
   color: var(--text-faint);
   line-height: 1.4;
+}
+select.filename-ext {
+  appearance: none; /* the label's box, not the browser's menu button */
+  cursor: pointer;
+  margin: 0;
 }
 
 div.actions {

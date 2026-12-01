@@ -9,10 +9,11 @@ under Unreleased.
 ### Added
 
 - Phosphor opens Synchronet Ctrl-A files, the `.msg` and `.asc` screens of a Synchronet board, with their colors,
-  through the same choices an `.ans` gets. Codes a drawing can't keep (pauses, delays, dates, access codes and hot
-  spots) are left out, and a note on opening says how many.
+  through the same choices an `.ans` gets. Codes a drawing can't keep (pauses, delays, dates and times, access codes,
+  hot spots, included files, the board's own colors and any other code) are left out, and a note on opening says how
+  many.
 - Export has Synchronet Ctrl-A, a drawing in the 16 CGA colors written as a Synchronet board's own screens are, as a
-  `.msg` or an `.asc`, with SAUCE if wanted.
+  `.msg` or an `.asc`, picked where the Export dialog shows the extension, with SAUCE if wanted.
 
 ### Fixed
 

@@ -371,6 +371,16 @@ With the **Edit Mode** tool (**T**) selected, you can type characters, symbols, 
 - **Blink**: With [iCE colors](#ice-colors) off, a bright background is the color byte's blink bit, so it blinks as it does in Phosphor; with it on, the record says the backgrounds are bright.
 - **Opening** a `.bin` again gives the same cells, at the width its record says ([Opening ANSI and text files](layers.md#opening-ansi-and-text-files)).
 
+### Saving .msg
+
+- **`.msg` or `.asc`** (**Synchronet Ctrl-A** in the Export dialog): the screens a Synchronet board shows its callers, text with Ctrl-A codes for the colors. Pick `.msg` or `.asc` where the extension shows beside the file name; typing a name that ends in the other one picks it. The choice isn't remembered for the next export.
+- **Needs CGA**: The codes name the 16 CGA colors alone, so it's offered when the **Color palette** is CGA. With any other palette the **Export** button is off and the dialog says to pick CGA.
+- **CP437**: A character CP437 lacks is written as its closest lookalike, or `?`, and the Export dialog lists each one first, as it does for `.ans`.
+- **Bright backgrounds**: With [iCE colors](#ice-colors) on, a bright background is written as bright; with it off it's written as blink. An older Synchronet board ignores the bright code, so the dialog says the drawing's bright backgrounds show as plain ones there.
+- **Line breaks**: A row under 80 columns ends in a line break. A row 80 columns or wider ends in a code that starts the next line, as a board's own converter writes it, so a caller's screen doesn't break it twice.
+- **SAUCE** is optional, as it is for `.ans`: **Include SAUCE** is the Export dialog's checkbox. The record follows an end-of-file code, so a board too old to know SAUCE doesn't show it.
+- **Opening** the file again gives the same drawing ([Opening ANSI and text files](layers.md#opening-ansi-and-text-files)).
+
 #### Fixed Black and White (VGA)
 
 In 256 colors, 16 and 231 are a terminal's fixed black and white, while 0 and 15 follow the terminal's theme. Phosphor shows them alike but keeps their codes apart:
