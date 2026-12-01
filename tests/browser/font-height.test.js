@@ -306,9 +306,13 @@ test('in a room the host\'s switch goes to the room as the whole document', asyn
   dab(project, 10, 10); // something drawn: the whole-layer step (with nothing drawn, the grid's change sends it: host.js)
   const sendDocument = vi.fn();
   project.startSharing({ send() {}, sendDocument, role: 'host', me: 'h' });
-  await project.setDrawingFont(font8);
-  expect(sendDocument).toHaveBeenCalledTimes(1);
-  expect(grid(project)).toEqual({ cols: 80, rows: 108 });
+  try {
+    await project.setDrawingFont(font8);
+    expect(sendDocument).toHaveBeenCalledTimes(1);
+    expect(grid(project)).toEqual({ cols: 80, rows: 108 });
+  } finally {
+    project.stopSharing(); // its slice timer calls a project action, which would make this Pinia the active one in later tests
+  }
 });
 
 test('the picture is processed again when only the cell\'s shape changes (the renderer\'s stored colors follow fitAspect)', async () => {
