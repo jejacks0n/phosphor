@@ -1406,6 +1406,10 @@
         "title": "Exporter en .bin",
         "sub": "BinaryText : les cellules seules, en CP437 et dans les 16 couleurs CGA, la largeur dans l'enregistrement SAUCE, comme le lisent les éditeurs DOS et 16colo.rs."
       },
+      "ctrla": {
+        "title": "Exporter en .msg",
+        "sub": "Synchronet Ctrl-A : les cellules en CP437 et dans les 16 couleurs CGA, écrites avec les codes Ctrl-A qu'utilisent les écrans d'un BBS Synchronet, en .msg ou en .asc."
+      },
       "txt": {
         "title": "Exporter en .txt",
         "sub": "Texte brut : les caractères seuls, une ligne par rangée, sans couleurs. Pour l'art en ASCII monochrome, et partout où va du texte."
@@ -1487,6 +1491,9 @@
         },
         "bin": {
           "name": "BinaryText"
+        },
+        "ctrla": {
+          "name": "Synchronet Ctrl-A"
         }
       }
     },
@@ -1494,7 +1501,8 @@
     "standIns": "{names} s'affiche Par forme à la place de son solveur de plugin. | {names} s'affichent Par forme à la place de leurs solveurs de plugin.",
     "errors": {
       "xbinPalette": "XBin contient 16 couleurs : choisissez CGA, un nombre limité de 16 ou moins, ou une liste de couleurs personnalisée de 16 au maximum.",
-      "binPalette": "BinaryText ne contient que les 16 couleurs CGA : choisissez CGA comme Palette de couleurs."
+      "binPalette": "BinaryText ne contient que les 16 couleurs CGA : choisissez CGA comme Palette de couleurs.",
+      "ctrlaPalette": "Synchronet Ctrl-A ne contient que les 16 couleurs CGA : choisissez CGA comme Palette de couleurs."
     }
   },
   "versions": {
@@ -1542,7 +1550,7 @@
     "notUtf8": "{name} n'est pas en UTF-8 : il a été lu en CP437, comme un fichier .ans.",
     "notCtrlA": "{name} est un message e-mail, pas un fichier Synchronet.",
     "ctrlA": {
-      "leftOut": "{list} omis, qu'un dessin ne peut pas conserver. Un export ne l'aura pas. | {list} omis, qu'un dessin ne peut pas conserver. Un export ne les aura pas.",
+      "leftOut": "Non conservé : {list}. Un dessin ne peut pas le conserver, et un export ne l'aura pas. | Non conservés : {list}. Un dessin ne peut pas les conserver, et un export ne les aura pas.",
       "atCodes": "{count} code {'@'} est affiché comme du texte. | {count} codes {'@'} sont affichés comme du texte.",
       "kinds": {
         "pause": "{count} pause | {count} pauses",

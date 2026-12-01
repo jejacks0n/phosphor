@@ -569,7 +569,7 @@ test('names the layers showing a stand-in', async () => {
 });
 
 // XBin holds 16 colors: it's offered with CGA, and not with VGA, full color or a list past 16.
-test('with iCE colors off, every format with colors but ANS, Animated ANS, XBin and BinaryText says its blinking cells come out steady', async () => {
+test('with iCE colors off, every format with colors but ANS, Animated ANS, XBin, BinaryText and Synchronet Ctrl-A says its blinking cells come out steady', async () => {
   const { project } = await drawing();
   project.quantize = 'cga';
   project.addFrame('blank');
@@ -592,7 +592,7 @@ test('with iCE colors off, every format with colors but ANS, Animated ANS, XBin 
     project.sauceIceColors = false;
     await nextTick();
     const names = await saying(), all = [...modal.querySelectorAll('.format-btn .format-name')].map((n) => n.textContent);
-    expect(all.filter((name) => !names.includes(name))).toEqual(['ANS', 'ASCII', 'XBin', 'BinaryText', 'Animated ANS']); // (plain text has no backgrounds to come out steady)
+    expect(all.filter((name) => !names.includes(name))).toEqual(['ANS', 'ASCII', 'XBin', 'BinaryText', 'Synchronet Ctrl-A', 'Animated ANS']); // (plain text has no backgrounds to come out steady)
     expect(modal.querySelector('.note.steady').textContent).toBe('Cells that blink in the ANSI view (iCE colors is off) come out steady here, their backgrounds bright. ANS, XBin and BinaryText keep the blink.');
   } finally {
     unmount();
@@ -681,4 +681,35 @@ test('offers BinaryText only on CGA, always with SAUCE, saying a blank column is
   for (const quantize of ['vga', 'none', 'count']) expect(await state({ quantize }), quantize).toMatchObject({ disabled: true, refused: true });
   await project.setBlankCanvas({ cols: 7, rows: 2 });
   expect(await state({ quantize: 'cga' })).toMatchObject({ disabled: false, column: true });
+});
+
+// Synchronet Ctrl-A: the 16 CGA colors alone, CP437 with its replacements listed, and SAUCE if wanted.
+test('lists Synchronet Ctrl-A after BinaryText as .msg, refusing a palette but CGA and offering SAUCE on CGA', async () => {
+  const { project, pinia } = await drawing();
+  const { unmount } = mountModal(pinia);
+  try {
+    const modal = document.querySelector('.modal-dialog');
+    const names = [...modal.querySelectorAll('.format-btn .format-name')].map((n) => n.textContent.trim());
+    expect(names.indexOf('Synchronet Ctrl-A')).toBe(names.indexOf('BinaryText') + 1);
+    const row = [...modal.querySelectorAll('.format-btn')].find((b) => b.querySelector('.format-name').textContent.trim() === 'Synchronet Ctrl-A');
+    expect(row.querySelector('.format-ext').textContent).toBe('.msg');
+    const box = () => modal.querySelector('label.sauce-choice input'), submit = () => modal.querySelector('button[type=submit]');
+    project.quantize = 'vga';
+    await settle(project);
+    await pick(modal, 'Synchronet Ctrl-A');
+    expect(submit().disabled).toBe(true);
+    expect(modal.querySelector('.note.warn').textContent).toBe('Synchronet Ctrl-A holds the 16 CGA colors alone: pick CGA as the Color palette.');
+    project.quantize = 'cga';
+    project.typeAt(2, 0, 'ж', { fg: '#ffffff', bg: '#000000' }); // CP437 has no ж
+    project.commitEdit();
+    await settle(project);
+    await pick(modal, 'ANS'); // the list is made as a format is picked
+    await pick(modal, 'Synchronet Ctrl-A');
+    expect(submit().disabled).toBe(false);
+    expect(modal.querySelector('.note.warn')).toBeNull();
+    expect(modal.querySelector('ul.replacements')).not.toBeNull();
+    expect([box().checked, box().disabled]).toEqual([true, false]);
+  } finally {
+    unmount();
+  }
 });

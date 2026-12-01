@@ -6,7 +6,7 @@ import { layersFromOld, savedLayers, legacySlots, keyLayer, withChars } from '@/
 import PaintLayer from '@/document/PaintLayer.js';
 import { parseKey, withCellEdit } from '@/document/editCells.js';
 import { frameDuration, serializeFrames } from '@/document/frames.js';
-import { loadImage, readProject, writeProject, phoFile, gzipped, downloadBlob, PROJECT_EXTENSION, OLD_PROJECT_EXTENSION, projectTarget, savesInPlace, writeFileHandle } from '@/document/projectIO.js';
+import { loadImage, readProject, writeProject, phoFile, gzipped, downloadBlob, PROJECT_EXTENSION, OLD_PROJECT_EXTENSION, projectTarget, savesInPlace, writeFileHandle, EXPORT_FORMATS } from '@/document/projectIO.js';
 import { cellsPng } from '@/lib/PngFile.js';
 import { AnsiFile } from '@/lib/AnsiFile.js';
 import { readArtFile } from '@/lib/ArtFile.js';
@@ -775,31 +775,36 @@ export const documentActions = {
   // sauce: false writes an ANSI file with no SAUCE record. 'txt' is the characters alone as they show, a line per row the
   // grid's width, in UTF-8: no colors, escape codes or SAUCE record (selectionText's, as a copy puts on the clipboard),
   // so it opens again at its size. 'bin' is BinaryText: CGA's 16 alone, and always a record, the one place it keeps its width.
-  async exportFile(ext, { filename = this.filename, smooth = false, deliver = downloadBlob, sauce = true, ...opts } = {}) {
+  // 'ctrla' is Synchronet Ctrl-A: CGA's 16 alone, in CP437. extension is the file's own (a format with more than one picks),
+  // the format's first by default.
+  async exportFile(id, { filename = this.filename, smooth = false, deliver = downloadBlob, sauce = true, extension = EXPORT_FORMATS.find((f) => f.id === id)?.ext ?? id, ...opts } = {}) {
     if (this._artInside) this.leaveArt();
     const lines = charRowsOf(this.rows);
-    if (ext === 'xb' && !this.xbinPalette) throw Object.assign(new Error('XBin holds 16 colors'), { userMessage: t('export.errors.xbinPalette') });
-    if (ext === 'bin' && this.quantize !== 'cga') throw Object.assign(new Error('BinaryText holds CGA\'s 16'), { userMessage: t('export.errors.binPalette') });
-    const blob = await busyWhile(saving(`${filename}.${ext}`), async () => {
+    if (id === 'xb' && !this.xbinPalette) throw Object.assign(new Error('XBin holds 16 colors'), { userMessage: t('export.errors.xbinPalette') });
+    if (id === 'bin' && this.quantize !== 'cga') throw Object.assign(new Error('BinaryText holds CGA\'s 16'), { userMessage: t('export.errors.binPalette') });
+    if (id === 'ctrla' && this.quantize !== 'cga') throw Object.assign(new Error('Synchronet Ctrl-A holds CGA\'s 16'), { userMessage: t('export.errors.ctrlaPalette') });
+    const blob = await busyWhile(saving(`${filename}.${extension}`), async () => {
       const cells = this.steadyCells(); // without iCE colors, as the ANSI view shows them
-      if (ext === 'txt') return new Blob([`${selectionText(cellsAs(cells, this.drawingFont, 'text'), this.cols, { c0: 0, r0: 0, c1: this.cols - 1, r1: lines - 1 })}\n`], { type: 'text/plain;charset=utf-8' });
-      return (ext === 'png'
+      if (id === 'txt') return new Blob([`${selectionText(cellsAs(cells, this.drawingFont, 'text'), this.cols, { c0: 0, r0: 0, c1: this.cols - 1, r1: lines - 1 })}\n`], { type: 'text/plain;charset=utf-8' });
+      return (id === 'png'
         ? drawnCells(this.cols, lines, { smooth }, ({ width, height, rgba }) => pngBlob(width, height, rgba(cells)))
-        : ext === 'xb'
+        : id === 'xb'
         // NON_BLINK as the drawing shows it: blinking only in a 16-color drawing, so another palette's 8 to 15 stay steady
           ? new Blob([writeXBin({ cols: this.cols, rows: lines, cells, palette: this.xbinPalette, font: this.drawingFont ?? await vgaBitmapFont(), sauce: sauce && this.sauceFields(), iceColors: !this.blinkingBackgrounds })], { type: 'application/octet-stream' })
-          : ext === 'bin'
+          : id === 'bin'
             ? new Blob([writeBinaryText({ cols: this.cols, rows: lines, cells: cellsAs(cells, this.drawingFont, 'bytes'), sauce: this.sauceFields() })], { type: 'application/octet-stream' })
-            : new AnsiFile(this.cols, lines, cellsAs(cells, this.drawingFont, ext === 'utf8ans' ? 'text' : 'bytes')).toBlob({
-              sauce: sauce && this.sauceFields(),
-              colorMode: this.quantize,
-              iceColors: this.sauceIceColors,
-              utf8: ext === 'utf8ans',
-              ...opts,
-            }));
+            : id === 'ctrla'
+              ? new AnsiFile(this.cols, lines, cellsAs(cells, this.drawingFont, 'bytes')).toBlob({ ctrlA: true, iceColors: this.sauceIceColors, sauce: sauce && this.sauceFields() })
+              : new AnsiFile(this.cols, lines, cellsAs(cells, this.drawingFont, id === 'utf8ans' ? 'text' : 'bytes')).toBlob({
+                sauce: sauce && this.sauceFields(),
+                colorMode: this.quantize,
+                iceColors: this.sauceIceColors,
+                utf8: id === 'utf8ans',
+                ...opts,
+              }));
     });
-    exported.call(this, filename, ext);
-    await deliver(blob, `${filename.trim() || this.filename}.${ext}`);
+    exported.call(this, filename, extension);
+    await deliver(blob, `${filename.trim() || this.filename}.${extension}`);
   },
 
   // Files from before the cell layer drew char edits over paint; now paint draws over edit
