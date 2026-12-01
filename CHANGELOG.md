@@ -6,9 +6,15 @@ under Unreleased.
 
 ## Unreleased
 
+### Added
+
+- Phosphor opens Synchronet Ctrl-A files, the `.msg` and `.asc` screens of a Synchronet board, with their colors,
+  through the same choices an `.ans` gets.
+
 ### Fixed
 
 - About spells Phosphor's name right: its last paragraph said "Phosphore".
+- An `.asc` written with Synchronet's Ctrl-A codes no longer opens as ☺ and stray letters.
 
 ## 0.9.0-beta (2026-11-30)
 

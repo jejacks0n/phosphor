@@ -1,8 +1,8 @@
 /**
- * Reads a text-art file (.ans, .utf8ans, .asc, .txt, .nfo, .diz; an XBin or BinaryText goes to XBinFile.js) into cells, the way a terminal would show it:
+ * Reads a text-art file (.ans, .utf8ans, .asc, .msg, .txt, .nfo, .diz; an XBin or BinaryText goes to XBinFile.js) into cells, the way a terminal would show it:
  * a cursor, wrapping at the file's width, and the escape sequences art files use (cursor moves,
- * clear, erase and colors). Nothing here touches the store; the caller decides what to do with the
- * cells.
+ * clear, erase and colors), and in a Synchronet Ctrl-A file its codes, byte 1 and a character. Nothing here
+ * touches the store; the caller decides what to do with the cells.
  */
 import { CP437 } from './Cp437.js';
 import { cellWidth, graphemes } from './CharWidth.js';
@@ -13,10 +13,33 @@ import { isXBin, readBinaryText, readXBin } from './XBinFile.js';
 import { t } from '@/i18n';
 import { formatNumber } from '@/i18n/format';
 
-export const ART_EXTENSIONS = ['ans', 'utf8ans', 'asc', 'txt', 'nfo', 'diz', 'xb', 'bin'];
+export const ART_EXTENSIONS = ['ans', 'utf8ans', 'asc', 'msg', 'txt', 'nfo', 'diz', 'xb', 'bin'];
 
 const extensionOf = (name) => /\.([^./\\]+)$/.exec(name ?? '')?.[1].toLowerCase() ?? '';
 export const isArtFile = (name) => ART_EXTENSIONS.includes(extensionOf(name));
+
+// A Synchronet Ctrl-A file: byte 1, then a character saying what it does. A .msg always is one; an .asc is when, before
+// any SAUCE record, a byte 1 comes before a color or attribute code, or every byte 1 comes before a code Synchronet
+// names (a file of access gates alone). Else its byte 1 is a ☺, as it always was.
+const COLOR_CODES = 'KRGYBMCWHIEN01234567';
+const NAMED_CODES = COLOR_CODES + '-_+F<[]/?\\LJ>\'`AZPQ,;.DT!@#$%^&*()~"UVXS'; // letters either case; a control (1-26) or high byte too
+export function isCtrlA(bytes, name) {
+  const ext = extensionOf(name);
+  if (ext !== 'asc') return ext === 'msg';
+  const end = artEndOf(bytes);
+  let codes = 0, named = 0;
+  for (let i = 0; i < end; i++) {
+    if (bytes[i] !== 1) continue;
+    codes++;
+    const code = ++i < end ? bytes[i] : 0, c = String.fromCharCode(code).toUpperCase();
+    if (code > 26 && code < 128 && COLOR_CODES.includes(c)) return true;
+    if ((code >= 1 && code <= 26) || code >= 128 || (code > 26 && NAMED_CODES.includes(c))) named++;
+  }
+  return codes > 0 && named === codes;
+}
+
+// A mail program's .msg (Outlook's) starts with these bytes.
+const OLE = [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1];
 
 const fail = (userMessage) => { throw Object.assign(new Error(userMessage), { userMessage }); };
 
@@ -31,11 +54,11 @@ const CONTROLS = new Set([7, 8, 9, 10, 13, 26, 27]);
 // The text as one string per character: UTF-8 when the file is (another kind when it's valid UTF-8 with a multi-byte
 // sequence), else CP437 a byte at a time. A .utf8ans is UTF-8 even with a stray bad byte (a �), at most one for every
 // 20 good characters past ASCII. More, and it's no UTF-8 at all (an .ans renamed, say, where a block and a shade can
-// pass for a UTF-8 pair), so it reads as an .ans does, saying so (notUtf8).
-function decode(bytes, name) {
+// pass for a UTF-8 pair), so it reads as an .ans does, saying so (notUtf8). A Ctrl-A file is always CP437.
+function decode(bytes, name, ctrlA) {
   const utf8 = extensionOf(name) === 'utf8ans';
   let text = null, notUtf8 = false;
-  try {
+  if (!ctrlA) try {
     text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
     if (!utf8 && !bytes.some((byte) => byte >= 0x80)) text = null; // valid UTF-8 with a high byte has a multi-byte sequence (a BOM is one)
   } catch {
@@ -52,9 +75,12 @@ function decode(bytes, name) {
 export function readArtFile(bytes, name, knownBlocks) {
   if (isXBin(bytes) || extensionOf(name) === 'xb') return readXBin(bytes, name, knownBlocks); // by its bytes, whatever the name; a .xb without them is broken
   if (extensionOf(name) === 'bin') return readBinaryText(bytes, name);
+  if (extensionOf(name) === 'msg' && OLE.every((byte, k) => bytes[k] === byte)) fail(t('document.notCtrlA', { name }));
   const sauce = readSauce(bytes);
-  const { items, cp437, notUtf8 } = decode(bytes.subarray(0, artEndOf(bytes)), name);
-  const fixed = sauce && sauce.dataType === 1 && sauce.width > 0 ? sauce.width : extensionOf(name) === 'ans' || notUtf8 ? 80 : 0; // 0: no wrapping
+  const ctrlA = isCtrlA(bytes, name);
+  const art = bytes.subarray(0, artEndOf(bytes)); // a CP437 file's items are its bytes, one for one
+  const { items, cp437, notUtf8 } = decode(art, name, ctrlA);
+  const fixed = sauce && sauce.dataType === 1 && sauce.width > 0 ? sauce.width : extensionOf(name) === 'ans' || notUtf8 || ctrlA ? 80 : 0; // 0: no wrapping
 
   const end = items.indexOf('\x1a');
   const crOnly = !items.slice(0, end < 0 ? items.length : end).some((item) => item === '\n' || item === '\r\n'); // no LF in the art: a CR ends the line
@@ -68,6 +94,8 @@ export function readArtFile(bytes, name, knownBlocks) {
   let bold = false, blink = false, inverse = false, fg = { i: 7 }, bg = { i: 0 };
   let blinked = false, iceCode = null; // whether SGR 5 or 6 came, and the last ESC[?33h (true) or ESC[?33l (false)
   let pen = null; // fg and bg as a cell gets them; cleared when the colors change
+  let usedE = false; // whether a Ctrl-A E came: a bright background that's always bright
+  const stack = []; // the colors a Ctrl-A + kept, for its - to bring back
 
   const colsNow = () => fixed || widest;
   const tooBig = () => colsNow() > MAX_COLS || maxRow + 1 > MAX_LINES || colsNow() * (maxRow + 1) > MAX_CELLS;
@@ -180,11 +208,28 @@ export function readArtFile(bytes, name, knownBlocks) {
     }
   };
 
+  // A Ctrl-A code, by the byte after byte 1 (not its glyph). The colors and attributes change the state the escape
+  // codes do; the rest are skipped for now.
+  const ctrlACode = (code) => {
+    const c = String.fromCharCode(code ?? 0), up = c.toUpperCase();
+    pen = null;
+    if ('KRGYBMCW'.includes(up)) fg = { i: 'KRGYBMCW'.indexOf(up) };
+    else if (c >= '0' && c <= '7') bg = { i: +c };
+    else if (up === 'H' || c === 'F') bold = true;
+    else if (up === 'I') blink = blinked = true;
+    else if (up === 'E') blink = usedE = true;
+    else if (up === 'N') sgr([0]);
+    else if (c === '+') stack.push({ fg, bg, bold, blink, inverse });
+    else if (c === '-' && stack.length) ({ fg, bg, bold, blink, inverse } = stack.pop());
+    else if ((c === '-' || c === '_') && (blink || bg.i !== 0 || (c === '-' && bold))) sgr([0]); // only with something to turn off
+  };
+
   const single = (item) => (item.length === 1 ? item.charCodeAt(0) : -1);
 
   for (let i = 0; i < items.length; i++) {
     const item = items[i];
     const code = single(item);
+    if (ctrlA && art[i] === 1) { ctrlACode(art[++i]); continue; }
     if (code === 27) {
       if (items[i + 1] !== '[') { i++; continue; } // ESC x
       let j = i + 2, text = '';
@@ -215,10 +260,11 @@ export function readArtFile(bytes, name, knownBlocks) {
     const line = lines.get(r);
     for (let c = 0; c < cols; c++) cells[r * cols + c] = line?.[c] ?? { char: ' ', fg: DEFAULT_FG, bg: DEFAULT_BG };
   }
-  // iCE colors: whether a bright background (blink, SGR 5, kept as bright) shows bright or blinks. The record says (its
-  // flag, bit 0), so an export writes it back as it came. With none, a UTF-8 file is on (its bright backgrounds are
-  // colors of their own), and a CP437 one is on with ESC[?33h, else off when it blinks, as on DOS, and on when it never
-  // does (nothing in it blinks either way).
-  const iceColors = sauce ? sauce.iceColors : !cp437 || (iceCode ?? !blinked);
-  return { cols, rows, cells, sauce, palette: ['cga', 'vga', 'none'][depth], notUtf8, iceColors, text: !cp437 }; // text: read as UTF-8, so its characters are text (BitmapFont.fromText), not bytes
+  // iCE colors: whether a bright background (blink, SGR 5, kept as bright) shows bright or blinks. A Ctrl-A file that
+  // uses E is on, as E is always a bright background on a board. Else the record says (its flag, bit 0), so an export
+  // writes it back as it came. With none, a UTF-8 file is on (its bright backgrounds are colors of their own), and a
+  // CP437 one is on with ESC[?33h, else off when it blinks, as on DOS, and on when it never does (nothing in it blinks
+  // either way).
+  const iceColors = usedE || (sauce ? sauce.iceColors : !cp437 || (iceCode ?? !blinked));
+  return { cols, rows, cells, sauce, palette: ['cga', 'vga', 'none'][depth], notUtf8, iceColors, text: !cp437, ctrlA }; // text: read as UTF-8, so its characters are text (BitmapFont.fromText), not bytes
 }
