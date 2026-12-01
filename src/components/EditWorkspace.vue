@@ -121,7 +121,7 @@ function onChosen(e) {
 
 // Every file dropped or chosen comes through here. A picture, a project, an art file or an SVG opens; anything else
 // says so, naming the file. A file with no type (some phones give none for a photo) is tried as a picture first.
-const knownKind = (file, isProject) => isProject || isOpenableArt(file.name) || isSvgFile(file.name);
+const knownKind = (file, isProject) => isProject || isOpenableArt(file.name, plugins) || isSvgFile(file.name);
 async function canOpen(file, isProject) {
   if (file.type.startsWith('image/') || knownKind(file, isProject)) return true;
   if (file.type) return false;
@@ -140,13 +140,13 @@ async function handleFileSelected(file) {
   if (!(await canOpen(file, isProject))) return toast(t('actions.cantOpen', { name: file.name }));
   // An art or SVG file over a drawing asks whether to add it or open it (artDrop), even in a room: adding is a
   // paste. An SVG is never a picture: it's shapes.
-  if (project.image && (isOpenableArt(file.name) || isSvgFile(file.name))) return workspace.askArt(file);
+  if (project.image && (isOpenableArt(file.name, plugins) || isSvgFile(file.name))) return workspace.askArt(file);
   // Desktop: nothing opens in place of a drawing. A project, or a picture where adding isn't offered (an animation, a
   // drawing shared with a room), opens in a new window without asking.
   if (DESKTOP && project.image && (isProject || project.hasFrames || project._sharing || drawing.offWithOthers)) return openInNewWindow(file);
   if (drawing.offWithOthers) return toast(drawing.offWithOthers);
   // From the start screen, an art file asks how to open it: to edit, to draw on top of, or as an image.
-  if (isOpenableArt(file.name)) return workspace.askArt(file);
+  if (isOpenableArt(file.name, plugins)) return workspace.askArt(file);
   // A picture over a still drawing (not shared with a room) asks too: added as a layer's paint, or opened in its place.
   if (project.image && !isProject && !project.hasFrames && !project._sharing) return workspace.askArt(file, { picture: true });
   workspace.confirmLeave(file.name, () => openFile(file, isProject)); // over unsaved work, asked first (UnsavedDialog)
@@ -155,7 +155,7 @@ async function handleFileSelected(file) {
 async function openFile(file, isProject) {
   if (!project.image) workspace.editorTab = isSvgFile(file.name) ? 'vector' : 'output'; // from the start screen, chosen first: the address moves once
   if (isProject) await project.loadProject(file);
-  else if (isOpenableArt(file.name) || isSvgFile(file.name)) return openArt(file);
+  else if (isOpenableArt(file.name, plugins) || isSvgFile(file.name)) return openArt(file);
   else { await project.setImageFromFile(file); workspace.pickLayer('base'); }
   workspace.editorTab = 'output';
 }

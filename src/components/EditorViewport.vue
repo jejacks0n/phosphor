@@ -3,6 +3,7 @@ import { ref, computed, unref, useTemplateRef, watch, onMounted, onBeforeUnmount
 import { useElementBounding } from '@vueuse/core';
 import { useProjectStore } from '@/store/ProjectStore';
 import { useWorkspaceStore } from '@/store/WorkspaceStore';
+import { usePluginStore } from '@/store/PluginStore';
 import { useDrawingStore } from '@/store/DrawingStore';
 import ArtistCursors from '@/components/social/ArtistCursors.vue';
 import PauseLayer from '@/components/social/PauseLayer.vue';
@@ -42,6 +43,7 @@ const props = defineProps({
 
 const projectStore = useProjectStore();
 const workspaceStore = useWorkspaceStore();
+const pluginStore = usePluginStore();
 const drawingStore = useDrawingStore();
 const tool = computed(() => getTool(workspaceStore.activeTool));
 const toolCtx = () => ({ project: projectStore, workspace: workspaceStore, view: props.view, unit: props.unit });
@@ -326,7 +328,7 @@ const waitingStyle = ({ x0, y0, x1, y1 }) => {
 // view's top-left, off the art) or open it, so the drop zone around this doesn't open it.
 function onDrop(event) {
   const file = event.dataTransfer?.files[0];
-  if (!file || !(isOpenableArt(file.name) || isSvgFile(file.name)) || !projectStore.image) return;
+  if (!file || !(isOpenableArt(file.name, pluginStore) || isSvgFile(file.name)) || !projectStore.image) return;
   event.preventDefault();
   event.stopPropagation();
   const pos = props.coordsAt(event);

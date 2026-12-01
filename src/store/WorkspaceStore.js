@@ -443,10 +443,11 @@ export const useWorkspaceStore = defineStore('workspace', {
     // (too big, empty, a format's refusal or failure) says so before anything's asked, and what's chosen opens what was
     // read; a .utf8ans read as CP437 says that too.
     async askArt(file, { at = null, picture = false } = {}) {
+      const plugins = usePluginStore(); // before any await: this Pinia's
       let art = null;
-      if (isOpenableArt(file.name)) {
+      if (isOpenableArt(file.name, plugins)) {
         try {
-          art = await busyWhile(t('document.opening', { name: file.name }), async () => markRaw(await readArt(file, await knownBlocksOf(this.userFonts))));
+          art = await busyWhile(t('document.opening', { name: file.name }), async () => markRaw(await readArt(file, await knownBlocksOf(this.userFonts), plugins)));
         } catch (error) {
           if (!error.userMessage) throw error;
           return void toast(error.userMessage);

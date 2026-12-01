@@ -151,7 +151,7 @@ test('each claims and each read runs under the hang mark, and the mark is gone a
   expect(localStorage.getItem(HANG_KEY)).toBe(null);
 });
 
-test('in a room, a file still opens through the format', async () => {
+test('in a room, a file still opens through the format, asked about or opened straight', async () => {
   const { project, workspace } = await start();
   await project.setBlankCanvas({ cols: 4, rows: 4 });
   project.startSharing({ send: () => {}, role: 'host', me: 'host' });
@@ -159,6 +159,8 @@ test('in a room, a file still opens through the format', async () => {
   try {
     await workspace.askArt(new File(['a|1b'], 'boat.pip'));
     expect(workspace.artDrop.art.cells[1].fg).toBe(cga(1));
+    await project.openArtFile(new File(['a|1b'], 'boat.pip'), { layer: 'edit' }); // read again, without askArt's
+    expect([project.cols, project.editCellAt(1, 0).fg]).toEqual([2, cga(1)]);
   } finally {
     project.stopSharing(); // its slice timer calls a project action, which would make this Pinia the active one in the next test
     await settle(project);
