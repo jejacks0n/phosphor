@@ -359,10 +359,10 @@ long file (time the reload), and press Back from a fresh start screen.
 
 ### 25a. Export a Synchronet Ctrl-A file and open it again
 - Does: on a CGA drawing with a bright background, exports Synchronet Ctrl-A (Export, then Synchronet Ctrl-A) once as
-  `.msg`, then again as `.asc` picked from the dropdown where the extension shows, and opens each again. Then types
-  `menu.asc` as the name and looks at the dropdown, picks `.msg` in it, and switches the Color palette to VGA and looks
+  `.msg`, then again as `.asc` picked from the menu where the extension shows, and opens each again. Then types
+  `menu.asc` as the name and looks at the menu, picks `.msg` in it, and switches the Color palette to VGA and looks
   at Synchronet Ctrl-A again.
-- Expects: both files open as the same drawing; the dropdown offers `.msg` and `.asc`, `.msg` first, and typing the
+- Expects: both files open as the same drawing; the menu offers `.msg` and `.asc`, `.msg` first, the one in use marked, and typing the
   name `menu.asc` picks `.asc` and leaves the file named `menu.asc`; picking `.msg` then takes `.asc` off the name, so
   the file is `menu.msg`; with iCE colors on, the dialog says an older board shows bright backgrounds plain; on VGA the
   Export button is off and the dialog says Synchronet Ctrl-A holds the 16 CGA colors alone.

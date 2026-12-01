@@ -46,3 +46,14 @@ for (const renderStyle of ['ansi', 'ascii']) {
     expect(charsOf(project)).toEqual(chars);
   });
 }
+
+test('plain text goes out as .asc, .nfo or .diz when asked, the same text under another name', async () => {
+  const { project } = await drawing();
+  const txt = await exported(project);
+  for (const extension of ['asc', 'nfo', 'diz']) {
+    const { name, type, bytes } = await exported(project, { extension });
+    expect(name).toBe(`art.${extension}`);
+    expect(type).toBe(txt.type);
+    expect(bytes).toEqual(txt.bytes);
+  }
+});

@@ -111,7 +111,7 @@ See [The .pho file](docs/pho.md) to learn how the file is laid out.
 |---|---|---|---|
 | `.ans` | ANSI for classic viewers and BBSes | 16-color codes for CGA, 256-color codes for VGA, 24-bit codes for the rest | CP437 |
 | `.utf8ans` | ANSI for modern terminals | 256-color codes for CGA and VGA, 24-bit codes for the rest | UTF-8 |
-| `.txt` | Plain text with no colors or escape codes | None | UTF-8 |
+| `.txt`, `.asc`, `.nfo`, `.diz` | Plain text with no colors or escape codes | None | UTF-8 |
 | `.xb` | XBin with the drawing's bitmap font and palette inside | 16 or fewer | The font's 256 |
 | `.bin` | BinaryText, the cells alone as DOS editors saved them, its width in its SAUCE record | The 16 CGA colors | CP437 |
 | `.msg`, `.asc` | Synchronet Ctrl-A, a Synchronet board's own screens | The 16 CGA colors | CP437 |

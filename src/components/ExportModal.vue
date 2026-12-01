@@ -4,6 +4,7 @@ import { ref, computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import ModalDialog from '@/components/ModalDialog.vue';
 import ArrowIcon from '@/components/ArrowIcon.vue';
+import DropdownMenu from '@/components/DropdownMenu.vue';
 import { useProjectStore } from '@/store/ProjectStore';
 import { useWorkspaceStore } from '@/store/WorkspaceStore';
 import { useLayerName } from '@/composables/useLayerName';
@@ -55,12 +56,13 @@ const typedExtension = () => {
   if (other) extension.value = other;
 };
 watch(name, typedExtension);
-// An extension picked in the select while the name still ends in another of the format's ("main.asc", then .msg) drops
+// An extension picked from the menu. A name that still ends in another of the format's ("main.asc", then .msg) drops
 // that ending, so the file isn't main.asc.msg.
 const pickExtension = (picked) => {
   const trimmed = name.value.trim(), lower = trimmed.toLowerCase();
   const typed = selected.value.exts.find((ext) => ext !== picked && lower.endsWith(`.${ext}`));
   if (typed) name.value = trimmed.slice(0, -typed.length - 1);
+  extension.value = picked;
 };
 
 // The layers that show By shape in place of the plugin solver they chose (their params' standIn), bottom first: what's
@@ -304,9 +306,14 @@ function cancel() {
                 autofocus
                 @focus="$event.target.select()"
             >
-            <select v-if="selected.exts" v-model="extension" class="filename-ext" :aria-label="t('export.modal.extension')" @change="pickExtension($event.target.value)">
-              <option v-for="ext in selected.exts" :key="ext" :value="ext">.{{ ext }}</option>
-            </select>
+            <!-- A format with more than one extension: the label is a menu of them, looking as the plain label does -->
+            <DropdownMenu v-if="selected.exts" class="filename-ext-menu" up :label="t('export.modal.extension')" :trigger-label="t('export.modal.extensionNow', { ext: `.${extension}` })">
+              <template #trigger>
+                <span>.{{ extension }}</span>
+                <ArrowIcon :turn="90" :size="10"/>
+              </template>
+              <button v-for="ext in selected.exts" :key="ext" type="button" :aria-pressed="ext === extension" @click="pickExtension(ext)">.{{ ext }}</button>
+            </DropdownMenu>
             <span v-else class="filename-ext">.{{ selected.ext }}</span>
           </div>
           <div class="actions">
@@ -513,8 +520,9 @@ input.filename-input {
   border-radius: 6px 0 0 6px;
 }
 
+/* The extension: a plain label, or for a format with more than one, a menu's trigger in the same box. */
 span.filename-ext,
-select.filename-ext {
+.filename-ext-menu :deep(button.dropdown-trigger) {
   flex-shrink: 0;
   background: var(--surface-3);
   border: 1px solid var(--border-light);
@@ -523,23 +531,40 @@ select.filename-ext {
   padding: 7px 10px;
   font-family: var(--ui-mono-font-family, "JetBrains Mono", monospace);
   font-size: var(--ui-12, 12px);
+  font-weight: normal;
   color: var(--text-faint);
   line-height: 1.4;
 }
-/* The label's box with the browser's own arrow, so it shows it can be changed; hover and focus as the file name's. */
-select.filename-ext {
-  width: auto;
-  height: auto;
-  margin: 0;
-  padding-right: 6px;
-  color: var(--text-muted);
-  cursor: pointer;
+.filename-ext-menu {
+  flex-shrink: 0;
 }
-select.filename-ext:hover { color: var(--text); border-color: var(--border-light); }
-select.filename-ext:focus {
+.filename-ext-menu :deep(button.dropdown-trigger) {
+  height: auto;
+  gap: 6px;
+}
+/* What says it can be changed: its arrow, and its text lit under the pointer or with focus, as the file name's box is. */
+.filename-ext-menu :deep(button.dropdown-trigger:hover:not(:disabled)),
+.filename-ext-menu.open :deep(button.dropdown-trigger) {
+  background: var(--surface-3);
+  color: var(--text);
+}
+.filename-ext-menu :deep(button.dropdown-trigger:focus-visible) {
+  outline: none;
   color: var(--text);
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-glow);
+}
+/* Its choices, in the label's own letters, the one in use marked. */
+.filename-ext-menu :deep(div.dropdown-content) {
+  min-width: 0;
+}
+.filename-ext-menu button[aria-pressed] {
+  font-family: var(--ui-mono-font-family, "JetBrains Mono", monospace);
+  font-weight: normal;
+}
+.filename-ext-menu button[aria-pressed='true']::after {
+  content: '✓' / '';
+  margin-left: 10px;
 }
 
 div.actions {

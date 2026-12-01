@@ -33,7 +33,7 @@ export const isProjectFile = (name) => [PROJECT_EXTENSION, OLD_PROJECT_EXTENSION
 export const EXPORT_FORMATS = [
   { id: 'ans',             ext: 'ans',      group: 'still' },
   { id: 'utf8ans',         ext: 'utf8ans',  group: 'still' },
-  { id: 'txt',             ext: 'txt',      group: 'still' },
+  { id: 'txt',             ext: 'txt',      exts: ['txt', 'asc', 'nfo', 'diz'], group: 'still' },
   { id: 'xb',              ext: 'xb',       group: 'still' },
   { id: 'bin',             ext: 'bin',      group: 'still' },
   { id: 'ctrla',           ext: 'msg',      exts: ['msg', 'asc'], group: 'still' },
