@@ -63,6 +63,16 @@ describe('an export reads back as it was exported', () => {
     }
   }
 
+  for (const cols of [8, 80]) {
+    test(`Synchronet Ctrl-A, ${cols} columns`, async () => {
+      const rows = 5, cells = build(cols, rows, 'cga', CHARS.ans);
+      const blob = new AnsiFile(cols, rows, cells).toBlob({ ctrlA: true, sauce: SAUCE });
+      const art = readArtFile(new Uint8Array(await blob.arrayBuffer()), 'drawing.msg');
+      expectCells(art, cells, cols, rows, false);
+      assert.deepEqual([art.palette, art.ctrlA, art.iceColors, art.leftOut], ['cga', true, true, {}]);
+    });
+  }
+
   test('an animated export reads as its last frame', () => {
     const cols = 8, rows = 3;
     const frames = [build(cols, rows, 'none', CHARS.ans, 0), build(cols, rows, 'none', CHARS.ans, 11)];
