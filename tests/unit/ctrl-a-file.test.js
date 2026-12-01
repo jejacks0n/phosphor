@@ -25,6 +25,9 @@ test('a .msg is always Ctrl-A; an .asc is when its codes say so, wherever they a
   assert.equal(isCtrlA(cp(`${A} smile ${A}`), 'a.asc'), false);            // a ☺ before a space, and one at the end
   assert.equal(isCtrlA(withSauce('plain', 0x5201), 'a.asc'), false);       // the record's width is byte 1 then 'R': not a code
   for (const name of ['a.ans', 'a.txt', 'a.nfo']) assert.equal(isCtrlA(cp(`${A}rred`), name), false);
+  // Plain art's ☺ before a line end, another ☺ or a block isn't a code, nor is one printable code alone.
+  for (const plain of [`a${A}\r\nb`, `a${A}\nb`, `a${A}${A}b`, `a${A}\xdbb`, `ok ${A})`]) assert.equal(isCtrlA(cp(plain), 'a.asc'), false, JSON.stringify(plain));
+  assert.equal(text(read(`a${A}\xdbb`, 'a.asc')), 'a☺█b');
 });
 
 test('an .asc with no Ctrl-A code reads as it always did, a ☺ staying a ☺', () => {
@@ -132,6 +135,9 @@ test('@-codes stay as typed text and are counted, in a Ctrl-A file alone', () =>
   assert.ok(text(art).startsWith('@TRUNCATE@Read @MessagesNoun@ @POS:29@'));
   const plain = read('@USER@', 'a.asc');
   assert.deepEqual([plain.atCodes, plain.leftOut], [0, {}]);
+  // A board's own rule: a letter, then anything but white space up to the closing @.
+  for (const code of ['@INCLUDE:%zmenu/head.asc@', '@IFSEC=ars@']) assert.equal(read(`x${code}`).atCodes, 1, code);
+  for (const notCode of ['@ alone @', 'a @5@ b']) assert.equal(read(notCode).atCodes, 0, notCode);
 });
 
 test('a file cut short mid-code opens with what came before', () => {

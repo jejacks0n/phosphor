@@ -12,14 +12,15 @@ import { arrowsBetween } from '@/lib/focus';
 import { AnsiFile } from '@/lib/AnsiFile';
 import { charRowsOf } from '@/lib/Cells';
 import { MOST_COMMENT_LINES, sauceUnmappable } from '@/lib/Sauce';
-import { cp437Byte } from '@/lib/Cp437';
+import { ansByte, cp437Byte, ctrlAByte } from '@/lib/Cp437';
 import { blinkingBackgrounds } from '@/lib/blink';
 import { EXPORT_FORMATS as FORMATS, fileStem, timestamped } from '@/document/projectIO';
 import { canExportVideo } from '@/lib/VideoFile';
 
-// All export formats in one modal: ANS, UTF-8 ANS, ASCII (plain text), XBin, BinaryText, PNG (Still), GIF, Video (where the browser encodes video), Animated
-// ANS, Animated UTF-8 ANS, Cast (Animated). Opened by Cmd/Ctrl+E or the Export button in ProjectActions, or from the command
-// list with a format chosen (the workspace's exportModal is its id then).
+// All export formats in one modal: ANS, UTF-8 ANS, ASCII (plain text), XBin, BinaryText, Synchronet Ctrl-A, PNG (Still),
+// GIF, Video (where the browser encodes video), Animated ANS, Animated UTF-8 ANS, Cast (Animated). Opened by Cmd/Ctrl+E
+// or the Export button in ProjectActions, or from the command list with a format chosen (the workspace's exportModal is
+// its id then).
 
 const emit = defineEmits(['close']);
 const { t } = useI18n();
@@ -54,6 +55,13 @@ const typedExtension = () => {
   if (other) extension.value = other;
 };
 watch(name, typedExtension);
+// An extension picked in the select while the name still ends in another of the format's ("main.asc", then .msg) drops
+// that ending, so the file isn't main.asc.msg.
+const pickExtension = (picked) => {
+  const trimmed = name.value.trim(), lower = trimmed.toLowerCase();
+  const typed = selected.value.exts.find((ext) => ext !== picked && lower.endsWith(`.${ext}`));
+  if (typed) name.value = trimmed.slice(0, -typed.length - 1);
+};
 
 // The layers that show By shape in place of the plugin solver they chose (their params' standIn), bottom first: what's
 // exported is what shows.
@@ -63,8 +71,8 @@ const standIns = computed(() => project.layers.filter(({ id }) => project.layerP
 // export is the picture without them.
 const filtersLeftOut = computed(() => project.filterGroups.filter(({ ref, state }) => ref in project.filterOptions && !['on', 'idle'].includes(state)).map(({ name }) => name));
 
-// Without iCE colors the ANSI view blinks bright backgrounds; only .ans, .xb and .bin have blink to write, so every other format
-// shows those cells steady, their backgrounds bright, and says so.
+// Without iCE colors the ANSI view blinks bright backgrounds; only .ans, .xb, .bin and Synchronet Ctrl-A have blink to
+// write, so every other format shows those cells steady, their backgrounds bright, and says so.
 // A still drawing in which something blinks has a GIF too: two frames, the letters on and off.
 const BLINK_FORMATS = ['ans', 'ansimation', 'xb', 'bin', 'ctrla'];
 const moving = computed(() => project.hasFrames && project.animate);
@@ -77,14 +85,15 @@ const styleFit = computed(() => (selectedId.value === 'txt'
   : project.renderStyle === 'ascii' && ['ans', 'utf8ans', 'xb', 'bin', 'ctrla'].includes(selectedId.value) && 'export.modal.textHoldsAll') || null);
 
 const tooTall = computed(() => ['ansimation', 'utf8ansimation'].includes(selectedId.value) && (project.cols > 80 || charRowsOf(project.rows) > 25));
-// .ans and .bin are CP437: the characters they can't keep and what each becomes (a .bin keeps the glyphs on control
-// bytes, which an .ans can't). An animated .ans lists what every frame holds, once they're built (a format picked
-// meanwhile keeps its own list).
+// .ans, .bin and Synchronet Ctrl-A are CP437: the characters they can't keep and what each becomes (a .bin keeps the
+// glyphs on control bytes, which an .ans can't; a Ctrl-A file can't keep ♀ either, as a board clears the screen on its
+// byte). An animated .ans lists what every frame holds, once they're built (a format picked meanwhile keeps its own list).
 // A Latin-1 font's cells as the bytes the file holds (BitmapFont.cellsAs), so its ß and Ü are no stand-ins.
 const listed = (cells, byteOf) => [...AnsiFile.unmappable(cells, byteOf)].map(([char, { count, as }]) => ({ char, count, as }));
 const replacements = ref([]);
 watch(selectedId, (id) => {
-  replacements.value = ['ans', 'ctrla'].includes(id) ? listed(cellsAs(project.cells, project.drawingFont, 'bytes')) : id === 'bin' ? listed(cellsAs(project.cells, project.drawingFont, 'bytes'), cp437Byte) : [];
+  const byteOf = { ans: ansByte, ctrla: ctrlAByte, bin: cp437Byte }[id];
+  replacements.value = byteOf ? listed(cellsAs(project.cells, project.drawingFont, 'bytes'), byteOf) : [];
   if (id !== 'ansimation') return;
   project.animationCells().then((frames) => {
     if (selectedId.value === id) replacements.value = listed((function* all() { for (const cells of frames) yield* cellsAs(cells, project.drawingFont, 'bytes'); })());
@@ -243,7 +252,7 @@ function cancel() {
 
         <p v-if="binPadded" class="note bin-column">{{ t('export.modal.binOddWidth', { cols: project.cols, wider: project.cols + 1 }) }}</p>
 
-        <!-- ANS and BinaryText: the characters they replace -->
+        <!-- ANS, BinaryText and Synchronet Ctrl-A: the characters they replace -->
         <template v-if="replacements.length">
           <p class="note">{{ t('save.cp437Note', { count: replacements.length, ext: `.${extension}` }, replacements.length) }}</p>
           <ul class="replacements" :aria-label="t('save.replacementsAria')" tabindex="0">
@@ -295,7 +304,7 @@ function cancel() {
                 autofocus
                 @focus="$event.target.select()"
             >
-            <select v-if="selected.exts" v-model="extension" class="filename-ext" :aria-label="t('export.modal.extension')">
+            <select v-if="selected.exts" v-model="extension" class="filename-ext" :aria-label="t('export.modal.extension')" @change="pickExtension($event.target.value)">
               <option v-for="ext in selected.exts" :key="ext" :value="ext">.{{ ext }}</option>
             </select>
             <span v-else class="filename-ext">.{{ selected.ext }}</span>
