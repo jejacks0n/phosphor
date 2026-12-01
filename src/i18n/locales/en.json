@@ -1406,6 +1406,10 @@
         "title": "Export .bin",
         "sub": "BinaryText: the cells alone, in CP437 and the 16 CGA colors, with the width in its SAUCE record, as DOS editors and 16colo.rs read it."
       },
+      "ctrla": {
+        "title": "Export .msg",
+        "sub": "Synchronet Ctrl-A: the cells in CP437 and the 16 CGA colors, written with the Ctrl-A codes a Synchronet board's screens use, as a .msg or an .asc."
+      },
       "txt": {
         "title": "Export .txt",
         "sub": "Plain text: the characters alone, a line per row, with no colors. For Monochrome ASCII art, and anywhere text goes."
@@ -1487,6 +1491,9 @@
         },
         "bin": {
           "name": "BinaryText"
+        },
+        "ctrla": {
+          "name": "Synchronet Ctrl-A"
         }
       }
     },
@@ -1494,7 +1501,8 @@
     "standIns": "{names} shows By shape in place of its plugin solver. | {names} show By shape in place of their plugin solvers.",
     "errors": {
       "xbinPalette": "XBin holds 16 colors: pick CGA, Limited count of 16 or fewer, or a Custom color list of up to 16.",
-      "binPalette": "BinaryText holds the 16 CGA colors alone: pick CGA as the Color palette."
+      "binPalette": "BinaryText holds the 16 CGA colors alone: pick CGA as the Color palette.",
+      "ctrlaPalette": "Synchronet Ctrl-A holds the 16 CGA colors alone: pick CGA as the Color palette."
     }
   },
   "versions": {

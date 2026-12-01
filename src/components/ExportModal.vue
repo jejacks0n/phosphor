@@ -39,6 +39,8 @@ const noXbin = computed(() => selectedId.value === 'xb' && !project.xbinPalette)
 // BinaryText holds CGA's 16 alone, and an even width: an odd one gets a blank column at the right.
 const binPicked = computed(() => selectedId.value === 'bin');
 const noBin = computed(() => binPicked.value && project.quantize !== 'cga');
+// Synchronet Ctrl-A holds CGA's 16 alone too.
+const noCtrlA = computed(() => selectedId.value === 'ctrla' && project.quantize !== 'cga');
 const binPadded = computed(() => binPicked.value && project.cols % 2 === 1);
 const stem = computed(() => fileStem(name.value, selected.value.ext));
 
@@ -53,7 +55,7 @@ const filtersLeftOut = computed(() => project.filterGroups.filter(({ ref, state 
 // Without iCE colors the ANSI view blinks bright backgrounds; only .ans, .xb and .bin have blink to write, so every other format
 // shows those cells steady, their backgrounds bright, and says so.
 // A still drawing in which something blinks has a GIF too: two frames, the letters on and off.
-const BLINK_FORMATS = ['ans', 'ansimation', 'xb', 'bin'];
+const BLINK_FORMATS = ['ans', 'ansimation', 'xb', 'bin', 'ctrla'];
 const moving = computed(() => project.hasFrames && project.animate);
 const blinkGif = computed(() => selectedId.value === 'gif' && !moving.value && project.blinks);
 const losesBlink = computed(() => !!project.blinkingBackgrounds && !BLINK_FORMATS.includes(selectedId.value) && !blinkGif.value && selectedId.value !== 'txt'); // (plain text has no backgrounds)
@@ -61,7 +63,7 @@ const losesBlink = computed(() => !!project.blinkingBackgrounds && !BLINK_FORMAT
 // none for an ANSI file to hold. The note's key, or null.
 const styleFit = computed(() => (selectedId.value === 'txt'
   ? project.renderStyle !== 'ascii' && 'export.modal.textDropsColors'
-  : project.renderStyle === 'ascii' && ['ans', 'utf8ans', 'xb', 'bin'].includes(selectedId.value) && 'export.modal.textHoldsAll') || null);
+  : project.renderStyle === 'ascii' && ['ans', 'utf8ans', 'xb', 'bin', 'ctrla'].includes(selectedId.value) && 'export.modal.textHoldsAll') || null);
 
 const tooTall = computed(() => ['ansimation', 'utf8ansimation'].includes(selectedId.value) && (project.cols > 80 || charRowsOf(project.rows) > 25));
 // .ans and .bin are CP437: the characters they can't keep and what each becomes (a .bin keeps the glyphs on control
@@ -71,7 +73,7 @@ const tooTall = computed(() => ['ansimation', 'utf8ansimation'].includes(selecte
 const listed = (cells, byteOf) => [...AnsiFile.unmappable(cells, byteOf)].map(([char, { count, as }]) => ({ char, count, as }));
 const replacements = ref([]);
 watch(selectedId, (id) => {
-  replacements.value = id === 'ans' ? listed(cellsAs(project.cells, project.drawingFont, 'bytes')) : id === 'bin' ? listed(cellsAs(project.cells, project.drawingFont, 'bytes'), cp437Byte) : [];
+  replacements.value = ['ans', 'ctrla'].includes(id) ? listed(cellsAs(project.cells, project.drawingFont, 'bytes')) : id === 'bin' ? listed(cellsAs(project.cells, project.drawingFont, 'bytes'), cp437Byte) : [];
   if (id !== 'ansimation') return;
   project.animationCells().then((frames) => {
     if (selectedId.value === id) replacements.value = listed((function* all() { for (const cells of frames) yield* cellsAs(cells, project.drawingFont, 'bytes'); })());
@@ -81,7 +83,7 @@ watch(selectedId, (id) => {
 // Every ANSI format writes a SAUCE record unless Include SAUCE is unchecked (checked each time the dialog opens), in
 // CP437 whatever the art is in: the characters of it CP437 lacks, as the export writes it, and the fields each is in.
 // BinaryText always has one (its width is there alone): checked and off, whatever was picked for the others.
-const SAUCE_FORMATS = ['ans', 'utf8ans', 'xb', 'bin', 'ansimation', 'utf8ansimation'];
+const SAUCE_FORMATS = ['ans', 'utf8ans', 'xb', 'bin', 'ctrla', 'ansimation', 'utf8ansimation'];
 const carriesSauce = computed(() => SAUCE_FORMATS.includes(selectedId.value));
 const withSauce = ref(true);
 const includesSauce = computed(() => withSauce.value || binPicked.value);
@@ -255,6 +257,7 @@ function cancel() {
 
         <p v-if="noXbin" class="note warn">{{ t('export.errors.xbinPalette') }}</p>
         <p v-if="noBin" class="note warn">{{ t('export.errors.binPalette') }}</p>
+        <p v-if="noCtrlA" class="note warn">{{ t('export.errors.ctrlaPalette') }}</p>
         <p v-if="problem" class="note problem" role="alert">{{ problem }}</p>
         <p v-if="ready" class="note" role="status">{{ t('export.modal.shareReady') }}</p>
 
@@ -275,7 +278,7 @@ function cancel() {
             <progress v-if="progress !== null" :value="progress" :aria-label="t('common.exporting')"/>
             <button type="button" class="cancel" @click="cancel">{{ t('common.cancel') }}</button>
             <button v-if="shareable" type="button" :class="{ primary: ready }" :disabled="!stem || saving" @click="doExport(true)">{{ ready ? t('export.modal.shareNow') : t('export.modal.share') }}</button>
-            <button type="submit" :class="{ primary: !ready }" :disabled="!stem || saving || noXbin || noBin">
+            <button type="submit" :class="{ primary: !ready }" :disabled="!stem || saving || noXbin || noBin || noCtrlA">
               {{ saving ? t('common.exporting') : t('export.modal.exportBtn', { name: t(`export.modal.formats.${selectedId}.name`) }) }}
             </button>
           </div>
