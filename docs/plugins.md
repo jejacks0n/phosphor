@@ -16,7 +16,7 @@ opens on Installed when you have any plugins, and on Marketplace when you have n
 rest of the visit. The dialog is 860 pixels wide, and on a screen 700 pixels wide or less it fills the window.
 
 **Installed** lists each plugin you have: its name and version, who made it, what it adds ("1 theme", and once its
-script is loaded "1 solver", "1 brush", "1 shape" or "1 filter"), its homepage, its description, and a line saying where
+script is loaded "1 solver", "1 brush", "1 shape", "1 filter" or "1 format"), its homepage, its description, and a line saying where
 it came from ("From a folder", "From the marketplace"). An Official badge marks Phosphor's own.
 
 - **Install from a file…** asks for a `.zip` or a `phosphor-plugin.json`.
@@ -866,7 +866,8 @@ format that names one is refused at `extensions`.
 When someone opens a file, the formats that list its extension are asked, in the Plugins dialog's order and then each
 script's. For an extension Phosphor opens itself, a format has to have `claims`, and the first whose `claims` says yes
 reads the file; if none does, Phosphor reads it as it always did. For any other extension, the first format without
-`claims`, or whose `claims` says yes, reads it.
+`claims`, or whose `claims` says yes, reads it. While its plugin is on, a format that reads adds its extensions to the
+files Phosphor opens, and the open picker offers them; off, removed or with `plugins=off`, they're gone again.
 
 `claims(file)` gets `{ bytes, name, extension, language }`: `bytes` is a copy of the file's, `extension` is in lower case, and
 `language` is the language Phosphor is shown in. It answers:

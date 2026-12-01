@@ -10,7 +10,7 @@ import { loadImage, readProject, writeProject, phoFile, gzipped, downloadBlob, P
 import { cellsPng } from '@/lib/PngFile.js';
 import { AnsiFile } from '@/lib/AnsiFile.js';
 import { CTRL_A } from '@/lib/CtrlA.js';
-import { readArtFile } from '@/lib/ArtFile.js';
+import { readArt } from '@/plugins/formats.js';
 import { knownBlocksOf, loadFonts, addBitmapFont, storedBitmapFont } from '@/lib/userFonts.js';
 import { bytesAsCells, cellsAs, charsetOf, decodeBlocks, decodeFont, fontChars, fontId, fromText } from '@/lib/BitmapFont.js';
 import { sauceFont } from '@/lib/fontLibrary.js';
@@ -300,7 +300,7 @@ export const documentActions = {
   // throws (with its userMessage) before anything changes. `art`: the file as read already (workspace.askArt).
   async openArtFile(file, { layer = 'base', art = null } = {}) {
     return busyWhile(opening(file.name), async () => {
-      art ??= readArtFile(new Uint8Array(await file.arrayBuffer()), file.name, await knownBlocksOf(useWorkspaceStore().userFonts));
+      art ??= await readArt(file, await knownBlocksOf(useWorkspaceStore().userFonts));
       const { sauce } = art;
       const stored = art.xbin && art.font ? (useWorkspaceStore().userFonts ?? await loadFonts().catch(() => [])).find((f) => f.id === fontId(art.font)) : null; // the lines and sets kept in this browser for the XBin's font
       const reason = this.inRoom && art.xbin && notSetUp(art.font); // a room can't edit blocks, so it takes no font that needs it

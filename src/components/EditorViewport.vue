@@ -17,7 +17,7 @@ import { squarePixels, squareCells } from '@/lib/Brushes';
 import { pickMode, pickTargetOf } from '@/lib/pickMode';
 import { drawsCells } from '@/tools/shapes';
 import { HANDLES, handlesShown, boxOf } from '@/tools/select';
-import { isArtFile } from '@/lib/ArtFile';
+import { isOpenableArt } from '@/plugins/formats';
 import { isSvgFile } from '@/lib/SvgFile.js';
 import { isControl, ownsKey, typesIn } from '@/lib/fields';
 import { withShape } from '@/document/shapes.js';
@@ -326,7 +326,7 @@ const waitingStyle = ({ x0, y0, x1, y1 }) => {
 // view's top-left, off the art) or open it, so the drop zone around this doesn't open it.
 function onDrop(event) {
   const file = event.dataTransfer?.files[0];
-  if (!file || !(isArtFile(file.name) || isSvgFile(file.name)) || !projectStore.image) return;
+  if (!file || !(isOpenableArt(file.name) || isSvgFile(file.name)) || !projectStore.image) return;
   event.preventDefault();
   event.stopPropagation();
   const pos = props.coordsAt(event);

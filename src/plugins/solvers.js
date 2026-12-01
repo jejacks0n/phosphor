@@ -1,4 +1,4 @@
-// The solvers, brushes, shapes and filters plugins add, held outside Pinia (functions don't belong in reactive state). The plugin store keeps a small
+// The solvers, brushes, shapes, filters and formats plugins add, held outside Pinia (functions don't belong in reactive state). The plugin store keeps a small
 // reactive slice over this (PluginStore.useScript); everything that registers or unregisters goes through the store.
 const PREFIX = 'plugin:';
 
@@ -6,8 +6,8 @@ export const solverRef = (pluginId, solverId) => `${PREFIX}${pluginId}/${solverI
 export const isSolverRef = (value) => typeof value === 'string' && value.startsWith(PREFIX) && value.includes('/');
 export const pluginOfSolver = (ref) => (isSolverRef(ref) ? ref.slice(PREFIX.length, ref.lastIndexOf('/')) : null);
 
-const KINDS = ['solvers', 'brushes', 'shapes', 'filters'];
-const plugins = new Map();   // pluginId -> { hash, kinds: { solvers: Map(id -> def), brushes, shapes, filters } }
+const KINDS = ['solvers', 'brushes', 'shapes', 'filters', 'formats'];
+const plugins = new Map();   // pluginId -> { hash, kinds: { solvers: Map(id -> def), brushes, shapes, filters, formats } }
 const failures = new Map();  // ref -> message
 const filterFailures = new Map(); // a filter's ref -> why ({ log } or { lost: true })
 const listeners = new Set();
@@ -25,7 +25,7 @@ export function onScriptDropped(listener) {
 }
 const dropped = (pluginId) => { for (const listener of dropListeners) listener(pluginId); };
 
-// A plugin's script registered: parts has any of { solvers, brushes, shapes, filters } (defs); a missing one is none.
+// A plugin's script registered: parts has any of { solvers, brushes, shapes, filters, formats } (defs); a missing one is none.
 export function registerScript(pluginId, hash, parts) {
   clearFailures(pluginId);
   if (plugins.has(pluginId)) dropped(pluginId);
@@ -52,6 +52,7 @@ export const solverFor = (ref) => found('solvers', ref);
 export const brushFor = (ref) => found('brushes', ref);
 export const pluginShapeFor = (ref) => found('shapes', ref);
 export const filterFor = (ref) => found('filters', ref);
+export const formatFor = (ref) => found('formats', ref);
 
 // Whether a plugin's brush is on offer as a tool: out of a room (inRoom, the room store's), with plugins on, its plugin
 // on and its brush registered. pluginTools (tools/index.js) lists these, and the workspace's activeTool reads a chosen
