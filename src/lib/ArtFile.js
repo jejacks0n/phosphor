@@ -11,18 +11,21 @@ import { MAX_CELLS, MAX_COLS, MAX_LINES } from './Cells.js';
 import { artEndOf, readSauce } from './Sauce.js';
 import { isXBin, readBinaryText, readXBin } from './XBinFile.js';
 import { t } from '@/i18n';
-import { formatNumber } from '@/i18n/format';
+import { formatList, formatNumber } from '@/i18n/format';
 
 export const ART_EXTENSIONS = ['ans', 'utf8ans', 'asc', 'msg', 'txt', 'nfo', 'diz', 'xb', 'bin'];
 
 const extensionOf = (name) => /\.([^./\\]+)$/.exec(name ?? '')?.[1].toLowerCase() ?? '';
 export const isArtFile = (name) => ART_EXTENSIONS.includes(extensionOf(name));
 
+// The Ctrl-A codes a drawing can't keep, by kind, in the order the note names them. A control byte after byte 1 is an
+// access code too, " an included file, and any code not named anywhere is other.
+const LEFT_OUT = { pause: 'PQ', delay: ',;.', dateTime: 'DT', access: '!@#$%^&*()', hotSpot: '~', include: '"', boardColors: 'UVX', other: 'S' };
 // A Synchronet Ctrl-A file: byte 1, then a character saying what it does. A .msg always is one; an .asc is when, before
 // any SAUCE record, a byte 1 comes before a color or attribute code, or every byte 1 comes before a code Synchronet
 // names (a file of access gates alone). Else its byte 1 is a ☺, as it always was.
 const COLOR_CODES = 'KRGYBMCWHIEN01234567';
-const NAMED_CODES = COLOR_CODES + '-_+F<[]/?\\LJ>\'`AZPQ,;.DT!@#$%^&*()~"UVXS'; // letters either case; a control (1-26) or high byte too
+const NAMED_CODES = COLOR_CODES + '-_+F<[]/?\\LJ>\'`AZ' + Object.values(LEFT_OUT).join(''); // letters either case; a control (1-26) or high byte too
 export function isCtrlA(bytes, name) {
   const ext = extensionOf(name);
   if (ext !== 'asc') return ext === 'msg';
@@ -38,11 +41,18 @@ export function isCtrlA(bytes, name) {
   return codes > 0 && named === codes;
 }
 
-// The Ctrl-A codes a drawing can't keep, by kind, in the order the note names them. A control byte after byte 1 is an
-// access code too, " an included file, and any code not named anywhere is other.
-const LEFT_OUT = { pause: 'PQ', delay: ',;.', dateTime: 'DT', access: '!@#$%^&*()', hotSpot: '~', include: '"', boardColors: 'UVX', other: 'S' };
 // An @-code: a board puts text in its place (the caller's name, a count, a column to move to). It stays typed text.
 const AT_CODE = /@[A-Za-z][A-Za-z0-9_:|.,+\\!~-]*@/g;
+
+// The note on opening a Ctrl-A file: what was left out, by kind, and the @-codes shown as text. '' when there's nothing to say.
+export function ctrlANote({ leftOut, atCodes }) {
+  const total = Object.values(leftOut).reduce((sum, n) => sum + n, 0);
+  const kinds = Object.keys(LEFT_OUT).filter((kind) => leftOut[kind]).map((kind) => t(`document.ctrlA.kinds.${kind}`, { count: leftOut[kind] }, leftOut[kind]));
+  return [
+    total && t('document.ctrlA.leftOut', { list: formatList(kinds) }, total),
+    atCodes && t('document.ctrlA.atCodes', { count: atCodes }, atCodes),
+  ].filter(Boolean).join(' ');
+}
 
 // A mail program's .msg (Outlook's) starts with these bytes.
 const OLE = [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1];
@@ -266,6 +276,7 @@ export function readArtFile(bytes, name, knownBlocks) {
     if (ctrlA && art[i] === 1) {
       const last = ctrlACode(i + 1);
       if (last < 0) break;
+      for (let k = i; k <= last; k++) items[k] = '\x01'; // a code's own characters are never part of an @-code
       i = last;
       continue;
     }

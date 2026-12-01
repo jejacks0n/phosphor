@@ -312,6 +312,8 @@ long file (time the reload), and press Back from a fresh start screen.
 
 ### 22. Open .asc and .txt files
 - Does: opens an .asc from `acid-50a` and a .txt from `impure88`.
+  Then a Synchronet Ctrl-A file made in the snippet (a red word, a cursor-right, a delay and an @-code), opened as
+  `screen.msg` and again as `screen.asc`; he checks the colors, the gap, and the note's count of one delay and one @-code.
 - Expects: each opens at its widest line, read as UTF-8 when it looks like it and CP437 otherwise; box characters show
   as they should.
 - Probes: `out-of-order`: drop one on an open drawing and pick Add to this drawing.

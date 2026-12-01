@@ -10,7 +10,7 @@ import { charRowsOf } from '@/lib/Cells';
 import { loadGuides, saveGuides } from '@/lib/guideStorage';
 import { snapCursor } from '@/document/wideChars';
 import { savesInPlace } from '@/document/projectIO';
-import { isArtFile, readArtFile } from '@/lib/ArtFile';
+import { ctrlANote, isArtFile, readArtFile } from '@/lib/ArtFile';
 import { knownBlocksOf } from '@/lib/userFonts';
 import { useProjectStore } from '@/store/ProjectStore';
 import { useDrawingStore } from '@/store/DrawingStore';
@@ -451,6 +451,8 @@ export const useWorkspaceStore = defineStore('workspace', {
           return void toast(error.userMessage);
         }
         if (art.notUtf8) toast(t('document.notUtf8', { name: file.name }));
+        const note = art.ctrlA && ctrlANote(art);
+        if (note) toast(note);
         if (art.binNoSauce) toast(t('document.binNoSauce', { name: file.name }));
       }
       this.artDrop = { file, at, ...(picture && { picture }), ...(art && { art }) };

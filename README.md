@@ -84,7 +84,7 @@ Read the [guides](docs/README.md) to learn about everything Phosphor offers.
 |---|---|
 | Pictures | PNG, JPEG, GIF, WebP, BMP, and AVIF |
 | Projects | `.pho` |
-| ANSI and text art | `.ans`, `.utf8ans`, `.xb` (XBin), `.bin` (BinaryText), `.asc`, `.txt`, `.nfo`, and `.diz` |
+| ANSI and text art | `.ans`, `.utf8ans`, `.xb` (XBin), `.bin` (BinaryText), `.msg` (Synchronet Ctrl-A), `.asc`, `.txt`, `.nfo`, and `.diz` |
 | Vector art | `.svg` |
 | Fonts | `.F01` to `.F32`, a PNG sheet of 256 characters, `.ttf`, `.otf`, `.woff`, and `.woff2` |
 | Color palettes | `.hex` and `.txt` |

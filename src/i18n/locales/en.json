@@ -1540,7 +1540,21 @@
     "binNoSauce": "{name} has no SAUCE record, so it was read as BinaryText 160 columns wide.",
     "artEmpty": "There's no art in this file.",
     "notUtf8": "{name} isn't UTF-8, so it was read as CP437, as an .ans file is.",
-    "notCtrlA": "{name} is a mail message, not a Synchronet file."
+    "notCtrlA": "{name} is a mail message, not a Synchronet file.",
+    "ctrlA": {
+      "leftOut": "Left out {list}, which a drawing can't keep. An export won't have it. | Left out {list}, which a drawing can't keep. An export won't have them.",
+      "atCodes": "{count} {'@'}-code is shown as text. | {count} {'@'}-codes are shown as text.",
+      "kinds": {
+        "pause": "{count} pause | {count} pauses",
+        "delay": "{count} delay | {count} delays",
+        "dateTime": "{count} date or time | {count} dates or times",
+        "access": "{count} access code | {count} access codes",
+        "hotSpot": "{count} hot spot | {count} hot spots",
+        "include": "{count} included file | {count} included files",
+        "boardColors": "{count} color of the board's own | {count} colors of the board's own",
+        "other": "{count} other code | {count} other codes"
+      }
+    }
   },
   "shortcuts": {
     "pluginTools": "Plugin tools",

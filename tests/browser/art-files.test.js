@@ -415,6 +415,17 @@ test('a .utf8ans that isn\'t UTF-8 asks as an .ans would, and says it was read a
   expect(toastMessage.value).toBe('renamed.utf8ans isn\'t UTF-8, so it was read as CP437, as an .ans file is.');
 });
 
+test('a Ctrl-A file says what it left out when it opens, and a plain one says nothing', async () => {
+  const { workspace } = await afterAnotherDocument();
+  closeToast();
+  const bytes = (text) => Uint8Array.from(text, (c) => c.charCodeAt(0));
+  await workspace.askArt(new File([bytes('hi\x01,')], 'logoff.msg'));
+  expect(toastMessage.value).toBe('Left out 1 delay, which a drawing can\'t keep. An export won\'t have it.');
+  closeToast();
+  await workspace.askArt(new File([bytes('hi')], 'plain.msg'));
+  expect(toastMessage.value).toBeFalsy();
+});
+
 // docs/model.md R2: the file's characters are pins on the base, so a layer's paint over its open ones (the spaces) is
 // converted with the layer's characters (here the base's Random), and over a letter it tints the letter.
 test('R2: a layer\'s paint over a file\'s cells tints its letters and converts its spaces with the layer\'s characters', async () => {
