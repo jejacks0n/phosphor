@@ -10,8 +10,8 @@ import { parse } from '../lib/semver.js';
 // it with the new thing left out. A reader takes every level from 1 up to its own. That's why a field Phosphor doesn't
 // know refuses a plugin at any level (unknownField, and the script's readers the same): at a level this copy knows,
 // it's a slip, not something newer.
-// Level 2 added a theme's fonts and the checkerboard slot.
-export const API_LEVEL = 2;
+// Level 2 added a theme's fonts and the checkerboard slot. Level 3 added a script's formats.
+export const API_LEVEL = 3;
 export const MOST_MANIFEST_BYTES = 65536;
 export const MOST_SCRIPT_BYTES = 1048576;
 export const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;

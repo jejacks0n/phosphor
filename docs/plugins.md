@@ -121,7 +121,8 @@ the cells of a layer above the others, and the first time in a visit a brush is 
 shape gives its outline or a filter runs, Phosphor marks that plugin as running (in your browser's local storage, tied to
 the page that runs it) and takes the mark off when that's done. If a page froze there, the mark stays, and the next visit that finds the mark of a page that's gone starts that
 plugin off and says "Outlines stopped Phosphor responding last time, so it's off." You can switch it on again from the
-Plugins dialog, or remove it. `plugins=off` ([Starting with plugins off](#starting-with-plugins-off)) stays the last
+Plugins dialog, or remove it. A format's calls are marked every time, not only the first: each file read, each export
+written and each `notes` call, and each `claims`. `plugins=off` ([Starting with plugins off](#starting-with-plugins-off)) stays the last
 resort.
 
 ## Picking a plugin's theme
@@ -269,7 +270,7 @@ markup, and never translated.
 ### Levels
 
 `phosphor` is the level of the plugin API a plugin needs. Everything on this page is level 1 but a theme's `fonts` and the
-`checkerboard` slot, which came in at level 2. When a later Phosphor adds
+`checkerboard` slot, which came in at level 2, and a script's `formats`, which came in at level 3. When a later Phosphor adds
 something a plugin can use (a field in the manifest, a color slot, a new kind of option, a call a script is handed), the
 level goes up by one, and this page says which level each thing came in at. Name the lowest level that has everything
 your plugin uses:
@@ -277,6 +278,7 @@ your plugin uses:
 - A Phosphor takes every level from 1 up to its own, so a plugin written for level 1 keeps working.
 - A Phosphor from before your level refuses the plugin ("This plugin was made for a newer Phosphor.") and leaves it out
   of its Marketplace. It never installs part of a plugin.
+- A script that has `formats` and names a level below 3 is refused at `formats`, as any field Phosphor doesn't know is.
 - A field Phosphor doesn't know refuses the plugin at any level, in the manifest and in the script, naming it. So a
   misspelled field is told, not ignored, and something from a newer level can't be used under an older number.
 
@@ -284,7 +286,7 @@ your plugin uses:
 
 A script is a JavaScript module that imports nothing: everything it needs comes in its calls. It's one file, the one
 the manifest names; a plugin written in several files is bundled into one first. Its default export lists
-what it adds, in four lists. Each is optional, and at least one has something in it:
+what it adds, in five lists. Each is optional, and at least one has something in it:
 
 ```js
 export default {
@@ -292,6 +294,7 @@ export default {
   brushes: [ /* … */ ],
   shapes: [ /* … */ ],
   filters: [ /* … */ ],
+  formats: [ /* … */ ],   // level 3
 };
 ```
 
@@ -301,18 +304,19 @@ export default {
 | `brushes` | A tool that lays paint. | The toolbar in PIXEL and ANSI, after the built-in tools. | JavaScript ([Writing a brush](#writing-a-brush)). |
 | `shapes` | A shape for the Shape tool, drawn from its outline. | The Shape tool's row on VECTOR, after Polygon. | JavaScript ([Writing a shape](#writing-a-shape)). |
 | `filters` | An effect on the picture. | A group of its own in the settings column, after Image filters. | GLSL only ([Writing a filter](#writing-a-filter)). |
+| `formats` | A kind of file to open, to export, or both. | **File > Open** and the open box's list of files, and the Export dialog, after Phosphor's own. | JavaScript ([Writing a format](#writing-a-format)). Level 3. |
 
 A script holds 8 of each kind at most. Each has an `id` (lowercase letters, digits and hyphens, beginning and ending
 with a letter or a digit, 40 characters at most, one of its kind in the script: a brush and a shape may share one) and a
 `name` (plain text, 40 characters at most). Everything is
 read once, when the script is loaded, and anything that isn't the shape refuses the plugin, naming the field ("The
 plugin's script has a problem at “brushes[0].icon”."). A field Phosphor doesn't know is refused the same way, wherever
-it is: a list beside the four (“tools”), a field of a solver, brush, shape or filter (“brushes[0].cursor”), of an option
+it is: a list beside the five (“tools”), a field of a solver, brush, shape, filter or format (“brushes[0].cursor”), of an option
 (“solvers[0].options[0].help”, or a slider's `choices`) or of a shader (“solvers[0].shader.common”). A plugin's words are shown as you wrote them, as text, and never
 translated.
 
-While a plugin is off, or Phosphor is started with `plugins=off`, nothing of its script is offered. In a room none of it
-is: rooms don't use plugin solvers, brushes, shapes or filters ([In a room](#in-a-room)).
+While a plugin is off, or Phosphor is started with `plugins=off`, nothing of its script is offered. In a room only formats are:
+rooms don't use plugin solvers, brushes, shapes or filters ([In a room](#in-a-room)).
 
 What a script may rely on is the JavaScript language and what its calls hand it: `cell` and `look`, `paint`, a shape's
 values, a filter's prelude. The page around it (`window`, `document`, storage, timers and the network) isn't part of the
@@ -321,7 +325,7 @@ it is there, and a plugin that uses it would stop working.
 
 ### Options
 
-Each of the four kinds can have up to 12 options: what the person can set, drawn with Phosphor's own controls in your
+Each of the five kinds can have up to 12 options: what the person can set, drawn with Phosphor's own controls in your
 words. Each has an `id` (a lowercase letter first, then up to 31 lowercase letters, digits and underscores, never two
 underscores together: it's the end of a shader's uniform name, `opt_<id>`, which is why it takes underscores where every
 other id takes hyphens; one of its kind among the item's options), a
@@ -803,9 +807,204 @@ Reset clears the values. The Export dialog names each filter that's set but left
 the values of one that isn't there, is off or failed; with nothing else to bake, a drawing whose only set filter isn't
 running has nothing to bake. **Flatten** clears every filter's values, and undo brings them back.
 
+## Writing a format
+
+A format is a kind of file Phosphor opens, exports, or both. The file is text with codes in it, as an `.ans` is: the
+bytes of the art, and here and there a byte that starts a code. Phosphor does the reading and the writing. It decodes the
+text, follows the escape codes, wraps the lines, keeps the size limits and writes the cells; your format says which bytes
+start a code and what each does, and how colors and line ends are written. It isn't for a file that is a grid of cells
+with its own font or palette: that's for a later level. A format's files open to ordinary cells, so nothing of a format
+is kept in a drawing.
+
+The example is Synchronet Ctrl-A, the official Synchronet plugin's (`plugins/synchronet/`). In a Ctrl-A file byte 1 starts a code, and
+the character after it says what it does: `^AH` is bright, `^AR` is red, `^A/` is a new line:
+
+```js
+export default {
+  formats: [{
+    id: 'ctrl-a',
+    name: 'Synchronet Ctrl-A',
+    extensions: ['msg', 'asc'],
+    claims,                          // (file) => true, false or words
+    read: {
+      text: 'cp437',
+      width: 80,
+      starts: [1],                   // byte 1 starts a code
+      begin,                         // optional: before the first byte
+      code,                          // a code, and the last character it took
+      end,                           // optional: where reading stopped
+    },
+    write: {
+      colors: 'cga',                 // the 16 colors
+      text: 'cp437',
+      blink: true,
+      sauce: 'ascii',
+      chars: { '☺': [1, 0x41] },     // a ☺ is written as ^AA, since a byte 1 starts a code
+      cannot: '♀',                   // a board clears the screen on 12
+      start: (out) => out.bytes(1, 0x4e),
+      color: (out, codes, info) => { /* … */ },
+      lineEnd: (out, info) => { /* … */ },
+      end: (out, info) => { /* … */ },
+    },
+  }],
+};
+```
+
+| Field | What it is | Rules |
+|---|---|---|
+| `id`, `name` | Its own name in the plugin, and the name the Export dialog shows. | Required ([Writing a script](#writing-a-script)). |
+| `extensions` | The files it's for: `msg`, `asc`. | 1 to 8, each 1 to 10 lowercase letters and digits, none twice. The first is the one an export uses unless the person picks another. |
+| `claims` | Says whether a file is its own. | A function. Required when an extension is one Phosphor already opens as text art: `ans`, `utf8ans`, `asc`, `msg`, `txt`, `nfo` and `diz`. |
+| `read` | How its files open. | Optional, but a format has a `read`, a `write` or both. |
+| `write` | How it exports. | Optional. |
+
+`pho`, `phosphor`, `png`, `jpg`, `jpeg`, `gif`, `webp`, `bmp`, `avif`, `svg`, `xb` and `bin` are Phosphor's own, and a
+format that names one is refused at `extensions`.
+
+### Claiming a file
+
+When someone opens a file, the formats that list its extension are asked, in the Plugins dialog's order and then each
+script's. For an extension Phosphor opens itself, a format has to have `claims`, and the first whose `claims` says yes
+reads the file; if none does, Phosphor reads it as it always did. For any other extension, the first format without
+`claims`, or whose `claims` says yes, reads it.
+
+`claims(file)` gets `{ bytes, name, extension, language }`: `bytes` is a copy of the file's, `extension` is in lower case, and
+`language` is the language Phosphor is shown in. It answers:
+
+- `true`: this format reads the file.
+- `false`: it isn't this format's, and the next is asked.
+- words (a string): the file is this format's, and it can't be opened. The words are shown in a toast, as Phosphor's
+  own are for a mail program's `.msg`, and aren't a failure: nothing goes on the plugin's row. Ctrl-A's `claims` does
+  this for a `.msg` that's an Outlook message.
+
+A `claims` that throws, or answers with something else, is a failure ([When a format fails](#when-a-format-fails)).
+
+### Reading
+
+`read` has:
+
+| Field | What it is | Rules |
+|---|---|---|
+| `text` | How the bytes are text. | `'cp437'`, `'utf8'` or `'either'` (Phosphor's own rule, as for a plain `.asc`: UTF-8 when the file is, else CP437). The default is `'either'`. |
+| `width` | The width of a line when the file's SAUCE record doesn't say. | 1 to 300, or 0 for the widest line. The default is 0. |
+| `starts` | The bytes that start a code. | 1 to 16 whole numbers, 0 to 255, and 0 to 127 unless `text` is `'cp437'`. Required. |
+| `begin(file)` | Called once, before the first byte. | Optional. |
+| `code(file, at)` | Called at each byte in `starts`. | Required. |
+| `end(file, at)` | Called once, where reading stopped. | Optional. |
+
+Each call is a plain function, so `this` is undefined. `begin`, `code` and `end` get the same `file` for one file:
+
+- `file.bytes`: a copy of the file's bytes, up to any SAUCE record.
+- `file.chars`: its characters, one string each. In a CP437 file they're glyphs one for one with the bytes, so
+  `file.bytes[at]` is the byte of `file.chars[at]`. In a UTF-8 file they're its characters. `at` is an index into this.
+- `file.name`, and `file.sauce`: the record's fields, or `null`.
+- `file.language`: the language Phosphor is shown in.
+- `file.own`: an empty object that is yours, to keep what this file needs (Ctrl-A keeps its color stack and its counts).
+- `file.terminal`: the terminal, below.
+
+With `text: 'either'`, `starts` are compared with characters, not bytes. A file that isn't UTF-8 falls back to CP437
+and is compared as glyphs, so `starts: [1]` matches byte 1 only in a format whose `text` is `'cp437'`; in the other
+cases byte 1 is the glyph ☺, which isn't 1. Use `'cp437'` for a format that starts its codes with a control byte.
+
+Phosphor reads everything else as it reads any art file: escape codes, tabs, backspace, carriage returns and line feeds,
+and Ctrl-Z, which still ends the art. A byte of `starts` goes to `code` instead, and what it says it took isn't put on the grid unless
+`code` puts it with `put`.
+
+`code(file, at)` is called with `at`, the index of the byte that started the code. It does what the code means, through
+`file.terminal`, and answers the index of the last character the code took: `at` itself for a code of one character,
+more for a code that takes the character after it. Answer -1 where the art ends here (Ctrl-A's `^AZ`). Anything else
+is a failure.
+
+`end(file, at)` gets `at`, where reading stopped, and answers an object or nothing:
+
+- `iceColors`: `true` or `false`, which overrides Phosphor's own rule for iCE colors (the SAUCE record's flag, else
+  whether blink was seen). Left out, the rule stands. Ctrl-A answers `true` when it saw `E`.
+- `note`: words shown once when the file opens, built by you in `file.language`: plain text, 300 characters at most.
+  Ctrl-A's says what it left out, "Left out 16 delays…". `Intl.PluralRules` and `Intl.ListFormat` do plurals and lists.
+
+### The terminal
+
+`file.terminal` is the one Phosphor reads its own `.ans` files with, so a format's cursor, wrapping, colors and limits
+are exactly as a built-in one's. It is only for a reader's calls, and a call made after `code` has returned does nothing
+useful.
+
+- Where it is: `col`, `row`, `width` (0 where lines don't wrap) and `wrapping`: the last column was just written, and the
+  next character goes on a new line. Ctrl-A's `^A/` needs that to know whether it starts one.
+- `put(char)`: one character at the cursor, wrapping as the width says. It takes exactly one character and no control code.
+- `sgr(...numbers)`: colors and attributes as the numbers of an ANSI escape code, read exactly as `ESC[…m` is: 0, 1, 5,
+  7, 22, 25, 27, 30 to 37, 39, 40 to 47, 49, 90 to 97 and 100 to 107, and 38 or 48 with `5;n` or `2;r;g;b`.
+- `colors()` gives the current colors as a frozen snapshot, and `setColors(snapshot)` puts one back. That's Ctrl-A's `+`
+  and `-`, with the stack in `file.own`.
+- The cursor: `right(n)` (as `ESC[nC` is, which takes a pending wrap first), `left(n)`, `up(n)`, `down(n)`, `to(col, row)`,
+  `home()`, `newline()` and `carriageReturn()`.
+- Clears: `clearScreen()` (as `ESC[2J`), `clearLine(mode)` (as `ESC[K`, `1K` and `2K`) and `clearBelow()`.
+
+The size limits are checked at every `put` and every clear, as always, and the reading stops at the first one a file
+passes.
+
+### Writing
+
+`write` has:
+
+| Field | What it is | Rules |
+|---|---|---|
+| `colors` | The palette it can write. | `'cga'` (the 16), `'vga'` (256) or `'any'`. The default is `'any'`. |
+| `text` | How characters become bytes. | `'cp437'` or `'utf8'`. The default is `'cp437'`. |
+| `blink` | Whether a bright background is written as blink. | True or false; the default is false. When it is true the Export dialog doesn't warn about steady cells. |
+| `sauce` | Offers **Include SAUCE**: a record of SAUCE's `'ascii'` or `'ansi'` file type. | Optional. |
+| `chars` | Characters written as bytes of their own. | Optional; up to 32 characters, each one character and one column wide, each 1 to 8 bytes, 0 to 255. |
+| `cannot` | Characters it can't write. | Optional; up to 32 characters. |
+| `start`, `color`, `lineEnd`, `end` | What it writes between the cells. | `color` and `lineEnd` are required. |
+| `notes(drawing)` | Words the Export dialog shows when the format is picked. | Optional. |
+| `options` | What the person can set in the Export dialog. | Up to 12, `checkbox` or `choice` only ([Options](#options)). Not kept. |
+
+Phosphor writes the cells. For each, in order:
+
+1. `start(out, info)`, before the cells.
+2. Each row's cells. When the colors change, `color(out, codes, info)` is called with `codes`, the ANSI numbers an `.ans`
+   in this palette would write (for `'cga'`: 0, 1, 5, 30 to 37 and 40 to 47). Ctrl-A turns them into letters, `E` or
+   `I` for 5 by `info.iceColors`.
+3. `lineEnd(out, info)` between rows. After it, the next row states its colors in full. `info.row` is the row just
+   finished.
+4. `end(out, info)`, after the last row. Its `info.row` is the last row, and a format that ends every row with a
+   `lineEnd` (Ctrl-A does) calls its own. Then, when the format has `sauce` and **Include SAUCE** is on, Phosphor's SAUCE
+   record: DataType 1, the file type `sauce` names, the width, height, iCE flag and font as an `.ans`'s. Ctrl-A's `end`
+   writes `^AZ` when `info.sauce` is true, so a board that doesn't know SAUCE stops before the record.
+
+`out` takes bytes: `out.bytes(...numbers)`, each 0 to 255, and `out.text(string)`, ASCII. `info` is
+`{ cols, rows, row, iceColors, sauce, options, language }`: the drawing's size, the row, whether iCE colors are on,
+whether SAUCE is being written, the person's values for `options` by id, and the language.
+
+Each character is written by `text`:
+
+- `'cp437'`: the bytes of `chars` first. Then CP437, without its control bytes, as an `.ans` writes them. A character
+  in `cannot`, and any CP437 hasn't, get their lookalike or `?`, and the Export dialog lists what was replaced.
+- `'utf8'`: `chars` first, then the character's UTF-8 bytes. `cannot` doesn't apply: every character can be written.
+
+`colors: 'cga'` or `'vga'` refuses a drawing on another palette, in Phosphor's words naming the format.
+
+`notes(drawing)` gets `{ cols, rows, cells, iceColors, language }`. `cells` is rows of `{ char, fg, bg }`, a color being a
+palette index for `'cga'` and `'vga'` and `{ r, g, b }` for `'any'`. It answers words, or a list of them, or nothing,
+each plain text, 300 characters at most.
+
+A plugin's formats show in the Export dialog after Phosphor's own, each with a PLUGIN chip. A format with more than one
+extension has a select for them, and a typed extension picks itself.
+
+### When a format fails
+
+A call whose answer Phosphor checks is one of these: `code`'s index, `end`'s object (`iceColors` true or false, and a
+`note` of plain text, 300 characters at most), `claims`' true, false or words, and `notes`' words. Every call of a
+format runs under the same hang mark as a plugin's first call ([When a script stops Phosphor](#when-a-script-stops-phosphor)),
+so a file that freezes a reader switches the plugin off next time.
+
+A call that throws, or answers with something that isn't one of those, is a failure: a toast in Phosphor's words ("Synchronet Ctrl-A couldn't open
+main.msg: …", with the error's message), and the plugin's row in the Plugins dialog says so until you Reload the plugin or the
+page. A file is never half opened: nothing of it appears. Words from `claims` are a refusal, not a failure: a toast of
+the words alone, and nothing on the row. A format refuses a file from `claims`, never by throwing.
+
 ## In a room
 
-Rooms don't use plugins' scripts. In a room, as the host or an artist, plugin solvers aren't offered, plugin brushes
+Rooms don't use plugins' scripts, except formats. In a room, as the host or an artist, plugin solvers aren't offered, plugin brushes
 aren't in the toolbar (one in use is swapped for the Brush), plugin shapes aren't in the Shape tool's row (one chosen
 draws a Rectangle), and the plugin filter groups don't show, so no filter can be set and none runs.
 
@@ -814,6 +1013,9 @@ Hosting is refused while the drawing holds a plugin filter's values, running or 
 use. Reset it first."). Reset (or Reset all) lifts it: a filter whose plugin is off or missing still holds its values. A
 layer on a plugin solver is refused the same way ([Characters](characters.md#plugin-solvers)). Joining a room isn't
 affected.
+
+A format works in a room, as the host or an artist: opening a file happens in your own browser and gives ordinary cells,
+and an export changes nothing in the drawing.
 
 ## Trying it as you write
 
@@ -853,10 +1055,12 @@ choice**, not its words.
 
 So once a version is out, these stay as they are:
 
-- **The plugin's `id`, and the `id` of each theme, solver, brush, shape and filter.** Change one and the drawings that
+- **The plugin's `id`, and the `id` of each theme, solver, brush, shape, filter and format.** Change one and the drawings that
   name the old one say it isn't installed (a solver's layer shows By shape, a filter's picture shows without it), and
   the person's theme goes back to its base. Filters also run in the order of these ids
   ([When a filter runs](#when-a-filter-runs)).
+- **A format's `extensions`.** People's files and the Export dialog's file names are named by them, and a plugin that
+  drops one stops opening those files. Add extensions; don't take one away.
 - **Each option's `id` and `kind`.** A value kept under an id that's gone is forgotten, and the option is at its
   default.
 - **Each option's `default`.** A solver's option nobody has touched, and every option of a filter that sits at its

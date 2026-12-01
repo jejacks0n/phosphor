@@ -1,7 +1,8 @@
 // A plugin's script (docs/plugins.md): hashed, imported from a blob: address, and its default export's solvers, brushes,
 // shapes and filters checked and frozen. A script imports nothing, so one blob is the whole module.
-import { ManifestError, plainText } from './manifest.js';
-import { isWideChar } from '@/lib/Cells';
+import { ManifestError, plainText, API_LEVEL } from './manifest.js';
+import { isWideChar, MAX_COLS } from '@/lib/Cells';
+import { ART_EXTENSIONS } from '@/lib/ArtFile';
 import { sha256 } from './hash.js';
 import { cleanIcon } from './icon.js';
 
@@ -238,12 +239,96 @@ function readKind(exported, kind, read) {
   return Object.freeze(defs);
 }
 
-// A script's default export read into frozen parts: { solvers, brushes, shapes, filters }, each possibly empty, never all.
-export function readScript(namespace) {
+// An extension Phosphor opens other than as a text art file, and the two it reads by their own readers before any format
+// is asked: no format may name them.
+export const RESERVED_EXTENSIONS = Object.freeze(['pho', 'phosphor', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'avif', 'svg', 'xb', 'bin']);
+const EXTENSION = /^[a-z0-9]{1,10}$/;
+const MOST_STARTS = 16, MOST_EXTENSIONS = 8, MOST_CHAR_BYTES = 8;
+
+// An optional object of a format (read, write): null when left out.
+const section = (value, at) => {
+  if (value == null) return null;
+  if (!isObject(value)) throw shape(at);
+  return value;
+};
+// One of a few words, the first of `words` when left out.
+const oneOf = (value, words, at) => {
+  if (value === undefined) return words[0];
+  if (typeof value !== 'string' || !words.includes(value)) throw shape(at);
+  return value;
+};
+
+function readReader(raw, at) {
+  const { text: kind, width, starts: rawStarts, begin, code, end } = pick(raw, ['text', 'width', 'starts', 'begin', 'code', 'end'], at);
+  const encoding = oneOf(kind, ['either', 'cp437', 'utf8'], `${at}.text`);
+  if (width !== undefined && !(Number.isInteger(width) && width >= 0 && width <= MAX_COLS)) throw shape(`${at}.width`);
+  const starts = copy(rawStarts);
+  const most = encoding === 'cp437' ? 255 : 127;
+  if (!starts || !starts.length || starts.length > MOST_STARTS || !starts.every((byte) => Number.isInteger(byte) && byte >= 0 && byte <= most)) throw shape(`${at}.starts`);
+  return Object.freeze({
+    text: encoding, width: width ?? 0, starts: Object.freeze(starts),
+    begin: fn(begin, `${at}.begin`, true), code: fn(code, `${at}.code`), end: fn(end, `${at}.end`, true),
+  });
+}
+
+function readWriter(raw, at) {
+  const fields = pick(raw, ['colors', 'text', 'blink', 'sauce', 'chars', 'cannot', 'start', 'color', 'lineEnd', 'end', 'notes', 'options'], at);
+  const encoding = oneOf(fields.text, ['cp437', 'utf8'], `${at}.text`);
+  if (fields.blink !== undefined && typeof fields.blink !== 'boolean') throw shape(`${at}.blink`);
+  const sauce = fields.sauce == null ? null : oneOf(fields.sauce, ['ascii', 'ansi'], `${at}.sauce`);
+  const chars = {};
+  if (fields.chars !== undefined) {
+    if (!isObject(fields.chars)) throw shape(`${at}.chars`);
+    const keys = Object.keys(fields.chars);
+    if (keys.length > MOST_CHARS) throw shape(`${at}.chars`);
+    for (const key of keys) {
+      const bytes = copy(fields.chars[key]);
+      if ([...key].length !== 1 || isWideChar(key) || !bytes || !bytes.length || bytes.length > MOST_CHAR_BYTES
+        || !bytes.every((byte) => Number.isInteger(byte) && byte >= 0 && byte <= 255)) throw shape(`${at}.chars`);
+      chars[key] = Object.freeze(bytes);
+    }
+  }
+  const options = readOptions(fields.options, at);
+  options.forEach((option, i) => {
+    if (option.kind !== 'checkbox' && option.kind !== 'choice') throw shape(`${at}.options[${i}]`);
+  });
+  return Object.freeze({
+    colors: oneOf(fields.colors, ['any', 'cga', 'vga'], `${at}.colors`), text: encoding, blink: fields.blink ?? false, sauce,
+    chars: Object.freeze(chars), cannot: readChars(fields.cannot, `${at}.cannot`),
+    start: fn(fields.start, `${at}.start`, true), color: fn(fields.color, `${at}.color`), lineEnd: fn(fields.lineEnd, `${at}.lineEnd`),
+    end: fn(fields.end, `${at}.end`, true), notes: fn(fields.notes, `${at}.notes`, true), options,
+  });
+}
+
+function readFormat(raw, index) {
+  const at = `formats[${index}]`;
+  return guarded(at, () => {
+    if (!isObject(raw)) throw shape(at);
+    const { id, name, extensions: rawExtensions, claims, read, write } = pick(raw, ['id', 'name', 'extensions', 'claims', 'read', 'write'], at);
+    if (typeof id !== 'string' || !ID.test(id)) throw shape(`${at}.id`);
+    if (!text(name)) throw shape(`${at}.name`);
+    const extensions = copy(rawExtensions);
+    if (!extensions || !extensions.length || extensions.length > MOST_EXTENSIONS || new Set(extensions).size < extensions.length
+      || !extensions.every((ext) => typeof ext === 'string' && EXTENSION.test(ext) && !RESERVED_EXTENSIONS.includes(ext))) throw shape(`${at}.extensions`);
+    const kept = fn(claims, `${at}.claims`, true);
+    if (!kept && extensions.some((ext) => ART_EXTENSIONS.includes(ext))) throw shape(`${at}.claims`); // an extension Phosphor reads itself needs a say
+    const reader = section(read, `${at}.read`), writer = section(write, `${at}.write`);
+    if (!reader && !writer) throw shape(at);
+    const readerDef = reader && readReader(reader, `${at}.read`), writerDef = writer && readWriter(writer, `${at}.write`);
+    return Object.freeze({
+      id, name, extensions: Object.freeze(extensions), claims: kept, read: readerDef, write: writerDef,
+      options: writerDef ? writerDef.options : Object.freeze([]),
+    });
+  });
+}
+
+// A script's default export read into frozen parts: { solvers, brushes, shapes, filters, formats }, each possibly empty,
+// never all. `level` is the manifest's: a list or field of a later level is a field this one doesn't know.
+export function readScript(namespace, level = API_LEVEL) {
   const exported = guarded('default', () => {
     const value = namespace?.default;
     if (!isObject(value)) throw shape('default');
-    onlyKnown(Object.keys(value), ['solvers', 'brushes', 'shapes', 'filters'], '');
+    onlyKnown(Object.keys(value), level >= 3 ? ['solvers', 'brushes', 'shapes', 'filters', 'formats'] : ['solvers', 'brushes', 'shapes', 'filters'], '');
     return value;
   });
   const parts = Object.freeze({
@@ -251,6 +336,7 @@ export function readScript(namespace) {
     brushes: readKind(exported, 'brushes', readBrush),
     shapes: readKind(exported, 'shapes', readShape),
     filters: readKind(exported, 'filters', readFilter),
+    formats: readKind(exported, 'formats', readFormat),
   });
   if (!Object.values(parts).some((list) => list.length)) throw shape('default');
   return parts;

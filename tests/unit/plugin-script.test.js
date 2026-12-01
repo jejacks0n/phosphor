@@ -1,6 +1,7 @@
 // A script's default export read into checked, frozen solvers.
 import { describe, expect, it } from 'vitest';
 import { readScript, readOutlines } from '@/plugins/script';
+import { CTRL_A } from '@/lib/CtrlA';
 
 const OUTLINE_LIKE = {
   id: 'outlines', name: 'Outlines', styles: ['ansi', 'ascii'], reach: 1, chars: '/\\-|',
@@ -209,4 +210,118 @@ describe('readOutlines', () => {
     [[{ closed: false, points: [[0, NaN], [1, 1]] }]], [[{ closed: false, points: [[0, 0, 1], [1, 1]] }]],
     [[{ closed: 'yes', points: line.points }]], [[{ closed: false, points: [[0, 0]] }]], ['x'],
   ])('refuses %# ', (raw) => expect(() => readOutlines(raw)).toThrow(shape('outline')));
+});
+
+// A format (level 3): Synchronet Ctrl-A is a good one, in the shape a plugin gives it.
+const FORMAT = { ...CTRL_A };
+const formatsOf = (...formats) => readScript({ default: { formats } }, 3).formats;
+const withFormat = (change) => formatsOf({ ...FORMAT, ...change });
+const withRead = (change) => withFormat({ read: { ...FORMAT.read, ...change } });
+const withWrite = (change) => withFormat({ write: { ...FORMAT.write, ...change } });
+const CHECKBOX = { id: 'x', kind: 'checkbox', name: 'X', default: false };
+
+describe('readScript: formats', () => {
+  it('reads Ctrl-A whole, and freezes what it keeps', () => {
+    const [def] = formatsOf(FORMAT);
+    expect(def).toMatchObject({
+      id: 'ctrl-a', name: 'Synchronet Ctrl-A', extensions: ['msg', 'asc'], claims: CTRL_A.claims, options: [],
+      read: { text: 'cp437', width: 80, starts: [1], begin: CTRL_A.read.begin, code: CTRL_A.read.code, end: CTRL_A.read.end },
+      write: {
+        colors: 'cga', text: 'cp437', blink: true, sauce: 'ascii', chars: { '☺': [1, 0x41] }, cannot: '♀',
+        start: FORMAT.write.start, color: FORMAT.write.color, lineEnd: FORMAT.write.lineEnd, end: FORMAT.write.end, notes: null,
+      },
+    });
+    expect([def, def.extensions, def.read, def.read.starts, def.write, def.write.chars, def.write.chars['☺'], def.options].every(Object.isFrozen)).toBe(true);
+  });
+
+  it('takes a format that only reads or only writes, leaves what is optional as null, and lists only formats', () => {
+    expect(withFormat({ write: undefined }).at(0)).toMatchObject({ write: null, options: [] });
+    const [writes] = withFormat({ read: undefined, claims: undefined, extensions: ['xyz'] });
+    expect(writes).toMatchObject({ read: null, claims: null, extensions: ['xyz'] });
+    const [reads] = withFormat({ write: undefined, claims: undefined, extensions: ['xyz'], read: { starts: [1], code: () => -1 } });
+    expect(reads.read).toMatchObject({ begin: null, end: null, text: 'either', width: 0 });
+    const { solvers, formats } = readScript({ default: { formats: [FORMAT] } }, 3);
+    expect(solvers).toEqual([]);
+    expect(formats).toHaveLength(1);
+  });
+
+  it('keeps a writer\'s options, checkbox and choice', () => {
+    const choice = { id: 'c', kind: 'choice', name: 'C', choices: ['a', 'b'], default: 1 };
+    const [def] = withWrite({ options: [CHECKBOX, choice] });
+    expect(def.options.map((o) => o.id)).toEqual(['x', 'c']);
+    expect(def.write.options).toBe(def.options);
+  });
+
+  it('refuses formats below level 3, as a field it does not know', () => {
+    expect(() => readScript({ default: { formats: [FORMAT] } }, 2)).toThrow(shape('formats'));
+    expect(() => readScript({ default: { solvers: [OUTLINE_LIKE], formats: [] } }, 1)).toThrow(shape('formats'));
+  });
+
+  it.each([
+    ['neither read nor write', { read: undefined, write: undefined }, 'formats[0]'],
+    ['an art extension without claims', { claims: undefined }, 'formats[0].claims'],
+    ['a claims that is not a function', { claims: true }, 'formats[0].claims'],
+    ['a reserved extension', { extensions: ['png'] }, 'formats[0].extensions'],
+    ['a reserved extension that is an art one too', { extensions: ['bin'] }, 'formats[0].extensions'],
+    ['a long extension', { extensions: ['abcdefghijk'] }, 'formats[0].extensions'],
+    ['an upper case extension', { extensions: ['MSG'] }, 'formats[0].extensions'],
+    ['a dotted extension', { extensions: ['.msg'] }, 'formats[0].extensions'],
+    ['a repeated extension', { extensions: ['msg', 'msg'] }, 'formats[0].extensions'],
+    ['no extensions', { extensions: [] }, 'formats[0].extensions'],
+    ['nine extensions', { extensions: ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i'] }, 'formats[0].extensions'],
+    ['a bad id', { id: 'Ctrl A' }, 'formats[0].id'],
+    ['a name with a line break', { name: 'Ctrl\nA' }, 'formats[0].name'],
+    ['a field it does not know', { icon: 'x' }, 'formats[0].icon'],
+  ])('refuses %s', (_, change, field) => expect(() => withFormat(change)).toThrow(shape(field)));
+
+  it.each([
+    [{ width: 301 }, 'width'], [{ width: -1 }, 'width'], [{ width: 80.5 }, 'width'], [{ text: 'latin1' }, 'text'],
+    [{ starts: [] }, 'starts'], [{ starts: Array.from({ length: 17 }, (_, i) => i) }, 'starts'], [{ starts: [256] }, 'starts'],
+    [{ starts: [1.5] }, 'starts'], [{ starts: [-1] }, 'starts'], [{ starts: undefined }, 'starts'],
+    [{ text: 'utf8', starts: [128] }, 'starts'], [{ text: 'either', starts: [200] }, 'starts'],
+    [{ code: undefined }, 'code'], [{ begin: 3 }, 'begin'], [{ end: 'x' }, 'end'], [{ fill: 1 }, 'fill'],
+  ])('refuses a reader with %o at read.%s', (change, field) => expect(() => withRead(change)).toThrow(shape(`formats[0].read.${field}`)));
+
+  it('takes a high start byte only for cp437, and 16 starts', () => {
+    expect(withRead({ starts: [255] })[0].read.starts).toEqual([255]);
+    expect(withRead({ text: 'utf8', starts: [127] })[0].read.starts).toEqual([127]);
+    expect(withRead({ starts: Array.from({ length: 16 }, (_, i) => i) })[0].read.starts).toHaveLength(16);
+    expect(withRead({ width: 0 })[0].read.width).toBe(0);
+    expect(withRead({ width: 300 })[0].read.width).toBe(300);
+  });
+
+  const many = Object.fromEntries(Array.from({ length: 33 }, (_, i) => [String.fromCharCode(0x41 + i), [i]]));
+  it.each([
+    [{ chars: many }, 'chars'], [{ chars: { ab: [1] } }, 'chars'], [{ chars: { '': [1] } }, 'chars'], [{ chars: { 'あ': [1] } }, 'chars'],
+    [{ chars: { a: [] } }, 'chars'], [{ chars: { a: [1, 2, 3, 4, 5, 6, 7, 8, 9] } }, 'chars'], [{ chars: { a: [256] } }, 'chars'],
+    [{ chars: { a: [1.5] } }, 'chars'], [{ chars: { a: 1 } }, 'chars'], [{ chars: [] }, 'chars'],
+    [{ cannot: 'x'.repeat(33) }, 'cannot'], [{ cannot: 3 }, 'cannot'],
+    [{ colors: 'ega' }, 'colors'], [{ text: 'latin1' }, 'text'], [{ blink: 'yes' }, 'blink'], [{ sauce: 'nfo' }, 'sauce'],
+    [{ color: undefined }, 'color'], [{ lineEnd: undefined }, 'lineEnd'], [{ start: 1 }, 'start'], [{ end: 1 }, 'end'], [{ notes: 1 }, 'notes'],
+    [{ options: [{ id: 'n', kind: 'slider', name: 'N', min: 0, max: 1, step: 1, default: 0 }] }, 'options[0]'],
+    [{ options: [{ id: 'k', kind: 'color', name: 'K', default: '#000000' }] }, 'options[0]'],
+    [{ options: Array.from({ length: 13 }, (_, i) => ({ ...CHECKBOX, id: `o${i}` })) }, 'options'],
+    [{ options: [CHECKBOX, CHECKBOX] }, 'options'], [{ margin: 1 }, 'margin'],
+  ])('refuses a writer with %o at write.%s', (change, field) => expect(() => withWrite(change)).toThrow(shape(`formats[0].write.${field}`)));
+
+  it('takes 32 chars, 8 bytes a char and 32 characters that cannot be written', () => {
+    const thirtyTwo = Object.fromEntries(Array.from({ length: 32 }, (_, i) => [String.fromCharCode(0x41 + i), [i]]));
+    expect(Object.keys(withWrite({ chars: thirtyTwo })[0].write.chars)).toHaveLength(32);
+    expect(withWrite({ chars: { a: [1, 2, 3, 4, 5, 6, 7, 8] } })[0].write.chars.a).toHaveLength(8);
+    expect(withWrite({ cannot: 'x'.repeat(32) })[0].write.cannot).toHaveLength(32);
+  });
+
+  it('refuses nine formats, a repeated id, and a format whose getter throws', () => {
+    const nine = Array.from({ length: 9 }, (_, i) => ({ ...FORMAT, id: `f${i}` }));
+    expect(() => readScript({ default: { formats: nine } }, 3)).toThrow(shape('formats'));
+    expect(() => formatsOf(FORMAT, FORMAT)).toThrow(shape('formats[1].id'));
+    expect(() => formatsOf({ ...FORMAT, get name() { throw new Error('no'); } })).toThrow(shape('formats[0]'));
+  });
+
+  it('reads a format\'s fields once and never calls its functions', () => {
+    let reads = 0, calls = 0;
+    const tricky = { ...FORMAT, get extensions() { return reads++ === 0 ? ['msg'] : ['png']; }, claims: () => { calls++; } };
+    expect(formatsOf(tricky)[0].extensions).toEqual(['msg']);
+    expect([reads, calls]).toEqual([1, 0]);
+  });
 });

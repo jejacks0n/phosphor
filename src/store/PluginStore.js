@@ -51,11 +51,11 @@ async function stampOf(record) {
   }
 }
 
-// A script's parts (solvers, brushes, shapes, filters), checked; importing runs its top level, so it's under the hang mark like a first resolve.
-async function scriptOf(pluginId, script) {
+// A script's parts (solvers, brushes, shapes, filters, formats), checked at the manifest's level; importing runs its top level, so it's under the hang mark like a first resolve.
+async function scriptOf(pluginId, script, level) {
   const mark = beginRun(pluginId);
   try {
-    return readScript(await importScript(script));
+    return readScript(await importScript(script), level);
   } catch (error) {
     throw refused(error);
   } finally {
@@ -66,7 +66,7 @@ async function scriptOf(pluginId, script) {
 // A record's kept script, its hash checked, into its parts; or an Error with its userMessage.
 async function keptScript(record) {
   if ((await sha256(record.script)) !== record.scriptHash) throw problem('hashMismatch', { name: record.manifest.name });
-  return scriptOf(record.id, record.script);
+  return scriptOf(record.id, record.script, record.manifest.phosphor);
 }
 
 // A record read before an await is still the one kept: nothing replaced it meanwhile.
@@ -321,7 +321,7 @@ export const usePluginStore = defineStore('plugins', {
       const old = this.plugins.find((plugin) => plugin.id === id);
       const enabled = old ? old.enabled : true;
       const scriptHash = script === null ? null : await sha256(script);
-      const parts = script === null ? null : await scriptOf(id, script);
+      const parts = script === null ? null : await scriptOf(id, script, manifest.phosphor);
       await this.changing(id, {
         id, manifest, enabled, source: listing ? 'marketplace' : 'file', installedAt: Date.now(),
         ...(listing && { listing: { repo: listing.repo, path: listing.path, commit: listing.commit, official: listing.official } }),
