@@ -9,6 +9,7 @@ import { frameDuration, serializeFrames } from '@/document/frames.js';
 import { loadImage, readProject, writeProject, phoFile, gzipped, downloadBlob, PROJECT_EXTENSION, OLD_PROJECT_EXTENSION, projectTarget, savesInPlace, writeFileHandle, EXPORT_FORMATS } from '@/document/projectIO.js';
 import { cellsPng } from '@/lib/PngFile.js';
 import { AnsiFile } from '@/lib/AnsiFile.js';
+import { CTRL_A } from '@/lib/CtrlA.js';
 import { readArtFile } from '@/lib/ArtFile.js';
 import { knownBlocksOf, loadFonts, addBitmapFont, storedBitmapFont } from '@/lib/userFonts.js';
 import { bytesAsCells, cellsAs, charsetOf, decodeBlocks, decodeFont, fontChars, fontId, fromText } from '@/lib/BitmapFont.js';
@@ -794,7 +795,7 @@ export const documentActions = {
           : id === 'bin'
             ? new Blob([writeBinaryText({ cols: this.cols, rows: lines, cells: cellsAs(cells, this.drawingFont, 'bytes'), sauce: this.sauceFields() })], { type: 'application/octet-stream' })
             : id === 'ctrla'
-              ? new AnsiFile(this.cols, lines, cellsAs(cells, this.drawingFont, 'bytes')).toBlob({ ctrlA: true, iceColors: this.sauceIceColors, sauce: sauce && this.sauceFields() })
+              ? new AnsiFile(this.cols, lines, cellsAs(cells, this.drawingFont, 'bytes')).toBlob({ format: CTRL_A.write, iceColors: this.sauceIceColors, sauce: sauce && this.sauceFields() })
               : new AnsiFile(this.cols, lines, cellsAs(cells, this.drawingFont, id === 'utf8ans' ? 'text' : 'bytes')).toBlob({
                 sauce: sauce && this.sauceFields(),
                 colorMode: this.quantize,

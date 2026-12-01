@@ -109,10 +109,35 @@ function end(file, at) {
   return { ...(own.usedE && { iceColors: true }), note: ctrlANote({ leftOut, atCodes }) };
 }
 
+// Writing: byte 1 and a letter for each SGR number, N reset, H bright, E bright background (I, blinking, without iCE
+// colors), K R G Y B M C W the foregrounds, 0-7 the backgrounds. Only `out` and `info` are used.
+const letterOf = (code, iceColors) => code === 0 ? 'N' : code === 1 ? 'H' : code === 5 ? (iceColors ? 'E' : 'I') : code < 40 ? 'KRGYBMCW'[code - 30] : String(code - 40);
+// Every row, the last too, ends in a reset and a line end: CR LF, or ^A/ where a board would wrap on its own.
+function lineEnd(out, info) {
+  out.bytes(1, 0x4e);
+  if (info.cols < 80) out.bytes(13, 10);
+  else out.bytes(1, 0x2f);
+}
+
+const write = {
+  colors: 'cga', text: 'cp437', blink: true, sauce: 'ascii',
+  chars: { '☺': [1, 0x41] }, // a byte 1 would take the next character as its code
+  cannot: '♀', // a board clears the screen on 12
+  start: (out) => out.bytes(1, 0x4e),
+  color: (out, codes, info) => { for (const code of codes) out.bytes(1, letterOf(code, info.iceColors).charCodeAt(0)); },
+  lineEnd,
+  // ^AZ ends the art before the record, so a board that doesn't know SAUCE doesn't show it.
+  end(out, info) {
+    lineEnd(out, info);
+    if (info.sauce) out.bytes(1, 0x5a);
+  },
+};
+
 export const CTRL_A = {
   id: 'ctrl-a',
   name: 'Synchronet Ctrl-A',
   extensions: ['msg', 'asc'],
   claims,
   read: { text: 'cp437', width: 80, starts: [1], begin, code, end },
+  write,
 };

@@ -3,7 +3,9 @@
  * Supports standard ANSI SGR, legacy iCE colors via SAUCE, and modern 256-color UTF-8 output.
  */
 import { Sauce } from './Sauce.js';
-import { ansByte, cp437Substitute, ctrlAByte } from './Cp437.js';
+import { ansByte, cp437Substitute } from './Cp437.js';
+import { FormatError } from './Terminal.js';
+import { locale } from '@/i18n';
 
 const utf8Encoder = new TextEncoder();
 
@@ -18,6 +20,26 @@ const utf8Of = (char) => {
   let bytes = utf8Bytes.get(char);
   if (!bytes) utf8Bytes.set(char, bytes = utf8Encoder.encode(char));
   return bytes;
+};
+
+// What a format is handed to write with: whole bytes, and text in ASCII (anything else is the format's mistake).
+const outOf = (output) => Object.freeze({
+  bytes(...bytes) {
+    if (!bytes.every((n) => Number.isInteger(n) && n >= 0 && n <= 255)) throw new FormatError('out');
+    output.pushAll(bytes);
+  },
+  text(text) {
+    if (typeof text !== 'string' || [...text].some((c) => c.codePointAt(0) > 127)) throw new FormatError('out');
+    output.pushAll(toBytes(text));
+  },
+});
+
+// The byte a format writes for a character, or null: its own chars count, then CP437's .ans bytes but for the
+// characters it cannot write. A UTF-8 format writes any character.
+export const formatByte = (write) => (char) => {
+  if (write.chars?.[char]) return write.chars[char][0];
+  if (write.text === 'utf8') return utf8Of(char)[0];
+  return write.cannot?.includes(char) ? null : ansByte(char);
 };
 
 // The file's bytes as they're written, in a Uint8Array that doubles as it fills: an export can be
@@ -53,34 +75,47 @@ export class CellWriter {
   #colorMode;
   #active = { fg: { hex: null }, bg: { hex: null }, blink: false, bold: false };
   #leadAsSpace = false;
-  #ctrlA;
-  #ice;
+  #format;
+  #info;
+  #out;
 
-  // ctrlA: a Synchronet Ctrl-A file, whose colors are CGA's 16 and whose characters are CP437, said in Ctrl-A codes.
-  constructor({ utf8 = false, colorMode = 'none', iceColors = true, ctrlA = false } = {}) {
-    if (ctrlA) { utf8 = false; colorMode = 'cga'; }
+  // format: a format's `write` part, which says the colors, the text and every code in between; info is what it's told
+  // (AnsiFile#toBlob's). Without one, the colors are SGR codes.
+  constructor({ utf8 = false, colorMode = 'none', iceColors = true, format = null, info = {} } = {}) {
+    if (format) {
+      utf8 = format.text === 'utf8';
+      colorMode = { cga: 'cga', vga: 'vga', any: 'none' }[format.colors];
+      this.#out = outOf(this.output);
+      this.#info = Object.freeze({ ...info, row: 0 });
+    }
     this.#utf8 = utf8;
     this.#colorMode = colorMode;
-    this.#ctrlA = ctrlA;
-    this.#ice = iceColors;
+    this.#format = format;
     this.sgr = this.sgr.bind(this);
     // CGA in CP437 writes a bright background as blink (5). With iCE colors, SAUCE's flag says to show it bright, and
     // ESC[?33h says the same to a viewer that ignores SAUCE but knows it (SyncTERM, some BBS terminals); without, both
     // leave it blinking, so the record and the code never disagree.
-    if (colorMode === 'cga' && !utf8 && iceColors && !ctrlA) this.output.pushAll(toBytes('\x1b[?33h'));
+    if (colorMode === 'cga' && !utf8 && iceColors && !format) this.output.pushAll(toBytes('\x1b[?33h'));
   }
 
-  // In a Ctrl-A file each SGR number is byte 1 and a letter: N reset, H bright, E bright background (I, blinking,
-  // without iCE colors), K R G Y B M C W the foregrounds, 0-7 the backgrounds.
+  // The colors that changed, as SGR numbers: a format says them its own way.
   sgr(...codes) {
-    if (this.#ctrlA) {
-      for (const code of codes) {
-        const letter = code === 0 ? 'N' : code === 1 ? 'H' : code === 5 ? (this.#ice ? 'E' : 'I') : code < 40 ? 'KRGYBMCW'[code - 30] : code - 40;
-        this.output.push(1, String(letter).charCodeAt(0));
-      }
-      return;
-    }
+    if (this.#format) return this.#format.color(this.#out, codes, this.#info);
     this.output.push(27, 91, ...toBytes(codes.join(';')), 109);
+  }
+
+  // A format's start, the end of the row before `row`, and the end of the last.
+  start() {
+    this.#format.start?.(this.#out, this.#info);
+  }
+
+  lineEnd(row) {
+    this.#format.lineEnd(this.#out, Object.freeze({ ...this.#info, row }));
+    this.forgetColors();
+  }
+
+  end(row) {
+    this.#format.end?.(this.#out, Object.freeze({ ...this.#info, row }));
   }
 
   // After an SGR 0: the next cell says its colors in full.
@@ -116,7 +151,7 @@ export class CellWriter {
 
     switch (this.#colorMode) {
       case 'cga':
-        this.#addCgaBytes(this.sgr, fg, bg, this.#active, utf8);
+        this.#addCgaBytes(this.sgr, fg, bg, this.#active, utf8 && !this.#format);
         break;
       case 'vga':
         this.#addVgaBytes(this.sgr, fg, bg, this.#active);
@@ -129,9 +164,13 @@ export class CellWriter {
         break;
     }
 
-    if (utf8) this.output.pushAll(utf8Of(char));
-    else if (this.#ctrlA && char === '\u263a') this.output.push(1, 0x41); // a byte 1 would take the next character as its code
-    else if (this.#ctrlA) this.output.push(ctrlAByte(char) ?? ctrlAByte(cp437Substitute(char, ctrlAByte)));
+    const chars = this.#format?.chars;
+    if (chars?.[char]) this.output.pushAll(chars[char]);
+    else if (utf8) this.output.pushAll(utf8Of(char));
+    else if (this.#format) {
+      const byteOf = formatByte(this.#format), stand = cp437Substitute(char, byteOf);
+      this.output.pushAll(chars?.[stand] ?? [byteOf(stand)]);
+    }
     else this.output.push(AnsiFile.unicodeToCP437(char));
   }
 
@@ -266,7 +305,7 @@ export class AnsiFile {
   // Characters in cells that CP437 can't encode: how often each appears and what's written instead
   // (most frequent first). A cell whose colors match is written as a space, so it doesn't count; a
   // wide character counts once (its trail is written as a space). byteOf: the byte a format writes for a character,
-  // or null (.ans's, by default; a .bin has no control bytes, so its is cp437Byte; a Ctrl-A file's is ctrlAByte).
+  // or null (.ans's, by default; a .bin has no control bytes, so its is cp437Byte; a format's is formatByte).
   static unmappable(cells, byteOf = ansByte) {
     const found = new Map();
     for (const cell of cells) {
@@ -282,33 +321,32 @@ export class AnsiFile {
     return new Blob([this.#asBytes(opts)], { type: 'application/octet-stream' });
   }
 
-  #asBytes({ utf8 = false, colorMode = 'none', iceColors = true, sauce = null, ctrlA = false } = {}) {
+  #asBytes({ utf8 = false, colorMode = 'none', iceColors = true, sauce = null, format = null, options = {} } = {}) {
     // A viewer that ignores SAUCE wraps at 80 columns, so narrower .ans rows end in CR LF too.
     const lineFeeds = utf8 || this.cols < 80;
-    const writer = new CellWriter({ utf8, colorMode, iceColors, ctrlA });
-    writer.sgr(0);
+    const info = { cols: this.cols, rows: this.rows, iceColors, sauce: sauce !== false, options, language: locale.value };
+    const writer = new CellWriter({ utf8, colorMode, iceColors, format, info });
+    if (format) writer.start();
+    else writer.sgr(0);
 
     for (let y = 0; y < this.rows; y++) {
       for (let x = 0; x < this.cols; x++) {
-        if ((lineFeeds || ctrlA) && x === 0 && y > 0) {
-          writer.sgr(0);
-          if (ctrlA && this.cols >= 80) writer.output.push(1, 0x2f);
-          else writer.output.push(13, 10);
-          writer.forgetColors();
+        if ((lineFeeds || format) && x === 0 && y > 0) {
+          if (format) writer.lineEnd(y - 1);
+          else {
+            writer.sgr(0);
+            writer.output.push(13, 10);
+            writer.forgetColors();
+          }
         }
         const cell = this.cells[y * this.cols + x];
         if (cell) writer.cell(cell);
       }
     }
 
-    if (ctrlA) {
-      // Every row, the last too, ends in a reset and a line end: CR LF, or ^A/ where a board would wrap on its own.
-      writer.sgr(0);
-      if (this.cols < 80) writer.output.push(13, 10);
-      else writer.output.push(1, 0x2f);
-      // ^AZ ends the art before the record, so a board that doesn't know SAUCE doesn't show it.
-      if (sauce !== false) writer.output.push(1, 0x5a);
-      return this.#appendSauce(writer.output.bytes, sauce, 0);
+    if (format) {
+      writer.end(this.rows - 1);
+      return format.sauce ? this.#appendSauce(writer.output.bytes, sauce, format.sauce === 'ansi' ? 1 : 0) : writer.output.bytes;
     }
     writer.sgr(0);
     if (utf8) writer.output.push(13, 10);
