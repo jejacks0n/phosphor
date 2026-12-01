@@ -238,7 +238,7 @@ describe('readScript: formats', () => {
     expect(withFormat({ write: undefined }).at(0)).toMatchObject({ write: null, options: [] });
     const [writes] = withFormat({ read: undefined, claims: undefined, extensions: ['xyz'] });
     expect(writes).toMatchObject({ read: null, claims: null, extensions: ['xyz'] });
-    const [reads] = withFormat({ write: undefined, claims: undefined, extensions: ['xyz'], read: { starts: [1], code: () => -1 } });
+    const [reads] = withFormat({ write: undefined, claims: undefined, extensions: ['xyz'], read: { text: 'either', width: 0, starts: [1], code: () => -1 } });
     expect(reads.read).toMatchObject({ begin: null, end: null, text: 'either', width: 0 });
     const { solvers, formats } = readScript({ default: { formats: [FORMAT] } }, 3);
     expect(solvers).toEqual([]);
@@ -275,7 +275,7 @@ describe('readScript: formats', () => {
   ])('refuses %s', (_, change, field) => expect(() => withFormat(change)).toThrow(shape(field)));
 
   it.each([
-    [{ width: 301 }, 'width'], [{ width: -1 }, 'width'], [{ width: 80.5 }, 'width'], [{ text: 'latin1' }, 'text'],
+    [{ width: 301 }, 'width'], [{ width: undefined }, 'width'], [{ text: undefined }, 'text'], [{ width: -1 }, 'width'], [{ width: 80.5 }, 'width'], [{ text: 'latin1' }, 'text'],
     [{ starts: [] }, 'starts'], [{ starts: Array.from({ length: 17 }, (_, i) => i) }, 'starts'], [{ starts: [256] }, 'starts'],
     [{ starts: [1.5] }, 'starts'], [{ starts: [-1] }, 'starts'], [{ starts: undefined }, 'starts'],
     [{ text: 'utf8', starts: [128] }, 'starts'], [{ text: 'either', starts: [200] }, 'starts'],
@@ -296,7 +296,8 @@ describe('readScript: formats', () => {
     [{ chars: { a: [] } }, 'chars'], [{ chars: { a: [1, 2, 3, 4, 5, 6, 7, 8, 9] } }, 'chars'], [{ chars: { a: [256] } }, 'chars'],
     [{ chars: { a: [1.5] } }, 'chars'], [{ chars: { a: 1 } }, 'chars'], [{ chars: [] }, 'chars'],
     [{ cannot: 'x'.repeat(33) }, 'cannot'], [{ cannot: 3 }, 'cannot'],
-    [{ colors: 'ega' }, 'colors'], [{ text: 'latin1' }, 'text'], [{ blink: 'yes' }, 'blink'], [{ sauce: 'nfo' }, 'sauce'],
+    [{ colors: 'ega' }, 'colors'], [{ colors: undefined }, 'colors'], [{ text: undefined }, 'text'], [{ text: 'latin1' }, 'text'],
+    [{ chars: { '\u0301': [1] } }, 'chars'], [{ chars: { '\n': [1] } }, 'chars'], [{ blink: 'yes' }, 'blink'], [{ sauce: 'nfo' }, 'sauce'],
     [{ color: undefined }, 'color'], [{ lineEnd: undefined }, 'lineEnd'], [{ start: 1 }, 'start'], [{ end: 1 }, 'end'], [{ notes: 1 }, 'notes'],
     [{ options: [{ id: 'n', kind: 'slider', name: 'N', min: 0, max: 1, step: 1, default: 0 }] }, 'options[0]'],
     [{ options: [{ id: 'k', kind: 'color', name: 'K', default: '#000000' }] }, 'options[0]'],
