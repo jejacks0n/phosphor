@@ -1,0 +1,268 @@
+/**
+ * The terminal a text-art file is read onto: a cursor, wrapping at a fixed width, colors, the cells written and the
+ * size limits. ArtFile.js's reader drives it from the escape codes (and a Synchronet Ctrl-A file's codes); `face()` is
+ * the frozen public one a plugin's format is handed. Nothing here touches the store.
+ */
+import { cellWidth } from './CharWidth.js';
+import { PALETTES } from './ColorUtils.js';
+import { MAX_CELLS, MAX_COLS, MAX_LINES } from './Cells.js';
+import { t } from '@/i18n';
+import { formatNumber } from '@/i18n/format';
+
+// A format's call that was wrong (a bad argument), as opposed to Phosphor's own words below.
+export class FormatError extends Error {
+  constructor(field) {
+    super(field);
+    this.field = field;
+  }
+}
+
+// An error the reader or terminal raised with its own words (too big, empty). Kept here, so a stranger's code can't make one.
+const APP_ERRORS = new WeakSet();
+export const fail = (userMessage) => {
+  const error = Object.assign(new Error(userMessage), { userMessage });
+  APP_ERRORS.add(error);
+  throw error;
+};
+export const isAppError = (error) => APP_ERRORS.has(error);
+
+const CGA = PALETTES.cga.map((c) => c.hex.toLowerCase());
+const VGA = PALETTES.vga.map((c) => c.hex.toLowerCase());
+const hex2 = (n) => Math.max(0, Math.min(255, n | 0)).toString(16).padStart(2, '0');
+const DEFAULT_FG = CGA[7], DEFAULT_BG = CGA[0];
+
+const whole = (n, least) => Number.isInteger(n) && n >= least;
+const need = (ok) => { if (!ok) throw new FormatError('terminal'); };
+
+export class Terminal {
+  // width: the fixed width, or 0 for no wrapping. cp437: the characters are bytes, each one column wide.
+  constructor({ width = 0, cp437 = false } = {}) {
+    this.fixed = width;
+    this.cp437 = cp437;
+    this.lines = new Map(); // row -> sparse array of cells
+    this.widest = 0; // the widest line reached, used when there's no fixed width
+    this.maxRow = -1; // the last line a character or erase reached
+    this.wrote = false;
+    this.over = false;
+    this.depth = 0; // the deepest color a cell got: 0 the 16 colors, 1 one of the other 240, 2 a 24-bit one
+    this.col = 0;
+    this.row = 0;
+    this.pending = false;
+    this.saved = [0, 0];
+    this.bold = false;
+    this.blink = false;
+    this.inverse = false;
+    this.fg = { i: 7 };
+    this.bg = { i: 0 };
+    this.blinked = false; // whether SGR 5 or 6 came
+    this.pen = null; // fg and bg as a cell gets them; cleared when the colors change
+  }
+
+  colsNow() { return this.fixed || this.widest; }
+
+  tooBig() {
+    const cols = this.colsNow(), rows = this.maxRow + 1;
+    return cols > MAX_COLS || rows > MAX_LINES || cols * rows > MAX_CELLS;
+  }
+
+  failTooBig() {
+    fail(t('document.artTooBig', {
+      cols: this.colsNow(), rows: this.maxRow + 1, maxCols: MAX_COLS, maxLines: formatNumber(MAX_LINES), maxCells: formatNumber(MAX_CELLS),
+    }));
+  }
+
+  // A file with no width stops at the first limit it passes. One with a width is read to the end for its true size, but stops keeping cells.
+  checkSize() {
+    if (!this.tooBig()) return;
+    if (!this.fixed) this.failTooBig();
+    this.over = true;
+  }
+
+  colors() {
+    if (this.pen) return this.pen;
+    const { fg, bg, bold, blink } = this;
+    const f = fg.hex ? fg : { hex: CGA[bold && fg.i < 8 ? fg.i + 8 : fg.i], depth: 0 };
+    const b = bg.hex ? bg : { hex: CGA[blink && bg.i < 8 ? bg.i + 8 : bg.i], depth: 0 };
+    const d = Math.max(f.depth, b.depth);
+    this.pen = this.inverse ? { fg: b.hex, bg: f.hex, fgIndex: b.index, bgIndex: f.index, depth: d } : { fg: f.hex, bg: b.hex, fgIndex: f.index, bgIndex: b.index, depth: d };
+    return this.pen;
+  }
+
+  colorsNow() {
+    const { fg, bg, bold, blink, inverse } = this;
+    return { fg, bg, bold, blink, inverse };
+  }
+
+  setColorsNow({ fg, bg, bold, blink, inverse }) {
+    Object.assign(this, { fg, bg, bold, blink, inverse });
+    this.pen = null;
+  }
+
+  setCell(c, char, trail = false) {
+    if (this.over) return;
+    const { fg: f, bg: b, fgIndex, bgIndex, depth: d } = this.colors();
+    let line = this.lines.get(this.row);
+    if (!line) this.lines.set(this.row, line = []);
+    if (!trail && c > 0 && line[c - 1] && cellWidth(line[c - 1].char) === 2) line[c - 1] = { ...line[c - 1], char: ' ' }; // its trail is gone
+    line[c] = { char, fg: f, bg: b, ...(fgIndex !== undefined && { fgIndex }), ...(bgIndex !== undefined && { bgIndex }) };
+    this.depth = Math.max(this.depth, d);
+  }
+
+  put(char, width) {
+    const fixed = this.fixed;
+    if (fixed && (this.pending || (this.col + width > fixed && this.col > 0))) { this.col = 0; this.row++; }
+    this.pending = false;
+    this.setCell(this.col, char);
+    if (width === 2 && (!fixed || this.col + 1 < fixed)) this.setCell(this.col + 1, ' ', true); // the trail
+    this.wrote = true;
+    this.maxRow = Math.max(this.maxRow, this.row);
+    this.widest = Math.max(this.widest, this.col + width);
+    this.checkSize();
+    this.col += width;
+    if (fixed && this.col >= fixed) { this.col = fixed - 1; this.pending = true; }
+  }
+
+  // ESC[K: the cursor to the end of the line; ESC[1K: the start through the cursor; ESC[2K: the whole line.
+  erase(mode) {
+    const from = mode === 1 || mode === 2 ? 0 : this.col;
+    const to = Math.min(mode === 1 ? this.col + 1 : Infinity, this.fixed || this.widest); // cells past widest are blank, so a far cursor never makes the walk long
+    if (!this.over) for (let c = from; c < to; c++) this.setCell(c, ' '); // past the limits nothing is kept, so skip the walk
+    this.wrote = true;
+    this.maxRow = Math.max(this.maxRow, this.row);
+    this.checkSize();
+  }
+
+  // Everything below the cursor's line goes; the height stays.
+  clearBelow() {
+    this.erase(0);
+    if (this.maxRow > this.row) for (const r of this.lines.keys()) if (r > this.row) this.lines.delete(r);
+  }
+
+  clampCol(c) { return Math.max(0, this.fixed ? Math.min(this.fixed - 1, c) : c); }
+
+  sgr(params) {
+    this.pen = null;
+    for (let k = 0; k < params.length; k++) {
+      const p = params[k];
+      if (p === 0) { this.bold = this.blink = this.inverse = false; this.fg = { i: 7 }; this.bg = { i: 0 }; }
+      else if (p === 1) this.bold = true;
+      else if (p === 22) this.bold = false;
+      else if (p === 5 || p === 6) this.blink = this.blinked = true;
+      else if (p === 25) this.blink = false;
+      else if (p === 7) this.inverse = true;
+      else if (p === 27) this.inverse = false;
+      else if (p >= 30 && p <= 37) this.fg = { i: p - 30 };
+      else if (p === 39) this.fg = { i: 7 };
+      else if (p >= 40 && p <= 47) this.bg = { i: p - 40 };
+      else if (p === 49) this.bg = { i: 0 };
+      else if (p >= 90 && p <= 97) this.fg = { hex: CGA[p - 82], depth: 0 };
+      else if (p >= 100 && p <= 107) this.bg = { hex: CGA[p - 92], depth: 0 };
+      else if (p === 38 || p === 48) {
+        let color = null;
+        if (params[k + 1] === 5) {
+          const n = params[k + 2];
+          if (n >= 0 && n < 256) color = { hex: VGA[n], depth: n < 16 ? 0 : 1 }; // the 16 are CGA's, as a CGA .utf8ans writes them
+          // 16 and 231 are fixed black and white, 0 and 15 the terminal's own (its theme's): the same colors, so the cell
+          // keeps the index, for the export to write back (effectiveColor).
+          if (color && VGA.indexOf(VGA[n]) !== n) color.index = n;
+          k += 2;
+        } else if (params[k + 1] === 2) {
+          const [r, g, b] = params.slice(k + 2, k + 5);
+          if (b !== undefined) color = { hex: '#' + hex2(r) + hex2(g) + hex2(b), depth: 2 };
+          k += 4;
+        }
+        if (color) { if (p === 38) this.fg = color; else this.bg = color; }
+      }
+    }
+  }
+
+  csi(params, final) {
+    const n = (params[0] || 1);
+    switch (final) {
+      case 'A': this.row = Math.max(0, this.row - n); this.pending = false; break;
+      case 'B': this.row += n; this.pending = false; break;
+      // DOS wrapped as the last column was written, so art that runs past the edge moves right from the next line's start.
+      case 'C': if (this.pending) { this.col = 0; this.row++; } this.col = this.clampCol(this.col + n); this.pending = false; break;
+      case 'D': this.col = this.clampCol(this.col - n); this.pending = false; break;
+      case 'H': case 'f': this.row = (params[0] || 1) - 1; this.col = this.clampCol((params[1] || 1) - 1); this.pending = false; break;
+      case 's': this.saved = [this.col, this.row]; break;
+      case 'u': [this.col, this.row] = this.saved; this.pending = false; break;
+      case 'J':
+        if (params[0] === 2) {
+          this.lines.clear(); this.maxRow = -1; this.widest = 0; this.wrote = this.over = false; this.depth = 0; this.col = this.row = 0; this.pending = false;
+        }
+        break;
+      case 'K': this.erase(params[0]); break;
+      case 'm': this.sgr(params.length ? params : [0]); break;
+    }
+  }
+
+  back() { this.col = Math.max(0, this.col - 1); this.pending = false; } // a backspace, and Ctrl-A <
+  newline() { this.col = 0; this.row++; this.pending = false; }
+  carriageReturn() { this.col = 0; this.pending = false; }
+  tab() { this.col = this.clampCol((this.col & ~7) + 8); this.pending = false; }
+
+  // The size the cells came to, and the cells: a row at a time, blank where nothing was written.
+  finish() {
+    const cols = this.colsNow(), rows = this.maxRow + 1;
+    if (!this.wrote || !cols) fail(t('document.artEmpty'));
+    if (this.tooBig()) this.failTooBig();
+    const cells = new Array(cols * rows);
+    for (let r = 0; r < rows; r++) {
+      const line = this.lines.get(r);
+      for (let c = 0; c < cols; c++) cells[r * cols + c] = line?.[c] ?? { char: ' ', fg: DEFAULT_FG, bg: DEFAULT_BG };
+    }
+    return { cols, rows, cells, depth: this.depth };
+  }
+
+  // The public terminal a format is handed: frozen, its arguments checked, each call the escape code it mirrors.
+  face() {
+    const term = this;
+    const snapshots = new WeakSet();
+    const freezeColor = (color) => Object.freeze({ ...color });
+    const move = (final) => (n = 1) => { need(whole(n, 1)); term.csi([n], final); };
+    return Object.freeze({
+      get col() { return term.col; },
+      get row() { return term.row; },
+      get width() { return term.fixed; },
+      get wrapping() { return term.pending; },
+      put(char) {
+        need(typeof char === 'string' && char !== '');
+        const code = char.codePointAt(0);
+        need(code >= 0x20 && code !== 0x7f && !(code >= 0x80 && code < 0xa0));
+        const width = term.cp437 ? 1 : cellWidth(char);
+        if (width) term.put(char, width);
+      },
+      sgr(...numbers) {
+        need(numbers.every((n) => whole(n, 0)));
+        term.csi(numbers, 'm');
+      },
+      colors() {
+        const snapshot = Object.freeze({ ...term.colorsNow(), fg: freezeColor(term.fg), bg: freezeColor(term.bg) });
+        snapshots.add(snapshot);
+        return snapshot;
+      },
+      setColors(snapshot) {
+        need(snapshots.has(snapshot));
+        term.setColorsNow({ ...snapshot, fg: { ...snapshot.fg }, bg: { ...snapshot.bg } });
+      },
+      right: move('C'),
+      left: move('D'),
+      up: move('A'),
+      down: move('B'),
+      to(col, row) {
+        need(whole(col, 0) && whole(row, 0));
+        term.csi([row + 1, col + 1], 'H');
+      },
+      home() { term.csi([], 'H'); },
+      newline() { term.newline(); },
+      carriageReturn() { term.carriageReturn(); },
+      clearScreen() { term.csi([2], 'J'); },
+      clearLine(mode = 0) {
+        need(mode === 0 || mode === 1 || mode === 2);
+        term.erase(mode);
+      },
+      clearBelow() { term.clearBelow(); },
+    });
+  }
+}
