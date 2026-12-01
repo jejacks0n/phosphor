@@ -32,6 +32,12 @@ test('a ☺ is written Ctrl-A A, so it doesn\'t take the next character as its c
   assert.equal(str(await bytesOf(2, 1, [cell('☺', 7, 0), cell('R', 7, 0)])), `${A}N${A}W${A}0${A}AR${A}N\r\n`);
 });
 
+test('a ♀ is written as a stand-in, since a board clears the screen on its byte (12)', async () => {
+  const bytes = await bytesOf(2, 1, [cell('♀', 7, 0), cell('x', 7, 0)]);
+  assert.ok(!bytes.includes(12));
+  assert.equal(str(bytes), `${A}N${A}W${A}0?x${A}N\r\n`);
+});
+
 test('with SAUCE: Ctrl-A Z, then a record of the ASCII type', async () => {
   const bytes = await bytesOf(3, 1, [cell('a', 7, 0), cell('b', 7, 0), cell('c', 7, 0)], { sauce: SAUCE });
   const end = str(bytes).indexOf(`${A}Z`);

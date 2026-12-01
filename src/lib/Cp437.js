@@ -48,6 +48,12 @@ export function ansByte(char) {
   return byte === null || CONTROLS.has(byte) ? null : byte;
 }
 
+// The byte a Synchronet Ctrl-A file writes for a character: .ans's, and a board clears the screen on 12 (♀) too.
+export function ctrlAByte(char) {
+  const byte = ansByte(char);
+  return byte === 12 ? null : byte;
+}
+
 // Unicode block characters CP437 lacks, and the glyphs on control bytes, written as the closest
 // glyph .ans can hold (the earlier default character set used ▁▂▃▅); a bitmap font's slot 0 (␀,
 // BitmapFont.SLOT_CHARS), as CP437 shows byte 0. Anything else has no lookalike.
@@ -59,8 +65,9 @@ const LOOKALIKES = {
   '▛': '▀', '▜': '▀', '▚': '▒', '▞': '▒',
 };
 
-// What .ans export writes for a character: itself, its lookalike, or '?' when CP437 has neither.
-export function cp437Substitute(char) {
-  if (ansByte(char) !== null) return char;
+// What .ans export writes for a character: itself, its lookalike, or '?' when CP437 has neither. byteOf: the byte a
+// format writes for a character, or null (.ans's, by default).
+export function cp437Substitute(char, byteOf = ansByte) {
+  if (byteOf(char) !== null) return char;
   return LOOKALIKES[char] ?? '?';
 }

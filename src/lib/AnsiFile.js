@@ -3,7 +3,7 @@
  * Supports standard ANSI SGR, legacy iCE colors via SAUCE, and modern 256-color UTF-8 output.
  */
 import { Sauce } from './Sauce.js';
-import { ansByte, cp437Substitute } from './Cp437.js';
+import { ansByte, cp437Substitute, ctrlAByte } from './Cp437.js';
 
 const utf8Encoder = new TextEncoder();
 
@@ -131,6 +131,7 @@ export class CellWriter {
 
     if (utf8) this.output.pushAll(utf8Of(char));
     else if (this.#ctrlA && char === '\u263a') this.output.push(1, 0x41); // a byte 1 would take the next character as its code
+    else if (this.#ctrlA) this.output.push(ctrlAByte(char) ?? ctrlAByte(cp437Substitute(char, ctrlAByte)));
     else this.output.push(AnsiFile.unicodeToCP437(char));
   }
 
@@ -265,12 +266,12 @@ export class AnsiFile {
   // Characters in cells that CP437 can't encode: how often each appears and what's written instead
   // (most frequent first). A cell whose colors match is written as a space, so it doesn't count; a
   // wide character counts once (its trail is written as a space). byteOf: the byte a format writes for a character,
-  // or null (.ans's, by default; a .bin has no control bytes, so its is cp437Byte).
+  // or null (.ans's, by default; a .bin has no control bytes, so its is cp437Byte; a Ctrl-A file's is ctrlAByte).
   static unmappable(cells, byteOf = ansByte) {
     const found = new Map();
     for (const cell of cells) {
       if (!cell || cell.wide === 'trail' || cell.fg.hex === cell.bg.hex || byteOf(cell.char) !== null) continue;
-      const entry = found.get(cell.char) ?? { count: 0, as: cp437Substitute(cell.char) };
+      const entry = found.get(cell.char) ?? { count: 0, as: cp437Substitute(cell.char, byteOf) };
       entry.count++;
       found.set(cell.char, entry);
     }

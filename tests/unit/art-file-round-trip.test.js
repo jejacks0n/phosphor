@@ -73,6 +73,24 @@ describe('an export reads back as it was exported', () => {
     });
   }
 
+  // Without iCE colors a bright background is written as blink (I), and reads back bright, the drawing's iCE colors off.
+  test('Synchronet Ctrl-A without iCE colors', async () => {
+    const cols = 8, rows = 5, cells = build(cols, rows, 'cga', CHARS.ans);
+    const blob = new AnsiFile(cols, rows, cells).toBlob({ ctrlA: true, iceColors: false, sauce: { ...SAUCE, flags: 2 } });
+    const art = readArtFile(new Uint8Array(await blob.arrayBuffer()), 'drawing.msg');
+    expectCells(art, cells, cols, rows, false);
+    assert.deepEqual([art.ctrlA, art.iceColors], [true, false]);
+  });
+
+  // With no record the width is 80, as a board's, and each row's ^A/ is taken at the wrap, adding no blank row.
+  test('Synchronet Ctrl-A, 80 columns, no SAUCE', async () => {
+    const cols = 80, rows = 5, cells = build(cols, rows, 'cga', CHARS.ans);
+    const blob = new AnsiFile(cols, rows, cells).toBlob({ ctrlA: true, sauce: false });
+    const art = readArtFile(new Uint8Array(await blob.arrayBuffer()), 'drawing.msg');
+    expectCells(art, cells, cols, rows, false);
+    assert.deepEqual([art.sauce, art.ctrlA, art.iceColors], [null, true, true]);
+  });
+
   test('an animated export reads as its last frame', () => {
     const cols = 8, rows = 3;
     const frames = [build(cols, rows, 'none', CHARS.ans, 0), build(cols, rows, 'none', CHARS.ans, 11)];

@@ -22,10 +22,11 @@ export const isArtFile = (name) => ART_EXTENSIONS.includes(extensionOf(name));
 // access code too, " an included file, and any code not named anywhere is other.
 const LEFT_OUT = { pause: 'PQ', delay: ',;.', dateTime: 'DT', access: '!@#$%^&*()', hotSpot: '~', include: '"', boardColors: 'UVX', other: 'S' };
 // A Synchronet Ctrl-A file: byte 1, then a character saying what it does. A .msg always is one; an .asc is when, before
-// any SAUCE record, a byte 1 comes before a color or attribute code, or every byte 1 comes before a code Synchronet
-// names (a file of access gates alone). Else its byte 1 is a ☺, as it always was.
+// any SAUCE record, a byte 1 comes before a color or attribute code, or there are two or more and every one comes before
+// a printable code Synchronet names (a file of access gates alone). A control or high byte after byte 1 doesn't count
+// for that: plain art puts a ☺ before a line end, another ☺ or a block. Else its byte 1 is a ☺, as it always was.
 const COLOR_CODES = 'KRGYBMCWHIEN01234567';
-const NAMED_CODES = COLOR_CODES + '-_+F<[]/?\\LJ>\'`AZ' + Object.values(LEFT_OUT).join(''); // letters either case; a control (1-26) or high byte too
+const NAMED_CODES = COLOR_CODES + '-_+F<[]/?\\LJ>\'`AZ' + Object.values(LEFT_OUT).join(''); // letters either case
 export function isCtrlA(bytes, name) {
   const ext = extensionOf(name);
   if (ext !== 'asc') return ext === 'msg';
@@ -36,13 +37,14 @@ export function isCtrlA(bytes, name) {
     codes++;
     const code = ++i < end ? bytes[i] : 0, c = String.fromCharCode(code).toUpperCase();
     if (code > 26 && code < 128 && COLOR_CODES.includes(c)) return true;
-    if ((code >= 1 && code <= 26) || code >= 128 || (code > 26 && NAMED_CODES.includes(c))) named++;
+    if (code > 26 && code < 128 && NAMED_CODES.includes(c)) named++;
   }
-  return codes > 0 && named === codes;
+  return codes > 1 && named === codes;
 }
 
-// An @-code: a board puts text in its place (the caller's name, a count, a column to move to). It stays typed text.
-const AT_CODE = /@[A-Za-z][A-Za-z0-9_:|.,+\\!~-]*@/g;
+// An @-code: a board puts text in its place (the caller's name, a count, a column to move to). It stays typed text. A
+// board's own rule is @, anything but white space up to the next @; a letter first keeps ASCII shading out.
+const AT_CODE = /@[A-Za-z][^\s@]{0,126}@/g;
 
 // The note on opening a Ctrl-A file: what was left out, by kind, and the @-codes shown as text. '' when there's nothing to say.
 export function ctrlANote({ leftOut, atCodes }) {
@@ -255,7 +257,7 @@ export function readArtFile(bytes, name, knownBlocks) {
     // A newline when the column is past 0. At a pending wrap the column is the last, so the wrap is taken and nothing more.
     else if (c === '/' || c === '?') { if (pending || col > 0) newline(); if (c === '?') newline(); }
     else if (up === 'L') csi([2], 'J');
-    else if (up === 'J') { erase(0); for (const r of lines.keys()) if (r > row) lines.delete(r); } // the height stays
+    else if (up === 'J') { erase(0); if (maxRow > row) for (const r of lines.keys()) if (r > row) lines.delete(r); } // the height stays
     else if (c === '>') erase(0);
     else if (c === '\'' || (c === '`' && !(art[k + 1] >= 0x20))) csi([], 'H'); // ` is home before a control or the end
     else if (c === '`') leftOut.hotSpot++; // a hot spot; the character after it shows

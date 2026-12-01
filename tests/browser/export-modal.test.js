@@ -833,6 +833,46 @@ test('a name typed with the other extension under another format picks it when S
   }
 });
 
+test('picking the other extension in the select drops the one typed on the name', async () => {
+  const { project } = await ctrlaDrawing();
+  const exported = vi.spyOn(project, 'exportFile').mockResolvedValue();
+  const { closed, unmount } = mountModal();
+  try {
+    const modal = document.querySelector('.modal-dialog');
+    await pick(modal, 'Synchronet Ctrl-A');
+    await typeName(modal, 'main.ASC ');
+    await nextTick();
+    await userEvent.selectOptions(modal.querySelector('.filename-row select'), 'msg');
+    await nextTick();
+    expect(modal.querySelector('.filename-input').value).toBe('main');
+    expect(modal.querySelector('.filename-row select').value).toBe('msg');
+    modal.querySelector('button[type=submit]').click();
+    await vi.waitUntil(() => closed.mock.calls.length, PATIENT);
+    expect(exported).toHaveBeenCalledWith('ctrla', expect.objectContaining({ filename: 'main', extension: 'msg' }));
+  } finally {
+    unmount();
+  }
+});
+
+// A board clears the screen on byte 12, so a Ctrl-A file can't keep the ♀ an .ans keeps there.
+test('Synchronet Ctrl-A lists ♀ among its replacements; ANS doesn\'t', async () => {
+  const { project } = await ctrlaDrawing();
+  project.typeAt(2, 0, '♀', { fg: '#ffffff', bg: '#000000' });
+  project.commitEdit();
+  await settle(project);
+  const { unmount } = mountModal();
+  try {
+    const modal = document.querySelector('.modal-dialog');
+    const chars = () => [...modal.querySelectorAll('ul[aria-label="Replacements"] li .char:first-child')].map((c) => c.textContent);
+    await pick(modal, 'ANS');
+    expect(chars()).not.toContain('♀');
+    await pick(modal, 'Synchronet Ctrl-A');
+    expect(chars()).toContain('♀');
+  } finally {
+    unmount();
+  }
+});
+
 // Nothing in the dialog takes a key typed in the select: its choice changes the extension alone, and Enter in the file
 // name still exports. (A key press on a closed native select differs between platforms, so the choice is made as
 // selectOptions makes it.)
