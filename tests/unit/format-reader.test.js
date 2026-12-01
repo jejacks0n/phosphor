@@ -49,11 +49,18 @@ describe('a format reads through the terminal', () => {
 
   it('file is frozen and its bytes are a copy', () => {
     let seen;
-    const art = read('ab', { begin: (file) => { seen = file; file.bytes[0] = 0x7a; } });
+    const input = cp('ab');
+    // A start byte written into file.bytes would be acted on if bytes were the caller's own.
+    const art = readArtFile(input, 'x.pip', undefined, PIPE({ begin: (file) => { seen = file; file.bytes[1] = 0x7c; } }));
     expect([Object.isFrozen(seen), Object.isFrozen(seen.chars), Object.isFrozen(seen.terminal)]).toEqual([true, true, true]);
-    expect(art.cells[0].char).toBe('a');
+    expect(art.cells.slice(0, 2).map((c) => c.char)).toEqual(['a', 'b']);
+    expect(Array.from(input)).toEqual([0x61, 0x62]);
     expect(seen.name).toBe('x.pip');
     expect(seen.own).toEqual({});
+  });
+
+  it('a code answering before where it was called is a FormatError at code', () => {
+    expect(() => read('ab|c', { code: (file, at) => at - 1 })).toThrow(expect.objectContaining({ field: 'code' }));
   });
 
   it('text utf8 reads é as one character, at indexing chars', () => {
