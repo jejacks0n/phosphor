@@ -14,6 +14,8 @@ under Unreleased.
   many.
 - Export has Synchronet Ctrl-A, a drawing in the 16 CGA colors written as a Synchronet board's own screens are, as a
   `.msg` or an `.asc`, picked where the Export dialog shows the extension, with SAUCE if wanted.
+- Export's ASCII saves plain text as a `.txt`, `.asc`, `.nfo` or `.diz`: the extension beside the file name is a menu
+  for a format with more than one, and typing a name that ends in one of them picks it.
 
 ### Fixed
 

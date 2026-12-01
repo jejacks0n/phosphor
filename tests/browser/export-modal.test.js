@@ -726,6 +726,21 @@ const typeName = async (modal, text) => {
   await userEvent.clear(input);
   await userEvent.type(input, text);
 };
+// The extension menu where the label shows, for a format with more than one: its trigger (null where the plain label
+// is), the extension it shows, the choices it opens on, and one picked from it.
+const extTrigger = (modal) => modal.querySelector('.filename-row .dropdown-trigger');
+const shownExt = (modal) => extTrigger(modal).textContent.trim();
+// A moment passes before a choice is clicked: Vue skips a click dispatched in the same millisecond the menu mounted (a
+// real click never is), as layers-list.test.js's openMenu says.
+const extChoices = async (modal) => {
+  extTrigger(modal).click();
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  return [...modal.querySelectorAll('.filename-row .dropdown-content button')];
+};
+const chooseExt = async (modal, ext) => {
+  (await extChoices(modal)).find((choice) => choice.textContent.trim() === `.${ext}`).click();
+  await nextTick();
+};
 
 test('a format with two extensions offers them where the extension shows; one with a single extension shows it as text', async () => {
   const { project } = await ctrlaDrawing();
@@ -733,14 +748,19 @@ test('a format with two extensions offers them where the extension shows; one wi
   const { closed, unmount } = mountModal();
   try {
     const modal = document.querySelector('.modal-dialog');
-    expect(modal.querySelector('.filename-row select')).toBeNull();
-    expect(modal.querySelector('.filename-ext').textContent).toBe('.ans');
+    expect(extTrigger(modal)).toBeNull();
+    expect(modal.querySelector('span.filename-ext').textContent).toBe('.ans');
     await pick(modal, 'Synchronet Ctrl-A');
-    const select = modal.querySelector('.filename-row select.filename-ext');
-    expect([...select.options].map((o) => o.textContent.trim())).toEqual(['.msg', '.asc']);
-    expect(select.value).toBe('msg');
-    expect(select.getAttribute('aria-label')).toBe('File extension');
-    await userEvent.selectOptions(select, 'asc');
+    expect(modal.querySelector('span.filename-ext')).toBeNull();
+    expect(shownExt(modal)).toBe('.msg');
+    expect(extTrigger(modal).getAttribute('aria-label')).toBe('File extension: .msg');
+    const choices = await extChoices(modal);
+    expect(choices.map((choice) => choice.textContent.trim())).toEqual(['.msg', '.asc']);
+    expect(choices.map((choice) => choice.getAttribute('aria-pressed'))).toEqual(['true', 'false']); // the one in use is marked
+    choices[1].click();
+    await nextTick();
+    expect(shownExt(modal)).toBe('.asc');
+    expect(modal.querySelector('.filename-row .dropdown-content')).toBeNull(); // a choice shuts the menu
     await typeName(modal, 'menu');
     modal.querySelector('button[type=submit]').click();
     await vi.waitUntil(() => closed.mock.calls.length, PATIENT);
@@ -759,7 +779,7 @@ test('typing a name that ends in the format\'s other extension picks it, whateve
     await pick(modal, 'Synchronet Ctrl-A');
     await typeName(modal, 'MAIN.ASC');
     await nextTick();
-    expect(modal.querySelector('.filename-row select').value).toBe('asc');
+    expect(shownExt(modal)).toBe('.asc');
     modal.querySelector('button[type=submit]').click();
     await vi.waitUntil(() => closed.mock.calls.length, PATIENT);
     expect(exported).toHaveBeenCalledWith('ctrla', expect.objectContaining({ filename: 'MAIN', extension: 'asc' }));
@@ -774,10 +794,10 @@ test('picking another format puts the extension back to that format\'s own', asy
   try {
     const modal = document.querySelector('.modal-dialog');
     await pick(modal, 'Synchronet Ctrl-A');
-    await userEvent.selectOptions(modal.querySelector('.filename-row select'), 'asc');
+    await chooseExt(modal, 'asc');
     await pick(modal, 'ANS');
     await pick(modal, 'Synchronet Ctrl-A');
-    expect(modal.querySelector('.filename-row select').value).toBe('msg');
+    expect(shownExt(modal)).toBe('.msg');
   } finally {
     unmount();
   }
@@ -824,7 +844,7 @@ test('a name typed with the other extension under another format picks it when S
     const modal = document.querySelector('.modal-dialog');
     await typeName(modal, 'main.asc'); // ANS is picked
     await pick(modal, 'Synchronet Ctrl-A');
-    expect(modal.querySelector('.filename-row select').value).toBe('asc');
+    expect(shownExt(modal)).toBe('.asc');
     modal.querySelector('button[type=submit]').click();
     await vi.waitUntil(() => closed.mock.calls.length, PATIENT);
     expect(exported).toHaveBeenCalledWith('ctrla', expect.objectContaining({ filename: 'main', extension: 'asc' }));
@@ -833,7 +853,7 @@ test('a name typed with the other extension under another format picks it when S
   }
 });
 
-test('picking the other extension in the select drops the one typed on the name', async () => {
+test('picking the other extension from the menu drops the one typed on the name', async () => {
   const { project } = await ctrlaDrawing();
   const exported = vi.spyOn(project, 'exportFile').mockResolvedValue();
   const { closed, unmount } = mountModal();
@@ -842,10 +862,10 @@ test('picking the other extension in the select drops the one typed on the name'
     await pick(modal, 'Synchronet Ctrl-A');
     await typeName(modal, 'main.ASC ');
     await nextTick();
-    await userEvent.selectOptions(modal.querySelector('.filename-row select'), 'msg');
+    await chooseExt(modal, 'msg');
     await nextTick();
     expect(modal.querySelector('.filename-input').value).toBe('main');
-    expect(modal.querySelector('.filename-row select').value).toBe('msg');
+    expect(shownExt(modal)).toBe('.msg');
     modal.querySelector('button[type=submit]').click();
     await vi.waitUntil(() => closed.mock.calls.length, PATIENT);
     expect(exported).toHaveBeenCalledWith('ctrla', expect.objectContaining({ filename: 'main', extension: 'msg' }));
@@ -873,19 +893,26 @@ test('Synchronet Ctrl-A lists ♀ among its replacements; ANS doesn\'t', async (
   }
 });
 
-// Nothing in the dialog takes a key typed in the select: its choice changes the extension alone, and Enter in the file
-// name still exports. (A key press on a closed native select differs between platforms, so the choice is made as
-// selectOptions makes it.)
-test('choosing an extension exports nothing and keeps the format; Enter in the file name exports with it', async () => {
+// The menu is worked by keys as the app's other menus are, inside the form: Enter on its trigger opens it and exports
+// nothing, Down walks to a choice, Enter picks it and focus goes back to the trigger. Enter in the file name still
+// exports, with the extension picked.
+test('the extension menu opens and picks by keys without exporting; Enter in the file name exports with it', async () => {
   const { project } = await ctrlaDrawing();
   const exported = vi.spyOn(project, 'exportFile').mockResolvedValue();
   const { closed, unmount } = mountModal();
   try {
     const modal = document.querySelector('.modal-dialog');
     await pick(modal, 'Synchronet Ctrl-A');
-    const select = modal.querySelector('.filename-row select');
-    select.focus();
-    await userEvent.selectOptions(select, 'asc');
+    extTrigger(modal).focus();
+    await userEvent.keyboard('{Enter}');
+    await nextTick();
+    expect(modal.querySelector('.filename-row .dropdown-content')).toBeTruthy();
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+    expect(document.activeElement.textContent.trim()).toBe('.asc');
+    await userEvent.keyboard('{Enter}');
+    await nextTick();
+    expect(shownExt(modal)).toBe('.asc');
+    expect(document.activeElement).toBe(extTrigger(modal));
     expect(exported).not.toHaveBeenCalled();
     expect(closed).not.toHaveBeenCalled();
     expect(modal.querySelector('.format-btn.selected .format-name').textContent.trim()).toBe('Synchronet Ctrl-A');
@@ -893,6 +920,30 @@ test('choosing an extension exports nothing and keeps the format; Enter in the f
     await userEvent.keyboard('{Enter}');
     await vi.waitUntil(() => closed.mock.calls.length, PATIENT);
     expect(exported).toHaveBeenCalledWith('ctrla', expect.objectContaining({ filename: 'menu', extension: 'asc' }));
+  } finally {
+    unmount();
+  }
+});
+
+test('ASCII offers .txt, .asc, .nfo and .diz, and exports with the one picked', async () => {
+  const { project } = await drawing();
+  const exported = vi.spyOn(project, 'exportFile').mockResolvedValue();
+  const { closed, unmount } = mountModal();
+  try {
+    const modal = document.querySelector('.modal-dialog');
+    await pick(modal, 'ASCII');
+    expect(shownExt(modal)).toBe('.txt');
+    expect((await extChoices(modal)).map((choice) => choice.textContent.trim())).toEqual(['.txt', '.asc', '.nfo', '.diz']);
+    extTrigger(modal).click(); // shut again
+    await nextTick();
+    await typeName(modal, 'FILE_ID.DIZ'); // a name typed with one of them picks it
+    await nextTick();
+    expect(shownExt(modal)).toBe('.diz');
+    await chooseExt(modal, 'nfo');
+    expect(modal.querySelector('.filename-input').value).toBe('FILE_ID');
+    modal.querySelector('button[type=submit]').click();
+    await vi.waitUntil(() => closed.mock.calls.length, PATIENT);
+    expect(exported).toHaveBeenCalledWith('txt', expect.objectContaining({ filename: 'FILE_ID', extension: 'nfo' }));
   } finally {
     unmount();
   }

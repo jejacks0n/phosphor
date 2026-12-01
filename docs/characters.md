@@ -348,9 +348,10 @@ With the **Edit Mode** tool (**T**) selected, you can type characters, symbols, 
 ### Saving .txt
 
 - **`.txt`** (**ASCII** in the Export dialog): Plain text. The characters as they show, a line per row, every line the grid's width, with no colors, escape codes or SAUCE record. It's what a Monochrome ASCII drawing is, and it pastes or opens anywhere text goes.
+- **`.asc`, `.nfo` or `.diz`**: The same text under another name. The extension beside the file name is a menu: pick `.txt`, `.asc`, `.nfo` or `.diz` there. Typing a name that ends in one of them (`FILE_ID.DIZ`) picks it, and picking another while the name still ends in one takes that ending off. The choice isn't remembered for the next export.
 - **Colors aren't kept**: From an ANSI or Color ASCII drawing only the characters are written, so a cell that shows a color and no character (a solid block of background) is a space. Export `.ans` or `.utf8ans` to keep the colors.
 - **Encoding**: UTF-8, so a character outside ASCII (`░`, `█`, a box-drawing line) is kept as it is. A drawing made of ASCII characters alone is a plain ASCII file. A two-column character is written once, as in a `.utf8ans`.
-- **Opening it again**: Phosphor opens a `.txt` as it does any text art ([Opening a file](layers.md#opening-ansi-and-text-files)), at the size it was exported.
+- **Opening it again**: Phosphor opens a `.txt`, `.asc`, `.nfo` or `.diz` as it does any text art ([Opening a file](layers.md#opening-ansi-and-text-files)), at the size it was exported.
 
 ### Saving .xb
 
@@ -373,7 +374,7 @@ With the **Edit Mode** tool (**T**) selected, you can type characters, symbols, 
 
 ### Saving .msg
 
-- **`.msg` or `.asc`** (**Synchronet Ctrl-A** in the Export dialog): the screens a Synchronet board shows its callers, text with Ctrl-A codes for the colors. Pick `.msg` or `.asc` where the extension shows beside the file name; typing a name that ends in the other one picks it, and picking one there while the name still ends in the other takes that ending off (`menu.asc`, then `.msg`, saves `menu.msg`). The choice isn't remembered for the next export.
+- **`.msg` or `.asc`** (**Synchronet Ctrl-A** in the Export dialog): the screens a Synchronet board shows its callers, text with Ctrl-A codes for the colors. Pick `.msg` or `.asc` from the menu the extension beside the file name is; typing a name that ends in the other one picks it, and picking one there while the name still ends in the other takes that ending off (`menu.asc`, then `.msg`, saves `menu.msg`). The choice isn't remembered for the next export.
 - **Needs CGA**: The codes name the 16 CGA colors alone, so it's offered when the **Color palette** is CGA. With any other palette the **Export** button is off and the dialog says to pick CGA.
 - **CP437**: A character CP437 lacks is written as its closest lookalike, or `?`, and the Export dialog lists each one first, as it does for `.ans`. So is `♀`, since a board clears the screen on its byte.
 - **Bright backgrounds**: With [iCE colors](#ice-colors) on, a bright background is written as bright; with it off it's written as blink. An older Synchronet board ignores the bright code, so the dialog says the drawing's bright backgrounds show as plain ones there.

@@ -198,7 +198,7 @@ test.describe('on a phone', () => {
     await page.getByRole('toolbar', { name: 'Animation' }).getByRole('button', { name: 'Add frame' }).click();
     await page.getByRole('button', { name: /^Blank/ }).click();
     await page.getByRole('button', { name: 'Toggle settings' }).click();
-    // On CGA, so Synchronet Ctrl-A can be exported: its extension is a select in the label's place.
+    // On CGA, so Synchronet Ctrl-A can be exported: its extension is a menu in the label's place.
     await page.getByRole('combobox', { name: 'Color palette' }).selectOption('cga');
     await settled(page);
     // SAUCE with characters CP437 lacks and comments past 255 lines: the ANSI formats' SAUCE notes and list fit too.
@@ -211,7 +211,7 @@ test.describe('on a phone', () => {
         await modal.getByRole('button', { name: new RegExp(`^${format} \\.`) }).click();
         const where = `${format}, ${width} wide`;
         expect(await box.evaluate((d) => d.scrollWidth - d.clientWidth), where).toBeLessThanOrEqual(0); // nothing runs off to the side
-        for (const part of [modal.locator(format === 'Synchronet Ctrl-A' ? 'select.filename-ext' : 'span.filename-ext'), modal.getByRole('button', { name: new RegExp(`^Export ${format}$`) })]) {
+        for (const part of [modal.locator(format === 'Synchronet Ctrl-A' ? '.filename-row .dropdown-trigger' : 'span.filename-ext'), modal.getByRole('button', { name: new RegExp(`^Export ${format}$`) })]) {
           const { x, width: w } = await part.boundingBox();
           expect(x + w, where).toBeLessThanOrEqual(width);
         }

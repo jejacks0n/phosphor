@@ -167,3 +167,18 @@ test('from the keys: Enter opens it, Down and Up move between its items (past a 
   expect(host.querySelector('.dropdown-content')).toBe(null);
   expect(document.activeElement).toBe(trigger);
 });
+
+// A button in a form submits it unless it says it's a button: a menu's trigger never does.
+test('in a form, opening the menu doesn\'t submit it', async () => {
+  let submitted = 0;
+  host = document.createElement('div');
+  document.body.append(host);
+  app = createApp({
+    render: () => h('form', { onSubmit: (e) => { e.preventDefault(); submitted++; } }, [h(DropdownMenu, { label: 'Menu' }, () => [h('button', { type: 'button' }, 'One')])]),
+  }).use(i18n);
+  app.mount(host);
+  host.querySelector('.dropdown-trigger').click();
+  await nextTick();
+  expect(host.querySelector('.dropdown-content')).toBeTruthy();
+  expect(submitted).toBe(0);
+});
