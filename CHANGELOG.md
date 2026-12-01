@@ -6,6 +6,8 @@ under Unreleased.
 
 ## Unreleased
 
+## 0.9.0-beta (2026-11-30)
+
 ### Added
 
 - An SVG's groups come in as groups. The whole file lands in one group named after it (a file that is one group lands as
