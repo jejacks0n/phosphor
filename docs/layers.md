@@ -375,8 +375,8 @@ ones above. Its cells keep their characters and colors exactly, where an art lay
 
 ## Opening ANSI and Text Files
 
-Drop a `.ans`, `.utf8ans`, `.xb`, `.bin`, `.asc`, `.txt`, `.nfo` or `.diz` file on the start screen, or pick one with **Choose a
-file**, and Phosphor asks what you'd like to do with the art, then opens it as a new document:
+Drop a `.ans`, `.utf8ans`, `.xb`, `.bin`, `.msg`, `.asc`, `.txt`, `.nfo` or `.diz` file on the start screen, or pick one
+with **Choose a file**, and Phosphor asks what you'd like to do with the art, then opens it as a new document:
 
 - **Edit artwork**: The art goes on a drawing layer, over a plain black base, as if you'd drawn it. Every cell is a
   drawing-layer cell, so the Eraser, **Clear layer** and everything else that works on what you've drawn works on it.

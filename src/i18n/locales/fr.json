@@ -1272,7 +1272,7 @@
   },
   "actions": {
     "replacesUnsaved": "Remplace les modifications non enregistrées de ce dessin. Il reste dans ce navigateur, sous Reprenez là où vous vous étiez arrêté.",
-    "cantOpen": "Phosphor ne peut pas ouvrir {name}. Les formats pris en charge comprennent les images, les projets .pho, les fichiers SVG et les fichiers d'art (.ans, .utf8ans, .asc, .txt, .nfo, .diz, .xb, .bin).",
+    "cantOpen": "Phosphor ne peut pas ouvrir {name}. Les formats pris en charge comprennent les images, les projets .pho, les fichiers SVG et les fichiers d'art (.ans, .utf8ans, .asc, .msg, .txt, .nfo, .diz, .xb, .bin).",
     "saveProject": "Enregistrer le projet (.pho)",
     "exportAns": "Exporter en .ans",
     "exportUtf8ans": "Exporter en .utf8ans",
@@ -1455,7 +1455,7 @@
       "binOddWidth": "La largeur d'un BinaryText est paire : une colonne vide est ajoutée à droite, et les {cols} colonnes deviennent {wider}.",
       "noSauceNote": "Sans SAUCE, les autres visionneuses ne connaissent ni le titre, ni l'auteur, ni la largeur, ni la police, et certaines font clignoter les fonds clairs.",
       "extension": "Extension du fichier",
-      "ctrlaBright": "Une ancienne carte Synchronet ignore le code de fond clair : les fonds clairs de ce dessin y apparaissent comme des fonds ordinaires.",
+      "ctrlaBright": "Un ancien BBS Synchronet ignore le code de fond clair : les fonds clairs de ce dessin y apparaissent comme des fonds ordinaires.",
       "steadyBlink": "Les cellules qui clignotent dans la vue ANSI (couleurs iCE désactivées) sortent fixes ici, avec leur fond clair. ANS, XBin, BinaryText et Synchronet Ctrl-A gardent le clignotement.",
       "blinkGif": "Deux images en boucle : les cellules qui clignotent, leurs lettres visibles puis masquées, comme dans la vue ANSI.",
       "textDropsColors": "Le texte brut ne garde que les caractères. Les couleurs de ce dessin ne sont pas dans le fichier : exportez en ANS pour les garder.",
@@ -1561,7 +1561,7 @@
         "access": "{count} code d'accès | {count} codes d'accès",
         "hotSpot": "{count} zone cliquable | {count} zones cliquables",
         "include": "{count} fichier inclus | {count} fichiers inclus",
-        "boardColors": "{count} couleur propre au serveur | {count} couleurs propres au serveur",
+        "boardColors": "{count} couleur propre au BBS | {count} couleurs propres au BBS",
         "other": "{count} autre code | {count} autres codes"
       }
     }

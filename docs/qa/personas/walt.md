@@ -314,8 +314,9 @@ long file (time the reload), and press Back from a fresh start screen.
 - Does: opens an .asc from `acid-50a` and a .txt from `impure88`.
   Then a Synchronet Ctrl-A file made in the snippet (a red word, a cursor-right, a delay and an @-code), opened as
   `screen.msg` and again as `screen.asc`; he checks the colors, the gap, and the note's count of one delay and one @-code.
-- Expects: each opens at its widest line, read as UTF-8 when it looks like it and CP437 otherwise; box characters show
-  as they should.
+- Expects: the .asc and the .txt each open at their widest line, read as UTF-8 when they look like it and CP437
+  otherwise; box characters show as they should. The Ctrl-A file opens 80 columns wide in CP437 both times, as a
+  board's caller sees it.
 - Probes: `out-of-order`: drop one on an open drawing and pick Add to this drawing.
 - Rated: yes, wants Cmd+O
 
@@ -359,12 +360,14 @@ long file (time the reload), and press Back from a fresh start screen.
 ### 25a. Export a Synchronet Ctrl-A file and open it again
 - Does: on a CGA drawing with a bright background, exports Synchronet Ctrl-A (Export, then Synchronet Ctrl-A) once as
   `.msg`, then again as `.asc` picked from the dropdown where the extension shows, and opens each again. Then types
-  `menu.asc` as the name and looks at the dropdown, and switches the Color palette to VGA and looks at Synchronet
-  Ctrl-A again.
+  `menu.asc` as the name and looks at the dropdown, picks `.msg` in it, and switches the Color palette to VGA and looks
+  at Synchronet Ctrl-A again.
 - Expects: both files open as the same drawing; the dropdown offers `.msg` and `.asc`, `.msg` first, and typing the
-  name `menu.asc` picks `.asc` and leaves the file named `menu.asc`; with iCE colors on, the dialog says an older board
-  shows bright backgrounds plain; on VGA the Export button is off and the dialog says Synchronet Ctrl-A holds the 16
-  CGA colors alone.
+  name `menu.asc` picks `.asc` and leaves the file named `menu.asc`; picking `.msg` then takes `.asc` off the name, so
+  the file is `menu.msg`; with iCE colors on, the dialog says an older board shows bright backgrounds plain; on VGA the
+  Export button is off and the dialog says Synchronet Ctrl-A holds the 16 CGA colors alone.
+- Probes: `extremes`: type `♀` in a cell first, and check the dialog lists it for Synchronet Ctrl-A (a board clears
+  the screen on its byte) and not for ANS.
 - Rated: yes, wants Cmd+O
 
 ### 26. Files over the limits are refused
