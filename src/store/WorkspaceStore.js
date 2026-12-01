@@ -10,7 +10,6 @@ import { charRowsOf } from '@/lib/Cells';
 import { loadGuides, saveGuides } from '@/lib/guideStorage';
 import { snapCursor } from '@/document/wideChars';
 import { savesInPlace } from '@/document/projectIO';
-import { isArtFile, readArtFile } from '@/lib/ArtFile';
 import { knownBlocksOf } from '@/lib/userFonts';
 import { useProjectStore } from '@/store/ProjectStore';
 import { useDrawingStore } from '@/store/DrawingStore';
@@ -21,6 +20,7 @@ import { stillInside } from '@/document/groups.js';
 import { withKept } from '@/store/kept';
 import { snapsLate } from '@/lib/CharResolver';
 import { brushOffered, isSolverRef } from '@/plugins/solvers';
+import { isOpenableArt, readArt } from '@/plugins/formats';
 import { t } from '@/i18n';
 import { toast } from '@/composables/useToast';
 import { busyWhile } from '@/composables/useBusy';
@@ -439,13 +439,14 @@ export const useWorkspaceStore = defineStore('workspace', {
       if (matchMedia(desktopQuery).matches) this.sidePanelFolded = !open;
       else Object.assign(this, { sidePanelOpen: open, settingsOpen: open ? false : this.settingsOpen });
     },
-    // A file asking how it comes in (artDrop). An art file is read first, so one that can't open (too big, empty) says so
-    // before anything's asked, and what's chosen opens what was read; a .utf8ans read as CP437 says that too.
+    // A file asking how it comes in (artDrop). An art file (a plugin format's too) is read first, so one that can't open
+    // (too big, empty, a format's refusal or failure) says so before anything's asked, and what's chosen opens what was
+    // read; a .utf8ans read as CP437 says that too.
     async askArt(file, { at = null, picture = false } = {}) {
       let art = null;
-      if (isArtFile(file.name)) {
+      if (isOpenableArt(file.name)) {
         try {
-          art = await busyWhile(t('document.opening', { name: file.name }), async () => markRaw(readArtFile(new Uint8Array(await file.arrayBuffer()), file.name, await knownBlocksOf(this.userFonts))));
+          art = await busyWhile(t('document.opening', { name: file.name }), async () => markRaw(await readArt(file, await knownBlocksOf(this.userFonts))));
         } catch (error) {
           if (!error.userMessage) throw error;
           return void toast(error.userMessage);

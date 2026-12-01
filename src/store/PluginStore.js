@@ -72,8 +72,9 @@ async function keptScript(record) {
 // A record read before an await is still the one kept: nothing replaced it meanwhile.
 const isCurrent = (store, record) => toRaw(store.plugins.find(({ id }) => id === record.id)) === toRaw(record);
 
-// The stores whose first load has read the hang mark: later loads this visit don't (an import of their own holds it).
-const hangRead = new WeakSet();
+// Each store's first load, which read the hang mark (later loads this visit don't: an import of their own holds it), and
+// which ready() waits for.
+const firstLoads = new WeakMap();
 
 // Followed files' stamps as last seen, by plugin id, and the one timer that looks at them.
 const seen = new Map();
@@ -115,6 +116,48 @@ function listen(store) {
   stopListening = () => stops.forEach((stop) => stop());
 }
 
+// A load: the records read, a plugin that hung last time switched off (on a store's first), and the scripts of those on
+// registered.
+async function readRecords(store, first) {
+  const hang = first ? hungLastTime() : null; // read alongside the records, not before them
+  let records;
+  try {
+    records = await loadPlugins();
+  } catch {
+    store.plugins = [];
+    store.unavailable = true;
+    return;
+  }
+  const usable = [];
+  for (const record of records) {
+    try {
+      usable.push({ ...record, manifest: readManifest(JSON.stringify({ ...keptManifest(record.manifest), script: record.manifest.script || undefined })) });
+    } catch { /* written by a later Phosphor, or by hand: left out */ }
+  }
+  store.plugins = usable.sort(byName);
+  store.unavailable = false;
+  const hung = await hang;
+  const stuck = store.plugins.find(({ id }) => id === hung);
+  if (stuck?.enabled) {
+    await store.changing(stuck.id, { ...toRaw(stuck), enabled: false });
+    store.problems[stuck.id] = t('plugins.errors.hung', { name: stuck.manifest.name });
+  }
+  if (store.off) return;
+  for (const record of store.plugins) {
+    // what this visit already has (the dialog loads each time it opens) isn't imported again
+    if (!record.enabled || !record.script || registeredHash(record.id) === record.scriptHash) continue;
+    let parts;
+    try {
+      parts = await keptScript(record);
+    } catch (error) {
+      if (isCurrent(store, record)) store.problems[record.id] = error.userMessage ?? t('plugins.errors.notKept');
+      continue;
+    }
+    // a Reload, a switch or another load while it imported: what they did stands
+    if (isCurrent(store, record)) store.useScript(record.id, record.scriptHash, parts);
+  }
+}
+
 // Each loadMarket's turn: only the latest one's answer is taken.
 let marketLoads = 0;
 
@@ -131,6 +174,7 @@ export const usePluginStore = defineStore('plugins', {
     brushes: {},                             // { [ref]: { pluginId, name, index, options, icon, key, size } }, data only; not kept
     shapes: {},                              // { [ref]: { pluginId, name, index, options, icon } }, data only; not kept
     filters: {},                             // { [ref]: { pluginId, name, index, options } }, data only; not kept
+    formats: {},                             // { [ref]: { pluginId, name, index, extensions } }, data only; not kept
     filterFailures: {},                      // { [ref]: why } for a filter that didn't build or lost the context; not kept
     solverStamp: 0,                          // bumped whenever the scripts' parts or a failure change
     pendingCode: {},                         // { [id]: { manifest, scriptText, handle, following } }: a reload that adds a script, asked about; not kept
@@ -150,7 +194,7 @@ export const usePluginStore = defineStore('plugins', {
     // How many of each a plugin's registered script adds.
     partsOf: (state) => (pluginId) => {
       const count = (slice) => Object.values(slice).filter((item) => item.pluginId === pluginId).length;
-      return { solvers: count(state.solvers), brushes: count(state.brushes), shapes: count(state.shapes), filters: count(state.filters) };
+      return { solvers: count(state.solvers), brushes: count(state.brushes), shapes: count(state.shapes), filters: count(state.filters), formats: count(state.formats) };
     },
     // The loaded list's entry with that id, or null.
     marketFor: (state) => (id) => state.market.entries.find(({ manifest }) => manifest.id === id) ?? null,
@@ -191,51 +235,26 @@ export const usePluginStore = defineStore('plugins', {
         [ref, { pluginId, name, index, options, icon }]));
       this.filters = Object.fromEntries(allOf('filters').map(([ref, pluginId, { name, options }, index]) =>
         [ref, { pluginId, name, index, options }]));
+      this.formats = Object.fromEntries(allOf('formats').map(([ref, pluginId, { name, extensions }, index]) =>
+        [ref, { pluginId, name, index, extensions }]));
       for (const ref of Object.keys(this.filterFailures)) if (!this.filters[ref]) delete this.filterFailures[ref];
       this.solverStamp++;
     },
 
+    // The first load's promise, settled (never rejected) once its plugins' scripts are registered: what a file waits for
+    // before it's asked which kind it is, so a plugin's format is there. At once with plugins off, or before any load
+    // (App.vue's useTheme starts one before anything can open a file).
+    ready() {
+      return this.off ? Promise.resolve() : firstLoads.get(this) ?? Promise.resolve();
+    },
+
     // ponytail: a change made while a load is reading is overwritten by what it read; count loads if that ever bites.
     // Two loads at once may import one script twice (harmless: its solvers are registered once more).
-    async load() {
-      const hang = hangRead.has(this) ? null : hungLastTime(); // read alongside the records, not before them
-      hangRead.add(this);
-      let records;
-      try {
-        records = await loadPlugins();
-      } catch {
-        this.plugins = [];
-        this.unavailable = true;
-        return;
-      }
-      const usable = [];
-      for (const record of records) {
-        try {
-          usable.push({ ...record, manifest: readManifest(JSON.stringify({ ...keptManifest(record.manifest), script: record.manifest.script || undefined })) });
-        } catch { /* written by a later Phosphor, or by hand: left out */ }
-      }
-      this.plugins = usable.sort(byName);
-      this.unavailable = false;
-      const hung = await hang;
-      const stuck = this.plugins.find(({ id }) => id === hung);
-      if (stuck?.enabled) {
-        await this.changing(stuck.id, { ...toRaw(stuck), enabled: false });
-        this.problems[stuck.id] = t('plugins.errors.hung', { name: stuck.manifest.name });
-      }
-      if (this.off) return;
-      for (const record of this.plugins) {
-        // what this visit already has (the dialog loads each time it opens) isn't imported again
-        if (!record.enabled || !record.script || registeredHash(record.id) === record.scriptHash) continue;
-        let parts;
-        try {
-          parts = await keptScript(record);
-        } catch (error) {
-          if (isCurrent(this, record)) this.problems[record.id] = error.userMessage ?? t('plugins.errors.notKept');
-          continue;
-        }
-        // a Reload, a switch or another load while it imported: what they did stands
-        if (isCurrent(this, record)) this.useScript(record.id, record.scriptHash, parts);
-      }
+    load() {
+      const first = !firstLoads.has(this);
+      const loading = readRecords(this, first);
+      if (first) firstLoads.set(this, loading.catch(() => {}));
+      return loading;
     },
 
     // A package (as readPackage takes it) read and checked, nothing of its script run: { manifest, script: its text or

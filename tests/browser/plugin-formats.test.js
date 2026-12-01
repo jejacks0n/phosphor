@@ -1,0 +1,183 @@
+// Opening a file through a plugin's format (plugins/formats.js): askArt and openArtFile read through it, a failure is
+// said and kept on its plugin's row while Phosphor's own errors stay Phosphor's, its extensions come and go with its
+// script, the hang mark around each claims and read, rooms, and a file asked for before the plugins have loaded. Real
+// IndexedDB, a database of this file's own; the registry outlives a Pinia, so each test drops what it registered.
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { createApp } from 'vue';
+import { i18n, t } from '@/i18n';
+import EditWorkspace from '@/components/EditWorkspace.vue';
+import { createTestApp, settle } from '../support/app.js';
+import { onPlugin } from '../support/pluginSolvers.js';
+import { ownHangMark } from '../support/ownHangMark.js';
+import { ownDatabase } from '../support/socialDatabase.js';
+import { HANG_KEY } from '@/plugins/hangMark';
+import { isOpenableArt } from '@/plugins/formats';
+import { readScript, sha256 } from '@/plugins/script';
+import { readManifest } from '@/plugins/manifest';
+import { putPlugin } from '@/plugins/storage';
+import { usePluginStore } from '@/store/PluginStore';
+import { useRoomStore } from '@/store/RoomStore';
+import { PALETTES } from '@/lib/ColorUtils';
+import { writeXBin } from '@/lib/XBinFile';
+import { closeToast, toastMessage } from '@/composables/useToast';
+
+const ID = 'jane.pipes';
+const cga = (i) => PALETTES.cga[i].hex.toLowerCase();
+// A pipe-code format: | and a digit is that ANSI color (|1 red), |r moves 500 columns right and puts an x. No width, so
+// a line is as wide as it runs.
+const code = (file, at) => {
+  const next = file.chars[at + 1];
+  if (next === 'r') {
+    file.terminal.right(500);
+    file.terminal.put('x');
+  } else file.terminal.sgr(30 + Number(next));
+  return at + 1;
+};
+const pipe = ({ read = {}, ...over } = {}) => ({
+  id: 'pipe', name: 'Pipes', extensions: ['pip'],
+  read: { text: 'cp437', width: 0, starts: [0x7c], code, end: () => ({ note: 'Read with pipes.' }), ...read },
+  ...over,
+});
+const formats = (over) => readScript({ default: { formats: [pipe(over)] } }, 3);
+
+let pinia = null, mounted = null, host = null;
+const start = async (over) => {
+  const app = await createTestApp();
+  ({ pinia } = app);
+  await onPlugin(formats(over), { pluginId: ID, pinia });
+  return app;
+};
+const mount = () => {
+  host = document.body.appendChild(document.createElement('div'));
+  mounted = createApp(EditWorkspace).use(pinia).use(i18n);
+  mounted.mount(host);
+};
+const marked = () => JSON.parse(localStorage.getItem(HANG_KEY))?.pluginId ?? null;
+
+beforeEach(async () => {
+  await ownDatabase('phosphor-plugins', 'plugin-formats')();
+  ownHangMark('plugin-formats');
+});
+afterEach(() => {
+  mounted?.unmount();
+  host?.remove();
+  mounted = host = null;
+  if (pinia) {
+    usePluginStore(pinia).dropScript(ID);
+    useRoomStore(pinia).role = null;
+  }
+  closeToast();
+  localStorage.removeItem(HANG_KEY);
+  vi.restoreAllMocks();
+});
+
+test('a .pip file opens through the format, in its colors, and its note is said', async () => {
+  const { project, workspace } = await start();
+  await workspace.askArt(new File(['a|1b'], 'boat.pip'));
+  const { art } = workspace.artDrop;
+  expect(art.cells.map((cell) => [cell.char, cell.fg])).toEqual([['a', cga(7)], ['b', cga(1)]]);
+  expect(toastMessage.value).toBe('Read with pipes.');
+
+  await project.openArtFile(new File(['a|1b'], 'boat.pip'), { layer: 'edit' }); // read again, without askArt's
+  expect([project.cols, project.filename]).toEqual([2, 'boat']);
+  await settle(project); // its render done here, so it can't make this Pinia the active one in the next test
+});
+
+test.each([
+  ['answers 99', () => 99, t('plugins.errors.scriptShape', { field: 'code' })],
+  ['throws', () => { throw new Error('a pipe burst'); }, 'a pipe burst'],
+])("a code that %s is the plugin's failure: said, and kept on its row", async (_, code, message) => {
+  const { project, workspace } = await start({ read: { code } });
+  const words = t('plugins.errors.formatRead', { name: 'Pipes', file: 'boat.pip', message });
+  await workspace.askArt(new File(['a|1b'], 'boat.pip'));
+  expect(workspace.artDrop).toBe(null);
+  expect(toastMessage.value).toBe(words);
+  expect(usePluginStore(pinia).problems[ID]).toBe(words);
+  await expect(project.openArtFile(new File(['a|1b'], 'boat.pip'))).rejects.toMatchObject({ userMessage: words });
+});
+
+test.each([
+  ['a line 400 columns wide', 'x'.repeat(400)],
+  ['a code that moves 500 columns right, then puts', 'a|r'],
+])("%s is too big: Phosphor's own words, and nothing on the plugin's row", async (_, text) => {
+  const { workspace } = await start();
+  await workspace.askArt(new File([text], 'wide.pip'));
+  expect(workspace.artDrop).toBe(null);
+  expect(toastMessage.value).toMatch(/^This file is \d+ × 1\. Phosphor opens at most 300 columns/);
+  expect(usePluginStore(pinia).problems).toEqual({});
+});
+
+test("a claims' words refuse the file in a toast of their own; with no format taking it, a .pip can't be opened", async () => {
+  const { workspace } = await start({ claims: ({ bytes }) => (bytes[0] === 0x6d ? 'A mail program wrote this one.' : false) });
+  await workspace.askArt(new File(['mail'], 'boat.pip'));
+  expect([workspace.artDrop, toastMessage.value]).toEqual([null, 'A mail program wrote this one.']);
+  await workspace.askArt(new File(['a|1b'], 'boat.pip'));
+  expect([workspace.artDrop, toastMessage.value]).toEqual([null, t('actions.cantOpen', { name: 'boat.pip' })]);
+  expect(usePluginStore(pinia).problems).toEqual({});
+});
+
+test("an XBin's bytes go to its own reader, whatever the name: no format is asked", async () => {
+  const claims = vi.fn(() => true);
+  const { workspace } = await start({ extensions: ['pip', 'asc'], claims });
+  const font = { name: 'F', height: 16, bytes: new Uint8Array(16 * 256) };
+  const xbin = writeXBin({ cols: 1, rows: 1, cells: [{ char: 'A', fg: PALETTES.cga[7], bg: PALETTES.cga[0] }], palette: PALETTES.cga.map((c) => c.hex), font, sauce: false });
+  await workspace.askArt(new File([xbin], 'renamed.asc'));
+  expect(workspace.artDrop.art.xbin).toBe(true);
+  expect(claims).not.toHaveBeenCalled();
+});
+
+test("dropped, its extension isn't Phosphor's to open, and an .asc it claimed reads as Phosphor's own", async () => {
+  const { workspace } = await start({ extensions: ['pip', 'asc'], claims: () => true });
+  expect(isOpenableArt('boat.pip')).toBe(true);
+  await workspace.askArt(new File(['a|1b'], 'boat.asc'));
+  expect(workspace.artDrop.art.cells.map((cell) => cell.char).join('')).toBe('ab');
+
+  usePluginStore(pinia).dropScript(ID);
+  expect(isOpenableArt('boat.pip')).toBe(false);
+  expect(isOpenableArt('boat.asc')).toBe(true);
+  await workspace.askArt(new File(['a|1b'], 'boat.asc'));
+  expect(workspace.artDrop.art.cells.map((cell) => cell.char).join('')).toBe('a|1b');
+});
+
+test('each claims and each read runs under the hang mark, and the mark is gone after; a code has no this', async () => {
+  const marks = [];
+  const { workspace } = await start({
+    extensions: ['pip', 'asc'],
+    claims: () => { marks.push(['claims', marked()]); return true; },
+    read: { code(file, at) { marks.push(['code', marked(), this]); return at + 1; } },
+  });
+  await workspace.askArt(new File(['a|1b'], 'boat.asc'));
+  expect(marks).toEqual([['claims', ID], ['code', ID, undefined]]); // code called as a plain function, as claims is
+  expect(localStorage.getItem(HANG_KEY)).toBe(null);
+});
+
+test('in a room, a file still opens through the format', async () => {
+  const { project, workspace } = await start();
+  await project.setBlankCanvas({ cols: 4, rows: 4 });
+  project.startSharing({ send: () => {}, role: 'host', me: 'host' });
+  useRoomStore(pinia).role = 'host';
+  try {
+    await workspace.askArt(new File(['a|1b'], 'boat.pip'));
+    expect(workspace.artDrop.art.cells[1].fg).toBe(cga(1));
+  } finally {
+    project.stopSharing(); // its slice timer calls a project action, which would make this Pinia the active one in the next test
+    await settle(project);
+  }
+});
+
+test("a file asked for before the plugins' first load is done waits for it, then opens through the format", async () => {
+  const { workspace, pinia: own } = await createTestApp();
+  pinia = own;
+  const plugins = usePluginStore(pinia);
+  const script = `export default { formats: [{ id: 'pipe', name: 'Pipes', extensions: ['pip'],
+    read: { text: 'cp437', width: 0, starts: [0x7c], code: ${code} } }] };`;
+  const manifest = readManifest(JSON.stringify({ phosphor: 3, id: ID, name: 'Pipes', version: '1.0.0', author: 'Jane', script: 'pipes.js' }));
+  await putPlugin({ id: ID, manifest, enabled: true, source: 'file', installedAt: 1, script, scriptHash: await sha256(script) });
+  mount();
+  const loading = plugins.load();
+  workspace.fileRequest = new File(['a|1b'], 'boat.pip');
+  await loading;
+  await vi.waitFor(() => expect(workspace.artDrop?.art).toBeTruthy());
+  expect(workspace.artDrop.art.cells[1].fg).toBe(cga(1));
+  expect(document.querySelector('input.open-input').accept.split(',')).toContain('.pip');
+});

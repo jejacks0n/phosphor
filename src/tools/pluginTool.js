@@ -54,16 +54,21 @@ export function firstUnderMark(kind, ref, hash, pluginId, fn) {
 
 const MAX_MESSAGE = 200; // the longest of a plugin's own words shown in a toast and its row
 
-// A plugin's brush or shape failed: its words (the locale's key, given the item's name and the error's message, read
-// safely and cut short) in a toast and in its plugin's row until a Reload.
-export function sayFailed(key, name, pluginId, error) {
+// A plugin's call failed: the locale's key given the item's name, the error's message (read safely and cut short) and
+// any more the words name.
+export function failedWords(key, name, error, more = {}) {
   let message;
   try {
     message = String(error?.message ?? error).slice(0, MAX_MESSAGE);
   } catch {
     message = '?';
   }
-  const words = t(key, { name, message });
+  return t(key, { ...more, name, message });
+}
+
+// A plugin's brush or shape failed: its words (failedWords') in a toast and in its plugin's row until a Reload.
+export function sayFailed(key, name, pluginId, error) {
+  const words = failedWords(key, name, error);
   toast(words);
   usePluginStore().problems[pluginId] = words;
 }

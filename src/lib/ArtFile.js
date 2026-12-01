@@ -15,7 +15,7 @@ import { plainText } from '@/plugins/manifest.js';
 
 export const ART_EXTENSIONS = ['ans', 'utf8ans', 'asc', 'msg', 'txt', 'nfo', 'diz', 'xb', 'bin'];
 
-const extensionOf = (name) => /\.([^./\\]+)$/.exec(name ?? '')?.[1].toLowerCase() ?? '';
+export const extensionOf = (name) => /\.([^./\\]+)$/.exec(name ?? '')?.[1].toLowerCase() ?? '';
 export const isArtFile = (name) => ART_EXTENSIONS.includes(extensionOf(name));
 
 // Bytes below 0x20 that are controls; every other byte shows as its CP437 glyph.
@@ -68,6 +68,7 @@ export function readArtFile(bytes, name, knownBlocks, format) {
   if (extensionOf(name) === 'bin') return { ...readBinaryText(bytes, name), ...none };
   if (format === undefined) format = builtInFormat(bytes, name);
   const read = format?.read;
+  const { begin, code: readCode, end: readEnd } = read ?? {}; // called as plain functions: `this` is undefined
   const sauce = readSauce(bytes);
   const art = bytes.subarray(0, artEndOf(bytes)); // a CP437 file's items are its bytes, one for one
   const { items, cp437, notUtf8 } = decode(art, name, read?.text);
@@ -83,7 +84,7 @@ export function readArtFile(bytes, name, knownBlocks, format) {
     file = Object.freeze({
       bytes: art.slice(), chars: Object.freeze(items), name, sauce: sauce && Object.freeze({ ...sauce }), language: locale.value, own: {}, terminal: term.face(),
     });
-    read.begin?.(file);
+    begin?.(file);
   }
   const starts = new Set(read?.starts ?? []);
   const startsHere = (i) => (read.text === 'cp437' ? starts.has(art[i]) : starts.has(items[i]?.length === 1 ? items[i].charCodeAt(0) : -1));
@@ -95,7 +96,7 @@ export function readArtFile(bytes, name, knownBlocks, format) {
     const item = items[i];
     const code = single(item);
     if (read && startsHere(i)) {
-      const last = read.code(file, i);
+      const last = readCode(file, i);
       if (last === -1) break;
       if (!Number.isInteger(last) || last < i || last >= items.length) throw new FormatError('code');
       i = last;
@@ -122,7 +123,7 @@ export function readArtFile(bytes, name, knownBlocks, format) {
     }
   }
 
-  const answer = checkedEnd(read?.end?.(file, i));
+  const answer = checkedEnd(readEnd?.(file, i));
   const { cols, rows, cells, depth } = term.finish();
   // iCE colors: whether a bright background (blink, SGR 5, kept as bright) shows bright or blinks. A format can say
   // (Ctrl-A's E is always a bright background on a board). Else the record says (its flag, bit 0), so an export
