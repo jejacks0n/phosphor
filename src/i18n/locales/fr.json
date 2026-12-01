@@ -1338,7 +1338,7 @@
     "iceColors": "Couleurs iCE",
     "iceHelp": "Activé : fonds clairs. Désactivé : ils clignotent, comme sous DOS.",
     "iceOnly16": "Seulement pour les dessins en 16 couleurs.",
-    "iceStill": "Votre système demande moins d'animations : Phosphor affiche donc les cellules clignotantes sans clignotement, fond foncé et lettres fixes. Les fichiers .ans, .xb et .bin exportés clignotent toujours.",
+    "iceStill": "Votre système demande moins d'animations : Phosphor affiche donc les cellules clignotantes sans clignotement, fond foncé et lettres fixes. Les fichiers .ans, .xb, .bin et .msg exportés clignotent toujours.",
     "commentLines": "{count} ligne SAUCE sur {most} | {count} lignes SAUCE sur {most}",
     "commentLinesOwn": "{count} lignes SAUCE sur {most} (dont {own} de Phosphor)",
     "commentLinesOver": "{count} lignes SAUCE sur {most}. À partir de la ligne {line} (« {text} »), les commentaires ne seront pas dans le fichier.",
@@ -1454,7 +1454,7 @@
       "binSauce": "BinaryText ne garde sa largeur que dans son enregistrement SAUCE : un .bin en a donc toujours un.",
       "binOddWidth": "La largeur d'un BinaryText est paire : une colonne vide est ajoutée à droite, et les {cols} colonnes deviennent {wider}.",
       "noSauceNote": "Sans SAUCE, les autres visionneuses ne connaissent ni le titre, ni l'auteur, ni la largeur, ni la police, et certaines font clignoter les fonds clairs.",
-      "steadyBlink": "Les cellules qui clignotent dans la vue ANSI (couleurs iCE désactivées) sortent fixes ici, avec leur fond clair. ANS, XBin et BinaryText gardent le clignotement.",
+      "steadyBlink": "Les cellules qui clignotent dans la vue ANSI (couleurs iCE désactivées) sortent fixes ici, avec leur fond clair. ANS, XBin, BinaryText et Synchronet Ctrl-A gardent le clignotement.",
       "blinkGif": "Deux images en boucle : les cellules qui clignotent, leurs lettres visibles puis masquées, comme dans la vue ANSI.",
       "textDropsColors": "Le texte brut ne garde que les caractères. Les couleurs de ce dessin ne sont pas dans le fichier : exportez en ANS pour les garder.",
       "textHoldsAll": "Ce dessin est en ASCII monochrome, des caractères blancs sur noir : ASCII (.txt) le contient en entier, en texte brut.",
@@ -1550,7 +1550,7 @@
     "notUtf8": "{name} n'est pas en UTF-8 : il a été lu en CP437, comme un fichier .ans.",
     "notCtrlA": "{name} est un message e-mail, pas un fichier Synchronet.",
     "ctrlA": {
-      "leftOut": "Non conservé : {list}. Un dessin ne peut pas le conserver, et un export ne l'aura pas. | Non conservés : {list}. Un dessin ne peut pas les conserver, et un export ne les aura pas.",
+      "leftOut": "Le dessin ne garde pas : {list}. Un export ne l'aura pas. | Le dessin ne garde pas : {list}. Un export ne les aura pas.",
       "atCodes": "{count} code {'@'} est affiché comme du texte. | {count} codes {'@'} sont affichés comme du texte.",
       "kinds": {
         "pause": "{count} pause | {count} pauses",

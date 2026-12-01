@@ -680,7 +680,7 @@ test('an .ans written blinking, as tests/qa/files.js writes Walt\'s blink.ans, e
 
 test('a file that opens blinking, where the system asks for reduced motion, says the ANSI view won\'t blink it; otherwise nothing', async () => {
   const { project } = await afterAnotherDocument();
-  const STEADY = 'Your system asks for reduced motion, so Phosphor shows blinking cells without blinking: dark backgrounds, letters steady. Exported .ans, .xb and .bin files still blink.';
+  const STEADY = 'Your system asks for reduced motion, so Phosphor shows blinking cells without blinking: dark backgrounds, letters steady. Exported .ans, .xb, .bin and .msg files still blink.';
   const art = '\x1b[0m\x1b[5;37;44mAB\x1b[0m';
   const reduced = (on) => vi.spyOn(window, 'matchMedia').mockImplementation((query) => (query === '(prefers-reduced-motion: reduce)' ? { matches: on, media: query } : realMatchMedia(query)));
   const realMatchMedia = window.matchMedia.bind(window);

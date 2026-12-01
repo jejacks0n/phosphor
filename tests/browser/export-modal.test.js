@@ -593,7 +593,7 @@ test('with iCE colors off, every format with colors but ANS, Animated ANS, XBin,
     await nextTick();
     const names = await saying(), all = [...modal.querySelectorAll('.format-btn .format-name')].map((n) => n.textContent);
     expect(all.filter((name) => !names.includes(name))).toEqual(['ANS', 'ASCII', 'XBin', 'BinaryText', 'Synchronet Ctrl-A', 'Animated ANS']); // (plain text has no backgrounds to come out steady)
-    expect(modal.querySelector('.note.steady').textContent).toBe('Cells that blink in the ANSI view (iCE colors is off) come out steady here, their backgrounds bright. ANS, XBin and BinaryText keep the blink.');
+    expect(modal.querySelector('.note.steady').textContent).toBe('Cells that blink in the ANSI view (iCE colors is off) come out steady here, their backgrounds bright. ANS, XBin, BinaryText and Synchronet Ctrl-A keep the blink.');
   } finally {
     unmount();
   }
