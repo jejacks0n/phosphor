@@ -190,6 +190,36 @@ test('Export .png: Text rendering is Hard-edged until Smooth is picked, whatever
   expect(hardHeader.height % rows).toBe(0);
 });
 
+// The dialog's list and the format beside it scroll each on their own, so a window shorter than the list (or a list
+// grown longer) doesn't scroll the dialog: its title, the file's name and its buttons stay where they are.
+test('in a short window the list of formats scrolls by itself; the title, the file name and Export stay put', async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 420 });
+  await openApp(page);
+  const box = page.locator('dialog.modal-dialog');
+  const sizes = () => box.evaluate((d) => {
+    const of = (el) => ({ scroll: el.scrollHeight, client: el.clientHeight, top: el.getBoundingClientRect().top, bottom: el.getBoundingClientRect().bottom });
+    return { body: of(d.querySelector(':scope > .body')), list: of(d.querySelector('nav.format-list')), foot: of(d.querySelector('form.foot')), title: of(d.querySelector('h2')), height: innerHeight };
+  });
+  let modal = await openExportModal(page);
+  const before = await sizes();
+  expect(before.body.scroll).toBe(before.body.client);             // the dialog's own body has nothing to scroll
+  expect(before.list.scroll).toBeGreaterThan(before.list.client);  // the list has
+  expect(before.foot.bottom).toBeLessThanOrEqual(before.height);
+  await modal.getByRole('button', { name: /^Cast/ }).scrollIntoViewIfNeeded(); // the last format, reached in the list alone
+  const after = await sizes();
+  expect(after.title.top).toBe(before.title.top);
+  expect(after.foot.top).toBe(before.foot.top);
+  await expect(modal.getByRole('heading', { name: 'Export' })).toBeInViewport();
+  await expect(modal.getByRole('button', { name: /^Export ANS$/ })).toBeInViewport();
+  await modal.getByRole('button', { name: 'Cancel' }).click();
+
+  // Opened on a format far down the list (the command list's Export .png): it's in view in the list.
+  await store(page, 'workspace', (w) => { w.exportModal = 'png'; });
+  modal = page.getByRole('dialog');
+  await expect(modal.locator('.format-btn.selected')).toContainText('PNG');
+  await expect(modal.locator('.format-btn.selected')).toBeInViewport({ ratio: 1 });
+});
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   test('the Export dialog stacks its list over the format, so the description, the whole name and Export fit, down to 320 wide', async ({ page }) => {
@@ -211,6 +241,9 @@ test.describe('on a phone', () => {
         await modal.getByRole('button', { name: new RegExp(`^${format} \\.`) }).click();
         const where = `${format}, ${width} wide`;
         expect(await box.evaluate((d) => d.scrollWidth - d.clientWidth), where).toBeLessThanOrEqual(0); // nothing runs off to the side
+        // Stacked, the list and the format's notes scroll in their own room: the dialog's body doesn't, and Export stays in view.
+        expect(await box.evaluate((d) => { const body = d.querySelector(':scope > .body'); return body.scrollHeight - body.clientHeight; }), where).toBeLessThanOrEqual(0);
+        await expect(modal.getByRole('button', { name: new RegExp(`^Export ${format}$`) }), where).toBeInViewport({ ratio: 1 });
         for (const part of [modal.locator(format === 'Synchronet Ctrl-A' ? '.filename-row .dropdown-trigger' : 'span.filename-ext'), modal.getByRole('button', { name: new RegExp(`^Export ${format}$`) })]) {
           const { x, width: w } = await part.boundingBox();
           expect(x + w, where).toBeLessThanOrEqual(width);

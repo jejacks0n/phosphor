@@ -948,3 +948,26 @@ test('ASCII offers .txt, .asc, .nfo and .diz, and exports with the one picked', 
     unmount();
   }
 });
+
+// The dialog scrolls in two parts of its own (the list, and what the format says), so the file's name, the buttons and
+// what an export said are outside the part that scrolls and never out of sight.
+test('the format\'s words scroll apart from the file name, the buttons and what an export said', async () => {
+  const { project } = await drawing();
+  vi.spyOn(project, 'exportFile').mockRejectedValue(Object.assign(new Error('no'), { userMessage: 'It could not be written.' }));
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const { unmount } = mountModal();
+  try {
+    const modal = document.querySelector('.modal-dialog');
+    const scrolls = modal.querySelector('.format-detail > .detail-scroll');
+    expect(scrolls.querySelector('.detail-desc')).toBeTruthy();
+    expect(scrolls.querySelector('.sauce-choice')).toBeTruthy();
+    expect(scrolls.querySelector('form.foot')).toBeNull();
+    expect(modal.querySelector('.format-detail > form.foot .filename-input')).toBeTruthy();
+    modal.querySelector('button[type=submit]').click();
+    await vi.waitUntil(() => modal.querySelector('.note.problem'), PATIENT);
+    expect(modal.querySelector('.format-detail > .note.problem').textContent).toBe('It could not be written.');
+    expect(scrolls.querySelector('.note.problem')).toBeNull();
+  } finally {
+    unmount();
+  }
+});

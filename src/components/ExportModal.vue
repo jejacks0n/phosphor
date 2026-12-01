@@ -1,6 +1,6 @@
 <script setup>
 import { cellsAs } from '@/lib/BitmapFont';
-import { ref, computed, watch } from 'vue';
+import { ref, computed, watch, onMounted, useTemplateRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import ModalDialog from '@/components/ModalDialog.vue';
 import ArrowIcon from '@/components/ArrowIcon.vue';
@@ -33,6 +33,10 @@ const formats = FORMATS.filter((f) => f.id !== 'mp4' || canExportVideo());
 // characters alone, so plain text, and the styles with colors an ANSI file.
 const selectedId = ref(typeof workspace.exportModal === 'string' ? workspace.exportModal : project.hasFrames && project.animate ? 'gif' : project.renderStyle === 'ascii' ? 'txt' : 'ans');
 const selected = computed(() => FORMATS.find(f => f.id === selectedId.value));
+// The format it opens on, in view in its list: in a short window the list scrolls, and one far down it (Export .png
+// from the command list) would open out of sight.
+const list = useTemplateRef('list');
+onMounted(() => list.value?.querySelector('.format-btn.selected')?.scrollIntoView({ block: 'nearest' }));
 const name = ref(timestamped(project.filename ?? 'untitled'));
 const smooth = ref(false); // a PNG's text: hard-edged unless Smooth is picked, whatever the view's Smooth text is
 const saving = ref(false);
@@ -183,7 +187,7 @@ function cancel() {
     <div class="export-body">
 
       <!-- Up and Down move between the formats; Enter or Space picks the one focused. -->
-      <nav class="format-list" aria-label="Export format" @keydown="arrowsBetween($event, $event.currentTarget.querySelectorAll('button'))">
+      <nav ref="list" class="format-list" aria-label="Export format" @keydown="arrowsBetween($event, $event.currentTarget.querySelectorAll('button'))">
         <div class="group-label">{{ t('export.modal.still') }}</div>
         <button
             v-for="f in formats.filter(f => f.group === 'still')"
@@ -211,87 +215,91 @@ function cancel() {
       </nav>
 
       <div class="format-detail">
-        <p class="detail-desc">{{ t(`save.formats.${selectedId}.sub`) }}</p>
+        <!-- What the format says and asks, scrolling on its own when it's longer than the room; the file's name and the buttons stay under it -->
+        <div class="detail-scroll">
+          <p class="detail-desc">{{ t(`save.formats.${selectedId}.sub`) }}</p>
 
-        <!-- PNG: its text hard-edged (picked first) or smooth, whatever the view's Smooth text is -->
-        <div v-if="selectedId === 'png'" class="option-block">
-          <div class="option-label">{{ t('export.modal.textRendering') }}</div>
-          <div class="smooth-choices">
-            <button
-                type="button"
-                class="smooth-btn"
-                :class="{ selected: !smooth }"
-                :aria-pressed="!smooth"
-                @click="smooth = false"
-            >
-              <b>{{ t('save.png.hardTitle') }}</b>
-              <span>{{ t('save.png.hardText') }}</span>
-            </button>
-            <button
-                type="button"
-                class="smooth-btn"
-                :class="{ selected: smooth }"
-                :aria-pressed="smooth"
-                @click="smooth = true"
-            >
-              <b>{{ t('save.png.smoothTitle') }}</b>
-              <span>{{ t('save.png.smoothText') }}</span>
-            </button>
+          <!-- PNG: its text hard-edged (picked first) or smooth, whatever the view's Smooth text is -->
+          <div v-if="selectedId === 'png'" class="option-block">
+            <div class="option-label">{{ t('export.modal.textRendering') }}</div>
+            <div class="smooth-choices">
+              <button
+                  type="button"
+                  class="smooth-btn"
+                  :class="{ selected: !smooth }"
+                  :aria-pressed="!smooth"
+                  @click="smooth = false"
+              >
+                <b>{{ t('save.png.hardTitle') }}</b>
+                <span>{{ t('save.png.hardText') }}</span>
+              </button>
+              <button
+                  type="button"
+                  class="smooth-btn"
+                  :class="{ selected: smooth }"
+                  :aria-pressed="smooth"
+                  @click="smooth = true"
+              >
+                <b>{{ t('save.png.smoothTitle') }}</b>
+                <span>{{ t('save.png.smoothText') }}</span>
+              </button>
+            </div>
           </div>
+
+          <p v-if="styleFit" class="note style-fit">{{ t(styleFit) }}</p>
+          <p v-if="standIns.length" class="note warn stand-ins">{{ t('export.standIns', { names: formatList(standIns) }, standIns.length) }}</p>
+          <p v-if="filtersLeftOut.length" class="note warn filters-left-out">{{ t('export.filtersLeftOut', { names: formatList(filtersLeftOut) }, filtersLeftOut.length) }}</p>
+
+          <p v-if="losesBlink" class="note steady">{{ t('export.modal.steadyBlink') }}</p>
+          <p v-if="blinkGif" class="note blink-gif">{{ t('export.modal.blinkGif') }}</p>
+
+          <!-- Animated ANS: too tall/wide warning -->
+          <p v-if="tooTall" class="note warn">{{ t('export.modal.tooTall', { cols: project.cols, rows: charRowsOf(project.rows) }) }}</p>
+
+          <p v-if="ctrlaBright" class="note ctrla-bright">{{ t('export.modal.ctrlaBright') }}</p>
+
+          <p v-if="binPadded" class="note bin-column">{{ t('export.modal.binOddWidth', { cols: project.cols, wider: project.cols + 1 }) }}</p>
+
+          <!-- ANS, BinaryText and Synchronet Ctrl-A: the characters they replace -->
+          <template v-if="replacements.length">
+            <p class="note">{{ t('save.cp437Note', { count: replacements.length, ext: `.${extension}` }, replacements.length) }}</p>
+            <ul class="replacements" :aria-label="t('save.replacementsAria')" tabindex="0">
+              <li v-for="r in replacements" :key="r.char">
+                <span class="char">{{ r.char }}</span>
+                <span class="arrow" role="img" :aria-label="t('save.becomesAria')"><ArrowIcon shape="arrow" :size="14"/></span>
+                <span class="char">{{ r.as }}</span>
+                <span class="count">{{ t('save.cellCount', { count: r.count }, r.count) }}</span>
+              </li>
+            </ul>
+            <p class="note">{{ t('save.keepHint') }}</p>
+          </template>
+
+          <!-- Every ANSI format: with or without SAUCE, and what of it won't reach the file as it is on the SAUCE tab -->
+          <template v-if="carriesSauce">
+            <div class="option-label">{{ t('tabs.sauce') }}</div>
+            <label class="sauce-choice"><input type="checkbox" :checked="includesSauce" :disabled="binPicked" @change="withSauce = $event.target.checked"> {{ t('export.modal.includeSauce') }}</label>
+            <p v-if="binPicked" class="note">{{ t('export.modal.binSauce') }}</p>
+            <p v-else-if="!withSauce" class="note">{{ t('export.modal.noSauceNote') }}</p>
+          </template>
+          <p v-if="commentsCut" class="note warn">{{ t('save.sauceCommentsOver', { most: MOST_COMMENT_LINES, line: commentsCut.line, text: quoted(commentsCut.text) }) }}</p>
+          <template v-if="sauceReplacements.length">
+            <p class="note">{{ t('save.sauceNote', { count: sauceReplacements.length }, sauceReplacements.length) }}</p>
+            <ul class="replacements" :aria-label="t('save.sauceReplacementsAria')" tabindex="0">
+              <li v-for="r in sauceReplacements" :key="r.char">
+                <span class="char">{{ r.char }}</span>
+                <span class="arrow" role="img" :aria-label="t('save.becomesAria')"><ArrowIcon shape="arrow" :size="14"/></span>
+                <span class="char">{{ r.as }}</span>
+                <span class="count">{{ r.fields.map((field) => t(`sauce.${field}`)).join(', ') }}</span>
+              </li>
+            </ul>
+            <p class="note">{{ t('save.sauceHint') }}</p>
+          </template>
+
+          <p v-if="noXbin" class="note warn">{{ t('export.errors.xbinPalette') }}</p>
+          <p v-if="noBin" class="note warn">{{ t('export.errors.binPalette') }}</p>
+          <p v-if="noCtrlA" class="note warn">{{ t('export.errors.ctrlaPalette') }}</p>
         </div>
-
-        <p v-if="styleFit" class="note style-fit">{{ t(styleFit) }}</p>
-        <p v-if="standIns.length" class="note warn stand-ins">{{ t('export.standIns', { names: formatList(standIns) }, standIns.length) }}</p>
-        <p v-if="filtersLeftOut.length" class="note warn filters-left-out">{{ t('export.filtersLeftOut', { names: formatList(filtersLeftOut) }, filtersLeftOut.length) }}</p>
-
-        <p v-if="losesBlink" class="note steady">{{ t('export.modal.steadyBlink') }}</p>
-        <p v-if="blinkGif" class="note blink-gif">{{ t('export.modal.blinkGif') }}</p>
-
-        <!-- Animated ANS: too tall/wide warning -->
-        <p v-if="tooTall" class="note warn">{{ t('export.modal.tooTall', { cols: project.cols, rows: charRowsOf(project.rows) }) }}</p>
-
-        <p v-if="ctrlaBright" class="note ctrla-bright">{{ t('export.modal.ctrlaBright') }}</p>
-
-        <p v-if="binPadded" class="note bin-column">{{ t('export.modal.binOddWidth', { cols: project.cols, wider: project.cols + 1 }) }}</p>
-
-        <!-- ANS, BinaryText and Synchronet Ctrl-A: the characters they replace -->
-        <template v-if="replacements.length">
-          <p class="note">{{ t('save.cp437Note', { count: replacements.length, ext: `.${extension}` }, replacements.length) }}</p>
-          <ul class="replacements" :aria-label="t('save.replacementsAria')" tabindex="0">
-            <li v-for="r in replacements" :key="r.char">
-              <span class="char">{{ r.char }}</span>
-              <span class="arrow" role="img" :aria-label="t('save.becomesAria')"><ArrowIcon shape="arrow" :size="14"/></span>
-              <span class="char">{{ r.as }}</span>
-              <span class="count">{{ t('save.cellCount', { count: r.count }, r.count) }}</span>
-            </li>
-          </ul>
-          <p class="note">{{ t('save.keepHint') }}</p>
-        </template>
-
-        <!-- Every ANSI format: with or without SAUCE, and what of it won't reach the file as it is on the SAUCE tab -->
-        <template v-if="carriesSauce">
-          <div class="option-label">{{ t('tabs.sauce') }}</div>
-          <label class="sauce-choice"><input type="checkbox" :checked="includesSauce" :disabled="binPicked" @change="withSauce = $event.target.checked"> {{ t('export.modal.includeSauce') }}</label>
-          <p v-if="binPicked" class="note">{{ t('export.modal.binSauce') }}</p>
-          <p v-else-if="!withSauce" class="note">{{ t('export.modal.noSauceNote') }}</p>
-        </template>
-        <p v-if="commentsCut" class="note warn">{{ t('save.sauceCommentsOver', { most: MOST_COMMENT_LINES, line: commentsCut.line, text: quoted(commentsCut.text) }) }}</p>
-        <template v-if="sauceReplacements.length">
-          <p class="note">{{ t('save.sauceNote', { count: sauceReplacements.length }, sauceReplacements.length) }}</p>
-          <ul class="replacements" :aria-label="t('save.sauceReplacementsAria')" tabindex="0">
-            <li v-for="r in sauceReplacements" :key="r.char">
-              <span class="char">{{ r.char }}</span>
-              <span class="arrow" role="img" :aria-label="t('save.becomesAria')"><ArrowIcon shape="arrow" :size="14"/></span>
-              <span class="char">{{ r.as }}</span>
-              <span class="count">{{ r.fields.map((field) => t(`sauce.${field}`)).join(', ') }}</span>
-            </li>
-          </ul>
-          <p class="note">{{ t('save.sauceHint') }}</p>
-        </template>
-
-        <p v-if="noXbin" class="note warn">{{ t('export.errors.xbinPalette') }}</p>
-        <p v-if="noBin" class="note warn">{{ t('export.errors.binPalette') }}</p>
-        <p v-if="noCtrlA" class="note warn">{{ t('export.errors.ctrlaPalette') }}</p>
+        <!-- What an export said: under the scrolling part, so it's never out of sight -->
         <p v-if="problem" class="note problem" role="alert">{{ problem }}</p>
         <p v-if="ready" class="note" role="status">{{ t('export.modal.shareReady') }}</p>
 
@@ -332,20 +340,42 @@ function cancel() {
 </template>
 
 <style scoped>
+/* The list of formats beside the one picked, in the room the dialog has under its title and first line. In a dialog
+   shorter than they are (a small window, a long list) each scrolls on its own: the title, the × and the file's name
+   and buttons stay where they are. Under 180px of room the dialog's own body scrolls instead, as a last resort. */
 div.export-body {
+  flex: 1 1 auto;
+  min-height: 180px;
   display: grid;
-  grid-template-columns: 190px 1fr;
+  grid-template-columns: 190px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   gap: 0;
   margin-top: 10px;
-  min-height: 260px;
 }
 
+/* 2px in from where it clips, so the picked format's outline and a focus ring aren't cut. */
 nav.format-list {
+  min-height: 0;
+  overflow-y: auto;
   border-right: 1px solid var(--border);
-  padding: 0 8px 0 0;
+  margin: -2px 0 -2px -2px;
+  padding: 2px 8px 2px 2px;
   display: flex;
   flex-direction: column;
   gap: 2px;
+}
+nav.format-list > * { flex: none; } /* its rows keep their height: the list scrolls, it doesn't squeeze */
+/* A shade along the edge there's more past, so a list cut between two rows doesn't pass for a whole one (a system
+   that hides its scrollbars shows nothing else). The shades stay at the edges; a patch of the dialog's own color at
+   each end of what scrolls covers one while that end is in view. */
+nav.format-list,
+div.detail-scroll {
+  --edge: color-mix(in srgb, var(--shadow) 45%, transparent);
+  background:
+    linear-gradient(var(--surface-0), var(--surface-0)) top / 100% 10px no-repeat local,
+    linear-gradient(var(--surface-0), var(--surface-0)) bottom / 100% 10px no-repeat local,
+    linear-gradient(var(--edge), transparent) top / 100% 10px no-repeat scroll,
+    linear-gradient(transparent, var(--edge)) bottom / 100% 10px no-repeat scroll;
 }
 
 div.group-label {
@@ -400,11 +430,25 @@ button.format-btn.selected span.format-ext {
 }
 
 div.format-detail {
+  min-height: 0;
   padding: 0 0 0 20px;
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
+/* Its words, options and notes: as tall as they are, scrolling when that's more than the room over the file's name.
+   2px in from where it clips, as the list is. */
+div.detail-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  margin: -2px;
+  padding: 2px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+div.detail-scroll > * { flex: none; }
 
 p.detail-desc {
   font-size: var(--ui-13, 13px);
@@ -502,7 +546,7 @@ span.count {
 p.problem { color: var(--danger); }
 
 form.foot {
-  margin-top: auto;
+  flex: none;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -599,12 +643,20 @@ button.cancel {
 }
 
 /* A phone: the list above the format it picks, so neither runs off the screen. */
+/* Stacked: the list over the format. The list has at most 38% of the window's height and scrolls in it; the format
+   has the rest, its words scrolling over the file's name as they do side by side. */
 @media (max-width: 768px) {
-  div.export-body { grid-template-columns: minmax(0, 1fr); }
+  div.export-body {
+    min-height: 320px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
   nav.format-list {
+    max-height: 38dvh;
     border-right: none;
     border-bottom: 1px solid var(--border);
-    padding: 0 0 8px;
+    margin: -2px;
+    padding: 2px 2px 8px;
   }
   div.format-detail { padding: 14px 0 0; }
 }
