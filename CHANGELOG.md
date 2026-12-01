@@ -17,6 +17,12 @@ under Unreleased.
 - Export's ASCII saves plain text as a `.txt`, `.asc`, `.nfo` or `.diz`: the extension beside the file name is a menu
   for a format with more than one, and typing a name that ends in one of them picks it.
 
+### Changed
+
+- The Export dialog fits a small window: its list of formats scrolls on its own, and so does what the picked format
+  says when that's long, while the title, the file's name and the buttons stay in view. On a phone the list keeps to
+  the top part of the screen and scrolls there.
+
 ### Fixed
 
 - About spells Phosphor's name right: its last paragraph said "Phosphore".
