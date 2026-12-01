@@ -1,0 +1,74 @@
+// readArtFile asked to read through a format: its start bytes, its handler, and the answers it checks.
+import { describe, expect, it } from 'vitest';
+import { readArtFile } from '@/lib/ArtFile.js';
+import { FormatError } from '@/lib/Terminal.js';
+import { PALETTES } from '@/lib/ColorUtils.js';
+
+const cp = (text) => Uint8Array.from(text, (c) => c.charCodeAt(0));
+const cga = (i) => PALETTES.cga[i].hex.toLowerCase();
+const PIPE = (over = {}) => ({
+  read: {
+    text: 'cp437', width: 80, starts: [0x7c],
+    code(file, at) {
+      if (file.chars[at + 1] === '1') file.terminal.sgr(31);
+      return at + 1;
+    },
+    ...over,
+  },
+});
+const read = (text, over, name = 'x.pip') => readArtFile(cp(text), name, undefined, PIPE(over));
+
+describe('a format reads through the terminal', () => {
+  it('turns |1 into red', () => {
+    const art = read('a|1b');
+    expect([art.cells[0].fg, art.cells[1].fg]).toEqual([cga(7), cga(1)]);
+    expect([art.cells[0].char, art.cells[1].char]).toEqual(['a', 'b']);
+  });
+
+  it.each([1.5, 99, '2', undefined, -2])('a code answering %j is a FormatError at code', (answer) => {
+    expect(() => read('a|1b', { code: () => answer })).toThrow(expect.objectContaining({ field: 'code', constructor: FormatError }));
+  });
+
+  it.each([{ note: 5 }, { other: 1 }, { iceColors: 1 }, { note: 'a\nb' }, { note: 'x'.repeat(301) }, null, 3])('an end answering %j throws', (answer) => {
+    expect(() => read('a|1b', { end: () => answer })).toThrow(FormatError);
+  });
+
+  it('an end may answer nothing, a note, or iceColors', () => {
+    expect(read('ab', { end: () => undefined }).note).toBe('');
+    const art = read('ab', { end: () => ({ iceColors: false, note: 'Hello.' }) });
+    expect([art.note, art.iceColors]).toEqual(['Hello.', false]);
+  });
+
+  it('end is told where reading stopped', () => {
+    const stops = [];
+    read('ab\x1acd', { end: (file, at) => { stops.push(at); } });
+    read('ab', { end: (file, at) => { stops.push(at); } });
+    read('ab|', { code: () => -1, end: (file, at) => { stops.push(at); } });
+    expect(stops).toEqual([2, 2, 2]);
+  });
+
+  it('file is frozen and its bytes are a copy', () => {
+    let seen;
+    const art = read('ab', { begin: (file) => { seen = file; file.bytes[0] = 0x7a; } });
+    expect([Object.isFrozen(seen), Object.isFrozen(seen.chars), Object.isFrozen(seen.terminal)]).toEqual([true, true, true]);
+    expect(art.cells[0].char).toBe('a');
+    expect(seen.name).toBe('x.pip');
+    expect(seen.own).toEqual({});
+  });
+
+  it('text utf8 reads é as one character, at indexing chars', () => {
+    const ats = [];
+    const art = readArtFile(new TextEncoder().encode('é|1b'), 'x.pip', undefined, PIPE({ text: 'utf8', code: (file, at) => { ats.push([at, file.chars[at]]); return at; } }));
+    expect(ats).toEqual([[1, '|']]);
+    expect(art.cells[0].char).toBe('é');
+  });
+
+  it('width 0 with no SAUCE reads to the widest line', () => {
+    const art = read('abc\r\nd', { width: 0 });
+    expect([art.cols, art.rows]).toEqual([3, 2]);
+  });
+
+  it('a null format reads as Phosphor always has', () => {
+    expect(readArtFile(cp('a|1b'), 'x.asc', undefined, null).cells.map((c) => c.char).join('')).toBe('a|1b');
+  });
+});

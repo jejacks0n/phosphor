@@ -3,7 +3,7 @@
  * size limits. ArtFile.js's reader drives it from the escape codes (and a Synchronet Ctrl-A file's codes); `face()` is
  * the frozen public one a plugin's format is handed. Nothing here touches the store.
  */
-import { cellWidth } from './CharWidth.js';
+import { cellWidth, graphemes } from './CharWidth.js';
 import { PALETTES } from './ColorUtils.js';
 import { MAX_CELLS, MAX_COLS, MAX_LINES } from './Cells.js';
 import { t } from '@/i18n';
@@ -227,9 +227,7 @@ export class Terminal {
       get width() { return term.fixed; },
       get wrapping() { return term.pending; },
       put(char) {
-        need(typeof char === 'string' && char !== '');
-        const code = char.codePointAt(0);
-        need(code >= 0x20 && code !== 0x7f && !(code >= 0x80 && code < 0xa0));
+        need(typeof char === 'string' && graphemes(char).length === 1 && !/\p{Cc}/u.test(char));
         const width = term.cp437 ? 1 : cellWidth(char);
         if (width) term.put(char, width);
       },
