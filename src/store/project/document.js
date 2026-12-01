@@ -11,6 +11,7 @@ import { cellsPng } from '@/lib/PngFile.js';
 import { AnsiFile } from '@/lib/AnsiFile.js';
 import { CTRL_A } from '@/lib/CtrlA.js';
 import { readArt } from '@/plugins/formats.js';
+import { usePluginStore } from '@/store/PluginStore.js';
 import { knownBlocksOf, loadFonts, addBitmapFont, storedBitmapFont } from '@/lib/userFonts.js';
 import { bytesAsCells, cellsAs, charsetOf, decodeBlocks, decodeFont, fontChars, fontId, fromText } from '@/lib/BitmapFont.js';
 import { sauceFont } from '@/lib/fontLibrary.js';
@@ -299,8 +300,9 @@ export const documentActions = {
   // settings (the rest at their defaults, so the sliders leave it as the file shows it). Loading, not an edit: nothing to undo or save. A file that can't open
   // throws (with its userMessage) before anything changes. `art`: the file as read already (workspace.askArt).
   async openArtFile(file, { layer = 'base', art = null } = {}) {
+    const plugins = usePluginStore(); // before any await: this Pinia's
     return busyWhile(opening(file.name), async () => {
-      art ??= await readArt(file, await knownBlocksOf(useWorkspaceStore().userFonts));
+      art ??= await readArt(file, await knownBlocksOf(useWorkspaceStore().userFonts), plugins);
       const { sauce } = art;
       const stored = art.xbin && art.font ? (useWorkspaceStore().userFonts ?? await loadFonts().catch(() => [])).find((f) => f.id === fontId(art.font)) : null; // the lines and sets kept in this browser for the XBin's font
       const reason = this.inRoom && art.xbin && notSetUp(art.font); // a room can't edit blocks, so it takes no font that needs it

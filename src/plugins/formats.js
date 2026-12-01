@@ -31,7 +31,8 @@ export function offeredFormats(plugins) {
 export const openableExtensions = (plugins) =>
   [...new Set([...ART_EXTENSIONS, ...offeredFormats(plugins).flatMap(([, , def]) => (def.read ? def.extensions : []))])];
 
-export const isOpenableArt = (name) => isArtFile(name) || openableExtensions(usePluginStore()).includes(extensionOf(name));
+// plugins: the plugin store, taken by a caller before any await (after one, the active Pinia may be another's in tests).
+export const isOpenableArt = (name, plugins = usePluginStore()) => isArtFile(name) || openableExtensions(plugins).includes(extensionOf(name));
 
 // A plugin's call failed: its words (the locale's key, given the format's and the file's names and the error's message,
 // FormatError's said as the field Phosphor found wrong) on its row; returned for the caller to say.
@@ -74,11 +75,10 @@ export function chooseFormat(bytes, name, plugins) {
 }
 
 // A file (a File or Blob with a name) read as art, once the plugins' first load is done: through the format that claims
-// it, else as Phosphor reads it, else "can't open". knownBlocks as readArtFile's. Throws an error with its userMessage
+// it, else as Phosphor reads it, else "can't open". knownBlocks as readArtFile's; plugins as isOpenableArt's. Throws an error with its userMessage
 // for a refusal, Phosphor's own errors, and a plugin's failure (kept on its row too). An XBin's bytes are its own reader's
 // whatever the name, so no format is asked.
-export async function readArt(file, knownBlocks) {
-  const plugins = usePluginStore();
+export async function readArt(file, knownBlocks, plugins = usePluginStore()) {
   await plugins.ready();
   const bytes = new Uint8Array(await file.arrayBuffer());
   const chosen = isXBin(bytes) ? null : chooseFormat(bytes, file.name, plugins);
