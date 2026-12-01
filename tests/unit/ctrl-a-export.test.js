@@ -2,6 +2,7 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { AnsiFile } from '../../src/lib/AnsiFile.js';
+import { CTRL_A } from '../../src/lib/CtrlA.js';
 import { buildCell } from '../../src/lib/Cells.js';
 import { PALETTES } from '../../src/lib/ColorUtils.js';
 import { readSauce } from '../../src/lib/Sauce.js';
@@ -9,7 +10,7 @@ import { readSauce } from '../../src/lib/Sauce.js';
 const A = '\x01';
 const SAUCE = { title: 'Phosphor tests', author: 'Test Author', group: 'Test Group', date: '20261024', fontName: 'IBM VGA', use9pxFont: false, comments: [] };
 const cell = (char, fg, bg) => buildCell(PALETTES.cga[bg], PALETTES.cga[fg], char, 'ansi'); // top -> bg, bottom -> fg
-const bytesOf = async (cols, rows, cells, opts) => new Uint8Array(await new AnsiFile(cols, rows, cells).toBlob({ ctrlA: true, sauce: false, ...opts }).arrayBuffer());
+const bytesOf = async (cols, rows, cells, opts) => new Uint8Array(await new AnsiFile(cols, rows, cells).toBlob({ format: CTRL_A.write, sauce: false, ...opts }).arrayBuffer());
 const str = (bytes) => Array.from(bytes, (b) => String.fromCharCode(b)).join('');
 
 test('colors are written as Ctrl-A codes only where they change, each row ending N and CR LF', async () => {

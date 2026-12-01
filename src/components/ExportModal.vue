@@ -10,10 +10,11 @@ import { useWorkspaceStore } from '@/store/WorkspaceStore';
 import { useLayerName } from '@/composables/useLayerName';
 import { formatList } from '@/i18n/format';
 import { arrowsBetween } from '@/lib/focus';
-import { AnsiFile } from '@/lib/AnsiFile';
+import { AnsiFile, formatByte } from '@/lib/AnsiFile';
+import { CTRL_A } from '@/lib/CtrlA';
 import { charRowsOf } from '@/lib/Cells';
 import { MOST_COMMENT_LINES, sauceUnmappable } from '@/lib/Sauce';
-import { ansByte, cp437Byte, ctrlAByte } from '@/lib/Cp437';
+import { ansByte, cp437Byte } from '@/lib/Cp437';
 import { blinkingBackgrounds } from '@/lib/blink';
 import { EXPORT_FORMATS as FORMATS, fileStem, timestamped } from '@/document/projectIO';
 import { canExportVideo } from '@/lib/VideoFile';
@@ -98,7 +99,7 @@ const tooTall = computed(() => ['ansimation', 'utf8ansimation'].includes(selecte
 const listed = (cells, byteOf) => [...AnsiFile.unmappable(cells, byteOf)].map(([char, { count, as }]) => ({ char, count, as }));
 const replacements = ref([]);
 watch(selectedId, (id) => {
-  const byteOf = { ans: ansByte, ctrla: ctrlAByte, bin: cp437Byte }[id];
+  const byteOf = { ans: ansByte, ctrla: formatByte(CTRL_A.write), bin: cp437Byte }[id];
   replacements.value = byteOf ? listed(cellsAs(project.cells, project.drawingFont, 'bytes'), byteOf) : [];
   if (id !== 'ansimation') return;
   project.animationCells().then((frames) => {
