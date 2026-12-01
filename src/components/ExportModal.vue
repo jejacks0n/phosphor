@@ -365,18 +365,6 @@ nav.format-list {
   gap: 2px;
 }
 nav.format-list > * { flex: none; } /* its rows keep their height: the list scrolls, it doesn't squeeze */
-/* A shade along the edge there's more past, so a list cut between two rows doesn't pass for a whole one (a system
-   that hides its scrollbars shows nothing else). The shades stay at the edges; a patch of the dialog's own color at
-   each end of what scrolls covers one while that end is in view. */
-nav.format-list,
-div.detail-scroll {
-  --edge: color-mix(in srgb, var(--shadow) 45%, transparent);
-  background:
-    linear-gradient(var(--surface-0), var(--surface-0)) top / 100% 10px no-repeat local,
-    linear-gradient(var(--surface-0), var(--surface-0)) bottom / 100% 10px no-repeat local,
-    linear-gradient(var(--edge), transparent) top / 100% 10px no-repeat scroll,
-    linear-gradient(transparent, var(--edge)) bottom / 100% 10px no-repeat scroll;
-}
 
 div.group-label {
   font-size: var(--ui-10, 10px);
