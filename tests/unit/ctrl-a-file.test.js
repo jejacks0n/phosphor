@@ -20,6 +20,7 @@ test('a .msg is always Ctrl-A; an .asc is when its codes say so, wherever they a
   assert.equal(isCtrlA(cp(`${A}rred`), 'a.asc'), true);                    // a color code
   assert.equal(isCtrlA(cp(`@TRUNCATE@${A}l${A}chi`), 'a.asc'), true);      // not at the start
   assert.equal(isCtrlA(cp(`x${A}(y${A})z`), 'a.asc'), true);               // gates alone: every byte 1 before a named code
+  assert.equal(isCtrlA(cp(`${A}(x${A} y`), 'a.asc'), false); // a named code and one that isn't: not every byte 1 is before a named code
   assert.equal(isCtrlA(cp('plain text'), 'a.asc'), false);
   assert.equal(isCtrlA(cp(`${A} smile ${A}`), 'a.asc'), false);            // a ☺ before a space, and one at the end
   assert.equal(isCtrlA(withSauce('plain', 0x5201), 'a.asc'), false);       // the record's width is byte 1 then 'R': not a code
@@ -75,4 +76,76 @@ test('+ and - keep and bring back the colors; - and _ are N only with something 
   const art = read(`${A}r${A}+${A}g${A}4a${A}-b${A}-c${A}h${A}_d${A}1${A}_e${A}n${A}Ff${A}n${A}fg${A}h${A}-h`);
   assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7].map((c) => at(art, c).fg), [2, 1, 1, 9, 7, 15, 7, 7].map(cga));
   assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7].map((c) => at(art, c).bg), [4, 0, 0, 0, 0, 0, 0, 0].map(cga));
+});
+
+test('a high byte moves the cursor right by the byte less 127', () => {
+  const art = readArtFile(Uint8Array.from([0x61, 1, 0x80, 0x62, 1, 0x83, 0x63]), 'a.msg'); // a, right 1, b, right 4, c
+  assert.equal(text(art).trimEnd(), 'a b    c');
+});
+
+test('/ is a newline mid-line, takes the wrap at the last column, and does nothing at a line\'s start', () => {
+  const art = read(`ab${A}/cd${A}/${A}/${'x'.repeat(80)}${A}/ef`);
+  assert.equal(art.rows, 4);
+  assert.deepEqual([0, 1, 3].map((r) => text(art, r).trimEnd()), ['ab', 'cd', 'ef']);
+  assert.equal(text(art, 2), 'x'.repeat(80));
+});
+
+test('? is / and one more newline; \\ is nothing', () => {
+  const art = read(`ab${A}?c${A}\\d`);
+  assert.equal(art.rows, 3);
+  assert.equal(text(art, 2).trimEnd(), 'cd');
+});
+
+test('< steps back, [ returns, ] goes down a line in place, \' goes home', () => {
+  const art = read(`abc${A}<X${A}[Y${A}]Z${A}'H`);
+  assert.deepEqual([text(art, 0).trimEnd(), text(art, 1).trimEnd()], ['HbX', ' Z']);
+});
+
+test('L clears the screen, > the rest of the line, J the rest of the screen', () => {
+  assert.equal(text(read(`junk${A}Lab`)).trimEnd(), 'ab');
+  assert.equal(text(read(`abcd${A}[ab${A}>`)).trimEnd(), 'ab');
+  const art = read(`abcd\r\nefgh\r\nijkl${A}'${A}]e${A}J`);
+  assert.deepEqual([0, 1, 2].map((r) => text(art, r).trimEnd()), ['abcd', 'e', '']); // the height stays
+});
+
+test('A is a ☺, uppercase Z ends the file, lowercase z doesn\'t', () => {
+  assert.equal(text(read(`a${A}Ab${A}zc${A}Zd`)).trimEnd(), 'a☺bc');
+});
+
+test('Ctrl-A Z, then a SAUCE record: the record is read and none of it shows', () => {
+  const art = readArtFile(withSauce(`ab${A}Z`, 40, { title: 'Menu' }), 'a.msg');
+  assert.deepEqual([art.cols, art.rows, art.sauce.title], [40, 1, 'Menu']);
+  assert.equal(text(art).trimEnd(), 'ab');
+  // With no Ctrl-A Z before it, the record still isn't read: its DataType and FileType are two byte 1s, an access code if it were.
+  assert.deepEqual(readArtFile(withSauce('ab', 40), 'a.msg').leftOut, {});
+});
+
+test('codes a drawing can\'t keep are left out and counted by kind, the text after them reading on', () => {
+  const art = read(`a${A}pb${A}q${A},${A};${A}.c${A}d${A}td${A}\x02e${A}!${A})f${A}~g${A}\`h${A}"menu.asc\r\ni${A}u${A}V${A}xj${A}s${A}=k`);
+  assert.deepEqual([text(art, 0).trimEnd(), text(art, 1).trimEnd()], ['abcdefgh', 'ijk']);
+  assert.deepEqual(art.leftOut, { pause: 2, delay: 3, dateTime: 2, access: 3, hotSpot: 2, include: 1, boardColors: 3, other: 2 });
+});
+
+test('@-codes stay as typed text and are counted, in a Ctrl-A file alone', () => {
+  const art = read(`@TRUNCATE@${A}cRead @MessagesNoun@ @POS:29@ a@b and @ alone @BBS-L....@`);
+  assert.equal(art.atCodes, 4);
+  assert.ok(text(art).startsWith('@TRUNCATE@Read @MessagesNoun@ @POS:29@'));
+  const plain = read('@USER@', 'a.asc');
+  assert.deepEqual([plain.atCodes, plain.leftOut], [0, {}]);
+});
+
+test('a file cut short mid-code opens with what came before', () => {
+  assert.equal(text(read(`ab${A}`)).trimEnd(), 'ab');
+  assert.equal(text(read(`ab${A}"menu`)).trimEnd(), 'ab');
+});
+
+test('a file of codes alone has no art', () => {
+  assert.equal(error(() => read(`${A}l${A}n${A}p`)).userMessage, 'There\'s no art in this file.');
+});
+
+test('codes that do nothing aren\'t left out, and a BinaryText says nothing was', () => {
+  assert.deepEqual(read(`a${A}z${A}\\${A}f${A}-${A}_${A}+b`).leftOut, {});
+  assert.deepEqual(Object.keys(read(`${A}s${A}pa${A}~`).leftOut), ['pause', 'hotSpot', 'other']); // in the kinds' order
+  const bin = readArtFile(Uint8Array.from({ length: 320 }, (_, i) => (i % 2 ? 7 : 65)), 'a.bin'); // one row of 160, no record
+  assert.deepEqual([bin.ctrlA, bin.leftOut, bin.atCodes], [false, {}, 0]);
 });
