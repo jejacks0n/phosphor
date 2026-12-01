@@ -30,7 +30,7 @@ test('a field Phosphor doesn\'t know refuses the manifest, named, in the manifes
 });
 
 test('the level: a whole number from 1 to this Phosphor\'s own is taken and kept, a higher one is newer whatever else it has', () => {
-  expect(API_LEVEL).toBe(2);
+  expect(API_LEVEL).toBe(3);
   expect(readManifest(JSON.stringify(good())).phosphor).toBe(1);
   for (const level of [API_LEVEL + 1, 7, API_LEVEL + 0.5]) {
     const error = refused((m) => { m.phosphor = level; m.fonts = {}; m.themes[0].fonts = {}; });
