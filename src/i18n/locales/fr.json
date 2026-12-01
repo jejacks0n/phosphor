@@ -1539,7 +1539,8 @@
     "notBinaryText": "{name} n'est pas un fichier BinaryText.",
     "binNoSauce": "{name} n'a pas d'enregistrement SAUCE : il a été lu en BinaryText de 160 colonnes.",
     "artEmpty": "Ce fichier ne contient aucun dessin.",
-    "notUtf8": "{name} n'est pas en UTF-8 : il a été lu en CP437, comme un fichier .ans."
+    "notUtf8": "{name} n'est pas en UTF-8 : il a été lu en CP437, comme un fichier .ans.",
+    "notCtrlA": "{name} est un message e-mail, pas un fichier Synchronet."
   },
   "shortcuts": {
     "pluginTools": "Outils des plugins",

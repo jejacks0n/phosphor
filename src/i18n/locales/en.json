@@ -1539,7 +1539,8 @@
     "notBinaryText": "{name} isn't a BinaryText file.",
     "binNoSauce": "{name} has no SAUCE record, so it was read as BinaryText 160 columns wide.",
     "artEmpty": "There's no art in this file.",
-    "notUtf8": "{name} isn't UTF-8, so it was read as CP437, as an .ans file is."
+    "notUtf8": "{name} isn't UTF-8, so it was read as CP437, as an .ans file is.",
+    "notCtrlA": "{name} is a mail message, not a Synchronet file."
   },
   "shortcuts": {
     "pluginTools": "Plugin tools",
