@@ -36,7 +36,7 @@ function decode(bytes, name, text = 'either') {
   } catch {
     if (utf8) {
       const loose = new TextDecoder().decode(bytes), count = (re) => (loose.match(re) ?? []).length;
-      if (count(/�/g) * 20 <= count(/[^\p{ASCII}�]/gu)) decoded = loose;
+      if (count(/\uFFFD/g) * 20 <= count(/[^\p{ASCII}\uFFFD]/gu)) decoded = loose;
       else notUtf8 = true;
     }
   }
