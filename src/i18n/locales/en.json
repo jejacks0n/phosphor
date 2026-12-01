@@ -1272,7 +1272,7 @@
   },
   "actions": {
     "replacesUnsaved": "Replaces this drawing's unsaved changes. It stays in this browser, under Pick up where you left off.",
-    "cantOpen": "Phosphor cannot open {name}. Supported formats include images, .pho projects, SVGs, and art files (.ans, .utf8ans, .asc, .txt, .nfo, .diz, .xb, .bin).",
+    "cantOpen": "Phosphor cannot open {name}. Supported formats include images, .pho projects, SVGs, and art files (.ans, .utf8ans, .asc, .msg, .txt, .nfo, .diz, .xb, .bin).",
     "saveProject": "Save project (.pho)",
     "exportAns": "Export .ans",
     "exportUtf8ans": "Export .utf8ans",

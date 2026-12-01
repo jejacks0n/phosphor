@@ -20,7 +20,7 @@ You can also start from a blank canvas.
 
 ### Open art you already have
 
-Phosphor opens `.ans`, `.utf8ans`, `.xb`, `.bin`, `.asc`, `.txt`, `.nfo`, and `.diz` files just as they look. Any SAUCE record in the file fills the SAUCE tab. Phosphor asks how you want to open the art: on a layer to edit, as the base to draw over, or as a picture to convert again. If you drop a file onto an open drawing, you can add it to that drawing instead. An `.svg` file opens as shapes you can keep editing. See [Opening ANSI and text files](docs/layers.md#opening-ansi-and-text-files) for what opens and any limits.
+Phosphor opens `.ans`, `.utf8ans`, `.xb`, `.bin`, `.msg`, `.asc`, `.txt`, `.nfo`, and `.diz` files just as they look. Any SAUCE record in the file fills the SAUCE tab. Phosphor asks how you want to open the art: on a layer to edit, as the base to draw over, or as a picture to convert again. If you drop a file onto an open drawing, you can add it to that drawing instead. An `.svg` file opens as shapes you can keep editing. See [Opening ANSI and text files](docs/layers.md#opening-ansi-and-text-files) for what opens and any limits.
 
 ### Draw and type
 
@@ -124,8 +124,8 @@ See [The .pho file](docs/pho.md) to learn how the file is laid out.
 
 The last five formats save a whole movie when Animate is on with more than one frame. All other formats save only the frame currently showing.
 
-- **CP437**: An `.ans` or `.bin` file replaces any character outside CP437 with its closest lookalike (or `?`). The Export dialog lists every replaced character before you save. A `.utf8ans` file keeps every character exact.
-- **SAUCE**: Still and animated `.ans`, `.utf8ans`, `.xb`, and `.bin` exports end with a [SAUCE](https://www.acid.org/info/sauce/sauce.htm) record. It holds the title, author, group, and comments from the SAUCE tab, plus the date, size, and font. Uncheck **Include SAUCE** in the Export dialog to leave it out, except for `.bin`, which keeps its width only there.
+- **CP437**: An `.ans`, `.bin`, or Synchronet Ctrl-A file replaces any character outside CP437 with its closest lookalike (or `?`). The Export dialog lists every replaced character before you save. A `.utf8ans` file keeps every character exact.
+- **SAUCE**: Still and animated `.ans`, `.utf8ans`, `.xb`, `.bin`, and Synchronet Ctrl-A exports end with a [SAUCE](https://www.acid.org/info/sauce/sauce.htm) record. It holds the title, author, group, and comments from the SAUCE tab, plus the date, size, and font. Uncheck **Include SAUCE** in the Export dialog to leave it out, except for `.bin`, which keeps its width only there.
 - **Line breaks**: A `.utf8ans` file ends every row with CR LF, and an `.ans` file does the same when the art is narrower than 80 columns. Animated exports move the cursor instead of scrolling.
 - **Speed**: Animated `.ans` and `.utf8ans` files have no clock, so playback speed depends on the viewer. To slow one down in a terminal, try a command like `pv -qL 20000 art.utf8ans`. A `.cast` file keeps exact timing.
 - **Bright backgrounds**: With CGA colors, an `.ans` file normally writes bright backgrounds using the DOS blink code. When **iCE colors** is on (the default for new drawings), the file tells viewers to show bright backgrounds instead. It marks this in two places: in the SAUCE record, and with `ESC[?33h` at the top for viewers like SyncTERM. When iCE colors is off, those cells blink just like on DOS.
