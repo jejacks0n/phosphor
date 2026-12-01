@@ -260,6 +260,24 @@ describe('readScript: formats', () => {
     expect(() => readScript({ default: { solvers: [OUTLINE_LIKE], formats: [] } }, 1)).toThrow(shape('formats'));
   });
 
+  it('takes read.measure, write.code and write.screen at level 4, each a field it does not know below it, and keeps the level', () => {
+    const measure = () => null, code = () => null;
+    const at = (level, read, write) => readScript({ default: { formats: [{ ...FORMAT, read: { ...FORMAT.read, ...read }, write: { ...FORMAT.write, ...write } }] } }, level).formats[0];
+    const def = at(4, { measure }, { code, screen: 80 });
+    expect(def).toMatchObject({ level: 4, read: { measure }, write: { code, screen: 80 } });
+    expect(at(4).read.measure).toBe(null);
+    expect(at(4).write).toMatchObject({ code: null, screen: null });
+    expect(at(4, {}, { screen: 1 }).write.screen).toBe(1);
+    expect(at(4, {}, { screen: 300 }).write.screen).toBe(300);
+    expect(formatsOf(FORMAT)[0].level).toBe(3);
+    expect(() => at(3, { measure })).toThrow(shape('formats[0].read.measure'));
+    expect(() => at(3, {}, { code })).toThrow(shape('formats[0].write.code'));
+    expect(() => at(3, {}, { screen: 80 })).toThrow(shape('formats[0].write.screen'));
+    expect(() => at(4, { measure: 1 })).toThrow(shape('formats[0].read.measure'));
+    expect(() => at(4, {}, { code: 'x' })).toThrow(shape('formats[0].write.code'));
+    for (const screen of [0, 301, 80.5, '80', -1, true]) expect(() => at(4, {}, { screen }), String(screen)).toThrow(shape('formats[0].write.screen'));
+  });
+
   it.each([
     ['neither read nor write', { read: undefined, write: undefined }, 'formats[0]'],
     ['an art extension without claims', { claims: undefined }, 'formats[0].claims'],

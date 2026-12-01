@@ -12,7 +12,10 @@ import { goodExtension } from './extensions.js';
 // know refuses a plugin at any level (unknownField, and the script's readers the same): at a level this copy knows,
 // it's a slip, not something newer.
 // Level 2 added a theme's fonts and the checkerboard slot. Level 3 added a script's formats, words by language, and opens.
-export const API_LEVEL = 3;
+// Level 4 added a format's codes (CODES_LEVEL): the terminal's keep, read.measure, end's waits, write.code,
+// write.screen, and lineEnd's reach, centered and broken.
+export const API_LEVEL = 4;
+export const CODES_LEVEL = 4;
 export const MOST_MANIFEST_BYTES = 65536;
 export const MOST_SCRIPT_BYTES = 1048576;
 export const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;

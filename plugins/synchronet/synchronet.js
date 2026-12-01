@@ -1,7 +1,8 @@
 // Synchronet, an official Phosphor plugin: the Ctrl-A files of a Synchronet board's own screens, opened and exported
 // (docs/plugins.md, "Writing a format"). In a Ctrl-A file byte 1 starts a code, and the character after it says what it
 // does: ^AH is bright, ^AR red, ^A/ a new line. Phosphor reads the text, the escape codes and the SAUCE record, and
-// writes the cells; this says what each code does, and how colors and line ends are written.
+// writes the cells; this says what each code does, which codes the drawing keeps, and how colors and line ends are
+// written.
 
 // The words it shows, in English and French. A count's words are [one, more].
 const WORDS = {
@@ -78,19 +79,22 @@ function begin(file) {
   file.own.left = Object.fromEntries(Object.keys(LEFT_OUT).map((kind) => [kind, 0]));
   file.own.spans = []; // each code's own characters, [first, last]
   file.own.usedE = false; // whether an E came: a bright background that's always bright
+  file.own.waited = false; // whether a delay came
 }
 
 // A Ctrl-A code, its byte 1 at `at`. The colors and attributes change the state the escape codes do, and the cursor and
-// screen codes move and clear as theirs do. The codes a drawing can't keep are counted by kind, the text after them
-// reading on. Returns the last character the code took, or -1 where the art ends: at Z, or a byte 1 with nothing after it.
+// screen codes move and clear as theirs do. The codes a drawing can't hold as cells are kept where the cursor is, and
+// counted by kind, the text after them reading on. Returns the last character the code took, or -1 where the art ends:
+// at Z, or a byte 1 with nothing after it.
 function code(file, at) {
   const { terminal: term, bytes, own } = file;
   let k = at + 1;
   const byte = bytes[k];
   if (byte === undefined || byte === 0x5a) return -1;
   const c = String.fromCharCode(byte), up = c.toUpperCase();
+  let kind = null; // a kept code's, in LEFT_OUT
   if (byte >= 128) term.right(byte - 127); // cursor right, as a board sends ESC[nC
-  else if (byte >= 1 && byte <= 26) own.left.access++; // an access gate; the text it gates shows
+  else if (byte >= 1 && byte <= 26) kind = 'access'; // an access gate; the text it gates shows
   else if ('KRGYBMCW'.includes(up)) term.sgr(30 + 'KRGYBMCW'.indexOf(up));
   else if (c >= '0' && c <= '7') term.sgr(40 + +c);
   else if (up === 'H' || c === 'F') term.sgr(1);
@@ -110,12 +114,17 @@ function code(file, at) {
   else if (up === 'J') term.clearBelow(); // the height stays
   else if (c === '>') term.clearLine();
   else if (c === '\'' || (c === '`' && !(bytes[k + 1] >= 0x20))) term.home(); // ` is home before a control or the end
-  else if (c === '`') own.left.hotSpot++; // a hot spot; the character after it shows
+  else if (c === '`') kind = 'hotSpot'; // a hot spot; the character after it shows
   else if (up === 'A') term.put('☺');
   else if (c === '"') { // an included file, its name up to \, / or a control
-    own.left.include++;
+    kind = 'include';
     while (bytes[k + 1] >= 0x20 && bytes[k + 1] <= 0x7e && bytes[k + 1] !== 0x5c && bytes[k + 1] !== 0x2f) k++;
-  } else if (!'\\zf'.includes(c)) own.left[Object.keys(LEFT_OUT).find((kind) => LEFT_OUT[kind].includes(up)) ?? 'other']++; // \ (it only acts under 80 columns), z and f do nothing
+  } else if (!'\\zf'.includes(c)) kind = Object.keys(LEFT_OUT).find((one) => LEFT_OUT[one].includes(up)) ?? 'other'; // \ (it only acts under 80 columns), z and f do nothing
+  if (kind) {
+    own.left[kind]++;
+    term.keep(at, k);
+    if (kind === 'delay') own.waited = true;
+  }
   own.spans.push([at, k]);
   return k;
 }
@@ -135,13 +144,14 @@ function note(language, leftOut, atCodes) {
   ].filter(Boolean).join(' ');
 }
 
-// Where reading stopped, at `at`: the @-codes shown as text (not a code's own characters), and what was left out.
+// Where reading stopped, at `at`: the @-codes shown as text (not a code's own characters), what was left out, and
+// whether the file waits (a delay), so Phosphor can tell whether its screen animates.
 function end(file, at) {
   const { own, chars } = file;
   const shown = chars.slice(0, at);
   for (const [first, last] of own.spans) for (let k = first; k <= last; k++) shown[k] = '\x01';
   const atCodes = (shown.join('').match(AT_CODE) ?? []).length;
-  return { ...(own.usedE && { iceColors: true }), note: note(file.language, own.left, atCodes) };
+  return { ...(own.usedE && { iceColors: true }), ...(own.waited && { waits: true }), note: note(file.language, own.left, atCodes) };
 }
 
 // Writing: byte 1 and a letter for each SGR number, N reset, H bright, E bright background (I, blinking, without iCE

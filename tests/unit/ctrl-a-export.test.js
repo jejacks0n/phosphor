@@ -8,7 +8,7 @@ import { buildCell } from '../../src/lib/Cells.js';
 import { PALETTES } from '../../src/lib/ColorUtils.js';
 import { readSauce } from '../../src/lib/Sauce.js';
 
-const format = readScript({ default: (await import('../../plugins/synchronet/synchronet.js')).default }, 3).formats[0];
+const format = readScript({ default: (await import('../../plugins/synchronet/synchronet.js')).default }, 4).formats[0];
 const A = '\x01';
 const SAUCE = { title: 'Phosphor tests', author: 'Test Author', group: 'Test Group', date: '20261024', fontName: 'IBM VGA', use9pxFont: false, comments: [] };
 const cell = (char, fg, bg) => buildCell(PALETTES.cga[bg], PALETTES.cga[fg], char, 'ansi'); // top -> bg, bottom -> fg

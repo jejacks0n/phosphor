@@ -243,7 +243,7 @@ test('an older copy from the Marketplace, off: Update and open updates it, turns
   press(t('plugins.offer.updateGo'));
   await vi.waitFor(() => expect(work.artDrop?.file.name).toBe('menu.msg'), PATIENT);
   expect(plugins.pluginState(synchronet.id)).toBe('on');
-  expect(plugins.plugins.find(({ id }) => id === synchronet.id).manifest.version).toBe('1.0.0');
+  expect(plugins.plugins.find(({ id }) => id === synchronet.id).manifest.version).toBe(JSON.parse(synchronetManifest).version);
 });
 
 test('a plugin turned off for hanging is not offered: cannot open, saying why', async () => {

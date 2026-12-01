@@ -1,6 +1,6 @@
 // A plugin's script (docs/plugins.md): hashed, imported from a blob: address, and its default export's solvers, brushes,
 // shapes, filters and formats checked and frozen. A script imports nothing, so one blob is the whole module.
-import { ManifestError, API_LEVEL, readWords, WORDS_LEVEL } from './manifest.js';
+import { ManifestError, API_LEVEL, CODES_LEVEL, readWords, WORDS_LEVEL } from './manifest.js';
 import { isWideChar, MAX_COLS } from '@/lib/Cells';
 import { ART_EXTENSIONS } from '@/lib/ArtFile';
 import { sha256 } from './hash.js';
@@ -260,8 +260,10 @@ const oneOf = (value, words, at) => {
   return value;
 };
 
-function readReader(raw, at) {
-  const { text: kind, width, starts: rawStarts, begin, code, end } = pick(raw, ['text', 'width', 'starts', 'begin', 'code', 'end'], at);
+// A reader; at level 4 (CODES_LEVEL) it may have measure too.
+function readReader(raw, at, level) {
+  const fields = ['text', 'width', 'starts', 'begin', 'code', 'end', ...(level >= CODES_LEVEL ? ['measure'] : [])];
+  const { text: kind, width, starts: rawStarts, begin, code, end, measure } = pick(raw, fields, at);
   const encoding = oneOf(kind, ['either', 'cp437', 'utf8'], `${at}.text`);
   if (!(Number.isInteger(width) && width >= 0 && width <= MAX_COLS)) throw shape(`${at}.width`);
   const starts = copy(rawStarts);
@@ -269,7 +271,7 @@ function readReader(raw, at) {
   if (!starts || !starts.length || starts.length > MOST_STARTS || !starts.every((byte) => Number.isInteger(byte) && byte >= 0 && byte <= most)) throw shape(`${at}.starts`);
   return Object.freeze({
     text: encoding, width, starts: Object.freeze(starts),
-    begin: fn(begin, `${at}.begin`, true), code: fn(code, `${at}.code`), end: fn(end, `${at}.end`, true),
+    begin: fn(begin, `${at}.begin`, true), code: fn(code, `${at}.code`), end: fn(end, `${at}.end`, true), measure: fn(measure, `${at}.measure`, true),
   });
 }
 
@@ -280,11 +282,15 @@ function readCannot(cannot, at) {
   return chars;
 }
 
+// A writer; at level 4 (CODES_LEVEL) it may have code and screen (the board's width, 1 to 300) too.
 function readWriter(raw, at, level) {
-  const fields = pick(raw, ['colors', 'text', 'blink', 'sauce', 'chars', 'cannot', 'start', 'color', 'lineEnd', 'end', 'notes', 'options'], at);
+  const keys = ['colors', 'text', 'blink', 'sauce', 'chars', 'cannot', 'start', 'color', 'lineEnd', 'end', 'notes', 'options'];
+  const fields = pick(raw, level >= CODES_LEVEL ? [...keys, 'code', 'screen'] : keys, at);
   const encoding = oneOf(fields.text, ['cp437', 'utf8'], `${at}.text`);
   if (fields.blink !== undefined && typeof fields.blink !== 'boolean') throw shape(`${at}.blink`);
   const sauce = fields.sauce == null ? null : oneOf(fields.sauce, ['ascii', 'ansi'], `${at}.sauce`);
+  const screen = fields.screen ?? null;
+  if (screen !== null && !(Number.isInteger(screen) && screen >= 1 && screen <= MAX_COLS)) throw shape(`${at}.screen`);
   const chars = {};
   if (fields.chars !== undefined) {
     if (!isObject(fields.chars)) throw shape(`${at}.chars`);
@@ -306,6 +312,7 @@ function readWriter(raw, at, level) {
     chars: Object.freeze(chars), cannot: readCannot(fields.cannot, `${at}.cannot`),
     start: fn(fields.start, `${at}.start`, true), color: fn(fields.color, `${at}.color`), lineEnd: fn(fields.lineEnd, `${at}.lineEnd`),
     end: fn(fields.end, `${at}.end`, true), notes: fn(fields.notes, `${at}.notes`, true), options,
+    code: fn(fields.code, `${at}.code`, true), screen,
   });
 }
 
@@ -323,8 +330,9 @@ function readFormat(raw, index, level) {
     if (!kept && extensions.some((ext) => ART_EXTENSIONS.includes(ext))) throw shape(`${at}.claims`); // an extension Phosphor reads itself needs a say
     const reader = section(read, `${at}.read`), writer = section(write, `${at}.write`);
     if (!reader && !writer) throw shape(at);
-    const readerDef = reader && readReader(reader, `${at}.read`), writerDef = writer && readWriter(writer, `${at}.write`, level);
+    const readerDef = reader && readReader(reader, `${at}.read`, level), writerDef = writer && readWriter(writer, `${at}.write`, level);
     return Object.freeze({
+      level, // the manifest's, which says what its reader may answer (ArtFile.js)
       id, name, extensions: Object.freeze(extensions), claims: kept, read: readerDef, write: writerDef,
       options: writerDef ? writerDef.options : Object.freeze([]),
     });

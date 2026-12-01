@@ -13,7 +13,7 @@ import { effectiveColor } from '../../src/lib/PixelTransforms.js';
 import { PALETTES, rgb2hex } from '../../src/lib/ColorUtils.js';
 
 // Synchronet Ctrl-A is the official Synchronet plugin's format (plugins/synchronet), read as an install reads it.
-const CTRL_A = readScript({ default: (await import('../../plugins/synchronet/synchronet.js')).default }, 3).formats[0];
+const CTRL_A = readScript({ default: (await import('../../plugins/synchronet/synchronet.js')).default }, 4).formats[0];
 const SAUCE = { title: 'Round trip', author: 'Test Author', group: '', date: '20261102', fontName: 'IBM VGA', use9pxFont: false, comments: [] };
 
 const plain = (hex) => { const n = parseInt(hex.slice(1), 16); const r = n >> 16, g = (n >> 8) & 255, b = n & 255; return { r, g, b, hex: rgb2hex({ r, g, b }), c: [r, g, b] }; };

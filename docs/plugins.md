@@ -179,7 +179,7 @@ The fields:
 
 | Field | What it is | Rules |
 |---|---|---|
-| `phosphor` | The plugin API level the plugin needs ([Levels](#levels)). | `1`, `2` for a theme with `fonts`, or `3` for words by language, a script's `formats` or `opens`. A level higher than this Phosphor's is refused: "This plugin was made for a newer Phosphor." |
+| `phosphor` | The plugin API level the plugin needs ([Levels](#levels)). | `1`, `2` for a theme with `fonts`, `3` for words by language, a script's `formats` or `opens`, or `4` for a format that keeps codes. A level higher than this Phosphor's is refused: "This plugin was made for a newer Phosphor." |
 | `id` | Who made it and what it is: `author.name`. The same id installed again replaces the plugin. | Lowercase letters, digits and hyphens on each side of one dot, each side beginning and ending with a letter or a digit; 64 characters at most. |
 | `name` | The plugin's name, as the dialog shows it. | Required; 60 characters at most. May be [words by language](#words-by-language). |
 | `version` | Its version, in [semver](https://semver.org) (`1.0.0`, `1.1.0-beta`). | Required, without a `v` and without build metadata (`1.0.0+5` is refused). |
@@ -305,12 +305,13 @@ JavaScript's `Intl.PluralRules` and `Intl.ListFormat` do plurals and lists.
 
 ### Levels
 
-`phosphor` is the level of the plugin API a plugin needs. Everything on this page is level 1 but a theme's `fonts` and the
-`checkerboard` slot, which came in at level 2, and a script's `formats`, the manifest's `opens` and [words by
-language](#words-by-language), which came in at level 3. When a later Phosphor adds
-something a plugin can use (a field in the manifest, a color slot, a new kind of option, a call a script is handed), the
-level goes up by one, and this page says which level each thing came in at. Name the lowest level that has everything
-your plugin uses:
+`phosphor` is the level of the plugin API a plugin needs. Everything on this page is level 1 but a theme's `fonts` and
+the `checkerboard` slot, which came in at level 2, a script's `formats`, the manifest's `opens` and [words by
+language](#words-by-language), which came in at level 3, and what a format has for codes a drawing keeps (the terminal's
+`keep`, `read.measure`, `end`'s `waits`, `write.code`, `write.screen`, and `reach`, `centered` and `broken` in
+`lineEnd`'s `info`), which came in at level 4. When a later Phosphor adds something a plugin can use (a field in the
+manifest, a color slot, a new kind of option, a call a script is handed), the level goes up by one, and this page says
+which level each thing came in at. Name the lowest level that has everything your plugin uses:
 
 - A Phosphor takes every level from 1 up to its own, so a plugin written for level 1 keeps working.
 - A Phosphor from before your level refuses the plugin ("This plugin was made for a newer Phosphor.") and leaves it out
@@ -318,6 +319,9 @@ your plugin uses:
 - A script that has `formats` and names a level below 3 is refused at `formats`, as any field Phosphor doesn't know is.
   A manifest with `opens` below level 3 is refused at `opens`.
   Words by language below level 3 are refused at their field.
+- A format of a plugin that names a level below 4 is refused at `read.measure`, `write.code` or `write.screen`, as any
+  field Phosphor doesn't know is. Its `end` answering `waits` is a failure, its terminal has no `keep`, and its
+  `lineEnd`'s `info` has no `reach`, `centered` or `broken`: it reads and writes as it did at level 3.
 - A field Phosphor doesn't know refuses the plugin at any level, in the manifest and in the script, naming it. So a
   misspelled field is told, not ignored, and something from a newer level can't be used under an older number.
 
@@ -853,8 +857,9 @@ A format is a kind of file Phosphor opens, exports, or both. The file is text wi
 bytes of the art, and here and there a byte that starts a code. Phosphor does the reading and the writing. It decodes the
 text, follows the escape codes, wraps the lines, keeps the size limits and writes the cells; your format says which bytes
 start a code and what each does, and how colors and line ends are written. It isn't for a file that is a grid of cells
-with its own font or palette: that's for a later level. A format's files open to ordinary cells, so nothing of a format
-is kept in a drawing.
+with its own font or palette: that's for a later level. A format's files open to ordinary cells. The codes a drawing
+can't hold as cells, a board's pause or delay, say, are kept with the drawing when the format keeps them (the terminal's
+`keep`, level 4), each at the cell where it was met; nothing else of a format is kept in a drawing.
 
 In the desktop app a format's extensions open with File > Open, Open Recent and a drop, but a double-click in the
 file manager stays Phosphor's own.
@@ -965,6 +970,7 @@ A `claims` that throws, or answers with something else, is a failure ([When a fo
 | `begin(file)` | Called once, before the first byte. | Optional. |
 | `code(file, at)` | Called at each byte in `starts`. | Required. |
 | `end(file, at)` | Called once, where reading stopped. | Optional. |
+| `measure(file, at)` | What the code at `at` does, without doing it. | Optional; level 4. |
 
 Each call is a plain function, so `this` is undefined. `begin`, `code` and `end` get the same `file` for one file:
 
@@ -995,6 +1001,15 @@ is a failure.
   whether blink was seen). Left out, the rule stands. Ctrl-A answers `true` when it saw `E`.
 - `note`: words shown once when the file opens, built by you in `file.language`: plain text, 300 characters at most.
   Ctrl-A's says what it left out, "Left out 16 delays…". `Intl.PluralRules` and `Intl.ListFormat` do plurals and lists.
+- `waits` (level 4): `true` when the file waits somewhere, as a board's delay does. When a character was also put on a
+  cell another was put on before, the file is a screen that animates, and Phosphor says so when it opens. Ctrl-A answers
+  `true` when it saw a delay (`^A,`, `^A;` or `^A.`).
+
+`measure(file, at)` (level 4) says what the code at `at` would do, for when Phosphor needs to know without reading the
+file. It does nothing: no `file.terminal`, nothing written to `file.own`. It answers `{ last, moves, keeps }`: `last`,
+the index of the last character the code takes, as `code` would answer it (`at` or more); `moves`, `true` when the code
+moves the cursor or puts a character; and `keeps`, `true` when `code` would keep it. Or `null` where the art ends.
+Anything else is a failure.
 
 ### The terminal
 
@@ -1017,6 +1032,15 @@ useful.
 - The cursor: `right(n)` (as `ESC[nC` is, which takes a pending wrap first), `left(n)`, `up(n)`, `down(n)`, `to(col, row)`,
   `home()`, `newline()` and `carriageReturn()`.
 - Clears: `clearScreen()` (as `ESC[2J`), `clearLine(mode)` (as `ESC[K`, `1K` and `2K`) and `clearBelow()`.
+- `keep(from, to)` (level 4): the characters `from` to `to` of the code `code` is reading (indexes into `file.chars`,
+  whole numbers, `from` no more than `to`, both in the code) are kept with the drawing as a code at the cursor's place,
+  or at the next row's start when `wrapping`. It answers nothing, and anything else is a failure. Codes kept with
+  nothing put between them are one record there, in the file's order, but for a `` ^A` `` (a back-quote), which goes
+  last, as it marks the character after it. A record is text: a byte 1 to 26 as `^A` to `^Z`, a `^` as `^^` and
+  printable ASCII as itself (a file read as UTF-8 keeps each character by its code point). A code with a character
+  outside those, a record past 256 characters, and records past 16 KB in all are left out and counted, and
+  `clearScreen()` (or `ESC[2J`) drops what was kept before it. Ctrl-A keeps its pauses, delays, dates and times, access
+  codes, hot spots, included files, the board's own colors and the codes it doesn't name.
 
 The size limits are checked at every `put` and every clear, as always, and the reading stops at the first one a file
 passes.
@@ -1035,6 +1059,8 @@ passes.
 | `cannot` | Characters it can't write. | Optional; up to 32 characters. A control character, a mark or a wide character is refused, naming the character, as in a solver's `chars`, and so is `?`, which a character falls back to. |
 | `start`, `color`, `lineEnd`, `end` | What it writes between the cells. | `color` and `lineEnd` are required. |
 | `notes(drawing)` | Notes the Export dialog shows when the format is picked. | Optional. |
+| `code(text, info)` | How a code the drawing kept is written. | Optional; level 4. |
+| `screen` | The width of the screen its files are shown on, in columns. | Optional; level 4. A whole number, 1 to 300. |
 | `options` | What the person can set in the Export dialog. | Up to 12, `checkbox` or `choice` only ([Options](#options)), under `write.options`. Not kept. |
 
 Phosphor writes the cells. For each, in order:
@@ -1054,7 +1080,15 @@ Each call is a plain function, so `this` is undefined, as for a reader's: keep w
 helpers (Ctrl-A's `end` calls its `lineEnd` that way). `out` takes bytes: `out.bytes(...numbers)`, each 0 to 255, and
 `out.text(string)`, ASCII. `info` is `{ cols, rows, row, iceColors, sauce, options, language }`, frozen: the drawing's
 size, the row (0 for `start`, the row being written for `color`), whether iCE colors are on, whether SAUCE is being
-written, the person's values for `options` by id, and the language.
+written, the person's values for `options` by id, and the language. At level 4, `lineEnd`'s `info` also has `reach`, the
+columns the row's written text reaches, `centered`, whether a code centers the row (`@CENTER@`), and `broken`, whether a
+code already broke the line (`@CRLF@`).
+
+`code(text, info)` (level 4) gets a kept code's `text`, as `keep` wrote it (`^AP`), and `info` with `next`, the byte
+written right after it (`null` at the end of the file). It answers `{ bytes, first }`: `bytes`, 1 to 4096 whole numbers
+0 to 255, what the file holds for it; and `first`, `true` to write them before the cell's colors, which are then written
+in full after them, or `false` for after. Or `null`, and the code isn't written but counted as left out. It writes
+nothing itself, and anything else is a failure.
 
 Each character is written by `text`:
 
@@ -1088,10 +1122,11 @@ Each one is also in the command list, as "Export as" and its name, opening the d
 
 ### When a format fails
 
-A call whose answer Phosphor checks is one of these: `code`'s index, `end`'s object (`iceColors` true or false, and a
-`note` of plain text, 300 characters at most), `claims`' true, false or words, and `notes`' list. Every call of a
-format runs under the same hang mark as a plugin's first call ([When a script stops Phosphor](#when-a-script-stops-phosphor)),
-so a file that freezes a reader switches the plugin off next time.
+A call whose answer Phosphor checks is one of these: `code`'s index, `end`'s object (`iceColors` and, at level 4,
+`waits` true or false, and a `note` of plain text, 300 characters at most), `claims`' true, false or words, and `notes`'
+list. Every call of a format runs under the same hang mark as a plugin's first call
+([When a script stops Phosphor](#when-a-script-stops-phosphor)), so a file that freezes a reader switches the plugin off
+next time.
 
 A call that throws, or answers with something that isn't one of those, is a failure: a toast in Phosphor's words ("Synchronet Ctrl-A couldn't open
 main.msg: …", with the error's message), and the plugin's row in the Plugins dialog says so until you Reload the plugin or the
@@ -1112,8 +1147,8 @@ use. Reset it first."). Reset (or Reset all) lifts it: a filter whose plugin is 
 layer on a plugin solver is refused the same way ([Characters](characters.md#plugin-solvers)). Joining a room isn't
 affected.
 
-A format works in a room, as the host or an artist: opening a file happens in your own browser and gives ordinary cells,
-and an export changes nothing in the drawing.
+A format works in a room, as the host or an artist: opening a file happens in your own browser and gives ordinary cells
+and the codes the format kept, and an export changes nothing in the drawing.
 
 ## Trying it as you write
 
