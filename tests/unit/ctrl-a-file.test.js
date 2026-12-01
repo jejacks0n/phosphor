@@ -1,7 +1,8 @@
 // Reading a Synchronet Ctrl-A file (.msg, and an .asc that holds its codes) into cells.
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { ctrlANote, isArtFile, isCtrlA, readArtFile } from '../../src/lib/ArtFile.js';
+import { isArtFile, readArtFile } from '../../src/lib/ArtFile.js';
+import { ctrlANote, isCtrlA } from '../../src/lib/CtrlA.js';
 import { Sauce } from '../../src/lib/Sauce.js';
 import { PALETTES } from '../../src/lib/ColorUtils.js';
 
@@ -32,7 +33,7 @@ test('a .msg is always Ctrl-A; an .asc is when its codes say so, wherever they a
 
 test('an .asc with no Ctrl-A code reads as it always did, a ☺ staying a ☺', () => {
   const art = read(`hi ${A} there\r\nbye`, 'a.asc');
-  assert.equal(art.ctrlA, false);
+  assert.equal(art.note, '');
   assert.equal(art.cols, 10); // its widest line, not 80
   assert.equal(text(art), 'hi ☺ there');
 });
@@ -56,7 +57,7 @@ test('a letter sets the foreground, a digit the background, H bright, N everythi
   assert.deepEqual([at(art, 2).fg, at(art, 2).bg], [cga(10), cga(4)]); // a letter keeps bright and the background
   assert.deepEqual([at(art, 3).fg, at(art, 3).bg], [cga(7), cga(0)]);  // gray on black
   assert.equal(text(art).trimEnd(), 'abcd');
-  assert.deepEqual([art.ctrlA, art.palette], [true, 'cga']);
+  assert.equal(art.palette, 'cga');
 });
 
 test('every color letter and digit, either case, in ANSI\'s order', () => {
@@ -120,24 +121,25 @@ test('Ctrl-A Z, then a SAUCE record: the record is read and none of it shows', (
   assert.deepEqual([art.cols, art.rows, art.sauce.title], [40, 1, 'Menu']);
   assert.equal(text(art).trimEnd(), 'ab');
   // With no Ctrl-A Z before it, the record still isn't read: its DataType and FileType are two byte 1s, an access code if it were.
-  assert.deepEqual(readArtFile(withSauce('ab', 40), 'a.msg').leftOut, {});
+  assert.equal(readArtFile(withSauce('ab', 40), 'a.msg').note, '');
 });
 
 test('codes a drawing can\'t keep are left out and counted by kind, the text after them reading on', () => {
   const art = read(`a${A}pb${A}q${A},${A};${A}.c${A}d${A}td${A}\x02e${A}!${A})f${A}~g${A}\`h${A}"menu.asc\r\ni${A}u${A}V${A}xj${A}s${A}=k`);
   assert.deepEqual([text(art, 0).trimEnd(), text(art, 1).trimEnd()], ['abcdefgh', 'ijk']);
-  assert.deepEqual(art.leftOut, { pause: 2, delay: 3, dateTime: 2, access: 3, hotSpot: 2, include: 1, boardColors: 3, other: 2 });
+  assert.equal(art.note, ctrlANote({ leftOut: { pause: 2, delay: 3, dateTime: 2, access: 3, hotSpot: 2, include: 1, boardColors: 3, other: 2 }, atCodes: 0 }));
+  assert.equal(art.note, 'Left out 2 pauses, 3 delays, 2 dates or times, 3 access codes, 2 hot spots, 1 included file, 3 colors of the board\'s own, and 2 other codes, which a drawing can\'t keep. An export won\'t have them.');
 });
 
 test('@-codes stay as typed text and are counted, in a Ctrl-A file alone', () => {
   const art = read(`@TRUNCATE@${A}cRead @MessagesNoun@ @POS:29@ a@b and @ alone @BBS-L....@`);
-  assert.equal(art.atCodes, 4);
+  assert.equal(art.note, '4 @-codes are shown as text.');
   assert.ok(text(art).startsWith('@TRUNCATE@Read @MessagesNoun@ @POS:29@'));
   const plain = read('@USER@', 'a.asc');
-  assert.deepEqual([plain.atCodes, plain.leftOut], [0, {}]);
+  assert.equal(plain.note, '');
   // A board's own rule: a letter, then anything but white space up to the closing @.
-  for (const code of ['@INCLUDE:%zmenu/head.asc@', '@IFSEC=ars@']) assert.equal(read(`x${code}`).atCodes, 1, code);
-  for (const notCode of ['@ alone @', 'a @5@ b']) assert.equal(read(notCode).atCodes, 0, notCode);
+  for (const code of ['@INCLUDE:%zmenu/head.asc@', '@IFSEC=ars@']) assert.equal(read(`x${code}`).note, '1 @-code is shown as text.', code);
+  for (const notCode of ['@ alone @', 'a @5@ b']) assert.equal(read(notCode).note, '', notCode);
 });
 
 test('a file cut short mid-code opens with what came before', () => {
@@ -150,15 +152,15 @@ test('a file of codes alone has no art', () => {
 });
 
 test('codes that do nothing aren\'t left out, and a BinaryText says nothing was', () => {
-  assert.deepEqual(read(`a${A}z${A}\\${A}f${A}-${A}_${A}+b`).leftOut, {});
-  assert.deepEqual(Object.keys(read(`${A}s${A}pa${A}~`).leftOut), ['pause', 'hotSpot', 'other']); // in the kinds' order
+  assert.equal(read(`a${A}z${A}\\${A}f${A}-${A}_${A}+b`).note, '');
+  assert.equal(read(`${A}s${A}pa${A}~`).note, ctrlANote({ leftOut: { pause: 1, hotSpot: 1, other: 1 }, atCodes: 0 })); // in the kinds' order
   const bin = readArtFile(Uint8Array.from({ length: 320 }, (_, i) => (i % 2 ? 7 : 65)), 'a.bin'); // one row of 160, no record
-  assert.deepEqual([bin.ctrlA, bin.leftOut, bin.atCodes], [false, {}, 0]);
+  assert.equal(bin.note, '');
 });
 
 test('a code\'s own characters are never counted as an @-code', () => {
-  assert.equal(read(`x${A}@AB@ y`).atCodes, 0);            // an access code, then plain text
-  assert.equal(read(`x${A}"@NOT@\r\ny @USER@`).atCodes, 1); // an included file's name isn't shown
+  assert.ok(!read(`x${A}@AB@ y`).note.includes('@-code'));            // an access code, then plain text
+  assert.equal(read(`x${A}"@NOT@\r\ny @USER@`).note.endsWith('1 @-code is shown as text.'), true); // an included file's name isn't shown
 });
 
 test('the note names what was left out by kind, and counts the @-codes', () => {

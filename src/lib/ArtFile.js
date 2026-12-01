@@ -7,56 +7,16 @@
 import { CP437 } from './Cp437.js';
 import { cellWidth, graphemes } from './CharWidth.js';
 import { artEndOf, readSauce } from './Sauce.js';
-import { Terminal, fail } from './Terminal.js';
+import { CTRL_A } from './CtrlA.js';
+import { FormatError, Terminal, fail } from './Terminal.js';
 import { isXBin, readBinaryText, readXBin } from './XBinFile.js';
-import { t } from '@/i18n';
-import { formatList } from '@/i18n/format';
+import { locale } from '@/i18n';
+import { plainText } from '@/plugins/manifest.js';
 
 export const ART_EXTENSIONS = ['ans', 'utf8ans', 'asc', 'msg', 'txt', 'nfo', 'diz', 'xb', 'bin'];
 
 const extensionOf = (name) => /\.([^./\\]+)$/.exec(name ?? '')?.[1].toLowerCase() ?? '';
 export const isArtFile = (name) => ART_EXTENSIONS.includes(extensionOf(name));
-
-// The Ctrl-A codes a drawing can't keep, by kind, in the order the note names them. A control byte after byte 1 is an
-// access code too, " an included file, and any code not named anywhere is other.
-const LEFT_OUT = { pause: 'PQ', delay: ',;.', dateTime: 'DT', access: '!@#$%^&*()', hotSpot: '~', include: '"', boardColors: 'UVX', other: 'S' };
-// A Synchronet Ctrl-A file: byte 1, then a character saying what it does. A .msg always is one; an .asc is when, before
-// any SAUCE record, a byte 1 comes before a color or attribute code, or there are two or more and every one comes before
-// a printable code Synchronet names (a file of access gates alone). A control or high byte after byte 1 doesn't count
-// for that: plain art puts a ☺ before a line end, another ☺ or a block. Else its byte 1 is a ☺, as it always was.
-const COLOR_CODES = 'KRGYBMCWHIEN01234567';
-const NAMED_CODES = COLOR_CODES + '-_+F<[]/?\\LJ>\'`AZ' + Object.values(LEFT_OUT).join(''); // letters either case
-export function isCtrlA(bytes, name) {
-  const ext = extensionOf(name);
-  if (ext !== 'asc') return ext === 'msg';
-  const end = artEndOf(bytes);
-  let codes = 0, named = 0;
-  for (let i = 0; i < end; i++) {
-    if (bytes[i] !== 1) continue;
-    codes++;
-    const code = ++i < end ? bytes[i] : 0, c = String.fromCharCode(code).toUpperCase();
-    if (code > 26 && code < 128 && COLOR_CODES.includes(c)) return true;
-    if (code > 26 && code < 128 && NAMED_CODES.includes(c)) named++;
-  }
-  return codes > 1 && named === codes;
-}
-
-// An @-code: a board puts text in its place (the caller's name, a count, a column to move to). It stays typed text. A
-// board's own rule is @, anything but white space up to the next @; a letter first keeps ASCII shading out.
-const AT_CODE = /@[A-Za-z][^\s@]{0,126}@/g;
-
-// The note on opening a Ctrl-A file: what was left out, by kind, and the @-codes shown as text. '' when there's nothing to say.
-export function ctrlANote({ leftOut, atCodes }) {
-  const total = Object.values(leftOut).reduce((sum, n) => sum + n, 0);
-  const kinds = Object.keys(LEFT_OUT).filter((kind) => leftOut[kind]).map((kind) => t(`document.ctrlA.kinds.${kind}`, { count: leftOut[kind] }, leftOut[kind]));
-  return [
-    total && t('document.ctrlA.leftOut', { list: formatList(kinds) }, total),
-    atCodes && t('document.ctrlA.atCodes', { count: atCodes }, atCodes),
-  ].filter(Boolean).join(' ');
-}
-
-// A mail program's .msg (Outlook's) starts with these bytes.
-const OLE = [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1];
 
 // Bytes below 0x20 that are controls; every other byte shows as its CP437 glyph.
 const CONTROLS = new Set([7, 8, 9, 10, 13, 26, 27]);
@@ -64,81 +24,69 @@ const CONTROLS = new Set([7, 8, 9, 10, 13, 26, 27]);
 // The text as one string per character: UTF-8 when the file is (another kind when it's valid UTF-8 with a multi-byte
 // sequence), else CP437 a byte at a time. A .utf8ans is UTF-8 even with a stray bad byte (a �), at most one for every
 // 20 good characters past ASCII. More, and it's no UTF-8 at all (an .ans renamed, say, where a block and a shade can
-// pass for a UTF-8 pair), so it reads as an .ans does, saying so (notUtf8). A Ctrl-A file is always CP437.
-function decode(bytes, name, ctrlA) {
+// pass for a UTF-8 pair), so it reads as an .ans does, saying so (notUtf8). A format's `text` settles it: 'cp437' is
+// always bytes, 'utf8' always UTF-8 (a stray bad byte a �).
+function decode(bytes, name, text = 'either') {
   const utf8 = extensionOf(name) === 'utf8ans';
-  let text = null, notUtf8 = false;
-  if (!ctrlA) try {
-    text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-    if (!utf8 && !bytes.some((byte) => byte >= 0x80)) text = null; // valid UTF-8 with a high byte has a multi-byte sequence (a BOM is one)
+  let decoded = null, notUtf8 = false;
+  if (text === 'utf8') decoded = new TextDecoder().decode(bytes);
+  else if (text === 'either') try {
+    decoded = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    if (!utf8 && !bytes.some((byte) => byte >= 0x80)) decoded = null; // valid UTF-8 with a high byte has a multi-byte sequence (a BOM is one)
   } catch {
     if (utf8) {
       const loose = new TextDecoder().decode(bytes), count = (re) => (loose.match(re) ?? []).length;
-      if (count(/\uFFFD/g) * 20 <= count(/[^\p{ASCII}\uFFFD]/gu)) text = loose;
+      if (count(/�/g) * 20 <= count(/[^\p{ASCII}�]/gu)) decoded = loose;
       else notUtf8 = true;
     }
   }
-  if (text !== null) return { items: graphemes(text), cp437: false, notUtf8 };
+  if (decoded !== null) return { items: graphemes(decoded), cp437: false, notUtf8 };
   return { items: Array.from(bytes, (byte) => (CONTROLS.has(byte) ? String.fromCharCode(byte) : CP437[byte])), cp437: true, notUtf8 };
 }
 
-export function readArtFile(bytes, name, knownBlocks) {
-  const none = { ctrlA: false, leftOut: {}, atCodes: 0 }; // what an XBin or BinaryText leaves out: nothing
+// The format that reads a file as Phosphor itself does, or null for the way it always read. Words from a claim refuse the file.
+export function builtInFormat(bytes, name) {
+  const answer = CTRL_A.claims({ bytes, name, extension: extensionOf(name), language: locale.value });
+  if (typeof answer === 'string') fail(answer);
+  return answer ? CTRL_A : null;
+}
+
+const MOST_NOTE = 300;
+// What `end` may answer: nothing, or an object of only iceColors (a boolean) and note (plain text, 300 characters at most).
+function checkedEnd(answer) {
+  if (answer === undefined) return {};
+  const ok = answer !== null && typeof answer === 'object' && !Array.isArray(answer) && Object.keys(answer).every((key) => key === 'iceColors' || key === 'note')
+    && (answer.iceColors === undefined || typeof answer.iceColors === 'boolean')
+    && (answer.note === undefined || (plainText(answer.note) && answer.note.length <= MOST_NOTE));
+  if (!ok) throw new FormatError('end');
+  return answer;
+}
+
+export function readArtFile(bytes, name, knownBlocks, format) {
+  const none = { note: '' }; // what an XBin or BinaryText says: nothing
   if (isXBin(bytes) || extensionOf(name) === 'xb') return { ...readXBin(bytes, name, knownBlocks), ...none }; // by its bytes, whatever the name; a .xb without them is broken
   if (extensionOf(name) === 'bin') return { ...readBinaryText(bytes, name), ...none };
-  if (extensionOf(name) === 'msg' && OLE.every((byte, k) => bytes[k] === byte)) fail(t('document.notCtrlA', { name }));
+  if (format === undefined) format = builtInFormat(bytes, name);
+  const read = format?.read;
   const sauce = readSauce(bytes);
-  const ctrlA = isCtrlA(bytes, name);
   const art = bytes.subarray(0, artEndOf(bytes)); // a CP437 file's items are its bytes, one for one
-  const { items, cp437, notUtf8 } = decode(art, name, ctrlA);
-  const fixed = sauce && sauce.dataType === 1 && sauce.width > 0 ? sauce.width : extensionOf(name) === 'ans' || notUtf8 || ctrlA ? 80 : 0; // 0: no wrapping
+  const { items, cp437, notUtf8 } = decode(art, name, read?.text);
+  const fixed = sauce && sauce.dataType === 1 && sauce.width > 0 ? sauce.width : read ? read.width : extensionOf(name) === 'ans' || notUtf8 ? 80 : 0; // 0: no wrapping
 
   const end = items.indexOf('\x1a');
   const crOnly = !items.slice(0, end < 0 ? items.length : end).some((item) => item === '\n' || item === '\r\n'); // no LF in the art: a CR ends the line
 
   const term = new Terminal({ width: fixed, cp437 });
   let iceCode = null; // the last ESC[?33h (true) or ESC[?33l (false)
-  let usedE = false; // whether a Ctrl-A E came: a bright background that's always bright
-  const stack = []; // the colors a Ctrl-A + kept, for its - to bring back
-  const leftOut = Object.fromEntries(Object.keys(LEFT_OUT).map((kind) => [kind, 0])); // the Ctrl-A codes left out, by kind
-
-  // A Ctrl-A code, by the byte at k after byte 1 (the byte, not its glyph). The colors and attributes change the state
-  // the escape codes do, and the cursor and screen codes move and clear as theirs do. The codes a drawing can't keep are
-  // counted by kind, the text after them reading on. Returns the last byte the code took, or -1 where the art ends: at
-  // Z, or a byte 1 with nothing after it.
-  const ctrlACode = (k) => {
-    const code = art[k];
-    if (code === undefined || code === 0x5a) return -1;
-    const c = String.fromCharCode(code), up = c.toUpperCase();
-    term.pen = null;
-    if (code >= 128) term.csi([code - 127], 'C'); // cursor right, as a board sends ESC[nC
-    else if (code >= 1 && code <= 26) leftOut.access++; // an access gate; the text it gates shows
-    else if ('KRGYBMCW'.includes(up)) term.fg = { i: 'KRGYBMCW'.indexOf(up) };
-    else if (c >= '0' && c <= '7') term.bg = { i: +c };
-    else if (up === 'H' || c === 'F') term.bold = true;
-    else if (up === 'I') term.blink = term.blinked = true;
-    else if (up === 'E') term.blink = usedE = true;
-    else if (up === 'N') term.sgr([0]);
-    else if (c === '+') stack.push(term.colorsNow());
-    else if (c === '-' && stack.length) term.setColorsNow(stack.pop());
-    else if (c === '-' || c === '_') { if (term.blink || term.bg.i !== 0 || (c === '-' && term.bold)) term.sgr([0]); } // only with something to turn off
-    else if (c === '<') term.back();
-    else if (c === '[') term.carriageReturn(); // a carriage return, never a new line as a lone CR can be
-    else if (c === ']') term.csi([], 'B'); // down a line, keeping the column
-    // A newline when the column is past 0. At a pending wrap the column is the last, so the wrap is taken and nothing more.
-    else if (c === '/' || c === '?') { if (term.pending || term.col > 0) term.newline(); if (c === '?') term.newline(); }
-    else if (up === 'L') term.csi([2], 'J');
-    else if (up === 'J') term.clearBelow(); // the height stays
-    else if (c === '>') term.erase(0);
-    else if (c === '\'' || (c === '`' && !(art[k + 1] >= 0x20))) term.csi([], 'H'); // ` is home before a control or the end
-    else if (c === '`') leftOut.hotSpot++; // a hot spot; the character after it shows
-    else if (up === 'A') term.put(CP437[1], 1);
-    else if (c === '"') { // an included file, its name up to \, / or a control
-      leftOut.include++;
-      while (art[k + 1] >= 0x20 && art[k + 1] <= 0x7e && art[k + 1] !== 0x5c && art[k + 1] !== 0x2f) k++;
-    } else if (!'\\zf'.includes(c)) leftOut[Object.keys(LEFT_OUT).find((kind) => LEFT_OUT[kind].includes(up)) ?? 'other']++; // \ (it only acts under 80 columns), z and f do nothing
-    return k;
-  };
+  let file = null;
+  if (read) {
+    file = Object.freeze({
+      bytes: art.slice(), chars: Object.freeze(items), name, sauce: sauce && Object.freeze({ ...sauce }), language: locale.value, own: {}, terminal: term.face(),
+    });
+    read.begin?.(file);
+  }
+  const starts = new Set(read?.starts ?? []);
+  const startsHere = (i) => (read.text === 'cp437' ? starts.has(art[i]) : starts.has(items[i]?.length === 1 ? items[i].charCodeAt(0) : -1));
 
   const single = (item) => (item.length === 1 ? item.charCodeAt(0) : -1);
 
@@ -146,10 +94,10 @@ export function readArtFile(bytes, name, knownBlocks) {
   for (; i < items.length; i++) {
     const item = items[i];
     const code = single(item);
-    if (ctrlA && art[i] === 1) {
-      const last = ctrlACode(i + 1);
-      if (last < 0) break;
-      for (let k = i; k <= last; k++) items[k] = '\x01'; // a code's own characters are never part of an @-code
+    if (read && startsHere(i)) {
+      const last = read.code(file, i);
+      if (last === -1) break;
+      if (!Number.isInteger(last) || last < i || last >= items.length) throw new FormatError('code');
       i = last;
       continue;
     }
@@ -174,15 +122,13 @@ export function readArtFile(bytes, name, knownBlocks) {
     }
   }
 
+  const answer = checkedEnd(read?.end?.(file, i));
   const { cols, rows, cells, depth } = term.finish();
-  // iCE colors: whether a bright background (blink, SGR 5, kept as bright) shows bright or blinks. A Ctrl-A file that
-  // uses E is on, as E is always a bright background on a board. Else the record says (its flag, bit 0), so an export
+  // iCE colors: whether a bright background (blink, SGR 5, kept as bright) shows bright or blinks. A format can say
+  // (Ctrl-A's E is always a bright background on a board). Else the record says (its flag, bit 0), so an export
   // writes it back as it came. With none, a UTF-8 file is on (its bright backgrounds are colors of their own), and a
   // CP437 one is on with ESC[?33h, else off when it blinks, as on DOS, and on when it never does (nothing in it blinks
   // either way).
-  const iceColors = usedE || (sauce ? sauce.iceColors : !cp437 || (iceCode ?? !term.blinked));
-  // What the note on opening says: the kinds left out (only those seen), and the @-codes in the art, up to where it ended.
-  const left = Object.fromEntries(Object.entries(leftOut).filter(([, n]) => n));
-  const atCodes = ctrlA ? (items.slice(0, i).join('').match(AT_CODE) ?? []).length : 0;
-  return { cols, rows, cells, sauce, palette: ['cga', 'vga', 'none'][depth], notUtf8, iceColors, text: !cp437, ctrlA, leftOut: left, atCodes }; // text: read as UTF-8, so its characters are text (BitmapFont.fromText), not bytes
+  const iceColors = answer.iceColors ?? (sauce ? sauce.iceColors : !cp437 || (iceCode ?? !term.blinked));
+  return { cols, rows, cells, sauce, palette: ['cga', 'vga', 'none'][depth], notUtf8, iceColors, text: !cp437, note: answer.note ?? '' }; // text: read as UTF-8, so its characters are text (BitmapFont.fromText), not bytes
 }

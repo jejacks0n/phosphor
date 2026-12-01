@@ -65,6 +65,14 @@ describe('the face refuses what it can not mean', () => {
     withFace((f) => expect(() => f.right(n)).toThrow(FormatError));
   });
 
+  it.each(['', 'ab', 'a\x1b', '\x85', '\x7f', 'e\u0301x', 5])('put(%j) is refused: not one grapheme without a control code', (char) => {
+    withFace((f) => expect(() => f.put(char)).toThrow(FormatError));
+  });
+
+  it('put takes one grapheme of several code points', () => {
+    withFace((f) => { f.put('e\u0301'); expect(f.col).toBe(1); });
+  });
+
   it('a control character is refused by put, and a face is frozen', () => {
     withFace((f) => {
       expect(() => f.put('\x1b')).toThrow(FormatError);

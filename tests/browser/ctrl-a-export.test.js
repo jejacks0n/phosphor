@@ -20,7 +20,7 @@ test('a CGA drawing exports as Synchronet Ctrl-A, named with the extension asked
   await project.exportFile('ctrla', { filename: 'menu', deliver: (blob, name) => sent.push([blob, name]) });
   expect(sent.map(([, name]) => name)).toEqual(['menu.asc', 'menu.msg']);
   const art = readArtFile(new Uint8Array(await sent[0][0].arrayBuffer()), 'menu.asc');
-  expect([art.ctrlA, art.cols, art.rows, art.cells[1].char]).toEqual([true, 6, 2, 'A']);
+  expect([art.note, art.cols, art.rows, art.cells[1].char]).toEqual(['', 6, 2, 'A']);
 });
 
 test('any palette but CGA is refused', async () => {
