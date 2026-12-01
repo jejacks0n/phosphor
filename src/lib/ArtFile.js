@@ -38,6 +38,12 @@ export function isCtrlA(bytes, name) {
   return codes > 0 && named === codes;
 }
 
+// The Ctrl-A codes a drawing can't keep, by kind, in the order the note names them. A control byte after byte 1 is an
+// access code too, " an included file, and any code not named anywhere is other.
+const LEFT_OUT = { pause: 'PQ', delay: ',;.', dateTime: 'DT', access: '!@#$%^&*()', hotSpot: '~', include: '"', boardColors: 'UVX', other: 'S' };
+// An @-code: a board puts text in its place (the caller's name, a count, a column to move to). It stays typed text.
+const AT_CODE = /@[A-Za-z][A-Za-z0-9_:|.,+\\!~-]*@/g;
+
 // A mail program's .msg (Outlook's) starts with these bytes.
 const OLE = [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1];
 
@@ -73,8 +79,9 @@ function decode(bytes, name, ctrlA) {
 }
 
 export function readArtFile(bytes, name, knownBlocks) {
-  if (isXBin(bytes) || extensionOf(name) === 'xb') return readXBin(bytes, name, knownBlocks); // by its bytes, whatever the name; a .xb without them is broken
-  if (extensionOf(name) === 'bin') return readBinaryText(bytes, name);
+  const none = { ctrlA: false, leftOut: {}, atCodes: 0 }; // what an XBin or BinaryText leaves out: nothing
+  if (isXBin(bytes) || extensionOf(name) === 'xb') return { ...readXBin(bytes, name, knownBlocks), ...none }; // by its bytes, whatever the name; a .xb without them is broken
+  if (extensionOf(name) === 'bin') return { ...readBinaryText(bytes, name), ...none };
   if (extensionOf(name) === 'msg' && OLE.every((byte, k) => bytes[k] === byte)) fail(t('document.notCtrlA', { name }));
   const sauce = readSauce(bytes);
   const ctrlA = isCtrlA(bytes, name);
@@ -96,6 +103,7 @@ export function readArtFile(bytes, name, knownBlocks) {
   let pen = null; // fg and bg as a cell gets them; cleared when the colors change
   let usedE = false; // whether a Ctrl-A E came: a bright background that's always bright
   const stack = []; // the colors a Ctrl-A + kept, for its - to bring back
+  const leftOut = Object.fromEntries(Object.keys(LEFT_OUT).map((kind) => [kind, 0])); // the Ctrl-A codes left out, by kind
 
   const colsNow = () => fixed || widest;
   const tooBig = () => colsNow() > MAX_COLS || maxRow + 1 > MAX_LINES || colsNow() * (maxRow + 1) > MAX_CELLS;
@@ -208,12 +216,21 @@ export function readArtFile(bytes, name, knownBlocks) {
     }
   };
 
-  // A Ctrl-A code, by the byte after byte 1 (not its glyph). The colors and attributes change the state the escape
-  // codes do; the rest are skipped for now.
-  const ctrlACode = (code) => {
-    const c = String.fromCharCode(code ?? 0), up = c.toUpperCase();
+  const back = () => { col = Math.max(0, col - 1); pending = false; }; // a backspace, and Ctrl-A <
+  const newline = () => { col = 0; row++; pending = false; };
+
+  // A Ctrl-A code, by the byte at k after byte 1 (the byte, not its glyph). The colors and attributes change the state
+  // the escape codes do, and the cursor and screen codes move and clear as theirs do. The codes a drawing can't keep are
+  // counted by kind, the text after them reading on. Returns the last byte the code took, or -1 where the art ends: at
+  // Z, or a byte 1 with nothing after it.
+  const ctrlACode = (k) => {
+    const code = art[k];
+    if (code === undefined || code === 0x5a) return -1;
+    const c = String.fromCharCode(code), up = c.toUpperCase();
     pen = null;
-    if ('KRGYBMCW'.includes(up)) fg = { i: 'KRGYBMCW'.indexOf(up) };
+    if (code >= 128) csi([code - 127], 'C'); // cursor right, as a board sends ESC[nC
+    else if (code >= 1 && code <= 26) leftOut.access++; // an access gate; the text it gates shows
+    else if ('KRGYBMCW'.includes(up)) fg = { i: 'KRGYBMCW'.indexOf(up) };
     else if (c >= '0' && c <= '7') bg = { i: +c };
     else if (up === 'H' || c === 'F') bold = true;
     else if (up === 'I') blink = blinked = true;
@@ -221,15 +238,37 @@ export function readArtFile(bytes, name, knownBlocks) {
     else if (up === 'N') sgr([0]);
     else if (c === '+') stack.push({ fg, bg, bold, blink, inverse });
     else if (c === '-' && stack.length) ({ fg, bg, bold, blink, inverse } = stack.pop());
-    else if ((c === '-' || c === '_') && (blink || bg.i !== 0 || (c === '-' && bold))) sgr([0]); // only with something to turn off
+    else if (c === '-' || c === '_') { if (blink || bg.i !== 0 || (c === '-' && bold)) sgr([0]); } // only with something to turn off
+    else if (c === '<') back();
+    else if (c === '[') { col = 0; pending = false; } // a carriage return, never a new line as a lone CR can be
+    else if (c === ']') csi([], 'B'); // down a line, keeping the column
+    // A newline when the column is past 0. At a pending wrap the column is the last, so the wrap is taken and nothing more.
+    else if (c === '/' || c === '?') { if (pending || col > 0) newline(); if (c === '?') newline(); }
+    else if (up === 'L') csi([2], 'J');
+    else if (up === 'J') { erase(0); for (const r of lines.keys()) if (r > row) lines.delete(r); } // the height stays
+    else if (c === '>') erase(0);
+    else if (c === '\'' || (c === '`' && !(art[k + 1] >= 0x20))) csi([], 'H'); // ` is home before a control or the end
+    else if (c === '`') leftOut.hotSpot++; // a hot spot; the character after it shows
+    else if (up === 'A') put(CP437[1], 1);
+    else if (c === '"') { // an included file, its name up to \, / or a control
+      leftOut.include++;
+      while (art[k + 1] >= 0x20 && art[k + 1] <= 0x7e && art[k + 1] !== 0x5c && art[k + 1] !== 0x2f) k++;
+    } else if (!'\\zf'.includes(c)) leftOut[Object.keys(LEFT_OUT).find((kind) => LEFT_OUT[kind].includes(up)) ?? 'other']++; // \ (it only acts under 80 columns), z and f do nothing
+    return k;
   };
 
   const single = (item) => (item.length === 1 ? item.charCodeAt(0) : -1);
 
-  for (let i = 0; i < items.length; i++) {
+  let i = 0;
+  for (; i < items.length; i++) {
     const item = items[i];
     const code = single(item);
-    if (ctrlA && art[i] === 1) { ctrlACode(art[++i]); continue; }
+    if (ctrlA && art[i] === 1) {
+      const last = ctrlACode(i + 1);
+      if (last < 0) break;
+      i = last;
+      continue;
+    }
     if (code === 27) {
       if (items[i + 1] !== '[') { i++; continue; } // ESC x
       let j = i + 2, text = '';
@@ -240,10 +279,10 @@ export function readArtFile(bytes, name, knownBlocks) {
       else if (text === '?33' && (items[j] === 'h' || items[j] === 'l')) iceCode = items[j] === 'h';
       i = j;
     } else if (code === 26) break;
-    else if (code === 10 || (code === 13 && crOnly)) { col = 0; row++; pending = false; }
+    else if (code === 10 || (code === 13 && crOnly)) newline();
     else if (code === 13 || item === '\r\n') { col = 0; pending = false; if (item === '\r\n') { row++; } }
     else if (code === 9) { col = clampCol((col & ~7) + 8); pending = false; }
-    else if (code === 8) { col = Math.max(0, col - 1); pending = false; }
+    else if (code === 8) back();
     else if (code === 7) continue;
     else {
       const width = cp437 ? 1 : cellWidth(item);
@@ -266,5 +305,8 @@ export function readArtFile(bytes, name, knownBlocks) {
   // CP437 one is on with ESC[?33h, else off when it blinks, as on DOS, and on when it never does (nothing in it blinks
   // either way).
   const iceColors = usedE || (sauce ? sauce.iceColors : !cp437 || (iceCode ?? !blinked));
-  return { cols, rows, cells, sauce, palette: ['cga', 'vga', 'none'][depth], notUtf8, iceColors, text: !cp437, ctrlA }; // text: read as UTF-8, so its characters are text (BitmapFont.fromText), not bytes
+  // What the note on opening says: the kinds left out (only those seen), and the @-codes in the art, up to where it ended.
+  const left = Object.fromEntries(Object.entries(leftOut).filter(([, n]) => n));
+  const atCodes = ctrlA ? (items.slice(0, i).join('').match(AT_CODE) ?? []).length : 0;
+  return { cols, rows, cells, sauce, palette: ['cga', 'vga', 'none'][depth], notUtf8, iceColors, text: !cp437, ctrlA, leftOut: left, atCodes }; // text: read as UTF-8, so its characters are text (BitmapFont.fromText), not bytes
 }
