@@ -1,5 +1,5 @@
 // A plugin's script (docs/plugins.md): hashed, imported from a blob: address, and its default export's solvers, brushes,
-// shapes and filters checked and frozen. A script imports nothing, so one blob is the whole module.
+// shapes, filters and formats checked and frozen. A script imports nothing, so one blob is the whole module.
 import { ManifestError, plainText, API_LEVEL } from './manifest.js';
 import { isWideChar, MAX_COLS } from '@/lib/Cells';
 import { ART_EXTENSIONS } from '@/lib/ArtFile';
@@ -11,7 +11,7 @@ export { sha256 };
 export const MOST_REACH = 4;
 const MOST_EACH = 8, MOST_OUTLINES = 200, MOST_POINTS = 500, MOST_OPTIONS = 12, MOST_CHOICES = 20, MOST_NAME = 40, MOST_CHARS = 32, MOST_SHADER = 64 * 1024;
 const STYLES = ['ansi', 'colorAscii', 'ascii'];
-// A solver's, brush's, shape's or filter's id in its plugin: 1 to 40 lowercase letters, digits and hyphens, the first and
+// A solver's, brush's, shape's, filter's or format's id in its plugin: 1 to 40 lowercase letters, digits and hyphens, the first and
 // the last a letter or a digit.
 export const ID = /^(?=.{1,40}$)[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/;
 const MOST_COPY = 1000; // a longer array is over every cap; not walked (undefined fills, which no check passes)
@@ -251,9 +251,8 @@ const section = (value, at) => {
   if (!isObject(value)) throw shape(at);
   return value;
 };
-// One of a few words, the first of `words` when left out.
+// One of a few words.
 const oneOf = (value, words, at) => {
-  if (value === undefined) return words[0];
   if (typeof value !== 'string' || !words.includes(value)) throw shape(at);
   return value;
 };
@@ -261,12 +260,12 @@ const oneOf = (value, words, at) => {
 function readReader(raw, at) {
   const { text: kind, width, starts: rawStarts, begin, code, end } = pick(raw, ['text', 'width', 'starts', 'begin', 'code', 'end'], at);
   const encoding = oneOf(kind, ['either', 'cp437', 'utf8'], `${at}.text`);
-  if (width !== undefined && !(Number.isInteger(width) && width >= 0 && width <= MAX_COLS)) throw shape(`${at}.width`);
+  if (!(Number.isInteger(width) && width >= 0 && width <= MAX_COLS)) throw shape(`${at}.width`);
   const starts = copy(rawStarts);
   const most = encoding === 'cp437' ? 255 : 127;
   if (!starts || !starts.length || starts.length > MOST_STARTS || !starts.every((byte) => Number.isInteger(byte) && byte >= 0 && byte <= most)) throw shape(`${at}.starts`);
   return Object.freeze({
-    text: encoding, width: width ?? 0, starts: Object.freeze(starts),
+    text: encoding, width, starts: Object.freeze(starts),
     begin: fn(begin, `${at}.begin`, true), code: fn(code, `${at}.code`), end: fn(end, `${at}.end`, true),
   });
 }
@@ -283,7 +282,7 @@ function readWriter(raw, at) {
     if (keys.length > MOST_CHARS) throw shape(`${at}.chars`);
     for (const key of keys) {
       const bytes = copy(fields.chars[key]);
-      if ([...key].length !== 1 || isWideChar(key) || !bytes || !bytes.length || bytes.length > MOST_CHAR_BYTES
+      if ([...key].length !== 1 || /\p{Cc}|\p{M}/u.test(key) || isWideChar(key) || !bytes || !bytes.length || bytes.length > MOST_CHAR_BYTES
         || !bytes.every((byte) => Number.isInteger(byte) && byte >= 0 && byte <= 255)) throw shape(`${at}.chars`);
       chars[key] = Object.freeze(bytes);
     }
@@ -293,7 +292,7 @@ function readWriter(raw, at) {
     if (option.kind !== 'checkbox' && option.kind !== 'choice') throw shape(`${at}.options[${i}]`);
   });
   return Object.freeze({
-    colors: oneOf(fields.colors, ['any', 'cga', 'vga'], `${at}.colors`), text: encoding, blink: fields.blink ?? false, sauce,
+    colors: oneOf(fields.colors, ['cga', 'vga', 'any'], `${at}.colors`), text: encoding, blink: fields.blink ?? false, sauce,
     chars: Object.freeze(chars), cannot: readChars(fields.cannot, `${at}.cannot`),
     start: fn(fields.start, `${at}.start`, true), color: fn(fields.color, `${at}.color`), lineEnd: fn(fields.lineEnd, `${at}.lineEnd`),
     end: fn(fields.end, `${at}.end`, true), notes: fn(fields.notes, `${at}.notes`, true), options,

@@ -339,7 +339,7 @@ other id takes hyphens; one of its kind among the item's options), a
   filter's. It shows as a swatch; in the settings column the colors that come right
   after a slider, one after another, sit beside it, as Edges has its color (both of Aberration's sit by Distance).
 
-Where the values are kept depends on the kind: a solver's for each layer, saved with the drawing; a filter's with the
+A format's options are under `write.options`, and only `checkbox` and `choice` (a slider or a color is refused). Where the values are kept depends on the kind: a solver's for each layer, saved with the drawing; a filter's with the
 drawing; a brush's and a shape's in this browser, for each brush and each shape, and not in the drawing. A value kept
 that no longer fits (a new version changed a range or the choices) is the option's default; what a new version can
 change without changing people's drawings is in [A new version of a plugin](#a-new-version-of-a-plugin).
@@ -885,8 +885,8 @@ A `claims` that throws, or answers with something else, is a failure ([When a fo
 
 | Field | What it is | Rules |
 |---|---|---|
-| `text` | How the bytes are text. | `'cp437'`, `'utf8'` or `'either'` (Phosphor's own rule, as for a plain `.asc`: UTF-8 when the file is, else CP437). The default is `'either'`. |
-| `width` | The width of a line when the file's SAUCE record doesn't say. | 1 to 300, or 0 for the widest line. The default is 0. |
+| `text` | How the bytes are text. | `'cp437'`, `'utf8'` or `'either'` (Phosphor's own rule, as for a plain `.asc`: UTF-8 when the file has a UTF-8 sequence in it, else CP437). Required. |
+| `width` | The width of a line when the file's SAUCE record doesn't say. | 1 to 300, or 0 for the widest line. Required. |
 | `starts` | The bytes that start a code. | 1 to 16 whole numbers, 0 to 255, and 0 to 127 unless `text` is `'cp437'`. Required. |
 | `begin(file)` | Called once, before the first byte. | Optional. |
 | `code(file, at)` | Called at each byte in `starts`. | Required. |
@@ -902,9 +902,11 @@ Each call is a plain function, so `this` is undefined. `begin`, `code` and `end`
 - `file.own`: an empty object that is yours, to keep what this file needs (Ctrl-A keeps its color stack and its counts).
 - `file.terminal`: the terminal, below.
 
-With `text: 'either'`, `starts` are compared with characters, not bytes. A file that isn't UTF-8 falls back to CP437
-and is compared as glyphs, so `starts: [1]` matches byte 1 only in a format whose `text` is `'cp437'`; in the other
-cases byte 1 is the glyph ☺, which isn't 1. Use `'cp437'` for a format that starts its codes with a control byte.
+Under `'cp437'`, `starts` are compared with bytes. Under `'utf8'` and `'either'` they're compared with characters, each
+one a character on its own: a CR in a CR LF is one with the LF, so `starts: [13]` never matches it. A file read under
+`'either'` that has no UTF-8 sequence in it, plain ASCII included, falls back to CP437, where every byte but the
+controls is its glyph, so byte 1 is ☺ and no longer matches `starts: [1]`. Use `'cp437'` for a format whose codes
+start with a control byte.
 
 Phosphor reads everything else as it reads any art file: escape codes, tabs, backspace, carriage returns and line feeds,
 and Ctrl-Z, which still ends the art. A byte of `starts` goes to `code` instead, and what it says it took isn't put on the grid unless
@@ -948,15 +950,15 @@ passes.
 
 | Field | What it is | Rules |
 |---|---|---|
-| `colors` | The palette it can write. | `'cga'` (the 16), `'vga'` (256) or `'any'`. The default is `'any'`. |
-| `text` | How characters become bytes. | `'cp437'` or `'utf8'`. The default is `'cp437'`. |
+| `colors` | The palette it can write. | `'cga'` (the 16), `'vga'` (256) or `'any'`. Required. |
+| `text` | How characters become bytes. | `'cp437'` or `'utf8'`. Required. |
 | `blink` | Whether a bright background is written as blink. | True or false; the default is false. When it is true the Export dialog doesn't warn about steady cells. |
 | `sauce` | Offers **Include SAUCE**: a record of SAUCE's `'ascii'` or `'ansi'` file type. | Optional. |
-| `chars` | Characters written as bytes of their own. | Optional; up to 32 characters, each one character and one column wide, each 1 to 8 bytes, 0 to 255. |
-| `cannot` | Characters it can't write. | Optional; up to 32 characters. |
+| `chars` | Characters written as bytes of their own. | Optional; up to 32 characters, each one character, one column wide and not a control character or a mark, each 1 to 8 bytes, 0 to 255. |
+| `cannot` | Characters it can't write. | Optional; up to 32 characters. A control character, a mark or a wide character is refused, naming the character, as in a solver's `chars`. |
 | `start`, `color`, `lineEnd`, `end` | What it writes between the cells. | `color` and `lineEnd` are required. |
 | `notes(drawing)` | Words the Export dialog shows when the format is picked. | Optional. |
-| `options` | What the person can set in the Export dialog. | Up to 12, `checkbox` or `choice` only ([Options](#options)). Not kept. |
+| `options` | What the person can set in the Export dialog. | Up to 12, `checkbox` or `choice` only ([Options](#options)), under `write.options`. Not kept. |
 
 Phosphor writes the cells. For each, in order:
 

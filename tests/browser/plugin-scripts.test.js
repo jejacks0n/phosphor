@@ -322,3 +322,14 @@ test('pick takes a .zip; pickFolder keeps the folder\'s handle for Reload', asyn
     await remove();
   }
 });
+
+test('a script with formats under a level 2 manifest is refused at formats, as the store reads it at the manifest\'s level', async () => {
+  const formats = `export default { formats: [{ id: 'f', name: 'F', extensions: ['xyz'], read: { text: 'cp437', width: 0, starts: [1], code: () => -1 } }] };`;
+  const level = async (phosphor) => store.read(pkg(manifest((raw) => { raw.phosphor = phosphor; }), formats));
+  const two = await level(2);
+  await expect(store.install(two.manifest, { script: two.script })).rejects.toMatchObject({ userMessage: expect.stringContaining('formats') });
+  expect(store.plugins.find((plugin) => plugin.id === ID)).toBeUndefined();
+  const three = await level(3);
+  await store.install(three.manifest, { script: three.script });
+  expect(store.plugins.find((plugin) => plugin.id === ID)).toBeDefined();
+});
