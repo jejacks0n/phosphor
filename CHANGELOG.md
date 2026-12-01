@@ -6,6 +6,10 @@ under Unreleased.
 
 ## Unreleased
 
+### Fixed
+
+- About spells Phosphor's name right: its last paragraph said "Phosphore".
+
 ## 0.9.0-beta (2026-11-30)
 
 ### Added
