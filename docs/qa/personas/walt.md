@@ -356,6 +356,17 @@ long file (time the reload), and press Back from a fresh start screen.
   the dialog lists `漢` (becoming `?`) and not `•`.
 - Rated: yes, wants Cmd+O
 
+### 25a. Export a Synchronet Ctrl-A file and open it again
+- Does: on a CGA drawing with a bright background, exports Synchronet Ctrl-A (Export, then Synchronet Ctrl-A) once as
+  `.msg`, then again as `.asc` picked from the dropdown where the extension shows, and opens each again. Then types
+  `menu.asc` as the name and looks at the dropdown, and switches the Color palette to VGA and looks at Synchronet
+  Ctrl-A again.
+- Expects: both files open as the same drawing; the dropdown offers `.msg` and `.asc`, `.msg` first, and typing the
+  name `menu.asc` picks `.asc` and leaves the file named `menu.asc`; with iCE colors on, the dialog says an older board
+  shows bright backgrounds plain; on VGA the Export button is off and the dialog says Synchronet Ctrl-A holds the 16
+  CGA colors alone.
+- Rated: yes, wants Cmd+O
+
 ### 26. Files over the limits are refused
 - Does: makes a 300 by 1,700 file and a 301 by 100 file with `files.makeLongAns`, and with unsaved work drops each on
   his open drawing.

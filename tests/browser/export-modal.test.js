@@ -713,3 +713,105 @@ test('lists Synchronet Ctrl-A after BinaryText as .msg, refusing a palette but C
     unmount();
   }
 });
+
+// Synchronet Ctrl-A's extension: a format with two offers them where the extension shows, the others show it as text.
+const ctrlaDrawing = async () => {
+  const made = await drawing();
+  made.project.quantize = 'cga';
+  await settle(made.project);
+  return made;
+};
+const typeName = async (modal, text) => {
+  const input = modal.querySelector('.filename-input');
+  await userEvent.clear(input);
+  await userEvent.type(input, text);
+};
+
+test('a format with two extensions offers them where the extension shows; one with a single extension shows it as text', async () => {
+  const { project } = await ctrlaDrawing();
+  const exported = vi.spyOn(project, 'exportFile').mockResolvedValue();
+  const { closed, unmount } = mountModal();
+  try {
+    const modal = document.querySelector('.modal-dialog');
+    expect(modal.querySelector('.filename-row select')).toBeNull();
+    expect(modal.querySelector('.filename-ext').textContent).toBe('.ans');
+    await pick(modal, 'Synchronet Ctrl-A');
+    const select = modal.querySelector('.filename-row select.filename-ext');
+    expect([...select.options].map((o) => o.textContent.trim())).toEqual(['.msg', '.asc']);
+    expect(select.value).toBe('msg');
+    expect(select.getAttribute('aria-label')).toBe('File extension');
+    await userEvent.selectOptions(select, 'asc');
+    await typeName(modal, 'menu');
+    modal.querySelector('button[type=submit]').click();
+    await vi.waitUntil(() => closed.mock.calls.length, PATIENT);
+    expect(exported).toHaveBeenCalledWith('ctrla', expect.objectContaining({ filename: 'menu', extension: 'asc' }));
+  } finally {
+    unmount();
+  }
+});
+
+test('typing a name that ends in the format\'s other extension picks it, whatever its case', async () => {
+  const { project } = await ctrlaDrawing();
+  const exported = vi.spyOn(project, 'exportFile').mockResolvedValue();
+  const { closed, unmount } = mountModal();
+  try {
+    const modal = document.querySelector('.modal-dialog');
+    await pick(modal, 'Synchronet Ctrl-A');
+    await typeName(modal, 'MAIN.ASC');
+    await nextTick();
+    expect(modal.querySelector('.filename-row select').value).toBe('asc');
+    modal.querySelector('button[type=submit]').click();
+    await vi.waitUntil(() => closed.mock.calls.length, PATIENT);
+    expect(exported).toHaveBeenCalledWith('ctrla', expect.objectContaining({ filename: 'MAIN', extension: 'asc' }));
+  } finally {
+    unmount();
+  }
+});
+
+test('picking another format puts the extension back to that format\'s own', async () => {
+  await ctrlaDrawing();
+  const { unmount } = mountModal();
+  try {
+    const modal = document.querySelector('.modal-dialog');
+    await pick(modal, 'Synchronet Ctrl-A');
+    await userEvent.selectOptions(modal.querySelector('.filename-row select'), 'asc');
+    await pick(modal, 'ANS');
+    await pick(modal, 'Synchronet Ctrl-A');
+    expect(modal.querySelector('.filename-row select').value).toBe('msg');
+  } finally {
+    unmount();
+  }
+});
+
+test('bright backgrounds with iCE colors on get a note about older boards; without either, none', async () => {
+  const { project } = await ctrlaDrawing();
+  project.typeAt(3, 1, 'B', { fg: '#ffffff', bg: '#5555ff' }); // CGA's bright blue
+  project.commitEdit();
+  project.sauceIceColors = true;
+  await settle(project);
+  const { unmount } = mountModal();
+  try {
+    const modal = document.querySelector('.modal-dialog');
+    expect(modal.querySelector('.note.ctrla-bright')).toBeNull(); // another format picked
+    await pick(modal, 'Synchronet Ctrl-A');
+    expect(modal.querySelector('.note.ctrla-bright').textContent).toBe('An older Synchronet board ignores the bright-background code, so this drawing\'s bright backgrounds show as plain ones there.');
+    project.sauceIceColors = false;
+    await pick(modal, 'ANS');
+    await pick(modal, 'Synchronet Ctrl-A');
+    expect(modal.querySelector('.note.ctrla-bright')).toBeNull();
+  } finally {
+    unmount();
+  }
+  project.sauceIceColors = true;
+  project.typeAt(3, 1, 'B', { fg: '#ffffff', bg: '#0000aa' }); // a dark one in its place
+  project.commitEdit();
+  await settle(project);
+  const again = mountModal();
+  try {
+    const modal = document.querySelector('.modal-dialog:last-of-type') ?? document.querySelector('.modal-dialog');
+    await pick(modal, 'Synchronet Ctrl-A');
+    expect(modal.querySelector('.note.ctrla-bright')).toBeNull();
+  } finally {
+    again.unmount();
+  }
+});
