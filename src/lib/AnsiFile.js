@@ -53,18 +53,33 @@ export class CellWriter {
   #colorMode;
   #active = { fg: { hex: null }, bg: { hex: null }, blink: false, bold: false };
   #leadAsSpace = false;
+  #ctrlA;
+  #ice;
 
-  constructor({ utf8 = false, colorMode = 'none', iceColors = true } = {}) {
+  // ctrlA: a Synchronet Ctrl-A file, whose colors are CGA's 16 and whose characters are CP437, said in Ctrl-A codes.
+  constructor({ utf8 = false, colorMode = 'none', iceColors = true, ctrlA = false } = {}) {
+    if (ctrlA) { utf8 = false; colorMode = 'cga'; }
     this.#utf8 = utf8;
     this.#colorMode = colorMode;
+    this.#ctrlA = ctrlA;
+    this.#ice = iceColors;
     this.sgr = this.sgr.bind(this);
     // CGA in CP437 writes a bright background as blink (5). With iCE colors, SAUCE's flag says to show it bright, and
     // ESC[?33h says the same to a viewer that ignores SAUCE but knows it (SyncTERM, some BBS terminals); without, both
     // leave it blinking, so the record and the code never disagree.
-    if (colorMode === 'cga' && !utf8 && iceColors) this.output.pushAll(toBytes('\x1b[?33h'));
+    if (colorMode === 'cga' && !utf8 && iceColors && !ctrlA) this.output.pushAll(toBytes('\x1b[?33h'));
   }
 
+  // In a Ctrl-A file each SGR number is byte 1 and a letter: N reset, H bright, E bright background (I, blinking,
+  // without iCE colors), K R G Y B M C W the foregrounds, 0-7 the backgrounds.
   sgr(...codes) {
+    if (this.#ctrlA) {
+      for (const code of codes) {
+        const letter = code === 0 ? 'N' : code === 1 ? 'H' : code === 5 ? (this.#ice ? 'E' : 'I') : code < 40 ? 'KRGYBMCW'[code - 30] : code - 40;
+        this.output.push(1, String(letter).charCodeAt(0));
+      }
+      return;
+    }
     this.output.push(27, 91, ...toBytes(codes.join(';')), 109);
   }
 
@@ -115,6 +130,7 @@ export class CellWriter {
     }
 
     if (utf8) this.output.pushAll(utf8Of(char));
+    else if (this.#ctrlA && char === '\u263a') this.output.push(1, 0x41); // a byte 1 would take the next character as its code
     else this.output.push(AnsiFile.unicodeToCP437(char));
   }
 
@@ -265,17 +281,18 @@ export class AnsiFile {
     return new Blob([this.#asBytes(opts)], { type: 'application/octet-stream' });
   }
 
-  #asBytes({ utf8 = false, colorMode = 'none', iceColors = true, sauce = null } = {}) {
+  #asBytes({ utf8 = false, colorMode = 'none', iceColors = true, sauce = null, ctrlA = false } = {}) {
     // A viewer that ignores SAUCE wraps at 80 columns, so narrower .ans rows end in CR LF too.
     const lineFeeds = utf8 || this.cols < 80;
-    const writer = new CellWriter({ utf8, colorMode, iceColors });
+    const writer = new CellWriter({ utf8, colorMode, iceColors, ctrlA });
     writer.sgr(0);
 
     for (let y = 0; y < this.rows; y++) {
       for (let x = 0; x < this.cols; x++) {
-        if (lineFeeds && x === 0 && y > 0) {
+        if ((lineFeeds || ctrlA) && x === 0 && y > 0) {
           writer.sgr(0);
-          writer.output.push(13, 10);
+          if (ctrlA && this.cols >= 80) writer.output.push(1, 0x2f);
+          else writer.output.push(13, 10);
           writer.forgetColors();
         }
         const cell = this.cells[y * this.cols + x];
@@ -283,6 +300,15 @@ export class AnsiFile {
       }
     }
 
+    if (ctrlA) {
+      // Every row, the last too, ends in a reset and a line end: CR LF, or ^A/ where a board would wrap on its own.
+      writer.sgr(0);
+      if (this.cols < 80) writer.output.push(13, 10);
+      else writer.output.push(1, 0x2f);
+      // ^AZ ends the art before the record, so a board that doesn't know SAUCE doesn't show it.
+      if (sauce !== false) writer.output.push(1, 0x5a);
+      return this.#appendSauce(writer.output.bytes, sauce, 0);
+    }
     writer.sgr(0);
     if (utf8) writer.output.push(13, 10);
 
