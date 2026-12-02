@@ -122,7 +122,8 @@ hash addresses instead, and the desktop app always has them. The end-to-end test
   `solvers.js`, the registry of a script's parts (its solvers, brushes, shapes and filters by ref), the layer's options
   and the stand-ins; `filters.js`, a filter's values as a drawing keeps them (`filterOptions`) and the settings column's
   groups; `hangMark.js`, the mark a script leaves while it runs, so a plugin that froze the page starts off next time;
-  `themes.js`, a theme value naming a plugin's theme, what it resolves to, the copy kept for `index.html`'s first paint,
+  `words.js`, a plugin's words by language shown in the app's language (`shownWords`; `readWords`, which reads them, is in
+  `manifest.js` beside `plainText`); `themes.js`, a theme value naming a plugin's theme, what it resolves to, the copy kept for `index.html`'s first paint,
   `?plugins=off`; `storage.js`, the IndexedDB records), `src/lib/PluginSolve.js` (a plugin solver's passes in
   JavaScript, the reference its shader must agree with; its shader's side is in `src/lib/ShapeMatcher.js`, and the
   agreement check in `src/document/Renderer.js`), `src/tools/pluginBrush.js` (a plugin brush as a tool, and a stroke's

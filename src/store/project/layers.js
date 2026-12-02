@@ -21,6 +21,7 @@ import { useWorkspaceStore } from '@/store/WorkspaceStore.js';
 import { t } from '@/i18n';
 import { toast } from '@/composables/useToast';
 import { isSolverRef, optionValues, pluginOfSolver, solverFor } from '@/plugins/solvers.js';
+import { shownWords } from '@/plugins/words.js';
 
 // id's layer with changes made, or no change when there's no such layer.
 function changed(store, id, patch) {
@@ -37,10 +38,11 @@ const pick = (from, keys) => Object.fromEntries(keys.map((key) => [key, from[key
 
 // A plugin solver a layer chose, named in the drawing's solverNames as it is now (the solver's name and its plugin's), the
 // latest last, so the drawing can say what to install where the plugin isn't. One that isn't here has no names to give.
+// Each is kept as shown in the app's language then (shownWords), a plain string.
 function nameSolver(store, ref) {
   const def = solverFor(ref)?.def, record = usePluginStore().plugins.find((each) => each.id === pluginOfSolver(ref));
   if (!def || !record) return;
-  const entry = { name: def.name, plugin: record.manifest.name }, { [ref]: was, ...rest } = store.solverNames;
+  const entry = { name: shownWords(def.name), plugin: shownWords(record.manifest.name) }, { [ref]: was, ...rest } = store.solverNames;
   if (was && sameSetting(was, entry) && Object.keys(store.solverNames).at(-1) === ref) return;
   store.solverNames = Object.fromEntries([...Object.entries(rest), [ref, entry]].slice(-MOST_SOLVER_NAMES));
 }

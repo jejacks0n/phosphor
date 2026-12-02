@@ -1,12 +1,12 @@
 // A plugin's brushes as tools: slots, order, keys, options kept in the browser, rooms (tools/index.js, pluginBrush.js).
-import { test, expect, afterEach, beforeAll, afterAll, vi } from 'vitest';
+import { test, expect, afterEach, beforeAll, afterAll, vi, onTestFinished } from 'vitest';
 import { page } from 'vitest/browser';
 import { createApp, h, nextTick } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import { useWorkspaceStore } from '@/store/WorkspaceStore';
 import { createTestApp, settle } from '../support/app.js';
 import { onPlugin as onPluginIn } from '../support/pluginSolvers.js';
-import { i18n } from '@/i18n';
+import { i18n, locale } from '@/i18n';
 import EditToolbar from '@/components/EditToolbar.vue';
 import ShortcutsDialog from '@/components/ShortcutsDialog.vue';
 import { getTool, toolSlots, pluginTools } from '@/tools';
@@ -71,6 +71,23 @@ test('a brush has a slot after the built-ins in PIXEL and ANSI, not in VECTOR', 
   expect(toolSlots('vector', app.project).some((slot) => slot.id === ref)).toBe(false);
   expect(getTool(ref).title).toBe('Smear (Midnight)');
   expect(getTool(ref).mirrors).toBe(true); // mirror mode lays its strokes on both sides
+});
+
+// Words by language: a brush's tooltip, and its options' names and choices, follow the app's language.
+test('a brush\'s title and options are in the app\'s language, changing with it', async () => {
+  onTestFinished(() => { locale.value = 'en'; });
+  await start('input');
+  const options = [{ id: 'mode', kind: 'choice', name: { en: 'Mode', fr: 'Mode de mélange' }, choices: [{ en: 'Drag', fr: 'Tirer' }, 'Spread'], default: 0 }];
+  const [ref] = (await onPlugin({ brushes: [brush({ name: { en: 'Smear', fr: 'Étaler' }, size: null, options })] })).brushes;
+  expect(getTool(ref).title).toBe('Smear (Midnight)');
+  expect(getTool(ref).options[0]).toMatchObject({ label: 'Mode', choices: [{ label: 'Drag' }, { label: 'Spread' }] });
+  locale.value = 'fr';
+  await nextTick();
+  expect(getTool(ref).title).toBe(t('tools.pluginTitle', { name: 'Étaler', plugin: 'Midnight' }));
+  expect(getTool(ref).options[0]).toMatchObject({ label: 'Mode de mélange', choices: [{ label: 'Tirer' }, { label: 'Spread' }] });
+  locale.value = 'en';
+  await nextTick();
+  expect(getTool(ref).title).toBe('Smear (Midnight)');
 });
 
 test('two plugins come in the Plugins dialog order, whatever they registered in', async () => {

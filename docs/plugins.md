@@ -36,8 +36,10 @@ Phosphor goes to that theme's base: Dark or Light.
 
 **Marketplace** is a grid of cards, one for each plugin on the list. A card has a band of art at the top (the plugin's
 `preview`, or its theme's colors, or nothing), then its name, version, author (or Official), a description cut to two
-lines, what it adds, and a button. Type in **Search plugins** to narrow the cards, and use the **Show** menu to see All,
-Official, Themes or Scripts. Scripts is every plugin with a script: a card is made from the manifest alone, which names
+lines, what it adds, and a button. Official plugins come first, then the rest, each by the name shown. A plugin that
+gives its words in several languages ([Words by language](#words-by-language)) shows them in yours. Type in **Search
+plugins** to narrow the cards (it finds a plugin by its words in any of its languages), and use the **Show** menu to see
+All, Official, Themes or Scripts. Scripts is every plugin with a script: a card is made from the manifest alone, which names
 the script but not what's in it, so it can't tell a solver from a brush.
 
 The list is loaded once a visit, the first time you open the dialog. If it can't be loaded, the tab says so and offers
@@ -174,15 +176,15 @@ The fields:
 
 | Field | What it is | Rules |
 |---|---|---|
-| `phosphor` | The plugin API level the plugin needs ([Levels](#levels)). | `1`, or `2` for a theme with `fonts`. A level higher than this Phosphor's is refused: "This plugin was made for a newer Phosphor." |
+| `phosphor` | The plugin API level the plugin needs ([Levels](#levels)). | `1`, `2` for a theme with `fonts`, or `3` for words by language or a script's `formats`. A level higher than this Phosphor's is refused: "This plugin was made for a newer Phosphor." |
 | `id` | Who made it and what it is: `author.name`. The same id installed again replaces the plugin. | Lowercase letters, digits and hyphens on each side of one dot, each side beginning and ending with a letter or a digit; 64 characters at most. |
-| `name` | The plugin's name, as the dialog shows it. | Required; 60 characters at most. |
+| `name` | The plugin's name, as the dialog shows it. | Required; 60 characters at most. May be [words by language](#words-by-language). |
 | `version` | Its version, in [semver](https://semver.org) (`1.0.0`, `1.1.0-beta`). | Required, without a `v` and without build metadata (`1.0.0+5` is refused). |
 | `author` | Who made it. | Required; 60 characters at most. |
-| `description` | A line about it. | Optional; 300 characters at most. |
+| `description` | A line about it. | Optional; 300 characters at most. May be [words by language](#words-by-language). |
 | `homepage` | Where to read about it, linked from the dialog. | Optional; `https://` only; 200 characters at most. |
 | `license` | Its license, for example `MIT`. | Optional; 40 characters at most. |
-| `preview` | Up to three short lines shown as text on the art band of its Marketplace card. | Optional; 3 lines at most (split on a new line), 24 characters each, each line plain text (below). Shown as text, never as markup. |
+| `preview` | Up to three short lines shown as text on the art band of its Marketplace card. | Optional; 3 lines at most (split on a new line), 24 characters each, each line plain text (below). Shown as text, never as markup. May be [words by language](#words-by-language), each language's within these rules. |
 | `themes` | The themes it adds. | At most 20. A plugin has themes, a script, or both; with neither it's refused ("This plugin adds nothing this Phosphor can use."). |
 | `script` | The script that adds solvers, brushes, shapes and filters ([Writing a script](#writing-a-script)). | Optional; a relative path to a `.js` or `.mjs` file inside the plugin's folder (or .zip), going up (`..`), `.` and empty folders (`a//b.js`) not allowed; 1 MB at most. |
 
@@ -191,7 +193,7 @@ Each theme:
 | Field | What it is | Rules |
 |---|---|---|
 | `id` | The theme's own name in the plugin. | Lowercase letters, digits and hyphens, beginning and ending with a letter or a digit; 40 characters at most; one of its kind in the plugin. |
-| `name` | The theme's name, as the select shows it. | Required; 40 characters at most. |
+| `name` | The theme's name, as the select shows it. | Required; 40 characters at most. May be [words by language](#words-by-language). |
 | `base` | `dark` or `light`: Phosphor's own theme under it, which gives every color it doesn't set, and the theme Phosphor goes to when this one isn't there. | `dark` or `light`. |
 | `colors` | The colors it sets. | Each key is one of the color slots below; each value a hex color: `#rgb`, `#rrggbb` or `#rrggbbaa`. |
 | `fonts` | The interface's faces and the size of its words ([A theme's fonts](#a-themes-fonts)). | Optional; level 2. |
@@ -258,19 +260,48 @@ the cursor), whatever the theme. Bigger words need room: Phosphor's panels are l
 colors.
 
 A plugin's words (`name`, `author`, `description`, `license`, a theme's `name`, and in a script every `name` and
-choice) are plain text on one line, in any language: no line breaks, no control characters, and none of the marks that
+choice, each language's for [words by language](#words-by-language)) are plain text on one line, in any language: no line breaks, no control characters, and none of the marks that
 turn text's direction around (U+200E, U+200F, U+061C, U+202A to U+202E, U+2066 to U+2069). A word that has one refuses
 the plugin, naming the field.
 
 A key that isn't a slot, or a value that isn't hex, refuses the whole manifest, and the dialog names it. A field
 Phosphor doesn't know refuses it too ("The manifest has a field this Phosphor doesn't know: “font”."), in the manifest
 and in a theme: nothing of a plugin is quietly left out ([Levels](#levels)). The file can be 64 KB at most. Every word in it is shown as you wrote it, as text: never as
-markup, and never translated.
+markup, and never translated by Phosphor. To have it shown in more than one language, give it in each
+([Words by language](#words-by-language)).
+
+### Words by language
+
+Every word a plugin shows may be a plain string, or an object of languages, each to its words, the first the fallback:
+
+```json
+"name": { "en": "Smear", "fr": "Étaler", "pt-BR": "Borrar" }
+```
+
+- **Where:** the manifest's `name`, `description` and `preview`, a theme's `name`, and in a script every `name` (a
+  solver's, brush's, shape's, filter's or format's), every option's `name` and each of a choice's `choices`. Not `author`
+  or `license`, and not an `id`.
+- **The languages:** 1 to 20, each a language tag in its usual form: two or three lowercase letters, then any number of
+  parts of 2 to 8 letters or digits, each after a hyphen (`en`, `fr`, `fr-CA`, `zh-Hant`). Any other key refuses the
+  plugin at the field.
+- **Each language's words** keep the field's own rules: plain text (below), the field's length, a preview's three lines.
+- **What's shown:** the words of the language Phosphor is shown in, else those of a language that shares its first part
+  (`fr` for `fr-CA`, `fr-CA` for `fr`), else the first given. Phosphor shows them again in the new language when it
+  changes, the Plugins dialog's rows and the Marketplace's cards sorted again by the names shown.
+- **What a drawing keeps:** a name kept with a drawing (a solver's and its plugin's, a filter's, for a drawing opened
+  where the plugin isn't) is the one shown when it was kept, one string. The file holds no languages.
+- **Level 3:** a plugin that gives any words this way names `"phosphor": 3`. Below it, an object is refused at its
+  field ("The manifest's “name” is missing or isn't right."), as a Phosphor from before level 3 would refuse it.
+
+Words a script builds while it runs are its own: a format's refusal from `claims`, `end`'s `note` and `notes`. It's handed
+the language Phosphor is shown in (`file.language`, `info.language`, the argument's `language`) and builds them in it;
+JavaScript's `Intl.PluralRules` and `Intl.ListFormat` do plurals and lists.
 
 ### Levels
 
 `phosphor` is the level of the plugin API a plugin needs. Everything on this page is level 1 but a theme's `fonts` and the
-`checkerboard` slot, which came in at level 2, and a script's `formats`, which came in at level 3. When a later Phosphor adds
+`checkerboard` slot, which came in at level 2, and a script's `formats` and [words by language](#words-by-language), which
+came in at level 3. When a later Phosphor adds
 something a plugin can use (a field in the manifest, a color slot, a new kind of option, a call a script is handed), the
 level goes up by one, and this page says which level each thing came in at. Name the lowest level that has everything
 your plugin uses:
@@ -279,6 +310,7 @@ your plugin uses:
 - A Phosphor from before your level refuses the plugin ("This plugin was made for a newer Phosphor.") and leaves it out
   of its Marketplace. It never installs part of a plugin.
 - A script that has `formats` and names a level below 3 is refused at `formats`, as any field Phosphor doesn't know is.
+  Words by language below level 3 are refused at their field.
 - A field Phosphor doesn't know refuses the plugin at any level, in the manifest and in the script, naming it. So a
   misspelled field is told, not ignored, and something from a newer level can't be used under an older number.
 
@@ -313,7 +345,8 @@ read once, when the script is loaded, and anything that isn't the shape refuses 
 plugin's script has a problem at “brushes[0].icon”."). A field Phosphor doesn't know is refused the same way, wherever
 it is: a list beside the five (“tools”), a field of a solver, brush, shape, filter or format (“brushes[0].cursor”), of an option
 (“solvers[0].options[0].help”, or a slider's `choices`) or of a shader (“solvers[0].shader.common”). A plugin's words are shown as you wrote them, as text, and never
-translated.
+translated by Phosphor; a `name`, an option's `name` and a choice may be given in several languages ([Words by
+language](#words-by-language)).
 
 While a plugin is off, or Phosphor is started with `plugins=off`, nothing of its script is offered. In a room only formats are:
 rooms don't use plugin solvers, brushes, shapes or filters ([In a room](#in-a-room)).

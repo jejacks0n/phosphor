@@ -5,6 +5,7 @@
 import { isSolverRef, optionValues, pluginOfSolver, solverRef } from './solvers.js';
 import { ID, OPTION_ID } from './script.js';
 import { goodPluginId, plainText } from './manifest.js';
+import { shownWords } from './words.js';
 
 const MOST_ENTRIES = 64, MOST_VALUES = 12, MOST_NAME = 40;
 const HEX = /^#[0-9a-f]{6}$/;
@@ -65,7 +66,8 @@ function stateOf(ref, def, values, { pluginState, pluginsOff, failures }) {
   return def.options.some((option) => values[option.id] !== option.default) ? 'on' : 'idle';
 }
 
-// The settings column's groups, in run order: the filters installed (installed: [{ ref, pluginId, hash, def }]) in the
+// The settings column's groups, in run order (each installed filter named in the app's language, shownWords, which is
+// the name a drawing keeps when its values change): the filters installed (installed: [{ ref, pluginId, hash, def }]) in the
 // order of their refs, then the drawing's saved ones that aren't, by name, with no def. Each { ref, pluginId, hash, name,
 // def, values, state }: values every option's (its saved value where that's good, else its default), or with no def what
 // was saved. By ref, as plain text (the plugin's id, then the filter's): a drawing with two filters on looks the same
@@ -75,7 +77,7 @@ export function filterGroups({ saved, installed, pluginState, pluginsOff, failur
   const context = { pluginState, pluginsOff, failures };
   const here = [...installed].sort(byRef).map(({ ref, pluginId, hash, def }) => {
     const values = optionValues(def, saved[ref]?.values);
-    return { ref, pluginId, hash, name: def.name, def, values, state: stateOf(ref, def, values, context) };
+    return { ref, pluginId, hash, name: shownWords(def.name), def, values, state: stateOf(ref, def, values, context) };
   });
   const away = Object.entries(saved).filter(([ref]) => !installed.some((each) => each.ref === ref))
     .map(([ref, { name, values }]) => ({ ref, pluginId: pluginOfSolver(ref), hash: null, name, def: null, values, state: stateOf(ref, null, values, context) }))

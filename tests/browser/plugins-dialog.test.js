@@ -8,7 +8,7 @@ import { createApp } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import midnight from '../../plugins/midnight/phosphor-plugin.json?raw';
 import fog from '../fixtures/plugins/fog/phosphor-plugin.json?raw';
-import { i18n } from '@/i18n';
+import { i18n, locale } from '@/i18n';
 import PluginsDialog from '@/components/PluginsDialog.vue';
 import { usePluginStore } from '@/store/PluginStore';
 import { readManifest } from '@/plugins/manifest';
@@ -142,6 +142,34 @@ test('a manifest\'s words are shown as text', async () => {
   expect(dialog.querySelector('li b')).toBe(null);
   expect(dialog.querySelector('li').textContent).toContain('<img src=x onerror=alert(1)>');
   expect(dialog.querySelector('li').textContent).toContain('<b>bold</b>');
+});
+
+// Words by language (Review Focus 5): the dialog shows a plugin's words in the app's language while it's open, and
+// sorts by the name shown, both changing with the language without opening it again.
+test('a plugin\'s words follow the app\'s language while the dialog is open, and its rows sort by the name shown', async () => {
+  onTestFinished(() => { locale.value = 'en'; });
+  const store = await mount();
+  await installed(changed((m) => {
+    m.phosphor = 3;
+    m.name = { en: 'Midnight', fr: 'Aube' };
+    m.description = { en: 'A dark theme.', fr: 'Un thème sombre.' };
+    m.themes[0].name = { en: 'Midnight', fr: 'Minuit' };
+  }));
+  const theme = () => store.themes.find(({ ref }) => ref.includes('phosphor.midnight')).name;
+  await installed(fog);
+  const rows = () => [...document.querySelectorAll('dialog li strong.name')].map((name) => name.textContent);
+  expect(rows()).toEqual(['Fog', 'Midnight']);
+  expect(dialogText()).toContain('A dark theme.');
+  await expect.element(page.getByRole('switch', { name: 'Midnight' })).toBeVisible();
+  expect(theme()).toBe('Midnight');
+  locale.value = 'fr';
+  await vi.waitFor(() => expect(rows()).toEqual(['Aube', 'Fog']));
+  expect(dialogText()).toContain('Un thème sombre.');
+  await expect.element(page.getByRole('switch', { name: 'Aube' })).toBeVisible();
+  expect(theme()).toBe('Minuit'); // the footer's list of themes
+  locale.value = 'en';
+  await vi.waitFor(() => expect(rows()).toEqual(['Fog', 'Midnight']));
+  expect(dialogText()).toContain('A dark theme.');
 });
 
 test('the switch turns a plugin off and on', async () => {

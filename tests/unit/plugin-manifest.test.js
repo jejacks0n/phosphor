@@ -97,6 +97,40 @@ test('the checkerboard slot is level 2', () => {
   expect(readManifest(JSON.stringify(raw)).themes[0].colors.checkerboard).toBe('#000000');
 });
 
+// Words by language are level 3: the name, the description, the preview and a theme's name may each be an object of
+// language tags to words, kept as given, frozen; at level 2 each is refused at its field. A theme named so is named in a
+// color's refusal by its first words.
+test('words by language are level 3, for the name, description, preview and a theme\'s name', () => {
+  const fields = [
+    ['name', (m, w) => { m.name = w; }, { en: 'Midnight', fr: 'Minuit' }],
+    ['description', (m, w) => { m.description = w; }, { en: 'A dark theme.', fr: 'Un thème sombre.' }],
+    ['preview', (m, w) => { m.preview = w; }, { en: 'dark\nblue', fr: 'sombre\nbleu' }],
+    ['themes[0].name', (m, w) => { m.themes[0].name = w; }, { en: 'Midnight', fr: 'Minuit' }],
+  ];
+  for (const [field, put, words] of fields) {
+    const raw = good();
+    raw.phosphor = 3;
+    put(raw, words);
+    const m = readManifest(JSON.stringify(raw));
+    const kept = field === 'themes[0].name' ? m.themes[0].name : m[field];
+    expect([field, kept, Object.isFrozen(kept)]).toEqual([field, words, true]);
+    const error = refused((m) => { m.phosphor = 2; put(m, words); });
+    expect([field, error?.code, error?.detail]).toEqual([field, 'badField', { field }]);
+  }
+  const raw = good();
+  raw.phosphor = 3;
+  raw.themes[0].name = { en: 'Midnight', fr: 'Minuit' };
+  raw.themes[0].colors.sky = '#000000';
+  expect(() => readManifest(JSON.stringify(raw))).toThrow(expect.objectContaining({ code: 'unknownColor', detail: { theme: 'Midnight', key: 'sky' } }));
+  // each language's words keep the field's own rules: a preview's lines, a name's length
+  raw.themes[0].colors = good().themes[0].colors;
+  raw.preview = { en: 'a\nb\nc\nd' };
+  expect(() => readManifest(JSON.stringify(raw))).toThrow(expect.objectContaining({ code: 'badField', detail: { field: 'preview' } }));
+  raw.preview = '';
+  raw.name = { en: 'Midnight', fr: 'x'.repeat(61) };
+  expect(() => readManifest(JSON.stringify(raw))).toThrow(expect.objectContaining({ code: 'badField', detail: { field: 'name' } }));
+});
+
 test('a theme\'s fonts read as themselves, frozen; each part may be left out', () => {
   const fonts = { ui: ['IBM VGA 8x16', 'monospace'], mono: ['Fira Code', 'ui-monospace'], scale: 1.25, snap: 8 };
   const [theme] = readManifest(withFonts(fonts)).themes;

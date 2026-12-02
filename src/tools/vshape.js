@@ -24,6 +24,7 @@ import { snapMode, snapPoint } from '@/lib/vectorSnap.js';
 import { stopKeys } from '@/tools/gradientHandles.js';
 import vselect from '@/tools/vselect.js';
 import { pluginShapeFor, scriptOptions } from '@/plugins/solvers.js';
+import { shownWords } from '@/plugins/words.js';
 import { readOutlines } from '@/plugins/script.js';
 import { ManifestError } from '@/plugins/manifest.js';
 import { optionValues } from '@/plugins/solvers.js';
@@ -70,7 +71,7 @@ function plugged({ ref, pluginId, hash, def }, values, quiet = false) {
   try {
     return readOutlines(firstUnderMark('shape', ref, hash, pluginId, () => def.outline(scriptOptions(def, values))));
   } catch (error) {
-    if (!quiet) sayFailed('plugins.shapeFailed', def.name, pluginId, error instanceof ManifestError ? refusalWords(error) : error);
+    if (!quiet) sayFailed('plugins.shapeFailed', shownWords(def.name), pluginId, error instanceof ManifestError ? refusalWords(error) : error);
     return null;
   }
 }
@@ -188,7 +189,7 @@ export default {
     return [
       {
         key: 'vectorShapeKind', kind: true, label: t('tools.shapes.shape'), type: 'segmented', get: shapeKind,
-        choices: [...builtInChoices(), ...plugged.map(({ ref, pluginName, def }) => ({ value: ref, label: t('tools.pluginTitle', { name: def.name, plugin: pluginName }), icon: def.icon }))],
+        choices: [...builtInChoices(), ...plugged.map(({ ref, pluginName, def }) => ({ value: ref, label: t('tools.pluginTitle', { name: shownWords(def.name), plugin: shownWords(pluginName) }), icon: def.icon }))],
       },
       overSelected('polygon', null, {
         key: 'vectorSides', size: true, label: t('tools.vshape.sides'), title: t('tools.vshape.sidesTitle'), min: 3, max: 12, readout: true,

@@ -326,3 +326,50 @@ describe('readScript: formats', () => {
     expect([reads, calls]).toEqual([1, 0]);
   });
 });
+
+// Words by language (level 3): every name, an option's name and a choice's words may be an object of language tags to
+// words, the first the fallback, kept frozen; below level 3 each is refused at its own field (badField), as a manifest's
+// are. Each language's words keep the field's own rules.
+describe('readScript: words by language', () => {
+  const W = { en: 'Smear', fr: 'Étaler' };
+  const choice = (words) => ({ id: 'mode', kind: 'choice', name: 'Mode', choices: ['Soft', words], default: 0 });
+  const named = (words) => ({ id: 'width', kind: 'slider', name: words, min: 1, max: 9, step: 1, default: 3 });
+  const bad = (field) => expect.objectContaining({ code: 'badField', detail: { field } });
+  const cases = [
+    ['solvers', { ...OUTLINE_LIKE, name: W }, (s) => s.solvers[0].name, 'solvers[0].name'],
+    ['solvers', { ...OUTLINE_LIKE, options: [named(W)] }, (s) => s.solvers[0].options[0].name, 'solvers[0].options[0].name'],
+    ['brushes', { ...BRUSH, name: W }, (s) => s.brushes[0].name, 'brushes[0].name'],
+    ['brushes', { ...BRUSH, options: [named(W)] }, (s) => s.brushes[0].options[0].name, 'brushes[0].options[0].name'],
+    ['brushes', { ...BRUSH, size: undefined, options: [choice(W)] }, (s) => s.brushes[0].options[0].choices[1], 'brushes[0].options[0].choices[1]'],
+    ['shapes', { ...SHAPE, name: W }, (s) => s.shapes[0].name, 'shapes[0].name'],
+    ['filters', { ...FILTER, name: W }, (s) => s.filters[0].name, 'filters[0].name'],
+    ['filters', { ...FILTER, options: [{ ...FILTER.options[0], name: W }] }, (s) => s.filters[0].options[0].name, 'filters[0].options[0].name'],
+    ['formats', { ...FORMAT, name: W }, (s) => s.formats[0].name, 'formats[0].name'],
+    ['formats', { ...FORMAT, write: { ...FORMAT.write, options: [choice(W)] } }, (s) => s.formats[0].options[0].choices[1], 'formats[0].write.options[0].choices[1]'],
+  ];
+
+  it.each(cases)('takes %s words at level 3 (%#)', (kind, item, kept) => {
+    const words = kept(readScript({ default: { [kind]: [item] } }, 3));
+    expect(words).toEqual(W);
+    expect(Object.isFrozen(words)).toBe(true);
+  });
+
+  it.each(cases.filter(([kind]) => kind !== 'formats'))('refuses %s words at level 2 at the field (%#)', (kind, item, _, field) => {
+    expect(() => readScript({ default: { [kind]: [item] } }, 2)).toThrow(bad(field));
+  });
+
+  it('refuses words by language that break the field\'s rules as any bad name is', () => {
+    expect(() => readOf('brushes', { ...BRUSH, name: { en: 'Smear', fr: 'x'.repeat(41) } })).toThrow(shape('brushes[0].name'));
+    expect(() => readOf('brushes', { ...BRUSH, name: { en: 'Smear', FR: 'Étaler' } })).toThrow(shape('brushes[0].name'));
+    expect(() => readOf('brushes', { ...BRUSH, size: undefined, options: [choice({ en: 'Hard‎' })] })).toThrow(shape('brushes[0].options[0]'));
+    expect(readOf('brushes', { ...BRUSH, name: { en: '👩‍🎨'.repeat(8) } }).brushes[0].name.en).toHaveLength(40); // characters, not code units
+  });
+
+  it('reads a words object\'s keys and values once, into a copy', () => {
+    let reads = 0;
+    const words = { en: 'Smear', get fr() { reads++; return 'Étaler'; } };
+    const [def] = readOf('brushes', { ...BRUSH, name: words }).brushes;
+    expect([def.name, reads]).toEqual([{ en: 'Smear', fr: 'Étaler' }, 1]);
+    expect(def.name).not.toBe(words);
+  });
+});

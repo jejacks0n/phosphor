@@ -1,4 +1,5 @@
 import { optionValues } from '@/plugins/solvers.js';
+import { shownWords } from '@/plugins/words.js';
 import { beginRun, endRun } from '@/plugins/hangMark';
 import { usePluginStore } from '@/store/PluginStore';
 import { toast } from '@/composables/useToast';
@@ -25,15 +26,15 @@ export function toolOption(kind, ref, def, option) {
   const at = keptAt(kind, ref);
   const base = {
     key: `${ref}/${option.id}`, // RangeField's element id: unique on the page, whatever ids plugins pick
-    label: option.name,
-    title: option.name,
+    label: shownWords(option.name), // the tools are made again when the language changes (pluginTools' stamp, refreshScripts)
+    title: shownWords(option.name),
     get: (workspace) => valuesOf(workspace, kind, ref, def)[option.id],
     set: (workspace, value) => { workspace.pluginTools[at] = { ...workspace.pluginTools[at], [option.id]: value }; },
   };
   if (option.kind === 'slider') return { ...base, min: option.min, max: option.max, step: option.step, decimals: decimals(option.step), size: option.id === def.size };
   if (option.kind === 'checkbox') return { ...base, type: 'checkbox' };
   if (option.kind === 'color') return { ...base, type: 'color' };
-  return { ...base, type: 'dropdown', choices: option.choices.map((label, value) => ({ value, label })) };
+  return { ...base, type: 'dropdown', choices: option.choices.map((label, value) => ({ value, label: shownWords(label) })) };
 }
 
 // The plugin calls that have run this visit, by kind, ref and script hash: the first of each (a brush's first begin,

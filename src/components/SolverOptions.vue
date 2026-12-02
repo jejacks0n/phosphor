@@ -1,11 +1,12 @@
 <script setup>
 import { computed } from 'vue';
 import RangeField from '@/components/RangeField.vue';
+import { shownWords } from '@/plugins/words';
 
 // A plugin solver's options, drawn from what it declares (plugins/solvers.js): a slider, a checkbox, a color or a choice each,
-// in the plugin's own words, shown as text and never translated. Each change emits change(values), every option's value
-// with the one changed; commit({ nudge }) ends it, for the undo step: a slider's drag or nudge as RangeField's, a
-// checkbox or a choice at once. The container (ControlPanel) styles .field and its label.
+// in the plugin's own words, shown as text, in the app's language where it gave several (shownWords). Each change emits
+// change(values), every option's value with the one changed; commit({ nudge }) ends it, for the undo step: a slider's
+// drag or nudge as RangeField's, a checkbox or a choice at once. The container (ControlPanel) styles .field and its label.
 const props = defineProps({
   options: { type: Array, required: true },
   values: { type: Object, required: true },
@@ -15,7 +16,7 @@ const emit = defineEmits(['change', 'commit']);
 
 const idOf = (option) => `${props.idPrefix}-${option.id}`;
 const decimals = (step) => (String(step).split('.')[1] ?? '').length;
-const setting = (option) => ({ key: idOf(option), label: option.name, min: option.min, max: option.max, step: option.step, decimals: decimals(option.step) });
+const setting = (option) => ({ key: idOf(option), label: shownWords(option.name), min: option.min, max: option.max, step: option.step, decimals: decimals(option.step) });
 // The colors right after a slider sit in its slot, beside the slider, as ControlPanel puts Edges' color.
 const colorsAfter = (option) => {
   const list = [];
@@ -44,19 +45,19 @@ function pick(option, value) {
         >
       </RangeField>
       <div v-else-if="option.kind === 'checkbox'" class="field">
-        <label class="check"><input :id="idOf(option)" type="checkbox" :checked="props.values[option.id]" @change="pick(option, $event.target.checked)"> {{ option.name }}</label>
+        <label class="check"><input :id="idOf(option)" type="checkbox" :checked="props.values[option.id]" @change="pick(option, $event.target.checked)"> {{ shownWords(option.name) }}</label>
       </div>
       <div v-else-if="option.kind === 'color' && !inSlot.has(option)" class="field">
-        <label :for="idOf(option)">{{ option.name }}</label>
+        <label :for="idOf(option)">{{ shownWords(option.name) }}</label>
         <input
             :id="idOf(option)" type="color" :value="props.values[option.id]"
             @input="set(option, $event.target.value)" @change="emit('commit', {})"
         >
       </div>
       <div v-else-if="option.kind === 'choice'" class="field"><!-- a color in a slider's slot is drawn there, nothing here -->
-        <label :for="idOf(option)">{{ option.name }}</label>
+        <label :for="idOf(option)">{{ shownWords(option.name) }}</label>
         <select :id="idOf(option)" :value="props.values[option.id]" @change="pick(option, Number($event.target.value))">
-          <option v-for="(choice, i) in option.choices" :key="i" :value="i">{{ choice }}</option>
+          <option v-for="(choice, i) in option.choices" :key="i" :value="i">{{ shownWords(choice) }}</option>
         </select>
       </div>
     </template>

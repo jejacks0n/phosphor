@@ -10,7 +10,7 @@ import { parse } from '../lib/semver.js';
 // it with the new thing left out. A reader takes every level from 1 up to its own. That's why a field Phosphor doesn't
 // know refuses a plugin at any level (unknownField, and the script's readers the same): at a level this copy knows,
 // it's a slip, not something newer.
-// Level 2 added a theme's fonts and the checkerboard slot. Level 3 added a script's formats.
+// Level 2 added a theme's fonts and the checkerboard slot. Level 3 added a script's formats, and words by language.
 export const API_LEVEL = 3;
 export const MOST_MANIFEST_BYTES = 65536;
 export const MOST_SCRIPT_BYTES = 1048576;
@@ -77,14 +77,35 @@ const isObject = (value) => value !== null && typeof value === 'object' && !Arra
 const NOT_PLAIN = /[\p{Cc}\p{Zl}\p{Zp}\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/u;
 export const plainText = (value) => typeof value === 'string' && !NOT_PLAIN.test(value);
 
-// lines: the field's own test says what it may hold (the preview, which has line breaks).
-const text = (raw, field, most, { required = true, test = null, lines = false } = {}) => {
+// Words by language (level 3): a plugin's words as a string, or as an object of 1 to MOST_LANGUAGES language tags to
+// strings, the first the fallback (words.js shownWords picks one to show). Each string is 1 to `most` characters, plain
+// text unless lines (the field's own test says what it may hold then), and passes test (the field's own rules). The
+// words read (a fresh frozen object, its keys and each value read once: a script's object can be a getter or a Proxy),
+// or null for what isn't good words; an object below WORDS_LEVEL isn't. The caller throws its own field's error.
+export const WORDS_LEVEL = 3;
+const TAG = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/;
+const MOST_LANGUAGES = 20;
+export function readWords(value, { most, lines = false, level, test = null }) {
+  const good = (one) => typeof one === 'string' && one !== '' && [...one].length <= most && (lines || plainText(one)) && (!test || !!test(one));
+  if (!isObject(value)) return good(value) ? value : null;
+  if (level < WORDS_LEVEL) return null;
+  const tags = Object.keys(value);
+  if (!tags.length || tags.length > MOST_LANGUAGES || !tags.every((tag) => TAG.test(tag))) return null;
+  const words = Object.fromEntries(tags.map((tag) => [tag, value[tag]]));
+  return Object.values(words).every(good) ? Object.freeze(words) : null;
+}
+// The fallback of words read by readWords: the string, or the first language's.
+export const firstWords = (words) => (typeof words === 'string' ? words : Object.values(words)[0]);
+
+// lines: the field's own test says what it may hold (the preview, which has line breaks). level: the manifest's, for a
+// field that may be words by language (readWords); left out, the field is a string.
+const text = (raw, field, most, { required = true, test = null, lines = false, level = 1 } = {}) => {
   const value = raw[field.split('.').pop()];
   if ((value === undefined || value === '') && !required) return ''; // left out, or as this file keeps it
-  if (typeof value !== 'string' || value.length > most || (required && !value.trim()) || (!lines && !plainText(value)) || (test && !test(value))) {
-    throw new ManifestError('badField', { field });
-  }
-  return value;
+  // a manifest counts a string's length as JavaScript does, as it always has
+  const words = readWords(value, { most, lines, level, test: (one) => one.length <= most && (!required || one.trim()) && (!test || test(one)) });
+  if (words === null) throw new ManifestError('badField', { field });
+  return words;
 };
 
 // At most 3 lines of at most 24 characters, each plain text; shown as text.
@@ -143,14 +164,14 @@ const readTheme = (raw, i, seen, level) => {
   onlyKnown(raw, themeFields(level), `${at}.`);
   const id = text(raw, `${at}.id`, 40, { test: (value) => THEME_ID.test(value) && !seen.has(value) });
   seen.add(id);
-  const name = text(raw, `${at}.name`, 40);
+  const name = text(raw, `${at}.name`, 40, { level });
   if (raw.base !== 'dark' && raw.base !== 'light') throw new ManifestError('badField', { field: `${at}.base` });
   if (!isObject(raw.colors)) throw new ManifestError('badField', { field: `${at}.colors` });
   const colors = {};
   for (const [key, value] of Object.entries(raw.colors)) {
-    if (!SLOTS.has(key) || (SLOT_LEVELS[key] ?? 1) > level) throw new ManifestError('unknownColor', { theme: name, key });
+    if (!SLOTS.has(key) || (SLOT_LEVELS[key] ?? 1) > level) throw new ManifestError('unknownColor', { theme: firstWords(name), key });
     if (typeof value !== 'string' || !HEX.test(value)) {
-      throw new ManifestError('badColor', { theme: name, key, value: String(value) });
+      throw new ManifestError('badColor', { theme: firstWords(name), key, value: String(value) });
     }
     colors[key] = value;
   }
@@ -173,14 +194,14 @@ export function readManifest(source) {
   const manifest = {
     phosphor: level,
     id: text(raw, 'id', MOST_ID, { test: goodPluginId }),
-    name: text(raw, 'name', 60),
+    name: text(raw, 'name', 60, { level }),
     version: text(raw, 'version', 60, { test: (value) => parse(`v${value}`) !== null }),
     author: text(raw, 'author', 60),
-    description: text(raw, 'description', 300, { required: false }),
+    description: text(raw, 'description', 300, { required: false, level }),
     homepage: text(raw, 'homepage', 200, { required: false, test: (value) => /^https:\/\/[^\s]+$/.test(value) }),
     script: raw.script === undefined || raw.script === '' ? '' : text(raw, 'script', 200, { test: (value) => SCRIPT_PATH.test(value) }),
     license: text(raw, 'license', 40, { required: false }),
-    preview: text(raw, 'preview', 74, { required: false, test: isPreview, lines: true }),
+    preview: text(raw, 'preview', 74, { required: false, test: isPreview, lines: true, level }),
   };
   const themes = raw.themes === undefined ? [] : raw.themes;
   if (!Array.isArray(themes) || themes.length > MOST_THEMES) throw new ManifestError('badField', { field: 'themes' });

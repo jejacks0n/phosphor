@@ -2,13 +2,13 @@
 // adds, the description), searched and filtered, each card's button by what's installed, installing through the
 // install question, and a list that couldn't be had. fetch is stubbed with tests/fixtures/plugin-list.json and the
 // files it lists; real IndexedDB, a database of this file's own.
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { createApp } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import midnight from '../../plugins/midnight/phosphor-plugin.json?raw';
 import fog from '../fixtures/plugins/fog/phosphor-plugin.json?raw';
-import { i18n } from '@/i18n';
+import { i18n, locale } from '@/i18n';
 import PluginsDialog from '@/components/PluginsDialog.vue';
 import { usePluginStore } from '@/store/PluginStore';
 import { ownDatabase } from '../support/socialDatabase.js';
@@ -140,6 +140,29 @@ test('search matches name, author, description and id; the filter is All, Offici
   await filter.selectOptions('All');
   await search.fill('');
   expect(names()).toHaveLength(10);
+});
+
+// Words by language (level 3): a card shows the name, description and preview in the app's language, else the first
+// given, and the cards sort by the name shown; the search finds a plugin by its words in any language.
+test('a card shows its words in the app\'s language and sorts by the name shown, changing with the language', async () => {
+  onTestFinished(() => { locale.value = 'en'; });
+  served['/plugins.json'] = listWith(() => [
+    listed({ phosphor: 3, id: 'sam.zebra', name: { en: 'Zebra', fr: 'Aardvark' }, script: 'z.js', description: { en: 'Stripes.', fr: 'Des rayures.' }, preview: { en: 'en', fr: 'fr' } }),
+    listed({ phosphor: 3, id: 'sam.mango', name: 'Mango', script: 'm.js' }),
+  ]);
+  await mount();
+  expect(names()).toEqual(['Mango', 'Zebra']);
+  expect(card('Zebra').querySelector('p.description').textContent).toBe('Stripes.');
+  locale.value = 'fr';
+  await vi.waitFor(() => expect(names()).toEqual(['Aardvark', 'Mango']));
+  expect(card('Aardvark').querySelector('p.description').textContent).toBe('Des rayures.');
+  expect(card('Aardvark').querySelector('p.description').title).toBe('Des rayures.');
+  expect(card('Aardvark').querySelector('div.art').textContent).toBe('fr');
+  await page.getByRole('searchbox').fill('zebra');
+  expect(names()).toEqual(['Aardvark']);
+  await page.getByRole('searchbox').fill('');
+  locale.value = 'en';
+  await vi.waitFor(() => expect(names()).toEqual(['Mango', 'Zebra']));
 });
 
 test('a card\'s button reads Install, Installed, Update or Replace by what is installed', async () => {

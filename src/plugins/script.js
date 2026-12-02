@@ -1,6 +1,6 @@
 // A plugin's script (docs/plugins.md): hashed, imported from a blob: address, and its default export's solvers, brushes,
 // shapes, filters and formats checked and frozen. A script imports nothing, so one blob is the whole module.
-import { ManifestError, plainText, API_LEVEL } from './manifest.js';
+import { ManifestError, API_LEVEL, readWords, WORDS_LEVEL } from './manifest.js';
 import { isWideChar, MAX_COLS } from '@/lib/Cells';
 import { ART_EXTENSIONS } from '@/lib/ArtFile';
 import { sha256 } from './hash.js';
@@ -30,8 +30,14 @@ export async function importScript(text) {
 
 const shape = (field) => new ManifestError('scriptShape', { field });
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
-// A name or a choice's words: plain text (manifest.js's plainText), 1 to 40 characters.
-const text = (value) => typeof value === 'string' && value.length > 0 && [...value].length <= MOST_NAME && plainText(value);
+// A name's or a choice's words (manifest.js readWords): plain text, 1 to 40 characters, or such words by language at
+// level 3. Words by language below it are refused as badField at the field (at); anything else that isn't good words
+// isn't the shape, at refused (the field, or for an option the whole option, as it always was).
+const words = (value, at, level, refused = at) => {
+  const read = readWords(value, { most: MOST_NAME, level });
+  if (read !== null) return read;
+  throw isObject(value) && level < WORDS_LEVEL ? new ManifestError('badField', { field: at }) : shape(refused);
+};
 const num = (value) => typeof value === 'number' && Number.isFinite(value);
 
 // A field of a stranger's object that Phosphor doesn't know refuses the plugin, named (cut short: it's a stranger's
@@ -65,12 +71,13 @@ const guarded = (field, read) => {
 // The fields each kind of option has; every kind has an id, a kind, a name and a default.
 const OPTION_FIELDS = { slider: ['min', 'max', 'step'], checkbox: [], color: [], choice: ['choices'] };
 
-function readOption(raw, field) {
+function readOption(raw, field, level) {
   if (!isObject(raw)) throw shape(field);
   const keys = Object.keys(raw);
   const option = Object.fromEntries(['id', 'kind', 'name', 'min', 'max', 'step', 'default', 'choices'].map((key) => [key, raw[key]]));
-  if (typeof option.id !== 'string' || !OPTION_ID.test(option.id) || !text(option.name)) throw shape(field);
-  const { id, kind, name, min, max, step, default: value } = option;
+  if (typeof option.id !== 'string' || !OPTION_ID.test(option.id)) throw shape(field);
+  const name = words(option.name, `${field}.name`, level, field);
+  const { id, kind, min, max, step, default: value } = option;
   if (typeof kind !== 'string' || !Object.hasOwn(OPTION_FIELDS, kind)) throw shape(field); // the text itself: an object that reads as a kind's name isn't one
   onlyKnown(keys, ['id', 'kind', 'name', 'default', ...OPTION_FIELDS[kind]], field);
   if (kind === 'slider') {
@@ -87,9 +94,8 @@ function readOption(raw, field) {
   }
   // a choice
   const choices = copy(option.choices);
-  if (!choices || choices.length < 1 || choices.length > MOST_CHOICES || !choices.every(text)
-    || !Number.isInteger(value) || value < 0 || value >= choices.length) throw shape(field);
-  return Object.freeze({ id, kind, name, choices: Object.freeze(choices), default: value });
+  if (!choices || choices.length < 1 || choices.length > MOST_CHOICES || !Number.isInteger(value) || value < 0 || value >= choices.length) throw shape(field);
+  return Object.freeze({ id, kind, name, choices: Object.freeze(choices.map((choice, i) => words(choice, `${field}.choices[${i}]`, level, field))), default: value });
 }
 
 function readChars(chars, field) {
@@ -115,13 +121,13 @@ function readShader(raw, field) {
   return Object.freeze({ helpers: one(helpers), solve: one(solve), refine: one(refine) });
 }
 
-function readSolver(raw, index) {
+function readSolver(raw, index, level) {
   const at = `solvers[${index}]`;
   return guarded(at, () => {
     if (!isObject(raw)) throw shape(at);
-    const { id, name, reach, solve, refine, chars: rawChars, shader, ...rest } = pick(raw, ['id', 'name', 'styles', 'reach', 'chars', 'options', 'solve', 'refine', 'shader'], at);
+    const { id, name: rawName, reach, solve, refine, chars: rawChars, shader, ...rest } = pick(raw, ['id', 'name', 'styles', 'reach', 'chars', 'options', 'solve', 'refine', 'shader'], at);
     if (typeof id !== 'string' || !ID.test(id)) throw shape(`${at}.id`);
-    if (!text(name)) throw shape(`${at}.name`);
+    const name = words(rawName, `${at}.name`, level);
     const styles = copy(rest.styles);
     if (!styles || !styles.length || !styles.every((style) => STYLES.includes(style))) throw shape(`${at}.styles`);
     if (!Number.isInteger(reach) || reach < 0 || reach > MOST_REACH) throw shape(`${at}.reach`);
@@ -130,7 +136,7 @@ function readSolver(raw, index) {
     const chars = readChars(rawChars, `${at}.chars`);
     const rawOptions = rest.options === undefined ? [] : copy(rest.options);
     if (!rawOptions || rawOptions.length > MOST_OPTIONS) throw shape(`${at}.options`);
-    const options = rawOptions.map((option, i) => readOption(option, `${at}.options[${i}]`));
+    const options = rawOptions.map((option, i) => readOption(option, `${at}.options[${i}]`, level));
     if (new Set(options.map((option) => option.id)).size < options.length) throw shape(`${at}.options`);
     return Object.freeze({
       id, name, styles: Object.freeze(styles), reach, chars, options: Object.freeze(options),
@@ -140,19 +146,19 @@ function readSolver(raw, index) {
 }
 
 // A list of options, checked (at most MOST_OPTIONS, unique ids) and frozen.
-function readOptions(raw, at) {
+function readOptions(raw, at, level) {
   const list = raw === undefined ? [] : copy(raw);
   if (!list || list.length > MOST_OPTIONS) throw shape(`${at}.options`);
-  const options = list.map((option, i) => readOption(option, `${at}.options[${i}]`));
+  const options = list.map((option, i) => readOption(option, `${at}.options[${i}]`, level));
   if (new Set(options.map((option) => option.id)).size < options.length) throw shape(`${at}.options`);
   return Object.freeze(options);
 }
 
 // A brush's or shape's id, name and icon (an SVG string, rebuilt by cleanIcon or refused).
-function readHead(raw, at) {
-  const { id, name, icon } = raw;
+function readHead(raw, at, level) {
+  const { id, icon } = raw;
   if (typeof id !== 'string' || !ID.test(id)) throw shape(`${at}.id`);
-  if (!text(name)) throw shape(`${at}.name`);
+  const name = words(raw.name, `${at}.name`, level);
   if (typeof icon !== 'string') throw shape(`${at}.icon`);
   try {
     return { id, name, icon: cleanIcon(icon) };
@@ -168,13 +174,13 @@ const fn = (value, at, optional) => {
   return value;
 };
 
-function readBrush(raw, index) {
+function readBrush(raw, index, level) {
   const at = `brushes[${index}]`;
   return guarded(at, () => {
     if (!isObject(raw)) throw shape(at);
     const fields = pick(raw, ['id', 'name', 'icon', 'key', 'size', 'options', 'begin', 'move', 'end'], at);
-    const head = readHead(fields, at);
-    const options = readOptions(fields.options, at);
+    const head = readHead(fields, at, level);
+    const options = readOptions(fields.options, at, level);
     let key = null;
     if (fields.key != null) {
       if (typeof fields.key !== 'string' || !/^(shift\+)?[a-z]$/i.test(fields.key)) throw shape(`${at}.key`);
@@ -193,23 +199,23 @@ function readBrush(raw, index) {
   });
 }
 
-function readShape(raw, index) {
+function readShape(raw, index, level) {
   const at = `shapes[${index}]`;
   return guarded(at, () => {
     if (!isObject(raw)) throw shape(at);
     const fields = pick(raw, ['id', 'name', 'icon', 'options', 'outline'], at);
-    const head = readHead(fields, at);
-    return Object.freeze({ ...head, options: readOptions(fields.options, at), outline: fn(fields.outline, `${at}.outline`) });
+    const head = readHead(fields, at, level);
+    return Object.freeze({ ...head, options: readOptions(fields.options, at, level), outline: fn(fields.outline, `${at}.outline`) });
   });
 }
 
-function readFilter(raw, index) {
+function readFilter(raw, index, level) {
   const at = `filters[${index}]`;
   return guarded(at, () => {
     if (!isObject(raw)) throw shape(at);
-    const { id, name, options, helpers = null, passes: rawPasses } = pick(raw, ['id', 'name', 'options', 'helpers', 'passes'], at);
+    const { id, name: rawName, options, helpers = null, passes: rawPasses } = pick(raw, ['id', 'name', 'options', 'helpers', 'passes'], at);
     if (typeof id !== 'string' || !ID.test(id)) throw shape(`${at}.id`);
-    if (!text(name)) throw shape(`${at}.name`);
+    const name = words(rawName, `${at}.name`, level);
     const passes = copy(rawPasses);
     if (!passes || passes.length < 1 || passes.length > 4) throw shape(`${at}.passes`);
     passes.forEach((pass, i) => {
@@ -217,17 +223,17 @@ function readFilter(raw, index) {
     });
     if (helpers !== null && (typeof helpers !== 'string' || helpers.length > MOST_SHADER)) throw shape(`${at}.helpers`); // before every pass's function
     // A filter runs only while one of its options is off its default (plugins/filters.js), so one with none never would.
-    const read = readOptions(options, at);
+    const read = readOptions(options, at, level);
     if (!read.length) throw shape(`${at}.options`);
     return Object.freeze({ id, name, options: read, helpers, passes: Object.freeze(passes) });
   });
 }
 
 // One kind's list: at most MOST_EACH, ids unique. (Solvers say twoSolvers; the others are a shape refusal at the id.)
-function readKind(exported, kind, read) {
+function readKind(exported, kind, read, level) {
   const list = guarded(kind, () => (exported[kind] === undefined ? [] : copy(exported[kind])));
   if (!list || list.length > MOST_EACH) throw shape(kind);
-  const defs = list.map(read);
+  const defs = list.map((raw, i) => read(raw, i, level));
   const seen = new Set();
   defs.forEach(({ id }, i) => {
     if (seen.has(id)) {
@@ -270,7 +276,7 @@ function readReader(raw, at) {
   });
 }
 
-function readWriter(raw, at) {
+function readWriter(raw, at, level) {
   const fields = pick(raw, ['colors', 'text', 'blink', 'sauce', 'chars', 'cannot', 'start', 'color', 'lineEnd', 'end', 'notes', 'options'], at);
   const encoding = oneOf(fields.text, ['cp437', 'utf8'], `${at}.text`);
   if (fields.blink !== undefined && typeof fields.blink !== 'boolean') throw shape(`${at}.blink`);
@@ -287,7 +293,7 @@ function readWriter(raw, at) {
       chars[key] = Object.freeze(bytes);
     }
   }
-  const options = readOptions(fields.options, at);
+  const options = readOptions(fields.options, at, level);
   options.forEach((option, i) => {
     if (option.kind !== 'checkbox' && option.kind !== 'choice') throw shape(`${at}.options[${i}]`);
   });
@@ -299,13 +305,13 @@ function readWriter(raw, at) {
   });
 }
 
-function readFormat(raw, index) {
+function readFormat(raw, index, level) {
   const at = `formats[${index}]`;
   return guarded(at, () => {
     if (!isObject(raw)) throw shape(at);
-    const { id, name, extensions: rawExtensions, claims, read, write } = pick(raw, ['id', 'name', 'extensions', 'claims', 'read', 'write'], at);
+    const { id, name: rawName, extensions: rawExtensions, claims, read, write } = pick(raw, ['id', 'name', 'extensions', 'claims', 'read', 'write'], at);
     if (typeof id !== 'string' || !ID.test(id)) throw shape(`${at}.id`);
-    if (!text(name)) throw shape(`${at}.name`);
+    const name = words(rawName, `${at}.name`, level);
     const extensions = copy(rawExtensions);
     if (!extensions || !extensions.length || extensions.length > MOST_EXTENSIONS || new Set(extensions).size < extensions.length
       || !extensions.every((ext) => typeof ext === 'string' && EXTENSION.test(ext) && !RESERVED_EXTENSIONS.includes(ext))) throw shape(`${at}.extensions`);
@@ -313,7 +319,7 @@ function readFormat(raw, index) {
     if (!kept && extensions.some((ext) => ART_EXTENSIONS.includes(ext))) throw shape(`${at}.claims`); // an extension Phosphor reads itself needs a say
     const reader = section(read, `${at}.read`), writer = section(write, `${at}.write`);
     if (!reader && !writer) throw shape(at);
-    const readerDef = reader && readReader(reader, `${at}.read`), writerDef = writer && readWriter(writer, `${at}.write`);
+    const readerDef = reader && readReader(reader, `${at}.read`), writerDef = writer && readWriter(writer, `${at}.write`, level);
     return Object.freeze({
       id, name, extensions: Object.freeze(extensions), claims: kept, read: readerDef, write: writerDef,
       options: writerDef ? writerDef.options : Object.freeze([]),
@@ -322,7 +328,8 @@ function readFormat(raw, index) {
 }
 
 // A script's default export read into frozen parts: { solvers, brushes, shapes, filters, formats }, each possibly empty,
-// never all. `level` is the manifest's: a list or field of a later level is a field this one doesn't know.
+// never all. `level` is the manifest's: a list or field of a later level is a field this one doesn't know, and words by
+// language below level 3 are refused at their field (badField).
 export function readScript(namespace, level = API_LEVEL) {
   const exported = guarded('default', () => {
     const value = namespace?.default;
@@ -331,11 +338,11 @@ export function readScript(namespace, level = API_LEVEL) {
     return value;
   });
   const parts = Object.freeze({
-    solvers: readKind(exported, 'solvers', readSolver),
-    brushes: readKind(exported, 'brushes', readBrush),
-    shapes: readKind(exported, 'shapes', readShape),
-    filters: readKind(exported, 'filters', readFilter),
-    formats: readKind(exported, 'formats', readFormat),
+    solvers: readKind(exported, 'solvers', readSolver, level),
+    brushes: readKind(exported, 'brushes', readBrush, level),
+    shapes: readKind(exported, 'shapes', readShape, level),
+    filters: readKind(exported, 'filters', readFilter, level),
+    formats: readKind(exported, 'formats', readFormat, level),
   });
   if (!Object.values(parts).some((list) => list.length)) throw shape('default');
   return parts;
