@@ -55,12 +55,15 @@ export const codeActions = {
   // A place's record set, changed, or with '' removed, as a person types it: true, or why not ('place', 'refused',
   // 'full', or 'noFormat' when no format on offer keeps codes like it). A text that changes the record is asked of the
   // format its codes start (typedCodeOk), and one it doesn't keep is refused. A record set turns ctrlA on, in the same
-  // undo step, so it's seen.
+  // undo step, so it's seen; one set to the text it holds turns it on alone.
   setCode(col, row, text) {
     if (!codePlace(this, col, row)) return 'place';
     if (text !== '' && !goodCodeText(text)) return 'refused';
     const next = withCode(this.codes, col, row, text);
-    if (next === this.codes) return true;
+    if (next === this.codes) {
+      if (text !== '') this.setCodeKinds(withKinds(this.codeKinds, ['ctrlA'], true));
+      return true;
+    }
     if (text !== '') {
       const typed = typedCodeOk(text, usePluginStore());
       if (typed !== 'ok') return typed === 'noFormat' ? 'noFormat' : 'refused';

@@ -18,13 +18,14 @@ under Unreleased.
   English and French.
 - A Codes button in the ANSI tab's status bar opens Codes in on a drawing with none, then hides its codes, so the art
   shows as a caller sees it, or shows them. Shown, each code is a chip holding its own text: a click edits its text in
-  place, and a drag moves it to another cell. A code with no cell of its own stands on a pole at the left edge of the cell it comes
-  before, and pointing at its chip lights that cell. A code typed with no plugin on to keep it asks to install the one
-  that does. Add a code (Alt+K) places a new one of either kind, at the cursor or on the next cell clicked: a Ctrl-A
-  code's character alone, or a code like @ALIAS@, typed into the art from there. A code follows its cell when typing
-  shifts the row, when a line or column is inserted or deleted, and through Crop, on the layer that holds the cell; it
-  doesn't follow a selection moved or pasted, and is dragged to where it belongs. The Command List has showing and
-  hiding, Add a code, and a command that turns codes off for the drawing.
+  place, and a drag moves it to another cell. A code with no cell of its own stands on a pole at the left edge of the
+  cell it comes before, and pointing at its chip lights that cell. A code typed with no plugin on to keep it asks to
+  install the one that does. Add a code (Alt+K) places a new one of any kind, at the cursor or on the next cell clicked,
+  and the code placed turns its own kind on: a Ctrl-A code's character alone, or a code like @ALIAS@ or %UN, typed into
+  the art from there. A pipe color is refused, since a color is painted. A code follows its cell when typing shifts the
+  row, when a line or column is inserted or deleted, and through Crop, on the layer that holds the cell; it doesn't
+  follow a selection moved or pasted, and is dragged to where it belongs. The Command List has showing and hiding, Add a
+  code, and a command that turns codes off for the drawing.
 - A file whose text looks like a board's codes (pipe colors like `|07`, @-codes, percent codes, Mystic's or ENiGMA½'s)
   opens as it is, its codes left as text, and a note says so with a Review button. A Synchronet file's note carries
   Review too when its text holds codes of another kind.

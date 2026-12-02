@@ -459,13 +459,12 @@ export const COMMANDS = [
   { id: 'codes.choose', group: 'editMode', label: words('chooseCodes'), where: art,
     available: () => (useDrawingStore().mayDraw ? 'social.drawing.onlyHost' : true),
     run: ({ workspace }) => { workspace.codesDialog = true; } },
-  // Alt+K: a code added, turning codes on and showing them; typing, at the cursor, or else on the next cell clicked
-  // (CodeChips). Option+K's ˚ gives way, and typing gives the key up (TextKeys).
+  // Alt+K: a code added, showing the codes; typing, at the cursor, or else on the next cell clicked (CodeChips), where
+  // the code kept turns its own kind on. Option+K's ˚ gives way, and typing gives the key up (TextKeys).
   { id: 'codes.add', group: 'editMode', keys: 'Alt+KeyK', label: words('addCode'), once: true,
     where: (ctx) => art(ctx) && ctx.view === 'output' && free(ctx) && shut(ctx),
     available: () => (useDrawingStore().mayDraw ? 'social.drawing.onlyHost' : true),
-    run: ({ project, workspace }) => {
-      if (!project.hasCodes) project.setCodeKinds('ctrlA at');
+    run: ({ workspace }) => {
       workspace.codesShown = true;
       if (typingNow(workspace)) workspace.codeDraft = { ...workspace.textCursor };
       else workspace.placingCode = true;

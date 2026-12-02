@@ -19,6 +19,7 @@ import { ownHangMark } from '../support/ownHangMark.js';
 import { closeToast, toastMessage } from '@/composables/useToast';
 import { readArtFile } from '@/lib/ArtFile';
 import { caughtUp } from '@/lib/colorCodes.js';
+import { commandContext, runCommand } from '@/lib/commands';
 
 // The real library, its functions spied on: the color chips' walk over the art is counted (catching up runs only while
 // the chips would be drawn).
@@ -55,11 +56,13 @@ async function drawing({ synchronet = true, cols = 12, rows = 6 } = {}) {
 const typed = [{ col: 1, row: 1, length: 4, text: '@AB@' }];
 const place = (col, row) => ({ left: `${col * 8}px`, top: `${row * 16}px` });
 
+// props: an object, or a function giving one each render (to hand the chips what the store holds, as AnsiEditor does).
 async function mountChips(stores, props = {}) {
   host = document.createElement('div');
   document.body.append(host);
+  const given = typeof props === 'function' ? props : () => props;
   app = createApp({ render: () => [ // with the question a code no plugin keeps leads to, as EditWorkspace mounts it
-    h(CodeChips, { typed, cell: { width: 8, height: 16 }, place, coordsAt: () => null, ...props }),
+    h(CodeChips, { typed, cell: { width: 8, height: 16 }, place, coordsAt: () => null, ...given() }),
     stores.workspace.pluginOffer && h(PluginOffer, { opener: () => () => {} }),
   ] })
     .use(stores.pinia).use(i18n);
@@ -677,6 +680,122 @@ test('leaving the box keeps what\'s typed as Enter does', async () => {
   input().dispatchEvent(new FocusEvent('blur'));
   await ticks();
   expect([input(), project.codes['4,1']]).toEqual([null, { text: '^A,^A,' }]);
+});
+
+// Add code's box takes a code of any kind, and the code kept turns its own kind on, in the same undo step: a text kind's
+// code is typed into the art, a pipe color is refused (it's painted), anything else is read as a Ctrl-A code.
+async function bareChips() {
+  const stores = await drawing();
+  stores.workspace.codesShown = true; // as Add a code leaves it
+  await mountChips(stores, () => ({ coordsAt, typed: stores.project.typedCodeList }));
+  await settle(stores.project);
+  return stores;
+}
+
+test('a percent code, a Mystic code and an ENiGMA field typed in a new box go into the art, and each turns its kind on', async () => {
+  const stores = await bareChips();
+  const { project } = stores;
+  const before = charsAt(project, 2, 1, 10), last = project.history.last;
+  for (const [text, kind] of [['%UN', 'percent'], ['|PA', 'mystic'], ['{userName}', 'enigma']]) {
+    await newBox(stores, 2, 1);
+    expect(document.activeElement).toBe(input()); // the chips came with the box, focused all the same
+    await typeIn(text);
+    await key('Enter');
+    await settle(project);
+    expect([charsAt(project, 2, 1, text.length), project.kinds, project.codes, input()]).toEqual([text, [kind], {}, null]);
+    expect([chip('2,1').classList.contains('typed'), chip('2,1').textContent]).toEqual([true, text]);
+    project.undo(); // one undo takes the cells and the kind
+    await settle(project);
+    expect([charsAt(project, 2, 1, 10), project.codeKinds, project.history.last]).toEqual([before, '', last]);
+  }
+});
+
+test('with its kind already on, the kinds don\'t change', async () => {
+  const stores = await bareChips();
+  const { project } = stores;
+  project.setCodeKinds('ctrlA percent');
+  const [before, last] = [charsAt(project, 2, 1, 3), project.history.last];
+  await newBox(stores, 2, 1);
+  await typeIn('%UN');
+  await key('Enter');
+  await settle(project);
+  expect([charsAt(project, 2, 1, 3), project.codeKinds]).toEqual(['%UN', 'ctrlA percent']);
+  project.undo();
+  await settle(project);
+  expect([charsAt(project, 2, 1, 3), project.codeKinds, project.history.last]).toEqual([before, 'ctrlA percent', last]);
+});
+
+test('a pipe color is refused with a line saying a color is painted', async () => {
+  const stores = await bareChips();
+  const { project } = stores;
+  const [before, version] = [charsAt(project, 2, 1, 3), project.history.version];
+  await newBox(stores, 2, 1);
+  await typeIn('|07');
+  await key('Enter');
+  expect(chip('2,1').querySelector('.refused').textContent).toBe(i18n.global.t('codes.color'));
+  expect([input()?.value, charsAt(project, 2, 1, 3), project.codes, project.codeKinds, project.history.version]).toEqual(['|07', before, {}, '', version]);
+});
+
+test('a bare character is still a Ctrl-A code, and turns ctrlA on', async () => {
+  const stores = await bareChips();
+  const { project } = stores;
+  const last = project.history.last;
+  await newBox(stores);
+  await typeIn('P');
+  await key('Enter');
+  expect([project.codes, project.kinds, input()]).toEqual([{ '6,1': { text: '^AP' } }, ['ctrlA'], null]);
+  expect(chip('6,1').textContent).toBe('^AP');
+  project.undo();
+  await ticks();
+  expect([project.codes, project.codeKinds, project.history.last]).toEqual([{}, '', last]);
+});
+
+test('a kept record\'s box kept unchanged while ctrlA is off turns ctrlA on, one undo step', async () => {
+  const stores = await chipsWithCodes();
+  const { project, workspace } = stores;
+  project.setCodeKinds('at');
+  const [codes, last] = [project.codes, project.history.last];
+  workspace.codeDraft = { col: 4, row: 1 }; // its chip isn't drawn: a box placed over its cell with Add a code
+  await ticks();
+  expect(input().value).toBe('^A,^A,');
+  await key('Enter');
+  expect([input(), project.codeKinds, project.codes]).toEqual([null, 'ctrlA at', codes]);
+  project.undo();
+  expect([project.codeKinds, project.history.last]).toEqual(['at', last]);
+});
+
+test('in a kept chip\'s box a text kind\'s code is refused as an @-code is', async () => {
+  const { project } = await chipsWithCodes();
+  const kinds = project.codeKinds;
+  await click('4,1');
+  await typeIn('%UN');
+  await key('Enter');
+  expect(chip('4,1').querySelector('.refused').textContent).toBe(i18n.global.t('codes.typedInArt'));
+  expect([input()?.value, project.codes['4,1'], project.codeKinds]).toEqual(['%UN', { text: '^A,^A,' }, kinds]);
+});
+
+test('Add a code on a drawing with no kinds places a box and turns nothing on until a code is kept; Escape leaves no kind on', async () => {
+  const stores = await bareChips();
+  const { project, workspace } = stores;
+  workspace.editorTab = 'output';
+  workspace.setActiveTool('brush');
+  const addCode = async () => { runCommand('codes.add', commandContext(project, workspace)); await ticks(); };
+  await addCode();
+  escape(); // placing called off
+  await ticks();
+  expect([workspace.placingCode, host.querySelector('.code-chips'), project.codeKinds]).toEqual([false, null, '']);
+  await addCode();
+  down(host.querySelector('.code-place'), at(6, 1));
+  await ticks();
+  expect([input().closest('.code-chip').dataset.place, project.codeKinds]).toEqual(['6,1', '']);
+  await key('Escape'); // the box shut
+  expect([input(), workspace.codeDraft, host.querySelector('.code-chips'), project.codeKinds, project.codes]).toEqual([null, null, null, '', {}]);
+  await addCode();
+  down(host.querySelector('.code-place'), at(6, 1));
+  await ticks();
+  await typeIn('P');
+  await key('Enter');
+  expect([project.codes, project.codeKinds]).toEqual([{ '6,1': { text: '^AP' } }, 'ctrlA']);
 });
 
 // A drawing's pipe colors as chips (the color list caught up to the art, AnsiEditor): each above the cell it comes before,

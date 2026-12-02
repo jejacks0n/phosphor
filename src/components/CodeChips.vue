@@ -15,7 +15,7 @@ import { usePluginStore } from '@/store/PluginStore';
 import { findCodeOffer } from '@/plugins/offer';
 import { toast } from '@/composables/useToast';
 import { cellAt, charRowsOf } from '@/lib/Cells';
-import { placeKey, typedCode, typedCodes } from '@/lib/codes';
+import { isPipeColors, kindOfCode, placeKey, typedCode } from '@/lib/codes';
 import { typeTextAt } from '@/composables/useTextTool';
 import ColorChips from '@/components/ColorChips.vue';
 import { useTouchHold } from '@/composables/useTouchHold';
@@ -162,7 +162,9 @@ const lit = computed(() => {
   const place = dragging.value?.place ?? editing.value ?? hovered.value;
   return place ? chips.value.find((c) => c.kind === 'kept' && c.place === place)?.cell : pointedChip.value?.cell;
 });
-const show = computed(() => props.active && project.hasCodes && workspace.codesShown);
+// Shown while the drawing has codes, and on one with none while a code is being placed or its box is open (the code
+// kept turns its kind on).
+const show = computed(() => props.active && workspace.codesShown && (project.hasCodes || workspace.placingCode || !!workspace.codeDraft));
 // Placing and a drag are the chips' own, so they end when the chips stop being shown (hidden, another tab, codes off).
 watch(() => !show.value && (workspace.placingCode || dragging.value || hovered.value || pointed.value), (stale) => {
   if (!stale) return;
@@ -254,25 +256,25 @@ function close({ toArt = true } = {}) {
   workspace.codeDraft = null;
   if (toArt) root.value?.closest('article')?.focus({ preventScroll: true });
 }
-// What's typed: a code typed in the art alone (@ALIAS@), which a new box types into the cells from its place when the
-// row has room and a kept chip's refuses; anything else read as the code it means (typedCode), the store deciding.
-// true, false (typing refused, which says why), or why not ('noRoom', 'typedInArt', or setCode's).
-function isTypedCode(text) {
-  const found = typedCodes(text);
-  return found.length === 1 && found[0].length === text.length;
-}
+// What's typed: one whole code of a text kind (@ALIAS@, %UN), which a new box types into the cells from its place when
+// the row has room, turning its kind on, and a kept chip's refuses; a pipe color, refused (it's painted); anything else
+// read as the code it means (typedCode), the store deciding (setCode turns ctrlA on).
+// true, false (typing refused, which says why), or why not ('noRoom', 'typedInArt', 'color', or setCode's).
 function put() {
-  const { col, row } = workspace.codeDraft, text = draft.value.trim();
-  if (!isTypedCode(text)) return project.setCode(col, row, typedCode(draft.value));
-  if (project.codes[placeKey(col, row)]) return 'typedInArt';
-  if (col + text.length > project.cols) return 'noRoom';
-  return typeTextAt(project, workspace, col, row, text);
+  const { col, row } = workspace.codeDraft, text = draft.value.trim(), kind = kindOfCode(text);
+  if (kind) {
+    if (project.codes[placeKey(col, row)]) return 'typedInArt';
+    if (col + text.length > project.cols) return 'noRoom';
+    return typeTextAt(project, workspace, col, row, text, { kind });
+  }
+  if (isPipeColors(text)) return 'color';
+  return project.setCode(col, row, typedCode(draft.value));
 }
 function enter(event) {
   if (event.isComposing || !workspace.codeDraft) return; // confirming an IME's word, not the code
   event.preventDefault();
   const result = put();
-  if (['refused', 'full', 'noRoom', 'typedInArt'].includes(result)) return void (refused.value = t(`codes.${result}`));
+  if (['refused', 'full', 'noRoom', 'typedInArt', 'color'].includes(result)) return void (refused.value = t(`codes.${result}`));
   if (result === false) return; // typing refused, which says why
   const code = { col: workspace.codeDraft.col, row: workspace.codeDraft.row, text: typedCode(draft.value) };
   close();
