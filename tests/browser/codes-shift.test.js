@@ -65,7 +65,7 @@ test('a chip whose cell is on another layer stays when the layer above is typed 
   expect(project.codes).toEqual({ '3,0': { text: '^A,' } });
 });
 
-test('a line inserted and deleted, and a crop, move the chips inside the edit\'s undo step', async () => {
+test('a line inserted and deleted, and a crop, move the chips inside the edit\'s undo step, and redo moves them again', async () => {
   const { project } = await drawing();
   project.setCodeKind('synchronet');
   type(project, 0, 0, 'abcdef');
@@ -74,21 +74,22 @@ test('a line inserted and deleted, and a crop, move the chips inside the edit\'s
   project.setCode(2, 1, '^AP');
   const both = { '2,0': { text: '^A,' }, '2,1': { text: '^AP' } };
 
-  expect(project.insertLine(1)).toBe(true);
-  expect(project.codes).toEqual({ '2,0': { text: '^A,' }, '2,2': { text: '^AP' } });
-  project.undo();
-  expect(project.codes).toEqual(both);
-
-  expect(project.deleteLine(0)).toBe(true);
-  expect(project.codes).toEqual({ '2,0': { text: '^AP' } });
-  project.undo();
-  expect(project.codes).toEqual(both);
-
-  project.cropTo({ c0: 1, r0: 0, c1: 11, r1: 2 });
-  expect(project.cols).toBe(11);
-  expect(project.codes).toEqual({ '1,0': { text: '^A,' }, '1,1': { text: '^AP' } });
-  project.undo();
-  expect(project.codes).toEqual(both);
+  // Each undone, then redone, then undone again.
+  const steps = [
+    [() => project.insertLine(1), { '2,0': { text: '^A,' }, '2,2': { text: '^AP' } }],
+    [() => project.deleteLine(0), { '2,0': { text: '^AP' } }],
+    [() => project.cropTo({ c0: 1, r0: 0, c1: 11, r1: 2 }) ?? true, { '1,0': { text: '^A,' }, '1,1': { text: '^AP' } }],
+  ];
+  for (const [edit, after] of steps) {
+    expect(edit()).toBe(true);
+    expect(project.codes).toEqual(after);
+    project.undo();
+    expect(project.codes).toEqual(both);
+    project.redo();
+    expect(project.codes).toEqual(after);
+    project.undo();
+    expect(project.codes).toEqual(both);
+  }
 });
 
 test('a crop keeps the end of the screen\'s code at the end', async () => {

@@ -432,7 +432,6 @@ export const documentActions = {
     if (imageBuffer) findUniform(image, imageBuffer); // a blank canvas reopened fills the grid again
     this.renderer.reset();
     this.activePalette = [];
-    Object.assign(useWorkspaceStore(), { codesShown: false, placingCode: false, codeDraft: null }); // every drawing opens with its codes hidden
     putSettings(this, {
       documentId: randomId(),
       fileId: randomId(), // a new drawing's; a file opened brings its own in the patch
@@ -507,7 +506,7 @@ export const documentActions = {
   },
 
   // A fresh document: no base records or pixels, no history, and the selection (and the Picker's
-  // last pick) dropped, and the Text tool's caret put away.
+  // last pick) dropped, the Text tool's caret put away, and its codes hidden, none being placed or typed.
   newDocument() {
     this._document = (this._document ?? 0) + 1; // Bake and Merge into the image check they're still in the same one
     this.setBaseRecords(EMPTY_BASE);
@@ -520,6 +519,7 @@ export const documentActions = {
     const workspace = useWorkspaceStore();
     workspace.selection = workspace.selectionOffset = workspace.lastPick = workspace.pointerCell = null;
     workspace.textCursor = workspace.lastTextCursor = null;
+    Object.assign(workspace, { codesShown: false, placingCode: false, codeDraft: null });
     workspace.inputScrollX = workspace.inputScrollY = workspace.ansiScrollX = workspace.ansiScrollY = null; // each view starts afresh (EditorViewport)
   },
 

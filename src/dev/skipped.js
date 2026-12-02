@@ -15,6 +15,7 @@ export const SKIPPED = new Set([
   'load', 'loadMarket', 'checkFollowed', 'ready', // the plugins and the marketplace's list read on their own (useTheme.js, PluginsDialog), a followed file looked at every second, and the wait for the first load before a file opens
   'projectFile', 'artDrawingCells', // the drawing made ready for an issue report as its dialog opens (IssueReportDialog.vue), and the cells its picture is drawn from: no step of the person's
   'sliderValues', // a query, which a getter asks each time the sliders or the filters change (ProjectStore's, of whether the picture is changed)
+  'codesLeftOut', // a query, which the Export dialog asks for the codes a format leaves out
 ]);
 
 // The SOCIAL stores, by the names Pinia knows them by (SocialStore, RoomStore, and DrawingStore with its host and artist

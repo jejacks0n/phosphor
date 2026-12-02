@@ -277,4 +277,12 @@ test('Add code (Alt+K) opens a code at the typing cursor, or places one on the n
   project._sharing = { role: 'artist' };
   expect(commandById('codes.add').available(ctx())).toBe('social.drawing.onlyHost');
   project._sharing = null;
+
+  // Off the ANSI tab, where no chip is drawn, there's nothing to place it on: the key and the list leave it.
+  workspace.codeDraft = null;
+  workspace.editorTab = 'vector';
+  const off = keydown({ code: 'KeyK', key: '˚', altKey: true });
+  expect(takeKey(off, ctxOf(project, workspace, off), ['codes.add'])).toBe(false);
+  runCommand('codes.add', ctx());
+  expect([workspace.placingCode, workspace.codeDraft]).toEqual([false, null]);
 });

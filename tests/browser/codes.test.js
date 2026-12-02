@@ -9,6 +9,7 @@ import { usePluginStore } from '@/store/PluginStore';
 import { MOST_CODES_JSON, hiddenCells } from '@/lib/codes.js';
 import { commandById, commandContext, runCommand } from '@/lib/commands';
 import { readProject, writeProject } from '@/document/projectIO.js';
+import { SKIPPED } from '@/dev/skipped.js';
 
 let pinia = null; // the test's, with Synchronet on: dropped after it, as the registry outlives a Pinia
 afterEach(() => {
@@ -159,4 +160,21 @@ test('the two keyless commands: codes.toggle turns codes on and shows, then hide
   expect([project.codeKind, Object.keys(project.codes)]).toEqual(['', ['2,0']]);
   project.undo();
   expect(project.codeKind).toBe('synchronet');
+});
+
+test('a host\'s update of the same drawing leaves an artist\'s codes shown, and another drawing starts them hidden', async () => {
+  const { project, workspace } = await drawing();
+  project.setCodeKind('synchronet');
+  workspace.codesShown = true;
+  const parts = await readProject(new File([await writeProject({ imageBuffer: project.imageBuffer, ...await project.projectParts() })], 'a.pho'));
+  await project.openFromHost(parts, { filename: 'room', sameDocument: true }); // a merge, bake, crop or resize shared whole
+  expect(workspace.codesShown).toBe(true);
+  await project.openFromHost(parts, { filename: 'room' });
+  expect(workspace.codesShown).toBe(false);
+});
+
+test('a chip\'s edit is one step of the session\'s log, with no helper of its own, and the Export dialog\'s count isn\'t one', async () => {
+  const { project } = await drawing();
+  expect(Object.keys(project).filter((key) => key.startsWith('_') && /code/i.test(key))).toEqual([]);
+  expect(SKIPPED.has('codesLeftOut')).toBe(true);
 });
