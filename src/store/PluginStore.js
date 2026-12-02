@@ -490,7 +490,6 @@ export const usePluginStore = defineStore('plugins', {
         delete this.problems[id];
       }
       await this.changing(id, { ...toRaw(record), enabled: on });
-      if (on && this.hungOff === id) this.hungOff = null; // turned back on by the person: offered like any other again
       if (parts) this.useScript(id, record.scriptHash, parts);
       else if (!on) this.dropScript(id);
     },
@@ -512,6 +511,7 @@ export const usePluginStore = defineStore('plugins', {
         return plugin && plugin.manifest.themes.find((theme) => themeRef(id, theme.id) === workspace.theme);
       };
       const before = inUse(this.plugins);
+      if (this.hungOff === id && (!record || record.enabled)) this.hungOff = null; // written on or removed: no longer the one turned off for hanging
       if (record) await putPlugin(record);
       else await deletePlugin(id);
       this.plugins = [...this.plugins.filter((plugin) => plugin.id !== id), ...(record ? [record] : [])].sort(byName);
