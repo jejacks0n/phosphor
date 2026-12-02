@@ -13,6 +13,7 @@ afterEach(() => {
   app?.unmount();
   host?.remove();
   app = host = null;
+  vi.restoreAllMocks(); // ownHangMark's spies, so the next test's own aren't laid over them
 });
 
 test('started with plugins off, the desktop note says to open a new window', async () => {
