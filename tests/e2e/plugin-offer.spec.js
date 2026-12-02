@@ -8,9 +8,10 @@ const FIXTURES = new URL('../fixtures/', import.meta.url);
 const LIST = JSON.parse(await readFile(new URL('plugin-list.json', FIXTURES), 'utf8'));
 const RAW = 'https://raw.githubusercontent.com/';
 const SHA = '0123456789abcdef0123456789abcdef01234567';
+const plugin = (file) => readFile(new URL(`../../plugins/synchronet/${file}`, import.meta.url), 'utf8');
 const FILES = {
-  [`jejacks0n/phosphor/${SHA}/plugins/synchronet/phosphor-plugin.json`]: await readFile(new URL('../../plugins/synchronet/phosphor-plugin.json', import.meta.url), 'utf8'),
-  [`jejacks0n/phosphor/${SHA}/plugins/synchronet/synchronet.js`]: await readFile(new URL('../../plugins/synchronet/synchronet.js', import.meta.url), 'utf8'),
+  [`jejacks0n/phosphor/${SHA}/plugins/synchronet/phosphor-plugin.json`]: await plugin('phosphor-plugin.json'),
+  [`jejacks0n/phosphor/${SHA}/plugins/synchronet/synchronet.js`]: await plugin('synchronet.js'),
 };
 const menu = Buffer.from('\x01hMENU\x01n word', 'latin1'); // bright "MENU", then normal " word"
 
@@ -18,7 +19,9 @@ test('a .msg on a fresh page asks to install Synchronet, then opens as a Ctrl-A 
   await page.route('**/plugins.json', (route) => route.fulfill({ json: LIST }));
   await page.route(`${RAW}**`, (route) => {
     const body = FILES[route.request().url().slice(RAW.length)];
-    return body === undefined ? route.fulfill({ status: 404, body: '' }) : route.fulfill({ body, contentType: 'text/plain' });
+    return body === undefined
+      ? route.fulfill({ status: 404, body: '' })
+      : route.fulfill({ body, contentType: 'text/plain' });
   });
   await page.goto('/');
   await imageInput(page).setInputFiles({ name: 'menu.msg', mimeType: 'application/octet-stream', buffer: menu });
