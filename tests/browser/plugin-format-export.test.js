@@ -3,9 +3,9 @@
 // writing through its hooks under the hang mark, a failure said in the dialog and kept on its plugin's row; and its row
 // in the command list. Real IndexedDB, a database of this file's own; the registry outlives a Pinia, so each test drops
 // what it registered.
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 import { createApp, nextTick } from 'vue';
-import { i18n, t } from '@/i18n';
+import { i18n, locale, t } from '@/i18n';
 import ExportModal from '@/components/ExportModal.vue';
 import { createTestApp, settle } from '../support/app.js';
 import { onPlugin } from '../support/pluginSolvers.js';
@@ -34,11 +34,11 @@ const pipe = ({ write = {}, ...over } = {}) => ({
 });
 
 let pinia = null, app = null;
-// A CGA drawing of one character row, A and B in red on black, with the format on.
-async function drawing(over) {
+// A CGA drawing of one character row, A and B in red on black, with the format on (manifest: fields over the plugin's).
+async function drawing(over, manifest) {
   const made = await createTestApp();
   ({ pinia } = made);
-  await onPlugin(readScript({ default: { formats: [pipe(over)] } }, 3), { pluginId: ID, pinia });
+  await onPlugin(readScript({ default: { formats: [pipe(over)] } }, 3), { pluginId: ID, pinia, manifest });
   await made.project.setBlankCanvas({ withLayer: true, cols: 2, rows: 2 });
   made.project.quantize = 'cga';
   made.project.typeAt(0, 0, 'A', { fg: '#aa0000', bg: '#000000' });
@@ -228,6 +228,59 @@ test('notes get the drawing, under the hang mark, and their words show', async (
   expect([mark, frozen, iceColors, language]).toEqual([ID, true, true, 'en']);
   expect(cells).toEqual([[{ char: 'A', fg: 1, bg: 0 }, { char: 'B', fg: 1, bg: 0 }]]);
   expect(localStorage.getItem(HANG_KEY)).toBe(null);
+});
+
+test("a change of language with the format picked shows its name, its plugin's and its notes in the new one", async () => {
+  onTestFinished(() => { locale.value = 'en'; });
+  await drawing(
+    { name: { en: 'Pipes', fr: 'Tuyaux' }, write: { notes: ({ language }) => [language === 'fr' ? 'Une note.' : 'A note.'] } },
+    { phosphor: 3, name: { en: 'Pipe Works', fr: 'Tuyauterie' } },
+  );
+  const modal = mountModal();
+  await pick(modal, 'Pipes');
+  const shown = () => [
+    modal.querySelector('.format-btn.selected .format-name').textContent.trim(), modal.querySelector('.detail-desc').textContent,
+    [...modal.querySelectorAll('.note.format-note')].map((n) => n.textContent),
+  ];
+  expect(shown()).toEqual(['Pipes', t('export.modal.pluginFormat', { plugin: 'Pipe Works' }), ['A note.']]);
+  locale.value = 'fr';
+  await nextTick();
+  expect(shown()).toEqual(['Tuyaux', t('export.modal.pluginFormat', { plugin: 'Tuyauterie' }), ['Une note.']]);
+});
+
+test('notes are asked again when iCE colors or the palette change with the dialog open, and come back once it takes the palette', async () => {
+  const { project } = await drawing({ write: { notes: ({ iceColors }) => [`iCE colors ${iceColors ? 'on' : 'off'}.`] } });
+  const modal = mountModal();
+  await pick(modal, 'Pipes');
+  const notes = () => [...modal.querySelectorAll('.note.format-note')].map((n) => n.textContent);
+  expect(notes()).toEqual(['iCE colors on.']);
+  project.sauceIceColors = false;
+  await nextTick();
+  expect(notes()).toEqual(['iCE colors off.']);
+  project.quantize = 'vga';
+  await nextTick();
+  expect(notes()).toEqual([]); // the palette refused: no notes
+  project.quantize = 'cga';
+  await nextTick();
+  expect(notes()).toEqual(['iCE colors off.']);
+  await settle(project);
+});
+
+test('notes asked again as a refused palette lifts get the cells in the palette taken, not the one before', async () => {
+  const { project } = await drawing({ write: { notes: ({ cells }) => [`Highest ${Math.max(...cells.flat().flatMap(({ fg, bg }) => [fg, bg]))}.`] } });
+  project.quantize = 'vga';
+  project.typeAt(0, 0, 'A', { fg: '#ff8700', bg: '#000000' }); // VGA's 208
+  project.commitEdit();
+  await settle(project);
+  const modal = mountModal();
+  await pick(modal, 'Pipes');
+  const notes = () => [...modal.querySelectorAll('.note.format-note')].map((n) => n.textContent);
+  expect(notes()).toEqual([]);
+  project.quantize = 'cga';
+  await settle(project);
+  await nextTick();
+  expect(notes()).toHaveLength(1);
+  expect(Number(/\d+/.exec(notes()[0])[0])).toBeLessThanOrEqual(15);
 });
 
 test("'any' notes get colors as r, g and b", async () => {

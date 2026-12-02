@@ -21,6 +21,7 @@ import { ansByte, cp437Byte } from '@/lib/Cp437';
 import { EXPORT_FORMATS as FORMATS, fileStem, timestamped } from '@/document/projectIO';
 import { canExportVideo } from '@/lib/VideoFile';
 import { shownWords } from '@/plugins/words';
+import { locale } from '@/i18n';
 
 // All export formats in one modal: ANS, UTF-8 ANS, ASCII (plain text), XBin, BinaryText, PNG (Still),
 // GIF, Video (where the browser encodes video), Animated ANS, Animated UTF-8 ANS, Cast (Animated), and after the still
@@ -135,10 +136,11 @@ watch(selectedId, (id) => {
   });
 }, { immediate: true });
 
-// A plugin's format's notes, asked as it's picked (they walk the drawing) and not while it refuses the palette, whose
+// A plugin's format's notes, asked as it's picked (they walk the drawing), and again when the language, the palette or
+// iCE colors change, or the cells (a new palette's land a render later), but not while it refuses the palette, whose
 // colors it can't name; then its options, at their defaults each time a format is picked, handed to its write.
 const notes = ref([]);
-watch(selectedId, () => {
+watch([selectedId, locale, () => project.quantize, () => project.sauceIceColors, () => project.cells], () => {
   const row = selected.value;
   notes.value = row.plugin && row.def.write.notes && !paletteRefused(row)
     ? formatNotes({ pluginId: row.plugin.id, def: row.def }, { cols: project.cols, rows: charRowsOf(project.rows), cells: cellsAs(project.steadyCells(), project.drawingFont, 'text'), iceColors: project.sauceIceColors }, plugins)
