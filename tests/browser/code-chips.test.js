@@ -1196,6 +1196,25 @@ test('an ANSI view mounted afresh over the most drawn says the note once, and un
   expect(colorChips().length).toBeGreaterThan(0);
 });
 
+// A view decides nothing of the color chips from a size it didn't measure: one mounted with the store holding a bigger
+// view's (zoomed out, then zoomed in while no ANSI view was mounted) says no note and draws the chips its own view holds.
+test('an ANSI view mounted with a bigger view\'s size kept says no note and draws the chips its own view holds', async () => {
+  const stores = await dense();
+  const { workspace } = stores, note = i18n.global.t('codes.tooManyColors');
+  workspace.setAnsiZoom(0.5);
+  await expect.poll(() => toastMessage.value, { timeout: 10_000 }).toBe(note);
+  app.unmount();
+  host.remove();
+  workspace.setAnsiZoom(1);
+  vi.mocked(toast).mockClear();
+  mountEditor(stores);
+  await expect.poll(() => colorChips().length, { timeout: 10_000 }).toBeGreaterThan(0);
+  await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  await ticks();
+  const { rows, cols } = workspace.ansiViewSize;
+  expect([vi.mocked(toast).mock.calls, colorChips().length]).toEqual([[], (rows + 2) * (cols + MARGIN + 1)]);
+});
+
 // A touch's chip stays in the page until the touch ends when it leaves the list by the view's columns or the most drawn.
 for (const [how, leave] of [
   ['the view scrolls past it', () => { host.querySelector('article').scrollLeft += 100 * 8; }],

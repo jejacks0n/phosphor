@@ -229,7 +229,8 @@ const steadyShown = () => {
 // screen's, with the last row), and on each the columns in view and COLOR_MARGIN either side, with the first chip past
 // that (a chip is squeezed to the room before the next on its row, so the last one drawn keeps its width). A scroll takes
 // another slice and walks nothing. More than MOST_COLOR_CHIPS of them and none is passed down: a note says so as that
-// begins, and zooming in shows them.
+// begins, and zooming in shows them. Nothing is passed down, nor said, until this view has published its own view: the
+// one the store holds may be a bigger view's from before it was mounted.
 // The cells kept beside the view on either side: a chip stands from its cell rightward, a character half a cell wide, so
 // three cover a chip of two codes (|17|14, the most catching up puts at one place) whose cell is out of view on the left.
 const COLOR_MARGIN = 3;
@@ -237,13 +238,14 @@ const COLOR_MARGIN = 3;
 // second frame with 3,600 chips in the page, 190 to 380 ms with 7,125 (33 ms with the codes hidden).
 const MOST_COLOR_CHIPS = 2000;
 const NO_COLORS = Object.freeze([]);
+const measured = ref(false); // publishOrigin has set the view's origin and size since this view was mounted
 let walked = { map: null, cells: null, cols: 0, lines: 0, chips: [], starts: [] };
 const firstRow = computed(() => workspaceStore.ansiViewOrigin.row - 1);
 const lastRow = computed(() => workspaceStore.ansiViewOrigin.row + workspaceStore.ansiViewSize.rows + 1);
 const firstCol = computed(() => workspaceStore.ansiViewOrigin.col - COLOR_MARGIN);
 const pastCol = computed(() => workspaceStore.ansiViewOrigin.col + workspaceStore.ansiViewSize.cols + COLOR_MARGIN);
 const colorsInView = computed(() => {
-  if (props.view !== 'output' || !workspaceStore.codesShown || !projectStore.pipeColorsOn) return NO_COLORS;
+  if (!measured.value || props.view !== 'output' || !workspaceStore.codesShown || !projectStore.pipeColorsOn) return NO_COLORS;
   const map = projectStore.colorCodeMap, cells = steadyShown(), cols = projectStore.cols, lines = charRowsOf(projectStore.rows);
   if (walked.map !== map || walked.cells !== cells || walked.cols !== cols || walked.lines !== lines) {
     const chips = caughtUp(map, cells, cols, lines), starts = [];
@@ -264,7 +266,7 @@ const colorsInView = computed(() => {
 });
 const tooManyColors = computed(() => colorsInView.value.length > MOST_COLOR_CHIPS);
 const shownColors = computed(() => (tooManyColors.value ? NO_COLORS : colorsInView.value));
-watch(tooManyColors, (over) => { if (over) toast(t('codes.tooManyColors')); }, { immediate: true });
+watch(tooManyColors, (over) => { if (over) toast(t('codes.tooManyColors')); });
 const blinkLook = () => {
   const under = projectStore.blinkingBackgrounds, lit = blinkLit.value;
   return under && ((cell) => blinkCell(cell, under, lit));
@@ -432,6 +434,7 @@ const publishOrigin = () => {
     const { col, row, cols, rows } = wholeCellsIn(viewIn(display, viewportEl), m, projectStore.cols, charRowsOf(projectStore.rows));
     workspaceStore.ansiViewOrigin = { col, row };
     workspaceStore.ansiViewSize = { cols, rows };
+    measured.value = true;
     workspaceStore.ansiViewZoom = workspaceStore.ansiZoom;   // the zoom these cells are at, for a room's watchers
   });
 };
