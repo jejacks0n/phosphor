@@ -155,14 +155,30 @@ test('the kinds a drawing has, as one string', () => {
   expect(withKinds('ctrlA at', ['at'], false)).toBe('ctrlA');
 });
 
-test('Read reads the held file again only when a reader\'s kind it holds changes', () => {
-  const pipes = { pipes: 3, guessed: false };
-  expect(rereads({ on: [], next: ['pipeColors'], held: null })).toBe(false); // no file: the kinds alone
-  expect(rereads({ on: [], next: ['pipeColors', 'percent'], held: pipes })).toBe(true);
-  expect(rereads({ on: ['pipeColors', 'at'], next: ['at'], held: pipes })).toBe(true);
-  expect(rereads({ on: ['pipeColors'], next: ['pipeColors', 'percent'], held: pipes })).toBe(false); // a text kind
-  expect(rereads({ on: [], next: ['pipeColors'], held: { pipes: 0, guessed: false } })).toBe(false); // none found
-  expect(rereads({ on: ['ctrlA', 'at'], next: ['at'], held: { pipes: 0, guessed: true } })).toBe(true); // an .asc taken for Synchronet's
-  expect(rereads({ on: ['at'], next: ['ctrlA', 'at'], held: { pipes: 0, guessed: true } })).toBe(true);
-  expect(rereads({ on: ['ctrlA', 'at'], next: ['at'], held: { pipes: 0, guessed: false } })).toBe(false); // a .msg is always one
+test('Read reads the held file again only when what its reader\'s rows ask differs from how it was last read', () => {
+  // how a file was read, as readArt says it: its pipe colors, and Ctrl-A by Synchronet's format (keptBy), a file it took
+  // though Phosphor reads its kind (guessed) read plain when it wasn't
+  const file = (pipes, guessed, pipeColors, ctrlA) => ({ pipes, guessed, reads: { pipeColors, plain: guessed && !ctrlA }, keptBy: ctrlA ? { pluginId: 'phosphor.synchronet', formatId: 'ctrl-a' } : null });
+  const plainFile = file(3, false, false, false), coloredFile = file(3, false, true, false);
+  expect(rereads({ on: [], next: ['pipeColors'], held: null })).toBe(null); // no file: the kinds alone
+  expect(rereads({ on: [], next: ['pipeColors', 'percent'], held: plainFile })).toEqual({ pipeColors: true, plain: false });
+  expect(rereads({ on: ['pipeColors', 'at'], next: ['at'], held: coloredFile })).toEqual({ pipeColors: false, plain: false });
+  expect(rereads({ on: ['pipeColors'], next: ['pipeColors', 'percent'], held: coloredFile })).toBe(null); // a text kind
+  expect(rereads({ on: [], next: ['pipeColors'], held: file(0, false, false, false) })).toBe(null); // none found
+  // a row unchanged keeps how the file was read: after Turn off codes, checking it again reads nothing again
+  expect(rereads({ on: [], next: ['pipeColors'], held: coloredFile })).toBe(null);
+  expect(rereads({ on: [], next: ['percent'], held: coloredFile })).toBe(null);
+  // an .asc the Synchronet plugin took (guessed)
+  const guessed = file(0, true, false, true);
+  expect(rereads({ on: ['ctrlA', 'at'], next: ['at'], held: guessed })).toEqual({ pipeColors: false, plain: true });
+  expect(rereads({ on: ['at'], next: ['ctrlA', 'at'], held: file(0, true, false, false) })).toEqual({ pipeColors: false, plain: false });
+  // its kinds off and another row checked: still read as Ctrl-A
+  expect(rereads({ on: [], next: ['pipeColors'], held: { ...guessed, pipes: 2 } })).toEqual({ pipeColors: true, plain: false });
+  // a .msg is always one: its Ctrl-A row never reads it again
+  expect(rereads({ on: ['ctrlA', 'at'], next: ['at'], held: file(0, false, false, true) })).toBe(null);
+  expect(rereads({ on: ['ctrlA'], next: [], held: { ...file(0, false, false, true), reads: { pipeColors: false, plain: true } } })).toBe(null); // plain asked of a .msg means nothing
+  // an .asc a format with no measure took (Synchronet 1.0): read through it, though it keeps nothing (no keptBy)
+  const older = { pipes: 0, guessed: true, reads: { pipeColors: false, plain: false }, keptBy: null };
+  expect(rereads({ on: [], next: ['ctrlA'], held: older })).toBe(null);
+  expect(rereads({ on: ['ctrlA'], next: [], held: older })).toEqual({ pipeColors: false, plain: true });
 });

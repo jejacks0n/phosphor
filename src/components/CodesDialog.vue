@@ -4,15 +4,15 @@ import { useI18n } from 'vue-i18n';
 import { useProjectStore } from '@/store/ProjectStore';
 import { useWorkspaceStore } from '@/store/WorkspaceStore';
 import { useDrawingStore } from '@/store/DrawingStore';
-import { KIND_IDS, READER_KINDS, cleanKinds, countAll, rereads, scanKinds } from '@/lib/codes';
+import { KIND_IDS, READER_KINDS, cleanKinds, countAll, readThrough, rereads, scanKinds } from '@/lib/codes';
 import { countColorCodes } from '@/lib/colorCodes';
 import { toast } from '@/composables/useToast';
 import ModalDialog from '@/components/ModalDialog.vue';
 
 // Codes in name: every kind of code, what the drawing has of each, and a box for each that's checked while it's on. Read
-// applies what changed: a text kind is turned on or off, and so is a reader's kind, unless the held file would read
-// differently (rereads), when it's read again with the reader's kinds as checked and opened the way it was opened,
-// asked first over unsaved changes. Leave as text, Escape and the backdrop change nothing. Nothing is applied that
+// applies what changed: a text kind is turned on or off, and so is a reader's kind, unless a reader's row that changed
+// asks for the held file read otherwise than it was last read (rereads), when it's read again that way and opened the
+// way it was opened, asked first over unsaved changes. Leave as text, Escape and the backdrop change nothing. Nothing is applied that
 // isn't checked here. Shown while workspace.codesDialog (App.vue), so each opening looks at the drawing as it is then.
 const { t } = useI18n();
 const project = useProjectStore();
@@ -21,9 +21,12 @@ const drawing = useDrawingStore();
 
 const held = project._artFile; // the file, until another drawing opens
 const picture = held?.layer === 'picture';
-// A picture keeps no kinds: its two rows are as the held file was read.
-const on = picture ? READER_KINDS.filter((id) => (id === 'ctrlA' ? !!held.keptBy : held.reads.pipeColors)) : project.kinds;
-const file = held && { pipes: held.found.pipeColors?.count ?? 0, guessed: held.guessed };
+// A picture keeps no kinds: its two rows are as the held file was read. A drawing's are its kinds, but for a file read
+// through a format that keeps no codes (Synchronet 1.0), whose kinds never said so: its Ctrl-A row is checked.
+const through = !!held && readThrough(held);
+const on = picture ? READER_KINDS.filter((id) => (id === 'ctrlA' ? through : held.reads.pipeColors))
+  : through && !held.keptBy ? KIND_IDS.filter((id) => id === 'ctrlA' || project.kinds.includes(id)) : project.kinds;
+const file = held && { pipes: held.found.pipeColors?.count ?? 0, guessed: held.guessed, reads: held.reads, keptBy: held.keptBy };
 const scan = scanKinds(project.cells, project.cols);
 const NONE = { count: 0, samples: [] };
 
@@ -47,7 +50,7 @@ const reasons = computed(() => Object.fromEntries(ids.map((id) => [id,
   drawing.hostOnly
     ?? (id === 'pipeColors' && project.quantize !== 'cga' ? t('codes.dialog.needsCga') : null)
     ?? (id === 'pipeColors' && !on.includes(id) && !held && scan.pipeColors.count > 0 ? t('codes.dialog.openAgain') : null)
-    ?? (READER_KINDS.includes(id) && rereads({ on, next: toggled(id), held: file }) ? drawing.offWithOthers : null)])));
+    ?? (READER_KINDS.includes(id) && rereads({ on, next: toggled(id), held: file }) !== null ? drawing.offWithOthers : null)])));
 
 const checked = ref([...on]);
 const check = (id, yes) => { checked.value = yes ? [...checked.value, id] : checked.value.filter((each) => each !== id); };
@@ -59,11 +62,12 @@ async function read() {
   const next = KIND_IDS.filter((id) => checked.value.includes(id));
   if (next.join(' ') === on.join(' ')) return close(); // both in the table's order
   const kinds = cleanKinds(next.join(' '));
-  if (rereads({ on, next, held: file })) {
+  const options = rereads({ on, next, held: file });
+  if (options) {
     reading.value = true;
     let art;
     try {
-      art = await project.readArtAgain(next);
+      art = await project.readArtAgain(options);
     } catch (error) {
       reading.value = false;
       if (!error.userMessage) throw error;
@@ -95,7 +99,7 @@ async function read() {
           >
           <span class="name">{{ t(`codes.kinds.${row.id}`) }}</span>
         </label>
-        <span class="count">{{ row.count || t('codes.dialog.none') }}</span>
+        <span class="count">{{ row.count || (checked.includes(row.id) ? '' : t('codes.dialog.none')) }}</span><!-- a checked box beside none says nothing -->
         <span class="samples"><code v-for="(sample, i) in row.samples" :key="i">{{ sample }}</code></span>
         <p v-if="reasons[row.id]" :id="`codes-dialog-${row.id}-off`" class="reason">{{ reasons[row.id] }}</p>
       </li>
@@ -113,7 +117,7 @@ async function read() {
 ul.kinds {
   display: grid;
   grid-template-columns: max-content max-content max-content minmax(0, 1fr);
-  gap: 8px;
+  gap: 10px 8px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -123,6 +127,7 @@ li.kind {
   display: grid;
   grid-column: 1 / -1;
   grid-template-columns: subgrid;
+  row-gap: 4px; /* the reason's own line, clear of the name above it */
   align-items: center;
 }
 li.kind label {
@@ -148,8 +153,9 @@ code {
 }
 p.reason {
   grid-column: 2 / -1;
-  margin: 2px 0 0;
+  margin: 0;
   font-size: var(--ui-12, 12px);
+  line-height: 1.4;
   color: var(--text-muted);
 }
 div.actions {

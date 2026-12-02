@@ -32,8 +32,9 @@ under Unreleased.
   ENiGMA½'s) with how many the drawing has and a few of them, and Read turns on the kinds checked, the rest staying
   text, as one undo step. Review opens it, as do the Codes button on a drawing with none and a new command, Choose which
   kinds of codes the drawing has. Checking or unchecking pipe colors, or Synchronet Ctrl-A for an `.asc` the Synchronet
-  plugin took for one, reads the file again and opens it the way it was opened, asking first over unsaved changes; with
-  the file no longer held, unchecking pipe colors leaves the colors painted. Pipe colors need the CGA color palette.
+  plugin took for one, reads the file again when it was last read the other way, and opens it the way it was opened,
+  asking first over unsaved changes; a row that didn't change keeps how the file was read. With the file no longer
+  held, unchecking pipe colors leaves the colors painted. Pipe colors need the CGA color palette.
 - A file the official plugins open, a `.msg` for one, is offered by File > Open, the desktop app's Open With and the
   installed web app's file handlers with no plugin installed. Opening a file Phosphor can't read when a plugin can
   asks first: to install the plugin from the Marketplace and open the file (Phosphor's own plugins before anyone

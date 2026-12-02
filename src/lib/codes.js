@@ -162,13 +162,23 @@ export const withKinds = (text, ids, on) => {
   return cleanKinds((on ? [...have, ...ids] : have.filter((id) => !ids.includes(id))).join(' '));
 };
 
-// Whether going from the kinds on to the next ones reads the held file again: it would read differently, its pipe
-// colors (pipes found in it) or, for a file a format took though Phosphor reads its kind (guessed: an .asc the
-// Synchronet plugin took), its Ctrl-A turned on or off.
-// held: null with no file, or { pipes, guessed }.
+// Whether the held file was read through its format, as Ctrl-A: one that keeps codes (keptBy), or one that took it
+// though Phosphor reads its kind (guessed: an .asc the Synchronet plugin took, at any level) and wasn't asked to leave
+// it (plain, which says nothing of a file that wasn't guessed). held: { guessed, reads: { plain }, keptBy }.
+export const readThrough = (held) => !!held.keptBy || (held.guessed && !held.reads.plain);
+
+// How Read reads the held file again, or null when it needn't. A reader's row that changed asks for the file read that
+// way (pipe colors only when some were found in it, Ctrl-A only for a file a format took though Phosphor reads its kind,
+// guessed); one that didn't keeps how it was last read, Ctrl-A through its format (readThrough). held: null with no
+// file, or { pipes, guessed, reads: { pipeColors, plain }, keptBy }. The answer is the reader's options,
+// { pipeColors, plain }.
 export function rereads({ on, next, held }) {
-  const changed = (id) => on.includes(id) !== next.includes(id);
-  return !!held && ((held.pipes > 0 && changed('pipeColors')) || (held.guessed && changed('ctrlA')));
+  if (!held) return null;
+  const changed = (id) => on.includes(id) !== next.includes(id), wasCtrlA = readThrough(held);
+  const pipeColors = changed('pipeColors') && held.pipes > 0 ? next.includes('pipeColors') : held.reads.pipeColors;
+  const ctrlA = changed('ctrlA') && held.guessed ? next.includes('ctrlA') : wasCtrlA;
+  if (pipeColors === held.reads.pipeColors && ctrlA === wasCtrlA) return null;
+  return { pipeColors, plain: held.guessed && !ctrlA };
 }
 
 // A copy of the cells with each typed code's cells blanked to a space on its own colors: the art as a caller sees it.

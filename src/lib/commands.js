@@ -449,7 +449,7 @@ export const COMMANDS = [
       workspace.mirror = !workspace.mirror;
       toast(t(workspace.mirror ? 'mirror.on' : 'mirror.off'));
     } },
-  { id: 'codes.toggle', group: 'editMode', label: words('codes'),
+  { id: 'codes.toggle', group: 'editMode', label: words('codes'), where: art,
     available: ({ project }) => (!project.hasCodes && useDrawingStore().mayDraw ? 'social.drawing.onlyHost' : true),
     run: ({ project, workspace }) => {
       if (!project.hasCodes) workspace.codesDialog = true; // none on: Codes in chooses them (CodesDialog)

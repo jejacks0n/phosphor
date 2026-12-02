@@ -306,5 +306,8 @@ test('Choose codes opens Codes in wherever the art shows, the host\'s in a room;
   expect(commandById('codes.choose').available(ctx())).toBe('social.drawing.onlyHost');
   project._sharing = null;
   workspace.editorTab = 'sauce'; // the art not showing
-  expect(listedCommands(ctx()).some((c) => c.id === 'codes.choose')).toBe(false);
+  expect(listedCommands(ctx()).filter((c) => c.id.startsWith('codes.')).map((c) => c.id)).toEqual(['codes.off']);
+  workspace.editorTab = 'output';
+  project.clearImage(); // the start screen: no drawing to choose codes for
+  expect(listedCommands(ctx()).some((c) => c.id === 'codes.choose' || c.id === 'codes.toggle')).toBe(false);
 });

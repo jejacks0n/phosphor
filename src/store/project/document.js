@@ -429,15 +429,13 @@ export const documentActions = {
     });
   },
 
-  // The held file (_artFile) read again through readArt with the reader's kinds as given (the ids on): pipe colors read
-  // or not, and a file a format took though Phosphor reads its kind (guessed, an .asc the Synchronet plugin took) read
-  // plain without ctrlA. The art, for openArtFile to open; a file that can't be read throws (with its userMessage) and
-  // nothing changes.
-  async readArtAgain(next) {
-    const { file, guessed } = this._artFile;
+  // The held file (_artFile) read again through readArt with the reader's options ({ pipeColors, plain }: rereads in
+  // lib/codes.js). The art, for openArtFile to open; a file that can't be read throws (with its userMessage) and nothing
+  // changes.
+  async readArtAgain(options) {
+    const { file } = this._artFile;
     const workspace = useWorkspaceStore(), plugins = usePluginStore(); // before any await: this Pinia's
-    return busyWhile(opening(file.name), async () => markRaw(await readArt(file, await knownBlocksOf(workspace.userFonts), plugins,
-      { pipeColors: next.includes('pipeColors'), plain: guessed && !next.includes('ctrlA') })));
+    return busyWhile(opening(file.name), async () => markRaw(await readArt(file, await knownBlocksOf(workspace.userFonts), plugins, options)));
   },
 
   // An .svg file as a new document: a blank canvas at the default size, named for the file, on VECTOR with the

@@ -1376,9 +1376,12 @@ the cursor, as one undo step, without leaving Edit Mode.
   **Synchronet Ctrl-A** and **Pipe colors**, checked as it was read. While the file the drawing was opened from is held
   (until another drawing opens; a reload or a project doesn't keep it), checking or unchecking **Pipe colors** when the
   file has some, or **Synchronet Ctrl-A** for an `.asc` the Synchronet plugin took for one, reads the file again that
-  way and opens it as it was opened (Edit artwork, Open to draw on top, or Open as an image): a fresh open, with nothing
-  to undo, asked first when the drawing has unsaved changes, and off with others drawing in a room, as opening a file
-  is. So unchecking **Pipe colors** brings the file's `|07` text back. With no file held, unchecking it only turns the
+  way when it was last read the other way, and opens it as it was opened (Edit artwork, Open to draw on top, or Open as
+  an image): a fresh open, with nothing to undo, asked first when the drawing has unsaved changes, and off with others
+  drawing in a room, as opening a file is. A row that didn't change keeps how the file was read, so after **Turn off
+  codes for this drawing**, checking **Pipe colors** again only turns it back on, and an `.asc` the plugin read stays
+  read that way when another row is what changed.
+  So unchecking **Pipe colors** brings the file's `|07` text back. With no file held, unchecking it only turns the
   color chips off and the colors stay painted, and it can't be checked while the art has text shaped like a pipe color
   (open the file again to read those as colors). **Pipe colors** needs the CGA color palette. In a room only the host
   changes them.

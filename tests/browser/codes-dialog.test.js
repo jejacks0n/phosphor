@@ -9,6 +9,9 @@ import { usePluginStore } from '@/store/PluginStore';
 import { SYNCHRONET, onSynchronet } from '../support/pluginSolvers.js';
 import { ownDatabase } from '../support/socialDatabase.js';
 import { ownHangMark } from '../support/ownHangMark.js';
+import { readManifest } from '@/plugins/manifest';
+import synchronet10Manifest from '../fixtures/plugins/synchronet-1.0/phosphor-plugin.json';
+import synchronet10Script from '../fixtures/plugins/synchronet-1.0/synchronet.js?raw';
 import { closeToast, toastMessage } from '@/composables/useToast';
 import CodesDialog from '@/components/CodesDialog.vue';
 
@@ -31,14 +34,16 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-// A file opened on a fresh app; with synchronet, the official plugin on first (once a test), so a .msg opens through it.
+// A file opened on a fresh app; with synchronet, the official plugin on first (once a test), so a .msg opens through it,
+// or with '1.0' its 1.0 (level 3), which reads as Ctrl-A and keeps no codes.
 async function opened(text, name, options = { layer: 'base' }, { synchronet = false } = {}) {
   if (synchronet) {
     await ownDatabase('phosphor-plugins', 'codes-dialog')(); // before any store is made
     ownHangMark('codes-dialog');
   }
   const stores = await createTestApp();
-  if (synchronet) await onSynchronet({ pinia: synchronetOn = stores.pinia });
+  if (synchronet === '1.0') await usePluginStore(synchronetOn = stores.pinia).install(readManifest(JSON.stringify(synchronet10Manifest)), { script: synchronet10Script });
+  else if (synchronet) await onSynchronet({ pinia: synchronetOn = stores.pinia });
   closeToast();
   await stores.project.openArtFile(textFile(text, name), options);
   await settle(stores.project);
@@ -157,6 +162,58 @@ test('unchecking pipe colors with the file held reads it plain again; with none 
   expect(project.canUndo).toBe(false);
 });
 
+// Read pipe colors through the dialog, then Turn off codes: the file held, read for its colors, with no kind on.
+async function coloredThenOff(text) {
+  const stores = await opened(text, 'menu.asc');
+  const { project } = stores;
+  await show(stores);
+  box(KIND('pipeColors')).click();
+  await press('Read');
+  await vi.waitFor(() => expect(project.kinds).toEqual(['pipeColors']));
+  await settle(project);
+  project.setCodeKinds(''); // Turn off codes
+  return stores;
+}
+
+test('after Turn off codes, checking Pipe colors again only turns the kind back on', async () => {
+  const stores = await coloredThenOff('|04Hi');
+  const { project } = stores;
+  const held = project._artFile, read = vi.spyOn(project, 'readArtAgain');
+  await show(stores);
+  expect(rows()[0]).toEqual([KIND('pipeColors'), '1', ['|04'], false]);
+  box(KIND('pipeColors')).click();
+  await press('Read');
+  expect([project.kinds, project._artFile, project.colorCodes, chars(project, 2), project.cells[0].fg.hex.toLowerCase()]).toEqual([['pipeColors'], held, '0,0|04', 'Hi', RED]);
+  expect([read.mock.calls.length, project.canUndo]).toEqual([0, true]);
+  project.undo();
+  expect(project.kinds).toEqual([]);
+});
+
+test('after Turn off codes, checking only Percent codes reads nothing again', async () => {
+  const stores = await coloredThenOff('|04Hi %UN');
+  const { project } = stores;
+  const held = project._artFile, read = vi.spyOn(project, 'readArtAgain');
+  await show(stores);
+  box(KIND('percent')).click();
+  await press('Read');
+  expect([project.kinds, project._artFile, project.colorCodes, chars(project, 6), read.mock.calls.length]).toEqual([['percent'], held, '0,0|04', 'Hi %UN', 0]);
+});
+
+test('an .asc the Synchronet plugin took stays read by it when another row is what changed', async () => {
+  const stores = await opened('\x01RA|04\x01GB', 'menu.asc', undefined, { synchronet: true });
+  const { project } = stores;
+  expect([project.kinds, project._artFile.guessed]).toEqual([['ctrlA', 'at'], true]);
+  project.setCodeKinds(''); // Turn off codes, a change since it opened: reading again asks first
+  await show(stores);
+  box(KIND('pipeColors')).click();
+  await press('Read');
+  await vi.waitFor(() => expect(stores.workspace.unsavedAsk).not.toBe(null));
+  stores.workspace.unsavedAsk.go();
+  await vi.waitFor(() => expect(project.kinds).toEqual(['pipeColors']));
+  await settle(project);
+  expect([chars(project, 2), project._artFile.keptBy, project._artFile.reads.pipeColors]).toEqual(['AB', { pluginId: SYNCHRONET, formatId: 'ctrl-a' }, true]);
+});
+
 test('with no file, pipe colors is off while the art has text shaped like one, and on for a blank drawing in CGA', async () => {
   const stores = await opened('|04Hi', 'menu.asc');
   const { project } = stores;
@@ -202,6 +259,37 @@ test('an .asc the Synchronet plugin took reads plain when its row is unchecked',
   expect([chars(project, 6), project._artFile.keptBy, project._artFile.guessed]).toEqual(['☺RA☺GB', null, true]);
 });
 
+// Synchronet 1.0 reads an .asc it claims as Ctrl-A, with no measure: it keeps no codes, and the row is how it was read.
+test('an .asc Synchronet 1.0 took: its row is checked, unchecking it reads the file plain, and nothing reads it the same way twice', async () => {
+  const stores = await opened('\x01RA\x01GB', 'menu.asc', undefined, { synchronet: '1.0' });
+  const { project } = stores;
+  expect([project._artFile.keptBy, project._artFile.guessed, chars(project, 2)]).toEqual([null, true, 'AB']);
+  const read = vi.spyOn(project, 'readArtAgain');
+  await show(stores);
+  expect(box(KIND('ctrlA')).checked).toBe(true);
+  box(KIND('ctrlA')).click();
+  await press('Read');
+  await vi.waitFor(() => expect(project._artFile.reads.plain).toBe(true));
+  await settle(project);
+  expect([chars(project, 6), read.mock.calls.length]).toEqual(['☺RA☺GB', 1]);
+
+  // read plain: unchecked, and checking it reads it through the format again
+  await show(stores);
+  expect(box(KIND('ctrlA')).checked).toBe(false);
+  box(KIND('ctrlA')).click();
+  await press('Read');
+  await vi.waitFor(() => expect(project._artFile.reads.plain).toBe(false));
+  await settle(project);
+  expect([chars(project, 2), read.mock.calls.length]).toEqual(['AB', 2]);
+
+  // read through it again: checked, and a text kind turned on reads nothing
+  await show(stores);
+  expect(box(KIND('ctrlA')).checked).toBe(true);
+  box(KIND('percent')).click();
+  await press('Read');
+  expect([read.mock.calls.length, project.kinds.includes('percent')]).toEqual([2, true]);
+});
+
 test('a .msg\'s row unchecked only hides its kept codes', async () => {
   const msg = await opened('hi\x01, there', 'logoff.msg', undefined, { synchronet: true });
   const before = chars(msg.project, 8);
@@ -240,6 +328,12 @@ test('a drawing opened as an image has the reader\'s two rows, checked as the fi
   await press('Read');
   expect([stores.workspace.codesDialog, project.codeKinds]).toEqual([false, '']);
   expect(kinds).not.toHaveBeenCalled();
+
+  // a Synchronet file as an image: its row checked, with no codes to count and no "none" beside the box
+  unmount();
+  const msg = await opened('\x01P|04X', 'logoff.msg', { layer: 'picture' }, { synchronet: true });
+  await show(msg);
+  expect(rows()).toEqual([[KIND('pipeColors'), '1', ['|04'], false], [KIND('ctrlA'), '', [], true]]);
 });
 
 test('reading again asks first over unsaved changes', async () => {
