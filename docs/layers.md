@@ -1343,7 +1343,13 @@ the cursor, as one undo step, without leaving Edit Mode.
   art is drawn as spaces, on its own background. **Shown**, each code is a chip holding its own text (`^A` standing for the Ctrl-A byte): a code typed in the
   art lies over its own cells, and any other code sits above the cell it comes before (below, on the top row). A chip
   for a code with no cell of its own stands on a pole at the left edge of the cell it comes before (the one at the end of
-  the screen on the last cell's right edge), and pointing at the chip lights that cell. Click a
+  the screen on the last cell's right edge), and pointing at the chip lights that cell. With **Pipe colors** on, each
+  change of color is a chip too, holding its pipe code (`|07`), on its pole above the cell it comes before. These
+  follow the art: where a cell still has the colors the file gave it, the file's own chip stands as the file had it,
+  and where it's been painted another color, the chip says the fewest codes that give that cell its colors (one is made
+  where there was none), so an undo brings the file's own back. A color chip can't be clicked, edited or dragged (a
+  click on it is the art's), pointing at it lights its cell, it isn't in the count, and one at the same place as another
+  code's chip stands beside it. Only the chips over the rows in view are drawn. Click a
   chip to edit its text: **Enter** keeps it, **Escape** leaves it as it was, and an empty one removes the code. What you
   type is read as the code you mean: `P` alone is `^AP`, and `^ap` is `^AP`. A text that isn't a code Phosphor can keep
   is refused, with a line saying what a code looks like, and the box stays open; a code like `@ALIAS@` is refused here

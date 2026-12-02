@@ -17,6 +17,12 @@ import { SYNCHRONET, onSynchronet } from '../support/pluginSolvers.js';
 import { ownDatabase } from '../support/socialDatabase.js';
 import { ownHangMark } from '../support/ownHangMark.js';
 import { closeToast, toastMessage } from '@/composables/useToast';
+import { readArtFile } from '@/lib/ArtFile';
+import { caughtUp } from '@/lib/colorCodes.js';
+
+// The real library, its functions spied on: the color chips' walk over the art is counted (catching up runs only while
+// the chips would be drawn).
+vi.mock('@/lib/colorCodes.js', { spy: true });
 
 let app = null, host = null, workspaceKept = null, pinia = null;
 afterEach(() => {
@@ -670,4 +676,210 @@ test('leaving the box keeps what\'s typed as Enter does', async () => {
   input().dispatchEvent(new FocusEvent('blur'));
   await ticks();
   expect([input(), project.codes['4,1']]).toEqual([null, { text: '^A,^A,' }]);
+});
+
+// A drawing's pipe colors as chips (the color list caught up to the art, AnsiEditor): each above the cell it comes before,
+// on its pole, as a kept chip is, taking no press. A hand-written screen read for its pipe colors, opened with Edit
+// artwork and its codes shown, in the ANSI view at desktop size; with the Synchronet plugin on for a kept code set by
+// hand (synchronet true).
+async function pipedEditor(text, { art: widen = (art) => art, synchronet = false } = {}) {
+  await ownDatabase('phosphor-plugins', 'code-chips')(); // before any store is made
+  ownHangMark('code-chips');
+  const stores = await createTestApp();
+  if (synchronet) {
+    ({ pinia } = stores);
+    await onSynchronet({ pinia });
+  }
+  const file = new File([Uint8Array.from(text, (c) => c.charCodeAt(0))], 'screen.asc');
+  const art = widen(await readArtFile(new Uint8Array(await file.arrayBuffer()), 'screen.asc', undefined, undefined, { pipeColors: true }));
+  await stores.project.openArtFile(file, { layer: 'edit', art, kinds: 'pipeColors' });
+  await settle(stores.project);
+  mountEditor(stores);
+  return stores;
+}
+function mountEditor({ workspace, pinia }) {
+  workspace.editorTab = 'output';
+  host = Object.assign(document.createElement('div'), { style: 'position: fixed; left: 0; top: 0; width: 600px; height: 300px; display: flex' });
+  document.body.append(host);
+  app = createApp({ render: () => h(AnsiEditor, { view: workspace.editorTab }) }).use(pinia).use(i18n);
+  app.mount(host);
+}
+const colorChips = () => [...host.querySelectorAll('.code-chip.color')].map((el) => [el.dataset.place, el.textContent]);
+const colorChip = (place) => host.querySelector(`.code-chip.color[data-place="${place}"]`);
+const SCREEN = '|04abc|02def\r\nxyz\r\n';
+
+test('with pipe colors on and codes shown, a color chip stands at each remembered place', async () => {
+  const { project, workspace } = await pipedEditor(SCREEN);
+  expect([project.colorCodes, project.pipeColorsOn, workspace.codesShown]).toEqual(['0,0|04 3,0|02', true, true]);
+  await expect.poll(colorChips, { timeout: 10_000 }).toEqual([['0,0', '|04'], ['3,0', '|02']]);
+  for (const place of ['0,0', '3,0']) expect(host.querySelectorAll(`.code-pole[data-place="${place}"]`).length).toBe(1);
+  expect(colorChip('3,0').getAttribute('aria-hidden')).toBe('true'); // not read out, one by one
+});
+
+test('a repainted cell\'s chip says the new color, and undo brings the file\'s back', async () => {
+  const { project } = await pipedEditor(SCREEN);
+  await expect.poll(colorChips, { timeout: 10_000 }).toEqual([['0,0', '|04'], ['3,0', '|02']]);
+  project.typeAt(3, 0, 'd', { fg: '#ffff55' }); // yellow, |14: the cell after it still needs the green
+  project.commitEdit();
+  await expect.poll(colorChips, { timeout: 10_000 }).toEqual([['0,0', '|04'], ['3,0', '|14'], ['4,0', '|02']]);
+  expect(project.colorCodes).toBe('0,0|04 3,0|02'); // painting never changes the list
+  project.undo();
+  await expect.poll(colorChips, { timeout: 10_000 }).toEqual([['0,0', '|04'], ['3,0', '|02']]);
+});
+
+test('a row put in above moves them down a row', async () => {
+  const { project } = await pipedEditor(SCREEN);
+  await expect.poll(colorChips, { timeout: 10_000 }).toEqual([['0,0', '|04'], ['3,0', '|02']]);
+  project.insertLine(0);
+  await expect.poll(colorChips, { timeout: 10_000 }).toEqual([['0,1', '|04'], ['3,1', '|02']]);
+});
+
+test('the end of the screen\'s color chip stands beside its pole on the last cell\'s right edge', async () => {
+  const { project } = await pipedEditor(SCREEN);
+  const lines = project.rows / 2;
+  project.colorCodes = `0,0|04 3,0|02 0,${lines}|07`; // as a host's settings or a project bring it
+  await expect.poll(colorChips, { timeout: 10_000 }).toEqual([['0,0', '|04'], ['3,0', '|02'], [`0,${lines}`, '|07']]);
+  const edges = (el) => [parseFloat(el.style.left), parseFloat(el.style.left) + parseFloat(el.style.width)];
+  const [start, end] = edges(colorChip('0,0')), cell = (end - start) / 3, right = start + project.cols * cell;
+  const pole = host.querySelector(`.code-pole[data-place="0,${lines}"]`);
+  expect([edges(pole)[1], pole.classList.contains('join-end')]).toEqual([right, true]);
+  expect(edges(colorChip(`0,${lines}`))[1]).toBeLessThanOrEqual(edges(pole)[0] + 1); // beside it
+});
+
+test('hidden, or with pipe colors off, or on another palette, there are none', async () => {
+  const { project, workspace } = await pipedEditor(SCREEN);
+  await expect.poll(colorChips, { timeout: 10_000 }).toHaveLength(2);
+  workspace.codesShown = false;
+  await ticks();
+  expect(colorChips()).toEqual([]);
+  workspace.codesShown = true;
+  await expect.poll(colorChips).toHaveLength(2);
+  project.setCodeKinds('at');
+  await ticks();
+  expect([project.hasCodes, colorChips()]).toEqual([true, []]);
+  project.undo();
+  await expect.poll(colorChips).toHaveLength(2);
+  project.quantize = 'vga';
+  await ticks();
+  expect([project.pipeColorsOn, colorChips()]).toEqual([false, []]);
+});
+
+test('a color chip can\'t be opened or dragged, and pointing at it lights its cell', async () => {
+  const { project, workspace } = await pipedEditor(SCREEN);
+  await expect.poll(colorChips, { timeout: 10_000 }).toHaveLength(2);
+  const list = project.colorCodes, art = vi.fn();
+  host.querySelector('article').addEventListener('pointerdown', art);
+  await userEvent.click(colorChip('3,0')); // a real pointer, left resting on the chip
+  await ticks();
+  expect([workspace.codeDraft, host.querySelector('.code-chip input')]).toEqual([null, null]);
+  expect(art.mock.calls.map(([event]) => event.target.closest('.code-chip'))).toEqual([colorChip('3,0')]); // the press went on to the art
+  const cell = host.querySelector('.code-pole[data-place="3,0"]').style;
+  expect([lit().style.left, lit().style.top]).toEqual([cell.left, cell.top]); // pointed at: the cell its pole stands on
+  // A drag from it, by the mouse (pointerId 1, which the art can capture) moves nothing.
+  const mouse = (el, type, [x, y]) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 1, pointerType: 'mouse', buttons: type === 'pointerup' ? 0 : 1, clientX: x, clientY: y }));
+  const from = colorChip('3,0').getBoundingClientRect(), start = [from.left + 4, from.top + 4], to = [start[0] + 40, start[1] + 20];
+  mouse(colorChip('3,0'), 'pointerdown', start);
+  mouse(window, 'pointermove', to);
+  mouse(window, 'pointerup', to);
+  await ticks();
+  expect([project.colorCodes, project.codes, colorChip('3,0')?.style.transform]).toEqual([list, {}, '']);
+  colorChip('3,0').dispatchEvent(new PointerEvent('pointerleave'));
+  await nextTick();
+  expect(lit()).toBeNull();
+  colorChip('3,0').dispatchEvent(new PointerEvent('pointerenter'));
+  await nextTick();
+  expect([lit().style.left, lit().style.top]).toEqual([cell.left, cell.top]);
+});
+
+// Beside it: after it, or before it where the art's right edge leaves no room (the screen is six columns wide).
+test('a kept chip and a color chip at one place are both whole', async () => {
+  const { project, workspace } = await pipedEditor(SCREEN, { synchronet: true });
+  project.setCode(0, 0, '^AP'); // ctrlA on with it
+  project.setCode(3, 0, '^A,');
+  const kept = (place) => host.querySelector(`.code-chip.kept[data-place="${place}"]`);
+  await expect.poll(() => !!kept('3,0'), { timeout: 10_000 }).toBe(true);
+  await expect.poll(colorChips).toEqual([['0,0', '|04'], ['3,0', '|02']]);
+  const edges = (el) => [parseFloat(el.style.left), parseFloat(el.style.left) + parseFloat(el.style.width), el.style.top];
+  const [[, keptRight, keptTop], [left, , top]] = [edges(kept('0,0')), edges(colorChip('0,0'))];
+  expect([left, top]).toEqual([keptRight, keptTop]);
+  expect(edges(colorChip('3,0'))[1]).toBe(edges(kept('3,0'))[0]);
+  down(kept('0,0'), START);
+  onWindow('pointerup', START);
+  await ticks();
+  expect([workspace.codeDraft, host.querySelector('.code-chip input')?.value]).toEqual([{ col: 0, row: 0 }, '^AP']);
+});
+
+test('the count leaves color chips out', async () => {
+  const { project } = await pipedEditor(SCREEN, { synchronet: true });
+  await expect.poll(colorChips, { timeout: 10_000 }).toHaveLength(2);
+  const codes = () => [...host.querySelectorAll('.strip button')].find((b) => b.textContent.startsWith('Codes'));
+  expect(codes().textContent).toBe('Codes 0');
+  project.setCode(5, 1, '^AP');
+  await nextTick();
+  expect(codes().textContent).toBe('Codes 1');
+});
+
+// A picture turned into a drawing: a color change at every cell, so a chip at each, 300 by 400.
+const BIG = { cols: 300, lines: 400 };
+const tiled = (art) => ({ ...art, cols: BIG.cols, rows: BIG.lines, cells: Array.from({ length: BIG.cols * BIG.lines }, (_, n) => art.cells[n % 2]) });
+const viewed = (workspace) => workspace.ansiViewSize.rows > 0;
+
+test('only the chips over the cells in view are in the page', async () => {
+  const { project, workspace } = await pipedEditor('|01x|02x', { art: tiled });
+  expect([project.cols, project.pipeColorsOn, workspace.codesShown]).toEqual([BIG.cols, true, true]);
+  await expect.poll(() => viewed(workspace) && colorChips().length > 0, { timeout: 10_000 }).toBe(true);
+  const { rows } = workspace.ansiViewSize;
+  expect(colorChips().length).toBeGreaterThan(rows * BIG.cols); // every cell in view has one
+  expect(colorChips().length).toBeLessThan((rows + 3) * BIG.cols);
+});
+
+const rowsOf = () => colorChips().map(([place]) => Number(place.split(',')[1]));
+test('a scroll, or a taller view, brings the chips of the rows now in view, walking nothing again', async () => {
+  const { workspace } = await pipedEditor('|01x|02x', { art: tiled });
+  await expect.poll(() => viewed(workspace) && colorChips().length > 0, { timeout: 10_000 }).toBe(true);
+  const walks = vi.mocked(caughtUp).mock.calls.length;
+  host.querySelector('article').scrollTop += 40 * 16 * workspace.ansiZoom; // forty lines or so down
+  await expect.poll(() => workspace.ansiViewOrigin.row, { timeout: 10_000 }).toBeGreaterThan(20);
+  const top = workspace.ansiViewOrigin.row, bottom = top + workspace.ansiViewSize.rows;
+  await expect.poll(() => Math.min(...rowsOf()), { timeout: 10_000 }).toBe(top - 1);
+  host.style.height = '600px'; // the view grows with no scroll: a panel shut, say
+  await expect.poll(() => Math.max(...rowsOf()), { timeout: 10_000 }).toBeGreaterThan(bottom + 2);
+  expect(vi.mocked(caughtUp).mock.calls.length).toBe(walks);
+});
+
+test('catching up doesn\'t run while codes are hidden or pipe colors are off', async () => {
+  const stores = await createTestApp();
+  const { project, workspace } = stores;
+  const file = new File([Uint8Array.from(SCREEN, (c) => c.charCodeAt(0))], 'screen.asc');
+  const art = await readArtFile(new Uint8Array(await file.arrayBuffer()), 'screen.asc', undefined, undefined, { pipeColors: true });
+  await project.openArtFile(file, { layer: 'edit', art, kinds: 'pipeColors' });
+  await settle(project);
+  workspace.codesShown = false;
+  vi.mocked(caughtUp).mockClear();
+  mountEditor(stores);
+  await expect.poll(() => viewed(workspace), { timeout: 10_000 }).toBe(true);
+  project.typeAt(4, 1, 'q', { fg: '#ffff55' });
+  project.commitEdit();
+  await settle(project);
+  await ticks();
+  expect(vi.mocked(caughtUp)).not.toHaveBeenCalled(); // hidden
+  workspace.codesShown = true;
+  await expect.poll(colorChips).toHaveLength(3);
+  expect(vi.mocked(caughtUp)).toHaveBeenCalled(); // shown: worked out
+
+  // A drawing with no kinds, on the 16 colors with codes shown, the ANSI tab: a stroke walks nothing.
+  app.unmount();
+  host.remove();
+  const fresh = await createTestApp();
+  await fresh.project.setBlankCanvas({ withLayer: true, cols: 12, rows: 6, quantize: 'cga' });
+  fresh.workspace.codesShown = true;
+  vi.mocked(caughtUp).mockClear();
+  mountEditor(fresh);
+  await expect.poll(() => viewed(fresh.workspace), { timeout: 10_000 }).toBe(true);
+  fresh.project.typeAt(1, 1, 'q', { fg: '#ffff55' });
+  fresh.project.commitEdit();
+  await settle(fresh.project);
+  await ticks();
+  expect([fresh.project.codeKinds, fresh.project.quantize]).toEqual(['', 'cga']);
+  expect(vi.mocked(caughtUp)).not.toHaveBeenCalled();
 });

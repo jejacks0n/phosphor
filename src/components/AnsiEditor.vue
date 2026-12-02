@@ -8,6 +8,7 @@ import { render as renderText } from '@/lib/TextRenderer';
 import { getContext, calcMetrics } from '@/lib/AnsiRuntime';
 import { charRowsOf } from '@/lib/Cells';
 import { hiddenCells, typedCodesIn } from '@/lib/codes';
+import { caughtUp } from '@/lib/colorCodes';
 import CellCanvas, { gridYAt } from '@/lib/CellCanvas';
 import { viewWindow, viewIn, wholeCellsIn, scrollToCell } from '@/lib/viewWindow';
 import { maskShown } from '@/lib/selectionMask';
@@ -221,6 +222,27 @@ const steadyShown = () => {
   }
   return steady.cells;
 };
+// The color chips: the color list caught up to the cells drawn, worked out only while they'd be drawn (the ANSI tab,
+// codes shown, pipe colors on), once for each set of cells and list, with where each row's chips start. Of those, only
+// the rows from one above the view to one below it (and the end of the screen's, with the last row) are passed down, so
+// a scroll takes another slice and walks nothing.
+let walked = { map: null, cells: null, cols: 0, lines: 0, chips: [], starts: [] };
+const firstRow = computed(() => workspaceStore.ansiViewOrigin.row - 1);
+const lastRow = computed(() => workspaceStore.ansiViewOrigin.row + workspaceStore.ansiViewSize.rows + 1);
+const shownColors = computed(() => {
+  if (props.view !== 'output' || !workspaceStore.codesShown || !projectStore.pipeColorsOn) return [];
+  const map = projectStore.colorCodeMap, cells = steadyShown(), cols = projectStore.cols, lines = charRowsOf(projectStore.rows);
+  if (walked.map !== map || walked.cells !== cells || walked.cols !== cols || walked.lines !== lines) {
+    const chips = caughtUp(map, cells, cols, lines), starts = [];
+    for (let row = 0, i = 0; row <= lines; row++) {
+      while (i < chips.length && chips[i].row < row) i++;
+      starts.push(i);
+    }
+    walked = { map, cells, cols, lines, chips, starts };
+  }
+  const { chips, starts } = walked, last = lastRow.value;
+  return chips.slice(starts[Math.min(Math.max(0, firstRow.value), lines)], last >= lines - 1 ? chips.length : starts[last + 1]);
+});
 const blinkLook = () => {
   const under = projectStore.blinkingBackgrounds, lit = blinkLit.value;
   return under && ((cell) => blinkCell(cell, under, lit));
@@ -399,7 +421,8 @@ onMounted(() => {
   viewportEl?.addEventListener('scroll', publishOrigin, { passive: true });
   viewportEl?.addEventListener('scroll', drawInView, { passive: true });
   window.addEventListener('resize', publishOrigin);
-  resizeObserver = new ResizeObserver(drawInView);
+  // A viewport of a new size has other cells in view (a panel shut, with no scroll): published, as a scroll's are.
+  resizeObserver = new ResizeObserver(() => { drawInView(); publishOrigin(); });
   if (viewportEl) resizeObserver.observe(viewportEl);
   if (sizerRef.value) resizeObserver.observe(sizerRef.value);
   publishOrigin();
@@ -453,7 +476,7 @@ onBeforeUnmount(() => {
           spellcheck="false"
           :aria-label="t('tools.text.canvasInputAria')"
       ></textarea>
-      <CodeChips v-if="metrics" :active="props.view === 'output'" :typed="shownTyped" :cell="{ width: metrics.cellWidth, height: metrics.lineHeight }" :place="(col, row) => cellOrigin(metrics, col, row)" :coords-at="coordsAt"/>
+      <CodeChips v-if="metrics" :active="props.view === 'output'" :typed="shownTyped" :colors="shownColors" :cell="{ width: metrics.cellWidth, height: metrics.lineHeight }" :place="(col, row) => cellOrigin(metrics, col, row)" :coords-at="coordsAt"/>
       <WandOverlay v-if="wand && props.view === 'output'" :wand="wand" :unit="cellUnit" :display="displayRef" :tint="workspaceStore.activeTool === 'wand'"/>
       <template v-if="selectionBox && props.view === 'output'">
         <div class="marquee" :style="selectionBox.marquee"></div>
