@@ -3,7 +3,7 @@
 // script, the hang mark around each claims and read, rooms, and a file asked for before the plugins have loaded. Real
 // IndexedDB, a database of this file's own; the registry outlives a Pinia, so each test drops what it registered.
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { createApp } from 'vue';
+import { createApp, nextTick } from 'vue';
 import { i18n, t } from '@/i18n';
 import EditWorkspace from '@/components/EditWorkspace.vue';
 import { createTestApp, settle } from '../support/app.js';
@@ -11,7 +11,7 @@ import { onPlugin } from '../support/pluginSolvers.js';
 import { ownHangMark } from '../support/ownHangMark.js';
 import { ownDatabase } from '../support/socialDatabase.js';
 import { HANG_KEY } from '@/plugins/hangMark';
-import { isOpenableArt } from '@/plugins/formats';
+import { FORMATS_WAIT_MS, isOpenableArt } from '@/plugins/formats';
 import { readScript, sha256 } from '@/plugins/script';
 import { readManifest } from '@/plugins/manifest';
 import { putPlugin } from '@/plugins/storage';
@@ -69,6 +69,7 @@ afterEach(() => {
   closeToast();
   localStorage.removeItem(HANG_KEY);
   vi.restoreAllMocks();
+  vi.useRealTimers();
 });
 
 test('a .pip file opens through the format, in its colors, and its note is said', async () => {
@@ -182,4 +183,23 @@ test("a file asked for before the plugins' first load is done waits for it, then
   await vi.waitFor(() => expect(workspace.artDrop?.art).toBeTruthy());
   expect(workspace.artDrop.art.cells[1].fg).toBe(cga(1));
   expect(document.querySelector('input.open-input').accept.split(',')).toContain('.pip');
+});
+
+test("with the plugins' first load never done, a picture opens at once and an art file once the wait gives up", async () => {
+  const { project, workspace } = await start();
+  vi.spyOn(usePluginStore(pinia), 'ready').mockReturnValue(new Promise(() => {})); // a script whose top-level await never ends
+  mount();
+  const canvas = new OffscreenCanvas(4, 2);
+  canvas.getContext('2d').fillRect(0, 0, 4, 2);
+  workspace.fileRequest = new File([await canvas.convertToBlob()], 'dot.png', { type: 'image/png' });
+  await vi.waitFor(() => expect(project.image).toBeTruthy());
+
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  workspace.fileRequest = new File(['a|1b'], 'boat.pip');
+  await nextTick();
+  await vi.advanceTimersByTimeAsync(FORMATS_WAIT_MS);
+  vi.useRealTimers();
+  await vi.waitFor(() => expect(workspace.artDrop?.art).toBeTruthy()); // the read's own wait is over too: no second one
+  expect(workspace.artDrop.art.cells[1].fg).toBe(cga(1));
+  await settle(project);
 });

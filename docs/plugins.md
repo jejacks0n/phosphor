@@ -910,7 +910,9 @@ When someone opens a file, the formats that list its extension are asked, in the
 script's. For an extension Phosphor opens itself, a format has to have `claims`, and the first whose `claims` says yes
 reads the file; if none does, Phosphor reads it as it always did. For any other extension, the first format without
 `claims`, or whose `claims` says yes, reads it. While its plugin is on, a format that reads adds its extensions to the
-files Phosphor opens, and the open picker offers them; off, removed or with `plugins=off`, they're gone again.
+files Phosphor opens, and the open picker offers them; off, removed or with `plugins=off`, they're gone again. A file
+opened as Phosphor starts waits for the plugins to load, 3 seconds at most, so their formats can be asked; a script
+still loading after that misses it. A picture, a project, an SVG, an XBin and a BinaryText never wait.
 
 `claims(file)` gets `{ bytes, name, extension, language }`: `bytes` is a copy of the file's, `extension` is in lower case, and
 `language` is the language Phosphor is shown in. It answers:
