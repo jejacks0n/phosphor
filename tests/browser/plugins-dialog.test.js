@@ -4,7 +4,7 @@
 // list is tests/fixtures/plugin-list.json, through a stubbed fetch.
 import { afterEach, beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import { createApp } from 'vue';
+import { createApp, nextTick } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import midnight from '../../plugins/midnight/phosphor-plugin.json?raw';
 import fog from '../fixtures/plugins/fog/phosphor-plugin.json?raw';
@@ -170,6 +170,20 @@ test('a plugin\'s words follow the app\'s language while the dialog is open, and
   locale.value = 'en';
   await vi.waitFor(() => expect(rows()).toEqual(['Fog', 'Midnight']));
   expect(dialogText()).toContain('A dark theme.');
+});
+
+// The dialog's own load (on mount) mustn't tie the language's watcher to the dialog: after it's closed, a change of
+// language still shows the scripts' parts in it.
+test('after the dialog is closed, a change of language still names a script\'s parts in it', async () => {
+  onTestFinished(() => { locale.value = 'en'; });
+  const store = await mount(async (plugins) => {
+    await plugins.install(readManifest(midnight));
+    plugins.useScript('phosphor.midnight', 'h', { solvers: [{ id: 'a', name: { en: 'Lines', fr: 'Lignes' }, styles: ['ansi'] }] });
+  });
+  unmount();
+  locale.value = 'fr';
+  await nextTick();
+  expect(store.solvers[solverRef('phosphor.midnight', 'a')].name).toBe('Lignes');
 });
 
 test('the switch turns a plugin off and on', async () => {

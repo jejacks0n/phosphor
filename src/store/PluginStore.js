@@ -7,7 +7,7 @@
 // save isn't a good plugin. A save that gives a plugin a script for the first time waits for the person (pendingCode).
 // The marketplace's list loads once a visit (market); a listed plugin is read from its files at the listed commit,
 // hash-checked, and installed as from a file, keeping its listing.
-import { toRaw, watch } from 'vue';
+import { effectScope, toRaw, watch } from 'vue';
 import { defineStore } from 'pinia';
 import { t, locale } from '@/i18n';
 import { readManifest, keptManifest, ManifestError } from '@/plugins/manifest';
@@ -115,11 +115,15 @@ function listen(store) {
     onSolverFault((ref) => {
       store.problems[pluginOfSolver(ref)] ??= t('plugins.errors.solverFault', { name: nameOf(solverFor(ref), ref) });
     }),
-    watch(locale, () => {
-      store.plugins = [...store.plugins].sort(byName);
-      store.refreshScripts();
-    }),
   ];
+  // in a scope of its own: a load made while a component mounts (the Plugins dialog's) would tie it to that component,
+  // and it would stop when the dialog closed
+  const scope = effectScope(true);
+  scope.run(() => watch(locale, () => {
+    store.plugins = [...store.plugins].sort(byName);
+    store.refreshScripts();
+  }));
+  stops.push(() => scope.stop());
   stopListening = () => stops.forEach((stop) => stop());
 }
 
