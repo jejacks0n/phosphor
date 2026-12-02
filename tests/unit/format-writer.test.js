@@ -62,6 +62,27 @@ describe('a format writes through the cell writer', () => {
     expect(line.row).toBe(0);
   });
 
+  it('calls start, color, lineEnd and end as plain functions: this is undefined', async () => {
+    const seen = [];
+    await write(1, 2, [cell('A', 1, 4), cell('B', 1, 4)], WRITE({
+      start() { seen.push(['start', this]); },
+      color() { seen.push(['color', this]); },
+      lineEnd() { seen.push(['lineEnd', this]); },
+      end() { seen.push(['end', this]); },
+    }));
+    expect(seen).toEqual([['start', undefined], ['color', undefined], ['lineEnd', undefined], ['color', undefined], ['end', undefined]]);
+  });
+
+  it("color's info.row is the row being written, end's the last, and every info carries the options", async () => {
+    const seen = [];
+    const at = (hook) => (out, ...rest) => { const info = rest.at(-1); seen.push([hook, info.row, info.options.tight, Object.isFrozen(info)]); };
+    await write(1, 3, [cell('A', 1, 4), cell('B', 1, 4), cell('C', 1, 4)], WRITE({ start: at('start'), color: at('color'), lineEnd: at('lineEnd'), end: at('end') }), { options: { tight: true } });
+    expect(seen).toEqual([
+      ['start', 0, true, true], ['color', 0, true, true], ['lineEnd', 0, true, true], ['color', 1, true, true],
+      ['lineEnd', 1, true, true], ['color', 2, true, true], ['end', 2, true, true],
+    ]);
+  });
+
   it('a SAUCE record has file type 0 for ascii and 1 for ansi, data type 1', async () => {
     for (const [sauce, fileType] of [['ascii', 0], ['ansi', 1]]) {
       const blob = new AnsiFile(1, 1, [cell('A', 7, 0)]).toBlob({ format: WRITE({ sauce }), sauce: null });
