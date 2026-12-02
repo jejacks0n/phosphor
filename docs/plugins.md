@@ -857,14 +857,16 @@ is kept in a drawing.
 In the desktop app a format's extensions open with File > Open, Open Recent and a drop, but a double-click in the
 file manager stays Phosphor's own.
 
-The example is Synchronet Ctrl-A, the official Synchronet plugin's (`plugins/synchronet/`). In a Ctrl-A file byte 1 starts a code, and
-the character after it says what it does: `^AH` is bright, `^AR` is red, `^A/` is a new line:
+The example is Synchronet Ctrl-A, the official Synchronet plugin's (`plugins/synchronet/`): Phosphor doesn't open Ctrl-A
+files itself, and this plugin is how it does, written with nothing but what this page describes. Install it from the
+Marketplace to try it, and copy the folder to start your own. In a Ctrl-A file byte 1 starts a code, and the character
+after it says what it does: `^AH` is bright, `^AR` is red, `^A/` is a new line:
 
 ```js
 export default {
   formats: [{
     id: 'ctrl-a',
-    name: 'Synchronet Ctrl-A',
+    name: { en: 'Synchronet Ctrl-A', fr: 'Synchronet Ctrl-A' },
     extensions: ['msg', 'asc'],
     claims,                          // (file) => true, false or words
     read: {
@@ -895,7 +897,7 @@ export default {
 |---|---|---|
 | `id`, `name` | Its own name in the plugin, and the name the Export dialog shows. | Required ([Writing a script](#writing-a-script)). |
 | `extensions` | The files it's for: `msg`, `asc`. | 1 to 8, each 1 to 10 lowercase letters and digits, none twice. The first is the one an export uses unless the person picks another. |
-| `claims` | Says whether a file is its own. | A function. Required when an extension is one Phosphor already opens as text art: `ans`, `utf8ans`, `asc`, `msg`, `txt`, `nfo` and `diz`. |
+| `claims` | Says whether a file is its own. | A function. Required when an extension is one Phosphor already opens as text art: `ans`, `utf8ans`, `asc`, `txt`, `nfo` and `diz`. |
 | `read` | How its files open. | Optional, but a format has a `read`, a `write` or both. |
 | `write` | How it exports. | Optional. |
 
@@ -916,8 +918,8 @@ files Phosphor opens, and the open picker offers them; off, removed or with `plu
 - `true`: this format reads the file.
 - `false`: it isn't this format's, and the next is asked.
 - words (a string): the file is this format's, and it can't be opened. The words are shown in a toast, as Phosphor's
-  own are for a mail program's `.msg`, and aren't a failure: nothing goes on the plugin's row. Ctrl-A's `claims` does
-  this for a `.msg` that's an Outlook message.
+  own are for a file it can't open, and aren't a failure: nothing goes on the plugin's row. Ctrl-A's `claims` does
+  this for a `.msg` that's an Outlook message ("mail.msg is a mail message, not a Synchronet file.").
 
 A `claims` that throws, or answers with something else, is a failure ([When a format fails](#when-a-format-fails)).
 
@@ -1146,7 +1148,7 @@ Raise `version` with every change you publish: it's the only thing that makes an
 ## Listing a plugin
 
 Official plugins live in Phosphor's repository, one folder each directly under `plugins/` (Midnight, OLED, BBS, Rain,
-Outlines, Smear, Superformula and Aberration are there), each with a `phosphor-plugin.json`. They aren't part of Phosphor's build: people
+Outlines, Smear, Superformula, Aberration and Synchronet are there), each with a `phosphor-plugin.json`. They aren't part of Phosphor's build: people
 install them from the Marketplace. The ids starting `phosphor.` are kept for them, and a community listing that uses one
 is left out.
 

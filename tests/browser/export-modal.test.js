@@ -3,9 +3,19 @@ import { userEvent } from 'vitest/browser';
 import { createApp, nextTick } from 'vue';
 import { i18n } from '@/i18n';
 import { createTestApp, settle } from '../support/app.js';
+import { SYNCHRONET, onSynchronet } from '../support/pluginSolvers.js';
+import { ownDatabase } from '../support/socialDatabase.js';
+import { ownHangMark } from '../support/ownHangMark.js';
+import { usePluginStore } from '@/store/PluginStore';
 import ExportModal from '@/components/ExportModal.vue';
 
-afterEach(() => vi.restoreAllMocks());
+// The Synchronet plugin's format, when a test put it on (synchronet()): dropped after it, as the registry outlives a Pinia.
+let synchronetOn = null;
+afterEach(() => {
+  if (synchronetOn) usePluginStore(synchronetOn).dropScript(SYNCHRONET);
+  synchronetOn = null;
+  vi.restoreAllMocks();
+});
 // An export waits for a frame to show its note, then draws and packs the picture, on a machine that may be busy with
 // other test files: up to 1.7 seconds for a small PNG, measured (png-export.test.js), so its waits get longer than the
 // default second.
@@ -569,7 +579,7 @@ test('names the layers showing a stand-in', async () => {
 });
 
 // XBin holds 16 colors: it's offered with CGA, and not with VGA, full color or a list past 16.
-test('with iCE colors off, every format with colors but ANS, Animated ANS, XBin, BinaryText and Synchronet Ctrl-A says its blinking cells come out steady', async () => {
+test('with iCE colors off, every format with colors but ANS, Animated ANS, XBin and BinaryText says its blinking cells come out steady', async () => {
   const { project } = await drawing();
   project.quantize = 'cga';
   project.addFrame('blank');
@@ -592,8 +602,8 @@ test('with iCE colors off, every format with colors but ANS, Animated ANS, XBin,
     project.sauceIceColors = false;
     await nextTick();
     const names = await saying(), all = [...modal.querySelectorAll('.format-btn .format-name')].map((n) => n.textContent);
-    expect(all.filter((name) => !names.includes(name))).toEqual(['ANS', 'ASCII', 'XBin', 'BinaryText', 'Synchronet Ctrl-A', 'Animated ANS']); // (plain text has no backgrounds to come out steady)
-    expect(modal.querySelector('.note.steady').textContent).toBe('Cells that blink in the ANSI view (iCE colors is off) come out steady here, their backgrounds bright. ANS, XBin, BinaryText and Synchronet Ctrl-A keep the blink.');
+    expect(all.filter((name) => !names.includes(name))).toEqual(['ANS', 'ASCII', 'XBin', 'BinaryText', 'Animated ANS']); // (plain text has no backgrounds to come out steady)
+    expect(modal.querySelector('.note.steady').textContent).toBe('Cells that blink in the ANSI view (iCE colors is off) come out steady here, their backgrounds bright. ANS, XBin and BinaryText keep the blink.');
   } finally {
     unmount();
   }
@@ -683,14 +693,25 @@ test('offers BinaryText only on CGA, always with SAUCE, saying a blank column is
   expect(await state({ quantize: 'cga' })).toMatchObject({ disabled: false, column: true });
 });
 
-// Synchronet Ctrl-A: the 16 CGA colors alone, CP437 with its replacements listed, and SAUCE if wanted.
-test('lists Synchronet Ctrl-A after BinaryText as .msg, refusing a palette but CGA and offering SAUCE on CGA', async () => {
-  const { project, pinia } = await drawing();
+// Synchronet Ctrl-A, the official Synchronet plugin's format (plugins/synchronet), on: the 16 CGA colors alone, CP437
+// with its replacements listed, and SAUCE if wanted.
+const CTRL_A = `plugin:${SYNCHRONET}/ctrl-a`;
+// A drawing() with it on: the plugins' database and hang mark this file's own first, before any store is made.
+async function synchronet() {
+  await ownDatabase('phosphor-plugins', 'export-modal')();
+  ownHangMark('export-modal');
+  const made = await drawing();
+  synchronetOn = made.pinia;
+  await onSynchronet({ pinia: made.pinia });
+  return made;
+}
+test('lists Synchronet Ctrl-A after Phosphor\'s own still formats as .msg, refusing a palette but CGA and offering SAUCE on CGA', async () => {
+  const { project, pinia } = await synchronet();
   const { unmount } = mountModal(pinia);
   try {
     const modal = document.querySelector('.modal-dialog');
     const names = [...modal.querySelectorAll('.format-btn .format-name')].map((n) => n.textContent.trim());
-    expect(names.indexOf('Synchronet Ctrl-A')).toBe(names.indexOf('BinaryText') + 1);
+    expect(names.indexOf('Synchronet Ctrl-A')).toBe(names.indexOf('PNG') + 1);
     const row = [...modal.querySelectorAll('.format-btn')].find((b) => b.querySelector('.format-name').textContent.trim() === 'Synchronet Ctrl-A');
     expect(row.querySelector('.format-ext').textContent).toBe('.msg');
     const box = () => modal.querySelector('label.sauce-choice input'), submit = () => modal.querySelector('button[type=submit]');
@@ -716,7 +737,7 @@ test('lists Synchronet Ctrl-A after BinaryText as .msg, refusing a palette but C
 
 // Synchronet Ctrl-A's extension: a format with two offers them where the extension shows, the others show it as text.
 const ctrlaDrawing = async () => {
-  const made = await drawing();
+  const made = await synchronet();
   made.project.quantize = 'cga';
   await settle(made.project);
   return made;
@@ -764,7 +785,7 @@ test('a format with two extensions offers them where the extension shows; one wi
     await typeName(modal, 'menu');
     modal.querySelector('button[type=submit]').click();
     await vi.waitUntil(() => closed.mock.calls.length, PATIENT);
-    expect(exported).toHaveBeenCalledWith('ctrla', expect.objectContaining({ filename: 'menu', extension: 'asc' }));
+    expect(exported).toHaveBeenCalledWith(CTRL_A, expect.objectContaining({ filename: 'menu', extension: 'asc' }));
   } finally {
     unmount();
   }
@@ -782,7 +803,7 @@ test('typing a name that ends in the format\'s other extension picks it, whateve
     expect(shownExt(modal)).toBe('.asc');
     modal.querySelector('button[type=submit]').click();
     await vi.waitUntil(() => closed.mock.calls.length, PATIENT);
-    expect(exported).toHaveBeenCalledWith('ctrla', expect.objectContaining({ filename: 'MAIN', extension: 'asc' }));
+    expect(exported).toHaveBeenCalledWith(CTRL_A, expect.objectContaining({ filename: 'MAIN', extension: 'asc' }));
   } finally {
     unmount();
   }
@@ -803,6 +824,7 @@ test('picking another format puts the extension back to that format\'s own', asy
   }
 });
 
+// The plugin's notes: an older board ignores the bright-background code.
 test('bright backgrounds with iCE colors on get a note about older boards; without either, none', async () => {
   const { project } = await ctrlaDrawing();
   project.typeAt(3, 1, 'B', { fg: '#ffffff', bg: '#5555ff' }); // CGA's bright blue
@@ -812,13 +834,13 @@ test('bright backgrounds with iCE colors on get a note about older boards; witho
   const { unmount } = mountModal();
   try {
     const modal = document.querySelector('.modal-dialog');
-    expect(modal.querySelector('.note.ctrla-bright')).toBeNull(); // another format picked
+    expect(modal.querySelector('.note.format-note')).toBeNull(); // another format picked
     await pick(modal, 'Synchronet Ctrl-A');
-    expect(modal.querySelector('.note.ctrla-bright').textContent).toBe('An older Synchronet board ignores the bright-background code, so this drawing\'s bright backgrounds show as plain ones there.');
+    expect(modal.querySelector('.note.format-note').textContent).toBe('An older Synchronet board ignores the bright-background code, so this drawing\'s bright backgrounds show as plain ones there.');
     project.sauceIceColors = false;
     await pick(modal, 'ANS');
     await pick(modal, 'Synchronet Ctrl-A');
-    expect(modal.querySelector('.note.ctrla-bright')).toBeNull();
+    expect(modal.querySelector('.note.format-note')).toBeNull();
   } finally {
     unmount();
   }
@@ -830,7 +852,7 @@ test('bright backgrounds with iCE colors on get a note about older boards; witho
   try {
     const modal = document.querySelector('.modal-dialog');
     await pick(modal, 'Synchronet Ctrl-A');
-    expect(modal.querySelector('.note.ctrla-bright')).toBeNull();
+    expect(modal.querySelector('.note.format-note')).toBeNull();
   } finally {
     again.unmount();
   }
@@ -847,7 +869,7 @@ test('a name typed with the other extension under another format picks it when S
     expect(shownExt(modal)).toBe('.asc');
     modal.querySelector('button[type=submit]').click();
     await vi.waitUntil(() => closed.mock.calls.length, PATIENT);
-    expect(exported).toHaveBeenCalledWith('ctrla', expect.objectContaining({ filename: 'main', extension: 'asc' }));
+    expect(exported).toHaveBeenCalledWith(CTRL_A, expect.objectContaining({ filename: 'main', extension: 'asc' }));
   } finally {
     unmount();
   }
@@ -868,7 +890,7 @@ test('picking the other extension from the menu drops the one typed on the name'
     expect(shownExt(modal)).toBe('.msg');
     modal.querySelector('button[type=submit]').click();
     await vi.waitUntil(() => closed.mock.calls.length, PATIENT);
-    expect(exported).toHaveBeenCalledWith('ctrla', expect.objectContaining({ filename: 'main', extension: 'msg' }));
+    expect(exported).toHaveBeenCalledWith(CTRL_A, expect.objectContaining({ filename: 'main', extension: 'msg' }));
   } finally {
     unmount();
   }
@@ -919,7 +941,7 @@ test('the extension menu opens and picks by keys without exporting; Enter in the
     await typeName(modal, 'menu');
     await userEvent.keyboard('{Enter}');
     await vi.waitUntil(() => closed.mock.calls.length, PATIENT);
-    expect(exported).toHaveBeenCalledWith('ctrla', expect.objectContaining({ filename: 'menu', extension: 'asc' }));
+    expect(exported).toHaveBeenCalledWith(CTRL_A, expect.objectContaining({ filename: 'menu', extension: 'asc' }));
   } finally {
     unmount();
   }

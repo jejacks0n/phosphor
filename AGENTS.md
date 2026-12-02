@@ -145,10 +145,13 @@ hash addresses instead, and the desktop app always has them. The end-to-end test
   plugin brings. A plugin solver is a kind of By shape, with the rule R12 in [docs/model.md](docs/model.md); a plugin
   brush's paint follows R5 there. Its tests are the `plugin-*` files and `solver-options.test.js` in `tests/unit` and
   `tests/browser` (a brush's in `plugin-brush.test.js`, a shape's in `plugin-shape.test.js`, a filter's in
-  `plugin-filters.test.js` and `plugin-filter-gpu.test.js`, an icon's in `tests/unit/plugin-icon.test.js`, the three
-  examples' in `tests/browser/plugin-examples.test.js`), `tests/browser/plugins-dialog.test.js` and
+  `plugin-filters.test.js` and `plugin-filter-gpu.test.js`, an icon's in `tests/unit/plugin-icon.test.js`, the four
+  examples' in `tests/browser/plugin-examples.test.js`; Synchronet's format in `ctrl-a-file.test.js`,
+  `ctrl-a-export.test.js` and `art-file-round-trip.test.js` in `tests/unit` and `ctrl-a-export.test.js` in
+  `tests/browser`), `tests/browser/plugins-dialog.test.js` and
   `tests/e2e/plugins.spec.js`, with the official plugins in `plugins/` (Midnight, OLED and BBS, dark themes, OLED's background pure black, BBS's colors the 16 CGA ones and its fonts IBM's VGA; Rain, a light one; Outlines, a solver; Smear, a
-  brush; Superformula, a shape; and Aberration, a filter; they aren't in the app's build, and people install them from
+  brush; Superformula, a shape; Aberration, a filter; and Synchronet, a format, `plugins/synchronet/`, which opens and
+  exports Synchronet Ctrl-A `.msg` and `.asc` files, Phosphor itself having none; they aren't in the app's build, and people install them from
   the Marketplace) and, in `tests/fixtures/plugins/`, `outlines.zip`, as GitHub makes one.
 - Issue reports: a bug report to the developer from a pre-release build, never to be confused with SOCIAL's reports of
   a person or a room (`ReportDialog.vue`). `src/lib/buildStage.js` (which builds are an alpha or a beta: package.json's

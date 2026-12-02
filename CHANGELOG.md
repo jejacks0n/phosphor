@@ -8,12 +8,12 @@ under Unreleased.
 
 ### Added
 
-- Phosphor opens Synchronet Ctrl-A files, the `.msg` and `.asc` screens of a Synchronet board, with their colors,
-  through the same choices an `.ans` gets. Codes a drawing can't keep (pauses, delays, dates and times, access codes,
-  hot spots, included files, the board's own colors and any other code) are left out, and a note on opening says how
-  many.
-- Export has Synchronet Ctrl-A, a drawing in the 16 CGA colors written as a Synchronet board's own screens are, as a
-  `.msg` or an `.asc`, picked where the Export dialog shows the extension, with SAUCE if wanted.
+- The official Synchronet plugin, in the Marketplace, opens and exports Synchronet Ctrl-A files, the `.msg` and `.asc`
+  screens of a Synchronet board. They open with their colors, through the same choices an `.ans` gets; codes a drawing
+  can't keep (pauses, delays, dates and times, access codes, hot spots, included files, the board's own colors and any
+  other code) are left out, and a note on opening says how many. Export has Synchronet Ctrl-A, a drawing in the 16 CGA
+  colors written as a Synchronet board's own screens are, as a `.msg` or an `.asc`, picked where the Export dialog
+  shows the extension, with SAUCE if wanted. Its words are in English and French.
 - Export's ASCII saves plain text as a `.txt`, `.asc`, `.nfo` or `.diz`: the extension beside the file name is a menu
   for a format with more than one, and typing a name that ends in one of them picks it.
 - Plugins can add kinds of files to open and to export. A plugin's format reads files with its own extensions, or
@@ -36,7 +36,6 @@ under Unreleased.
 ### Fixed
 
 - About spells Phosphor's name right: its last paragraph said "Phosphore".
-- An `.asc` written with Synchronet's Ctrl-A codes no longer opens as ☺ and stray letters.
 
 ## 0.9.0-beta (2026-11-30)
 

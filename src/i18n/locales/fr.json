@@ -1272,7 +1272,7 @@
   },
   "actions": {
     "replacesUnsaved": "Remplace les modifications non enregistrées de ce dessin. Il reste dans ce navigateur, sous Reprenez là où vous vous étiez arrêté.",
-    "cantOpen": "Phosphor ne peut pas ouvrir {name}. Les formats pris en charge comprennent les images, les projets .pho, les fichiers SVG et les fichiers d'art (.ans, .utf8ans, .asc, .msg, .txt, .nfo, .diz, .xb, .bin).",
+    "cantOpen": "Phosphor ne peut pas ouvrir {name}. Les formats pris en charge comprennent les images, les projets .pho, les fichiers SVG et les fichiers d'art (.ans, .utf8ans, .asc, .txt, .nfo, .diz, .xb, .bin).",
     "saveProject": "Enregistrer le projet (.pho)",
     "exportAns": "Exporter en .ans",
     "exportUtf8ans": "Exporter en .utf8ans",
@@ -1338,7 +1338,7 @@
     "iceColors": "Couleurs iCE",
     "iceHelp": "Activé : fonds clairs. Désactivé : ils clignotent, comme sous DOS.",
     "iceOnly16": "Seulement pour les dessins en 16 couleurs.",
-    "iceStill": "Votre système demande moins d'animations : Phosphor affiche donc les cellules clignotantes sans clignotement, fond foncé et lettres fixes. Les fichiers .ans, .xb, .bin et .msg exportés clignotent toujours.",
+    "iceStill": "Votre système demande moins d'animations : Phosphor affiche donc les cellules clignotantes sans clignotement, fond foncé et lettres fixes. Les fichiers .ans, .xb et .bin exportés clignotent toujours.",
     "commentLines": "{count} ligne SAUCE sur {most} | {count} lignes SAUCE sur {most}",
     "commentLinesOwn": "{count} lignes SAUCE sur {most} (dont {own} de Phosphor)",
     "commentLinesOver": "{count} lignes SAUCE sur {most}. À partir de la ligne {line} (« {text} »), les commentaires ne seront pas dans le fichier.",
@@ -1406,10 +1406,6 @@
         "title": "Exporter en .bin",
         "sub": "BinaryText : les cellules seules, en CP437 et dans les 16 couleurs CGA, la largeur dans l'enregistrement SAUCE, comme le lisent les éditeurs DOS et 16colo.rs."
       },
-      "ctrla": {
-        "title": "Exporter en .msg",
-        "sub": "Synchronet Ctrl-A : les cellules en CP437 et dans les 16 couleurs CGA, écrites avec les codes Ctrl-A qu'utilisent les écrans d'un BBS Synchronet, en .msg ou en .asc."
-      },
       "txt": {
         "title": "Exporter en .txt",
         "sub": "Texte brut : les caractères seuls, une ligne par rangée, sans couleurs. Pour l'art en ASCII monochrome, et partout où va du texte, en .txt, .asc, .nfo ou .diz."
@@ -1456,8 +1452,7 @@
       "noSauceNote": "Sans SAUCE, les autres visionneuses ne connaissent ni le titre, ni l'auteur, ni la largeur, ni la police, et certaines font clignoter les fonds clairs.",
       "extension": "Extension du fichier",
       "extensionNow": "Extension du fichier : {ext}",
-      "ctrlaBright": "Un ancien BBS Synchronet ignore le code de fond clair : les fonds clairs de ce dessin y apparaissent comme des fonds ordinaires.",
-      "steadyBlink": "Les cellules qui clignotent dans la vue ANSI (couleurs iCE désactivées) sortent fixes ici, avec leur fond clair. ANS, XBin, BinaryText et Synchronet Ctrl-A gardent le clignotement.",
+      "steadyBlink": "Les cellules qui clignotent dans la vue ANSI (couleurs iCE désactivées) sortent fixes ici, avec leur fond clair. ANS, XBin et BinaryText gardent le clignotement.",
       "blinkGif": "Deux images en boucle : les cellules qui clignotent, leurs lettres visibles puis masquées, comme dans la vue ANSI.",
       "textDropsColors": "Le texte brut ne garde que les caractères. Les couleurs de ce dessin ne sont pas dans le fichier : exportez en ANS pour les garder.",
       "textHoldsAll": "Ce dessin est en ASCII monochrome, des caractères blancs sur noir : ASCII (.txt) le contient en entier, en texte brut.",
@@ -1495,9 +1490,6 @@
         },
         "bin": {
           "name": "BinaryText"
-        },
-        "ctrla": {
-          "name": "Synchronet Ctrl-A"
         }
       }
     },
@@ -1507,7 +1499,6 @@
     "errors": {
       "xbinPalette": "XBin contient 16 couleurs : choisissez CGA, un nombre limité de 16 ou moins, ou une liste de couleurs personnalisée de 16 au maximum.",
       "binPalette": "BinaryText ne contient que les 16 couleurs CGA : choisissez CGA comme Palette de couleurs.",
-      "ctrlaPalette": "Synchronet Ctrl-A ne contient que les 16 couleurs CGA : choisissez CGA comme Palette de couleurs.",
       "formatPalette": "{name} ne contient que les 16 couleurs CGA : choisissez CGA comme Palette de couleurs.",
       "formatPaletteVga": "{name} contient au plus les 256 couleurs VGA : choisissez VGA ou CGA comme Palette de couleurs."
     }
@@ -1554,22 +1545,7 @@
     "notBinaryText": "{name} n'est pas un fichier BinaryText.",
     "binNoSauce": "{name} n'a pas d'enregistrement SAUCE : il a été lu en BinaryText de 160 colonnes.",
     "artEmpty": "Ce fichier ne contient aucun dessin.",
-    "notUtf8": "{name} n'est pas en UTF-8 : il a été lu en CP437, comme un fichier .ans.",
-    "notCtrlA": "{name} est un message e-mail, pas un fichier Synchronet.",
-    "ctrlA": {
-      "leftOut": "Le dessin ne garde pas : {list}. Un export ne l'aura pas. | Le dessin ne garde pas : {list}. Un export ne les aura pas.",
-      "atCodes": "{count} code {'@'} est affiché comme du texte. | {count} codes {'@'} sont affichés comme du texte.",
-      "kinds": {
-        "pause": "{count} pause | {count} pauses",
-        "delay": "{count} délai | {count} délais",
-        "dateTime": "{count} date ou heure | {count} dates ou heures",
-        "access": "{count} code d'accès | {count} codes d'accès",
-        "hotSpot": "{count} zone cliquable | {count} zones cliquables",
-        "include": "{count} fichier inclus | {count} fichiers inclus",
-        "boardColors": "{count} couleur propre au BBS | {count} couleurs propres au BBS",
-        "other": "{count} autre code | {count} autres codes"
-      }
-    }
+    "notUtf8": "{name} n'est pas en UTF-8 : il a été lu en CP437, comme un fichier .ans."
   },
   "shortcuts": {
     "pluginTools": "Outils des plugins",

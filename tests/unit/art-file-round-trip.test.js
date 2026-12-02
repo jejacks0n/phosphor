@@ -1,4 +1,4 @@
-// What Phosphor exports as .ans, .utf8ans or .bin opens back the way it was exported: every cell's character
+// What Phosphor exports as .ans, .utf8ans or .bin, and the Synchronet plugin as Ctrl-A, opens back the way it was exported: every cell's character
 // and colors (a cell whose colors match is written as a space, so it reads back as one), in each color
 // mode, at a narrow and a wide width, and an animated export as its last frame.
 import { describe, test } from 'vitest';
@@ -6,12 +6,14 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { AnsiFile } from '../../src/lib/AnsiFile.js';
 import { readArtFile } from '../../src/lib/ArtFile.js';
-import { CTRL_A } from '../../src/lib/CtrlA.js';
+import { readScript } from '../../src/plugins/script.js';
 import { writeBinaryText } from '../../src/lib/XBinFile.js';
 import { buildCell, composeCell, layoutWide } from '../../src/lib/Cells.js';
 import { effectiveColor } from '../../src/lib/PixelTransforms.js';
 import { PALETTES, rgb2hex } from '../../src/lib/ColorUtils.js';
 
+// Synchronet Ctrl-A is the official Synchronet plugin's format (plugins/synchronet), read as an install reads it.
+const CTRL_A = readScript({ default: (await import('../../plugins/synchronet/synchronet.js')).default }, 3).formats[0];
 const SAUCE = { title: 'Round trip', author: 'Test Author', group: '', date: '20261102', fontName: 'IBM VGA', use9pxFont: false, comments: [] };
 
 const plain = (hex) => { const n = parseInt(hex.slice(1), 16); const r = n >> 16, g = (n >> 8) & 255, b = n & 255; return { r, g, b, hex: rgb2hex({ r, g, b }), c: [r, g, b] }; };
@@ -68,7 +70,7 @@ describe('an export reads back as it was exported', () => {
     test(`Synchronet Ctrl-A, ${cols} columns`, async () => {
       const rows = 5, cells = build(cols, rows, 'cga', CHARS.ans);
       const blob = new AnsiFile(cols, rows, cells).toBlob({ format: CTRL_A.write, sauce: SAUCE });
-      const art = readArtFile(new Uint8Array(await blob.arrayBuffer()), 'drawing.msg');
+      const art = readArtFile(new Uint8Array(await blob.arrayBuffer()), 'drawing.msg', undefined, CTRL_A);
       expectCells(art, cells, cols, rows, false);
       assert.deepEqual([art.palette, art.iceColors, art.note], ['cga', true, '']);
     });
@@ -78,7 +80,7 @@ describe('an export reads back as it was exported', () => {
   test('Synchronet Ctrl-A without iCE colors', async () => {
     const cols = 8, rows = 5, cells = build(cols, rows, 'cga', CHARS.ans);
     const blob = new AnsiFile(cols, rows, cells).toBlob({ format: CTRL_A.write, iceColors: false, sauce: { ...SAUCE, flags: 2 } });
-    const art = readArtFile(new Uint8Array(await blob.arrayBuffer()), 'drawing.msg');
+    const art = readArtFile(new Uint8Array(await blob.arrayBuffer()), 'drawing.msg', undefined, CTRL_A);
     expectCells(art, cells, cols, rows, false);
     assert.deepEqual([art.iceColors, art.note], [false, '']);
   });
@@ -87,7 +89,7 @@ describe('an export reads back as it was exported', () => {
   test('Synchronet Ctrl-A, 80 columns, no SAUCE', async () => {
     const cols = 80, rows = 5, cells = build(cols, rows, 'cga', CHARS.ans);
     const blob = new AnsiFile(cols, rows, cells).toBlob({ format: CTRL_A.write, sauce: false });
-    const art = readArtFile(new Uint8Array(await blob.arrayBuffer()), 'drawing.msg');
+    const art = readArtFile(new Uint8Array(await blob.arrayBuffer()), 'drawing.msg', undefined, CTRL_A);
     expectCells(art, cells, cols, rows, false);
     assert.deepEqual([art.sauce, art.iceColors, art.note], [null, true, '']);
   });

@@ -1272,7 +1272,7 @@
   },
   "actions": {
     "replacesUnsaved": "Replaces this drawing's unsaved changes. It stays in this browser, under Pick up where you left off.",
-    "cantOpen": "Phosphor cannot open {name}. Supported formats include images, .pho projects, SVGs, and art files (.ans, .utf8ans, .asc, .msg, .txt, .nfo, .diz, .xb, .bin).",
+    "cantOpen": "Phosphor cannot open {name}. Supported formats include images, .pho projects, SVGs, and art files (.ans, .utf8ans, .asc, .txt, .nfo, .diz, .xb, .bin).",
     "saveProject": "Save project (.pho)",
     "exportAns": "Export .ans",
     "exportUtf8ans": "Export .utf8ans",
@@ -1338,7 +1338,7 @@
     "iceColors": "iCE colors",
     "iceHelp": "On: bright backgrounds. Off: they blink, as on DOS.",
     "iceOnly16": "Only for 16-color drawings.",
-    "iceStill": "Your system asks for reduced motion, so Phosphor shows blinking cells without blinking: dark backgrounds, letters steady. Exported .ans, .xb, .bin and .msg files still blink.",
+    "iceStill": "Your system asks for reduced motion, so Phosphor shows blinking cells without blinking: dark backgrounds, letters steady. Exported .ans, .xb and .bin files still blink.",
     "commentLines": "{count} of {most} SAUCE lines",
     "commentLinesOwn": "{count} of {most} SAUCE lines ({own} are Phosphor's own)",
     "commentLinesOver": "{count} of {most} SAUCE lines. From line {line} (\"{text}\") on, comments won't be in the file.",
@@ -1406,10 +1406,6 @@
         "title": "Export .bin",
         "sub": "BinaryText: the cells alone, in CP437 and the 16 CGA colors, with the width in its SAUCE record, as DOS editors and 16colo.rs read it."
       },
-      "ctrla": {
-        "title": "Export .msg",
-        "sub": "Synchronet Ctrl-A: the cells in CP437 and the 16 CGA colors, written with the Ctrl-A codes a Synchronet board's screens use, as a .msg or an .asc."
-      },
       "txt": {
         "title": "Export .txt",
         "sub": "Plain text: the characters alone, a line per row, with no colors. For Monochrome ASCII art, and anywhere text goes, as a .txt, .asc, .nfo or .diz."
@@ -1456,8 +1452,7 @@
       "noSauceNote": "Without SAUCE, other viewers don't know the art's title, author, width or font, and some show bright backgrounds blinking.",
       "extension": "File extension",
       "extensionNow": "File extension: {ext}",
-      "ctrlaBright": "An older Synchronet board ignores the bright-background code, so this drawing's bright backgrounds show as plain ones there.",
-      "steadyBlink": "Cells that blink in the ANSI view (iCE colors is off) come out steady here, their backgrounds bright. ANS, XBin, BinaryText and Synchronet Ctrl-A keep the blink.",
+      "steadyBlink": "Cells that blink in the ANSI view (iCE colors is off) come out steady here, their backgrounds bright. ANS, XBin and BinaryText keep the blink.",
       "blinkGif": "Two frames, looping: the cells that blink, their letters on and off as in the ANSI view.",
       "textDropsColors": "Plain text keeps the characters only. This drawing's colors aren't in the file: export ANS to keep them.",
       "textHoldsAll": "This drawing is Monochrome ASCII, white characters on black: ASCII (.txt) holds all of it as plain text.",
@@ -1495,9 +1490,6 @@
         },
         "bin": {
           "name": "BinaryText"
-        },
-        "ctrla": {
-          "name": "Synchronet Ctrl-A"
         }
       }
     },
@@ -1507,7 +1499,6 @@
     "errors": {
       "xbinPalette": "XBin holds 16 colors: pick CGA, Limited count of 16 or fewer, or a Custom color list of up to 16.",
       "binPalette": "BinaryText holds the 16 CGA colors alone: pick CGA as the Color palette.",
-      "ctrlaPalette": "Synchronet Ctrl-A holds the 16 CGA colors alone: pick CGA as the Color palette.",
       "formatPalette": "{name} holds the 16 CGA colors alone: pick CGA as the Color palette.",
       "formatPaletteVga": "{name} holds the 256 VGA colors at most: pick VGA or CGA as the Color palette."
     }
@@ -1554,22 +1545,7 @@
     "notBinaryText": "{name} isn't a BinaryText file.",
     "binNoSauce": "{name} has no SAUCE record, so it was read as BinaryText 160 columns wide.",
     "artEmpty": "There's no art in this file.",
-    "notUtf8": "{name} isn't UTF-8, so it was read as CP437, as an .ans file is.",
-    "notCtrlA": "{name} is a mail message, not a Synchronet file.",
-    "ctrlA": {
-      "leftOut": "Left out {list}, which a drawing can't keep. An export won't have it. | Left out {list}, which a drawing can't keep. An export won't have them.",
-      "atCodes": "{count} {'@'}-code is shown as text. | {count} {'@'}-codes are shown as text.",
-      "kinds": {
-        "pause": "{count} pause | {count} pauses",
-        "delay": "{count} delay | {count} delays",
-        "dateTime": "{count} date or time | {count} dates or times",
-        "access": "{count} access code | {count} access codes",
-        "hotSpot": "{count} hot spot | {count} hot spots",
-        "include": "{count} included file | {count} included files",
-        "boardColors": "{count} color of the board's own | {count} colors of the board's own",
-        "other": "{count} other code | {count} other codes"
-      }
-    }
+    "notUtf8": "{name} isn't UTF-8, so it was read as CP437, as an .ans file is."
   },
   "shortcuts": {
     "pluginTools": "Plugin tools",

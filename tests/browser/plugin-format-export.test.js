@@ -90,11 +90,11 @@ afterEach(() => {
 test("the dialog lists the format after Phosphor's own still formats, with the PLUGIN chip and the plugin's name", async () => {
   await drawing();
   const modal = mountModal();
-  const still = [...modal.querySelectorAll('.format-btn')].slice(0, 8);
-  expect(still.map((b) => b.querySelector('.format-name').textContent.trim())).toEqual(['ANS', 'UTF-8 ANS', 'ASCII', 'XBin', 'BinaryText', 'Synchronet Ctrl-A', 'PNG', 'Pipes']);
-  expect(still.map((b) => !!b.querySelector('.chip'))).toEqual([false, false, false, false, false, false, false, true]);
-  expect(still[7].querySelector('.chip').textContent).toBe(t('panel.pluginChip'));
-  expect(still[7].querySelector('.format-ext').textContent).toBe('.pip');
+  const still = [...modal.querySelectorAll('.format-btn')].slice(0, 7);
+  expect(still.map((b) => b.querySelector('.format-name').textContent.trim())).toEqual(['ANS', 'UTF-8 ANS', 'ASCII', 'XBin', 'BinaryText', 'PNG', 'Pipes']);
+  expect(still.map((b) => !!b.querySelector('.chip'))).toEqual([false, false, false, false, false, false, true]);
+  expect(still[6].querySelector('.chip').textContent).toBe(t('panel.pluginChip'));
+  expect(still[6].querySelector('.format-ext').textContent).toBe('.pip');
   await pick(modal, 'Pipes');
   expect(modal.querySelector('.detail-desc').textContent).toBe(t('export.modal.pluginFormat', { plugin: 'Midnight' }));
   expect(modal.querySelector('.filename-row .dropdown-trigger')).toBeNull(); // one extension: a plain label

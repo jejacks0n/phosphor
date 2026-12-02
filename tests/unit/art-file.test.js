@@ -14,7 +14,7 @@ const text = (art, row = 0) => art.cells.slice(row * art.cols, (row + 1) * art.c
 const error = (fn) => { try { fn(); } catch (e) { return e; } assert.fail('did not throw'); };
 
 test('isArtFile checks the extension, ignoring case', () => {
-  assert.deepEqual(ART_EXTENSIONS, ['ans', 'utf8ans', 'asc', 'msg', 'txt', 'nfo', 'diz', 'xb', 'bin']);
+  assert.deepEqual(ART_EXTENSIONS, ['ans', 'utf8ans', 'asc', 'txt', 'nfo', 'diz', 'xb', 'bin']);
   assert.equal(isArtFile('A.ANS'), true);
   assert.equal(isArtFile('release.NFO'), true);
   assert.equal(isArtFile('file_id.diz'), true);

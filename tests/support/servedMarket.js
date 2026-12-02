@@ -9,6 +9,8 @@ import superformulaManifest from '../../plugins/superformula/phosphor-plugin.jso
 import superformulaScript from '../../plugins/superformula/superformula.js?raw';
 import aberrationManifest from '../../plugins/aberration/phosphor-plugin.json?raw';
 import aberrationScript from '../../plugins/aberration/aberration.js?raw';
+import synchronetManifest from '../../plugins/synchronet/phosphor-plugin.json?raw';
+import synchronetScript from '../../plugins/synchronet/synchronet.js?raw';
 import fogManifest from '../fixtures/plugins/fog/phosphor-plugin.json?raw';
 
 // The marketplace as a browser test sees it: fetch stubbed with tests/fixtures/plugin-list.json at /plugins.json and the
@@ -29,6 +31,8 @@ export function serveMarket() {
     [`${RAW}/jejacks0n/phosphor/${COMMIT}/plugins/superformula/superformula.js`]: superformulaScript,
     [`${RAW}/jejacks0n/phosphor/${COMMIT}/plugins/aberration/phosphor-plugin.json`]: aberrationManifest,
     [`${RAW}/jejacks0n/phosphor/${COMMIT}/plugins/aberration/aberration.js`]: aberrationScript,
+    [`${RAW}/jejacks0n/phosphor/${COMMIT}/plugins/synchronet/phosphor-plugin.json`]: synchronetManifest,
+    [`${RAW}/jejacks0n/phosphor/${COMMIT}/plugins/synchronet/synchronet.js`]: synchronetScript,
     [`${RAW}/kim/phosphor-fog/${COMMIT}/phosphor-plugin.json`]: fogManifest,
   };
   const fetched = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => (url in served
