@@ -243,11 +243,16 @@ test('a 16-color drawing has an iCE button before Smooth, lit while iCE colors i
   expect(ice()).toBeUndefined();
 });
 
-test('Codes turns a drawing\'s codes on in one undo step, then shows and hides them, reading the count; an artist can\'t turn them on', async () => {
+test('Codes on a drawing with none opens Codes in, changing nothing; with kinds on it shows and hides them, reading the count; an artist can\'t open it', async () => {
   const { project, workspace } = await mount();
   const codes = () => [...host.querySelectorAll('.strip button')].find((b) => b.textContent.startsWith('Codes'));
   expect([codes().textContent, codes().getAttribute('aria-pressed')]).toEqual(['Codes', 'false']);
   codes().click();
+  await nextTick();
+  expect([workspace.codesDialog, project.codeKinds, workspace.codesShown, project.canUndo]).toEqual([true, '', false, false]);
+  workspace.codesDialog = false;
+  project.setCodeKinds('ctrlA at'); // as the dialog's Read does
+  workspace.codesShown = project.hasCodes;
   await nextTick();
   expect([project.codeKinds, workspace.codesShown, codes().textContent, codes().classList.contains('on')]).toEqual(['ctrlA at', true, 'Codes 0', true]);
   project.codes = { '1,0': Object.freeze({ text: '^A,^A,' }) }; // as a file opened gives them

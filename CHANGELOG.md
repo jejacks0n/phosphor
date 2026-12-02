@@ -16,9 +16,9 @@ under Unreleased.
   are, as a `.msg` or an `.asc`, picked where the Export dialog shows the extension, with SAUCE if wanted. It writes a
   drawing's kept codes back; every other format leaves them out, and the Export dialog says how many. Its words are in
   English and French.
-- A Codes button in the ANSI tab's status bar turns a drawing's codes on, then hides them, so the art shows as a caller
-  sees it, or shows them. Shown, each code is a chip holding its own text: a click edits its text in place, and a drag
-  moves it to another cell. A code with no cell of its own stands on a pole at the left edge of the cell it comes
+- A Codes button in the ANSI tab's status bar opens Codes in on a drawing with none, then hides its codes, so the art
+  shows as a caller sees it, or shows them. Shown, each code is a chip holding its own text: a click edits its text in
+  place, and a drag moves it to another cell. A code with no cell of its own stands on a pole at the left edge of the cell it comes
   before, and pointing at its chip lights that cell. A code typed with no plugin on to keep it asks to install the one
   that does. Add a code (Alt+K) places a new one of either kind, at the cursor or on the next cell clicked: a Ctrl-A
   code's character alone, or a code like @ALIAS@, typed into the art from there. A code follows its cell when typing
@@ -28,6 +28,12 @@ under Unreleased.
 - A file whose text looks like a board's codes (pipe colors like `|07`, @-codes, percent codes, Mystic's or ENiGMA½'s)
   opens as it is, its codes left as text, and a note says so with a Review button. A Synchronet file's note carries
   Review too when its text holds codes of another kind.
+- Codes in, a dialog, lists every kind of code (Synchronet Ctrl-A, pipe colors, @-codes, percent codes, Mystic's and
+  ENiGMA½'s) with how many the drawing has and a few of them, and Read turns on the kinds checked, the rest staying
+  text, as one undo step. Review opens it, as do the Codes button on a drawing with none and a new command, Choose which
+  kinds of codes the drawing has. Checking or unchecking pipe colors, or Synchronet Ctrl-A for an `.asc` the Synchronet
+  plugin took for one, reads the file again and opens it the way it was opened, asking first over unsaved changes; with
+  the file no longer held, unchecking pipe colors leaves the colors painted. Pipe colors need the CGA color palette.
 - A file the official plugins open, a `.msg` for one, is offered by File > Open, the desktop app's Open With and the
   installed web app's file handlers with no plugin installed. Opening a file Phosphor can't read when a plugin can
   asks first: to install the plugin from the Marketplace and open the file (Phosphor's own plugins before anyone

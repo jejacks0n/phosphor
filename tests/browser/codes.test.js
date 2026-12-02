@@ -233,10 +233,17 @@ test('a drawing whose codes were never turned on shows @word@ as the text it is,
   expect(project.cells.slice(1, 5).map((c) => c.char).join('')).toBe('@AB@');
 });
 
-test('the two keyless commands: codes.toggle turns codes on and shows, then hides; codes.off is one undo step', async () => {
+test('the keyless commands: codes.toggle opens Codes in on a drawing with none, then shows and hides; codes.off is one undo step', async () => {
   const { project, workspace } = await drawing();
   const ctx = () => commandContext(project, workspace);
   expect(commandById('codes.off').available(ctx())).toBe('shortcuts.reasons.noCodes');
+  runCommand('codes.toggle', ctx());
+  expect([workspace.codesDialog, project.codeKinds, workspace.codesShown]).toEqual([true, '', false]);
+  workspace.codesDialog = false;
+  project.setCodeKinds('ctrlA at'); // as the dialog's Read does
+  workspace.codesShown = project.hasCodes;
+  runCommand('codes.toggle', ctx());
+  expect([project.codeKinds, workspace.codesShown]).toEqual(['ctrlA at', false]);
   runCommand('codes.toggle', ctx());
   expect([project.codeKinds, workspace.codesShown]).toEqual(['ctrlA at', true]);
   runCommand('codes.toggle', ctx());

@@ -452,11 +452,13 @@ export const COMMANDS = [
   { id: 'codes.toggle', group: 'editMode', label: words('codes'),
     available: ({ project }) => (!project.hasCodes && useDrawingStore().mayDraw ? 'social.drawing.onlyHost' : true),
     run: ({ project, workspace }) => {
-      if (!project.hasCodes) {
-        project.setCodeKinds('ctrlA at');
-        workspace.codesShown = project.hasCodes; // an artist's is refused
-      } else workspace.codesShown = !workspace.codesShown;
+      if (!project.hasCodes) workspace.codesDialog = true; // none on: Codes in chooses them (CodesDialog)
+      else workspace.codesShown = !workspace.codesShown;
     } },
+  // Codes in, the dialog that turns kinds of code on and off, wherever the art shows; the host's in a room.
+  { id: 'codes.choose', group: 'editMode', label: words('chooseCodes'), where: art,
+    available: () => (useDrawingStore().mayDraw ? 'social.drawing.onlyHost' : true),
+    run: ({ workspace }) => { workspace.codesDialog = true; } },
   // Alt+K: a code added, turning codes on and showing them; typing, at the cursor, or else on the next cell clicked
   // (CodeChips). Option+K's ˚ gives way, and typing gives the key up (TextKeys).
   { id: 'codes.add', group: 'editMode', keys: 'Alt+KeyK', label: words('addCode'), once: true,

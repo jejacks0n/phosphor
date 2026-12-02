@@ -286,3 +286,25 @@ test('Add code (Alt+K) opens a code at the typing cursor, or places one on the n
   runCommand('codes.add', ctx());
   expect([workspace.placingCode, workspace.codeDraft]).toEqual([false, null]);
 });
+
+test('Choose codes opens Codes in wherever the art shows, the host\'s in a room; Show or hide opens it on a drawing with no codes', async () => {
+  const { project, workspace } = await createTestApp();
+  await project.setBlankCanvas({ withLayer: true, cols: 8, rows: 8 });
+  const ctx = () => commandContext(project, workspace);
+  runCommand('codes.choose', ctx());
+  expect([workspace.codesDialog, project.codeKinds, project.canUndo]).toEqual([true, '', false]);
+  workspace.codesDialog = false;
+  runCommand('codes.toggle', ctx());
+  expect([workspace.codesDialog, project.codeKinds, workspace.codesShown, project.canUndo]).toEqual([true, '', false, false]);
+  workspace.codesDialog = false;
+  project.setCodeKinds('percent');
+  runCommand('codes.choose', ctx()); // with kinds on too
+  expect(workspace.codesDialog).toBe(true);
+  workspace.codesDialog = false;
+
+  project._sharing = { role: 'artist' };
+  expect(commandById('codes.choose').available(ctx())).toBe('social.drawing.onlyHost');
+  project._sharing = null;
+  workspace.editorTab = 'sauce'; // the art not showing
+  expect(listedCommands(ctx()).some((c) => c.id === 'codes.choose')).toBe(false);
+});

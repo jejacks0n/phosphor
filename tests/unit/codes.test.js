@@ -1,7 +1,7 @@
 // Synchronet's codes as plain text: caret notation, splitting a run, typed codes and the map of what's where.
 import { test, expect } from 'vitest';
 import assert from 'node:assert/strict';
-import { bytesOfCaret, caretOf, cleanKinds, codesSize, countAll, countCodes, cropped, hiddenCells, isPipeColors, kindOfCode, kindsOf, linesMoved, movedCode, rowShifted, scanKinds, splitCodes, typedCode, typedCodes, typedCodesIn, withCode, withKinds } from '../../src/lib/codes.js';
+import { bytesOfCaret, caretOf, cleanKinds, codesSize, countAll, countCodes, cropped, hiddenCells, isPipeColors, kindOfCode, kindsOf, linesMoved, movedCode, rereads, rowShifted, scanKinds, splitCodes, typedCode, typedCodes, typedCodesIn, withCode, withKinds } from '../../src/lib/codes.js';
 
 const b = (text) => Uint8Array.from(text, (c) => c.charCodeAt(0));
 
@@ -153,4 +153,16 @@ test('the kinds a drawing has, as one string', () => {
   expect(kindsOf('ctrlA at')).toEqual(['ctrlA', 'at']);
   expect(withKinds('at', ['percent', 'ctrlA'], true)).toBe('ctrlA at percent');
   expect(withKinds('ctrlA at', ['at'], false)).toBe('ctrlA');
+});
+
+test('Read reads the held file again only when a reader\'s kind it holds changes', () => {
+  const pipes = { pipes: 3, guessed: false };
+  expect(rereads({ on: [], next: ['pipeColors'], held: null })).toBe(false); // no file: the kinds alone
+  expect(rereads({ on: [], next: ['pipeColors', 'percent'], held: pipes })).toBe(true);
+  expect(rereads({ on: ['pipeColors', 'at'], next: ['at'], held: pipes })).toBe(true);
+  expect(rereads({ on: ['pipeColors'], next: ['pipeColors', 'percent'], held: pipes })).toBe(false); // a text kind
+  expect(rereads({ on: [], next: ['pipeColors'], held: { pipes: 0, guessed: false } })).toBe(false); // none found
+  expect(rereads({ on: ['ctrlA', 'at'], next: ['at'], held: { pipes: 0, guessed: true } })).toBe(true); // an .asc taken for Synchronet's
+  expect(rereads({ on: ['at'], next: ['ctrlA', 'at'], held: { pipes: 0, guessed: true } })).toBe(true);
+  expect(rereads({ on: ['ctrlA', 'at'], next: ['at'], held: { pipes: 0, guessed: false } })).toBe(false); // a .msg is always one
 });

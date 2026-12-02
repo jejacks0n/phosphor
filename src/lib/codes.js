@@ -162,6 +162,15 @@ export const withKinds = (text, ids, on) => {
   return cleanKinds((on ? [...have, ...ids] : have.filter((id) => !ids.includes(id))).join(' '));
 };
 
+// Whether going from the kinds on to the next ones reads the held file again: it would read differently, its pipe
+// colors (pipes found in it) or, for a file a format took though Phosphor reads its kind (guessed: an .asc the
+// Synchronet plugin took), its Ctrl-A turned on or off.
+// held: null with no file, or { pipes, guessed }.
+export function rereads({ on, next, held }) {
+  const changed = (id) => on.includes(id) !== next.includes(id);
+  return !!held && ((held.pipes > 0 && changed('pipeColors')) || (held.guessed && changed('ctrlA')));
+}
+
 // A copy of the cells with each typed code's cells blanked to a space on its own colors: the art as a caller sees it.
 // The array itself when there's nothing to blank.
 export function hiddenCells(cells, typed, cols) {

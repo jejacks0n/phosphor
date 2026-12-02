@@ -1118,7 +1118,7 @@
     "ice": "iCE",
     "codes": "Codes",
     "codesCount": "Codes {count}",
-    "codesNoneTitle": "This drawing has no codes. Click to turn them on: a code typed in the art becomes a chip.",
+    "codesNoneTitle": "This drawing has no codes. Click to choose which kinds of code it has.",
     "codesOnTitle": "Codes are shown. Click to hide them.",
     "codesOffTitle": "Codes are hidden: the art as a caller sees it. Click to show them.",
     "iceOnTitle": "iCE colors is on: bright backgrounds. Click to make them blink, as on DOS.",
@@ -1731,7 +1731,8 @@
       "mirror": "Mirror mode on or off: draw on both sides of the rulers' zeros",
       "codes": "Show or hide the drawing's codes",
       "codesOff": "Turn off codes for this drawing",
-      "addCode": "Add a code: at the cursor when typing, or on the next cell clicked"
+      "addCode": "Add a code: at the cursor when typing, or on the next cell clicked",
+      "chooseCodes": "Choose which kinds of codes the drawing has"
     }
   },
   "social": {
@@ -2586,6 +2587,24 @@
     "full": "This drawing has all the codes it can hold.",
     "boxLabel": "The code's text",
     "noFormat": "No plugin that's on keeps codes like this one.",
-    "boxHint": "^AP, or {'@'}CODE{'@'}"
+    "boxHint": "^AP, or {'@'}CODE{'@'}",
+    "kinds": {
+      "ctrlA": "Synchronet Ctrl-A",
+      "pipeColors": "Pipe colors",
+      "at": "{'@'}-codes",
+      "percent": "Percent codes",
+      "mystic": "Mystic codes",
+      "enigma": "ENiGMA½ fields"
+    },
+    "dialog": {
+      "title": "Codes in {name}",
+      "titleNoName": "Codes",
+      "sub": "Pick what to read as codes; the rest stays as text.",
+      "none": "none",
+      "read": "Read",
+      "leave": "Leave as text",
+      "needsCga": "Pipe colors need the CGA color palette.",
+      "openAgain": "Open the file again to read these as colors."
+    }
   }
 }

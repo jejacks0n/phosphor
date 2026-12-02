@@ -1118,7 +1118,7 @@
     "ice": "iCE",
     "codes": "Codes",
     "codesCount": "Codes {count}",
-    "codesNoneTitle": "Ce dessin n’a pas de codes. Cliquez pour les activer : un code tapé dans le dessin devient une pastille.",
+    "codesNoneTitle": "Ce dessin n’a pas de codes. Cliquez pour choisir les sortes de codes qu’il contient.",
     "codesOnTitle": "Les codes sont affichés. Cliquez pour les masquer.",
     "codesOffTitle": "Les codes sont masqués : le dessin tel que le voit un appelant. Cliquez pour les afficher.",
     "iceOnTitle": "Les couleurs iCE sont activées : fonds clairs. Cliquez pour les faire clignoter, comme sous DOS.",
@@ -1731,7 +1731,8 @@
       "mirror": "Mode miroir : dessiner des deux côtés du zéro des règles",
       "codes": "Afficher ou masquer les codes du dessin",
       "codesOff": "Désactiver les codes de ce dessin",
-      "addCode": "Ajouter un code : au curseur en Mode Édition, ou sur la prochaine cellule cliquée"
+      "addCode": "Ajouter un code : au curseur en Mode Édition, ou sur la prochaine cellule cliquée",
+      "chooseCodes": "Choisir les sortes de codes que contient le dessin"
     }
   },
   "social": {
@@ -2586,6 +2587,24 @@
     "full": "Ce dessin a tous les codes qu'il peut contenir.",
     "boxLabel": "Le texte du code",
     "noFormat": "Aucun plugin activé ne garde de codes comme celui-ci.",
-    "boxHint": "^AP, ou {'@'}CODE{'@'}"
+    "boxHint": "^AP, ou {'@'}CODE{'@'}",
+    "kinds": {
+      "ctrlA": "Synchronet Ctrl-A",
+      "pipeColors": "Couleurs pipe",
+      "at": "Codes {'@'}",
+      "percent": "Codes pourcent",
+      "mystic": "Codes Mystic",
+      "enigma": "Champs ENiGMA½"
+    },
+    "dialog": {
+      "title": "Codes dans {name}",
+      "titleNoName": "Codes",
+      "sub": "Choisissez ce qui se lit comme des codes ; le reste reste du texte.",
+      "none": "aucun",
+      "read": "Lire",
+      "leave": "Laisser en texte",
+      "needsCga": "Les couleurs pipe demandent la palette de couleurs CGA.",
+      "openAgain": "Rouvrez le fichier pour les lire comme des couleurs."
+    }
   }
 }

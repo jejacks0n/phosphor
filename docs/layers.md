@@ -1337,9 +1337,9 @@ the cursor, as one undo step, without leaving Edit Mode.
   name.
 - **Codes**: The status bar's **Codes** button is for a Synchronet drawing's codes, the ones a board reads (colors
   aside) that a drawing can't hold as cells: a file opened as Synchronet Ctrl-A keeps them, and a code typed in the art,
-  like `@ALIAS@`, counts as one. On a drawing with none it reads **Codes**; a click turns them on for the drawing, as
-  one undo step, and shows them. Once it has codes it reads **Codes** and how many it holds, and a click hides them or
-  shows them again. **Hidden** is how a drawing opens, and it shows the art as a caller sees it: each code typed in the
+  like `@ALIAS@`, counts as one. On a drawing with none it reads **Codes**, and a click opens **Codes in** (below) to
+  choose which kinds of code the drawing has. Once it has codes it reads **Codes** and how many it holds, and a click
+  hides them or shows them again. **Hidden** is how a drawing opens, and it shows the art as a caller sees it: each code typed in the
   art is drawn as spaces, on its own background. **Shown**, each code is a chip holding its own text (`^A` standing for the Ctrl-A byte): a code typed in the
   art lies over its own cells, and any other code sits above the cell it comes before (below, on the top row). A chip
   for a code with no cell of its own stands on a pole at the left edge of the cell it comes before (the one at the end of
@@ -1363,8 +1363,25 @@ the cursor, as one undo step, without leaving Edit Mode.
   A code typed in the art is text, edited and moved as text is. Hiding
   changes what the ANSI tab draws and nothing else: not the drawing's cells, an export or another tab. Showing and
   hiding is each person's own; in a room only the host turns codes on and changes them. The **Command List** has **Show
-  or hide the drawing's codes** and **Turn off codes for this drawing**, which puts the drawing back as one with no
-  codes and keeps what it held, so turning them on again brings them back.
+  or hide the drawing's codes**, **Choose which kinds of codes the drawing has**, which opens **Codes in**, and **Turn off
+  codes for this drawing**, which puts the drawing back as one with no codes and keeps what it held, so turning them on
+  again brings them back.
+- **Codes in**: The dialog that says which kinds of code a drawing has: **Synchronet Ctrl-A**, **Pipe colors** (`|07`),
+  **@-codes** (`@ALIAS@`), **Percent codes** (`%UN`), **Mystic codes** (`|UN`) and **ENiGMA½ fields** (`{userName}`).
+  A file's note opens it with **Review**, the **Codes** button does on a drawing with none, and so does **Choose which
+  kinds of codes the drawing has** in the **Command List**. Every kind has a row, those found first with how many and up
+  to three of them, then the rest saying none; a row is checked when its kind is on, and nothing is on that isn't
+  checked here. **Read** applies the rows that changed as one undo step and shows the codes; **Leave as text**,
+  **Escape** and a click outside it change nothing. A drawing opened as an image has the two rows the file is read by,
+  **Synchronet Ctrl-A** and **Pipe colors**, checked as it was read. While the file the drawing was opened from is held
+  (until another drawing opens; a reload or a project doesn't keep it), checking or unchecking **Pipe colors** when the
+  file has some, or **Synchronet Ctrl-A** for an `.asc` the Synchronet plugin took for one, reads the file again that
+  way and opens it as it was opened (Edit artwork, Open to draw on top, or Open as an image): a fresh open, with nothing
+  to undo, asked first when the drawing has unsaved changes, and off with others drawing in a room, as opening a file
+  is. So unchecking **Pipe colors** brings the file's `|07` text back. With no file held, unchecking it only turns the
+  color chips off and the colors stay painted, and it can't be checked while the art has text shaped like a pipe color
+  (open the file again to read those as colors). **Pipe colors** needs the CGA color palette. In a room only the host
+  changes them.
 - **Zoom** (**Z**): The ANSI view zooms from 25% of its cells' size to 800% (100% is the font at its size), with
   Ctrl+wheel (a trackpad pinch), a pinch on a touch screen, or the Zoom tool. With the Zoom tool, a click (a tap) zooms
   in one step around the point clicked and **Alt**-click (**Option**-click on a Mac) zooms out one, the steps being the
@@ -1625,7 +1642,7 @@ list, and opens either when clicked; it shows only with a mouse or trackpad, whe
     [Saving and Exporting](characters.md#saving-and-exporting)), **Versions**, **Export…** and each format on its own (**Export .ans**,
     **Export .png**, **Export .gif**…, which open Export on that format), **Layers**, **Social**, **Plugins…**,
     **Reload plugins** (each plugin you picked from a file or folder, read again) and **Reload with Plugins Off**.
-  - **The drawing**: **Show or hide the drawing's codes**, **Turn off codes for this drawing**, **Add a code**, **Bake**, **Flatten**, **Merge down** (into the base it asks how, **Blend into source image**
+  - **The drawing**: **Show or hide the drawing's codes**, **Choose which kinds of codes the drawing has**, **Turn off codes for this drawing**, **Add a code**, **Bake**, **Flatten**, **Merge down** (into the base it asks how, **Blend into source image**
     among the choices), **Dimensions** (the cursor in the field, its number picked), **Animate** (on or off) and
     **Manage fonts**.
   - **Layers**, on the picked one: **Layer: Rename**, **Layer: Duplicate**, **Layer: Delete**, **Layer: Hide** or
