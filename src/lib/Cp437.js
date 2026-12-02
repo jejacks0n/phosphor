@@ -59,9 +59,10 @@ const LOOKALIKES = {
   '▛': '▀', '▜': '▀', '▚': '▒', '▞': '▒',
 };
 
-// What .ans export writes for a character: itself, its lookalike, or '?' when CP437 has neither. byteOf: the byte a
-// format writes for a character, or null (.ans's, by default).
+// What .ans export writes for a character: itself, its lookalike, or '?' when it can write neither. byteOf: the byte a
+// format writes for a character, or null (.ans's, by default, which writes every lookalike); a format can't refuse '?'.
 export function cp437Substitute(char, byteOf = ansByte) {
   if (byteOf(char) !== null) return char;
-  return LOOKALIKES[char] ?? '?';
+  const look = LOOKALIKES[char];
+  return look !== undefined && byteOf(look) !== null ? look : '?';
 }

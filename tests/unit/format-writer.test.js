@@ -48,6 +48,13 @@ describe('a format writes through the cell writer', () => {
     expect(await write(2, 1, [cell('•', 7, 0), cell('░', 7, 0)], w)).toBe('<∙?>'.replace('∙', '\xf9'));
   });
 
+  it("a character whose lookalike is in cannot is written as ?, the byte the dialog's list shows", async () => {
+    const w = WRITE({ cannot: '█', color: () => {} });
+    const cells = [cell('◘', 7, 0), cell('█', 7, 0)];
+    expect(await write(2, 1, cells, w)).toBe('<??>');
+    expect([...AnsiFile.unmappable(cells, formatByte(w))]).toEqual([['◘', { count: 1, as: '?' }], ['█', { count: 1, as: '?' }]]);
+  });
+
   it('a cga format with UTF-8 text gets 30-37, not 38;5;n', async () => {
     const seen = [];
     const w = WRITE({ text: 'utf8', color: (out, codes) => seen.push(codes) });
