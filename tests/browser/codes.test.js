@@ -116,7 +116,7 @@ test('a typed code counts only once the drawing has codes', async () => {
   expect([project.typedCodeList, project.codeCount]).toEqual([[], 0]);
   project.setCodeKind('synchronet');
   project.setCode(0, 1, '^A,^A,');
-  expect([project.typedCodeList, project.codeCount]).toEqual([[{ col: 1, row: 0, length: 4, text: '@AB@' }], 3]);
+  expect([project.typedCodeList, project.codeCount]).toEqual([[{ col: 1, row: 0, length: 4, text: '@AB@', kind: 'at' }], 3]);
 });
 
 test('a project file\'s codes are cleaned as it is read, and an older file without them leaves a drawing with none', async () => {

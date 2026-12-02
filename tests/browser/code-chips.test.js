@@ -573,7 +573,7 @@ test('a code like @ALIAS@ in a new box is typed into the art from its place, as 
   await key('Enter');
   await settle(project);
   expect([charsAt(project, 1, 2, 9), project.codes['1,2'], input()]).toEqual(['@TESTING@', undefined, null]);
-  expect(project.typedCodeList).toContainEqual({ col: 1, row: 2, length: 9, text: '@TESTING@' });
+  expect(project.typedCodeList).toContainEqual({ col: 1, row: 2, length: 9, text: '@TESTING@', kind: 'at' });
   project.undo();
   await settle(project);
   expect(charsAt(project, 1, 2, 9)).toBe(before);
