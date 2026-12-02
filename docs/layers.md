@@ -1354,11 +1354,12 @@ the cursor, as one undo step, without leaving Edit Mode.
   where there was none), so an undo brings the file's own back. A color chip can't be clicked, edited or dragged (a
   click on it is the art's), pointing at it lights its cell, and it isn't in the count. A color chip at the place of a
   kept code stands beside that code's chip, touching it, at its size: after it, or before it where there's no room
-  before the art's right edge. The kept code's chip is as it is without pipe colors, a click on the color beside it is
-  the art's, and while the kept code is dragged the color chip stands at its cell, small. A kept code's chip lies over
-  every color chip it reaches, as it lies over the art, their poles still in their own cells; pointing at a kept code's
-  chip brings it and the color beside it in front of the chips around them, so one another lies over shows whole. Only
-  the chips over the rows in view are drawn. Click a
+  before the art's right edge (at the art's left edge, under what's there, where neither end has room). The kept code's
+  chip is as it is without pipe colors, a click on the color beside it is the art's, and while the kept code is dragged
+  the color chip stands at its cell, small. A kept code's chip lies over every color chip it reaches, as it lies over
+  the art, their poles still in their own cells; pointing at a kept code's chip brings it and the color beside it in
+  front of the chips around them, so one another lies over shows whole. Only the chips over the rows in view are drawn.
+  Click a
   chip to edit its text: **Enter** keeps it, **Escape** leaves it as it was, and an empty one removes the code. What you
   type is read as the code you mean: `P` alone is `^AP`, and `^ap` is `^AP`. A text that isn't a code Phosphor can keep
   is refused, with a line saying what a code looks like, and the box stays open; a code like `@ALIAS@` is refused here

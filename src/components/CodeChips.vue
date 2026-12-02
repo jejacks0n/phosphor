@@ -18,6 +18,7 @@ import { cellAt, charRowsOf } from '@/lib/Cells';
 import { placeKey, typedCode, typedCodes } from '@/lib/codes';
 import { typeTextAt } from '@/composables/useTextTool';
 import ColorChips from '@/components/ColorChips.vue';
+import { useTouchHold } from '@/composables/useTouchHold';
 
 const props = defineProps({
   typed: { type: Array, default: () => [] },   // the typed codes in the cells drawn: { col, row, length, text }
@@ -107,16 +108,20 @@ const chips = computed(() => {
   return list;
 });
 // A color chip at a kept chip's place: a part of its own at the kept chip's size, touching it, after it where that fits
-// inside the art's right edge, else before it. In front with its kept chip, behind every kept chip otherwise.
+// inside the art's right edge, else before it, and where neither end has room at the art's left edge, under what's there.
+// Behind every kept chip and box, but in front with its own kept chip while that one's pointed at with no button down.
+// One a touch began on stays in the page until the touch ends, as a small one does.
 const parts = computed(() => {
-  const ends = new Set(joined.value.split(' ')), right = parseFloat(props.place(project.cols, 0).left);
+  const ends = new Set(joined.value.split(' ')), x0 = parseFloat(props.place(0, 0).left), right = x0 + project.cols * props.cell.width;
   return chips.value.flatMap((c) => {
     if (c.kind !== 'kept' || !ends.has(c.place)) return [];
     const text = colorAt.value.get(c.place), width = [...text].length * props.cell.width;
     const start = parseFloat(c.style.left), end = start + parseFloat(c.style.width);
-    return [{ key: `part:${c.place}`, place: c.place, text, front: c.front, style: { top: c.style.top, left: px(end + width <= right ? end : start - width), width: px(width), height: c.style.height } }];
+    const left = end + width <= right ? end : Math.max(x0, start - width);
+    return [{ key: `part:${c.place}`, place: c.place, text, front: hovered.value === c.place && !dragging.value, style: { top: c.style.top, left: px(left), width: px(width), height: c.style.height } }];
   });
 });
+const { drawn: drawnParts, hold, letGo } = useTouchHold(() => parts.value);
 // The small color chips: half a cell high, their text at half the size, in the lower half of the row above the cell (the
 // upper half of the row below, on the top row; the end of the screen's in the last row's, beside its pole), so no two
 // rows' share room. One is never wider than the room to the next on its row nor under a cell wide: its text is squeezed
@@ -294,7 +299,8 @@ function leave(place, event) {
     <!-- Back to front: the small color chips, the color parts beside kept chips, the kept chips. A part takes no press
          (it goes on to the art) and is kept from a screen reader, as a small one is. -->
     <ColorChips :chips="colorChips" :half="props.cell.width / 2" @point="pointed = $event"/>
-    <div v-for="c in parts" :key="c.key" class="code-chip color part" :class="{ front: c.front }" :data-place="c.place" :style="c.style" aria-hidden="true">
+    <div v-for="c in drawnParts" :key="c.key" class="code-chip color part" :class="{ front: c.front, gone: c.gone }" :data-place="c.place" :style="c.style" aria-hidden="true"
+         @touchstart="hold(c, $event)" @touchend="letGo" @touchcancel="letGo">
       <span v-for="(ch, i) in [...c.text]" :key="i" :style="{ width: `${props.cell.width}px` }">{{ ch }}</span>
     </div>
     <div v-for="c in chips" :key="c.key" class="code-chip" :class="[c.kind, { front: c.front }]" :data-place="c.place" :style="c.style"
@@ -368,6 +374,10 @@ function leave(place, event) {
 /* A color part beside a kept chip: pointed at, a press goes on to the art. */
 .code-chip.part {
   pointer-events: auto;
+}
+
+.code-chip.part.gone {
+  visibility: hidden; /* a touch is still on it: it stays in the page until the touch ends */
 }
 
 /* A small color chip pointed at (ColorChips.vue), shown whole at the art's size in front of the chips around it. */

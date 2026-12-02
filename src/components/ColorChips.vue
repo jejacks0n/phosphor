@@ -2,7 +2,7 @@
 // The small color chips and their thin poles, as CodeChips works them out (their places, sizes and squeeze), drawn apart
 // from the rest so a change of what's pointed at, a keystroke in a kept chip's box or a step of a drag draws none of them
 // again: there can be thousands. A press on one goes on to the art; pointing at one with no button down says which.
-import { computed, shallowRef } from 'vue';
+import { useTouchHold } from '@/composables/useTouchHold';
 
 const props = defineProps({
   chips: { type: Array, required: true }, // { key, place, text, style, squeeze, pole: { style, join } }
@@ -10,26 +10,8 @@ const props = defineProps({
 });
 const emit = defineEmits(['point']); // the pointed chip's key, or null
 
-// A touch's events go to the element it began on, and reach the art only while that element is in the page. So a chip a
-// touch began on (the chip itself: its characters take no pointer) stays, unseen, until that touch ends, though a stroke
-// or a pan took it away meanwhile; each finger by its identifier. Hidden, the component goes and lets go of all of them.
-const held = shallowRef(new Map()); // a touch's identifier -> the chip it began on
-function hold(chip, event) {
-  const next = new Map(held.value);
-  for (const touch of event.changedTouches) next.set(touch.identifier, chip);
-  held.value = next;
-}
-function letGo(event) {
-  const next = new Map(held.value);
-  for (const touch of event.changedTouches) next.delete(touch.identifier);
-  held.value = next;
-}
-const drawn = computed(() => {
-  if (!held.value.size) return props.chips;
-  const keys = new Set(props.chips.map((c) => c.key)), gone = new Map();
-  for (const chip of held.value.values()) if (!keys.has(chip.key)) gone.set(chip.key, { ...chip, gone: true });
-  return gone.size ? [...props.chips, ...gone.values()] : props.chips;
-});
+// A chip a touch began on (the chip itself: its characters take no pointer) stays in the page until that touch ends.
+const { drawn, hold, letGo } = useTouchHold(() => props.chips);
 </script>
 
 <template>

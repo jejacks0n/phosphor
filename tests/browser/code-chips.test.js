@@ -835,9 +835,13 @@ test('a color chip at a kept chip\'s place is a part beside it, on top at rest; 
   await ticks();
   expect([art.mock.calls.map(([event]) => event.target.closest('.code-chip')), workspace.codeDraft]).toEqual([[part('0,0')], null]);
   await pointerAway();
-  workspace.codeDraft = { col: 0, row: 0 }; // its box open: the part stays
+  // Its box open, six cells wide over the whole art: neither end has room, so the part stays inside the art at its left
+  // edge (Ruling 14), under the box.
+  workspace.codeDraft = { col: 0, row: 0 };
   await ticks();
   expect([input()?.value, part('0,0')?.textContent]).toEqual(['^AP', '|04']);
+  expect(parseFloat(part('0,0').style.left)).toBeGreaterThanOrEqual(parseFloat(kept('0,0').style.left));
+  expect(topAt(part('0,0')).closest('.code-chip')).toBe(kept('0,0')); // the box's field
   workspace.codeDraft = null;
   await ticks();
   const withColor = boxes('0,0');
@@ -876,6 +880,45 @@ test('of two kept chips each is on top in its own box, and pointing at one shows
   }
   const withColor = boxes('0,0', '3,0');
   expect(await boxesAlone(project, '0,0', '3,0')).toEqual(withColor);
+});
+
+// Twelve columns: an open box at 0,0 (six cells) and the color beside it both fit, and a kept chip at 7,0 is under where
+// that color reaches.
+const WIDE = '|04abc|02defghijkl\r\nxyz\r\n';
+const artEdges = (cols) => {
+  const poleAt = (place) => parseFloat(host.querySelector(`.code-pole[data-place="${place}"]`).style.left);
+  const start = poleAt('0,0'), cell = (poleAt('3,0') - start) / 3;
+  return [start, start + cols * cell];
+};
+
+test('with a box open its color part stays beside it, inside the art and seen', async () => {
+  const { project, workspace } = await pipedEditor(WIDE, { synchronet: true });
+  project.setCode(0, 0, '^AP');
+  await expect.poll(() => part('0,0')?.textContent, { timeout: 10_000 }).toBe('|04');
+  const [left, right] = artEdges(project.cols);
+  workspace.codeDraft = { col: 0, row: 0 };
+  await ticks();
+  await pointerAway();
+  const at = parseFloat(part('0,0').style.left);
+  expect([at, at >= left, at + parseFloat(part('0,0').style.width) <= right]).toEqual([parseFloat(kept('0,0').style.left) + parseFloat(kept('0,0').style.width), true, true]);
+  expect(topAt(part('0,0'))).toBe(part('0,0'));
+});
+
+test('with a box open, a kept chip its color part reaches is on top, and a press on it opens that one', async () => {
+  const { project, workspace } = await pipedEditor(WIDE, { synchronet: true });
+  project.setCode(0, 0, '^AP');
+  project.setCode(7, 0, '^A,');
+  await expect.poll(() => part('0,0')?.textContent, { timeout: 10_000 }).toBe('|04');
+  workspace.codeDraft = { col: 0, row: 0 };
+  await ticks();
+  await pointerAway();
+  const reach = part('0,0').getBoundingClientRect(), other = kept('7,0').getBoundingClientRect();
+  expect(reach.right > other.left + other.width / 2).toBe(true); // the part reaches over 7,0's middle
+  expect(topAt(kept('7,0'))).toBe(kept('7,0'));
+  await userEvent.click(kept('7,0'));
+  await ticks();
+  expect([input()?.closest('.code-chip').dataset.place, input()?.value]).toEqual(['7,0', '^A,']);
+  await pointerAway();
 });
 
 test('the count leaves color chips out', async () => {
@@ -1073,6 +1116,24 @@ test('two fingers on two color chips are held each on its own: one let go keeps 
   first('touchend');
   await ticks();
   expect(a.isConnected).toBe(false);
+});
+
+test('a touch that began on a color part keeps it in the page until the touch ends, so the art hears it out', async () => {
+  const { project } = await pipedEditor(SCREEN, { synchronet: true });
+  project.setCode(0, 0, '^AP');
+  await expect.poll(() => part('0,0')?.textContent, { timeout: 10_000 }).toBe('|04');
+  const el = part('0,0'), heard = vi.fn(), touch = touchOn(el, 1);
+  host.querySelector('article').addEventListener('touchmove', heard);
+  touch('touchstart');
+  for (const col of [0, 1, 2]) project.typeAt(col, 0, 'abc'[col], { fg: '#aaaaaa' }); // gray, as a screen starts: no code
+  project.commitEdit();
+  await expect.poll(() => colorChips().some(([place]) => place === '0,0'), { timeout: 10_000 }).toBe(false);
+  expect([el.isConnected, el.classList.contains('gone'), kept('0,0')?.textContent]).toEqual([true, true, '^AP']);
+  touch('touchmove');
+  expect(heard).toHaveBeenCalledTimes(1);
+  touch('touchend');
+  await ticks();
+  expect(el.isConnected).toBe(false);
 });
 
 // Ruling 11: a color chip's pole is a thin line; a kept chip's is as it was; a cell both have shows the kept one's alone.
