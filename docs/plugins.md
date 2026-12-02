@@ -946,11 +946,9 @@ Each call is a plain function, so `this` is undefined. `begin`, `code` and `end`
 - `file.own`: an empty object that is yours, to keep what this file needs (Ctrl-A keeps its color stack and its counts).
 - `file.terminal`: the terminal, below.
 
-Under `'cp437'`, `starts` are compared with bytes. Under `'utf8'` and `'either'` they're compared with characters, each
-one a character on its own: a CR in a CR LF is one with the LF, so `starts: [13]` never matches it. A file read under
-`'either'` that has no UTF-8 sequence in it, plain ASCII included, falls back to CP437, where every byte but the
-controls is its glyph, so byte 1 is ☺ and no longer matches `starts: [1]`. Use `'cp437'` for a format whose codes
-start with a control byte.
+`starts` are compared with bytes whenever the file was read as CP437: always under `'cp437'`, and under `'either'` when
+the file has no UTF-8 sequence in it, plain ASCII included. A file read as UTF-8 compares them with characters, each one
+a character on its own: a CR in a CR LF is one with the LF, so `starts: [13]` never matches it there.
 
 Phosphor reads everything else as it reads any art file: escape codes, tabs, backspace, carriage returns and line feeds,
 and Ctrl-Z, which still ends the art. A byte of `starts` goes to `code` instead, and what it says it took isn't put on the grid unless
