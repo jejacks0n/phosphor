@@ -13,7 +13,8 @@ import { usePluginStore } from '@/store/PluginStore';
 import { findCodeOffer } from '@/plugins/offer';
 import { toast } from '@/composables/useToast';
 import { cellAt, charRowsOf } from '@/lib/Cells';
-import { placeKey } from '@/lib/codes';
+import { placeKey, typedCode, typedCodes } from '@/lib/codes';
+import { typeTextAt } from '@/composables/useTextTool';
 
 const props = defineProps({
   typed: { type: Array, default: () => [] },   // the typed codes in the cells drawn: { col, row, length, text }
@@ -50,7 +51,7 @@ const chips = computed(() => {
     const [col, row] = key.split(',').map(Number);
     if (!(col >= 0 && col < project.cols && (row < lines || (row === lines && col === 0)) && row >= 0)) continue;
     const open = key === editing.value;
-    const width = (open ? Math.max(MIN_BOX, [...draft.value].length + 1) : [...text].length) * cw;
+    const width = (open ? Math.max(MIN_BOX, [...(draft.value || t('codes.boxHint'))].length + 1) : [...text].length) * cw;
     const atEnd = row === lines;
     const above = atEnd ? lines - 1 : row > 0 ? row - 1 : 1; // above its cell, below on the top row, the last row at the end
     const left = atEnd ? artWidth - width : Math.min(col * cw, artWidth - width);
@@ -139,9 +140,10 @@ function placeAt(event) {
 
 // The box opens with the place's text, focused and picked, and closes by Enter taken, Escape or leaving it. Closing
 // clears the draft first, so a blur that follows (the box removed, focus sent to the art) finds nothing open.
+const textAt = (place) => project.codes[place]?.text ?? '';
 watch(editing, async (place) => {
   if (!place) return;
-  draft.value = loaded = project.codes[place]?.text ?? '';
+  draft.value = loaded = textAt(place);
   refused.value = '';
   await nextTick();
   const field = root.value?.querySelector('.code-chip input');
@@ -150,20 +152,34 @@ watch(editing, async (place) => {
 });
 // The record at the open place changed (an undo, a host's list): an untouched box takes its text, so leaving it doesn't
 // write the old one back.
-watch(() => (editing.value ? project.codes[editing.value]?.text ?? '' : null), (text) => {
+watch(() => (editing.value ? textAt(editing.value) : null), (text) => {
   if (text !== null && draft.value === loaded) draft.value = loaded = text;
 });
 function close({ toArt = true } = {}) {
   workspace.codeDraft = null;
   if (toArt) root.value?.closest('article')?.focus({ preventScroll: true });
 }
-const put = () => project.setCode(workspace.codeDraft.col, workspace.codeDraft.row, draft.value);
+// What's typed: a code typed in the art alone (@ALIAS@), which a new box types into the cells from its place when the
+// row has room and a kept chip's refuses; anything else read as the code it means (typedCode), the store deciding.
+// true, false (typing refused, which says why), or why not ('noRoom', 'typedInArt', or setCode's).
+function isTypedCode(text) {
+  const found = typedCodes(text);
+  return found.length === 1 && found[0].length === text.length;
+}
+function put() {
+  const { col, row } = workspace.codeDraft, text = draft.value.trim();
+  if (!isTypedCode(text)) return project.setCode(col, row, typedCode(draft.value));
+  if (project.codes[placeKey(col, row)]) return 'typedInArt';
+  if (col + text.length > project.cols) return 'noRoom';
+  return typeTextAt(project, workspace, col, row, text);
+}
 function enter(event) {
   if (event.isComposing || !workspace.codeDraft) return; // confirming an IME's word, not the code
   event.preventDefault();
   const result = put();
-  if (result === 'refused' || result === 'full') return void (refused.value = t(`codes.${result}`));
-  const code = { col: workspace.codeDraft.col, row: workspace.codeDraft.row, text: draft.value };
+  if (['refused', 'full', 'noRoom', 'typedInArt'].includes(result)) return void (refused.value = t(`codes.${result}`));
+  if (result === false) return; // typing refused, which says why
+  const code = { col: workspace.codeDraft.col, row: workspace.codeDraft.row, text: typedCode(draft.value) };
   close();
   if (result === 'noFormat') offerFormat(code);
 }
@@ -189,7 +205,7 @@ function leave(place, event) {
          @pointerdown="press(c, $event)" @mousedown.stop @touchstart.stop @touchmove.stop @touchend.stop @touchcancel.stop>
       <template v-if="c.open">
         <input
-            v-model="draft" maxlength="256" :aria-label="t('codes.boxLabel')"
+            v-model="draft" maxlength="256" :aria-label="t('codes.boxLabel')" :placeholder="t('codes.boxHint')"
             autocomplete="off" autocapitalize="off" spellcheck="false"
             @input="refused = ''" @keydown.enter="enter" @keydown.esc.prevent.stop="close()" @blur="leave(c.place, $event)"
         >

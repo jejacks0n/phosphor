@@ -384,7 +384,7 @@ test('while a code is being placed, the next press on the art opens an empty chi
   expect(workspace.placingCode).toBe(false);
   expect(host.querySelector('.code-place')).toBeNull();
   expect([input().closest('.code-chip').dataset.place, input().value]).toEqual(['6,1', '']);
-  await typeIn('^A,');
+  await typeIn(',');
   await key('Enter');
   expect(project.codes['6,1']).toEqual({ text: '^A,' });
 
@@ -478,4 +478,87 @@ test('an open box that nothing was typed in follows its record, so an undo isn\'
   project.undo();
   await ticks();
   expect(input().value).toBe('^A;'); // typed in: what's typed stays
+});
+
+// A new chip's box takes either kind of code: a Ctrl-A code's character (P is read as ^AP), or a code typed in the art,
+// which is typed into the cells from its place. A refusal says what a code looks like.
+async function newBox(stores, col = 6, row = 1) {
+  stores.workspace.codeDraft = { col, row };
+  await ticks();
+}
+const charsAt = (project, col, row, length) => project.cells.slice(row * project.cols + col, row * project.cols + col + length).map((c) => c.char).join('');
+
+test('a box whose text is the character alone keeps it as its code', async () => {
+  const stores = await chipsWithCodes();
+  for (const [col, typed, text] of [[6, 'P', '^AP'], [8, ',', '^A,']]) {
+    await newBox(stores, col);
+    await typeIn(typed);
+    await key('Enter');
+    expect([input(), stores.project.codes[`${col},1`]]).toEqual([null, { text }]);
+  }
+});
+
+test('a new box kept empty adds nothing, closes, and makes no undo step', async () => {
+  const stores = await chipsWithCodes();
+  const [codes, version] = [stores.project.codes, stores.project.history.version];
+  await newBox(stores);
+  await key('Enter');
+  expect([input(), stores.workspace.codeDraft, stores.project.codes, stores.project.history.version]).toEqual([null, null, codes, version]);
+});
+
+test('a code like @ALIAS@ in a new box is typed into the art from its place, as one undo step', async () => {
+  const stores = await chipsWithCodes();
+  const { project } = stores;
+  await settle(project);
+  const before = charsAt(project, 1, 2, 9);
+  await newBox(stores, 1, 2);
+  await typeIn('@TESTING@');
+  await key('Enter');
+  await settle(project);
+  expect([charsAt(project, 1, 2, 9), project.codes['1,2'], input()]).toEqual(['@TESTING@', undefined, null]);
+  expect(project.typedCodeList).toContainEqual({ col: 1, row: 2, length: 9, text: '@TESTING@' });
+  project.undo();
+  await settle(project);
+  expect(charsAt(project, 1, 2, 9)).toBe(before);
+});
+
+test('a code like @ALIAS@ with no room on the row from its place types nothing, and says so', async () => {
+  const stores = await chipsWithCodes();
+  const { project } = stores;
+  await settle(project);
+  const [before, version] = [charsAt(project, 6, 1, 6), project.history.version];
+  await newBox(stores, 6, 1);
+  await typeIn('@TESTING@');
+  await key('Enter');
+  expect(chip('6,1').querySelector('.refused').textContent).toBe(i18n.global.t('codes.noRoom'));
+  expect([input()?.value, charsAt(project, 6, 1, 6), project.history.version, project.codes['6,1']]).toEqual(['@TESTING@', before, version, undefined]);
+});
+
+test('in a kept chip\'s box a code like @ALIAS@ is refused with a line saying where it goes', async () => {
+  const { project } = await chipsWithCodes();
+  await click('4,1');
+  await typeIn('@TESTING@');
+  await key('Enter');
+  expect(chip('4,1').querySelector('.refused').textContent).toBe(i18n.global.t('codes.typedInArt'));
+  expect([input()?.value, project.codes['4,1']]).toEqual(['@TESTING@', { text: '^A,^A,' }]);
+});
+
+test('leaving the box keeps what\'s typed as Enter does', async () => {
+  const stores = await chipsWithCodes();
+  const { project } = stores;
+  await newBox(stores);
+  await typeIn('P');
+  input().dispatchEvent(new FocusEvent('blur'));
+  await ticks();
+  expect([input(), project.codes['6,1']]).toEqual([null, { text: '^AP' }]);
+  await newBox(stores, 1, 2);
+  await typeIn('@TESTING@');
+  input().dispatchEvent(new FocusEvent('blur'));
+  await settle(project);
+  expect([input(), charsAt(project, 1, 2, 9), project.codes['1,2']]).toEqual([null, '@TESTING@', undefined]);
+  await click('4,1');
+  await typeIn('@USER@');
+  input().dispatchEvent(new FocusEvent('blur'));
+  await ticks();
+  expect([input(), project.codes['4,1']]).toEqual([null, { text: '^A,^A,' }]);
 });

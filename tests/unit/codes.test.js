@@ -1,7 +1,7 @@
 // Synchronet's codes as plain text: caret notation, splitting a run, typed codes and the map of what's where.
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { bytesOfCaret, caretOf, codesSize, countAll, countCodes, cropped, hiddenCells, linesMoved, movedCode, rowShifted, splitCodes, typedCodes, typedCodesIn, withCode } from '../../src/lib/codes.js';
+import { bytesOfCaret, caretOf, codesSize, countAll, countCodes, cropped, hiddenCells, linesMoved, movedCode, rowShifted, splitCodes, typedCode, typedCodes, typedCodesIn, withCode } from '../../src/lib/codes.js';
 
 const b = (text) => Uint8Array.from(text, (c) => c.charCodeAt(0));
 
@@ -29,6 +29,15 @@ test('a typed code is found by its shape, within one row', () => {
   assert.deepEqual(typedCodesIn([...row('ab@X@   '), ...row('  @AB@ @')], 8), [{ col: 2, row: 0, length: 3, text: '@X@' }, { col: 2, row: 1, length: 4, text: '@AB@' }]);
   assert.deepEqual(typedCodesIn([...row('     @AB'), ...row('C@      ')], 8), []); // never across a row's end
   assert.deepEqual(typedCodesIn([{ char: '@' }, undefined, { char: 'A' }, { char: '@' }], 4), []); // a missing cell is a space
+});
+
+test('what\'s typed in a code\'s box is read as the code it means: ^A put in front, a real control byte and a small ^a as their carets', () => {
+  const cases = [
+    ['P', '^AP'], [',', '^A,'], ['  ^AP ', '^AP'], ['^aP', '^AP'], ['^Ap', '^Ap'], ['\x01P', '^AP'], ['\x01\x04', '^A^D'],
+    ['^a^d', '^A^D'], ['"tide.msg', '^A"tide.msg'], ['^A,^A,', '^A,^A,'], ['', ''], ['^A', ''], [' ^a ', ''],
+    ['@USER@', '^A@USER@'], // the check refuses it later
+  ];
+  for (const [typed, text] of cases) assert.equal(typedCode(typed), text, JSON.stringify(typed));
 });
 
 test('the map is replaced on a change and is itself when nothing changes', () => {

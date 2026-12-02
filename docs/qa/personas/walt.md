@@ -380,11 +380,13 @@ long file (time the reload), and press Back from a fresh start screen.
 
 ### 25b. Edit a Synchronet Ctrl-A file's codes and export it again
 - Does: opens a Synchronet Ctrl-A file that has codes, clicks Show codes, clicks a chip, changes its text and presses
-  Enter, tries a text that isn't a code, drags a chip to another cell, adds one with Add code (Alt+K) on a cell he
-  clicks, hides the codes again, then exports as Synchronet Ctrl-A and opens that.
+  Enter, tries a text that isn't a code, drags a chip to another cell, adds one of each kind with Add code (Alt+K) on a
+  cell he clicks (a Ctrl-A code's character alone, then an @-code like `@ALIAS@`), hides the codes again, then exports
+  as Synchronet Ctrl-A and opens that.
 - Expects: each chip holds its own code's text; the art doesn't move when the codes are shown or hidden; a text that
-  isn't a code is refused with a line saying so; the dragged chip lands where he let it go; the exported file opens with
-  the same codes.
+  isn't a code is refused with a line saying what a code looks like; the character alone is kept as its `^A` code, and
+  the @-code is typed into the art from the cell he clicked, a chip over its own cells; the dragged chip lands where he
+  let it go; the exported file opens with the same codes.
 - Probes: `again`: export twice and compare the two files; `back-out`: press Escape in a chip's text box.
 - Rated: yes, wants Cmd+O
 

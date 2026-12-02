@@ -2577,9 +2577,12 @@
     }
   },
   "codes": {
-    "refused": "Ce n'est pas un code que Phosphor peut garder ici.",
+    "refused": "Ici, un code est ^A suivi de son caractère, comme ^AP. Phosphor applique lui-même les couleurs, les déplacements du curseur et les effacements : ceux-là ne sont pas gardés.",
+    "typedInArt": "Un code comme {'@'}ALIAS{'@'} va dans le dessin : ajoutez-le sur une cellule avec Ajouter un code, ou tapez-le en Mode Édition.",
+    "noRoom": "Il n'y a pas la place pour lui sur cette ligne à partir d'ici.",
     "full": "Ce dessin a tous les codes qu'il peut contenir.",
     "boxLabel": "Le texte du code",
-    "noFormat": "Aucun plugin activé ne garde de codes comme celui-ci."
+    "noFormat": "Aucun plugin activé ne garde de codes comme celui-ci.",
+    "boxHint": "^AP, ou {'@'}CODE{'@'}"
   }
 }

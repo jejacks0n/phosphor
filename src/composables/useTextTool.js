@@ -25,6 +25,21 @@ export function typeAtCursor(project, workspace, char) {
   workspace.textCursor = snapCursor(project.cells, project.cols, moveCursor(cursor, cellWidth(char), 0, project.cols, charRowsOf(project.rows)), 1);
 }
 
+// Text typed from a cell, as the Text tool types it there (the colors and typing mode in use), without its cursor: one
+// undo step of its own. False when refused (a hidden layer, no cells layer), said as typing says it.
+export function typeTextAt(project, workspace, col, row, text) {
+  if (refusesHidden({ project, workspace }) || refusedNoCells(project)) return false;
+  project.commitPending();
+  sayBaseOnEveryFrame(project);
+  for (const char of text) {
+    if (!project.typeAt(col, row, project.drawingFont ? fromText(char, project.drawingFont) : char, workspace.typingAttrs(), { mode: workspace.typingMode })) break;
+    col += cellWidth(char);
+  }
+  project.commitPending();
+  sayColorsKept({ workspace });
+  return true;
+}
+
 // Moebius's lines and columns (Alt+arrows, the command list): a line or column of the picked layer in at the Text tool's
 // cursor or out, one undo step that ends a run of typing. The cursor stays where it was, off a wide character's trail
 // that moved under it. Falsy when refused.

@@ -1336,16 +1336,19 @@ the cursor, as one undo step, without leaving Edit Mode.
   shows them again. **Hidden** is how a drawing opens, and it shows the art as a caller sees it: each code typed in the
   art is drawn as spaces, on its own background. **Shown**, each code is a chip holding its own text (`^A` standing for the Ctrl-A byte): a code typed in the
   art lies over its own cells, and any other code sits above the cell it comes before (below, on the top row). Click a
-  chip to edit its text: **Enter** keeps it, **Escape** leaves it as it was, and an empty one removes the code; a text
-  that isn't a code Phosphor can keep is refused, with a line saying so, and the box stays open. A code that only a
-  plugin keeps, with none on that does (the Synchronet plugin off, missing or older), asks to install, update or turn
-  on the one that does, and keeps it once it's on. Clicking away keeps a good text. Drag a chip to move its code: it
-  snaps from cell to cell as it goes, and the code moves as many columns and rows as the chip did, so a sideways drag
-  keeps its row and a chip brought back to where it began moves nothing (**Escape** while dragging puts it back).
-  Dropped over another chip, the two are one code, the moved one's after, unless together they aren't one Phosphor can
-  keep. **Add a code** (**Alt+K**, Option+K on a
+  chip to edit its text: **Enter** keeps it, **Escape** leaves it as it was, and an empty one removes the code. What you
+  type is read as the code you mean: `P` alone is `^AP`, and `^ap` is `^AP`. A text that isn't a code Phosphor can keep
+  is refused, with a line saying what a code looks like, and the box stays open; a code like `@ALIAS@` is refused here
+  too, since it goes in the art. A code that only a plugin keeps, with none on that does (the Synchronet plugin off,
+  missing or older), asks to install, update or turn on the one that does, and keeps it once it's on. Clicking away
+  keeps a good text. Drag a chip to move its code: it snaps from cell to cell as it goes, and the code moves as many
+  columns and rows as the chip did, so a sideways drag keeps its row and a chip brought back to where it began moves
+  nothing (**Escape** while dragging puts it back). Dropped over another chip, the two are one code, the moved one's
+  after, unless together they aren't one Phosphor can keep. **Add a code** (**Alt+K**, Option+K on a
   Mac) places a new one: at the cursor while you type, or on the next cell you click (**Escape** calls it off), turning
-  the drawing's codes on and showing them first. A chip follows its cell, on the layer that holds the cell, when typing
+  the drawing's codes on and showing them first. Its box takes either kind: a Ctrl-A code's character (or its `^A`
+  form), or a code like `@ALIAS@`, which is typed into the art from that cell, as the Type tool types it, in one undo
+  step (when the row has no room for it from there, it says so and types nothing). Left empty, it adds nothing. A chip follows its cell, on the layer that holds the cell, when typing
   shifts its row (Insert mode, **Backspace**, **Delete**), when a line or column is inserted or deleted, and through
   **Crop**, as part of that edit's undo step; one pushed past a row's end goes to the start of the next row, and the
   one at the end of the screen stays there. It doesn't follow a selection moved or pasted: drag it to where it belongs.

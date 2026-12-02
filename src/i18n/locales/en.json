@@ -2577,9 +2577,12 @@
     }
   },
   "codes": {
-    "refused": "That isn't a code Phosphor can keep here.",
+    "refused": "A code here is ^A and its character, like ^AP. Phosphor acts on colors, cursor moves and clears, so those aren't kept.",
+    "typedInArt": "A code like {'@'}ALIAS{'@'} goes in the art: add it on a cell with Add code, or type it with the Type tool.",
+    "noRoom": "There isn't room for it on this row from here.",
     "full": "This drawing has all the codes it can hold.",
     "boxLabel": "The code's text",
-    "noFormat": "No plugin that's on keeps codes like this one."
+    "noFormat": "No plugin that's on keeps codes like this one.",
+    "boxHint": "^AP, or {'@'}CODE{'@'}"
   }
 }
