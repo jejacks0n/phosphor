@@ -1,7 +1,6 @@
 // A script's default export read into checked, frozen solvers.
 import { describe, expect, it } from 'vitest';
 import { readScript, readOutlines } from '@/plugins/script';
-import { CTRL_A } from '@/lib/CtrlA';
 
 const OUTLINE_LIKE = {
   id: 'outlines', name: 'Outlines', styles: ['ansi', 'ascii'], reach: 1, chars: '/\\-|',
@@ -212,7 +211,8 @@ describe('readOutlines', () => {
   ])('refuses %# ', (raw) => expect(() => readOutlines(raw)).toThrow(shape('outline')));
 });
 
-// A format (level 3): Synchronet Ctrl-A is a good one, in the shape a plugin gives it.
+// A format (level 3): Synchronet Ctrl-A, the official Synchronet plugin's, as its script gives it.
+const CTRL_A = (await import('../../plugins/synchronet/synchronet.js')).default.formats[0];
 const FORMAT = { ...CTRL_A };
 const formatsOf = (...formats) => readScript({ default: { formats } }, 3).formats;
 const withFormat = (change) => formatsOf({ ...FORMAT, ...change });
@@ -224,11 +224,11 @@ describe('readScript: formats', () => {
   it('reads Ctrl-A whole, and freezes what it keeps', () => {
     const [def] = formatsOf(FORMAT);
     expect(def).toMatchObject({
-      id: 'ctrl-a', name: 'Synchronet Ctrl-A', extensions: ['msg', 'asc'], claims: CTRL_A.claims, options: [],
+      id: 'ctrl-a', name: { en: 'Synchronet Ctrl-A', fr: 'Synchronet Ctrl-A' }, extensions: ['msg', 'asc'], claims: CTRL_A.claims, options: [],
       read: { text: 'cp437', width: 80, starts: [1], begin: CTRL_A.read.begin, code: CTRL_A.read.code, end: CTRL_A.read.end },
       write: {
         colors: 'cga', text: 'cp437', blink: true, sauce: 'ascii', chars: { '☺': [1, 0x41] }, cannot: '♀',
-        start: FORMAT.write.start, color: FORMAT.write.color, lineEnd: FORMAT.write.lineEnd, end: FORMAT.write.end, notes: null,
+        start: FORMAT.write.start, color: FORMAT.write.color, lineEnd: FORMAT.write.lineEnd, end: FORMAT.write.end, notes: FORMAT.write.notes,
       },
     });
     expect([def, def.extensions, def.read, def.read.starts, def.write, def.write.chars, def.write.chars['☺'], def.options].every(Object.isFrozen)).toBe(true);
@@ -238,6 +238,7 @@ describe('readScript: formats', () => {
     expect(withFormat({ write: undefined }).at(0)).toMatchObject({ write: null, options: [] });
     const [writes] = withFormat({ read: undefined, claims: undefined, extensions: ['xyz'] });
     expect(writes).toMatchObject({ read: null, claims: null, extensions: ['xyz'] });
+    expect(withFormat({ claims: undefined, extensions: ['msg'] })[0].claims).toBe(null); // .msg is no longer Phosphor's own
     const [reads] = withFormat({ write: undefined, claims: undefined, extensions: ['xyz'], read: { text: 'either', width: 0, starts: [1], code: () => -1 } });
     expect(reads.read).toMatchObject({ begin: null, end: null, text: 'either', width: 0 });
     const { solvers, formats } = readScript({ default: { formats: [FORMAT] } }, 3);

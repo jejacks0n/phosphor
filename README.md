@@ -20,7 +20,7 @@ You can also start from a blank canvas.
 
 ### Open art you already have
 
-Phosphor opens `.ans`, `.utf8ans`, `.xb`, `.bin`, `.msg`, `.asc`, `.txt`, `.nfo`, and `.diz` files just as they look. Any SAUCE record in the file fills the SAUCE tab. Phosphor asks how you want to open the art: on a layer to edit, as the base to draw over, or as a picture to convert again. If you drop a file onto an open drawing, you can add it to that drawing instead. An `.svg` file opens as shapes you can keep editing. See [Opening ANSI and text files](docs/layers.md#opening-ansi-and-text-files) for what opens and any limits.
+Phosphor opens `.ans`, `.utf8ans`, `.xb`, `.bin`, `.asc`, `.txt`, `.nfo`, and `.diz` files just as they look, and with the official Synchronet plugin from the Marketplace, Synchronet Ctrl-A `.msg` and `.asc` screens. Any SAUCE record in the file fills the SAUCE tab. Phosphor asks how you want to open the art: on a layer to edit, as the base to draw over, or as a picture to convert again. If you drop a file onto an open drawing, you can add it to that drawing instead. An `.svg` file opens as shapes you can keep editing. See [Opening ANSI and text files](docs/layers.md#opening-ansi-and-text-files) for what opens and any limits.
 
 ### Draw and type
 
@@ -84,7 +84,7 @@ Read the [guides](docs/README.md) to learn about everything Phosphor offers.
 |---|---|
 | Pictures | PNG, JPEG, GIF, WebP, BMP, and AVIF |
 | Projects | `.pho` |
-| ANSI and text art | `.ans`, `.utf8ans`, `.xb` (XBin), `.bin` (BinaryText), `.msg` (Synchronet Ctrl-A), `.asc`, `.txt`, `.nfo`, and `.diz` |
+| ANSI and text art | `.ans`, `.utf8ans`, `.xb` (XBin), `.bin` (BinaryText), `.asc`, `.txt`, `.nfo`, and `.diz`; `.msg` (Synchronet Ctrl-A) with the Synchronet plugin |
 | Vector art | `.svg` |
 | Fonts | `.F01` to `.F32`, a PNG sheet of 256 characters, `.ttf`, `.otf`, `.woff`, and `.woff2` |
 | Color palettes | `.hex` and `.txt` |
@@ -114,7 +114,7 @@ See [The .pho file](docs/pho.md) to learn how the file is laid out.
 | `.txt`, `.asc`, `.nfo`, `.diz` | Plain text with no colors or escape codes | None | UTF-8 |
 | `.xb` | XBin with the drawing's bitmap font and palette inside | 16 or fewer | The font's 256 |
 | `.bin` | BinaryText, the cells alone as DOS editors saved them, its width in its SAUCE record | The 16 CGA colors | CP437 |
-| `.msg`, `.asc` | Synchronet Ctrl-A, a Synchronet board's own screens | The 16 CGA colors | CP437 |
+| `.msg`, `.asc` | Synchronet Ctrl-A, a Synchronet board's own screens, with the official Synchronet plugin | The 16 CGA colors | CP437 |
 | `.png` | Picture of the art drawn in its font | All | Drawn in the art's font |
 | `.gif` | Looping image of a movie | 256 (one palette for the whole movie) | Drawn in the art's font |
 | `.mp4` | Video of a movie, when your browser can encode it | All | Drawn in the art's font |

@@ -89,7 +89,7 @@ export async function readArt(file, knownBlocks, plugins = usePluginStore()) {
   if (chosen?.refused) fail(chosen.refused);
   if (!chosen) {
     if (!isArtFile(file.name)) fail(t('actions.cantOpen', { name: file.name }));
-    return readArtFile(bytes, file.name, knownBlocks); // Phosphor's own reading: the built-in Ctrl-A asked, as always
+    return readArtFile(bytes, file.name, knownBlocks); // Phosphor's own reading
   }
   return run(plugins, 'plugins.errors.formatRead', chosen, file.name, () => readArtFile(bytes, file.name, knownBlocks, chosen.def));
 }

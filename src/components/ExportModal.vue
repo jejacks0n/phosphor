@@ -15,16 +15,14 @@ import { useLayerName } from '@/composables/useLayerName';
 import { formatList } from '@/i18n/format';
 import { arrowsBetween } from '@/lib/focus';
 import { AnsiFile, formatByte } from '@/lib/AnsiFile';
-import { CTRL_A } from '@/lib/CtrlA';
 import { charRowsOf } from '@/lib/Cells';
 import { MOST_COMMENT_LINES, sauceUnmappable } from '@/lib/Sauce';
 import { ansByte, cp437Byte } from '@/lib/Cp437';
-import { blinkingBackgrounds } from '@/lib/blink';
 import { EXPORT_FORMATS as FORMATS, fileStem, timestamped } from '@/document/projectIO';
 import { canExportVideo } from '@/lib/VideoFile';
 import { shownWords } from '@/plugins/words';
 
-// All export formats in one modal: ANS, UTF-8 ANS, ASCII (plain text), XBin, BinaryText, Synchronet Ctrl-A, PNG (Still),
+// All export formats in one modal: ANS, UTF-8 ANS, ASCII (plain text), XBin, BinaryText, PNG (Still),
 // GIF, Video (where the browser encodes video), Animated ANS, Animated UTF-8 ANS, Cast (Animated), and after the still
 // ones each plugin format on offer that writes (plugins/formats.js), with a PLUGIN chip. Opened by Cmd/Ctrl+E or the
 // Export button in ProjectActions, or from the command list with a format chosen (the workspace's exportModal is its id
@@ -60,12 +58,11 @@ const smooth = ref(false); // a PNG's text: hard-edged unless Smooth is picked, 
 const saving = ref(false);
 const progress = ref(null); // a GIF's or video's share of frames written while it exports
 const problem = ref('');
-// The words refusing the drawing's palette, or null. XBin holds 16 colors or fewer; BinaryText and Synchronet Ctrl-A
-// CGA's 16 alone; a plugin's format what its colors say.
+// The words refusing the drawing's palette, or null. XBin holds 16 colors or fewer; BinaryText CGA's 16 alone; a
+// plugin's format what its colors say.
 const PALETTE_REFUSALS = {
   xb: () => !project.xbinPalette && 'export.errors.xbinPalette',
   bin: () => project.quantize !== 'cga' && 'export.errors.binPalette',
-  ctrla: () => project.quantize !== 'cga' && 'export.errors.ctrlaPalette',
 };
 function paletteRefused(row) {
   if (row.plugin) return paletteRefusal(row.def, project.quantize);
@@ -87,8 +84,8 @@ const typedExtension = () => {
   if (other) extension.value = other;
 };
 watch(name, typedExtension);
-// An extension picked from the menu. A name that still ends in another of the format's ("main.asc", then .msg) drops
-// that ending, so the file isn't main.asc.msg.
+// An extension picked from the menu. A name that still ends in another of the format's ("main.asc", then .txt) drops
+// that ending, so the file isn't main.asc.txt.
 const pickExtension = (picked) => {
   const trimmed = name.value.trim(), lower = trimmed.toLowerCase();
   const typed = selected.value.exts.find((ext) => ext !== picked && lower.endsWith(`.${ext}`));
@@ -104,30 +101,29 @@ const standIns = computed(() => project.layers.filter(({ id }) => project.layerP
 // export is the picture without them.
 const filtersLeftOut = computed(() => project.filterGroups.filter(({ ref, state }) => ref in project.filterOptions && !['on', 'idle'].includes(state)).map(({ name }) => name));
 
-// Without iCE colors the ANSI view blinks bright backgrounds; only .ans, .xb, .bin and Synchronet Ctrl-A have blink to
+// Without iCE colors the ANSI view blinks bright backgrounds; only .ans, .xb and .bin have blink to
 // write, so every other format shows those cells steady, their backgrounds bright, and says so.
 // A still drawing in which something blinks has a GIF too: two frames, the letters on and off.
 // A plugin's format keeps it when its write says blink.
-const BLINK_FORMATS = ['ans', 'ansimation', 'xb', 'bin', 'ctrla'];
+const BLINK_FORMATS = ['ans', 'ansimation', 'xb', 'bin'];
 const keepsBlink = (row) => (row.plugin ? row.def.write.blink : BLINK_FORMATS.includes(row.id));
 const moving = computed(() => project.hasFrames && project.animate);
 const blinkGif = computed(() => selectedId.value === 'gif' && !moving.value && project.blinks);
 const losesBlink = computed(() => !!project.blinkingBackgrounds && !keepsBlink(selected.value) && !blinkGif.value && selectedId.value !== 'txt'); // (plain text has no backgrounds)
 // Whether the format picked fits the art style: plain text drops a drawing's colors, and a Monochrome ASCII drawing has
 // none for an ANSI file (or a plugin's format, which writes colors) to hold. The note's key, or null.
-const TEXT_ART = ['ans', 'utf8ans', 'xb', 'bin', 'ctrla'];
+const TEXT_ART = ['ans', 'utf8ans', 'xb', 'bin'];
 const styleFit = computed(() => (selectedId.value === 'txt'
   ? project.renderStyle !== 'ascii' && 'export.modal.textDropsColors'
   : project.renderStyle === 'ascii' && (selected.value.plugin || TEXT_ART.includes(selectedId.value)) && 'export.modal.textHoldsAll') || null);
 
 const tooTall = computed(() => ['ansimation', 'utf8ansimation'].includes(selectedId.value) && (project.cols > 80 || charRowsOf(project.rows) > 25));
-// .ans, .bin, Synchronet Ctrl-A and a plugin's CP437 format are CP437: the characters they can't keep and what each
-// becomes (a .bin keeps the glyphs on control bytes, which an .ans can't; a Ctrl-A file can't keep ♀ either, as a board
-// clears the screen on its byte, and a plugin's format the characters its cannot names). An animated .ans lists what
+// .ans, .bin and a plugin's CP437 format are CP437: the characters they can't keep and what each becomes (a .bin keeps
+// the glyphs on control bytes, which an .ans can't, and a plugin's format the characters its cannot names). An animated .ans lists what
 // every frame holds, once they're built (a format picked meanwhile keeps its own list).
 // A Latin-1 font's cells as the bytes the file holds (BitmapFont.cellsAs), so its ß and Ü are no stand-ins.
 const listed = (cells, byteOf) => [...AnsiFile.unmappable(cells, byteOf)].map(([char, { count, as }]) => ({ char, count, as }));
-const BYTES_OF = { ans: ansByte, ctrla: formatByte(CTRL_A.write), bin: cp437Byte };
+const BYTES_OF = { ans: ansByte, bin: cp437Byte };
 const byteOf = (row) => (row.plugin ? row.def.write.text === 'cp437' && formatByte(row.def.write) : BYTES_OF[row.id]) || null;
 const replacements = ref([]);
 watch(selectedId, (id) => {
@@ -137,14 +133,6 @@ watch(selectedId, (id) => {
   project.animationCells().then((frames) => {
     if (selectedId.value === id) replacements.value = listed((function* all() { for (const cells of frames) yield* cellsAs(cells, project.drawingFont, 'bytes'); })());
   });
-}, { immediate: true });
-
-// An older Synchronet board ignores the bright-background code, so with iCE colors on a bright background shows plain
-// there. Looked for as the format is picked, since steadyCells walks the drawing.
-const ctrlaBright = ref(false);
-watch(selectedId, (id) => {
-  const bright = id === 'ctrla' && project.sauceIceColors && project.sixteenColors && blinkingBackgrounds(project.sixteenColors);
-  ctrlaBright.value = !!bright && project.steadyCells().some((cell) => cell && bright.has(cell.bg.hex.toLowerCase()));
 }, { immediate: true });
 
 // A plugin's format's notes, asked as it's picked (they walk the drawing) and not while it refuses the palette, whose
@@ -163,7 +151,7 @@ const formatOptions = ref(defaultsOf(selected.value));
 // CP437 whatever the art is in: the characters of it CP437 lacks, as the export writes it, and the fields each is in.
 // BinaryText always has one (its width is there alone): checked and off, whatever was picked for the others.
 // A plugin's format has one when its write names sauce.
-const SAUCE_FORMATS = ['ans', 'utf8ans', 'xb', 'bin', 'ctrla', 'ansimation', 'utf8ansimation'];
+const SAUCE_FORMATS = ['ans', 'utf8ans', 'xb', 'bin', 'ansimation', 'utf8ansimation'];
 const takesSauce = (row) => (row.plugin ? !!row.def.write.sauce : SAUCE_FORMATS.includes(row.id));
 const carriesSauce = computed(() => takesSauce(selected.value));
 const withSauce = ref(true);
@@ -307,8 +295,6 @@ function cancel() {
           <!-- Animated ANS: too tall/wide warning -->
           <p v-if="tooTall" class="note warn">{{ t('export.modal.tooTall', { cols: project.cols, rows: charRowsOf(project.rows) }) }}</p>
 
-          <p v-if="ctrlaBright" class="note ctrla-bright">{{ t('export.modal.ctrlaBright') }}</p>
-
           <!-- A plugin's format: its notes, its options under them -->
           <p v-for="(note, i) in notes" :key="i" class="note format-note">{{ note }}</p>
           <SolverOptions
@@ -318,7 +304,7 @@ function cancel() {
 
           <p v-if="binPadded" class="note bin-column">{{ t('export.modal.binOddWidth', { cols: project.cols, wider: project.cols + 1 }) }}</p>
 
-          <!-- ANS, BinaryText and Synchronet Ctrl-A: the characters they replace -->
+          <!-- ANS, BinaryText and a plugin's CP437 format: the characters they replace -->
           <template v-if="replacements.length">
             <p class="note">{{ t('save.cp437Note', { count: replacements.length, ext: `.${extension}` }, replacements.length) }}</p>
             <ul class="replacements" :aria-label="t('save.replacementsAria')" tabindex="0">

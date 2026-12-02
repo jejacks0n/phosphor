@@ -1,32 +1,52 @@
-import { test, expect } from 'vitest';
+import { test, expect, afterEach, vi } from 'vitest';
 import { createTestApp, settle } from '../support/app.js';
+import { SYNCHRONET, onSynchronet } from '../support/pluginSolvers.js';
+import { ownDatabase } from '../support/socialDatabase.js';
+import { ownHangMark } from '../support/ownHangMark.js';
+import { usePluginStore } from '@/store/PluginStore';
 import { readArtFile } from '@/lib/ArtFile';
+import { readScript } from '@/plugins/script';
+import synchronet from '../../plugins/synchronet/synchronet.js';
 
-// Synchronet Ctrl-A (.msg, or .asc) in Export: the 16 CGA colors alone, named with the extension asked for.
+// Synchronet Ctrl-A (.msg, or .asc) in Export, through the official Synchronet plugin's format: the 16 CGA colors
+// alone, named with the extension asked for.
+let pinia = null;
+afterEach(() => {
+  if (pinia) usePluginStore(pinia).dropScript(SYNCHRONET);
+  pinia = null;
+  vi.restoreAllMocks();
+});
+
 async function cgaDrawing() {
-  const { project } = await createTestApp();
+  await ownDatabase('phosphor-plugins', 'ctrl-a-export')(); // before any store is made
+  ownHangMark('ctrl-a-export');
+  const made = await createTestApp();
+  ({ pinia } = made);
+  const ref = await onSynchronet({ pinia });
+  const { project } = made;
   await project.setBlankCanvas({ withLayer: true, cols: 6, rows: 4 }); // 4 grid rows are 2 character rows
   project.quantize = 'cga';
   project.typeAt(1, 0, 'A', { fg: '#ff5555', bg: '#0000aa' }); // bright red on blue
   project.commitEdit();
   await settle(project);
-  return project;
+  return { project, ref };
 }
 
 test('a CGA drawing exports as Synchronet Ctrl-A, named with the extension asked for, and reads back', async () => {
-  const project = await cgaDrawing();
+  const { project, ref } = await cgaDrawing();
   const sent = [];
-  await project.exportFile('ctrla', { filename: 'menu', extension: 'asc', deliver: (blob, name) => sent.push([blob, name]) });
-  await project.exportFile('ctrla', { filename: 'menu', deliver: (blob, name) => sent.push([blob, name]) });
+  await project.exportFile(ref, { filename: 'menu', extension: 'asc', deliver: (blob, name) => sent.push([blob, name]) });
+  await project.exportFile(ref, { filename: 'menu', deliver: (blob, name) => sent.push([blob, name]) });
   expect(sent.map(([, name]) => name)).toEqual(['menu.asc', 'menu.msg']);
-  const art = readArtFile(new Uint8Array(await sent[0][0].arrayBuffer()), 'menu.asc');
+  const format = readScript({ default: synchronet }, 3).formats[0];
+  const art = readArtFile(new Uint8Array(await sent[0][0].arrayBuffer()), 'menu.asc', undefined, format);
   expect([art.note, art.cols, art.rows, art.cells[1].char]).toEqual(['', 6, 2, 'A']);
 });
 
 test('any palette but CGA is refused', async () => {
-  const project = await cgaDrawing();
+  const { project, ref } = await cgaDrawing();
   project.quantize = 'vga';
-  await expect(project.exportFile('ctrla', { filename: 'menu', deliver: () => {} })).rejects.toMatchObject({
+  await expect(project.exportFile(ref, { filename: 'menu', deliver: () => {} })).rejects.toMatchObject({
     userMessage: 'Synchronet Ctrl-A holds the 16 CGA colors alone: pick CGA as the Color palette.',
   });
 });

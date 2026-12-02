@@ -4,6 +4,28 @@ import { AnsiFile } from '../../src/lib/AnsiFile.js';
 import { readSauce } from '../support/sauce.js';
 import { replay, terminalGrid } from '../support/terminal.js';
 
+// The Marketplace as the page sees it: the fixture list at /plugins.json and the official Synchronet plugin's files from
+// raw GitHub, both answered here.
+const LIST = JSON.parse(await readFile(new URL('../fixtures/plugin-list.json', import.meta.url), 'utf8'));
+const RAW = 'https://raw.githubusercontent.com/';
+const SYNCHRONET = Object.fromEntries(await Promise.all(['phosphor-plugin.json', 'synchronet.js'].map(async (file) => [
+  `jejacks0n/phosphor/${LIST.plugins[0].commit}/plugins/synchronet/${file}`, await readFile(new URL(`../../plugins/synchronet/${file}`, import.meta.url), 'utf8'),
+])));
+async function installSynchronet(page) {
+  await page.route('**/plugins.json', (route) => route.fulfill({ json: LIST }));
+  await page.route(`${RAW}**`, (route) => {
+    const body = SYNCHRONET[route.request().url().slice(RAW.length)];
+    return body === undefined ? route.fulfill({ status: 404, body: '' }) : route.fulfill({ body, contentType: 'text/plain' });
+  });
+  await page.getByRole('button', { name: 'Plugins', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByPlaceholder('Search plugins').fill('synchronet');
+  await dialog.getByRole('button', { name: 'Install', exact: true }).click();
+  await dialog.getByRole('button', { name: /^Install Adds a script/ }).click();
+  await expect(dialog.getByRole('button', { name: 'Installed', exact: true })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Close' }).click();
+}
+
 // The art before SAUCE's end-of-file marker.
 const art = (bytes) => bytes.subarray(0, bytes.indexOf(0x1a));
 
@@ -228,7 +250,9 @@ test.describe('on a phone', () => {
     await page.getByRole('toolbar', { name: 'Animation' }).getByRole('button', { name: 'Add frame' }).click();
     await page.getByRole('button', { name: /^Blank/ }).click();
     await page.getByRole('button', { name: 'Toggle settings' }).click();
-    // On CGA, so Synchronet Ctrl-A can be exported: its extension is a menu in the label's place.
+    // The Synchronet plugin, from the Marketplace, on CGA, so Synchronet Ctrl-A can be exported: a plugin's row, with
+    // its PLUGIN chip, and its extension a menu in the label's place.
+    await installSynchronet(page);
     await page.getByRole('combobox', { name: 'Color palette' }).selectOption('cga');
     await settled(page);
     // SAUCE with characters CP437 lacks and comments past 255 lines: the ANSI formats' SAUCE notes and list fit too.
@@ -237,8 +261,8 @@ test.describe('on a phone', () => {
     const box = page.locator('dialog.modal-dialog');
     for (const width of [390, 320]) {
       await page.setViewportSize({ width, height: 700 });
-      for (const format of ['ANS', 'UTF-8 ANS', 'Synchronet Ctrl-A', 'PNG', 'GIF', 'Animated ANS', 'Animated UTF-8 ANS', 'Cast']) {
-        await modal.getByRole('button', { name: new RegExp(`^${format} \\.`) }).click();
+      for (const format of ['ANS', 'UTF-8 ANS', 'PNG', 'Synchronet Ctrl-A', 'GIF', 'Animated ANS', 'Animated UTF-8 ANS', 'Cast']) {
+        await modal.getByRole('button', { name: new RegExp(`^${format} (Plugin )?\\.`) }).click();
         const where = `${format}, ${width} wide`;
         expect(await box.evaluate((d) => d.scrollWidth - d.clientWidth), where).toBeLessThanOrEqual(0); // nothing runs off to the side
         // Stacked, the list and the format's notes scroll in their own room: the dialog's body doesn't, and Export stays in view.

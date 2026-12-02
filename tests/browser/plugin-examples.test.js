@@ -19,6 +19,8 @@ import { onPlugin } from '../support/pluginSolvers.js';
 import { ownDatabase } from '../support/socialDatabase.js';
 import { ownHangMark } from '../support/ownHangMark.js';
 import { serveMarket } from '../support/servedMarket.js';
+import { isOpenableArt, readArt } from '@/plugins/formats';
+import { locale } from '@/i18n';
 
 const read = async (text) => readScript(await importScript(text));
 let dropped = [], unlisten = [];
@@ -332,14 +334,14 @@ test('Aberration: at Distance 2 a white line on black splits into red on its rig
 
 // ---- The Marketplace ----
 
-test('the fixture list\'s entries for the three pass the Marketplace\'s hash check and install', async () => {
+test('the fixture list\'s entries for the four pass the Marketplace\'s hash check and install', async () => {
   await ownDatabase('phosphor-plugins', 'plugin-examples')();
   serveMarket();
   setActivePinia(createPinia());
   useWorkspaceStore();
   const store = usePluginStore();
   await store.loadMarket();
-  for (const [id, kind] of [['phosphor.smear', 'brushes'], ['phosphor.superformula', 'shapes'], ['phosphor.aberration', 'filters']]) {
+  for (const [id, kind] of [['phosphor.smear', 'brushes'], ['phosphor.superformula', 'shapes'], ['phosphor.aberration', 'filters'], ['phosphor.synchronet', 'formats']]) {
     const listed = await store.readListed(store.marketFor(id));
     expect(listed.listing).toMatchObject({ official: true, path: `plugins/${id.slice(9)}` });
     await store.install(listed.manifest, { script: listed.script, listing: listed.listing });
@@ -347,4 +349,50 @@ test('the fixture list\'s entries for the three pass the Marketplace\'s hash che
     expect(store.plugins.find((plugin) => plugin.id === id)).toMatchObject({ source: 'marketplace' });
     expect((await read(listed.script))[kind]).toHaveLength(1);
   }
+});
+
+// ---- Synchronet ----
+
+// Ctrl-A isn't Phosphor's own: a fresh one doesn't open a .msg, and once the plugin is installed from the Marketplace it
+// opens one, its note in the language Phosphor is shown in, and exports it back byte for byte.
+test('Synchronet: installed from the Marketplace, a fresh Phosphor opens a .msg with its note, in French too, and exports it back', async () => {
+  await ownDatabase('phosphor-plugins', 'plugin-examples')();
+  serveMarket();
+  const app = await createTestApp();
+  const store = usePluginStore(app.pinia);
+  await store.ready();
+  expect(isOpenableArt('menu.msg', store)).toBe(false);
+  await store.loadMarket();
+  const listed = await store.readListed(store.marketFor('phosphor.synchronet'));
+  await store.install(listed.manifest, { script: listed.script, listing: listed.listing });
+  dropped.push('phosphor.synchronet');
+  expect(isOpenableArt('menu.msg', store)).toBe(true);
+  expect(isOpenableArt('menu.asc', store)).toBe(true);
+
+  const A = '\x01';
+  const file = (text, name) => new File([Uint8Array.from(text, (c) => c.charCodeAt(0))], name);
+  const body = `${A}N${A}H${A}R${A}4Hi${A}N\r\n`;
+  const art = await readArt(file(`${body}${A}p`, 'menu.msg'), undefined, store);
+  expect([art.cols, art.cells[0].char, art.cells[0].fg, art.cells[0].bg]).toEqual([80, 'H', PALETTES.cga[9].hex.toLowerCase(), PALETTES.cga[4].hex.toLowerCase()]);
+  expect(art.note).toBe('Left out 1 pause, which a drawing can\'t keep. An export won\'t have it.');
+  locale.value = 'fr';
+  try {
+    expect((await readArt(file(`${body}${A}p`, 'menu.msg'), undefined, store)).note).toBe('Le dessin ne garde pas : 1 pause. Un export ne l\'aura pas.');
+    await expect(readArt(new File([Uint8Array.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1, 0])], 'mail.msg'), undefined, store))
+      .rejects.toMatchObject({ userMessage: 'mail.msg est un message e-mail, pas un fichier Synchronet.' });
+  } finally {
+    locale.value = 'en';
+  }
+
+  const { project } = app;
+  await project.setBlankCanvas({ withLayer: true, cols: 2, rows: 2 });
+  project.quantize = 'cga';
+  project.typeAt(0, 0, 'H', { fg: '#ff5555', bg: '#0000aa' });
+  project.typeAt(1, 0, 'i', { fg: '#ff5555', bg: '#0000aa' });
+  project.commitEdit();
+  await settle(project);
+  const sent = [];
+  await project.exportFile('plugin:phosphor.synchronet/ctrl-a', { filename: 'menu', sauce: false, deliver: (blob, name) => sent.push([blob, name]) });
+  expect(sent[0][1]).toBe('menu.msg');
+  expect(new TextDecoder('latin1').decode(await sent[0][0].arrayBuffer())).toBe(body);
 });

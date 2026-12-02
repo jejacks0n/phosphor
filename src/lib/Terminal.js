@@ -1,6 +1,6 @@
 /**
  * The terminal a text-art file is read onto: a cursor, wrapping at a fixed width, colors, the cells written and the
- * size limits. ArtFile.js's reader drives it from the escape codes (and a Synchronet Ctrl-A file's codes); `face()` is
+ * size limits. ArtFile.js's reader drives it from the escape codes (and a plugin format's codes); `face()` is
  * the frozen public one a plugin's format is handed. Nothing here touches the store.
  */
 import { cellWidth, graphemes } from './CharWidth.js';
@@ -193,7 +193,7 @@ export class Terminal {
     }
   }
 
-  back() { this.col = Math.max(0, this.col - 1); this.pending = false; } // a backspace, and Ctrl-A <
+  back() { this.col = Math.max(0, this.col - 1); this.pending = false; } // a backspace
   newline() { this.col = 0; this.row++; this.pending = false; }
   carriageReturn() { this.col = 0; this.pending = false; }
   tab() { this.col = this.clampCol((this.col & ~7) + 8); this.pending = false; }

@@ -21,6 +21,11 @@ import { writeProject } from '@/document/projectIO.js';
 import { loadReferenceFont } from '@/lib/GlyphCoverage';
 import { drawGlyphCell } from '@/lib/glyphPicture';
 import { mixChannel } from '@/lib/CharResolver';
+import { SYNCHRONET, onSynchronet } from '../support/pluginSolvers.js';
+import { ownDatabase } from '../support/socialDatabase.js';
+import { ownHangMark } from '../support/ownHangMark.js';
+import { usePluginStore } from '@/store/PluginStore';
+import { isOpenableArt } from '@/plugins/formats';
 
 const plain = (hex) => { const n = parseInt(hex.slice(1), 16); const r = n >> 16, g = (n >> 8) & 255, b = n & 255; return { r, g, b, hex: rgb2hex({ r, g, b }), c: [r, g, b] }; };
 const COLORS = {
@@ -39,11 +44,11 @@ const artFile = async (name, cols, rows, cells, opts) => new File([new AnsiFile(
 
 // Someone worked on another image first, with the sliders and settings moved and SAUCE filled in.
 async function afterAnotherDocument() {
-  const { project, workspace } = await createTestApp();
+  const { project, workspace, pinia } = await createTestApp();
   await loadImage(project, '/tests/fixtures/images/gradient.png', { cols: 40, rows: 40 });
   Object.assign(project, { brightness: 180, contrast: 60, invert: 30, hue: 90, saturation: 20, smoothing: 'low', renderStyle: 'colorAscii', quantize: 'vga', sauceTitle: 'Old', sauceAuthor: 'Someone' });
   await settle(project);
-  return { project, workspace };
+  return { project, workspace, pinia };
 }
 
 // The cells show what the file does: each character and its colors; a wide character's lead holds
@@ -415,15 +420,28 @@ test('a .utf8ans that isn\'t UTF-8 asks as an .ans would, and says it was read a
   expect(toastMessage.value).toBe('renamed.utf8ans isn\'t UTF-8, so it was read as CP437, as an .ans file is.');
 });
 
-test('a Ctrl-A file says what it left out when it opens, and a plain one says nothing', async () => {
-  const { workspace } = await afterAnotherDocument();
-  closeToast();
-  const bytes = (text) => Uint8Array.from(text, (c) => c.charCodeAt(0));
-  await workspace.askArt(new File([bytes('hi\x01,')], 'logoff.msg'));
-  expect(toastMessage.value).toBe('Left out 1 delay, which a drawing can\'t keep. An export won\'t have it.');
-  closeToast();
-  await workspace.askArt(new File([bytes('hi')], 'plain.msg'));
-  expect(toastMessage.value).toBeFalsy();
+// Ctrl-A comes with the official Synchronet plugin (plugins/synchronet): without it a .msg isn't art Phosphor opens.
+test('with the Synchronet plugin on, a Ctrl-A file says what it left out when it opens, and a plain one says nothing', async () => {
+  await ownDatabase('phosphor-plugins', 'art-files')(); // before any store is made: the plugins' own, for this file
+  ownHangMark('art-files');
+  const { workspace, pinia } = await afterAnotherDocument();
+  const plugins = usePluginStore(pinia);
+  try {
+    expect(isOpenableArt('logoff.msg', plugins)).toBe(false);
+    await onSynchronet({ pinia });
+    expect(isOpenableArt('logoff.msg', plugins)).toBe(true);
+    closeToast();
+    const bytes = (text) => Uint8Array.from(text, (c) => c.charCodeAt(0));
+    await workspace.askArt(new File([bytes('hi\x01,')], 'logoff.msg'));
+    expect(toastMessage.value).toBe('Left out 1 delay, which a drawing can\'t keep. An export won\'t have it.');
+    expect(workspace.artDrop.art.cells.slice(0, 2).map((cell) => cell.char)).toEqual(['h', 'i']);
+    closeToast();
+    await workspace.askArt(new File([bytes('hi')], 'plain.msg'));
+    expect(toastMessage.value).toBeFalsy();
+  } finally {
+    plugins.dropScript(SYNCHRONET);
+    vi.restoreAllMocks();
+  }
 });
 
 // docs/model.md R2: the file's characters are pins on the base, so a layer's paint over its open ones (the spaces) is
@@ -680,7 +698,7 @@ test('an .ans written blinking, as tests/qa/files.js writes Walt\'s blink.ans, e
 
 test('a file that opens blinking, where the system asks for reduced motion, says the ANSI view won\'t blink it; otherwise nothing', async () => {
   const { project } = await afterAnotherDocument();
-  const STEADY = 'Your system asks for reduced motion, so Phosphor shows blinking cells without blinking: dark backgrounds, letters steady. Exported .ans, .xb, .bin and .msg files still blink.';
+  const STEADY = 'Your system asks for reduced motion, so Phosphor shows blinking cells without blinking: dark backgrounds, letters steady. Exported .ans, .xb and .bin files still blink.';
   const art = '\x1b[0m\x1b[5;37;44mAB\x1b[0m';
   const reduced = (on) => vi.spyOn(window, 'matchMedia').mockImplementation((query) => (query === '(prefers-reduced-motion: reduce)' ? { matches: on, media: query } : realMatchMedia(query)));
   const realMatchMedia = window.matchMedia.bind(window);

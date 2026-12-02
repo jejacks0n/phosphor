@@ -313,10 +313,13 @@ long file (time the reload), and press Back from a fresh start screen.
 ### 22. Open .asc and .txt files
 - Does: opens an .asc from `acid-50a` and a .txt from `impure88`.
   Then a Synchronet Ctrl-A file made in the snippet (a red word, a cursor-right, a delay and an @-code), opened as
-  `screen.msg` and again as `screen.asc`; he checks the colors, the gap, and the note's count of one delay and one @-code.
+  `screen.msg` and again as `screen.asc`, first without the Synchronet plugin, then with it installed from the
+  Marketplace (Plugins, then Synchronet, Install); he checks the colors, the gap, and the note's count of one delay
+  and one @-code.
 - Expects: the .asc and the .txt each open at their widest line, read as UTF-8 when they look like it and CP437
-  otherwise; box characters show as they should. The Ctrl-A file opens 80 columns wide in CP437 both times, as a
-  board's caller sees it.
+  otherwise; box characters show as they should. Without the plugin, `screen.msg` doesn't open (the message says
+  what Phosphor opens) and `screen.asc` opens as plain text, its byte 1 a ☺. With it, the Ctrl-A file opens 80 columns
+  wide in CP437 both times, as a board's caller sees it.
 - Probes: `out-of-order`: drop one on an open drawing and pick Add to this drawing.
 - Rated: yes, wants Cmd+O
 
@@ -358,11 +361,13 @@ long file (time the reload), and press Back from a fresh start screen.
 - Rated: yes, wants Cmd+O
 
 ### 25a. Export a Synchronet Ctrl-A file and open it again
-- Does: on a CGA drawing with a bright background, exports Synchronet Ctrl-A (Export, then Synchronet Ctrl-A) once as
+- Does: installs the Synchronet plugin from the Marketplace first (Plugins, then Synchronet, Install) if step 22 didn't.
+  Then, on a CGA drawing with a bright background, exports Synchronet Ctrl-A (Export, then Synchronet Ctrl-A) once as
   `.msg`, then again as `.asc` picked from the menu where the extension shows, and opens each again. Then types
   `menu.asc` as the name and looks at the menu, picks `.msg` in it, and switches the Color palette to VGA and looks
   at Synchronet Ctrl-A again.
-- Expects: both files open as the same drawing; the menu offers `.msg` and `.asc`, `.msg` first, the one in use marked, and typing the
+- Expects: Synchronet Ctrl-A is listed after Phosphor's own still formats, with a PLUGIN chip; both files open as the
+  same drawing; the menu offers `.msg` and `.asc`, `.msg` first, the one in use marked, and typing the
   name `menu.asc` picks `.asc` and leaves the file named `menu.asc`; picking `.msg` then takes `.asc` off the name, so
   the file is `menu.msg`; with iCE colors on, the dialog says an older board shows bright backgrounds plain; on VGA the
   Export button is off and the dialog says Synchronet Ctrl-A holds the 16 CGA colors alone.

@@ -1,19 +1,18 @@
 /**
- * Reads a text-art file (.ans, .utf8ans, .asc, .msg, .txt, .nfo, .diz; an XBin or BinaryText goes to XBinFile.js) into cells, the way a terminal would show it:
+ * Reads a text-art file (.ans, .utf8ans, .asc, .txt, .nfo, .diz; an XBin or BinaryText goes to XBinFile.js) into cells, the way a terminal would show it:
  * a cursor, wrapping at the file's width, and the escape sequences art files use (cursor moves,
- * clear, erase and colors), and in a Synchronet Ctrl-A file its codes, byte 1 and a character. Nothing here
+ * clear, erase and colors), and a plugin format's codes through the format it's given (plugins/formats.js). Nothing here
  * touches the store; the caller decides what to do with the cells.
  */
 import { CP437 } from './Cp437.js';
 import { cellWidth, graphemes } from './CharWidth.js';
 import { artEndOf, readSauce } from './Sauce.js';
-import { CTRL_A } from './CtrlA.js';
-import { FormatError, Terminal, fail } from './Terminal.js';
+import { FormatError, Terminal } from './Terminal.js';
 import { isXBin, readBinaryText, readXBin } from './XBinFile.js';
 import { locale } from '@/i18n';
 import { plainText } from '@/plugins/manifest.js';
 
-export const ART_EXTENSIONS = ['ans', 'utf8ans', 'asc', 'msg', 'txt', 'nfo', 'diz', 'xb', 'bin'];
+export const ART_EXTENSIONS = ['ans', 'utf8ans', 'asc', 'txt', 'nfo', 'diz', 'xb', 'bin'];
 
 export const extensionOf = (name) => /\.([^./\\]+)$/.exec(name ?? '')?.[1].toLowerCase() ?? '';
 export const isArtFile = (name) => ART_EXTENSIONS.includes(extensionOf(name));
@@ -44,13 +43,6 @@ function decode(bytes, name, text = 'either') {
   return { items: Array.from(bytes, (byte) => (CONTROLS.has(byte) ? String.fromCharCode(byte) : CP437[byte])), cp437: true, notUtf8 };
 }
 
-// The format that reads a file as Phosphor itself does, or null for the way it always read. Words from a claim refuse the file.
-export function builtInFormat(bytes, name) {
-  const answer = CTRL_A.claims({ bytes, name, extension: extensionOf(name), language: locale.value });
-  if (typeof answer === 'string') fail(answer);
-  return answer ? CTRL_A : null;
-}
-
 const MOST_NOTE = 300;
 // What `end` may answer: nothing, or an object of only iceColors (a boolean) and note (plain text, 300 characters at most).
 function checkedEnd(answer) {
@@ -62,11 +54,11 @@ function checkedEnd(answer) {
   return answer;
 }
 
+// format: a plugin's format that claimed the file (plugins/formats.js), read through its codes; none for Phosphor's own way.
 export function readArtFile(bytes, name, knownBlocks, format) {
   const none = { note: '' }; // what an XBin or BinaryText says: nothing
   if (isXBin(bytes) || extensionOf(name) === 'xb') return { ...readXBin(bytes, name, knownBlocks), ...none }; // by its bytes, whatever the name; a .xb without them is broken
   if (extensionOf(name) === 'bin') return { ...readBinaryText(bytes, name), ...none };
-  if (format === undefined) format = builtInFormat(bytes, name);
   const read = format?.read;
   const { begin, code: readCode, end: readEnd } = read ?? {}; // called as plain functions: `this` is undefined
   const sauce = readSauce(bytes);
@@ -126,8 +118,8 @@ export function readArtFile(bytes, name, knownBlocks, format) {
   const answer = checkedEnd(readEnd?.(file, i));
   const { cols, rows, cells, depth } = term.finish();
   // iCE colors: whether a bright background (blink, SGR 5, kept as bright) shows bright or blinks. A format can say
-  // (Ctrl-A's E is always a bright background on a board). Else the record says (its flag, bit 0), so an export
-  // writes it back as it came. With none, a UTF-8 file is on (its bright backgrounds are colors of their own), and a
+  // (Ctrl-A's E, in the Synchronet plugin, is always a bright background on a board). Else the record says (its flag,
+  // bit 0), so an export writes it back as it came. With none, a UTF-8 file is on (its bright backgrounds are colors of their own), and a
   // CP437 one is on with ESC[?33h, else off when it blinks, as on DOS, and on when it never does (nothing in it blinks
   // either way).
   const iceColors = answer.iceColors ?? (sauce ? sauce.iceColors : !cp437 || (iceCode ?? !term.blinked));

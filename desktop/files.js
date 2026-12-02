@@ -12,7 +12,7 @@ export const DATA_FOLDER = 'work.phosphor.app';
 export const userDataPath = (appData, env) => env.PHOSPHOR_USER_DATA || path.join(appData, DATA_FOLDER);
 
 // Pictures, projects, SVGs and art files (src/lib/ArtFile.js's ART_EXTENSIONS), as the page opens them.
-export const OPENABLE = ['pho', 'phosphor', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'avif', 'svg', 'ans', 'utf8ans', 'asc', 'msg', 'txt', 'nfo', 'diz', 'xb', 'bin'];
+export const OPENABLE = ['pho', 'phosphor', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'avif', 'svg', 'ans', 'utf8ans', 'asc', 'txt', 'nfo', 'diz', 'xb', 'bin'];
 export const isOpenable = (file) => OPENABLE.includes(path.extname(file).slice(1).toLowerCase());
 // A window's own extra extensions (a plugin's formats, sent by its page): what's an extension (the manifest's rule), at
 // most 64, each once. A page is untrusted here, so anything else is dropped.
