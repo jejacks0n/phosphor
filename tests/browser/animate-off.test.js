@@ -78,7 +78,7 @@ test('a trimmed line\'s Start and End handles show only with Animate on', async 
   project.setAnimate(true);
   project.showFrame(1);
   project.addKey(key, 'end');
-  Object.assign(workspace, { editorTab: 'vector', activeTool: 'vselect', vectorSelected: [key] });
+  Object.assign(workspace, { editorTab: 'vector', vectorActiveTool: 'vselect', vectorSelected: [key] });
   const host = await mount(VectorOverlay, { unit: { x: 10, y: 10 } });
   expect(host.querySelectorAll('circle.handle.trim').length).toBeGreaterThan(0);
   project.setAnimate(false);

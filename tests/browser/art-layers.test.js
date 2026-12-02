@@ -469,7 +469,7 @@ test('Join, Add, Subtract and Separate never take an art layer: nothing changes,
     expect(project.shapes).toBe(shapes);
     expect(project.history.version).toBe(version);
 
-    Object.assign(workspace, { editorTab: 'vector', activeTool: 'vselect', vectorSelected: keys });
+    Object.assign(workspace, { editorTab: 'vector', vectorActiveTool: 'vselect', vectorSelected: keys });
     const row = document.createElement('div'), options = createApp(VectorOptions).use(pinia).use(i18n);
     options.mount(row);
     await settle(project);
@@ -567,7 +567,7 @@ test('Fill, Stroke and Swap leave an art layer as it is: no step, nothing unsave
   const { project, workspace, pinia } = await blank();
   const art = project.addShape(makeArt({ m: [1, 0, 0, 1, 2, 2], art: { cols: 1, rows: 1, cells: [[0, 'A', RED, null]] } }));
   project.markSaved();
-  Object.assign(workspace, { editorTab: 'vector', activeTool: 'vselect', vectorSelected: [art] });
+  Object.assign(workspace, { editorTab: 'vector', vectorActiveTool: 'vselect', vectorSelected: [art] });
   const style = useVectorStyle(), shapes = project.shapes, version = project.history.version;
   style.set('fill', '#00ff00');
   style.set('stroke', '#0000ff');
