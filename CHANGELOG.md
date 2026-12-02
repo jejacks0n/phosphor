@@ -35,8 +35,8 @@ under Unreleased.
   plugin took for one, reads the file again when it was last read the other way, and opens it the way it was opened,
   asking first over unsaved changes; a row that didn't change keeps how the file was read. With the file no longer
   held, unchecking pipe colors leaves the colors painted. Pipe colors need the CGA color palette.
-- With pipe colors on, the codes shown include a chip for each change of color, holding its pipe code (`|07`) on a pole
-  above the cell it comes before. A color chip is small, half a cell high just above its cell, its text squeezed to fit
+- With pipe colors on, the codes shown include a chip for each change of color, holding its pipe code (`|07`) on a thin
+  pole above the cell it comes before. A color chip is small, half a cell high just above its cell, its text squeezed to fit
   when the next one is close, and pointing at it shows it whole. They follow the art: a cell painted another color gets
   the codes that give it its colors, and an undo brings the file's own back. A color chip can't be edited or moved,
   pointing at it lights its cell, and the Codes count leaves them out.

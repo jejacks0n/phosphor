@@ -1344,8 +1344,8 @@ the cursor, as one undo step, without leaving Edit Mode.
   art lies over its own cells, and any other code sits above the cell it comes before (below, on the top row). A chip
   for a code with no cell of its own stands on a pole at the left edge of the cell it comes before (the one at the end of
   the screen on the last cell's right edge), and pointing at the chip lights that cell. With **Pipe colors** on, each
-  change of color is a chip too, holding its pipe code (`|07`), on its pole above the cell it comes before. A color
-  chip is small: half a cell high, its text at half the size, in the lower half of the row above its cell (the upper
+  change of color is a chip too, holding its pipe code (`|07`), on its pole above the cell it comes before, the pole a
+  thin line so the cell's character stays whole. A color chip is small: half a cell high, its text at half the size, in the lower half of the row above its cell (the upper
   half of the row below, on the top row), so two rows' never meet. It's never wider than the room to the next one on
   its row, its text squeezed to fit when they're close, and never narrower than a cell; pointing at it shows it whole,
   at the art's size. These follow the art: where a cell still has the colors the file gave it, the file's own chip stands as the file had it,

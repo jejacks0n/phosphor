@@ -44,14 +44,16 @@ const px = (n) => `${n}px`;
 const MIN_BOX = 6; // cells
 // A kept chip's pole: orange a quarter of a cell wide (never under 2 pixels) with a dark edge on each side.
 const poleWidth = computed(() => Math.max(2, Math.round(props.cell.width / 4)) + 2);
+// A color chip's: a thin line, orange a tenth of a cell wide (never under a pixel) with a dark pixel on its cell's side.
+const thinWidth = computed(() => Math.max(1, Math.round(props.cell.width / 10)) + 1);
 // Where a kept code's place is drawn: the cell it comes before, its pole on that cell's left edge; or, for the end of
-// the screen, the last cell, its pole on that cell's right edge. Null off the grid.
-function mark(col, row) {
+// the screen, the last cell, its pole on that cell's right edge. Null off the grid. pole: its pole's width, a kept chip's unless given.
+function mark(col, row, pole = poleWidth.value) {
   const { width: cw, height: ch } = props.cell, lines = charRowsOf(project.rows), end = row === lines && col === 0;
   if (!end && !(col >= 0 && col < project.cols && row >= 0 && row < lines)) return null;
   const at = end ? props.place(project.cols - 1, lines - 1) : props.place(col, row);
-  const left = end ? `${parseFloat(at.left) + cw - poleWidth.value}px` : at.left;
-  return { end, cell: { ...at, width: px(cw), height: px(ch) }, pole: { left, top: at.top, width: px(poleWidth.value), height: px(ch) } };
+  const left = end ? `${parseFloat(at.left) + cw - pole}px` : at.left;
+  return { end, cell: { ...at, width: px(cw), height: px(ch) }, pole: { left, top: at.top, width: px(pole), height: px(ch) } };
 }
 // Where a chip with no cell of its own stands, width px wide: above its cell, below it on the top row, pulled in from the
 // right edge to stay inside, and at the end of the screen beside its pole on the last cell's right edge. Its top, its
@@ -97,16 +99,16 @@ const chips = computed(() => {
 // half of the row below, on the top row; the end of the screen's in the last row's, beside its pole), so no two rows'
 // share room. One is never wider than the room to the next on its row nor under a cell wide: its text is squeezed to fit,
 // and shown whole while it's pointed at. Where a kept chip stands at the same place, the color chip is beside it, after it
-// or before it where the art's right edge leaves no room, so both can be found.
+// or before it where the art's right edge leaves no room, so both can be found, the cell's pole the kept chip's alone.
 const colorChips = computed(() => {
   const { width: cw, height: ch } = props.cell, list = props.colors;
   const x0 = parseFloat(props.place(0, 0).left), right = x0 + project.cols * cw;
   const kept = new Map(chips.value.filter((c) => c.kind === 'kept').map((c) => [c.place, c.style]));
   return list.flatMap(({ col, row, text }, i) => {
-    const at = mark(col, row), place = placeKey(col, row), full = ([...text].length * cw) / 2;
+    const at = mark(col, row, thinWidth.value), place = placeKey(col, row), full = ([...text].length * cw) / 2;
     if (!at) return [];
     const { top: band, join } = flag(col, row, 0), next = list[i + 1], beside = kept.get(place);
-    let start = x0 + col * cw, stop = at.end ? right - poleWidth.value : next?.row === row ? x0 + next.col * cw : right, before = at.end;
+    let start = x0 + col * cw, stop = at.end ? right - thinWidth.value : next?.row === row ? x0 + next.col * cw : right, before = at.end;
     if (beside) {
       const keptLeft = parseFloat(beside.left), keptRight = keptLeft + parseFloat(beside.width);
       if (keptRight + cw <= right) start = keptRight;
@@ -114,7 +116,7 @@ const colorChips = computed(() => {
     }
     const width = Math.max(cw, before ? full : Math.min(full, stop - start)), left = before ? stop - width : start;
     return [{
-      key: `color:${place}`, kind: 'color', place, text, cell: at, pole: { style: at.pole, join }, grow: join === 'up' ? 'down' : 'up',
+      key: `color:${place}`, kind: 'color', place, text, cell: at, pole: !beside && { style: at.pole, join }, grow: join === 'up' ? 'down' : 'up',
       squeeze: { width: px(full), ...(full > width && { transform: `scaleX(${+(width / full).toFixed(4)})` }) },
       style: { top: px(parseFloat(band) + (join === 'up' ? 0 : ch / 2)), left: px(left), width: px(width), height: px(ch / 2) },
     }];
@@ -292,7 +294,7 @@ function leave(place, event) {
       </template>
     </div>
     <template v-for="c in [...chips, ...colorChips]" :key="`pole:${c.key}`">
-      <div v-if="c.pole" class="code-pole" :class="[`join-${c.pole.join}`, { front: c.front }]" :data-place="c.place" :style="c.pole.style"></div>
+      <div v-if="c.pole" class="code-pole" :class="[`join-${c.pole.join}`, { front: c.front, thin: c.kind === 'color' }]" :data-place="c.place" :style="c.pole.style"></div>
     </template>
     <div v-if="workspace.placingCode" class="code-place" @pointerdown="placeAt" @mousedown.stop @touchstart.stop @touchmove.stop @touchend.stop @touchcancel.stop></div>
   </div>
@@ -413,6 +415,30 @@ function leave(place, event) {
 .code-pole.join-end::before {
   inset: 1px auto 1px -1px;
   width: 1px;
+}
+
+/* A color chip's pole: a thin line, its one dark pixel on its cell's side (the right of a cell's left edge, the left of
+   the last cell's right edge), joined to its chip over that dark pixel where the half-high chip meets it. */
+.code-pole.thin.join-down,
+.code-pole.thin.join-up {
+  box-shadow: inset -1px 0 #000;
+}
+
+.code-pole.thin.join-down::before {
+  inset: -1px 1px auto 0;
+}
+
+.code-pole.thin.join-up::before {
+  inset: auto 1px -1px 0;
+}
+
+.code-pole.thin.join-end {
+  box-shadow: inset 1px 0 #000;
+}
+
+.code-pole.thin.join-end::before {
+  inset: 50% auto 1px -1px;
+  width: 2px;
 }
 
 /* The cell a kept chip's code comes before, lit while the chip is pointed at, open or dragged: an orange ring just

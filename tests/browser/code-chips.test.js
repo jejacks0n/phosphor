@@ -923,3 +923,11 @@ test('pointing at a squeezed color chip lights its cell, its whole text taking n
   await nextTick();
   expect([el.querySelector('.whole'), lit()]).toEqual([null, null]);
 });
+
+// Ruling 11: a color chip's pole is a thin line; a kept chip's is as it was; a cell both have shows the kept one's alone.
+test('a color chip\'s pole is a thin line, a kept chip\'s is as it was, and a cell they share has the kept one alone', async () => {
+  const stores = await drawing();
+  withCodes(stores);
+  await mountChips(stores, { colors: [{ col: 4, row: 1, text: '|02' }, { col: 6, row: 1, text: '|04' }] });
+  expect([poles('6,1').length, poles('4,1').length, poles('2,0').length]).toEqual([1, 1, 1]);
+});
