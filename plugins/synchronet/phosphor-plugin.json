@@ -1,0 +1,15 @@
+{
+  "phosphor": 3,
+  "id": "phosphor.synchronet",
+  "name": { "en": "Synchronet", "fr": "Synchronet" },
+  "version": "1.0.0",
+  "author": "Phosphor",
+  "description": {
+    "en": "Synchronet Ctrl-A: opens a Synchronet board's own screens, .msg and .asc, with their colors, and exports the cells in CP437 and the 16 CGA colors, written with the Ctrl-A codes a Synchronet board's screens use, as a .msg or an .asc.",
+    "fr": "Synchronet Ctrl-A : ouvre les écrans d'un BBS Synchronet, .msg et .asc, avec leurs couleurs, et exporte les cellules en CP437 et dans les 16 couleurs CGA, écrites avec les codes Ctrl-A qu'utilisent les écrans d'un BBS Synchronet, en .msg ou en .asc."
+  },
+  "homepage": "https://github.com/jejacks0n/phosphor/tree/main/plugins/synchronet",
+  "license": "MIT",
+  "script": "synchronet.js",
+  "preview": "┌─^AH^AR─┐\n│  MENU  │\n└──^AZ───┘"
+}
