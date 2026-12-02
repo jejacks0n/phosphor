@@ -1335,7 +1335,9 @@ the cursor, as one undo step, without leaving Edit Mode.
   one undo step, and shows them. Once it has codes it reads **Codes** and how many it holds, and a click hides them or
   shows them again. **Hidden** is how a drawing opens, and it shows the art as a caller sees it: each code typed in the
   art is drawn as spaces, on its own background. **Shown**, each code is a chip holding its own text (`^A` standing for the Ctrl-A byte): a code typed in the
-  art lies over its own cells, and any other code sits above the cell it comes before (below, on the top row). Click a
+  art lies over its own cells, and any other code sits above the cell it comes before (below, on the top row). A chip
+  for a code with no cell of its own stands on a pole at the left edge of the cell it comes before (the one at the end of
+  the screen on the last cell's right edge), and pointing at the chip lights that cell. Click a
   chip to edit its text: **Enter** keeps it, **Escape** leaves it as it was, and an empty one removes the code. What you
   type is read as the code you mean: `P` alone is `^AP`, and `^ap` is `^AP`. A text that isn't a code Phosphor can keep
   is refused, with a line saying what a code looks like, and the box stays open; a code like `@ALIAS@` is refused here

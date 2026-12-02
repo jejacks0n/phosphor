@@ -18,12 +18,13 @@ under Unreleased.
   English and French.
 - A Codes button in the ANSI tab's status bar turns a drawing's codes on, then hides them, so the art shows as a caller
   sees it, or shows them. Shown, each code is a chip holding its own text: a click edits its text in place, and a drag
-  moves it to another cell. A code typed with no plugin on to keep it asks to install the one that does. Add a code
-  (Alt+K) places a new one of either kind, at the cursor or on the next cell clicked: a Ctrl-A code's character alone,
-  or a code like @ALIAS@, typed into the art from there. A code follows its cell when typing shifts the row, when a line
-  or column is inserted or deleted, and through Crop, on the layer that holds the cell; it doesn't follow a selection
-  moved or pasted, and is dragged to where it belongs. The Command List has showing and hiding, Add a code, and a
-  command that turns codes off for the drawing.
+  moves it to another cell. A code with no cell of its own stands on a pole at the left edge of the cell it comes
+  before, and pointing at its chip lights that cell. A code typed with no plugin on to keep it asks to install the one
+  that does. Add a code (Alt+K) places a new one of either kind, at the cursor or on the next cell clicked: a Ctrl-A
+  code's character alone, or a code like @ALIAS@, typed into the art from there. A code follows its cell when typing
+  shifts the row, when a line or column is inserted or deleted, and through Crop, on the layer that holds the cell; it
+  doesn't follow a selection moved or pasted, and is dragged to where it belongs. The Command List has showing and
+  hiding, Add a code, and a command that turns codes off for the drawing.
 - A file the official plugins open, a `.msg` for one, is offered by File > Open, the desktop app's Open With and the
   installed web app's file handlers with no plugin installed. Opening a file Phosphor can't read when a plugin can
   asks first: to install the plugin from the Marketplace and open the file (Phosphor's own plugins before anyone

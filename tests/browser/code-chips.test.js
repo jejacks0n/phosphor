@@ -121,7 +121,7 @@ test('on the top row it sits below; past the right edge it\'s pulled in; the end
   await mountChips(stores);
   expect(placed(chip('2,0'))).toEqual(['16px', '16px']); // below row 0
   expect(placed(chip('11,2'))).toEqual(['8px', '16px']); // eleven wide, ending at the art's right edge (96px)
-  expect(placed(chip('0,3'))).toEqual(['72px', '32px']); // on the last row, against the right edge
+  expect(placed(chip('0,3'))).toEqual(['68px', '32px']); // on the last row, beside its pole on the right edge
 });
 
 test('a record off the grid has no chip', async () => {
@@ -240,6 +240,63 @@ async function chipsWithCodes() {
   await mountChips(stores, { coordsAt });
   return stores;
 }
+
+// A kept chip is a flag on a pole: the pole stands on the left edge of the cell the code comes before, wherever the chip
+// is; the end of the screen's on the last cell's right edge. Pointing at the chip, its box open or a drag lights that
+// cell (the one it will land on, dragged). Places only: their sizes are a look.
+const poles = (place) => host.querySelectorAll(`.code-pole[data-place="${place}"]`);
+const pole = (place) => placed(poles(place)[0]);
+const lit = () => host.querySelector('.code-cell');
+
+test('a kept chip stands on a pole at the left edge of the cell it comes before, the end of the screen\'s at the last cell\'s right edge', async () => {
+  await chipsWithCodes();
+  for (const place of ['4,1', '2,0', '11,2', '0,3']) expect(poles(place).length).toBe(1);
+  expect(pole('4,1')).toEqual(['32px', '16px']); // hanging from the chip above
+  expect([pole('2,0'), chip('2,0').style.top]).toEqual([['16px', '0px'], '16px']); // rising from the chip below
+  expect(pole('11,2')).toEqual(['88px', '32px']); // under the chip pulled in, not at its left end
+  expect(chip('11,2').style.left).not.toBe('88px');
+  const end = poles('0,3')[0].style;
+  expect([parseFloat(end.left) + parseFloat(end.width), end.top]).toEqual([96, '32px']);
+  expect(poles('1,1').length).toBe(0); // a typed code's chip has none
+  expect(getComputedStyle(poles('4,1')[0]).pointerEvents).toBe('none');
+});
+
+test('pointing at a kept chip lights the cell it comes before, and leaving puts it out', async () => {
+  const { workspace } = await chipsWithCodes();
+  expect(lit()).toBeNull();
+  chip('4,1').dispatchEvent(new PointerEvent('pointerenter'));
+  await nextTick();
+  expect(placed(lit())).toEqual(['32px', '16px']);
+  chip('4,1').dispatchEvent(new PointerEvent('pointerleave'));
+  await nextTick();
+  expect(lit()).toBeNull();
+  chip('0,3').dispatchEvent(new PointerEvent('pointerenter'));
+  await nextTick();
+  expect([placed(lit()), lit().classList.contains('end')]).toEqual([['88px', '32px'], true]); // the last cell's right edge
+  workspace.codesShown = false; // hidden under the pointer: shown again, nothing is pointed at
+  await nextTick();
+  workspace.codesShown = true;
+  await ticks();
+  expect(lit()).toBeNull();
+});
+
+test('an open box lights its cell, and a drag the cell it will land on, its pole there too', async () => {
+  const { workspace } = await chipsWithCodes();
+  workspace.codeDraft = { col: 2, row: 0 };
+  await ticks();
+  expect(placed(lit())).toEqual(['16px', '0px']);
+  workspace.codeDraft = null;
+  await ticks();
+  expect(lit()).toBeNull();
+  down(chip('4,1'), START);
+  onWindow('pointermove', by(5, 1));
+  await nextTick();
+  expect([placed(lit()), pole('4,1')]).toEqual([['72px', '32px'], ['72px', '32px']]);
+  escape();
+  onWindow('pointerup', by(5, 1));
+  await ticks();
+  expect([lit(), pole('4,1')]).toEqual([null, ['32px', '16px']]);
+});
 
 test('a press that doesn\'t move opens a kept chip as a text box; Enter keeps it, Escape leaves it, empty removes it', async () => {
   const { project, workspace } = await chipsWithCodes();
