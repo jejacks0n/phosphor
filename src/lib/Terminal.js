@@ -218,8 +218,10 @@ export class Terminal {
   // The public terminal a format is handed: frozen, its arguments checked, each call the escape code it mirrors.
   face() {
     const term = this;
-    const snapshots = new WeakSet();
-    const freezeColor = (color) => Object.freeze({ ...color });
+    // A snapshot is a public view: bold, blink, inverse, and each color as its basic number (0 to 7, what bold and blink
+    // brighten) or null. What setColors puts back, the colors whole, stays here, keyed by the snapshot it handed out.
+    const kept = new WeakMap();
+    const basic = (color) => (color.i === undefined ? null : color.i);
     const move = (final) => (n = 1) => { need(whole(n, 1)); term.csi([n], final); };
     return Object.freeze({
       get col() { return term.col; },
@@ -236,13 +238,15 @@ export class Terminal {
         term.csi(numbers, 'm');
       },
       colors() {
-        const snapshot = Object.freeze({ ...term.colorsNow(), fg: freezeColor(term.fg), bg: freezeColor(term.bg) });
-        snapshots.add(snapshot);
+        const now = term.colorsNow();
+        const snapshot = Object.freeze({ bold: now.bold, blink: now.blink, inverse: now.inverse, fg: basic(now.fg), bg: basic(now.bg) });
+        kept.set(snapshot, { ...now, fg: { ...now.fg }, bg: { ...now.bg } });
         return snapshot;
       },
       setColors(snapshot) {
-        need(snapshots.has(snapshot));
-        term.setColorsNow({ ...snapshot, fg: { ...snapshot.fg }, bg: { ...snapshot.bg } });
+        need(kept.has(snapshot));
+        const colors = kept.get(snapshot);
+        term.setColorsNow({ ...colors, fg: { ...colors.fg }, bg: { ...colors.bg } });
       },
       right: move('C'),
       left: move('D'),

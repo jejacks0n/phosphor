@@ -977,8 +977,12 @@ useful.
 - `put(char)`: one character at the cursor, wrapping as the width says. It takes exactly one character and no control code.
 - `sgr(...numbers)`: colors and attributes as the numbers of an ANSI escape code, read exactly as `ESC[…m` is: 0, 1, 5,
   7, 22, 25, 27, 30 to 37, 39, 40 to 47, 49, 90 to 97 and 100 to 107, and 38 or 48 with `5;n` or `2;r;g;b`.
-- `colors()` gives the current colors as a frozen snapshot, and `setColors(snapshot)` puts one back. That's Ctrl-A's `+`
-  and `-`, with the stack in `file.own`.
+- `colors()` gives the current colors as a frozen snapshot, `{ bold, blink, inverse, fg, bg }`: `bold`, `blink` and
+  `inverse` true or false, and `fg` and `bg` the basic color's number, 0 to 7, when it was set by 30 to 37 or 40 to 47,
+  39 or 49, or 0 (the number that bold and blink brighten), else `null` (set by 90 to 97 or 100 to 107, 38 or 48).
+  `setColors(snapshot)` puts back exactly the colors `colors()` saw, whatever they were, and takes only a snapshot it
+  gave. That's Ctrl-A's `+` and `-`, with the stack in `file.own`; its `-` and `_` turn colors off only when blink or a
+  background other than 0 is on (or, for `-`, bold).
 - The cursor: `right(n)` (as `ESC[nC` is, which takes a pending wrap first), `left(n)`, `up(n)`, `down(n)`, `to(col, row)`,
   `home()`, `newline()` and `carriageReturn()`.
 - Clears: `clearScreen()` (as `ESC[2J`), `clearLine(mode)` (as `ESC[K`, `1K` and `2K`) and `clearBelow()`.
