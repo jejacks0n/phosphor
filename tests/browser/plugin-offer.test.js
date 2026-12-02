@@ -124,6 +124,20 @@ test('a plugin turned off for hanging this visit is named as hungOff, offered no
   plugins.dropScript('phosphor.synchronet');
 });
 
+test('a hung plugin removed and installed again, then turned off by the person, is offered Turn on, not the hung line', async () => {
+  const manifest = readManifest(synchronetManifest);
+  const record = { id: manifest.id, manifest, enabled: true, source: 'file', installedAt: 1, script: synchronetScript, scriptHash: await sha256(synchronetScript) };
+  await putPlugin(record);
+  localStorage.setItem(HANG_KEY, JSON.stringify({ pluginId: manifest.id, page: 'a page long gone' }));
+  const plugins = newStore();
+  await plugins.load();
+  expect(plugins.hungOff).toBe(manifest.id);
+  await plugins.uninstall(manifest.id);
+  expect(plugins.hungOff).toBe(null);
+  await plugins.changing(manifest.id, { ...record, enabled: false });
+  expect(await findOffer('boat.msg', plugins)).toMatchObject({ kind: 'enable', record: { id: manifest.id } });
+});
+
 // The question: EditWorkspace on the start screen (or over a drawing), a file chosen through its open box.
 const A = '\x01';
 const cp = (text) => Uint8Array.from(text, (c) => c.charCodeAt(0));
