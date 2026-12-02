@@ -3,8 +3,8 @@
 // (a kept one, or a pipe color the color list caught up to the art gives) as a chip above the cell it comes before, holding the code's own text (^A standing for the Ctrl-A byte), on a pole
 // at that cell's left edge; the cell is lit while the chip is pointed at, open or dragged. A kept chip pressed without
 // moving opens as a text box, dragged its code moves as far as the chip did, and while a code is being
-// placed the next press on the art opens an empty one there. A color chip follows the art: a press on it is the art's,
-// and at a kept chip's place it's the end of that chip's flag, pressed as the kept chip.
+// placed the next press on the art opens an empty one there. A color chip follows the art: a press on it is the art's.
+// At a kept chip's place it's a part of its own beside the kept chip, which stays as 2a draws it.
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
 import { useEventListener } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
@@ -66,9 +66,9 @@ function flag(col, row, width) {
   const left = atEnd ? artWidth - width - poleWidth.value : Math.min(col * props.cell.width, artWidth - width);
   return { top: origin.top, left: parseFloat(origin.left) + Math.max(0, left), join: atEnd ? 'end' : row > 0 ? 'down' : 'up' };
 }
-// The color codes in view by place, and the kept chips' places that have one, a space apart: those are the ends of the
-// kept chips' flags, but for one being dragged (its color chip a small one at its cell meanwhile). A string, so the small
-// chips aren't worked out again while it's the same.
+// The color codes in view by place, and the kept chips' places that have one, a space apart: those are drawn as parts
+// beside the kept chips, but for one being dragged (its color chip a small one at its cell meanwhile). A string, so the
+// small chips aren't worked out again while it's the same.
 const colorAt = computed(() => new Map(props.colors.map(({ col, row, text }) => [placeKey(col, row), text])));
 const joined = computed(() => {
   if (!project.kinds.includes('ctrlA')) return '';
@@ -76,7 +76,7 @@ const joined = computed(() => {
   return Object.keys(project.codes).filter((key) => key !== moved && colorAt.value.has(key)).join(' ');
 });
 const chips = computed(() => {
-  const { width: cw, height: ch } = props.cell, ends = new Set(joined.value.split(' '));
+  const { width: cw, height: ch } = props.cell;
   const lines = charRowsOf(project.rows);
   const list = props.typed.map(({ col, row, length, text }) => ({
     key: `typed:${col},${row}`, kind: 'typed', place: `${col},${row}`, text,
@@ -89,9 +89,7 @@ const chips = computed(() => {
     const [col, row] = key.split(',').map(Number);
     if (!(col >= 0 && col < project.cols && (row < lines || (row === lines && col === 0)) && row >= 0)) continue;
     const open = key === editing.value;
-    // Its flag ends with the color code at its place (none while it's open: the box is the kept code's alone).
-    const color = !open && ends.has(key) ? colorAt.value.get(key) : null;
-    const width = (open ? Math.max(MIN_BOX, [...(draft.value || t('codes.boxHint'))].length + 1) : [...text].length + [...(color ?? '')].length) * cw;
+    const width = (open ? Math.max(MIN_BOX, [...(draft.value || t('codes.boxHint'))].length + 1) : [...text].length) * cw;
     const { top, left, join } = flag(col, row, width);
     const moving = dragging.value?.place === key && dragging.value.moved;
     // Dragged, the pole is at the cell the code will land on.
@@ -99,7 +97,7 @@ const chips = computed(() => {
     const at = mark(col + (d?.cols ?? 0), row + (d?.lines ?? 0));
     const pole = at && { style: at.pole, join: at.end ? 'end' : join === 'up' ? 'up' : 'down' };
     list.push({
-      key: `kept:${key}`, kind: 'kept', place: key, text, color, open, pole, cell: at, front: open || moving || (hovered.value === key && !dragging.value),
+      key: `kept:${key}`, kind: 'kept', place: key, text, open, pole, cell: at, front: open || moving || (hovered.value === key && !dragging.value),
       style: {
         top, left: px(left), width: px(width), height: px(ch),
         ...(moving && { transform: `translate(${dragging.value.cols * cw}px, ${dragging.value.lines * ch}px)` }), // where it will land
@@ -108,11 +106,22 @@ const chips = computed(() => {
   }
   return list;
 });
+// A color chip at a kept chip's place: a part of its own at the kept chip's size, touching it, after it where that fits
+// inside the art's right edge, else before it. In front with its kept chip, behind every kept chip otherwise.
+const parts = computed(() => {
+  const ends = new Set(joined.value.split(' ')), right = parseFloat(props.place(project.cols, 0).left);
+  return chips.value.flatMap((c) => {
+    if (c.kind !== 'kept' || !ends.has(c.place)) return [];
+    const text = colorAt.value.get(c.place), width = [...text].length * props.cell.width;
+    const start = parseFloat(c.style.left), end = start + parseFloat(c.style.width);
+    return [{ key: `part:${c.place}`, place: c.place, text, front: c.front, style: { top: c.style.top, left: px(end + width <= right ? end : start - width), width: px(width), height: c.style.height } }];
+  });
+});
 // The small color chips: half a cell high, their text at half the size, in the lower half of the row above the cell (the
 // upper half of the row below, on the top row; the end of the screen's in the last row's, beside its pole), so no two
 // rows' share room. One is never wider than the room to the next on its row nor under a cell wide: its text is squeezed
-// to fit, and shown whole while it's pointed at. Those ending a kept chip's flag aren't among them. A kept chip lies over
-// the small ones it reaches, as it does the art.
+// to fit, and shown whole while it's pointed at. Those drawn as parts beside kept chips aren't among them. A kept chip
+// lies over the small ones it reaches, as it does the art.
 const colorChips = computed(() => {
   const { width: cw, height: ch } = props.cell, list = props.colors, ends = new Set(joined.value.split(' '));
   const x0 = parseFloat(props.place(0, 0).left), right = x0 + project.cols * cw;
@@ -282,8 +291,12 @@ function leave(place, event) {
 <template>
   <div v-if="show" ref="root" class="code-chips" :style="{ fontSize }">
     <div v-if="lit" class="code-cell" :class="{ end: lit.end }" :style="lit.cell"></div>
-    <!-- Drawn first, so a kept chip is over them. -->
+    <!-- Back to front: the small color chips, the color parts beside kept chips, the kept chips. A part takes no press
+         (it goes on to the art) and is kept from a screen reader, as a small one is. -->
     <ColorChips :chips="colorChips" :half="props.cell.width / 2" @point="pointed = $event"/>
+    <div v-for="c in parts" :key="c.key" class="code-chip color part" :class="{ front: c.front }" :data-place="c.place" :style="c.style" aria-hidden="true">
+      <span v-for="(ch, i) in [...c.text]" :key="i" :style="{ width: `${props.cell.width}px` }">{{ ch }}</span>
+    </div>
     <div v-for="c in chips" :key="c.key" class="code-chip" :class="[c.kind, { front: c.front }]" :data-place="c.place" :style="c.style"
          :title="c.kind === 'kept' ? drawing.hostOnly : null"
          @pointerenter="$event.buttons || (hovered = c.place)" @pointerleave="hovered = null"
@@ -298,8 +311,6 @@ function leave(place, event) {
       </template>
       <template v-else>
         <span v-for="(ch, i) in [...c.text]" :key="i" :style="{ width: `${props.cell.width}px` }">{{ ch }}</span>
-        <!-- The color code at its place: the end of the flag, kept from a screen reader as a small color chip is. -->
-        <span v-if="c.color" class="color" :data-place="c.place" aria-hidden="true"><span v-for="(ch, i) in [...c.color]" :key="i" :style="{ width: `${props.cell.width}px` }">{{ ch }}</span></span>
       </template>
     </div>
     <div v-if="whole" class="code-whole" :style="whole.style" aria-hidden="true">
@@ -341,6 +352,7 @@ function leave(place, event) {
 .code-chip span {
   flex: none;
   text-align: center;
+  pointer-events: none; /* a point or a touch lands on the chip itself */
 }
 
 .code-chip.typed {
@@ -353,10 +365,9 @@ function leave(place, event) {
   touch-action: none;
 }
 
-/* The color code ending a kept chip's flag, after a dark line. */
-.code-chip .color {
-  display: flex;
-  box-shadow: inset 1px 0 #000;
+/* A color part beside a kept chip: pointed at, a press goes on to the art. */
+.code-chip.part {
+  pointer-events: auto;
 }
 
 /* A small color chip pointed at (ColorChips.vue), shown whole at the art's size in front of the chips around it. */

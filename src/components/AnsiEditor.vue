@@ -291,6 +291,16 @@ const cellOrigin = (m, col, row) => ({
   top: `${row * m.lineHeight + (displayRef.value?.clientTop ?? 0)}px`,
 });
 
+// The chips' cell, the same object while its size is, and their place function, one for good: so a render of this view
+// (a cursor's move, a selection) hands CodeChips nothing new, and the small color chips aren't worked out again.
+let chipCellWas = null;
+const chipCell = computed(() => {
+  const m = metrics.value;
+  if (m && (chipCellWas?.width !== m.cellWidth || chipCellWas.height !== m.lineHeight)) chipCellWas = { width: m.cellWidth, height: m.lineHeight };
+  return chipCellWas;
+});
+const placeChip = (col, row) => cellOrigin(metrics.value, col, row);
+
 // The Text tool's cursor: a blinking outline on its cell.
 const cursorStyle = computed(() => {
   const m = metrics.value, cursor = workspaceStore.textCursor;
@@ -476,7 +486,7 @@ onBeforeUnmount(() => {
           spellcheck="false"
           :aria-label="t('tools.text.canvasInputAria')"
       ></textarea>
-      <CodeChips v-if="metrics" :active="props.view === 'output'" :typed="shownTyped" :colors="shownColors" :cell="{ width: metrics.cellWidth, height: metrics.lineHeight }" :place="(col, row) => cellOrigin(metrics, col, row)" :coords-at="coordsAt"/>
+      <CodeChips v-if="metrics" :active="props.view === 'output'" :typed="shownTyped" :colors="shownColors" :cell="chipCell" :place="placeChip" :coords-at="coordsAt"/>
       <WandOverlay v-if="wand && props.view === 'output'" :wand="wand" :unit="cellUnit" :display="displayRef" :tint="workspaceStore.activeTool === 'wand'"/>
       <template v-if="selectionBox && props.view === 'output'">
         <div class="marquee" :style="selectionBox.marquee"></div>

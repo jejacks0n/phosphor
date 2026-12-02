@@ -37,10 +37,10 @@ under Unreleased.
   held, unchecking pipe colors leaves the colors painted. Pipe colors need the CGA color palette.
 - With pipe colors on, the codes shown include a chip for each change of color, holding its pipe code (`|07`) on a thin
   pole above the cell it comes before. A color chip is small, half a cell high just above its cell, its text squeezed to
-  fit when the next one is close, and pointing at it shows it whole. At a kept code's place it's the end of that code's
-  chip. They follow the art: a cell painted another color gets the codes that give it its colors, and an undo brings the
-  file's own back. A color chip can't be edited or moved, pointing at it lights its cell, and the Codes count leaves
-  them out.
+  fit when the next one is close, and pointing at it shows it whole. At a kept code's place it stands beside that code's
+  chip, at its size. They follow the art: a cell painted another color gets the codes that give it its colors, and an
+  undo brings the file's own back. A color chip can't be edited or moved, pointing at it lights its cell, and the Codes
+  count leaves them out.
 - A file the official plugins open, a `.msg` for one, is offered by File > Open, the desktop app's Open With and the
   installed web app's file handlers with no plugin installed. Opening a file Phosphor can't read when a plugin can
   asks first: to install the plugin from the Marketplace and open the file (Phosphor's own plugins before anyone
