@@ -320,7 +320,7 @@ const selectionBox = computed(() => {
 
 // The first content renders immediately so it's laid out before the viewport restores/centers its
 // scroll on the next frame; later updates (e.g. every paint move) coalesce to one render per frame.
-watch([() => projectStore.shownCells, () => workspaceStore.codesShown, () => projectStore.hasCodes], () => ((useDom.value ? displayRef.value?.childElementCount : cellCanvas) ? queueRender() : render()));
+watch([() => projectStore.shownCells, () => workspaceStore.codesShown, () => projectStore.hasCodes, () => props.view], () => ((useDom.value ? displayRef.value?.childElementCount : cellCanvas) ? queueRender() : render()));
 watch(() => [projectStore.cols, projectStore.rows], () => {
   metrics.value = null;
   queueRender();
@@ -451,7 +451,7 @@ onBeforeUnmount(() => {
           spellcheck="false"
           :aria-label="t('tools.text.canvasInputAria')"
       ></textarea>
-      <CodeChips v-if="metrics" v-show="props.view === 'output'" :typed="shownTyped" :cell="{ width: metrics.cellWidth, height: metrics.lineHeight }" :place="(col, row) => cellOrigin(metrics, col, row)" :coords-at="coordsAt"/>
+      <CodeChips v-if="metrics" :active="props.view === 'output'" :typed="shownTyped" :cell="{ width: metrics.cellWidth, height: metrics.lineHeight }" :place="(col, row) => cellOrigin(metrics, col, row)" :coords-at="coordsAt"/>
       <WandOverlay v-if="wand && props.view === 'output'" :wand="wand" :unit="cellUnit" :display="displayRef" :tint="workspaceStore.activeTool === 'wand'"/>
       <template v-if="selectionBox && props.view === 'output'">
         <div class="marquee" :style="selectionBox.marquee"></div>

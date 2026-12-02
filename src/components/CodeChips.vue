@@ -1,7 +1,7 @@
 <script setup>
 // A drawing's codes, drawn over the art while they're shown: a typed code as a chip over its own cells, any other code
 // as a chip above the cell it comes before, holding the code's own text (^A standing for the Ctrl-A byte). A kept chip
-// pressed without moving opens as a text box, dragged it moves to the cell it's let go over, and while a code is being
+// pressed without moving opens as a text box, dragged its code moves as far as the chip did, and while a code is being
 // placed the next press on the art opens an empty one there.
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
 import { useEventListener } from '@vueuse/core';
@@ -20,6 +20,7 @@ const props = defineProps({
   cell: { type: Object, required: true },      // a cell's size in CSS pixels: { width, height }
   place: { type: Function, required: true },   // (col, row) -> { left, top } of that cell in the overlay
   coordsAt: { type: Function, default: null }, // an event's place in grid pixels (half-cells down), for the presses
+  active: { type: Boolean, default: true },     // whether the view they're over is the ANSI tab, the one place they show
 });
 const { t } = useI18n();
 const project = useProjectStore();
@@ -27,8 +28,10 @@ const workspace = useWorkspaceStore();
 const drawing = useDrawingStore();
 const plugins = usePluginStore();
 
-// The box: open at workspace.codeDraft's place, holding what's typed and, when Enter was refused, why.
+// The box: open at workspace.codeDraft's place, holding what's typed and, when Enter was refused, why. loaded is the
+// text it opened with or last took from the record, so it's untouched while draft is still that.
 const draft = ref(''), refused = ref(''), root = useTemplateRef('root');
+let loaded = '';
 const editing = computed(() => (workspace.codeDraft ? placeKey(workspace.codeDraft.col, workspace.codeDraft.row) : null));
 const dragging = ref(null); // a kept chip being pressed: { place, pointer, x, y, cols, lines, moved }
 
@@ -56,7 +59,7 @@ const chips = computed(() => {
     const stem = atEnd || left !== col * cw ? null : row > 0 ? 'down' : 'up';
     const moving = dragging.value?.place === key && dragging.value.moved;
     list.push({
-      key: `kept:${key}`, kind: 'kept', place: key, text, open, stem,
+      key: `kept:${key}`, kind: 'kept', place: key, text, open, stem, front: open || moving,
       style: {
         ...origin, left: `${parseFloat(origin.left) + Math.max(0, left)}px`, width: px(width), height: px(ch),
         ...(moving && { transform: `translate(${dragging.value.cols * cw}px, ${dragging.value.lines * ch}px)` }), // where it will land
@@ -65,7 +68,13 @@ const chips = computed(() => {
   }
   return list;
 });
-const show = computed(() => project.hasCodes && workspace.codesShown);
+const show = computed(() => props.active && project.hasCodes && workspace.codesShown);
+// Placing and a drag are the chips' own, so they end when the chips stop being shown (hidden, another tab, codes off).
+watch(() => !show.value && (workspace.placingCode || dragging.value), (stale) => {
+  if (!stale) return;
+  workspace.placingCode = false;
+  dragging.value = null;
+});
 const fontSize = computed(() => `${Math.min(props.cell.height * 0.75, props.cell.width * 1.6)}px`);
 
 // The press is kept from the view (a tool would draw), as the group tag's is (VectorOverlay.vue).
@@ -88,6 +97,7 @@ function press(chip, event) {
   if (chip.open) return event.stopPropagation(); // the box's own press: its caret
   keep(event);
   if (event.button || drawing.hostOnly) return;
+  if (workspace.codeDraft) { put(); close({ toArt: false }); } // another box open: what's typed there is kept as leaving keeps it
   dragging.value = { place: chip.place, pointer: event.pointerId, x: event.clientX, y: event.clientY, cols: 0, lines: 0, moved: false };
 }
 const held = (event) => dragging.value?.pointer === event.pointerId;
@@ -111,16 +121,17 @@ useEventListener(window, 'pointerup', (event) => {
 // Escape that ends a drag or calls off placing does only that: taken first, it never reaches the editor's keys (which
 // would drop the selection or put the typing cursor away).
 useEventListener(window, 'keydown', (event) => {
-  if (event.key !== 'Escape' || !(dragging.value || workspace.placingCode)) return;
+  if (event.key !== 'Escape' || !show.value || !(dragging.value || workspace.placingCode)) return;
   event.preventDefault();
   event.stopPropagation();
   dragging.value = null;
   workspace.placingCode = false;
 }, { capture: true });
 
-// Placing: the next press on the art opens the box at the cell under it.
+// Placing: the next press on the art opens the box at the cell under it. Another button's press does nothing.
 function placeAt(event) {
   keep(event);
+  if (event.button) return;
   workspace.placingCode = false;
   const cell = cellUnder(event);
   if (cell) workspace.codeDraft = cell;
@@ -130,12 +141,17 @@ function placeAt(event) {
 // clears the draft first, so a blur that follows (the box removed, focus sent to the art) finds nothing open.
 watch(editing, async (place) => {
   if (!place) return;
-  draft.value = project.codes[place]?.text ?? '';
+  draft.value = loaded = project.codes[place]?.text ?? '';
   refused.value = '';
   await nextTick();
   const field = root.value?.querySelector('.code-chip input');
   field?.focus({ preventScroll: true });
   field?.select();
+});
+// The record at the open place changed (an undo, a host's list): an untouched box takes its text, so leaving it doesn't
+// write the old one back.
+watch(() => (editing.value ? project.codes[editing.value]?.text ?? '' : null), (text) => {
+  if (text !== null && draft.value === loaded) draft.value = loaded = text;
 });
 function close({ toArt = true } = {}) {
   workspace.codeDraft = null;
@@ -158,8 +174,9 @@ async function offerFormat(code) {
   else workspace.pluginOffer = { code, offer };
 }
 // Leaving keeps a text the drawing takes, and otherwise the record is as it was. Focus going to another field stays there.
-function leave(event) {
-  if (!workspace.codeDraft) return;
+// A box already closed or another one open since (its blur can come late, as it's taken away) leaves nothing.
+function leave(place, event) {
+  if (editing.value !== place) return;
   put();
   close({ toArt: !event.relatedTarget });
 }
@@ -167,14 +184,14 @@ function leave(event) {
 
 <template>
   <div v-if="show" ref="root" class="code-chips" :style="{ fontSize }">
-    <div v-for="c in chips" :key="c.key" class="code-chip" :class="[c.kind, c.stem && `stem-${c.stem}`]" :data-place="c.place" :style="c.style"
+    <div v-for="c in chips" :key="c.key" class="code-chip" :class="[c.kind, c.stem && `stem-${c.stem}`, { front: c.front }]" :data-place="c.place" :style="c.style"
          :title="c.kind === 'kept' ? drawing.hostOnly : null"
          @pointerdown="press(c, $event)" @mousedown.stop @touchstart.stop @touchmove.stop @touchend.stop @touchcancel.stop>
       <template v-if="c.open">
         <input
             v-model="draft" maxlength="256" :aria-label="t('codes.boxLabel')"
             autocomplete="off" autocapitalize="off" spellcheck="false"
-            @input="refused = ''" @keydown.enter="enter" @keydown.esc.prevent.stop="close()" @blur="leave"
+            @input="refused = ''" @keydown.enter="enter" @keydown.esc.prevent.stop="close()" @blur="leave(c.place, $event)"
         >
         <div v-if="refused" class="refused" role="alert">{{ refused }}</div>
       </template>
@@ -206,6 +223,10 @@ function leave(event) {
   white-space: pre;
   overflow: visible;
   z-index: 1002; /* above the text cursor's */
+}
+
+.code-chip.front {
+  z-index: 1003; /* the one being edited or dragged, over the chips it covers */
 }
 
 .code-chip span {
@@ -276,6 +297,6 @@ function leave(event) {
   inset: 0;
   pointer-events: auto;
   cursor: crosshair;
-  z-index: 1003; /* over the chips: the next press is the place */
+  z-index: 1004; /* over the chips: the next press is the place */
 }
 </style>

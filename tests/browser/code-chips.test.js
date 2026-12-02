@@ -3,6 +3,7 @@
 // while they're hidden, and the chip once shown, with the document's cells never touched. A kept chip opens as a text box,
 // drags to another cell, and a new one is placed.
 import { test, expect, afterEach, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { createApp, h, nextTick } from 'vue';
 import { i18n } from '@/i18n';
 import { createTestApp, settle, PATIENT } from '../support/app.js';
@@ -34,7 +35,7 @@ const placed = (el) => [el.style.left, el.style.top]; // a kept chip's place; it
 const type = (project, col, row, text) => { [...text].forEach((char, i) => project.typeAt(col + i, row, char, { fg: '#aaaaaa' })); project.commitEdit(); };
 
 // A drawing with the official Synchronet plugin on, which a code typed in the box is asked of (or off: synchronet false).
-async function drawing({ synchronet = true } = {}) {
+async function drawing({ synchronet = true, cols = 12, rows = 6 } = {}) {
   await ownDatabase('phosphor-plugins', 'code-chips')(); // before any store is made
   ownHangMark('code-chips');
   const stores = await createTestApp();
@@ -42,7 +43,7 @@ async function drawing({ synchronet = true } = {}) {
     ({ pinia } = stores);
     await onSynchronet({ pinia });
   }
-  await stores.project.setBlankCanvas({ withLayer: true, cols: 12, rows: 6 }); // 6 grid rows are 3 lines
+  await stores.project.setBlankCanvas({ withLayer: true, cols, rows }); // 6 grid rows are 3 lines
   return stores;
 }
 const typed = [{ col: 1, row: 1, length: 4, text: '@AB@' }];
@@ -143,6 +144,47 @@ test('in the ANSI view a typed code is spaces while hidden and a chip once shown
   await expect.poll(() => host.querySelector('pre').textContent.includes('@AB@'), { timeout: 10_000 }).toBe(true);
   expect(host.querySelector('.code-chip.typed')?.textContent).toBe('@AB@');
   expect(cellsText()).toBe('@AB@');
+});
+
+test('hidden changes the ANSI tab alone: on VECTOR a typed code is its text, and back on ANSI it\'s spaces again', async () => {
+  const { project, workspace, pinia } = await drawing();
+  workspaceKept = workspace;
+  workspace.ansiRenderer = 'dom';
+  type(project, 1, 0, '@AB@');
+  project.setCodeKind('synchronet');
+  await settle(project);
+  workspace.editorTab = 'output';
+  workspace.codesShown = false;
+  host = Object.assign(document.createElement('div'), { style: 'position: fixed; left: 0; top: 0; width: 600px; height: 300px; display: flex' });
+  document.body.append(host);
+  app = createApp({ render: () => h(AnsiEditor, { view: workspace.editorTab }) }).use(pinia).use(i18n);
+  app.mount(host);
+  const row0 = () => host.querySelector('pre')?.textContent.split('\n')[0].slice(1, 5);
+  await expect.poll(row0, { timeout: 10_000 }).toBe('    ');
+  workspace.editorTab = 'vector';
+  await expect.poll(row0, { timeout: 10_000 }).toBe('@AB@');
+  workspace.editorTab = 'output';
+  await expect.poll(row0, { timeout: 10_000 }).toBe('    ');
+});
+
+test('placing ends when the chips stop being shown: leaving the ANSI tab', async () => {
+  const { project, workspace, pinia } = await drawing();
+  project.setCodeKind('synchronet');
+  workspace.editorTab = 'output';
+  workspace.codesShown = true;
+  host = Object.assign(document.createElement('div'), { style: 'position: fixed; left: 0; top: 0; width: 600px; height: 300px; display: flex' });
+  document.body.append(host);
+  app = createApp({ render: () => h(AnsiEditor, { view: workspace.editorTab }) }).use(pinia).use(i18n);
+  app.mount(host);
+  workspace.placingCode = true;
+  await expect.poll(() => !!host.querySelector('.code-place'), { timeout: 10_000 }).toBe(true);
+  workspace.editorTab = 'vector';
+  await nextTick();
+  await nextTick();
+  expect(workspace.placingCode).toBe(false);
+  workspace.editorTab = 'output';
+  await nextTick();
+  expect(host.querySelector('.code-place')).toBeNull();
 });
 
 // A kept chip pressed, dragged and placed: presses are real events on the chip, the pointer followed on the window, and
@@ -350,4 +392,77 @@ test('a draft opens the chip at its place, and one there already opens with its 
   await ticks();
   expect(input().value).toBe('^A,^A,');
   expect(input().getAttribute('maxlength')).toBe('256');
+});
+
+test('placing ends when the codes are hidden, and the Escapes after it are the editor\'s', async () => {
+  const { workspace } = await chipsWithCodes();
+  workspace.placingCode = true;
+  await nextTick();
+  workspace.codesShown = false;
+  await ticks();
+  expect(workspace.placingCode).toBe(false);
+  const editorKeys = vi.fn();
+  window.addEventListener('keydown', editorKeys);
+  document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+  window.removeEventListener('keydown', editorKeys);
+  expect(editorKeys).toHaveBeenCalledTimes(1);
+  workspace.codesShown = true;
+  await ticks();
+  expect(host.querySelector('.code-place')).toBeNull();
+});
+
+test('while placing, a right or middle press places nothing', async () => {
+  const { workspace } = await chipsWithCodes();
+  workspace.placingCode = true;
+  await nextTick();
+  for (const button of [1, 2]) host.querySelector('.code-place').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, button, clientX: 50, clientY: 18 }));
+  await ticks();
+  expect([workspace.placingCode, workspace.codeDraft, input()]).toEqual([true, null, null]);
+});
+
+test('the chip being edited is in front of the chips it covers', async () => {
+  const stores = await drawing();
+  withCodes(stores);
+  stores.project.codes = { ...stores.project.codes, '6,1': Object.freeze({ text: '^AP' }) };
+  await mountChips(stores, { coordsAt });
+  stores.workspace.codeDraft = { col: 4, row: 1 }; // its box spans 4 to 10, over 6,1's chip
+  await ticks();
+  const other = chip('6,1').getBoundingClientRect();
+  expect(document.elementFromPoint(other.left + 4, other.top + 8)?.closest('.code-chip')?.dataset.place).toBe('4,1');
+});
+
+test('with a box open, a press on another chip keeps what was typed and opens that one', async () => {
+  const stores = await drawing({ cols: 40, rows: 12 }), { project, workspace } = stores;
+  project.setCodeKind('synchronet');
+  project.setCode(4, 2, '^A,');
+  project.setCode(14, 2, '^AP');
+  workspace.codesShown = true;
+  await mountChips(stores, { typed: [], coordsAt });
+  await userEvent.click(chip('4,2'));
+  await ticks();
+  expect(document.activeElement).toBe(input());
+  await userEvent.keyboard('^A;');
+  await userEvent.click(chip('14,2'));
+  await ticks();
+  expect(project.codes['4,2']).toEqual({ text: '^A;' });
+  expect([input()?.closest('.code-chip').dataset.place, input()?.value]).toEqual(['14,2', '^AP']);
+});
+
+test('an open box that nothing was typed in follows its record, so an undo isn\'t written back as it closes', async () => {
+  const { project } = await chipsWithCodes();
+  project.setCode(4, 1, '^AP');
+  await click('4,1');
+  expect(input().value).toBe('^AP');
+  project.undo();
+  await ticks();
+  expect(input().value).toBe('^A,^A,');
+  input().dispatchEvent(new FocusEvent('blur'));
+  await ticks();
+  expect([input(), project.codes['4,1']]).toEqual([null, { text: '^A,^A,' }]);
+  project.redo();
+  await click('4,1');
+  await typeIn('^A;');
+  project.undo();
+  await ticks();
+  expect(input().value).toBe('^A;'); // typed in: what's typed stays
 });
