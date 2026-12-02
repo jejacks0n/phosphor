@@ -130,6 +130,21 @@ export function devRawFile(url) {
   return null;
 }
 
+// virtual:official-opens: the extensions the official plugins' manifests say they open, sorted, each once, and nothing
+// else of them (src/plugins/official.js), so no manifest's words or colors reach the app's bundle.
+const OPENS_ID = 'virtual:official-opens';
+export const officialOpens = () => ({
+  name: 'phosphor-official-opens',
+  resolveId: (id) => (id === OPENS_ID ? `\0${OPENS_ID}` : null),
+  load(id) {
+    if (id !== `\0${OPENS_ID}`) return null;
+    const dir = fileURLToPath(new URL('./plugins/', import.meta.url));
+    const opens = readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory() && existsSync(join(dir, d.name, 'phosphor-plugin.json')))
+      .flatMap((d) => JSON.parse(readFileSync(join(dir, d.name, 'phosphor-plugin.json'), 'utf8')).opens ?? []);
+    return `export default ${JSON.stringify([...new Set(opens)].sort())};`;
+  },
+});
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   const build = buildInfo({ desktop: env.VITE_DESKTOP === '1' });
@@ -138,6 +153,7 @@ export default defineConfig(({ mode }) => {
     base: '/',
     plugins: [
       vue(),
+      officialOpens(),
       VueI18nPlugin({
         include: [fileURLToPath(new URL('./src/i18n/locales/**', import.meta.url))],
         runtimeOnly: true,

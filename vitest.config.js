@@ -2,7 +2,7 @@ import { defineConfig, configDefaults } from 'vitest/config';
 import vue from '@vitejs/plugin-vue';
 import VueI18nPlugin from '@intlify/unplugin-vue-i18n/vite';
 import { playwright } from '@vitest/browser-playwright';
-import { buildInfo } from './vite.config.js';
+import { buildInfo, officialOpens } from './vite.config.js';
 import { fileURLToPath } from 'node:url';
 import { SOFTWARE_GL, launchWithout } from './tests/support/chromiumArgs.js';
 
@@ -35,6 +35,7 @@ if (process.env.CI && process.env.UPDATE_REFERENCES === '1') throw new Error('Re
 export default defineConfig({
   plugins: [
     vue(),
+    officialOpens(),
     VueI18nPlugin({
       include: [fileURLToPath(new URL('./src/i18n/locales/**', import.meta.url))],
       runtimeOnly: true,

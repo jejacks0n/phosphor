@@ -4,6 +4,7 @@ import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { OPENABLE } from '../../desktop/files.js';
+import { ART_EXTENSIONS } from '../../src/lib/ArtFile.js';
 import { OFFICIAL_OPENS } from '../../src/plugins/official.js';
 
 const read = (file) => readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8');
@@ -148,6 +149,8 @@ test('every extension an official plugin opens is a macOS association, and on Wi
   const yml = read('electron-builder.yml');
   const exts = (text) => [...text.matchAll(/- ext: (?:\[(.+)\]|(\S+))$/gm)].flatMap(([, list, one]) => (list ?? one).split(', '));
   const [everywhere, mac] = [exts(section(yml, 'fileAssociations')), exts(section(yml, 'mac'))];
-  for (const ext of OFFICIAL_OPENS) assert.ok([...mac, ...everywhere].includes(ext), ext);
-  assert.ok(!everywhere.includes('msg'), '.msg is Outlook\'s on Windows');
+  for (const ext of OFFICIAL_OPENS) {
+    assert.ok(mac.includes(ext), `${ext} isn't a macOS association`);
+    assert.ok(!everywhere.includes(ext) || ART_EXTENSIONS.includes(ext), `${ext} would become Phosphor's on Windows`);
+  }
 });
