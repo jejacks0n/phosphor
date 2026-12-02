@@ -1,5 +1,6 @@
 // The e2e flows' helpers: open the app with an image loaded through its file input, and read the
 // stores (for assertions only; actions go through the UI).
+import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { test as base } from '@playwright/test';
 import { CONSENT_KEY, CONSENT_VERSION } from '../../src/social/consent.js';
@@ -155,6 +156,25 @@ export async function routeMarket(page, list, files) {
     const body = files[route.request().url().slice(RAW.length)];
     return body === undefined ? route.fulfill({ status: 404, body: '' }) : route.fulfill({ body, contentType: 'text/plain' });
   });
+}
+
+// The Marketplace's fixture list, and the official Synchronet plugin's files on raw GitHub at the commit it lists.
+export const MARKET_LIST = JSON.parse(await readFile(new URL('../fixtures/plugin-list.json', import.meta.url), 'utf8'));
+const synchronetAt = MARKET_LIST.plugins.find((entry) => entry.manifest.id === 'phosphor.synchronet').commit;
+export const SYNCHRONET_FILES = Object.fromEntries(await Promise.all(['phosphor-plugin.json', 'synchronet.js'].map(async (file) => [
+  `jejacks0n/phosphor/${synchronetAt}/plugins/synchronet/${file}`, await readFile(new URL(`../../plugins/synchronet/${file}`, import.meta.url), 'utf8'),
+])));
+
+// The official Synchronet plugin installed from the Marketplace, through the Plugins dialog, which is closed after.
+export async function installSynchronet(page) {
+  await routeMarket(page, MARKET_LIST, SYNCHRONET_FILES);
+  await page.getByRole('button', { name: 'Plugins', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByPlaceholder('Search plugins').fill('synchronet');
+  await dialog.getByRole('button', { name: 'Install', exact: true }).click();
+  await dialog.getByRole('button', { name: /^Install Adds a script/ }).click();
+  await expect(dialog.getByRole('button', { name: 'Installed', exact: true })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Close' }).click();
 }
 
 // An editor tab: PIXEL, ANSI, SAUCE or SOCIAL.

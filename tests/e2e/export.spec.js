@@ -1,24 +1,8 @@
 import { readFile } from 'node:fs/promises';
-import { test, expect, openApp, store, settled, editAt, routeMarket } from './support.js';
+import { test, expect, openApp, store, settled, editAt, installSynchronet } from './support.js';
 import { AnsiFile } from '../../src/lib/AnsiFile.js';
 import { readSauce } from '../support/sauce.js';
 import { replay, terminalGrid } from '../support/terminal.js';
-
-// The Marketplace's fixture list, and the official Synchronet plugin's files on raw GitHub at the commit it lists.
-const LIST = JSON.parse(await readFile(new URL('../fixtures/plugin-list.json', import.meta.url), 'utf8'));
-const SYNCHRONET = Object.fromEntries(await Promise.all(['phosphor-plugin.json', 'synchronet.js'].map(async (file) => [
-  `jejacks0n/phosphor/${LIST.plugins[0].commit}/plugins/synchronet/${file}`, await readFile(new URL(`../../plugins/synchronet/${file}`, import.meta.url), 'utf8'),
-])));
-async function installSynchronet(page) {
-  await routeMarket(page, LIST, SYNCHRONET);
-  await page.getByRole('button', { name: 'Plugins', exact: true }).click();
-  const dialog = page.getByRole('dialog');
-  await dialog.getByPlaceholder('Search plugins').fill('synchronet');
-  await dialog.getByRole('button', { name: 'Install', exact: true }).click();
-  await dialog.getByRole('button', { name: /^Install Adds a script/ }).click();
-  await expect(dialog.getByRole('button', { name: 'Installed', exact: true })).toBeVisible();
-  await dialog.getByRole('button', { name: 'Close' }).click();
-}
 
 // The art before SAUCE's end-of-file marker.
 const art = (bytes) => bytes.subarray(0, bytes.indexOf(0x1a));

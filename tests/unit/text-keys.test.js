@@ -116,11 +116,13 @@ test('Alt+] and Alt+[ never type (the layer above and below, typing too); with S
   assert.deepEqual(textKeyAction(ev('◊', 'KeyV', { shiftKey: true }), { editable: false }), { type: 'char', char: '◊' });
 });
 
-test('Alt+X never types (the cursor cell flipped); Alt+U and Shift+Alt+U take the cell\'s colors off a Mac, and type on one for now', () => {
+test('Alt+X and Alt+K never type (the cursor cell flipped, a code added); Alt+U and Shift+Alt+U take the cell\'s colors off a Mac, and type on one for now', () => {
   const ev = (key, code, mods = {}) => ({ key, code, altKey: true, ctrlKey: false, metaKey: false, shiftKey: false, ...mods });
   for (const mac of [true, false]) {
     const k = (e) => textKeyAction(e, { editable: false, mac });
     assert.equal(k(ev(mac ? '≈' : 'x', 'KeyX')), null, `Alt+X, mac ${mac}`);
+    assert.equal(k(ev(mac ? '˚' : 'k', 'KeyK')), null, `Alt+K, mac ${mac}`);
+    assert.deepEqual(k(ev('K', 'KeyK', { shiftKey: true })), { type: 'char', char: 'K' }); // Shift+Alt+K types
     assert.deepEqual(k(ev('˛', 'KeyX', { shiftKey: true })), { type: 'char', char: '˛' }); // Shift+Alt+X types
     assert.deepEqual(k(ev('ú', 'KeyU', { ctrlKey: true })), { type: 'char', char: 'ú' }); // AltGr types
     assert.deepEqual(k(ev('≈', 'KeyX', { ctrlKey: true })), { type: 'char', char: '≈' });

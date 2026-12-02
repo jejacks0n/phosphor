@@ -1725,7 +1725,8 @@
       "flipCell": "Intervertir les couleurs de la cellule du curseur (style ANSI)",
       "mirror": "Mode miroir : dessiner des deux côtés du zéro des règles",
       "codes": "Afficher ou masquer les codes du dessin",
-      "codesOff": "Désactiver les codes de ce dessin"
+      "codesOff": "Désactiver les codes de ce dessin",
+      "addCode": "Ajouter un code : au curseur en Mode Édition, ou sur la prochaine cellule cliquée"
     }
   },
   "social": {
@@ -2519,7 +2520,15 @@
       "notNow": "Pas maintenant",
       "notOfficial": "Ce plugin n'est pas un plugin de Phosphor.",
       "hung": "{name} l'ouvre, mais il est désactivé parce qu'il a empêché Phosphor de répondre. Plugins permet de le réactiver.",
-      "unreachable": "La place de marché n'a pas pu être jointe pour chercher un plugin qui l'ouvre."
+      "unreachable": "La place de marché n'a pas pu être jointe pour chercher un plugin qui l'ouvre.",
+      "code": {
+        "install": "Installer {name} pour garder {code} ?",
+        "update": "Mettre à jour {name} pour garder {code} ?",
+        "enable": "{code} se garde avec {name}, qui est désactivé.",
+        "installGo": "Installer et garder",
+        "updateGo": "Mettre à jour et garder",
+        "enableGo": "Activer et garder"
+      }
     },
     "errors": {
       "scriptLoad": "Le script du plugin n'a pas pu être chargé : {message}",
@@ -2564,5 +2573,11 @@
       "notAllowed": "Le navigateur ne laisse pas Phosphor lire ce fichier.",
       "notKept": "Ce navigateur n'a pas gardé le plugin."
     }
+  },
+  "codes": {
+    "refused": "Ce n'est pas un code que Phosphor peut garder ici.",
+    "full": "Ce dessin a tous les codes qu'il peut contenir.",
+    "boxLabel": "Le texte du code",
+    "noFormat": "Aucun plugin activé ne garde de codes comme celui-ci."
   }
 }

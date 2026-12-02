@@ -1335,10 +1335,19 @@ the cursor, as one undo step, without leaving Edit Mode.
   one undo step, and shows them. Once it has codes it reads **Codes** and how many it holds, and a click hides them or
   shows them again. **Hidden** is how a drawing opens, and it shows the art as a caller sees it: each code typed in the
   art is drawn as spaces, on its own background. **Shown**, each code is a chip holding its own text (`^A` standing for the Ctrl-A byte): a code typed in the
-  art lies over its own cells, and any other code sits above the cell it comes before (below, on the top row). Hiding changes what the ANSI tab draws and nothing else: not the
-  drawing's cells, an export or another tab. Showing and hiding is each person's own; in a room only the host turns
-  codes on. The **Command List** has **Show or hide the drawing's codes** and **Turn off codes for this drawing**, which
-  puts the drawing back as one with no codes and keeps what it held, so turning them on again brings them back.
+  art lies over its own cells, and any other code sits above the cell it comes before (below, on the top row). Click a
+  chip to edit its text: **Enter** keeps it, **Escape** leaves it as it was, and an empty one removes the code; a text
+  that isn't a code Phosphor can keep is refused, with a line saying so, and the box stays open. A code that only a
+  plugin keeps, with none on that does (the Synchronet plugin off, missing or older), asks to install, update or turn
+  on the one that does, and keeps it once it's on. Clicking away keeps a good text. Drag a chip to move its code before
+  another cell; dropped on another chip's cell, the two are one code, the moved one's after, unless together they
+  aren't one Phosphor can keep. **Add a code** (**Alt+K**, Option+K on a
+  Mac) places a new one: at the cursor while you type, or on the next cell you click (**Escape** calls it off), turning
+  the drawing's codes on and showing them first. A code typed in the art is text, edited and moved as text is. Hiding
+  changes what the ANSI tab draws and nothing else: not the drawing's cells, an export or another tab. Showing and
+  hiding is each person's own; in a room only the host turns codes on and changes them. The **Command List** has **Show
+  or hide the drawing's codes** and **Turn off codes for this drawing**, which puts the drawing back as one with no
+  codes and keeps what it held, so turning them on again brings them back.
 - **Zoom** (**Z**): The ANSI view zooms from 25% of its cells' size to 800% (100% is the font at its size), with
   Ctrl+wheel (a trackpad pinch), a pinch on a touch screen, or the Zoom tool. With the Zoom tool, a click (a tap) zooms
   in one step around the point clicked and **Alt**-click (**Option**-click on a Mac) zooms out one, the steps being the
@@ -1574,6 +1583,8 @@ About's Licenses tab credits the palettes to Lospec's Palette List and their aut
   layers**, say, Delete and Escape still work on the selection.
 - **Saving and Exporting**: **Cmd+S** (Ctrl+S) saves the project and **Cmd+E** (Ctrl+E) opens Export. In either
   dialog, **Enter** in the file name saves or exports.
+- **Codes**: **Alt+K** (Option+K on a Mac) adds a code on the ANSI tab: at the cursor when typing, or on the next cell
+  clicked ([Other Tools](#other-tools), Codes).
 
 ### The Command List
 
@@ -1597,7 +1608,7 @@ list, and opens either when clicked; it shows only with a mouse or trackpad, whe
     [Saving and Exporting](characters.md#saving-and-exporting)), **Versions**, **Export…** and each format on its own (**Export .ans**,
     **Export .png**, **Export .gif**…, which open Export on that format), **Layers**, **Social**, **Plugins…**,
     **Reload plugins** (each plugin you picked from a file or folder, read again) and **Reload with Plugins Off**.
-  - **The drawing**: **Show or hide the drawing's codes**, **Turn off codes for this drawing**, **Bake**, **Flatten**, **Merge down** (into the base it asks how, **Blend into source image**
+  - **The drawing**: **Show or hide the drawing's codes**, **Turn off codes for this drawing**, **Add a code**, **Bake**, **Flatten**, **Merge down** (into the base it asks how, **Blend into source image**
     among the choices), **Dimensions** (the cursor in the field, its number picked), **Animate** (on or off) and
     **Manage fonts**.
   - **Layers**, on the picked one: **Layer: Rename**, **Layer: Duplicate**, **Layer: Delete**, **Layer: Hide** or

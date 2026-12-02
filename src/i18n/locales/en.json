@@ -1725,7 +1725,8 @@
       "flipCell": "Swap the cursor cell's colors (ANSI art style)",
       "mirror": "Mirror mode on or off: draw on both sides of the rulers' zeros",
       "codes": "Show or hide the drawing's codes",
-      "codesOff": "Turn off codes for this drawing"
+      "codesOff": "Turn off codes for this drawing",
+      "addCode": "Add a code: at the cursor when typing, or on the next cell clicked"
     }
   },
   "social": {
@@ -2519,7 +2520,15 @@
       "notNow": "Not now",
       "notOfficial": "This plugin isn't one of Phosphor's own.",
       "hung": "{name} opens it, but it's off because it stopped Phosphor responding. Plugins can turn it back on.",
-      "unreachable": "The Marketplace couldn't be reached to look for a plugin that opens it."
+      "unreachable": "The Marketplace couldn't be reached to look for a plugin that opens it.",
+      "code": {
+        "install": "Install {name} to keep {code}?",
+        "update": "Update {name} to keep {code}?",
+        "enable": "{code} is kept with {name}, which is turned off.",
+        "installGo": "Install and keep",
+        "updateGo": "Update and keep",
+        "enableGo": "Turn on and keep"
+      }
     },
     "errors": {
       "scriptLoad": "The plugin's script couldn't be loaded: {message}",
@@ -2564,5 +2573,11 @@
       "notAllowed": "The browser isn't letting Phosphor read that file.",
       "notKept": "This browser didn't keep the plugin."
     }
+  },
+  "codes": {
+    "refused": "That isn't a code Phosphor can keep here.",
+    "full": "This drawing has all the codes it can hold.",
+    "boxLabel": "The code's text",
+    "noFormat": "No plugin that's on keeps codes like this one."
   }
 }

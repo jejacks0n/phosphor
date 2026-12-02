@@ -255,3 +255,26 @@ test('Alt+M turns mirror mode on and off with a toast, by its code (the Mac\'s O
   expect(press()).toBe(false);
   expect(workspace.mirror).toBe(false);
 });
+
+test('Add code (Alt+K) opens a code at the typing cursor, or places one on the next cell clicked, turning codes on first; off for an artist', async () => {
+  const { project, workspace } = await createTestApp();
+  await project.setBlankCanvas({ withLayer: true, cols: 8, rows: 8 });
+  workspace.editorTab = 'output';
+  workspace.setActiveTool('brush');
+  const ctx = () => commandContext(project, workspace);
+  runCommand('codes.add', ctx());
+  expect([project.codeKind, workspace.codesShown, workspace.placingCode, workspace.codeDraft]).toEqual(['synchronet', true, true, null]);
+  project.undo(); // turning codes on was the one undo step
+  expect(project.codeKind).toBe('');
+
+  workspace.placingCode = workspace.codesShown = false;
+  workspace.setActiveTool('text');
+  workspace.textCursor = { col: 3, row: 1 };
+  const e = keydown({ code: 'KeyK', key: '˚', altKey: true }); // Option+K's ˚ on a Mac
+  expect(takeKey(e, ctxOf(project, workspace, e), ['codes.add'])).toBe(true);
+  expect([project.codeKind, workspace.codesShown, workspace.placingCode, workspace.codeDraft]).toEqual(['synchronet', true, false, { col: 3, row: 1 }]);
+
+  project._sharing = { role: 'artist' };
+  expect(commandById('codes.add').available(ctx())).toBe('social.drawing.onlyHost');
+  project._sharing = null;
+});

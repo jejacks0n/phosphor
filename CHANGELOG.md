@@ -16,8 +16,10 @@ under Unreleased.
   are, as a `.msg` or an `.asc`, picked where the Export dialog shows the extension, with SAUCE if wanted. Its words
   are in English and French.
 - A Codes button in the ANSI tab's status bar turns a drawing's codes on, then hides them, so the art shows as a caller
-  sees it, or shows them. Shown, each code is a chip holding its own text. The Command List has both, and a command
-  that turns them off for the drawing.
+  sees it, or shows them. Shown, each code is a chip holding its own text: a click edits its text in place, and a drag
+  moves it to another cell. A code typed with no plugin on to keep it asks to install the one that does. Add a code
+  (Alt+K) places a new one, at the cursor or on the next cell clicked. The Command List has showing and hiding, Add a
+  code, and a command that turns codes off for the drawing.
 - A file the official plugins open, a `.msg` for one, is offered by File > Open, the desktop app's Open With and the
   installed web app's file handlers with no plugin installed. Opening a file Phosphor can't read when a plugin can
   asks first: to install the plugin from the Marketplace and open the file (Phosphor's own plugins before anyone

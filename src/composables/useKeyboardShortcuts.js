@@ -26,7 +26,7 @@ export const KEYS = {
     'layer.above', 'layer.below', 'layer.newCells', 'layer.newVector', 'vector.group', 'vector.ungroup',
     'tab.picture', 'tab.ansi', 'tab.sauce', 'tab.room', 'tab.keptFromBrowser', 'panels.social'],
   editing: ['colors.openFg', 'colors.openBg', 'colors.swap', 'colors.fgPrev', 'colors.fgNext', 'colors.bgPrev', 'colors.bgNext',
-    'colors.takeUnder', 'colors.takeUnderWithChar', 'characters.setPrev', 'characters.setNext', 'edit.flipCell', 'edit.mirror', 'edit.altArrowsElsewhere'],
+    'colors.takeUnder', 'colors.takeUnderWithChar', 'characters.setPrev', 'characters.setNext', 'edit.flipCell', 'edit.mirror', 'codes.add', 'edit.altArrowsElsewhere'],
   tools: ['tool.*', 'drawing.sizeUp', 'drawing.sizeDown'],
 };
 

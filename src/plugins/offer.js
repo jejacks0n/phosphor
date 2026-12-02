@@ -1,7 +1,8 @@
 // Which plugin would open a file Phosphor can't read (docs/plugins.md, When someone opens your file first): an installed
 // one that's off, else the Marketplace's entries whose opens names its extension, official ones only when any official
 // one does, else third-party ones. A copy installed from a file or folder is never offered over, and a plugin Phosphor
-// turned off this visit for freezing the page isn't offered to be turned on. Nothing here runs a plugin's script.
+// turned off this visit for freezing the page isn't offered to be turned on. A code typed that no format on offer keeps
+// is offered the same way, by its board's file. Nothing here runs a plugin's script.
 import { extensionOf } from '@/lib/ArtFile';
 import { marketState } from '@/plugins/listing';
 import { shownWords } from '@/plugins/words';
@@ -45,14 +46,19 @@ export function pickOffer(ext, { records, hungOff, entries, marketStatus }) {
 // The offer for a file by its name. plugins is the plugin store, taken before any await. The Marketplace's list is
 // asked for, under the busy note, only when no installed plugin can be turned on to open it: loaded if it hasn't been,
 // asked again if it failed, and waited for if a load is under way.
-export async function findOffer(name, plugins) {
+export const findOffer = (name, plugins) => offerFor(extensionOf(name), plugins, t('document.opening', { name }));
+
+// The offer for a typed code no format on offer keeps (setCode's noFormat): the plugin that opens the board's files.
+// ponytail: Synchronet's .msg, the one board whose codes are typed; a table by codeKind when there's a second.
+export const findCodeOffer = (plugins) => offerFor('msg', plugins, t('plugins.market.loading'));
+
+async function offerFor(ext, plugins, busy) {
   if (plugins.off || plugins.unavailable) return { kind: 'none', why: null };
-  const ext = extensionOf(name);
   const off = offPlugin(ext, plugins.plugins, plugins.hungOff);
   if (off) return off;
   const status = plugins.market.status; // read now: the busy note's first frame comes before the work
   if (status !== 'ready') {
-    await busyWhile(t('document.opening', { name }), async () => {
+    await busyWhile(busy, async () => {
       if (status !== 'loading') await plugins.loadMarket({ again: true });
       while (plugins.market.status === 'loading') await plugins.loadMarket(); // the load under way, the latest one
     });
