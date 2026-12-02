@@ -52,10 +52,50 @@ describe('the face mirrors the escape codes', () => {
   });
 });
 
+describe('colors() is a public view, and setColors puts everything back', () => {
+  it('names bold, blink and inverse, and each color by its basic number (0 to 7) or null', () => {
+    withFace((f) => {
+      expect(f.colors()).toEqual({ bold: false, blink: false, inverse: false, fg: 7, bg: 0 });
+      f.sgr(1, 5, 7, 31, 44);
+      expect(f.colors()).toEqual({ bold: true, blink: true, inverse: true, fg: 1, bg: 4 });
+      f.sgr(0, 39, 49);
+      expect(f.colors()).toEqual({ bold: false, blink: false, inverse: false, fg: 7, bg: 0 });
+      for (const codes of [[91, 101], [38, 5, 9, 48, 5, 12], [38, 2, 1, 2, 3, 48, 2, 4, 5, 6]]) {
+        f.sgr(0, ...codes);
+        expect(f.colors(), String(codes)).toEqual({ bold: false, blink: false, inverse: false, fg: null, bg: null });
+      }
+    });
+  });
+
+  it('holds nothing of the terminal\'s own: its keys are the five, frozen, and its colors plain numbers or null', () => {
+    withFace((f) => {
+      f.sgr(38, 2, 1, 2, 3, 44);
+      const snapshot = f.colors();
+      expect(Object.keys(snapshot).sort()).toEqual(['bg', 'blink', 'bold', 'fg', 'inverse']);
+      expect(Object.isFrozen(snapshot)).toBe(true);
+      expect([snapshot.fg, snapshot.bg]).toEqual([null, 4]);
+    });
+  });
+
+  it('setColors brings back exactly what colors() saw, true colors and all', () => {
+    const set = `${ESC}[38;2;10;20;30;101;1;5;7m`;
+    same(fromFace((f) => {
+      f.sgr(38, 2, 10, 20, 30, 101, 1, 5, 7);
+      write(f, 'A');
+      const kept = f.colors();
+      f.sgr(0, 32);
+      write(f, 'B');
+      f.setColors(kept);
+      write(f, 'C');
+    }), fromCodes(`${set}A${ESC}[0;32mB${set}C`));
+  });
+});
+
 describe('the face refuses what it can not mean', () => {
   it('setColors takes only a snapshot colors() gave', () => {
     withFace((f) => {
       expect(() => f.setColors({})).toThrow(FormatError);
+      expect(() => f.setColors({ ...f.colors() })).toThrow(FormatError); // a copy isn't one
       expect(() => f.setColors(f.colors())).not.toThrow();
       expect(Object.isFrozen(f.colors())).toBe(true);
     });

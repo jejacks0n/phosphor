@@ -79,7 +79,7 @@ function code(file, at) {
   else if (up === 'N') term.sgr(0);
   else if (c === '+') own.stack.push(term.colors());
   else if (c === '-' && own.stack.length) term.setColors(own.stack.pop());
-  else if (c === '-' || c === '_') { const now = term.colors(); if (now.blink || now.bg.i !== 0 || (c === '-' && now.bold)) term.sgr(0); } // only with something to turn off
+  else if (c === '-' || c === '_') { const now = term.colors(); if (now.blink || now.bg !== 0 || (c === '-' && now.bold)) term.sgr(0); } // only with something to turn off (a background not set as black, 40 or 0, is one)
   else if (c === '<') term.left();
   else if (c === '[') term.carriageReturn(); // a carriage return, never a new line as a lone CR can be
   else if (c === ']') term.down(); // down a line, keeping the column
