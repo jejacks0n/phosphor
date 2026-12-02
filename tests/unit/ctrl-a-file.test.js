@@ -1,14 +1,27 @@
-// Reading a Synchronet Ctrl-A file (.msg, and an .asc that holds its codes) into cells.
-import { test } from 'vitest';
+// Reading a Synchronet Ctrl-A file (.msg, and an .asc that holds its codes) into cells, through the official Synchronet
+// plugin's format (plugins/synchronet), read as an install reads it: claims asked first, then the file read through it.
+import { afterEach, test } from 'vitest';
 import assert from 'node:assert/strict';
-import { isArtFile, readArtFile } from '../../src/lib/ArtFile.js';
-import { ctrlANote, isCtrlA } from '../../src/lib/CtrlA.js';
+import { extensionOf, readArtFile } from '../../src/lib/ArtFile.js';
+import { readScript } from '../../src/plugins/script.js';
 import { Sauce } from '../../src/lib/Sauce.js';
 import { PALETTES } from '../../src/lib/ColorUtils.js';
+import { locale } from '../../src/i18n/index.js';
 
+const format = readScript({ default: (await import('../../plugins/synchronet/synchronet.js')).default }, 3).formats[0];
+afterEach(() => { locale.value = 'en'; });
 const A = '\x01';
 const cp = (text) => Uint8Array.from(text, (c) => c.charCodeAt(0));
-const read = (text, name = 'a.msg') => readArtFile(cp(text), name);
+// What its claims says of a file: true, false or words, in the language Phosphor is shown in.
+const claims = (bytes, name) => format.claims({ bytes, name, extension: extensionOf(name), language: locale.value });
+// A file opened as Phosphor opens it with the plugin on: through the format when it claims it, else Phosphor's own way.
+const open = (bytes, name) => {
+  const answer = claims(bytes, name);
+  if (typeof answer === 'string') throw Object.assign(new Error(answer), { userMessage: answer });
+  return readArtFile(bytes, name, undefined, answer ? format : null);
+};
+const isCtrlA = (bytes, name) => claims(bytes, name) === true;
+const read = (text, name = 'a.msg') => open(cp(text), name);
 const at = (art, col, row = 0) => art.cells[row * art.cols + col];
 const text = (art, row = 0) => art.cells.slice(row * art.cols, (row + 1) * art.cols).map((c) => c.char).join('');
 const cga = (i) => PALETTES.cga[i].hex.toLowerCase();
@@ -16,7 +29,8 @@ const error = (fn) => { try { fn(); } catch (e) { return e; } assert.fail('did n
 const withSauce = (body, cols, opts = {}) => new Sauce({ cols, rows: 1 }, opts).appendTo(cp(body));
 
 test('a .msg is always Ctrl-A; an .asc is when its codes say so, wherever they are', () => {
-  assert.equal(isArtFile('WELCOME.MSG'), true);
+  assert.deepEqual(format.extensions, ['msg', 'asc']);
+  assert.equal(isCtrlA(cp('plain'), 'WELCOME.MSG'), true);
   assert.equal(isCtrlA(cp('plain'), 'a.msg'), true);
   assert.equal(isCtrlA(cp(`${A}rred`), 'a.asc'), true);                    // a color code
   assert.equal(isCtrlA(cp(`@TRUNCATE@${A}l${A}chi`), 'a.asc'), true);      // not at the start
@@ -40,13 +54,15 @@ test('an .asc with no Ctrl-A code reads as it always did, a ☺ staying a ☺', 
 
 test('a mail program\'s .msg is refused, not opened as art', () => {
   const ole = Uint8Array.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1, 0, 0, 0, 0]);
-  assert.equal(error(() => readArtFile(ole, 'mail.msg')).userMessage, 'mail.msg is a mail message, not a Synchronet file.');
+  assert.equal(error(() => open(ole, 'mail.msg')).userMessage, 'mail.msg is a mail message, not a Synchronet file.');
+  locale.value = 'fr';
+  assert.equal(claims(ole, 'mail.msg'), 'mail.msg est un message e-mail, pas un fichier Synchronet.');
 });
 
 test('a Ctrl-A file wraps at 80, or at its SAUCE width', () => {
   assert.deepEqual([read('x'.repeat(81)).cols, read('x'.repeat(81)).rows], [80, 2]);
   assert.equal(read(`${A}r${'x'.repeat(81)}`, 'a.asc').cols, 80);
-  const wide = readArtFile(withSauce('x'.repeat(100), 100), 'a.msg');
+  const wide = open(withSauce('x'.repeat(100), 100), 'a.msg');
   assert.deepEqual([wide.cols, wide.rows], [100, 1]);
 });
 
@@ -71,7 +87,7 @@ test('I and E both give a bright background; E turns iCE colors on whatever SAUC
   const blink = read(`${A}4${A}ix`), bright = read(`${A}4${A}ex`);
   assert.deepEqual([at(blink, 0).bg, at(bright, 0).bg], [cga(12), cga(12)]);
   assert.deepEqual([blink.iceColors, bright.iceColors, read('plain').iceColors], [false, true, true]);
-  const off = (body) => readArtFile(withSauce(body, 80, { flags: 2 }), 'a.msg'); // a record with iCE colors off
+  const off = (body) => open(withSauce(body, 80, { flags: 2 }), 'a.msg'); // a record with iCE colors off
   assert.equal(off(`${A}4${A}ex`).iceColors, true);
   assert.equal(off('plain').iceColors, false);
 });
@@ -83,7 +99,7 @@ test('+ and - keep and bring back the colors; - and _ are N only with something 
 });
 
 test('a high byte moves the cursor right by the byte less 127', () => {
-  const art = readArtFile(Uint8Array.from([0x61, 1, 0x80, 0x62, 1, 0x83, 0x63]), 'a.msg'); // a, right 1, b, right 4, c
+  const art = open(Uint8Array.from([0x61, 1, 0x80, 0x62, 1, 0x83, 0x63]), 'a.msg'); // a, right 1, b, right 4, c
   assert.equal(text(art).trimEnd(), 'a b    c');
 });
 
@@ -117,17 +133,16 @@ test('A is a ☺, uppercase Z ends the file, lowercase z doesn\'t', () => {
 });
 
 test('Ctrl-A Z, then a SAUCE record: the record is read and none of it shows', () => {
-  const art = readArtFile(withSauce(`ab${A}Z`, 40, { title: 'Menu' }), 'a.msg');
+  const art = open(withSauce(`ab${A}Z`, 40, { title: 'Menu' }), 'a.msg');
   assert.deepEqual([art.cols, art.rows, art.sauce.title], [40, 1, 'Menu']);
   assert.equal(text(art).trimEnd(), 'ab');
   // With no Ctrl-A Z before it, the record still isn't read: its DataType and FileType are two byte 1s, an access code if it were.
-  assert.equal(readArtFile(withSauce('ab', 40), 'a.msg').note, '');
+  assert.equal(open(withSauce('ab', 40), 'a.msg').note, '');
 });
 
 test('codes a drawing can\'t keep are left out and counted by kind, the text after them reading on', () => {
   const art = read(`a${A}pb${A}q${A},${A};${A}.c${A}d${A}td${A}\x02e${A}!${A})f${A}~g${A}\`h${A}"menu.asc\r\ni${A}u${A}V${A}xj${A}s${A}=k`);
   assert.deepEqual([text(art, 0).trimEnd(), text(art, 1).trimEnd()], ['abcdefgh', 'ijk']);
-  assert.equal(art.note, ctrlANote({ leftOut: { pause: 2, delay: 3, dateTime: 2, access: 3, hotSpot: 2, include: 1, boardColors: 3, other: 2 }, atCodes: 0 }));
   assert.equal(art.note, 'Left out 2 pauses, 3 delays, 2 dates or times, 3 access codes, 2 hot spots, 1 included file, 3 colors of the board\'s own, and 2 other codes, which a drawing can\'t keep. An export won\'t have them.');
 });
 
@@ -153,7 +168,7 @@ test('a file of codes alone has no art', () => {
 
 test('codes that do nothing aren\'t left out, and a BinaryText says nothing was', () => {
   assert.equal(read(`a${A}z${A}\\${A}f${A}-${A}_${A}+b`).note, '');
-  assert.equal(read(`${A}s${A}pa${A}~`).note, ctrlANote({ leftOut: { pause: 1, hotSpot: 1, other: 1 }, atCodes: 0 })); // in the kinds' order
+  assert.equal(read(`${A}s${A}pa${A}~`).note, 'Left out 1 pause, 1 hot spot, and 1 other code, which a drawing can\'t keep. An export won\'t have them.'); // in the kinds' order
   const bin = readArtFile(Uint8Array.from({ length: 320 }, (_, i) => (i % 2 ? 7 : 65)), 'a.bin'); // one row of 160, no record
   assert.equal(bin.note, '');
 });
@@ -164,10 +179,33 @@ test('a code\'s own characters are never counted as an @-code', () => {
 });
 
 test('the note names what was left out by kind, and counts the @-codes', () => {
-  assert.equal(ctrlANote({ leftOut: {}, atCodes: 0 }), '');
-  assert.equal(ctrlANote({ leftOut: { delay: 16, access: 1 }, atCodes: 0 }),
+  assert.equal(read('plain').note, '');
+  assert.equal(read(`a${A},`.repeat(16) + `${A}!`).note,
     'Left out 16 delays and 1 access code, which a drawing can\'t keep. An export won\'t have them.');
-  assert.equal(ctrlANote({ leftOut: {}, atCodes: 14 }), '14 @-codes are shown as text.');
-  assert.equal(ctrlANote({ leftOut: { pause: 1 }, atCodes: 1 }),
+  assert.equal(read('@A@ '.repeat(14)).note, '14 @-codes are shown as text.');
+  assert.equal(read(`a${A}p @USER@`).note,
     'Left out 1 pause, which a drawing can\'t keep. An export won\'t have it. 1 @-code is shown as text.');
+});
+
+test('in French, the note and its counts are French, the list joined as French joins one', () => {
+  locale.value = 'fr';
+  assert.equal(read(`a${A},`.repeat(16) + `${A}!`).note,
+    'Le dessin ne garde pas : 16 délais et 1 code d\'accès. Un export ne les aura pas.');
+  assert.equal(read(`a${A}p @USER@`).note,
+    'Le dessin ne garde pas : 1 pause. Un export ne l\'aura pas. 1 code @ est affiché comme du texte.');
+  assert.equal(read(`a${A}pb${A}q${A},${A}d${A}!${A}~g${A}"x\r\nh${A}u${A}s @A@ @B@`).note,
+    'Le dessin ne garde pas : 2 pauses, 1 délai, 1 date ou heure, 1 code d\'accès, 1 zone cliquable, 1 fichier inclus, 1 couleur propre au BBS et 1 autre code. Un export ne les aura pas. 2 codes @ sont affichés comme du texte.');
+});
+
+// - and _ turn colors off only with something to turn off: blink, a background other than the basic black (one set by
+// 100 to 107, 38 or 48 is), or for -, bold. Ctrl-A's own codes and a file's escape codes alike.
+test('- and _ reset after an escape code\'s bright or true-color background, and keep a foreground alone', () => {
+  const ESC = '\x1b';
+  const colors = (art) => [0, 1].map((c) => [at(art, c).fg, at(art, c).bg]);
+  const black = cga(0), gray = cga(7);
+  assert.deepEqual(colors(read(`${ESC}[31ma${A}_b`)), [[cga(1), black], [cga(1), black]]);              // nothing to turn off
+  assert.deepEqual(colors(read(`${ESC}[31;101ma${A}_b`)), [[cga(1), cga(9)], [gray, black]]);           // a bright background
+  assert.deepEqual(colors(read(`${ESC}[31;48;2;1;2;3ma${A}-b`)), [[cga(1), '#010203'], [gray, black]]); // a true color one
+  assert.deepEqual(colors(read(`${ESC}[1;31ma${A}_b`)), [[cga(9), black], [cga(9), black]]);            // _ keeps bold
+  assert.deepEqual(colors(read(`${ESC}[1;31ma${A}-b`)), [[cga(9), black], [gray, black]]);              // - doesn't
 });
