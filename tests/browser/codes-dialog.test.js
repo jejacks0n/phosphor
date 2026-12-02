@@ -369,6 +369,20 @@ test('a second read that fails leaves the drawing as it was', async () => {
   expect([workspace.codesDialog, !!dialog(), project.kinds, chars(project, 5)]).toEqual([true, true, [], '|04Hi']);
 });
 
+// The held file changed or went away on disk since it was opened: the browser's error has no words of its own.
+test('a second read that fails with no message of its own says the file couldn\'t be opened', async () => {
+  const stores = await opened('|04Hi', 'menu.asc');
+  const { project, workspace } = stores;
+  vi.spyOn(project._artFile.file, 'arrayBuffer').mockRejectedValue(new Error('NotReadableError'));
+  await show(stores);
+  await toggle('Pipe colors');
+  await press('Read');
+  await vi.waitFor(() => expect(toastMessage.value).toBe(i18n.global.t('menu.openFailed')));
+  await nextTick();
+  const read = [...dialog().querySelectorAll('.actions button')].find((b) => b.textContent.trim() === 'Read');
+  expect([workspace.codesDialog, !!dialog(), read.disabled, project.kinds, chars(project, 5)]).toEqual([true, true, false, [], '|04Hi']);
+});
+
 test('with others in the room a row that would read again is off, and a text kind still turns on', async () => {
   const stores = await opened('|04Hi %UN', 'menu.asc');
   const { project, pinia } = stores;

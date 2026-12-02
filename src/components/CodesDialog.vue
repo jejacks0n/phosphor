@@ -74,8 +74,8 @@ async function read() {
     try {
       art = await project.readArtAgain(options);
     } catch (error) {
-      if (!error.userMessage) throw error;
-      return void toast(error.userMessage); // the drawing as it was, the dialog still open
+      // The drawing as it was, the dialog still open; a file changed or gone on disk since says nothing of its own.
+      return void toast(error.userMessage ?? t('menu.openFailed'));
     } finally {
       reading.value = false;
     }
