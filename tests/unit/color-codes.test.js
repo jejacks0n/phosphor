@@ -98,6 +98,20 @@ test('a bright background is 24 to 31', () => {
   expect(caughtUp({}, cells, 6, 2)).toEqual([{ col: 0, row: 0, text: '|25', own: false }]);
 });
 
+test('a color with no CGA index is read as 0, so every chip is a pipe and two digits', () => {
+  const cells = grid(run('ABC'), blank(3));
+  cells[0] = { ...cells[0], fg: { ...color(4), c: undefined } };
+  cells[1] = { ...cells[1], bg: { ...color(1), c: [0, 0, 170] } };
+  cells[2] = { ...cells[2], fg: { hex: '#ffffff' } };
+  const chips = caughtUp({}, cells, 3, 2);
+  expect(chips).toEqual([
+    { col: 0, row: 0, text: '|00', own: false },
+    { col: 1, row: 0, text: '|07', own: false },
+    { col: 2, row: 0, text: '|00', own: false },
+  ]);
+  for (const { text } of chips) expect(text).toMatch(/^(\|\d\d)+$/);
+});
+
 test('the chip at the end of the screen stands, and one off the grid is skipped', () => {
   const cells = grid(run('ABCDEF'), blank(6));
   expect(caughtUp(map('0,2|04 9,9|02 6,0|01 1,2|03'), cells, 6, 2)).toEqual([{ col: 0, row: 2, text: '|04', own: true }]);

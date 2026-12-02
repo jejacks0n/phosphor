@@ -75,8 +75,15 @@ function applied(colors, text) {
 function needsOf(cell) {
   if (!cell) return { bg: 0 };
   if (cell.wide === 'trail') return null;
-  const bg = ANSI_OF_DOS[cell.bg.c];
-  return showsChar(cell) && cell.char !== ' ' ? { fg: ANSI_OF_DOS[cell.fg.c], bg } : { bg };
+  const bg = pipeOf(cell.bg);
+  return showsChar(cell) && cell.char !== ' ' ? { fg: pipeOf(cell.fg), bg } : { bg };
+}
+
+// A color's pipe number. A color with no CGA index (c missing, or an [r, g, b] on a cell that isn't one of the 16) is
+// read as 0, as the .ans writer reads it, so a chip is always a | and two digits.
+function pipeOf(color) {
+  const c = Number(color.c);
+  return Number.isInteger(c) && c >= 0 && c < 16 ? ANSI_OF_DOS[c] : 0;
 }
 
 const meets = (colors, needs) => !needs || (colors.bg === needs.bg && (needs.fg === undefined || colors.fg === needs.fg));
@@ -86,7 +93,7 @@ const meets = (colors, needs) => !needs || (colors.bg === needs.bg && (needs.fg 
 export function rowTail(cells, cols, row) {
   for (let col = cols - 1; col >= 0; col--) {
     const cell = cells[row * cols + col];
-    if (cell && ((showsChar(cell) && cell.char !== ' ') || cell.bg.c !== 0)) return col + 1;
+    if (cell && ((showsChar(cell) && cell.char !== ' ') || pipeOf(cell.bg) !== 0)) return col + 1;
   }
   return 0;
 }
