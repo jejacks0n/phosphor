@@ -4,11 +4,14 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import listText from '../fixtures/plugin-list.json?raw';
+import synchronetManifest from '../../plugins/synchronet/phosphor-plugin.json?raw';
+import synchronetScript from '../../plugins/synchronet/synchronet.js?raw';
 import { HANG_KEY } from '@/plugins/hangMark';
 import { readManifest } from '@/plugins/manifest';
 import { sha256 } from '@/plugins/script';
 import { putPlugin } from '@/plugins/storage';
 import { findOffer } from '@/plugins/offer';
+import { busyMessage } from '@/composables/useBusy';
 import { usePluginStore } from '@/store/PluginStore';
 import { useWorkspaceStore } from '@/store/WorkspaceStore';
 import { ownDatabase } from '../support/socialDatabase.js';
@@ -54,23 +57,52 @@ test('a .msg with nothing installed is offered the Marketplace\'s Synchronet, th
   expect(fetched).toHaveBeenCalledTimes(1);
 });
 
-test('a list that can\'t be fetched is no offer, saying it was unreachable', async () => {
+test('a list that can\'t be fetched is no offer, saying it was unreachable; a failed list is asked for again', async () => {
+  const list = fetched.getMockImplementation();
   fetched.mockImplementation(async () => { throw new TypeError('Failed to fetch'); });
   const plugins = newStore();
   await plugins.load();
   expect(await findOffer('boat.msg', plugins)).toEqual({ kind: 'none', why: 'unreachable' });
+  expect(plugins.market.status).toBe('failed');
+
+  fetched.mockImplementation(list);
+  expect((await findOffer('boat.msg', plugins)).entries.map(({ manifest }) => manifest.id)).toEqual(['phosphor.synchronet']);
+  expect(fetched).toHaveBeenCalledTimes(2);
 });
 
-test('a plugin turned off for hanging this visit is named as hungOff, and not offered to be turned on', async () => {
-  const script = 'export default { formats: [] };';
-  const manifest = readManifest(JSON.stringify({ phosphor: 3, id: 'jane.pipes', name: 'Pipes', version: '1.0.0', author: 'Jane', script: 'pipes.js', opens: ['pip'] }));
-  await putPlugin({ id: 'jane.pipes', manifest, enabled: true, source: 'file', installedAt: 1, script, scriptHash: await sha256(script) });
-  localStorage.setItem(HANG_KEY, JSON.stringify({ pluginId: 'jane.pipes', page: 'a page long gone' }));
+test('a list already loading is waited for, under the busy note', async () => {
+  let answer;
+  const list = fetched.getMockImplementation();
+  fetched.mockImplementation((url) => new Promise((resolve) => { answer = () => resolve(list(url)); }));
+  const plugins = newStore();
+  await plugins.load();
+  const loading = plugins.loadMarket(); // the Plugins dialog's, say
+  const offering = findOffer('boat.msg', plugins);
+  await vi.waitFor(() => expect(busyMessage.value).toBe('Opening boat.msg…'));
+  expect(plugins.market.status).toBe('loading');
+  answer();
+  const offer = await offering;
+  await loading;
+  expect(offer.kind).toBe('install');
+  expect(offer.entries.map(({ manifest }) => manifest.id)).toEqual(['phosphor.synchronet']);
+  expect(fetched).toHaveBeenCalledTimes(1);
+  expect(busyMessage.value).toBe(null);
+});
+
+test('a plugin turned off for hanging this visit is named as hungOff, offered nothing, and forgotten once turned back on', async () => {
+  const manifest = readManifest(synchronetManifest);
+  await putPlugin({ id: manifest.id, manifest, enabled: true, source: 'file', installedAt: 1, script: synchronetScript, scriptHash: await sha256(synchronetScript) });
+  localStorage.setItem(HANG_KEY, JSON.stringify({ pluginId: manifest.id, page: 'a page long gone' }));
   const plugins = newStore();
   expect(plugins.hungOff).toBe(null);
   await plugins.load();
-  expect(plugins.hungOff).toBe('jane.pipes');
-  const offer = await findOffer('boat.pip', plugins);
-  expect(offer).toMatchObject({ kind: 'none', why: 'hung', record: { id: 'jane.pipes', enabled: false } });
-  expect(fetched).not.toHaveBeenCalled();
+  expect(plugins.hungOff).toBe('phosphor.synchronet');
+  const offer = await findOffer('boat.msg', plugins);
+  expect(offer).toMatchObject({ kind: 'none', why: 'hung', record: { id: 'phosphor.synchronet', enabled: false } });
+
+  // turned back on by the person, it's no longer the hung one
+  await plugins.setEnabled('phosphor.synchronet', true);
+  expect(plugins.pluginState('phosphor.synchronet')).toBe('on');
+  expect(plugins.hungOff).toBe(null);
+  plugins.dropScript('phosphor.synchronet');
 });
