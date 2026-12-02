@@ -134,19 +134,20 @@ const BLANK_FG = PALETTES.cga[7], BLANK_BG = PALETTES.cga[0];
 const indexOf = (color) => (Number.isInteger(Number(color.c)) ? Number(color.c) : 0);
 const rgbOf = (color) => {
   const [r, g, b] = Array.isArray(color.c) ? color.c : [color.r, color.g, color.b];
-  return { r, g, b };
+  return Object.freeze({ r, g, b });
 };
 
 // What a format's notes say of a drawing ({ cols, rows, cells, iceColors }, cells its steady cells one after another, the
-// characters as text), under the hang mark: up to 4 words. None when it has no notes, or when it fails: then it's kept
-// on its plugin's row and nothing is said, as the dialog shows no note.
+// characters as text, every row, cell and color frozen), under the hang mark: up to 4 words. None when it has no notes,
+// or when it fails: then it's kept on its plugin's row and nothing is said, as the dialog shows no note (Phosphor's own
+// error, which isn't the plugin's, is warned of in the console).
 export function formatNotes(format, { cols, rows, cells, iceColors }, plugins) {
   const { notes, colors } = format.def.write;
   if (!notes) return [];
   const colorOf = colors === 'any' ? rgbOf : indexOf;
   const lines = Array.from({ length: rows }, (_, row) => Object.freeze(Array.from({ length: cols }, (_, col) => {
     const cell = cells[row * cols + col];
-    return { char: cell?.char ?? ' ', fg: colorOf(cell?.fg ?? BLANK_FG), bg: colorOf(cell?.bg ?? BLANK_BG) };
+    return Object.freeze({ char: cell?.char ?? ' ', fg: colorOf(cell?.fg ?? BLANK_FG), bg: colorOf(cell?.bg ?? BLANK_BG) });
   })));
   try {
     return run(plugins, 'plugins.errors.formatNotes', format, '', () => {
@@ -155,7 +156,8 @@ export function formatNotes(format, { cols, rows, cells, iceColors }, plugins) {
       if (!words || words.length > MOST_NOTES || !words.every((said) => plainText(said) && said.length <= MOST_WORDS)) throw new FormatError('notes');
       return words.filter(Boolean);
     });
-  } catch {
+  } catch (error) {
+    if (isAppError(error)) console.warn('A format\'s notes ran into Phosphor\'s own error', error); // a plugin's failure is on its row
     return [];
   }
 }

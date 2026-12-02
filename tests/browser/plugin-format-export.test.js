@@ -292,10 +292,12 @@ test('exportFile(ref) delivers name.pip with the bytes the hooks wrote, under th
 test("a writer that writes 300 as a byte fails: said in the dialog, nothing delivered, and kept on its plugin's row", async () => {
   const { project } = await drawing({ write: { start: (out) => out.bytes(300) } });
   const sent = delivering(project);
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
   const modal = mountModal();
   await pick(modal, 'Pipes');
   await submit(modal, project);
   const words = t('plugins.errors.formatWrite', { name: 'Pipes', message: t('plugins.errors.scriptShape', { field: 'out' }) });
+  expect(warn).toHaveBeenCalledWith('Could not export', expect.objectContaining({ userMessage: words }));
   expect(modal.querySelector('.note.problem').textContent).toBe(words);
   expect(sent).toEqual([]);
   expect(usePluginStore(pinia).problems[ID]).toBe(words);
