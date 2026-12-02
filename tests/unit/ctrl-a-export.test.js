@@ -1,16 +1,18 @@
-// A drawing written as a Synchronet Ctrl-A file, byte for byte.
+// A drawing written as a Synchronet Ctrl-A file, byte for byte, through the official Synchronet plugin's format
+// (plugins/synchronet), read as an install reads it; and the note its Export dialog shows.
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { AnsiFile } from '../../src/lib/AnsiFile.js';
-import { CTRL_A } from '../../src/lib/CtrlA.js';
+import { readScript } from '../../src/plugins/script.js';
 import { buildCell } from '../../src/lib/Cells.js';
 import { PALETTES } from '../../src/lib/ColorUtils.js';
 import { readSauce } from '../../src/lib/Sauce.js';
 
+const format = readScript({ default: (await import('../../plugins/synchronet/synchronet.js')).default }, 3).formats[0];
 const A = '\x01';
 const SAUCE = { title: 'Phosphor tests', author: 'Test Author', group: 'Test Group', date: '20261024', fontName: 'IBM VGA', use9pxFont: false, comments: [] };
 const cell = (char, fg, bg) => buildCell(PALETTES.cga[bg], PALETTES.cga[fg], char, 'ansi'); // top -> bg, bottom -> fg
-const bytesOf = async (cols, rows, cells, opts) => new Uint8Array(await new AnsiFile(cols, rows, cells).toBlob({ format: CTRL_A.write, sauce: false, ...opts }).arrayBuffer());
+const bytesOf = async (cols, rows, cells, opts) => new Uint8Array(await new AnsiFile(cols, rows, cells).toBlob({ format: format.write, sauce: false, ...opts }).arrayBuffer());
 const str = (bytes) => Array.from(bytes, (b) => String.fromCharCode(b)).join('');
 
 test('colors are written as Ctrl-A codes only where they change, each row ending N and CR LF', async () => {
@@ -46,4 +48,18 @@ test('with SAUCE: Ctrl-A Z, then a record of the ASCII type', async () => {
   assert.equal(bytes[end + 2], 0x1a);
   const sauce = readSauce(bytes);
   assert.deepEqual([sauce.dataType, sauce.fileType, sauce.width, sauce.height], [1, 0, 3, 1]);
+});
+
+// An older board ignores the bright-background code, so with iCE colors on a bright background shows plain there.
+// notes gets the cells as the export writes them, each color a CGA index.
+test('the note on bright backgrounds: only with iCE colors on and a background of 8 to 15, in the language asked', () => {
+  const drawing = (bg, iceColors, language = 'en') => ({ cols: 1, rows: 1, cells: [[{ char: 'x', fg: 7, bg }]], iceColors, language });
+  assert.deepEqual(format.write.notes(drawing(12, true)), ['An older Synchronet board ignores the bright-background code, so this drawing\'s bright backgrounds show as plain ones there.']);
+  assert.deepEqual(format.write.notes(drawing(12, true, 'fr')), ['Un ancien BBS Synchronet ignore le code de fond clair : les fonds clairs de ce dessin y apparaissent comme des fonds ordinaires.']);
+  assert.deepEqual(format.write.notes(drawing(12, false)), []);
+  assert.deepEqual(format.write.notes(drawing(4, true)), []);
+});
+
+test('the format is named in English and French, and opens and exports .msg and .asc', () => {
+  assert.deepEqual([format.id, format.name, format.extensions], ['ctrl-a', { en: 'Synchronet Ctrl-A', fr: 'Synchronet Ctrl-A' }, ['msg', 'asc']]);
 });
