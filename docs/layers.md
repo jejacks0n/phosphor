@@ -1347,7 +1347,7 @@ the cursor, as one undo step, without leaving Edit Mode.
   after, unless together they aren't one Phosphor can keep. **Add a code** (**Alt+K**, Option+K on a
   Mac) places a new one: at the cursor while you type, or on the next cell you click (**Escape** calls it off), turning
   the drawing's codes on and showing them first. Its box takes either kind: a Ctrl-A code's character (or its `^A`
-  form), or a code like `@ALIAS@`, which is typed into the art from that cell, as the Type tool types it, in one undo
+  form), or a code like `@ALIAS@`, which is typed into the art from that cell, as Edit Mode types it, in one undo
   step (when the row has no room for it from there, it says so and types nothing). Left empty, it adds nothing. A chip follows its cell, on the layer that holds the cell, when typing
   shifts its row (Insert mode, **Backspace**, **Delete**), when a line or column is inserted or deleted, and through
   **Crop**, as part of that edit's undo step; one pushed past a row's end goes to the start of the next row, and the
