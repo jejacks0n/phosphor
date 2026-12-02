@@ -117,25 +117,31 @@ hash addresses instead, and the desktop app always has them. The end-to-end test
   tests are the `desktop-*` files in `tests/unit`, `tests/browser` (the `browser-desktop` project) and `tests/e2e`.
 - Plugins ([docs/plugins.md](docs/plugins.md)): `src/plugins/` (`manifest.js`, a stranger's `phosphor-plugin.json` read
   into a clean manifest, and the color slots; `zip.js` and `package.js`, a folder, a `.zip` or a lone manifest read into
-  the manifest and the script it names; `script.js`, a script's export read into clean solvers, brushes, shapes and
-  filters; `icon.js`, a brush's or shape's SVG icon read and rebuilt, so none of a stranger's markup reaches the page;
-  `solvers.js`, the registry of a script's parts (its solvers, brushes, shapes and filters by ref), the layer's options
-  and the stand-ins; `filters.js`, a filter's values as a drawing keeps them (`filterOptions`) and the settings column's
-  groups; `hangMark.js`, the mark a script leaves while it runs, so a plugin that froze the page starts off next time;
-  `words.js`, a plugin's words by language shown in the app's language (`shownWords`; `readWords`, which reads them, is in
-  `manifest.js` beside `plainText`); `themes.js`, a theme value naming a plugin's theme, what it resolves to, the copy kept for `index.html`'s first paint,
+  the manifest and the script it names; `script.js`, a script's export read into clean solvers, brushes, shapes, filters
+  and formats; `icon.js`, a brush's or shape's SVG icon read and rebuilt, so none of a stranger's markup reaches the
+  page; `solvers.js`, the registry of a script's parts (its solvers, brushes, shapes, filters and formats by ref), the
+  layer's options and the stand-ins; `filters.js`, a filter's values as a drawing keeps them (`filterOptions`) and the
+  settings column's groups; `formats.js`, the formats on offer and the extensions they add, the wait for the plugins'
+  first load before a file is asked about (`formatsReady`), which format claims a file, the file read and the drawing
+  written through it, and the Export dialog's palette refusal and notes; `hangMark.js`, the mark a script leaves while
+  it runs, so a plugin that froze the page starts off next time; `words.js`, a plugin's words by language shown in the
+  app's language (`shownWords`; `readWords`, which reads them, is in `manifest.js` beside `plainText`); `themes.js`, a
+  theme value naming a plugin's theme, what it resolves to, the copy kept for `index.html`'s first paint,
   `?plugins=off`; `storage.js`, the IndexedDB records), `src/lib/PluginSolve.js` (a plugin solver's passes in
   JavaScript, the reference its shader must agree with; its shader's side is in `src/lib/ShapeMatcher.js`, and the
-  agreement check in `src/document/Renderer.js`), `src/tools/pluginBrush.js` (a plugin brush as a tool, and a stroke's
-  `paint`), `src/tools/pluginTool.js` (what a plugin's brushes and shapes share: their options in the toolbar, the hang
-  mark on a first call, a failure said), the Shape tool's plugin shapes in `src/tools/vshape.js`, the plugin brushes
-  beside the built-in tools in `src/tools/index.js` (`pluginTools`), a filter's passes in `src/lib/WebGLProcessor.js`
-  (after the effects, before the color sliders), `src/store/PluginStore.js` (installed plugins, the themes on offer,
-  Reload, Follow file and Allow, and the Marketplace's list and installs from it); the Marketplace: `listing.js` (a
-  listing's rules: the wiki's links, reading `plugins.json`, raw URLs, what a card's button is), `hash.js` (sha256) and
-  `market.js` (the page's fetches, hash-checked), `desktop/pluginList.js` (the desktop main process's two fetches:
-  phosphor.work's list and raw GitHub only), `scripts/plugin-list.mjs` (builds `plugins.json` in CI, in
-  `.github/workflows/deploy.yml` for next and `.github/workflows/desktop.yml` for a release, and refreshed by `.github/workflows/plugin-list.yml`),
+  agreement check in `src/document/Renderer.js`), `src/lib/Terminal.js` (the terminal Phosphor's art reader and a
+  format's `code` share, and the frozen face a format is handed), `src/lib/FormatError.js` (a format's bad call or
+  answer, at its field), a format read in `src/lib/ArtFile.js` and written by `CellWriter` in `src/lib/AnsiFile.js`,
+  `src/tools/pluginBrush.js` (a plugin brush as a tool, and a stroke's `paint`), `src/tools/pluginTool.js` (what a
+  plugin's brushes and shapes share: their options in the toolbar, the hang mark on a first call, a failure said), the
+  Shape tool's plugin shapes in `src/tools/vshape.js`, the plugin brushes beside the built-in tools in
+  `src/tools/index.js` (`pluginTools`), a filter's passes in `src/lib/WebGLProcessor.js` (after the effects, before the
+  color sliders), `src/store/PluginStore.js` (installed plugins, the themes on offer, Reload, Follow file and Allow, and
+  the Marketplace's list and installs from it); the Marketplace: `listing.js` (a listing's rules: the wiki's links,
+  reading `plugins.json`, raw URLs, what a card's button is), `hash.js` (sha256) and `market.js` (the page's fetches,
+  hash-checked), `desktop/pluginList.js` (the desktop main process's two fetches: phosphor.work's list and raw GitHub
+  only), `scripts/plugin-list.mjs` (builds `plugins.json` in CI, in `.github/workflows/deploy.yml` for next and
+  `.github/workflows/desktop.yml` for a release, and refreshed by `.github/workflows/plugin-list.yml`),
   `src/components/PluginMarket.vue` (the Marketplace tab) and the fixture list `tests/fixtures/plugin-list.json` (the
   dev server answers `/plugins.json` with it, and its plugins' files at `/dev-raw/`, in raw GitHub's place, from
   `vite.config.js`'s `devRawFile`), `src/components/PluginsDialog.vue`, `src/components/SolverOptions.vue` (a solver's
@@ -145,14 +151,18 @@ hash addresses instead, and the desktop app always has them. The end-to-end test
   plugin brings. A plugin solver is a kind of By shape, with the rule R12 in [docs/model.md](docs/model.md); a plugin
   brush's paint follows R5 there. Its tests are the `plugin-*` files and `solver-options.test.js` in `tests/unit` and
   `tests/browser` (a brush's in `plugin-brush.test.js`, a shape's in `plugin-shape.test.js`, a filter's in
-  `plugin-filters.test.js` and `plugin-filter-gpu.test.js`, an icon's in `tests/unit/plugin-icon.test.js`, the four
-  examples' in `tests/browser/plugin-examples.test.js`; Synchronet's format in `ctrl-a-file.test.js`,
-  `ctrl-a-export.test.js` and `art-file-round-trip.test.js` in `tests/unit` and `ctrl-a-export.test.js` in
-  `tests/browser`), `tests/browser/plugins-dialog.test.js` and
-  `tests/e2e/plugins.spec.js`, with the official plugins in `plugins/` (Midnight, OLED and BBS, dark themes, OLED's background pure black, BBS's colors the 16 CGA ones and its fonts IBM's VGA; Rain, a light one; Outlines, a solver; Smear, a
-  brush; Superformula, a shape; Aberration, a filter; and Synchronet, a format, `plugins/synchronet/`, which opens and
-  exports Synchronet Ctrl-A `.msg` and `.asc` files, Phosphor itself having none; they aren't in the app's build, and people install them from
-  the Marketplace) and, in `tests/fixtures/plugins/`, `outlines.zip`, as GitHub makes one.
+  `plugin-filters.test.js` and `plugin-filter-gpu.test.js`, a format's in `plugin-formats.test.js` and
+  `plugin-format-export.test.js`, an icon's in `tests/unit/plugin-icon.test.js`, the examples' in
+  `tests/browser/plugin-examples.test.js`; the reading and writing through a format in `format-reader.test.js` and
+  `format-writer.test.js`, the terminal's face in `terminal-face.test.js` and a window's extensions in
+  `desktop-openable.test.js`, in `tests/unit`; Synchronet's format in `ctrl-a-file.test.js`, `ctrl-a-export.test.js` and
+  `art-file-round-trip.test.js` in `tests/unit` and `ctrl-a-export.test.js` in `tests/browser`),
+  `tests/browser/plugins-dialog.test.js` and `tests/e2e/plugins.spec.js`, with the official plugins in `plugins/`
+  (Midnight, OLED and BBS, dark themes, OLED's background pure black, BBS's colors the 16 CGA ones and its fonts IBM's
+  VGA; Rain, a light one; Outlines, a solver; Smear, a brush; Superformula, a shape; Aberration, a filter; and
+  Synchronet, a format, `plugins/synchronet/`, which opens and exports Synchronet Ctrl-A `.msg` and `.asc` files,
+  Phosphor itself having none; they aren't in the app's build, and people install them from the Marketplace) and, in
+  `tests/fixtures/plugins/`, `outlines.zip`, as GitHub makes one.
 - Issue reports: a bug report to the developer from a pre-release build, never to be confused with SOCIAL's reports of
   a person or a room (`ReportDialog.vue`). `src/lib/buildStage.js` (which builds are an alpha or a beta: package.json's
   version, or running on next), `src/components/BetaBanner.vue` (the small screen under the settings panel's logo),

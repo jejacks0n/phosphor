@@ -29,7 +29,7 @@ the language.
 - **Replacing**: installing a plugin you already have asks "Replace Midnight 1.2.0 with 1.3.0?". The new version keeps
   the old one's On or Off.
 - **On and Off**: each plugin has a switch. A plugin that's off keeps its place in the list, but nothing of it is
-  offered: its themes, solvers, brushes, shapes and filters.
+  offered: its themes, solvers, brushes, shapes, filters and formats.
 - **The trash can** (Remove) asks first ("Remove Midnight?"), then forgets the plugin.
 
 If the theme you're using belongs to a plugin you switch off or remove, or to a new version that no longer has it,
