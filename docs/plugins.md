@@ -1039,8 +1039,9 @@ every palette.
 
 `notes(drawing)` gets `{ cols, rows, cells, iceColors, language }`, frozen, each row, cell and color in it too. `cells`
 is rows of `{ char, fg, bg }`, the cells as the export writes them, a color being a palette index for `'cga'` and
-`'vga'` and `{ r, g, b }` for `'any'`. It's called when the format is picked, unless the palette is refused, and answers a list of at most 4 notes, each plain
-text, 300 characters at most (`[]` for none). Each shows as a note of its own.
+`'vga'` and `{ r, g, b }` for `'any'`. It's called when the format is picked, and again when the language, the palette,
+iCE colors or the cells change while it is, unless the palette is refused, and answers a list of at most 4 notes, each
+plain text, 300 characters at most (`[]` for none). Each shows as a note of its own.
 
 A plugin's formats show in the Export dialog after Phosphor's own still formats, each with a PLUGIN chip, and "From the
 plugin" and the plugin's name under it. Picked, it brings what its `write` says:
