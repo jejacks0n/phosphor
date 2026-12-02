@@ -8,7 +8,7 @@ const plugins = new URL('../../plugins/', import.meta.url);
 
 test('OFFICIAL_OPENS is the union of every official manifest\'s opens, sorted, each once', () => {
   const union = readdirSync(plugins, { withFileTypes: true }).filter((d) => d.isDirectory()).flatMap((d) => {
-    try { return JSON.parse(readFileSync(new URL(`${d.name}/phosphor-plugin.json`, plugins), 'utf8')).opens ?? []; } catch { return []; }
+    return JSON.parse(readFileSync(new URL(`${d.name}/phosphor-plugin.json`, plugins), 'utf8')).opens ?? [];
   });
   assert.deepEqual([...OFFICIAL_OPENS], [...new Set(union)].sort());
   assert.ok(OFFICIAL_OPENS.includes('msg'));
