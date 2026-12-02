@@ -25,8 +25,7 @@ under Unreleased.
   Phosphor's own.
 - A plugin can give its words in more than one language: its name, description and preview, its themes' names, and the
   names, options and choices of what its script adds. Phosphor shows the words for the language it's shown in, else
-  the plugin's first, and changes them when the language changes; the Plugins dialog and the Marketplace sort by the
-  name shown.
+  the plugin's first, and changes them when the language changes; the Marketplace sorts by the name shown.
 
 ### Changed
 

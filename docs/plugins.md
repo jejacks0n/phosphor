@@ -17,7 +17,10 @@ rest of the visit. The dialog is 860 pixels wide, and on a screen 700 pixels wid
 
 **Installed** lists each plugin you have: its name and version, who made it, what it adds ("1 theme", and once its
 script is loaded "1 solver", "1 brush", "1 shape", "1 filter" or "1 format"), its homepage, its description, and a line saying where
-it came from ("From a folder", "From the marketplace"). An Official badge marks Phosphor's own.
+it came from ("From a folder", "From the marketplace"). An Official badge marks Phosphor's own. The plugins are in the
+order of their names, a name in several languages ([Words by language](#words-by-language)) by its first: that order
+is the Plugins dialog's order, which formats are asked in and brushes take their places in, and it doesn't change with
+the language.
 
 - **Install from a file…** asks for a `.zip` or a `phosphor-plugin.json`.
 - **Install from a folder…** asks for a folder.
@@ -287,11 +290,13 @@ Every word a plugin shows may be a plain string, or an object of languages, each
 - **Each language's words** keep the field's own rules: plain text (below), the field's length, a preview's three lines.
 - **What's shown:** the words of the language Phosphor is shown in, else those of a language that shares its first part
   (`fr` for `fr-CA`, `fr-CA` for `fr`), else the first given. Phosphor shows them again in the new language when it
-  changes, the Plugins dialog's rows and the Marketplace's cards sorted again by the names shown.
+  changes. The Marketplace's cards are sorted again by the names shown; the Plugins dialog's order stays that of the
+  first language's names, so which format is asked first, and a brush's place, don't change with the language.
 - **What a drawing keeps:** a name kept with a drawing (a solver's and its plugin's, a filter's, for a drawing opened
   where the plugin isn't) is the one shown when it was kept, one string. The file holds no languages.
 - **Level 3:** a plugin that gives any words this way names `"phosphor": 3`. Below it, an object is refused at its
-  field ("The manifest's “name” is missing or isn't right."), as a Phosphor from before level 3 would refuse it.
+  field ("The manifest's “name” is missing or isn't right.", or in a script "The plugin's script has a problem at
+  “brushes[0].name”."), as a Phosphor from before level 3 would refuse it.
 
 Words a script builds while it runs are its own: a format's refusal from `claims`, `end`'s `note` and `notes`. It's handed
 the language Phosphor is shown in (`file.language`, `info.language`, the argument's `language`) and builds them in it;

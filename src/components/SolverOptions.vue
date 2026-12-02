@@ -40,7 +40,7 @@ function pick(option, value) {
       >
         <input
             v-for="color in colorsAfter(option)" :id="idOf(color)" :key="color.id" type="color"
-            :aria-label="color.name" :title="color.name" :value="props.values[color.id]"
+            :aria-label="shownWords(color.name)" :title="shownWords(color.name)" :value="props.values[color.id]"
             @input="set(color, $event.target.value)" @change="emit('commit', {})"
         >
       </RangeField>

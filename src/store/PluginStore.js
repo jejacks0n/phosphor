@@ -11,7 +11,7 @@ import { effectScope, toRaw, watch } from 'vue';
 import { defineStore } from 'pinia';
 import { t, locale } from '@/i18n';
 import { readManifest, keptManifest, ManifestError } from '@/plugins/manifest';
-import { shownWords } from '@/plugins/words';
+import { shownWords, firstWords } from '@/plugins/words';
 import { themeRef, pluginOfTheme, pluginsOff } from '@/plugins/themes';
 import { solverFor, filterFor, pluginOfSolver, allOf, registerScript, unregisterScript, onSolverFailure, onSolverFault, onShaderOff, onFilterFailure, registeredHash } from '@/plugins/solvers';
 import { readPackage, folderStamp } from '@/plugins/package';
@@ -90,8 +90,8 @@ function keepTimer(store) {
 }
 
 // One listener for the active store: a new Pinia (a test, mostly) takes over rather than adding another. It hears the
-// solvers' and filters' failures, and a change of language, which sorts the plugins by their names in it and shows the
-// scripts' parts in it (refreshScripts; no script runs again).
+// solvers' and filters' failures, and a change of language, which shows the scripts' parts in it (refreshScripts; no
+// script runs again). The plugins' order doesn't change with it (byName).
 let stopListening = null;
 const nameOf = (found, ref) => shownWords(found?.def.name) ?? ref;
 function listen(store) {
@@ -119,10 +119,7 @@ function listen(store) {
   // in a scope of its own: a load made while a component mounts (the Plugins dialog's) would tie it to that component,
   // and it would stop when the dialog closed
   const scope = effectScope(true);
-  scope.run(() => watch(locale, () => {
-    store.plugins = [...store.plugins].sort(byName);
-    store.refreshScripts();
-  }));
+  scope.run(() => watch(locale, () => store.refreshScripts()));
   stops.push(() => scope.stop());
   stopListening = () => stops.forEach((stop) => stop());
 }
@@ -172,8 +169,9 @@ async function readRecords(store, first) {
 // Each loadMarket's turn: only the latest one's answer is taken.
 let marketLoads = 0;
 
-// By the name shown in the app's language (shownWords), sorted again when the language changes (listen).
-const byName = (a, b) => shownWords(a.manifest.name).localeCompare(shownWords(b.manifest.name)) || a.id.localeCompare(b.id);
+// By name, in the plugin's first language (its fallback, firstWords), so the order (the Plugins dialog's, which formats
+// are asked in and brushes take their slots and keys in) is the same whatever language the app is shown in.
+const byName = (a, b) => firstWords(a.manifest.name).localeCompare(firstWords(b.manifest.name)) || a.id.localeCompare(b.id);
 
 export const usePluginStore = defineStore('plugins', {
   state: () => ({
@@ -265,7 +263,6 @@ export const usePluginStore = defineStore('plugins', {
     // ponytail: a change made while a load is reading is overwritten by what it read; count loads if that ever bites.
     // Two loads at once may import one script twice (harmless: its solvers are registered once more).
     load() {
-      listen(this); // a theme-only plugin is sorted again when the language changes too
       const first = !firstLoads.has(this);
       const loading = readRecords(this, first);
       if (first) firstLoads.set(this, loading.catch(() => {}));
