@@ -8,14 +8,10 @@ import { PALETTES } from './ColorUtils.js';
 import { MAX_CELLS, MAX_COLS, MAX_LINES } from './Cells.js';
 import { t } from '@/i18n';
 import { formatNumber } from '@/i18n/format';
+import { FormatError } from './FormatError.js';
 
 // A format's call that was wrong (a bad argument), as opposed to Phosphor's own words below.
-export class FormatError extends Error {
-  constructor(field) {
-    super(field);
-    this.field = field;
-  }
-}
+export { FormatError };
 
 // An error the reader or terminal raised with its own words (too big, empty). Kept here, so a stranger's code can't make one.
 const APP_ERRORS = new WeakSet();

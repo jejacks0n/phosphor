@@ -1,6 +1,6 @@
 // The document as a whole: a new image or blank canvas, opening and saving .pho projects (and opening older .phosphor ones),
 // exporting .ans, .utf8ans and .png, the filename, and what counts as saved.
-import { t } from '@/i18n';
+import { locale, t } from '@/i18n';
 import { EMPTY_BASE } from '@/document/baseRecords.js';
 import { layersFromOld, savedLayers, legacySlots, keyLayer, withChars } from '@/document/layerInfo.js';
 import PaintLayer from '@/document/PaintLayer.js';
@@ -799,7 +799,7 @@ export const documentActions = {
       const cells = this.steadyCells(); // without iCE colors, as the ANSI view shows them
       if (format) {
         return writeArt(format, `${filename}.${extension}`, options, (write, values) => new AnsiFile(this.cols, lines, cellsAs(cells, this.drawingFont, write.text === 'utf8' ? 'text' : 'bytes'))
-          .toBlob({ format: write, iceColors: this.sauceIceColors, sauce: sauce && !!write.sauce && this.sauceFields(), options: values }), plugins);
+          .toBlob({ format: write, iceColors: this.sauceIceColors, sauce: sauce && !!write.sauce && this.sauceFields(), options: values, language: locale.value }), plugins);
       }
       if (id === 'txt') return new Blob([`${selectionText(cellsAs(cells, this.drawingFont, 'text'), this.cols, { c0: 0, r0: 0, c1: this.cols - 1, r1: lines - 1 })}\n`], { type: 'text/plain;charset=utf-8' });
       return (id === 'png'
