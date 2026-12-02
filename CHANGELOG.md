@@ -21,6 +21,8 @@ under Unreleased.
   open picker offers them while the plugin is on. One that writes is in the Export dialog after Phosphor's own, with a
   PLUGIN chip, its notes and options, and in the command list. A file a format can't open says why, and a format that
   fails is said and marked on its plugin's row. Formats work in rooms. The Plugins dialog counts them ("1 format").
+  In the desktop app, File > Open, Open Recent and a drop take a format's extensions; a double-click stays
+  Phosphor's own.
 
 ### Changed
 

@@ -18,7 +18,7 @@ import process from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createRoomService } from './roomService.js';
 import { reachableAddresses } from './addresses.js';
-import { OPENABLE, filesIn, isOpenable, projectPath, recentFiles, saveBox, userDataPath, writeWhole } from './files.js';
+import { OPENABLE, extraExtensions, filesIn, isOpenableIn, projectPath, recentFiles, saveBox, userDataPath, writeWhole } from './files.js';
 import { REPO, menuTemplate } from './menu.js';
 import { clipboardParts } from './clipboard.js';
 import { cascade, fileTarget, leave } from './windows.js';
@@ -58,7 +58,7 @@ const launchFiles = [];   // files to open (double-clicked, on the command line)
 // commands for it until then), claimed (a file is on its way to it, until its page says it has a drawing), leaving (a
 // quit or its close has asked and handed over: it goes without asking again), closing (its close asking, while it
 // does), handingOver (its page told of the quit, until it says it's ready or the window closes), ready (that promise's
-// resolve) }.
+// resolve), openable (the extra extensions its plugins' formats open) }.
 const windows = new Map();
 const focusOrder = [];   // the windows' ids, the last focused last
 const entryOf = (event) => windows.get(event.sender.id);
@@ -281,7 +281,7 @@ function deliver(file, { focusedId = focusedEntry()?.id } = {}) {
 // in another window (this one has a drawing, or another has the file open). A window without a drawing takes what it
 // picked itself, whether or not a file was on its way to it.
 async function openFile(entry) {
-  const { canceled, filePaths } = await dialog.showOpenDialog(entry.win, { properties: ['openFile'], filters: [{ name: labels?.openableFiles ?? 'Phosphor', extensions: OPENABLE }] });
+  const { canceled, filePaths } = await dialog.showOpenDialog(entry.win, { properties: ['openFile'], filters: [{ name: labels?.openableFiles ?? 'Phosphor', extensions: [...OPENABLE, ...entry.openable] }] });
   const file = !canceled && filePaths[0];
   if (!file) return null;
   const target = targetOf(file, entry.id);
@@ -293,8 +293,8 @@ async function openFile(entry) {
 // A file dropped on a window with a drawing, to open elsewhere: the window that has it open comes forward, otherwise a
 // new window opens with it (never the window that asked, which has a drawing). False for a path that isn't a file
 // Phosphor opens.
-function openInWindow(_entry, file) {
-  if (typeof file !== 'string' || !isOpenable(file) || !statSync(file, { throwIfNoEntry: false })?.isFile()) return false;
+function openInWindow(entry, file) {
+  if (typeof file !== 'string' || !isOpenableIn(file, entry.openable) || !statSync(file, { throwIfNoEntry: false })?.isFile()) return false;
   deliver(file, { focusedId: null });
   return true;
 }
@@ -360,7 +360,7 @@ function openWindow({ files = [] } = {}) {
     },
   });
   const { id } = win.webContents;
-  const entry = { id, win, secret: randomBytes(32).toString('base64url'), service: null, menuState: { ...IDLE }, title: 'Phosphor', file: null, filesReady: false, pending: files.map((file) => ({ file })), claimed: files.length > 0 };
+  const entry = { id, win, secret: randomBytes(32).toString('base64url'), service: null, menuState: { ...IDLE }, title: 'Phosphor', file: null, filesReady: false, openable: [], pending: files.map((file) => ({ file })), claimed: files.length > 0 };
   windows.set(id, entry);
   focusOrder.push(id);
   win.webContents.setWindowOpenHandler(({ url }) => {
@@ -463,6 +463,8 @@ else {
   handle('phosphor:set-menu', setMenu);
   handle('phosphor:open-file', openFile);
   handle('phosphor:open-in-window', openInWindow);
+  // The extensions this window's plugins' formats add to what File > Open takes, kept for this window only.
+  handle('phosphor:set-openable', (entry, list) => { entry.openable = extraExtensions(list); });
   handle('phosphor:save-project', saveProject);
   handle('phosphor:releases', () => releases());
   // The Plugins dialog's marketplace: the list from phosphor.work (next.phosphor.work's for an alpha) and a listed plugin's files from raw GitHub.

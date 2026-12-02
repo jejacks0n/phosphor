@@ -66,6 +66,9 @@ files at once get a window each. A project that's already open in a window bring
 opening a second copy. On the start screen, a recent drawing that's open in another window is dimmed and says **In another
 window**, and can't be opened again until that window closes it.
 
+The extensions a window's plugins' formats add open with Open…, Open Recent and a file dropped on the window, but a
+double-click is still only Phosphor's own files: the system doesn't know a plugin's extensions.
+
 A file dropped on a window with a drawing asks what to do with it: **Add to this drawing**, or **Open in a new
 window**, which leaves your drawing as it was. Open in a new window is offered in a room too, even while you're
 drawing in someone else's. A project dropped on a drawing goes to a new window without asking, and so does a picture

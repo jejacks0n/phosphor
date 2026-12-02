@@ -14,6 +14,14 @@ export const userDataPath = (appData, env) => env.PHOSPHOR_USER_DATA || path.joi
 // Pictures, projects, SVGs and art files (src/lib/ArtFile.js's ART_EXTENSIONS), as the page opens them.
 export const OPENABLE = ['pho', 'phosphor', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'avif', 'svg', 'ans', 'utf8ans', 'asc', 'msg', 'txt', 'nfo', 'diz', 'xb', 'bin'];
 export const isOpenable = (file) => OPENABLE.includes(path.extname(file).slice(1).toLowerCase());
+// A window's own extra extensions (a plugin's formats, sent by its page): what's an extension (the manifest's rule), at
+// most 64, each once. A page is untrusted here, so anything else is dropped.
+export const MOST_EXTRA = 64;
+export const extraExtensions = (list) => (Array.isArray(list)
+  ? [...new Set(list.filter((ext) => typeof ext === 'string' && /^[a-z0-9]{1,10}$/.test(ext)))].slice(0, MOST_EXTRA)
+  : []);
+// Whether a path opens in a window whose plugins add `extra`.
+export const isOpenableIn = (file, extra = []) => isOpenable(file) || extra.includes(path.extname(file).slice(1).toLowerCase());
 // The form Save writes over: a .pho. An opened .phosphor or renamed .png project isn't written over; Save asks beside it.
 export const isProject = (file) => path.extname(file).toLowerCase() === '.pho';
 

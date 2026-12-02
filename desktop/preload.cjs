@@ -47,6 +47,8 @@ contextBridge.exposeInMainWorld('phosphorDesktop', {
     onOpenedFile = cb;
     ipcRenderer.send('phosphor:files-ready');
   },
+  // The extensions this window's plugins' formats open, beyond Phosphor's own; the main process checks them.
+  setOpenable: (extensions) => ipcRenderer.invoke('phosphor:set-openable', extensions),
   openFile: () => ipcRenderer.invoke('phosphor:open-file'),
   // A file dropped on the page, opened in a new window (or the window that has it, brought forward). False for one
   // with no path on this computer.
