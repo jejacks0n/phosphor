@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readArtFile } from '@/lib/ArtFile.js';
 import { FormatError, Terminal, isAppError } from '@/lib/Terminal.js';
+import { CP437 } from '@/lib/Cp437.js';
 
 const ESC = '\x1b';
 const WIDTH = 80;
@@ -111,6 +112,15 @@ describe('the face refuses what it can not mean', () => {
 
   it('put takes one grapheme of several code points', () => {
     withFace((f) => { f.put('e\u0301'); expect(f.col).toBe(1); });
+  });
+
+  it("a CP437 terminal's put refuses a character wider than a cell, and takes every CP437 glyph; UTF-8's takes it at two", () => {
+    const cp437 = new Terminal({ width: WIDTH, cp437: true }).face();
+    for (const wide of ['中', '😀']) expect(() => cp437.put(wide)).toThrow(expect.objectContaining({ field: 'terminal', constructor: FormatError }));
+    expect(cp437.col).toBe(0);
+    for (const glyph of CP437.slice(1)) cp437.put(glyph); // byte 0 is a space here, and so is 255's no-break space
+    expect([cp437.row, cp437.col]).toEqual([3, 15]);
+    withFace((f) => { f.put('中'); expect(f.col).toBe(2); });
   });
 
   it('a control character is refused by put, and a face is frozen', () => {

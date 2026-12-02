@@ -976,7 +976,8 @@ useful.
 
 - Where it is: `col`, `row`, `width` (0 where lines don't wrap) and `wrapping`: the last column was just written, and the
   next character goes on a new line. Ctrl-A's `^A/` needs that to know whether it starts one.
-- `put(char)`: one character at the cursor, wrapping as the width says. It takes exactly one character and no control code.
+- `put(char)`: one character at the cursor, wrapping as the width says. It takes exactly one character and no control
+  code. In a file read as CP437, where every character is one column, a wider one (中, an emoji) is refused too.
 - `sgr(...numbers)`: colors and attributes as the numbers of an ANSI escape code, read exactly as `ESC[…m` is: 0, 1, 5,
   7, 22, 25, 27, 30 to 37, 39, 40 to 47, 49, 90 to 97 and 100 to 107, and 38 or 48 with `5;n` or `2;r;g;b`.
 - `colors()` gives the current colors as a frozen snapshot, `{ bold, blink, inverse, fg, bg }`: `bold`, `blink` and
