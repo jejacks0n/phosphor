@@ -281,16 +281,16 @@ export function forgetPastEdge(project) {
 }
 
 // A kept code follows the cell it comes before when an edit shifts the cells of the layer in use (docs/layers.md, Codes):
-// move(codes, own, good) is the map after (src/lib/codes.js), own whether that layer has a cell of its own at a place,
-// asked before its cells move, and good the check a joined text must pass. Part of the open edit, which keeps the map as
-// it was before its first change (stroke.codes, as pastEdge keeps its memory), for its step to put back (commitEdit).
-// Not for an artist (the list is the host's, and changes under an open edit as it's heard), nor inside an art layer, whose
-// drawing isn't the canvas.
-export function followCodes(project, move) {
+// move(codes, own, good) is the map after (src/lib/codes.js), own whether that layer has a cell of its own at a place
+// (by default any entry, on the base a pin), asked before its cells move, and good the check a joined text must pass.
+// Part of the open edit, which keeps the map as it was before its first change (stroke.codes, as pastEdge keeps its
+// memory), for its step to put back (commitEdit). Not for an artist (the list is the host's, and changes under an open
+// edit as it's heard), nor inside an art layer, whose drawing isn't the canvas.
+export function followCodes(project, move, own) {
   const { codes } = project;
   if (project._sharing?.role === 'artist' || project._artInside || !Object.keys(codes).length) return;
   const cells = onBottom(project) ? project.baseRecords.pins : project.editCells;
-  const next = move(codes, (col, row) => cells.has(cellKey(col, row)), goodCodeText);
+  const next = move(codes, own ?? ((col, row) => cells.has(cellKey(col, row))), goodCodeText);
   if (next === codes) return;
   project.beginEdit();
   const stroke = project._stroke;

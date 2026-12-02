@@ -322,7 +322,9 @@ export const editLayerActions = {
   // taking its place. With paint (Insert), everything the layer has there: every entry, and the paint. On the base,
   // shiftBaseCells.
   shiftCells(row, fromCol, delta, { paint = false } = {}) {
-    followCodes(this, (codes, own, good) => rowShifted(codes, row, fromCol, delta, this.cols, own, good)); // the kept codes on the cells that move go with them
+    // The kept codes on the cells that move go with them: without paint, a layer's characters of someone's own alone.
+    const ownChars = paint || onBottom(this) ? undefined : (col, at) => !!ownEntry(this.editCells.get(cellKey(col, at)), this.renderStyle);
+    followCodes(this, (codes, own, good) => rowShifted(codes, row, fromCol, delta, this.cols, own, good), ownChars);
     if (onBottom(this)) return this.shiftBaseCells(row, fromCol, delta, { paint });
     const stays = [];
     for (const [key, entry] of paint ? [] : this.editCells) {

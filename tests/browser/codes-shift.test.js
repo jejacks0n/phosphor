@@ -140,3 +140,36 @@ test('a stroke that\'s called off puts the list back', async () => {
   expect(project.codes).toEqual({ '3,0': { text: '^A,' } });
   expect(project.editCells.get('3,0').char).toBe('d');
 });
+
+test('a code on a cell a shift leaves in place stays with it: Delete in Overwrite past a frozen cell', async () => {
+  const { project } = await drawing();
+  project.setCodeKind('synchronet');
+  type(project, 0, 0, 'abc');
+  // Merge down's frozen cell: paint to a shift without paint, so it stays where it is (shiftCells).
+  project.setEditCells(new Map([...project.editCells, ['4,0', Object.freeze({ char: '%', fg: '#ff0000', bg: '#ffffff', frozen: true })]]), ['4,0']);
+  project.setCode(2, 0, '^AP');
+  project.setCode(4, 0, '^A,');
+  project.deleteAt(1, 0);
+  project.commitEdit();
+  expect(project.editCellAt(4, 0)).toEqual({ char: '%', fg: '#ff0000', bg: '#ffffff', frozen: true });
+  expect(project.codes).toEqual({ '1,0': { text: '^AP' }, '4,0': { text: '^A,' } });
+  // With only the frozen cell after the cursor, no code moves, and the step carries no list.
+  project.deleteAt(3, 0);
+  expect(project._stroke.codes).toBeUndefined();
+  project.commitEdit();
+  expect(project.codes).toEqual({ '1,0': { text: '^AP' }, '4,0': { text: '^A,' } });
+});
+
+test('a host\'s shift undone after the host became an artist leaves the list to the new host', async () => {
+  const { project } = await drawing();
+  project.setCodeKind('synchronet');
+  type(project, 0, 0, 'abcdef');
+  project.setCode(3, 0, '^A,');
+  project.typeAt(1, 0, 'x', { fg: '#aaaaaa' }, { mode: 'insert' });
+  project.commitEdit();
+  expect(project.codes).toEqual({ '4,0': { text: '^A,' } });
+  project.continueAsArtist({ send: () => {}, me: 'me' }); // the host on as an artist, its stroke steps kept (handover.js)
+  project.undo();
+  expect(project.codes).toEqual({ '4,0': { text: '^A,' } });
+  project._sharing = null;
+});

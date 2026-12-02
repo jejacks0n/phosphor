@@ -150,13 +150,13 @@ export const historyActions = {
         else withModes(frame).set(id, mode);
       }
       if (pastEdge) this._pastEdge = pastEdge[side];
-      if (codes) this.codes = codes[side];
       if (side === 'before' && cursor) useWorkspaceStore().textCursor = cursor; // typing undone: the cursor goes back to where it started
       if (side === 'before' && chosen) useWorkspaceStore().vectorSelected = chosen; // a shapes edit undone: its selection back
       if (this._sharing?.role === 'artist') { // the host says what happens; an artist has no base edits to put back
         if (sent) this.askForStroke(side === 'before' ? 'undo' : 'redo', id); // or it changed nothing: nothing to ask
         return;
       }
+      if (codes) this.codes = codes[side]; // a step kept from hosting (continueAsArtist) leaves the list to the host
       if (drawnAsArtist) { // and now the host: the stroke's in the ledger, and its pins are from another time
         this.ownStroke(side, id);
         return;
