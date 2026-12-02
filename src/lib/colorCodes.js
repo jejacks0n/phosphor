@@ -39,7 +39,7 @@ export function cleanColorCodes(value) {
   return kept.join(' ');
 }
 
-// The list as 2a's map of kept codes ({ 'col,row': { text } }, each record frozen), so its shift functions take it. The
+// The list as a map shaped as the kept codes' ({ 'col,row': { text } }, each record frozen), so their shift functions take it. The
 // last string read is remembered: chips are worked out often from a list that rarely changes.
 let lastText = '', lastMap = {};
 export function colorMap(text) {

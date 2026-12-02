@@ -1,10 +1,11 @@
 <script setup>
 // A drawing's codes, drawn over the art while they're shown: a typed code as a chip over its own cells, any other code
-// (a kept one, or a pipe color the color list caught up to the art gives) as a chip above the cell it comes before, holding the code's own text (^A standing for the Ctrl-A byte), on a pole
-// at that cell's left edge; the cell is lit while the chip is pointed at, open or dragged. A kept chip pressed without
-// moving opens as a text box, dragged its code moves as far as the chip did, and while a code is being
-// placed the next press on the art opens an empty one there. A color chip follows the art: a press on it is the art's.
-// At a kept chip's place it's a part of its own beside the kept chip, which stays as 2a draws it.
+// (a kept one, or a pipe color the color list caught up to the art gives) as a chip above the cell it comes before,
+// holding the code's own text (^A standing for the Ctrl-A byte), on a pole at that cell's left edge; the cell is lit
+// while the chip is pointed at, open or dragged. A kept chip pressed without moving opens as a text box, dragged its
+// code moves as far as the chip did, and while a code is being placed the next press on the art opens an empty one
+// there. A color chip follows the art: a press on it is the art's. At a kept chip's place it's a part of its own beside
+// the kept chip, which is drawn as it is without pipe colors.
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
 import { useEventListener } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';

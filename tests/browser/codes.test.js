@@ -188,7 +188,7 @@ test('a project file\'s codes are cleaned as it is read, and an older file witho
   expect([project.codeKinds, project.colorCodes, project.codes]).toEqual(['', '', {}]);
 });
 
-test('a 2a drawing reads with ctrlA and at on', async () => {
+test('a drawing saved with the one Synchronet kind reads with ctrlA and at on', async () => {
   const { project } = await drawing();
   const parts = await project.projectParts();
   const file = async (settings) => new File([await writeProject({ imageBuffer: project.imageBuffer, ...parts, settings })], 'a.pho');

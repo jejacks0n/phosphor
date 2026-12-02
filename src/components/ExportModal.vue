@@ -109,12 +109,14 @@ const filtersLeftOut = computed(() => project.filterGroups.filter(({ ref, state 
 // Without iCE colors the ANSI view blinks bright backgrounds; only .ans, .xb and .bin have blink to
 // write, so every other format shows those cells steady, their backgrounds bright, and says so.
 // A still drawing in which something blinks has a GIF too: two frames, the letters on and off.
+// Plain text says nothing of it either: with pipe colors on it writes a bright background as a pipe color (|24 to |31),
+// which blinks on a board as it does here, and otherwise it writes no colors at all, which styleFit says.
 // A plugin's format keeps it when its write says blink.
 const BLINK_FORMATS = ['ans', 'ansimation', 'xb', 'bin'];
 const keepsBlink = (row) => (row.plugin ? row.def.write.blink : BLINK_FORMATS.includes(row.id));
 const moving = computed(() => project.hasFrames && project.animate);
 const blinkGif = computed(() => selectedId.value === 'gif' && !moving.value && project.blinks);
-const losesBlink = computed(() => !!project.blinkingBackgrounds && !keepsBlink(selected.value) && !blinkGif.value && selectedId.value !== 'txt'); // (plain text has no backgrounds)
+const losesBlink = computed(() => !!project.blinkingBackgrounds && !keepsBlink(selected.value) && !blinkGif.value && selectedId.value !== 'txt');
 // Whether the format picked fits the art style: plain text drops a drawing's colors (with pipe colors on, it writes them
 // as those), and a Monochrome ASCII drawing has none for an ANSI file (or a plugin's format, which writes colors) to
 // hold. The note's key, or null.

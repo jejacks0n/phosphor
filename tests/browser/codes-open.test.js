@@ -136,6 +136,10 @@ test('opened with kinds given, they\'re on from the start with nothing to undo a
   await project.openArtFile(many, { layer: 'edit', art: await read(many, { pipeColors: true }), kinds: 'pipeColors' });
   expect(toastMessage.value).toBe(t('document.codes.colorsOver', { count: 1 }, 1));
   expect(project._artFile.colorsOver).toBe(1);
+  const more = textFile(`${'|04'.repeat(3234)}X`, 'more.asc'); // the count written as the size note writes its numbers
+  closeToast();
+  await project.openArtFile(more, { layer: 'edit', art: await read(more, { pipeColors: true }), kinds: 'pipeColors' });
+  expect([toastMessage.value, project._artFile.colorsOver]).toEqual([t('document.codes.colorsOver', { count: '1,234' }, 1234), 1234]);
 });
 
 test('as an image a file keeps no kinds and no color list, and pipe colors chosen color the picture', async () => {

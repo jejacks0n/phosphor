@@ -951,12 +951,13 @@ test('a color chip can\'t be opened or dragged, and pointing at it lights its ce
 
 // A color chip at a kept chip's place is a part of its own beside the kept chip (after it, or before it where the art's
 // right edge leaves no room), at the kept chip's size, after a dark line. Back to front: small color chips, these parts,
-// kept chips, so a kept chip is covered by nothing it wasn't in 2a, and its box is 2a's. A press on a part is the art's.
+// kept chips, so a kept chip is covered by nothing it isn't without pipe colors, and its box is as it is without them. A
+// press on a part is the art's.
 // Pointing at a kept chip brings it and its part in front.
 const kept = (place) => host.querySelector(`.code-chip.kept[data-place="${place}"]`);
 const part = (place) => host.querySelector(`.code-chip.part[data-place="${place}"]`);
 const boxes = (...places) => places.map((place) => placed(kept(place))); // where each stands; a size is a look
-// The kept chips' places with pipe colors off, as 2a draws them.
+// The kept chips' places with pipe colors off.
 async function boxesAlone(project, ...places) {
   project.setCodeKinds('ctrlA');
   await ticks();

@@ -1,6 +1,7 @@
 // The document as a whole: a new image or blank canvas, opening and saving .pho projects (and opening older .phosphor ones),
 // exporting .ans, .utf8ans and .png, the filename, and what counts as saved.
 import { locale, t } from '@/i18n';
+import { formatNumber } from '@/i18n/format';
 import { EMPTY_BASE } from '@/document/baseRecords.js';
 import { layersFromOld, savedLayers, legacySlots, keyLayer, withChars } from '@/document/layerInfo.js';
 import PaintLayer from '@/document/PaintLayer.js';
@@ -413,7 +414,7 @@ export const documentActions = {
       // said as the file was read, is said again before either, so neither takes its place.
       if (ask) return;
       if (kinds !== null) {
-        if (art.colorsOver > 0) toast(t('document.codes.colorsOver', { count: art.colorsOver }, art.colorsOver));
+        if (art.colorsOver > 0) toast(t('document.codes.colorsOver', { count: formatNumber(art.colorsOver) }, art.colorsOver));
         return;
       }
       const on = [...(layer === 'picture' ? [] : settings.codeKinds.split(' ')), ...(art.reads.pipeColors ? ['pipeColors'] : [])];

@@ -1,8 +1,9 @@
 /**
- * Reads a text-art file (.ans, .utf8ans, .asc, .txt, .nfo, .diz; an XBin or BinaryText goes to XBinFile.js) into cells, the way a terminal would show it:
- * a cursor, wrapping at the file's width, and the escape sequences art files use (cursor moves,
- * clear, erase and colors), a plugin format's codes through the format it's given (plugins/formats.js), and when asked
- * pipe colors (a | and two digits). Nothing here touches the store; the caller decides what to do with the cells.
+ * Reads a text-art file (.ans, .utf8ans, .asc, .txt, .nfo, .diz; an XBin or BinaryText goes to XBinFile.js) into cells,
+ * the way a terminal would show it: a cursor, wrapping at the file's width, and the escape sequences art files use
+ * (cursor moves, clear, erase and colors), a plugin format's codes through the format it's given (plugins/formats.js),
+ * and when asked pipe colors (a | and two digits). Nothing here touches the store; the caller decides what to do with
+ * the cells.
  */
 import { CP437 } from './Cp437.js';
 import { cellWidth, graphemes } from './CharWidth.js';

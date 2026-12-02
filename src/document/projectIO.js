@@ -204,7 +204,7 @@ export async function readProject(file) {
   if ('filterOptions' in settings) settings.filterOptions = cleanFilterOptions(settings.filterOptions); // untrusted: a plugin filter's values, shown and run
   if ('solverNames' in settings) settings.solverNames = cleanSolverNames(settings.solverNames); // untrusted: words shown
   if ('codes' in settings) settings.codes = cleanCodes(settings.codes); // untrusted: text written into files
-  if (settings.codeKind === 'synchronet' && !('codeKinds' in settings)) settings.codeKinds = 'ctrlA at'; // a 2a drawing's one kind
+  if (settings.codeKind === 'synchronet' && !('codeKinds' in settings)) settings.codeKinds = 'ctrlA at'; // a drawing saved with the one Synchronet kind
   delete settings.codeKind;
   if ('codeKinds' in settings) settings.codeKinds = cleanKinds(settings.codeKinds); // untrusted: ids
   if ('colorCodes' in settings) settings.colorCodes = cleanColorCodes(settings.colorCodes); // untrusted: text written into files
