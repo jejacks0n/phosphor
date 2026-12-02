@@ -7,6 +7,9 @@ import { COMMANDS, commandContext, reloading, runCommand } from '@/lib/commands'
 import { accelerator, keysFor, parseKey } from '@/lib/keymap';
 import { toast } from '@/composables/useToast';
 import { handedItems, newFromClipboard } from '@/composables/clipboard.js';
+import { ART_EXTENSIONS } from '@/lib/ArtFile';
+import { openableExtensions } from '@/plugins/formats';
+import { usePluginStore } from '@/store/PluginStore';
 import { useProjectStore } from '@/store/ProjectStore';
 import { useWorkspaceStore } from '@/store/WorkspaceStore';
 import { useDrawingStore } from '@/store/DrawingStore';
@@ -62,6 +65,7 @@ export const menuAccelerators = () => ({
 });
 
 export function useDesktopMenu() {
+  const plugins = usePluginStore();
   const project = useProjectStore(), workspace = useWorkspaceStore(), drawing = useDrawingStore(), room = useRoomStore();
 
   // Undo and Redo from the menu: a text field's own while one has focus, otherwise the drawing's (not on the room's tab,
@@ -90,6 +94,12 @@ export function useDesktopMenu() {
     const state = { hasImage: !!project.image, canChange: !drawing.offWithOthers, inRoom: !!room.role, hosting: room.role === 'host' };
     const art = { title: project.filename || 'Phosphor', file: project.filePath ?? null };
     desktop.setMenu(labels, state, art, menuAccelerators()).catch((error) => console.warn('Could not set the menu', error));
+  });
+
+  // The extensions this window's plugins' formats add, for File > Open and a drop.
+  watchEffect(() => {
+    const extensions = openableExtensions(plugins).filter((ext) => !ART_EXTENSIONS.includes(ext));
+    desktop.setOpenable?.(extensions)?.catch?.((error) => console.warn('Could not send the extensions', error));
   });
 
   desktop.onOpenedFile((file) => {

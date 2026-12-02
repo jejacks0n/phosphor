@@ -816,6 +816,9 @@ start a code and what each does, and how colors and line ends are written. It is
 with its own font or palette: that's for a later level. A format's files open to ordinary cells, so nothing of a format
 is kept in a drawing.
 
+In the desktop app a format's extensions open with File > Open, Open Recent and a drop, but a double-click in the
+file manager stays Phosphor's own.
+
 The example is Synchronet Ctrl-A, the official Synchronet plugin's (`plugins/synchronet/`). In a Ctrl-A file byte 1 starts a code, and
 the character after it says what it does: `^AH` is bright, `^AR` is red, `^A/` is a new line:
 
