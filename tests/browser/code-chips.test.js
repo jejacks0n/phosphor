@@ -61,7 +61,7 @@ async function mountChips(stores, props = {}) {
   await nextTick();
 }
 function withCodes({ project, workspace }) {
-  project.setCodeKind('synchronet');
+  project.setCodeKinds('ctrlA at');
   project.codes = {
     ...project.codes,
     '4,1': Object.freeze({ text: '^A,^A,' }),
@@ -77,7 +77,7 @@ test('nothing is drawn while the codes are hidden, or in a drawing with none', a
   stores.workspace.codesShown = true;
   await mountChips(stores);
   expect(host.querySelector('.code-chips')).toBeNull(); // shown, but the drawing has no codes
-  stores.project.setCodeKind('synchronet');
+  stores.project.setCodeKinds('ctrlA at');
   stores.workspace.codesShown = false;
   await nextTick();
   expect(host.querySelector('.code-chips')).toBeNull(); // codes, but hidden
@@ -138,7 +138,7 @@ test('in the ANSI view a typed code is spaces while hidden and a chip once shown
   workspaceKept = workspace;
   workspace.ansiRenderer = 'dom';
   type(project, 1, 0, '@AB@');
-  project.setCodeKind('synchronet');
+  project.setCodeKinds('ctrlA at');
   await settle(project);
   workspace.editorTab = 'output';
   workspace.codesShown = false;
@@ -159,12 +159,49 @@ test('in the ANSI view a typed code is spaces while hidden and a chip once shown
   expect(cellsText()).toBe('@AB@');
 });
 
+test('hidden, a percent code\'s cells are blank at its width, and shown it\'s a chip', async () => {
+  const { project, workspace, pinia } = await drawing();
+  workspaceKept = workspace;
+  workspace.ansiRenderer = 'dom';
+  type(project, 1, 0, '%UNx');
+  project.setCodeKinds('percent');
+  await settle(project);
+  workspace.editorTab = 'output';
+  workspace.codesShown = false;
+  host = Object.assign(document.createElement('div'), { style: 'position: fixed; left: 0; top: 0; width: 600px; height: 300px; display: flex' });
+  document.body.append(host);
+  app = createApp({ render: () => h(AnsiEditor, { view: 'output' }) }).use(pinia).use(i18n);
+  app.mount(host);
+  const row0 = () => host.querySelector('pre')?.textContent.split('\n')[0].slice(1, 5);
+  await expect.poll(row0, { timeout: 10_000 }).toBe('   x');
+  expect(host.querySelector('.code-chip')).toBeNull();
+  workspace.codesShown = true;
+  await expect.poll(row0, { timeout: 10_000 }).toBe('%UNx');
+  expect(host.querySelector('.code-chip.typed')?.textContent).toBe('%UN');
+  expect(project.cells.slice(1, 5).map((c) => c.char).join('')).toBe('%UNx');
+  workspace.codesShown = false;
+  await expect.poll(row0, { timeout: 10_000 }).toBe('   x');
+  project.codeKinds = 'at'; // the same cells, percent off as an undo or a host's settings leave it: its text again
+  await expect.poll(row0, { timeout: 10_000 }).toBe('%UNx');
+});
+
+test('with ctrlA off the kept chips aren\'t shown, a typed one is, and a box opened still is', async () => {
+  const { project, workspace } = await chipsWithCodes();
+  expect([!!chip('4,1'), !!chip('2,0')]).toEqual([true, true]);
+  project.setCodeKinds('at');
+  await ticks();
+  expect([chip('4,1'), chip('2,0'), chip('11,2'), chip('0,3'), chip('1,1')?.className.includes('typed')]).toEqual([null, null, null, null, true]);
+  workspace.codeDraft = { col: 5, row: 2 };
+  await ticks();
+  expect(input()?.closest('.code-chip').dataset.place).toBe('5,2');
+});
+
 test('hidden changes the ANSI tab alone: on VECTOR a typed code is its text, and back on ANSI it\'s spaces again', async () => {
   const { project, workspace, pinia } = await drawing();
   workspaceKept = workspace;
   workspace.ansiRenderer = 'dom';
   type(project, 1, 0, '@AB@');
-  project.setCodeKind('synchronet');
+  project.setCodeKinds('ctrlA at');
   await settle(project);
   workspace.editorTab = 'output';
   workspace.codesShown = false;
@@ -182,7 +219,7 @@ test('hidden changes the ANSI tab alone: on VECTOR a typed code is its text, and
 
 test('placing ends when the chips stop being shown: leaving the ANSI tab', async () => {
   const { project, workspace, pinia } = await drawing();
-  project.setCodeKind('synchronet');
+  project.setCodeKinds('ctrlA at');
   workspace.editorTab = 'output';
   workspace.codesShown = true;
   host = Object.assign(document.createElement('div'), { style: 'position: fixed; left: 0; top: 0; width: 600px; height: 300px; display: flex' });
@@ -334,7 +371,7 @@ test('a text that isn\'t a code is refused with a line saying so, and the box st
   expect(project.codes['4,1']).toEqual({ text: '^A,^A,' });
 });
 
-test('with no plugin on to keep a code, Enter asks to install the one that would (with none to offer, says so), and installing it keeps the code', async () => {
+test('with no plugin on to keep a code, Enter asks to install the one that would (with none to offer, says so), and installing it keeps the code; an older one off is updated', async () => {
   const { fetched } = serveMarket();
   const list = fetched.getMockImplementation();
   fetched.mockImplementation(async () => { throw new TypeError('Failed to fetch'); }); // the Marketplace unreachable
@@ -358,6 +395,21 @@ test('with no plugin on to keep a code, Enter asks to install the one that would
   document.querySelector('button.choice').click();
   await vi.waitFor(() => expect(stores.project.codes['4,1']).toEqual({ text: '^AP' }), PATIENT);
   expect([usePluginStore(pinia).pluginState(SYNCHRONET), stores.workspace.pluginOffer]).toEqual(['on', null]);
+
+  // Synchronet 1.0 from the Marketplace, off: it keeps no codes, so it's updated, not turned on
+  const plugins = usePluginStore(pinia), { listing } = plugins.plugins.find(({ id }) => id === SYNCHRONET);
+  const { readManifest } = await import('@/plugins/manifest');
+  const manifest10 = readManifest(JSON.stringify((await import('../fixtures/plugins/synchronet-1.0/phosphor-plugin.json')).default));
+  await plugins.install(manifest10, { script: (await import('../fixtures/plugins/synchronet-1.0/synchronet.js?raw')).default, listing });
+  await plugins.setEnabled(SYNCHRONET, false);
+  await click('4,1');
+  await typeIn('^A,');
+  await key('Enter');
+  await vi.waitFor(() => expect(stores.workspace.pluginOffer?.offer.kind).toBe('update'), PATIENT);
+  await nextTick();
+  document.querySelector('button.choice').click();
+  await vi.waitFor(() => expect(stores.project.codes['4,1']).toEqual({ text: '^A,' }), PATIENT);
+  expect([plugins.pluginState(SYNCHRONET), plugins.plugins.find(({ id }) => id === SYNCHRONET).manifest.phosphor]).toEqual(['on', 4]);
 });
 
 test('leaving the box keeps a good text and drops a bad one', async () => {
@@ -503,7 +555,7 @@ test('the chip being edited is in front of the chips it covers', async () => {
 
 test('with a box open, a press on another chip keeps what was typed and opens that one', async () => {
   const stores = await drawing({ cols: 40, rows: 12 }), { project, workspace } = stores;
-  project.setCodeKind('synchronet');
+  project.setCodeKinds('ctrlA at');
   project.setCode(4, 2, '^A,');
   project.setCode(14, 2, '^AP');
   workspace.codesShown = true;

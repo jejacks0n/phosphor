@@ -12,7 +12,7 @@ import { AnsiFile } from '@/lib/AnsiFile.js';
 import { codesNote } from '@/lib/ArtFile.js';
 import { isAppError } from '@/lib/Terminal.js';
 import { countAll, typedCodesIn } from '@/lib/codes.js';
-import { paletteRefusal, readArt, writeArt, writingFormat } from '@/plugins/formats.js';
+import { keepsCodes, paletteRefusal, readArt, writeArt, writingFormat } from '@/plugins/formats.js';
 import { isSolverRef } from '@/plugins/solvers.js';
 import { usePluginStore } from '@/store/PluginStore.js';
 import { knownBlocksOf, loadFonts, addBitmapFont, storedBitmapFont } from '@/lib/userFonts.js';
@@ -360,7 +360,7 @@ export const documentActions = {
         }),
         sauceRecord: keptRecord(sauce, art.cols, art.rows),
         sauceIceColors: art.iceColors, // an .ans's record (or its code), an XBin's NON_BLINK, a .bin's record
-        codeKind: art.keptBy && layer !== 'picture' ? 'synchronet' : '',
+        codeKinds: keepsCodes(art) && layer !== 'picture' ? 'ctrlA at' : '',
         codes: layer !== 'picture' ? art.codes : {}, // as an image, none
       };
       // As an image: the cells drawn into the picture in the font the drawing opens in, and the base alone, nothing pinned,
@@ -399,7 +399,7 @@ export const documentActions = {
       if (ask) askFontWidth(this.drawingFont); // the one toast, before any about blocks
       else if (art.font) sayMissingBlocks(this.drawingFont); // an XBin's own font, missing blocks besides its lower half
       // The codes a format kept, last so it's the toast that shows, unless the font's width is being asked.
-      if (art.keptBy && !ask) {
+      if (keepsCodes(art) && !ask) {
         const count = { kept: countAll(art.codes), typed: typedCodesIn(art.cells, art.cols).length };
         const note = codesNote({ ...count, ...art.codesLeft, animates: art.animates }, layer);
         const shown = layer !== 'picture' && count.kept + count.typed > 0;

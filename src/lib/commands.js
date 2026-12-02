@@ -453,7 +453,7 @@ export const COMMANDS = [
     available: ({ project }) => (!project.hasCodes && useDrawingStore().mayDraw ? 'social.drawing.onlyHost' : true),
     run: ({ project, workspace }) => {
       if (!project.hasCodes) {
-        project.setCodeKind('synchronet');
+        project.setCodeKinds('ctrlA at');
         workspace.codesShown = project.hasCodes; // an artist's is refused
       } else workspace.codesShown = !workspace.codesShown;
     } },
@@ -463,14 +463,14 @@ export const COMMANDS = [
     where: (ctx) => art(ctx) && ctx.view === 'output' && free(ctx) && shut(ctx),
     available: () => (useDrawingStore().mayDraw ? 'social.drawing.onlyHost' : true),
     run: ({ project, workspace }) => {
-      if (!project.hasCodes) project.setCodeKind('synchronet');
+      if (!project.hasCodes) project.setCodeKinds('ctrlA at');
       workspace.codesShown = true;
       if (typingNow(workspace)) workspace.codeDraft = { ...workspace.textCursor };
       else workspace.placingCode = true;
     } },
   { id: 'codes.off', group: 'editMode', label: words('codesOff'),
     available: ({ project }) => (!project.hasCodes ? 'shortcuts.reasons.noCodes' : useDrawingStore().mayDraw ? 'social.drawing.onlyHost' : true),
-    run: ({ project }) => { project.setCodeKind(''); } },
+    run: ({ project }) => { project.setCodeKinds(''); } },
   // Alt+← and Alt+→ anywhere else the art shows: nothing, so Windows and Linux don't go Back or Forward out of the editor.
   { id: 'edit.altArrowsElsewhere', group: 'editMode', keys: ['Alt+ArrowLeft', 'Alt+ArrowRight'], label: words('altArrowsElsewhere'), hidden: true,
     where: backKept, run: () => {} },

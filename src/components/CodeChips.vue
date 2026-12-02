@@ -59,8 +59,9 @@ const chips = computed(() => {
     key: `typed:${col},${row}`, kind: 'typed', place: `${col},${row}`, text,
     style: { ...props.place(col, row), width: px(length * cw), height: px(ch) },
   }));
-  const kept = Object.entries(project.codes).map(([key, { text }]) => [key, text]);
-  if (editing.value && !project.codes[editing.value]) kept.push([editing.value, '']);
+  // The kept list's chips while ctrlA is on; a box opened is there either way (setting it turns ctrlA on).
+  const kept = project.kinds.includes('ctrlA') ? Object.entries(project.codes).map(([key, { text }]) => [key, text]) : [];
+  if (editing.value && !kept.some(([key]) => key === editing.value)) kept.push([editing.value, '']);
   for (const [key, text] of kept) {
     const [col, row] = key.split(',').map(Number);
     if (!(col >= 0 && col < project.cols && (row < lines || (row === lines && col === 0)) && row >= 0)) continue;

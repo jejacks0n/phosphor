@@ -121,6 +121,10 @@ export async function readArt(file, knownBlocks, plugins = usePluginStore(), opt
   return { ...art, keptBy: chosen.def.read.measure ? { pluginId: chosen.pluginId, formatId: chosen.def.id } : null, guessed };
 }
 
+// Whether a file read keeps codes: a format that keeps them read it (keptBy), or it has codes kept, whatever kept them.
+// Such a file opens with Synchronet's kinds on (ctrlA and at) and says what it kept, so no code is hidden.
+export const keepsCodes = (art) => !!art.keptBy || Object.keys(art.codes).length > 0;
+
 // A call of a plugin's format ({ pluginId, def }) under the hang mark, giving what it gives. A throw is the plugin's
 // failure, thrown again with failed's words as its userMessage (key's, the file named), but for Phosphor's own errors.
 function run(plugins, key, { pluginId, def }, name, call) {

@@ -858,7 +858,7 @@ test('bright backgrounds with iCE colors on get a note about older boards; witho
 // other format leaves them all out, and so does every format once the plugin is off.
 test('a format that leaves kept codes out says how many, Synchronet Ctrl-A only those it can\'t write, and with it off every format all of them', async () => {
   const { project, pinia } = await ctrlaDrawing();
-  project.setCodeKind('synchronet');
+  project.setCodeKinds('ctrlA at');
   project.setCode(1, 0, '^A,^A,');
   project.setCode(3, 1, '^AP');
   await settle(project);

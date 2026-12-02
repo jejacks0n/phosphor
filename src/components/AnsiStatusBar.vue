@@ -28,7 +28,7 @@ const drawing = useDrawingStore();
 const layerName = useLayerName();
 function clickCodes() {
   if (!project.hasCodes) {
-    project.setCodeKind('synchronet');
+    project.setCodeKinds('ctrlA at');
     workspace.codesShown = project.hasCodes; // an artist's is refused
   } else workspace.codesShown = !workspace.codesShown;
 }

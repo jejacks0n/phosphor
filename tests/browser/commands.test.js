@@ -263,16 +263,16 @@ test('Add code (Alt+K) opens a code at the typing cursor, or places one on the n
   workspace.setActiveTool('brush');
   const ctx = () => commandContext(project, workspace);
   runCommand('codes.add', ctx());
-  expect([project.codeKind, workspace.codesShown, workspace.placingCode, workspace.codeDraft]).toEqual(['synchronet', true, true, null]);
+  expect([project.codeKinds, workspace.codesShown, workspace.placingCode, workspace.codeDraft]).toEqual(['ctrlA at', true, true, null]);
   project.undo(); // turning codes on was the one undo step
-  expect(project.codeKind).toBe('');
+  expect(project.codeKinds).toBe('');
 
   workspace.placingCode = workspace.codesShown = false;
   workspace.setActiveTool('text');
   workspace.textCursor = { col: 3, row: 1 };
   const e = keydown({ code: 'KeyK', key: '˚', altKey: true }); // Option+K's ˚ on a Mac
   expect(takeKey(e, ctxOf(project, workspace, e), ['codes.add'])).toBe(true);
-  expect([project.codeKind, workspace.codesShown, workspace.placingCode, workspace.codeDraft]).toEqual(['synchronet', true, false, { col: 3, row: 1 }]);
+  expect([project.codeKinds, workspace.codesShown, workspace.placingCode, workspace.codeDraft]).toEqual(['ctrlA at', true, false, { col: 3, row: 1 }]);
 
   project._sharing = { role: 'artist' };
   expect(commandById('codes.add').available(ctx())).toBe('social.drawing.onlyHost');

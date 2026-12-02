@@ -1014,11 +1014,11 @@ the index of the last character the code takes, as `code` would answer it (`at` 
 moves the cursor or puts a character; and `keeps`, `true` when `code` would keep it. Or `null` where the art ends.
 Anything else is a failure.
 
-A format with `measure` is one with codes a person can type, so its file opens with the drawing's codes on: what `keep`
-kept is the drawing's, hidden until **Show codes**, and Phosphor's note, after the format's own, says how many codes the
-screen has (those kept, and @-codes in its text), how many were left out (a clear took them, or they were past the
-limits) and whether it animates. Opened as an image, or added to a drawing, it brings none, and the note says how many
-were left out.
+A format with `measure` is one with codes a person can type, so its file opens with the drawing's codes on, as does any
+file a format kept codes of: what `keep` kept is the drawing's, hidden until **Show codes**, and Phosphor's note, after
+the format's own, says how many codes the screen has (those kept, and @-codes in its text), how many were left out (a
+clear took them, or they were past the limits) and whether it animates. Opened as an image, or added to a drawing, it
+brings none, and the note says how many were left out.
 
 Phosphor asks `measure` about a code a person types into a drawing. The format asked is the first one on offer that has
 `measure` and whose `starts` has the code's first byte, and it's asked about each code in what was typed, in a file of

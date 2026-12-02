@@ -193,14 +193,16 @@ const blinkLit = ref(true);
 let blinkTimer = null;
 let steady = { shown: null, under: null, cells: null };
 // The codes typed in the cells being drawn, found there (not in the document's cells: a movie playing, an art layer
-// and a ghosted frame draw others), once for each set of cells shown. Only on the ANSI tab of a drawing with codes.
-let found = { shown: null, typed: null, hidden: null };
+// and a ghosted frame draw others), once for each set of cells shown and of text kinds on. Only on the ANSI tab of a
+// drawing with codes.
+let found = { shown: null, kinds: null, typed: null, hidden: null };
 const hasCodes = () => props.view === 'output' && projectStore.hasCodes;
 const codesHidden = () => hasCodes() && !workspaceStore.codesShown;
 const shownTyped = computed(() => {
   const shown = projectStore.shownCells;
   if (!hasCodes()) return [];
-  if (found.shown !== shown) found = { shown, typed: typedCodesIn(shown, projectStore.cols), hidden: null };
+  const kinds = projectStore.textKinds;
+  if (found.shown !== shown || found.kinds !== kinds) found = { shown, kinds, typed: typedCodesIn(shown, projectStore.cols, kinds), hidden: null };
   return found.typed;
 });
 // The cells the views draw: the shown ones, a typed code's cells blanked while codes are hidden on the ANSI tab.
@@ -320,7 +322,7 @@ const selectionBox = computed(() => {
 
 // The first content renders immediately so it's laid out before the viewport restores/centers its
 // scroll on the next frame; later updates (e.g. every paint move) coalesce to one render per frame.
-watch([() => projectStore.shownCells, () => workspaceStore.codesShown, () => projectStore.hasCodes, () => props.view], () => ((useDom.value ? displayRef.value?.childElementCount : cellCanvas) ? queueRender() : render()));
+watch([() => projectStore.shownCells, () => workspaceStore.codesShown, () => projectStore.textKinds, () => projectStore.hasCodes, () => props.view], () => ((useDom.value ? displayRef.value?.childElementCount : cellCanvas) ? queueRender() : render()));
 watch(() => [projectStore.cols, projectStore.rows], () => {
   metrics.value = null;
   queueRender();

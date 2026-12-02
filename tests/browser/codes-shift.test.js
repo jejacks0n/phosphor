@@ -29,7 +29,7 @@ const type = (project, col, row, text) => { [...text].forEach((char, i) => proje
 
 test('typing in Insert mode carries a chip with its cell, and undo and redo put it back each time', async () => {
   const { project } = await drawing();
-  project.setCodeKind('synchronet');
+  project.setCodeKinds('ctrlA at');
   type(project, 0, 0, 'abcdef');
   project.setCode(3, 0, '^A,');
   project.typeAt(1, 0, 'x', { fg: '#aaaaaa' }, { mode: 'insert' });
@@ -67,7 +67,7 @@ test('a chip whose cell is on another layer stays when the layer above is typed 
 
 test('a line inserted and deleted, and a crop, move the chips inside the edit\'s undo step, and redo moves them again', async () => {
   const { project } = await drawing();
-  project.setCodeKind('synchronet');
+  project.setCodeKinds('ctrlA at');
   type(project, 0, 0, 'abcdef');
   type(project, 0, 1, 'ghijkl');
   project.setCode(2, 0, '^A,');
@@ -105,7 +105,7 @@ test('a crop keeps the end of the screen\'s code at the end', async () => {
 
 test('an artist\'s own shift leaves the list alone', async () => {
   const { project } = await drawing();
-  project.setCodeKind('synchronet');
+  project.setCodeKinds('ctrlA at');
   type(project, 0, 0, 'abcdef');
   project.setCode(3, 0, '^A,');
   project._sharing = { role: 'artist' };
@@ -117,7 +117,7 @@ test('an artist\'s own shift leaves the list alone', async () => {
 
 test('the host\'s list heard while an artist\'s stroke is open stays when the stroke is called off', async () => {
   const { project } = await drawing();
-  project.setCodeKind('synchronet');
+  project.setCodeKinds('ctrlA at');
   project.setCode(3, 0, '^A,');
   project._sharing = { role: 'artist' };
   project.ensureLayer();
@@ -131,7 +131,7 @@ test('the host\'s list heard while an artist\'s stroke is open stays when the st
 
 test('a stroke that\'s called off puts the list back', async () => {
   const { project } = await drawing();
-  project.setCodeKind('synchronet');
+  project.setCodeKinds('ctrlA at');
   type(project, 0, 0, 'abcdef');
   project.setCode(3, 0, '^A,');
   project.beginEdit(); // not a typing run, which a pinch doesn't call off
@@ -144,7 +144,7 @@ test('a stroke that\'s called off puts the list back', async () => {
 
 test('a code on a cell a shift leaves in place stays with it: Delete in Overwrite past a frozen cell', async () => {
   const { project } = await drawing();
-  project.setCodeKind('synchronet');
+  project.setCodeKinds('ctrlA at');
   type(project, 0, 0, 'abc');
   // Merge down's frozen cell: paint to a shift without paint, so it stays where it is (shiftCells).
   project.setEditCells(new Map([...project.editCells, ['4,0', Object.freeze({ char: '%', fg: '#ff0000', bg: '#ffffff', frozen: true })]]), ['4,0']);
@@ -163,7 +163,7 @@ test('a code on a cell a shift leaves in place stays with it: Delete in Overwrit
 
 test('a host\'s shift undone after the host became an artist leaves the list to the new host', async () => {
   const { project } = await drawing();
-  project.setCodeKind('synchronet');
+  project.setCodeKinds('ctrlA at');
   type(project, 0, 0, 'abcdef');
   project.setCode(3, 0, '^A,');
   project.typeAt(1, 0, 'x', { fg: '#aaaaaa' }, { mode: 'insert' });

@@ -43,7 +43,8 @@ import { handoverActions } from '@/store/project/handover.js';
 import { animationActions } from '@/store/project/animation.js';
 import { vectorActions } from '@/store/project/vector.js';
 import { layerActions } from '@/store/project/layers.js';
-import { countAll, typedCodesIn } from '@/lib/codes.js';
+import { TEXT_KINDS, countAll, kindsOf, typedCodesIn } from '@/lib/codes.js';
+import { colorMap } from '@/lib/colorCodes.js';
 import { PIPELINE_KEYS, layerName, savedJson, MAX_HISTORY_BYTES, ALONE, newLedger, drawingFontOf, ninePx } from '@/store/project/shared.js';
 
 // Stepped into an art layer: outside its box, and where nothing drawn inside has changed what shows since you stepped
@@ -203,10 +204,16 @@ export const useProjectStore = defineStore('project', {
   }),
 
   getters: {
-    // Whether the drawing has a board's codes, the typed ones in its cells (@ALIAS@) and the kept ones (src/lib/codes.js).
-    hasCodes() { return this.codeKind === 'synchronet'; },
-    typedCodeList() { return this.hasCodes ? typedCodesIn(this.cells, this.cols) : NO_CODES; },
-    codeCount() { return countAll(this.codes) + this.typedCodeList.length; },
+    // The kinds of code on (src/lib/codes.js), those of them found in the cells (@ALIAS@), and whether any is on. The
+    // kept codes are seen and counted while ctrlA is on; the typed ones are the text kinds' chips. Pipe colors are on
+    // only in a drawing of the 16 colors, and its color list is read once for each text (src/lib/colorCodes.js).
+    kinds() { return kindsOf(this.codeKinds); },
+    textKinds() { return this.kinds.filter((id) => TEXT_KINDS.includes(id)); },
+    hasCodes() { return this.kinds.length > 0; },
+    pipeColorsOn() { return this.kinds.includes('pipeColors') && this.quantize === 'cga'; },
+    colorCodeMap() { return colorMap(this.colorCodes); },
+    typedCodeList() { return this.textKinds.length ? typedCodesIn(this.cells, this.cols, this.textKinds) : NO_CODES; },
+    codeCount() { return (this.kinds.includes('ctrlA') ? countAll(this.codes) : 0) + this.typedCodeList.length; },
     // The drawing's bitmap font, or null: decoded once for each fontBitmap.
     // Letter spacing 9px (its own setting, or the SAUCE 9px flag while that's unset): bitmap fonts of 8 draw at 9.
     letterSpacing9() { return ninePx(this); }, // read when asked: Retouch imported first reaches this file before shared.js finishes
