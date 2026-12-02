@@ -1402,7 +1402,7 @@
       },
       "txt": {
         "title": "Exporter en .txt",
-        "sub": "Texte brut : les caractères seuls, une ligne par rangée, sans couleurs, sauf les couleurs pipe d'un dessin qui en a. Pour l'art en ASCII monochrome, et partout où va du texte, en .txt, .asc, .nfo ou .diz."
+        "sub": "Texte brut : les caractères, une ligne par rangée, sans autres couleurs que les couleurs pipe d'un dessin. Pour l'art en ASCII monochrome, et partout où va du texte, en .txt, .asc, .nfo ou .diz."
       }
     },
     "png": {

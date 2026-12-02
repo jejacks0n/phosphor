@@ -1402,7 +1402,7 @@
       },
       "txt": {
         "title": "Export .txt",
-        "sub": "Plain text: the characters alone, a line per row, with no colors unless the drawing has pipe colors. For Monochrome ASCII art, and anywhere text goes, as a .txt, .asc, .nfo or .diz."
+        "sub": "Plain text: the characters, a line per row, with no colors but a drawing's pipe colors. For Monochrome ASCII art, and anywhere text goes, as a .txt, .asc, .nfo or .diz."
       }
     },
     "png": {
