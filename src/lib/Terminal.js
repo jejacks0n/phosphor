@@ -1,12 +1,14 @@
 /**
  * The terminal a text-art file is read onto: a cursor, wrapping at a fixed width, colors, the cells written, the codes a
- * format kept and the size limits. ArtFile.js's reader drives it from the escape codes (and a plugin format's codes);
+ * format kept, the pipe colors read as colors, and the size limits. ArtFile.js's reader drives it from the escape codes (and a plugin format's codes);
  * `face()` is the frozen public one a plugin's format is handed. Nothing here touches the store.
  */
 import { cellWidth, graphemes } from './CharWidth.js';
 import { PALETTES } from './ColorUtils.js';
 import { MAX_CELLS, MAX_COLS, MAX_LINES } from './Cells.js';
 import { MOST_CODE_TEXT, MOST_CODES_JSON, caretOf, codeEntrySize, codesSize, placeKey } from './codes.js';
+import { MOST_COLOR_CODES, colorText } from './colorCodes.js';
+import { ANSI_OF_DOS } from './XBinFile.js';
 import { t } from '@/i18n';
 import { formatNumber } from '@/i18n/format';
 import { FormatError } from './FormatError.js';
@@ -33,6 +35,12 @@ const DEFAULT_FG = CGA[7], DEFAULT_BG = CGA[0];
 const BACK_QUOTE = '^A`';
 
 const whole = (n, least) => Number.isInteger(n) && n >= least;
+// Where a code remembered at a place is kept once the art's size is known: one past the last column is the next row's
+// start, and past the art is the end of the screen (0, rows). Both lists, the codes kept and the pipe colors, go by it.
+const placeOf = (col, row, cols, rows) => {
+  const [c, r] = col >= cols ? [0, row + 1] : [col, row];
+  return r >= rows ? placeKey(0, rows) : placeKey(c, r);
+};
 const need = (ok) => { if (!ok) throw new FormatError('terminal'); };
 
 export class Terminal {
@@ -58,6 +66,7 @@ export class Terminal {
     this.blinked = false; // whether SGR 5 or 6 came
     this.pen = null; // fg and bg as a cell gets them; cleared when the colors change
     this.kept = []; // the codes a format kept, each { col, row, text }, in the file's order
+    this.pipes = []; // the pipe colors read as colors, each { col, row, text }, in the file's order
     this.codesLeft = { cleared: 0, over: 0 }; // codes a clear took, and codes past the limits or with no caret text
     this.drawn = new WeakSet(); // the cells a character was put on (an erase's blanks aren't), gone with them on a clear
     this.wroteOver = false; // whether a character landed on a cell one was put on
@@ -197,7 +206,7 @@ export class Terminal {
       case 'u': [this.col, this.row] = this.saved; this.pending = false; break;
       case 'J':
         if (params[0] === 2) {
-          this.codesLeft.cleared += this.kept.length; this.kept.length = 0;
+          this.codesLeft.cleared += this.kept.length; this.kept.length = this.pipes.length = 0;
           this.lines.clear(); this.maxRow = -1; this.widest = 0; this.wrote = this.over = false; this.depth = 0; this.col = this.row = 0; this.pending = false;
         }
         break;
@@ -206,13 +215,27 @@ export class Terminal {
     }
   }
 
-  // A code a format kept, as its bytes, at the cursor's place: the next row's start at a pending wrap. Codes kept with
-  // nothing put between them are at one place, so they join one record there. One caretOf can't write, or longer than
-  // MOST_CODE_TEXT, is left out and counted.
+  // A code read now, remembered at the cursor's place: the next row's start at a pending wrap.
+  here(text) { return this.pending ? { col: 0, row: this.row + 1, text } : { col: this.col, row: this.row, text }; }
+
+  // A code a format kept, as its bytes, at the cursor's place. Codes kept with nothing put between them are at one
+  // place, so they join one record there. One caretOf can't write, or longer than MOST_CODE_TEXT, is left out and counted.
   keep(bytes) {
     const text = caretOf(bytes);
     if (text === null || text.length > MOST_CODE_TEXT) this.codesLeft.over++;
-    else this.kept.push(this.pending ? { col: 0, row: this.row + 1, text } : { col: this.col, row: this.row, text });
+    else this.kept.push(this.here(text));
+  }
+
+  // A pipe color read as one (text: a | and two digits, 0 to 99 in DOS order), remembered at the cursor's place; it takes
+  // no room. 0 to 15 are a foreground, 16 to 23 a background, 24 to 31 a bright background (kept as blink, as SGR 5 is),
+  // the rest nothing.
+  pipe(text) {
+    const n = Number(text.slice(1));
+    this.pen = null;
+    if (n < 16) { this.fg = { i: ANSI_OF_DOS[n & 7] }; this.bold = n > 7; }
+    else if (n < 24) { this.bg = { i: ANSI_OF_DOS[n - 16] }; this.blink = false; }
+    else if (n < 32) { this.bg = { i: ANSI_OF_DOS[n - 24] }; this.blink = this.blinked = true; }
+    this.pipes.push(this.here(text));
   }
 
   // The kept codes as a drawing holds them, a record a place: one past the last column is the next row's start, and
@@ -223,8 +246,7 @@ export class Terminal {
   codes(cols, rows) {
     const records = new Map(); // key -> { text, quote, count }: the codes in order, the back-quote, how many
     for (const { col, row, text } of this.kept) {
-      const [c, r] = col >= cols ? [0, row + 1] : [col, row];
-      const key = r >= rows ? placeKey(0, rows) : placeKey(c, r);
+      const key = placeOf(col, row, cols, rows);
       const record = records.get(key) ?? { text: '', quote: '', count: 0 }, quote = text === BACK_QUOTE;
       if ((quote && record.quote) || record.text.length + record.quote.length + text.length > MOST_CODE_TEXT) { this.codesLeft.over++; continue; }
       if (quote) record.quote = text;
@@ -242,12 +264,27 @@ export class Terminal {
     return codes;
   }
 
+  // The pipe colors read as colors, as a drawing's color list (src/lib/colorCodes.js): at their places by the rule the
+  // kept codes go by, joining in the file's order where they share one. Past MOST_COLOR_CODES they're counted (colorsOver).
+  colorCodes(cols, rows) {
+    const records = {};
+    let colorsOver = 0, remembered = 0;
+    for (const { col, row, text } of this.pipes) {
+      if (remembered === MOST_COLOR_CODES) { colorsOver++; continue; }
+      const key = placeOf(col, row, cols, rows);
+      records[key] = { text: (records[key]?.text ?? '') + text };
+      remembered++;
+    }
+    return { colorCodes: colorText(records), colorsOver };
+  }
+
   back() { this.col = Math.max(0, this.col - 1); this.pending = false; } // a backspace
   newline() { this.col = 0; this.row++; this.pending = false; }
   carriageReturn() { this.col = 0; this.pending = false; }
   tab() { this.col = this.clampCol((this.col & ~7) + 8); this.pending = false; }
 
-  // The size the cells came to, the cells (a row at a time, blank where nothing was written) and the codes kept.
+  // The size the cells came to, the cells (a row at a time, blank where nothing was written), the codes kept and the color
+  // list.
   finish() {
     const cols = this.colsNow(), rows = this.maxRow + 1;
     if (!this.wrote || !cols) fail(t('document.artEmpty'));
@@ -257,7 +294,7 @@ export class Terminal {
       const line = this.lines.get(r);
       for (let c = 0; c < cols; c++) cells[r * cols + c] = line?.[c] ?? { char: ' ', fg: DEFAULT_FG, bg: DEFAULT_BG };
     }
-    return { cols, rows, cells, depth: this.depth, codes: this.codes(cols, rows) };
+    return { cols, rows, cells, depth: this.depth, codes: this.codes(cols, rows), ...this.colorCodes(cols, rows) };
   }
 
   // The public terminal a format is handed: frozen, its arguments checked, each call the escape code it mirrors. At

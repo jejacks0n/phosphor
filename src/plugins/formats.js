@@ -100,21 +100,25 @@ export function formatsReady(name, plugins) {
 }
 
 // A file (a File or Blob with a name) read as art, once formatsReady: through the format that claims it, else as Phosphor
-// reads it, else "can't open". knownBlocks as readArtFile's; plugins as isOpenableArt's. Throws an error with its
+// reads it, else "can't open". knownBlocks as readArtFile's; plugins as isOpenableArt's; options as readArtFile's, with
+// plain reading a file Phosphor reads itself (an .asc) its own way though a format claims it. Throws an error with its
 // userMessage for a refusal, Phosphor's own errors, and a plugin's failure (kept on its row too). An XBin's bytes are its
 // own reader's whatever the name, so no format is asked. The art says which format kept its codes (keptBy): one with
-// read.measure, a format with codes a person can type too ({ pluginId, formatId }), else null.
-export async function readArt(file, knownBlocks, plugins = usePluginStore()) {
+// read.measure, a format with codes a person can type too ({ pluginId, formatId }), else null; and whether a format
+// claimed a file of Phosphor's own extension (guessed), plain or not.
+export async function readArt(file, knownBlocks, plugins = usePluginStore(), options = {}) {
   await formatsReady(file.name, plugins);
   const bytes = new Uint8Array(await file.arrayBuffer());
-  const chosen = isXBin(bytes) ? null : chooseFormat(bytes, file.name, plugins);
+  let chosen = isXBin(bytes) ? null : chooseFormat(bytes, file.name, plugins);
   if (chosen?.refused) fail(chosen.refused);
+  const guessed = !!chosen && ART_EXTENSIONS.includes(extensionOf(file.name));
+  if (guessed && options.plain) chosen = null;
   if (!chosen) {
     if (!isArtFile(file.name)) fail(t('actions.cantOpen', { name: file.name }));
-    return { ...readArtFile(bytes, file.name, knownBlocks), keptBy: null }; // Phosphor's own reading
+    return { ...readArtFile(bytes, file.name, knownBlocks, null, options), keptBy: null, guessed }; // Phosphor's own reading
   }
-  const art = run(plugins, 'plugins.errors.formatRead', chosen, file.name, () => readArtFile(bytes, file.name, knownBlocks, chosen.def));
-  return { ...art, keptBy: chosen.def.read.measure ? { pluginId: chosen.pluginId, formatId: chosen.def.id } : null };
+  const art = run(plugins, 'plugins.errors.formatRead', chosen, file.name, () => readArtFile(bytes, file.name, knownBlocks, chosen.def, options));
+  return { ...art, keptBy: chosen.def.read.measure ? { pluginId: chosen.pluginId, formatId: chosen.def.id } : null, guessed };
 }
 
 // A call of a plugin's format ({ pluginId, def }) under the hang mark, giving what it gives. A throw is the plugin's

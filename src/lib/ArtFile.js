@@ -1,11 +1,12 @@
 /**
  * Reads a text-art file (.ans, .utf8ans, .asc, .txt, .nfo, .diz; an XBin or BinaryText goes to XBinFile.js) into cells, the way a terminal would show it:
  * a cursor, wrapping at the file's width, and the escape sequences art files use (cursor moves,
- * clear, erase and colors), and a plugin format's codes through the format it's given (plugins/formats.js). Nothing here
- * touches the store; the caller decides what to do with the cells.
+ * clear, erase and colors), a plugin format's codes through the format it's given (plugins/formats.js), and when asked
+ * pipe colors (a | and two digits). Nothing here touches the store; the caller decides what to do with the cells.
  */
 import { CP437 } from './Cp437.js';
 import { cellWidth, graphemes } from './CharWidth.js';
+import { scanKinds } from './codes.js';
 import { artEndOf, readSauce } from './Sauce.js';
 import { FormatError, Terminal } from './Terminal.js';
 import { isXBin, readBinaryText, readXBin } from './XBinFile.js';
@@ -79,11 +80,17 @@ export function checkedMeasure(answer, at, length) {
 }
 
 // format: a plugin's format that claimed the file (plugins/formats.js), read through its codes; none for Phosphor's own way.
-// Besides the cells, the answer has the codes a format kept (codes, a record a place), codesLeft (codes a clear took,
-// and codes past the limits or with no caret text) and animates (the format said the file waits, and a character
-// landed on a cell one was put on).
-export function readArtFile(bytes, name, knownBlocks, format) {
-  const none = { note: '', codes: {}, codesLeft: { cleared: 0, over: 0 }, animates: false }; // what an XBin or BinaryText says and keeps: nothing
+// options: pipeColors reads |00 to |99 as colors and remembers them in the color list, else they're the characters they
+// are (found counts them either way); plain is the format choice's (readArt), said back here. Besides the cells, the
+// answer has the codes a format kept (codes, a record a place), codesLeft (codes a clear took, and codes past the limits
+// or with no caret text), animates (the format said the file waits, and a character landed on a cell one was put on),
+// the color list (colorCodes) and the pipe colors past its most (colorsOver), what the file holds of each kind found in
+// text (found: { count, samples } a kind), and how it was read (reads: { pipeColors, plain }).
+export function readArtFile(bytes, name, knownBlocks, format, { pipeColors = false, plain = false } = {}) {
+  const none = { // what an XBin or BinaryText says and keeps: nothing
+    note: '', codes: {}, codesLeft: { cleared: 0, over: 0 }, animates: false,
+    colorCodes: '', colorsOver: 0, found: {}, reads: { pipeColors: false, plain: false },
+  };
   if (isXBin(bytes) || extensionOf(name) === 'xb') return { ...readXBin(bytes, name, knownBlocks), ...none }; // by its bytes, whatever the name; a .xb without them is broken
   if (extensionOf(name) === 'bin') return { ...readBinaryText(bytes, name), ...none };
   const read = format?.read;
@@ -123,6 +130,8 @@ export function readArtFile(bytes, name, knownBlocks, format) {
   const startsHere = (i) => (cp437 ? starts.has(art[i]) : starts.has(items[i]?.length === 1 ? items[i].charCodeAt(0) : -1));
 
   const single = (item) => (item.length === 1 ? item.charCodeAt(0) : -1);
+  const digit = (item) => item?.length === 1 && item >= '0' && item <= '9';
+  const pipesFound = { count: 0, samples: [] }; // every pipe color met, read as one or not
 
   let i = 0;
   for (; i < items.length; i++) {
@@ -156,13 +165,22 @@ export function readArtFile(bytes, name, knownBlocks, format) {
     else if (code === 8) term.back();
     else if (code === 7) continue;
     else {
+      if (item === '|' && digit(items[i + 1]) && digit(items[i + 2])) {
+        const text = item + items[i + 1] + items[i + 2];
+        pipesFound.count++;
+        if (pipesFound.samples.length < 3 && !pipesFound.samples.includes(text)) pipesFound.samples.push(text);
+        if (pipeColors) { term.pipe(text); i += 2; continue; } // it takes no room
+      }
       const width = cp437 ? 1 : cellWidth(item);
       if (width) term.put(item, width);
     }
   }
 
   const answer = checkedEnd(readEnd?.(file, i), format?.level);
-  const { cols, rows, cells, depth, codes } = term.finish();
+  const { cols, rows, cells, depth, codes, colorCodes, colorsOver } = term.finish();
+  // What the file holds of each kind found in text: the text kinds in the rows as read, pipe colors as the reader met
+  // them (so one an 80-column wrap split is counted).
+  const found = { ...scanKinds(cells, cols), pipeColors: pipesFound };
   // iCE colors: whether a bright background (blink, SGR 5, kept as bright) shows bright or blinks. A format can say
   // (Ctrl-A's E, in the Synchronet plugin, is always a bright background on a board). Else the record says (its flag,
   // bit 0), so an export writes it back as it came. With none, a UTF-8 file is on (its bright backgrounds are colors of their own), and a
@@ -173,5 +191,6 @@ export function readArtFile(bytes, name, knownBlocks, format) {
     cols, rows, cells, sauce, palette: ['cga', 'vga', 'none'][depth], notUtf8, iceColors,
     text: !cp437, // read as UTF-8, so its characters are text (BitmapFont.fromText), not bytes
     note: answer.note ?? '', codes, codesLeft: term.codesLeft, animates: answer.waits === true && term.wroteOver,
+    colorCodes, colorsOver, found, reads: { pipeColors, plain },
   };
 }
