@@ -24,6 +24,7 @@ import { MAX_LAYER_DIM } from './PaintLayer.js';
 import { MAX_COLS, MAX_LINES, maxRowsBeside } from '../lib/Cells.js';
 import { chunk, crc32 } from '../lib/PngFile.js';
 import { terminalPho, unescapeBytes, START_CHUNK, PROJECT_CHUNK as TERMINAL_PROJECT_CHUNK } from './phoTerminal.js';
+import { cleanCodes } from '../lib/codeCheck.js';
 import { cleanFilterOptions, cleanSolverNames } from '../plugins/filters.js';
 
 export const PROJECT_EXTENSION = '.pho', OLD_PROJECT_EXTENSION = '.phosphor', PROJECT_MIME = 'image/x-phosphor';
@@ -200,6 +201,8 @@ export async function readProject(file) {
   if (typeof settings.imageIsWorkingCopy !== 'boolean') delete settings.imageIsWorkingCopy;
   if ('filterOptions' in settings) settings.filterOptions = cleanFilterOptions(settings.filterOptions); // untrusted: a plugin filter's values, shown and run
   if ('solverNames' in settings) settings.solverNames = cleanSolverNames(settings.solverNames); // untrusted: words shown
+  if ('codes' in settings) settings.codes = cleanCodes(settings.codes); // untrusted: text written into files
+  if ('codeKind' in settings && settings.codeKind !== 'synchronet') settings.codeKind = '';
   const imageBuffer = buffer.slice(offset, offset += imageLen);
   const hasBase = Number.isInteger(baseLength) && baseLength > 0;
   if (stacked) return readStack({ buffer, offset, imageBuffer, baseLength: hasBase ? baseLength : 0, settings, base, shapes, rawStack, frames, frame, fps, motion, cellsCarry });

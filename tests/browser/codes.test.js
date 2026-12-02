@@ -1,0 +1,115 @@
+// The drawing's codes as state (store/project/codes.js): which board's it has, its kept records as undo steps, the typed
+// ones counted, and both settings in a project file. A code typed is asked of the official Synchronet plugin's format.
+import { test, expect, afterEach, vi } from 'vitest';
+import { createTestApp, settle } from '../support/app.js';
+import { SYNCHRONET, onSynchronet } from '../support/pluginSolvers.js';
+import { ownDatabase } from '../support/socialDatabase.js';
+import { ownHangMark } from '../support/ownHangMark.js';
+import { usePluginStore } from '@/store/PluginStore';
+import { readProject, writeProject } from '@/document/projectIO.js';
+
+let pinia = null; // the test's, with Synchronet on: dropped after it, as the registry outlives a Pinia
+afterEach(() => {
+  if (pinia) usePluginStore(pinia).dropScript(SYNCHRONET);
+  pinia = null;
+  vi.restoreAllMocks();
+});
+
+async function drawing({ synchronet = true } = {}) {
+  await ownDatabase('phosphor-plugins', 'codes')(); // before any store is made
+  ownHangMark('codes');
+  const made = await createTestApp();
+  if (synchronet) {
+    ({ pinia } = made);
+    await onSynchronet({ pinia });
+  }
+  const { project, workspace } = made;
+  await project.setBlankCanvas({ withLayer: true, cols: 12, rows: 6 }); // 6 grid rows are 3 lines
+  return { project, workspace };
+}
+const type = (project, col, row, text) => { [...text].forEach((char, i) => project.typeAt(col + i, row, char, { fg: '#aaaaaa' })); project.commitEdit(); };
+
+test('turning codes on is one undo step, and the next drawing has none', async () => {
+  const { project } = await drawing();
+  expect([project.codeKind, project.codes, project.hasCodes]).toEqual(['', {}, false]);
+  project.setCodeKind('synchronet');
+  expect(project.hasCodes).toBe(true);
+  project.undo();
+  expect(project.codeKind).toBe('');
+  project.redo();
+  project.setCode(2, 0, '^A,');
+  await project.setBlankCanvas({ withLayer: true, cols: 4, rows: 4 });
+  expect([project.codeKind, project.codes]).toEqual(['', {}]);
+});
+
+test('a code is set, changed, moved and removed, one undo step each; a bad text or place is refused', async () => {
+  const { project } = await drawing();
+  project.setCodeKind('synchronet');
+  expect([project.setCode(2, 0, '^AR'), project.setCode(2, 0, 'hi'), project.setCode(12, 0, '^A,'), project.setCode(0, 3, '^A,'), project.setCode(-1, 0, '^A,')]).toEqual(['refused', 'refused', 'place', 'place', 'place']);
+  expect(project.codes).toEqual({});
+  expect(project.setCode(2, 0, '^A,')).toBe(true);
+  project.setCode(5, 1, '^AP');
+  project.setCode(2, 0, '^A,^A,');
+  expect(project.codes).toEqual({ '2,0': { text: '^A,^A,' }, '5,1': { text: '^AP' } });
+  expect(project.moveCode({ col: 2, row: 0 }, { col: 5, row: 1 })).toBe(true);
+  expect(project.codes).toEqual({ '5,1': { text: '^AP^A,^A,' } });
+  project.undo();
+  expect(project.codes).toEqual({ '2,0': { text: '^A,^A,' }, '5,1': { text: '^AP' } });
+  project.undo();
+  expect(project.codes['2,0']).toEqual({ text: '^A,' });
+  project.redo();
+  project.setCode(5, 1, '');
+  expect(project.codes).toEqual({ '2,0': { text: '^A,^A,' } });
+  expect(project.moveCode({ col: 9, row: 9 }, { col: 0, row: 0 })).toBe(false);
+});
+
+test('with no format on to keep it, a typed code is refused; a record set to its own text again, or removed, is taken', async () => {
+  const { project } = await drawing({ synchronet: false });
+  project.setCodeKind('synchronet');
+  expect(project.setCode(2, 0, '^A,')).toBe('noFormat');
+  expect(project.codes).toEqual({});
+  project.codes = { '2,0': Object.freeze({ text: '^A,' }) }; // as a project file opened with Synchronet off holds it
+  expect([project.setCode(2, 0, '^A,'), project.setCode(2, 0, '^AP'), project.setCode(2, 0, '')]).toEqual([true, 'noFormat', true]);
+  expect(project.codes).toEqual({});
+});
+
+test('two chips join only when the joined text is still a good one', async () => {
+  const { project } = await drawing();
+  project.setCodeKind('synchronet');
+  project.setCode(1, 2, '^A`');
+  project.setCode(3, 2, '^A,');
+  expect(project.moveCode({ col: 3, row: 2 }, { col: 1, row: 2 })).toBe(false); // ^A`^A, reads as home, not as these two
+  const long = '^A,'.repeat(66); // 198 characters
+  project.setCode(5, 2, long);
+  project.setCode(7, 2, long);
+  expect(project.moveCode({ col: 5, row: 2 }, { col: 7, row: 2 })).toBe(false); // 396 is over the limit
+  expect(Object.keys(project.codes).sort()).toEqual(['1,2', '3,2', '5,2', '7,2']);
+  expect(project.moveCode({ col: 1, row: 2 }, { col: 3, row: 2 })).toBe(true); // the back-quote last is fine
+  expect(project.codes['3,2']).toEqual({ text: '^A,^A`' });
+});
+
+test('a typed code counts only once the drawing has codes', async () => {
+  const { project } = await drawing();
+  type(project, 1, 0, '@AB@');
+  await settle(project);
+  expect([project.typedCodeList, project.codeCount]).toEqual([[], 0]);
+  project.setCodeKind('synchronet');
+  project.setCode(0, 1, '^A,^A,');
+  expect([project.typedCodeList, project.codeCount]).toEqual([[{ col: 1, row: 0, length: 4, text: '@AB@' }], 3]);
+});
+
+test('a project file\'s codes are cleaned as it is read, and an older file without them leaves a drawing with none', async () => {
+  const { project } = await drawing();
+  const parts = await project.projectParts();
+  const file = async (settings) => new File([await writeProject({ imageBuffer: project.imageBuffer, ...parts, settings })], 'a.pho');
+  const read = await readProject(await file({ ...parts.settings, codeKind: 'pipe', codes: { '1,0': { text: '^A,' }, bad: { text: '^AR' } } }));
+  expect([read.settings.codeKind, read.settings.codes]).toEqual(['', { '1,0': { text: '^A,' } }]);
+  project.setCodeKind('synchronet');
+  project.setCode(1, 0, '^A,');
+  const older = { ...parts.settings };
+  delete older.codeKind;
+  delete older.codes;
+  await project.loadProject(await file(older));
+  await settle(project);
+  expect([project.codeKind, project.codes]).toEqual(['', {}]);
+});
