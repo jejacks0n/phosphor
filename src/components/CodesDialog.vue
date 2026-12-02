@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useProjectStore } from '@/store/ProjectStore';
 import { useWorkspaceStore } from '@/store/WorkspaceStore';
@@ -53,29 +53,39 @@ const reasons = computed(() => Object.fromEntries(ids.map((id) => [id,
     ?? (READER_KINDS.includes(id) && rereads({ on, next: toggled(id), held: file }) !== null ? drawing.offWithOthers : null)])));
 
 const checked = ref([...on]);
-const check = (id, yes) => { checked.value = yes ? [...checked.value, id] : checked.value.filter((each) => each !== id); };
+// A row that turns off (others joining the room, say) shows how it opened again, so what's checked is what Read does.
+watch(reasons, (now) => { checked.value = KIND_IDS.filter((id) => (now[id] ? on.includes(id) : checked.value.includes(id))); });
 const name = held?.file.name ?? project.filename;
 const close = () => { workspace.codesDialog = false; };
 
 const reading = ref(false);
+let closed = false; // this dialog gone, though another may be open by the time a read ends
+onBeforeUnmount(() => { closed = true; });
 async function read() {
   const next = KIND_IDS.filter((id) => checked.value.includes(id));
   if (next.join(' ') === on.join(' ')) return close(); // both in the table's order
   const kinds = cleanKinds(next.join(' '));
   const options = rereads({ on, next, held: file });
   if (options) {
+    if (drawing.offWithOthers) return void toast(drawing.offWithOthers); // refused at the moment, as opening is (EditWorkspace)
+    const artFile = project._artFile; // what readArtAgain reads
     reading.value = true;
     let art;
     try {
       art = await project.readArtAgain(options);
     } catch (error) {
-      reading.value = false;
       if (!error.userMessage) throw error;
       return void toast(error.userMessage); // the drawing as it was, the dialog still open
+    } finally {
+      reading.value = false;
     }
+    // Still wanted once it's read: the dialog not closed meanwhile, the same file held, and the room still free.
+    if (closed || project._artFile !== artFile) return;
+    if (drawing.offWithOthers) return void toast(drawing.offWithOthers);
     close();
     // The same file, not another drawing: opened here, on the desktop too.
-    return workspace.confirmLeave(held.file.name, () => project.openArtFile(held.file, { layer: held.layer, art, kinds }));
+    const { file, layer } = artFile;
+    return workspace.confirmLeave(file.name, () => project.openArtFile(file, { layer, art, kinds }));
   }
   if (!picture) {
     project.setCodeKinds(kinds);
@@ -92,10 +102,10 @@ async function read() {
         <label>
           <input
               type="checkbox"
-              :checked="checked.includes(row.id)"
+              v-model="checked"
+              :value="row.id"
               :disabled="!!reasons[row.id]"
               :aria-describedby="reasons[row.id] ? `codes-dialog-${row.id}-off` : null"
-              @change="check(row.id, $event.target.checked)"
           >
           <span class="name">{{ t(`codes.kinds.${row.id}`) }}</span>
         </label>

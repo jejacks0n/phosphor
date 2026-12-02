@@ -69,6 +69,11 @@ const rows = () => kindRows().map((li) => [li.querySelector('.name').textContent
 const box = (name) => kindRows().find((li) => li.querySelector('.name').textContent === name).querySelector('input');
 // The words a row that's off says under it, as a screen reader is pointed to them.
 const reasonOf = (name) => document.getElementById(box(name).getAttribute('aria-describedby') ?? '')?.textContent ?? null;
+// A person's click, and the dialog drawn again before the next (a box's v-model reads what it last drew).
+async function toggle(name) {
+  box(name).click();
+  await nextTick();
+}
 async function press(words) {
   [...dialog().querySelectorAll('.actions button')].find((b) => b.textContent.trim() === words).click();
   await nextTick();
@@ -104,7 +109,7 @@ test('Read with only text kinds is one undo step and reads nothing again', async
   const held = project._artFile;
   const read = vi.spyOn(project, 'readArtAgain');
   await show(stores);
-  box(KIND('percent')).click();
+  await toggle(KIND('percent'));
   await press('Read');
   expect([project.kinds, workspace.codesShown, workspace.codesDialog, dialog()]).toEqual([['percent'], true, false, null]);
   expect(project._artFile).toBe(held);
@@ -118,8 +123,8 @@ test('Read with pipe colors reads the file again, the way it was opened', async 
   const stores = await opened('|04Hi %UN %UN |PA', 'menu.asc');
   const { project, workspace } = stores;
   await show(stores);
-  box(KIND('pipeColors')).click();
-  box(KIND('percent')).click();
+  await toggle(KIND('pipeColors'));
+  await toggle(KIND('percent'));
   await press('Read');
   await vi.waitFor(() => expect(project.kinds).toEqual(['pipeColors', 'percent']));
   await settle(project);
@@ -134,13 +139,13 @@ test('unchecking pipe colors with the file held reads it plain again; with none 
   const stores = await opened('|04Hi', 'menu.asc');
   const { project } = stores;
   await show(stores);
-  box(KIND('pipeColors')).click();
+  await toggle(KIND('pipeColors'));
   await press('Read');
   await vi.waitFor(() => expect(project.kinds).toEqual(['pipeColors']));
   await settle(project);
   await show(stores);
   expect(rows()[0]).toEqual([KIND('pipeColors'), '1', [], true]); // on: what the drawing has
-  box(KIND('pipeColors')).click();
+  await toggle(KIND('pipeColors'));
   await press('Read');
   await vi.waitFor(() => expect(project._artFile.reads.pipeColors).toBe(false));
   await settle(project);
@@ -148,13 +153,13 @@ test('unchecking pipe colors with the file held reads it plain again; with none 
 
   // no file: the colors stay painted, the list stays, and the chips go in one undo step
   await show(stores);
-  box(KIND('pipeColors')).click();
+  await toggle(KIND('pipeColors'));
   await press('Read');
   await vi.waitFor(() => expect(project.kinds).toEqual(['pipeColors']));
   await settle(project);
   project._artFile = null;
   await show(stores);
-  box(KIND('pipeColors')).click();
+  await toggle(KIND('pipeColors'));
   await press('Read');
   expect([project.kinds, project.colorCodes, chars(project, 2), project.cells[0].fg.hex.toLowerCase()]).toEqual([[], '0,0|04', 'Hi', RED]);
   project.undo();
@@ -167,7 +172,7 @@ async function coloredThenOff(text) {
   const stores = await opened(text, 'menu.asc');
   const { project } = stores;
   await show(stores);
-  box(KIND('pipeColors')).click();
+  await toggle(KIND('pipeColors'));
   await press('Read');
   await vi.waitFor(() => expect(project.kinds).toEqual(['pipeColors']));
   await settle(project);
@@ -181,7 +186,7 @@ test('after Turn off codes, checking Pipe colors again only turns the kind back 
   const held = project._artFile, read = vi.spyOn(project, 'readArtAgain');
   await show(stores);
   expect(rows()[0]).toEqual([KIND('pipeColors'), '1', ['|04'], false]);
-  box(KIND('pipeColors')).click();
+  await toggle(KIND('pipeColors'));
   await press('Read');
   expect([project.kinds, project._artFile, project.colorCodes, chars(project, 2), project.cells[0].fg.hex.toLowerCase()]).toEqual([['pipeColors'], held, '0,0|04', 'Hi', RED]);
   expect([read.mock.calls.length, project.canUndo]).toEqual([0, true]);
@@ -194,7 +199,7 @@ test('after Turn off codes, checking only Percent codes reads nothing again', as
   const { project } = stores;
   const held = project._artFile, read = vi.spyOn(project, 'readArtAgain');
   await show(stores);
-  box(KIND('percent')).click();
+  await toggle(KIND('percent'));
   await press('Read');
   expect([project.kinds, project._artFile, project.colorCodes, chars(project, 6), read.mock.calls.length]).toEqual([['percent'], held, '0,0|04', 'Hi %UN', 0]);
 });
@@ -205,7 +210,7 @@ test('an .asc the Synchronet plugin took stays read by it when another row is wh
   expect([project.kinds, project._artFile.guessed]).toEqual([['ctrlA', 'at'], true]);
   project.setCodeKinds(''); // Turn off codes, a change since it opened: reading again asks first
   await show(stores);
-  box(KIND('pipeColors')).click();
+  await toggle(KIND('pipeColors'));
   await press('Read');
   await vi.waitFor(() => expect(stores.workspace.unsavedAsk).not.toBe(null));
   stores.workspace.unsavedAsk.go();
@@ -233,7 +238,7 @@ test('with no file, pipe colors is off while the art has text shaped like one, a
   blank.project.quantize = 'cga';
   await nextTick();
   expect([box(KIND('pipeColors')).disabled, reasonOf(KIND('pipeColors'))]).toEqual([false, null]);
-  box(KIND('pipeColors')).click();
+  await toggle(KIND('pipeColors'));
   await press('Read');
   expect(blank.project.kinds).toEqual(['pipeColors']);
 });
@@ -252,7 +257,7 @@ test('an .asc the Synchronet plugin took reads plain when its row is unchecked',
   expect([project.kinds, chars(project, 2)]).toEqual([['ctrlA', 'at'], 'AB']);
   await show(stores);
   expect(box(KIND('ctrlA')).checked).toBe(true);
-  box(KIND('ctrlA')).click();
+  await toggle(KIND('ctrlA'));
   await press('Read');
   await vi.waitFor(() => expect(project.kinds).toEqual(['at']));
   await settle(project);
@@ -295,7 +300,7 @@ test('a .msg\'s row unchecked only hides its kept codes', async () => {
   const before = chars(msg.project, 8);
   expect([msg.project.kinds, msg.project.codes]).toEqual([['ctrlA', 'at'], { '2,0': { text: '^A,' } }]);
   await show(msg);
-  box(KIND('ctrlA')).click();
+  await toggle(KIND('ctrlA'));
   await press('Read');
   expect([msg.project.kinds, msg.project.codes, chars(msg.project, 8)]).toEqual([['at'], { '2,0': { text: '^A,' } }, before]);
 });
@@ -307,7 +312,7 @@ test('a drawing opened as an image has the reader\'s two rows, checked as the fi
   await show(stores);
   expect(rows()).toEqual([[KIND('pipeColors'), '1', ['|04'], false], [KIND('ctrlA'), NONE, [], false]]);
   expect(redPixels(project.image)).toBe(0);
-  box(KIND('pipeColors')).click();
+  await toggle(KIND('pipeColors'));
   await press('Read');
   await vi.waitFor(() => expect(project._artFile.reads.pipeColors).toBe(true));
   await settle(project);
@@ -316,7 +321,7 @@ test('a drawing opened as an image has the reader\'s two rows, checked as the fi
 
   await show(stores);
   expect(rows()[0]).toEqual([KIND('pipeColors'), '1', ['|04'], true]);
-  box(KIND('pipeColors')).click();
+  await toggle(KIND('pipeColors'));
   await press('Read');
   await vi.waitFor(() => expect(project._artFile.reads.pipeColors).toBe(false));
   await settle(project);
@@ -324,7 +329,7 @@ test('a drawing opened as an image has the reader\'s two rows, checked as the fi
 
   // a change that wouldn't read it differently closes, and keeps no kinds
   await show(stores);
-  box(KIND('ctrlA')).click();
+  await toggle(KIND('ctrlA'));
   await press('Read');
   expect([stores.workspace.codesDialog, project.codeKinds]).toEqual([false, '']);
   expect(kinds).not.toHaveBeenCalled();
@@ -343,7 +348,7 @@ test('reading again asks first over unsaved changes', async () => {
   project.commitEdit();
   expect(project.unsavedChanges).toBe(true);
   await show(stores);
-  box(KIND('pipeColors')).click();
+  await toggle(KIND('pipeColors'));
   await press('Read');
   await vi.waitFor(() => expect(workspace.unsavedAsk).not.toBe(null));
   expect([workspace.unsavedAsk.name, project.kinds, chars(project, 5)]).toEqual(['menu.asc', [], '|04HZ']);
@@ -358,7 +363,7 @@ test('a second read that fails leaves the drawing as it was', async () => {
   const { project, workspace } = stores;
   vi.spyOn(project, 'readArtAgain').mockRejectedValue(Object.assign(new Error('gone'), { userMessage: 'menu.asc can\'t be read.' }));
   await show(stores);
-  box(KIND('pipeColors')).click();
+  await toggle(KIND('pipeColors'));
   await press('Read');
   await vi.waitFor(() => expect(toastMessage.value).toBe('menu.asc can\'t be read.'));
   expect([workspace.codesDialog, !!dialog(), project.kinds, chars(project, 5)]).toEqual([true, true, [], '|04Hi']);
@@ -373,9 +378,62 @@ test('with others in the room a row that would read again is off, and a text kin
   await show(stores);
   expect([box(KIND('pipeColors')).disabled, reasonOf(KIND('pipeColors'))]).toEqual([true, t('social.drawing.notWithOthers')]);
   expect([box(KIND('ctrlA')).disabled, box(KIND('percent')).disabled]).toEqual([false, false]); // neither reads again
-  box(KIND('percent')).click();
+  await toggle(KIND('percent'));
   await press('Read');
   expect(project.kinds).toEqual(['percent']);
+});
+
+test('others joining between the check and Read: nothing is read or opened, the room\'s reason is said, and the dialog stays', async () => {
+  const stores = await opened('|04Hi', 'menu.asc');
+  const { project, workspace, pinia } = stores;
+  const drawing = useDrawingStore(pinia);
+  const read = vi.spyOn(project, 'readArtAgain'), open = vi.spyOn(project, 'openArtFile');
+  await show(stores);
+  await toggle(KIND('pipeColors'));
+  drawing.artists = ['bob'];
+  drawing.connected = ['bob'];
+  await press('Read'); // in the same moment: the box not yet put back
+  expect(toastMessage.value).toBe(t('social.drawing.notWithOthers'));
+  expect([read.mock.calls.length, open.mock.calls.length, workspace.unsavedAsk, workspace.codesDialog, project.kinds, chars(project, 5)])
+    .toEqual([0, 0, null, true, [], '|04Hi']);
+});
+
+test('a box checked to read the file again goes back to how it opened when its row turns off', async () => {
+  const stores = await opened('|04Hi %UN', 'menu.asc');
+  const { project, workspace, pinia } = stores;
+  const drawing = useDrawingStore(pinia);
+  const read = vi.spyOn(project, 'readArtAgain');
+  await show(stores);
+  await toggle(KIND('pipeColors'));
+  await toggle(KIND('percent'));
+  drawing.artists = ['bob'];
+  drawing.connected = ['bob'];
+  await nextTick();
+  expect([box(KIND('pipeColors')).disabled, box(KIND('pipeColors')).checked, box(KIND('percent')).checked]).toEqual([true, false, true]);
+  await press('Read'); // what's shown checked is what it does
+  expect([read.mock.calls.length, project.kinds, workspace.codesDialog]).toEqual([0, ['percent'], false]);
+});
+
+test('closing the dialog while the file is being read again opens nothing when the read ends', async () => {
+  for (const close of ['Leave as text', 'Escape', 'room']) {
+    const stores = await opened('|04Hi', 'menu.asc');
+    const { project, workspace, pinia } = stores;
+    let finish;
+    vi.spyOn(project, 'readArtAgain').mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
+    const open = vi.spyOn(project, 'openArtFile');
+    unmount();
+    await show(stores);
+    await toggle(KIND('pipeColors'));
+    await press('Read');
+    if (close === 'Leave as text') await press('Leave as text');
+    else if (close === 'Escape') dialog().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    else Object.assign(useDrawingStore(pinia), { artists: ['bob'], connected: ['bob'] }); // others join while it reads
+    await nextTick();
+    finish({});
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect([close, open.mock.calls.length, workspace.unsavedAsk, project.kinds, chars(project, 5)]).toEqual([close, 0, null, [], '|04Hi']);
+    vi.restoreAllMocks();
+  }
 });
 
 test('an artist\'s rows are all off', async () => {
@@ -391,11 +449,11 @@ test('Leave as text changes nothing, nor does Escape', async () => {
   const stores = await opened('|04Hi %UN', 'menu.asc');
   const { project, workspace } = stores;
   await show(stores);
-  box(KIND('percent')).click();
+  await toggle(KIND('percent'));
   await press('Leave as text');
   expect([workspace.codesDialog, dialog(), project.kinds, project.canUndo]).toEqual([false, null, [], false]);
   await show(stores);
-  box(KIND('percent')).click();
+  await toggle(KIND('percent'));
   dialog().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
   await nextTick();
   expect([workspace.codesDialog, project.kinds]).toEqual([false, []]);
