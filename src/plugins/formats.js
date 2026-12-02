@@ -1,20 +1,23 @@
-// Opening a file with a plugin's format (docs/plugins.md, Writing a format): the formats on offer, the extensions they
-// add to what Phosphor opens, which one claims a file, and the file read through it. A refusal is the format's words; a
+// Opening and exporting a file with a plugin's format (docs/plugins.md, Writing a format): the formats on offer, the
+// extensions they add to what Phosphor opens, which one claims a file, the file read through it, and a drawing written
+// through it with what the Export dialog shows first (its palette refusal, its notes). A refusal is the format's words; a
 // call that throws or answers badly is the plugin's failure, said in Phosphor's words and kept on its row; Phosphor's
-// own errors (too big, empty) stay its own, whichever call they came out of. Every claims and every read runs under the
-// hang mark. Nothing here gates formats in a room: a file is read in this browser, into ordinary cells.
+// own errors (too big, empty) stay its own, whichever call they came out of. Every claims, read, write and notes runs
+// under the hang mark. Nothing here gates formats in a room: a file is read in this browser, into ordinary cells.
 import { ART_EXTENSIONS, extensionOf, isArtFile, readArtFile } from '@/lib/ArtFile';
 import { FormatError, fail, isAppError } from '@/lib/Terminal';
 import { isXBin } from '@/lib/XBinFile';
-import { allOf, registeredHash } from '@/plugins/solvers';
+import { allOf, optionValues, registeredHash } from '@/plugins/solvers';
 import { beginRun, endRun } from '@/plugins/hangMark';
 import { plainText } from '@/plugins/manifest';
 import { failedWords } from '@/tools/pluginTool';
 import { usePluginStore } from '@/store/PluginStore';
 import { toast } from '@/composables/useToast';
+import { PALETTES } from '@/lib/ColorUtils';
 import { locale, t } from '@/i18n';
 
 const MOST_WORDS = 300; // a refusal's words, as long as a note may be
+const MOST_NOTES = 4;
 
 // The formats of the plugins that are on (none with plugins off), [[ref, pluginId, def, hash]], in the Plugins dialog's
 // order and then each script's. plugins is the plugin store: its formats slice is read first, so a computed over this
@@ -87,14 +90,71 @@ export async function readArt(file, knownBlocks, plugins = usePluginStore()) {
     if (!isArtFile(file.name)) fail(t('actions.cantOpen', { name: file.name }));
     return readArtFile(bytes, file.name, knownBlocks); // Phosphor's own reading: the built-in Ctrl-A asked, as always
   }
-  const mark = beginRun(chosen.pluginId);
+  return run(plugins, 'plugins.errors.formatRead', chosen, file.name, () => readArtFile(bytes, file.name, knownBlocks, chosen.def));
+}
+
+// A call of a plugin's format ({ pluginId, def }) under the hang mark, giving what it gives. A throw is the plugin's
+// failure, thrown again with failed's words as its userMessage (key's, the file named), but for Phosphor's own errors.
+function run(plugins, key, { pluginId, def }, name, call) {
+  const mark = beginRun(pluginId);
   try {
-    return readArtFile(bytes, file.name, knownBlocks, chosen.def);
+    return call();
   } catch (error) {
     if (isAppError(error)) throw error;
-    const words = failed(plugins, 'plugins.errors.formatRead', chosen.pluginId, chosen.def, file.name, error);
+    const words = failed(plugins, key, pluginId, def, name, error);
     throw Object.assign(new Error(words), { userMessage: words });
   } finally {
     endRun(mark);
+  }
+}
+
+// The format on offer that a ref names and that writes, as { pluginId, def }, or null.
+export function writingFormat(ref, plugins) {
+  const found = offeredFormats(plugins).find(([at, , def]) => at === ref && def.write);
+  return found ? { pluginId: found[1], def: found[2] } : null;
+}
+
+// Words refusing a drawing on a palette the format can't write, or null: 'cga' writes CGA's 16 alone, 'vga' CGA's or
+// VGA's 256, 'any' every palette.
+export function paletteRefusal(def, quantize) {
+  const { colors } = def.write;
+  if (colors === 'cga' && quantize !== 'cga') return t('export.errors.formatPalette', { name: def.name });
+  if (colors === 'vga' && quantize !== 'cga' && quantize !== 'vga') return t('export.errors.formatPaletteVga', { name: def.name });
+  return null;
+}
+
+// A drawing written through a format ({ pluginId, def }): write(def.write, options) makes the file, options being the
+// format's values (the person's, else each one's default) by id. A failure is the plugin's, thrown with its words.
+export const writeArt = (format, name, options, write, plugins) =>
+  run(plugins, 'plugins.errors.formatWrite', format, name, () => write(format.def.write, Object.freeze(optionValues(format.def, options))));
+
+// A color as notes are handed it: a palette index for 'cga' and 'vga' (the c of a palette's color), { r, g, b } for 'any'.
+const BLANK_FG = PALETTES.cga[7], BLANK_BG = PALETTES.cga[0];
+const indexOf = (color) => (Number.isInteger(Number(color.c)) ? Number(color.c) : 0);
+const rgbOf = (color) => {
+  const [r, g, b] = Array.isArray(color.c) ? color.c : [color.r, color.g, color.b];
+  return { r, g, b };
+};
+
+// What a format's notes say of a drawing ({ cols, rows, cells, iceColors }, cells its steady cells one after another, the
+// characters as text), under the hang mark: up to 4 words. None when it has no notes, or when it fails: then it's kept
+// on its plugin's row and nothing is said, as the dialog shows no note.
+export function formatNotes(format, { cols, rows, cells, iceColors }, plugins) {
+  const { notes, colors } = format.def.write;
+  if (!notes) return [];
+  const colorOf = colors === 'any' ? rgbOf : indexOf;
+  const lines = Array.from({ length: rows }, (_, row) => Object.freeze(Array.from({ length: cols }, (_, col) => {
+    const cell = cells[row * cols + col];
+    return { char: cell?.char ?? ' ', fg: colorOf(cell?.fg ?? BLANK_FG), bg: colorOf(cell?.bg ?? BLANK_BG) };
+  })));
+  try {
+    return run(plugins, 'plugins.errors.formatNotes', format, '', () => {
+      const answer = notes(Object.freeze({ cols, rows, cells: Object.freeze(lines), iceColors, language: locale.value }));
+      const words = Array.isArray(answer) ? [...answer] : null;
+      if (!words || words.length > MOST_NOTES || !words.every((said) => plainText(said) && said.length <= MOST_WORDS)) throw new FormatError('notes');
+      return words.filter(Boolean);
+    });
+  } catch {
+    return [];
   }
 }

@@ -5,8 +5,12 @@ import { useI18n } from 'vue-i18n';
 import ModalDialog from '@/components/ModalDialog.vue';
 import ArrowIcon from '@/components/ArrowIcon.vue';
 import DropdownMenu from '@/components/DropdownMenu.vue';
+import SolverOptions from '@/components/SolverOptions.vue';
 import { useProjectStore } from '@/store/ProjectStore';
 import { useWorkspaceStore } from '@/store/WorkspaceStore';
+import { usePluginStore } from '@/store/PluginStore';
+import { formatNotes, offeredFormats, paletteRefusal } from '@/plugins/formats';
+import { optionValues } from '@/plugins/solvers';
 import { useLayerName } from '@/composables/useLayerName';
 import { formatList } from '@/i18n/format';
 import { arrowsBetween } from '@/lib/focus';
@@ -20,20 +24,31 @@ import { EXPORT_FORMATS as FORMATS, fileStem, timestamped } from '@/document/pro
 import { canExportVideo } from '@/lib/VideoFile';
 
 // All export formats in one modal: ANS, UTF-8 ANS, ASCII (plain text), XBin, BinaryText, Synchronet Ctrl-A, PNG (Still),
-// GIF, Video (where the browser encodes video), Animated ANS, Animated UTF-8 ANS, Cast (Animated). Opened by Cmd/Ctrl+E
-// or the Export button in ProjectActions, or from the command list with a format chosen (the workspace's exportModal is
-// its id then).
+// GIF, Video (where the browser encodes video), Animated ANS, Animated UTF-8 ANS, Cast (Animated), and after the still
+// ones each plugin format on offer that writes (plugins/formats.js), with a PLUGIN chip. Opened by Cmd/Ctrl+E or the
+// Export button in ProjectActions, or from the command list with a format chosen (the workspace's exportModal is its id
+// then, a plugin format's ref).
 
 const emit = defineEmits(['close']);
 const { t } = useI18n();
 const project = useProjectStore();
 const workspace = useWorkspaceStore();
+const plugins = usePluginStore();
 
-const formats = FORMATS.filter((f) => f.id !== 'mp4' || canExportVideo());
+// A row: Phosphor's own (its words by id), or a plugin's format { id: its ref, ext, exts, group, plugin, name, def }.
+const builtIn = FORMATS.filter((f) => f.id !== 'mp4' || canExportVideo());
+const pluginName = (pluginId) => plugins.plugins.find(({ id }) => id === pluginId)?.manifest.name ?? pluginId;
+const pluginRows = computed(() => offeredFormats(plugins).filter(([, , def]) => def.write).map(([ref, pluginId, def]) => ({
+  id: ref, ext: def.extensions[0], exts: def.extensions.length > 1 ? def.extensions : undefined, group: 'still',
+  plugin: { id: pluginId, name: pluginName(pluginId) }, name: def.name, def,
+})));
+const formats = computed(() => [...builtIn, ...pluginRows.value]);
+const nameOf = (f) => (f.plugin ? f.name : t(`export.modal.formats.${f.id}.name`));
 // What it opens on: a movie's GIF; for a still, the file that holds what the art style shows: Monochrome ASCII is
 // characters alone, so plain text, and the styles with colors an ANSI file.
 const selectedId = ref(typeof workspace.exportModal === 'string' ? workspace.exportModal : project.hasFrames && project.animate ? 'gif' : project.renderStyle === 'ascii' ? 'txt' : 'ans');
-const selected = computed(() => FORMATS.find(f => f.id === selectedId.value));
+// A plugin's format that isn't on offer: ANS in its place.
+const selected = computed(() => formats.value.find((f) => f.id === selectedId.value) ?? builtIn[0]);
 // The format it opens on, in view in its list: in a short window the list scrolls, and one far down it (Export .png
 // from the command list) would open out of sight.
 const list = useTemplateRef('list');
@@ -43,12 +58,21 @@ const smooth = ref(false); // a PNG's text: hard-edged unless Smooth is picked, 
 const saving = ref(false);
 const progress = ref(null); // a GIF's or video's share of frames written while it exports
 const problem = ref('');
-const noXbin = computed(() => selectedId.value === 'xb' && !project.xbinPalette);
-// BinaryText holds CGA's 16 alone, and an even width: an odd one gets a blank column at the right.
+// The words refusing the drawing's palette, or null. XBin holds 16 colors or fewer; BinaryText and Synchronet Ctrl-A
+// CGA's 16 alone; a plugin's format what its colors say.
+const PALETTE_REFUSALS = {
+  xb: () => !project.xbinPalette && 'export.errors.xbinPalette',
+  bin: () => project.quantize !== 'cga' && 'export.errors.binPalette',
+  ctrla: () => project.quantize !== 'cga' && 'export.errors.ctrlaPalette',
+};
+function paletteRefused(row) {
+  if (row.plugin) return paletteRefusal(row.def, project.quantize);
+  const key = PALETTE_REFUSALS[row.id]?.();
+  return key ? t(key) : null;
+}
+const refused = computed(() => paletteRefused(selected.value));
+// BinaryText has an even width: an odd one gets a blank column at the right.
 const binPicked = computed(() => selectedId.value === 'bin');
-const noBin = computed(() => binPicked.value && project.quantize !== 'cga');
-// Synchronet Ctrl-A holds CGA's 16 alone too.
-const noCtrlA = computed(() => selectedId.value === 'ctrla' && project.quantize !== 'cga');
 const binPadded = computed(() => binPicked.value && project.cols % 2 === 1);
 // The extension the file is named with: the format's own, or the one picked where a format with more than one shows it
 // (not remembered between exports).
@@ -81,26 +105,32 @@ const filtersLeftOut = computed(() => project.filterGroups.filter(({ ref, state 
 // Without iCE colors the ANSI view blinks bright backgrounds; only .ans, .xb, .bin and Synchronet Ctrl-A have blink to
 // write, so every other format shows those cells steady, their backgrounds bright, and says so.
 // A still drawing in which something blinks has a GIF too: two frames, the letters on and off.
+// A plugin's format keeps it when its write says blink.
 const BLINK_FORMATS = ['ans', 'ansimation', 'xb', 'bin', 'ctrla'];
+const keepsBlink = (row) => (row.plugin ? row.def.write.blink : BLINK_FORMATS.includes(row.id));
 const moving = computed(() => project.hasFrames && project.animate);
 const blinkGif = computed(() => selectedId.value === 'gif' && !moving.value && project.blinks);
-const losesBlink = computed(() => !!project.blinkingBackgrounds && !BLINK_FORMATS.includes(selectedId.value) && !blinkGif.value && selectedId.value !== 'txt'); // (plain text has no backgrounds)
+const losesBlink = computed(() => !!project.blinkingBackgrounds && !keepsBlink(selected.value) && !blinkGif.value && selectedId.value !== 'txt'); // (plain text has no backgrounds)
 // Whether the format picked fits the art style: plain text drops a drawing's colors, and a Monochrome ASCII drawing has
-// none for an ANSI file to hold. The note's key, or null.
+// none for an ANSI file (or a plugin's format, which writes colors) to hold. The note's key, or null.
+const TEXT_ART = ['ans', 'utf8ans', 'xb', 'bin', 'ctrla'];
 const styleFit = computed(() => (selectedId.value === 'txt'
   ? project.renderStyle !== 'ascii' && 'export.modal.textDropsColors'
-  : project.renderStyle === 'ascii' && ['ans', 'utf8ans', 'xb', 'bin', 'ctrla'].includes(selectedId.value) && 'export.modal.textHoldsAll') || null);
+  : project.renderStyle === 'ascii' && (selected.value.plugin || TEXT_ART.includes(selectedId.value)) && 'export.modal.textHoldsAll') || null);
 
 const tooTall = computed(() => ['ansimation', 'utf8ansimation'].includes(selectedId.value) && (project.cols > 80 || charRowsOf(project.rows) > 25));
-// .ans, .bin and Synchronet Ctrl-A are CP437: the characters they can't keep and what each becomes (a .bin keeps the
-// glyphs on control bytes, which an .ans can't; a Ctrl-A file can't keep ♀ either, as a board clears the screen on its
-// byte). An animated .ans lists what every frame holds, once they're built (a format picked meanwhile keeps its own list).
+// .ans, .bin, Synchronet Ctrl-A and a plugin's CP437 format are CP437: the characters they can't keep and what each
+// becomes (a .bin keeps the glyphs on control bytes, which an .ans can't; a Ctrl-A file can't keep ♀ either, as a board
+// clears the screen on its byte, and a plugin's format the characters its cannot names). An animated .ans lists what
+// every frame holds, once they're built (a format picked meanwhile keeps its own list).
 // A Latin-1 font's cells as the bytes the file holds (BitmapFont.cellsAs), so its ß and Ü are no stand-ins.
 const listed = (cells, byteOf) => [...AnsiFile.unmappable(cells, byteOf)].map(([char, { count, as }]) => ({ char, count, as }));
+const BYTES_OF = { ans: ansByte, ctrla: formatByte(CTRL_A.write), bin: cp437Byte };
+const byteOf = (row) => (row.plugin ? row.def.write.text === 'cp437' && formatByte(row.def.write) : BYTES_OF[row.id]) || null;
 const replacements = ref([]);
 watch(selectedId, (id) => {
-  const byteOf = { ans: ansByte, ctrla: formatByte(CTRL_A.write), bin: cp437Byte }[id];
-  replacements.value = byteOf ? listed(cellsAs(project.cells, project.drawingFont, 'bytes'), byteOf) : [];
+  const bytes = byteOf(selected.value);
+  replacements.value = bytes ? listed(cellsAs(project.cells, project.drawingFont, 'bytes'), bytes) : [];
   if (id !== 'ansimation') return;
   project.animationCells().then((frames) => {
     if (selectedId.value === id) replacements.value = listed((function* all() { for (const cells of frames) yield* cellsAs(cells, project.drawingFont, 'bytes'); })());
@@ -115,11 +145,25 @@ watch(selectedId, (id) => {
   ctrlaBright.value = !!bright && project.steadyCells().some((cell) => cell && bright.has(cell.bg.hex.toLowerCase()));
 }, { immediate: true });
 
+// A plugin's format's notes, asked as it's picked (they walk the drawing) and not while it refuses the palette, whose
+// colors it can't name; then its options, at their defaults each time a format is picked, handed to its write.
+const notes = ref([]);
+watch(selectedId, () => {
+  const row = selected.value;
+  notes.value = row.plugin && !paletteRefused(row)
+    ? formatNotes({ pluginId: row.plugin.id, def: row.def }, { cols: project.cols, rows: charRowsOf(project.rows), cells: cellsAs(project.steadyCells(), project.drawingFont, 'text'), iceColors: project.sauceIceColors }, plugins)
+    : [];
+}, { immediate: true });
+const defaultsOf = (row) => (row.plugin ? optionValues(row.def) : {});
+const formatOptions = ref(defaultsOf(selected.value));
+
 // Every ANSI format writes a SAUCE record unless Include SAUCE is unchecked (checked each time the dialog opens), in
 // CP437 whatever the art is in: the characters of it CP437 lacks, as the export writes it, and the fields each is in.
 // BinaryText always has one (its width is there alone): checked and off, whatever was picked for the others.
+// A plugin's format has one when its write names sauce.
 const SAUCE_FORMATS = ['ans', 'utf8ans', 'xb', 'bin', 'ctrla', 'ansimation', 'utf8ansimation'];
-const carriesSauce = computed(() => SAUCE_FORMATS.includes(selectedId.value));
+const takesSauce = (row) => (row.plugin ? !!row.def.write.sauce : SAUCE_FORMATS.includes(row.id));
+const carriesSauce = computed(() => takesSauce(selected.value));
 const withSauce = ref(true);
 const includesSauce = computed(() => withSauce.value || binPicked.value);
 const sauceReplacements = computed(() => (carriesSauce.value && includesSauce.value ? sauceUnmappable(project.sauceFields()) : []));
@@ -131,8 +175,11 @@ function pickFormat(id) {
   selectedId.value = id;
   extension.value = selected.value.ext;
   typedExtension(); // a name already typed with the format's other extension
+  formatOptions.value = defaultsOf(selected.value);
   problem.value = '';
 }
+// A plugin's format gone while it's picked (switched off, its script changed) leaves ANS picked in its place.
+watch(selected, (row) => { if (row.id !== selectedId.value) pickFormat(row.id); });
 
 // Share (PNG, GIF and video, where the browser's share sheet takes the file: phones, Safari, Chrome): the file goes to the
 // share sheet in place of a download. The browser opens it only straight after a tap, so a file that took longer to
@@ -165,7 +212,7 @@ async function doExport(share = false) {
   const deliver = share ? (blob, filename) => { file = new File([blob], filename, { type: blob.type }); } : undefined;
   try {
     if (selected.value.animated) await project.exportAnimation(selectedId.value, { filename: stem.value, progress: (part) => { progress.value = part; }, deliver, sauce: withSauce.value });
-    else await project.exportFile(selectedId.value, { filename: stem.value, extension: extension.value, smooth: smooth.value, deliver, sauce: includesSauce.value });
+    else await project.exportFile(selectedId.value, { filename: stem.value, extension: extension.value, smooth: smooth.value, deliver, sauce: includesSauce.value, options: formatOptions.value });
     if (!share) return emit('close');
   } catch (error) {
     console.warn('Could not export', error);
@@ -197,7 +244,8 @@ function cancel() {
             :class="{ selected: f.id === selectedId }"
             @click="pickFormat(f.id)"
         >
-          <span class="format-name">{{ t(`export.modal.formats.${f.id}.name`) }}</span>
+          <span class="format-name">{{ nameOf(f) }}</span>
+          <span v-if="f.plugin" class="chip">{{ t('panel.pluginChip') }}</span>
           <span class="format-ext">.{{ f.ext }}</span>
         </button>
 
@@ -210,7 +258,7 @@ function cancel() {
             :disabled="!moving && !(f.id === 'gif' && project.blinks)"
             @click="pickFormat(f.id)"
         >
-          <span class="format-name">{{ t(`export.modal.formats.${f.id}.name`) }}</span>
+          <span class="format-name">{{ nameOf(f) }}</span>
           <span class="format-ext">.{{ f.ext }}</span>
         </button>
       </nav>
@@ -218,7 +266,7 @@ function cancel() {
       <div class="format-detail">
         <!-- What the format says and asks, scrolling on its own when it's longer than the room; the file's name and the buttons stay under it -->
         <div class="detail-scroll">
-          <p class="detail-desc">{{ t(`save.formats.${selectedId}.sub`) }}</p>
+          <p class="detail-desc">{{ selected.plugin ? t('export.modal.pluginFormat', { plugin: selected.plugin.name }) : t(`save.formats.${selectedId}.sub`) }}</p>
 
           <!-- PNG: its text hard-edged (picked first) or smooth, whatever the view's Smooth text is -->
           <div v-if="selectedId === 'png'" class="option-block">
@@ -259,6 +307,13 @@ function cancel() {
 
           <p v-if="ctrlaBright" class="note ctrla-bright">{{ t('export.modal.ctrlaBright') }}</p>
 
+          <!-- A plugin's format: its notes, its options under them -->
+          <p v-for="(note, i) in notes" :key="i" class="note format-note">{{ note }}</p>
+          <SolverOptions
+              v-if="selected.plugin && selected.def.options.length" class="format-options"
+              :options="selected.def.options" :values="formatOptions" id-prefix="export-option" @change="formatOptions = $event"
+          />
+
           <p v-if="binPadded" class="note bin-column">{{ t('export.modal.binOddWidth', { cols: project.cols, wider: project.cols + 1 }) }}</p>
 
           <!-- ANS, BinaryText and Synchronet Ctrl-A: the characters they replace -->
@@ -296,9 +351,7 @@ function cancel() {
             <p class="note">{{ t('save.sauceHint') }}</p>
           </template>
 
-          <p v-if="noXbin" class="note warn">{{ t('export.errors.xbinPalette') }}</p>
-          <p v-if="noBin" class="note warn">{{ t('export.errors.binPalette') }}</p>
-          <p v-if="noCtrlA" class="note warn">{{ t('export.errors.ctrlaPalette') }}</p>
+          <p v-if="refused" class="note warn">{{ refused }}</p>
         </div>
         <!-- What an export said: under the scrolling part, so it's never out of sight -->
         <p v-if="problem" class="note problem" role="alert">{{ problem }}</p>
@@ -329,8 +382,8 @@ function cancel() {
             <progress v-if="progress !== null" :value="progress" :aria-label="t('common.exporting')"/>
             <button type="button" class="cancel" @click="cancel">{{ t('common.cancel') }}</button>
             <button v-if="shareable" type="button" :class="{ primary: ready }" :disabled="!stem || saving" @click="doExport(true)">{{ ready ? t('export.modal.shareNow') : t('export.modal.share') }}</button>
-            <button type="submit" :class="{ primary: !ready }" :disabled="!stem || saving || noXbin || noBin || noCtrlA">
-              {{ saving ? t('common.exporting') : t('export.modal.exportBtn', { name: t(`export.modal.formats.${selectedId}.name`) }) }}
+            <button type="submit" :class="{ primary: !ready }" :disabled="!stem || saving || !!refused">
+              {{ saving ? t('common.exporting') : t('export.modal.exportBtn', { name: nameOf(selected) }) }}
             </button>
           </div>
         </form>
@@ -413,6 +466,17 @@ span.format-ext {
   border-radius: 3px;
   padding: 1px 4px;
 }
+/* A plugin's format: a small PLUGIN chip after its name, as a plugin filter's group has. */
+span.chip {
+  flex-shrink: 0;
+  padding: 0 4px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 3px;
+  font-size: var(--ui-9, 9px);
+  color: var(--text-faint);
+  text-transform: uppercase;
+}
+
 button.format-btn.selected span.format-ext {
   background: color-mix(in srgb, var(--accent) 25%, transparent);
   color: var(--accent);
@@ -479,6 +543,20 @@ button.smooth-btn:hover { border-color: var(--accent); }
 button.smooth-btn.selected { border-color: var(--accent); }
 button.smooth-btn b { font-size: var(--ui-13, 13px); }
 button.smooth-btn span { font-size: var(--ui-12, 12px); color: var(--text-muted); }
+
+/* A plugin's format's options, as the settings column draws a solver's: a checkbox, or a choice's name over its menu. */
+.format-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: var(--ui-13, 13px);
+  color: var(--text);
+}
+.format-options :deep(div.field) {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
 
 label.sauce-choice {
   display: flex;
