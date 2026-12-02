@@ -60,8 +60,8 @@ const { drawn, hold, letGo } = useTouchHold(() => props.chips);
   text-align: center;
 }
 
-/* A color chip's pole: a thin line, orange with one dark pixel on its cell's side (the right of a cell's left edge, the
-   left of the last cell's right edge), joined to its chip over the chip's edge where they meet (::before). */
+/* A color chip's pole: a thin orange line with no dark edge, so the character of the cell it stands in still reads,
+   joined to its chip over the chip's dark edge where they meet (::before), its whole width. */
 .code-pole {
   position: absolute;
   box-sizing: border-box;
@@ -76,27 +76,18 @@ const { drawn, hold, letGo } = useTouchHold(() => props.chips);
   background: #ff9a1f;
 }
 
-.code-pole.join-down,
-.code-pole.join-up {
-  box-shadow: inset -1px 0 #000;
-}
-
 .code-pole.join-down::before {
-  inset: -1px 1px auto 0;
+  inset: -1px 0 auto;
   height: 1px;
 }
 
 .code-pole.join-up::before {
-  inset: auto 1px -1px 0;
+  inset: auto 0 -1px;
   height: 1px;
-}
-
-.code-pole.join-end {
-  box-shadow: inset 1px 0 #000;
 }
 
 .code-pole.join-end::before {
   inset: 50% auto 1px -1px;
-  width: 2px;
+  width: 1px;
 }
 </style>

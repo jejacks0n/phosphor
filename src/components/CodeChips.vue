@@ -47,8 +47,8 @@ const px = (n) => `${n}px`;
 const MIN_BOX = 6; // cells
 // A kept chip's pole: orange a quarter of a cell wide (never under 2 pixels) with a dark edge on each side.
 const poleWidth = computed(() => Math.max(2, Math.round(props.cell.width / 4)) + 2);
-// A color chip's: a thin line, orange a tenth of a cell wide (never under a pixel) with a dark pixel on its cell's side.
-const thinWidth = computed(() => Math.max(1, Math.round(props.cell.width / 10)) + 1);
+// A color chip's: a thin line, orange a tenth of a cell wide (never under a pixel) with no dark edge.
+const thinWidth = computed(() => Math.max(1, Math.round(props.cell.width / 10)));
 // Where a kept code's place is drawn: the cell it comes before, its pole on that cell's left edge; or, for the end of
 // the screen, the last cell, its pole on that cell's right edge. Null off the grid. pole: its pole's width, a kept chip's unless given.
 function mark(col, row, pole = poleWidth.value) {
