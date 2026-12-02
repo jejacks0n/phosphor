@@ -329,7 +329,26 @@ test('a script with formats under a level 2 manifest is refused at formats, as t
   const two = await level(2);
   await expect(store.install(two.manifest, { script: two.script })).rejects.toMatchObject({ userMessage: expect.stringContaining('formats') });
   expect(store.plugins.find((plugin) => plugin.id === ID)).toBeUndefined();
-  const three = await level(3);
+  const three = await store.read(pkg(manifest((raw) => { raw.phosphor = 3; raw.opens = ['xyz']; }), formats));
   await store.install(three.manifest, { script: three.script });
   expect(store.plugins.find((plugin) => plugin.id === ID)).toBeDefined();
+});
+
+// A manifest's opens is the set of extensions its script's formats read, checked at install, where the script's formats
+// are known: one missing or extra refuses the install, and nothing is kept.
+test('an install whose opens isn\'t what its formats read is refused, naming the extension, and keeps nothing', async () => {
+  const pipes = `export default { formats: [{ id: 'pipe', name: 'Pipes', extensions: ['pip'], read: { text: 'cp437', width: 0, starts: [1], code: () => -1 } }] };`;
+  const opening = async (opens) => store.read(pkg(manifest((raw) => { raw.phosphor = 3; raw.opens = opens; }), pipes));
+  const missing = await opening(undefined);
+  await expect(store.install(missing.manifest, { script: missing.script }))
+    .rejects.toMatchObject({ userMessage: 'Outlines opens .pip files but doesn\'t list it in its manifest\'s opens.' });
+  const extra = await opening(['pip', 'msg']);
+  await expect(store.install(extra.manifest, { script: extra.script }))
+    .rejects.toMatchObject({ userMessage: 'Outlines lists .msg in its manifest\'s opens, but nothing in it opens .msg files.' });
+  expect(store.plugins).toEqual([]);
+  expect(await loadPlugins()).toEqual([]);
+
+  const right = await opening(['pip']);
+  await store.install(right.manifest, { script: right.script });
+  expect(store.plugins.map(({ id, manifest: kept }) => [id, kept.opens])).toEqual([[ID, ['pip']]]);
 });
