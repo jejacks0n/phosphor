@@ -2593,6 +2593,7 @@
     "typedInArt": "Un code comme {'@'}ALIAS{'@'} ou %UN va dans le dessin : ajoutez-le sur une nouvelle cellule avec Ajouter un code, ou tapez-le en Mode Édition.",
     "color": "Une couleur se peint : peignez les cellules et sa puce suit.",
     "noRoom": "Il n'y a pas la place pour lui sur cette ligne à partir d'ici.",
+    "tooManyColors": "Trop de puces de couleur à dessiner ici. Zoomez pour les voir.",
     "full": "Ce dessin a tous les codes qu'il peut contenir.",
     "boxLabel": "Le texte du code",
     "noFormat": "Aucun plugin activé ne garde de codes comme celui-ci.",

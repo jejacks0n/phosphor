@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { useProjectStore } from '@/store/ProjectStore';
 import { useWorkspaceStore } from '@/store/WorkspaceStore';
 import { useTextTool } from '@/composables/useTextTool';
+import { toast } from '@/composables/useToast';
 import { render as renderText } from '@/lib/TextRenderer';
 import { getContext, calcMetrics } from '@/lib/AnsiRuntime';
 import { charRowsOf } from '@/lib/Cells';
@@ -224,13 +225,25 @@ const steadyShown = () => {
 };
 // The color chips: the color list caught up to the cells drawn, worked out only while they'd be drawn (the ANSI tab,
 // codes shown, pipe colors on), once for each set of cells and list, with where each row's chips start. Of those, only
-// the rows from one above the view to one below it (and the end of the screen's, with the last row) are passed down, so
-// a scroll takes another slice and walks nothing.
+// the ones over the cells in view are passed down: the rows from one above the view to one below it (and the end of the
+// screen's, with the last row), and on each the columns in view and COLOR_MARGIN either side, with the first chip past
+// that (a chip is squeezed to the room before the next on its row, so the last one drawn keeps its width). A scroll takes
+// another slice and walks nothing. More than MOST_COLOR_CHIPS of them and none is passed down: a note says so as that
+// begins, and zooming in shows them.
+// The cells kept beside the view on either side: a chip stands from its cell rightward, a character half a cell wide, so
+// three cover a chip of two codes (|17|14, the most catching up puts at one place) whose cell is out of view on the left.
+const COLOR_MARGIN = 3;
+// Measured in the app on a 75 by 400 drawing with a color change at every cell: a keystroke took 42 to 150 ms to the
+// second frame with 3,600 chips in the page, 190 to 380 ms with 7,125 (33 ms with the codes hidden).
+const MOST_COLOR_CHIPS = 2000;
+const NO_COLORS = Object.freeze([]);
 let walked = { map: null, cells: null, cols: 0, lines: 0, chips: [], starts: [] };
 const firstRow = computed(() => workspaceStore.ansiViewOrigin.row - 1);
 const lastRow = computed(() => workspaceStore.ansiViewOrigin.row + workspaceStore.ansiViewSize.rows + 1);
-const shownColors = computed(() => {
-  if (props.view !== 'output' || !workspaceStore.codesShown || !projectStore.pipeColorsOn) return [];
+const firstCol = computed(() => workspaceStore.ansiViewOrigin.col - COLOR_MARGIN);
+const pastCol = computed(() => workspaceStore.ansiViewOrigin.col + workspaceStore.ansiViewSize.cols + COLOR_MARGIN);
+const colorsInView = computed(() => {
+  if (props.view !== 'output' || !workspaceStore.codesShown || !projectStore.pipeColorsOn) return NO_COLORS;
   const map = projectStore.colorCodeMap, cells = steadyShown(), cols = projectStore.cols, lines = charRowsOf(projectStore.rows);
   if (walked.map !== map || walked.cells !== cells || walked.cols !== cols || walked.lines !== lines) {
     const chips = caughtUp(map, cells, cols, lines), starts = [];
@@ -240,9 +253,18 @@ const shownColors = computed(() => {
     }
     walked = { map, cells, cols, lines, chips, starts };
   }
-  const { chips, starts } = walked, last = lastRow.value;
-  return chips.slice(starts[Math.min(Math.max(0, firstRow.value), lines)], last >= lines - 1 ? chips.length : starts[last + 1]);
+  const { chips, starts } = walked, last = lastRow.value, from = firstCol.value, past = pastCol.value;
+  const end = last >= lines - 1 ? chips.length : starts[last + 1], list = [];
+  for (let i = starts[Math.min(Math.max(0, firstRow.value), lines)]; i < end; i++) {
+    const chip = chips[i], before = chips[i - 1];
+    if (chip.row === lines || (chip.col >= from && chip.col < past)) list.push(chip);
+    else if (chip.col >= past && (before?.row !== chip.row || before.col < past)) list.push(chip); // the first past the cut
+  }
+  return list;
 });
+const tooManyColors = computed(() => colorsInView.value.length > MOST_COLOR_CHIPS);
+const shownColors = computed(() => (tooManyColors.value ? NO_COLORS : colorsInView.value));
+watch(tooManyColors, (over) => { if (over) toast(t('codes.tooManyColors')); }, { immediate: true });
 const blinkLook = () => {
   const under = projectStore.blinkingBackgrounds, lit = blinkLit.value;
   return under && ((cell) => blinkCell(cell, under, lit));

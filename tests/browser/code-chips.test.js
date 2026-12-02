@@ -1055,18 +1055,120 @@ const BIG = { cols: 300, lines: 400 };
 const tiled = (art) => ({ ...art, cols: BIG.cols, rows: BIG.lines, cells: Array.from({ length: BIG.cols * BIG.lines }, (_, n) => art.cells[n % 2]) });
 const viewed = (workspace) => workspace.ansiViewSize.rows > 0;
 
+// The same with a color change at every fourth cell, for a taller view that stays under the most drawn.
+const sparse = (art) => ({ ...tiled(art), cells: Array.from({ length: BIG.cols * BIG.lines }, (_, n) => art.cells[Math.floor(n / 4) % 2]) });
+// The cells kept beside the view on each side (COLOR_MARGIN in AnsiEditor.vue).
+const MARGIN = 3;
+const colsOn = (row) => colorChips().filter(([place]) => place.endsWith(`,${row}`)).map(([place]) => Number(place.split(',')[0]));
+const from = (first, count) => Array.from({ length: count }, (_, i) => first + i);
+const dense = (options) => pipedEditor('|01x|02x', { art: tiled, ...options });
+const shownAt = async (workspace) => expect.poll(() => viewed(workspace) && colorChips().length > 0, { timeout: 10_000 }).toBe(true);
+
 test('only the chips over the cells in view are in the page', async () => {
-  const { project, workspace } = await pipedEditor('|01x|02x', { art: tiled });
+  const { project, workspace } = await dense();
   expect([project.cols, project.pipeColorsOn, workspace.codesShown]).toEqual([BIG.cols, true, true]);
-  await expect.poll(() => viewed(workspace) && colorChips().length > 0, { timeout: 10_000 }).toBe(true);
-  const { rows } = workspace.ansiViewSize;
-  expect(colorChips().length).toBeGreaterThan(rows * BIG.cols); // every cell in view has one
-  expect(colorChips().length).toBeLessThan((rows + 3) * BIG.cols);
+  await shownAt(workspace);
+  const { rows, cols } = workspace.ansiViewSize;
+  expect(workspace.ansiViewOrigin).toEqual({ col: 0, row: 0 });
+  // The rows from the top to one below the view, each from the first column to the margin past the view and the one
+  // chip after that: the columns out of view aren't in the page.
+  expect(colsOn(1)).toEqual(from(0, cols + MARGIN + 1));
+  expect(colorChips().length).toBe((rows + 2) * (cols + MARGIN + 1));
+  expect(colorChips().length).toBeLessThan((rows + 3) * (cols + 2 * MARGIN + 1));
 });
+
+test('scrolling right brings a column\'s chips in and takes those left behind out, walking nothing again', async () => {
+  const { workspace } = await dense();
+  await shownAt(workspace);
+  const walks = vi.mocked(caughtUp).mock.calls.length;
+  host.querySelector('article').scrollLeft += 100 * 8;
+  await expect.poll(() => workspace.ansiViewOrigin.col, { timeout: 10_000 }).toBeGreaterThan(50);
+  const { col } = workspace.ansiViewOrigin, { cols } = workspace.ansiViewSize;
+  await expect.poll(() => colsOn(1), { timeout: 10_000 }).toEqual(from(col - MARGIN, cols + 2 * MARGIN + 1));
+  expect(Math.min(...colorChips().map(([place]) => Number(place.split(',')[0])))).toBe(col - MARGIN);
+  expect(vi.mocked(caughtUp).mock.calls.length).toBe(walks);
+});
+
+test('the last chip drawn on a row has its neighbor drawn after it, and none past that', async () => {
+  const { workspace } = await dense();
+  await shownAt(workspace);
+  const last = workspace.ansiViewSize.cols + MARGIN - 1, at = (col) => host.querySelector(`.code-chip.color[data-place="${col},1"]`);
+  expect([at(last)?.textContent, at(last + 1)?.textContent, at(last + 2)]).toEqual(['|01', '|02', null]);
+});
+
+// More than MOST_COLOR_CHIPS (2,000) in view: none drawn, and a note says so as that begins.
+test('with more color chips in view than are drawn, none is, while a kept chip and a typed one still are', async () => {
+  const { project, workspace } = await dense({ synchronet: true });
+  project.setCodeKinds('pipeColors at');
+  project.setCode(0, 1, '^AP'); // ctrlA on with it
+  type(project, 2, 3, '@AB@');
+  const typedChip = () => host.querySelector('.code-chip.typed[data-place="2,3"]');
+  await expect.poll(() => [part('0,1')?.textContent, typedChip()?.textContent], { timeout: 10_000 }).toEqual(['|01', '@AB@']);
+  workspace.setAnsiZoom(0.5);
+  await expect.poll(colorChips, { timeout: 10_000 }).toEqual([]);
+  expect([host.querySelectorAll('.code-chip.color').length, host.querySelectorAll('.code-pole.thin').length]).toEqual([0, 0]);
+  expect([kept('0,1')?.textContent, typedChip()?.textContent]).toEqual(['^AP', '@AB@']);
+  expect(host.querySelectorAll('.code-pole[data-place="0,1"]').length).toBe(1);
+});
+
+test('at the least zoom a picture-sized drawing draws no color chip', async () => {
+  const { workspace } = await dense();
+  await shownAt(workspace);
+  workspace.setAnsiZoom(0.25);
+  await expect.poll(() => workspace.ansiViewZoom, { timeout: 10_000 }).toBe(0.25);
+  await ticks();
+  expect([workspace.ansiZoom, colorChips().length, host.querySelectorAll('.code-pole.thin').length]).toEqual([0.25, 0, 0]);
+});
+
+test('the note says so once as that begins, not at a scroll or a cell change, and again after leaving and coming back', async () => {
+  const { project, workspace } = await dense();
+  const note = i18n.global.t('codes.tooManyColors');
+  await shownAt(workspace);
+  closeToast();
+  workspace.setAnsiZoom(0.5);
+  await expect.poll(() => toastMessage.value, { timeout: 10_000 }).toBe(note);
+  closeToast();
+  host.querySelector('article').scrollTop += 400;
+  await expect.poll(() => workspace.ansiViewOrigin.row, { timeout: 10_000 }).toBeGreaterThan(10);
+  project.typeAt(5, 30, 'q', { fg: '#ffff55' });
+  project.commitEdit();
+  await settle(project);
+  workspace.setAnsiZoom(0.25);
+  await expect.poll(() => workspace.ansiViewZoom, { timeout: 10_000 }).toBe(0.25);
+  await ticks();
+  expect([toastMessage.value, colorChips().length]).toEqual([null, 0]);
+  workspace.setAnsiZoom(1);
+  await expect.poll(() => colorChips().length, { timeout: 10_000 }).toBeGreaterThan(0);
+  expect(toastMessage.value).toBeNull();
+  workspace.setAnsiZoom(0.5);
+  await expect.poll(() => toastMessage.value, { timeout: 10_000 }).toBe(note);
+});
+
+// A touch's chip stays in the page until the touch ends when it leaves the list by the view's columns or the most drawn.
+for (const [how, leave] of [
+  ['the view scrolls past it', () => { host.querySelector('article').scrollLeft += 100 * 8; }],
+  ['the view zooms out past the most drawn', (workspace) => workspace.setAnsiZoom(0.5)],
+]) {
+  test(`a touch that began on a color chip keeps it in the page until the touch ends when ${how}`, async () => {
+    const { workspace } = await dense();
+    await shownAt(workspace);
+    const el = colorChip('1,1'), heard = vi.fn(), touch = touchOn(el, 1);
+    host.querySelector('article').addEventListener('touchmove', heard);
+    touch('touchstart');
+    leave(workspace);
+    await expect.poll(() => colorChip('1,1'), { timeout: 10_000 }).toBeNull();
+    expect([el.isConnected, el.classList.contains('gone')]).toEqual([true, true]);
+    touch('touchmove');
+    expect(heard).toHaveBeenCalledTimes(1);
+    touch('touchend');
+    await ticks();
+    expect(el.isConnected).toBe(false);
+  });
+}
 
 const rowsOf = () => colorChips().map(([place]) => Number(place.split(',')[1]));
 test('a scroll, or a taller view, brings the chips of the rows now in view, walking nothing again', async () => {
-  const { workspace } = await pipedEditor('|01x|02x', { art: tiled });
+  const { workspace } = await pipedEditor('|01x|02x', { art: sparse });
   await expect.poll(() => viewed(workspace) && colorChips().length > 0, { timeout: 10_000 }).toBe(true);
   const walks = vi.mocked(caughtUp).mock.calls.length;
   host.querySelector('article').scrollTop += 40 * 16 * workspace.ansiZoom; // forty lines or so down

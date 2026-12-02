@@ -41,7 +41,8 @@ under Unreleased.
   fit when the next one is close, and pointing at it shows it whole. At a kept code's place it stands beside that code's
   chip, at its size. They follow the art: a cell painted another color gets the codes that give it its colors, and an
   undo brings the file's own back. A color chip can't be edited or moved, pointing at it lights its cell, and the Codes
-  count leaves them out.
+  count leaves them out. Only those over the cells in view are drawn, and none where more than 2,000 would be in view,
+  until you zoom in, with a note saying so.
 - A file the official plugins open, a `.msg` for one, is offered by File > Open, the desktop app's Open With and the
   installed web app's file handlers with no plugin installed. Opening a file Phosphor can't read when a plugin can
   asks first: to install the plugin from the Marketplace and open the file (Phosphor's own plugins before anyone

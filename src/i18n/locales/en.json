@@ -2593,6 +2593,7 @@
     "typedInArt": "A code like {'@'}ALIAS{'@'} or %UN goes in the art: add it on a new cell with Add a code, or type it in Edit Mode.",
     "color": "A color is painted: paint the cells and its chip follows.",
     "noRoom": "There isn't room for it on this row from here.",
+    "tooManyColors": "Too many color chips to draw here. Zoom in to see them.",
     "full": "This drawing has all the codes it can hold.",
     "boxLabel": "The code's text",
     "noFormat": "No plugin that's on keeps codes like this one.",
