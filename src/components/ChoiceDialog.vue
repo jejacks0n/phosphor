@@ -12,6 +12,7 @@ const props = defineProps({
   title: { type: String, required: true },
   sub: { type: String, required: true },
   choices: { type: Array, required: true },
+  cancel: { type: String, default: null }, // Cancel's words, when not Cancel
 });
 const emit = defineEmits(['choose', 'cancel']);
 const { t } = useI18n();
@@ -37,7 +38,7 @@ const arrows = (event) => arrowsBetween(event, event.currentTarget.closest('dial
       </span>
     </button>
     <div class="actions">
-      <button class="cancel" @click="emit('cancel')" @keydown="arrows">{{ t('common.cancel') }}</button>
+      <button class="cancel" @click="emit('cancel')" @keydown="arrows">{{ props.cancel ?? t('common.cancel') }}</button>
     </div>
   </ModalDialog>
 </template>

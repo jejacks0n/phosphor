@@ -15,7 +15,12 @@ under Unreleased.
   colors written as a Synchronet board's own screens are, as a `.msg` or an `.asc`, picked where the Export dialog
   shows the extension, with SAUCE if wanted. Its words are in English and French.
 - A file the official plugins open, a `.msg` for one, is offered by File > Open, the desktop app's Open With and the
-  installed web app's file handlers with no plugin installed.
+  installed web app's file handlers with no plugin installed. Opening a file Phosphor can't read when a plugin can
+  asks first: to install the plugin from the Marketplace and open the file (Phosphor's own plugins before anyone
+  else's, and one that isn't says so), to turn on an installed plugin that's off, or to update an older copy from the
+  Marketplace that doesn't open it yet. A plugin that stopped Phosphor responding isn't offered, and with plugins off
+  nothing is asked. Otherwise the file says it can't be opened, as before, adding why when the Marketplace couldn't be
+  reached or the plugin that opens it stopped Phosphor responding.
 - Export's ASCII saves plain text as a `.txt`, `.asc`, `.nfo` or `.diz`: the extension beside the file name is a menu
   for a format with more than one, and typing a name that ends in one of them picks it.
 - Plugins can add kinds of files to open and to export. A plugin's format reads files with its own extensions, or

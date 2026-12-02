@@ -2505,6 +2505,18 @@
       "reading": "Lecture…",
       "from": "par {author}, depuis la place de marché, {source}"
     },
+    "offer": {
+      "install": "Installer {name} pour ouvrir {file} ?",
+      "update": "Mettre à jour {name} pour ouvrir {file} ?",
+      "enable": "{file} s'ouvre avec {name}, qui est désactivé.",
+      "installGo": "Installer et ouvrir",
+      "updateGo": "Mettre à jour et ouvrir",
+      "enableGo": "Activer et ouvrir",
+      "notNow": "Pas maintenant",
+      "notOfficial": "Ce plugin n'est pas un plugin de Phosphor.",
+      "hung": "{name} l'ouvre, mais il est désactivé parce qu'il a empêché Phosphor de répondre. Plugins permet de le réactiver.",
+      "unreachable": "La place de marché n'a pas pu être jointe pour chercher un plugin qui l'ouvre."
+    },
     "errors": {
       "scriptLoad": "Le script du plugin n'a pas pu être chargé : {message}",
       "scriptShape": "Le script du plugin a un problème à « {field} ».",
