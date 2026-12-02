@@ -84,6 +84,11 @@ describe('a format reads through the terminal', () => {
     expect([art.cols, art.rows]).toEqual([3, 2]);
   });
 
+  it('a Ctrl-A coded .asc with no plugin to read it is plain text: its ^A a ☺, and no note', () => {
+    const art = readArtFile(cp('\x01rred'), 'a.asc');
+    expect([art.cells.map((c) => c.char).join(''), art.note]).toEqual(['☺rred', '']);
+  });
+
   it('a null format reads as Phosphor always has', () => {
     expect(readArtFile(cp('a|1b'), 'x.asc', undefined, null).cells.map((c) => c.char).join('')).toBe('a|1b');
   });
