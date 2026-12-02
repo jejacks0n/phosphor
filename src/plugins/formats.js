@@ -10,6 +10,7 @@ import { isXBin } from '@/lib/XBinFile';
 import { allOf, optionValues, registeredHash } from '@/plugins/solvers';
 import { beginRun, endRun } from '@/plugins/hangMark';
 import { plainText } from '@/plugins/manifest';
+import { RESERVED_EXTENSIONS } from '@/plugins/script';
 import { shownWords } from '@/plugins/words';
 import { failedWords } from '@/tools/pluginTool';
 import { usePluginStore } from '@/store/PluginStore';
@@ -19,6 +20,9 @@ import { locale, t } from '@/i18n';
 
 const MOST_WORDS = 300; // a refusal's words, as long as a note may be
 const MOST_NOTES = 4;
+// How long a file that a format may read waits for the plugins' first load: a script whose import never ends (a
+// top-level await) mustn't stop every open, so after this the file opens with the formats that are there.
+export const FORMATS_WAIT_MS = 3000;
 
 // The formats of the plugins that are on (none with plugins off), [[ref, pluginId, def, hash]], in the Plugins dialog's
 // order and then each script's. plugins is the plugin store: its formats slice is read first, so a computed over this
@@ -78,12 +82,27 @@ export function chooseFormat(bytes, name, plugins) {
   return null;
 }
 
-// A file (a File or Blob with a name) read as art, once the plugins' first load is done: through the format that claims
-// it, else as Phosphor reads it, else "can't open". knownBlocks as readArtFile's; plugins as isOpenableArt's. Throws an error with its userMessage
-// for a refusal, Phosphor's own errors, and a plugin's failure (kept on its row too). An XBin's bytes are its own reader's
-// whatever the name, so no format is asked.
+// What a file waits for before it's asked which kind it is, so a plugin's format is there: nothing for one with an
+// extension no format may name (a picture, a project, an SVG, an XBin or BinaryText), else the plugins' first load, for
+// FORMATS_WAIT_MS at most. Once a load has been given up on, the next file doesn't wait for it again.
+const givenUp = new WeakMap(); // a first load's promise -> the wait for it, settled either way
+export function formatsReady(name, plugins) {
+  if (RESERVED_EXTENSIONS.includes(extensionOf(name))) return Promise.resolve();
+  const loading = plugins.ready();
+  if (!givenUp.has(loading)) {
+    let timer;
+    givenUp.set(loading, Promise.race([loading, new Promise((resolve) => { timer = setTimeout(resolve, FORMATS_WAIT_MS); })])
+      .finally(() => clearTimeout(timer)));
+  }
+  return givenUp.get(loading);
+}
+
+// A file (a File or Blob with a name) read as art, once formatsReady: through the format that claims it, else as Phosphor
+// reads it, else "can't open". knownBlocks as readArtFile's; plugins as isOpenableArt's. Throws an error with its
+// userMessage for a refusal, Phosphor's own errors, and a plugin's failure (kept on its row too). An XBin's bytes are its
+// own reader's whatever the name, so no format is asked.
 export async function readArt(file, knownBlocks, plugins = usePluginStore()) {
-  await plugins.ready();
+  await formatsReady(file.name, plugins);
   const bytes = new Uint8Array(await file.arrayBuffer());
   const chosen = isXBin(bytes) ? null : chooseFormat(bytes, file.name, plugins);
   if (chosen?.refused) fail(chosen.refused);

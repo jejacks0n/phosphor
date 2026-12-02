@@ -10,7 +10,7 @@ import { busyWhile } from '@/composables/useBusy';
 import { desktop, fileFrom } from '@/social/desktop';
 import { desktopQuery } from '@/social/config';
 import { holdsProject, loadImage, pickFile, PROJECT_EXTENSION, OLD_PROJECT_EXTENSION, savesInPlace } from '@/document/projectIO';
-import { isOpenableArt, openableExtensions } from '@/plugins/formats';
+import { formatsReady, isOpenableArt, openableExtensions } from '@/plugins/formats';
 import { usePluginStore } from '@/store/PluginStore';
 import { isSvgFile, readySvg } from '@/lib/SvgFile.js';
 import { SLOT_CHARS } from '@/lib/BitmapFont';
@@ -133,9 +133,10 @@ async function canOpen(file, isProject) {
   }
 }
 
-// A plugin's format may claim the file, so the plugins' first load is waited for before anything's decided.
+// A plugin's format may claim the file, so the plugins' first load is waited for (a while at most, and not for a picture
+// or a project, which no format reads) before anything's decided.
 async function handleFileSelected(file) {
-  await plugins.ready();
+  await formatsReady(file.name, plugins);
   const isProject = await holdsProject(file); // a .pho or .phosphor, or a .png with a project inside: read once
   if (!(await canOpen(file, isProject))) return toast(t('actions.cantOpen', { name: file.name }));
   // An art or SVG file over a drawing asks whether to add it or open it (artDrop), even in a room: adding is a

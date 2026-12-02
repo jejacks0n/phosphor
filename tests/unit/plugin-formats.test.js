@@ -2,7 +2,7 @@
 // order and then the script's; claims on Phosphor's own extensions, a refusal's words, and a claims that fails; what a
 // format's notes are handed, and their failures.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { chooseFormat, formatNotes } from '@/plugins/formats.js';
+import { FORMATS_WAIT_MS, chooseFormat, formatNotes, formatsReady } from '@/plugins/formats.js';
 import { fail } from '@/lib/Terminal.js';
 import { PALETTES } from '@/lib/ColorUtils.js';
 import { allOf, registerScript, solverRef, unregisterScript } from '@/plugins/solvers.js';
@@ -21,6 +21,7 @@ afterEach(() => {
   registered.splice(0).forEach(unregisterScript);
   closeToast();
   vi.restoreAllMocks();
+  vi.useRealTimers();
 });
 
 // A plugin store as chooseFormat reads it: the plugins in the dialog's order, which are on, and the formats slice.
@@ -118,5 +119,47 @@ describe('formatNotes', () => {
     const [own, quiet] = notesOf(() => fail('Too big.'));
     expect([own, quiet.problems]).toEqual([[], {}]);
     expect(warn).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ userMessage: 'Too big.' }));
+  });
+});
+
+describe('formatsReady', () => {
+  // A plugin store whose first load never settles (a script's top-level await that never ends), and one that's done.
+  const NEVER = new Promise(() => {});
+  const hung = { ready: () => NEVER };
+  const waited = (name, plugins) => {
+    const state = { done: false };
+    formatsReady(name, plugins).then(() => { state.done = true; });
+    return state;
+  };
+
+  it("a file with one of Phosphor's reserved extensions never waits on the plugins", async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const files = ['dot.png', 'a.JPG', 'art.pho', 'art.phosphor', 'shapes.svg', 'art.xb', 'art.bin'].map((name) => waited(name, hung));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(files.map(({ done }) => done)).toEqual(files.map(() => true));
+  });
+
+  it('an art file waits at most FORMATS_WAIT_MS, and once the wait has given up the next is at once', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const first = waited('boat.ans', hung);
+    await vi.advanceTimersByTimeAsync(FORMATS_WAIT_MS - 1);
+    expect(first.done).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(first.done).toBe(true);
+    const next = waited('boat.pip', hung);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(next.done).toBe(true);
+  });
+
+  it('a first load that ends sooner is all it waits for, and leaves no timer', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    let finish;
+    const loading = new Promise((resolve) => { finish = resolve; });
+    const file = waited('boat.asc', { ready: () => loading });
+    await vi.advanceTimersByTimeAsync(10);
+    expect(file.done).toBe(false);
+    finish();
+    await vi.advanceTimersByTimeAsync(0);
+    expect([file.done, vi.getTimerCount()]).toEqual([true, 0]);
   });
 });
