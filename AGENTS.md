@@ -92,8 +92,8 @@ hash addresses instead, and the desktop app always has them. The end-to-end test
   count, asked through `codesLeftOut`, and `src/lib/TextFile.js`, plain text in UTF-8 or CP437 with the pipe colors
   written back), the actions in `src/store/project/codes.js` (`setCodeKinds`, `keepKindOn`), the held file
   (`project._artFile`) read again by `readArtAgain` (`src/store/project/document.js`), a shift followed by `followCodes`
-  (`src/store/project/shared.js`, both lists) inside its undo step, with the keys an edit carries (`CARRIED`, `carry`,
-  in the same file; `src/store/project/history.js`), `src/components/CodesDialog.vue` (Codes in, mounted by `App.vue`),
+  (`src/store/project/shared.js`, both lists) inside its undo step (`src/store/project/history.js`), with the keys an
+  edit carries (`CARRIED`, `carry`, in `shared.js`), `src/components/CodesDialog.vue` (Codes in, mounted by `App.vue`),
   and `src/components/CodeChips.vue` (the chips over the ANSI view, mounted by `AnsiEditor.vue`: a kept chip's box, its
   drag and a new one placed, the plugin offered for a typed code no format on offer keeps, `findCodeOffer` in
   `src/plugins/offer.js`, and a color beside a kept chip), with `src/components/ColorChips.vue` (the small color chips),

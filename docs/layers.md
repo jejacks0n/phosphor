@@ -442,9 +442,9 @@ All three:
   Tools](#other-tools), Codes in) to choose which kinds are codes. A Synchronet file's note carries **Review** when its
   text holds codes of a kind that isn't on: beside **Show codes**, or alone when there's nothing to show, and a plugin's
   own note on the file is said again before it. A Synchronet file with nothing to say of its own gets the note that its
-  text looks like codes instead. Open as an image counts only pipe colors, since a picture has no text: a Synchronet
-  file opened that way has **Review** as its note's only button when it has some. A file added to a drawing says nothing
-  of them.
+  text looks like codes instead, when its text holds some. Open as an image counts only pipe colors, since a picture has
+  no text: a Synchronet file opened that way has **Review** as its note's only button when it has some. A file added to
+  a drawing says nothing of them.
 - **Animated Files**: An animated `.ans` (one that moves the cursor or clears the screen) opens as its last screen.
 
 An `.svg` file opens on VECTOR as shapes instead ([Importing SVG](vector.md#importing-svg)).

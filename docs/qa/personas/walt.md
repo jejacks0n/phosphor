@@ -398,20 +398,20 @@ long file (time the reload), and press Back from a fresh start screen.
 ### 25c. Read a pipe-colored screen by kind and export it back
 - Does: writes `menu.asc` in the snippet as a board's screen in Phosphor's own form: CP437, each row ending CR LF, a
   pipe color before each change (`|04`, `|02`, `|15|16`), a `░` byte, `%UN` on one row, no blank cells on black at a
-  row's end and no code after the widest row's last character. Opens it with Edit artwork, reads the note, presses
-  Review on it and then Leave as text; presses the status bar's Codes button, checks Pipe colors and Percent codes, and
-  presses Read. With Edit Mode, retypes a letter in the middle of a colored word in another of the 16 colors (yellow),
-  looks at its chip, and undoes. Exports ASCII with the Encoding as the dialog picks it, and compares the bytes with his
-  file; exports again with UTF-8 and opens that.
+  row's end and no row as wide as the screen with a code after its last character. Opens it with Edit artwork, reads the
+  note, presses Review on it and then Leave as text; presses the status bar's Codes button, checks Pipe colors and
+  Percent codes, and presses Read. With Edit Mode, retypes a letter in the middle of a colored word in another of the 16
+  colors (yellow), looks at its chip, and undoes. Exports ASCII with the Encoding as the dialog picks it, and compares
+  the bytes with his file; exports again with UTF-8 and opens that.
 - Expects: the file opens as text (`|04` in the cells) with a note that some of its text looks like codes and a Review
   button; Review opens Codes in, listing Pipe colors and Percent codes first with their counts and samples, and the rest
   saying none; Leave as text changes nothing, and the Codes button, on a drawing with no codes, opens Codes in again.
   Read opens the file again with its colors (the `|04` word red), no `|` left in the cells, and the codes shown: a small
-  color chip above each cell a color changes before, `%UN` a chip over its own cells, and the Codes button lit with a
-  count of 1 (color chips aren't counted). The retyped letter's chip says the codes for its new colors, the next letter
-  gets a chip putting the word's colors back, and the undo brings the file's own chips back. The Export dialog picks
-  CP437 for ASCII and says the colors are written as pipe colors; the export is his file byte for byte. The UTF-8
-  export, opened again and read the same way with Review, is the same art and chips, `░` kept.
+  color chip above each cell a color changes before (below it, on the top row), `%UN` a chip over its own cells, and the
+  Codes button lit with a count of 1 (color chips aren't counted). The retyped letter's chip says the codes for its new
+  colors, the next letter gets a chip putting the word's colors back, and the undo brings the file's own chips back. The
+  Export dialog picks CP437 for ASCII and says the colors are written as pipe colors; the export is his file byte for
+  byte. The UTF-8 export, opened again and read the same way with Review, is the same art and chips, `░` kept.
 - Probes: `back-out`: press Escape in Codes in and check nothing changed; `undo-redo`: press Cmd+Z after Read (it
   opened the file again, so there's nothing to undo), then uncheck Percent codes in Codes in, Read, and undo it (one
   step brings the chip back); `extremes`: type `|12` in a cell with Edit Mode and check the Export dialog counts one
