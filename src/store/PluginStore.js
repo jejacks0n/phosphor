@@ -168,8 +168,9 @@ async function readRecords(store, first) {
   }
 }
 
-// Each loadMarket's turn: only the latest one's answer is taken.
+// Each loadMarket's turn: only the latest one's answer is taken. marketLoad is the latest load, for a call made during it.
 let marketLoads = 0;
+let marketLoad = null;
 
 // By name, in the plugin's first language (its fallback, firstWords), so the order (the Plugins dialog's, which formats
 // are asked in and brushes take their slots and keys in) is the same whatever language the app is shown in.
@@ -286,17 +287,21 @@ export const usePluginStore = defineStore('plugins', {
     },
 
     // The marketplace's list, once a visit unless again; one that can't be had (or read) leaves it failed and empty.
+    // A call while one is under way waits for it.
     async loadMarket({ again = false } = {}) {
-      if (!again && this.market.status !== 'idle') return;
+      if (!again && this.market.status !== 'idle') return marketLoad;
       const mine = ++marketLoads;
       this.market = { status: 'loading', entries: [], built: null, reason: null };
-      try {
-        const { built, entries } = await loadList();
-        if (mine === marketLoads) this.market = { status: 'ready', entries, built, reason: null };
-      } catch (error) {
-        const reason = error instanceof ListError ? error.code : 'unreachable';
-        if (mine === marketLoads) this.market = { status: 'failed', entries: [], built: null, reason };
-      }
+      marketLoad = (async () => {
+        try {
+          const { built, entries } = await loadList();
+          if (mine === marketLoads) this.market = { status: 'ready', entries, built, reason: null };
+        } catch (error) {
+          const reason = error instanceof ListError ? error.code : 'unreachable';
+          if (mine === marketLoads) this.market = { status: 'failed', entries: [], built: null, reason };
+        }
+      })();
+      return marketLoad;
     },
 
     // A listed plugin's files fetched and checked against the list, nothing of its script run: what read gives, with its
@@ -485,6 +490,7 @@ export const usePluginStore = defineStore('plugins', {
         delete this.problems[id];
       }
       await this.changing(id, { ...toRaw(record), enabled: on });
+      if (on && this.hungOff === id) this.hungOff = null; // turned back on by the person: offered like any other again
       if (parts) this.useScript(id, record.scriptHash, parts);
       else if (!on) this.dropScript(id);
     },

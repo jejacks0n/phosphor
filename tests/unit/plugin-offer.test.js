@@ -28,6 +28,19 @@ describe('pickOffer', () => {
     expect(ask('msg', { records: [off], hungOff: 'kim.msg', entries: [synchronet] })).toEqual({ kind: 'none', why: 'hung', record: off });
   });
 
+  test('another off plugin that opens it is turned on over the hung one', () => {
+    const hung = record('ann.msg', 'Ann\'s msg', { enabled: false, opens: ['msg'] });
+    const other = record('kim.msg', 'Kim\'s msg', { enabled: false, opens: ['msg'] });
+    expect(ask('msg', { records: [hung, other], hungOff: 'ann.msg' })).toEqual({ kind: 'enable', record: other });
+  });
+
+  test('the hung plugin is not offered Update and open either, over installs of others', () => {
+    const older = record('phosphor.synchronet', 'Synchronet', { enabled: false, version: '1.0.0', listing: listingOf(synchronet) });
+    const another = entry('phosphor.another', 'Another');
+    expect(ask('msg', { records: [older], hungOff: 'phosphor.synchronet', entries: [synchronet, another] }))
+      .toEqual({ kind: 'none', why: 'hung', record: older });
+  });
+
   test('an off plugin that opens other extensions, or an on one, is not offered', () => {
     const records = [record('kim.asc', 'Kim\'s asc', { enabled: false, opens: ['asc'] }), record('ann.txt', 'Ann', { enabled: false })];
     expect(ask('msg', { records })).toEqual({ kind: 'none', why: null });

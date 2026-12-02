@@ -10,14 +10,16 @@ import { t } from '@/i18n';
 
 const opensExt = (manifest, ext) => (manifest.opens ?? []).includes(ext);
 
-// An installed plugin that's off and opens ext: enable, or none (hung) when it's the one turned off for hanging.
+// An installed plugin that's off and opens ext, one Phosphor didn't turn off for hanging: enable. The hung one is held
+// back for pickOffer's hung answer.
 function offPlugin(ext, records, hungOff) {
-  const record = records.find(({ enabled, manifest }) => !enabled && opensExt(manifest, ext));
-  if (!record) return null;
-  return record.id === hungOff ? { kind: 'none', why: 'hung', record } : { kind: 'enable', record };
+  const record = records.find(({ id, enabled, manifest }) => !enabled && id !== hungOff && opensExt(manifest, ext));
+  return record ? { kind: 'enable', record } : null;
 }
 
 // The offer for an extension: enable, update, install (entries by shown name) or none (why: null, hung or unreachable).
+// The plugin turned off for hanging (hungOff) is offered nothing, neither turned on nor updated: when it's the only
+// installed plugin that could open the file, the answer is none, hung.
 export function pickOffer(ext, { records, hungOff, entries, marketStatus }) {
   const off = offPlugin(ext, records, hungOff);
   if (off) return off;
@@ -30,20 +32,30 @@ export function pickOffer(ext, { records, hungOff, entries, marketStatus }) {
     })
     .filter(({ state }) => state === 'install' || state === 'update') // never over a copy from a file, nor one installed
     .sort((a, b) => shownWords(a.entry.manifest.name).localeCompare(shownWords(b.entry.manifest.name)) || a.entry.manifest.id.localeCompare(b.entry.manifest.id));
-  const update = offered.find(({ state }) => state === 'update');
+  const update = offered.find(({ state, record }) => state === 'update' && record.id !== hungOff);
   if (update) return { kind: 'update', entry: update.entry, record: update.record };
-  if (offered.length) return { kind: 'install', entries: offered.map(({ entry }) => entry) };
+  const hung = records.find(({ id, enabled, manifest }) => id === hungOff && !enabled
+    && (opensExt(manifest, ext) || offered.some(({ record }) => record?.id === id)));
+  if (hung) return { kind: 'none', why: 'hung', record: hung };
+  const installs = offered.filter(({ state }) => state === 'install');
+  if (installs.length) return { kind: 'install', entries: installs.map(({ entry }) => entry) };
   return { kind: 'none', why: marketStatus === 'failed' ? 'unreachable' : null };
 }
 
-// The offer for a file by its name. plugins is the plugin store, taken before any await; the Marketplace's list is
-// loaded (under the busy note) only when no installed plugin answers and it hasn't been asked for this visit.
+// The offer for a file by its name. plugins is the plugin store, taken before any await. The Marketplace's list is
+// asked for, under the busy note, only when no installed plugin can be turned on to open it: loaded if it hasn't been,
+// asked again if it failed, and waited for if a load is under way.
 export async function findOffer(name, plugins) {
   if (plugins.off || plugins.unavailable) return { kind: 'none', why: null };
   const ext = extensionOf(name);
   const off = offPlugin(ext, plugins.plugins, plugins.hungOff);
   if (off) return off;
-  if (plugins.market.status === 'idle') await busyWhile(t('document.opening', { name }), () => plugins.loadMarket());
-  const { entries, status } = plugins.market;
-  return pickOffer(ext, { records: plugins.plugins, hungOff: plugins.hungOff, entries, marketStatus: status });
+  const status = plugins.market.status; // read now: the busy note's first frame comes before the work
+  if (status !== 'ready') {
+    await busyWhile(t('document.opening', { name }), async () => {
+      if (status !== 'loading') await plugins.loadMarket({ again: true });
+      while (plugins.market.status === 'loading') await plugins.loadMarket(); // the load under way, the latest one
+    });
+  }
+  return pickOffer(ext, { records: plugins.plugins, hungOff: plugins.hungOff, entries: plugins.market.entries, marketStatus: plugins.market.status });
 }
