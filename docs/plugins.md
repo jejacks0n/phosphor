@@ -1003,7 +1003,7 @@ passes.
 | `blink` | Whether a bright background is written as blink. | True or false; the default is false. When it is true the Export dialog doesn't warn about steady cells. |
 | `sauce` | Offers **Include SAUCE**: a record of SAUCE's `'ascii'` or `'ansi'` file type. | Optional. |
 | `chars` | Characters written as bytes of their own. | Optional; up to 32 characters, each one character, one column wide and not a control character or a mark, each 1 to 8 bytes, 0 to 255. |
-| `cannot` | Characters it can't write. | Optional; up to 32 characters. A control character, a mark or a wide character is refused, naming the character, as in a solver's `chars`. |
+| `cannot` | Characters it can't write. | Optional; up to 32 characters. A control character, a mark or a wide character is refused, naming the character, as in a solver's `chars`, and so is `?`, which a character falls back to. |
 | `start`, `color`, `lineEnd`, `end` | What it writes between the cells. | `color` and `lineEnd` are required. |
 | `notes(drawing)` | Notes the Export dialog shows when the format is picked. | Optional. |
 | `options` | What the person can set in the Export dialog. | Up to 12, `checkbox` or `choice` only ([Options](#options)), under `write.options`. Not kept. |
@@ -1030,7 +1030,8 @@ written, the person's values for `options` by id, and the language.
 Each character is written by `text`:
 
 - `'cp437'`: the bytes of `chars` first. Then CP437, without its control bytes, as an `.ans` writes them. A character
-  in `cannot`, and any CP437 hasn't, get their lookalike or `?`, and the Export dialog lists what was replaced.
+  in `cannot`, and any CP437 hasn't, get their lookalike (when the format can write it) or `?`, and the Export dialog
+  lists what was replaced, as the file has it.
 - `'utf8'`: `chars` first, then the character's UTF-8 bytes. `cannot` doesn't apply: every character can be written.
 
 `colors: 'cga'` refuses a drawing on any palette but CGA, and `'vga'` one on any but CGA or VGA, in Phosphor's words

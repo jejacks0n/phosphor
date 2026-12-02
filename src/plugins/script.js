@@ -276,6 +276,13 @@ function readReader(raw, at) {
   });
 }
 
+// A writer's cannot: a solver's chars, but never '?', which is what any character it can't write falls back to.
+function readCannot(cannot, at) {
+  const chars = readChars(cannot, at);
+  if (chars.includes('?')) throw shape(at);
+  return chars;
+}
+
 function readWriter(raw, at, level) {
   const fields = pick(raw, ['colors', 'text', 'blink', 'sauce', 'chars', 'cannot', 'start', 'color', 'lineEnd', 'end', 'notes', 'options'], at);
   const encoding = oneOf(fields.text, ['cp437', 'utf8'], `${at}.text`);
@@ -299,7 +306,7 @@ function readWriter(raw, at, level) {
   });
   return Object.freeze({
     colors: oneOf(fields.colors, ['cga', 'vga', 'any'], `${at}.colors`), text: encoding, blink: fields.blink ?? false, sauce,
-    chars: Object.freeze(chars), cannot: readChars(fields.cannot, `${at}.cannot`),
+    chars: Object.freeze(chars), cannot: readCannot(fields.cannot, `${at}.cannot`),
     start: fn(fields.start, `${at}.start`, true), color: fn(fields.color, `${at}.color`), lineEnd: fn(fields.lineEnd, `${at}.lineEnd`),
     end: fn(fields.end, `${at}.end`, true), notes: fn(fields.notes, `${at}.notes`, true), options,
   });

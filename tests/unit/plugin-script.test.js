@@ -296,7 +296,7 @@ describe('readScript: formats', () => {
     [{ chars: many }, 'chars'], [{ chars: { ab: [1] } }, 'chars'], [{ chars: { '': [1] } }, 'chars'], [{ chars: { 'あ': [1] } }, 'chars'],
     [{ chars: { a: [] } }, 'chars'], [{ chars: { a: [1, 2, 3, 4, 5, 6, 7, 8, 9] } }, 'chars'], [{ chars: { a: [256] } }, 'chars'],
     [{ chars: { a: [1.5] } }, 'chars'], [{ chars: { a: 1 } }, 'chars'], [{ chars: [] }, 'chars'],
-    [{ cannot: 'x'.repeat(33) }, 'cannot'], [{ cannot: 3 }, 'cannot'],
+    [{ cannot: 'x'.repeat(33) }, 'cannot'], [{ cannot: 3 }, 'cannot'], [{ cannot: 'a?' }, 'cannot'], // ? is what any character falls back to
     [{ colors: 'ega' }, 'colors'], [{ colors: undefined }, 'colors'], [{ text: undefined }, 'text'], [{ text: 'latin1' }, 'text'],
     [{ chars: { '\u0301': [1] } }, 'chars'], [{ chars: { '\n': [1] } }, 'chars'], [{ blink: 'yes' }, 'blink'], [{ sauce: 'nfo' }, 'sauce'],
     [{ color: undefined }, 'color'], [{ lineEnd: undefined }, 'lineEnd'], [{ start: 1 }, 'start'], [{ end: 1 }, 'end'], [{ notes: 1 }, 'notes'],
