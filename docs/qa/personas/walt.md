@@ -314,7 +314,8 @@ long file (time the reload), and press Back from a fresh start screen.
 - Does: opens an .asc from `acid-50a` and a .txt from `impure88`. Then a Synchronet Ctrl-A file made in the snippet (a
   red word, a cursor-right, a delay and an @-code), opened as `screen.msg` and again as `screen.asc`, first on a fresh
   Phosphor without the Synchronet plugin, where opening `screen.msg` asks to install it and he takes **Install and
-  open**, then `screen.asc` with it on; he checks the colors, the gap, and the note's count of one delay and one @-code.
+  open**, then `screen.asc` with it on; he checks the colors, the gap, and the note's count of two codes (its delay and
+  its @-code) with a Show codes button. He opens it as an image too and reads that its one code was left out.
 - Expects: the .asc and the .txt each open at their widest line, read as UTF-8 when they look like it and CP437
   otherwise; box characters show as they should. Without the plugin, `screen.msg` asks to install Synchronet (naming the
   file, the plugin's description and that it's Phosphor's own; Not now leaves nothing installed) and `screen.asc` opens

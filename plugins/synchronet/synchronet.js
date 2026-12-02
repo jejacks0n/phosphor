@@ -4,36 +4,21 @@
 // writes the cells; this says what each code does, which codes the drawing keeps and how they're written back, and how
 // colors and line ends are written.
 
-// The words it shows, in English and French. A count's words are [one, more].
+// The words it shows, in English and French.
 const WORDS = {
   en: {
     mail: (name) => `${name} is a mail message, not a Synchronet file.`,
-    leftOut: (list, one) => `Left out ${list}, which a drawing can't keep. An export won't have ${one ? 'it' : 'them'}.`,
-    atCodes: (n, one) => (one ? `${n} @-code is shown as text.` : `${n} @-codes are shown as text.`),
-    kinds: {
-      pause: ['pause', 'pauses'], delay: ['delay', 'delays'], dateTime: ['date or time', 'dates or times'],
-      access: ['access code', 'access codes'], hotSpot: ['hot spot', 'hot spots'], include: ['included file', 'included files'],
-      boardColors: ['color of the board\'s own', 'colors of the board\'s own'], other: ['other code', 'other codes'],
-    },
     bright: 'An older Synchronet board ignores the bright-background code, so this drawing\'s bright backgrounds show as plain ones there.',
   },
   fr: {
     mail: (name) => `${name} est un message e-mail, pas un fichier Synchronet.`,
-    leftOut: (list, one) => `Le dessin ne garde pas : ${list}. Un export ne ${one ? 'l\'aura' : 'les aura'} pas.`,
-    atCodes: (n, one) => (one ? `${n} code @ est affiché comme du texte.` : `${n} codes @ sont affichés comme du texte.`),
-    kinds: {
-      pause: ['pause', 'pauses'], delay: ['délai', 'délais'], dateTime: ['date ou heure', 'dates ou heures'],
-      access: ['code d\'accès', 'codes d\'accès'], hotSpot: ['zone cliquable', 'zones cliquables'], include: ['fichier inclus', 'fichiers inclus'],
-      boardColors: ['couleur propre au BBS', 'couleurs propres au BBS'], other: ['autre code', 'autres codes'],
-    },
     bright: 'Un ancien BBS Synchronet ignore le code de fond clair : les fonds clairs de ce dessin y apparaissent comme des fonds ordinaires.',
   },
 };
 const wordsFor = (language) => WORDS[language] ?? WORDS[language.split('-')[0]] ?? WORDS.en;
-const isOne = (language, n) => new Intl.PluralRules(language).select(n) === 'one';
 
-// The Ctrl-A codes a drawing can't hold as cells, by kind, in the order the note names them. A control byte after byte
-// 1 is an access code too, " an included file, and any code not named anywhere is other.
+// The Ctrl-A codes a drawing can't hold as cells, kept with it, by kind. A control byte after byte 1 is an access code
+// too, " an included file, and any code not named anywhere is other.
 const LEFT_OUT = { pause: 'PQ', delay: ',;.', dateTime: 'DT', access: '!@#$%^&*()', hotSpot: '~', include: '"', boardColors: 'UVX', other: 'S' };
 const COLOR_CODES = 'KRGYBMCWHIEN01234567';
 const NAMED_CODES = COLOR_CODES + '-_+F<[]/?\\LJ>\'`AZ' + Object.values(LEFT_OUT).join(''); // letters either case
@@ -99,15 +84,13 @@ function claims({ bytes, name, extension, language }) {
 
 function begin(file) {
   file.own.stack = []; // the colors a + kept, for its - to bring back
-  file.own.left = Object.fromEntries(Object.keys(LEFT_OUT).map((kind) => [kind, 0]));
-  file.own.spans = []; // each code's own characters, [first, last]
   file.own.usedE = false; // whether an E came: a bright background that's always bright
   file.own.waited = false; // whether a delay came
 }
 
 // A Ctrl-A code, its byte 1 at `at`. The colors and attributes change the state the escape codes do, and the cursor and
-// screen codes move and clear as theirs do. The codes a drawing can't hold as cells are kept where the cursor is, and
-// counted by kind, the text after them reading on. Returns the last character the code took, or -1 where the art ends:
+// screen codes move and clear as theirs do. The codes a drawing can't hold as cells are kept where the cursor is, the
+// text after them reading on. Returns the last character the code took, or -1 where the art ends:
 // at Z, or a byte 1 with nothing after it.
 function code(file, at) {
   const { terminal: term, bytes, own } = file;
@@ -117,7 +100,6 @@ function code(file, at) {
   const c = String.fromCharCode(byte), up = c.toUpperCase(), kind = keptKind(bytes, k);
   if (kind) {
     if (kind === 'include') k = nameEnd(bytes, k);
-    own.left[kind]++;
     term.keep(at, k);
     if (kind === 'delay') own.waited = true;
   } else if (byte >= 128) term.right(byte - 127); // cursor right, as a board sends ESC[nC
@@ -142,7 +124,6 @@ function code(file, at) {
   else if (c === '\'' || c === '`') term.home(); // a back-quote not kept is before a control or the end
   else if (up === 'A') term.put('☺');
   // \ (it only acts under 80 columns), z and f do nothing
-  own.spans.push([at, k]);
   return k;
 }
 
@@ -155,29 +136,10 @@ function measure({ bytes }, at) {
   return { last: kind === 'include' ? nameEnd(bytes, k) : k, moves: byte >= 128 || MOVES.includes(c.toUpperCase()) || (c === '`' && !kind), keeps: !!kind };
 }
 
-// An @-code: a board puts text in its place (the caller's name, a count, a column to move to). It stays typed text. A
-// board's own rule is @, anything but white space up to the next @; a letter first keeps ASCII shading out.
-const AT_CODE = /@[A-Za-z][^\s@]{0,126}@/g;
-
-// The note on opening: what was left out, by kind, and the @-codes shown as text. '' when there's nothing to say.
-function note(language, leftOut, atCodes) {
-  const words = wordsFor(language);
-  const total = Object.values(leftOut).reduce((sum, n) => sum + n, 0);
-  const kinds = Object.keys(LEFT_OUT).filter((kind) => leftOut[kind]).map((kind) => `${leftOut[kind]} ${words.kinds[kind][isOne(language, leftOut[kind]) ? 0 : 1]}`);
-  return [
-    total && words.leftOut(new Intl.ListFormat(language, { type: 'conjunction' }).format(kinds), isOne(language, total)),
-    atCodes && words.atCodes(atCodes, isOne(language, atCodes)),
-  ].filter(Boolean).join(' ');
-}
-
-// Where reading stopped, at `at`: the @-codes shown as text (not a code's own characters), what was left out, and
-// whether the file waits (a delay), so Phosphor can tell whether its screen animates.
-function end(file, at) {
-  const { own, chars } = file;
-  const shown = chars.slice(0, at);
-  for (const [first, last] of own.spans) for (let k = first; k <= last; k++) shown[k] = '\x01';
-  const atCodes = (shown.join('').match(AT_CODE) ?? []).length;
-  return { ...(own.usedE && { iceColors: true }), ...(own.waited && { waits: true }), note: note(file.language, own.left, atCodes) };
+// Where reading stopped: whether the file waits (a delay), so Phosphor can tell whether its screen animates. Phosphor
+// says what was kept, so there's no note.
+function end({ own }) {
+  return { ...(own.usedE && { iceColors: true }), ...(own.waited && { waits: true }) };
 }
 
 // A kept code's text as bytes, in caret notation: ^A to ^Z are 1 to 26, ^^ a caret, printable ASCII itself; null for

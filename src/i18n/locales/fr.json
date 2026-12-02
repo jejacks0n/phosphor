@@ -1533,7 +1533,16 @@
     "notBinaryText": "{name} n'est pas un fichier BinaryText.",
     "binNoSauce": "{name} n'a pas d'enregistrement SAUCE : il a été lu en BinaryText de 160 colonnes.",
     "artEmpty": "Ce fichier ne contient aucun dessin.",
-    "notUtf8": "{name} n'est pas en UTF-8 : il a été lu en CP437, comme un fichier .ans."
+    "notUtf8": "{name} n'est pas en UTF-8 : il a été lu en CP437, comme un fichier .ans.",
+    "codes": {
+      "has": "Cet écran a {count} code. Il est masqué, comme le voit un appelant. | Cet écran a {count} codes. Ils sont masqués, comme les voit un appelant.",
+      "cleared": "{count} autre a été laissé de côté : l'écran était effacé après lui. | {count} autres ont été laissés de côté : l'écran était effacé après eux.",
+      "over": "{count} autre a été laissé de côté : il y en avait trop. | {count} autres ont été laissés de côté : il y en avait trop.",
+      "image": "Son code ({count}) a été laissé de côté : une image n'en garde aucun. | Ses {count} codes ont été laissés de côté : une image n'en garde aucun.",
+      "added": "Son code ({count}) n'a pas été apporté : un fichier ajouté à un dessin n'apporte que ses cellules. | Ses {count} codes n'ont pas été apportés : un fichier ajouté à un dessin n'apporte que ses cellules.",
+      "animates": "Il s'anime sur un BBS : voici sa dernière image.",
+      "show": "Afficher les codes"
+    }
   },
   "shortcuts": {
     "pluginTools": "Outils des plugins",

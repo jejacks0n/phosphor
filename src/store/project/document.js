@@ -9,6 +9,8 @@ import { frameDuration, serializeFrames } from '@/document/frames.js';
 import { loadImage, readProject, writeProject, phoFile, gzipped, downloadBlob, PROJECT_EXTENSION, OLD_PROJECT_EXTENSION, projectTarget, savesInPlace, writeFileHandle, EXPORT_FORMATS } from '@/document/projectIO.js';
 import { cellsPng } from '@/lib/PngFile.js';
 import { AnsiFile } from '@/lib/AnsiFile.js';
+import { codesNote } from '@/lib/ArtFile.js';
+import { countAll, typedCodesIn } from '@/lib/codes.js';
 import { paletteRefusal, readArt, writeArt, writingFormat } from '@/plugins/formats.js';
 import { isSolverRef } from '@/plugins/solvers.js';
 import { usePluginStore } from '@/store/PluginStore.js';
@@ -349,6 +351,8 @@ export const documentActions = {
         }),
         sauceRecord: keptRecord(sauce, art.cols, art.rows),
         sauceIceColors: art.iceColors, // an .ans's record (or its code), an XBin's NON_BLINK, a .bin's record
+        codeKind: art.keptBy && layer !== 'picture' ? 'synchronet' : '',
+        codes: layer !== 'picture' ? art.codes : {}, // as an image, none
       };
       // As an image: the cells drawn into the picture in the font the drawing opens in, and the base alone, nothing pinned,
       // with the characters picked again By shape from the file's own (fitted to that font, as processParams fits them).
@@ -385,6 +389,13 @@ export const documentActions = {
       sayBlinkSteady.call(this); // first: a word on the font, when there is one, matters more
       if (ask) askFontWidth(this.drawingFont); // the one toast, before any about blocks
       else if (art.font) sayMissingBlocks(this.drawingFont); // an XBin's own font, missing blocks besides its lower half
+      // The codes a format kept, last so it's the toast that shows, unless the font's width is being asked.
+      if (art.keptBy && !ask) {
+        const count = { kept: countAll(art.codes), typed: typedCodesIn(art.cells, art.cols).length };
+        const note = codesNote({ ...count, ...art.codesLeft, animates: art.animates }, layer);
+        const shown = layer !== 'picture' && count.kept + count.typed > 0;
+        if (note) toast(note, shown ? { action: { label: t('document.codes.show'), run: () => { useWorkspaceStore().codesShown = true; } } } : {});
+      }
     });
   },
 
@@ -412,6 +423,7 @@ export const documentActions = {
     if (imageBuffer) findUniform(image, imageBuffer); // a blank canvas reopened fills the grid again
     this.renderer.reset();
     this.activePalette = [];
+    Object.assign(useWorkspaceStore(), { codesShown: false, placingCode: false, codeDraft: null }); // every drawing opens with its codes hidden
     putSettings(this, {
       documentId: randomId(),
       fileId: randomId(), // a new drawing's; a file opened brings its own in the patch

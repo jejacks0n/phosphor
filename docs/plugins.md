@@ -1002,10 +1002,11 @@ is a failure.
 - `iceColors`: `true` or `false`, which overrides Phosphor's own rule for iCE colors (the SAUCE record's flag, else
   whether blink was seen). Left out, the rule stands. Ctrl-A answers `true` when it saw `E`.
 - `note`: words shown once when the file opens, built by you in `file.language`: plain text, 300 characters at most.
-  Ctrl-A's says what it left out, "Left out 16 delays…". `Intl.PluralRules` and `Intl.ListFormat` do plurals and lists.
+  `Intl.PluralRules` and `Intl.ListFormat` do plurals and lists. Synchronet 1.0's said what it left out, "Left out 16
+  delays…"; 1.1 keeps those codes and has no note, as Phosphor says what was kept.
 - `waits` (level 4): `true` when the file waits somewhere, as a board's delay does. When a character was also put on a
-  cell another was put on before, the file is a screen that animates, and Phosphor says so when it opens. Ctrl-A answers
-  `true` when it saw a delay (`^A,`, `^A;` or `^A.`).
+  cell another was put on before, the file is a screen that animates, and Phosphor's note says so when it opens (below,
+  for a format with `measure`). Ctrl-A answers `true` when it saw a delay (`^A,`, `^A;` or `^A.`).
 
 `measure(file, at)` (level 4) says what the code at `at` would do, for when Phosphor needs to know without reading the
 file. It does nothing: no `file.terminal`, nothing written to `file.own`. It answers `{ last, moves, keeps }`: `last`,
@@ -1013,12 +1014,18 @@ the index of the last character the code takes, as `code` would answer it (`at` 
 moves the cursor or puts a character; and `keeps`, `true` when `code` would keep it. Or `null` where the art ends.
 Anything else is a failure.
 
+A format with `measure` is one with codes a person can type, so its file opens with the drawing's codes on: what `keep`
+kept is the drawing's, hidden until **Show codes**, and Phosphor's note, after the format's own, says how many codes the
+screen has (those kept, and @-codes in its text), how many were left out (a clear took them, or they were past the
+limits) and whether it animates. Opened as an image, or added to a drawing, it brings none, and the note says how many
+were left out.
+
 Phosphor asks `measure` about a code a person types into a drawing. The format asked is the first one on offer that has
 `measure` and whose `starts` has the code's first byte, and it's asked about each code in what was typed, in a file of
-the typed text's bytes with a character after them (the cell's, which a code comes before): `terminal` is `null`, `name`
-is `''`, `sauce` is `null`, and `own` is an object of its own. A code it doesn't keep isn't taken, and with no such
-format on, a typed code isn't taken at all. A code from a file, a project or a room is taken whether a format is on or
-not, as long as it's text a code can be, so a drawing never loses its codes for want of a plugin.
+the typed text's bytes with an `x` after them (standing for a cell's character, which a code comes before): `terminal`
+is `null`, `name` is `''`, `sauce` is `null`, and `own` is an object of its own. A code it doesn't keep isn't taken, and
+with no such format on, a typed code isn't taken at all. A code from a file, a project or a room is taken whether a
+format is on or not, as long as it's text a code can be, so a drawing never loses its codes for want of a plugin.
 
 ### The terminal
 
@@ -1098,8 +1105,10 @@ code already broke the line (`@CRLF@`).
 `code(text, info)` (level 4) writes the codes a drawing kept. Phosphor calls it for each record, with the cell at its
 place: after the cell's colors and before its character, and the record at the end of the screen after the last row's
 cells, before `end`. A record at no cell isn't written. It gets the record's `text`, as `keep` wrote it (`^AP`), and
-`info`, the cells' (its `row` the record's), with `next`, the first byte of the character written after it (`null` at
-the end of the screen). It answers `{ bytes, first }`: `bytes`, 1 to 4096 whole numbers 0 to 255, what the file holds
+`info`, the cells' (its `row` the record's, and for the record at the end of the screen the last row, `rows - 1`), with
+`next`, the first byte of its cell's character, the one a board prints after the code: that byte even when `first` is
+true, with the colors' bytes between, and `null` at the end of the screen and for a wide character's trail in UTF-8,
+which writes nothing. It answers `{ bytes, first }`: `bytes`, 1 to 4096 whole numbers 0 to 255, what the file holds
 for it; and `first`, `true` to write them before the cell's colors, which are then written in full after them, or
 `false` for after. Or `null`, and the record isn't written. It writes nothing itself, and anything else is a failure. The
 Export dialog counts the codes left out: those of a record `code` answers `null` for or at no cell, and all of them in
@@ -1166,7 +1175,8 @@ layer on a plugin solver is refused the same way ([Characters](characters.md#plu
 affected.
 
 A format works in a room, as the host or an artist: opening a file happens in your own browser and gives ordinary cells
-and the codes the format kept, and an export changes nothing in the drawing.
+and the codes the format kept (the host's go to the room with the drawing's settings; a file added to a drawing brings
+none), and an export changes nothing in the drawing.
 
 ## Trying it as you write
 

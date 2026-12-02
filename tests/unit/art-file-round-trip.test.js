@@ -72,7 +72,7 @@ describe('an export reads back as it was exported', () => {
       const blob = new AnsiFile(cols, rows, cells).toBlob({ format: CTRL_A.write, sauce: SAUCE });
       const art = readArtFile(new Uint8Array(await blob.arrayBuffer()), 'drawing.msg', undefined, CTRL_A);
       expectCells(art, cells, cols, rows, false);
-      assert.deepEqual([art.palette, art.iceColors, art.note], ['cga', true, '']);
+      assert.deepEqual([art.palette, art.iceColors, art.codes], ['cga', true, {}]);
     });
   }
 
@@ -95,7 +95,7 @@ describe('an export reads back as it was exported', () => {
     const blob = new AnsiFile(cols, rows, cells).toBlob({ format: CTRL_A.write, iceColors: false, sauce: { ...SAUCE, flags: 2 } });
     const art = readArtFile(new Uint8Array(await blob.arrayBuffer()), 'drawing.msg', undefined, CTRL_A);
     expectCells(art, cells, cols, rows, false);
-    assert.deepEqual([art.iceColors, art.note], [false, '']);
+    assert.deepEqual([art.iceColors, art.codes], [false, {}]);
   });
 
   // With no record the width is 80, as a board's, and each row's ^A/ is taken at the wrap, adding no blank row.
@@ -104,7 +104,7 @@ describe('an export reads back as it was exported', () => {
     const blob = new AnsiFile(cols, rows, cells).toBlob({ format: CTRL_A.write, sauce: false });
     const art = readArtFile(new Uint8Array(await blob.arrayBuffer()), 'drawing.msg', undefined, CTRL_A);
     expectCells(art, cells, cols, rows, false);
-    assert.deepEqual([art.sauce, art.iceColors, art.note], [null, true, '']);
+    assert.deepEqual([art.sauce, art.iceColors, art.codes], [null, true, {}]);
   });
 
   test('an animated export reads as its last frame', () => {

@@ -2,12 +2,12 @@
 // plugin's format (plugins/synchronet), read as an install reads it: claims asked first, then the file read through it.
 import { afterEach, test } from 'vitest';
 import assert from 'node:assert/strict';
-import { extensionOf, readArtFile } from '../../src/lib/ArtFile.js';
+import { codesNote, extensionOf, readArtFile } from '../../src/lib/ArtFile.js';
 import { readScript } from '../../src/plugins/script.js';
 import { Sauce } from '../../src/lib/Sauce.js';
 import { PALETTES } from '../../src/lib/ColorUtils.js';
 import { FormatError, isAppError } from '../../src/lib/Terminal.js';
-import { countAll } from '../../src/lib/codes.js';
+import { countAll, typedCodesIn } from '../../src/lib/codes.js';
 import { locale } from '../../src/i18n/index.js';
 
 const format = readScript({ default: (await import('../../plugins/synchronet/synchronet.js')).default }, 4).formats[0];
@@ -141,24 +141,25 @@ test('Ctrl-A Z, then a SAUCE record: the record is read and none of it shows', (
   assert.deepEqual([art.cols, art.rows, art.sauce.title], [40, 1, 'Menu']);
   assert.equal(text(art).trimEnd(), 'ab');
   // With no Ctrl-A Z before it, the record still isn't read: its DataType and FileType are two byte 1s, an access code if it were.
-  assert.equal(open(withSauce('ab', 40), 'a.msg').note, '');
+  assert.deepEqual(open(withSauce('ab', 40), 'a.msg').codes, {});
 });
 
-test('codes a drawing can\'t keep are left out and counted by kind, the text after them reading on', () => {
+test('the text after codes a drawing can\'t hold as cells reads on, and the format says nothing of them', () => {
   const art = read(`a${A}pb${A}q${A},${A};${A}.c${A}d${A}td${A}\x02e${A}!${A})f${A}~g${A}\`h${A}"menu.asc\r\ni${A}u${A}V${A}xj${A}s${A}=k`);
   assert.deepEqual([text(art, 0).trimEnd(), text(art, 1).trimEnd()], ['abcdefgh', 'ijk']);
-  assert.equal(art.note, 'Left out 2 pauses, 3 delays, 2 dates or times, 3 access codes, 2 hot spots, 1 included file, 3 colors of the board\'s own, and 2 other codes, which a drawing can\'t keep. An export won\'t have them.');
+  assert.equal(art.note, ''); // Phosphor says what was kept
 });
 
-test('@-codes stay as typed text and are counted, in a Ctrl-A file alone', () => {
+// The @-codes in the cells read, as the drawing counts them (typedCodesIn).
+const typed = (art) => typedCodesIn(art.cells, art.cols).length;
+
+test('@-codes stay as typed text, each one a typed code', () => {
   const art = read(`@TRUNCATE@${A}cRead @MessagesNoun@ @POS:29@ a@b and @ alone @BBS-L....@`);
-  assert.equal(art.note, '4 @-codes are shown as text.');
+  assert.equal(typed(art), 4);
   assert.ok(text(art).startsWith('@TRUNCATE@Read @MessagesNoun@ @POS:29@'));
-  const plain = read('@USER@', 'a.asc');
-  assert.equal(plain.note, '');
   // A board's own rule: a letter, then anything but white space up to the closing @.
-  for (const code of ['@INCLUDE:%zmenu/head.asc@', '@IFSEC=ars@']) assert.equal(read(`x${code}`).note, '1 @-code is shown as text.', code);
-  for (const notCode of ['@ alone @', 'a @5@ b']) assert.equal(read(notCode).note, '', notCode);
+  for (const code of ['@INCLUDE:%zmenu/head.asc@', '@IFSEC=ars@']) assert.equal(typed(read(`x${code}`)), 1, code);
+  for (const notCode of ['@ alone @', 'a @5@ b']) assert.equal(typed(read(notCode)), 0, notCode);
 });
 
 test('a file cut short mid-code opens with what came before', () => {
@@ -170,35 +171,24 @@ test('a file of codes alone has no art', () => {
   assert.equal(error(() => read(`${A}l${A}n${A}p`)).userMessage, 'There\'s no art in this file.');
 });
 
-test('codes that do nothing aren\'t left out, and a BinaryText says nothing was', () => {
-  assert.equal(read(`a${A}z${A}\\${A}f${A}-${A}_${A}+b`).note, '');
-  assert.equal(read(`${A}s${A}pa${A}~`).note, 'Left out 1 pause, 1 hot spot, and 1 other code, which a drawing can\'t keep. An export won\'t have them.'); // in the kinds' order
+test('codes that do nothing aren\'t kept, and a BinaryText has no codes', () => {
+  assert.deepEqual(read(`a${A}z${A}\\${A}f${A}-${A}_${A}+b`).codes, {});
   const bin = readArtFile(Uint8Array.from({ length: 320 }, (_, i) => (i % 2 ? 7 : 65)), 'a.bin'); // one row of 160, no record
-  assert.equal(bin.note, '');
+  assert.deepEqual([bin.codes, bin.animates], [{}, false]);
+});
+
+test('Phosphor\'s note on opening is said when there\'s something to say: codes kept or typed, left out, or a screen that animates', () => {
+  const none = { kept: 0, typed: 0, cleared: 0, over: 0, animates: false };
+  assert.equal(codesNote(none, 'edit'), '');
+  assert.equal(codesNote({ ...none, typed: 5 }, 'picture'), ''); // an image's @-codes stay its text
+  for (const [count, choice] of [[{ typed: 1 }, 'base'], [{ cleared: 1 }, 'edit'], [{ over: 1 }, 'edit'], [{ animates: true }, 'edit'], [{ kept: 1 }, 'picture'], [{ cleared: 1 }, 'add']]) {
+    assert.notEqual(codesNote({ ...none, ...count }, choice), '', choice);
+  }
 });
 
 test('a code\'s own characters are never counted as an @-code', () => {
-  assert.ok(!read(`x${A}@AB@ y`).note.includes('@-code'));            // an access code, then plain text
-  assert.equal(read(`x${A}"@NOT@\r\ny @USER@`).note.endsWith('1 @-code is shown as text.'), true); // an included file's name isn't shown
-});
-
-test('the note names what was left out by kind, and counts the @-codes', () => {
-  assert.equal(read('plain').note, '');
-  assert.equal(read(`a${A},`.repeat(16) + `${A}!`).note,
-    'Left out 16 delays and 1 access code, which a drawing can\'t keep. An export won\'t have them.');
-  assert.equal(read('@A@ '.repeat(14)).note, '14 @-codes are shown as text.');
-  assert.equal(read(`a${A}p @USER@`).note,
-    'Left out 1 pause, which a drawing can\'t keep. An export won\'t have it. 1 @-code is shown as text.');
-});
-
-test('in French, the note and its counts are French, the list joined as French joins one', () => {
-  locale.value = 'fr';
-  assert.equal(read(`a${A},`.repeat(16) + `${A}!`).note,
-    'Le dessin ne garde pas : 16 délais et 1 code d\'accès. Un export ne les aura pas.');
-  assert.equal(read(`a${A}p @USER@`).note,
-    'Le dessin ne garde pas : 1 pause. Un export ne l\'aura pas. 1 code @ est affiché comme du texte.');
-  assert.equal(read(`a${A}pb${A}q${A},${A}d${A}!${A}~g${A}"x\r\nh${A}u${A}s @A@ @B@`).note,
-    'Le dessin ne garde pas : 2 pauses, 1 délai, 1 date ou heure, 1 code d\'accès, 1 zone cliquable, 1 fichier inclus, 1 couleur propre au BBS et 1 autre code. Un export ne les aura pas. 2 codes @ sont affichés comme du texte.');
+  assert.equal(typed(read(`x${A}@AB@ y`)), 0);            // an access code, then plain text
+  assert.equal(typed(read(`x${A}"@NOT@\r\ny @USER@`)), 1); // an included file's name isn't shown
 });
 
 // - and _ turn colors off only with something to turn off: blink, a background other than the basic black (one set by

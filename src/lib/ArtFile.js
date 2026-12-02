@@ -9,13 +9,23 @@ import { cellWidth, graphemes } from './CharWidth.js';
 import { artEndOf, readSauce } from './Sauce.js';
 import { FormatError, Terminal } from './Terminal.js';
 import { isXBin, readBinaryText, readXBin } from './XBinFile.js';
-import { locale } from '@/i18n';
+import { locale, t } from '@/i18n';
 import { CODES_LEVEL, plainText } from '@/plugins/manifest.js';
 
 export const ART_EXTENSIONS = ['ans', 'utf8ans', 'asc', 'txt', 'nfo', 'diz', 'xb', 'bin'];
 
 export const extensionOf = (name) => /\.([^./\\]+)$/.exec(name ?? '')?.[1].toLowerCase() ?? '';
 export const isArtFile = (name) => ART_EXTENSIONS.includes(extensionOf(name));
+
+// The note on opening a file a format kept codes of: how many codes the screen has, what was left out and why, and that
+// it animates. choice: how it opens ('edit', 'base', 'picture' or 'add'). '' when there's nothing to say.
+export function codesNote({ kept, typed, cleared, over, animates }, choice) {
+  const key = (name, count) => count > 0 && t(`document.codes.${name}`, { count }, count);
+  const parts = choice === 'picture' ? [key('image', kept + cleared + over)]
+    : choice === 'add' ? [key('added', kept + cleared + over)]
+      : [key('has', kept + typed), key('cleared', cleared), key('over', over), animates && t('document.codes.animates')];
+  return parts.filter(Boolean).join(' ');
+}
 
 // Bytes below 0x20 that are controls; every other byte shows as its CP437 glyph.
 const CONTROLS = new Set([7, 8, 9, 10, 13, 26, 27]);

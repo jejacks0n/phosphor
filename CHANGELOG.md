@@ -9,9 +9,10 @@ under Unreleased.
 ### Added
 
 - The official Synchronet plugin, in the Marketplace, opens and exports Synchronet Ctrl-A files, the `.msg` and `.asc`
-  screens of a Synchronet board. They open with their colors, through the same choices an `.ans` gets; codes a drawing
-  can't keep (pauses, delays, dates and times, access codes, hot spots, included files, the board's own colors and any
-  other code) are left out, and a note on opening says how many. Export has Synchronet Ctrl-A, a drawing in the 16 CGA
+  screens of a Synchronet board. They open with their colors, through the same choices an `.ans` gets. Synchronet 1.1
+  (plugin API level 4) keeps their pauses, delays, access codes and the rest with the drawing, hidden when it opens, and
+  a note says how many, with a button that shows them. Open as an image and Add to this drawing bring none, and the note
+  says so. Export has Synchronet Ctrl-A, a drawing in the 16 CGA
   colors written as a Synchronet board's own screens are, as a `.msg` or an `.asc`, picked where the Export dialog
   shows the extension, with SAUCE if wanted. Its words are in English and French.
 - A file the official plugins open, a `.msg` for one, is offered by File > Open, the desktop app's Open With and the

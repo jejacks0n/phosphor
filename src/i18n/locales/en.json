@@ -1533,7 +1533,16 @@
     "notBinaryText": "{name} isn't a BinaryText file.",
     "binNoSauce": "{name} has no SAUCE record, so it was read as BinaryText 160 columns wide.",
     "artEmpty": "There's no art in this file.",
-    "notUtf8": "{name} isn't UTF-8, so it was read as CP437, as an .ans file is."
+    "notUtf8": "{name} isn't UTF-8, so it was read as CP437, as an .ans file is.",
+    "codes": {
+      "has": "This screen has {count} code. It's hidden, as a caller sees it. | This screen has {count} codes. They're hidden, as a caller sees it.",
+      "cleared": "{count} more was left out: the screen was cleared after it. | {count} more were left out: the screen was cleared after them.",
+      "over": "{count} more was left out: there were too many. | {count} more were left out: there were too many.",
+      "image": "Its {count} code was left out: an image keeps none. | Its {count} codes were left out: an image keeps none.",
+      "added": "Its {count} code wasn't brought: a file added to a drawing brings its cells alone. | Its {count} codes weren't brought: a file added to a drawing brings its cells alone.",
+      "animates": "It animates on a board: this is its last frame.",
+      "show": "Show codes"
+    }
   },
   "shortcuts": {
     "pluginTools": "Plugin tools",

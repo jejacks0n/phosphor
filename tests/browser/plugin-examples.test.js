@@ -374,10 +374,9 @@ test('Synchronet: installed from the Marketplace, a fresh Phosphor opens a .msg 
   const body = `${A}N${A}H${A}R${A}4Hi${A}N\r\n`;
   const art = await readArt(file(`${body}${A}p`, 'menu.msg'), undefined, store);
   expect([art.cols, art.cells[0].char, art.cells[0].fg, art.cells[0].bg]).toEqual([80, 'H', PALETTES.cga[9].hex.toLowerCase(), PALETTES.cga[4].hex.toLowerCase()]);
-  expect(art.note).toBe('Left out 1 pause, which a drawing can\'t keep. An export won\'t have it.');
+  expect(art.codes).toEqual({ '0,1': { text: '^Ap' } }); // kept, with no note: Phosphor says what was kept
   locale.value = 'fr';
   try {
-    expect((await readArt(file(`${body}${A}p`, 'menu.msg'), undefined, store)).note).toBe('Le dessin ne garde pas : 1 pause. Un export ne l\'aura pas.');
     await expect(readArt(new File([Uint8Array.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1, 0])], 'mail.msg'), undefined, store))
       .rejects.toMatchObject({ userMessage: 'mail.msg est un message e-mail, pas un fichier Synchronet.' });
   } finally {
