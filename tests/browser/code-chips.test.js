@@ -740,7 +740,8 @@ test('the end of the screen\'s color chip stands beside its pole on the last cel
   project.colorCodes = `0,0|04 3,0|02 0,${lines}|07`; // as a host's settings or a project bring it
   await expect.poll(colorChips, { timeout: 10_000 }).toEqual([['0,0', '|04'], ['3,0', '|02'], [`0,${lines}`, '|07']]);
   const edges = (el) => [parseFloat(el.style.left), parseFloat(el.style.left) + parseFloat(el.style.width)];
-  const [start, end] = edges(colorChip('0,0')), cell = (end - start) / 3, right = start + project.cols * cell;
+  const poleAt = (place) => parseFloat(host.querySelector(`.code-pole[data-place="${place}"]`).style.left);
+  const start = poleAt('0,0'), cell = (poleAt('3,0') - start) / 3, right = start + project.cols * cell;
   const pole = host.querySelector(`.code-pole[data-place="0,${lines}"]`);
   expect([edges(pole)[1], pole.classList.contains('join-end')]).toEqual([right, true]);
   expect(edges(colorChip(`0,${lines}`))[1]).toBeLessThanOrEqual(edges(pole)[0] + 1); // beside it
@@ -801,7 +802,7 @@ test('a kept chip and a color chip at one place are both whole', async () => {
   await expect.poll(colorChips).toEqual([['0,0', '|04'], ['3,0', '|02']]);
   const edges = (el) => [parseFloat(el.style.left), parseFloat(el.style.left) + parseFloat(el.style.width), el.style.top];
   const [[, keptRight, keptTop], [left, , top]] = [edges(kept('0,0')), edges(colorChip('0,0'))];
-  expect([left, top]).toEqual([keptRight, keptTop]);
+  expect([left, top]).toEqual([keptRight, keptTop]); // the top row's: below
   expect(edges(colorChip('3,0'))[1]).toBe(edges(kept('3,0'))[0]);
   down(kept('0,0'), START);
   onWindow('pointerup', START);
@@ -882,4 +883,43 @@ test('catching up doesn\'t run while codes are hidden or pipe colors are off', a
   await ticks();
   expect([fresh.project.codeKinds, fresh.project.quantize]).toEqual(['', 'cga']);
   expect(vi.mocked(caughtUp)).not.toHaveBeenCalled();
+});
+
+// Ruling 10: a color chip is half a cell high, its text at half size, in the lower half of the row above its cell (the
+// upper half of the row below, on the top row), never wider than the room to the next color chip on its row and never
+// under a cell: its text squeezed to fit, whole. Pointed at, it's shown whole at the art's size. A menu as a board has it.
+const MENU = '|11Welcome to |14The Tide|07, |15caller|07.\r\n\r\n|12[|15M|12]|07essages   |12[|15F|12]|07iles   |12[|15G|12]|07oodbye\r\n\r\n|17|14 Your choice: |16|07\r\n';
+const onRow = (row) => [...host.querySelectorAll('.code-chip.color')].filter((el) => el.dataset.place.endsWith(`,${row}`));
+// Whether two chips cover any of the same pixels: one under another can't be seen or pressed.
+const boxOf = (el) => { const left = parseFloat(el.style.left), top = parseFloat(el.style.top); return { left, top, right: left + parseFloat(el.style.width), bottom: top + parseFloat(el.style.height) }; };
+const share = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+
+test('color chips on cells one apart each hold their own code, none over another, nor over the top row\'s', async () => {
+  await pipedEditor(MENU);
+  await expect.poll(() => onRow(2).length, { timeout: 10_000 }).toBe(12);
+  const row = onRow(2).slice(0, 4);
+  expect(row.map((el) => [el.dataset.place, el.textContent])).toEqual([['0,2', '|12'], ['1,2', '|15'], ['2,2', '|12'], ['3,2', '|07']]);
+  const boxes = onRow(2).map(boxOf);
+  for (const [i, a] of boxes.entries()) for (const b of boxes.slice(i + 1)) expect(share(a, b)).toBe(false);
+  for (const el of onRow(2)) expect(boxOf(el).bottom).toBeLessThanOrEqual(parseFloat(pole(el.dataset.place)[1])); // in the row above its cell
+  // the top row's hang below it, in the row the third row's stand above it in: they share no pixels
+  expect(onRow(0).length).toBeGreaterThan(0);
+  for (const a of onRow(0).map(boxOf)) for (const b of boxes) expect(share(a, b)).toBe(false);
+});
+
+test('pointing at a squeezed color chip lights its cell, its whole text taking no press; pointing away puts it back', async () => {
+  await pipedEditor(MENU);
+  await expect.poll(() => onRow(2).length, { timeout: 10_000 }).toBe(12);
+  const el = host.querySelector('.code-chip.color[data-place="1,2"]');
+  el.dispatchEvent(new PointerEvent('pointerenter', { buttons: 1 })); // drawing across it: nothing
+  await nextTick();
+  expect([el.querySelector('.whole'), lit()]).toEqual([null, null]);
+  el.dispatchEvent(new PointerEvent('pointerenter'));
+  await nextTick();
+  expect(getComputedStyle(el.querySelector('.whole')).pointerEvents).toBe('none');
+  const pole = host.querySelector('.code-pole[data-place="1,2"]').style;
+  expect([lit().style.left, lit().style.top]).toEqual([pole.left, pole.top]);
+  el.dispatchEvent(new PointerEvent('pointerleave'));
+  await nextTick();
+  expect([el.querySelector('.whole'), lit()]).toEqual([null, null]);
 });
