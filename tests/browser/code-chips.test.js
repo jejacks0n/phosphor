@@ -159,12 +159,15 @@ async function click(place) {
   onWindow('pointerup', at(0, 0));
   await ticks();
 }
-async function dragTo(place, to, { cancel = false } = {}) {
-  down(chip(place), at(0, 0));
-  onWindow('pointermove', to);
+// A drag from a point on the chip by whole cells (8 px) and lines (16 px), and a few pixels off them, as a hand is.
+const START = [100, 100];
+const by = (cols, lines, [x, y] = [3, -5]) => [START[0] + cols * 8 + x, START[1] + lines * 16 + y];
+async function dragBy(place, cols, lines, { cancel = false } = {}) {
+  down(chip(place), START);
+  onWindow('pointermove', by(cols, lines));
   await nextTick();
   if (cancel) escape();
-  onWindow('pointerup', to);
+  onWindow('pointerup', by(cols, lines));
   await ticks();
 }
 async function typeIn(text) {
@@ -259,27 +262,41 @@ test('leaving the box keeps a good text and drops a bad one', async () => {
   expect([input(), project.codes['4,1']]).toEqual([null, { text: '^AP' }]);
 });
 
-test('a press that moves carries the chip, and it lands before the cell under the pointer; Escape puts it back', async () => {
+test('a press that moves carries the chip by whole cells, and its code lands that many cells away; Escape puts it back', async () => {
   const { project } = await chipsWithCodes();
-  down(chip('4,1'), at(0, 0));
-  onWindow('pointermove', at(9, 2));
+  down(chip('4,1'), START);
+  onWindow('pointermove', by(5, 1));
   await nextTick();
-  expect(chip('4,1').style.transform).toMatch(/translate/); // it follows
-  onWindow('pointerup', at(9, 2));
+  expect(chip('4,1').style.transform).toBe('translate(40px, 16px)'); // drawn where it will land, snapped to the cells
+  onWindow('pointerup', by(5, 1));
   await ticks();
   expect([project.codes['9,2'], project.codes['4,1'], input()]).toEqual([{ text: '^A,^A,' }, undefined, null]);
   project.undo();
   expect([project.codes['9,2'], project.codes['4,1']]).toEqual([undefined, { text: '^A,^A,' }]);
   await ticks();
 
-  await dragTo('4,1', at(9, 2), { cancel: true });
+  await dragBy('4,1', 5, 1, { cancel: true });
   expect([project.codes['9,2'], project.codes['4,1'], input()]).toEqual([undefined, { text: '^A,^A,' }, null]);
   expect(chip('4,1').style.transform).toBe('');
 });
 
+test('a drag that goes out and comes back to where it began moves nothing and makes no undo step', async () => {
+  const { project } = await chipsWithCodes();
+  const [codes, version] = [project.codes, project.history.version];
+  down(chip('4,1'), START);
+  onWindow('pointermove', by(3, 1));
+  await nextTick();
+  onWindow('pointermove', by(0, 0, [1, 2]));
+  await nextTick();
+  expect(chip('4,1').style.transform).toBe('translate(0px, 0px)');
+  onWindow('pointerup', by(0, 0, [1, 2]));
+  await ticks();
+  expect([project.codes, project.history.version, input()]).toEqual([codes, version, null]);
+});
+
 test('dropped on another chip, the two are one, the moved one\'s codes after', async () => {
   const { project } = await chipsWithCodes();
-  await dragTo('2,0', at(4, 1));
+  await dragBy('2,0', 2, 1); // from 2,0 to 4,1
   expect([project.codes['4,1'], project.codes['2,0']]).toEqual([{ text: '^A,^A,^AP' }, undefined]);
 });
 
@@ -287,7 +304,7 @@ test('dropped where the two can\'t join, the chip goes back', async () => {
   const { project } = await chipsWithCodes();
   project.codes = { ...project.codes, '4,1': Object.freeze({ text: '^A`' }) };
   await nextTick();
-  await dragTo('2,0', at(4, 1));
+  await dragBy('2,0', 2, 1);
   expect([project.codes['4,1'], project.codes['2,0']]).toEqual([{ text: '^A`' }, { text: '^AP' }]);
   expect(chip('2,0').style.transform).toBe('');
 });
@@ -299,7 +316,7 @@ test('for an artist a chip neither opens nor moves, and says why', async () => {
   expect(chip('4,1').title).toBe(useDrawingStore().hostOnly);
   await click('4,1');
   expect(input()).toBeNull();
-  await dragTo('4,1', at(9, 2));
+  await dragBy('4,1', 5, 1);
   expect([project.codes['4,1'], project.codes['9,2']]).toEqual([{ text: '^A,^A,' }, undefined]);
 });
 

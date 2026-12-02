@@ -36,11 +36,13 @@ test('a chip is opened, typed in and kept with the keyboard, and the art has the
 
 test('a chip is dragged to another cell with a real pointer, and a press that doesn\'t move opens it instead', async ({ page }) => {
   await openScreen(page);
+  // Four cell widths right, held a little off the row: the code goes four columns over, on its own row.
   const chip = await page.locator('.code-chip.kept').boundingBox();
-  await page.mouse.move(chip.x + chip.width / 2, chip.y + chip.height / 2);
+  const cellWidth = (await cellPoint(page, 1, 0)).x - (await cellPoint(page, 0, 0)).x;
+  const from = { x: chip.x + chip.width / 2, y: chip.y + chip.height / 2 };
+  await page.mouse.move(from.x, from.y);
   await page.mouse.down();
-  const to = await cellPoint(page, 6, 0);
-  await page.mouse.move(to.x, to.y, { steps: 5 });
+  await page.mouse.move(from.x + 4 * cellWidth, from.y + 3, { steps: 5 });
   await page.mouse.up();
   await expect.poll(() => store(page, 'project', (p) => Object.keys(p.codes))).toEqual(['6,0']);
   await expect(page.locator('.code-chip input')).toBeHidden();

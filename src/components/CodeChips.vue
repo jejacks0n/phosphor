@@ -30,7 +30,7 @@ const plugins = usePluginStore();
 // The box: open at workspace.codeDraft's place, holding what's typed and, when Enter was refused, why.
 const draft = ref(''), refused = ref(''), root = useTemplateRef('root');
 const editing = computed(() => (workspace.codeDraft ? placeKey(workspace.codeDraft.col, workspace.codeDraft.row) : null));
-const dragging = ref(null); // a kept chip being pressed: { place, pointer, x, y, dx, dy, moved }
+const dragging = ref(null); // a kept chip being pressed: { place, pointer, x, y, cols, lines, moved }
 
 const px = (n) => `${n}px`;
 const MIN_BOX = 6; // cells
@@ -59,7 +59,7 @@ const chips = computed(() => {
       key: `kept:${key}`, kind: 'kept', place: key, text, open, stem,
       style: {
         ...origin, left: `${parseFloat(origin.left) + Math.max(0, left)}px`, width: px(width), height: px(ch),
-        ...(moving && { transform: `translate(${dragging.value.dx}px, ${dragging.value.dy}px)` }),
+        ...(moving && { transform: `translate(${dragging.value.cols * cw}px, ${dragging.value.lines * ch}px)` }), // where it will land
       },
     });
   }
@@ -79,35 +79,34 @@ const cellUnder = (event) => {
 };
 
 // A kept chip's press: followed on the window by its pointer, as GuideRulers.vue follows a guide's. Under DRAG_PX of
-// travel at release it opens; past that it's a drag the chip follows, ended unchanged by Escape, and let go over a cell
-// it moves there (back where it was when the two codes can't join). In a room only the host does either.
+// travel at release it opens; past that it's a drag, ended unchanged by Escape. The chip moves by the pointer's travel
+// in whole cells and lines, drawn where it will land, and let go its code moves as far from its own place: a sideways
+// drag keeps the row, a chip dropped over another's joins it (back where it was when the two can't join), and one
+// brought back to where it began moves nothing. In a room only the host does either.
 const DRAG_PX = 4;
 function press(chip, event) {
   if (chip.open) return event.stopPropagation(); // the box's own press: its caret
   keep(event);
   if (event.button || drawing.hostOnly) return;
-  dragging.value = { place: chip.place, pointer: event.pointerId, x: event.clientX, y: event.clientY, dx: 0, dy: 0, moved: false };
+  dragging.value = { place: chip.place, pointer: event.pointerId, x: event.clientX, y: event.clientY, cols: 0, lines: 0, moved: false };
 }
 const held = (event) => dragging.value?.pointer === event.pointerId;
-useEventListener(window, 'pointermove', (event) => {
-  if (!held(event)) return;
-  const d = dragging.value;
-  d.dx = event.clientX - d.x;
-  d.dy = event.clientY - d.y;
-  d.moved ||= Math.hypot(d.dx, d.dy) >= DRAG_PX;
-});
+function track(event) {
+  const d = dragging.value, dx = event.clientX - d.x, dy = event.clientY - d.y;
+  d.moved ||= Math.hypot(dx, dy) >= DRAG_PX;
+  d.cols = Math.round(dx / props.cell.width);
+  d.lines = Math.round(dy / props.cell.height);
+}
+useEventListener(window, 'pointermove', (event) => { if (held(event)) track(event); });
 useEventListener(window, 'pointercancel', (event) => { if (held(event)) dragging.value = null; });
 useEventListener(window, 'pointerup', (event) => {
   if (!held(event)) return;
+  track(event);
   const d = dragging.value;
   dragging.value = null;
   const [col, row] = d.place.split(',').map(Number);
-  if (!d.moved) {
-    workspace.codeDraft = { col, row };
-    return;
-  }
-  const to = cellUnder(event);
-  if (to) project.moveCode({ col, row }, to);
+  if (!d.moved) workspace.codeDraft = { col, row };
+  else if (d.cols || d.lines) project.moveCode({ col, row }, { col: col + d.cols, row: row + d.lines });
 });
 // Escape that ends a drag or calls off placing does only that: taken first, it never reaches the editor's keys (which
 // would drop the selection or put the typing cursor away).

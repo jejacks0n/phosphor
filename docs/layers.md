@@ -1339,9 +1339,11 @@ the cursor, as one undo step, without leaving Edit Mode.
   chip to edit its text: **Enter** keeps it, **Escape** leaves it as it was, and an empty one removes the code; a text
   that isn't a code Phosphor can keep is refused, with a line saying so, and the box stays open. A code that only a
   plugin keeps, with none on that does (the Synchronet plugin off, missing or older), asks to install, update or turn
-  on the one that does, and keeps it once it's on. Clicking away keeps a good text. Drag a chip to move its code before
-  another cell; dropped on another chip's cell, the two are one code, the moved one's after, unless together they
-  aren't one Phosphor can keep. **Add a code** (**Alt+K**, Option+K on a
+  on the one that does, and keeps it once it's on. Clicking away keeps a good text. Drag a chip to move its code: it
+  snaps from cell to cell as it goes, and the code moves as many columns and rows as the chip did, so a sideways drag
+  keeps its row and a chip brought back to where it began moves nothing (**Escape** while dragging puts it back).
+  Dropped over another chip, the two are one code, the moved one's after, unless together they aren't one Phosphor can
+  keep. **Add a code** (**Alt+K**, Option+K on a
   Mac) places a new one: at the cursor while you type, or on the next cell you click (**Escape** calls it off), turning
   the drawing's codes on and showing them first. A code typed in the art is text, edited and moved as text is. Hiding
   changes what the ANSI tab draws and nothing else: not the drawing's cells, an export or another tab. Showing and
