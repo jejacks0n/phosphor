@@ -1367,32 +1367,32 @@ the cursor, as one undo step, without leaving Edit Mode.
   the color chip stands at its cell, small. A kept code's chip lies over every small color chip it reaches, as it lies
   over the art, their poles still in their own cells; pointing at a kept code's chip brings it and the color beside it
   in front of the chips around them, so one another lies over shows whole. Only the color chips over the cells in view
-  are drawn, and where more than 2,000 would be in view (a picture-sized drawing zoomed out), none is drawn until you
-  zoom in, and a note says so. Click a chip to edit its text: **Enter** keeps it, **Escape** leaves it as it was, and an
-  empty one removes the code. What you type is read as the code you mean: `P` alone is `^AP`, and `^ap` is `^AP`. A text
-  that isn't a code Phosphor can keep is refused, with a line saying what a code looks like, and the box stays open; a
-  code typed in the art, like `@ALIAS@` or `%UN`, is refused here too, since it goes in the art, and so is a pipe color.
-  A code that only a plugin keeps, with none on that does (the Synchronet plugin off, missing or older), asks to
-  install, update or turn on the one that does, and keeps it once it's on. Clicking away keeps a good text. Drag a chip
-  to move its code: it snaps from cell to cell as it goes, and the code moves as many columns and rows as the chip did,
-  so a sideways drag keeps its row and a chip brought back to where it began moves nothing (**Escape** while dragging
-  puts it back). Dropped over another chip, the two are one code, the moved one's after, unless together they aren't one
-  Phosphor can keep. **Add a code** (**Alt+K**, Option+K on a Mac) places a new one: at the cursor while you type, or on
-  the next cell you click (**Escape** calls it off), showing the drawing's codes. Its box takes a code of any kind, and
-  the command turns no kind of code on by itself: the code you keep turns its own kind on. One whole code typed in the
-  art, like `@ALIAS@`, `%UN`, `|PA` or `{userName}`, is typed into the art from that cell, as Edit Mode types it, its
-  kind turned on with it in the same undo step (inside an [art layer](#art-layers), the typing and the kind are two
-  steps); when the row has no room for it from there, it says so and types nothing. A pipe color (`|07`) is refused: a
-  color is painted, and its chip follows. Anything else is read as a Ctrl-A code: its character (or its `^A` form). Left
-  empty, it adds nothing. A chip follows its cell, on the layer that holds the cell, when typing shifts its row (Insert
-  mode, **Backspace**, **Delete**), when a line or column is inserted or deleted, and through **Crop**, as part of that
-  edit's undo step; one pushed past a row's end goes to the start of the next row, and the one at the end of the screen
-  stays there. It doesn't follow a selection moved or pasted: drag it to where it belongs. A code typed in the art is
-  text, edited and moved as text is. Hiding changes what the ANSI tab draws and nothing else: not the drawing's cells,
-  an export or another tab. Showing and hiding is each person's own; in a room only the host turns codes on and changes
-  them. The **Command List** has **Show or hide the drawing's codes**, **Choose which kinds of codes the drawing has**,
-  which opens **Codes in**, and **Turn off codes for this drawing**, which puts the drawing back as one with no codes
-  and keeps what it held, so turning them on again brings them back.
+  are drawn, and where more than 2,000 would be in view (a busy picture, or a big drawing zoomed out), none is drawn
+  until you zoom in, and a note says so. Click a chip to edit its text: **Enter** keeps it, **Escape** leaves it as it
+  was, and an empty one removes the code. What you type is read as the code you mean: `P` alone is `^AP`, and `^ap` is
+  `^AP`. A text that isn't a code Phosphor can keep is refused, with a line saying what a code looks like, and the box
+  stays open; a code typed in the art, like `@ALIAS@` or `%UN`, is refused here too, since it goes in the art, and so is
+  a pipe color. A code that only a plugin keeps, with none on that does (the Synchronet plugin off, missing or older),
+  asks to install, update or turn on the one that does, and keeps it once it's on. Clicking away keeps a good text. Drag
+  a chip to move its code: it snaps from cell to cell as it goes, and the code moves as many columns and rows as the
+  chip did, so a sideways drag keeps its row and a chip brought back to where it began moves nothing (**Escape** while
+  dragging puts it back). Dropped over another chip, the two are one code, the moved one's after, unless together they
+  aren't one Phosphor can keep. **Add a code** (**Alt+K**, Option+K on a Mac) places a new one: at the cursor while you
+  type, or on the next cell you click (**Escape** calls it off), showing the drawing's codes. Its box takes a code of
+  any kind, and the command turns no kind of code on by itself: the code you keep turns its own kind on. One whole code
+  typed in the art, like `@ALIAS@`, `%UN`, `|PA` or `{userName}`, is typed into the art from that cell, as Edit Mode
+  types it, its kind turned on with it in the same undo step (inside an [art layer](#art-layers), the typing and the
+  kind are two steps); when the row has no room for it from there, it says so and types nothing. A pipe color (`|07`) is
+  refused: a color is painted, and its chip follows. Anything else is read as a Ctrl-A code: its character (or its `^A`
+  form). Left empty, it adds nothing. A chip follows its cell, on the layer that holds the cell, when typing shifts its
+  row (Insert mode, **Backspace**, **Delete**), when a line or column is inserted or deleted, and through **Crop**, as
+  part of that edit's undo step; one pushed past a row's end goes to the start of the next row, and the one at the end
+  of the screen stays there. It doesn't follow a selection moved or pasted: drag it to where it belongs. A code typed in
+  the art is text, edited and moved as text is. Hiding changes what the ANSI tab draws and nothing else: not the
+  drawing's cells, an export or another tab. Showing and hiding is each person's own; in a room only the host turns
+  codes on and changes them. The **Command List** has **Show or hide the drawing's codes**, **Choose which kinds of
+  codes the drawing has**, which opens **Codes in**, and **Turn off codes for this drawing**, which puts the drawing
+  back as one with no codes and keeps what it held, so turning them on again brings them back.
 - **Codes in**: The dialog that says which kinds of code a drawing has: **Synchronet Ctrl-A**, **Pipe colors** (`|07`),
   **@-codes** (`@ALIAS@`), **Percent codes** (`%UN`), **Mystic codes** (`|UN`) and **ENiGMA½ fields** (`{userName}`). A
   file's note opens it with **Review**, the **Codes** button does on a drawing with none, and so does **Choose which

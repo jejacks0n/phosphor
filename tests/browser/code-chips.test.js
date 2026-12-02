@@ -16,7 +16,7 @@ import { usePluginStore } from '@/store/PluginStore';
 import { SYNCHRONET, onSynchronet } from '../support/pluginSolvers.js';
 import { ownDatabase } from '../support/socialDatabase.js';
 import { ownHangMark } from '../support/ownHangMark.js';
-import { closeToast, toastMessage } from '@/composables/useToast';
+import { closeToast, toast, toastMessage } from '@/composables/useToast';
 import { readArtFile } from '@/lib/ArtFile';
 import { caughtUp } from '@/lib/colorCodes.js';
 import { commandContext, runCommand } from '@/lib/commands';
@@ -24,6 +24,8 @@ import { commandContext, runCommand } from '@/lib/commands';
 // The real library, its functions spied on: the color chips' walk over the art is counted (catching up runs only while
 // the chips would be drawn).
 vi.mock('@/lib/colorCodes.js', { spy: true });
+// And the toast, so what's said is counted.
+vi.mock('@/composables/useToast', { spy: true });
 
 let app = null, host = null, workspaceKept = null, pinia = null;
 afterEach(() => {
@@ -1167,6 +1169,31 @@ test('the note says so once as that begins, not at a scroll or a cell change, an
   expect(toastMessage.value).toBeNull();
   workspace.setAnsiZoom(0.5);
   await expect.poll(() => toastMessage.value, { timeout: 10_000 }).toBe(note);
+});
+
+// An ANSI view mounted afresh, as coming from PIXEL mounts it, over the most drawn says the note once; under it, nothing.
+test('an ANSI view mounted afresh over the most drawn says the note once, and under it says nothing', async () => {
+  const stores = await dense();
+  const { workspace } = stores, note = i18n.global.t('codes.tooManyColors');
+  const said = () => vi.mocked(toast).mock.calls.map(([message]) => message);
+  const afresh = async () => {
+    app.unmount();
+    host.remove();
+    vi.mocked(toast).mockClear();
+    mountEditor(stores);
+    await expect.poll(() => host.querySelector('.code-chips') !== null, { timeout: 10_000 }).toBe(true);
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))); // the view published again
+    await ticks();
+  };
+  workspace.setAnsiZoom(0.5);
+  await expect.poll(() => toastMessage.value, { timeout: 10_000 }).toBe(note);
+  await afresh();
+  expect([said(), colorChips().length]).toEqual([[note], 0]);
+  workspace.setAnsiZoom(1);
+  await expect.poll(() => colorChips().length, { timeout: 10_000 }).toBeGreaterThan(0);
+  await afresh();
+  expect(said()).toEqual([]);
+  expect(colorChips().length).toBeGreaterThan(0);
 });
 
 // A touch's chip stays in the page until the touch ends when it leaves the list by the view's columns or the most drawn.
