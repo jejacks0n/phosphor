@@ -9,7 +9,7 @@ import { i18n } from '@/i18n';
 import { useWorkspaceStore } from '@/store/WorkspaceStore';
 import { useDrawingStore } from '@/store/DrawingStore';
 import { useFakeDesktop, resetDesktop } from '@/social/desktop';
-import { toastMessage, closeToast } from '@/composables/useToast.js';
+import { toastAction, toastMessage, closeToast } from '@/composables/useToast.js';
 
 let mounted = null, host = null;
 afterEach(() => {
@@ -78,6 +78,21 @@ test('an art file dropped over a drawing offers Add or Open in a new window, not
   await asked();
   await choose('Open in a new window');
   expect(opened).toEqual([file]);
+});
+
+// A file over the limits only for its pipe colors: its message's button leads to the same two choices, and the new
+// window is handed the file as it is, to read afresh (so it gives the message and its button again there).
+test('Read pipe colors over a drawing offers Add or Open in a new window, which gets the file itself', async () => {
+  const { workspace, opened } = await overDrawing();
+  const file = new File([`${Array.from({ length: 80 }, (_, k) => `|${k % 2 ? '07' : '08'}-`).join('')}\r\n`], 'rule.asc');
+  await drop(file);
+  await expect.poll(() => toastAction.value?.label).toBe(i18n.global.t('document.codes.readColors'));
+  expect([workspace.artDrop, choices()]).toEqual([null, []]);
+  await toastAction.value.run(); // read again with its pipe colors
+  await asked();
+  expect([workspace.artDrop.art.cols, workspace.artDrop.art.reads.pipeColors]).toEqual([80, true]);
+  await choose('Open in a new window');
+  expect([opened, workspace.artDrop]).toEqual([[file], null]);
 });
 
 test('a project dropped over a drawing goes to a new window without asking', async () => {
