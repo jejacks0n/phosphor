@@ -4,6 +4,7 @@ import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { OPENABLE } from '../../desktop/files.js';
+import { OFFICIAL_OPENS } from '../../src/plugins/official.js';
 
 const read = (file) => readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8');
 // The block under a top-level key, up to the next one.
@@ -139,4 +140,14 @@ test('a .pho is declared a kind of PNG on macOS, Windows and Linux', () => {
   assert.match(thumbnailer, /^TryExec=gdk-pixbuf-thumbnailer$/m);
   assert.match(thumbnailer, /^Exec=gdk-pixbuf-thumbnailer -s %s %u %o$/m);
   assert.match(thumbnailer, /^MimeType=image\/x-phosphor;$/m);
+});
+
+// An extension an official plugin opens is offered on macOS in Open With, and never makes Phosphor Windows' default for it
+// unless it already did.
+test('every extension an official plugin opens is a macOS association, and on Windows only if it already was', () => {
+  const yml = read('electron-builder.yml');
+  const exts = (text) => [...text.matchAll(/- ext: (?:\[(.+)\]|(\S+))$/gm)].flatMap(([, list, one]) => (list ?? one).split(', '));
+  const [everywhere, mac] = [exts(section(yml, 'fileAssociations')), exts(section(yml, 'mac'))];
+  for (const ext of OFFICIAL_OPENS) assert.ok([...mac, ...everywhere].includes(ext), ext);
+  assert.ok(!everywhere.includes('msg'), '.msg is Outlook\'s on Windows');
 });

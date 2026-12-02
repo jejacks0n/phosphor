@@ -10,7 +10,8 @@ import { busyWhile } from '@/composables/useBusy';
 import { desktop, fileFrom } from '@/social/desktop';
 import { desktopQuery } from '@/social/config';
 import { holdsProject, loadImage, pickFile, PROJECT_EXTENSION, OLD_PROJECT_EXTENSION, savesInPlace } from '@/document/projectIO';
-import { formatsReady, isOpenableArt, openableExtensions } from '@/plugins/formats';
+import { formatsReady, isOpenableArt } from '@/plugins/formats';
+import { knownExtensions } from '@/plugins/official';
 import { usePluginStore } from '@/store/PluginStore';
 import { isSvgFile, readySvg } from '@/lib/SvgFile.js';
 import { SLOT_CHARS } from '@/lib/BitmapFont';
@@ -84,7 +85,7 @@ useEventListener(viewport, PRESS, (e) => {
 }, { capture: true, passive: false });
 const plugins = usePluginStore();
 // What the open picker offers: a plugin's format adds its extensions while it's on.
-const extensions = computed(() => ['.svg', PROJECT_EXTENSION, OLD_PROJECT_EXTENSION, ...openableExtensions(plugins).map((e) => `.${e}`)]);
+const extensions = computed(() => ['.svg', PROJECT_EXTENSION, OLD_PROJECT_EXTENSION, ...knownExtensions(plugins).map((e) => `.${e}`)]);
 const accept = computed(() => ['image/*', ...extensions.value].join(','));
 watch(() => workspace.openRequest, () => (DESKTOP ? openChosen() : browse()));
 // Where the browser savesInPlace, its open picker, so a project opened keeps its handle for Save to write over.

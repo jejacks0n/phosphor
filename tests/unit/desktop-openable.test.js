@@ -2,6 +2,7 @@
 // add, checked here because a page is untrusted, and kept per window.
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
+import { OFFICIAL_OPENS } from '../../src/plugins/official.js';
 import { OPENABLE, extraExtensions, isOpenableIn } from '../../desktop/files.js';
 
 test("a page's extensions keep real ones and drop the rest, 64 at most, each once", () => {
@@ -16,4 +17,8 @@ test("a window's filter and gate have its own extensions, and another window's d
   assert.ok([...OPENABLE, ...one].includes('pip') && ![...OPENABLE, ...other].includes('pip'));
   assert.ok(isOpenableIn('/a/boat.PIP', one) && !isOpenableIn('/a/boat.pip', other) && !isOpenableIn('/a/boat.pip'));
   assert.ok(isOpenableIn('/a/art.ans', other));
+});
+
+test('the desktop app opens every extension an official plugin opens', () => {
+  for (const ext of OFFICIAL_OPENS) assert.ok(OPENABLE.includes(ext), ext);
 });

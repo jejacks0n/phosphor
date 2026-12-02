@@ -14,6 +14,8 @@ under Unreleased.
   other code) are left out, and a note on opening says how many. Export has Synchronet Ctrl-A, a drawing in the 16 CGA
   colors written as a Synchronet board's own screens are, as a `.msg` or an `.asc`, picked where the Export dialog
   shows the extension, with SAUCE if wanted. Its words are in English and French.
+- A file the official plugins open, a `.msg` for one, is offered by File > Open, the desktop app's Open With and the
+  installed web app's file handlers with no plugin installed.
 - Export's ASCII saves plain text as a `.txt`, `.asc`, `.nfo` or `.diz`: the extension beside the file name is a menu
   for a format with more than one, and typing a name that ends in one of them picks it.
 - Plugins can add kinds of files to open and to export. A plugin's format reads files with its own extensions, or

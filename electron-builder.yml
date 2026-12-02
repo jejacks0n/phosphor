@@ -88,7 +88,7 @@ mac:
         CFBundleTypeIconFile: icon.icns
   # The rest of what Phosphor opens, offered in Open With without becoming any of these extensions' default app.
   fileAssociations:
-    - ext: [asc, nfo, txt]
+    - ext: [asc, msg, nfo, txt]
       name: Text Art
       role: Editor
       rank: Alternate

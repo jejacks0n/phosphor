@@ -19,7 +19,7 @@
       "accept": {
         "image/x-phosphor": [".pho"],
         "application/x-phosphor": [".phosphor"],
-        "text/x-ansi": [".ans", ".asc", ".nfo", ".diz"],
+        "text/x-ansi": [".ans", ".asc", ".msg", ".nfo", ".diz"],
         "text/x-utf8ans": [".utf8ans"],
         "application/x-xbin": [".xb"],
         "application/x-binarytext": [".bin"],
