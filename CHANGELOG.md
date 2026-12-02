@@ -25,6 +25,9 @@ under Unreleased.
   shifts the row, when a line or column is inserted or deleted, and through Crop, on the layer that holds the cell; it
   doesn't follow a selection moved or pasted, and is dragged to where it belongs. The Command List has showing and
   hiding, Add a code, and a command that turns codes off for the drawing.
+- A file whose text looks like a board's codes (pipe colors like `|07`, @-codes, percent codes, Mystic's or ENiGMA½'s)
+  opens as it is, its codes left as text, and a note says so with a Review button. A Synchronet file's note carries
+  Review too when its text holds codes of another kind.
 - A file the official plugins open, a `.msg` for one, is offered by File > Open, the desktop app's Open With and the
   installed web app's file handlers with no plugin installed. Opening a file Phosphor can't read when a plugin can
   asks first: to install the plugin from the Marketplace and open the file (Phosphor's own plugins before anyone

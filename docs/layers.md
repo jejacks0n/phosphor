@@ -436,6 +436,12 @@ All three:
   and was read as BinaryText 160 columns wide (with iCE colors off). Any other `.bin` is refused: "*name* isn't
   a BinaryText file." A `.bin` that's really an XBin opens as one. Exporting one is under [Saving .bin](characters.md#saving-bin).
 - **Synchronet Ctrl-A Files**: These come with the official Synchronet plugin, installed from the Marketplace ([Plugins](plugins.md)); a `.msg` opened without it asks to install it from the Marketplace and opens once it is, and an `.asc` opens as plain text, its byte 1 a ☺. With it, a `.msg` is always read as a Synchronet Ctrl-A file, and an `.asc` is when it holds Ctrl-A codes. It's read as a caller sees it, in CP437 at 80 columns (or its SAUCE width). Colors, cursor moves and screen clears are kept as they draw. The other codes (pauses, delays, dates and times, access codes, hot spots, included files, the board's own colors and the rest) are kept too, each before the cell it came before, and hidden when the file opens: a note says how many, with a Show codes button. An @-code stays the text it is, so a menu that lines itself up with them opens out of line, and it counts as a code. A screen clear takes the codes before it. Open as an image keeps none, and a file added to a drawing brings its cells alone; the note says how many were left out. A screen that animates on a board opens as its last frame, and the note says so; text behind an access code is shown. Synchronet 1.0, before it kept codes, leaves them out and says how many. A mail program's `.msg` is refused: "*name* is a mail message, not a Synchronet file."
+- **Text That Looks Like Codes**: A file whose text has a board's codes in it (pipe colors like `|07`, `@`-codes like
+  `@ALIAS@`, percent codes like `%UN`, Mystic's `|UN`, ENiGMA½'s `{userName}`) opens as it is: nothing in it is read as
+  a code, and a note says some of its text looks like codes, with a **Review** button. A Synchronet file's note has
+  **Review** beside **Show codes** when its text holds codes of another kind, and a plugin's own note on the file is
+  said again before it. Open as an image counts only pipe colors, since a picture has no text. A file added to a drawing
+  says nothing of them.
 - **Animated Files**: An animated `.ans` (one that moves the cursor or clears the screen) opens as its last screen.
 
 An `.svg` file opens on VECTOR as shapes instead ([Importing SVG](vector.md#importing-svg)).

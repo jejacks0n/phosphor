@@ -1548,7 +1548,10 @@
       "image": "Its {count} code was left out: an image keeps none. | Its {count} codes were left out: an image keeps none.",
       "added": "Its {count} code wasn't brought: a file added to a drawing brings its cells alone. | Its {count} codes weren't brought: a file added to a drawing brings its cells alone.",
       "animates": "It animates on a board: this is its last frame.",
-      "show": "Show codes"
+      "show": "Show codes",
+      "looksLike": "Some of this file's text looks like codes.",
+      "review": "Review",
+      "colorsOver": "{count} more color code is worked out from the art. | {count} more color codes are worked out from the art."
     }
   },
   "shortcuts": {

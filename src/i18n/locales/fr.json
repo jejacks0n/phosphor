@@ -1548,7 +1548,10 @@
       "image": "Son code ({count}) a été laissé de côté : une image n'en garde aucun. | Ses {count} codes ont été laissés de côté : une image n'en garde aucun.",
       "added": "Son code ({count}) n'a pas été apporté : un fichier ajouté à un dessin n'apporte que ses cellules. | Ses {count} codes n'ont pas été apportés : un fichier ajouté à un dessin n'apporte que ses cellules.",
       "animates": "Il s'anime sur un BBS : voici sa dernière image.",
-      "show": "Afficher les codes"
+      "show": "Afficher les codes",
+      "looksLike": "Une partie du texte de ce fichier ressemble à des codes.",
+      "review": "Examiner",
+      "colorsOver": "{count} autre code de couleur est déduit du dessin. | {count} autres codes de couleur sont déduits du dessin."
     }
   },
   "shortcuts": {

@@ -11,7 +11,7 @@ import { cellsPng } from '@/lib/PngFile.js';
 import { AnsiFile } from '@/lib/AnsiFile.js';
 import { codesNote } from '@/lib/ArtFile.js';
 import { isAppError } from '@/lib/Terminal.js';
-import { countAll, typedCodesIn } from '@/lib/codes.js';
+import { cleanKinds, countAll, typedCodesIn, withKinds } from '@/lib/codes.js';
 import { keepsCodes, paletteRefusal, readArt, writeArt, writingFormat } from '@/plugins/formats.js';
 import { isSolverRef } from '@/plugins/solvers.js';
 import { usePluginStore } from '@/store/PluginStore.js';
@@ -309,8 +309,11 @@ export const documentActions = {
   // the base layer (layer 'base', to draw on top of), as edit cells over the black base ('edit', to
   // edit it), or drawn into the picture ('picture', for the image filters to work on), its palette and SAUCE in the
   // settings (the rest at their defaults, so the sliders leave it as the file shows it). Loading, not an edit: nothing to undo or save. A file that can't open
-  // throws (with its userMessage) before anything changes. `art`: the file as read already (workspace.askArt).
-  async openArtFile(file, { layer = 'base', art = null } = {}) {
+  // throws (with its userMessage) before anything changes. `art`: the file as read already (workspace.askArt). `kinds`: the
+  // kinds of code to open with, given when the file is read again (a re-read); null for a first open, which takes
+  // Synchronet's for a file that keeps codes (keepsCodes) and pipe colors when they were read, and says what else looks
+  // like codes.
+  async openArtFile(file, { layer = 'base', art = null, kinds = null } = {}) {
     const plugins = usePluginStore(); // before any await: this Pinia's
     return busyWhile(opening(file.name), async () => {
       art ??= await readArt(file, await knownBlocksOf(useWorkspaceStore().userFonts), plugins);
@@ -360,7 +363,9 @@ export const documentActions = {
         }),
         sauceRecord: keptRecord(sauce, art.cols, art.rows),
         sauceIceColors: art.iceColors, // an .ans's record (or its code), an XBin's NON_BLINK, a .bin's record
-        codeKinds: keepsCodes(art) && layer !== 'picture' ? 'ctrlA at' : '',
+        // the kinds are part of the open, so there's no undo step after it; as an image, none (a picture has no text)
+        codeKinds: layer === 'picture' ? '' : kinds !== null ? cleanKinds(kinds) : withKinds(keepsCodes(art) ? 'ctrlA at' : '', ['pipeColors'], art.reads.pipeColors),
+        colorCodes: layer !== 'picture' ? art.colorCodes : '',
         codes: layer !== 'picture' ? art.codes : {}, // as an image, none
       };
       // As an image: the cells drawn into the picture in the font the drawing opens in, and the base alone, nothing pinned,
@@ -381,6 +386,9 @@ export const documentActions = {
         ...(layer === 'picture' && { picture: artPicture(art, font, settings.patternLight / 100), imageIsWorkingCopy: true, charChoice: 'shape', charChoiceAscii: 'shape', chars, charsAscii: chars }),
       });
       if (!opened) return;
+      // The file is held with the way it opened, in memory only, until another drawing opens (newDocument).
+      this._artFile = markRaw({ file, layer, keptBy: art.keptBy ?? null, found: art.found, guessed: !!art.guessed, reads: art.reads, colorsOver: art.colorsOver });
+      if (kinds !== null) useWorkspaceStore().codesShown = true; // read again for its codes: they're shown
       if (art.xbin && !art.font) useWorkspaceStore().displayFont = 'vga'; // an XBin with no font of its own is drawn in IBM VGA's
       if (layer !== 'picture') {
         const cells = art.cells.map((cell, i) => ({ col: i % art.cols, row: Math.floor(i / art.cols), ...cell }));
@@ -398,13 +406,26 @@ export const documentActions = {
       sayBlinkSteady.call(this); // first: a word on the font, when there is one, matters more
       if (ask) askFontWidth(this.drawingFont); // the one toast, before any about blocks
       else if (art.font) sayMissingBlocks(this.drawingFont); // an XBin's own font, missing blocks besides its lower half
-      // The codes a format kept, last so it's the toast that shows, unless the font's width is being asked.
-      if (keepsCodes(art) && !ask) {
-        const count = { kept: countAll(art.codes), typed: typedCodesIn(art.cells, art.cols).length };
-        const note = codesNote({ ...count, ...art.codesLeft, animates: art.animates }, layer);
-        const shown = layer !== 'picture' && count.kept + count.typed > 0;
-        if (note) toast(note, shown ? { action: { label: t('document.codes.show'), run: () => { useWorkspaceStore().codesShown = true; } } } : {});
+      // What it says about codes, last so it's the toast that shows, unless the font's width is being asked. Read again:
+      // only the color codes past the list's most. Else the note on the codes a format kept (keepsCodes), and Review
+      // when a kind that isn't on was found (as an image, only pipe colors: a picture has no text). A format's own note,
+      // said as the file was read, is said again before either, so neither takes its place.
+      if (ask) return;
+      if (kinds !== null) {
+        if (art.colorsOver > 0) toast(t('document.codes.colorsOver', { count: art.colorsOver }, art.colorsOver));
+        return;
       }
+      const on = [...(layer === 'picture' ? [] : settings.codeKinds.split(' ')), ...(art.reads.pipeColors ? ['pipeColors'] : [])];
+      const review = Object.entries(art.found).some(([id, { count }]) => count > 0 && !on.includes(id) && (layer !== 'picture' || id === 'pipeColors'))
+        && { label: t('document.codes.review'), run: () => { useWorkspaceStore().codesDialog = true; } };
+      const kept = keepsCodes(art);
+      const count = kept && { kept: countAll(art.codes), typed: typedCodesIn(art.cells, art.cols).length };
+      const note = kept && codesNote({ ...count, ...art.codesLeft, animates: art.animates }, layer);
+      const show = note && layer !== 'picture' && count.kept + count.typed > 0 && { label: t('document.codes.show'), run: () => { useWorkspaceStore().codesShown = true; } };
+      const [action, second] = [show, review].filter(Boolean); // a second button stands only beside a first
+      const said = (words) => (art.note ? `${art.note} ${words}` : words);
+      if (note) toast(said(note), { action, second });
+      else if (review) toast(said(t('document.codes.looksLike')), { action: review });
     });
   },
 
@@ -519,7 +540,8 @@ export const documentActions = {
     const workspace = useWorkspaceStore();
     workspace.selection = workspace.selectionOffset = workspace.lastPick = workspace.pointerCell = null;
     workspace.textCursor = workspace.lastTextCursor = null;
-    Object.assign(workspace, { codesShown: false, placingCode: false, codeDraft: null });
+    Object.assign(workspace, { codesShown: false, codesDialog: false, placingCode: false, codeDraft: null });
+    this._artFile = null; // an art file opened says so after (openArtFile)
     workspace.inputScrollX = workspace.inputScrollY = workspace.ansiScrollX = workspace.ansiScrollY = null; // each view starts afresh (EditorViewport)
   },
 

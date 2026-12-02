@@ -63,6 +63,7 @@ export const useWorkspaceStore = defineStore('workspace', {
     rulerZero: { x: 0, y: 0 }, // where the rulers count from
     mirror: false,           // mirror mode: the drawing tools lay what they draw on the other side of the rulers' zero too
     codesShown: false,       // the codes drawn on ANSI, hidden at every drawing's start (newDocument), never kept
+    codesDialog: false,      // the codes dialog is open (Review, on a file's note), shut at every drawing's start (newDocument), never kept
     placingCode: false,      // Add a code's next press on the art places a code (CodeChips)
     codeDraft: null,         // { col, row }: the place a code is being typed at, until it's kept or dropped
     guidesFile: null,        // the file id the guides belong to; null: they last until the page closes
