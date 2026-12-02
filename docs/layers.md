@@ -1345,7 +1345,11 @@ the cursor, as one undo step, without leaving Edit Mode.
   Dropped over another chip, the two are one code, the moved one's after, unless together they aren't one Phosphor can
   keep. **Add a code** (**Alt+K**, Option+K on a
   Mac) places a new one: at the cursor while you type, or on the next cell you click (**Escape** calls it off), turning
-  the drawing's codes on and showing them first. A code typed in the art is text, edited and moved as text is. Hiding
+  the drawing's codes on and showing them first. A chip follows its cell, on the layer that holds the cell, when typing
+  shifts its row (Insert mode, **Backspace**, **Delete**), when a line or column is inserted or deleted, and through
+  **Crop**, as part of that edit's undo step; one pushed past a row's end goes to the start of the next row, and the
+  one at the end of the screen stays there. It doesn't follow a selection moved or pasted: drag it to where it belongs.
+  A code typed in the art is text, edited and moved as text is. Hiding
   changes what the ANSI tab draws and nothing else: not the drawing's cells, an export or another tab. Showing and
   hiding is each person's own; in a room only the host turns codes on and changes them. The **Command List** has **Show
   or hide the drawing's codes** and **Turn off codes for this drawing**, which puts the drawing back as one with no

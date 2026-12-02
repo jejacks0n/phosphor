@@ -13,8 +13,9 @@ import { bakedEntry, blockOver, cellIndex, cellsOfPixels, isSolidGlyph, opensToP
 import { cellWidth } from '@/lib/CharWidth.js';
 import { fitFont } from '@/lib/BitmapFont.js';
 import { hex2rgb, rgb2hex } from '@/lib/ColorUtils.js';
+import { linesMoved, rowShifted } from '@/lib/codes.js';
 import { useWorkspaceStore } from '@/store/WorkspaceStore.js';
-import { TYPING_PAUSE_MS, bytesHeld, forgetPastEdge, lineMoves, onBottom, over, ownHalves, pastEdge, readsOf, refusedHidden, refusedNoCells, takePins, ownColored } from '@/store/project/shared.js';
+import { TYPING_PAUSE_MS, bytesHeld, followCodes, forgetPastEdge, lineMoves, onBottom, over, ownHalves, pastEdge, readsOf, refusedHidden, refusedNoCells, takePins, ownColored } from '@/store/project/shared.js';
 import { toast } from '@/composables/useToast';
 import { t } from '@/i18n';
 
@@ -321,6 +322,7 @@ export const editLayerActions = {
   // taking its place. With paint (Insert), everything the layer has there: every entry, and the paint. On the base,
   // shiftBaseCells.
   shiftCells(row, fromCol, delta, { paint = false } = {}) {
+    followCodes(this, (codes, own, good) => rowShifted(codes, row, fromCol, delta, this.cols, own, good)); // the kept codes on the cells that move go with them
     if (onBottom(this)) return this.shiftBaseCells(row, fromCol, delta, { paint });
     const stays = [];
     for (const [key, entry] of paint ? [] : this.editCells) {
@@ -520,6 +522,7 @@ function lineStep(project, axis, at, delta) {
     if (!moves.length) return false;
     project.ensureLayer();
     project.beginEdit();
+    followCodes(project, (codes, own, good) => linesMoved(codes, moves, own, good));
     moveLayer(project, moves);
   }
   project.commitEdit();

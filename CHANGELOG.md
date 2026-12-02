@@ -18,7 +18,9 @@ under Unreleased.
 - A Codes button in the ANSI tab's status bar turns a drawing's codes on, then hides them, so the art shows as a caller
   sees it, or shows them. Shown, each code is a chip holding its own text: a click edits its text in place, and a drag
   moves it to another cell. A code typed with no plugin on to keep it asks to install the one that does. Add a code
-  (Alt+K) places a new one, at the cursor or on the next cell clicked. The Command List has showing and hiding, Add a
+  (Alt+K) places a new one, at the cursor or on the next cell clicked. A code follows its cell when typing shifts the
+  row, when a line or column is inserted or deleted, and through Crop, on the layer that holds the cell; it doesn't
+  follow a selection moved or pasted, and is dragged to where it belongs. The Command List has showing and hiding, Add a
   code, and a command that turns codes off for the drawing.
 - A file the official plugins open, a `.msg` for one, is offered by File > Open, the desktop app's Open With and the
   installed web app's file handlers with no plugin installed. Opening a file Phosphor can't read when a plugin can

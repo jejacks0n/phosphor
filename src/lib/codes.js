@@ -115,3 +115,68 @@ export function movedCode(codes, from, to) {
   next[toKey] = Object.freeze({ text: (codes[toKey]?.text ?? '') + codes[fromKey].text });
   return next;
 }
+
+// The map with each of moves' records ([from key, to key or null for gone, ahead]) taken from its place and put at the
+// other, after the record there (ahead: before it). They're settled in order, so one landing where an earlier one was
+// refused joins it. A join good refuses leaves the record where it was. Itself when there are none.
+function withMoves(codes, moves, good) {
+  if (!moves.length) return codes;
+  const next = { ...codes };
+  for (const [from] of moves) delete next[from];
+  for (const [from, to, ahead] of moves) {
+    if (to === null) continue;
+    const there = next[to]?.text, text = codes[from].text;
+    if (there === undefined) next[to] = codes[from];
+    else {
+      const joined = ahead ? text + there : there + text;
+      if (good(joined)) next[to] = Object.freeze({ text: joined });
+      else next[from] = codes[from];
+    }
+  }
+  return next;
+}
+
+const placeOf = (key) => key.split(',').map(Number);
+
+// A row's cells from fromCol moved by delta (typing's Insert, Backspace, Delete): the records on those the layer holds
+// (own) go with them, settled from the leading edge; one on a cell a left shift covers stays, and one pushed past the
+// last column goes to the start of the next row, ahead of what's there, since it came earlier.
+export function rowShifted(codes, row, fromCol, delta, cols, own, good = () => true) {
+  if (!delta || (delta < 0 && fromCol < 1)) return codes;
+  const moves = Object.keys(codes).flatMap((key) => {
+    const [col, at] = placeOf(key);
+    if (at !== row || col < fromCol || col >= cols || !own(col, row)) return [];
+    const to = col + delta;
+    return [[col, key, to < cols ? placeKey(to, row) : placeKey(0, row + 1), to >= cols]];
+  });
+  moves.sort(([a], [b]) => (delta > 0 ? b - a : a - b));
+  // Pushed past the edge, the ones nearest it settle first, each going ahead of them: the earliest ends up first.
+  return withMoves(codes, moves.map(([, ...move]) => move), good);
+}
+
+// Lines and columns moved (lineMoves' [{ span, from, dx, dy }], as moveCells makes them): a record on a cell the layer
+// holds (own), in a span, goes with it when it's in from and lands inside the span, and goes otherwise. The end of the
+// screen is in no span.
+export function linesMoved(codes, moves, own, good = () => true) {
+  const inside = (rect, col, row) => !!rect && col >= rect.c0 && col <= rect.c1 && row >= rect.r0 && row <= rect.r1;
+  const found = Object.keys(codes).flatMap((key) => {
+    const [col, row] = placeOf(key), move = moves.find(({ span }) => inside(span, col, row));
+    if (!move || !own(col, row)) return [];
+    const to = [col + move.dx, row + move.dy];
+    return [[col * move.dx + row * move.dy, key, inside(move.from, col, row) && inside(move.span, ...to) ? placeKey(...to) : null, false]];
+  });
+  found.sort(([a], [b]) => b - a); // from the leading edge
+  return withMoves(codes, found.map(([, ...move]) => move), good);
+}
+
+// A crop: each record moved by dc, dr and dropped outside cols by lines; the end of the screen, (0, linesBefore), stays
+// the end, (0, lines). Itself when nothing moves.
+export function cropped(codes, dc, dr, cols, lines, linesBefore) {
+  const end = placeKey(0, linesBefore), next = {};
+  for (const [key, record] of Object.entries(codes)) {
+    const [col, row] = key === end ? [0, lines] : placeOf(key).map((v, i) => v + (i ? dr : dc));
+    if (key === end || (col >= 0 && col < cols && row >= 0 && row < lines)) next[placeKey(col, row)] = record;
+  }
+  const keys = Object.keys(codes);
+  return keys.length === Object.keys(next).length && keys.every((key) => next[key] === codes[key]) ? codes : next;
+}

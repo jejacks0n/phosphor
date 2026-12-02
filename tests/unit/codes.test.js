@@ -1,7 +1,7 @@
 // Synchronet's codes as plain text: caret notation, splitting a run, typed codes and the map of what's where.
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { bytesOfCaret, caretOf, countAll, countCodes, hiddenCells, movedCode, splitCodes, typedCodes, typedCodesIn, withCode } from '../../src/lib/codes.js';
+import { bytesOfCaret, caretOf, countAll, countCodes, cropped, hiddenCells, linesMoved, movedCode, rowShifted, splitCodes, typedCodes, typedCodesIn, withCode } from '../../src/lib/codes.js';
 
 const b = (text) => Uint8Array.from(text, (c) => c.charCodeAt(0));
 
@@ -53,4 +53,45 @@ test('hidden, a typed code\'s cells are spaces on their own backgrounds, and not
   assert.equal(hidden[0], cells[0]);
   assert.equal(cells[1].char, '@'); // the cells given are untouched
   assert.equal(hiddenCells(cells, [], 5), cells);
+});
+
+const all = () => true, none = () => false;
+
+test('a row shifting right carries the codes on cells that move; one pushed past the edge goes to the start of the next row', () => {
+  const codes = { '1,0': { text: '^A,' }, '4,0': { text: '^AP' }, '7,0': { text: '^A~' }, '4,1': { text: '^A!' }, '0,1': { text: '^A#' } };
+  assert.deepEqual(rowShifted(codes, 0, 3, 1, 8, all), { '1,0': { text: '^A,' }, '5,0': { text: '^AP' }, '0,1': { text: '^A~^A#' }, '4,1': { text: '^A!' } });
+  assert.equal(rowShifted(codes, 0, 3, 1, 8, none), codes); // the layer holds none of those cells
+  assert.equal(rowShifted(codes, 2, 0, 1, 8, all), codes);
+  // two pushed past the edge go in their order, both ahead of what's there
+  assert.deepEqual(rowShifted(codes, 0, 3, 2, 8, all), { '1,0': { text: '^A,' }, '6,0': { text: '^AP' }, '0,1': { text: '^A~^A#' }, '4,1': { text: '^A!' } });
+  assert.deepEqual(rowShifted({ '6,0': { text: '^A,' }, '7,0': { text: '^A~' } }, 0, 0, 2, 8, all), { '0,1': { text: '^A,^A~' } });
+});
+
+test('a row shifting left carries the codes after the gap, and one on a removed cell stays, the moved one after it', () => {
+  const codes = { '2,0': { text: '^A,' }, '3,0': { text: '^AP' }, '6,0': { text: '^A~' } };
+  assert.deepEqual(rowShifted(codes, 0, 3, -1, 8, all), { '2,0': { text: '^A,^AP' }, '5,0': { text: '^A~' } });
+  // a join the check would refuse leaves the mover where it was
+  assert.deepEqual(rowShifted(codes, 0, 3, -1, 8, all, () => false), { '2,0': { text: '^A,' }, '3,0': { text: '^AP' }, '5,0': { text: '^A~' } });
+  assert.equal(rowShifted(codes, 0, 0, -1, 8, all), codes); // nothing left of the row's start to pull into
+});
+
+test('lines and columns moved carry the codes on their cells, a deleted one\'s go, and the end of the screen follows nothing', () => {
+  const codes = { '2,0': { text: '^A,' }, '2,1': { text: '^AP' }, '2,2': { text: '^A~' }, '0,3': { text: '^A!' } };
+  const grid = { c0: 0, r0: 0, c1: 7, r1: 2 };
+  const insertAt1 = [{ span: { ...grid, r0: 1 }, from: { ...grid, r0: 1 }, dx: 0, dy: 1 }]; // rows 1 and 2 go down one, row 2 off the grid
+  assert.deepEqual(linesMoved(codes, insertAt1, all), { '2,0': { text: '^A,' }, '2,2': { text: '^AP' }, '0,3': { text: '^A!' } });
+  const deleteAt1 = [{ span: { ...grid, r0: 1 }, from: { ...grid, r0: 2 }, dx: 0, dy: -1 }];      // row 1 goes, row 2 comes up
+  assert.deepEqual(linesMoved(codes, deleteAt1, all), { '2,0': { text: '^A,' }, '2,1': { text: '^A~' }, '0,3': { text: '^A!' } });
+  assert.equal(linesMoved(codes, insertAt1, none), codes);
+  assert.equal(linesMoved(codes, [], all), codes);
+  // one on a cell the layer doesn't hold stays, and one landing there goes after it, unless the two can't join
+  const own = (col, row) => row !== 2;
+  assert.deepEqual(linesMoved(codes, insertAt1, own), { '2,0': { text: '^A,' }, '2,2': { text: '^A~^AP' }, '0,3': { text: '^A!' } });
+  assert.deepEqual(linesMoved(codes, insertAt1, own, () => false), codes);
+});
+
+test('a crop moves the codes with the art and drops what\'s outside, the end of the screen staying the end', () => {
+  const codes = { '1,0': { text: '^A,' }, '4,2': { text: '^AP' }, '0,5': { text: '^A~' } }; // 5 lines; the last is the end of the screen
+  assert.deepEqual(cropped(codes, -2, -1, 4, 3, 5), { '2,1': { text: '^AP' }, '0,3': { text: '^A~' } });
+  assert.equal(cropped(codes, 0, 0, 8, 5, 5), codes);
 });

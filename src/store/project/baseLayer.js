@@ -5,7 +5,8 @@ import { isCharPin, movePins, withPins, withoutPins } from '@/document/baseRecor
 import { BLANK, cellKey, parseKey } from '@/document/editCells.js';
 import { ctx2d } from '@/lib/Canvas.js';
 import { hex2rgb } from '@/lib/ColorUtils.js';
-import { forgetPastEdge, lineMoves, pastEdge, takePins } from '@/store/project/shared.js';
+import { linesMoved } from '@/lib/codes.js';
+import { followCodes, forgetPastEdge, lineMoves, pastEdge, takePins } from '@/store/project/shared.js';
 
 export const baseLayerActions = {
   // Erase the base in these cells: black, with a pinned space (and no 256-color index).
@@ -182,6 +183,7 @@ function shiftBase(project, moves) {
   project.ensureLayer();
   project.beginEdit();
   forgetPastEdge(project);
+  followCodes(project, (codes, own, good) => linesMoved(codes, moves, own, good));
   const k = project.baseLayer.scale, pixels = [], left = [];
   for (const { span, from, dx, dy } of moves) {
     const w = span.c1 - span.c0 + 1, h = span.r1 - span.r0 + 1;

@@ -24,6 +24,7 @@ import { layerChars, layerKey, newLayerId, nextNumber } from '@/document/layerIn
 import { hashCell, hashPixel, pack } from '@/document/changes.js';
 import { isCharPin, withoutPins } from '@/document/baseRecords.js';
 import { cellKey, isFrozen } from '@/document/editCells.js';
+import { goodCodeText } from '@/lib/codeCheck.js';
 import { plainActions } from '@/store/project/combineActions.js';
 import { useWorkspaceStore } from '@/store/WorkspaceStore.js';
 import { t } from '@/i18n';
@@ -277,6 +278,24 @@ export function forgetPastEdge(project) {
   const stroke = project._stroke;
   if (stroke && stroke.pastEdge === undefined) stroke.pastEdge = project._pastEdge;
   project._pastEdge = { at: project._pastEdge.at, rows: new Map([...rows].filter(([name]) => !name.startsWith(mine))) };
+}
+
+// A kept code follows the cell it comes before when an edit shifts the cells of the layer in use (docs/layers.md, Codes):
+// move(codes, own, good) is the map after (src/lib/codes.js), own whether that layer has a cell of its own at a place,
+// asked before its cells move, and good the check a joined text must pass. Part of the open edit, which keeps the map as
+// it was before its first change (stroke.codes, as pastEdge keeps its memory), for its step to put back (commitEdit).
+// Not for an artist (the list is the host's, and changes under an open edit as it's heard), nor inside an art layer, whose
+// drawing isn't the canvas.
+export function followCodes(project, move) {
+  const { codes } = project;
+  if (project._sharing?.role === 'artist' || project._artInside || !Object.keys(codes).length) return;
+  const cells = onBottom(project) ? project.baseRecords.pins : project.editCells;
+  const next = move(codes, (col, row) => cells.has(cellKey(col, row)), goodCodeText);
+  if (next === codes) return;
+  project.beginEdit();
+  const stroke = project._stroke;
+  if (stroke && stroke.codes === undefined) stroke.codes = codes;
+  project.codes = next;
 }
 
 // The moves a line or column step makes on the picked layer, a line (axis 'row') or column ('col') put in at at (delta 1)
