@@ -1037,9 +1037,9 @@ Each character is written by `text`:
 naming the format ("Synchronet Ctrl-A holds the 16 CGA colors alone: pick CGA as the Color palette."). `'any'` takes
 every palette.
 
-`notes(drawing)` gets `{ cols, rows, cells, iceColors, language }`, frozen. `cells` is rows of `{ char, fg, bg }`, the
-cells as the export writes them, a color being a palette index for `'cga'` and `'vga'` and `{ r, g, b }` for `'any'`.
-It's called when the format is picked, unless the palette is refused, and answers a list of at most 4 notes, each plain
+`notes(drawing)` gets `{ cols, rows, cells, iceColors, language }`, frozen, each row, cell and color in it too. `cells`
+is rows of `{ char, fg, bg }`, the cells as the export writes them, a color being a palette index for `'cga'` and
+`'vga'` and `{ r, g, b }` for `'any'`. It's called when the format is picked, unless the palette is refused, and answers a list of at most 4 notes, each plain
 text, 300 characters at most (`[]` for none). Each shows as a note of its own.
 
 A plugin's formats show in the Export dialog after Phosphor's own still formats, each with a PLUGIN chip, and "From the

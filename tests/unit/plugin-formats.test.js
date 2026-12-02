@@ -1,7 +1,10 @@
 // Which plugin format opens a file (plugins/formats.js): the formats that name its extension, in the Plugins dialog's
-// order and then the script's; claims on Phosphor's own extensions, a refusal's words, and a claims that fails.
-import { afterEach, describe, expect, it } from 'vitest';
-import { chooseFormat } from '@/plugins/formats.js';
+// order and then the script's; claims on Phosphor's own extensions, a refusal's words, and a claims that fails; what a
+// format's notes are handed, and their failures.
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { chooseFormat, formatNotes } from '@/plugins/formats.js';
+import { fail } from '@/lib/Terminal.js';
+import { PALETTES } from '@/lib/ColorUtils.js';
 import { allOf, registerScript, solverRef, unregisterScript } from '@/plugins/solvers.js';
 import { closeToast, toastMessage } from '@/composables/useToast.js';
 
@@ -17,6 +20,7 @@ const plugin = (id, ...formats) => {
 afterEach(() => {
   registered.splice(0).forEach(unregisterScript);
   closeToast();
+  vi.restoreAllMocks();
 });
 
 // A plugin store as chooseFormat reads it: the plugins in the dialog's order, which are on, and the formats slice.
@@ -88,5 +92,31 @@ describe('chooseFormat', () => {
     expect(chooseFormat(BYTES, 'x.pip', plugins)).toEqual(chosen('kim.b', 'next'));
     expect(plugins.problems).toEqual({ 'jane.a': `Format boom failed while checking x.pip: ${message}` });
     expect(toastMessage.value).toBe(plugins.problems['jane.a']);
+  });
+});
+
+describe('formatNotes', () => {
+  const DRAWING = { cols: 1, rows: 1, cells: [{ char: 'A', fg: PALETTES.cga[1], bg: PALETTES.cga[0] }], iceColors: true };
+  const notesOf = (notes, colors = 'cga') => {
+    const plugins = { problems: {} };
+    const def = { id: 'n', name: 'Notes', write: { colors, notes } };
+    return [formatNotes({ pluginId: 'jane.a', def }, DRAWING, plugins), plugins];
+  };
+
+  it.each(['cga', 'any'])('hands %s notes every row, cell and color frozen', (colors) => {
+    let cells;
+    notesOf((drawing) => { ({ cells } = drawing); return []; }, colors);
+    const [cell] = cells[0];
+    expect([cells, cells[0], cell].map(Object.isFrozen)).toEqual([true, true, true]);
+    if (colors === 'any') expect([cell.fg, cell.bg].map(Object.isFrozen)).toEqual([true, true]);
+  });
+
+  it("a plugin's failure is kept on its row and shows no note, and Phosphor's own error is warned of, not hidden", () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const [failed, plugins] = notesOf(() => { throw new Error('no ink'); });
+    expect([failed, plugins.problems['jane.a'], warn.mock.calls.length]).toEqual([[], "Notes couldn't say what its file holds: no ink", 0]);
+    const [own, quiet] = notesOf(() => fail('Too big.'));
+    expect([own, quiet.problems]).toEqual([[], {}]);
+    expect(warn).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ userMessage: 'Too big.' }));
   });
 });
