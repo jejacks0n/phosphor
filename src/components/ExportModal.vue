@@ -46,7 +46,8 @@ const formats = computed(() => [...builtIn, ...pluginRows.value]);
 const nameOf = (f) => (f.plugin ? f.name : t(`export.modal.formats.${f.id}.name`));
 // What it opens on: a movie's GIF; for a still, the file that holds what the art style shows: Monochrome ASCII is
 // characters alone, so plain text, and the styles with colors an ANSI file.
-const selectedId = ref(typeof workspace.exportModal === 'string' ? workspace.exportModal : project.hasFrames && project.animate ? 'gif' : project.renderStyle === 'ascii' ? 'txt' : 'ans');
+const asked = workspace.exportModal;
+const selectedId = ref(formats.value.some((f) => f.id === asked) ? asked : project.hasFrames && project.animate ? 'gif' : project.renderStyle === 'ascii' ? 'txt' : 'ans');
 // A plugin's format that isn't on offer: ANS in its place.
 const selected = computed(() => formats.value.find((f) => f.id === selectedId.value) ?? builtIn[0]);
 // The format it opens on, in view in its list: in a short window the list scrolls, and one far down it (Export .png
@@ -150,7 +151,7 @@ watch(selectedId, (id) => {
 const notes = ref([]);
 watch(selectedId, () => {
   const row = selected.value;
-  notes.value = row.plugin && !paletteRefused(row)
+  notes.value = row.plugin && row.def.write.notes && !paletteRefused(row)
     ? formatNotes({ pluginId: row.plugin.id, def: row.def }, { cols: project.cols, rows: charRowsOf(project.rows), cells: cellsAs(project.steadyCells(), project.drawingFont, 'text'), iceColors: project.sauceIceColors }, plugins)
     : [];
 }, { immediate: true });

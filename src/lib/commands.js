@@ -730,20 +730,22 @@ export function takeKey(event, ctx, ids, { mac = isMac } = {}) {
 }
 
 // Export with a plugin's format chosen, one row for each on offer that writes, as Phosphor's own formats have.
-export const formatCommands = (plugins = usePluginStore()) => offeredFormats(plugins).filter(([, , def]) => def.write).map(([ref, , def]) => ({
+export const formatCommands = (plugins) => offeredFormats(plugins).filter(([, , def]) => def.write).map(([ref, , def]) => ({
   id: `file.export.${ref}`, group: 'file', label: said('export.commandPlugin', () => ({ name: def.name })), available: drawn,
   run: ({ workspace }) => { workspace.exportModal = ref; },
 }));
 
 // A command run by name (the command list, the desktop menu): no key pressed, so its where is asked of a key that's
 // nobody's (no field has it, no modifier held) and not typing, which leaves the view and the state it asks about.
-export const commandContext = (project, workspace) => ({
-  project, workspace, event: new KeyboardEvent('keydown'), view: workspace.editorTab, typing: false, uncommitted: false,
+// plugins: the plugin store whose formats are listed, taken by a caller before any await (after one, the active Pinia
+// may be another's in tests).
+export const commandContext = (project, workspace, plugins = usePluginStore()) => ({
+  project, workspace, plugins, event: new KeyboardEvent('keydown'), view: workspace.editorTab, typing: false, uncommitted: false,
 });
 
 // The commands the list offers here: every row with a run whose where holds, the plugins' formats, the view's tools and
 // their options too, never a hidden one.
-export const listedCommands = (ctx) => [...COMMANDS, ...formatCommands(), ...toolCommands(ctx.view, ctx.project),
+export const listedCommands = (ctx) => [...COMMANDS, ...formatCommands(ctx.plugins), ...toolCommands(ctx.view, ctx.project),
   ...offeredTools(ctx.view, ctx.project).flatMap((tool) => optionCommands(tool, ctx.view))]
   .filter((c) => c.run && !c.hidden && (!c.where || c.where(ctx)));
 
@@ -756,9 +758,10 @@ export function runCommand(id, ctx) {
 // The command list shut (App.vue), with a command chosen or none: the list goes and focus goes back where it was (the
 // list hands it back as it goes), then the command runs, so a dialog it opens opens over nothing. It's kept as recent.
 export async function chooseCommand(id, project, workspace) {
+  const plugins = usePluginStore(); // before any await
   workspace.commandListOpen = false;
   await nextTick();
   if (!id) return;
   recentCommands.add(id);
-  return runCommand(id, commandContext(project, workspace));
+  return runCommand(id, commandContext(project, workspace, plugins));
 }
