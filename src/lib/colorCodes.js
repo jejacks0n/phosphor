@@ -39,8 +39,8 @@ export function cleanColorCodes(value) {
   return kept.join(' ');
 }
 
-// The list as a map shaped as the kept codes' ({ 'col,row': { text } }, each record frozen), so their shift functions take it. The
-// last string read is remembered: chips are worked out often from a list that rarely changes.
+// The list as a map shaped as the kept codes' ({ 'col,row': { text } }, each record frozen), so their shift functions
+// take it. The last string read is remembered: chips are worked out often from a list that rarely changes.
 let lastText = '', lastMap = {};
 export function colorMap(text) {
   if (text !== lastText) {

@@ -227,12 +227,13 @@ const steadyShown = () => {
 // codes shown, pipe colors on), once for each set of cells and list, with where each row's chips start. Of those, only
 // the ones over the cells in view are passed down: the rows from one above the view to one below it (and the end of the
 // screen's, with the last row), and on each the columns in view and COLOR_MARGIN either side, with the first chip past
-// that (a chip is squeezed to the room before the next on its row, so the last one drawn keeps its width). A scroll takes
-// another slice and walks nothing. More than MOST_COLOR_CHIPS of them and none is passed down: a note says so as that
-// begins, and zooming in shows them. Nothing is passed down, nor said, until this view has published its own view: the
-// one the store holds may be a bigger view's from before it was mounted.
-// The cells kept beside the view on either side: a chip stands from its cell rightward, a character half a cell wide, so
-// three cover a chip of two codes (|17|14, the most catching up puts at one place) whose cell is out of view on the left.
+// that (a chip is squeezed to the room before the next on its row, so the last one drawn keeps its width). A scroll
+// takes another slice and walks nothing. More than MOST_COLOR_CHIPS of them and none is passed down: a note says so as
+// that begins, and zooming in shows them. Nothing is passed down, nor said, until this view has published its own view:
+// the one the store holds may be a bigger view's from before it was mounted.
+// The cells kept beside the view on either side: a chip stands from its cell rightward, a character half a cell wide,
+// so three cover a chip of two codes (|17|14, the most catching up puts at one place) whose cell is out of view on the
+// left.
 const COLOR_MARGIN = 3;
 // Measured in the app on a 75 by 400 drawing with a color change at every cell: a keystroke took 42 to 150 ms to the
 // second frame with 3,600 chips in the page, 190 to 380 ms with 7,125 (33 ms with the codes hidden).
