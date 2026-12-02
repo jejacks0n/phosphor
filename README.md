@@ -124,7 +124,7 @@ See [The .pho file](docs/pho.md) to learn how the file is laid out.
 
 The last five formats save a whole movie when Animate is on with more than one frame. All other formats save only the frame currently showing.
 
-- **CP437**: An `.ans`, `.bin`, or Synchronet Ctrl-A file replaces any character outside CP437 with its closest lookalike (or `?`). The Export dialog lists every replaced character before you save. A `.utf8ans` file keeps every character exact.
+- **CP437**: An `.ans`, `.bin`, or Synchronet Ctrl-A file (with the Synchronet plugin) replaces any character outside CP437 with its closest lookalike (or `?`). The Export dialog lists every replaced character before you save. A `.utf8ans` file keeps every character exact.
 - **SAUCE**: Still and animated `.ans`, `.utf8ans`, `.xb`, `.bin`, and Synchronet Ctrl-A exports end with a [SAUCE](https://www.acid.org/info/sauce/sauce.htm) record. It holds the title, author, group, and comments from the SAUCE tab, plus the date, size, and font. Uncheck **Include SAUCE** in the Export dialog to leave it out, except for `.bin`, which keeps its width only there.
 - **Line breaks**: A `.utf8ans` file ends every row with CR LF, and an `.ans` file does the same when the art is narrower than 80 columns. Animated exports move the cursor instead of scrolling.
 - **Speed**: Animated `.ans` and `.utf8ans` files have no clock, so playback speed depends on the viewer. To slow one down in a terminal, try a command like `pv -qL 20000 art.utf8ans`. A `.cast` file keeps exact timing.
