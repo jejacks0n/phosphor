@@ -3,6 +3,7 @@
 // loadBooleans() before its own.
 import { createTestApp, settle, cellsKey } from './app.js';
 import { drawnDocument } from './scenes.js';
+import { isGroup } from '@/document/groups.js';
 import { ellipseShape, fillAs, isGradient, polygonShape, rectShape, rotation, transformed, translation, withShape } from '@/document/shapes.js';
 
 export function rng(seed) {
@@ -195,7 +196,7 @@ export function makeActions(project, workspace, r, opts) {
     },
     gradient: () => { // a fill or stroke made a gradient, back, or a gradient's stop recolored
       const key = pick([...project.shapes.keys()]), shape = key && project.shapes.get(key);
-      if (!shape) return;
+      if (!shape || isGroup(shape)) return; // a group's record (an SVG's shapes come in one) has no outlines for a gradient's box, and the app gives it none (styledKeys)
       const slot = pick(['fill', 'stroke']), paint = shape[slot];
       const next = isGradient(paint) && r() < 0.5
         ? { ...paint, stops: paint.stops.map(([o, c], i) => [o, i === 0 ? pick(COLORS) : c]) }
