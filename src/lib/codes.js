@@ -70,24 +70,97 @@ export function countCodes(text) {
 
 export const countAll = (codes) => Object.values(codes).reduce((sum, record) => sum + countCodes(record.text), 0);
 
-// The codes typed in a line of text, as they stand there.
-export function typedCodes(text) {
-  return Array.from(text.matchAll(AT_CODE), (m) => ({ col: m.index, length: m[0].length, text: m[0] }));
+// The kinds of code, in the order everything lists them. A reader kind is read as the file is: ctrlA by a format that
+// keeps codes (a plugin's, keptBy in plugins/formats.js), pipe colors by the art reader; a text kind is found in the
+// art's text by its shape. A kind is its shapes and nothing else.
+export const KINDS = Object.freeze([
+  Object.freeze({ id: 'ctrlA', reader: true }), Object.freeze({ id: 'pipeColors', reader: true }), Object.freeze({ id: 'at' }),
+  Object.freeze({ id: 'percent' }), Object.freeze({ id: 'mystic' }), Object.freeze({ id: 'enigma' }),
+]);
+export const KIND_IDS = KINDS.map(({ id }) => id);
+export const TEXT_KINDS = ['at', 'percent', 'mystic', 'enigma'];
+export const READER_KINDS = ['ctrlA', 'pipeColors'];
+
+export const PIPE_COLOR = /\|\d\d/g;
+export const PERCENT_CODE = /%DF[^\s%]{1,60}%|%XY\d{1,3};\d{1,3}%|%[A-Z]{2}(?:\d{1,2})?(?:\([0-9A-Za-z,]{0,40}\))*/g;
+// Each longer form comes before the two-character one; two digits are never one of these (they're pipe colors').
+export const MYSTIC_CODE = new RegExp([
+  '\\|\\$[CLRT]\\d\\d', '\\|\\$[DXclr]\\d\\d.', '\\|\\[[ABCDXY]\\d\\d', '\\|(?:SF|IN|IS|RP|DI)\\d\\d', '\\|F[DL]\\d[A-Za-z]',
+  '\\|HX[0-9A-Fa-f]{2}', '\\|CH.', '\\|DF[^\\s|]{1,60}\\|', '\\|#[BIVXYH].*#',
+  '\\|(?!\\d\\d)[A-Z0-9$\\[\\-#&!][A-Z0-9#]',
+].join('|'), 'g');
+export const ENIGMA_FIELD = /\{[A-Za-z][A-Za-z0-9_.]*(?:![A-Za-z][A-Za-z0-9_.]*)?(?::[^}]{0,60})?\}/g;
+
+const SHAPES = { at: AT_CODE, percent: PERCENT_CODE, mystic: MYSTIC_CODE, enigma: ENIGMA_FIELD };
+
+// The codes of the kinds asked for typed in a line of text, as they stand there. Where two meet, the one that starts
+// first is taken, and of two that start together the longer; a later one that starts inside it is left as text.
+export function typedCodes(text, kinds = ['at']) {
+  const all = TEXT_KINDS.filter((kind) => kinds.includes(kind)).flatMap((kind) =>
+    Array.from(text.matchAll(SHAPES[kind]), (m) => ({ col: m.index, length: m[0].length, text: m[0], kind })));
+  all.sort((a, b) => a.col - b.col || b.length - a.length);
+  const found = [];
+  let end = 0;
+  for (const code of all) {
+    if (code.col < end) continue;
+    found.push(code);
+    end = code.col + code.length;
+  }
+  return found;
 }
 
-// The same in a grid of cells, row by row. A missing cell, or a character of more than one unit, counts as a space.
-export function typedCodesIn(cells, cols) {
-  const found = [];
+// A grid's rows as text. A missing cell, or a character of more than one unit, counts as a space.
+function rowsOf(cells, cols) {
+  const rows = [];
   for (let row = 0; row * cols < cells.length; row++) {
     let line = '';
     for (let col = 0; col < cols; col++) {
       const char = cells[row * cols + col]?.char;
       line += char?.length === 1 ? char : ' ';
     }
-    for (const code of typedCodes(line)) found.push({ ...code, row });
+    rows.push(line);
   }
-  return found;
+  return rows;
 }
+
+// The same in a grid of cells, row by row.
+export function typedCodesIn(cells, cols, kinds = ['at']) {
+  return rowsOf(cells, cols).flatMap((line, row) => typedCodes(line, kinds).map((code) => ({ ...code, row })));
+}
+
+// The text kind whose shape the whole text is, the table's first when two are; null when none.
+export function kindOfCode(text) {
+  return TEXT_KINDS.find((kind) => Array.from(text.matchAll(SHAPES[kind])).some((m) => m.index === 0 && m[0].length === text.length)) ?? null;
+}
+
+// One or more pipe colors and nothing else.
+export const isPipeColors = (text) => /^(?:\|\d\d)+$/.test(text);
+
+// What a drawing's text holds of each kind that's found in text: pipe colors alone, the four text kinds together (so their
+// counts add up to what checking them all would give). samples are the first three different texts.
+export function scanKinds(cells, cols) {
+  const out = Object.fromEntries(['pipeColors', ...TEXT_KINDS].map((id) => [id, { count: 0, samples: [] }]));
+  const add = (id, text) => {
+    out[id].count++;
+    if (out[id].samples.length < 3 && !out[id].samples.includes(text)) out[id].samples.push(text);
+  };
+  for (const line of rowsOf(cells, cols)) {
+    for (const m of line.matchAll(PIPE_COLOR)) add('pipeColors', m[0]);
+    for (const { kind, text } of typedCodes(line, TEXT_KINDS)) add(kind, text);
+  }
+  return out;
+}
+
+// The kinds a drawing has are kept as one string of ids, a space apart.
+export const kindsOf = (text) => cleanKinds(text).split(' ').filter(Boolean);
+export const cleanKinds = (value) => {
+  const ids = typeof value === 'string' ? value.split(/\s+/) : [];
+  return KIND_IDS.filter((id) => ids.includes(id)).join(' ');
+};
+export const withKinds = (text, ids, on) => {
+  const have = kindsOf(text);
+  return cleanKinds((on ? [...have, ...ids] : have.filter((id) => !ids.includes(id))).join(' '));
+};
 
 // A copy of the cells with each typed code's cells blanked to a space on its own colors: the art as a caller sees it.
 // The array itself when there's nothing to blank.
