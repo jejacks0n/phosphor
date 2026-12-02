@@ -4,8 +4,7 @@
  */
 import { Sauce } from './Sauce.js';
 import { ansByte, cp437Substitute } from './Cp437.js';
-import { FormatError } from './Terminal.js';
-import { locale } from '@/i18n';
+import { FormatError } from './FormatError.js';
 
 const utf8Encoder = new TextEncoder();
 
@@ -321,10 +320,10 @@ export class AnsiFile {
     return new Blob([this.#asBytes(opts)], { type: 'application/octet-stream' });
   }
 
-  #asBytes({ utf8 = false, colorMode = 'none', iceColors = true, sauce = null, format = null, options = {} } = {}) {
+  #asBytes({ utf8 = false, colorMode = 'none', iceColors = true, sauce = null, format = null, options = {}, language = 'en' } = {}) {
     // A viewer that ignores SAUCE wraps at 80 columns, so narrower .ans rows end in CR LF too.
     const lineFeeds = utf8 || this.cols < 80;
-    const info = { cols: this.cols, rows: this.rows, iceColors, sauce: sauce !== false, options, language: locale.value };
+    const info = { cols: this.cols, rows: this.rows, iceColors, sauce: sauce !== false, options, language };
     const writer = new CellWriter({ utf8, colorMode, iceColors, format, info });
     if (format) writer.start();
     else writer.sgr(0);
