@@ -927,8 +927,8 @@ a script runs (with `plugins=off` it asks nothing and fetches nothing, and the f
 
 The question shows the plugin's description, where it's from, what it adds and the script warning, the same words as
 the Plugins dialog's install question. **Install and open**, **Update and open** and **Turn on and open** do it, then
-open the file as if the plugin had been there; **Not now** and Escape do nothing more. A file chosen while an install
-is running is the one opened. The extensions the official plugins open (read from their manifests when
+open the file as if the plugin had been there; **Not now** and Escape do nothing more. If you choose another file while an
+install is running, the newer file is the one handled and the first is not opened. The extensions the official plugins open (read from their manifests when
 Phosphor is built) are also offered by File > Open, the desktop app's Open With and the installed web app's file handlers
 before the plugin is installed.
 
