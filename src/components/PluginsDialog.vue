@@ -7,6 +7,7 @@ import PluginMarket from '@/components/PluginMarket.vue';
 import { usePluginStore, linksFiles, linksFolders } from '@/store/PluginStore';
 import { filesOfDrop } from '@/plugins/package';
 import { marketState, swatches } from '@/plugins/listing';
+import { shownWords } from '@/plugins/words';
 import { TRASH } from '@/components/icons';
 
 // The Plugins dialog (docs/plugins.md), two tabs: Marketplace (PluginMarket) and Installed. It opens on Installed when
@@ -145,7 +146,7 @@ function source({ manifest, listing }) {
 }
 function installQuestion(install) {
   const { manifest, replaces } = install;
-  const named = { name: manifest.name, version: manifest.version };
+  const named = { name: shownWords(manifest.name), version: manifest.version };
   return {
     title: replaces ? t('plugins.install.replaceTitle', { ...named, old: replaces.manifest.version }) : t('plugins.install.title', named),
     sub: source(install),
@@ -158,7 +159,7 @@ function installQuestion(install) {
 
 function removeQuestion(record) {
   return {
-    title: t('plugins.removeQuestion.title', { name: record.manifest.name }),
+    title: t('plugins.removeQuestion.title', { name: shownWords(record.manifest.name) }),
     sub: t('plugins.removeQuestion.sub'),
     choices: [{ id: 'yes', title: t('plugins.remove') }],
   };
@@ -203,7 +204,7 @@ const update = (record) => {
             <li v-for="record in plugins.plugins" :key="record.id" :data-id="record.id">
               <div class="text">
                 <div class="head">
-                  <strong class="name">{{ record.manifest.name }}</strong>
+                  <strong class="name">{{ shownWords(record.manifest.name) }}</strong>
                   <span class="version">{{ record.manifest.version }}</span>
                   <span v-if="record.listing?.official" class="badge">{{ t('plugins.official') }}</span>
                   <span v-if="update(record)" class="badge">{{ t('plugins.updateTo', { version: update(record).manifest.version }) }}</span>
@@ -223,7 +224,7 @@ const update = (record) => {
                   <a v-if="record.manifest.homepage" :href="record.manifest.homepage" target="_blank" rel="noopener noreferrer">{{ address(record.manifest.homepage) }}</a>
                   <span v-if="record.handle">{{ record.handle.kind === 'directory' ? t('plugins.fromFolder') : t('plugins.fromFile') }}</span>
                 </p>
-                <p v-if="record.manifest.description" class="description">{{ record.manifest.description }}</p>
+                <p v-if="record.manifest.description" class="description">{{ shownWords(record.manifest.description) }}</p>
               </div>
               <div class="act">
                 <button
@@ -231,21 +232,21 @@ const update = (record) => {
                     role="switch"
                     class="switch"
                     :aria-checked="record.enabled ? 'true' : 'false'"
-                    :aria-label="record.manifest.name"
+                    :aria-label="shownWords(record.manifest.name)"
                     @click="plugins.setEnabled(record.id, !record.enabled)"
                 >{{ record.enabled ? t('plugins.on') : t('plugins.off') }}</button>
                 <button
                     v-if="update(record)"
                     type="button"
                     class="update primary"
-                    :aria-label="t('plugins.updateNamed', { name: record.manifest.name })"
+                    :aria-label="t('plugins.updateNamed', { name: shownWords(record.manifest.name) })"
                     @click="takeListed(update(record))"
                 >{{ t('plugins.market.update') }}</button>
                 <button
                     type="button"
                     class="remove"
-                    :aria-label="t('plugins.removeNamed', { name: record.manifest.name })"
-                    :title="t('plugins.removeNamed', { name: record.manifest.name })"
+                    :aria-label="t('plugins.removeNamed', { name: shownWords(record.manifest.name) })"
+                    :title="t('plugins.removeNamed', { name: shownWords(record.manifest.name) })"
                     @click="asking = { remove: { id: record.id, manifest: record.manifest } }"
                     v-html="TRASH"
                 />
@@ -253,7 +254,7 @@ const update = (record) => {
               <div v-if="record.handle" class="file">
                 <button
                     type="button"
-                    :aria-label="t('plugins.reloadNamed', { name: record.manifest.name })"
+                    :aria-label="t('plugins.reloadNamed', { name: shownWords(record.manifest.name) })"
                     @click="plugins.reload(record.id)"
                 >{{ t('plugins.reload') }}</button>
                 <button
@@ -261,16 +262,16 @@ const update = (record) => {
                     role="switch"
                     class="switch"
                     :aria-checked="plugins.following[record.id] ? 'true' : 'false'"
-                    :aria-label="t('plugins.followNamed', { name: record.manifest.name })"
+                    :aria-label="t('plugins.followNamed', { name: shownWords(record.manifest.name) })"
                     @click="plugins.follow(record.id, !plugins.following[record.id])"
                 >{{ t('plugins.follow') }}</button>
               </div>
               <div v-if="plugins.pendingCode[record.id]" class="pending">
-                <p role="status">{{ t('plugins.nowRunsCode', { name: record.manifest.name }) }}</p>
+                <p role="status">{{ t('plugins.nowRunsCode', { name: shownWords(record.manifest.name) }) }}</p>
                 <p class="warn">{{ t('plugins.install.warning') }}</p>
                 <div class="file">
-                  <button type="button" :aria-label="t('plugins.allowNamed', { name: record.manifest.name })" @click="answerCode(record.id, true)">{{ t('plugins.allow') }}</button>
-                  <button type="button" :aria-label="t('plugins.notNowNamed', { name: record.manifest.name })" @click="answerCode(record.id, false)">{{ t('plugins.notNow') }}</button>
+                  <button type="button" :aria-label="t('plugins.allowNamed', { name: shownWords(record.manifest.name) })" @click="answerCode(record.id, true)">{{ t('plugins.allow') }}</button>
+                  <button type="button" :aria-label="t('plugins.notNowNamed', { name: shownWords(record.manifest.name) })" @click="answerCode(record.id, false)">{{ t('plugins.notNow') }}</button>
                 </div>
               </div>
               <p v-if="plugins.problems[record.id]" class="problem" role="alert">{{ plugins.problems[record.id] }}</p>

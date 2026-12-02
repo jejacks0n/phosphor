@@ -22,6 +22,7 @@ import { ansByte, cp437Byte } from '@/lib/Cp437';
 import { blinkingBackgrounds } from '@/lib/blink';
 import { EXPORT_FORMATS as FORMATS, fileStem, timestamped } from '@/document/projectIO';
 import { canExportVideo } from '@/lib/VideoFile';
+import { shownWords } from '@/plugins/words';
 
 // All export formats in one modal: ANS, UTF-8 ANS, ASCII (plain text), XBin, BinaryText, Synchronet Ctrl-A, PNG (Still),
 // GIF, Video (where the browser encodes video), Animated ANS, Animated UTF-8 ANS, Cast (Animated), and after the still
@@ -37,10 +38,10 @@ const plugins = usePluginStore();
 
 // A row: Phosphor's own (its words by id), or a plugin's format { id: its ref, ext, exts, group, plugin, name, def }.
 const builtIn = FORMATS.filter((f) => f.id !== 'mp4' || canExportVideo());
-const pluginName = (pluginId) => plugins.plugins.find(({ id }) => id === pluginId)?.manifest.name ?? pluginId;
+const pluginName = (pluginId) => shownWords(plugins.plugins.find(({ id }) => id === pluginId)?.manifest.name) ?? pluginId;
 const pluginRows = computed(() => offeredFormats(plugins).filter(([, , def]) => def.write).map(([ref, pluginId, def]) => ({
   id: ref, ext: def.extensions[0], exts: def.extensions.length > 1 ? def.extensions : undefined, group: 'still',
-  plugin: { id: pluginId, name: pluginName(pluginId) }, name: def.name, def,
+  plugin: { id: pluginId, name: pluginName(pluginId) }, name: shownWords(def.name), def, // in the app's language: the computed runs again when it changes
 })));
 const formats = computed(() => [...builtIn, ...pluginRows.value]);
 const nameOf = (f) => (f.plugin ? f.name : t(`export.modal.formats.${f.id}.name`));

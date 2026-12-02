@@ -7,10 +7,11 @@
 // save isn't a good plugin. A save that gives a plugin a script for the first time waits for the person (pendingCode).
 // The marketplace's list loads once a visit (market); a listed plugin is read from its files at the listed commit,
 // hash-checked, and installed as from a file, keeping its listing.
-import { toRaw } from 'vue';
+import { toRaw, watch } from 'vue';
 import { defineStore } from 'pinia';
-import { t } from '@/i18n';
+import { t, locale } from '@/i18n';
 import { readManifest, keptManifest, ManifestError } from '@/plugins/manifest';
+import { shownWords } from '@/plugins/words';
 import { themeRef, pluginOfTheme, pluginsOff } from '@/plugins/themes';
 import { solverFor, filterFor, pluginOfSolver, allOf, registerScript, unregisterScript, onSolverFailure, onSolverFault, onShaderOff, onFilterFailure, registeredHash } from '@/plugins/solvers';
 import { readPackage, folderStamp } from '@/plugins/package';
@@ -65,7 +66,7 @@ async function scriptOf(pluginId, script, level) {
 
 // A record's kept script, its hash checked, into its parts; or an Error with its userMessage.
 async function keptScript(record) {
-  if ((await sha256(record.script)) !== record.scriptHash) throw problem('hashMismatch', { name: record.manifest.name });
+  if ((await sha256(record.script)) !== record.scriptHash) throw problem('hashMismatch', { name: shownWords(record.manifest.name) });
   return scriptOf(record.id, record.script, record.manifest.phosphor);
 }
 
@@ -88,29 +89,35 @@ function keepTimer(store) {
   }
 }
 
-// One listener for the active store: a new Pinia (a test, mostly) takes over rather than adding another.
+// One listener for the active store: a new Pinia (a test, mostly) takes over rather than adding another. It hears the
+// solvers' and filters' failures, and a change of language, which sorts the plugins by their names in it and shows the
+// scripts' parts in it (refreshScripts; no script runs again).
 let stopListening = null;
+const nameOf = (found, ref) => shownWords(found?.def.name) ?? ref;
 function listen(store) {
   stopListening?.();
   const stops = [
     onSolverFailure((ref, message) => {
-      const found = solverFor(ref);
       const pluginId = pluginOfSolver(ref);
-      store.problems[pluginId] = t('plugins.errors.solverFailed', { name: found?.def.name ?? ref, message });
+      store.problems[pluginId] = t('plugins.errors.solverFailed', { name: nameOf(solverFor(ref), ref), message });
       store.solverStamp++;
     }),
     onShaderOff((ref, { log, lost, ...differ }) => {
       const message = log ?? (lost ? t('plugins.errors.shaderLost') : t('plugins.errors.shaderDisagrees', differ));
-      store.problems[pluginOfSolver(ref)] = t('plugins.errors.shaderOff', { name: solverFor(ref)?.def.name ?? ref, message });
+      store.problems[pluginOfSolver(ref)] = t('plugins.errors.shaderOff', { name: nameOf(solverFor(ref), ref), message });
     }),
     onFilterFailure((ref, why) => {
       store.filterFailures[ref] = why;
-      const name = filterFor(ref)?.def.name ?? ref;
+      const name = nameOf(filterFor(ref), ref);
       store.problems[pluginOfSolver(ref)] = why.lost ? t('plugins.errors.filterLost', { name }) : t('plugins.errors.filterShader', { name, log: why.log });
     }),
     // Kept as a failure's are (until the plugin's solvers are registered again), and never over a failure's or a shader's words.
     onSolverFault((ref) => {
-      store.problems[pluginOfSolver(ref)] ??= t('plugins.errors.solverFault', { name: solverFor(ref)?.def.name ?? ref });
+      store.problems[pluginOfSolver(ref)] ??= t('plugins.errors.solverFault', { name: nameOf(solverFor(ref), ref) });
+    }),
+    watch(locale, () => {
+      store.plugins = [...store.plugins].sort(byName);
+      store.refreshScripts();
     }),
   ];
   stopListening = () => stops.forEach((stop) => stop());
@@ -140,7 +147,7 @@ async function readRecords(store, first) {
   const stuck = store.plugins.find(({ id }) => id === hung);
   if (stuck?.enabled) {
     await store.changing(stuck.id, { ...toRaw(stuck), enabled: false });
-    store.problems[stuck.id] = t('plugins.errors.hung', { name: stuck.manifest.name });
+    store.problems[stuck.id] = t('plugins.errors.hung', { name: shownWords(stuck.manifest.name) });
   }
   if (store.off) return;
   for (const record of store.plugins) {
@@ -161,7 +168,8 @@ async function readRecords(store, first) {
 // Each loadMarket's turn: only the latest one's answer is taken.
 let marketLoads = 0;
 
-const byName = (a, b) => a.manifest.name.localeCompare(b.manifest.name) || a.id.localeCompare(b.id);
+// By the name shown in the app's language (shownWords), sorted again when the language changes (listen).
+const byName = (a, b) => shownWords(a.manifest.name).localeCompare(shownWords(b.manifest.name)) || a.id.localeCompare(b.id);
 
 export const usePluginStore = defineStore('plugins', {
   state: () => ({
@@ -190,7 +198,7 @@ export const usePluginStore = defineStore('plugins', {
       return !record ? 'absent' : record.enabled ? 'on' : 'off';
     },
     themes: (state) => (state.off ? [] : state.plugins.filter(({ enabled }) => enabled).flatMap(({ id, manifest }) =>
-      manifest.themes.map(({ id: theme, name, base, colors, fonts = {} }) => ({ ref: themeRef(id, theme), name, base, colors, fonts })))),
+      manifest.themes.map(({ id: theme, name, base, colors, fonts = {} }) => ({ ref: themeRef(id, theme), name: shownWords(name), base, colors, fonts })))),
     // How many of each a plugin's registered script adds.
     partsOf: (state) => (pluginId) => {
       const count = (slice) => Object.values(slice).filter((item) => item.pluginId === pluginId).length;
@@ -226,17 +234,19 @@ export const usePluginStore = defineStore('plugins', {
       for (const ref of Object.keys(this.filterFailures)) if (pluginOfSolver(ref) === pluginId) delete this.filterFailures[ref];
     },
 
+    // The slices from the registry, each name as shown in the app's language (run again when it changes: listen). An
+    // option's words are shown where it's drawn (SolverOptions.vue, toolOption).
     refreshScripts() {
       this.solvers = Object.fromEntries(allOf('solvers').map(([ref, pluginId, { name, styles, reach, chars, options }]) =>
-        [ref, { pluginId, name, styles, reach, chars, options }]));
+        [ref, { pluginId, name: shownWords(name), styles, reach, chars, options }]));
       this.brushes = Object.fromEntries(allOf('brushes').map(([ref, pluginId, { name, options, icon, key, size }, index]) =>
-        [ref, { pluginId, name, index, options, icon, key, size }]));
+        [ref, { pluginId, name: shownWords(name), index, options, icon, key, size }]));
       this.shapes = Object.fromEntries(allOf('shapes').map(([ref, pluginId, { name, options, icon }, index]) =>
-        [ref, { pluginId, name, index, options, icon }]));
+        [ref, { pluginId, name: shownWords(name), index, options, icon }]));
       this.filters = Object.fromEntries(allOf('filters').map(([ref, pluginId, { name, options }, index]) =>
-        [ref, { pluginId, name, index, options }]));
+        [ref, { pluginId, name: shownWords(name), index, options }]));
       this.formats = Object.fromEntries(allOf('formats').map(([ref, pluginId, { name, extensions }, index]) =>
-        [ref, { pluginId, name, index, extensions }]));
+        [ref, { pluginId, name: shownWords(name), index, extensions }]));
       for (const ref of Object.keys(this.filterFailures)) if (!this.filters[ref]) delete this.filterFailures[ref];
       this.solverStamp++;
     },
@@ -251,6 +261,7 @@ export const usePluginStore = defineStore('plugins', {
     // ponytail: a change made while a load is reading is overwritten by what it read; count loads if that ever bites.
     // Two loads at once may import one script twice (harmless: its solvers are registered once more).
     load() {
+      listen(this); // a theme-only plugin is sorted again when the language changes too
       const first = !firstLoads.has(this);
       const loading = readRecords(this, first);
       if (first) firstLoads.set(this, loading.catch(() => {}));

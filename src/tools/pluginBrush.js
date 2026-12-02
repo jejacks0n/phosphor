@@ -6,6 +6,7 @@ import { mixPaint } from '@/lib/Retouch.js';
 import { onBottom, ownPaintAt } from '@/store/project/shared.js';
 import { shownHalves } from '@/store/project/reading.js';
 import { scriptOptions } from '@/plugins/solvers.js';
+import { shownWords } from '@/plugins/words.js';
 import { t } from '@/i18n/index.js';
 import brushTool from '@/tools/brush';
 import { firstUnderMark, sayFailed, toolOption, valuesOf } from '@/tools/pluginTool.js';
@@ -123,7 +124,7 @@ export function makeBrushTool({ ref, pluginId, pluginName, hash, def, key }) {
     stroke.dead = true;
     stroke.puts.clear();
     project.cancelEdit();
-    sayFailed('plugins.brushFailed', def.name, pluginId, error);
+    sayFailed('plugins.brushFailed', shownWords(def.name), pluginId, error);
   };
   // One of the plugin's calls on the stroke's paint, its puts laid after: false when it threw (or the stroke is dead).
   const call = (project, fn) => {
@@ -143,7 +144,7 @@ export function makeBrushTool({ ref, pluginId, pluginName, hash, def, key }) {
 
   const tool = {
     id: ref,
-    get title() { return t('tools.pluginTitle', { name: def.name, plugin: pluginName }); },
+    get title() { return t('tools.pluginTitle', { name: shownWords(def.name), plugin: shownWords(pluginName) }); }, // in the app's language as it is
     icon: def.icon,
     keys: key ? [key] : [],
     views: ['input', 'output'],

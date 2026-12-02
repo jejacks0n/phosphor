@@ -1,10 +1,10 @@
 // A plugin filter's values in a drawing (settings' filterOptions): its group in the settings column (ControlPanel.vue),
 // each change an undo step as a slider's, its own Reset apart from Image filters', kept with the drawing whether or not
 // the filter is there, named by the Export dialog when it's left out, and refusing a room (RoomStore.pluginSolversWhy).
-import { test, expect, vi, afterEach } from 'vitest';
+import { test, expect, vi, afterEach, onTestFinished } from 'vitest';
 import { createApp, nextTick } from 'vue';
 import { setActivePinia } from 'pinia';
-import { i18n } from '@/i18n';
+import { i18n, locale } from '@/i18n';
 import { createTestApp, loadImage, settle } from '../support/app.js';
 import { readScript } from '@/plugins/script';
 import { readProject, writeProject } from '@/document/projectIO.js';
@@ -267,6 +267,31 @@ test('filters show and run in the order of their ids, not their plugins\' names'
     .toEqual(shown.map((each) => project.filterGroups.find((group) => group.ref === each).name)); // the column, in that order
   unregisterScript('ann.fx');
   unregisterScript('zed.fx');
+});
+
+// Words by language: a filter's group is titled, and its options named, in the app's language, changing with it; a
+// drawing keeps the name as it was shown when its values were set, a plain string.
+test('a filter\'s group and its options follow the app\'s language, and the drawing keeps the name shown then', async () => {
+  onTestFinished(() => { locale.value = 'en'; });
+  const { project } = await drawing(), plugins = usePluginStore(pinia);
+  const [TONE] = readScript({ default: { filters: [{
+    id: 'tone', name: { en: 'Tone', fr: 'Teinte' }, passes: ['return pixel(vec2(0.0)) * (1.0 - opt_amount);'],
+    options: [{ id: 'amount', kind: 'slider', name: { en: 'Amount', fr: 'Quantité' }, min: 0, max: 1, step: 0.25, default: 0 }],
+  }] } }, 3).filters;
+  plugins.useScript('jane.fx', 'h', { filters: [ABERRATION, TONE] });
+  setActivePinia(pinia);
+  const host = await mount(ControlPanel);
+  const tone = solverRef('jane.fx', 'tone');
+  expect(project.filterGroups.find((group) => group.ref === tone).name).toBe('Tone');
+  expect(groupOf(host, 'Tone').textContent).toContain('Amount');
+  locale.value = 'fr';
+  await vi.waitFor(() => expect(groupOf(host, 'Teinte')).toBeTruthy());
+  expect(groupOf(host, 'Teinte').textContent).toContain('Quantité');
+  await slide(groupOf(host, 'Teinte').querySelector('input[type=range]'), 0.5);
+  expect(project.filterOptions[tone]).toEqual({ name: 'Teinte', values: { amount: 0.5 } });
+  locale.value = 'en';
+  await vi.waitFor(() => expect(groupOf(host, 'Tone')).toBeTruthy());
+  expect(project.filterOptions[tone].name).toBe('Teinte'); // as it was shown then
 });
 
 test('a group folds on its title, each by its own, and stays folded', async () => {

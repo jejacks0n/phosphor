@@ -2,10 +2,10 @@
 // document's, a new layer copies the picked one's, and the left column (ControlPanel.vue) shows the picked layer's under
 // its name, with the picture's settings only while the picture's layer is picked.
 import { legacySlots } from '@/document/layerInfo.js';
-import { test, expect, afterEach, vi } from 'vitest';
+import { test, expect, afterEach, vi, onTestFinished } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { createApp, nextTick } from 'vue';
-import { i18n } from '@/i18n';
+import { i18n, locale } from '@/i18n';
 import { createTestApp, loadImage, settle, cellsKey } from '../support/app.js';
 import { drawnDocument } from '../support/scenes.js';
 import { rectShape, ellipseShape, makeShape } from '@/document/shapes.js';
@@ -864,6 +864,16 @@ test('a layer choosing a plugin solver keeps its name and its plugin\'s with the
   project.setLayerChars('edit', { charChoice: many[20] });
   expect(Object.keys(project.solverNames).at(-1)).toBe(many[20]); // chosen again: the latest
   expect(Object.keys(project.solverNames)).toHaveLength(32);
+});
+
+// Words by language: the names a drawing keeps are those shown when the layer chose the solver, plain strings.
+test('a solver named in several languages is kept by the name shown when it was chosen', async () => {
+  onTestFinished(() => { locale.value = 'en'; });
+  const { project, pinia } = await blank();
+  locale.value = 'fr';
+  const ref = await onSolver({ ...OUTLINES, name: { en: 'Outlines', fr: 'Contours' } }, { pinia });
+  project.setLayerChars('edit', { charChoice: ref });
+  expect(project.solverNames).toEqual({ [ref]: { name: 'Contours', plugin: 'Midnight' } });
 });
 
 test('a plugin solver chosen for the other style does not count', async () => {

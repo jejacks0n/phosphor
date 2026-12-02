@@ -10,6 +10,7 @@ import { isXBin } from '@/lib/XBinFile';
 import { allOf, optionValues, registeredHash } from '@/plugins/solvers';
 import { beginRun, endRun } from '@/plugins/hangMark';
 import { plainText } from '@/plugins/manifest';
+import { shownWords } from '@/plugins/words';
 import { failedWords } from '@/tools/pluginTool';
 import { usePluginStore } from '@/store/PluginStore';
 import { toast } from '@/composables/useToast';
@@ -41,7 +42,7 @@ export const isOpenableArt = (name, plugins = usePluginStore()) => isArtFile(nam
 // FormatError's said as the field Phosphor found wrong) on its row; returned for the caller to say.
 function failed(plugins, key, pluginId, def, name, error) {
   const reason = error instanceof FormatError ? t('plugins.errors.scriptShape', { field: error.field }) : error;
-  const words = failedWords(key, def.name, reason, { file: name });
+  const words = failedWords(key, shownWords(def.name), reason, { file: name });
   plugins.problems[pluginId] = words;
   return words;
 }
@@ -118,8 +119,8 @@ export function writingFormat(ref, plugins) {
 // VGA's 256, 'any' every palette.
 export function paletteRefusal(def, quantize) {
   const { colors } = def.write;
-  if (colors === 'cga' && quantize !== 'cga') return t('export.errors.formatPalette', { name: def.name });
-  if (colors === 'vga' && quantize !== 'cga' && quantize !== 'vga') return t('export.errors.formatPaletteVga', { name: def.name });
+  if (colors === 'cga' && quantize !== 'cga') return t('export.errors.formatPalette', { name: shownWords(def.name) });
+  if (colors === 'vga' && quantize !== 'cga' && quantize !== 'vga') return t('export.errors.formatPaletteVga', { name: shownWords(def.name) });
   return null;
 }
 

@@ -3,9 +3,11 @@ import { computed, nextTick, onBeforeUnmount, onMounted, useTemplateRef } from '
 import { useI18n } from 'vue-i18n';
 import { usePluginStore } from '@/store/PluginStore';
 import { marketState, swatches } from '@/plugins/listing';
+import { shownWords } from '@/plugins/words';
 
 // The Plugins dialog's Marketplace tab (docs/plugins.md): the loaded list as cards, Official first, then by name,
-// searched and filtered. Each card's button reads by what's installed with the same id (marketState); taking one is the
+// searched and filtered. A plugin's words given in several languages show in the app's (shownWords), the cards sorted by
+// the name shown; the search looks through every language's. Each card's button reads by what's installed with the same id (marketState); taking one is the
 // dialog's (`take`, the entry), which reads its files and asks, the card saying Reading… meanwhile (`reading`, the ids
 // being read). A manifest's words, its preview among them, are the author's, shown as text. Only the cards scroll; the
 // words and the search above them stay. The search, the filter and where the cards were scrolled to are the store's
@@ -26,11 +28,12 @@ const FILTERS = {
   scripts: (entry) => !!entry.manifest.script,
 };
 
+const every = (words) => (typeof words === 'string' ? [words] : Object.values(words));
 const shown = computed(() => {
   const words = view.search.trim().toLowerCase();
-  const matches = ({ manifest: { name, author, description, id } }) => [name, author, description, id].some((field) => field.toLowerCase().includes(words));
+  const matches = ({ manifest: { name, author, description, id } }) => [...every(name), author, ...every(description), id].some((field) => field.toLowerCase().includes(words));
   return plugins.market.entries.filter((entry) => FILTERS[view.filter](entry) && matches(entry))
-    .sort((a, b) => b.official - a.official || a.manifest.name.localeCompare(b.manifest.name));
+    .sort((a, b) => b.official - a.official || shownWords(a.manifest.name).localeCompare(shownWords(b.manifest.name)));
 });
 
 const state = (entry) => marketState(entry, plugins.plugins.find(({ id }) => id === entry.manifest.id));
@@ -62,18 +65,18 @@ const nameId = (entry) => `market-${entry.manifest.id}`;
 
     <ul v-if="shown.length" ref="cards" class="cards">
       <li v-for="entry in shown" :key="entry.manifest.id" class="card">
-        <div v-if="entry.manifest.preview" class="art preview" aria-hidden="true">{{ entry.manifest.preview }}</div>
+        <div v-if="entry.manifest.preview" class="art preview" aria-hidden="true">{{ shownWords(entry.manifest.preview) }}</div>
         <div v-else class="art" aria-hidden="true">
           <i v-for="(color, i) in swatches(entry.manifest)" :key="i" :style="{ background: color }"/>
         </div>
         <div class="in">
           <div class="head">
-            <a :id="nameId(entry)" class="name" :href="page(entry)" target="_blank" rel="noopener noreferrer">{{ entry.manifest.name }}</a>
+            <a :id="nameId(entry)" class="name" :href="page(entry)" target="_blank" rel="noopener noreferrer">{{ shownWords(entry.manifest.name) }}</a>
             <span class="version">{{ entry.manifest.version }}</span>
             <span v-if="entry.official" class="badge">{{ t('plugins.official') }}</span>
             <span v-else class="author">{{ t('plugins.by', { author: entry.manifest.author }) }}</span>
           </div>
-          <p v-if="entry.manifest.description" class="description" :title="entry.manifest.description">{{ entry.manifest.description }}</p>
+          <p v-if="entry.manifest.description" class="description" :title="shownWords(entry.manifest.description)">{{ shownWords(entry.manifest.description) }}</p>
           <div class="foot">
             <span>{{ adds(entry.manifest) }}</span>
             <button
