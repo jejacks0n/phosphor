@@ -16,6 +16,7 @@ import { formatList } from '@/i18n/format';
 import { arrowsBetween } from '@/lib/focus';
 import { AnsiFile, formatByte } from '@/lib/AnsiFile';
 import { charRowsOf } from '@/lib/Cells';
+import { scanKinds } from '@/lib/codes';
 import { MOST_COMMENT_LINES, sauceUnmappable } from '@/lib/Sauce';
 import { ansByte, cp437Byte } from '@/lib/Cp437';
 import { EXPORT_FORMATS as FORMATS, fileStem, timestamped } from '@/document/projectIO';
@@ -56,6 +57,9 @@ const list = useTemplateRef('list');
 onMounted(() => list.value?.querySelector('.format-btn.selected')?.scrollIntoView({ block: 'nearest' }));
 const name = ref(timestamped(project.filename ?? 'untitled'));
 const smooth = ref(false); // a PNG's text: hard-edged unless Smooth is picked, whatever the view's Smooth text is
+// Plain text's encoding: CP437 (a board's, each row ending CR LF) first on a drawing with pipe colors, UTF-8 otherwise;
+// not remembered between exports.
+const encoding = ref(project.pipeColorsOn ? 'cp437' : 'utf8');
 const saving = ref(false);
 const progress = ref(null); // a GIF's or video's share of frames written while it exports
 const problem = ref('');
@@ -111,23 +115,25 @@ const keepsBlink = (row) => (row.plugin ? row.def.write.blink : BLINK_FORMATS.in
 const moving = computed(() => project.hasFrames && project.animate);
 const blinkGif = computed(() => selectedId.value === 'gif' && !moving.value && project.blinks);
 const losesBlink = computed(() => !!project.blinkingBackgrounds && !keepsBlink(selected.value) && !blinkGif.value && selectedId.value !== 'txt'); // (plain text has no backgrounds)
-// Whether the format picked fits the art style: plain text drops a drawing's colors, and a Monochrome ASCII drawing has
-// none for an ANSI file (or a plugin's format, which writes colors) to hold. The note's key, or null.
+// Whether the format picked fits the art style: plain text drops a drawing's colors (with pipe colors on, it writes them
+// as those), and a Monochrome ASCII drawing has none for an ANSI file (or a plugin's format, which writes colors) to
+// hold. The note's key, or null.
 const TEXT_ART = ['ans', 'utf8ans', 'xb', 'bin'];
 const styleFit = computed(() => (selectedId.value === 'txt'
-  ? project.renderStyle !== 'ascii' && 'export.modal.textDropsColors'
+  ? project.renderStyle !== 'ascii' && (project.pipeColorsOn ? 'export.modal.textPipeColors' : 'export.modal.textDropsColors')
   : project.renderStyle === 'ascii' && (selected.value.plugin || TEXT_ART.includes(selectedId.value)) && 'export.modal.textHoldsAll') || null);
 
 const tooTall = computed(() => ['ansimation', 'utf8ansimation'].includes(selectedId.value) && (project.cols > 80 || charRowsOf(project.rows) > 25));
-// .ans, .bin and a plugin's CP437 format are CP437: the characters they can't keep and what each becomes (a .bin keeps
-// the glyphs on control bytes, which an .ans can't, and a plugin's format the characters its cannot names). An animated .ans lists what
-// every frame holds, once they're built (a format picked meanwhile keeps its own list).
+// .ans, .bin, plain text in CP437 and a plugin's CP437 format are CP437: the characters they can't keep and what each
+// becomes (a .bin keeps the glyphs on control bytes, which an .ans can't, plain text writes them as an .ans does, and a
+// plugin's format the characters its cannot names). An animated .ans lists what every frame holds, once they're built
+// (a format picked meanwhile keeps its own list).
 // A Latin-1 font's cells as the bytes the file holds (BitmapFont.cellsAs), so its ß and Ü are no stand-ins.
 const listed = (cells, byteOf) => [...AnsiFile.unmappable(cells, byteOf)].map(([char, { count, as }]) => ({ char, count, as }));
 const BYTES_OF = { ans: ansByte, bin: cp437Byte };
-const byteOf = (row) => (row.plugin ? row.def.write.text === 'cp437' && formatByte(row.def.write) : BYTES_OF[row.id]) || null;
+const byteOf = (row) => (row.plugin ? row.def.write.text === 'cp437' && formatByte(row.def.write) : row.id === 'txt' ? encoding.value === 'cp437' && ansByte : BYTES_OF[row.id]) || null;
 const replacements = ref([]);
-watch(selectedId, (id) => {
+watch([selectedId, encoding], ([id]) => {
   const bytes = byteOf(selected.value);
   replacements.value = bytes ? listed(cellsAs(project.cells, project.drawingFont, 'bytes'), bytes) : [];
   if (id !== 'ansimation') return;
@@ -148,6 +154,13 @@ watch([selectedId, locale, () => project.quantize, () => project.sauceIceColors,
 }, { immediate: true });
 const defaultsOf = (row) => (row.plugin ? optionValues(row.def) : {});
 const formatOptions = ref(defaultsOf(selected.value));
+
+// Text in the art shaped like a pipe color, which plain text with pipe colors on writes as it is, and a board takes as a
+// color. Counted as the format is picked, since scanKinds walks the drawing.
+const pipeText = ref(0);
+watch(selectedId, (id) => {
+  pipeText.value = id === 'txt' && project.pipeColorsOn ? scanKinds(project.cells, project.cols).pipeColors.count : 0;
+}, { immediate: true });
 
 // Every ANSI format writes a SAUCE record unless Include SAUCE is unchecked (checked each time the dialog opens), in
 // CP437 whatever the art is in: the characters of it CP437 lacks, as the export writes it, and the fields each is in.
@@ -213,7 +226,7 @@ async function doExport(share = false) {
   const deliver = share ? (blob, filename) => { file = new File([blob], filename, { type: blob.type }); } : undefined;
   try {
     if (selected.value.animated) await project.exportAnimation(selectedId.value, { filename: stem.value, progress: (part) => { progress.value = part; }, deliver, sauce: withSauce.value });
-    else await project.exportFile(selectedId.value, { filename: stem.value, extension: extension.value, smooth: smooth.value, deliver, sauce: includesSauce.value, options: formatOptions.value });
+    else await project.exportFile(selectedId.value, { filename: stem.value, extension: extension.value, smooth: smooth.value, deliver, sauce: includesSauce.value, options: formatOptions.value, ...(selectedId.value === 'txt' && { encoding: encoding.value }) });
     if (!share) return emit('close');
   } catch (error) {
     console.warn('Could not export', error);
@@ -296,7 +309,27 @@ function cancel() {
             </div>
           </div>
 
+          <!-- Plain text: UTF-8 (picked first) or CP437, a board's -->
+          <div v-if="selectedId === 'txt'" class="option-block">
+            <div class="option-label">{{ t('export.modal.encoding') }}</div>
+            <div class="smooth-choices encoding-choices">
+              <button
+                  v-for="[id, key] in [['utf8', 'Utf8'], ['cp437', 'Cp437']]"
+                  :key="id"
+                  type="button"
+                  class="smooth-btn"
+                  :class="{ selected: encoding === id }"
+                  :aria-pressed="encoding === id"
+                  @click="encoding = id"
+              >
+                <b>{{ t(`export.modal.encoding${key}`) }}</b>
+                <span>{{ t(`export.modal.encoding${key}Text`) }}</span>
+              </button>
+            </div>
+          </div>
+
           <p v-if="styleFit" class="note style-fit">{{ t(styleFit) }}</p>
+          <p v-if="pipeText" class="note pipe-text">{{ t('export.modal.pipeText', { count: pipeText }, pipeText) }}</p>
           <p v-if="standIns.length" class="note warn stand-ins">{{ t('export.standIns', { names: formatList(standIns) }, standIns.length) }}</p>
           <p v-if="filtersLeftOut.length" class="note warn filters-left-out">{{ t('export.filtersLeftOut', { names: formatList(filtersLeftOut) }, filtersLeftOut.length) }}</p>
 
@@ -317,7 +350,7 @@ function cancel() {
 
           <p v-if="binPadded" class="note bin-column">{{ t('export.modal.binOddWidth', { cols: project.cols, wider: project.cols + 1 }) }}</p>
 
-          <!-- ANS, BinaryText and a plugin's CP437 format: the characters they replace -->
+          <!-- ANS, BinaryText, plain text in CP437 and a plugin's CP437 format: the characters they replace -->
           <template v-if="replacements.length">
             <p class="note">{{ t('save.cp437Note', { count: replacements.length, ext: `.${extension}` }, replacements.length) }}</p>
             <ul class="replacements" :aria-label="t('save.replacementsAria')" tabindex="0">
@@ -328,7 +361,7 @@ function cancel() {
                 <span class="count">{{ t('save.cellCount', { count: r.count }, r.count) }}</span>
               </li>
             </ul>
-            <p class="note">{{ t('save.keepHint') }}</p>
+            <p class="note">{{ t(selectedId === 'txt' ? 'export.modal.keepUtf8' : 'save.keepHint') }}</p>
           </template>
 
           <!-- Every ANSI format: with or without SAUCE, and what of it won't reach the file as it is on the SAUCE tab -->

@@ -51,6 +51,11 @@ under Unreleased.
   reached or the plugin that opens it stopped Phosphor responding.
 - Export's ASCII saves plain text as a `.txt`, `.asc`, `.nfo` or `.diz`: the extension beside the file name is a menu
   for a format with more than one, and typing a name that ends in one of them picks it.
+- Export's ASCII has an encoding, UTF-8 or CP437. CP437 writes a board's bytes, each row ending CR LF, and the dialog
+  lists the characters it replaces, as it does for ANS. It's picked to begin with on a drawing with pipe colors on.
+- On a drawing with pipe colors on, Export's ASCII writes the colors back as pipe colors, like `|07`: a screen opened
+  with them comes back as the same art with the same color codes, each row ending at its last character or colored
+  cell. The Export dialog counts text in the art shaped like a pipe color, which a board will take as a color.
 - Plugins can add kinds of files to open and to export. A plugin's format reads files with its own extensions, or
   claims files of Phosphor's own (an `.asc`, say) before Phosphor reads them, in the Plugins dialog's order, and the
   open picker offers them while the plugin is on. One that writes is in the Export dialog after Phosphor's own, with a

@@ -32,7 +32,8 @@ import { pngBlob } from '@/lib/PngFile.js';
 import { videoFile } from '@/lib/VideoFile.js';
 import { findUniform, gpuMaxSide, MOST_SCALE } from '@/lib/ImageProcessor.js';
 
-import { charRowsOf, lockedGrid, selectionText } from '@/lib/Cells.js';
+import { charRowsOf, lockedGrid } from '@/lib/Cells.js';
+import { textFile } from '@/lib/TextFile.js';
 import { PALETTES, rgb2hex } from '@/lib/ColorUtils.js';
 import { commentLines, keptFields, keptRecord, letterSpacingOf, withLetterSpacing } from '@/lib/Sauce.js';
 import { BLINK_MS, blinkCell, lessMotion } from '@/lib/blink.js';
@@ -848,13 +849,14 @@ export const documentActions = {
   // 'png' is the frame showing as the ANSI view draws it, hard-edged unless smooth is asked for (whatever the view's own
   // setting is: the art's own colors index to a far smaller file), at one pixel per font pixel. deliver takes the file (its blob and name): a download unless it's given.
   // sauce: false writes an ANSI file with no SAUCE record. 'txt' is the characters alone as they show, a line per row the
-  // grid's width, in UTF-8: no colors, escape codes or SAUCE record (selectionText's, as a copy puts on the clipboard),
-  // so it opens again at its size. 'bin' is BinaryText: CGA's 16 alone, and always a record, the one place it keeps its width.
-  // extension is the file's own (a format with more than one picks),
-  // the format's first by default. A plugin's format is its ref (plugins/formats.js): written through its hooks under the
+  // grid's width: no colors, escape codes or SAUCE record (selectionText's, as a copy puts on the clipboard), so it opens
+  // again at its size; with pipe colors on, the screen they say, its colors as pipe codes (TextFile.js). encoding: a
+  // .txt's, 'utf8' or 'cp437' (each row ending CR LF). 'bin' is BinaryText: CGA's 16 alone, and always a record, the one
+  // place it keeps its width. extension is the file's own (a format with more than one picks), the format's first by
+  // default. A plugin's format is its ref (plugins/formats.js): written through its hooks under the
   // hang mark with options (its values by id, each left out at its default), with the drawing's codes for one that writes
   // them, refusing a palette it can't write; a failure throws with the plugin's words, kept on its row.
-  async exportFile(id, { filename = this.filename, smooth = false, deliver = downloadBlob, sauce = true, extension, options = {}, ...opts } = {}) {
+  async exportFile(id, { filename = this.filename, smooth = false, deliver = downloadBlob, sauce = true, encoding = 'utf8', extension, options = {}, ...opts } = {}) {
     const plugins = usePluginStore(); // before any await: this Pinia's
     const format = isSolverRef(id) ? writingFormat(id, plugins) : null;
     if (isSolverRef(id) && !format) throw new Error(`No format ${id} on offer`);
@@ -873,7 +875,11 @@ export const documentActions = {
           return file.toBlob(opts);
         }, plugins);
       }
-      if (id === 'txt') return new Blob([`${selectionText(cellsAs(cells, this.drawingFont, 'text'), this.cols, { c0: 0, r0: 0, c1: this.cols - 1, r1: lines - 1 })}\n`], { type: 'text/plain;charset=utf-8' });
+      if (id === 'txt') {
+        const cp437 = encoding === 'cp437';
+        const bytes = textFile(cellsAs(cells, this.drawingFont, cp437 ? 'bytes' : 'text'), this.cols, lines, { colors: this.pipeColorsOn ? this.colorCodeMap : null, encoding });
+        return new Blob([bytes], { type: cp437 ? 'application/octet-stream' : 'text/plain;charset=utf-8' });
+      }
       return (id === 'png'
         ? drawnCells(this.cols, lines, { smooth }, ({ width, height, rgba }) => pngBlob(width, height, rgba(cells)))
         : id === 'xb'

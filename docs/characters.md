@@ -347,10 +347,29 @@ With the **Edit Mode** tool (**T**) selected, you can type characters, symbols, 
 
 ### Saving .txt
 
-- **`.txt`** (**ASCII** in the Export dialog): Plain text. The characters as they show, a line per row, every line the grid's width, with no colors, escape codes or SAUCE record. It's what a Monochrome ASCII drawing is, and it pastes or opens anywhere text goes.
+- **`.txt`** (**ASCII** in the Export dialog): Plain text. The characters as they show, a line per row, every line the
+  grid's width, with no colors, escape codes or SAUCE record (a drawing with pipe colors on writes those instead,
+  below). It's what a Monochrome ASCII drawing is, and it pastes or opens anywhere text goes.
 - **`.asc`, `.nfo` or `.diz`**: The same text under another name. The extension beside the file name is a menu: pick `.txt`, `.asc`, `.nfo` or `.diz` there. Typing a name that ends in one of them (`FILE_ID.DIZ`) picks it, and picking another while the name still ends in one takes that ending off. The choice isn't remembered for the next export.
-- **Colors aren't kept**: From an ANSI or Color ASCII drawing only the characters are written, so a cell that shows a color and no character (a solid block of background) is a space. Export `.ans` or `.utf8ans` to keep the colors.
-- **Encoding**: UTF-8, so a character outside ASCII (`░`, `█`, a box-drawing line) is kept as it is. A drawing made of ASCII characters alone is a plain ASCII file. A two-column character is written once, as in a `.utf8ans`.
+- **Colors aren't kept**: Without pipe colors, from an ANSI or Color ASCII drawing only the characters are written, so a
+  cell that shows a color and no character (a solid block of background) is a space. Export `.ans` or `.utf8ans` to keep
+  the colors.
+- **Pipe colors**: On a drawing with [pipe colors](layers.md#other-tools) on (a CGA drawing), the colors are written as
+  pipe colors, like `|07`: each color code where the drawing's chips show one, the file's own where they still say the
+  cell's colors, and a code at the end of the screen after the last line. Each row ends at its last character or colored
+  cell, so blank columns on the right and blank lines at the bottom aren't kept as a padded `.txt` keeps them: opened
+  again, the drawing is as wide and as tall as what it shows. A screen opened with its pipe colors and exported
+  unchanged is the same file when it was in that form already: the same encoding and line ends, no row as wide as the
+  drawing with a code after it, no blank cells on black at a row's end, and no more than 2,000 codes. Text in the art
+  shaped like a pipe color (`|12` typed in a table) is written as it is, and a board will take it as a color: the Export
+  dialog counts those.
+- **Encoding**: **UTF-8** or **CP437**, two buttons under **Encoding** in the Export dialog. UTF-8 keeps a character
+  outside ASCII (`░`, `█`, a box-drawing line) as it is, ends each line with a line feed, and writes a two-column
+  character once, as in a `.utf8ans`; a drawing made of ASCII characters alone is a plain ASCII file. CP437 is a
+  board's: a byte for each cell, each row ending CR LF, the last too. A character CP437 lacks is written as an `.ans`
+  writes it, and the dialog lists them, as it does for `.ans`; a two-column character's second column is a space, so its
+  row keeps its width. UTF-8 is picked to begin with, and CP437 on a drawing with pipe colors on. The choice isn't
+  remembered for the next export.
 - **Opening it again**: Phosphor opens a `.txt`, `.asc`, `.nfo` or `.diz` as it does any text art ([Opening a file](layers.md#opening-ansi-and-text-files)), at the size it was exported.
 
 ### Saving .xb
