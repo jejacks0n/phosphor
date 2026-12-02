@@ -1345,14 +1345,19 @@ the cursor, as one undo step, without leaving Edit Mode.
   for a code with no cell of its own stands on a pole at the left edge of the cell it comes before (the one at the end of
   the screen on the last cell's right edge), and pointing at the chip lights that cell. With **Pipe colors** on, each
   change of color is a chip too, holding its pipe code (`|07`), on its pole above the cell it comes before, the pole a
-  thin line so the cell's character stays whole. A color chip is small: half a cell high, its text at half the size, in the lower half of the row above its cell (the upper
-  half of the row below, on the top row), so two rows' never meet. It's never wider than the room to the next one on
-  its row, its text squeezed to fit when they're close, and never narrower than a cell; pointing at it shows it whole,
-  at the art's size. These follow the art: where a cell still has the colors the file gave it, the file's own chip stands as the file had it,
-  and where it's been painted another color, the chip says the fewest codes that give that cell its colors (one is made
+  thin line so the cell's character stays whole. A color chip is small: half a cell high, its text at half the size, in
+  the lower half of the row above its cell (the upper half of the row below, on the top row), so two rows' never meet.
+  It's never wider than the room to the next one on its row, its text squeezed to fit when they're close, and never
+  narrower than a cell; pointing at it shows it whole, at the art's size, kept inside the art at its right edge. These
+  follow the art: where a cell still has the colors the file gave it, the file's own chip stands as the file had it, and
+  where it's been painted another color, the chip says the fewest codes that give that cell its colors (one is made
   where there was none), so an undo brings the file's own back. A color chip can't be clicked, edited or dragged (a
-  click on it is the art's), pointing at it lights its cell, it isn't in the count, and one at the same place as a kept
-  code's chip stands beside it, the kept one in front. Only the chips over the rows in view are drawn. Click a
+  click on it is the art's), pointing at it lights its cell, and it isn't in the count. A color chip at the place of a
+  kept code is the end of that code's chip, after a dark line, at its size and on its pole, and a click or a drag there
+  is the kept code's (while it's dragged, the color chip stands at its cell, small). A kept code's chip lies over the
+  small color chips it reaches, as it lies over the art, their poles still in their own cells; pointing at a kept code's
+  chip brings it in front of the chips around it, so one another lies over shows whole. Only the chips over the rows in
+  view are drawn. Click a
   chip to edit its text: **Enter** keeps it, **Escape** leaves it as it was, and an empty one removes the code. What you
   type is read as the code you mean: `P` alone is `^AP`, and `^ap` is `^AP`. A text that isn't a code Phosphor can keep
   is refused, with a line saying what a code looks like, and the box stays open; a code like `@ALIAS@` is refused here

@@ -704,8 +704,20 @@ function mountEditor({ workspace, pinia }) {
   app = createApp({ render: () => h(AnsiEditor, { view: workspace.editorTab }) }).use(pinia).use(i18n);
   app.mount(host);
 }
-const colorChips = () => [...host.querySelectorAll('.code-chip.color')].map((el) => [el.dataset.place, el.textContent]);
-const colorChip = (place) => host.querySelector(`.code-chip.color[data-place="${place}"]`);
+// The color chips in the page, in reading order: small ones, and those ending a kept chip's flag (.color, not .code-chip);
+// one a touch is still on after it went (.gone) isn't one.
+const reading = ([a], [b]) => { const [ac, ar] = a.split(',').map(Number), [bc, br] = b.split(',').map(Number); return ar - br || ac - bc; };
+const colorChips = () => [...host.querySelectorAll('.color[data-place]:not(.gone)')].map((el) => [el.dataset.place, el.textContent]).sort(reading);
+const colorChip = (place) => host.querySelector(`.color[data-place="${place}"]:not(.gone)`);
+// The real pointer moved off the art, so nothing after rests under it.
+async function pointerAway() {
+  const spot = Object.assign(document.createElement('div'), { style: 'position: fixed; right: 0; bottom: 0; width: 8px; height: 8px' });
+  document.body.append(spot);
+  await userEvent.hover(spot);
+  spot.remove();
+}
+const centerOf = (el) => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+const topAt = (el) => document.elementFromPoint(...centerOf(el));
 const SCREEN = '|04abc|02def\r\nxyz\r\n';
 
 test('with pipe colors on and codes shown, a color chip stands at each remembered place', async () => {
@@ -790,24 +802,62 @@ test('a color chip can\'t be opened or dragged, and pointing at it lights its ce
   colorChip('3,0').dispatchEvent(new PointerEvent('pointerenter'));
   await nextTick();
   expect([lit().style.left, lit().style.top]).toEqual([cell.left, cell.top]);
+  await pointerAway();
 });
 
-// Beside it: after it, or before it where the art's right edge leaves no room (the screen is six columns wide).
-test('a kept chip and a color chip at one place are both whole', async () => {
+// A color chip at a kept chip's place is the end of that kept chip's flag: the kept code's text, a dark line, the color's
+// code, at the kept chip's size and on its pole, pressed as the kept chip. A small color chip a kept flag lies over is
+// under it, as the art is, its thin pole still in its own cell.
+const kept = (place) => host.querySelector(`.code-chip.kept[data-place="${place}"]`);
+test('a color chip at a kept chip\'s place ends that kept chip\'s flag; a small one under a flag is under it', async () => {
   const { project, workspace } = await pipedEditor(SCREEN, { synchronet: true });
   project.setCode(0, 0, '^AP'); // ctrlA on with it
-  project.setCode(3, 0, '^A,');
-  const kept = (place) => host.querySelector(`.code-chip.kept[data-place="${place}"]`);
-  await expect.poll(() => !!kept('3,0'), { timeout: 10_000 }).toBe(true);
+  await expect.poll(() => kept('0,0')?.textContent, { timeout: 10_000 }).toBe('^AP|04');
   await expect.poll(colorChips).toEqual([['0,0', '|04'], ['3,0', '|02']]);
-  const edges = (el) => [parseFloat(el.style.left), parseFloat(el.style.left) + parseFloat(el.style.width), el.style.top];
-  const [[, keptRight, keptTop], [left, , top]] = [edges(kept('0,0')), edges(colorChip('0,0'))];
-  expect([left, top]).toEqual([keptRight, keptTop]); // the top row's: below
-  expect(edges(colorChip('3,0'))[1]).toBe(edges(kept('3,0'))[0]);
-  down(kept('0,0'), START);
+  const end = kept('0,0').querySelector('.color');
+  expect([end.dataset.place, end.getAttribute('aria-hidden'), host.querySelectorAll('.code-chip.color[data-place="0,0"]').length]).toEqual(['0,0', 'true', 0]);
+  expect(topAt(end).closest('.color')).toBe(end);
+  const small = colorChip('3,0'); // under the flag, which runs six cells
+  expect(topAt(small).closest('.code-chip')).toBe(kept('0,0'));
+  expect([host.querySelectorAll('.code-pole.thin[data-place="3,0"]').length, host.querySelectorAll('.code-pole[data-place="0,0"]').length]).toEqual([1, 1]);
+  expect(host.querySelector('.code-pole[data-place="0,0"]').classList.contains('thin')).toBe(false); // the kept one's
+  down(end, START); // a press on the color's end is the kept chip's
   onWindow('pointerup', START);
   await ticks();
-  expect([workspace.codeDraft, host.querySelector('.code-chip input')?.value]).toEqual([{ col: 0, row: 0 }, '^AP']);
+  expect([workspace.codeDraft, input()?.value]).toEqual([{ col: 0, row: 0 }, '^AP']);
+});
+
+test('while a kept chip is dragged, the color chip at its place is a small one on its own thin pole', async () => {
+  const { project } = await pipedEditor(SCREEN, { synchronet: true });
+  project.setCode(0, 0, '^AP');
+  await expect.poll(() => kept('0,0')?.textContent, { timeout: 10_000 }).toBe('^AP|04');
+  down(kept('0,0'), START);
+  onWindow('pointermove', by(2, 1));
+  await nextTick();
+  expect([kept('0,0').textContent, colorChip('0,0')?.className.includes('code-chip'), host.querySelectorAll('.code-pole.thin[data-place="0,0"]').length]).toEqual(['^AP', true, 1]);
+  escape();
+  onWindow('pointerup', by(2, 1));
+  await ticks();
+  expect([kept('0,0').textContent, host.querySelectorAll('.code-pole.thin[data-place="0,0"]').length]).toEqual(['^AP|04', 0]);
+});
+
+test('of two kept flags, the one under shows whole, its color end found, while it\'s pointed at', async () => {
+  const { project } = await pipedEditor(SCREEN, { synchronet: true });
+  project.setCode(0, 0, '^AP');
+  project.setCode(3, 0, '^A,'); // its flag pulled in at the art's right edge, over the first
+  await expect.poll(() => kept('3,0')?.textContent, { timeout: 10_000 }).toBe('^A,|02');
+  const [first, second] = [kept('0,0').querySelector('.color'), kept('3,0').querySelector('.color')];
+  expect(topAt(second).closest('.color')).toBe(second);
+  expect(topAt(first).closest('.color')).not.toBe(first);
+  kept('0,0').dispatchEvent(new PointerEvent('pointerenter', { buttons: 1 })); // a button down: nothing comes forward
+  await nextTick();
+  expect(topAt(first).closest('.color')).not.toBe(first);
+  kept('0,0').dispatchEvent(new PointerEvent('pointerenter'));
+  await nextTick();
+  expect(topAt(first).closest('.color')).toBe(first);
+  kept('0,0').dispatchEvent(new PointerEvent('pointerleave'));
+  await nextTick();
+  expect(topAt(first).closest('.color')).not.toBe(first);
 });
 
 test('the count leaves color chips out', async () => {
@@ -913,15 +963,57 @@ test('pointing at a squeezed color chip lights its cell, its whole text taking n
   const el = host.querySelector('.code-chip.color[data-place="1,2"]');
   el.dispatchEvent(new PointerEvent('pointerenter', { buttons: 1 })); // drawing across it: nothing
   await nextTick();
-  expect([el.querySelector('.whole'), lit()]).toEqual([null, null]);
+  expect([host.querySelector('.code-whole'), lit()]).toEqual([null, null]);
+  const at = placed(el);
   el.dispatchEvent(new PointerEvent('pointerenter'));
   await nextTick();
-  expect(getComputedStyle(el.querySelector('.whole')).pointerEvents).toBe('none');
+  expect(getComputedStyle(host.querySelector('.code-whole')).pointerEvents).toBe('none');
+  expect(placed(el)).toEqual(at); // what's pointed at stays where it was: no flicker
   const pole = host.querySelector('.code-pole[data-place="1,2"]').style;
   expect([lit().style.left, lit().style.top]).toEqual([pole.left, pole.top]);
   el.dispatchEvent(new PointerEvent('pointerleave'));
   await nextTick();
-  expect([el.querySelector('.whole'), lit()]).toEqual([null, null]);
+  expect([host.querySelector('.code-whole'), lit()]).toEqual([null, null]);
+});
+
+test('a color chip shown whole stays inside the art at its right edge, the end of the screen\'s too', async () => {
+  const { project } = await pipedEditor(SCREEN);
+  const lines = project.rows / 2;
+  project.colorCodes = `0,0|04 3,0|02 5,1|07 0,${lines}|15`;
+  await expect.poll(colorChips, { timeout: 10_000 }).toEqual([['0,0', '|04'], ['3,0', '|02'], ['5,1', '|07'], [`0,${lines}`, '|15']]);
+  const poleAt = (place) => parseFloat(host.querySelector(`.code-pole[data-place="${place}"]`).style.left);
+  const right = poleAt('0,0') + project.cols * ((poleAt('3,0') - poleAt('0,0')) / 3);
+  for (const place of ['5,1', `0,${lines}`]) {
+    colorChip(place).dispatchEvent(new PointerEvent('pointerenter'));
+    await nextTick();
+    const { style } = host.querySelector('.code-whole');
+    expect([host.querySelector('.code-whole').textContent, parseFloat(style.left) + parseFloat(style.width) <= right]).toEqual([colorChip(place).textContent, true]);
+    colorChip(place).dispatchEvent(new PointerEvent('pointerleave'));
+    await nextTick();
+  }
+});
+
+// A touch's events go to the element it began on, and reach the art only while that element is in the page: a color
+// chip a touch began on stays (unseen) until the touch ends, though the stroke or a pan took it away.
+test('a touch that began on a color chip keeps it in the page until the touch ends, so the art hears it out', async () => {
+  const { project } = await pipedEditor(SCREEN);
+  await expect.poll(colorChips, { timeout: 10_000 }).toEqual([['0,0', '|04'], ['3,0', '|02']]);
+  const el = colorChip('3,0'), heard = vi.fn();
+  host.querySelector('article').addEventListener('touchmove', heard);
+  const touch = (type) => {
+    const finger = new Touch({ identifier: 1, target: el, clientX: 2, clientY: 2 });
+    el.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, touches: type === 'touchend' ? [] : [finger], changedTouches: [finger] }));
+  };
+  touch('touchstart');
+  for (const col of [3, 4, 5]) project.typeAt(col, 0, 'def'[col - 3], { fg: '#aa0000' }); // red as before it: no chip needed
+  project.commitEdit();
+  await expect.poll(() => colorChips().some(([place]) => place === '3,0'), { timeout: 10_000 }).toBe(false);
+  expect([el.isConnected, el.classList.contains('gone')]).toEqual([true, true]);
+  touch('touchmove');
+  expect(heard).toHaveBeenCalledTimes(1);
+  touch('touchend');
+  await ticks();
+  expect(el.isConnected).toBe(false);
 });
 
 // Ruling 11: a color chip's pole is a thin line; a kept chip's is as it was; a cell both have shows the kept one's alone.

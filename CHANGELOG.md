@@ -36,10 +36,11 @@ under Unreleased.
   asking first over unsaved changes; a row that didn't change keeps how the file was read. With the file no longer
   held, unchecking pipe colors leaves the colors painted. Pipe colors need the CGA color palette.
 - With pipe colors on, the codes shown include a chip for each change of color, holding its pipe code (`|07`) on a thin
-  pole above the cell it comes before. A color chip is small, half a cell high just above its cell, its text squeezed to fit
-  when the next one is close, and pointing at it shows it whole. They follow the art: a cell painted another color gets
-  the codes that give it its colors, and an undo brings the file's own back. A color chip can't be edited or moved,
-  pointing at it lights its cell, and the Codes count leaves them out.
+  pole above the cell it comes before. A color chip is small, half a cell high just above its cell, its text squeezed to
+  fit when the next one is close, and pointing at it shows it whole. At a kept code's place it's the end of that code's
+  chip. They follow the art: a cell painted another color gets the codes that give it its colors, and an undo brings the
+  file's own back. A color chip can't be edited or moved, pointing at it lights its cell, and the Codes count leaves
+  them out.
 - A file the official plugins open, a `.msg` for one, is offered by File > Open, the desktop app's Open With and the
   installed web app's file handlers with no plugin installed. Opening a file Phosphor can't read when a plugin can
   asks first: to install the plugin from the Marketplace and open the file (Phosphor's own plugins before anyone
@@ -78,6 +79,8 @@ under Unreleased.
   from the samples under the ink and beside it, which under a thin stroke are a blend of both, so a light gray line on
   black came out dark gray: in a converted picture, and in a file opened with **Open as an image**, whose thin lines
   now come back in the colors they had. In a bitmap font the half blocks `▄ ▀` are read the same way.
+- When the ANSI view grows with no scroll (a panel shut, say), what follows the view sees the new part at once: a paste
+  with nothing selected lands in the view as it now is, and in a room those following your view see what you see.
 
 ## 0.9.0-beta (2026-11-30)
 
