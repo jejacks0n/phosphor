@@ -179,7 +179,7 @@ The fields:
 
 | Field | What it is | Rules |
 |---|---|---|
-| `phosphor` | The plugin API level the plugin needs ([Levels](#levels)). | `1`, `2` for a theme with `fonts`, or `3` for words by language or a script's `formats`. A level higher than this Phosphor's is refused: "This plugin was made for a newer Phosphor." |
+| `phosphor` | The plugin API level the plugin needs ([Levels](#levels)). | `1`, `2` for a theme with `fonts`, or `3` for words by language, a script's `formats` or `opens`. A level higher than this Phosphor's is refused: "This plugin was made for a newer Phosphor." |
 | `id` | Who made it and what it is: `author.name`. The same id installed again replaces the plugin. | Lowercase letters, digits and hyphens on each side of one dot, each side beginning and ending with a letter or a digit; 64 characters at most. |
 | `name` | The plugin's name, as the dialog shows it. | Required; 60 characters at most. May be [words by language](#words-by-language). |
 | `version` | Its version, in [semver](https://semver.org) (`1.0.0`, `1.1.0-beta`). | Required, without a `v` and without build metadata (`1.0.0+5` is refused). |
@@ -190,6 +190,7 @@ The fields:
 | `preview` | Up to three short lines shown as text on the art band of its Marketplace card. | Optional; 3 lines at most (split on a new line), 24 characters each, each line plain text (below). Shown as text, never as markup. May be [words by language](#words-by-language), each language's within these rules. |
 | `themes` | The themes it adds. | At most 20. A plugin has themes, a script, or both; with neither it's refused ("This plugin adds nothing this Phosphor can use."). |
 | `script` | The script that adds solvers, brushes, shapes and filters ([Writing a script](#writing-a-script)). | Optional; a relative path to a `.js` or `.mjs` file inside the plugin's folder (or .zip), going up (`..`), `.` and empty folders (`a//b.js`) not allowed; 1 MB at most. |
+| `opens` | The extensions its script's formats open, `["msg", "asc"]`, so Phosphor knows what the plugin opens before its script runs ([Writing a format](#writing-a-format)). | Level 3; only with a `script`. 1 to 16, each as a format's `extensions` are, none twice. Required when a format reads: at install it has to be exactly the extensions of the script's formats that have a `read`, or the plugin isn't installed, and the extension missing or extra is named. Left out when no format reads. |
 
 Each theme:
 
@@ -305,8 +306,8 @@ JavaScript's `Intl.PluralRules` and `Intl.ListFormat` do plurals and lists.
 ### Levels
 
 `phosphor` is the level of the plugin API a plugin needs. Everything on this page is level 1 but a theme's `fonts` and the
-`checkerboard` slot, which came in at level 2, and a script's `formats` and [words by language](#words-by-language), which
-came in at level 3. When a later Phosphor adds
+`checkerboard` slot, which came in at level 2, and a script's `formats`, the manifest's `opens` and [words by
+language](#words-by-language), which came in at level 3. When a later Phosphor adds
 something a plugin can use (a field in the manifest, a color slot, a new kind of option, a call a script is handed), the
 level goes up by one, and this page says which level each thing came in at. Name the lowest level that has everything
 your plugin uses:
@@ -315,6 +316,7 @@ your plugin uses:
 - A Phosphor from before your level refuses the plugin ("This plugin was made for a newer Phosphor.") and leaves it out
   of its Marketplace. It never installs part of a plugin.
 - A script that has `formats` and names a level below 3 is refused at `formats`, as any field Phosphor doesn't know is.
+  A manifest with `opens` below level 3 is refused at `opens`.
   Words by language below level 3 are refused at their field.
 - A field Phosphor doesn't know refuses the plugin at any level, in the manifest and in the script, naming it. So a
   misspelled field is told, not ignored, and something from a newer level can't be used under an older number.
@@ -903,6 +905,11 @@ export default {
 
 `pho`, `phosphor`, `png`, `jpg`, `jpeg`, `gif`, `webp`, `bmp`, `avif`, `svg`, `xb` and `bin` are Phosphor's own, and a
 format that names one is refused at `extensions`.
+
+A plugin whose formats read lists what they open in its manifest's `opens`: every extension of every format with a
+`read`, and nothing else. Synchronet's says `"opens": ["msg", "asc"]`. A format that only writes adds nothing to it.
+Installing checks it against the script, and a plugin whose `opens` doesn't match isn't installed: "Synchronet opens .msg
+files but doesn't list it in its manifest's opens."
 
 ### Claiming a file
 

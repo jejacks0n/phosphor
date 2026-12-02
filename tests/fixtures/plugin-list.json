@@ -365,9 +365,13 @@
         "script": "synchronet.js",
         "license": "MIT",
         "preview": "┌─^AH^AR─┐\n│  MENU  │\n└──^AZ───┘",
+        "opens": [
+          "msg",
+          "asc"
+        ],
         "themes": []
       },
-      "manifestHash": "cd7dbf900bc69fd03043850babacc83e1968b6dc59a70fe92a1c4d8bffd7bff0",
+      "manifestHash": "0638065c3f6b53f7d2795178bbb69e004d1398f6dd31905f65f5271085be2d05",
       "scriptHash": "074f1e9529b5aadb71accad620cc1be527aff5b87363a985199d14bca404852b"
     },
     {

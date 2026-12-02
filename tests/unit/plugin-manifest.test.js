@@ -354,3 +354,47 @@ test('OLED\'s words pass WCAG AA (4.5:1) on black and on every surface: text, di
     }
   }
 });
+
+// opens (level 3): the extensions a plugin's formats open, so Phosphor can offer the plugin for a file it can't read. Each
+// as a format's extensions are, none Phosphor keeps for itself, none twice, 1 to 16; only with a script. Left out, it's
+// left out of what's read too, so a read manifest reads again as itself (the Marketplace's list keeps manifests so).
+const opensWith = (change) => {
+  const raw = { phosphor: 3, id: 'jane.pipes', name: 'Pipes', version: '1.0.0', author: 'Jane', script: 'pipes.js', opens: ['msg', 'asc'] };
+  change(raw);
+  for (const key of Object.keys(raw)) if (raw[key] === undefined) delete raw[key];
+  return JSON.stringify(raw);
+};
+test('opens at level 3 reads as itself, frozen; left out, it isn\'t there', () => {
+  const m = readManifest(opensWith(() => {}));
+  expect(m.opens).toEqual(['msg', 'asc']);
+  expect(Object.isFrozen(m.opens)).toBe(true);
+  expect(readManifest(opensWith((raw) => { raw.opens = undefined; }))).not.toHaveProperty('opens');
+});
+
+test('a manifest read reads again as itself, with opens and without', () => {
+  for (const source of [opensWith(() => {}), text, readFileSync(new URL('../../plugins/synchronet/phosphor-plugin.json', import.meta.url), 'utf8')]) {
+    const once = readManifest(source);
+    expect(readManifest(JSON.stringify(once))).toEqual(once);
+  }
+});
+
+test.each([
+  ['empty', (raw) => { raw.opens = []; }],
+  ['17 of them', (raw) => { raw.opens = Array.from({ length: 17 }, (_, i) => `e${i}`); }],
+  ['upper case', (raw) => { raw.opens = ['MSG']; }],
+  ['with a dot', (raw) => { raw.opens = ['.msg']; }],
+  ['too long', (raw) => { raw.opens = ['abcdefghijk']; }],
+  ['reserved', (raw) => { raw.opens = ['png']; }],
+  ['twice', (raw) => { raw.opens = ['msg', 'msg']; }],
+  ['not a list', (raw) => { raw.opens = 'msg'; }],
+  ['not text', (raw) => { raw.opens = [5]; }],
+  ['level 2', (raw) => { raw.phosphor = 2; }],
+  ['level 2, empty', (raw) => { raw.phosphor = 2; raw.opens = []; }],
+  ['no script', (raw) => { raw.script = undefined; raw.themes = [{ id: 'x', name: 'X', base: 'dark', colors: {} }]; }],
+])('opens %s is badField at opens', (_, change) => {
+  expect(() => readManifest(opensWith(change))).toThrow(expect.objectContaining({ code: 'badField', detail: { field: 'opens' } }));
+});
+
+test('opens takes 16 extensions', () => {
+  expect(readManifest(opensWith((raw) => { raw.opens = Array.from({ length: 16 }, (_, i) => `e${i}`); })).opens).toHaveLength(16);
+});

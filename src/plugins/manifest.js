@@ -2,6 +2,7 @@
 // limit, every color hex for one of the app's own color slots, and no field Phosphor doesn't know. docs/plugins.md
 // describes the format.
 import { parse } from '../lib/semver.js';
+import { goodExtension } from './extensions.js';
 
 // The plugin API's level, which a manifest names as "phosphor": the lowest level that has everything the plugin uses.
 // It goes up by one whenever something is added that a plugin can use (a manifest field, a color slot, a list or a
@@ -10,7 +11,7 @@ import { parse } from '../lib/semver.js';
 // it with the new thing left out. A reader takes every level from 1 up to its own. That's why a field Phosphor doesn't
 // know refuses a plugin at any level (unknownField, and the script's readers the same): at a level this copy knows,
 // it's a slip, not something newer.
-// Level 2 added a theme's fonts and the checkerboard slot. Level 3 added a script's formats, and words by language.
+// Level 2 added a theme's fonts and the checkerboard slot. Level 3 added a script's formats, words by language, and opens.
 export const API_LEVEL = 3;
 export const MOST_MANIFEST_BYTES = 65536;
 export const MOST_SCRIPT_BYTES = 1048576;
@@ -116,8 +117,18 @@ const isPreview = (value) => {
 
 // The fields a manifest and a theme may have. One that isn't among them refuses the manifest, named (cut short: it's
 // a stranger's word, shown).
-const FIELDS = ['phosphor', 'id', 'name', 'version', 'author', 'description', 'homepage', 'license', 'preview', 'themes', 'script'];
+const FIELDS = ['phosphor', 'id', 'name', 'version', 'author', 'description', 'homepage', 'license', 'preview', 'themes', 'script', 'opens'];
 const THEME_FIELDS = ['id', 'name', 'base', 'colors'];
+// opens (level 3): the extensions the script's formats read, so Phosphor knows what a plugin opens before its script runs
+// (checked against the script at install, extensions.js opensMismatch). Left out, it's left out of what's read, so a
+// read manifest reads again as itself, as the Marketplace's list keeps it.
+const OPENS_LEVEL = 3;
+const MOST_OPENS = 16;
+const readOpens = (opens, level, script) => {
+  if (level < OPENS_LEVEL || !script || !Array.isArray(opens) || !opens.length || opens.length > MOST_OPENS
+    || !opens.every(goodExtension) || new Set(opens).size < opens.length) throw new ManifestError('badField', { field: 'opens' });
+  return Object.freeze([...opens]);
+};
 const FONTS_LEVEL = 2;
 const themeFields = (level) => (level >= FONTS_LEVEL ? [...THEME_FIELDS, 'fonts'] : THEME_FIELDS);
 const onlyKnown = (raw, fields, at = '') => {
@@ -203,6 +214,7 @@ export function readManifest(source) {
     license: text(raw, 'license', 40, { required: false }),
     preview: text(raw, 'preview', 74, { required: false, test: isPreview, lines: true, level }),
   };
+  if (raw.opens !== undefined) manifest.opens = readOpens(raw.opens, level, manifest.script);
   const themes = raw.themes === undefined ? [] : raw.themes;
   if (!Array.isArray(themes) || themes.length > MOST_THEMES) throw new ManifestError('badField', { field: 'themes' });
   if (!themes.length && !manifest.script) throw new ManifestError('nothing');

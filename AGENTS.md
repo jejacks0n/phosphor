@@ -118,8 +118,10 @@ hash addresses instead, and the desktop app always has them. The end-to-end test
 - Plugins ([docs/plugins.md](docs/plugins.md)): `src/plugins/` (`manifest.js`, a stranger's `phosphor-plugin.json` read
   into a clean manifest, and the color slots; `zip.js` and `package.js`, a folder, a `.zip` or a lone manifest read into
   the manifest and the script it names; `script.js`, a script's export read into clean solvers, brushes, shapes, filters
-  and formats; `icon.js`, a brush's or shape's SVG icon read and rebuilt, so none of a stranger's markup reaches the
-  page; `solvers.js`, the registry of a script's parts (its solvers, brushes, shapes, filters and formats by ref), the
+  and formats; `extensions.js`, the extensions a format and a manifest's `opens` may name, and `opensMismatch`, whether
+  `opens` is what the script's formats read, checked at install; `icon.js`, a brush's or shape's SVG icon read and
+  rebuilt, so none of a stranger's markup reaches the page;
+  `solvers.js`, the registry of a script's parts (its solvers, brushes, shapes, filters and formats by ref), the
   layer's options and the stand-ins; `filters.js`, a filter's values as a drawing keeps them (`filterOptions`) and the
   settings column's groups; `formats.js`, the formats on offer and the extensions they add, the wait for the plugins'
   first load before a file is asked about (`formatsReady`), which format claims a file, the file read and the drawing

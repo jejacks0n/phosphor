@@ -16,6 +16,7 @@ import { themeRef, pluginOfTheme, pluginsOff } from '@/plugins/themes';
 import { solverFor, filterFor, pluginOfSolver, allOf, registerScript, unregisterScript, onSolverFailure, onSolverFault, onShaderOff, onFilterFailure, registeredHash } from '@/plugins/solvers';
 import { readPackage, folderStamp } from '@/plugins/package';
 import { sha256, importScript, readScript } from '@/plugins/script';
+import { opensMismatch } from '@/plugins/extensions';
 import { beginRun, endRun, hungLastTime } from '@/plugins/hangMark';
 import { loadPlugins, putPlugin, deletePlugin } from '@/plugins/storage';
 import { ListError, sameListing } from '@/plugins/listing';
@@ -353,6 +354,12 @@ export const usePluginStore = defineStore('plugins', {
       const enabled = old ? old.enabled : true;
       const scriptHash = script === null ? null : await sha256(script);
       const parts = script === null ? null : await scriptOf(id, script, manifest.phosphor);
+      // opens is what the script's formats read: said before the script runs, so it's held to them here
+      const mismatch = parts && opensMismatch(manifest.opens ?? [], parts.formats);
+      if (mismatch) {
+        const name = shownWords(manifest.name);
+        throw mismatch.missing ? problem('opensMissing', { name, ext: mismatch.missing }) : problem('opensExtra', { name, ext: mismatch.extra });
+      }
       await this.changing(id, {
         id, manifest, enabled, source: listing ? 'marketplace' : 'file', installedAt: Date.now(),
         ...(listing && { listing: { repo: listing.repo, path: listing.path, commit: listing.commit, official: listing.official } }),

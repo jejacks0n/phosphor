@@ -5,8 +5,9 @@ import { isWideChar, MAX_COLS } from '@/lib/Cells';
 import { ART_EXTENSIONS } from '@/lib/ArtFile';
 import { sha256 } from './hash.js';
 import { cleanIcon } from './icon.js';
+import { RESERVED_EXTENSIONS, goodExtension } from './extensions.js';
 
-export { sha256 };
+export { sha256, RESERVED_EXTENSIONS };
 
 export const MOST_REACH = 4;
 const MOST_EACH = 8, MOST_OUTLINES = 200, MOST_POINTS = 500, MOST_OPTIONS = 12, MOST_CHOICES = 20, MOST_NAME = 40, MOST_CHARS = 32, MOST_SHADER = 64 * 1024;
@@ -245,10 +246,6 @@ function readKind(exported, kind, read, level) {
   return Object.freeze(defs);
 }
 
-// An extension Phosphor opens other than as a text art file, and the two it reads by their own readers before any format
-// is asked: no format may name them.
-export const RESERVED_EXTENSIONS = Object.freeze(['pho', 'phosphor', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'avif', 'svg', 'xb', 'bin']);
-const EXTENSION = /^[a-z0-9]{1,10}$/;
 const MOST_STARTS = 16, MOST_EXTENSIONS = 8, MOST_CHAR_BYTES = 8;
 
 // An optional object of a format (read, write): null when left out.
@@ -321,7 +318,7 @@ function readFormat(raw, index, level) {
     const name = words(rawName, `${at}.name`, level);
     const extensions = copy(rawExtensions);
     if (!extensions || !extensions.length || extensions.length > MOST_EXTENSIONS || new Set(extensions).size < extensions.length
-      || !extensions.every((ext) => typeof ext === 'string' && EXTENSION.test(ext) && !RESERVED_EXTENSIONS.includes(ext))) throw shape(`${at}.extensions`);
+      || !extensions.every(goodExtension)) throw shape(`${at}.extensions`);
     const kept = fn(claims, `${at}.claims`, true);
     if (!kept && extensions.some((ext) => ART_EXTENSIONS.includes(ext))) throw shape(`${at}.claims`); // an extension Phosphor reads itself needs a say
     const reader = section(read, `${at}.read`), writer = section(write, `${at}.write`);

@@ -11,5 +11,6 @@
   "homepage": "https://github.com/jejacks0n/phosphor/tree/main/plugins/synchronet",
   "license": "MIT",
   "script": "synchronet.js",
+  "opens": ["msg", "asc"],
   "preview": "┌─^AH^AR─┐\n│  MENU  │\n└──^AZ───┘"
 }
