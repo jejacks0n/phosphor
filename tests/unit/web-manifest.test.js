@@ -47,3 +47,10 @@ test('the installed app offers to open every kind of file Phosphor opens, each i
   for (const ext of ['phosphor', ...ART_EXTENSIONS, 'svg', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'avif']) assert.ok(offered.includes(`.${ext}`), `.${ext} isn't offered`);
   for (const type of Object.keys(handler.accept)) assert.match(type, /^[a-z]+\/[a-z0-9.+-]+$/);
 });
+
+test('every extension an official plugin opens is in the installed app\'s file handlers', async () => {
+  const { OFFICIAL_OPENS } = await import('../../src/plugins/official.js');
+  const manifest = JSON.parse(readFileSync(new URL('public/site.webmanifest', root), 'utf8'));
+  const offered = manifest.file_handlers.flatMap((h) => Object.values(h.accept).flat());
+  for (const ext of OFFICIAL_OPENS) assert.ok(offered.includes(`.${ext}`), `.${ext} isn't offered`);
+});

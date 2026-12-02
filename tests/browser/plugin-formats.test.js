@@ -203,3 +203,9 @@ test("with the plugins' first load never done, a picture opens at once and an ar
   expect(workspace.artDrop.art.cells[1].fg).toBe(cga(1));
   await settle(project);
 });
+
+test("the open picker offers an official plugin's extension with no plugin installed", async () => {
+  ({ pinia } = await createTestApp());
+  mount();
+  await vi.waitFor(() => expect(document.querySelector('input.open-input').accept.split(',')).toContain('.msg'));
+});
