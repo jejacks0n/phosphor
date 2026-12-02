@@ -226,8 +226,10 @@ export class Terminal {
       get wrapping() { return term.pending; },
       put(char) {
         need(typeof char === 'string' && graphemes(char).length === 1 && !/\p{Cc}/u.test(char));
-        const width = term.cp437 ? 1 : cellWidth(char);
-        if (width) term.put(char, width);
+        const width = cellWidth(char);
+        need(!term.cp437 || width <= 1); // a CP437 file's cells are one column each: a wide character has no place in one
+        if (term.cp437) term.put(char, 1);
+        else if (width) term.put(char, width);
       },
       sgr(...numbers) {
         need(numbers.every((n) => whole(n, 0)));
