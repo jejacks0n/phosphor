@@ -38,6 +38,7 @@ import { usePaletteStore } from '@/store/PaletteStore';
 import { useVectorStyle } from '@/composables/useVectorStyle.js';
 import { useDrawingStore } from '@/store/DrawingStore';
 import { usePluginStore } from '@/store/PluginStore';
+import { offeredFormats } from '@/plugins/formats';
 import { EXPORT_FORMATS } from '@/document/projectIO';
 import { canExportVideo } from '@/lib/VideoFile';
 import { recentCommands } from '@/lib/recentCommands';
@@ -728,15 +729,21 @@ export function takeKey(event, ctx, ids, { mac = isMac } = {}) {
   return false;
 }
 
+// Export with a plugin's format chosen, one row for each on offer that writes, as Phosphor's own formats have.
+export const formatCommands = (plugins = usePluginStore()) => offeredFormats(plugins).filter(([, , def]) => def.write).map(([ref, , def]) => ({
+  id: `file.export.${ref}`, group: 'file', label: said('export.commandPlugin', () => ({ name: def.name })), available: drawn,
+  run: ({ workspace }) => { workspace.exportModal = ref; },
+}));
+
 // A command run by name (the command list, the desktop menu): no key pressed, so its where is asked of a key that's
 // nobody's (no field has it, no modifier held) and not typing, which leaves the view and the state it asks about.
 export const commandContext = (project, workspace) => ({
   project, workspace, event: new KeyboardEvent('keydown'), view: workspace.editorTab, typing: false, uncommitted: false,
 });
 
-// The commands the list offers here: every row with a run whose where holds, the view's tools and their options too,
-// never a hidden one.
-export const listedCommands = (ctx) => [...COMMANDS, ...toolCommands(ctx.view, ctx.project),
+// The commands the list offers here: every row with a run whose where holds, the plugins' formats, the view's tools and
+// their options too, never a hidden one.
+export const listedCommands = (ctx) => [...COMMANDS, ...formatCommands(), ...toolCommands(ctx.view, ctx.project),
   ...offeredTools(ctx.view, ctx.project).flatMap((tool) => optionCommands(tool, ctx.view))]
   .filter((c) => c.run && !c.hidden && (!c.where || c.where(ctx)));
 

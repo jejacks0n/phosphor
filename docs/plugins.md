@@ -958,7 +958,7 @@ passes.
 | `chars` | Characters written as bytes of their own. | Optional; up to 32 characters, each one character, one column wide and not a control character or a mark, each 1 to 8 bytes, 0 to 255. |
 | `cannot` | Characters it can't write. | Optional; up to 32 characters. A control character, a mark or a wide character is refused, naming the character, as in a solver's `chars`. |
 | `start`, `color`, `lineEnd`, `end` | What it writes between the cells. | `color` and `lineEnd` are required. |
-| `notes(drawing)` | Words the Export dialog shows when the format is picked. | Optional. |
+| `notes(drawing)` | Notes the Export dialog shows when the format is picked. | Optional. |
 | `options` | What the person can set in the Export dialog. | Up to 12, `checkbox` or `choice` only ([Options](#options)), under `write.options`. Not kept. |
 
 Phosphor writes the cells. For each, in order:
@@ -984,26 +984,41 @@ Each character is written by `text`:
   in `cannot`, and any CP437 hasn't, get their lookalike or `?`, and the Export dialog lists what was replaced.
 - `'utf8'`: `chars` first, then the character's UTF-8 bytes. `cannot` doesn't apply: every character can be written.
 
-`colors: 'cga'` or `'vga'` refuses a drawing on another palette, in Phosphor's words naming the format.
+`colors: 'cga'` refuses a drawing on any palette but CGA, and `'vga'` one on any but CGA or VGA, in Phosphor's words
+naming the format ("Synchronet Ctrl-A holds the 16 CGA colors alone: pick CGA as the Color palette."). `'any'` takes
+every palette.
 
-`notes(drawing)` gets `{ cols, rows, cells, iceColors, language }`. `cells` is rows of `{ char, fg, bg }`, a color being a
-palette index for `'cga'` and `'vga'` and `{ r, g, b }` for `'any'`. It answers words, or a list of them, or nothing,
-each plain text, 300 characters at most.
+`notes(drawing)` gets `{ cols, rows, cells, iceColors, language }`, frozen. `cells` is rows of `{ char, fg, bg }`, the
+cells as the export writes them, a color being a palette index for `'cga'` and `'vga'` and `{ r, g, b }` for `'any'`.
+It's called when the format is picked, unless the palette is refused, and answers a list of at most 4 notes, each plain
+text, 300 characters at most (`[]` for none). Each shows as a note of its own.
 
-A plugin's formats show in the Export dialog after Phosphor's own, each with a PLUGIN chip. A format with more than one
-extension has a select for them, and a typed extension picks itself.
+A plugin's formats show in the Export dialog after Phosphor's own still formats, each with a PLUGIN chip, and "From the
+plugin" and the plugin's name under it. Picked, it brings what its `write` says:
+
+- a select for its extensions when it has more than one, and a typed extension picks itself;
+- **Include SAUCE** when it has `sauce`;
+- no note about blinking cells coming out steady when `blink` is true;
+- the list of characters it replaces, for `'cp437'`;
+- the palette refusal, with Export off;
+- its notes, and its options under them, each at its default whenever the format is picked. They aren't remembered,
+  and `write` gets them as `info.options`, a choice as the number of the choice.
+
+Each one is also in the command list, as "Export as" and its name, opening the dialog on it.
 
 ### When a format fails
 
 A call whose answer Phosphor checks is one of these: `code`'s index, `end`'s object (`iceColors` true or false, and a
-`note` of plain text, 300 characters at most), `claims`' true, false or words, and `notes`' words. Every call of a
+`note` of plain text, 300 characters at most), `claims`' true, false or words, and `notes`' list. Every call of a
 format runs under the same hang mark as a plugin's first call ([When a script stops Phosphor](#when-a-script-stops-phosphor)),
 so a file that freezes a reader switches the plugin off next time.
 
 A call that throws, or answers with something that isn't one of those, is a failure: a toast in Phosphor's words ("Synchronet Ctrl-A couldn't open
 main.msg: …", with the error's message), and the plugin's row in the Plugins dialog says so until you Reload the plugin or the
-page. A file is never half opened: nothing of it appears. Words from `claims` are a refusal, not a failure: a toast of
-the words alone, and nothing on the row. A format refuses a file from `claims`, never by throwing.
+page. A file is never half opened: nothing of it appears. An export that fails says so in the Export dialog instead of a
+toast ("Synchronet Ctrl-A couldn't export: …"), and no file is saved; `notes` that fail show no note, and say so on the
+row alone. Words from `claims` are a refusal, not a failure: a toast of the words alone, and nothing on the row. A
+format refuses a file from `claims`, never by throwing.
 
 ## In a room
 

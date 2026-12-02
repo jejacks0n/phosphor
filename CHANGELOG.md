@@ -16,10 +16,11 @@ under Unreleased.
   `.msg` or an `.asc`, picked where the Export dialog shows the extension, with SAUCE if wanted.
 - Export's ASCII saves plain text as a `.txt`, `.asc`, `.nfo` or `.diz`: the extension beside the file name is a menu
   for a format with more than one, and typing a name that ends in one of them picks it.
-- Plugins can add kinds of files to open. A plugin's format reads files with its own extensions, or claims files of
-  Phosphor's own (an `.asc`, say) before Phosphor reads them, in the Plugins dialog's order, and the open picker offers
-  them while the plugin is on. A file a format can't open says why, and a format that fails is said and marked on its
-  plugin's row. Formats work in rooms. The Plugins dialog counts them ("1 format").
+- Plugins can add kinds of files to open and to export. A plugin's format reads files with its own extensions, or
+  claims files of Phosphor's own (an `.asc`, say) before Phosphor reads them, in the Plugins dialog's order, and the
+  open picker offers them while the plugin is on. One that writes is in the Export dialog after Phosphor's own, with a
+  PLUGIN chip, its notes and options, and in the command list. A file a format can't open says why, and a format that
+  fails is said and marked on its plugin's row. Formats work in rooms. The Plugins dialog counts them ("1 format").
 
 ### Changed
 

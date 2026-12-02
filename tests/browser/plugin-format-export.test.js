@@ -1,0 +1,286 @@
+// Exporting through a plugin's format (plugins/formats.js): its row in the Export dialog after Phosphor's own still
+// formats, with the PLUGIN chip, its extensions, SAUCE, replacements, palette refusal, notes and options; exportFile
+// writing through its hooks under the hang mark, a failure said in the dialog and kept on its plugin's row; and its row
+// in the command list. Real IndexedDB, a database of this file's own; the registry outlives a Pinia, so each test drops
+// what it registered.
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { createApp, nextTick } from 'vue';
+import { i18n, t } from '@/i18n';
+import ExportModal from '@/components/ExportModal.vue';
+import { createTestApp, settle } from '../support/app.js';
+import { onPlugin } from '../support/pluginSolvers.js';
+import { ownHangMark } from '../support/ownHangMark.js';
+import { ownDatabase } from '../support/socialDatabase.js';
+import { HANG_KEY } from '@/plugins/hangMark';
+import { readScript } from '@/plugins/script';
+import { usePluginStore } from '@/store/PluginStore';
+import { commandContext, listedCommands, runCommand } from '@/lib/commands';
+import { closeToast } from '@/composables/useToast';
+
+const ID = 'jane.pipes', REF = `plugin:${ID}/pipe`;
+const marked = () => JSON.parse(localStorage.getItem(HANG_KEY))?.pluginId ?? null;
+// A pipe-code format that writes: [ first, | and the codes between colors, CR LF between rows and ] last.
+const pipe = ({ write = {}, ...over } = {}) => ({
+  id: 'pipe', name: 'Pipes', extensions: ['pip'],
+  write: {
+    colors: 'cga', text: 'cp437',
+    start: (out) => out.text('['),
+    color: (out, codes) => out.text(`|${codes.join(';')}`),
+    lineEnd: (out) => out.bytes(13, 10),
+    end: (out) => out.text(']'),
+    ...write,
+  },
+  ...over,
+});
+
+let pinia = null, app = null;
+// A CGA drawing of one character row, A and B in red on black, with the format on.
+async function drawing(over) {
+  const made = await createTestApp();
+  ({ pinia } = made);
+  await onPlugin(readScript({ default: { formats: [pipe(over)] } }, 3), { pluginId: ID, pinia });
+  await made.project.setBlankCanvas({ withLayer: true, cols: 2, rows: 2 });
+  made.project.quantize = 'cga';
+  made.project.typeAt(0, 0, 'A', { fg: '#aa0000', bg: '#000000' });
+  made.project.typeAt(1, 0, 'B', { fg: '#aa0000', bg: '#000000' });
+  made.project.commitEdit();
+  await settle(made.project);
+  return made;
+}
+const mountModal = () => {
+  app = createApp(ExportModal, { onClose: () => {} }).use(i18n).use(pinia);
+  app.mount(document.body.appendChild(document.createElement('div')));
+  return document.querySelector('.modal-dialog');
+};
+const rowOf = (modal, name) => [...modal.querySelectorAll('.format-btn')].find((b) => b.querySelector('.format-name').textContent.trim() === name);
+const pick = async (modal, name) => {
+  rowOf(modal, name).click();
+  await nextTick();
+};
+// exportFile as the dialog calls it, with what it delivers kept in place of a download.
+const delivering = (project) => {
+  const sent = [], real = project.exportFile;
+  vi.spyOn(project, 'exportFile').mockImplementation((id, opts) => real(id, { ...opts, deliver: (blob, name) => sent.push([blob, name]) }));
+  return sent;
+};
+const text = async (blob) => new TextDecoder('latin1').decode(await blob.arrayBuffer());
+// Export clicked, and its exportFile (delivering's spy) done.
+const submit = async (modal, project) => {
+  const { calls, results } = project.exportFile.mock, before = calls.length;
+  modal.querySelector('button[type=submit]').click();
+  await vi.waitFor(() => expect(calls.length).toBe(before + 1));
+  await results.at(-1).value.catch(() => {});
+  await nextTick();
+};
+
+beforeEach(async () => {
+  await ownDatabase('phosphor-plugins', 'plugin-format-export')();
+  ownHangMark('plugin-format-export');
+});
+afterEach(() => {
+  app?.unmount();
+  app = null;
+  document.body.replaceChildren();
+  if (pinia) usePluginStore(pinia).dropScript(ID);
+  closeToast();
+  localStorage.removeItem(HANG_KEY);
+  vi.restoreAllMocks();
+});
+
+test("the dialog lists the format after Phosphor's own still formats, with the PLUGIN chip and the plugin's name", async () => {
+  await drawing();
+  const modal = mountModal();
+  const still = [...modal.querySelectorAll('.format-btn')].slice(0, 8);
+  expect(still.map((b) => b.querySelector('.format-name').textContent.trim())).toEqual(['ANS', 'UTF-8 ANS', 'ASCII', 'XBin', 'BinaryText', 'Synchronet Ctrl-A', 'PNG', 'Pipes']);
+  expect(still.map((b) => !!b.querySelector('.chip'))).toEqual([false, false, false, false, false, false, false, true]);
+  expect(still[7].querySelector('.chip').textContent).toBe(t('panel.pluginChip'));
+  expect(still[7].querySelector('.format-ext').textContent).toBe('.pip');
+  await pick(modal, 'Pipes');
+  expect(modal.querySelector('.detail-desc').textContent).toBe(t('export.modal.pluginFormat', { plugin: 'Midnight' }));
+  expect(modal.querySelector('.filename-row .dropdown-trigger')).toBeNull(); // one extension: a plain label
+  expect(modal.querySelector('.filename-ext').textContent).toBe('.pip');
+  expect(modal.querySelector('button[type=submit]').textContent.trim()).toBe(t('export.modal.exportBtn', { name: 'Pipes' }));
+});
+
+test('a format with two extensions shows the select, and exports with the one picked', async () => {
+  const { project } = await drawing({ extensions: ['pip', 'pipe'] });
+  const sent = delivering(project);
+  const modal = mountModal();
+  await pick(modal, 'Pipes');
+  modal.querySelector('.filename-row .dropdown-trigger').click();
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  [...modal.querySelectorAll('.filename-row .dropdown-content button')].find((b) => b.textContent.trim() === '.pipe').click();
+  await nextTick();
+  modal.querySelector('.filename-input').value = 'boat';
+  modal.querySelector('.filename-input').dispatchEvent(new Event('input'));
+  await submit(modal, project);
+  expect(sent.map(([, name]) => name)).toEqual(['boat.pipe']);
+});
+
+test("sauce: 'ascii' offers Include SAUCE; unchecked, the file has no record", async () => {
+  const { project } = await drawing({ write: { sauce: 'ascii' } });
+  const sent = delivering(project);
+  const modal = mountModal();
+  await pick(modal, 'Pipes');
+  const box = modal.querySelector('label.sauce-choice input');
+  expect([box.checked, box.disabled]).toEqual([true, false]);
+  await submit(modal, project);
+  box.click();
+  await nextTick();
+  await submit(modal, project);
+  const [withRecord, without] = await Promise.all(sent.map(([blob]) => text(blob)));
+  expect(withRecord).toContain('SAUCE00');
+  expect(without).toBe('[|31;40AB]');
+});
+
+test('a format without sauce has no Include SAUCE, and writes no record', async () => {
+  const { project } = await drawing();
+  const modal = mountModal();
+  await pick(modal, 'Pipes');
+  expect(modal.querySelector('label.sauce-choice')).toBeNull();
+  const sent = [];
+  await project.exportFile(REF, { filename: 'boat', deliver: (blob, name) => sent.push([blob, name]) });
+  expect(await text(sent[0][0])).toBe('[|31;40AB]');
+});
+
+test("the replacement list honors the format's cannot", async () => {
+  const { project } = await drawing({ write: { cannot: '½' } });
+  project.typeAt(0, 0, '½', { fg: '#aa0000', bg: '#000000' });
+  project.commitEdit();
+  await settle(project);
+  const modal = mountModal();
+  expect(modal.querySelector('ul.replacements')).toBeNull(); // .ans keeps ½
+  await pick(modal, 'Pipes');
+  expect([...modal.querySelectorAll('ul.replacements li .char')].map((c) => c.textContent)[0]).toBe('½');
+});
+
+test.each([
+  ['cga', 'vga', 'formatPalette'],
+  ['vga', 'none', 'formatPaletteVga'],
+])("colors: '%s' refuses a drawing on %s, in the dialog and in exportFile", async (colors, quantize, key) => {
+  const { project } = await drawing({ write: { colors } });
+  project.quantize = quantize;
+  await settle(project);
+  const modal = mountModal();
+  await pick(modal, 'Pipes');
+  const words = t(`export.errors.${key}`, { name: 'Pipes' });
+  expect(modal.querySelector('.note.warn').textContent).toBe(words);
+  expect(modal.querySelector('button[type=submit]').disabled).toBe(true);
+  await expect(project.exportFile(REF, { filename: 'boat', deliver: () => {} })).rejects.toMatchObject({ userMessage: words });
+});
+
+test("'vga' takes a CGA drawing, and 'any' takes any palette", async () => {
+  const { project } = await drawing({ write: { colors: 'vga' } });
+  const modal = mountModal();
+  await pick(modal, 'Pipes');
+  expect(modal.querySelector('.note.warn')).toBeNull();
+  usePluginStore(pinia).dropScript(ID);
+  await onPlugin(readScript({ default: { formats: [pipe({ write: { colors: 'any' } })] } }, 3), { pluginId: ID, pinia });
+  project.quantize = 'none';
+  await settle(project);
+  const sent = [];
+  await project.exportFile(REF, { filename: 'boat', deliver: (blob, name) => sent.push([blob, name]) });
+  expect(await text(sent[0][0])).toBe('[|38;2;170;0;0|48;2;0;0;0AB]');
+});
+
+test('notes get the drawing, under the hang mark, and their words show', async () => {
+  const seen = [];
+  await drawing({ write: { notes: (drawing) => {
+    seen.push([marked(), Object.isFrozen(drawing), drawing]);
+    return [`${drawing.cols} by ${drawing.rows}`, 'Second note.'];
+  } } });
+  const modal = mountModal();
+  await pick(modal, 'Pipes');
+  expect([...modal.querySelectorAll('.note.format-note')].map((n) => n.textContent)).toEqual(['2 by 1', 'Second note.']);
+  const [[mark, frozen, { cells, iceColors, language }]] = seen;
+  expect([mark, frozen, iceColors, language]).toEqual([ID, true, true, 'en']);
+  expect(cells).toEqual([[{ char: 'A', fg: 1, bg: 0 }, { char: 'B', fg: 1, bg: 0 }]]);
+  expect(localStorage.getItem(HANG_KEY)).toBe(null);
+});
+
+test("'any' notes get colors as r, g and b", async () => {
+  let cells = null;
+  await drawing({ write: { colors: 'any', notes: (drawing) => { ({ cells } = drawing); return []; } } });
+  const modal = mountModal();
+  await pick(modal, 'Pipes');
+  expect(cells[0][0]).toEqual({ char: 'A', fg: { r: 170, g: 0, b: 0 }, bg: { r: 0, g: 0, b: 0 } });
+});
+
+test.each([
+  ['answers words, not a list', () => 'A note.', t('plugins.errors.scriptShape', { field: 'notes' })],
+  ['answers five notes', () => ['a', 'b', 'c', 'd', 'e'], t('plugins.errors.scriptShape', { field: 'notes' })],
+  ['answers a note too long', () => ['x'.repeat(301)], t('plugins.errors.scriptShape', { field: 'notes' })],
+  ['throws', () => { throw new Error('no ink'); }, 'no ink'],
+])("notes that %s show no note and are kept on the plugin's row", async (_, notes, message) => {
+  await drawing({ write: { notes } });
+  const modal = mountModal();
+  await pick(modal, 'Pipes');
+  expect(modal.querySelector('.note.format-note')).toBeNull();
+  expect(usePluginStore(pinia).problems[ID]).toBe(t('plugins.errors.formatNotes', { name: 'Pipes', message }));
+});
+
+test("its options show under its notes, start at their defaults each time it's picked, and reach info.options", async () => {
+  const seen = [];
+  const { project } = await drawing({ write: {
+    notes: () => ['A note.'],
+    options: [
+      { id: 'tight', kind: 'checkbox', name: 'Tight', default: false },
+      { id: 'mode', kind: 'choice', name: 'Mode', choices: ['One', 'Two'], default: 0 },
+    ],
+    start: (out, info) => { seen.push(info.options); out.text('['); },
+  } });
+  delivering(project);
+  const modal = mountModal();
+  await pick(modal, 'Pipes');
+  const box = () => modal.querySelector('.format-options input[type=checkbox]'), select = () => modal.querySelector('.format-options select');
+  expect(modal.querySelector('.note.format-note').compareDocumentPosition(box()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  box().click();
+  await nextTick();
+  select().value = '1';
+  select().dispatchEvent(new Event('change'));
+  await nextTick();
+  await submit(modal, project);
+  expect(seen).toEqual([{ tight: true, mode: 1 }]);
+  await pick(modal, 'ANS');
+  await pick(modal, 'Pipes');
+  expect([box().checked, select().value]).toEqual([false, '0']);
+});
+
+test('exportFile(ref) delivers name.pip with the bytes the hooks wrote, under the hang mark', async () => {
+  const marks = [];
+  const { project } = await drawing({ write: { start: (out) => { marks.push(marked()); out.text('['); } } });
+  const sent = [];
+  await project.exportFile(REF, { filename: 'boat', deliver: (blob, name) => sent.push([blob, name]) });
+  expect(sent[0][1]).toBe('boat.pip');
+  expect(await text(sent[0][0])).toBe('[|31;40AB]');
+  expect(marks).toEqual([ID]);
+  expect(localStorage.getItem(HANG_KEY)).toBe(null);
+});
+
+test("a writer that writes 300 as a byte fails: said in the dialog, nothing delivered, and kept on its plugin's row", async () => {
+  const { project } = await drawing({ write: { start: (out) => out.bytes(300) } });
+  const sent = delivering(project);
+  const modal = mountModal();
+  await pick(modal, 'Pipes');
+  await submit(modal, project);
+  const words = t('plugins.errors.formatWrite', { name: 'Pipes', message: t('plugins.errors.scriptShape', { field: 'out' }) });
+  expect(modal.querySelector('.note.problem').textContent).toBe(words);
+  expect(sent).toEqual([]);
+  expect(usePluginStore(pinia).problems[ID]).toBe(words);
+  expect(localStorage.getItem(HANG_KEY)).toBe(null);
+});
+
+test('the command list has a row that opens the dialog on the format; a format without a write has none', async () => {
+  const { project, workspace } = await drawing();
+  const ctx = commandContext(project, workspace);
+  const row = listedCommands(ctx).find((c) => c.id === `file.export.${REF}`);
+  expect(row.label()).toBe(t('export.commandPlugin', { name: 'Pipes' }));
+  runCommand(row.id, ctx);
+  expect(workspace.exportModal).toBe(REF);
+  const modal = mountModal();
+  expect(modal.querySelector('.format-btn.selected .format-name').textContent.trim()).toBe('Pipes');
+
+  usePluginStore(pinia).dropScript(ID);
+  await onPlugin(readScript({ default: { formats: [{ id: 'pipe', name: 'Pipes', extensions: ['pip'], read: { text: 'cp437', width: 0, starts: [0x7c], code: (file, at) => at + 1 } }] } }, 3), { pluginId: ID, pinia });
+  expect(listedCommands(ctx).some((c) => c.id === `file.export.${REF}`)).toBe(false);
+});

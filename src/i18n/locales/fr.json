@@ -1461,6 +1461,7 @@
       "blinkGif": "Deux images en boucle : les cellules qui clignotent, leurs lettres visibles puis masquées, comme dans la vue ANSI.",
       "textDropsColors": "Le texte brut ne garde que les caractères. Les couleurs de ce dessin ne sont pas dans le fichier : exportez en ANS pour les garder.",
       "textHoldsAll": "Ce dessin est en ASCII monochrome, des caractères blancs sur noir : ASCII (.txt) le contient en entier, en texte brut.",
+      "pluginFormat": "Du plugin {plugin}.",
       "formats": {
         "ans": {
           "name": "ANS"
@@ -1500,12 +1501,15 @@
         }
       }
     },
+    "commandPlugin": "Exporter en {name}",
     "filtersLeftOut": "Laissé de côté : le filtre de plugin {names}. | Laissés de côté : les filtres de plugin {names}.",
     "standIns": "{names} s'affiche Par forme à la place de son solveur de plugin. | {names} s'affichent Par forme à la place de leurs solveurs de plugin.",
     "errors": {
       "xbinPalette": "XBin contient 16 couleurs : choisissez CGA, un nombre limité de 16 ou moins, ou une liste de couleurs personnalisée de 16 au maximum.",
       "binPalette": "BinaryText ne contient que les 16 couleurs CGA : choisissez CGA comme Palette de couleurs.",
-      "ctrlaPalette": "Synchronet Ctrl-A ne contient que les 16 couleurs CGA : choisissez CGA comme Palette de couleurs."
+      "ctrlaPalette": "Synchronet Ctrl-A ne contient que les 16 couleurs CGA : choisissez CGA comme Palette de couleurs.",
+      "formatPalette": "{name} ne contient que les 16 couleurs CGA : choisissez CGA comme Palette de couleurs.",
+      "formatPaletteVga": "{name} contient au plus les 256 couleurs VGA : choisissez VGA ou CGA comme Palette de couleurs."
     }
   },
   "versions": {
@@ -2545,6 +2549,8 @@
       "solverFault": "Le solveur « {name} » a renvoyé un caractère avec lequel il ne dessine pas : le premier caractère du jeu s'affiche à sa place.",
       "formatRead": "{name} n'a pas pu ouvrir {file} : {message}",
       "formatClaim": "{name} a échoué en examinant {file} : {message}",
+      "formatWrite": "{name} n'a pas pu exporter : {message}",
+      "formatNotes": "{name} n'a pas pu dire ce que contient son fichier : {message}",
       "badZip": "Ce fichier n'est pas un .zip lisible.",
       "zipEncrypted": "Ce .zip est protégé par un mot de passe, et Phosphor ne peut pas l'ouvrir.",
       "zip64": "Ce .zip utilise le format des grandes archives, que Phosphor ne sait pas lire.",

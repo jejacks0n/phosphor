@@ -10,7 +10,8 @@ import { loadImage, readProject, writeProject, phoFile, gzipped, downloadBlob, P
 import { cellsPng } from '@/lib/PngFile.js';
 import { AnsiFile } from '@/lib/AnsiFile.js';
 import { CTRL_A } from '@/lib/CtrlA.js';
-import { readArt } from '@/plugins/formats.js';
+import { paletteRefusal, readArt, writeArt, writingFormat } from '@/plugins/formats.js';
+import { isSolverRef } from '@/plugins/solvers.js';
 import { usePluginStore } from '@/store/PluginStore.js';
 import { knownBlocksOf, loadFonts, addBitmapFont, storedBitmapFont } from '@/lib/userFonts.js';
 import { bytesAsCells, cellsAs, charsetOf, decodeBlocks, decodeFont, fontChars, fontId, fromText } from '@/lib/BitmapFont.js';
@@ -779,8 +780,16 @@ export const documentActions = {
   // grid's width, in UTF-8: no colors, escape codes or SAUCE record (selectionText's, as a copy puts on the clipboard),
   // so it opens again at its size. 'bin' is BinaryText: CGA's 16 alone, and always a record, the one place it keeps its width.
   // 'ctrla' is Synchronet Ctrl-A: CGA's 16 alone, in CP437. extension is the file's own (a format with more than one picks),
-  // the format's first by default.
-  async exportFile(id, { filename = this.filename, smooth = false, deliver = downloadBlob, sauce = true, extension = EXPORT_FORMATS.find((f) => f.id === id)?.ext ?? id, ...opts } = {}) {
+  // the format's first by default. A plugin's format is its ref (plugins/formats.js): written through its hooks under the
+  // hang mark with options (its values by id, each left out at its default), refusing a palette it can't write; a failure
+  // throws with the plugin's words, kept on its row.
+  async exportFile(id, { filename = this.filename, smooth = false, deliver = downloadBlob, sauce = true, extension, options = {}, ...opts } = {}) {
+    const plugins = usePluginStore(); // before any await: this Pinia's
+    const format = isSolverRef(id) ? writingFormat(id, plugins) : null;
+    if (isSolverRef(id) && !format) throw new Error(`No format ${id} on offer`);
+    extension ??= format?.def.extensions[0] ?? EXPORT_FORMATS.find((f) => f.id === id)?.ext ?? id;
+    const refused = format && paletteRefusal(format.def, this.quantize);
+    if (refused) throw Object.assign(new Error(refused), { userMessage: refused });
     if (this._artInside) this.leaveArt();
     const lines = charRowsOf(this.rows);
     if (id === 'xb' && !this.xbinPalette) throw Object.assign(new Error('XBin holds 16 colors'), { userMessage: t('export.errors.xbinPalette') });
@@ -788,6 +797,10 @@ export const documentActions = {
     if (id === 'ctrla' && this.quantize !== 'cga') throw Object.assign(new Error('Synchronet Ctrl-A holds CGA\'s 16'), { userMessage: t('export.errors.ctrlaPalette') });
     const blob = await busyWhile(saving(`${filename}.${extension}`), async () => {
       const cells = this.steadyCells(); // without iCE colors, as the ANSI view shows them
+      if (format) {
+        return writeArt(format, `${filename}.${extension}`, options, (write, values) => new AnsiFile(this.cols, lines, cellsAs(cells, this.drawingFont, write.text === 'utf8' ? 'text' : 'bytes'))
+          .toBlob({ format: write, iceColors: this.sauceIceColors, sauce: sauce && !!write.sauce && this.sauceFields(), options: values }), plugins);
+      }
       if (id === 'txt') return new Blob([`${selectionText(cellsAs(cells, this.drawingFont, 'text'), this.cols, { c0: 0, r0: 0, c1: this.cols - 1, r1: lines - 1 })}\n`], { type: 'text/plain;charset=utf-8' });
       return (id === 'png'
         ? drawnCells(this.cols, lines, { smooth }, ({ width, height, rgba }) => pngBlob(width, height, rgba(cells)))
