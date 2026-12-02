@@ -249,6 +249,7 @@ test('a clear takes the codes before it, and what\'s over the limits is left out
 test('a hot spot at a place another code comes to later stays last, before its character; a second, or one too many, is left out', () => {
   const stepped = read(`top row here\r\nabc${A}\`M${A}<${A},Xdef`); // the cursor steps back onto the hot spot's cell
   assert.deepEqual([stepped.codes, stepped.codesLeft], [{ '3,1': { text: '^A,^A`' } }, { cleared: 0, over: 0 }]);
+  assert.deepEqual(read(`${A}"tide.msg${A}\`M`).codes, { '0,0': { text: '^A"tide.msg^A`' } }); // the other code read by what follows it
   const twice = read(`abc${A}\`M${A}<${A}\`X`);
   assert.deepEqual([twice.codes, twice.codesLeft], [{ '3,0': { text: '^A`' } }, { cleared: 0, over: 1 }]);
   const long = read(`${A}"${'n'.repeat(200)}${A}"${'m'.repeat(100)}\r\nx`); // 203 characters, then 103 more at one place

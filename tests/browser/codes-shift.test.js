@@ -78,15 +78,15 @@ test('a line inserted and deleted, and a crop, move the chips inside the edit\'s
   const steps = [
     [() => project.insertLine(1), { '2,0': { text: '^A,' }, '2,2': { text: '^AP' } }],
     [() => project.deleteLine(0), { '2,0': { text: '^AP' } }],
-    [() => project.cropTo({ c0: 1, r0: 0, c1: 11, r1: 2 }) ?? true, { '1,0': { text: '^A,' }, '1,1': { text: '^AP' } }],
+    [() => project.cropTo({ c0: 1, r0: 0, c1: 11, r1: 2 }) ?? true, { '1,0': { text: '^A,' }, '1,1': { text: '^AP' } }, 11],
   ];
-  for (const [edit, after] of steps) {
+  for (const [edit, after, cols = 12] of steps) {
     expect(edit()).toBe(true);
-    expect(project.codes).toEqual(after);
+    expect([project.codes, project.cols]).toEqual([after, cols]);
     project.undo();
     expect(project.codes).toEqual(both);
     project.redo();
-    expect(project.codes).toEqual(after);
+    expect([project.codes, project.cols]).toEqual([after, cols]);
     project.undo();
     expect(project.codes).toEqual(both);
   }
