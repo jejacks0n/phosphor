@@ -8,7 +8,7 @@ import { usePluginStore, linksFiles, linksFolders } from '@/store/PluginStore';
 import { filesOfDrop } from '@/plugins/package';
 import { marketState, swatches } from '@/plugins/listing';
 import { shownWords } from '@/plugins/words';
-import { installQuestion } from '@/plugins/installWords';
+import { adds, installQuestion } from '@/plugins/installWords';
 import { TRASH } from '@/components/icons';
 
 // The Plugins dialog (docs/plugins.md), two tabs: Marketplace (PluginMarket) and Installed. It opens on Installed when
@@ -60,7 +60,6 @@ const fileInput = ref(null), folderInput = ref(null);
 const problem = ref(null);
 const asking = ref(null); // { install: { manifest, script, replaces, handle, listing? } } or { remove: record }
 
-const adds = (manifest) => t('plugins.themes', manifest.themes.length);
 const address = (homepage) => homepage.replace(/^https:\/\//, '');
 
 // A package (a file, a folder's files, or what a picker gave) read and asked about, or why it can't be.

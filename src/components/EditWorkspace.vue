@@ -172,6 +172,12 @@ async function offerPlugin(file, mine) {
   toast([t('actions.cantOpen', { name: file.name }), why].filter(Boolean).join(' '));
 }
 
+// The question's answer: what opens its file once the plugin's on, unless another file came in meanwhile.
+function opener() {
+  const mine = files;
+  return (file) => mine === files && handleFileSelected(file);
+}
+
 async function openFile(file, isProject) {
   if (!project.image) workspace.editorTab = isSvgFile(file.name) ? 'vector' : 'output'; // from the start screen, chosen first: the address moves once
   if (isProject) await project.loadProject(file);
@@ -324,7 +330,7 @@ async function addSvg(file) {
       <KeysPanel v-if="project.image && project.animate && workspace.editMode && workspace.editorTab === 'vector' && workspace.keysOpen"/>
       <AnimationBar v-if="project.image && project.animate && workspace.editMode"/>
     </template>
-    <PluginOffer v-if="workspace.pluginOffer" :open="handleFileSelected"/>
+    <PluginOffer v-if="workspace.pluginOffer" :opener="opener"/>
   </section>
 </template>
 

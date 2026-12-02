@@ -3,7 +3,7 @@
 import { shownWords } from '@/plugins/words';
 import { t } from '@/i18n';
 
-const adds = (manifest) => t('plugins.themes', manifest.themes.length);
+export const adds = (manifest) => t('plugins.themes', manifest.themes.length);
 
 // What Install adds, counted from the manifest alone: its themes and, with a script, the warning (the script's solvers
 // aren't known until it runs, after Install).

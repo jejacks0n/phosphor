@@ -13,21 +13,23 @@ import { toast } from '@/composables/useToast';
 // The question for a file Phosphor can't read that a plugin can (workspace.pluginOffer, findOffer's offer): install it
 // from the Marketplace, update an older copy, or turn on one that's off, then open the file. Its words are the Plugins
 // dialog's install question's (installWords.js). Nothing is fetched or run until the person answers; then the file is
-// handed back (open) to go on as it would have with the plugin there. Not now and Escape do nothing more. open is a
-// prop, not an event: the question closes at the answer, before the install, and an unmounted component's events go
-// nowhere.
-const props = defineProps({ open: { type: Function, required: true } });
+// handed back to go on as it would have with the plugin there, unless another file came in meanwhile. Not now and
+// Escape do nothing more. opener, called at the answer, gives what opens the file then (nothing, once another file has
+// come in): a prop, not an event, as the question closes at the answer and an unmounted component's events go nowhere.
+const props = defineProps({ opener: { type: Function, required: true } });
 const { t, locale } = useI18n();
 const workspace = useWorkspaceStore();
 const plugins = usePluginStore();
 
 const name = (manifest) => shownWords(manifest.name);
 const listedSource = (entry) => source({ manifest: entry.manifest, listing: entry });
+// What the plugin is, in its own words: the person decides from this question, not its card, whether to run its code.
+const about = (manifest, ...more) => [manifest.description && shownWords(manifest.description), ...more].filter(Boolean).join(' ');
 const question = computed(() => {
   const { file, offer } = workspace.pluginOffer;
   if (offer.kind === 'enable') {
     const { manifest } = offer.record;
-    return { title: t('plugins.offer.enable', { file: file.name, name: name(manifest) }), sub: source(offer.record), choices: [{ id: 0, title: t('plugins.offer.enableGo') }] };
+    return { title: t('plugins.offer.enable', { file: file.name, name: name(manifest) }), sub: source(offer.record), choices: [{ id: 0, title: t('plugins.offer.enableGo'), text: about(manifest) || undefined }] };
   }
   const entries = offer.entries ?? [offer.entry];
   const official = entries[0].official; // all official, or all not
@@ -40,14 +42,14 @@ const question = computed(() => {
     // several: a choice per plugin, by name, each saying where it's from when that isn't the sub's
     choices: entries.map((entry, i) => ({
       id: i, title: one ? go : name(entry.manifest), note: warning(entry.manifest),
-      text: one || official ? addsWords(entry.manifest) : `${listedSource(entry)} ${addsWords(entry.manifest)}`,
+      text: about(entry.manifest, one || official ? null : listedSource(entry), addsWords(entry.manifest)),
     })),
   };
 });
 
 async function choose(i) {
   const { file, offer } = workspace.pluginOffer;
-  const { open } = props;
+  const open = props.opener();
   workspace.pluginOffer = null;
   const entry = offer.entry ?? offer.entries?.[i];
   const id = entry?.manifest.id ?? offer.record.id;
