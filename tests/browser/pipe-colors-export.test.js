@@ -53,11 +53,15 @@ test('with pipe colors unchecked afterward it writes the padded rows and no code
   expect((await exported(project)).text).toBe(PADDED);
 });
 
+// Byte for byte as before pipe colors: UTF-8 text, no byte-order mark, each row the grid's width and a line feed.
 test('with no kinds ever on it\'s today\'s text, the codes as they were typed', async () => {
   const project = await opened(SCREEN, { pipeColors: false });
   expect(project.codeKinds).toBe('');
-  const width = project.cols;
-  expect((await exported(project)).text).toBe(SCREEN.split('\n').slice(0, 3).map((row) => `${row.padEnd(width)}\n`).join(''));
+  const width = project.cols, today = SCREEN.split('\n').slice(0, 3).map((row) => `${row.padEnd(width)}\n`).join('');
+  const { type, text, bytes } = await exported(project);
+  expect(text).toBe(today);
+  expect(type).toBe('text/plain;charset=utf-8');
+  expect(bytes).toEqual(Uint8Array.from(today, (c) => c.charCodeAt(0))); // all ASCII, a byte each
 });
 
 test('with the palette no longer CGA no chips are written', async () => {
