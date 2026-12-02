@@ -31,12 +31,12 @@ export async function importScript(text) {
 const shape = (field) => new ManifestError('scriptShape', { field });
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 // A name's or a choice's words (manifest.js readWords): plain text, 1 to 40 characters, or such words by language at
-// level 3. Words by language below it are refused as badField at the field (at); anything else that isn't good words
-// isn't the shape, at refused (the field, or for an option the whole option, as it always was).
+// level 3. Words by language below it are refused at the field itself (at), as a field of a later level is; anything
+// else that isn't good words is refused at `refused` (the field, or for an option the whole option, as it always was).
 const words = (value, at, level, refused = at) => {
   const read = readWords(value, { most: MOST_NAME, level });
   if (read !== null) return read;
-  throw isObject(value) && level < WORDS_LEVEL ? new ManifestError('badField', { field: at }) : shape(refused);
+  throw shape(isObject(value) && level < WORDS_LEVEL ? at : refused);
 };
 const num = (value) => typeof value === 'number' && Number.isFinite(value);
 
@@ -329,7 +329,7 @@ function readFormat(raw, index, level) {
 
 // A script's default export read into frozen parts: { solvers, brushes, shapes, filters, formats }, each possibly empty,
 // never all. `level` is the manifest's: a list or field of a later level is a field this one doesn't know, and words by
-// language below level 3 are refused at their field (badField).
+// language below level 3 are refused at their field.
 export function readScript(namespace, level = API_LEVEL) {
   const exported = guarded('default', () => {
     const value = namespace?.default;

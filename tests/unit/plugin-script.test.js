@@ -328,13 +328,12 @@ describe('readScript: formats', () => {
 });
 
 // Words by language (level 3): every name, an option's name and a choice's words may be an object of language tags to
-// words, the first the fallback, kept frozen; below level 3 each is refused at its own field (badField), as a manifest's
-// are. Each language's words keep the field's own rules.
+// words, the first the fallback, kept frozen; below level 3 each is refused at its own field, in the script's words
+// (scriptShape) as any field of a script is. Each language's words keep the field's own rules.
 describe('readScript: words by language', () => {
   const W = { en: 'Smear', fr: 'Étaler' };
   const choice = (words) => ({ id: 'mode', kind: 'choice', name: 'Mode', choices: ['Soft', words], default: 0 });
   const named = (words) => ({ id: 'width', kind: 'slider', name: words, min: 1, max: 9, step: 1, default: 3 });
-  const bad = (field) => expect.objectContaining({ code: 'badField', detail: { field } });
   const cases = [
     ['solvers', { ...OUTLINE_LIKE, name: W }, (s) => s.solvers[0].name, 'solvers[0].name'],
     ['solvers', { ...OUTLINE_LIKE, options: [named(W)] }, (s) => s.solvers[0].options[0].name, 'solvers[0].options[0].name'],
@@ -355,7 +354,7 @@ describe('readScript: words by language', () => {
   });
 
   it.each(cases.filter(([kind]) => kind !== 'formats'))('refuses %s words at level 2 at the field (%#)', (kind, item, _, field) => {
-    expect(() => readScript({ default: { [kind]: [item] } }, 2)).toThrow(bad(field));
+    expect(() => readScript({ default: { [kind]: [item] } }, 2)).toThrow(shape(field));
   });
 
   it('refuses words by language that break the field\'s rules as any bad name is', () => {

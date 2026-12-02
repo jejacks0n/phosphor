@@ -4,7 +4,7 @@
 import { test, expect, afterEach, onTestFinished } from 'vitest';
 import { page } from 'vitest/browser';
 import { createApp, nextTick } from 'vue';
-import { i18n } from '@/i18n';
+import { i18n, locale } from '@/i18n';
 import { createTestApp, settle } from '../support/app.js';
 import { readScript } from '@/plugins/script';
 import { unregisterScript, failSolver } from '@/plugins/solvers';
@@ -12,6 +12,7 @@ import { usePluginStore } from '@/store/PluginStore';
 import { useRoomStore } from '@/store/RoomStore';
 import { onSolver as onSolverIn } from '../support/pluginSolvers.js';
 import ControlPanel from '@/components/ControlPanel.vue';
+import SolverOptions from '@/components/SolverOptions.vue';
 import LayersList from '@/components/LayersList.vue';
 
 let apps = [];
@@ -231,4 +232,28 @@ test('the layer\'s row shows the stand-in warning', async () => {
   await expect.element(page.getByRole('img', { name: 'Midnight isn\'t installed. Showing By shape.' })).toBeVisible();
   expect(host.querySelector('li[data-id="base"] .stand-in')).toBe(null);
   expect(host.querySelector('li[data-id="edit"] button.pick').textContent.trim()).toBe('Layer 1'); // the name stays the name
+});
+
+// Words by language: every option's words are shown in the app's language, a color in a slider's slot too (its label
+// and title), changing with the language.
+test('a slider\'s color in its slot is named in the app\'s language', async () => {
+  onTestFinished(() => { locale.value = 'en'; });
+  const [def] = readScript({ default: { filters: [{
+    id: 'tint', name: 'Tint', passes: ['return pixel(vec2(0.0));'], options: [
+      { id: 'amount', kind: 'slider', name: { en: 'Amount', fr: 'Quantité' }, min: 0, max: 1, step: 0.5, default: 0 },
+      { id: 'tint', kind: 'color', name: { en: 'Tint', fr: 'Teinte' }, default: '#ffffff' },
+    ],
+  }] } }, 3).filters;
+  const host = document.createElement('div');
+  document.body.append(host);
+  const app = createApp(SolverOptions, { options: def.options, values: { amount: 0, tint: '#ffffff' } }).use(i18n);
+  app.mount(host);
+  apps.push({ app, host });
+  await nextTick();
+  const color = host.querySelector('input[type=color]');
+  expect([color.getAttribute('aria-label'), color.title]).toEqual(['Tint', 'Tint']);
+  locale.value = 'fr';
+  await nextTick();
+  expect([color.getAttribute('aria-label'), color.title]).toEqual(['Teinte', 'Teinte']);
+  expect(host.textContent).toContain('Quantité');
 });

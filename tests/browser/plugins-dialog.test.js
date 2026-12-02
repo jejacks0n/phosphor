@@ -144,9 +144,10 @@ test('a manifest\'s words are shown as text', async () => {
   expect(dialog.querySelector('li').textContent).toContain('<b>bold</b>');
 });
 
-// Words by language (Review Focus 5): the dialog shows a plugin's words in the app's language while it's open, and
-// sorts by the name shown, both changing with the language without opening it again.
-test('a plugin\'s words follow the app\'s language while the dialog is open, and its rows sort by the name shown', async () => {
+// Words by language (Review Focus 5): the dialog shows a plugin's words in the app's language while it's open, changing
+// with it without opening it again. The plugins' order is by their first language's names, so it doesn't change: it's
+// the order formats are asked in and brushes take their places in.
+test('a plugin\'s words follow the app\'s language while the dialog is open, and the plugins keep their order', async () => {
   onTestFinished(() => { locale.value = 'en'; });
   const store = await mount();
   await installed(changed((m) => {
@@ -163,7 +164,8 @@ test('a plugin\'s words follow the app\'s language while the dialog is open, and
   await expect.element(page.getByRole('switch', { name: 'Midnight' })).toBeVisible();
   expect(theme()).toBe('Midnight');
   locale.value = 'fr';
-  await vi.waitFor(() => expect(rows()).toEqual(['Aube', 'Fog']));
+  await vi.waitFor(() => expect(rows()).toEqual(['Fog', 'Aube'])); // Aube would sort first, but the order stays
+  expect(store.plugins.map(({ id }) => id)).toEqual(['kim.fog', 'phosphor.midnight']);
   expect(dialogText()).toContain('Un thème sombre.');
   await expect.element(page.getByRole('switch', { name: 'Aube' })).toBeVisible();
   expect(theme()).toBe('Minuit'); // the footer's list of themes
