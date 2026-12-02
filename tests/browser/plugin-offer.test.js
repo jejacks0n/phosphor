@@ -168,6 +168,7 @@ test('a .msg with nothing installed asks to install Synchronet, in the Plugins d
   expect(question().textContent).toContain(t('plugins.official'));
   const go = [...document.querySelectorAll('button.choice')];
   expect(go.map((b) => b.querySelector('b').textContent.trim())).toEqual([t('plugins.offer.installGo')]);
+  expect(go[0].textContent).toContain(synchronet.description.en); // what it is, in its own words
   expect(go[0].textContent).toContain(t('plugins.install.addsOnlyScript'));
   expect(go[0].textContent).toContain(t('plugins.install.warning'));
   expect(question().querySelector('button.cancel').textContent.trim()).toBe(t('plugins.offer.notNow'));
@@ -212,7 +213,7 @@ test('a plugin that can\'t be turned on says why, and isn\'t asked about again',
   press(t('plugins.offer.enableGo'));
   await vi.waitFor(() => expect(plugins.problems[synchronet.id]).toBeTruthy(), PATIENT);
   await said(plugins.problems[synchronet.id]);
-  await new Promise((resolve) => setTimeout(resolve, 100));
+  await settle(useProjectStore(pinia)); // a file handed back would be asked about by now
   expect([question(), work.pluginOffer, work.artDrop, plugins.pluginState(synchronet.id)]).toEqual([null, null, null, 'off']);
 });
 
@@ -272,7 +273,6 @@ test('a second file while the question is up closes it and is handled itself (Re
   work.fileRequest = new File([new Uint8Array(8)], 'theme.sue');
   await said(cantOpen('theme.sue'));
   expect([question(), work.pluginOffer]).toEqual([null, null]);
-
 });
 
 test('a file that opens while the first is still being looked up: the first is never asked about (Review Focus 2)', async () => {
@@ -288,20 +288,58 @@ test('a file that opens while the first is still being looked up: the first is n
   await vi.waitFor(() => expect(project.image).toBeTruthy(), PATIENT);
   answer();
   await vi.waitFor(() => expect(plugins().market.status).toBe('ready'), PATIENT);
-  await new Promise((resolve) => setTimeout(resolve, 100));
-  expect([work.pluginOffer, question()]).toEqual([null, null]);
   await settle(project);
+  expect([work.pluginOffer, question()]).toEqual([null, null]);
+});
+
+test('a file that comes in while the install runs is the one handled: the first isn\'t opened over it', async () => {
+  let release;
+  const files = fetched.getMockImplementation();
+  fetched.mockImplementation((url) => (url.endsWith('/synchronet.js') ? new Promise((resolve) => { release = () => resolve(files(url)); }) : files(url)));
+  const { workspace: work, plugins, project } = await workspace();
+  choose(menu());
+  await asked();
+  press(t('plugins.offer.installGo'));
+  await vi.waitFor(() => expect(release).toBeTypeOf('function'), PATIENT); // the script asked for, not yet had
+  work.fileRequest = new File([new Uint8Array(8)], 'theme.sue');
+  await said(cantOpen('theme.sue'));
+  release();
+  await vi.waitFor(() => expect(plugins.pluginState(synchronet.id)).toBe('on'), PATIENT);
+  await settle(project); // menu.msg, handed back, would be read and asked about by now
+  expect([work.artDrop, question(), toastMessage.value]).toEqual([null, null, cantOpen('theme.sue')]);
+});
+
+test('several plugins open it: the question names them, a choice each saying where it\'s from, and that they aren\'t Phosphor\'s own', async () => {
+  const third = (repo, id, name) => listed({ repo, id, name, description: `${name} reads Ctrl-A.`, script: 'reader.js', phosphor: 3, opens: ['msg'] });
+  served['/plugins.json'] = listWith((entries) => [
+    ...entries.filter(({ manifest }) => manifest.id !== synchronet.id),
+    third('sam/msg-reader', 'sam.msgreader', 'Msg reader'),
+    third('kim/ctrl-a', 'kim.ctrla', 'Ctrl-A'),
+  ]);
+  const { workspace: work } = await workspace();
+  choose(menu());
+  await asked();
+  expect(work.pluginOffer.offer.entries.map(({ manifest }) => manifest.id)).toEqual(['kim.ctrla', 'sam.msgreader']);
+  expect(question().textContent).toContain(t('plugins.offer.install', { name: 'Ctrl-A or Msg reader', file: 'menu.msg' }));
+  expect(question().textContent).toContain(t('plugins.offer.notOfficial'));
+  const go = [...document.querySelectorAll('button.choice')];
+  expect(go.map((b) => b.querySelector('b').textContent.trim())).toEqual(['Ctrl-A', 'Msg reader']);
+  for (const [button, repo, name] of [[go[0], 'kim/ctrl-a', 'Ctrl-A'], [go[1], 'sam/msg-reader', 'Msg reader']]) {
+    expect(button.textContent).toContain(`${name} reads Ctrl-A.`);
+    expect(button.textContent).toContain(t('plugins.market.from', { author: 'Sam Ortiz', source: repo }));
+    expect(button.textContent).toContain(t('plugins.install.warning'));
+  }
 });
 
 test('a mail program\'s .msg installs the plugin, then says its refusal once (Review Focus 3)', async () => {
-  const { workspace: work, plugins } = await workspace();
+  const { workspace: work, plugins, project } = await workspace();
   const toasts = [];
   const stop = (await import('vue')).watch(toastMessage, (words) => words && toasts.push(words));
   choose(mail());
   await asked();
   press(t('plugins.offer.installGo'));
   await said('mail.msg is a mail message, not a Synchronet file.');
-  await new Promise((resolve) => setTimeout(resolve, 100));
+  await settle(project); // a second read of it would be said by now
   stop();
   expect(toasts).toEqual(['mail.msg is a mail message, not a Synchronet file.']);
   expect(plugins.pluginState(synchronet.id)).toBe('on');
