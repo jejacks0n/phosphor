@@ -79,7 +79,8 @@ export function readArtFile(bytes, name, knownBlocks, format) {
     begin?.(file);
   }
   const starts = new Set(read?.starts ?? []);
-  const startsHere = (i) => (read.text === 'cp437' ? starts.has(art[i]) : starts.has(items[i]?.length === 1 ? items[i].charCodeAt(0) : -1));
+  // Bytes when the file was decoded as CP437 (one item a byte), whatever the format's text; characters when as UTF-8.
+  const startsHere = (i) => (cp437 ? starts.has(art[i]) : starts.has(items[i]?.length === 1 ? items[i].charCodeAt(0) : -1));
 
   const single = (item) => (item.length === 1 ? item.charCodeAt(0) : -1);
 

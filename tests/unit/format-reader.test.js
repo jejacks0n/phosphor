@@ -70,6 +70,15 @@ describe('a format reads through the terminal', () => {
     expect(art.cells[0].char).toBe('é');
   });
 
+  it("under 'either', starts are bytes when the file was read as CP437 and characters when it was read as UTF-8", () => {
+    const ats = [];
+    const over = { text: 'either', starts: [1], code: (file, at) => { ats.push(at); return at; } };
+    const cp437 = readArtFile(cp('a\x01b'), 'x.pip', undefined, PIPE(over)); // no UTF-8 sequence: CP437, byte 1 a ☺
+    const utf8 = readArtFile(new TextEncoder().encode('é\x01b'), 'x.pip', undefined, PIPE(over));
+    expect(ats).toEqual([1, 1]);
+    expect([cp437.text, utf8.text]).toEqual([false, true]);
+  });
+
   it('width 0 with no SAUCE reads to the widest line', () => {
     const art = read('abc\r\nd', { width: 0 });
     expect([art.cols, art.rows]).toEqual([3, 2]);
