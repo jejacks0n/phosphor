@@ -1021,9 +1021,11 @@ Phosphor writes the cells. For each, in order:
    record: DataType 1, the file type `sauce` names, the width, height, iCE flag and font as an `.ans`'s. Ctrl-A's `end`
    writes `^AZ` when `info.sauce` is true, so a board that doesn't know SAUCE stops before the record.
 
-`out` takes bytes: `out.bytes(...numbers)`, each 0 to 255, and `out.text(string)`, ASCII. `info` is
-`{ cols, rows, row, iceColors, sauce, options, language }`: the drawing's size, the row, whether iCE colors are on,
-whether SAUCE is being written, the person's values for `options` by id, and the language.
+Each call is a plain function, so `this` is undefined, as for a reader's: keep what they share in module-level
+helpers (Ctrl-A's `end` calls its `lineEnd` that way). `out` takes bytes: `out.bytes(...numbers)`, each 0 to 255, and
+`out.text(string)`, ASCII. `info` is `{ cols, rows, row, iceColors, sauce, options, language }`, frozen: the drawing's
+size, the row (0 for `start`, the row being written for `color`), whether iCE colors are on, whether SAUCE is being
+written, the person's values for `options` by id, and the language.
 
 Each character is written by `text`:
 

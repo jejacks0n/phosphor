@@ -75,6 +75,7 @@ export class CellWriter {
   #active = { fg: { hex: null }, bg: { hex: null }, blink: false, bold: false };
   #leadAsSpace = false;
   #format;
+  #base;
   #info;
   #out;
 
@@ -85,7 +86,8 @@ export class CellWriter {
       utf8 = format.text === 'utf8';
       colorMode = { cga: 'cga', vga: 'vga', any: 'none' }[format.colors];
       this.#out = outOf(this.output);
-      this.#info = Object.freeze({ ...info, row: 0 });
+      this.#base = info;
+      this.#atRow(0);
     }
     this.#utf8 = utf8;
     this.#colorMode = colorMode;
@@ -97,24 +99,33 @@ export class CellWriter {
     if (colorMode === 'cga' && !utf8 && iceColors && !format) this.output.pushAll(toBytes('\x1b[?33h'));
   }
 
-  // The colors that changed, as SGR numbers: a format says them its own way.
+  // What a format's calls are told: info, at the row being written.
+  #atRow(row) {
+    this.#info = Object.freeze({ ...this.#base, row });
+  }
+
+  // The colors that changed, as SGR numbers: a format says them its own way. A format's calls are plain functions:
+  // `this` is undefined, as for a reader's.
   sgr(...codes) {
-    if (this.#format) return this.#format.color(this.#out, codes, this.#info);
+    if (this.#format) return this.#format.color.call(undefined, this.#out, codes, this.#info);
     this.output.push(27, 91, ...toBytes(codes.join(';')), 109);
   }
 
-  // A format's start, the end of the row before `row`, and the end of the last.
+  // A format's start, the end of row `row` (the next is written after it), and the end of the last.
   start() {
-    this.#format.start?.(this.#out, this.#info);
+    this.#format.start?.call(undefined, this.#out, this.#info);
   }
 
   lineEnd(row) {
-    this.#format.lineEnd(this.#out, Object.freeze({ ...this.#info, row }));
+    this.#atRow(row);
+    this.#format.lineEnd.call(undefined, this.#out, this.#info);
+    this.#atRow(row + 1);
     this.forgetColors();
   }
 
   end(row) {
-    this.#format.end?.(this.#out, Object.freeze({ ...this.#info, row }));
+    this.#atRow(row);
+    this.#format.end?.call(undefined, this.#out, this.#info);
   }
 
   // After an SGR 0: the next cell says its colors in full.
