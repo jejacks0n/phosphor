@@ -42,9 +42,11 @@ test('two tabs: changing a setting in one leaves the other tab\'s document alone
 
 // A project named ART.PHOSPHOR (upper-case extension) opens: isProjectFile, in tests/unit/project-io.test.js.
 
-test('on a computer the file picker offers images, SVG files, .pho and .phosphor files and art files', async ({ page }) => {
+// .msg is the official Synchronet plugin's (its manifest's opens), offered so a fresh Phosphor can pick one and offer the
+// plugin.
+test('on a computer the file picker offers images, SVG files, .pho and .phosphor files, art files and what official plugins open', async ({ page }) => {
   await page.goto('/');
-  await expect(imageInput(page)).toHaveAttribute('accept', 'image/*,.svg,.pho,.phosphor,.ans,.utf8ans,.asc,.txt,.nfo,.diz,.xb,.bin');
+  await expect(imageInput(page)).toHaveAttribute('accept', 'image/*,.svg,.pho,.phosphor,.ans,.utf8ans,.asc,.txt,.nfo,.diz,.xb,.bin,.msg');
 });
 
 test.describe('on a phone', () => {
