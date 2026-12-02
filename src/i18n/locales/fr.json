@@ -1116,6 +1116,11 @@
     "smoothOffTitle": "Le texte lissé est désactivé (contours de pixels nets). Cliquez pour des caractères avec anticrénelage.",
     "smooth": "Lissé",
     "ice": "iCE",
+    "codes": "Codes",
+    "codesCount": "Codes {count}",
+    "codesNoneTitle": "Ce dessin n’a pas de codes. Cliquez pour les activer : un code tapé dans le dessin devient une pastille.",
+    "codesOnTitle": "Les codes sont affichés. Cliquez pour les masquer.",
+    "codesOffTitle": "Les codes sont masqués : le dessin tel que le voit un appelant. Cliquez pour les afficher.",
     "iceOnTitle": "Les couleurs iCE sont activées : fonds clairs. Cliquez pour les faire clignoter, comme sous DOS.",
     "iceOffTitle": "Les couleurs iCE sont désactivées : les fonds clairs clignotent, comme sous DOS. Cliquez pour des fonds clairs.",
     "insertTitle": "Mode insertion : la frappe pousse le reste de la ligne vers la droite, ses caractères et sa peinture (touche Inser, ou {key})",
@@ -1581,6 +1586,7 @@
     "reasons": {
       "noDrawing": "Aucun dessin ouvert",
       "noCursor": "Placez d’abord le curseur en Mode Édition",
+      "noCodes": "Ce dessin n’a pas de codes.",
       "noLinkedPlugins": "Aucun plugin n’a été choisi depuis un fichier ou un dossier",
       "notAnimated": "Activez Animer, avec plus d’une image",
       "baseLayer": "Pas sur le calque de base",
@@ -1717,7 +1723,9 @@
       "takeUnderWithChar": "Prendre les couleurs et le caractère de la cellule sous le pointeur, ou en Mode Édition ceux du curseur (PIXEL : la couleur du pixel, en arrière-plan)",
       "takeUnderWithCharMac": "Prendre les couleurs et le caractère de la cellule sous le pointeur, pas encore en Mode Édition sur un Mac (PIXEL : la couleur du pixel, en arrière-plan)",
       "flipCell": "Intervertir les couleurs de la cellule du curseur (style ANSI)",
-      "mirror": "Mode miroir : dessiner des deux côtés du zéro des règles"
+      "mirror": "Mode miroir : dessiner des deux côtés du zéro des règles",
+      "codes": "Afficher ou masquer les codes du dessin",
+      "codesOff": "Désactiver les codes de ce dessin"
     }
   },
   "social": {

@@ -6,6 +6,8 @@ import { SYNCHRONET, onSynchronet } from '../support/pluginSolvers.js';
 import { ownDatabase } from '../support/socialDatabase.js';
 import { ownHangMark } from '../support/ownHangMark.js';
 import { usePluginStore } from '@/store/PluginStore';
+import { hiddenCells } from '@/lib/codes.js';
+import { commandById, commandContext, runCommand } from '@/lib/commands';
 import { readProject, writeProject } from '@/document/projectIO.js';
 
 let pinia = null; // the test's, with Synchronet on: dropped after it, as the registry outlives a Pinia
@@ -112,4 +114,31 @@ test('a project file\'s codes are cleaned as it is read, and an older file witho
   await project.loadProject(await file(older));
   await settle(project);
   expect([project.codeKind, project.codes]).toEqual(['', {}]);
+});
+
+test('a drawing whose codes were never turned on shows @word@ as the text it is, hidden or not', async () => {
+  const { project, workspace } = await drawing();
+  type(project, 1, 0, '@AB@');
+  await settle(project);
+  workspace.codesShown = false;
+  expect(hiddenCells(project.cells, project.typedCodeList, project.cols)).toBe(project.cells);
+  project.setCodeKind('synchronet');
+  expect(hiddenCells(project.cells, project.typedCodeList, project.cols).slice(1, 5).map((c) => c.char).join('')).toBe('    ');
+  expect(project.cells.slice(1, 5).map((c) => c.char).join('')).toBe('@AB@');
+});
+
+test('the two keyless commands: codes.toggle turns codes on and shows, then hides; codes.off is one undo step', async () => {
+  const { project, workspace } = await drawing();
+  const ctx = () => commandContext(project, workspace);
+  expect(commandById('codes.off').available(ctx())).toBe('shortcuts.reasons.noCodes');
+  runCommand('codes.toggle', ctx());
+  expect([project.codeKind, workspace.codesShown]).toEqual(['synchronet', true]);
+  runCommand('codes.toggle', ctx());
+  expect([project.codeKind, workspace.codesShown]).toEqual(['synchronet', false]);
+  project.setCode(2, 0, '^A,');
+  expect(commandById('codes.off').available(ctx())).toBe(true);
+  runCommand('codes.off', ctx());
+  expect([project.codeKind, Object.keys(project.codes)]).toEqual(['', ['2,0']]);
+  project.undo();
+  expect(project.codeKind).toBe('synchronet');
 });

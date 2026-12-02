@@ -12,9 +12,11 @@ under Unreleased.
   screens of a Synchronet board. They open with their colors, through the same choices an `.ans` gets. Synchronet 1.1
   (plugin API level 4) keeps their pauses, delays, access codes and the rest with the drawing, hidden when it opens, and
   a note says how many, with a button that shows them. Open as an image and Add to this drawing bring none, and the note
-  says so. Export has Synchronet Ctrl-A, a drawing in the 16 CGA
-  colors written as a Synchronet board's own screens are, as a `.msg` or an `.asc`, picked where the Export dialog
-  shows the extension, with SAUCE if wanted. Its words are in English and French.
+  says so. Export has Synchronet Ctrl-A, a drawing in the 16 CGA colors written as a Synchronet board's own screens
+  are, as a `.msg` or an `.asc`, picked where the Export dialog shows the extension, with SAUCE if wanted. Its words
+  are in English and French.
+- A Codes button in the ANSI tab's status bar turns a drawing's codes on, then hides them, so the art shows as a caller
+  sees it, or shows them. The Command List has both, and a command that turns them off for the drawing.
 - A file the official plugins open, a `.msg` for one, is offered by File > Open, the desktop app's Open With and the
   installed web app's file handlers with no plugin installed. Opening a file Phosphor can't read when a plugin can
   asks first: to install the plugin from the Marketplace and open the file (Phosphor's own plugins before anyone

@@ -1,7 +1,7 @@
 // Synchronet's codes as plain text: caret notation, splitting a run, typed codes and the map of what's where.
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { bytesOfCaret, caretOf, countAll, countCodes, movedCode, splitCodes, typedCodes, typedCodesIn, withCode } from '../../src/lib/codes.js';
+import { bytesOfCaret, caretOf, countAll, countCodes, hiddenCells, movedCode, splitCodes, typedCodes, typedCodesIn, withCode } from '../../src/lib/codes.js';
 
 const b = (text) => Uint8Array.from(text, (c) => c.charCodeAt(0));
 
@@ -43,4 +43,14 @@ test('the map is replaced on a change and is itself when nothing changes', () =>
   assert.deepEqual(movedCode(two, { col: 3, row: 1 }, { col: 0, row: 0 }), { '0,0': { text: '^A,' }, '5,2': { text: '^AP' } });
   assert.equal(movedCode(two, { col: 7, row: 7 }, { col: 0, row: 0 }), two);
   assert.equal(movedCode(two, { col: 3, row: 1 }, { col: 3, row: 1 }), two);
+});
+
+test('hidden, a typed code\'s cells are spaces on their own backgrounds, and nothing else changes', () => {
+  const cells = Array.from('a@X@b', (char, i) => ({ char, fg: { hex: '#fff' }, bg: { hex: i === 2 ? '#00a' : '#000' } }));
+  const hidden = hiddenCells(cells, [{ col: 1, row: 0, length: 3 }], 5);
+  assert.deepEqual(hidden.map((c) => c.char).join(''), 'a   b');
+  assert.equal(hidden[2].bg, cells[2].bg);
+  assert.equal(hidden[0], cells[0]);
+  assert.equal(cells[1].char, '@'); // the cells given are untouched
+  assert.equal(hiddenCells(cells, [], 5), cells);
 });

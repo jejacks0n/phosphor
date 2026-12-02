@@ -79,6 +79,20 @@ export function typedCodesIn(cells, cols) {
   return found;
 }
 
+// A copy of the cells with each typed code's cells blanked to a space on its own colors: the art as a caller sees it.
+// The array itself when there's nothing to blank.
+export function hiddenCells(cells, typed, cols) {
+  if (!typed.length) return cells;
+  const out = cells.slice();
+  for (const { col, row, length } of typed) {
+    for (let c = col; c < col + length; c++) {
+      const i = row * cols + c;
+      if (out[i]) out[i] = { ...out[i], char: ' ' };
+    }
+  }
+  return out;
+}
+
 export const placeKey = (col, row) => `${col},${row}`;
 
 // The map with a place's record set, or gone when its text is ''; itself when nothing changes.

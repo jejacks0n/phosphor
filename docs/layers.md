@@ -1323,12 +1323,21 @@ the cursor, as one undo step, without leaving Edit Mode.
   you're on. Then it follows the tool: Edit Mode shows the cell under the cursor, Select the selection's size and place,
   and the Eyedropper its last pick and where each color came from. On the right it shows that Space pans, and while you
   hold Alt (Option on a Mac) or Shift, what that key does with the tool, then its buttons: the zoom (away from 100%),
-  **Overwrite**, **Insert** or **Partial** in Edit Mode, **Canvas** or **DOM**, **iCE** in a 16-color drawing ([iCE colors](characters.md#ice-colors)), and **Smooth**. When the view is too narrow for all
+  **Overwrite**, **Insert** or **Partial** in Edit Mode, **Canvas** or **DOM**, **Codes**, **iCE** in a 16-color drawing ([iCE colors](characters.md#ice-colors)), and **Smooth**. When the view is too narrow for all
   of it, the FG and BG hex codes go first (hover a swatch for its code), so the buttons stay whole; then the readout
   wraps onto another line a part at a time (Col and Row, Char, FG, BG), so nothing in it is cut off, and only the
   buttons scroll sideways, faded at the edge while there are more, with the mouse wheel too. The readout keeps room for its largest
   numbers, so moving the cursor doesn't change how it wraps. A long layer name is cut short; hover it for the whole
   name.
+- **Codes**: The status bar's **Codes** button is for a Synchronet drawing's codes, the ones a board reads (colors
+  aside) that a drawing can't hold as cells: a file opened as Synchronet Ctrl-A keeps them, and a code typed in the art,
+  like `@ALIAS@`, counts as one. On a drawing with none it reads **Codes**; a click turns them on for the drawing, as
+  one undo step, and shows them. Once it has codes it reads **Codes** and how many it holds, and a click hides them or
+  shows them again. **Hidden** is how a drawing opens, and it shows the art as a caller sees it: each code typed in the
+  art is drawn as spaces, on its own background. Hiding changes what the ANSI tab draws and nothing else: not the
+  drawing's cells, an export or another tab. Showing and hiding is each person's own; in a room only the host turns
+  codes on. The **Command List** has **Show or hide the drawing's codes** and **Turn off codes for this drawing**, which
+  puts the drawing back as one with no codes and keeps what it held, so turning them on again brings them back.
 - **Zoom** (**Z**): The ANSI view zooms from 25% of its cells' size to 800% (100% is the font at its size), with
   Ctrl+wheel (a trackpad pinch), a pinch on a touch screen, or the Zoom tool. With the Zoom tool, a click (a tap) zooms
   in one step around the point clicked and **Alt**-click (**Option**-click on a Mac) zooms out one, the steps being the
@@ -1587,7 +1596,7 @@ list, and opens either when clicked; it shows only with a mouse or trackpad, whe
     [Saving and Exporting](characters.md#saving-and-exporting)), **Versions**, **Export…** and each format on its own (**Export .ans**,
     **Export .png**, **Export .gif**…, which open Export on that format), **Layers**, **Social**, **Plugins…**,
     **Reload plugins** (each plugin you picked from a file or folder, read again) and **Reload with Plugins Off**.
-  - **The drawing**: **Bake**, **Flatten**, **Merge down** (into the base it asks how, **Blend into source image**
+  - **The drawing**: **Show or hide the drawing's codes**, **Turn off codes for this drawing**, **Bake**, **Flatten**, **Merge down** (into the base it asks how, **Blend into source image**
     among the choices), **Dimensions** (the cursor in the field, its number picked), **Animate** (on or off) and
     **Manage fonts**.
   - **Layers**, on the picked one: **Layer: Rename**, **Layer: Duplicate**, **Layer: Delete**, **Layer: Hide** or

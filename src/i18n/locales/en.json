@@ -1116,6 +1116,11 @@
     "smoothOffTitle": "Smooth text is off (sharp pixel edges). Click for anti-aliased characters.",
     "smooth": "Smooth",
     "ice": "iCE",
+    "codes": "Codes",
+    "codesCount": "Codes {count}",
+    "codesNoneTitle": "This drawing has no codes. Click to turn them on: a code typed in the art becomes a chip.",
+    "codesOnTitle": "Codes are shown. Click to hide them.",
+    "codesOffTitle": "Codes are hidden: the art as a caller sees it. Click to show them.",
     "iceOnTitle": "iCE colors is on: bright backgrounds. Click to make them blink, as on DOS.",
     "iceOffTitle": "iCE colors is off: bright backgrounds blink, as on DOS. Click for bright backgrounds.",
     "insertTitle": "Insert mode: typing pushes the rest of the row right, its characters and its paint (Insert key, or {key})",
@@ -1581,6 +1586,7 @@
     "reasons": {
       "noDrawing": "No drawing open",
       "noCursor": "Place the cursor in Edit Mode first",
+      "noCodes": "This drawing has no codes.",
       "noLinkedPlugins": "No plugin was picked from a file or folder",
       "notAnimated": "Turn on Animate, with more than one frame",
       "baseLayer": "Not on the base layer",
@@ -1717,7 +1723,9 @@
       "takeUnderWithChar": "Take the colors and the character of the cell under the pointer, or in Edit Mode the cursor's (PIXEL: the pixel's color, as the background)",
       "takeUnderWithCharMac": "Take the colors and the character of the cell under the pointer, not yet in Edit Mode on a Mac (PIXEL: the pixel's color, as the background)",
       "flipCell": "Swap the cursor cell's colors (ANSI art style)",
-      "mirror": "Mirror mode on or off: draw on both sides of the rulers' zeros"
+      "mirror": "Mirror mode on or off: draw on both sides of the rulers' zeros",
+      "codes": "Show or hide the drawing's codes",
+      "codesOff": "Turn off codes for this drawing"
     }
   },
   "social": {
