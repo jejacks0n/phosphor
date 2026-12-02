@@ -1334,7 +1334,8 @@ the cursor, as one undo step, without leaving Edit Mode.
   like `@ALIAS@`, counts as one. On a drawing with none it reads **Codes**; a click turns them on for the drawing, as
   one undo step, and shows them. Once it has codes it reads **Codes** and how many it holds, and a click hides them or
   shows them again. **Hidden** is how a drawing opens, and it shows the art as a caller sees it: each code typed in the
-  art is drawn as spaces, on its own background. Hiding changes what the ANSI tab draws and nothing else: not the
+  art is drawn as spaces, on its own background. **Shown**, each code is a chip holding its own text (`^A` standing for the Ctrl-A byte): a code typed in the
+  art lies over its own cells, and any other code sits above the cell it comes before (below, on the top row). Hiding changes what the ANSI tab draws and nothing else: not the
   drawing's cells, an export or another tab. Showing and hiding is each person's own; in a room only the host turns
   codes on. The **Command List** has **Show or hide the drawing's codes** and **Turn off codes for this drawing**, which
   puts the drawing back as one with no codes and keeps what it held, so turning them on again brings them back.

@@ -11,6 +11,7 @@ import { hiddenCells, typedCodesIn } from '@/lib/codes';
 import CellCanvas, { gridYAt } from '@/lib/CellCanvas';
 import { viewWindow, viewIn, wholeCellsIn, scrollToCell } from '@/lib/viewWindow';
 import { maskShown } from '@/lib/selectionMask';
+import CodeChips from '@/components/CodeChips.vue';
 import WandOverlay from '@/components/WandOverlay.vue';
 import { clampViewZoom, dragViewZoom } from '@/lib/zoom';
 import { fitColumns } from '@/lib/DrawnWidth';
@@ -450,6 +451,7 @@ onBeforeUnmount(() => {
           spellcheck="false"
           :aria-label="t('tools.text.canvasInputAria')"
       ></textarea>
+      <CodeChips v-if="metrics" v-show="props.view === 'output'" :typed="shownTyped" :cell="{ width: metrics.cellWidth, height: metrics.lineHeight }" :place="(col, row) => cellOrigin(metrics, col, row)" :coords-at="coordsAt"/>
       <WandOverlay v-if="wand && props.view === 'output'" :wand="wand" :unit="cellUnit" :display="displayRef" :tint="workspaceStore.activeTool === 'wand'"/>
       <template v-if="selectionBox && props.view === 'output'">
         <div class="marquee" :style="selectionBox.marquee"></div>
