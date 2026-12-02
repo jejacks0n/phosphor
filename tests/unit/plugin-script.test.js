@@ -1,6 +1,8 @@
 // A script's default export read into checked, frozen solvers.
 import { describe, expect, it } from 'vitest';
 import { readScript, readOutlines } from '@/plugins/script';
+import { t } from '@/i18n';
+import { readFileSync } from 'node:fs';
 
 const OUTLINE_LIKE = {
   id: 'outlines', name: 'Outlines', styles: ['ansi', 'ascii'], reach: 1, chars: '/\\-|',
@@ -305,6 +307,15 @@ describe('readScript: formats', () => {
     [{ options: Array.from({ length: 13 }, (_, i) => ({ ...CHECKBOX, id: `o${i}` })) }, 'options'],
     [{ options: [CHECKBOX, CHECKBOX] }, 'options'], [{ margin: 1 }, 'margin'],
   ])('refuses a writer with %o at write.%s', (change, field) => expect(() => withWrite(change)).toThrow(shape(`formats[0].write.${field}`)));
+
+  it("a format's cannot with a wide character is refused in words that name no solver, in English and French", () => {
+    let refused = null;
+    try { withWrite({ cannot: 'a中' }); } catch (error) { refused = error; }
+    expect(refused).toMatchObject({ code: 'badChar', detail: { char: '中' } });
+    expect(t(`plugins.errors.${refused.code}`, refused.detail)).not.toMatch(/solver/i);
+    const fr = JSON.parse(readFileSync(new URL('../../src/i18n/locales/fr.json', import.meta.url), 'utf8'));
+    expect(fr.plugins.errors.badChar).not.toMatch(/solveur/i);
+  });
 
   it('takes 32 chars, 8 bytes a char and 32 characters that cannot be written', () => {
     const thirtyTwo = Object.fromEntries(Array.from({ length: 32 }, (_, i) => [String.fromCharCode(0x41 + i), [i]]));

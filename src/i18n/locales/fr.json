@@ -2509,7 +2509,7 @@
       "scriptLoad": "Le script du plugin n'a pas pu être chargé : {message}",
       "scriptShape": "Le script du plugin a un problème à « {field} ».",
       "twoSolvers": "Le script du plugin a deux solveurs avec l'id « {id} ».",
-      "badChar": "Les caractères d'un solveur incluent « {char} », qu'un solveur ne peut pas dessiner.",
+      "badChar": "Le script du plugin compte « {char} » parmi ses caractères, ce qu'une cellule ne peut pas contenir à elle seule.",
       "hung": "{name} a empêché Phosphor de répondre la dernière fois, il est donc désactivé.",
       "shaderOff": "Le shader de {name} est désactivé pour cette visite : {message}",
       "filterShader": "Le filtre de {name} n'a pas été construit : {log}",
