@@ -25,6 +25,7 @@ import { hashCell, hashPixel, pack } from '@/document/changes.js';
 import { isCharPin, withoutPins } from '@/document/baseRecords.js';
 import { cellKey, isFrozen } from '@/document/editCells.js';
 import { goodCodeText } from '@/lib/codeCheck.js';
+import { colorMap, colorText } from '@/lib/colorCodes.js';
 import { plainActions } from '@/store/project/combineActions.js';
 import { useWorkspaceStore } from '@/store/WorkspaceStore.js';
 import { t } from '@/i18n';
@@ -280,22 +281,40 @@ export function forgetPastEdge(project) {
   project._pastEdge = { at: project._pastEdge.at, rows: new Map([...rows].filter(([name]) => !name.startsWith(mine))) };
 }
 
-// A kept code follows the cell it comes before when an edit shifts the cells of the layer in use (docs/layers.md, Codes):
-// move(codes, own, good) is the map after (src/lib/codes.js), own whether that layer has a cell of its own at a place
-// (by default any entry, on the base a pin), asked before its cells move, and good the check a joined text must pass.
-// Part of the open edit, which keeps the map as it was before its first change (stroke.codes, as pastEdge keeps its
-// memory), for its step to put back (commitEdit). Not for an artist (the list is the host's, and changes under an open
-// edit as it's heard), nor inside an art layer, whose drawing isn't the canvas.
-export function followCodes(project, move, own) {
-  const { codes } = project;
-  if (project._sharing?.role === 'artist' || project._artInside || !Object.keys(codes).length) return;
-  const cells = onBottom(project) ? project.baseRecords.pins : project.editCells;
-  const next = move(codes, own ?? ((col, row) => cells.has(cellKey(col, row))), goodCodeText);
-  if (next === codes) return;
-  project.beginEdit();
+// The settings an open edit can change along with its cells: the kept codes and the color list a shift carries
+// (followCodes), and the kinds turned on inside it (keepKindOn). The edit keeps each as it was before its first change
+// (stroke[key], as pastEdge keeps its memory), for its step to put back (commitEdit), and cancelEdit puts it back.
+export const CARRIED = ['codes', 'colorCodes', 'codeKinds'];
+
+// Before key changes inside the open edit (one opened if none is): its value as it was, the first time.
+export function carry(project, key) {
+  if (!project._stroke) project.beginEdit();
   const stroke = project._stroke;
-  if (stroke && stroke.codes === undefined) stroke.codes = codes;
-  project.codes = next;
+  if (stroke && stroke[key] === undefined) stroke[key] = project[key];
+}
+
+// A kept code, and a color in the color list, follows the cell it comes before when an edit shifts the cells of the
+// layer in use (docs/layers.md, Codes): move(codes, own, good) is the map after (src/lib/codes.js), own whether that
+// layer has a cell of its own at a place (by default any entry, on the base a pin), asked before its cells move, and
+// good the check a joined text must pass (a color list's joins are always pipe colors). Part of the open edit (carry).
+// Not for an artist (the lists are the host's, and change under an open edit as they're heard), nor inside an art
+// layer, whose drawing isn't the canvas.
+export function followCodes(project, move, own) {
+  if (project._sharing?.role === 'artist' || project._artInside) return;
+  const cells = onBottom(project) ? project.baseRecords.pins : project.editCells;
+  const owns = own ?? ((col, row) => cells.has(cellKey(col, row)));
+  const { codes } = project, colors = colorMap(project.colorCodes);
+  const next = move(codes, owns, goodCodeText), nextColors = move(colors, owns);
+  if (next === codes && nextColors === colors) return;
+  project.beginEdit();
+  if (next !== codes) {
+    carry(project, 'codes');
+    project.codes = next;
+  }
+  if (nextColors !== colors) {
+    carry(project, 'colorCodes');
+    project.colorCodes = colorText(nextColors);
+  }
 }
 
 // The moves a line or column step makes on the picked layer, a line (axis 'row') or column ('col') put in at at (delta 1)

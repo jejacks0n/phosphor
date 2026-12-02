@@ -1,11 +1,12 @@
-// The drawing's codes (src/lib/codes.js) as undo steps: which kinds are on (setCodeKinds), and a kept record set,
-// changed, removed (setCode) or moved onto another place (moveCode). The map is replaced on every change, never changed
-// in place. In a room only the host does these.
+// The drawing's codes (src/lib/codes.js) as undo steps: which kinds are on (setCodeKinds, keepKindOn), and a kept
+// record set, changed, removed (setCode) or moved onto another place (moveCode). The map is replaced on every change,
+// never changed in place. In a room only the host does these.
 import { charRowsOf } from '@/lib/Cells.js';
 import { goodCodeText } from '@/lib/codeCheck.js';
 import { MOST_CODES_JSON, cleanKinds, codesSize, movedCode, placeKey, withCode, withKinds } from '@/lib/codes.js';
 import { typedCodeOk } from '@/plugins/formats.js';
 import { usePluginStore } from '@/store/PluginStore.js';
+import { carry } from '@/store/project/shared.js';
 
 // Whether a record may be at a place: on the grid, or at the end of the screen (column 0 of the line past the last)
 // where one is already, so it can be edited and never made.
@@ -29,16 +30,26 @@ function putCodes(project, next, kinds = project.codeKinds) {
 }
 
 export const codeActions = {
-  // The kinds on, their ids a space apart (cleaned: '' for none), one undo step. With no drawing yet they're the next
-  // one's, with nothing to undo.
+  // The kinds on, their ids a space apart (cleaned: '' for none), one undo step, after the open edit's (which ends as
+  // it left them when it carried the kinds: keepKindOn). With no drawing yet they're the next one's, with nothing to undo.
   setCodeKinds(kinds) {
     const next = cleanKinds(kinds);
     if (this.codeKinds === next) return;
+    if (this.image) this.commitPending();
     const before = this.codeKinds;
     this.codeKinds = next;
     if (!this.image) return;
-    this.commitPending();
     this.pushEdit({ settingsOnly: true, undo: () => { this.codeKinds = before; }, redo: () => { this.codeKinds = next; } });
+  },
+
+  // A kind turned on, if it isn't. With an edit open it's part of that edit, its undo takes it back (shared.js: carry);
+  // with none, or inside an art layer (whose step keeps no settings: commitArt), a step of its own (setCodeKinds).
+  keepKindOn(id) {
+    const next = withKinds(this.codeKinds, [id], true);
+    if (next === this.codeKinds) return;
+    if (!this._stroke || this._artInside) return this.setCodeKinds(next);
+    carry(this, 'codeKinds');
+    this.codeKinds = next;
   },
 
   // A place's record set, changed, or with '' removed, as a person types it: true, or why not ('place', 'refused',

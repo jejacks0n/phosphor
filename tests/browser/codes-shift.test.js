@@ -1,12 +1,14 @@
-// A drawing's kept codes follow the cells they come before when an edit shifts them (src/lib/codes.js: rowShifted,
-// linesMoved, cropped), inside that edit's undo step: Insert typing, Backspace, lines inserted and deleted, Crop. The
-// official Synchronet plugin is on, as a code set is asked of it and a .msg opened through it.
+// A drawing's kept codes and its color list follow the cells they come before when an edit shifts them (src/lib/codes.js:
+// rowShifted, linesMoved, cropped), inside that edit's undo step: Insert typing, Backspace, lines inserted and deleted,
+// Crop. A kind turned on inside an edit (keepKindOn) is in its step too. The official Synchronet plugin is on, as a code
+// set is asked of it and a .msg opened through it.
 import { test, expect, afterEach, vi } from 'vitest';
 import { createTestApp } from '../support/app.js';
 import { SYNCHRONET, onSynchronet } from '../support/pluginSolvers.js';
 import { ownDatabase } from '../support/socialDatabase.js';
 import { ownHangMark } from '../support/ownHangMark.js';
 import { usePluginStore } from '@/store/PluginStore';
+import { readArtFile } from '@/lib/ArtFile';
 
 let pinia = null;
 afterEach(() => {
@@ -15,13 +17,18 @@ afterEach(() => {
   vi.restoreAllMocks(); // ownHangMark's
 });
 
-async function drawing() {
+// An app with Synchronet on.
+async function synchronetApp() {
   await ownDatabase('phosphor-plugins', 'codes-shift')(); // before any store is made
   ownHangMark('codes-shift');
   const made = await createTestApp();
   ({ pinia } = made);
   await onSynchronet({ pinia });
-  const { project, workspace } = made;
+  return made;
+}
+
+async function drawing() {
+  const { project, workspace } = await synchronetApp();
   await project.setBlankCanvas({ withLayer: true, cols: 12, rows: 6 }); // 6 grid rows are 3 lines
   return { project, workspace };
 }
@@ -159,6 +166,153 @@ test('a code on a cell a shift leaves in place stays with it: Delete in Overwrit
   expect(project._stroke.codes).toBeUndefined();
   project.commitEdit();
   expect(project.codes).toEqual({ '1,0': { text: '^AP' }, '4,0': { text: '^A,' } });
+});
+
+// The color list (src/lib/colorCodes.js) follows the same shifts, in the same undo step. A hand-written screen read
+// for its pipe colors and opened with Edit artwork, so every cell of its grid, blanks too, is the layer's.
+async function piped(text, { layer = 'edit', name = 'screen.asc' } = {}) {
+  const { project, workspace } = await synchronetApp();
+  const file = new File([Uint8Array.from(text, (c) => c.charCodeAt(0))], name);
+  const art = readArtFile(new Uint8Array(await file.arrayBuffer()), name, undefined, null, { pipeColors: true });
+  await project.openArtFile(file, { layer, art, kinds: 'pipeColors' });
+  return { project, workspace };
+}
+const row = (project, at) => Array.from({ length: project.cols }, (_, col) => project.editCellAt(col, at)?.char ?? ' ').join('');
+
+test('typing in Insert mode moves the color chips after the cursor, and undo and redo put them back each time', async () => {
+  const { project } = await piped('ab|04cdefgh|02ij  \nklm|01n');
+  expect([project.colorCodes, project.cols, project.codes]).toEqual(['2,0|04 8,0|02 3,1|01', 12, {}]);
+  project.typeAt(5, 0, 'x', { fg: '#aaaaaa' }, { mode: 'insert' });
+  project.commitEdit();
+  expect(row(project, 0)).toBe('abcdexfghij ');
+  expect(project.colorCodes).toBe('2,0|04 9,0|02 3,1|01');
+  project.undo();
+  expect(project.colorCodes).toBe('2,0|04 8,0|02 3,1|01');
+  project.redo();
+  expect(project.colorCodes).toBe('2,0|04 9,0|02 3,1|01');
+  project.undo();
+  expect(project.colorCodes).toBe('2,0|04 8,0|02 3,1|01');
+});
+
+test('a chip after a row\'s text goes with the text', async () => {
+  const { project } = await piped('AB|07    \nCDEFGH');
+  expect([project.colorCodes, project.cols]).toEqual(['2,0|07', 6]);
+  project.typeAt(0, 0, 'x', { fg: '#aaaaaa' }, { mode: 'insert' });
+  project.commitEdit();
+  expect(project.colorCodes).toBe('3,0|07');
+});
+
+test('a color pushed past the last column goes to the next row\'s start, ahead of what\'s there', async () => {
+  const { project } = await piped('abcde|04f\n|02ghijkl');
+  expect([project.colorCodes, project.cols]).toEqual(['5,0|04 0,1|02', 6]);
+  project.typeAt(0, 0, 'x', { fg: '#aaaaaa' }, { mode: 'insert' });
+  project.commitEdit();
+  expect(project.colorCodes).toBe('0,1|04|02');
+  project.undo();
+  expect(project.colorCodes).toBe('5,0|04 0,1|02');
+});
+
+test('a line put in above moves both lists down, and taking it out brings them back', async () => {
+  const { project } = await piped('ab|04cd\nef|02gh\nij\nkl');
+  expect(project.colorCodes).toBe('2,0|04 2,1|02');
+  project.setCode(3, 0, '^A,');
+  expect(project.insertLine(0)).toBe(true);
+  expect([project.colorCodes, project.codes]).toEqual(['2,1|04 2,2|02', { '3,1': { text: '^A,' } }]);
+  expect(project.deleteLine(0)).toBe(true);
+  expect([project.colorCodes, project.codes]).toEqual(['2,0|04 2,1|02', { '3,0': { text: '^A,' } }]);
+  project.undo();
+  expect([project.colorCodes, project.codes]).toEqual(['2,1|04 2,2|02', { '3,1': { text: '^A,' } }]);
+  project.undo();
+  expect([project.colorCodes, project.codes]).toEqual(['2,0|04 2,1|02', { '3,0': { text: '^A,' } }]);
+  project.redo();
+  expect([project.colorCodes, project.codes]).toEqual(['2,1|04 2,2|02', { '3,1': { text: '^A,' } }]);
+});
+
+test('a crop moves both lists and drops what\'s outside', async () => {
+  const { project } = await piped('ab|04cd\nef|02gh');
+  project.setCode(1, 0, '^A,');
+  project.setCode(3, 1, '^AP');
+  const both = ['2,0|04 2,1|02', { '1,0': { text: '^A,' }, '3,1': { text: '^AP' } }];
+  expect([project.colorCodes, project.codes]).toEqual(both);
+  project.cropTo({ c0: 2, r0: 1, c1: 3, r1: 1 });
+  const after = ['0,0|02', { '1,0': { text: '^AP' } }];
+  expect([project.colorCodes, project.codes, project.cols]).toEqual([...after, 2]);
+  project.undo();
+  expect([project.colorCodes, project.codes]).toEqual(both);
+  project.redo();
+  expect([project.colorCodes, project.codes]).toEqual(after);
+});
+
+test('typed on a layer that doesn\'t hold the cell, neither list moves', async () => {
+  // Open to draw on top: the art is the base's pins, the layer in use is empty.
+  const { project } = await piped('ab|04cd', { layer: 'base' });
+  project.setCode(3, 0, '^A,');
+  project.typeAt(0, 0, 'x', { fg: '#aaaaaa' }, { mode: 'insert' });
+  project.commitEdit();
+  expect([project.colorCodes, project.codes]).toEqual(['2,0|04', { '3,0': { text: '^A,' } }]);
+});
+
+test('a shift with no kept codes at all still moves the colors', async () => {
+  const { project } = await piped('ab|04cd');
+  expect(project.codes).toEqual({});
+  expect(project.insertColumn(0)).toBe(true);
+  expect(project.colorCodes).toBe('3,0|04');
+  project.undo();
+  expect(project.colorCodes).toBe('2,0|04');
+});
+
+test('a stroke that\'s called off puts the color list back', async () => {
+  const { project } = await piped('ab|04cd');
+  project.beginEdit(); // not a typing run, which a pinch doesn't call off
+  project.shiftCells(0, 1, 1, { paint: true });
+  expect(project.colorCodes).toBe('3,0|04');
+  project.cancelEdit();
+  expect(project.colorCodes).toBe('2,0|04');
+});
+
+test('keepKindOn inside an edit is undone with it', async () => {
+  const { project } = await piped('ab|04cd');
+  project.typeAt(0, 0, 'x', { fg: '#aaaaaa' });
+  project.keepKindOn('percent');
+  project.commitEdit();
+  expect([project.codeKinds, row(project, 0)]).toEqual(['pipeColors percent', 'xbcd']);
+  project.undo();
+  expect([project.codeKinds, row(project, 0), project.canUndo]).toEqual(['pipeColors', 'abcd', false]);
+  project.redo();
+  expect([project.codeKinds, row(project, 0)]).toEqual(['pipeColors percent', 'xbcd']);
+
+  // with no edit open it's a step of its own, and a kind that's on makes none
+  project.keepKindOn('at');
+  expect(project.codeKinds).toBe('pipeColors at percent');
+  const last = project.history.last;
+  project.keepKindOn('at');
+  expect(project.history.last).toBe(last);
+  project.undo();
+  expect([project.codeKinds, row(project, 0)]).toEqual(['pipeColors percent', 'xbcd']);
+});
+
+test('kinds set while an edit holds one are a step after it, and redo puts each back as it was', async () => {
+  const { project } = await piped('ab|04cd');
+  project.typeAt(0, 0, 'x', { fg: '#aaaaaa' });
+  project.keepKindOn('percent');
+  project.setCodeKinds('pipeColors at percent'); // the typing run still open
+  project.undo();
+  project.undo();
+  expect([project.codeKinds, row(project, 0)]).toEqual(['pipeColors', 'abcd']);
+  project.redo();
+  expect([project.codeKinds, row(project, 0)]).toEqual(['pipeColors percent', 'xbcd']);
+  project.redo();
+  expect(project.codeKinds).toBe('pipeColors at percent');
+});
+
+test('an artist\'s shift moves neither list', async () => {
+  const { project } = await piped('ab|04cd');
+  project.setCode(3, 0, '^A,');
+  project._sharing = { role: 'artist' };
+  project.typeAt(0, 0, 'x', { fg: '#aaaaaa' }, { mode: 'insert' });
+  expect([project.colorCodes, project.codes]).toEqual(['2,0|04', { '3,0': { text: '^A,' } }]);
+  project._sharing = null;
+  project.commitEdit();
 });
 
 test('a host\'s shift undone after the host became an artist leaves the list to the new host', async () => {

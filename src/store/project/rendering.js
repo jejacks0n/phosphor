@@ -18,6 +18,7 @@ import { fitRect } from '@/lib/Canvas.js';
 import { charRowsOf, isWideChar, layoutWide, layoutWideRows, gridFits, lockedGrid, maxColsBeside, maxRowsBeside } from '@/lib/Cells.js';
 import { isUniform, workingScale } from '@/lib/ImageProcessor.js';
 import { cropped } from '@/lib/codes.js';
+import { colorMap, colorText } from '@/lib/colorCodes.js';
 import { baseParams } from '@/store/settings.js';
 import { NUDGE_MS, boundsOf, bytesHeld, fitHeld, lowerEdits, lowerPaint, putStack, stackState, useBase, recordsKept } from '@/store/project/shared.js';
 import { useWorkspaceStore } from '@/store/WorkspaceStore.js';
@@ -365,7 +366,7 @@ export const renderingActions = {
       grid: gridState(this, { cols: this.cols, rows: this.rows }), stack: { data: stack.data }, shapes: this.shapes,
       frames: this.hasFrames && this.frames.map(({ kind, changes }) => ({ kind, changes })),
       guides: { guides: workspace.guides.map((g) => ({ ...g })), zero: { ...workspace.rulerZero } },
-      codes: this.codes,
+      codes: this.codes, colorCodes: this.colorCodes,
     };
     const paints = new Map(gridPaints(this).map((paint) => [paint, paint.croppedState(x, y, cols, rows)]));
     const after = {
@@ -375,8 +376,10 @@ export const renderingActions = {
       shapes: croppedShapes(this.shapes, m),
       frames: before.frames && before.frames.map(({ kind, changes }, at) => ({ kind, changes: cells(changes, records(at)) })),
       guides: croppedGuides(workspace, -c0, -r0, cols, newLines),
-      // The kept codes with the art (an artist's crop is refused: HOST_ONLY_ACTIONS), the end of the screen still the end.
+      // The kept codes and the color list with the art (an artist's crop is refused: HOST_ONLY_ACTIONS), the end of the
+      // screen still the end.
       codes: cropped(this.codes, -c0, -r0, cols, newLines, lines),
+      colorCodes: colorText(cropped(colorMap(this.colorCodes), -c0, -r0, cols, newLines, lines)),
     };
     // Moved, a shape can be one no file keeps (an art layer taken past its bytes by longer numbers), and with it every
     // shape is lost on reopening: nothing's cut then.
@@ -388,6 +391,7 @@ export const renderingActions = {
       putStack(this, state.stack);
       this.shapes = state.shapes;
       this.codes = state.codes;
+      this.colorCodes = state.colorCodes;
       if (state.frames) this.setAllFrames(state.frames);
       if (JSON.stringify({ guides: workspace.guides, zero: workspace.rulerZero }) === JSON.stringify(from.guides)) {
         workspace.guides = state.guides.guides.map((g) => ({ ...g }));
