@@ -12,6 +12,8 @@ import { desktopQuery } from '@/social/config';
 import { holdsProject, loadImage, pickFile, PROJECT_EXTENSION, OLD_PROJECT_EXTENSION, savesInPlace } from '@/document/projectIO';
 import { formatsReady, isOpenableArt } from '@/plugins/formats';
 import { knownExtensions } from '@/plugins/official';
+import { findOffer } from '@/plugins/offer';
+import { shownWords } from '@/plugins/words';
 import { usePluginStore } from '@/store/PluginStore';
 import { isSvgFile, readySvg } from '@/lib/SvgFile.js';
 import { SLOT_CHARS } from '@/lib/BitmapFont';
@@ -33,6 +35,7 @@ import CharPaletteLayer from '@/components/CharPaletteLayer.vue';
 import ColorLayer from '@/components/ColorLayer.vue';
 import WatchRoomPage from '@/components/social/WatchRoomPage.vue';
 import ChoiceDialog from '@/components/ChoiceDialog.vue';
+import PluginOffer from '@/components/PluginOffer.vue';
 
 defineProps({
   ready: { type: Boolean, default: true },
@@ -135,11 +138,15 @@ async function canOpen(file, isProject) {
 }
 
 // A plugin's format may claim the file, so the plugins' first load is waited for (a while at most, and not for a picture
-// or a project, which no format reads) before anything's decided.
+// or a project, which no format reads) before anything's decided. A file nothing reads may be one a plugin does: it's
+// offered (PluginOffer). Each file closes a question up for another, as Not now, and is handled from the start.
+let files = 0;
 async function handleFileSelected(file) {
+  const mine = ++files;
+  workspace.pluginOffer = null;
   await formatsReady(file.name, plugins);
   const isProject = await holdsProject(file); // a .pho or .phosphor, or a .png with a project inside: read once
-  if (!(await canOpen(file, isProject))) return toast(t('actions.cantOpen', { name: file.name }));
+  if (!(await canOpen(file, isProject))) return offerPlugin(file, mine);
   // An art or SVG file over a drawing asks whether to add it or open it (artDrop), even in a room: adding is a
   // paste. An SVG is never a picture: it's shapes.
   if (project.image && (isOpenableArt(file.name, plugins) || isSvgFile(file.name))) return workspace.askArt(file);
@@ -152,6 +159,17 @@ async function handleFileSelected(file) {
   // A picture over a still drawing (not shared with a room) asks too: added as a layer's paint, or opened in its place.
   if (project.image && !isProject && !project.hasFrames && !project._sharing) return workspace.askArt(file, { picture: true });
   workspace.confirmLeave(file.name, () => openFile(file, isProject)); // over unsaved work, asked first (UnsavedDialog)
+}
+
+// The plugin that would open a file nothing reads now, asked about; else "cannot open", saying why no plugin was offered
+// when there's a reason. A lookup that finishes after another file came in asks nothing.
+async function offerPlugin(file, mine) {
+  const offer = await findOffer(file.name, plugins);
+  if (mine !== files) return;
+  if (offer.kind !== 'none') return void (workspace.pluginOffer = { file, offer });
+  const why = offer.why === 'hung' ? t('plugins.offer.hung', { name: shownWords(offer.record.manifest.name) })
+    : offer.why === 'unreachable' ? t('plugins.offer.unreachable') : null;
+  toast([t('actions.cantOpen', { name: file.name }), why].filter(Boolean).join(' '));
 }
 
 async function openFile(file, isProject) {
@@ -306,6 +324,7 @@ async function addSvg(file) {
       <KeysPanel v-if="project.image && project.animate && workspace.editMode && workspace.editorTab === 'vector' && workspace.keysOpen"/>
       <AnimationBar v-if="project.image && project.animate && workspace.editMode"/>
     </template>
+    <PluginOffer v-if="workspace.pluginOffer" :open="handleFileSelected"/>
   </section>
 </template>
 

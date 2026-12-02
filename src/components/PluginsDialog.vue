@@ -8,6 +8,7 @@ import { usePluginStore, linksFiles, linksFolders } from '@/store/PluginStore';
 import { filesOfDrop } from '@/plugins/package';
 import { marketState, swatches } from '@/plugins/listing';
 import { shownWords } from '@/plugins/words';
+import { installQuestion } from '@/plugins/installWords';
 import { TRASH } from '@/components/icons';
 
 // The Plugins dialog (docs/plugins.md), two tabs: Marketplace (PluginMarket) and Installed. It opens on Installed when
@@ -131,31 +132,6 @@ async function answerCode(id, allow) {
 
 const installFile = () => install(linksFiles() && (() => plugins.pick()), fileInput.value);
 const installFolder = () => install(linksFolders() && (() => plugins.pickFolder()), folderInput.value);
-
-// What Install adds, counted from the manifest alone: its themes and, with a script, the warning (the script's solvers
-// aren't known until it runs, after Install).
-function addsWords(manifest) {
-  if (!manifest.script) return t('plugins.install.adds', { adds: adds(manifest) });
-  return manifest.themes.length ? t('plugins.install.addsScript', { adds: adds(manifest) }) : t('plugins.install.addsOnlyScript');
-}
-// Who it's by, and for a listed plugin where it's from: Official, or the listing's repo and path.
-function source({ manifest, listing }) {
-  if (listing?.official) return t('plugins.official');
-  if (!listing) return t('plugins.by', { author: manifest.author });
-  return t('plugins.market.from', { author: manifest.author, source: [listing.repo, listing.path].filter(Boolean).join('/') });
-}
-function installQuestion(install) {
-  const { manifest, replaces } = install;
-  const named = { name: shownWords(manifest.name), version: manifest.version };
-  return {
-    title: replaces ? t('plugins.install.replaceTitle', { ...named, old: replaces.manifest.version }) : t('plugins.install.title', named),
-    sub: source(install),
-    choices: [{
-      id: 'yes', title: replaces ? t('plugins.install.replace') : t('plugins.install.go'), text: addsWords(manifest),
-      note: manifest.script ? t('plugins.install.warning') : undefined,
-    }],
-  };
-}
 
 function removeQuestion(record) {
   return {

@@ -2505,6 +2505,18 @@
       "reading": "Reading…",
       "from": "by {author}, from the marketplace, {source}"
     },
+    "offer": {
+      "install": "Install {name} to open {file}?",
+      "update": "Update {name} to open {file}?",
+      "enable": "{file} opens with {name}, which is turned off.",
+      "installGo": "Install and open",
+      "updateGo": "Update and open",
+      "enableGo": "Turn on and open",
+      "notNow": "Not now",
+      "notOfficial": "This plugin isn't one of Phosphor's own.",
+      "hung": "{name} opens it, but it's off because it stopped Phosphor responding. Plugins can turn it back on.",
+      "unreachable": "The Marketplace couldn't be reached to look for a plugin that opens it."
+    },
     "errors": {
       "scriptLoad": "The plugin's script couldn't be loaded: {message}",
       "scriptShape": "The plugin's script has a problem at “{field}”.",

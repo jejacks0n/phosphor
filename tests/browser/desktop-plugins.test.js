@@ -57,3 +57,28 @@ test("the door is sent a plugin format's extensions beyond Phosphor's own, and n
     plugins.dropScript('jane.pipes');
   }
 });
+
+// A .msg the desktop app hands the page (double-clicked, Open With, Open Recent) with no plugin installed asks to install
+// the one that opens it, the list from the main process.
+test('a .msg handed as the workspace\'s fileRequest asks to install Synchronet', async () => {
+  const [{ default: listText }, { default: EditWorkspace }, { useFakeDesktop, resetDesktop }, { createTestApp }, { ownDatabase }, { ownHangMark }, { t }] = await Promise.all([
+    import('../fixtures/plugin-list.json?raw'), import('@/components/EditWorkspace.vue'), import('@/social/desktop'), import('../support/app.js'),
+    import('../support/socialDatabase.js'), import('../support/ownHangMark.js'), import('@/i18n'),
+  ]);
+  await ownDatabase('phosphor-plugins', 'desktop-plugins')();
+  ownHangMark('desktop-plugins');
+  const { pinia, workspace } = await createTestApp();
+  const pluginList = vi.fn(async () => listText);
+  useFakeDesktop({ pluginList });
+  try {
+    host = document.body.appendChild(document.createElement('div'));
+    app = createApp(EditWorkspace).use(pinia).use(i18n);
+    app.mount(host);
+    workspace.fileRequest = new File([Uint8Array.from([1, 0x68, 0x48, 0x69])], 'menu.msg');
+    await vi.waitFor(() => expect(document.querySelector('dialog.modal-dialog')?.textContent).toContain(t('plugins.offer.install', { name: 'Synchronet', file: 'menu.msg' })), { interval: 10, timeout: 10_000 });
+    expect(pluginList).toHaveBeenCalledTimes(1);
+    expect(usePluginStore(pinia).pluginState('phosphor.synchronet')).toBe('absent');
+  } finally {
+    resetDesktop();
+  }
+});
