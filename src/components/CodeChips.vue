@@ -264,7 +264,6 @@ function put() {
   const { col, row } = workspace.codeDraft, text = draft.value.trim(), kind = kindOfCode(text);
   if (kind) {
     if (project.codes[placeKey(col, row)]) return 'typedInArt';
-    if (col + text.length > project.cols) return 'noRoom';
     return typeTextAt(project, workspace, col, row, text, { kind });
   }
   if (isPipeColors(text)) return 'color';

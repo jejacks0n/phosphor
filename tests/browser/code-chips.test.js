@@ -710,6 +710,30 @@ test('a percent code, a Mystic code and an ENiGMA field typed in a new box go in
   }
 });
 
+// The room is counted in cells, as typing moves: %DF漢% is five characters and six cells, 漢 two of them.
+test('a code with a wide character that fits on the row in characters but not in cells types nothing, and says so', async () => {
+  const stores = await bareChips();
+  const { project } = stores;
+  const [before, version] = [charsAt(project, 6, 1, 6), project.history.version];
+  await newBox(stores, 7, 1); // seven and five characters are the row's twelve, seven and six cells one past
+  await typeIn('%DF漢%');
+  await key('Enter');
+  await settle(project);
+  expect(chip('7,1').querySelector('.refused').textContent).toBe(i18n.global.t('codes.noRoom'));
+  expect([input()?.value, charsAt(project, 6, 1, 6), project.history.version, project.codeKinds]).toEqual(['%DF漢%', before, version, '']);
+});
+
+// Its lead and its trail both hold the wide character.
+test('a code with a wide character that fits on the row exactly is typed whole', async () => {
+  const stores = await bareChips();
+  const { project } = stores;
+  await newBox(stores, 6, 1);
+  await typeIn('%DF漢%');
+  await key('Enter');
+  await settle(project);
+  expect([project.cells.slice(12 + 6, 12 + 12).map((c) => c.char), project.kinds, input()]).toEqual([['%', 'D', 'F', '漢', '漢', '%'], ['percent'], null]);
+});
+
 test('with its kind already on, the kinds don\'t change', async () => {
   const stores = await bareChips();
   const { project } = stores;
