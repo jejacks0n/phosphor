@@ -58,7 +58,7 @@ test("useScript fills the brushes, shapes and filters slices in the plugin's ord
   expect(plugins.shapes[star]).toMatchObject({ name: 'Star', index: 0 });
   expect(plugins.filters[glow]).toMatchObject({ name: 'Glow', index: 0, options: [{ id: 'on', kind: 'checkbox', name: 'On', default: false }] });
   expect(plugins.filters[glow].passes).toBeUndefined();
-  expect(plugins.partsOf('phosphor.outlines')).toEqual({ solvers: 0, brushes: 2, shapes: 1, filters: 1 });
+  expect(plugins.partsOf('phosphor.outlines')).toEqual({ solvers: 0, brushes: 2, shapes: 1, filters: 1, formats: 0 });
   failFilter(glow, { log: 'nope' });
   expect(plugins.filterFailures[glow]).toEqual({ log: 'nope' });
   expect(plugins.problems['phosphor.outlines']).toBe("Glow's filter didn't build: nope");
