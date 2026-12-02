@@ -183,6 +183,38 @@ test("'vga' takes a CGA drawing, and 'any' takes any palette", async () => {
   expect(await text(sent[0][0])).toBe('[|38;2;170;0;0|48;2;0;0;0AB]');
 });
 
+test.each([
+  [false, true],
+  [true, false],
+])('with iCE colors off, blink: %s says blinking cells come out steady: %s', async (blink, steady) => {
+  const { project } = await drawing({ write: { blink } });
+  project.typeAt(0, 0, 'A', { fg: '#aa0000', bg: '#ff5555' }); // a bright background
+  project.commitEdit();
+  project.sauceIceColors = false;
+  await settle(project);
+  const modal = mountModal();
+  await pick(modal, 'Pipes');
+  expect(!!modal.querySelector('.note.steady')).toBe(steady);
+});
+
+test('a Monochrome ASCII drawing says plain text holds all of it, as under an ANSI format', async () => {
+  const { project } = await drawing();
+  project.renderStyle = 'ascii';
+  const modal = mountModal();
+  await pick(modal, 'Pipes');
+  expect(modal.querySelector('.note.style-fit').textContent).toBe(t('export.modal.textHoldsAll'));
+});
+
+test("its plugin's script dropped while it's picked leaves ANS picked", async () => {
+  await drawing();
+  const modal = mountModal();
+  await pick(modal, 'Pipes');
+  usePluginStore(pinia).dropScript(ID);
+  await nextTick();
+  expect(modal.querySelector('.format-btn.selected .format-name').textContent.trim()).toBe('ANS');
+  expect(rowOf(modal, 'Pipes')).toBeUndefined();
+});
+
 test('notes get the drawing, under the hang mark, and their words show', async () => {
   const seen = [];
   await drawing({ write: { notes: (drawing) => {
@@ -272,7 +304,7 @@ test("a writer that writes 300 as a byte fails: said in the dialog, nothing deli
 
 test('the command list has a row that opens the dialog on the format; a format without a write has none', async () => {
   const { project, workspace } = await drawing();
-  const ctx = commandContext(project, workspace);
+  const ctx = commandContext(project, workspace, usePluginStore(pinia));
   const row = listedCommands(ctx).find((c) => c.id === `file.export.${REF}`);
   expect(row.label()).toBe(t('export.commandPlugin', { name: 'Pipes' }));
   runCommand(row.id, ctx);
