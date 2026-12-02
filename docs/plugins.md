@@ -911,6 +911,27 @@ A plugin whose formats read lists what they open in its manifest's `opens`: ever
 Installing checks it against the script, and a plugin whose `opens` doesn't match isn't installed: "Synchronet opens .msg
 files but doesn't list it in its manifest's opens."
 
+### When someone opens your file first
+
+`opens` is how Phosphor knows, without running anything, that your plugin reads a kind of file. When someone opens a file
+Phosphor can't read, Phosphor looks for a plugin that opens its extension, in this order, and asks before anything of
+a script runs (with `plugins=off` it asks nothing and fetches nothing, and the file can't be opened):
+
+1. A plugin you have installed that is off: **Turn on and open**. One Phosphor turned off this visit because it stopped
+   the page responding is never offered; the message says so, and that Plugins can turn it back on.
+2. The Marketplace's plugins whose `opens` names the extension, Phosphor's own (Official) when any of them does, else
+   the others, the question saying a plugin that isn't Phosphor's own isn't. One you have an older copy of from the
+   Marketplace is **Update and open**, which also turns it on; when an update and a new install both fit, the update
+   is the one offered. A plugin installed from a file or a folder is never replaced.
+3. Otherwise the file can't be opened, adding that the Marketplace couldn't be reached when that's why.
+
+The question shows the plugin's description, where it's from, what it adds and the script warning, the same words as
+the Plugins dialog's install question. **Install and open**, **Update and open** and **Turn on and open** do it, then
+open the file as if the plugin had been there; **Not now** and Escape do nothing more. A file chosen while an install
+is running is the one opened. The extensions the official plugins open (read from their manifests when
+Phosphor is built) are also offered by File > Open, the desktop app's Open With and the installed web app's file handlers
+before the plugin is installed.
+
 ### Claiming a file
 
 When someone opens a file, the formats that list its extension are asked, in the Plugins dialog's order and then each

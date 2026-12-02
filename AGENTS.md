@@ -119,7 +119,10 @@ hash addresses instead, and the desktop app always has them. The end-to-end test
   into a clean manifest, and the color slots; `zip.js` and `package.js`, a folder, a `.zip` or a lone manifest read into
   the manifest and the script it names; `script.js`, a script's export read into clean solvers, brushes, shapes, filters
   and formats; `extensions.js`, the extensions a format and a manifest's `opens` may name, and `opensMismatch`, whether
-  `opens` is what the script's formats read, checked at install; `icon.js`, a brush's or shape's SVG icon read and
+  `opens` is what the script's formats read, checked at install; `official.js`, the official plugins' `opens` read
+  from their manifests at build (`virtual:official-opens`) for the open pickers; `offer.js`, which plugin would open a
+  file Phosphor can't read (turn on, update or install), `installWords.js`, the install question's words, shared with
+  the Plugins dialog, and `src/components/PluginOffer.vue`, the question; `icon.js`, a brush's or shape's SVG icon read and
   rebuilt, so none of a stranger's markup reaches the page;
   `solvers.js`, the registry of a script's parts (its solvers, brushes, shapes, filters and formats by ref), the
   layer's options and the stand-ins; `filters.js`, a filter's values as a drawing keeps them (`filterOptions`) and the
@@ -154,7 +157,8 @@ hash addresses instead, and the desktop app always has them. The end-to-end test
   brush's paint follows R5 there. Its tests are the `plugin-*` files and `solver-options.test.js` in `tests/unit` and
   `tests/browser` (a brush's in `plugin-brush.test.js`, a shape's in `plugin-shape.test.js`, a filter's in
   `plugin-filters.test.js` and `plugin-filter-gpu.test.js`, a format's in `plugin-formats.test.js` and
-  `plugin-format-export.test.js`, an icon's in `tests/unit/plugin-icon.test.js`, the examples' in
+  `plugin-format-export.test.js`, the offer's in `plugin-offer.test.js` (`tests/unit`, `tests/browser`) with
+  `plugin-extensions.test.js` and `plugin-official.test.js` and `tests/e2e/plugin-offer.spec.js`, an icon's in `tests/unit/plugin-icon.test.js`, the examples' in
   `tests/browser/plugin-examples.test.js`; the reading and writing through a format in `format-reader.test.js` and
   `format-writer.test.js`, the terminal's face in `terminal-face.test.js` and a window's extensions in
   `desktop-openable.test.js`, in `tests/unit`; Synchronet's format in `ctrl-a-file.test.js`, `ctrl-a-export.test.js` and
