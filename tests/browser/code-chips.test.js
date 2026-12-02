@@ -94,6 +94,19 @@ test('a typed code\'s chip lies over exactly its own cells and takes no press', 
   expect(getComputedStyle(chip('1,1')).pointerEvents).toBe('none');
 });
 
+// The chip's dark edge takes no room: each character is over its own cell and the last isn't cut off past the edge.
+test('a chip\'s characters lie each over its own cell, all inside the chip', async () => {
+  const stores = await drawing();
+  withCodes(stores);
+  await mountChips(stores);
+  for (const place of ['1,1', '4,1']) {
+    const outer = chip(place).getBoundingClientRect();
+    const lefts = [...chip(place).querySelectorAll('span')].map((span) => span.getBoundingClientRect().left - outer.left);
+    const last = chip(place).querySelector('span:last-child').getBoundingClientRect();
+    expect([lefts, last.right <= outer.right]).toEqual([lefts.map((_, i) => i * 8), true]);
+  }
+});
+
 test('a kept code\'s chip sits above the cell it comes before, holding its text', async () => {
   const stores = await drawing();
   withCodes(stores);

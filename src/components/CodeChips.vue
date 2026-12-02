@@ -217,7 +217,7 @@ function leave(place, event) {
   align-items: center;
   background: #ff9a1f;
   color: #000;
-  border: 1px solid #000;
+  box-shadow: inset 0 0 0 1px #000; /* an edge that takes no room: each character stays over its own cell */
   font-family: 'JetBrains Mono', monospace;
   line-height: 1;
   white-space: pre;
@@ -249,18 +249,18 @@ function leave(place, event) {
 .code-chip.stem-up::after {
   content: '';
   position: absolute;
-  left: -1px;
+  left: 0;
   width: 1px;
   height: 3px;
   background: #000;
 }
 
 .code-chip.stem-down::after {
-  top: 100%;
+  top: calc(100% - 1px);
 }
 
 .code-chip.stem-up::after {
-  bottom: 100%;
+  bottom: calc(100% - 1px);
 }
 
 .code-chip input {
@@ -280,8 +280,8 @@ function leave(place, event) {
 
 .refused {
   position: absolute;
-  left: -1px;
-  top: calc(100% + 4px);
+  left: 0;
+  top: calc(100% + 3px);
   padding: 2px 6px;
   background: #000;
   color: #fff;
