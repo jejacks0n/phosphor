@@ -150,6 +150,7 @@ async function readRecords(store, first) {
   if (stuck?.enabled) {
     await store.changing(stuck.id, { ...toRaw(stuck), enabled: false });
     store.problems[stuck.id] = t('plugins.errors.hung', { name: shownWords(stuck.manifest.name) });
+    store.hungOff = stuck.id;
   }
   if (store.off) return;
   for (const record of store.plugins) {
@@ -179,6 +180,7 @@ export const usePluginStore = defineStore('plugins', {
     plugins: [],                             // records, by name
     off: pluginsOff(globalThis.location?.search ?? ''), // ?plugins=off: read once, for this visit
     unavailable: false,                      // the browser won't keep anything (some private windows)
+    hungOff: null,                           // the id of the plugin turned off this visit for hanging, never offered to be turned on; not kept
     following: {},                           // { [id]: true } for files followed; not kept
     problems: {},                            // { [id]: words } for a file that couldn't be taken; not kept
     solvers: {},                             // { [ref]: { pluginId, name, styles, reach, chars, options } }, data only; not kept
