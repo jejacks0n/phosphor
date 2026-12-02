@@ -2531,7 +2531,7 @@
       "hashMismatch": "Le script gardé de {name} n'est pas celui qui a été installé, il n'est donc pas chargé. Installez-le à nouveau.",
       "codeWhileOff": "Les plugins sont désactivés pour cette visite, donc un plugin qui exécute du code ne peut pas être installé maintenant.",
       "opensMissing": "{name} ouvre les fichiers .{ext} mais ne les indique pas dans le champ opens de son manifeste.",
-      "opensExtra": "{name} indique .{ext} dans le champ opens de son manifeste, mais rien en lui n'ouvre les fichiers .{ext}.",
+      "opensExtra": "{name} indique .{ext} dans le champ opens de son manifeste, mais aucun de ses formats n'ouvre les fichiers .{ext}.",
       "changedSinceListed": "Ce plugin a changé après avoir été listé. Réessayez après la prochaine mise à jour de la liste.",
       "listUnavailable": "Impossible de joindre la place de marché. Vérifiez votre connexion et réessayez.",
       "listNewer": "Cette place de marché demande une version plus récente de Phosphor. Mettez Phosphor à jour pour la voir.",

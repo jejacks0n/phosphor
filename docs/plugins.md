@@ -58,8 +58,8 @@ The button depends on what you have:
 - **Update** shows when the list has a higher version than yours. Raising `version` is the only thing that makes an Update;
   a changed file at the same version isn't one. The Installed tab marks the row "Update to 1.1.0".
 - **Replace** shows when you have a plugin with the same id that came from somewhere else (a file, a folder or another
-  repository). The question names where the new one comes from ("by Kim, from the marketplace, kim/phosphor-fog"), so you can tell
-  it isn't the plugin you have.
+  repository). The question names where the new one comes from ("by Kim, from the marketplace, kim/phosphor-fog"), so
+  you can tell it isn't the plugin you have.
 
 A plugin that leaves the list stays installed and keeps working. Its row on Installed says **No longer listed**.
 Nothing says that, or offers an Update, until the list has loaded.
@@ -925,12 +925,12 @@ a script runs (with `plugins=off` it asks nothing and fetches nothing, and the f
    is the one offered. A plugin installed from a file or a folder is never replaced.
 3. Otherwise the file can't be opened, adding that the Marketplace couldn't be reached when that's why.
 
-The question shows the plugin's description, where it's from, what it adds and the script warning, the same words as
-the Plugins dialog's install question. **Install and open**, **Update and open** and **Turn on and open** do it, then
-open the file as if the plugin had been there; **Not now** and Escape do nothing more. If you choose another file while an
-install is running, the newer file is the one handled and the first is not opened. The extensions the official plugins open (read from their manifests when
-Phosphor is built) are also offered by File > Open, the desktop app's Open With and the installed web app's file handlers
-before the plugin is installed.
+The question shows the plugin's description, where it's from, what it adds and the script warning, the same words as the
+Plugins dialog's install question. **Install and open**, **Update and open** and **Turn on and open** do it, then open
+the file as if the plugin had been there; **Not now** and Escape do nothing more. If you choose another file while an
+install is running, the newer file is the one handled and the first is not opened. The extensions the official plugins
+open (read from their manifests when Phosphor is built) are also offered by File > Open, the desktop app's Open With and
+the installed web app's file handlers before the plugin is installed.
 
 ### Claiming a file
 
