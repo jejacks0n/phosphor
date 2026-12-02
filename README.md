@@ -20,7 +20,7 @@ You can also start from a blank canvas.
 
 ### Open art you already have
 
-Phosphor opens `.ans`, `.utf8ans`, `.xb`, `.bin`, `.asc`, `.txt`, `.nfo`, and `.diz` files just as they look, and with the official Synchronet plugin from the Marketplace, Synchronet Ctrl-A `.msg` and `.asc` screens. Any SAUCE record in the file fills the SAUCE tab. Phosphor asks how you want to open the art: on a layer to edit, as the base to draw over, or as a picture to convert again. If you drop a file onto an open drawing, you can add it to that drawing instead. An `.svg` file opens as shapes you can keep editing. See [Opening ANSI and text files](docs/layers.md#opening-ansi-and-text-files) for what opens and any limits.
+Phosphor opens `.ans`, `.utf8ans`, `.xb`, `.bin`, `.asc`, `.txt`, `.nfo`, and `.diz` files just as they look, and with the official Synchronet plugin from the Marketplace, Synchronet Ctrl-A `.msg` and `.asc` screens (a `.msg` opened without it offers to install it). Any SAUCE record in the file fills the SAUCE tab. Phosphor asks how you want to open the art: on a layer to edit, as the base to draw over, or as a picture to convert again. If you drop a file onto an open drawing, you can add it to that drawing instead. An `.svg` file opens as shapes you can keep editing. See [Opening ANSI and text files](docs/layers.md#opening-ansi-and-text-files) for what opens and any limits.
 
 ### Draw and type
 

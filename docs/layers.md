@@ -375,7 +375,7 @@ ones above. Its cells keep their characters and colors exactly, where an art lay
 
 ## Opening ANSI and Text Files
 
-Drop a `.ans`, `.utf8ans`, `.xb`, `.bin`, `.asc`, `.txt`, `.nfo` or `.diz` file (or a `.msg`, with the Synchronet plugin) on the start screen, or pick one
+Drop a `.ans`, `.utf8ans`, `.xb`, `.bin`, `.asc`, `.txt`, `.nfo` or `.diz` file (or a `.msg`: with the Synchronet plugin, or asking to install it) on the start screen, or pick one
 with **Choose a file**, and Phosphor asks what you'd like to do with the art, then opens it as a new document:
 
 - **Edit artwork**: The art goes on a drawing layer, over a plain black base, as if you'd drawn it. Every cell is a
@@ -434,7 +434,7 @@ All three:
   a whole number of 160-column lines, the width BinaryText has without one; then a message says it had no SAUCE record
   and was read as BinaryText 160 columns wide (with iCE colors off). Any other `.bin` is refused: "*name* isn't
   a BinaryText file." A `.bin` that's really an XBin opens as one. Exporting one is under [Saving .bin](characters.md#saving-bin).
-- **Synchronet Ctrl-A Files**: These come with the official Synchronet plugin, installed from the Marketplace ([Plugins](plugins.md)); without it a `.msg` doesn't open, and an `.asc` opens as plain text, its byte 1 a ☺. With it, a `.msg` is always read as a Synchronet Ctrl-A file, and an `.asc` is when it holds Ctrl-A codes. It's read as a caller sees it, in CP437 at 80 columns (or its SAUCE width). Colors, cursor moves and screen clears are kept. Pauses, delays, dates and times, access codes, hot spots, included files, the board's own colors and any other code can't be kept in a drawing, so they're left out, with a note saying how many; text behind an access code is shown. @-codes stay as typed text, so a menu that lines itself up with them opens out of line, and the note counts them. A mail program's `.msg` is refused: "*name* is a mail message, not a Synchronet file."
+- **Synchronet Ctrl-A Files**: These come with the official Synchronet plugin, installed from the Marketplace ([Plugins](plugins.md)); a `.msg` opened without it asks to install it from the Marketplace and opens once it is, and an `.asc` opens as plain text, its byte 1 a ☺. With it, a `.msg` is always read as a Synchronet Ctrl-A file, and an `.asc` is when it holds Ctrl-A codes. It's read as a caller sees it, in CP437 at 80 columns (or its SAUCE width). Colors, cursor moves and screen clears are kept. Pauses, delays, dates and times, access codes, hot spots, included files, the board's own colors and any other code can't be kept in a drawing, so they're left out, with a note saying how many; text behind an access code is shown. @-codes stay as typed text, so a menu that lines itself up with them opens out of line, and the note counts them. A mail program's `.msg` is refused: "*name* is a mail message, not a Synchronet file."
 - **Animated Files**: An animated `.ans` (one that moves the cursor or clears the screen) opens as its last screen.
 
 An `.svg` file opens on VECTOR as shapes instead ([Importing SVG](vector.md#importing-svg)).

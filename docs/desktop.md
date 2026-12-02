@@ -115,8 +115,8 @@ of what Phosphor opens is offered under **Open With**, and you can make Phosphor
 - **`.asc`, `.nfo`, `.txt` and pictures** (PNG, JPEG, GIF, WebP, BMP, AVIF and SVG): on macOS, and on Linux except
   `.asc`. On Windows, open them with Open… or by dropping them on the window: other apps own them there (`.nfo` is
   Windows' System Information file), so installing Phosphor doesn't claim them.
-- **`.msg`** (Synchronet Ctrl-A): not offered, since it comes with the official Synchronet plugin, not with Phosphor.
-  While the plugin is on, File > Open, Open Recent and a drop open it.
+- **`.msg`** (Synchronet Ctrl-A): not offered under Open With, since it comes with the official Synchronet plugin, not with Phosphor.
+  File > Open, Open Recent and a drop take it, and without the plugin ask to install it and open the file.
 - **`.bin`** (BinaryText): on macOS only, since every kind of binary file is a `.bin`. Open… and a drop open it
   everywhere.
 

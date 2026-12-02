@@ -313,12 +313,12 @@ long file (time the reload), and press Back from a fresh start screen.
 ### 22. Open .asc and .txt files
 - Does: opens an .asc from `acid-50a` and a .txt from `impure88`.
   Then a Synchronet Ctrl-A file made in the snippet (a red word, a cursor-right, a delay and an @-code), opened as
-  `screen.msg` and again as `screen.asc`, first without the Synchronet plugin, then with it installed from the
-  Marketplace (Plugins, then Synchronet, Install); he checks the colors, the gap, and the note's count of one delay
+  `screen.msg` and again as `screen.asc`, first on a fresh Phosphor without the Synchronet plugin, where opening
+  `screen.msg` asks to install it and he takes **Install and open**, then `screen.asc` with it on; he checks the colors, the gap, and the note's count of one delay
   and one @-code.
 - Expects: the .asc and the .txt each open at their widest line, read as UTF-8 when they look like it and CP437
-  otherwise; box characters show as they should. Without the plugin, `screen.msg` doesn't open (the message says
-  what Phosphor opens) and `screen.asc` opens as plain text, its byte 1 a ☺. With it, the Ctrl-A file opens 80 columns
+  otherwise; box characters show as they should. Without the plugin, `screen.msg` asks to install Synchronet (naming the file, the plugin's description and
+  that it's Phosphor's own; Not now leaves nothing installed) and `screen.asc` opens as plain text, its byte 1 a ☺. With it, the Ctrl-A file opens 80 columns
   wide in CP437 both times, as a board's caller sees it.
 - Probes: `out-of-order`: drop one on an open drawing and pick Add to this drawing.
 - Rated: yes, wants Cmd+O
@@ -361,7 +361,7 @@ long file (time the reload), and press Back from a fresh start screen.
 - Rated: yes, wants Cmd+O
 
 ### 25a. Export a Synchronet Ctrl-A file and open it again
-- Does: installs the Synchronet plugin from the Marketplace first (Plugins, then Synchronet, Install) if step 22 didn't.
+- Does: has the Synchronet plugin from step 22, or installs it from the Marketplace (Plugins, then Synchronet, Install).
   Then, on a CGA drawing with a bright background, exports Synchronet Ctrl-A (Export, then Synchronet Ctrl-A) once as
   `.msg`, then again as `.asc` picked from the menu where the extension shows, and opens each again. Then types
   `menu.asc` as the name and looks at the menu, picks `.msg` in it, and switches the Color palette to VGA and looks
