@@ -601,15 +601,7 @@ export function useEditorInteractions(options) {
     }
   }
 
-  function updateMousePos(event) {
-    if (!event) return;
-    const { clientX, clientY } = _getPointerPos(event);
-    if (clientX === undefined || clientY === undefined) return;
-    _updatePointerPos(clientX, clientY);
-  }
-
   return {
-    isPainting,
     mousePos,
     startPaint,
     onMouseMove,
@@ -620,7 +612,6 @@ export function useEditorInteractions(options) {
     handleTouchCancel,
     handleWheel,
     centerContent,
-    updateMousePos,
     zoomAtMiddle,
   };
 }

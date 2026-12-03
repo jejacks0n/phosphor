@@ -193,9 +193,6 @@ export const listVersions = (documentId) =>
       .map((v) => ({ id: v.id, savedAt: v.savedAt, reason: v.reason, bytes: v.restSize + v.imageSize }));
   });
 
-export const deleteDocument = (id) =>
-  run(STORES, 'readwrite', async (tx) => freeImages(tx, await removeDocument(tx, id)));
-
 // Deletes the least recently edited documents until the rest fit in maxBytes, sparing those in keep
 // (the open ones). Returns the ids it deleted.
 export const evict = (keep, maxBytes = MAX_TOTAL_BYTES) =>

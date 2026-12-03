@@ -322,17 +322,8 @@ export function coverCell(cell, paintTop, paintBottom, { renderStyle, palette })
   return buildCell(top, bottom, solid && renderStyle === 'ansi' ? '▄' : cell.char, renderStyle);
 }
 
-// Cells as pixels: each included cell's two half-colors (top, bottom) at grid resolution, as an
-// RGBA buffer cols x rows (alpha 255 for included cells, 0 elsewhere and on an odd last pixel row).
-export function cellsToPixels(cells, cols, rows, include) {
-  const data = new Uint8ClampedArray(cols * rows * 4);
-  for (let i = 0; i < cols * charRowsOf(rows); i++) {
-    if (cells[i] && include(i)) putCellPixels(data, cols, i, cells[i]);
-  }
-  return data;
-}
-
-// One cell's two half-colors into such a buffer (cols wide), or nothing there (cell null).
+// One cell's two half-colors (top, bottom) into an RGBA buffer of grid pixels cols wide, at alpha 255, or nothing
+// there (cell null).
 export function putCellPixels(data, cols, i, cell) {
   const col = i % cols, row = (i - col) / cols;
   const halves = cell && halfColors(cell);

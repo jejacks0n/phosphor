@@ -127,14 +127,11 @@ export const movedUnreachableWords = (name) => t('social.errors.movedUnreachable
 
 // What a host is told when the room it reloaded into is gone.
 export const roomAwayWords = () => t('social.errors.roomAway');
-export const ROOM_AWAY_WORDS = t('social.errors.roomAway');
 
 // The room's host changed.
 export const undoResetWords = () => t('social.errors.undoReset');
-export const UNDO_RESET_WORDS = t('social.errors.undoReset');
 // The stacks started over with the host still the host (a reload), or for someone who wasn't here to see why.
 export const undoRestartWords = () => t('social.errors.undoRestart');
-export const UNDO_RESTART_WORDS = t('social.errors.undoRestart');
 export const newHostWords = ({ old, name, planned }) => t(planned ? 'social.errors.newHostPlanned' : 'social.errors.newHostLeft', { old, name });
 
 // An undo or redo that can't be done.
@@ -148,16 +145,12 @@ export const backAsArtistWords = (name) => t('social.errors.backAsArtist', { nam
 
 // Going back to your room from a tab with art of its own open.
 export const goingBackReplacesWords = () => t('social.errors.goingBackReplaces');
-export const GOING_BACK_REPLACES_WORDS = t('social.errors.goingBackReplaces');
 
 // The art of a room you're going back to, or that's come to you, won't open.
 export const artNotOpenedWords = () => t('social.errors.artNotOpened');
-export const ART_NOT_OPENED_WORDS = t('social.errors.artNotOpened');
 
 // Going back didn't work, and that says nothing about whether the room is still there.
 export const goingBackFailedWords = () => t('social.errors.goingBackFailed');
-export const GOING_BACK_FAILED_WORDS = t('social.errors.goingBackFailed');
 
 // What a host is told when another tab took its room (a copy of the tab hosts it too, and the older one is closed).
 export const hostReplacedWords = () => t('social.errors.hostReplaced');
-export const HOST_REPLACED_WORDS = t('social.errors.hostReplaced');

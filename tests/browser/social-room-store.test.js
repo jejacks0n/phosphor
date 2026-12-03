@@ -23,7 +23,7 @@ import { TONE_GAP_MS, tone } from '@/social/tone';
 import { fontFor } from '@/social/wire';
 import { openPeer } from '@/social/peer';
 import { passKey } from '@/social/pass';
-import { ROOM_AWAY_WORDS, HOST_REPLACED_WORDS, GOING_BACK_FAILED_WORDS, ART_NOT_OPENED_WORDS, refusalWords } from '@/social/messages';
+import { roomAwayWords, hostReplacedWords, goingBackFailedWords, artNotOpenedWords, refusalWords } from '@/social/messages';
 import { forgetHostingRecord, keepHostingRecord, keptHostingRecord } from '@/social/hostingRecord';
 import { toastMessage } from '@/composables/useToast';
 import { newSession, removedCount } from '@/social/session';
@@ -1852,7 +1852,7 @@ test('comeBack failing doesn\'t say the room ended, keeps its warning, and drops
   sessionStorage.setItem(RECORD, JSON.stringify({ ...record, host: { ...record.host, log: [{ id: 'bad', ts: 1, text: 'x', pass: 'not a pass', sig: 's' }] } }));
   room.resume();
   await expect.poll(() => room.role).toBe(null);
-  expect(social.notice).toBe(GOING_BACK_FAILED_WORDS);
+  expect(social.notice).toBe(goingBackFailedWords());
   expect(sessionStorage.getItem(RECORD)).toBe(null);
   expect(warn).toHaveBeenCalledWith('The room couldn\'t come back.', expect.anything());
   expect(sockets).toHaveLength(1);
@@ -1904,21 +1904,21 @@ test.each([
   expect(sessionStorage.getItem(RECORD)).toBe(null);
 });
 
-test('a host\'s socket closed as replaced: role null, record gone, HOST_REPLACED_WORDS, no end sent', async () => {
+test('a host\'s socket closed as replaced: role null, record gone, hostReplacedWords, no end sent', async () => {
   const socket = await goLive();
-  expect(HOST_REPLACED_WORDS).toBe('This room is open in another tab');
+  expect(hostReplacedWords()).toBe('This room is open in another tab');
   window.dispatchEvent(new PageTransitionEvent('pagehide'));
   expect(sessionStorage.getItem(RECORD)).not.toBe(null);
   socket.serverClose('replaced');
   expect(room.role).toBe(null);
-  expect(social.notice).toBe(HOST_REPLACED_WORDS);
+  expect(social.notice).toBe(hostReplacedWords());
   expect(sessionStorage.getItem(RECORD)).toBe(null);
   expect(socket.sent.map((m) => m.type)).not.toContain('end');
   await wait(1200);   // past the first retry
   expect(sockets).toHaveLength(1);
 });
 
-test('refused unavailable on resume drops the record, says ROOM_AWAY_WORDS, and the art stays', async () => {
+test('refused unavailable on resume drops the record, says roomAwayWords, and the art stays', async () => {
   await goLive();
   await reload();
   const { image } = project;
@@ -1926,20 +1926,20 @@ test('refused unavailable on resume drops the record, says ROOM_AWAY_WORDS, and 
   const again = await greeted();
   again.receive({ type: 'refused', reason: 'unavailable' });
   expect(room.role).toBe(null);
-  expect(ROOM_AWAY_WORDS).toBe('Your room closed while you were away.');
-  expect(social.notice).toBe(ROOM_AWAY_WORDS);
+  expect(roomAwayWords()).toBe('Your room closed while you were away.');
+  expect(social.notice).toBe(roomAwayWords());
   expect(sessionStorage.getItem(RECORD)).toBe(null);
   expect(project.image).toBe(image);
   expect(again.sent.map((m) => m.type)).not.toContain('end');
 });
 
-test('ended before the first hosting says ROOM_AWAY_WORDS', async () => {
+test('ended before the first hosting says roomAwayWords', async () => {
   await goLive();
   await reload();
   room.resume();
   (await greeted()).receive({ type: 'ended' });
   expect(room.role).toBe(null);
-  expect(social.notice).toBe(ROOM_AWAY_WORDS);
+  expect(social.notice).toBe(roomAwayWords());
   expect(sessionStorage.getItem(RECORD)).toBe(null);
 });
 
@@ -1963,7 +1963,7 @@ test('no document once autosave has answered drops the record and says the art c
   await expect.poll(() => social.claims?.sub).toBe('u_1');
   useWorkspaceStore(pinia).documentAnswered = true;
   await expect.poll(() => room.role).toBe(null);
-  expect(social.notice).toBe(ART_NOT_OPENED_WORDS);
+  expect(social.notice).toBe(artNotOpenedWords());
   expect(sessionStorage.getItem(RECORD)).toBe(null);
   expect(sockets).toHaveLength(1);
 });
@@ -1979,7 +1979,7 @@ test('a document that never gets answered is the room gone, once those who were 
   expect([room.role, social.notice]).toEqual(['host', null]);
   await vi.advanceTimersByTimeAsync(6000);
   expect(room.role).toBe(null);
-  expect(social.notice).toBe(ROOM_AWAY_WORDS);
+  expect(social.notice).toBe(roomAwayWords());
   expect(sessionStorage.getItem(RECORD)).toBe(null);
   expect(sockets).toHaveLength(1);
 });
@@ -2038,7 +2038,7 @@ test('a pass that can\'t be had yet isn\'t someone else: it\'s asked for again, 
   await vi.waitFor(() => expect(again.sent[0]?.type).toBe('host'));
 });
 
-test('a pass that still can\'t be had once those who were here have stopped waiting says ROOM_AWAY_WORDS', async () => {
+test('a pass that still can\'t be had once those who were here have stopped waiting says roomAwayWords', async () => {
   await goLive();
   await reload();
   server.route('POST /api/pass', () => [429, { code: 'THROTTLED' }]);
@@ -2048,7 +2048,7 @@ test('a pass that still can\'t be had once those who were here have stopped wait
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(Date.now() + RETURN_WITHIN_MS);
   await vi.waitFor(() => expect(room.role).toBe(null), { timeout: 5000 });
-  expect(social.notice).toBe(ROOM_AWAY_WORDS);
+  expect(social.notice).toBe(roomAwayWords());
   expect(sessionStorage.getItem(RECORD)).toBe(null);
   expect(sockets).toHaveLength(1);
 });
@@ -2088,7 +2088,7 @@ test('a pass that can\'t be had is asked for again after 3 s, 6 s, 12 s, and giv
   }
   await vi.advanceTimersByTimeAsync(RETURN_WITHIN_MS);
   expect(room.role).toBe(null);
-  expect(social.notice).toBe(ROOM_AWAY_WORDS);
+  expect(social.notice).toBe(roomAwayWords());
   expect(sessionStorage.getItem(RECORD)).toBe(null);
 });
 
@@ -2117,7 +2117,7 @@ test('throttled refusals on resume are tried again after 3 s, 6 s, 12 s, and the
   expect(sockets).toHaveLength(7);
   sockets.at(-1).receive({ type: 'refused', reason: 'throttled' });   // and none left
   expect(room.role).toBe(null);
-  expect(social.notice).toBe(ROOM_AWAY_WORDS);
+  expect(social.notice).toBe(roomAwayWords());
   expect(sessionStorage.getItem(RECORD)).toBe(null);
 });
 
@@ -2137,7 +2137,7 @@ test('a failed resume toasts, and says so in the lobby too', async () => {
   await reload();
   room.resume();
   (await greeted()).receive({ type: 'refused', reason: 'unavailable' });
-  expect([social.notice, toastMessage.value]).toEqual([ROOM_AWAY_WORDS, ROOM_AWAY_WORDS]);
+  expect([social.notice, toastMessage.value]).toEqual([roomAwayWords(), roomAwayWords()]);
 });
 
 test('End room, signing out and starting another room forget the record', async () => {

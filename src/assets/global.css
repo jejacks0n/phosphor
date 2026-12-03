@@ -22,7 +22,6 @@
   --ui-14: max(var(--ui-font-snap), round(calc(14px * var(--ui-font-scale)), var(--ui-font-snap)));
   --ui-15: max(var(--ui-font-snap), round(calc(15px * var(--ui-font-scale)), var(--ui-font-snap)));
   --ui-16: max(var(--ui-font-snap), round(calc(16px * var(--ui-font-scale)), var(--ui-font-snap)));
-  --ui-17: max(var(--ui-font-snap), round(calc(17px * var(--ui-font-scale)), var(--ui-font-snap)));
   --ui-18: max(var(--ui-font-snap), round(calc(18px * var(--ui-font-scale)), var(--ui-font-snap)));
   --ui-20: max(var(--ui-font-snap), round(calc(20px * var(--ui-font-scale)), var(--ui-font-snap)));
   --ui-22: max(var(--ui-font-snap), round(calc(22px * var(--ui-font-scale)), var(--ui-font-snap)));

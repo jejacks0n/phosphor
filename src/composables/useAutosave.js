@@ -13,7 +13,6 @@ import { toast } from '@/composables/useToast';
 import { t } from '@/i18n/index.js';
 
 export const autosaveFailingWords = () => t('autosave.failing');
-export const AUTOSAVE_FAILING_WORDS = t('autosave.failing');
 const KEPT_DOCUMENT = 'phosphor-autosave-document'; // in sessionStorage: this tab's document
 const LOCK_PREFIX = 'phosphor-autosave:'; // a Web Lock per open document: the tab holding it has it open
 const RELOAD_WAIT_MS = 500; // a reload can get here before the old page has let go of the lock

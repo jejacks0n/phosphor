@@ -14,8 +14,6 @@ export { CHECK_EVERY_MS, MOST_ARTISTS } from '@/store/drawing/host';
 
 export const mergeWarning = () => t('toolbar.mergeDialog.warning');
 export const bakeWarning = () => t('toolbar.bakeDialog.warning');
-export const MERGE_WARNING = mergeWarning();
-export const BAKE_WARNING = bakeWarning();
 
 // The people drawing in the room you're in, and the invitations to: who's an artist, who's asked, and the
 // cursors, kept out of the room store. The drawing itself is the project store's (sharing.js), which this

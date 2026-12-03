@@ -9,12 +9,11 @@ export const pluginOfSolver = (ref) => (isSolverRef(ref) ? ref.slice(PREFIX.leng
 const KINDS = ['solvers', 'brushes', 'shapes', 'filters', 'formats'];
 const plugins = new Map();   // pluginId -> { hash, kinds: { solvers: Map(id -> def), brushes, shapes, filters, formats } }
 const failures = new Map();  // ref -> message
-const filterFailures = new Map(); // a filter's ref -> why ({ log } or { lost: true })
 const listeners = new Set();
 const filterListeners = new Set();
 
 function clearFailures(pluginId) {
-  for (const map of [failures, filterFailures]) for (const ref of map.keys()) if (pluginOfSolver(ref) === pluginId) map.delete(ref);
+  for (const ref of failures.keys()) if (pluginOfSolver(ref) === pluginId) failures.delete(ref);
 }
 
 const dropListeners = new Set();
@@ -66,15 +65,12 @@ export const brushOffered = (ref, plugins, inRoom) => !inRoom && !plugins.off &&
 // reactive slices.
 export const allOf = (kind) => [...plugins].flatMap(([pluginId, { kinds }]) =>
   [...kinds[kind].values()].map((def, index) => [solverRef(pluginId, def.id), pluginId, def, index]));
-export const allSolvers = () => allOf('solvers').map(([ref, pluginId, def]) => [ref, pluginId, def]);
 
 // A filter's shader didn't build, or its context was lost: why is { log } or { lost: true }. hash as failSolver's.
 export function failFilter(ref, why, hash = filterFor(ref)?.hash) {
   if (hash !== filterFor(ref)?.hash) return;
-  filterFailures.set(ref, why);
   for (const listener of filterListeners) listener(ref, why);
 }
-export const filterFailureOf = (ref) => filterFailures.get(ref) ?? null;
 export function onFilterFailure(listener) {
   filterListeners.add(listener);
   return () => filterListeners.delete(listener);

@@ -61,13 +61,6 @@ export function formatShortDateTime(ms, { seconds = false } = {}) {
   }).format(ms);
 }
 
-export function formatFullDateTime(ms) {
-  return cached(Intl.DateTimeFormat, locale.value, 'fullDateTime', {
-    dateStyle: 'short',
-    timeStyle: 'medium',
-  }).format(ms);
-}
-
 // Breaks a conjunction list into [{ type: 'element' | 'literal', value, index? }] parts so components can
 // render rich elements (such as styled usernames in chat presence lines) in locale-appropriate list order.
 export function formatListParts(length, type = 'conjunction') {

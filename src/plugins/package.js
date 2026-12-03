@@ -2,9 +2,8 @@ import { ManifestError, readManifest, MOST_MANIFEST_BYTES, MOST_SCRIPT_BYTES } f
 import { readZip } from './zip.js';
 
 const MANIFEST = 'phosphor-plugin.json';
-// The manifest is at the top or one folder down; the script is looked up from the manifest's folder.
-export const PACKAGE_ROOTS = Object.freeze({ file: MANIFEST, deepest: 1 });
 
+// The manifest is at the top or one folder down; the script is looked up from the manifest's folder.
 const isRoot = (path) => path === MANIFEST || (path.endsWith(`/${MANIFEST}`) && path.split('/').length === 2);
 const dirOf = (path) => path.slice(0, path.length - MANIFEST.length);
 const utf8 = (bytes) => new TextDecoder().decode(bytes);
