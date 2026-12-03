@@ -135,7 +135,7 @@ export const useWorkspaceStore = defineStore('workspace', {
     colorBox: null,          // the color box (ColorLayer) while it's open, for this slot: 'fg' | 'bg'
     colorLayerPage: 'colors', // the color layer's page: 'colors' | 'palettes'
     versionsOpen: false,     // the autosaved versions list (VersionsDialog)
-    saveDialog: null,        // the save dialog's format while it's open: 'phosphor' | 'png' and the animated formats (SaveDialog)
+    saveDialog: null,        // 'phosphor' while the save dialog is open (SaveDialog), else null
     unsavedAsk: null,        // { name, go, stay?, saving? } while UnsavedDialog asks before leaving unsaved work (confirmLeave)
     deleteLayerAsk: null,    // { id } while DeleteLayerDialog asks, in a room, before the layer with the id is deleted for everyone; going: asked, till it's gone
     exportModal: false,      // the export modal (ExportModal) open: true, or the id of the format it opens on (the command list's Export .ans)

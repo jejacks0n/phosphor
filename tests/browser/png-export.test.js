@@ -1,18 +1,12 @@
 import { test, expect, vi, afterEach } from 'vitest';
-import { createApp } from 'vue';
-import { i18n } from '@/i18n';
 import { createTestApp, settle } from '../support/app.js';
 import { drawnCells } from '@/lib/GifFile.js';
 import { pngBlob } from '@/lib/PngFile.js';
 import { charRowsOf } from '@/lib/Cells.js';
-import SaveDialog from '@/components/SaveDialog.vue';
 import { setDisplayFont } from '@/lib/displayFonts.js';
 import { font11, font7 } from '../support/blockFonts.js';
 
 afterEach(() => vi.restoreAllMocks());
-// An export waits for a frame to show its note, then draws and packs the picture, on a machine that may be busy with
-// other test files: 0.1 to 1.7 seconds, measured, so its waits get longer than the default second.
-const PATIENT = { interval: 5, timeout: 10_000 };
 
 // The next download: its name and bytes.
 function nextDownload() {
@@ -83,13 +77,6 @@ test('above 256 colors the export is full color, every pixel as it was', async (
   expect([...png.data]).toEqual([...rgba]);
 });
 
-function mountDialog() {
-  const closed = vi.fn();
-  const app = createApp(SaveDialog, { ext: 'png', onClose: closed }).use(i18n);
-  app.mount(document.createElement('div'));
-  return { closed, unmount: () => app.unmount() };
-}
-
 test('an export that is not told is hard-edged, whatever Smooth text is', async () => {
   const { project, workspace } = await drawing();
   workspace.smoothText = true;
@@ -99,22 +86,6 @@ test('an export that is not told is hard-edged, whatever Smooth text is', async 
   expect(png.colorType).toBe(3); // indexed: the art's own colors and no others
   expect(rgbOf(png.data)).toEqual(rgbOf(hard.data));
   expect(rgbOf(png.data)).not.toEqual(rgbOf(smooth.data)); // the letter's edges would be shaded
-});
-
-test('the save dialog\'s .png asks nothing and exports hard-edged with Smooth text on', async () => {
-  const { project, workspace } = await drawing();
-  workspace.smoothText = true;
-  const exported = vi.spyOn(project, 'exportFile');
-  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
-  const { closed, unmount } = mountDialog();
-  try {
-    expect(document.querySelector('.modal-dialog button.choice')).toBeNull();
-    document.querySelector('.modal-dialog form').requestSubmit();
-    await vi.waitUntil(() => closed.mock.calls.length, PATIENT);
-    expect(exported).toHaveBeenCalledWith('png', expect.not.objectContaining({ smooth: true }));
-  } finally {
-    unmount();
-  }
 });
 
 test('in an 8×11 font a PNG is 11 pixels a line, a ▄ cell 5 rows of its background over 6 of its foreground', async () => {

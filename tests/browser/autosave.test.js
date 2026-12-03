@@ -671,7 +671,7 @@ test('a save that fails says so in the dialog, stays open and doesn\'t count as 
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   const encoding = paintThatWontEncode(project);
   const closed = vi.fn();
-  const dialog = createApp(SaveDialog, { ext: 'phosphor', onClose: closed }).use(pinia).use(i18n);
+  const dialog = createApp(SaveDialog, { onClose: closed }).use(pinia).use(i18n);
   dialog.mount(document.createElement('div'));
   try {
     document.querySelector('.modal-dialog form').requestSubmit();
@@ -704,7 +704,7 @@ test('a save that fails leaves the name as it was', async () => {
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   const named = project.filename;
   paintThatWontEncode(project);
-  const dialog = createApp(SaveDialog, { ext: 'phosphor', onClose: () => {} }).use(pinia).use(i18n);
+  const dialog = createApp(SaveDialog, { onClose: () => {} }).use(pinia).use(i18n);
   dialog.mount(document.createElement('div'));
   try {
     const input = document.querySelector('.modal-dialog input');
@@ -733,7 +733,7 @@ test('while a save is under way the dialog says so, and Cancel and Escape wait f
   started.mockImplementationOnce(() => new Promise((resolve) => { finish = () => resolve(parts); }));
   vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
   const closed = vi.fn();
-  const dialog = createApp(SaveDialog, { ext: 'phosphor', onClose: closed }).use(pinia).use(i18n);
+  const dialog = createApp(SaveDialog, { onClose: closed }).use(pinia).use(i18n);
   dialog.mount(document.createElement('div'));
   try {
     const root = document.querySelector('.modal-dialog');
