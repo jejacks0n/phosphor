@@ -1,7 +1,6 @@
 // Phosphor's translations: vue-i18n in Composition API mode, with English built in as the fallback and
 // every other locale loaded on demand as its own chunk (import.meta.glob over ./locales/*.json, compiled at
 // build time by @intlify/unplugin-vue-i18n so the page's strict CSP needs no runtime compiler).
-import { reactive } from 'vue';
 import { createI18n } from 'vue-i18n';
 import en from './locales/en.json' with { type: 'json' };
 
@@ -9,10 +8,10 @@ export const LOCALE_STORAGE_KEY = 'phosphor.locale';
 
 // Every locale Phosphor offers in the footer's picker. Adding a translation: drop its JSON under
 // ./locales/<code>.json (and optional legal copy under ./legal/<code>.vue) and add an entry here.
-export const SUPPORTED_LOCALES = reactive([
+export const SUPPORTED_LOCALES = [
   { code: 'en', label: 'English', dir: 'ltr' },
   { code: 'fr', label: 'Français', dir: 'ltr' },
-]);
+];
 
 const localeLoaders = import.meta.glob(['./locales/*.json', '!./locales/en.json']);
 
@@ -28,13 +27,13 @@ export const i18n = createI18n({
 export const { t, te, locale } = i18n.global;
 
 // Match a stored or browser language tag ('en-US', 'fr-CA') to a supported locale code, or null.
-export function matchLocale(tag, supported = SUPPORTED_LOCALES) {
+export function matchLocale(tag) {
   if (!tag || typeof tag !== 'string') return null;
   const lower = tag.trim().toLowerCase();
-  const exact = supported.find((entry) => entry.code.toLowerCase() === lower);
+  const exact = SUPPORTED_LOCALES.find((entry) => entry.code.toLowerCase() === lower);
   if (exact) return exact.code;
   const base = lower.split('-')[0];
-  return supported.find((entry) => entry.code.toLowerCase() === base)?.code ?? null;
+  return SUPPORTED_LOCALES.find((entry) => entry.code.toLowerCase() === base)?.code ?? null;
 }
 
 // Keep <html lang>, <html dir>, and document.title in step with the active locale.
@@ -49,15 +48,15 @@ export function syncDocumentLocale(code = locale.value) {
 
 // Load a locale dynamically (if not yet registered) and make it active. Unknown or unloading locales
 // fall back cleanly to 'en'. Pass { persist: false } in tests or initial boot when storage shouldn't change.
-export async function setLocale(requested, { persist = true, loaders = localeLoaders } = {}) {
+export async function setLocale(requested, { persist = true } = {}) {
   const code = requested && (
     SUPPORTED_LOCALES.find((entry) => entry.code === requested)?.code
-    ?? (loaders[`./locales/${requested}.json`] ? requested : null)
+    ?? (localeLoaders[`./locales/${requested}.json`] ? requested : null)
     ?? matchLocale(requested)
   ) || 'en';
 
   if (!i18n.global.availableLocales.includes(code)) {
-    const load = loaders[`./locales/${code}.json`];
+    const load = localeLoaders[`./locales/${code}.json`];
     if (!load) {
       locale.value = 'en';
       syncDocumentLocale('en');
@@ -75,14 +74,6 @@ export async function setLocale(requested, { persist = true, loaders = localeLoa
   }
   syncDocumentLocale(code);
   return code;
-}
-
-// Register an in-memory locale bundle at runtime (handy for plugins, user packs, and dynamic-switching tests).
-export function registerLocaleMessages(code, messages, { label = code, dir = 'ltr' } = {}) {
-  i18n.global.setLocaleMessage(code, messages);
-  if (!SUPPORTED_LOCALES.some((entry) => entry.code === code)) {
-    SUPPORTED_LOCALES.push({ code, label, dir });
-  }
 }
 
 // Pick the starting locale from localStorage, then the browser's preferred languages, then 'en'.

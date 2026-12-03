@@ -1,10 +1,10 @@
-// Phosphor's i18n subsystem: locale switching, fallback to English, runtime message registration,
-// HTML document attributes synchronization, and reactive Intl formatters.
+// Phosphor's i18n subsystem: locale switching, fallback to English, HTML document attributes
+// synchronization, and reactive Intl formatters.
 import { readFileSync } from 'node:fs';
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
+  i18n,
   setLocale,
-  registerLocaleMessages,
   matchLocale,
   syncDocumentLocale,
   locale,
@@ -15,7 +15,6 @@ import {
 import {
   formatNumber,
   formatClock,
-  formatListParts,
 } from '@/i18n/format.js';
 
 describe('i18n subsystem', () => {
@@ -65,24 +64,18 @@ describe('i18n subsystem', () => {
   });
 
   test('setLocale with unknown locale falls back to en', async () => {
-    const result = await setLocale('nonexistent', { persist: false, loaders: {} });
+    const result = await setLocale('nonexistent', { persist: false });
     expect(result).toBe('en');
     expect(locale.value).toBe('en');
   });
 
-  test('registerLocaleMessages adds a dynamic locale and setLocale activates it', async () => {
-    registerLocaleMessages('es-test', {
+  test('a locale missing a key falls back to en for it', () => {
+    i18n.global.setLocaleMessage('es-test', {
       common: { cancel: 'Cancelar' },
       app: { meta: { title: 'Phosphor en Español' } },
-    }, { label: 'Español (Test)', dir: 'ltr' });
-
-    expect(SUPPORTED_LOCALES.some((item) => item.code === 'es-test')).toBe(true);
-
-    const active = await setLocale('es-test', { persist: false });
-    expect(active).toBe('es-test');
-    expect(locale.value).toBe('es-test');
+    });
+    locale.value = 'es-test';
     expect(t('common.cancel')).toBe('Cancelar');
-    // Fallback to en for missing keys
     expect(t('common.untitled')).toBe('untitled');
   });
 
@@ -98,9 +91,8 @@ describe('i18n subsystem', () => {
     globalThis.localStorage = storageObj;
 
     try {
-      registerLocaleMessages('fr-test', { common: { cancel: 'Annuler' } });
-      await setLocale('fr-test', { persist: true });
-      expect(storageObj.getItem(LOCALE_STORAGE_KEY)).toBe('fr-test');
+      await setLocale('fr', { persist: true });
+      expect(storageObj.getItem(LOCALE_STORAGE_KEY)).toBe('fr');
     } finally {
       globalThis.localStorage = origStorage;
     }
@@ -113,11 +105,13 @@ describe('i18n subsystem', () => {
       title: '',
     };
     globalThis.document = mockDoc;
+    const entry = { code: 'ar-test', label: 'العربية (Test)', dir: 'rtl' };
+    SUPPORTED_LOCALES.push(entry);
 
     try {
-      registerLocaleMessages('ar-test', {
+      i18n.global.setLocaleMessage('ar-test', {
         app: { meta: { title: 'عنوان تجريبي' } },
-      }, { label: 'العربية (Test)', dir: 'rtl' });
+      });
 
       locale.value = 'ar-test';
       syncDocumentLocale('ar-test');
@@ -127,6 +121,7 @@ describe('i18n subsystem', () => {
       expect(mockDoc.title).toBe('عنوان تجريبي');
     } finally {
       globalThis.document = origDoc;
+      SUPPORTED_LOCALES.splice(SUPPORTED_LOCALES.indexOf(entry), 1);
     }
   });
 
@@ -135,8 +130,8 @@ describe('i18n subsystem', () => {
     const enNum = formatNumber(1234567);
     expect(enNum).toBe('1,234,567');
 
-    registerLocaleMessages('de-test', {});
-    await setLocale('de-test', { persist: false });
+    i18n.global.setLocaleMessage('de-test', {});
+    locale.value = 'de-test';
     const deNum = formatNumber(1234567);
     // German uses '.' or non-breaking space as thousands separator
     expect(deNum).toMatch(/1[.\s]234[.\s]567/);
@@ -145,13 +140,5 @@ describe('i18n subsystem', () => {
     const ts = new Date(2026, 10, 2, 14, 5).getTime();
     const clockStr = formatClock(ts);
     expect(clockStr).toMatch(/2:05\s*PM/i);
-  });
-
-  test('formatListParts handles 1, 2, and 3+ elements', () => {
-    expect(formatListParts(1)).toEqual([{ type: 'element', index: 0 }]);
-    const two = formatListParts(2);
-    expect(two.filter((p) => p.type === 'element')).toHaveLength(2);
-    const three = formatListParts(3);
-    expect(three.filter((p) => p.type === 'element')).toHaveLength(3);
   });
 });

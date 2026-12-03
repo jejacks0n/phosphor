@@ -1,9 +1,6 @@
 import { defineConfig, configDefaults } from 'vitest/config';
-import vue from '@vitejs/plugin-vue';
-import VueI18nPlugin from '@intlify/unplugin-vue-i18n/vite';
 import { playwright } from '@vitest/browser-playwright';
-import { buildInfo, officialOpens } from './vite.config.js';
-import { fileURLToPath } from 'node:url';
+import { buildInfo, codePlugins, alias } from './vite.config.js';
 import { SOFTWARE_GL, launchWithout } from './tests/support/chromiumArgs.js';
 
 // The test layers (docs/testing.md): unit tests in Node for pure logic, and browser tests in Chromium
@@ -33,20 +30,8 @@ const browserTests = () => ({  // (fresh each time: Vitest names a project's ins
 if (process.env.CI && process.env.UPDATE_REFERENCES === '1') throw new Error('Refusing to update reference files in CI');
 
 export default defineConfig({
-  plugins: [
-    vue(),
-    officialOpens(),
-    VueI18nPlugin({
-      include: [fileURLToPath(new URL('./src/i18n/locales/**', import.meta.url))],
-      runtimeOnly: true,
-      strictMessage: false,
-    }),
-  ],
-  resolve: {
-    alias: {
-      '@': fileURLToPath(new URL('./src', import.meta.url)),
-    },
-  },
+  plugins: codePlugins(),
+  resolve: { alias },
   define: {
     __UPDATE_REFERENCES__: JSON.stringify(process.env.UPDATE_REFERENCES === '1'), // tests/support/references.js
     __BUILD__: JSON.stringify(buildInfo()), // as the app is built (vite.config.js)

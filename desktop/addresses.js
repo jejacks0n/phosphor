@@ -20,7 +20,7 @@ export function reachableAddresses(interfaces = os.networkInterfaces(), port) {
   const given = process.env.PHOSPHOR_ADDRESSES?.split(',').map((a) => a.trim()).filter(Boolean);
   if (given?.length) return given.map((a) => (/:\d+$/.test(a) ? a : `${a}:${port}`));
   const ips = Object.values(interfaces).flat()
-    .filter((i) => !i.internal && (i.family === 'IPv4' || i.family === 4))
+    .filter((i) => !i.internal && i.family === 'IPv4')
     .map((i) => i.address)
     .filter((ip) => rank(ip) !== null);
   return ips.sort((x, y) => rank(x) - rank(y)).map((ip) => `${ip}:${port}`);   // a stable sort: the system's order within a rank

@@ -61,19 +61,5 @@ export function formatShortDateTime(ms, { seconds = false } = {}) {
   }).format(ms);
 }
 
-// Breaks a conjunction list into [{ type: 'element' | 'literal', value, index? }] parts so components can
-// render rich elements (such as styled usernames in chat presence lines) in locale-appropriate list order.
-export function formatListParts(length, type = 'conjunction') {
-  const placeholders = Array.from({ length }, (_, i) => `__ITEM_${i}__`);
-  const parts = cached(Intl.ListFormat, locale.value, `list:${type}`, { type }).formatToParts(placeholders);
-  return parts.map((part) => {
-    if (part.type === 'element') {
-      const idx = Number(part.value.slice(7, -2));
-      return { type: 'element', index: idx };
-    }
-    return { type: 'literal', value: part.value };
-  });
-}
-
 // Names as one list in the language in use ("Base, Layer 1 and Vector 1").
 export const formatList = (items) => cached(Intl.ListFormat, locale.value, 'list:conjunction', { type: 'conjunction' }).format(items);
