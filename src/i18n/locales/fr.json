@@ -1,10 +1,8 @@
 {
   "app": {
     "meta": {
-      "title": "Phosphor — Éditeur d'art ANSI & ASCII moderne",
-      "description": "Transformez vos images en art ANSI ou ASCII dans votre navigateur, puis peignez, écrivez, animez et exportez."
-    },
-    "noscript": "Phosphor a besoin de JavaScript pour fonctionner."
+      "title": "Phosphor — Éditeur d'art ANSI & ASCII moderne"
+    }
   },
   "common": {
     "countAria": "{count} caractères sur {most}",
@@ -65,10 +63,8 @@
     "build": "build {sha}",
     "p1": "Phosphor a débuté en 2019 comme une modeste expérience visant à concevoir des outils pour un concept que j'appelais « ANSI Nouveau ». À l'époque, je voulais recréer l'expérience des BBS du milieu des années 90 qui ont bercé ma jeunesse, mais à travers un prisme moderne. Comme bien des projets de passionnés, la vie a suivi son cours et le projet a fini sur une étagère.",
     "p2": "Quelques années plus tard, je suis tombé sur un fantastique {moebiusFork} qui ajoutait la prise en charge des 256 couleurs et de la couleur vraie. Cela m'a rappelé ce projet : je l'ai sorti de sa boîte, dépoussiéré le code et, tirant parti des outils et techniques modernes, je lui ai redonné vie.",
-    "moebiusForkLink": "fork de l'éditeur ANSI Moebius",
     "p3": "Bien que Phosphor ait commencé comme un convertisseur d'image en ANSI, il réunit aujourd'hui les deux flux de travail. Il transforme des images en ANSI ou ASCII que vous pouvez affiner à votre goût, puis vous permet de peindre et taper par-dessus cellule par cellule et d'exporter en .ans ou .utf8ans. Terminez votre création ici, ou ouvrez le fichier dans un autre éditeur que vous aimez pour une passe finale. Vous pouvez opter pour le « Pur ANSI » ou pour le style moderne « ANSI Nouveau » en 24 bits et UTF-8 qui a inspiré ce projet.",
     "p4": "Phosphor continue d'évoluer. Attendez-vous à quelques aspérités sur téléphones et petites tablettes, bien que l'iPad avec l'Apple Pencil fonctionne bien lors des tests. Les retours, signalements de bugs et idées sont toujours les bienvenus : ouvrez un ticket sur {github}, ou forkez le dépôt pour l'emmener dans votre propre direction.",
-    "githubLink": "GitHub",
     "creditsIntro": "Crédits et remerciements chaleureux :",
     "creditErtdfgcvb": "{ertdfgcvb} (Andreas Gysin) pour avoir inspiré Phosphor grâce à la bibliothèque {playCore}",
     "creditMoebius": "Andy Herbert, Blocktronics et MeaTLoTioN pour leur travail sur Moebius",
@@ -193,7 +189,6 @@
     "reset": "Réinitialiser",
     "resetAll": "Tout réinitialiser",
     "onCount": "{count} actif | {count} actifs",
-    "colsAria": "Colonnes",
     "charRows": "{n} ligne | {n} lignes",
     "rowsAria": "Lignes de pixels",
     "aspectLock": "Conserver les proportions",
@@ -482,7 +477,6 @@
     "resizeAria": "Largeur du panneau"
   },
   "layers": {
-    "label": "Calques",
     "base": "Base",
     "editDefault": "Calque {n}",
     "vectorDefault": "Vecteur {n}",
@@ -1274,14 +1268,7 @@
     "replacesUnsaved": "Remplace les modifications non enregistrées de ce dessin. Il reste dans ce navigateur, sous Reprenez là où vous vous étiez arrêté.",
     "cantOpen": "Phosphor ne peut pas ouvrir {name}. Les formats pris en charge comprennent les images, les projets .pho, les fichiers SVG et les fichiers d'art (.ans, .utf8ans, .asc, .txt, .nfo, .diz, .xb, .bin).",
     "saveProject": "Enregistrer le projet (.pho)",
-    "exportAns": "Exporter en .ans",
-    "exportUtf8ans": "Exporter en .utf8ans",
-    "exportAnimatedAns": "Exporter en .ans animé",
-    "exportAnimatedUtf8ans": "Exporter en .utf8ans animé",
-    "exportCast": "Exporter en .cast",
-    "exportGif": "Exporter en .gif",
     "export": "Exporter…",
-    "exportPng": "Exporter en .png",
     "versions": "Versions",
     "newProject": "Nouveau projet",
     "newFromClipboard": "Nouveau depuis le presse-papiers",
@@ -1985,7 +1972,6 @@
       "titleRoom": "Signaler cette salle ?",
       "titlePerson": "Signaler {name} ?",
       "subMessage": "Les modérateurs recevront ce message ainsi que les messages récents qui le précèdent pour le contexte.",
-      "subPerson": "Les modérateurs recevront les messages de chat récents de cet utilisateur dans cette salle.",
       "subRoomInside": "Les modérateurs recevront les aperçus récents du hall et un instantané du canevas actuel.",
       "subRoomLobby": "Les modérateurs recevront les aperçus récents du hall pour cette salle.",
       "thanks": "Signalé. Merci.",
