@@ -95,16 +95,12 @@ const linkIsYours = computed(() => room.reclaimable.some((r) => r.id === social.
   </ModalDialog>
 </template>
 
+<style scoped src="../dialogActions.css"></style>
 <style scoped>
 p.replaces {
   margin: 0 0 12px;
   font-size: var(--ui-12, 12px);
   color: var(--text-muted);
-}
-div.actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
 }
 </style>
 

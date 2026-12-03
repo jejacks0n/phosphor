@@ -63,6 +63,7 @@ function cancel() {
   </ModalDialog>
 </template>
 
+<style scoped src="./dialogActions.css"></style>
 <style scoped>
 label {
   display: block;
@@ -121,19 +122,7 @@ p.problem {
 }
 
 div.actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
   margin-top: 16px;
-}
-
-button.cancel {
-  padding: 6px 4px;
-  border: 0;
-  background: none;
-  box-shadow: none;
-  color: var(--text-muted);
-  font: inherit;
 }
 
 button.cancel[aria-disabled="true"] {

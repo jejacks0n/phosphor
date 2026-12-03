@@ -383,6 +383,7 @@ function cancel() {
   </ModalDialog>
 </template>
 
+<style scoped src="./dialogActions.css"></style>
 <style scoped>
 /* The list of formats beside the one picked, in the room the dialog has under its title and first line. In a dialog
    shorter than they are (a small window, a long list) each scrolls on its own: the title, the × and the file's name
@@ -669,10 +670,7 @@ span.filename-ext,
 }
 
 div.actions {
-  display: flex;
-  justify-content: flex-end;
   align-items: center;
-  gap: 8px;
 }
 
 /* Beside the buttons, so nothing moves when it shows. */
@@ -689,15 +687,6 @@ progress {
 progress::-webkit-progress-bar { background: var(--surface-3); }
 progress::-webkit-progress-value { background: var(--accent-hot); }
 progress::-moz-progress-bar { background: var(--accent-hot); }
-
-button.cancel {
-  padding: 6px 4px;
-  border: 0;
-  background: none;
-  box-shadow: none;
-  color: var(--text-muted);
-  font: inherit;
-}
 
 /* A phone: the list above the format it picks, so neither runs off the screen. */
 /* Stacked: the list over the format. The list has at most 38% of the window's height and scrolls in it; the format

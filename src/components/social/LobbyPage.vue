@@ -154,40 +154,8 @@ onBeforeUnmount(() => clearInterval(tick));
   </section>
 </template>
 
+<style scoped src="./lobby.css"></style>
 <style scoped>
-section.lobby {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  flex: 1;
-  min-height: 0;
-  padding: 12px;
-  overflow: auto;
-  font-size: var(--ui-12, 12px);
-  color: var(--text-dim);
-}
-
-p.notice {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px;
-  margin: 0;
-  padding: 8px 10px;
-  border-radius: 4px;
-  background: var(--surface-2);
-  line-height: 1.4;
-  color: var(--text-muted);
-}
-p.notice button.link {
-  padding: 0 4px;
-}
-p.unsupported {
-  margin: 0;
-  line-height: 1.5;
-  color: var(--text-muted);
-}
-
 div.you {
   padding-bottom: 12px;
   border-bottom: 1px solid var(--border);
@@ -363,10 +331,6 @@ div.state p {
   color: var(--text-muted);
 }
 
-hr {
-  width: 100%;
-  margin: 4px 0;
-}
 ul {
   margin: 0;
   padding: 0;
@@ -386,9 +350,6 @@ li.me span.name {   /* you, among them */
 }
 span.what {
   color: var(--text-faint);
-  white-space: nowrap;
-}
-section.lobby button {   /* a button's words stay on one line */
   white-space: nowrap;
 }
 </style>

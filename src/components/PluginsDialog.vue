@@ -271,6 +271,7 @@ const update = (record) => {
   </ModalDialog>
 </template>
 
+<style scoped src="./dialogActions.css"></style>
 <style scoped>
 /* Only the list scrolls: the tabs, the notes and the panel's own words and buttons stay. The dialog's body is a column
    no taller than the window, so each column down to the list may shrink (min-height: 0) and the list takes the rest. */
@@ -432,9 +433,6 @@ p.problem {
 }
 
 div.actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
   margin-top: 16px;
 }
 </style>

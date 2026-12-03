@@ -81,6 +81,7 @@ async function restore(id) {
   </ModalDialog>
 </template>
 
+<style scoped src="./dialogActions.css"></style>
 <style scoped>
 /* As long as it needs to be, scrolling past a few rows. */
 ul {
@@ -124,17 +125,6 @@ p.problem {
 }
 
 div.actions {
-  display: flex;
-  justify-content: flex-end;
   margin-top: 16px;
-}
-
-button.cancel {
-  padding: 6px 4px;
-  border: 0;
-  background: none;
-  box-shadow: none;
-  color: var(--text-muted);
-  font: inherit;
 }
 </style>

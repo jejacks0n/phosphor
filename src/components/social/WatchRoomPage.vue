@@ -74,6 +74,7 @@ const zoomIn = () => room.setArtZoom((Math.floor(room.artZoom * 4) + 1) / 4);
   </div>
 </template>
 
+<style scoped src="../unseen.css"></style>
 <style scoped>
 div.watch-room {
   display: flex;
@@ -100,14 +101,6 @@ h2 {
 p.status {
   margin: 0;
   color: var(--text-muted);
-}
-.unseen {   /* for screen readers only */
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 form {
   display: flex;

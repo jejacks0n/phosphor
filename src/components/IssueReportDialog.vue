@@ -157,6 +157,7 @@ function close() {
   </ModalDialog>
 </template>
 
+<style scoped src="./dialogActions.css"></style>
 <style scoped>
 form {
   display: flex;
@@ -227,9 +228,6 @@ p.sent a {
   text-decoration: underline;
 }
 div.actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
   margin-top: 16px;
 }
 </style>
