@@ -16,10 +16,4 @@ const { t } = useI18n();
   </ModalDialog>
 </template>
 
-<style scoped>
-div.actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-}
-</style>
+<style scoped src="../dialogActions.css"></style>

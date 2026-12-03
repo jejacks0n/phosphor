@@ -137,7 +137,7 @@ function fit(event, f) {
             </datalist>
             <template v-if="f.lines">
               <p v-if="linesNote" id="sauce-comments-count" class="lines" :class="{ over: fit255.cut }">{{ linesNote }}</p>
-              <span id="sauce-comments-spoken" class="spoken" aria-live="polite">{{ linesSpoken }}</span>
+              <span id="sauce-comments-spoken" class="unseen" aria-live="polite">{{ linesSpoken }}</span><!-- heard, not seen: the comments' count as it crosses 255 -->
             </template>
             <p v-if="f.digits && dateOff" id="sauce-date-format" class="lines">{{ t('sauce.dateFormat') }}</p>
             <p :id="`${f.id}-note`" class="cut" aria-live="polite">{{ notes[f.key] }}</p>
@@ -163,6 +163,7 @@ function fit(event, f) {
   </article>
 </template>
 
+<style scoped src="./unseen.css"></style>
 <style scoped>
 article.sauce-editor {
   width: 100%;
@@ -260,16 +261,6 @@ div.spacing :deep(button) {
   min-height: 32px;
 }
 p.lines.over { color: var(--warning); }
-
-/* Heard, not seen: the comments' count as it crosses 255. */
-span.spoken {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
 
 textarea {
   resize: vertical;

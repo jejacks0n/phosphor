@@ -124,6 +124,7 @@ const confirmBlock = async () => {
   </section>
 </template>
 
+<style scoped src="../dialogActions.css"></style>
 <style scoped>
 section.people {
   border-bottom: 1px solid var(--border);
@@ -196,10 +197,5 @@ span.what {
   font-size: var(--ui-11, 11px);
   color: var(--text-faint);
   white-space: nowrap;
-}
-div.actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
 }
 </style>

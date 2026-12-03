@@ -121,7 +121,7 @@ const save = () => {
         <button ref="endButton" class="danger" @click="ending = true">{{ t('social.host.endRoom') }}</button>
       </span>
     </header>
-    <p class="status" :class="{ unseen: !reconnecting }" role="status">{{ said }}</p>
+    <p class="status" :class="{ unseen: !reconnecting }" role="status">{{ said }}</p><!-- unseen: the button says it -->
     <template v-if="DESKTOP">
       <JoinAsks v-if="room.asks.length" />
       <ul class="addresses" :aria-label="t('social.desktop.addressesAria')">
@@ -199,6 +199,7 @@ const save = () => {
   </div>
 </template>
 
+<style scoped src="../unseen.css"></style>
 <style scoped>
 div.host-room {
   display: flex;
@@ -267,14 +268,6 @@ button.icon.copy :deep(svg) {
 p.status, p.help, p.link, ul.notes {
   margin: 0;
   color: var(--text-muted);
-}
-p.status.unseen {   /* for screen readers only: the button says it */
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 span.link-text {
   font-family: var(--ui-mono-font-family, "JetBrains Mono", monospace);

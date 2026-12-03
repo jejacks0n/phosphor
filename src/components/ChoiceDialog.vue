@@ -43,6 +43,7 @@ const arrows = (event) => arrowsBetween(event, event.currentTarget.closest('dial
   </ModalDialog>
 </template>
 
+<style scoped src="./dialogActions.css"></style>
 <style scoped>
 button.choice {
   display: block;
@@ -94,19 +95,5 @@ span.cost {
   margin-left: 16px;
   color: inherit !important;
   font-size: inherit !important;
-}
-
-div.actions {
-  display: flex;
-  justify-content: flex-end;
-}
-
-button.cancel {
-  padding: 6px 4px;
-  border: 0;
-  background: none;
-  box-shadow: none;
-  color: var(--text-muted);
-  font: inherit;
 }
 </style>

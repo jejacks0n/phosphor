@@ -66,6 +66,7 @@ const groups = computed(() => {
   </ModalDialog>
 </template>
 
+<style scoped src="./dialogActions.css"></style>
 <style scoped>
 div.groups {
   max-height: min(60vh, 520px);
@@ -135,8 +136,6 @@ p.note {
 }
 
 div.actions {
-  display: flex;
-  justify-content: flex-end;
   margin-top: 16px;
 }
 

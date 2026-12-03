@@ -94,6 +94,7 @@ function report() {
   </ModalDialog>
 </template>
 
+<style scoped src="../dialogActions.css"></style>
 <style scoped>
 p.rules {
   margin: 0 0 12px;
@@ -123,11 +124,6 @@ legend {
 label {
   display: flex;
   align-items: center;
-  gap: 8px;
-}
-div.actions {
-  display: flex;
-  justify-content: flex-end;
   gap: 8px;
 }
 p.reported {

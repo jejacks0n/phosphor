@@ -1,0 +1,16 @@
+/* A dialog's buttons at its foot, at the right, and its quiet Cancel (or Close). Included before a dialog's own style,
+   so its own rules (a margin above, the row's alignment) still win. */
+div.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+button.cancel {
+  padding: 6px 4px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--text-muted);
+  font: inherit;
+}

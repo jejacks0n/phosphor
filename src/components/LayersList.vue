@@ -218,7 +218,7 @@ function cancel() {
             <span class="name" @dblclick="rename(layer)">{{ layer.name }}</span>
           </button>
           <span v-if="layer.standIn" class="stand-in" role="img" :title="layer.standIn" :aria-label="layer.standIn">⚠</span>
-          <span v-if="layer.off" :id="`${uid}-${layer.id}-off`" class="unseen">{{ layer.off }}</span>
+          <span v-if="layer.off" :id="`${uid}-${layer.id}-off`" class="unseen">{{ layer.off }}</span><!-- why the row is off, for screen readers (the title says it on hover) -->
           <button
               class="eye link" :aria-label="t(layer.hidden ? 'layers.showAria' : 'layers.hideAria', { name: layer.name })"
               :title="t(layer.hidden ? 'layers.showAria' : 'layers.hideAria', { name: layer.name })" @click="project.setLayerHidden(layer.id, !layer.hidden)"
@@ -245,6 +245,7 @@ function cancel() {
   </div>
 </template>
 
+<style scoped src="./unseen.css"></style>
 <style scoped>
 div.layers-list {
   font-size: var(--ui-12, 12px);
@@ -318,14 +319,6 @@ li.hidden button.pick {
 button.pick[aria-disabled='true'] {
   color: var(--text-faint);
   cursor: not-allowed;
-}
-span.unseen {   /* for screen readers only: why the row is off (the title says it on hover) */
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 span.stand-in {
   flex-shrink: 0;
