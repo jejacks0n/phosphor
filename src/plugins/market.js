@@ -2,6 +2,7 @@
 // main process for phosphor.work's, desktop/pluginList.js) and a listed plugin's files on raw GitHub at the listed
 // commit, each read no further than its cap and checked here against the list's hashes.
 import { desktop } from '@/social/desktop';
+import { cappedText } from '@/lib/lospec';
 import { readList, rawUrl } from './listing.js';
 import { sha256 } from './hash.js';
 import { ManifestError, MOST_MANIFEST_BYTES, MOST_SCRIPT_BYTES } from './manifest.js';
@@ -17,19 +18,7 @@ const webUrl = (url) => (import.meta.env.VITE_DEV_RAW === '1' ? url.replace(/^ht
 async function webText(url, most) {
   const response = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
   if (!response.ok) throw Object.assign(new Error(`status ${response.status}`), { status: response.status });
-  if (!response.body) return '';
-  const reader = response.body.getReader(), decoder = new TextDecoder();
-  let size = 0, text = '';
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) return text + decoder.decode();
-    size += value.byteLength;
-    if (size > most) {
-      reader.cancel().catch(() => {});
-      throw new Error('tooBig');
-    }
-    text += decoder.decode(value, { stream: true });
-  }
+  return cappedText(response, most);
 }
 
 // { built, entries }, or a ListError (not the list) or another Error (not reached).

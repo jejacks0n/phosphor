@@ -237,40 +237,10 @@ export const selectionActions = {
   turnSelection: floated(function (rect, ids, op) {
     ids = this.layersFor(ids);
     if (op === 'cw' && this.hasCharacters(rect, ids)) return rect;
-    this.commitPending();
-    const run = this._float;
-    const sameRun = run && canTakeBack(this, run) && run.version === this.history.version && toRaw(rect) === toRaw(run.landed)
-      && (!run.layers || sameIds(run.layers, ids));
-    if (sameRun && run.recorded) this.undo();
-    // Lifted from (cleared each time it lands; none for a paste, which puts back what it covered, on its layer to), and
-    // the block as it floats.
-    const lifted = sameRun ? (run.paste ? null : run.from) : rect;
-    const liftedLayers = sameRun ? run.layers : [...ids];
-    const under = !lifted ? run.under : null, start = !lifted ? run.start : null, to = !lifted ? run.to : null;
-    const block = turnBlock(sameRun && run.block ? run.block : this.copySelection(lifted, liftedLayers, { shapes: false }), op, this.pixelAspect, this.drawingFont);
-    const col = Math.max(0, Math.min(rect.c0, this.cols - block.w));
-    const row = Math.max(0, Math.min(rect.r0, charRowsOf(this.rows) - block.h));
-    const place = (dc, dr) => {
-      const c = col + dc, r = row + dr;
-      const landed = landedAt(block.w, block.h, block.mask ?? null, c, r, this.cols, this.rows);
-      this.selectionEdit([lifted, under?.rect, landed].filter(Boolean), () => {
-        if (lifted) moveParts(this, block, liftedLayers, lifted, c, r);
-        else this.onLayer(to, () => {
-          uncover(this, under);
-          this.pasteAt(flatBlock(block), c, r);
-        });
-      });
-      return landed;
-    };
-    const version = this.history.version;
-    const landed = place(0, 0);
-    const recorded = this.history.version !== version;
-    this._float = landed && {
-      paste: !lifted, turned: true, block, redo: place, from: lifted ?? run.from, layers: lifted ? liftedLayers : null, under, start, to, pasted: !lifted && run.pasted, stamped: !lifted && run.stamped,
-      dc: 0, dr: 0, landed, version: this.history.version, recorded,
-    };
-    if (recorded) this.history.last.floats = { before: start && { ...start, start }, after: this._float ?? { paste: !lifted, from: lifted ?? run.from, landed: null } };
-    return landed;
+    return floatMade(this, rect, ids, (run, lift) => {
+      const block = turnBlock(run && run.block ? run.block : lift(), op, this.pixelAspect, this.drawingFont);
+      return { block, col: Math.max(0, Math.min(rect.c0, this.cols - block.w)), row: Math.max(0, Math.min(rect.r0, charRowsOf(this.rows) - block.h)) };
+    });
   }),
 
   // Resize what's selected (its handles, with the Select tool): the block drawn to.w cells across and to.px pixel rows
@@ -281,37 +251,10 @@ export const selectionActions = {
   scaleSelection: floated(function (rect, ids, to) {
     ids = this.layersFor(ids);
     if (this.hasCharacters(rect, ids)) return rect;
-    this.commitPending();
-    const run = this._float;
-    const sameRun = run && canTakeBack(this, run) && run.version === this.history.version && toRaw(rect) === toRaw(run.landed)
-      && (!run.layers || sameIds(run.layers, ids));
-    if (sameRun && run.recorded) this.undo();
-    const lifted = sameRun ? (run.paste ? null : run.from) : rect;
-    const liftedLayers = sameRun ? run.layers : [...ids];
-    const under = !lifted ? run.under : null, start = !lifted ? run.start : null, onLayer = !lifted ? run.to : null;
-    const original = (sameRun && (run.original ?? run.block)) || this.copySelection(lifted, liftedLayers, { shapes: false });
-    const block = scaleBlock(original, Math.max(1, to.w), Math.max(1, to.px));
-    const place = (dc, dr) => {
-      const c = to.c0 + dc, r = to.r0 + dr;
-      const landed = landedAt(block.w, block.h, block.mask ?? null, c, r, this.cols, this.rows);
-      this.selectionEdit([lifted, under?.rect, landed].filter(Boolean), () => {
-        if (lifted) moveParts(this, block, liftedLayers, lifted, c, r);
-        else this.onLayer(onLayer, () => {
-          uncover(this, under);
-          this.pasteAt(flatBlock(block), c, r);
-        });
-      });
-      return landed;
-    };
-    const version = this.history.version;
-    const landed = place(0, 0);
-    const recorded = this.history.version !== version;
-    this._float = landed && {
-      paste: !lifted, turned: true, block, original, redo: place, from: lifted ?? run.from, layers: lifted ? liftedLayers : null, under, start, to: onLayer, pasted: !lifted && run.pasted, stamped: !lifted && run.stamped,
-      dc: 0, dr: 0, landed, version: this.history.version, recorded,
-    };
-    if (recorded) this.history.last.floats = { before: start && { ...start, start }, after: this._float ?? { paste: !lifted, from: lifted ?? run.from, landed: null } };
-    return landed;
+    return floatMade(this, rect, ids, (run, lift) => {
+      const original = (run && (run.original ?? run.block)) || lift();
+      return { block: scaleBlock(original, Math.max(1, to.w), Math.max(1, to.px)), col: to.c0, row: to.r0, original };
+    });
   }),
 
   // Whether what's in rect, on the layers, has characters Rotate can't turn (nor Resize scale): anything on a cells
@@ -538,6 +481,44 @@ function cutCells(canvas, bits, w, h, op) {
   ctx.restore();
 }
 
+// Rotate's and Resize's float (turnSelection, scaleSelection): make(run, lift) gives the block as it floats, from the
+// run's when it goes on (run, else false) or what's lifted (lift()), with its top-left (col, row) and, for Resize, the
+// block it scaled (original, kept on the float). The rest is theirs alike: one run with the moves, one undo step.
+function floatMade(project, rect, ids, make) {
+  project.commitPending();
+  const run = project._float;
+  const sameRun = run && canTakeBack(project, run) && run.version === project.history.version && toRaw(rect) === toRaw(run.landed)
+    && (!run.layers || sameIds(run.layers, ids));
+  if (sameRun && run.recorded) project.undo();
+  // Lifted from (cleared each time it lands; none for a paste, which puts back what it covered, on its layer to), and
+  // the block as it floats.
+  const lifted = sameRun ? (run.paste ? null : run.from) : rect;
+  const liftedLayers = sameRun ? run.layers : [...ids];
+  const under = !lifted ? run.under : null, start = !lifted ? run.start : null, to = !lifted ? run.to : null;
+  const { block, col, row, original } = make(sameRun && run, () => project.copySelection(lifted, liftedLayers, { shapes: false }));
+  const place = (dc, dr) => {
+    const c = col + dc, r = row + dr;
+    const landed = landedAt(block.w, block.h, block.mask ?? null, c, r, project.cols, project.rows);
+    project.selectionEdit([lifted, under?.rect, landed].filter(Boolean), () => {
+      if (lifted) moveParts(project, block, liftedLayers, lifted, c, r);
+      else project.onLayer(to, () => {
+        uncover(project, under);
+        project.pasteAt(flatBlock(block), c, r);
+      });
+    });
+    return landed;
+  };
+  const version = project.history.version;
+  const landed = place(0, 0);
+  const recorded = project.history.version !== version;
+  project._float = landed && {
+    paste: !lifted, turned: true, block, ...(original && { original }), redo: place, from: lifted ?? run.from, layers: lifted ? liftedLayers : null, under, start, to, pasted: !lifted && run.pasted, stamped: !lifted && run.stamped,
+    dc: 0, dr: 0, landed, version: project.history.version, recorded,
+  };
+  if (recorded) project.history.last.floats = { before: start && { ...start, start }, after: project._float ?? { paste: !lifted, from: lifted ?? run.from, landed: null } };
+  return landed;
+}
+
 // A move's (or a flip's) block landing at (col, row), rect lifted: on each of the layers, rect cleared and that layer's
 // part put down (the base's own pixels and pins on the base, exactly), one swap in and out of each layer not in use.
 function moveParts(project, block, ids, rect, col, row) {
@@ -710,24 +691,7 @@ function rotateBlock(block, aspect = 1) {
     ctx.drawImage(turned, 0, 0, fit.width, fit.height);
     return fit;
   };
-  const rotateLayer = ({ cells, paint }) => {
-    const layer = {};
-    if (paint) layer.paint = turnedCanvas(paint, true);
-    if (cells) {
-      const shows = layer.paint && paintedCells(layer.paint, out.w, out.h);
-      layer.cells = from(cells).map((entry, i) => (entry && shows?.[i] && isPaintBlock(entry) ? entry : null)); // a frozen cell's pin belongs to the paint it stood over, not the turned paint
-    }
-    return layer;
-  };
-  Object.assign(out, rotateLayer(block));
-  if (block.parts) out.parts = block.parts.map((part) => ({ id: part.id, ...rotateLayer(part) }));
-  if (block.mask) out.mask = Uint8Array.from(from([...block.mask].map((bit) => bit || null)), (bit) => (bit ? 1 : 0));
-  if (block.base) {
-    const { pixels, scale, colors, pins, indexes, chars } = block.base;
-    out.base = { pixels: turnedCanvas(pixels, false), scale, colors: turnedCanvas(colors, false), pins: from(pins), ...(chars && { chars: from(chars) }) };
-    if (indexes) out.base.indexes = turnedIndexes(indexes, out, W, P, sourceX, sourceY);
-  }
-  return out;
+  return reshaped(block, out, turnedCanvas, from, (indexes) => turnedIndexes(indexes, out, W, P, sourceX, sourceY));
 }
 
 // A block drawn to w cells across and px pixel rows down (scaleSelection, the Select tool's handles): its pictures
@@ -756,22 +720,29 @@ function scaleBlock(block, w, px) {
     for (let Y = 0; Y < px; Y++) b.drawImage(across, 0, sourceY(Y) * k, w * k, k, 0, Y * k, w * k, k);
     return fit;
   };
-  const scaleLayer = ({ cells, paint }) => {
+  return reshaped(block, out, scaledCanvas, from, (indexes) => scaledIndexes(indexes, out, W, sourceX, sourceY));
+}
+
+// The rest of a turned or scaled block out (rotateBlock, scaleBlock): its layer's and each part's paint and cells, its
+// mask and its base, with canvas(picture, smooth) the picture as out's (smooth for paint, not for the base's pixels and
+// colors), from(list) a list of the block's cells as out's, and indexes(list) the base's 256-color indexes as out's.
+function reshaped(block, out, canvas, from, indexes) {
+  const reshapedLayer = ({ cells, paint }) => {
     const layer = {};
-    if (paint) layer.paint = scaledCanvas(paint);
+    if (paint) layer.paint = canvas(paint, true);
     if (cells) {
       const shows = layer.paint && paintedCells(layer.paint, out.w, out.h);
-      layer.cells = from(cells).map((entry, i) => (entry && shows?.[i] && isPaintBlock(entry) ? entry : null)); // a frozen cell's pin belongs to the paint it stood over
+      layer.cells = from(cells).map((entry, i) => (entry && shows?.[i] && isPaintBlock(entry) ? entry : null)); // a frozen cell's pin belongs to the paint it stood over, not the new paint
     }
     return layer;
   };
-  Object.assign(out, scaleLayer(block));
-  if (block.parts) out.parts = block.parts.map((part) => ({ id: part.id, ...scaleLayer(part) }));
+  Object.assign(out, reshapedLayer(block));
+  if (block.parts) out.parts = block.parts.map((part) => ({ id: part.id, ...reshapedLayer(part) }));
   if (block.mask) out.mask = Uint8Array.from(from([...block.mask].map((bit) => bit || null)), (bit) => (bit ? 1 : 0));
   if (block.base) {
-    const { pixels, scale, colors, pins, indexes, chars } = block.base;
-    out.base = { pixels: scaledCanvas(pixels), scale, colors: scaledCanvas(colors), pins: from(pins), ...(chars && { chars: from(chars) }) };
-    if (indexes) out.base.indexes = scaledIndexes(indexes, out, W, sourceX, sourceY);
+    const { pixels, scale, colors, pins, indexes: kept, chars } = block.base;
+    out.base = { pixels: canvas(pixels, false), scale, colors: canvas(colors, false), pins: from(pins), ...(chars && { chars: from(chars) }) };
+    if (kept) out.base.indexes = indexes(kept);
   }
   return out;
 }
