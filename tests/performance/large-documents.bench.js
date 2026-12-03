@@ -19,7 +19,7 @@ import { createApp, h } from 'vue';
 import { getActivePinia } from 'pinia';
 import InputEditor from '@/components/InputEditor.vue';
 import { usePlayback } from '@/composables/usePlayback';
-import { gifBytes, gifFrames } from '@/lib/GifFile';
+import { gifFile } from '@/lib/GifFile';
 
 // [cols, lines]: today's largest (300 x 300 pixel rows), then bigger.
 const SIZES = [[300, 150], [100, 1000], [80, 10_000], [1000, 1000]];
@@ -332,9 +332,7 @@ test('animations', { timeout: 900_000 }, async () => {
     const heldBuilt = heapMB();
     let gifPixels = 0;
     const gif = await time(async () => {
-      const shot = await gifFrames(await project.animationCells(), cols, lines, Array(FRAMES).fill(13));
-      gifPixels = shot.width * shot.height * FRAMES;
-      gifBytes(shot.width, shot.height, shot.frames);
+      await gifFile(await project.animationCells(), cols, lines, Array(FRAMES).fill(13), { tooLarge: (pixels) => (gifPixels = pixels) });
     });
     const one = +(rebuild / FRAMES).toFixed(1);
 
