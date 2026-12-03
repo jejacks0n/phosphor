@@ -17,7 +17,8 @@ import { fontChars } from '@/lib/BitmapFont.js';
 import { layerSum, levelCells, over } from '@/store/project/shared.js';
 
 // For each palette color, a stored color that shows as it under the adjustments (paletteChoices), kept while
-// the palette and the settings stay the same: asked once a cell by a whole grid's Merge up.
+// the palette and the settings stay the same: asked once a cell by a merge over a whole layer (baseCellAt,
+// storedHexOf).
 const storedFor = new WeakMap();
 function storedOf(palette, params) {
   let held = storedFor.get(palette);
@@ -264,8 +265,8 @@ export const readingActions = {
     return source ? rgb2hex(source) : '#000000';
   },
 
-  // What's under a cell, as stored colors (pre-adjustment), for the eyedropper, flip and merge up.
-  // Stored, not as displayed: a picked or merged-up color keeps following the adjustments, as the
+  // What's under a cell, as stored colors (pre-adjustment), for the Picker, the flip, typing, Retouch and a stroke.
+  // Stored, not as displayed: a picked or flipped color keeps following the adjustments, as the
   // picture's own colors do (picking a displayed color would apply the adjustments twice).
   // The source image (with the lower group's shapes), with every shown layer over it, bottom first: a cells layer's edit
   // cell's attributes, then (withPaint) its paint by its alpha over each half; an upper vector layer's shapes the same
@@ -439,7 +440,7 @@ export const readingActions = {
     return this.editCells.get(cellKey(col, row));
   },
 
-  // The whole grid as a rect (Merge up and Select all with no selection).
+  // The whole grid as a rect (Select all, and a Merge down of the whole layer).
   gridRect() {
     return { c0: 0, r0: 0, c1: this.cols - 1, r1: charRowsOf(this.rows) - 1 };
   },

@@ -600,8 +600,8 @@ export function boundsOf(pixels) {
 export const MAX_HISTORY_BYTES = 256 * 2 ** 20;
 
 // About how many bytes an undo step holds, for that budget: stroke patches ({ tiles }), layer
-// snapshots ({ canvas }), decoded images, encoded image bytes, and maps of edit cells (a whole-grid
-// Merge up makes one with an entry a cell). Missing ones count nothing.
+// snapshots ({ canvas }), decoded images, encoded image bytes, and maps of edit cells (a merge or a Clear holds a
+// whole layer's). Missing ones count nothing.
 export function bytesHeld(...held) {
   let bytes = 0;
   for (const it of held) {

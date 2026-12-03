@@ -920,7 +920,8 @@ export default class Renderer {
     if (settles.includes(true)) visited = indexes && !open ? this.#settled(indexes, settles, lower.length) : Int32Array.from(visited).sort();
     this.settled = indexes && visited !== indexes && !open && settles.includes(true) ? visited : null;
     const n = visited.length;
-    // The lower group's pixels under the visited cells (#pixelsUnder), read once for the walk.
+    // The visited cells' box: the lower group's pixels under it are read once for the walk (#pixelsUnder), and it's
+    // what the shown canvas catches up on after (#shownDirty).
     let px0 = Infinity, px1 = -Infinity, pr0 = Infinity, pr1 = -Infinity;
     for (let k = 0; k < n; k++) {
       const i = visited[k], col = i % cols, row = (i - col) / cols;
@@ -954,17 +955,7 @@ export default class Renderer {
         if (lower[i]) out[i] = this.#upperCell(lower[i], col, row, palette, reads);
       }
     }
-    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-    if (indexes) {
-      for (let k = 0; k < n; k++) {
-        const i = visited[k], col = i % cols, row = (i - col) / cols;
-        if (col < x0) x0 = col;
-        if (col > x1) x1 = col;
-        if (row < y0) y0 = row;
-        if (row > y1) y1 = row;
-      }
-    }
-    this.#shownDirty(indexes ? { x: x0, y: 2 * y0, w: n ? x1 - x0 + 1 : 0, h: n ? 2 * (y1 - y0 + 1) : 0 } : null);
+    this.#shownDirty(indexes ? { x: px0, y: 2 * pr0, w: n ? px1 - px0 + 1 : 0, h: n ? 2 * (pr1 - pr0 + 1) : 0 } : null);
     return out;
   }
 

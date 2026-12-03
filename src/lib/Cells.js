@@ -349,7 +349,7 @@ export function pinnedCell(top, bottom, char, renderStyle, color = colorOf) {
   return buildCell(top, bottom, char, renderStyle, color);
 }
 
-// The entry that freezes a base cell as an edit cell (merge up, copy, move), from its underlying colors
+// A base cell as an entry (the base's look in stored colors, a ▄ written on the base), from its underlying colors
 // ({ char, bg: top half, fg: bottom half, fgIndex?, bgIndex? }), so it looks as the render style builds it: ANSI keeps
 // both halves, with their 256-color indexes; Color ASCII shows their average on no background; ASCII shows only the
 // character.

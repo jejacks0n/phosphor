@@ -57,7 +57,7 @@ function insideCells(project, inside, cells) {
   const { cols } = project, rendered = project.renderedCells, { x, y, w, h } = artBounds(shape);
   if (inside.dimmedOver !== rendered) {
     const params = project.processParams;
-    inside.dimmed = ghostedCells(snapshot, (i) => project.renderer.underCell(i % cols, Math.floor(i / cols), params, rendered), () => true);
+    inside.dimmed = ghostedCells(snapshot, (i) => project.renderer.underCell(i % cols, Math.floor(i / cols), params, rendered));
     inside.dimmedOver = rendered;
   }
   const { dimmed } = inside, kept = entered.length === cells.length && entered;

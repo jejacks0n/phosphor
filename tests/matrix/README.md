@@ -65,7 +65,7 @@ cells, and one circle over the end of stroke 7, the one place the two layers ove
 - **A foundation**: build it with `--fixture`, add its slug to `FOUNDATIONS` in `tests/browser/matrix.test.js`, run
   `UPDATE_REFERENCES=1 npx vitest run tests/browser/matrix.test.js`, and open every new PNG in
   `tests/fixtures/reference/matrix/{slug}/` before committing. A setup is about 0.6 MB and its pictures about 0.3 MB.
-- **A scenario** (Flatten, Bake, Merge up, a selection's merge): a `describe` inside the foundations' loop, a
+- **A scenario** (Flatten, Bake, a selection's merge): a `describe` inside the foundations' loop, a
   `picture(project, foundation, step)` after each step, and a plain assertion wherever a step should change nothing.
   Its references are written and looked at the same way.
 - **Rebuilding a setup that's already there** changes every picture of that foundation: only when the setup itself

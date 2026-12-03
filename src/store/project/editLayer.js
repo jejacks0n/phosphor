@@ -217,18 +217,16 @@ export const editLayerActions = {
     this.refreshEdit(pixels);
   },
 
-  // Set (string), clear (null) or keep (undefined) a cell's edit-cell char/fg/bg. clearPaint removes
-  // the paint in that cell, so the edit shows (the last edit to a cell wins).
-  editCell(col, row, attrs, { clearPaint = false } = {}) {
+  // Set (string), clear (null) or keep (undefined) a cell's edit-cell char/fg/bg.
+  editCell(col, row, attrs) {
     if (refusedNoCells(this, { toast: false })) return;
     if (onBottom(this)) return writeOnBottom(this, [{ col, row, attrs }]);
     this.ensureLayer();
     this.beginEdit();
-    const pixels = [{ x: col, y: 2 * row }, { x: col, y: 2 * row + 1 }], erased = clearPaint && this.cellHasPaint(col, row);
+    const pixels = [{ x: col, y: 2 * row }, { x: col, y: 2 * row + 1 }];
     this.noteDrawn(pixels);
-    if (erased) this.paintLayer.erase(pixels);
     this.setEditCells(withCellEdit(this.editCells, col, row, attrs), [cellKey(col, row)]);
-    this.recomposeEdit(pixels, { composited: erased });
+    this.recomposeEdit(pixels);
   },
 
   // Typing: one undo entry per keystroke. Typed cells sit above paint (the last edit wins). A

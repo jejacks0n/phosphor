@@ -24,25 +24,25 @@ test('a ghost of a wide character stays that half', () => {
   assert.equal(ghost.wide, 'trail');
 });
 
-test('ghostedCells gives the same array when nothing is a ghost', () => {
-  const cells = [cell('A', color(1, 1, 1), color(2, 2, 2))];
-  assert.equal(ghostedCells(cells, () => cells[0], () => false), cells);
-});
-
-test('ghostedCells ghosts only what isGhost says, and keeps a ghost the same object between calls', () => {
+test('ghostedCells ghosts a cell over the one under it, and leaves one with nothing under it as it is', () => {
   const base = cell(' ', color(0, 0, 0), color(0, 0, 0));
   const cells = [cell('A', color(100, 100, 100), color(0, 0, 0)), cell('B', color(100, 100, 100), color(0, 0, 0))];
-  const memo = new WeakMap();
-  const first = ghostedCells(cells, () => base, (i) => i === 1, memo);
-  assert.equal(first[0], cells[0]);
-  assert.notEqual(first[1], cells[1]);
-  assert.equal(first[1].fg.r, 35);
-  assert.equal(ghostedCells(cells, () => base, (i) => i === 1, memo)[1], first[1]);
+  const out = ghostedCells(cells, (i) => (i === 1 ? base : null));
+  assert.equal(out[0], cells[0]);
+  assert.notEqual(out[1], cells[1]);
+  assert.equal(out[1].fg.r, 35);
 });
 
-test('a cell with no base to sit on shows solid', () => {
+test('ghostedCells gives the same array when no cell has one under it', () => {
   const cells = [cell('A', color(100, 100, 100), color(0, 0, 0))];
-  assert.equal(ghostedCells(cells, () => null, () => true), cells);
+  assert.equal(ghostedCells(cells, () => null), cells);
+});
+
+test('ghostedCells gives one cell object at two indexes one ghost', () => {
+  const base = cell(' ', color(0, 0, 0), color(0, 0, 0)), a = cell('A', color(100, 100, 100), color(0, 0, 0));
+  const out = ghostedCells([a, a], () => base);
+  assert.notEqual(out[0], a);
+  assert.equal(out[1], out[0]);
 });
 
 test('veilPixels covers both halves of a ghost cell in what’s under it, enough to leave the ghost’s strength showing', () => {

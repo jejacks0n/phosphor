@@ -408,9 +408,9 @@ export const renderingActions = {
   // Where the image fits a cols x rows grid, its pixels aspect (a grid pixel's height over width) each. A one-color
   // picture (a blank canvas) has no shape to keep: it fills the grid, as the pipeline draws it (processImage), so
   // Into the image takes every cell into it, none as the letterbox's (#297).
-  fitFor(cols, rows, aspect = this.fitAspect) {
+  fitFor(cols, rows) {
     if (isUniform(this.image)) return { dx: 0, dy: 0, dw: cols, dh: rows };
-    return fitRect(this.image.naturalWidth || this.image.width, this.image.naturalHeight || this.image.height, cols, rows, aspect);
+    return fitRect(this.image.naturalWidth || this.image.width, this.image.naturalHeight || this.image.height, cols, rows, this.fitAspect);
   },
 
   // Full re-render on the next frame (calls in the same frame coalesce).
