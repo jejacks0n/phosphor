@@ -145,20 +145,26 @@ export const officialOpens = () => ({
   },
 });
 
+// The plugins and the alias the app's code is read with, which the tests (vitest.config.js) read it with too. Only
+// these: the rest of the config below is for building and serving the app.
+export const codePlugins = () => [
+  vue(),
+  officialOpens(),
+  VueI18nPlugin({
+    include: [fileURLToPath(new URL('./src/i18n/locales/**', import.meta.url))],
+    runtimeOnly: true,
+    strictMessage: false,
+  }),
+];
+export const alias = { '@': fileURLToPath(new URL('./src', import.meta.url)) };
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   const build = buildInfo({ desktop: env.VITE_DESKTOP === '1' });
 
   return {
-    base: '/',
     plugins: [
-      vue(),
-      officialOpens(),
-      VueI18nPlugin({
-        include: [fileURLToPath(new URL('./src/i18n/locales/**', import.meta.url))],
-        runtimeOnly: true,
-        strictMessage: false,
-      }),
+      ...codePlugins(),
       {
         name: 'phosphor-build',
         transformIndexHtml: () => [{ tag: 'meta', attrs: { name: 'phosphor-build', content: `v${build.version} ${build.sha}` }, injectTo: 'head' }],
@@ -201,7 +207,7 @@ export default defineConfig(({ mode }) => {
         name: 'phosphor-licenses',
         configureServer(server) {
           server.middlewares.use('/licenses.json', (req, res) => {
-            const graph = server.environments?.client?.moduleGraph ?? server.moduleGraph;
+            const graph = server.environments.client.moduleGraph;
             const ids = devModuleIds(join(server.config.cacheDir, 'deps'), graph.idToModuleMap.keys());
             res.setHeader('Content-Type', 'application/json');
             res.end(JSON.stringify(licenseNotices(ids)));
@@ -238,11 +244,7 @@ export default defineConfig(({ mode }) => {
     define: {
       __BUILD__: JSON.stringify(build),
     },
-    resolve: {
-      alias: {
-        '@': fileURLToPath(new URL('./src', import.meta.url)),
-      },
-    },
+    resolve: { alias },
     server: {
       allowedHosts: env.ALLOWED_HOSTS ? env.ALLOWED_HOSTS.split(',') : [],
     },

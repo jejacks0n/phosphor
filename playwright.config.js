@@ -16,7 +16,6 @@ export default defineConfig({
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL: 'http://localhost:4180',
-    viewport: { width: 1400, height: 900 },
     trace: { mode: 'retain-on-failure', screenshots: false }, // recording every test's screenshots costs about 15% of the suite's time
   },
   projects: [
