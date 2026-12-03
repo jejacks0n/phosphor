@@ -293,7 +293,7 @@ test.runIf(__BENCH_HUGE__)('1000 cols x 10,000 lines', async () => {
 // Animations, every cell changed on every frame (the worst case): building one, a rebuild, the swap, what playing
 // holds with the PIXEL view's overlay up, and memory. Run: add -t animations. What it plays at here is software
 // WebGL on a headless page, so a real graphics card only does better.
-const ANIMATIONS = [[200, 100], [200, 200], [300, 267]];
+const ANIMATIONS = [[200, 100], [200, 200]]; // 200 × 200 is MAX_ANIMATION_CELLS: past it, a canvas takes no new frames
 const FRAMES = 24;
 
 test('animations', { timeout: 900_000 }, async () => {
@@ -301,7 +301,7 @@ test('animations', { timeout: 900_000 }, async () => {
   for (const [cols, lines] of ANIMATIONS) {
     const { project, workspace, open } = await blankDocument(cols, lines);
     await open();
-    project.animate = true; // past the limit too: that's what's being measured
+    project.animate = true;
     workspace.ansiOverlay = 100;
     workspace.ansiOverlayAll = true;
     project.addFrame('blank');
