@@ -161,7 +161,7 @@ test.each(SIZES)('%i cols x %i lines', async (cols, lines) => {
     project.eraseBase([{ col: 3, row: 2 }]);
     project.commitEdit();
   });
-  r.moveSelectionMs = await time(() => project.moveSelection({ c0: 5, r0: 5, c1: 14, r1: 14 }, { base: true, edit: true }, 3, 3));
+  r.moveSelectionMs = await time(() => project.moveSelection({ c0: 5, r0: 5, c1: 14, r1: 14 }, ['base', 'edit'], 3, 3));
   await settled(project);
 
   // A Paint Bucket fill on the blank canvas (it covers the document), its undo, then Merge down.
