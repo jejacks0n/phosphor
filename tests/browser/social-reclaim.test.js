@@ -7,7 +7,7 @@ import { useDrawingStore } from '@/store/DrawingStore';
 import { useWorkspaceStore } from '@/store/WorkspaceStore';
 import { forgetKey } from '@/social/keys';
 import { desktopQuery } from '@/social/config';
-import { GOING_BACK_FAILED_WORDS, ROOM_AWAY_WORDS } from '@/social/messages';
+import { goingBackFailedWords, roomAwayWords } from '@/social/messages';
 import { keepHostCopy, hostCopies, keepRoomLedger, readRoomLedger, readLatest } from '@/document/autosaveStore';
 import { savedJson } from '@/store/project/shared';
 import { createTestApp, loadImage } from '../support/app.js';
@@ -342,8 +342,8 @@ test('going back with the copy past its life doesn\'t say the room ended, since 
   const reload = vi.fn();
   await room.goBackToRoom(ID, { reload });
   expect(reload).not.toHaveBeenCalled();
-  expect(social.notice).toBe(GOING_BACK_FAILED_WORDS);
-  expect(social.notice).not.toBe(ROOM_AWAY_WORDS);
+  expect(social.notice).toBe(goingBackFailedWords());
+  expect(social.notice).not.toBe(roomAwayWords());
 });
 
 test('going back with no room for the record in this tab doesn\'t say the room ended, and it\'s still offered', async () => {
@@ -354,7 +354,7 @@ test('going back with no room for the record in this tab doesn\'t say the room e
   const reload = vi.fn();
   await room.goBackToRoom(ID, { reload });
   expect(reload).not.toHaveBeenCalled();
-  expect(social.notice).toBe(GOING_BACK_FAILED_WORDS);
+  expect(social.notice).toBe(goingBackFailedWords());
   expect(room.reclaimable).toHaveLength(1);
   expect(await hostCopies()).toHaveLength(1);
 });

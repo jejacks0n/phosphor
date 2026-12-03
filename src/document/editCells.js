@@ -291,22 +291,6 @@ export function pasteBlock(map, block, col, row, cols, rows) {
 
 export const sameEntry = (a, b) => !!a && !!b && ATTRS.every(attr => a[attr] === b[attr]) && isFrozen(a) === isFrozen(b) && isLaid(a) === isLaid(b);
 
-// Every cell of a rect merged with attrsFor(col, row, entry), on one Map copy (merge up).
-// Returns the same Map when nothing changed.
-export function updateRect(map, rect, attrsFor) {
-  let result = null;
-  for (const { col, row } of rectCells(rect)) {
-    const key = cellKey(col, row);
-    const old = map.get(key);
-    const next = mergeEntry(old, attrsFor(col, row, old));
-    if (next === (old ?? null)) continue;
-    result ??= new Map(map);
-    if (next) result.set(key, next);
-    else result.delete(key);
-  }
-  return result ?? map;
-}
-
 // What an erased base cell shows: a space in the classic terminal gray on black.
 export const BLANK = Object.freeze({ char: ' ', fg: '#aaaaaa', bg: '#000000' });
 

@@ -154,7 +154,7 @@ side limit.
 | `src/components/AnsiEditor.vue:124-159` | The text cursor, IME textarea and selection marquee are positioned in the display's coordinates; `scrollIntoView` on the cursor (`:146-149`) relies on that full-size layout. |
 | `src/components/AnsiEditor.vue:196-209` (`publishOrigin`) | The top-left cell on screen comes from the display's box against the viewport's. |
 | `src/components/InputEditor.vue:56-66` (`redrawDisplay`) | The pixel view's canvas is `cols x zoom` by `rows x zoom` and draws the whole output canvas every change. At 80 x 10,000 and the default zoom 5 that's 400 x 100,000 px, past the measured 65,535 limit, so the pixel view would draw nothing (inferred from the measured limit, not run in the view). |
-| `src/components/InputEditor.vue:19-43` | The ANSI overlay is a full `cols x rows` ImageData built from every cell (`cellsToPixels`). |
+| `src/components/InputEditor.vue:19-43` | The ANSI overlay is a full `cols x rows` ImageData built from every cell (`cellsToPixels` then, since removed; the overlay now paints again only the cells that changed, with `putCellPixels`). |
 | `src/components/InputEditor.vue:68-83, 116` | `coordsAt` and `contentSize` measure the display canvas as the whole grid at zoom. |
 | `src/components/EditorViewport.vue:107-171` | The tool preview, eraser outline, cell highlight and shape ghost (`shapeDragStyle`) are absolute in the display's coordinates. |
 | `src/components/EditorViewport.vue:181-190` | The pixel view's padded layout is sized from `contentSize` (the whole grid at zoom). |

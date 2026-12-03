@@ -3,7 +3,7 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { coverageOf, setGlyphRasterizer } from '../../src/lib/GlyphCoverage.js';
-import { halfColors, composeCell, coverCell, cellsOfPixels, cellsToPixels, bakedEntry, pinnedCell } from '../../src/lib/Cells.js';
+import { halfColors, composeCell, coverCell, cellsOfPixels, bakedEntry, pinnedCell } from '../../src/lib/Cells.js';
 import { effectiveColor, getEffectiveColor } from '../../src/lib/PixelTransforms.js';
 import { rgb2hex, hex2rgb, PALETTES, sharedIndex, recentIndex } from '../../src/lib/ColorUtils.js';
 
@@ -74,15 +74,6 @@ test('Composition of edit cells: glyph coverage, half-cell colors, edit-cell att
 
   assert.equal(getEffectiveColor('#123456', NEUTRAL), '#123456');
   assert.deepEqual(cellsOfPixels([{ x: 1.5, y: 0 }, { x: 1.2, y: 1 }, { x: -1, y: 0 }, { x: 0, y: 4 }], 4, 4), [{ col: 1, row: 0 }]);
-  // The pixel view's scale preview: each included cell as its two half-colors, one grid pixel each.
-  const pairs = [{ char: '▀', fg: red, bg: blue }, { char: '█', fg: white, bg: black }];
-  const px = cellsToPixels(pairs, 2, 3, (i) => i === 0);
-  assert.equal(px.length, 2 * 3 * 4);
-  assert.deepEqual([...px.slice(0, 4)], [255, 0, 0, 255]);        // cell 0 top half = fg (▀)
-  assert.deepEqual([...px.slice(8, 12)], [0, 0, 255, 255]);       // cell 0 bottom half = bg
-  assert.equal(px[7], 0);                                          // cell 1 excluded
-  assert.ok(px.slice(16).every(v => v === 0));                     // odd last pixel row: no cell
-  assert.ok(cellsToPixels(pairs, 2, 2, () => true).slice(4, 8).every(v => v === 255)); // all cells: █ top is white
   // Baking/copying an image cell stores what that style shows: ANSI both halves; Color ASCII the
   // averaged foreground on no background; ASCII only the character.
   const imageCell = { char: '▄', bg: '#ff0000', fg: '#0000ff' };

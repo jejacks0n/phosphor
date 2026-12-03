@@ -2,7 +2,7 @@
 // WebCrypto.
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
-  hashBytes, writeLatest, addVersion, readLatest, readVersion, listDocuments, listVersions, deleteDocument, evict,
+  hashBytes, writeLatest, addVersion, readLatest, readVersion, listDocuments, listVersions, evict,
   HOST_COPY_LASTS_MS, keepHostCopy, hostCopies, forgetHostCopy, forgetHostCopies,
 } from '@/document/autosaveStore';
 import { ownDatabase } from '../support/socialDatabase.js';
@@ -143,7 +143,7 @@ test('an image goes when the last thing using it does', async () => {
     await addVersion('a', { reason: 'timed', savedAt: n });
   }
   expect(await rows('images')).toBe(1); // the first aged out
-  await deleteDocument('a');
+  await evict(new Set(), 0);
   expect(await rows('images')).toBe(0);
   expect(await rows('versions')).toBe(0);
   expect(await readLatest('a')).toBeNull();

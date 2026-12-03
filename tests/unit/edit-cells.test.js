@@ -4,7 +4,7 @@ import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import {
   withCellEdit, mergeEntry, withoutCells, parseKey, serializeEditCells, deserializeEditCells, migrateCharEdits,
-  normalizeRect, rectCells, pasteBlock, updateRect,
+  normalizeRect, rectCells, pasteBlock,
   selectionHit, clampOffset, keepOnGrid, bakeEditCells, mergeKind, cleanEntry, isFrozen, ownEntry, sameEntry, followPicture, isPaintBlock, isLaid, moveCells,
 } from '../../src/document/editCells.js';
 
@@ -68,12 +68,6 @@ test('Edit cell map: merge/remove semantics, grid-position keys, (de)serializati
   assert.equal(pasteBlock(new Map([['2,0', { char: 'z' }]]), blk, 0, 0, 80, 25).has('2,0'), false); // a null entry releases
   assert.equal(pasteBlock(g, { w: 2, h: 1, entries: [{ char: 'a' }, { char: 'b' }] }, 0, 0, 80, 25), g); // same content: same map
   assert.equal(pasteBlock(g, blk, 100, 0, 80, 25), g);                          // entirely off the grid
-  // updateRect: one Map copy for a whole rect, merging per cell (merge up)
-  const big = updateRect(new Map(), { c0: 0, r0: 0, c1: 299, r1: 149 }, () => ({ char: '#' }));
-  assert.equal(big.size, 300 * 150);
-  assert.equal(updateRect(big, { c0: 0, r0: 0, c1: 9, r1: 9 }, () => ({ char: '#' })), big); // nothing changed: same map
-  const recolored = updateRect(big, { c0: 0, r0: 0, c1: 299, r1: 149 }, (c, r, old) => ({ ...old, fg: '#ffffff' }));
-  assert.ok(recolored !== big && recolored.size === big.size && recolored.get('299,149').fg === '#ffffff');
   // The selection's border band: ½ column / ¼ row outside, ¼ column / ⅛ row inside.
   const sel = { c0: 2, r0: 2, c1: 5, r1: 4 }; // edges x 2..6, y 2..5
   assert.equal(selectionHit(sel, { col: 4, row: 3.5 }), 'inside');

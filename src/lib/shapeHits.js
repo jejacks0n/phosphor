@@ -150,10 +150,3 @@ export function shapesTouching(shapes, box, rank = null, aspect = 1, inside = []
     return false;
   }).map(([key]) => key);
 }
-
-// Whether (x, y) is within tol of the outline alone (its stroke left out): where a point can go on it.
-export function nearOutline(shape, x, y, tol) {
-  const c = hitContext();
-  Object.assign(c, { lineWidth: 2 * tol, lineCap: 'round', lineJoin: 'round' });
-  return c.isPointInStroke(outlinePath(shape), x, y);
-}

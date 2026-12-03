@@ -6,7 +6,6 @@ import { arrowsBetween } from '@/lib/focus';
 const props = defineProps({
   label: { type: String, default: () => t('common.actions') },
   triggerLabel: { type: String, default: null }, // the trigger's name, where its text is a value
-  icon: { type: String, default: null },
   disabled: { type: Boolean, default: false },
   closeOnSelect: { type: Boolean, default: true }, // false for panels of controls (sliders, checkboxes)
   align: { type: String, default: 'right' }, // the trigger edge the menu lines up with: 'right' | 'left'
@@ -110,8 +109,7 @@ onBeforeUnmount(() => {
     <slot name="before"></slot><!-- inside, so the menu lines up with it too and a press on it isn't outside -->
     <button type="button" class="dropdown-trigger" :aria-label="triggerLabel" @click="toggle" :disabled="disabled" :title="label"><!-- a button, so a form it sits in isn't submitted by opening it -->
       <slot name="trigger">
-        <span v-if="icon">{{ icon }}</span>
-        <span v-else>{{ label }}</span>
+        <span>{{ label }}</span>
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512">
           <path d="M201.4 342.6c12.5 12.5 32.8 12.5 45.3 0l160-160c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L224 274.7 86.6 137.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3l160 160z"/>
         </svg>
@@ -127,10 +125,6 @@ onBeforeUnmount(() => {
 article.dropdown {
   position: relative;
   display: inline-block;
-}
-
-article.dropdown.open .chevron {
-  transform: rotate(180deg);
 }
 
 button.dropdown-trigger {

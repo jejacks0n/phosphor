@@ -1,7 +1,7 @@
 // The solver registry: refs, stand-in reasons, option values and failures.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  allOf, brushFor, failFilter, failSolver, failureOf, filterFailureOf, filterFor, onFilterFailure, onScriptDropped, pluginShapeFor,
+  allOf, brushFor, failFilter, failSolver, failureOf, filterFor, onFilterFailure, onScriptDropped, pluginShapeFor,
   isSolverRef, onSolverFailure, optionValues, pluginOfSolver, registerScript, scriptOptions, solverFor,
   solverRef, standInOf, unregisterScript,
 } from '@/plugins/solvers';
@@ -134,7 +134,7 @@ describe('the other kinds', () => {
     expect(allOf('filters')).toEqual([]);
   });
 
-  it('a filter failure is heard and kept, a stale hash is not, and a new registration clears it', () => {
+  it('a filter failure is heard, and a stale hash is not', () => {
     const heard = vi.fn();
     const stop = onFilterFailure(heard);
     const glow = solverRef('phosphor.outlines', 'glow');
@@ -144,8 +144,5 @@ describe('the other kinds', () => {
     failFilter(glow, { log: 'bad' });
     stop();
     expect(heard).toHaveBeenCalledWith(glow, { log: 'bad' });
-    expect(filterFailureOf(glow)).toEqual({ log: 'bad' });
-    registerScript('phosphor.outlines', 'h2', parts);
-    expect(filterFailureOf(glow)).toBeNull();
   });
 });
