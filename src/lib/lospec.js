@@ -42,8 +42,9 @@ export function readPalette(data, slug) {
 const MOST_BYTES = 64 * 1024;
 const TIMEOUT_MS = 10_000;
 
-// A body of at most `most` bytes as text, or Error('tooBig') once past it, read no further.
-async function cappedText(response, most) {
+// A body of at most `most` bytes as text, or Error('tooBig') once past it, read no further. The Marketplace reads with
+// it too (plugins/market.js); it's here so this file still loads under plain Node.
+export async function cappedText(response, most) {
   if (!response.body) return '';
   const reader = response.body.getReader(), decoder = new TextDecoder();
   let size = 0, text = '';
