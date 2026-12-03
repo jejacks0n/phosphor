@@ -67,6 +67,32 @@ test('a scaled run, moved and scaled back to its own size, is exact: always scal
   expect([paint(2, 4), paint(3, 4), paint(7, 6)]).toEqual([RED, '#0000ff', null]);
 });
 
+// Red green / blue white in cells (2, 2) and (3, 2), one pixel each; turned clockwise it's blue red / white green.
+const GREEN = '#00ff00', BLUE = '#0000ff', WHITE = '#ffffff';
+const square = (block) => [[2, 4, RED], [3, 4, GREEN], [2, 5, BLUE], [3, 5, WHITE]].forEach(([x, y, color]) => block(x, y, 1, 1, color));
+const pixels = (paint, x0, y0, w, h) => Array.from({ length: h }, (_, y) => Array.from({ length: w }, (_, x) => paint(x0 + x, y0 + y)));
+
+test('a block turned and then resized in one run scales the turned block, not the one it lifted; the run is one undo step', async () => {
+  const { project, paint, block } = await scene();
+  square(block);
+  const rect = project.turnSelection({ c0: 2, r0: 2, c1: 3, r1: 2 }, EDIT, 'cw');
+  project.scaleSelection(rect, EDIT, { c0: 2, r0: 2, w: 4, px: 4 });
+  await settle(project);
+  expect(pixels(paint, 2, 4, 4, 4)).toEqual([[BLUE, BLUE, RED, RED], [BLUE, BLUE, RED, RED], [WHITE, WHITE, GREEN, GREEN], [WHITE, WHITE, GREEN, GREEN]]);
+  project.undo(); await settle(project);
+  expect(pixels(paint, 2, 4, 3, 2)).toEqual([[RED, GREEN, null], [BLUE, WHITE, null]]);
+});
+
+test('a resize, a turn and a resize back in one run keep the turn: a turn leaves no lifted block for the next resize to start from', async () => {
+  const { project, paint, block } = await scene();
+  square(block);
+  let rect = project.scaleSelection({ c0: 2, r0: 2, c1: 3, r1: 2 }, EDIT, { c0: 2, r0: 2, w: 4, px: 4 });
+  rect = project.turnSelection(rect, EDIT, 'cw');
+  expect(project.scaleSelection(rect, EDIT, { c0: 2, r0: 2, w: 2, px: 2 })).toEqual({ c0: 2, r0: 2, c1: 3, r1: 2 });
+  await settle(project);
+  expect(pixels(paint, 2, 4, 4, 4)).toEqual([[BLUE, RED, null, null], [WHITE, GREEN, null, null], [null, null, null, null], [null, null, null, null]]);
+});
+
 test("Resize is off while the selection holds characters, on the layers it reaches, and the handles don't show; a Half-block's ▄ goes with its paint", async () => {
   const { project, workspace, char } = await scene();
   project.typeAt(2, 2, 'A', ATTRS);
