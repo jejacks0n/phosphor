@@ -46,23 +46,12 @@ export function syncDocumentLocale(code = locale.value) {
   if (te('app.meta.title')) doc.title = t('app.meta.title');
 }
 
-// Load a locale dynamically (if not yet registered) and make it active. Unknown or unloading locales
-// fall back cleanly to 'en'. Pass { persist: false } in tests or initial boot when storage shouldn't change.
+// Make a listed locale active (or the one matchLocale finds for a tag; anything else is 'en'), its file loaded the
+// first time. Pass { persist: false } in tests or initial boot when storage shouldn't change.
 export async function setLocale(requested, { persist = true } = {}) {
-  const code = requested && (
-    SUPPORTED_LOCALES.find((entry) => entry.code === requested)?.code
-    ?? (localeLoaders[`./locales/${requested}.json`] ? requested : null)
-    ?? matchLocale(requested)
-  ) || 'en';
-
+  const code = matchLocale(requested) ?? 'en';
   if (!i18n.global.availableLocales.includes(code)) {
-    const load = localeLoaders[`./locales/${code}.json`];
-    if (!load) {
-      locale.value = 'en';
-      syncDocumentLocale('en');
-      return 'en';
-    }
-    const mod = await load();
+    const mod = await localeLoaders[`./locales/${code}.json`]();
     i18n.global.setLocaleMessage(code, mod.default ?? mod);
   }
 

@@ -63,7 +63,9 @@ describe('i18n subsystem', () => {
     for (const { code } of SUPPORTED_LOCALES) expect(keys(messages(code)).sort(), code).toEqual(english);
   });
 
-  test('setLocale with unknown locale falls back to en', async () => {
+  test('setLocale takes a tag to its listed locale, and an unknown one to en', async () => {
+    expect(await setLocale('fr-CA', { persist: false })).toBe('fr');
+    expect(locale.value).toBe('fr');
     const result = await setLocale('nonexistent', { persist: false });
     expect(result).toBe('en');
     expect(locale.value).toBe('en');
