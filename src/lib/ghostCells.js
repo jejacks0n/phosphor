@@ -48,18 +48,17 @@ export function pictureOwners(pictures) {
   return owners;
 }
 
-// cells with those isGhost(i) says ghosted over baseOf(i), or the same array when none are: each cell itself, or
-// ghostOf(i) (another frame's) in its place. memo: a WeakMap that keeps a ghost the same object from one call to the
-// next, so what draws them redraws only what changed; it goes with the strength.
-export function ghostedCells(cells, baseOf, isGhost, memo = new WeakMap(), strength = 0.35, ghostOf = (i) => cells[i]) {
+// cells ghosted over baseOf(i), the cell under each (none, and it stays as it is), or the same array when none are: the
+// rest of the drawing while an art layer is stepped into. One cell object at two indexes gets one ghost object.
+export function ghostedCells(cells, baseOf) {
+  const memo = new WeakMap();
   let out = null;
   for (let i = 0; i < cells.length; i++) {
-    if (!isGhost(i)) continue;
     const base = baseOf(i);
     if (!base) continue;
-    const cell = ghostOf(i);
+    const cell = cells[i];
     let ghost = memo.get(cell);
-    if (!ghost) memo.set(cell, ghost = ghostCell(cell, base, strength));
+    if (!ghost) memo.set(cell, ghost = ghostCell(cell, base));
     out ??= cells.slice();
     out[i] = ghost;
   }

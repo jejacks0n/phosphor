@@ -140,14 +140,14 @@ export function cellsWithin(leaf, entries) {
   return c0 <= c1 && r0 <= r1 ? { c0, c1, r0, r1 } : null;
 }
 
-const kept = new WeakMap(); // art leaf under clips -> its cells that show under n of them, at [n]
+const kept = new WeakMap(); // art leaf under clips -> its cells that show
 
 // The cells (art.cells' entries) of an art layer that show: all of them under no clip, else those cellShows says.
-// entries: clipsOf's, or a tail of them (the clips under some group).
-export function keptCells(leaf, entries = clipsOf(leaf)) {
+export function keptCells(leaf) {
+  const entries = clipsOf(leaf);
   if (!entries.length) return leaf.art.cells;
-  if (!kept.has(leaf)) kept.set(leaf, []);
-  return (kept.get(leaf)[entries.length] ??= leaf.art.cells.filter(([i]) => cellShows(leaf, i, entries)));
+  if (!kept.has(leaf)) kept.set(leaf, leaf.art.cells.filter(([i]) => cellShows(leaf, i, entries)));
+  return kept.get(leaf);
 }
 
 const showing = new WeakMap(); // art leaf under clips -> the box of its cells that show under n of them, at [n]

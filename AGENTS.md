@@ -35,7 +35,7 @@ hash addresses instead, and the desktop app always has them. The end-to-end test
   - `editLayer.js`: paint, typing, flipping, clearing the edit layer
   - `baseLayer.js`: the base layer's own pixels and pins
   - `selection.js`: copy, cut, paste and floating moves
-  - `merging.js`: Merge up, Merge down, Into the image, Bake
+  - `merging.js`: Merge down, Into the image, Bake, Flatten
   - `vector.js`: the vector layer's shapes: added, changed, restacked, deleted, and the cells they cover drawn again;
     groups made, unmade, renamed and stepped into (`groupShapes`, `ungroupShapes`, `renameGroup`, `stepIntoGroup`,
     `stepOutOfGroup`)
