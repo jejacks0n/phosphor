@@ -1418,7 +1418,6 @@
     "saveFailed": "Impossible d'enregistrer le fichier.",
     "projectFileType": "Projet Phosphor",
     "openFileType": "Fichiers que Phosphor ouvre",
-    "tooTall": "À {cols}×{rows}, cette création est plus grande qu'un terminal standard 80×25. Certaines parties peuvent être tronquées lors de la lecture.",
     "gifTooLarge": "Cette animation est trop volumineuse pour être exportée en GIF. Essayez d'utiliser moins d'images, des dimensions plus petites, ou exportez en .cast à la place.",
     "videoTooLarge": "Cette animation est trop grande pour que ce navigateur l'encode en vidéo. Essayez des dimensions plus petites, ou exportez plutôt en GIF."
   },
