@@ -44,6 +44,8 @@ under Unreleased.
 ### Fixed
 
 - About spells Phosphor's name right: its last paragraph said "Phosphore".
+- About in French says its link to the Moebius fork in French; it read "fork of the Moebius ANSI editor" in the
+  middle of a French sentence.
 
 ## 0.9.0-beta (2026-11-30)
 
