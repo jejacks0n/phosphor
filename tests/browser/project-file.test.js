@@ -53,7 +53,7 @@ test('printed in a terminal, it shows the drawing: its .utf8ans with no SAUCE, i
 
 test('the Save dialog can write the plain form instead, and the choice is kept for the next Save', async () => {
   const { project, workspace, pinia } = await drawn();
-  const host = document.createElement('div'), app = createApp(SaveDialog, { ext: 'phosphor' }).use(pinia).use(i18n);
+  const host = document.createElement('div'), app = createApp(SaveDialog).use(pinia).use(i18n);
   app.mount(host);
   await nextTick();
   const box = document.querySelector('#save-filename').form.querySelector('input[type=checkbox]'); // the dialog is moved to the body

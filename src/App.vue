@@ -178,7 +178,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
     <PluginsDialog v-if="pluginsOpen" @close="pluginsOpen = false"/>
     <UnsavedDialog/>
     <DeleteLayerDialog/>
-    <SaveDialog v-if="saveDialog" :ext="saveDialog" @close="saveDialog = null"/>
+    <SaveDialog v-if="saveDialog" @close="saveDialog = null"/>
     <ExportModal v-if="exportModal" @close="exportModal = false"/>
     <VersionsDialog v-if="versionsOpen && !drawing.offWithOthers" :flush="autosave.flush" :restore-version="autosave.restoreVersion" @close="versionsOpen = false"/>
     <ShortcutsDialog v-if="shortcutsOpen" @close="shortcutsOpen = false"/>
