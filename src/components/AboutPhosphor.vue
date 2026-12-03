@@ -127,7 +127,7 @@ watch(() => workspace.legalPage, (page) => { if (!page) opener?.focus(); }, { fl
 
       <i18n-t keypath="about.p2" tag="p">
         <template #moebiusFork>
-          <a href="https://github.com/christiansacks/moebius" target="_blank">fork of the Moebius ANSI editor</a>
+          <a href="https://github.com/christiansacks/moebius" target="_blank">{{ t('about.moebiusForkLink') }}</a>
         </template>
       </i18n-t>
 
@@ -135,7 +135,7 @@ watch(() => workspace.legalPage, (page) => { if (!page) opener?.focus(); }, { fl
 
       <i18n-t keypath="about.p4" tag="p">
         <template #github>
-          <a href="https://github.com/jejacks0n/phosphor" target="_blank">GitHub</a>
+          <a href="https://github.com/jejacks0n/phosphor" target="_blank">{{ t('about.githubLink') }}</a>
         </template>
       </i18n-t>
 
