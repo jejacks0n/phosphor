@@ -39,3 +39,34 @@ test('text just typed (typing run still open) counts as unsaved once the guard c
   project.commitPending();
   expect(project.isDirty).toBe(true);
 });
+
+// A render takes its time (a solve on a slow machine); a picture opened meanwhile renders after it, never beside it, so
+// the last render's cells are the picture's, not the one before's finishing late.
+test('a picture opened while the last one still renders shows its own cells', async () => {
+  const { project } = await createTestApp();
+  await loadImage(project, '/tests/fixtures/images/photo.jpg', { cols: 40, rows: 40 });
+  const own = cellsKey(project);
+  await loadImage(project, '/tests/fixtures/images/gradient.png', { cols: 40, rows: 40 });
+  let release, started;
+  const held = new Promise((resolve) => { release = resolve; }), first = new Promise((resolve) => { started = resolve; });
+  const render = project.renderer.render.bind(project.renderer);
+  vi.spyOn(project.renderer, 'render').mockImplementationOnce(async (...args) => {
+    started();
+    const cells = await render(...args);
+    await held;
+    return cells;
+  });
+  project.render();
+  await first; // the gradient's render is on its way
+  const blob = await (await fetch('/tests/fixtures/images/photo.jpg')).blob();
+  await project.setImageFromFile(new File([blob], 'photo.jpg', { type: blob.type }), { withLayer: true });
+  project.aspectLock = false;
+  project.cols = 40;
+  project.rows = 40;
+  project.render();
+  setTimeout(release, 200);
+  await settle(project);
+  await new Promise((resolve) => { setTimeout(resolve, 300); });
+  await settle(project);
+  expect(cellsKey(project)).toEqual(own);
+});

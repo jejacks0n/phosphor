@@ -45,6 +45,8 @@ under Unreleased.
 
 ### Fixed
 
+- A picture opened while the last drawing was still being converted (a slow By shape, say) could show the last
+  drawing's characters until the next change. It now shows its own.
 - About spells Phosphor's name right: its last paragraph said "Phosphore".
 - About in French says its link to the Moebius fork in French; it read "fork of the Moebius ANSI editor" in the
   middle of a French sentence.
