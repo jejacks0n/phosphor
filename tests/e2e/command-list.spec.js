@@ -1,12 +1,11 @@
 import { test, expect } from './support.js';
-import { openApp, editAt, chars, cellPoint } from './support.js';
+import { openApp, editAt, chars, cellPoint, typingFocused } from './support.js';
 
 // The command list's key on the runner: Cmd+K on a Mac, Ctrl+K on Windows and Linux (Chrome's and Firefox's search box
 // there), taken from the browser.
 const MOD_K = process.platform === 'darwin' ? 'Meta+K' : 'Control+K';
 const list = (page) => page.getByRole('dialog', { name: 'Commands' });
 const shortcuts = (page) => page.getByRole('dialog', { name: 'Keyboard shortcuts' });
-const typingFocused = (page) => page.evaluate(() => document.activeElement?.dataset?.textInput !== undefined);
 
 // The keyboard's two lists, the commands and the shortcuts. The dialogs' steps go first, before Edit Mode: the Export the
 // first one opens is shut with Escape, and the shortcuts list left open by the third is too. The Edit Mode steps share
