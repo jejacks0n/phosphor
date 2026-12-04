@@ -24,70 +24,8 @@ test.afterEach(async () => {
 // False until the window's page has mounted its app (a new window's may not have yet).
 const hasImage = (page) => store(page, 'project', (p) => !!p.image).catch(() => false);
 
-test('File > New Window opens a second window on the start screen; closing it keeps the first', async () => {
-  launched = await launchApp();
-  const { app, page } = launched;
-  await openImage(page);
-  const next = nextWindow(app);
-  await clickMenu(app, 'File', 'New Window');
-  const second = await next;
-  expect(windowsOf(app)).toHaveLength(2);
-  await startScreen(second);
-  expect(await hasImage(page)).toBe(true);
-
-  await second.close();
-  await expect.poll(() => windowsOf(app).length).toBe(1);
-  expect(app.process().exitCode).toBeNull();
-  expect(await hasImage(page)).toBe(true);
-});
-
-test('a file double-clicked while a window has a drawing opens in a new window and leaves the drawing as it was', async () => {
-  launched = await launchApp();
-  const { app, page } = launched;
-  await openImage(page);
-  await store(page, 'project', (p) => { p.cols = 60; });
-  const next = nextWindow(app);
-  await openFromSystem(app, [fixture('images/one.png')]);
-  const second = await next;
-  await expect.poll(() => store(second, 'project', (p) => [!!p.image, p.filename])).toEqual([true, 'one']);
-  expect(windowsOf(app)).toHaveLength(2);
-  expect(await store(page, 'project', (p) => [!!p.image, p.filename, p.cols])).toEqual([true, 'gradient', 60]);
-});
-
-test('a file for an empty window opens there', async () => {
-  launched = await launchApp();
-  const { app, page } = launched;
-  await startScreen(page);
-  await openFromSystem(app, [fixture('images/gradient.png')]);
-  await expect.poll(() => hasImage(page)).toBe(true);
-  expect(windowsOf(app)).toHaveLength(1);
-});
-
-test('two files at once get a window each', async () => {
-  launched = await launchApp();
-  const { app, page } = launched;
-  await openImage(page);
-  await openFromSystem(app, [fixture('images/one.png'), fixture('images/tall.png')]);
-  await expect.poll(() => windowsOf(app).length).toBe(3);
-  for (const each of windowsOf(app)) await expect.poll(() => hasImage(each)).toBe(true);
-  expect((await Promise.all(windowsOf(app).map((each) => store(each, 'project', (p) => p.filename)))).sort()).toEqual(['gradient', 'one', 'tall']);
-});
-
 // Open… with the system's chooser stood in for, picking `file`.
 const pickInOpen = (app, file) => app.evaluate(({ dialog }, picked) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [picked] }); }, file);
-
-test('Open… from a window with a drawing opens the file in a new window and leaves the drawing', async () => {
-  launched = await launchApp();
-  const { app, page } = launched;
-  await openImage(page);
-  await pickInOpen(app, fixture('images/one.png'));
-  const next = nextWindow(app);
-  await clickMenu(app, 'File', 'Open…');
-  const second = await next;
-  await expect.poll(() => store(second, 'project', (p) => p.filename)).toBe('one');
-  expect(windowsOf(app)).toHaveLength(2);
-  expect(await store(page, 'project', (p) => p.filename)).toBe('gradient');
-});
 
 // `file` dropped on the page's drop zone from the disk. A file put in a DataTransfer by the page has no path (support.js's
 // dropFile, bytes and a name), so it's picked first in an input of the test's own (setInputFiles gives it the real file,
@@ -104,96 +42,155 @@ async function dropFromDisk(page, file) {
   });
 }
 
-test('a picture dropped over a drawing and opened in a new window leaves the drawing', async () => {
+// One app's windows, each step starting from the windows the step before left (so the counts are of the windows a step
+// adds): the first window's drawing names it beside a new empty window, which a file from the system then opens in; in
+// front with that drawing, a file from the system, then New Window (closed again) leave it be; the menu follows a new
+// empty window focused and the first focused again, from which Open… opens a window of its own, whose drawing a picture
+// is dropped on; two files at once from the drawing in front; then the first window's project, saved, brought forward
+// from a new empty window, which takes Open… last, after a file it couldn't open.
+test('where files open across windows: the title, an empty window, a drawing in front, New Window, the menu, two at once, and a project already open', async () => {
   launched = await launchApp();
   const { app, page } = launched;
-  await openImage(page, 'images/one.png');
-  const drawingOf = (each) => store(each, 'project', (p) => [p.filename, p.layers.length, p.editVersion]);
-  const before = await drawingOf(page);
-  await dropFromDisk(page, fixture('images/gradient.png'));
-  await expect(page.getByRole('button', { name: /Add to this drawing/ })).toBeVisible();
-  const next = nextWindow(app);
-  await page.getByRole('button', { name: /Open in a new window/ }).click();
-  const second = await next;
-  await expect.poll(() => store(second, 'project', (p) => [!!p.image, p.filename])).toEqual([true, 'gradient']);
-  expect(windowsOf(app)).toHaveLength(2);
-  expect(await drawingOf(page)).toEqual(before);
-  expect(before[0]).toBe('one');
-});
+  let empty, front;   // a window a step leaves empty, and one it leaves in front with a drawing
 
-test('a file the window couldn’t open leaves it free: Open… there opens in that window', async () => {
-  const folder = mkdtempSync(join(tmpdir(), 'phosphor-windows-'));
-  const bad = join(folder, 'broken.phosphor');
-  writeFileSync(bad, 'not a project');
-  try {
-    launched = await launchApp();
-    const { app, page } = launched;
-    await startScreen(page);
-    const failed = page.waitForEvent('dialog');
-    await openFromSystem(app, [bad]);
-    await (await failed).dismiss();   // the page's alert that it couldn't open it
-    expect(await hasImage(page)).toBe(false);
-
-    await pickInOpen(app, fixture('images/gradient.png'));
-    await clickMenu(app, 'File', 'Open…');
-    await expect.poll(() => hasImage(page)).toBe(true);
-    expect(windowsOf(app)).toHaveLength(1);
-  } finally {
-    rmSync(folder, { recursive: true, force: true });
-  }
-});
-
-test('a project already open is brought forward, not opened twice', async () => {
-  const folder = mkdtempSync(join(tmpdir(), 'phosphor-windows-'));
-  const file = join(folder, 'night.pho');
-  try {
-    launched = await launchApp();
-    const { app, page } = launched;
-    await app.evaluate(({ dialog }, chosen) => { dialog.showSaveDialog = async () => ({ canceled: false, filePath: chosen }); }, file);
+  await test.step('each window’s title is its drawing’s name', async () => {
+    await expect.poll(() => windowTitle(app, page)).toBe('Phosphor');
     await openImage(page);
-    await clickMenu(app, 'File', 'Save');
-    await expect.poll(() => store(page, 'project', (p) => p.filePath)).toBe(file);
+    await expect.poll(() => windowTitle(app, page)).toBe('gradient');
+    const next = nextWindow(app);
+    await clickMenu(app, 'File', 'New Window');
+    empty = await next;
+    await expect.poll(() => windowTitle(app, empty)).toBe('Phosphor');
+    expect(await windowTitle(app, page)).toBe('gradient');
+  });
 
+  await test.step('a file for an empty window opens there', async () => {
+    await startScreen(empty);
+    const count = windowsOf(app).length;
+    await openFromSystem(app, [fixture('images/gradient.png')]);
+    await expect.poll(() => hasImage(empty)).toBe(true);
+    expect(windowsOf(app)).toHaveLength(count);
+    front = empty;
+  });
+
+  await test.step('a file double-clicked while a window has a drawing opens in a new window and leaves the drawing as it was', async () => {
+    await store(front, 'project', (p) => { p.cols = 60; });
+    const count = windowsOf(app).length;
+    const next = nextWindow(app);
+    await openFromSystem(app, [fixture('images/one.png')]);
+    const second = await next;
+    await expect.poll(() => store(second, 'project', (p) => [!!p.image, p.filename])).toEqual([true, 'one']);
+    expect(windowsOf(app)).toHaveLength(count + 1);
+    expect(await store(front, 'project', (p) => [!!p.image, p.filename, p.cols])).toEqual([true, 'gradient', 60]);
+  });
+
+  await test.step('File > New Window opens a second window on the start screen; closing it keeps the first', async () => {
+    const count = windowsOf(app).length;
+    const next = nextWindow(app);
+    await clickMenu(app, 'File', 'New Window');
+    const second = await next;
+    expect(windowsOf(app)).toHaveLength(count + 1);
+    await startScreen(second);
+    expect(await hasImage(page)).toBe(true);
+
+    await second.close();
+    await expect.poll(() => windowsOf(app).length).toBe(count);
+    expect(app.process().exitCode).toBeNull();
+    expect(await hasImage(page)).toBe(true);
+  });
+
+  await test.step('the menu follows the focused window', async () => {
+    await expect.poll(() => menuEnabled(app, 'File', 'Save')).toBe(true);
     const next = nextWindow(app);
     await clickMenu(app, 'File', 'New Window');
     const second = await next;
     await focusWindow(app, second);
-    await expect.poll(() => focusedId(app)).toBe(await windowId(app, second));
+    await expect.poll(() => menuEnabled(app, 'File', 'Save')).toBe(false);
+    await focusWindow(app, page);
+    await expect.poll(() => menuEnabled(app, 'File', 'Save')).toBe(true);
+  });
 
-    await openFromSystem(app, [file]);
-    await expect.poll(() => focusedId(app)).toBe(await windowId(app, page));
-    expect(windowsOf(app)).toHaveLength(2);
-    expect(await hasImage(second)).toBe(false);
-  } finally {
-    rmSync(folder, { recursive: true, force: true });
-  }
-});
+  await test.step('Open… from a window with a drawing opens the file in a new window and leaves the drawing', async () => {
+    const count = windowsOf(app).length;
+    await pickInOpen(app, fixture('images/one.png'));
+    const next = nextWindow(app);
+    await clickMenu(app, 'File', 'Open…');
+    front = await next;
+    await expect.poll(() => store(front, 'project', (p) => p.filename)).toBe('one');
+    expect(windowsOf(app)).toHaveLength(count + 1);
+    expect(await store(page, 'project', (p) => p.filename)).toBe('gradient');
+  });
 
-test('each window’s title is its drawing’s name', async () => {
-  launched = await launchApp();
-  const { app, page } = launched;
-  await expect.poll(() => windowTitle(app, page)).toBe('Phosphor');
-  await openImage(page);
-  await expect.poll(() => windowTitle(app, page)).toBe('gradient');
-  const next = nextWindow(app);
-  await clickMenu(app, 'File', 'New Window');
-  const second = await next;
-  await expect.poll(() => windowTitle(app, second)).toBe('Phosphor');
-  expect(await windowTitle(app, page)).toBe('gradient');
-});
+  await test.step('a picture dropped over a drawing and opened in a new window leaves the drawing', async () => {
+    const drawingOf = (each) => store(each, 'project', (p) => [p.filename, p.layers.length, p.editVersion]);
+    const before = await drawingOf(front);
+    const count = windowsOf(app).length;
+    await dropFromDisk(front, fixture('images/gradient.png'));
+    await expect(front.getByRole('button', { name: /Add to this drawing/ })).toBeVisible();
+    const next = nextWindow(app);
+    await front.getByRole('button', { name: /Open in a new window/ }).click();
+    const second = await next;
+    await expect.poll(() => store(second, 'project', (p) => [!!p.image, p.filename])).toEqual([true, 'gradient']);
+    expect(windowsOf(app)).toHaveLength(count + 1);
+    expect(await drawingOf(front)).toEqual(before);
+    expect(before[0]).toBe('one');
+  });
 
-test('the menu follows the focused window', async () => {
-  launched = await launchApp();
-  const { app, page } = launched;
-  await openImage(page);
-  await expect.poll(() => menuEnabled(app, 'File', 'Save')).toBe(true);
-  const next = nextWindow(app);
-  await clickMenu(app, 'File', 'New Window');
-  const second = await next;
-  await focusWindow(app, second);
-  await expect.poll(() => menuEnabled(app, 'File', 'Save')).toBe(false);
-  await focusWindow(app, page);
-  await expect.poll(() => menuEnabled(app, 'File', 'Save')).toBe(true);
+  await test.step('two files at once get a window each', async () => {
+    const before = windowsOf(app);
+    await openFromSystem(app, [fixture('images/one.png'), fixture('images/tall.png')]);
+    await expect.poll(() => windowsOf(app).length).toBe(before.length + 2);
+    const added = windowsOf(app).filter((each) => !before.includes(each));
+    for (const each of added) await expect.poll(() => hasImage(each)).toBe(true);
+    expect((await Promise.all(added.map((each) => store(each, 'project', (p) => p.filename)))).sort()).toEqual(['one', 'tall']);
+  });
+
+  await test.step('a project already open is brought forward, not opened twice', async () => {
+    const folder = mkdtempSync(join(tmpdir(), 'phosphor-windows-'));
+    const file = join(folder, 'night.pho');
+    try {
+      await app.evaluate(({ dialog }, chosen) => { dialog.showSaveDialog = async () => ({ canceled: false, filePath: chosen }); }, file);
+      await focusWindow(app, page);   // Save is the focused window's
+      await clickMenu(app, 'File', 'Save');
+      await expect.poll(() => store(page, 'project', (p) => p.filePath)).toBe(file);
+
+      const count = windowsOf(app).length;
+      const next = nextWindow(app);
+      await clickMenu(app, 'File', 'New Window');
+      empty = await next;
+      await focusWindow(app, empty);
+      await expect.poll(() => focusedId(app)).toBe(await windowId(app, empty));
+
+      await openFromSystem(app, [file]);
+      await expect.poll(() => focusedId(app)).toBe(await windowId(app, page));
+      expect(windowsOf(app)).toHaveLength(count + 1);
+      expect(await hasImage(empty)).toBe(false);
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
+  });
+
+  await test.step('a file the window couldn’t open leaves it free: Open… there opens in that window', async () => {
+    const folder = mkdtempSync(join(tmpdir(), 'phosphor-windows-'));
+    const bad = join(folder, 'broken.phosphor');
+    writeFileSync(bad, 'not a project');
+    try {
+      await focusWindow(app, empty);   // in front again: the step before brought the first window forward
+      await startScreen(empty);
+      const count = windowsOf(app).length;
+      const failed = empty.waitForEvent('dialog');
+      await openFromSystem(app, [bad]);
+      await (await failed).dismiss();   // the page's alert that it couldn't open it
+      expect(await hasImage(empty)).toBe(false);
+
+      await pickInOpen(app, fixture('images/gradient.png'));
+      await clickMenu(app, 'File', 'Open…');
+      await expect.poll(() => hasImage(empty)).toBe(true);
+      expect(windowsOf(app)).toHaveLength(count);
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
+  });
 });
 
 test('the last window closing: macOS keeps the app with a working menu, elsewhere it quits', async () => {
@@ -246,45 +243,49 @@ const answer = (app, ...choices) => app.evaluate(({ dialog }, choices) => {
 const release = (app, choice) => app.evaluate((_electron, choice) => globalThis.release(choice), choice);
 const asked = (app) => app.evaluate(() => globalThis.asked);
 
-test('closing a window with unsaved work asks Close this window?: Stay keeps it, Leave closes it alone', async () => {
+// One app, its first window on the start screen: a second window's unsaved work asked about as it closes, Stay and then
+// Leave, which leaves the first as it was; then a quit over the first window's unsaved work, a new second window's and
+// a third's room, called off by Stay, last as its last answer stands for the test's own close.
+test('unsaved work asked about: closing a window asks Close this window?, and a quit asks each window Leave Phosphor?', async () => {
   launched = await launchApp();
   const { app, page } = launched;
-  const second = await newWindow(app);
-  await unsavedWork(second);
-  const id = await windowId(app, second);
 
-  await answer(app, 1);   // Stay
-  await closeWindow(app, second);
-  await expect.poll(() => asked(app)).toEqual([[id, 'Close this window?']]);
-  expect(await store(second, 'project', (p) => p.isDirty)).toBe(true);
-  expect(windowsOf(app)).toHaveLength(2);
+  await test.step('closing a window with unsaved work asks Close this window?: Stay keeps it, Leave closes it alone', async () => {
+    const second = await newWindow(app);
+    await unsavedWork(second);
+    const id = await windowId(app, second);
 
-  await answer(app, 0);   // Leave
-  await closeWindow(app, second);
-  await expect.poll(() => windowsOf(app).length).toBe(1);
-  expect(await asked(app)).toEqual([[id, 'Close this window?']]);
-  expect(app.process().exitCode).toBeNull();
-  await startScreen(page);
-});
+    await answer(app, 1);   // Stay
+    await closeWindow(app, second);
+    await expect.poll(() => asked(app)).toEqual([[id, 'Close this window?']]);
+    expect(await store(second, 'project', (p) => p.isDirty)).toBe(true);
+    expect(windowsOf(app)).toHaveLength(2);
 
-test('a quit with two windows of unsaved work asks each, and Stay in the second calls the quit off with nothing closed', async () => {
-  launched = await launchApp();
-  const { app, page } = launched;
-  await unsavedWork(page);
-  const second = await newWindow(app);
-  await unsavedWork(second);
-  const third = await newWindow(app);
-  await hostRoom({ ...launched, page: third });
-  const ids = [await windowId(app, page), await windowId(app, second)];
+    await answer(app, 0);   // Leave
+    await closeWindow(app, second);
+    await expect.poll(() => windowsOf(app).length).toBe(1);
+    expect(await asked(app)).toEqual([[id, 'Close this window?']]);
+    expect(app.process().exitCode).toBeNull();
+    await startScreen(page);
+  });
 
-  await answer(app, 0, 1);   // Leave, then Stay
-  await app.evaluate(({ app }) => app.quit());
-  await expect.poll(() => asked(app)).toEqual(ids.map((id) => [id, 'Leave Phosphor?']));
-  expect(windowsOf(app)).toHaveLength(3);
-  expect(app.process().exitCode).toBeNull();
-  expect(await role(third)).toBe('host');
-  await live(third);
-  await answer(app, 0);   // the room ends as the test closes the app
+  await test.step('a quit with two windows of unsaved work asks each, and Stay in the second calls the quit off with nothing closed', async () => {
+    await unsavedWork(page);
+    const second = await newWindow(app);
+    await unsavedWork(second);
+    const third = await newWindow(app);
+    await hostRoom({ ...launched, page: third });
+    const ids = [await windowId(app, page), await windowId(app, second)];
+
+    await answer(app, 0, 1);   // Leave, then Stay
+    await app.evaluate(({ app }) => app.quit());
+    await expect.poll(() => asked(app)).toEqual(ids.map((id) => [id, 'Leave Phosphor?']));
+    expect(windowsOf(app)).toHaveLength(3);
+    expect(app.process().exitCode).toBeNull();
+    expect(await role(third)).toBe('host');
+    await live(third);
+    await answer(app, 0);   // the room ends as the test closes the app
+  });
 });
 
 test('a quit answered Leave everywhere quits', async () => {
@@ -331,95 +332,98 @@ const roomAt = (page, port) => page.evaluate((port) => new Promise((resolve) => 
   ws.onerror = () => resolve(null);
 }), port);
 
-test('two windows host two rooms on two ports', async () => {
+// One app, a new window beside the first in each step: each window's own key through its reloads first, before any
+// room, so no reload is a host's; then the first window hosting beside a second window's room that ends, and the steps
+// after keep the first's room: a third window hosting whose window closes, a fourth whose close is asked about while
+// the room answers, and a fifth joining it.
+test('a room per window: own keys, own services and ports, a service going with its window, a room answering while another asks, and joining another window\'s room', async () => {
   launched = await launchApp();
   const { app, page } = launched;
-  await hostRoom(launched);
-  const second = await newWindow(app);
-  await hostRoom({ ...launched, page: second }, { roomName: 'day shift' });   // the same port asked: the next is free
+  let address;
 
-  const [first, next] = [(await serviceOf(page)).port, (await serviceOf(second)).port];
-  expect(first).toBe(31401);
-  expect(next).toBe(31402);
-  expect(await roomAt(page, first)).toMatchObject({ type: 'info', name: 'night shift' });
-  expect(await roomAt(page, next)).toMatchObject({ type: 'info', name: 'day shift' });
+  await test.step('each window keeps its own key through its reloads', async () => {
+    const second = await newWindow(app);
+    const keyOf = async (window) => {
+      await openLobby(window);
+      await expect.poll(() => store(window, 'social', (s) => s._key?.publicKey ?? null)).not.toBeNull();
+      return store(window, 'social', (s) => s._key.publicKey);
+    };
+    const keys = [await keyOf(page), await keyOf(second)];
+    expect(keys[0]).not.toBe(keys[1]);
 
-  await store(second, 'room', (r) => r.endRoom());
-  await expect.poll(() => role(second)).toBe(null);
-  await expect.poll(() => serviceOf(second)).toBeNull();
-  expect(await roomAt(page, first)).toMatchObject({ name: 'night shift' });
-  expect(await role(page)).toBe('host');
-  await live(page);
-});
+    for (const [i, window] of [page, second].entries()) {
+      await window.reload();
+      expect(await keyOf(window)).toBe(keys[i]);
+    }
+  });
 
-test('a second window joins the first window’s room under its own name and fingerprint', async () => {
-  launched = await launchApp();
-  const { app, page } = launched;
-  const { address } = await hostRoom(launched);
-  const second = await newWindow(app);
-  await joinRoom({ ...launched, page: second }, address);
-  await askedToJoin(second);
+  await test.step('two windows host two rooms on two ports', async () => {
+    ({ address } = await hostRoom(launched));
+    const second = await newWindow(app);
+    await hostRoom({ ...launched, page: second }, { roomName: 'day shift' });   // the same port asked: the next is free
 
-  const [sub, otherSub] = [await store(page, 'social', (s) => s.claims.sub), await store(second, 'social', (s) => s.claims.sub)];
-  expect(otherSub).not.toBe(sub);
-  await expect(page.getByRole('list', { name: 'Waiting to join' }).first()).toContainText(`ann #${otherSub.slice(0, 4)}`);   // the name and the start of the sub, which the code makes
-  await page.getByRole('button', { name: 'Let ann in' }).first().click();
-  await live(second);
-  expect(await role(second)).toBe('watch');
-  await expect.poll(() => store(second, 'room', (r) => !!r.art), { timeout: 20_000 }).toBe(true);
-  expect(await role(page)).toBe('host');
-});
+    const [first, next] = [(await serviceOf(page)).port, (await serviceOf(second)).port];
+    expect(first).toBe(31401);
+    expect(next).toBe(31402);
+    expect(await roomAt(page, first)).toMatchObject({ type: 'info', name: 'night shift' });
+    expect(await roomAt(page, next)).toMatchObject({ type: 'info', name: 'day shift' });
 
-test('a window’s room service goes with the window', async () => {
-  launched = await launchApp();
-  const { app, page } = launched;
-  await hostRoom(launched);
-  const second = await newWindow(app);
-  await hostRoom({ ...launched, page: second }, { roomName: 'day shift' });
-  const { port } = await serviceOf(second);
-  expect(await roomAt(page, port)).toMatchObject({ name: 'day shift' });
+    await store(second, 'room', (r) => r.endRoom());
+    await expect.poll(() => role(second)).toBe(null);
+    await expect.poll(() => serviceOf(second)).toBeNull();
+    expect(await roomAt(page, first)).toMatchObject({ name: 'night shift' });
+    expect(await role(page)).toBe('host');
+    await live(page);
+  });
 
-  await closeWindow(app, second);   // no artist: its room ends
-  await expect.poll(() => windowsOf(app).length).toBe(1);
-  await expect.poll(() => roomAt(page, port)).toBeNull();
-  expect(await roomAt(page, 31401)).toMatchObject({ name: 'night shift' });
-  expect(await role(page)).toBe('host');
-  await live(page);
-});
+  await test.step('a window’s room service goes with the window', async () => {
+    const second = await newWindow(app);
+    await hostRoom({ ...launched, page: second }, { roomName: 'day shift' });
+    const { port } = await serviceOf(second);
+    expect(await roomAt(page, port)).toMatchObject({ name: 'day shift' });
 
-test('a room keeps answering while another window asks Close this window?', async () => {
-  launched = await launchApp();
-  const { app, page } = launched;
-  await hostRoom(launched);
-  const second = await newWindow(app);
-  await unsavedWork(second);
-  const id = await windowId(app, second);
+    const count = windowsOf(app).length;
+    await closeWindow(app, second);   // no artist: its room ends
+    await expect.poll(() => windowsOf(app).length).toBe(count - 1);
+    await expect.poll(() => roomAt(page, port)).toBeNull();
+    expect(await roomAt(page, 31401)).toMatchObject({ name: 'night shift' });
+    expect(await role(page)).toBe('host');
+    await live(page);
+  });
 
-  await answer(app, null);   // the box stays up
-  await closeWindow(app, second);
-  await expect.poll(() => asked(app)).toEqual([[id, 'Close this window?']]);
-  expect(await roomAt(page, 31401)).toMatchObject({ type: 'info', name: 'night shift' });
-  await release(app, 1);   // Stay
-  await expect.poll(() => store(second, 'project', (p) => p.isDirty)).toBe(true);
-  expect(windowsOf(app)).toHaveLength(2);
-  await live(page);
-  await answer(app, 0);   // the app closes as the test ends
-});
+  await test.step('a room keeps answering while another window asks Close this window?', async () => {
+    const second = await newWindow(app);
+    await unsavedWork(second);
+    const id = await windowId(app, second);
+    const count = windowsOf(app).length;
 
-test('each window keeps its own key through its reloads', async () => {
-  launched = await launchApp();
-  const { app, page } = launched;
-  const second = await newWindow(app);
-  const keyOf = async (window) => {
-    await openLobby(window);
-    await expect.poll(() => store(window, 'social', (s) => s._key?.publicKey ?? null)).not.toBeNull();
-    return store(window, 'social', (s) => s._key.publicKey);
-  };
-  const keys = [await keyOf(page), await keyOf(second)];
-  expect(keys[0]).not.toBe(keys[1]);
+    await answer(app, null);   // the box stays up
+    await closeWindow(app, second);
+    await expect.poll(() => asked(app)).toEqual([[id, 'Close this window?']]);
+    expect(await roomAt(page, 31401)).toMatchObject({ type: 'info', name: 'night shift' });
+    await release(app, 1);   // Stay
+    // Kept: the window is there to ask again once that answer is done, its work still unsaved.
+    await answer(app, 1);
+    await closeWindow(app, second);
+    await expect.poll(() => asked(app)).toEqual([[id, 'Close this window?']]);
+    expect(await store(second, 'project', (p) => p.isDirty)).toBe(true);
+    expect(windowsOf(app)).toHaveLength(count);
+    await live(page);
+    await answer(app, 0);   // the app closes as the test ends
+  });
 
-  for (const [i, window] of [page, second].entries()) {
-    await window.reload();
-    expect(await keyOf(window)).toBe(keys[i]);
-  }
+  await test.step('a second window joins the first window’s room under its own name and fingerprint', async () => {
+    const second = await newWindow(app);
+    await joinRoom({ ...launched, page: second }, address);
+    await askedToJoin(second);
+
+    const [sub, otherSub] = [await store(page, 'social', (s) => s.claims.sub), await store(second, 'social', (s) => s.claims.sub)];
+    expect(otherSub).not.toBe(sub);
+    await expect(page.getByRole('list', { name: 'Waiting to join' }).first()).toContainText(`ann #${otherSub.slice(0, 4)}`);   // the name and the start of the sub, which the code makes
+    await page.getByRole('button', { name: 'Let ann in' }).first().click();
+    await live(second);
+    expect(await role(second)).toBe('watch');
+    await expect.poll(() => store(second, 'room', (r) => !!r.art), { timeout: 20_000 }).toBe(true);
+    expect(await role(page)).toBe('host');
+  });
 });
