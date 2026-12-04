@@ -1,7 +1,7 @@
 // Starting a room and hosting it: Start a room (with and without art), going live, the host's Settings and stats
 // (its link, Room settings, End room, a dropped socket), and the browser asking before a hosting tab closes.
 import { test, expect, openApp, store } from './support.js';
-import { fakeServer, fakeRoom, member, tile, ROOM_ID, openLobby, openStats, shown, selected, chat } from './social-support.js';
+import { fakeServer, fakeRoom, member, tile, ROOM_ID, openLobby, openStats, shown, selected, chat, goLive } from './social-support.js';
 
 test.use({ permissions: ['clipboard-read', 'clipboard-write'] });
 
@@ -14,15 +14,6 @@ async function startPage(page, options = {}) {
   await openApp(page);
   await openLobby(page);
   await page.getByRole('button', { name: 'Start a room' }).click();
-  return { room, server };
-}
-
-// Live with a public room named `name`.
-async function goLive(page, name = 'neon harbor') {
-  const { room, server } = await startPage(page);
-  await page.getByRole('textbox', { name: 'Room name' }).fill(name);
-  await page.getByRole('button', { name: 'Go live' }).click();
-  await expect.poll(() => store(page, 'room', (r) => r.status)).toBe('live');
   return { room, server };
 }
 
@@ -243,7 +234,8 @@ test('what\'s typed in Start a room stays when its dialog is closed and opened a
 // Review focus 4: the art isn't changed, so it's the room that asks; once closed, the server hears no end (a reload
 // closes the page the same way, and the room's own wait ends a room whose host doesn't come back).
 test('closing the tab while hosting asks first; closed, the server hears no end', async ({ page }) => {
-  const { room } = await goLive(page);
+  const room = fakeRoom();
+  await goLive(page, room);
   expect(await store(page, 'project', (p) => p.isDirty)).toBe(false);
   const dialogs = [];
   page.on('dialog', (dialog) => {
