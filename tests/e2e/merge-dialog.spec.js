@@ -1,14 +1,8 @@
 import { test, expect } from './support.js';
-import { openApp, store, cellPoint, drag, pickLayer } from './support.js';
+import { openApp, store, pickLayer, hasEdits, drawLine } from './support.js';
 
 const mergeButton = (page) => page.getByRole('button', { name: /^Merge .+ down into the layer below it/ });
 const dialog = (page) => page.getByRole('dialog', { name: 'Merge down' });
-const hasEdits = (page) => store(page, 'project', (p) => p.hasEdits);
-
-async function drawLine(page, row) {
-  await page.getByRole('button', { name: 'Pencil' }).click();
-  await drag(page, await cellPoint(page, 4, row, 0), await cellPoint(page, 14, row, 0));
-}
 
 test('the merge dialog: canceled three ways, keys kept inside, each choice merges', async ({ page }) => {
   await openApp(page);
