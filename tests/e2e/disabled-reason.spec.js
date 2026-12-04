@@ -1,4 +1,4 @@
-import { test, expect, openApp, store } from './support.js';
+import { test, expect, openApp, autosaveRecord } from './support.js';
 
 // Phones show no tooltips, so a tap on a button that's off says why in a toast.
 test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
@@ -74,17 +74,7 @@ test('a disabled button on a phone: a tap on it or on its child says why it is o
 // On a wide screen that also takes touch: a drawing whose font has no lower half (an 8×16 font of zero bytes has no
 // blocks at all), loaded with the Fonts page's + Load.
 // The hash of what autosave kept of this document's settings (its font among them), or null before it's written.
-async function keptHash(page) {
-  const id = await store(page, 'project', (p) => p.documentId);
-  return page.evaluate((id) => new Promise((resolve, reject) => {
-    const open = indexedDB.open('phosphor-autosave', 1);
-    open.onerror = () => reject(open.error);
-    open.onsuccess = () => {
-      const get = open.result.transaction('documents').objectStore('documents').get(id);
-      get.onsuccess = () => { open.result.close(); resolve(get.result?.restHash ?? null); };
-    };
-  }), id);
-}
+const keptHash = async (page) => (await autosaveRecord(page))?.restHash ?? null;
 
 test.describe('a paint tool that\u2019s off', () => {
   test.use({ isMobile: false, viewport: { width: 1280, height: 800 } });
