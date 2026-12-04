@@ -4,13 +4,40 @@ import { test, expect, openApp, store, tab, settled } from './support.js';
 import { fakeRoom, goLive } from './social-support.js';
 
 const row = (page) => page.locator('.tool-group > *').evaluateAll((els) => els.map((el) => el.dataset.slot ?? '|'));
+const tool = (page) => store(page, 'workspace', (w) => w.activeTool);
 
-test('the cell tools, Text and Flip, aren\'t in PIXEL\'s toolbar', async ({ page }) => {
+// The slots are opened on ANSI, where the app opens, before PIXEL's row is read: the slots' step ends with a tool
+// chosen and nothing open, so the tab's switch is all that's left to do.
+test('the toolbar\'s slots: opened by a long press or a right-click, a tool chosen by a click, and PIXEL\'s without the cell tools', async ({ page }) => {
   await openApp(page);
-  await tab(page, 'PIXEL').click();
-  await settled(page);
-  expect(await row(page)).not.toContain('text');
-  expect(await row(page)).not.toContain('flip');
+
+  // A toolbar slot of several tools, with real pointer events: a long press opens it without choosing the tool shown,
+  // a right-click opens it without the browser's menu, and a plain click chooses the tool shown.
+  await test.step('a long press or a right-click opens a slot; a click chooses its tool', async () => {
+    await page.keyboard.press('p');
+    const bucket = page.getByRole('button', { name: 'Paint Bucket', exact: true });
+    const box = await bucket.boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await expect(page.getByRole('button', { name: /^Gradient/ })).toBeVisible();
+    await page.mouse.up();
+    expect(await tool(page)).toBe('pencil'); // the long press only opened it
+    await page.getByRole('button', { name: /^Gradient/ }).click();
+    expect(await tool(page)).toBe('gradient');
+
+    await page.getByRole('button', { name: 'Select', exact: true }).click({ button: 'right' });
+    await expect(page.getByRole('button', { name: /^Magic Wand/ })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Select', exact: true }).click();
+    expect(await tool(page)).toBe('select');
+  });
+
+  await test.step('the cell tools, Text and Flip, aren\'t in PIXEL\'s toolbar', async () => {
+    await tab(page, 'PIXEL').click();
+    await settled(page);
+    expect(await row(page)).not.toContain('text');
+    expect(await row(page)).not.toContain('flip');
+  });
 });
 
 // The overlay controls fold into their dropdown, and the Actions into theirs, when the toolbar is narrow,
