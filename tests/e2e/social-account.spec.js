@@ -398,6 +398,12 @@ test('two-factor with a password: Cancel during setup, turning it on, new backup
     await expect(make).toBeDisabled();
     await section.getByLabel('Password').fill('correct horse battery');
     await expect(make).toBeEnabled();
+    await section.getByRole('button', { name: 'Cancel' }).click();   // closes the ask, sends nothing, keeps no password
+    await expect(make).toHaveCount(0);
+    await section.getByRole('button', { name: 'New backup codes' }).click();
+    await expect(section.getByLabel('Password')).toHaveValue('');
+    expect(server.sent('POST', '/api/auth/two-factor/generate-backup-codes')).toHaveLength(0);
+    await section.getByLabel('Password').fill('correct horse battery');
     await make.click();
     await expect.poll(() => server.sent('POST', '/api/auth/two-factor/generate-backup-codes').map((r) => r.body)).toEqual([{ password: 'correct horse battery' }]);
     await expect(section.locator('li')).toHaveCount(10);
