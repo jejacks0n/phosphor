@@ -143,6 +143,9 @@ export async function pickLayer(page, name = 'Vector 1') {
   if (folded) await page.getByRole('button', { name: 'Collapse panel' }).click();
 }
 
+// The theme the page is in: its <html>'s data-theme.
+export const theme = (page) => page.locator('html').getAttribute('data-theme');
+
 // Nothing open: the start screen, with no tab selected.
 export async function startScreen(page) {
   await expect(zeroState(page)).toBeAttached();

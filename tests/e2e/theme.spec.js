@@ -1,9 +1,8 @@
 // The theme picker beside the language, at the bottom of the settings panel: Dark (the default), Light, or System
 // (which follows the computer), shown as a moon, a sun and a computer display; and the language beside it.
-import { test, expect } from './support.js';
+import { test, expect, theme } from './support.js';
 
 const picker = (page) => page.getByRole('radiogroup', { name: 'Theme' });
-const theme = (page) => page.locator('html').getAttribute('data-theme');
 
 // The Dark default is read first, before any pick; the keys' step then picks from System on a dark computer, so a move
 // to Light shows; the language goes last, since French renames the controls the theme's steps find.
