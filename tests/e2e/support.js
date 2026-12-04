@@ -113,6 +113,15 @@ export async function loadFont(page, file) {
   await chooser.setFiles(file);
 }
 
+// A file dropped on the drop zone: the drop event alone, with no drag over it first.
+export async function dropFile(page, bytes, name) {
+  await page.evaluate(([bytes, name]) => {
+    const dt = new DataTransfer();
+    dt.items.add(new File([new Uint8Array(bytes)], name));
+    document.querySelector('article.drop-zone').dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true }));
+  }, [[...bytes], name]);
+}
+
 // Save or export through the save dialog: the button, then the dialog's Save/Export; the download.
 export async function saveAs(page, button, { name } = {}) {
   await page.getByRole('button', { name: button }).click();

@@ -1,7 +1,7 @@
 // Opening files: the start screen's ways in (the file picker's offer, Tab and Enter, a drop, the picker), Cmd/Ctrl+O
 // in the editor, a phone's picker, and two tabs open at once.
 import { test, expect } from './support.js';
-import { openApp, store, fixture, imageInput, zeroState, tab, settled, chars } from './support.js';
+import { openApp, store, fixture, imageInput, zeroState, tab, settled, chars, dropFile } from './support.js';
 
 // Two rows: "Hi" in red, then "there".
 const boat = Buffer.from('\x1b[31mHi\x1b[0m\r\nthere', 'latin1');
@@ -32,11 +32,7 @@ test('the start screen opens a file: the picker\'s offer, Tab and Enter to it, a
 
   await test.step('a .ans dropped on the start screen asks; Cancel leaves the start screen', async () => {
     const shown = await store(page, 'workspace', (w) => w.editorTab);
-    await page.evaluate((bytes) => {
-      const dt = new DataTransfer();
-      dt.items.add(new File([new Uint8Array(bytes)], 'dropped.ans'));
-      document.querySelector('article.drop-zone').dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true }));
-    }, [...boat]);
+    await dropFile(page, boat, 'dropped.ans');
     await question(page).getByRole('button', { name: 'Cancel' }).click();
     await expect(question(page)).toBeHidden();
     await expect(zeroState(page)).toBeVisible();
