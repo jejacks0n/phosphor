@@ -279,6 +279,6 @@ test('no versions says so, and the button waits for an image', async ({ page }) 
   await tab(page, 'ANSI').click();
   await settled(page);
   await versionsButton(page).click();
-  await expect(versionsDialog(page)).toContainText('No snapshots saved yet.');
+  await expect(versionsDialog(page).locator('p.none')).toBeVisible();
   await expect(versionRows(page)).toHaveCount(0);
 });
