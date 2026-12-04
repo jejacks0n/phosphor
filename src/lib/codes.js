@@ -258,7 +258,8 @@ const heldIn = (own, row, from, until) => {
 // last column goes to the start of the next row, ahead of what's there, since it came earlier. until: only the cells
 // before it move, and the record at it (a @POS:@ taking up the difference) goes along when the layer holds a cell that
 // moves or that the shift covers (a left one's before fromCol, a right one's from until). follows (its key): true or
-// false decides whether a record goes, undefined leaves it to own (a laid one's, laidFollows in the store).
+// false decides whether a record goes, undefined leaves it to own and the rules above (the store decides every laid
+// record, a @POS:@ at the stop among them, by laidFollows).
 export function rowShifted(codes, row, fromCol, delta, cols, own, good = () => true, until = cols, follows = () => undefined) {
   if (!delta || (delta < 0 && fromCol < 1)) return codes;
   const carried = () => heldIn(own, row, fromCol + Math.min(delta, 0), until + Math.max(delta, 0));
@@ -276,7 +277,8 @@ export function rowShifted(codes, row, fromCol, delta, cols, own, good = () => t
 // Lines and columns moved (lineMoves' [{ span, from, dx, dy, stop }], as moveCells makes them): a record on a cell the
 // layer holds (own), in a span, goes with it when it's in from and lands inside the span, and goes otherwise. A span cut
 // at a @POS:@ (stop, its column) takes the record there along when the layer holds a cell of the span before it. The
-// end of the screen is in no span. follows (its key): true or false decides whether a record goes, as for rowShifted.
+// end of the screen is in no span. follows (its key): true or false decides whether a record goes, the stop's too, as
+// for rowShifted.
 export function linesMoved(codes, moves, own, good = () => true, follows = () => undefined) {
   const inside = (rect, col, row) => !!rect && col >= rect.c0 && col <= rect.c1 && row >= rect.r0 && row <= rect.r1;
   const found = Object.keys(codes).flatMap((key) => {

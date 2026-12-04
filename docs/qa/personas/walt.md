@@ -441,13 +441,13 @@ long file (time the reload), and press Back from a fresh start screen.
   the line one left to stay centered, and the cursor stays after the text it typed each time; **Backspace** centers it
   back; undo takes the typing back, the line where it began.
 - Probes: `undo-redo`: redo the run and check the line and cursor come back as typed; `scope`: add a frame first and
-  check `!s` is typed with the line left where it was and nothing said, and that of two letters typed at the start of
-  `P`'s line in Insert mode the second is refused with the note, `@FileNoun@` staying where it is (with frames a code
-  doesn't move with the text, and `P` would land in its cells); `layers`: add a layer and, with Edit Mode on it in
-  Insert mode, type three letters at the start of `P`'s line: `@FileNoun@`'s chip stays where it is, on the base's cells
-  (a chip goes with the cells it sits on), and the third letter is refused with the note, as it would push the first
-  into the code's cells; undo them, type a letter on the layer under `@FileNoun@`'s chip on the line below, and press
-  **Alt+↓** with the cursor on `P`'s line: refused the same way, the letter would land in the code's cells.
+  check `!s` is typed with the line left where it was and nothing said, and that a letter typed at the start of `P`'s
+  line in Insert mode is refused with the note, nothing moving (with frames a code stays where it is, so the shift would
+  push `scan`'s `n` into the `@POS:`'s padding); `layers`: add a layer and, with Edit Mode on it in Insert mode, type
+  three letters at the start of `P`'s line: `@FileNoun@`'s chip stays where it is, on the base's cells (a chip goes with
+  the cells it sits on), and the third letter is refused with the note, as it would push the first into the code's
+  cells; undo them, type a letter on the layer under `@FileNoun@`'s chip on the line below, and press **Alt+↓** with the
+  cursor on `P`'s line: refused the same way, the letter would land in the code's cells.
 - Rated: yes, wants Cmd+O
 
 ### 25e. Give a menu's codes placeholders
