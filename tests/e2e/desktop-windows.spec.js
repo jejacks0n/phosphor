@@ -21,6 +21,10 @@ test.afterEach(async () => {
   for (const other of others.splice(0)) await other.close();
 });
 
+// File > Save's enabled with page's window focused. Focused again on each poll: with no window manager (CI's xvfb) the
+// system gives focus to whatever window asks, and one the steps before opened or closed can take it after the focus
+// here, which the menu rightly follows.
+const saveIn = (app, page) => focusWindow(app, page).then(() => menuEnabled(app, 'File', 'Save'));
 // False until the window's page has mounted its app (a new window's may not have yet).
 const hasImage = (page) => store(page, 'project', (p) => !!p.image).catch(() => false);
 
@@ -104,10 +108,8 @@ test('where files open across windows: the title, an empty window, a drawing in 
     const next = nextWindow(app);
     await clickMenu(app, 'File', 'New Window');
     const second = await next;
-    await focusWindow(app, second);
-    await expect.poll(() => menuEnabled(app, 'File', 'Save')).toBe(false);
-    await focusWindow(app, page);
-    await expect.poll(() => menuEnabled(app, 'File', 'Save')).toBe(true);
+    await expect.poll(() => saveIn(app, second)).toBe(false);
+    await expect.poll(() => saveIn(app, page)).toBe(true);
   });
 
   await test.step('Open… from a window with a drawing opens the file in a new window and leaves the drawing', async () => {
@@ -158,8 +160,7 @@ test('where files open across windows: the title, an empty window, a drawing in 
       const next = nextWindow(app);
       await clickMenu(app, 'File', 'New Window');
       empty = await next;
-      await focusWindow(app, empty);
-      await expect.poll(() => focusedId(app)).toBe(await windowId(app, empty));
+      await expect.poll(() => focusWindow(app, empty).then(() => focusedId(app))).toBe(await windowId(app, empty));
 
       await openFromSystem(app, [file]);
       await expect.poll(() => focusedId(app)).toBe(await windowId(app, page));
