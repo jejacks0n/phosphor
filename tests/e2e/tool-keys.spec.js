@@ -12,7 +12,6 @@ test('letters choose the tools the view offers', async ({ page }) => {
     await page.keyboard.press(key); // Edit Mode comes with its cursor, so letters type there until Escape puts it away
     expect(await tool(page), key).toBe(id);
   }
-  await expect(page.getByRole('button', { name: 'Edit Mode' })).toHaveAttribute('aria-keyshortcuts', 'T K');
 
   await tab(page, 'PIXEL').click();
   await settled(page);

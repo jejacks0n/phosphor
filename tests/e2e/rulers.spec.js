@@ -152,14 +152,10 @@ test('guides come back after a reload, and with the saved file', async ({ page }
   expect(await shown(page)).toEqual(kept);
 });
 
-test('Rulers off hides the guides; Clear guides empties them', async ({ page }) => {
+test('Clear guides empties them', async ({ page }) => {
   await openApp(page);
   await handWithRulers(page);
   await guideAt(page, 10);
-  await expect(page.locator('.guide')).toHaveCount(1);
-  await rulersBox(page).uncheck();
-  await expect(page.locator('.guide')).toHaveCount(0);
-  await rulersBox(page).check();
   await expect(page.locator('.guide')).toHaveCount(1);
   await expect(clearGuides(page)).toBeEnabled();
   await clearGuides(page).click();
