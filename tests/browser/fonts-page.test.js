@@ -6,7 +6,7 @@ import { createApp, h, nextTick } from 'vue';
 import { getActivePinia } from 'pinia';
 import { i18n } from '@/i18n';
 import CharPaletteLayer from '@/components/CharPaletteLayer.vue';
-import { createTestApp } from '../support/app.js';
+import { createTestApp, PATIENT } from '../support/app.js';
 import { usePaletteStore } from '@/store/PaletteStore.js';
 import { fontId, blocksOf, fontKey, slotOf, withBlock, CP437_BLOCKS as cp437Blocks } from '@/lib/BitmapFont.js';
 import { SAMPLE_CHARS } from '@/lib/BitmapGlyphs.js';
@@ -19,9 +19,6 @@ import { useFontActions } from '@/composables/useFontActions.js';
 import { toastMessage, toastAction, closeToast } from '@/composables/useToast.js';
 import { askFontWidth } from '@/composables/useFontWidth.js';
 
-// A font's answer reaches the browser's copy (IndexedDB) after the step that changed it returns: on a machine busy with
-// other test files that can take longer than waitFor's default second (drawing-font.test.js's did), so those waits get longer.
-const PATIENT = { interval: 5, timeout: 10_000 };
 
 // A stand-in linked font: the font whose id a test sets is FROGBLOCK, as FROGBLOCK's bytes can't be shipped.
 vi.mock('@/lib/linkedFonts', async (importOriginal) => {

@@ -42,6 +42,11 @@ export async function createTestApp() {
   return { project, workspace, pinia }; // pinia: for an app a test mounts, which then can't take a late test's stores
 }
 
+// The deadline for a wait on what comes with a frame, a render, an export, a file's read, IndexedDB or a room's
+// connection. On a machine busy with other test files these run past waitFor's and waitUntil's default second: Chromium
+// has drawn no frame for 1.3 s, and a tiny file's open took 4.9 s (measured).
+export const PATIENT = { timeout: 10_000 };
+
 const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
 
 // Wait until no render is queued or running and no busy work (a fill waiting for its frame: useBusy) is up, then a frame

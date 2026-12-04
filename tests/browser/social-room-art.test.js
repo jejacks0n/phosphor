@@ -5,7 +5,7 @@
 import { test, expect, afterEach, vi } from 'vitest';
 import { createApp, h, reactive, nextTick } from 'vue';
 import { i18n } from '@/i18n';
-import { createTestApp } from '../support/app.js';
+import { createTestApp, PATIENT } from '../support/app.js';
 import RoomArt from '@/components/social/RoomArt.vue';
 import CellCanvas from '@/lib/CellCanvas';
 import { nameColor, nameGlyph } from '@/social/names';
@@ -36,9 +36,6 @@ function mount(props) {
 const frames = async (n = 3) => {
   for (let i = 0; i < n; i++) await new Promise((resolve) => requestAnimationFrame(resolve));
 };
-// The art is drawn, and its box sized, in an animation frame, and a machine busy with other test files draws few:
-// Chromium has drawn none for over a second there (ansi-blink.test.js), past a wait's default deadline.
-const PATIENT = { timeout: 10_000 };
 
 test('a host\'s view past the grid is held to its last cell, and tracking scrolls there without looking around', async () => {
   await createTestApp();

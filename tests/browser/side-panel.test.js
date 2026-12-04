@@ -5,7 +5,7 @@ import { test, expect, vi, afterEach, beforeAll, afterAll, onTestFinished } from
 import { page } from 'vitest/browser';
 import { createApp, h, nextTick } from 'vue';
 import { i18n } from '@/i18n';
-import { createTestApp } from '../support/app.js';
+import { createTestApp, PATIENT } from '../support/app.js';
 import { useRoomStore } from '@/store/RoomStore';
 import { useSocialStore } from '@/store/SocialStore';
 import { toastMessage } from '@/composables/useToast';
@@ -276,10 +276,7 @@ test('in a room, a speaker beside the fold turns the tone for new messages off a
   expect(speaker().getAttribute('aria-pressed')).toBe('true');
 });
 
-// A narrow screen: the panel over the art from the right, shut until « opens it. Its slide, and a screen's new width
-// reaching it (a media query's change), each wait on a frame, and a machine busy with other test files draws few: five in
-// a second and a half, measured, so these waits get longer than the default second.
-const PATIENT = { timeout: 5000 };
+// A narrow screen: the panel over the art from the right, shut until « opens it.
 async function narrow() {
   await page.viewport(414, 896);
   onTestFinished(() => page.viewport(1200, 800));

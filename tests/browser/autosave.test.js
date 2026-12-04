@@ -3,7 +3,7 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest';
 import { createApp, markRaw, nextTick, watch } from 'vue';
 import { i18n } from '@/i18n';
-import { createTestApp, loadImage, settle } from '../support/app.js';
+import { createTestApp, loadImage, settle, PATIENT } from '../support/app.js';
 import { ownDatabase } from '../support/socialDatabase.js';
 import { useAutosave } from '@/composables/useAutosave';
 import { useProjectStore } from '@/store/ProjectStore';
@@ -28,9 +28,6 @@ const COULD_NOT_OPEN = 'Could not reopen that project.';
 const STORAGE_FULL = 'Browser storage was full. Your oldest saved version was removed to make room.';
 const STORAGE_FULL_STILL = 'Browser storage is full. This project could not be saved even after clearing old versions. Please save a .pho file.';
 const KEPT_ID = 'phosphor-autosave-document';
-// A real save through the dialog encodes the picture and the paint before it answers: more than a second when the
-// browser layer runs whole, so the waits on one take this, not waitUntil's one-second default.
-const PATIENT = { interval: 5, timeout: 10_000 };
 let app = null, autosave = null, started = null, deleteDatabase;
 const realTimeout = globalThis.setTimeout; // before any test fakes it
 

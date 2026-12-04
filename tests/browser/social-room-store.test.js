@@ -27,14 +27,13 @@ import { roomAwayWords, hostReplacedWords, goingBackFailedWords, artNotOpenedWor
 import { forgetHostingRecord, keepHostingRecord, keptHostingRecord } from '@/social/hostingRecord';
 import { toastMessage } from '@/composables/useToast';
 import { newSession, removedCount } from '@/social/session';
-import { createTestApp, loadImage, settle } from '../support/app.js';
+import { createTestApp, loadImage, settle, PATIENT } from '../support/app.js';
 import { ownSocialDatabase } from '../support/socialDatabase.js';
 import { verify, claimsOf, member, fakeServer, sockets, useFakeSockets, lastSocket, at } from '../support/socialServer.js';
 
 vi.mock('@/social/thumbnail', () => ({ thumbnailOf: vi.fn(async () => 'AAAA') }));   // drawn and encoded in social-thumbnail.test.js
 
 const ID = 'abcdefghij';
-const PATIENT = { timeout: 5000 };   // connecting and packing a snapshot take longer on a busy machine
 const later = () => new Promise((resolve) => setTimeout(resolve, 0));
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const RECORD = 'phosphor-hosting';

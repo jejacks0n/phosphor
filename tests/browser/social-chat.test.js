@@ -9,12 +9,12 @@ import { openPeer } from '@/social/peer';
 import { newId, signedText } from '@/social/chat';
 import { sign } from '@/social/keys';
 import { toBase64url } from '@/social/base64url';
+import { PATIENT } from '../support/app.js';
 
 const config = { iceServers: [] };
 const ROOM = 'abcdefgh23';
 const later = () => new Promise((resolve) => setTimeout(resolve, 0));
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const PATIENT = { timeout: 5000 };
 
 const toClose = [];
 afterEach(() => {

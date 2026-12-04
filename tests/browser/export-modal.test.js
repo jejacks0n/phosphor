@@ -2,7 +2,7 @@ import { test, expect, vi, afterEach } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { createApp, nextTick } from 'vue';
 import { i18n } from '@/i18n';
-import { createTestApp, settle } from '../support/app.js';
+import { createTestApp, settle, PATIENT } from '../support/app.js';
 import { SYNCHRONET, onSynchronet } from '../support/pluginSolvers.js';
 import { ownDatabase } from '../support/socialDatabase.js';
 import { ownHangMark } from '../support/ownHangMark.js';
@@ -16,10 +16,6 @@ afterEach(() => {
   synchronetOn = null;
   vi.restoreAllMocks();
 });
-// An export waits for a frame to show its note, then draws and packs the picture, on a machine that may be busy with
-// other test files: up to 1.7 seconds for a small PNG, measured (png-export.test.js), so its waits get longer than the
-// default second.
-const PATIENT = { interval: 5, timeout: 10_000 };
 
 // With the test's pinia, kept by drawing() before any await: a late action of the test before makes its own pinia the
 // active one again, so the active pinia at mount time may hand the modal that test's stores.

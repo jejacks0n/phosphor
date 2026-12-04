@@ -9,11 +9,11 @@ import { newId } from '@/social/chat';
 import { packSnapshot, packValue, CHUNK_BYTES, MOST_SNAPSHOT_BYTES, MOST_SNAPSHOT_CHUNKS } from '@/social/wire';
 import { toBase64url } from '@/social/base64url';
 import { hex2rgb } from '@/lib/ColorUtils';
+import { PATIENT } from '../support/app.js';
 
 const config = { iceServers: [] };
 const later = () => new Promise((resolve) => setTimeout(resolve, 0));
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const PATIENT = { timeout: 5000 };   // connecting and packing a snapshot take longer on a busy machine
 
 const toClose = [];
 afterEach(() => {
