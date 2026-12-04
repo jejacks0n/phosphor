@@ -68,7 +68,8 @@ test('signing in by email and by username, each at its own endpoint, leaving one
 });
 
 // The Sign in page's own buttons, on one page load each where the providers change: which providers have a button
-// first, then the links between the pages, then a wrong password; Discord leaves the page, so it goes last.
+// first, then the links between the pages, a forgotten password sent from the page the links reach, then a wrong
+// password; Discord leaves the page, so it goes last.
 test('the Sign in page: the providers\' buttons, the links to the other pages, a wrong password and Continue with Discord', async ({ page }) => {
   let providers = ['github'];
   const server = await fakeServer(page, { 'GET /api/providers': () => [200, { providers }] });
@@ -94,9 +95,20 @@ test('the Sign in page: the providers\' buttons, the links to the other pages, a
     await expect(shown(page, 'lobby')).toBeVisible();
   });
 
-  await test.step('the forgot-password page links back to signing in', async () => {
+  await test.step('a forgotten password: the same notice whatever the email', async () => {
     await shown(page, 'lobby').getByRole('button', { name: 'Sign in to socialize' }).click();
     await form.getByRole('button', { name: 'Forgot your password?' }).click();
+    const forgot = shown(page, 'forgot');
+    for (const email of ['fan@example.com', 'nobody@example.com']) {
+      await forgot.getByLabel('Email').fill(email);
+      await forgot.getByRole('button', { name: 'Send link' }).click();
+      await expect(notice(page)).toBeVisible();
+      await notice(page).getByRole('button', { name: 'Dismiss' }).click();
+    }
+    expect(server.sent('POST', '/api/auth/request-password-reset').map((r) => r.body.email)).toEqual(['fan@example.com', 'nobody@example.com']);
+  });
+
+  await test.step('the forgot-password page links back to signing in', async () => {
     await shown(page, 'forgot').getByRole('button', { name: 'Sign in', exact: true }).click();
     await expect(shown(page, 'sign-in')).toBeVisible();
   });
