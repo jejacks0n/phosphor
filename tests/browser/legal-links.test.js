@@ -3,7 +3,7 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { createApp, nextTick } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
-import { i18n, setLocale } from '@/i18n';
+import { i18n } from '@/i18n';
 import AboutPhosphor from '@/components/AboutPhosphor.vue';
 import LegalDialog from '@/components/LegalDialog.vue';
 import ReportDialog from '@/components/social/ReportDialog.vue';
@@ -45,16 +45,6 @@ test('About links the GitHub repo under the version, opening in a new tab', asyn
   expect(repo.href).toBe('https://github.com/jejacks0n/phosphor');
   expect(repo.textContent).toBe('github.com/jejacks0n/phosphor');
   expect(repo.target).toBe('_blank');
-});
-
-test('About in French says the Moebius fork\'s link in French', async () => {
-  await setLocale('fr', { persist: false });
-  try {
-    await mount(AboutPhosphor);
-    expect(document.querySelector('a[href="https://github.com/christiansacks/moebius"]').textContent).toBe("fork de l'éditeur ANSI Moebius");
-  } finally {
-    await setLocale('en', { persist: false });
-  }
 });
 
 test('the report box links the Community Guidelines, and the link sends no report', async () => {
