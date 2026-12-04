@@ -109,6 +109,17 @@ export async function saveAs(page, button, { name } = {}) {
   return download;
 }
 
+// The Marketplace as the page sees it, answered here: `list` at /plugins.json, and from raw GitHub `files`, by their path
+// after RAW (anything else there not found).
+export const RAW = 'https://raw.githubusercontent.com/';
+export async function routeMarket(page, list, files) {
+  await page.route('**/plugins.json', (route) => route.fulfill({ json: list }));
+  await page.route(`${RAW}**`, (route) => {
+    const body = files[route.request().url().slice(RAW.length)];
+    return body === undefined ? route.fulfill({ status: 404, body: '' }) : route.fulfill({ body, contentType: 'text/plain' });
+  });
+}
+
 // An editor tab: PIXEL, ANSI, SAUCE or SOCIAL.
 export const tab = (page, label) => page.getByRole('tab', { name: label, exact: true });
 

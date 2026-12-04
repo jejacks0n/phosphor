@@ -5,7 +5,7 @@
 import { fileURLToPath } from 'node:url';
 import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
-import { test, expect, openApp, pickLayer, settled, autosaved, autosaveRecord, store, saveAs, imageInput, otherBrowser, tab, drag, screenPixels, pixelBox } from './support.js';
+import { test, expect, openApp, pickLayer, settled, autosaved, autosaveRecord, store, saveAs, imageInput, otherBrowser, tab, drag, screenPixels, pixelBox, RAW, routeMarket } from './support.js';
 
 const MANIFEST = fileURLToPath(new URL('../../plugins/midnight/phosphor-plugin.json', import.meta.url));
 const OUTLINES = fileURLToPath(new URL('../../plugins/outlines', import.meta.url));
@@ -174,7 +174,6 @@ test('a drawing on Outlines opened without the plugin shows By shape and says so
 const FIXTURES = new URL('../fixtures/', import.meta.url);
 const LIST = JSON.parse(await readFile(new URL('plugin-list.json', FIXTURES), 'utf8'));
 const OUTLINES_MANIFEST = await readFile(new URL('../../plugins/outlines/phosphor-plugin.json', import.meta.url), 'utf8');
-const RAW = 'https://raw.githubusercontent.com/';
 const SHA = '0123456789abcdef0123456789abcdef01234567';
 const FILES = {
   [`jejacks0n/phosphor/${SHA}/plugins/outlines/phosphor-plugin.json`]: OUTLINES_MANIFEST,
@@ -188,19 +187,12 @@ for (const [folder, script] of [['smear', 'smear.js'], ['superformula', 'superfo
     FILES[`jejacks0n/phosphor/${SHA}/plugins/${folder}/${file}`] = await readFile(new URL(`../../plugins/${folder}/${file}`, import.meta.url), 'utf8');
   }
 }
-async function routeMarket(page, list = () => LIST, files = FILES) {
-  await page.route('**/plugins.json', (route) => route.fulfill({ json: list() }));
-  await page.route(`${RAW}**`, (route) => {
-    const body = files[route.request().url().slice(RAW.length)];
-    return body === undefined ? route.fulfill({ status: 404, body: '' }) : route.fulfill({ body, contentType: 'text/plain' });
-  });
-}
 const openPlugins = (page) => page.getByRole('button', { name: 'Plugins', exact: true }).click();
 
 // The Marketplace over a drawing: Outlines found, installed and drawing; then Midnight installed from it, and with a
 // newer Midnight listed, a reload opens the dialog on Installed with its Update.
 test('the Marketplace: Outlines installed as Official and drawing, then Midnight, and after a reload Installed first with an Update', async ({ page }) => {
-  await routeMarket(page);
+  await routeMarket(page, LIST, FILES);
   await openApp(page, 'images/square.png');
   await pickLayer(page, 'Base');
 
@@ -237,7 +229,7 @@ test('the Marketplace: Outlines installed as Official and drawing, then Midnight
     entry.manifestHash = createHash('sha256').update(manifest).digest('hex');
     await page.unroute('**/plugins.json');
     await page.unroute(`${RAW}**`);
-    await routeMarket(page, () => newer, { ...FILES, [`jejacks0n/phosphor/${SHA}/plugins/midnight/phosphor-plugin.json`]: manifest });
+    await routeMarket(page, newer, { ...FILES, [`jejacks0n/phosphor/${SHA}/plugins/midnight/phosphor-plugin.json`]: manifest });
 
     await page.reload();
     await openPlugins(page);
@@ -249,7 +241,7 @@ test('the Marketplace: Outlines installed as Official and drawing, then Midnight
 
 test('on a phone the Plugins dialog is all on screen and × closes it', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await routeMarket(page);
+  await routeMarket(page, LIST, FILES);
   await page.goto('/');
   await page.getByRole('button', { name: 'Toggle settings' }).click();
   await openPlugins(page);
@@ -263,7 +255,7 @@ test('on a phone the Plugins dialog is all on screen and × closes it', async ({
 const editedAt = async (page) => (await autosaveRecord(page))?.editedAt ?? 0;
 
 test('Smear, Superformula and Aberration install from the Marketplace: Smear paints, Superformula draws, and Aberration is kept over a reload', async ({ page }) => {
-  await routeMarket(page);
+  await routeMarket(page, LIST, FILES);
   await openApp(page, 'images/square.png'); // a black square on white: hard edges for Smear to drag across
   await openPlugins(page);
   for (const name of ['Smear', 'Superformula', 'Aberration']) {
