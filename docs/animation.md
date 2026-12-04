@@ -240,7 +240,7 @@ A shape or an art layer can follow a path ([Following a Path](vector.md#followin
 
 - **Along**: A follower always has an **Along** row, whatever its keys: how far along the path its middle is, as a percent of the path's length. It's measured along the path's curves, so a steady Along moves it at a steady speed. Key it and ease it like the others: Along at 0% on frame 1 and 100% on frame 20 moves the follower along the whole path over those frames.
 - **Closed and open paths**: On a closed path, past 100% comes around again, so an elastic tween springs around the loop and back. On an open one it stops at the ends.
-- **Moving it by hand**: Dragging the follower on VECTOR slides it along its path, and the arrow keys step its Along by 1% (Shift: 10%). Both key Along on the frame showing. Its X and Y in the Transform row aren't typed: the path decides them.
+- **Moving it by hand**: Dragging the follower on VECTOR slides it along its path, and the arrow keys step its Along by 1% (Shift: 10%, Alt or Option: 0.1%). Both key Along on the frame showing. Its X and Y in the Transform row aren't typed: the path decides them.
 
 The row's name, **Along**, is the menu that sets how it follows:
 

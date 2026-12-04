@@ -272,7 +272,7 @@ async function layer() {
   return { ...app, key, ctx: { project, workspace, view: 'vector', unit: { x: 8, y: 8 } } };
 }
 
-test('a drag or an arrow moves an art layer by whole cells, never half a line', async () => {
+test('a drag or an arrow moves an art layer by whole cells, never half a line, Alt\'s fine nudge too', async () => {
   const { project, key, ctx } = await layer();
   const key0 = (project.shapes.get(key).m);
   const [e, f] = [key0[4], key0[5]];
@@ -286,6 +286,8 @@ test('a drag or an arrow moves an art layer by whole cells, never half a line', 
   expect(project.shapes.get(key).m).toEqual([1, 0, 0, 1, e + 13, f + 4]);
   vselect.keydown(ctx, new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
   expect(project.shapes.get(key).m).toEqual([1, 0, 0, 1, e + 12, f + 4]);
+  vselect.keydown(ctx, new KeyboardEvent('keydown', { key: 'ArrowUp', altKey: true }));
+  expect(project.shapes.get(key).m).toEqual([1, 0, 0, 1, e + 12, f + 2]);
 });
 
 test('a drag of an art layer with a path shape moves both by whole cells', async () => {
@@ -298,6 +300,9 @@ test('a drag of an art layer with a path shape moves both by whole cells', async
   vselect.end(ctx);
   expect(project.shapes.get(key).m.slice(4)).toEqual([5, 4]);
   expect(project.shapes.get(rect).m.slice(4)).toEqual([was[4] + 3, was[5] + 2]);
+  vselect.keydown(ctx, new KeyboardEvent('keydown', { key: 'ArrowRight', altKey: true })); // Alt: still a cell, both
+  expect(project.shapes.get(key).m.slice(4)).toEqual([6, 4]);
+  expect(project.shapes.get(rect).m.slice(4)).toEqual([was[4] + 4, was[5] + 2]);
 });
 
 test('an art layer has no size or turn handles, alone or with a path shape', async () => {

@@ -8,11 +8,11 @@
 // drag after it then moves; a click on a shape that isn't selected, inside the box too, selects the top one there. One shape selected, its gradient's ends and stops show and drag as the Node tool's do
 // (gradientHandles.js; a click on a stop selects it), and so do the Start and End handles on the outline of a shape with those rows in the Keys panel (trimHandles), ahead of the box's handles where they're near (handlePick: a
 // click again takes the next one there). Each drag is one edit, worked out each move from the shapes as they were at the press,
-// so nothing drifts. An art layer moves by whole cells (a column across, a line down, whatever Snap to says) and has no size or turn handles, alone or with other shapes. Keys: arrows nudge a grid pixel (Shift: 10; an art layer's a cell), Delete or Backspace deletes (the selected stop,
+// so nothing drifts. An art layer moves by whole cells (a column across, a line down, whatever Snap to says) and has no size or turn handles, alone or with other shapes. Keys: arrows nudge a grid pixel (Shift: 10, Alt: a tenth; an art layer's a cell, Alt's too), Delete or Backspace deletes (the selected stop,
 // or else the shapes), Esc lets the stop go or deselects.
 // A follower (on its path: placedShapes) is shown, boxed and turned or scaled where it shows; the record keeps its own
 // transform under the placement (reshape). Dragged alone it slides along its path instead (slideTo), and the arrows
-// step its Along by 1% (Shift: 10%); moving with its path's Start or End, neither moves it. While Follow a path… picks
+// step its Along by 1% (Shift: 10%, Alt: 0.1%); moving with its path's Start or End, neither moves it. While Follow a path… picks
 // (workspace.pickingPath), a click on a shape that can be a path (pathAt) links the picker to it, and Esc or a click on
 // empty canvas ends the pick; either way nothing else happens.
 // Groups: what's picked is the record at the level you're in (workspace.groupPath) that holds the shape pressed, by a
@@ -455,7 +455,7 @@ export default {
       project.selectShapes([]);
       return true;
     }
-    if (!keys.length || event.metaKey || event.ctrlKey || event.altKey) return false;
+    if (!keys.length || event.metaKey || event.ctrlKey || (event.altKey && dx === undefined)) return false;
     if (event.key === 'Delete' || event.key === 'Backspace') {
       const before = project.shapes;
       project.deleteShapes(keys);
@@ -463,9 +463,11 @@ export default {
       return true;
     }
     if (dx === undefined) return false;
-    const records = project.shapes, placed = placedShapes(project), step = event.shiftKey ? 10 : 1;
+    const records = project.shapes, placed = placedShapes(project);
     const art = (key) => (isGroup(records.get(key)) ? hasArtWithin(records, key) : isArt(records.get(key)));
-    const tall = keys.some(art) ? 2 : 1; // a cell is two grid pixels tall
+    const cells = keys.some(art), tall = cells ? 2 : 1; // a cell is two grid pixels tall
+    // Alt: a tenth (m keeps 1/10000, so ten make one exactly, a hair short in a scaled group); with an art layer along, a cell.
+    const step = event.altKey ? (cells ? 1 : 0.1) : event.shiftKey ? 10 : 1;
     project.updateShapes(keys.map((key) => {
       const shape = records.get(key), path = pathOf(placed, key);
       if (!path) return [key, withShape(shape, { m: movedBy(records, key, translation(dx * step, dy * step * tall)) })];

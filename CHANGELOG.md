@@ -34,6 +34,8 @@ under Unreleased.
 - A plugin can give its words in more than one language: its name, description and preview, its themes' names, and the
   names, options and choices of what its script adds. Phosphor shows the words for the language it's shown in, else
   the plugin's first, and changes them when the language changes; the Marketplace sorts by the name shown.
+- On VECTOR, Alt+arrows (Option+arrows on a Mac) nudge the selected shapes a tenth of a pixel, for placing one finely,
+  and step a follower along its path by 0.1%. An art layer in the selection still moves by whole cells.
 
 ### Changed
 

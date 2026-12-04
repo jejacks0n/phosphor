@@ -272,7 +272,8 @@ the arrow keys once it has focus.
   top left, X a column, Y in grid pixels; on the frames between it lands on whole cells; the motion menu is off for it
   ([Tweens](../../animation.md#tweens), [Following a path](../../animation.md#following-a-path)).
 - Probes: `extremes`: type an X of 3.5 (it lands on the nearest whole cell) and a Y past the canvas, then undo the Y;
-  `speed`: press the arrow keys ten times quickly with Shift held and count the undo steps it takes.
+  `speed`: press the arrow keys ten times quickly with Shift held and count the undo steps it takes; `out-of-order`:
+  select it with the ball and press Alt+right (both move a whole cell, the ball's fine nudge giving way).
 - Rated: yes, wants the arrow keys
 
 ### 17. Delete keys
@@ -335,10 +336,10 @@ number, try Mixed by selecting keys with different easings, and Shift-click a ke
 
 ### 22. Rotate to face path, and step a follower by keys
 - Does: has the ellipse from the SVG follow the curve too (Follow a path…), chooses Along → Rotate to face path; then, on
-  frame 10, presses the right arrow five times and Shift+right twice.
+  frame 10, presses the right arrow five times, Shift+right twice and Alt+right three times.
 - Expects: the curve now has two followers; the ellipse turns the way the curve runs, its own turn on top; each arrow
-  steps it along by 1% (10% with Shift), keyed on the frame showing; Stop following path lets go of the path on every
-  frame, and undo brings the link back ([Following a path](../../vector.md#following-a-path)).
+  steps it along by 1% (10% with Shift, 0.1% with Alt), keyed on the frame showing; Stop following path lets go of the
+  path on every frame, and undo brings the link back ([Following a path](../../vector.md#following-a-path)).
 - Probes: `speed`: hold the right arrow for two seconds and check how many steps undo needs; `out-of-order`: choose
   Rotate to face path for an art layer (it's for shapes only).
 - Rated: yes, wants the arrow keys
