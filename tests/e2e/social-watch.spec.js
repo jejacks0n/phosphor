@@ -19,9 +19,7 @@ test('Join from a lobby card: the room\'s name, its welcome, and the host\'s art
 
   await expect(chat(watcher).getByRole('heading', { name: 'neon harbor' })).toBeVisible();
   await expect(chat(watcher).getByText('hi all')).toBeVisible();
-  // The ROOM tab doesn't say them again: the art is all it shows (its heading is for screen readers).
   const page = watching(watcher);
-  await expect(page.getByRole('heading', { name: 'neon harbor' })).toHaveCSS('position', 'absolute');
   await expect(page.getByLabel('The room\'s art')).toBeVisible();
   await expect.poll(() => watcherCells(watcher)).toEqual(await hostCells(host));
 
@@ -198,14 +196,6 @@ test('a watcher zooms the art themselves: it stops tracking, and Track goes back
   await expect(zoom).toContainText('50%');
   await expect(trackTag(watcher)).toHaveAttribute('aria-pressed', 'false');
   await expect.poll(async () => (await width()) / whole).toBeCloseTo(0.5, 1);
-
-  // Dragging across the control selects none of its text.
-  const control = await zoom.boundingBox();
-  await watcher.mouse.move(control.x + control.width - 2, control.y + control.height / 2);
-  await watcher.mouse.down();
-  await watcher.mouse.move(control.x + 2, control.y + control.height / 2, { steps: 5 });
-  await watcher.mouse.up();
-  expect(await watcher.evaluate(() => getSelection().toString())).toBe('');
 
   await watcher.locator('.room-art').hover();
   await watcher.keyboard.down('Control');

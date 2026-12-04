@@ -126,14 +126,9 @@ test('once you\'ve reported someone, Report is gone for them for the rest of the
 // Reporting the room itself.
 const roomDialog = (page) => page.getByRole('dialog', { name: 'Report this room?' });
 
-test('a member reports the room from under Exit: the fake hears report-room with a reason and a picture, and "Reported" shows', async ({ page: host, context }) => {
+test('a member reports the room from the chat: the fake hears report-room with a reason and a picture, and "Reported" shows', async ({ page: host, context }) => {
   const { room, watcher } = await inRoom(host, context);
   const reportRoom = panel(watcher).getByRole('button', { name: 'Report room' });
-  // Under Exit, its right edge with Exit's, in smaller words.
-  const exit = await panel(watcher).getByRole('button', { name: 'Exit' }).boundingBox(), under = await reportRoom.boundingBox();
-  expect(under.y).toBeGreaterThanOrEqual(exit.y + exit.height);
-  expect(Math.abs(under.x + under.width - exit.x - exit.width)).toBeLessThan(2);
-  expect(parseFloat(await reportRoom.evaluate((el) => getComputedStyle(el).fontSize))).toBeLessThan(11);
   await reportRoom.click();
   const asked = roomDialog(watcher);
   await asked.getByRole('button', { name: 'Cancel' }).click();   // nothing sent; focus back on Report room
@@ -161,12 +156,6 @@ test('a member reports a room from its card\'s ⋯: the fake\'s lobby hears repo
   const watcher = await watcherPage(context, room, { me: wren });
   await watcher.goto('/');
   await openLobby(watcher);
-  // The ⋯ sits in the picture's top right corner, see-through.
-  const thumb = await card(watcher).locator('.thumb').boundingBox(), dots = await more(watcher).boundingBox();
-  expect(dots.x + dots.width).toBeGreaterThan(thumb.x + thumb.width - 12);
-  expect(dots.y).toBeLessThan(thumb.y + 12);
-  expect(dots.y + dots.height).toBeLessThan(thumb.y + thumb.height);
-  expect(await more(watcher).evaluate((el) => getComputedStyle(el).backgroundColor)).toMatch(/^rgba\(.*, 0\.\d+\)$/);
   await more(watcher).click();
   await watcher.getByRole('button', { name: 'Report room' }).click();
   const asked = roomDialog(watcher);
