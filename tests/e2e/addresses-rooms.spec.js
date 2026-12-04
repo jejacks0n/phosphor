@@ -180,88 +180,102 @@ const noteNavigations = (page) => page.evaluate(() => {
 });
 const navigated = (page) => page.evaluate(() => window.navigated);
 
-test('going live is a step; Back past it from PIXEL asks over PIXEL', async ({ page: host }) => {
+// One room live, the host on PIXEL: Back past going live asks over PIXEL, then Back past several entries at once,
+// whose End room comes last, as it ends the room (the step before's question answered Cancel first).
+test('Back past going live from PIXEL: asked over PIXEL, and past several entries at once', async ({ page: host }) => {
   await goLive(host, fakeRoom());
   await addressIs(host, LIVE);
   await tab(host, 'PIXEL').click();
   await addressIs(host, `/pixel?room=${ROOM_ID}`);
+  await test.step('going live is a step; Back past it from PIXEL asks over PIXEL', async () => {
+    await host.goBack();   // from PIXEL to ANSI, still in the room: past nothing
+    await addressIs(host, LIVE);
+    await expect(endRoom(host)).toHaveCount(0);
+    await host.goForward();
+    await addressIs(host, `/pixel?room=${ROOM_ID}`);
 
-  await host.goBack();   // from PIXEL to ANSI, still in the room: past nothing
-  await addressIs(host, LIVE);
-  await expect(endRoom(host)).toHaveCount(0);
-  await host.goForward();
-  await addressIs(host, `/pixel?room=${ROOM_ID}`);
+    await host.evaluate(() => history.go(-2));
+    await expect(endRoom(host)).toBeVisible();
+    await selected(host, 'PIXEL');
+  });
+  await test.step('Back past several entries at once asks once: Cancel puts them all back, End lands where it was going', async () => {
+    await endRoom(host).getByRole('button', { name: 'Cancel' }).click();   // the step before left it asking
+    await addressIs(host, `/pixel?room=${ROOM_ID}`);
+    const before = await entry(host);
 
-  await host.evaluate(() => history.go(-2));
-  await expect(endRoom(host)).toBeVisible();
-  await selected(host, 'PIXEL');
+    await host.evaluate(() => history.go(-3));   // PIXEL, ANSI live, Set up your room: the drawing before
+    await expect(endRoom(host)).toBeVisible();
+    await addressIs(host, '/ansi');
+    await endRoom(host).getByRole('button', { name: 'Cancel' }).click();
+    await addressIs(host, `/pixel?room=${ROOM_ID}`);
+    await expect.poll(() => entry(host)).toEqual(before);
+    await selected(host, 'PIXEL');
+    expect(await status(host)).toBe('live');
+
+    await host.evaluate(() => history.go(-3));
+    await expect(endRoom(host)).toBeVisible();
+    await endRoom(host).getByRole('button', { name: 'End room' }).click();
+    await outOfRoom(host);
+    await addressIs(host, '/ansi');
+    await selected(host, 'ANSI');
+    await expect(shown(host, 'lobby')).toBeVisible();   // in the side panel, where the chat was
+  });
 });
 
-test('Back with End room\'s question already open is one question, and one Cancel answers it', async ({ page: host }) => {
-  await goLive(host, fakeRoom());
-  await addressIs(host, LIVE);
-  await chat(host).getByRole('button', { name: 'End room' }).click();
-  await expect(endRoom(host)).toHaveCount(1);
-
-  await host.goBack();
-  await addressIs(host, '/social/start');   // it's asking for Back now
-  await expect(endRoom(host)).toHaveCount(1);
-  await endRoom(host).getByRole('button', { name: 'Cancel' }).click();
-  await expect(endRoom(host)).toHaveCount(0);
-  await addressIs(host, LIVE);
-  expect(await status(host)).toBe('live');
-});
-
-test('Cancel: still live, URL unchanged, Back asks again', async ({ page: host }) => {
+// One room live on ANSI, its End room asked again and again: End room's question opened first, then Forward while
+// Back asks, each answered Cancel, which keeps the room and puts the address back; Cancel and then End room last, as
+// it ends the room.
+test('Back past going live on ANSI: the question already open, Forward while it asks, Cancel and then End room', async ({ page: host }) => {
   const room = fakeRoom();
   await goLive(host, room);
   await addressIs(host, LIVE);
-  const before = await entry(host);
-  await noteNavigations(host);
+  await test.step('Back with End room\'s question already open is one question, and one Cancel answers it', async () => {
+    await chat(host).getByRole('button', { name: 'End room' }).click();
+    await expect(endRoom(host)).toHaveCount(1);
 
-  await host.goBack();
-  await expect(endRoom(host)).toBeVisible();
-  await endRoom(host).getByRole('button', { name: 'Cancel' }).click();
-  await expect(endRoom(host)).toHaveCount(0);
-  await addressIs(host, LIVE);
-  await expect.poll(() => entry(host)).toEqual(before);
-  expect(await navigated(host)).toEqual([['/social/start', 4]]);   // refused, and putting it back is no navigation
-  expect(await status(host)).toBe('live');
-  await selected(host, 'ANSI');
-  await expect(chat(host)).toBeVisible();
-  expect(room.received.filter((r) => r.msg.type === 'end')).toEqual([]);
+    await host.goBack();
+    await addressIs(host, '/social/start');   // it's asking for Back now
+    await expect(endRoom(host)).toHaveCount(1);
+    await endRoom(host).getByRole('button', { name: 'Cancel' }).click();
+    await expect(endRoom(host)).toHaveCount(0);
+    await addressIs(host, LIVE);
+    expect(await status(host)).toBe('live');
+  });
+  await test.step('Forward pressed while it asks changes nothing: Cancel is still the way back', async () => {
+    await host.goBack();
+    await expect(endRoom(host)).toBeVisible();
 
-  await host.goBack();
-  await expect(endRoom(host)).toBeVisible();
-  await endRoom(host).getByRole('button', { name: 'End room' }).click();
-  await addressIs(host, '/social/start');
-  await outOfRoom(host);
-  await expect(shown(host, 'start-room')).toBeVisible();
-  await expect.poll(() => room.received.filter((r) => r.msg.type === 'end').length).toBe(1);
-});
+    await host.evaluate(() => history.forward());
+    await addressIs(host, '/social/start');
+    await expect(endRoom(host)).toBeVisible();
+    await endRoom(host).getByRole('button', { name: 'Cancel' }).click();
+    await addressIs(host, LIVE);
+    expect(await status(host)).toBe('live');
+  });
+  await test.step('Cancel: still live, URL unchanged, Back asks again', async () => {
+    const before = await entry(host);
+    await noteNavigations(host);
 
-test('Back past several entries at once asks once: Cancel puts them all back, End lands where it was going', async ({ page: host }) => {
-  await goLive(host, fakeRoom());
-  await tab(host, 'PIXEL').click();
-  await addressIs(host, `/pixel?room=${ROOM_ID}`);
-  const before = await entry(host);
+    await host.goBack();
+    await expect(endRoom(host)).toBeVisible();
+    await endRoom(host).getByRole('button', { name: 'Cancel' }).click();
+    await expect(endRoom(host)).toHaveCount(0);
+    await addressIs(host, LIVE);
+    await expect.poll(() => entry(host)).toEqual(before);
+    expect(await navigated(host)).toEqual([['/social/start', 4]]);   // refused, and putting it back is no navigation
+    expect(await status(host)).toBe('live');
+    await selected(host, 'ANSI');
+    await expect(chat(host)).toBeVisible();
+    expect(room.received.filter((r) => r.msg.type === 'end')).toEqual([]);
 
-  await host.evaluate(() => history.go(-3));   // PIXEL, ANSI live, Set up your room: the drawing before
-  await expect(endRoom(host)).toBeVisible();
-  await addressIs(host, '/ansi');
-  await endRoom(host).getByRole('button', { name: 'Cancel' }).click();
-  await addressIs(host, `/pixel?room=${ROOM_ID}`);
-  await expect.poll(() => entry(host)).toEqual(before);
-  await selected(host, 'PIXEL');
-  expect(await status(host)).toBe('live');
-
-  await host.evaluate(() => history.go(-3));
-  await expect(endRoom(host)).toBeVisible();
-  await endRoom(host).getByRole('button', { name: 'End room' }).click();
-  await outOfRoom(host);
-  await addressIs(host, '/ansi');
-  await selected(host, 'ANSI');
-  await expect(shown(host, 'lobby')).toBeVisible();   // in the side panel, where the chat was
+    await host.goBack();
+    await expect(endRoom(host)).toBeVisible();
+    await endRoom(host).getByRole('button', { name: 'End room' }).click();
+    await addressIs(host, '/social/start');
+    await outOfRoom(host);
+    await expect(shown(host, 'start-room')).toBeVisible();
+    await expect.poll(() => room.received.filter((r) => r.msg.type === 'end').length).toBe(1);
+  });
 });
 
 for (const presses of [1, 3]) {
@@ -292,20 +306,6 @@ for (const presses of [1, 3]) {
     await expect(endRoom(host)).toHaveCount(0);
   });
 }
-
-test('Forward pressed while it asks changes nothing: Cancel is still the way back', async ({ page: host }) => {
-  await goLive(host, fakeRoom());
-  await addressIs(host, LIVE);
-  await host.goBack();
-  await expect(endRoom(host)).toBeVisible();
-
-  await host.evaluate(() => history.forward());
-  await addressIs(host, '/social/start');
-  await expect(endRoom(host)).toBeVisible();
-  await endRoom(host).getByRole('button', { name: 'Cancel' }).click();
-  await addressIs(host, LIVE);
-  expect(await status(host)).toBe('live');
-});
 
 test('after End, Forward and Back on the room\'s entries don\'t rejoin', async ({ page: host }) => {
   const room = fakeRoom();
