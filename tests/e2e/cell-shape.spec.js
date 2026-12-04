@@ -1,5 +1,5 @@
 // The drawing's cell shape follows its bitmap font: in an 8×8 font a half cell is 8 wide and 4 tall, in every view.
-import { test, expect, store, tab, settled, pixelBox } from './support.js';
+import { test, expect, store, tab, settled, pixelBox, loadFont } from './support.js';
 
 // An 8×8 font with a lower half block (220, rows 4–7) and a full block (219); the rest blank.
 const lowerF08 = () => {
@@ -11,10 +11,7 @@ const lowerF08 = () => {
 
 test('in an 8×8 font a click in the PIXEL view lands on the grid pixel under it', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Manage fonts' }).click();
-  const layer = page.locator('.palette-layer');
-  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), layer.getByRole('button', { name: '+ Load' }).click()]);
-  await chooser.setFiles(lowerF08());
+  await loadFont(page, lowerF08());
   await expect(page.getByLabel('Font', { exact: true }).locator('option:checked')).toHaveText('Lower');
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Start with a blank canvas' }).click();

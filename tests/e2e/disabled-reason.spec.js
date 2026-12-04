@@ -1,4 +1,4 @@
-import { test, expect, openApp, autosaveRecord } from './support.js';
+import { test, expect, openApp, autosaveRecord, loadFont } from './support.js';
 
 // Phones show no tooltips, so a tap on a button that's off says why in a toast.
 test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
@@ -82,10 +82,8 @@ test.describe('a paint tool that\u2019s off', () => {
   test('a mouse click or a tap on it brings back the toast that sets up the font, and its button opens the font\u2019s blocks', async ({ page }) => {
     await openApp(page);
     const before = await keptHash(page);
-    await page.getByRole('button', { name: 'Manage fonts' }).click();
+    await loadFont(page, { name: 'Slab.F16', mimeType: 'application/octet-stream', buffer: Buffer.alloc(4096) });
     const layer = page.locator('.palette-layer');
-    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), layer.getByRole('button', { name: '+ Load' }).click()]);
-    await chooser.setFiles({ name: 'Slab.F16', mimeType: 'application/octet-stream', buffer: Buffer.alloc(4096) });
     const toast = page.locator('.app-toast');
     await expect(toast).toContainText('Slab');
     await page.keyboard.press('Escape');

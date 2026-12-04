@@ -100,6 +100,19 @@ export async function openApp(page, image = 'images/gradient.png') {
   await store(page, 'project', (p) => { p.clearHistory(); p.markSaved(); });
 }
 
+// The palette layer, opened on its Fonts page by the Font field's Manage fonts.
+export async function fontsPage(page) {
+  await page.getByRole('button', { name: 'Manage fonts' }).click();
+  return page.locator('.palette-layer');
+}
+
+// A font loaded with the Fonts page's + Load button: a file's path, or its name, type and bytes.
+export async function loadFont(page, file) {
+  const layer = await fontsPage(page);
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), layer.getByRole('button', { name: '+ Load' }).click()]);
+  await chooser.setFiles(file);
+}
+
 // Save or export through the save dialog: the button, then the dialog's Save/Export; the download.
 export async function saveAs(page, button, { name } = {}) {
   await page.getByRole('button', { name: button }).click();

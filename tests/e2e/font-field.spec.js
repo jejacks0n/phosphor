@@ -1,21 +1,8 @@
 import { test, expect } from './support.js';
-import { openApp, store, fixture, tab, editAt, settled, screenPixels } from './support.js';
+import { openApp, store, fixture, tab, editAt, settled, screenPixels, fontsPage, loadFont } from './support.js';
 
 // The grid's CSS width (the canvas view's sizer): 2px borders on each side of its cells.
 const canvasWidth = (page) => page.locator('.ansi-editor div.display').evaluate((c) => c.getBoundingClientRect().width);
-
-// The palette layer, opened on its Fonts page by the Font field's Manage fonts.
-const fontsPage = async (page) => {
-  await page.getByRole('button', { name: 'Manage fonts' }).click();
-  return page.locator('.palette-layer');
-};
-
-// Load a font with the Fonts page's + Load button.
-async function loadFont(page, path) {
-  const layer = await fontsPage(page);
-  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), layer.getByRole('button', { name: '+ Load' }).click()]);
-  await chooser.setFiles(path);
-}
 
 // Manage fonts first, on the PIXEL tab; the rest on the ANSI tab, each of them opening the app again to see what's kept,
 // and leaving the DOM view showing, so the canvas view comes back before a step that measures it. The font and size come
