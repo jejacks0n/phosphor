@@ -54,13 +54,14 @@ export const partWidth = (part, at, values) => measure(part, at, values).shows.l
 // A centered line of len cells begins here (terminal.h's center()).
 export const centerPlace = (len) => (len < SCREEN ? Math.floor((SCREEN - len) / 2) : 0);
 
-// A record (its key place) laid from col: its parts one after another, a @CENTER@ covering the cells before it.
-function layRecord(place, col, parts, values) {
+// A record (its key place) laid from col: its parts one after another, a @CENTER@ covering the cells from the end of
+// the record before it (from) up to it, so two records never share a cell.
+function layRecord(place, col, parts, values, from) {
   let cursor = col;
   const laid = parts.map(({ kind, text }) => {
     const at = cursor, m = measure({ kind, text }, at, values);
     cursor += m.shows.length;
-    if (text === CENTER) return { kind, text, at: 0, width: at, ...m, shows: ' '.repeat(at) };
+    if (text === CENTER) return { kind, text, at: from, width: col - from, ...m, shows: ' '.repeat(col - from) };
     return { kind, text, at, width: m.shows.length, ...m };
   });
   return { place, col, width: cursor - col, parts: laid };
@@ -70,7 +71,7 @@ function layRecord(place, col, parts, values) {
 export function layRow({ row, records, values }) {
   let end = 0;
   return [...records].sort(([a], [b]) => a - b).map(([col, text]) => {
-    const laid = layRecord(placeKey(col, row), Math.max(col, end), recordParts(text) ?? [], values);
+    const laid = layRecord(placeKey(col, row), Math.max(col, end), recordParts(text) ?? [], values, end);
     end = laid.col + laid.width;
     return laid;
   });
@@ -118,19 +119,26 @@ export function callerCells(cells, cols, { rows, covered }) {
 
 // The row laid again after a change: each run of art between records keeps its length, so a record is laid where the
 // runs before it leave the cursor; a @POS:@ or @FILL:@ takes up the difference and a @CENTER@ centers again. A record's
-// col is its new column (its place stays its key). cells are needed for a @CENTER@ alone: its length runs from its
-// place to the last record's end or the last cell that isn't a space, whichever is later.
+// col is its new column (its place stays its key). cells are needed for a @CENTER@ alone: its length, as center() takes
+// it after truncsp, runs from its place to the last cell that isn't a space, the end of a code's text without its
+// trailing spaces, or a Ctrl-A code (the spaces before one stay), whichever is latest.
 export function rowAfter({ before, values, cells, cols }) {
   const flow = (centered, place) => before.reduce((after, laid, i) => {
-    const prev = before[i - 1], last = after[i - 1];
-    const col = i === centered ? place : prev ? last.col + last.width + laid.col - (prev.col + prev.width) : laid.col;
-    return [...after, layRecord(laid.place, col, laid.parts, values)];
+    const prev = before[i - 1], last = after[i - 1], end = last ? last.col + last.width : 0;
+    const col = i === centered ? place : prev ? end + laid.col - (prev.col + prev.width) : laid.col;
+    return [...after, layRecord(laid.place, Math.max(col, end), laid.parts, values, end)];
   }, []);
   const after = flow(-1);
   const c = before.findIndex(({ parts }) => parts.some(({ text }) => text === CENTER));
   if (c < 0) return after;
   const row = Number(before[c].place.split(',')[1]);
-  let end = after.at(-1).col + after.at(-1).width;
+  let end = after[c].col;
+  for (const { parts } of after.slice(c)) {
+    for (const { kind, text, at, shows } of parts) {
+      const shown = shows.trimEnd().length;
+      if (text !== CENTER && (kind === 'ctrlA' || shown)) end = Math.max(end, at + shown);
+    }
+  }
   for (let col = cols - 1; col >= before[c].col + before[c].width; col--) {
     const char = cells[row * cols + col]?.char;
     if (!char || char === ' ') continue;

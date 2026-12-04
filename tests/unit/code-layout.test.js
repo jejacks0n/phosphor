@@ -52,6 +52,9 @@ describe('layRow', () => {
     expect(ends(after)).toEqual([[1, 6], [11, 38]]);
     expect(after.map(({ place }) => place)).toEqual(['1,0', '10,0']);
     expect(rowMoves(before, after, COLS)).toEqual([{ from: 5, until: 10, delta: 1 }]);
+    const shorter = rowAfter({ before, values: { FileNoun: 'Fi' }, cells: row('').cells, cols: COLS });
+    expect(ends(shorter)).toEqual([[1, 3], [8, 38]]);
+    expect(rowMoves(before, shorter, COLS)).toEqual([{ from: 5, until: 10, delta: -2 }]);
     expect([partWidth({ kind: 'at', text: '@POS:39@' }, 11, {}), partWidth({ kind: 'at', text: '@FileNoun@' }, 1, { FileNoun: 'Files' })]).toEqual([27, 5]);
   });
 
@@ -91,6 +94,36 @@ describe('layRow', () => {
     expect([centerPlace(9), centerPlace(11), centerPlace(80), centerPlace(90)]).toEqual([35, 34, 0, 0]);
   });
 
+  it('center after a record', () => {
+    const { cells } = row('  ');
+    cells.splice(35, 9, ...row('Main Menu').cells.slice(0, 9));
+    const laid = laidOut({ codes: { '2,0': { text: '@FileNoun@' }, '35,0': { text: '@CENTER@' } }, values: {}, cols: COLS, lines: 1 });
+    const [file, center] = laid.rows.get(0);
+    expect(center.parts[0]).toMatchObject({ at: 6, width: 29 });
+    expect([...laid.covered]).toEqual([...range(2, 6), ...range(6, 35)]);
+    expect(laid.covered.size).toBe(file.width + center.parts[0].width);
+    expect(callerCells(cells, COLS, laid).slice(2, 6).map(({ char }) => char).join('')).toBe('File');
+  });
+
+  it('centered row ending in a padded code', () => {
+    // Protocol: @PROTNAME-L15@, centered as a board centers it: truncsp leaves 'Protocol: Zmodem', 16 cells, at 32.
+    const values = { PROTNAME: 'Zmodem' };
+    const protocol = row(`${' '.repeat(32)}Protocol:`);
+    const before = lay([[32, '@CENTER@'], [42, '@PROTNAME-L15@']], values);
+    const after = rowAfter({ before, values, cells: protocol.cells, cols: COLS });
+    expect(ends(after)).toEqual(ends(before));
+    expect(rowMoves(before, after, COLS)).toEqual([]);
+    // Protocol: @POS:70@ pads with spaces truncsp takes off, leaving 'Protocol:', 9 cells, at 35.
+    const pos = row(`${' '.repeat(35)}Protocol:`);
+    const padded = lay([[35, '@CENTER@'], [45, '@POS:70@']]);
+    const again = rowAfter({ before: padded, values: {}, cells: pos.cells, cols: COLS });
+    expect(ends(again)).toEqual([[35, 35], [45, 69]]);
+    expect(rowMoves(padded, again, COLS)).toEqual([]);
+    // A Ctrl-A code after the padding keeps the spaces before it: 'Protocol: Zmodem' and 9 more, 25 cells, at 27.
+    const colored = lay([[32, '@CENTER@'], [42, '@PROTNAME-L15@^AN']], values);
+    expect(rowAfter({ before: colored, values, cells: protocol.cells, cols: COLS })[0].col).toBe(27);
+  });
+
   it('edge cut', () => {
     expect([lay([[70, '@PROTNAME-L15@']])[0].width, lay([[79, '@PROTNAME-L15@']])[0].width]).toEqual([9, 0]);
   });
@@ -125,5 +158,9 @@ describe('laidOut and the caller', () => {
     expect(laid[1].width).toBe(8);
     expect([stopOf(laid, 6, 1, COLS), stopOf(laid, 6, -1, COLS), stopOf(laid, 6, 9, COLS), stopOf(laid, 12, -1, COLS)])
       .toEqual([11, 11, COLS, COLS]);
+    // A @POS:@ with no room is passed for the next one with room.
+    const two = lay([[2, '@FileNoun@'], [11, '@POS:13@'], [20, '@POS:40@']]);
+    expect(two.map(({ width }) => width)).toEqual([4, 1, 19]);
+    expect(stopOf(two, 6, 2, COLS)).toBe(20);
   });
 });
