@@ -71,6 +71,38 @@ cells, and one circle over the end of stroke 7, the one place the two layers ove
 - **Rebuilding a setup that's already there** changes every picture of that foundation: only when the setup itself
   should change.
 - **A stored picture is locked in.** None is rewritten without the owner's go-ahead. A change that breaks one is
-  shown to them first, stored picture beside new, to judge better or worse (AGENTS.md, Rules).
+  shown to them first, to judge better or worse (AGENTS.md, Rules): Showing a change, below, is how.
+
+## Showing a change
+
+When a change makes a picture differ, the owner sees it before any reference is touched: one page, every region that
+changed, three pictures of each.
+
+1. **Find every picture that differs.** Run `npx vitest run --project browser tests/browser/matrix.test.js`. A test
+   carries on past a picture that differs, so one run names them all, each with the cells that differ as col,row, and
+   writes the picture made beside a diff in `.vitest/attachments/references/matrix/{foundation}/` (`{step}.actual.png`,
+   `{step}.diff.png`). The stored picture is `tests/fixtures/reference/matrix/{foundation}/{step}.png`. A cell is 8 × 16
+   pixels of either.
+2. **Group them.** Pictures that differ in the same cells the same way are shown once and named together (`opened` and
+   `vector-under-layer`, say). Within a picture, cells near each other make one region, cut out with a cell or two of
+   what's around it.
+3. **Make the before.** It's what the cells were made from, so the owner can see which result is nearer to what was
+   drawn: the layer's own pixels, over the drawing with that layer hidden. A throwaway browser test opens the setup as
+   `opened()` does and writes both with `commands.writeFile` (`vitest/browser`): the drawing without the layer is
+   `cellsPng` after `project.setLayerHidden(id, true)`, and the layer's pixels are its canvas, a vector layer's shapes
+   drawn alone (`project._upperShapes.get(id).canvas`) or a cells layer's paint (`project.paintOf(id).canvas`), at the
+   layer's `scale` in pixels a grid pixel. The test isn't committed.
+4. **Show each region three times, in this order**: **before**, **after, stored**, **after, new**. The same cut and the
+   same scale for all three, side by side where they fit and one under the other where they don't, 2 to 2.5 screen
+   pixels to a picture pixel (enough to see a cell, not so much that the shape is lost), with hard edges.
+5. **Outline every cell that differs**, on all three, without being asked: a thin line in a color the picture doesn't
+   have. A switch may take the outlines off; they start on.
+6. **List each cell** under its region: col,row, and its character, ink and background, stored and new.
+7. **Say what changed and why**, and what looks better and what looks worse against the before, plainly, the worse
+   too. The owner decides.
+
+Then stop. `npm run test:update` and `UPDATE_REFERENCES=1` wait for the go-ahead, and after it only the pictures that
+were shown change: `git status tests/fixtures/reference` names those and no others, and each is opened before it's
+committed.
 
 The pictures are drawn in CP437 8×16, a bitmap font, so they're the same on macOS and on Linux (CI).
