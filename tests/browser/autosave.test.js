@@ -28,6 +28,9 @@ const COULD_NOT_OPEN = 'Could not reopen that project.';
 const STORAGE_FULL = 'Browser storage was full. Your oldest saved version was removed to make room.';
 const STORAGE_FULL_STILL = 'Browser storage is full. This project could not be saved even after clearing old versions. Please save a .pho file.';
 const KEPT_ID = 'phosphor-autosave-document';
+// A real save through the dialog encodes the picture and the paint before it answers: more than a second when the
+// browser layer runs whole, so the waits on one take this, not waitUntil's one-second default.
+const PATIENT = { interval: 5, timeout: 10_000 };
 let app = null, autosave = null, started = null, deleteDatabase;
 const realTimeout = globalThis.setTimeout; // before any test fakes it
 
@@ -675,14 +678,14 @@ test('a save that fails says so in the dialog, stays open and doesn\'t count as 
   dialog.mount(document.createElement('div'));
   try {
     document.querySelector('.modal-dialog form').requestSubmit();
-    await vi.waitUntil(() => document.querySelector('.modal-dialog [role=alert]'), { interval: 5 });
+    await vi.waitUntil(() => document.querySelector('.modal-dialog [role=alert]'), PATIENT);
     expect(document.querySelector('.modal-dialog [role=alert]').textContent).toBe('Could not save the file.');
     expect(closed).not.toHaveBeenCalled();
     expect(project.savedToFile).toBe(false);
 
     encoding.mockRestore();
     document.querySelector('.modal-dialog form').requestSubmit();
-    await vi.waitUntil(() => closed.mock.calls.length, { interval: 5 });
+    await vi.waitUntil(() => closed.mock.calls.length, PATIENT);
     expect(project.savedToFile).toBe(true);
   } finally {
     dialog.unmount();
@@ -711,7 +714,7 @@ test('a save that fails leaves the name as it was', async () => {
     input.value = 'renamed';
     input.dispatchEvent(new Event('input'));
     document.querySelector('.modal-dialog form').requestSubmit();
-    await vi.waitUntil(() => document.querySelector('.modal-dialog [role=alert]'), { interval: 5 });
+    await vi.waitUntil(() => document.querySelector('.modal-dialog [role=alert]'), PATIENT);
     expect(project.filename).toBe(named);
   } finally {
     dialog.unmount();
