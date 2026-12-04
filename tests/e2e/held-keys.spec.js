@@ -1,5 +1,5 @@
 import { test, expect } from './support.js';
-import { openApp, store, ws, cellPoint, scroller } from './support.js';
+import { openApp, store, ws, cellPoint, scroller, dropFile } from './support.js';
 
 test.use({ displayFont: 'jetbrains' }); // the view's scrolling and sizes here were measured in its cells
 
@@ -97,11 +97,7 @@ const bang = Buffer.from('\x1b[37m!!\r\n\x1b[31m!!', 'latin1');
 
 test('Alt+click with the Pencil picks what the Eyedropper picks on an opened .ans, not the black picture under it', async ({ page }) => {
   await page.goto('/');
-  await page.evaluate((bytes) => {
-    const dt = new DataTransfer();
-    dt.items.add(new File([new Uint8Array(bytes)], 'bang.ans'));
-    document.querySelector('article.drop-zone').dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true }));
-  }, [...bang]);
+  await dropFile(page, bang, 'bang.ans');
   await page.getByRole('dialog').getByRole('button', { name: /Edit artwork/ }).click();
   await expect(page.locator('.ansi-editor .display')).toBeVisible();
   await page.waitForTimeout(500); // the picture redraws
