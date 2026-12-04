@@ -3,54 +3,102 @@ import { openApp, store, cellPoint, drag, chars, tab, settled, pixelBox } from '
 
 const row = (page, r) => store(page, 'project', `(p) => p.cells.slice(${r} * p.cols, ${r} * p.cols + 20).map((c) => c.fg.hex + c.bg.hex)`);
 
-for (const tool of ['Pencil', 'Brush']) {
-  test(`${tool}: a right-click paints nothing, and strokes change the cells under them`, async ({ page }) => {
-    await openApp(page);
-    const before = await row(page, 5);
-    await page.getByRole('button', { name: tool }).click();
-    const at = await cellPoint(page, 4, 4);
-    await page.mouse.click(at.x, at.y, { button: 'right' });
-    expect(await store(page, 'project', (p) => p.hasEdits)).toBe(false);
-    await drag(page, await cellPoint(page, 4, 5, 0), await cellPoint(page, 14, 5, 0));
-    const after = await row(page, 5);
-    const changed = after.map((v, i) => v !== before[i]);
-    expect(changed.slice(5, 14).every(Boolean)).toBe(true);
-    expect(changed.slice(17).some(Boolean)).toBe(false);
-    expect(await store(page, 'project', (p) => p.hasEdits)).toBe(true);
-  });
-}
+// Draw with: Shade (docs/model.md R16) with real presses: the menu picks it, the options row trades the Brush's paint
+// sliders for Darker and Lighter, each click steps a cell one shade on, and Cmd held as you press steps it back.
+const char = (page, col, row) => store(page, 'project', `(p) => p.cells[${row} * p.cols + ${col}].char`);
+const version = (page) => store(page, 'project', (p) => p.historyVersion);
 
-test('each pointer move of a stroke paints once', async ({ page }) => {
+// Each step paints cells of its own: the strokes rows 5, 9 and 2, the box line row 3 and column 12 down to row 7, Shade
+// column 10 of row 12, Half-block column 7 of row 4. Draw with stays as each step leaves it, so it goes back to Colors
+// only before the Half-block step, which ends on the PIXEL tab.
+test('the Pencil and the Brush in the ANSI view: strokes, and Draw with\'s box lines, Shade and Half-block', async ({ page }) => {
   await openApp(page);
-  await page.getByRole('button', { name: 'Pencil' }).click();
-  await page.evaluate(() => {
-    const p = document.querySelector('#phosphor').__vue_app__.config.globalProperties.$pinia._s.get('project');
-    const paintStroke = p.paintStroke;
-    window.strokes = 0;
-    p.paintStroke = (...args) => { window.strokes++; return paintStroke(...args); };
-  });
-  const a = await cellPoint(page, 2, 2), b = await cellPoint(page, 12, 2);
-  await page.mouse.move(a.x, a.y);
-  await page.mouse.down();
-  await page.mouse.move(b.x, b.y, { steps: 10 });
-  await page.mouse.up();
-  expect(await page.evaluate(() => window.strokes)).toBe(11); // the press, then the 10 moves
-});
-
-test("Half-block: the Pencil's and Brush's Draw with offer it in the ANSI view, and a cell painted with it becomes a ▄", async ({ page }) => {
-  await openApp(page);
-  for (const tool of ['Brush', 'Pencil']) {
-    await page.getByRole('button', { name: tool }).click();
-    await page.getByRole('button', { name: 'Colors only' }).click(); // the default
-    await page.getByRole('button', { name: 'Half-block' }).click();
+  for (const [tool, r] of [['Pencil', 5], ['Brush', 9]]) {
+    await test.step(`${tool}: a right-click paints nothing, and strokes change the cells under them`, async () => {
+      const before = await row(page, r), was = await version(page);
+      await page.getByRole('button', { name: tool }).click();
+      const at = await cellPoint(page, 4, r - 1);
+      await page.mouse.click(at.x, at.y, { button: 'right' });
+      expect(await version(page)).toBe(was);
+      await drag(page, await cellPoint(page, 4, r, 0), await cellPoint(page, 14, r, 0));
+      const after = await row(page, r);
+      const changed = after.map((v, i) => v !== before[i]);
+      expect(changed.slice(5, 14).every(Boolean)).toBe(true);
+      expect(changed.slice(17).some(Boolean)).toBe(false);
+      expect(await version(page)).not.toBe(was);
+    });
   }
-  const at = await cellPoint(page, 7, 4, 0);
-  await page.mouse.click(at.x, at.y);
-  expect(await chars(page, 4, 7, 7)).toBe('▄');
-  await page.getByRole('button', { name: 'Brush' }).click();
-  await expect(page.getByRole('button', { name: 'Half-block' })).toBeVisible(); // its own setting, kept
-  await tab(page, 'PIXEL').click();
-  await expect(page.getByRole('button', { name: 'Half-block' })).toHaveCount(0); // the Pixel view has no characters
+
+  await test.step('each pointer move of a stroke paints once', async () => {
+    await page.getByRole('button', { name: 'Pencil' }).click();
+    await page.evaluate(() => {
+      const p = document.querySelector('#phosphor').__vue_app__.config.globalProperties.$pinia._s.get('project');
+      const paintStroke = p.paintStroke;
+      window.strokes = 0;
+      p.paintStroke = (...args) => { window.strokes++; return paintStroke(...args); };
+    });
+    const a = await cellPoint(page, 2, 2), b = await cellPoint(page, 12, 2);
+    await page.mouse.move(a.x, a.y);
+    await page.mouse.down();
+    await page.mouse.move(b.x, b.y, { steps: 10 });
+    await page.mouse.up();
+    expect(await page.evaluate(() => window.strokes)).toBe(11); // the press, then the 10 moves
+  });
+
+  await test.step('the Pencil\'s Single draws lines of box characters: drag across, then down, and it turns the corner', async () => {
+    await page.keyboard.press('p');
+    await page.getByRole('button', { name: 'Colors only' }).click();
+    await page.getByRole('button', { name: 'Single line' }).click();
+    await expect(page.getByRole('checkbox', { name: 'Connect' })).toBeChecked();
+    const a = await cellPoint(page, 4, 3), b = await cellPoint(page, 12, 3), c = await cellPoint(page, 12, 7);
+    await page.mouse.move(a.x, a.y);
+    await page.mouse.down();
+    await page.mouse.move(b.x, b.y, { steps: 6 });
+    await page.mouse.move(c.x, c.y, { steps: 6 });
+    await page.mouse.up();
+    expect(await chars(page, 3, 4, 12)).toBe('────────┐');
+    expect(await chars(page, 7, 12, 12)).toBe('│');
+  });
+
+  await test.step('Shade from the Brush\'s Draw with: each press steps a cell, and Cmd held steps it back', async () => {
+    await page.getByRole('button', { name: 'Brush' }).click();
+    await store(page, 'workspace', (w) => { w.editBrushSize = 1; });
+    await page.getByRole('button', { name: 'Colors only' }).click();
+    await page.getByRole('button', { name: 'Shade' }).click();
+    const row = page.locator('.secondary-row');
+    await expect(row.getByRole('button', { name: 'Darker' })).toBeVisible();
+    await expect(row.getByRole('button', { name: 'Lighter' })).toBeVisible();
+    await expect(row.getByText('Opacity')).toHaveCount(0);
+
+    const at = await cellPoint(page, 10, 12);
+    const steps = [];
+    for (let i = 0; i < 3; i++) {
+      await page.mouse.click(at.x, at.y);
+      steps.push(await char(page, 10, 12));
+    }
+    await page.keyboard.down('Meta');
+    await page.mouse.click(at.x, at.y);
+    await page.keyboard.up('Meta');
+    steps.push(await char(page, 10, 12));
+    expect(steps).toEqual(['░', '▒', '▓', '▒']);
+    expect(await store(page, 'project', (p) => p.editCellAt(10, 12)?.char)).toBe('▒');
+  });
+
+  await store(page, 'workspace', (w) => { w.pencilDrawWith = 'normal'; w.brushDrawWith = 'normal'; }); // Colors only again
+  await test.step('Half-block: the Pencil\'s and Brush\'s Draw with offer it in the ANSI view, and a cell painted with it becomes a ▄', async () => {
+    for (const tool of ['Brush', 'Pencil']) {
+      await page.getByRole('button', { name: tool }).click();
+      await page.getByRole('button', { name: 'Colors only' }).click(); // the default
+      await page.getByRole('button', { name: 'Half-block' }).click();
+    }
+    const at = await cellPoint(page, 7, 4, 0);
+    await page.mouse.click(at.x, at.y);
+    expect(await chars(page, 4, 7, 7)).toBe('▄');
+    await page.getByRole('button', { name: 'Brush' }).click();
+    await expect(page.getByRole('button', { name: 'Half-block' })).toBeVisible(); // its own setting, kept
+    await tab(page, 'PIXEL').click();
+    await expect(page.getByRole('button', { name: 'Half-block' })).toHaveCount(0); // the Pixel view has no characters
+  });
 });
 
 // The report (bug bash 2): with the Eraser the pointer vanished off the canvas. The pointer itself is hidden for the
