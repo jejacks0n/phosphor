@@ -963,45 +963,47 @@ test('opened as an image, the cells By shape draws exactly come back as the file
   expect(sameLooks(project, art)).toBeGreaterThanOrEqual(0.98);
 });
 
-// flatland.ans (160 x 150, CGA, mostly ░ ▒ ▓ ▄ ▀ █ ▌ ▐ with ─ lines and some text) is the owner's.
-const flatland = async () => new File([await (await fetch('/tests/fixtures/ansi/flatland.ans')).blob()], 'flatland.ans');
-// By shape picks a shade for a flat mix of two palette colors, so flatland's shades come back. Measured at Solids 25%
-// (the default): 0.926 of the cells, ░ 2,249 of 2,506, ▒ 1,430 of 1,632, ▓ 792 of 2,039: ▓ of a dark color on black
-// mixes to within Solids' tolerance of its foreground, so the solid takes it. At Solids 0, ▓ 2,028 of 2,039.
-test('opened as an image, flatland keeps its shades', async () => {
-  const { project, art } = await openAsPicture(await flatland());
+// A made file of the characters By shape has to pick, since it can't draw them exactly: on each of its 12 lines 20 cells
+// each of ░, ▒, ▓ and ─ in one pair of CGA colors (dark and bright colors on black, and three pairs over a color).
+const SHADE_PAIRS = ['34;40', '1;34;40', '31;40', '36;44', '1;31;45', '33;42', '32;40', '35;40', '1;32;40', '36;40', '1;33;40', '33;40'];
+const shadesAndLines = () => new File([SHADE_PAIRS.map((sgr) => `\x1b[0;${sgr}m${[...'░▒▓─'].map((char) => char.repeat(20)).join('')}\x1b[0m\n`).join('')], 'shades-and-lines.utf8ans');
+// By shape picks a shade for a flat mix of two palette colors, so the file's shades come back. Measured at Solids 25%
+// (the default): ░ 240 of 240, ▒ 240 of 240, ▓ 140 of 240: ▓ of a dark color on black (5 of the pairs) mixes to within
+// Solids' tolerance of its foreground, so the solid takes it. At Solids 0, ▓ 240 of 240. The floors leave room for one
+// pair (20 cells) to come out otherwise on another GPU.
+test('opened as an image, a file keeps its shades', async () => {
+  const { project, art } = await openAsPicture(shadesAndLines());
   const share = (char) => {
     const cells = art.cells.map((cell, i) => [cell, project.cells[i]]).filter(([cell]) => cell.char === char);
     return cells.filter(([cell, shown]) => lookOf(shown.char, shown.fg.hex, shown.bg.hex) === lookOf(cell.char, cell.fg, cell.bg)).length / cells.length;
   };
-  expect(sameLooks(project, art)).toBeGreaterThanOrEqual(0.9);
-  expect(share('░')).toBeGreaterThanOrEqual(0.85);
-  expect(share('▒')).toBeGreaterThanOrEqual(0.82);
+  expect(sameLooks(project, art)).toBeGreaterThanOrEqual(0.85);
+  expect(share('░')).toBeGreaterThanOrEqual(0.9);
+  expect(share('▒')).toBeGreaterThanOrEqual(0.9);
   project.solids = 0;
   await settle(project);
-  expect(share('▓')).toBeGreaterThanOrEqual(0.95);
+  expect(share('▓')).toBeGreaterThanOrEqual(0.9);
 });
 
 // The picture is drawn at the processing scale, 4 pixels a grid pixel (2 or 1 for a very long file), so By shape's
 // 4 x 8 samples of a cell are its pixels, each the glyph's ink there mixed at Pattern light, as the matcher mixes it. At a
 // blank canvas's 10 a sample was 2.5 pixels and a thin mark blurred across two rows; at 8, a bitmap font's whole pixels
-// were averaged 2 x 2 in plain light. flatland.ans (160 x 150, CGA) is the owner's: its 253 box-drawing lines (─) all
-// came out as █.
+// were averaged 2 x 2 in plain light. Then a box-drawing line (─) came out as █; all 240 of the made file's come back.
 const linesBack = (project, art) => art.cells.map((cell, i) => [cell, project.cells[i]]).filter(([cell, shown]) => cell.char === '─'
   && lookOf(shown.char, shown.fg.hex, shown.bg.hex) === lookOf(cell.char, cell.fg, cell.bg)).length;
 test('opened as an image, the picture is 4 pixels a grid pixel, so a thin line comes back', async () => {
-  const { project, art } = await openAsPicture(await flatland());
+  const { project, art } = await openAsPicture(shadesAndLines());
   expect(project.image.naturalWidth / art.cols).toBe(4);
-  expect(art.cells.filter((cell) => cell.char === '─').length).toBe(253);
-  expect(linesBack(project, art)).toBeGreaterThanOrEqual(240);
+  expect(art.cells.filter((cell) => cell.char === '─').length).toBe(240);
+  expect(linesBack(project, art)).toBeGreaterThanOrEqual(220);
 });
 
 test('opened as an image in a bitmap font, a thin line comes back too', async () => {
   const { project } = await createTestApp();
   await project.setDrawingFont({ name: 'CP437', height: 16, bytes: new Uint8Array(await (await fetch('/fonts/library/moebius/ibm/CP437.F16')).arrayBuffer()) });
-  const { art } = await openAsPicture(await flatland(), { project });
+  const { art } = await openAsPicture(shadesAndLines(), { project });
   expect(project.drawingFont?.name).toBe('CP437');
-  expect(linesBack(project, art)).toBeGreaterThanOrEqual(240);
+  expect(linesBack(project, art)).toBeGreaterThanOrEqual(220);
 });
 
 test('opened as an image, a file too long for 4 pixels a grid pixel is drawn at 2 or 1, never 3', async () => {
