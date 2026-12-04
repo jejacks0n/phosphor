@@ -439,7 +439,7 @@ div.viewport {
      the screen's own at its foot, tilted on its left edge with its right side toward you. No browser says how round a screen's corners are, so
      --screen-radius is a guess (a recent iPhone's); the shrink would shrink it too, so it's set that much larger. */
   section.edit-workspace.settings-open {
-    --shrink: 0.94;
+    --shrink: 0.97;
     --tilt: -6deg;
     --screen-radius: 48px;
     transform: perspective(800px) translateX(260px) scale(var(--shrink)) rotateY(var(--tilt));
