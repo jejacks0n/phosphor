@@ -2,7 +2,7 @@
 // from its place, the cells a caller sees there, and the row laid again when a value changes. The one place a width is
 // decided; one code alone is src/lib/atCodes.js's (see docs/layers.md, Codes).
 import { AT_TOKEN, SCREEN, parseAtCode, printed, printsNothing, valueOf } from './atCodes.js';
-import { isCp437 } from './Cp437.js';
+import { CP437, isCp437 } from './Cp437.js';
 import { bytesOfCaret, placeKey, splitCodes } from './codes.js';
 
 export const AT = new RegExp(AT_TOKEN.source, 'y'); // sticky: set lastIndex before each exec
@@ -26,11 +26,11 @@ export function recordParts(text) {
 
 export const hasAtPart = (text) => !!recordParts(text)?.some(({ kind }) => kind === 'at');
 
-// A @FILL:@'s text as C writes an escape: \n, \t, \\, \xHH, octal.
+// A @FILL:@'s text as C writes an escape: \n, \t, \\, \xHH, octal, a byte as CP437 shows it (\xC4 a ─).
 const ESCAPES = { a: '\x07', b: '\b', f: '\f', n: '\n', r: '\r', t: '\t', v: '\v' };
 const unescaped = (s) => s.replace(/\\(x[\dA-Fa-f]{1,2}|[0-7]{1,3}|.)/g, (_, e) => {
-  if (e.length > 1 && e[0] === 'x') return String.fromCharCode(parseInt(e.slice(1), 16));
-  return /^[0-7]/.test(e) ? String.fromCharCode(parseInt(e, 8)) : (ESCAPES[e] ?? e);
+  if (e.length > 1 && e[0] === 'x') return CP437[parseInt(e.slice(1), 16)];
+  return /^[0-7]/.test(e) ? CP437[parseInt(e, 8) & 0xff] : (ESCAPES[e] ?? e);
 });
 
 // One part at column at: what the caller sees there (its length the part's width), whether a placeholder can fill it,

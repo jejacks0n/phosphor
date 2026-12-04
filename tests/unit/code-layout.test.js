@@ -81,6 +81,7 @@ describe('layRow', () => {
     expect(fill.width).toBe(49);
     expect(fill.parts[0]).toMatchObject({ shows: '-'.repeat(49), value: false });
     expect(lay([[70, '@FILL:\\x3d.@']])[0].parts[0].shows).toBe('=.=.=.=.=');
+    expect(lay([[70, '@FILL:\\xC4\\315@']])[0].parts[0].shows).toBe('─═─═─═─═─'); // a byte is CP437's, as a board shows it
     expect(lay([[30, '@FILL:-|C@']])[0].width).toBe(20);
   });
 

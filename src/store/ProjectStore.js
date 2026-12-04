@@ -195,6 +195,7 @@ export const useProjectStore = defineStore('project', {
     _colorPick: false, // the Custom color list's system picker is open: a room hears the list once, when it shuts (drawing/host.js)
     _paused: false,
     _refusedRow: null, // the line a code's change was refused on, 0-based (setCodeAndValues), else null
+    _recentered: 0, // the columns the last keystroke's centered row moved its text (editLayer.js: recentered)
     _mirror: null, // the mark of a mirroring stroke: its edit-layer writes are laid on the other side too (lib/mirror.js)
     _mirroring: false, // a copy is being laid: its writes are plain
     _takingProject: false, // a host's project is being written: the guard below doesn't apply (document.js)

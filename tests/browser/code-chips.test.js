@@ -1613,11 +1613,11 @@ describe('laid-out codes', () => {
   });
 
   test('a placeholder that moves art past the edge is refused in the box, saying its line', async () => {
-    const { project } = await menuChips(`\x01P@FileNoun@${' '.repeat(74)}X`);
+    const { project } = await menuChips(`Menu\r\n\x01P@FileNoun@${' '.repeat(74)}X`); // on line 2: the box counts from 1
     await pressOn(laidChip('@FileNoun@'));
     await typeValue('Folders');
     await keyIn(valueField(), 'Enter');
-    expect([host.querySelector('.code-chip .refused')?.textContent, project.codeValues, valueField()?.value]).toEqual(['No room on line 1 to move the art over.', {}, 'Folders']);
+    expect([host.querySelector('.code-chip .refused')?.textContent, project.codeValues, valueField()?.value]).toEqual([i18n.global.t('codes.lineFull', { row: 2 }), {}, 'Folders']);
   });
 
   test('each chip\'s box edits its own codes in the record: a value code\'s in its place, the pole\'s in their own places', async () => {
@@ -1672,6 +1672,24 @@ describe('laid-out codes', () => {
     onWindow('pointerup', by(6, 0));
     await ticks();
     expect(Object.keys(project.codes)).toEqual(['0,0', '22,0']);
+  });
+
+  test('a drag refused for the art it would move says why, as the box does, and nothing changes', async () => {
+    const { project } = await menuChips(`P @FileNoun@ scan\r\nQ list${' '.repeat(73)}X`);
+    const [codes, version] = [project.codes, project.history.version];
+    toastMessage.value = null;
+    down(laidChip('@FileNoun@'), START); // onto line 2, whose X would go past the edge
+    onWindow('pointerup', by(0, 1));
+    await ticks();
+    expect([project.codes, project.history.version, toastMessage.value]).toEqual([codes, version, i18n.global.t('codes.lineFull', { row: 2 })]);
+    project.addFrame();
+    await nextTick();
+    const framed = project.history.version;
+    toastMessage.value = null;
+    down(laidChip('@FileNoun@'), START); // along its own line, before the c of scan
+    onWindow('pointerup', by(6, 0));
+    await ticks();
+    expect([project.codes, project.history.version, toastMessage.value]).toEqual([codes, framed, i18n.global.t('codes.framesOff')]);
   });
 
   test('an artist\'s box is read-only and says why', async () => {

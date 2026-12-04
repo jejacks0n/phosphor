@@ -113,14 +113,15 @@ export const codeActions = {
   },
 
   // A record moved to another place, after the one already there, its old row closing and its new one opening as it
-  // takes its cells (relay): false, with nothing changed, when there's none to move, the place is off the grid, the two
-  // together aren't a good text, or relay refuses (the line it's refused on in _refusedRow, else null).
+  // takes its cells (relay): true, or with nothing changed false when there's none to move, the place is off the grid
+  // or the two together aren't a good text, or relay's 'frames', 'art' or 'noRoom' (the line it's refused on in
+  // _refusedRow, else null).
   moveCode(from, to) {
     this._refusedRow = null;
     if (!codePlace(this, to.col, to.row)) return false;
     const next = movedCode(this.codes, from, to);
     if (next === this.codes) return false;
     if (!goodCodeText(next[placeKey(to.col, to.row)].text) || codesSize(next) > MOST_CODES_JSON) return false;
-    return relayed(this, next, this.codeValues, this.codeKinds) === true;
+    return relayed(this, next, this.codeValues, this.codeKinds);
   },
 };

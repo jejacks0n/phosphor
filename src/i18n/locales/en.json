@@ -2599,7 +2599,7 @@
     "tooManyColors": "Too many color chips to draw here. Zoom in to see them.",
     "full": "This drawing has all the codes it can hold.",
     "lineFull": "No room on line {row} to move the art over.",
-    "framesOff": "A placeholder that changes a line's width can't be set in a drawing with frames.",
+    "framesOff": "In a drawing with frames, a code or a placeholder can't change a line's width.",
     "artLayerOff": "An art layer has art on line {row}, and it can't move.",
     "atStays": "{'@'}-codes stay laid out: open the file again to read them as text.",
     "boxLabel": "The code's text",

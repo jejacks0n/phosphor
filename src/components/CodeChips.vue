@@ -266,7 +266,10 @@ useEventListener(window, 'pointerup', (event) => {
   if (d.moved) hovered.value = null; // its chip is drawn anew where it lands
   const [col, row] = d.place.split(',').map(Number), to = { col: col + d.cols, row: row + d.lines };
   if (!d.moved) openBox(d.place, d.part);
-  else if ((d.cols || d.lines) && !intoCells(d.place, to)) project.moveCode({ col, row }, to);
+  else if ((d.cols || d.lines) && !intoCells(d.place, to)) {
+    const said = MOVE_REFUSED[project.moveCode({ col, row }, to)]; // the art it would move: said as the box says it
+    if (said) toast(t(`codes.${said}`, { row: project._refusedRow + 1 }));
+  }
 });
 // Escape that ends a drag or calls off placing does only that: taken first, it never reaches the editor's keys (which
 // would drop the selection or put the typing cursor away).

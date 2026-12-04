@@ -394,7 +394,7 @@ long file (time the reload), and press Back from a fresh start screen.
   isn't a code is refused with a line saying what a code looks like; Add a code's box shows the three forms it takes
   (`^AP, @CODE@ or %UN`); the character alone is kept as its `^A` code, and the @-code is kept as a code at the cell
   he clicked, laid out from there, a chip over the cells it takes; clicked, its box has the code and a Placeholder whose
-  greyed hint is what shows with none, and an (i) saying it's kept with the project and in exported images, never in a
+  grayed hint is what shows with none, and an (i) saying it's kept with the project and in exported images, never in a
   file a board reads; `%UN` is typed into the art from its cell and turns Percent codes on with it (Codes
   in shows the row checked), one undo taking both; `|07` is refused with a line saying a color is painted; the dragged
   chip lands where he let it go; the exported file opens with the same Ctrl-A codes and @-codes, and `%UN` as text
@@ -454,21 +454,26 @@ long file (time the reload), and press Back from a fresh start screen.
 - Does: writes `menu.msg` in the snippet in a stock menu's shape, CP437 with each line ending CR LF: a first line
   `@TRUNCATE@@HOT@@CLEAR@`, a title line `@CENTER@Main Menu`, a box 40 columns wide (`┌`, `─` and `┐` on top) with
   three rows `│ [F] @FileNoun@ list@POS:40@│`, `│ [P] Protocol: @PROTNAME-L15@@POS:40@│` and
-  `│ [Q] @Quit@@POS:40@│`, and its bottom. Opens it with Edit artwork and looks at it with the codes hidden, then
+  `│ [Q] @Quit@ to @Main@@POS:40@│` (a Ctrl-A bright cyan before `@Quit@`, yellow before `@Main@` and the box's own
+  color back before the `│`), and its bottom. Opens it with Edit artwork and looks at it with the codes hidden, then
   presses Show codes and points at `@FileNoun@`'s chip, then clicks it, reads its box and points at the (i); types
-  `Files` in the Placeholder and presses Enter, and hides the codes again; undoes and redoes. Exports PNG, saves the
-  project as a `.pho`, and exports Synchronet Ctrl-A as `.msg`; opens the `.msg`, then the `.pho`.
+  `Files` in the Placeholder and presses Enter, and hides the codes again; undoes and redoes. Gives `@Quit@` the
+  Placeholder `Logoff` the same way and hides the codes. Exports PNG, saves the project as a `.pho`, and exports
+  Synchronet Ctrl-A as `.msg`; opens the `.msg`, then the `.pho`.
 - Expects: the menu opens laid out as the board prints it: the first line takes no row (its codes and the title's
   `@CENTER@` are one chip on a pole at the title's first letter), `Main Menu` is centered on 80 columns, and the box's
-  right border is in column 40 on every row. Hidden, the codes read as a caller sees them: `File`, `Quit`, and
+  right border is in column 40 on every row. Hidden, the codes read as a caller sees them: `File`, `Quit to Main`, and
   `PROTNAME` padded with spaces to 15 cells. Shown, each is a chip over its cells, `@FileNoun@`'s text squeezed into its
   four and whole while he points at it, and the art doesn't move. The box has the Code `@FileNoun@` and an empty
-  Placeholder with `File` greyed in it, and the (i) says it's saved with the Phosphor project and shown in exported
+  Placeholder with `File` grayed in it, and the (i) says it's saved with the Phosphor project and shown in exported
   images, ANSI and text exports keeping the code for the board to fill in. Enter closes the box and the focus goes back
   to the art; hidden, the row reads `Files list`, `list` one column right of where it was, and the border still in
   column 40 (the `@POS:`'s padding takes up the difference); one undo puts `File` back and `list` with it, and redo
-  takes it again. The PNG shows `Files`. The Ctrl-A file holds `@FileNoun@` and not `Files`, and opens laid out as the
-  menu first did, `File` showing (a placeholder is never in a file a board reads); the `.pho` opens with `Files`.
+  takes it again. `Logoff` shows bright cyan, `to` and `Main` two columns right and `Main` still yellow, the border in
+  column 40. The PNG shows `Files` and `Logoff`, in those colors. The Ctrl-A file holds `@FileNoun@` and `@Quit@`, not
+  `Files` or `Logoff`, with `@Quit@` and `@Main@` each after its own color code, and opens laid out as the menu first
+  did, `File` and `Quit` showing (a placeholder is never in a file a board reads); the `.pho` opens with `Files` and
+  `Logoff`.
 - Probes: `back-out`: type a placeholder and press Escape, and check nothing changed; `extremes`: a placeholder of 30
   characters moves the border on its row right (the `@POS:` has no room left for it), one of 80 is refused in the box
   with the line it's on and nothing changed, and one with an `@` is refused, the box saying what a placeholder holds.
