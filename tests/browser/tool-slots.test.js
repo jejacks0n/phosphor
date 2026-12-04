@@ -3,7 +3,7 @@
 import { test, expect, afterEach, beforeAll, afterAll } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { createApp, nextTick } from 'vue';
-import { createTestApp, settle } from '../support/app.js';
+import { createTestApp, settle, frame } from '../support/app.js';
 import { i18n } from '@/i18n';
 import EditToolbar from '@/components/EditToolbar.vue';
 import { getTool, keyLabel } from '@/tools';
@@ -13,7 +13,6 @@ beforeAll(() => page.viewport(1200, 800)); // a wide screen; the flyout shows ke
 afterAll(() => page.viewport(414, 896));
 afterEach(() => { mounted?.unmount(); host?.remove(); mounted = host = null; });
 
-const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
 
 async function toolbar(tab = 'output', width = 1200) {
   const app = await createTestApp();

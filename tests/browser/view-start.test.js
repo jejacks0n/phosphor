@@ -4,7 +4,7 @@
 import { test, expect, afterEach } from 'vitest';
 import { createApp, h, nextTick } from 'vue';
 import { i18n } from '@/i18n';
-import { createTestApp, settle } from '../support/app.js';
+import { createTestApp, settle, frames } from '../support/app.js';
 import AnsiEditor from '@/components/AnsiEditor.vue';
 
 let app = null, host = null;
@@ -14,10 +14,6 @@ afterEach(() => {
   app = host = null;
 });
 
-const frames = (n = 3) => new Promise((resolve) => {
-  const step = () => (--n ? requestAnimationFrame(step) : resolve());
-  requestAnimationFrame(step);
-});
 
 // The ANSI view of a cols × lines drawing, in a 600 × 400 box.
 async function mount(cols, lines) {
@@ -30,7 +26,7 @@ async function mount(cols, lines) {
   app.mount(host);
   await nextTick();
   await settle(project);
-  await frames();
+  await frames(3);
   const view = host.querySelector('article');
   // The art's edges against the view's.
   const where = () => {
@@ -52,7 +48,7 @@ test('with the rulers on, it opens beside them', async () => {
   workspace.rulers = true;
   await project.setBlankCanvas({ withLayer: true, cols: 200, rows: 600 });   // a new document, so it starts again
   await settle(project);
-  await frames();
+  await frames(3);
   expect(where().top).toBeCloseTo(20, 0);
   expect(where().left).toBeCloseTo(30, 0);
 });
@@ -69,11 +65,11 @@ test('a new document starts at the top again, though the view was scrolled down'
   const { project, view, where } = await mount(200, 300);
   view.scrollTop += 2000;
   view.scrollLeft += 500;
-  await frames();
+  await frames(3);
   expect(where().top).toBeLessThan(-1000);
   await project.setBlankCanvas({ withLayer: true, cols: 150, rows: 800 });
   await settle(project);
-  await frames();
+  await frames(3);
   expect(where().top).toBeCloseTo(0, 0);
   expect(where().left).toBeCloseTo(0, 0);
 });

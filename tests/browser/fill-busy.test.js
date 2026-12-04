@@ -6,7 +6,7 @@ import { test, expect, afterEach, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { createApp, h, nextTick, watch } from 'vue';
 import { i18n } from '@/i18n';
-import { createTestApp, settle } from '../support/app.js';
+import { createTestApp, settle, frames } from '../support/app.js';
 import { busyMessage, pressedWhileBusy } from '@/composables/useBusy';
 import InputEditor from '@/components/InputEditor.vue';
 import bucket, { fillSolid } from '@/tools/bucket';
@@ -31,10 +31,6 @@ async function blank() {
   return { project, workspace, pinia, ctx: { project, workspace, view: 'input' } };
 }
 const ev = { stopPropagation() {} };
-const frames = (n = 3) => new Promise((resolve) => {
-  const step = () => (--n ? requestAnimationFrame(step) : resolve());
-  requestAnimationFrame(step);
-});
 
 test('a fill sets the busy note as it\'s clicked, runs under it, and clears it; a click meanwhile fills nothing', async () => {
   const { project, ctx } = await blank();
@@ -128,7 +124,7 @@ test('in the view, a press while the note is up starts nothing: no fill, no stro
   for (const tool of ['bucket', 'pencil']) {
     workspace.setActiveTool(tool);
     await userEvent.click(art);
-    await frames(); // not settle, which waits for the note to go
+    await frames(3); // not settle, which waits for the note to go
     expect(project.history.version).toBe(version);
   }
   busyMessage.value = null;

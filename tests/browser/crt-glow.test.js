@@ -7,6 +7,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { i18n } from '@/i18n';
 import AboutPhosphor from '@/components/AboutPhosphor.vue';
 import '@/assets/global.css';
+import { frame } from '../support/app.js';
 
 let app, host;
 afterEach(() => {
@@ -24,7 +25,6 @@ function mount() {
   app = createApp(AboutPhosphor).use(pinia).use(i18n);
   app.mount(host);
 }
-const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
 
 test('the glow runs from under the tabs past the header, the dialog\'s width, in the accent over the surface', async () => {
   mount();

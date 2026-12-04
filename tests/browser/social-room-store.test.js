@@ -27,15 +27,13 @@ import { roomAwayWords, hostReplacedWords, goingBackFailedWords, artNotOpenedWor
 import { forgetHostingRecord, keepHostingRecord, keptHostingRecord } from '@/social/hostingRecord';
 import { toastMessage } from '@/composables/useToast';
 import { newSession, removedCount } from '@/social/session';
-import { createTestApp, loadImage, settle, PATIENT } from '../support/app.js';
+import { createTestApp, loadImage, settle, PATIENT, wait } from '../support/app.js';
 import { ownSocialDatabase } from '../support/socialDatabase.js';
 import { verify, claimsOf, member, fakeServer, sockets, useFakeSockets, lastSocket, at } from '../support/socialServer.js';
 
 vi.mock('@/social/thumbnail', () => ({ thumbnailOf: vi.fn(async () => 'AAAA') }));   // drawn and encoded in social-thumbnail.test.js
 
 const ID = 'abcdefghij';
-const later = () => new Promise((resolve) => setTimeout(resolve, 0));
-const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const RECORD = 'phosphor-hosting';
 const gradient = await (await fetch('/tests/fixtures/images/gradient.png')).blob();   // before fetch is the fake's
 
@@ -103,7 +101,7 @@ async function goLive() {
 // The host's signals for `peer` go from the socket to the watch.
 function relay(socket, peer, watch) {
   socket.heard = (msg) => {
-    if (msg.type === 'signal-to' && msg.to === peer) later().then(() => watch.signalFrom('host', msg.data));
+    if (msg.type === 'signal-to' && msg.to === peer) wait().then(() => watch.signalFrom('host', msg.data));
   };
 }
 
@@ -112,7 +110,7 @@ async function watcherOn(socket, peer = 'p1') {
   const log = { rooms: [], arts: [], states: [] };
   log.watch = new Watch({
     config: { iceServers: [] },
-    send: async (msg) => { await later(); sockets.at(-1).receive({ type: 'signal-from', from: peer, data: msg.data }); },
+    send: async (msg) => { await wait(); sockets.at(-1).receive({ type: 'signal-from', from: peer, data: msg.data }); },
     onRoom: (r) => log.rooms.push(r),
     onArt: (a) => log.arts.push(a),
     onView: () => {},
@@ -478,11 +476,11 @@ test('replaced (the same account watching in another tab) puts this one back in 
 // A raw host peer for a joined watcher, its signals through the watcher's socket as the server relays them.
 async function rawHost(socket, { answered = true } = {}) {
   let host;
-  socket.heard = (msg) => { if (answered && msg.type === 'signal-to') later().then(() => host.signal(msg.data)); };
+  socket.heard = (msg) => { if (answered && msg.type === 'signal-to') wait().then(() => host.signal(msg.data)); };
   return new Promise((resolve) => {
     host = openPeer({
       initiator: true, config: { iceServers: [] }, connectWithinMs: 5000,
-      sendSignal: async (data) => { await later(); socket.receive({ type: 'signal-from', from: 'host', data }); },
+      sendSignal: async (data) => { await wait(); socket.receive({ type: 'signal-from', from: 'host', data }); },
       onOpen: resolve, onClose() {},
     });
     toClose.push(host);
@@ -565,13 +563,13 @@ test('A watcher\'s room, art and the host\'s view come from the channel; leave c
   const host = new Host({
     config: { iceServers: [] }, passKey: async () => keyB64, onWatchers: (list) => lists.push(list),
     send: async (msg) => {
-      await later();
+      await wait();
       if (msg.type === 'signal-to') socket.receive({ type: 'signal-from', from: 'host', data: msg.data });
     },
   });
   toClose.push(host);
   socket.heard = (msg) => {
-    if (msg.type === 'signal-to') later().then(() => host.signalFrom('p1', msg.data));
+    if (msg.type === 'signal-to') wait().then(() => host.signalFrom('p1', msg.data));
   };
   const art = { cols: 2, lines: 1, font: null, cells: [cell('a'), cell('b')] };
   host.setRoom({ name: 'Night shift', welcome: 'Hi' });
@@ -1170,7 +1168,7 @@ test('A member who confirms their email while watching joins the room again, wit
   const first = await joining(1, { password: 'pw' });
   first.receive({ type: 'joined', peer: 'p1', hostName: 'ansi-fan', hostSub: 'u_9' });
   social.claims = { ...social.claims, verified: false };   // as the pass the room was joined with
-  await later();
+  await wait();
   expect(sockets).toHaveLength(1);
   social.claims = { ...social.claims, verified: true };    // the next pass: confirmed
   const second = await lastSocket(2);
@@ -1178,7 +1176,7 @@ test('A member who confirms their email while watching joins the room again, wit
   await vi.waitFor(() => expect(second.sent[0]).toMatchObject({ type: 'join', password: 'pw' }));
   expect(room.id).toBe(ID);
   social.claims = { ...social.claims, verified: false };
-  await later();
+  await wait();
   social.claims = { ...social.claims, verified: true };
   await lastSocket(3);   // one more for each time it turns true again
 });
@@ -1372,13 +1370,13 @@ test('artZoom follows the host\'s zoom while tracking, stays put while looking a
   const host = new Host({
     config: { iceServers: [] }, passKey: async () => keyB64, onWatchers: () => {},
     send: async (msg) => {
-      await later();
+      await wait();
       if (msg.type === 'signal-to') socket.receive({ type: 'signal-from', from: 'host', data: msg.data });
     },
   });
   toClose.push(host);
   socket.heard = (msg) => {
-    if (msg.type === 'signal-to') later().then(() => host.signalFrom('p1', msg.data));
+    if (msg.type === 'signal-to') wait().then(() => host.signalFrom('p1', msg.data));
   };
   expect(room.artZoom).toBe(1);
   host.setRoom({ name: 'Night shift', welcome: 'Hi' });
@@ -1736,7 +1734,7 @@ test('the view waits for the font to go to the Host, and goes once it\'s in', as
   await goLive();
   expect(room._host.view).toBe(null);
   workspace.inputView = { col: 3, row: 1, cols: 6, rows: 3, zoom: 4 };
-  await later();
+  await wait();
   expect(room._host.view).toBe(null);
   expect(keptHostingRecord().view.inputView.col).toBe(2);   // what's kept doesn't wait: the next write has it
 
@@ -1793,7 +1791,7 @@ test('another document while hosting leaves no view to scroll its art to; the on
   expect(useWorkspaceStore(pinia).viewToRestore).toEqual({ tab: 'output', col: 3, row: 40 });
 
   project.documentId = 'another-document';
-  await later();
+  await wait();
   expect(useWorkspaceStore(pinia).viewToRestore).toBe(null);
 });
 
@@ -1824,7 +1822,7 @@ test('resume() with no record, or one that can\'t be read, changes nothing', asy
     expect(() => room.resume()).not.toThrow();
     expect([room.role, room.id, room.status, room._host]).toEqual([null, null, null, null]);
   }
-  await later();
+  await wait();
   expect(sockets).toHaveLength(0);
 });
 
@@ -2025,7 +2023,7 @@ test('a pass that can\'t be had yet isn\'t someone else: it\'s asked for again, 
   const asked = server.sent('POST', '/api/pass').length;
   room.resume();
   await expect.poll(() => server.sent('POST', '/api/pass').length).toBe(asked + 1);
-  await later();
+  await wait();
   expect([room.role, room.status, social.claims]).toEqual(['host', 'reconnecting', null]);
   expect(social.me).toBe(null);
   await vi.waitFor(() => expect(sockets).toHaveLength(2), { timeout: 5000 });   // about 3 s on
@@ -2171,7 +2169,7 @@ test('the record follows the room about once a second, with no pagehide', async 
   const setItem = vi.spyOn(Storage.prototype, 'setItem');
   for (const col of [1, 2, 3, 4, 5]) {
     room.pinLobby({ col, row: 0 });
-    await later();
+    await wait();
   }
   await expect.poll(() => keptHostingRecord().lobbyPin, { timeout: 2000 }).toEqual({ col: 5, row: 0 });
   expect(keptHostingRecord().host.log).toHaveLength(1);

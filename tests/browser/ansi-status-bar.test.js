@@ -3,7 +3,7 @@
 import { test, expect, afterEach } from 'vitest';
 import { createApp, nextTick } from 'vue';
 import { i18n, setLocale } from '@/i18n';
-import { createTestApp, settle } from '../support/app.js';
+import { createTestApp, settle, frames } from '../support/app.js';
 import { rectShape } from '@/document/shapes.js';
 import AnsiStatusBar from '@/components/AnsiStatusBar.vue';
 import { lowerAt240 } from '../support/blockFonts.js';
@@ -142,7 +142,6 @@ test('Select and the Magic Wand say Shift adds to the selection and Alt takes aw
   }
 });
 
-const frames = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 const width = (el) => el.getBoundingClientRect().width;
 const sum = (els) => els.reduce((total, el) => total + width(el), 0);
 
@@ -176,7 +175,7 @@ test('too narrow for both hex codes, they give way first and the buttons stay wh
   workspace.setActiveTool('text');
   workspace.textCursor = { col: 0, row: 0 };
   host.style.width = '2000px';
-  await frames();
+  await frames(2);
   const footer = host.querySelector('footer'), strip = footer.querySelector('.strip');
   const hexes = [...footer.querySelectorAll('b.hex')];
   expect(hexes.map((b) => b.textContent)).toEqual([expect.stringMatching(/^#[0-9a-f]{6}$/), expect.stringMatching(/^#[0-9a-f]{6}$/)]);
@@ -187,14 +186,14 @@ test('too narrow for both hex codes, they give way first and the buttons stay wh
     + sum(buttons) + parseFloat(getComputedStyle(strip).columnGap) * (buttons.length - 1);
 
   host.style.width = `${Math.floor(need - sum(hexes) / 2)}px`; // short of room for the hex codes, not for the rest
-  await frames();
+  await frames(2);
   expect(hexes.every((b) => width(b) <= 1)).toBe(true);
   expect(strip.scrollWidth).toBeLessThanOrEqual(strip.clientWidth + 1);
   expect(footer.textContent).toContain(fg);
   expect(footer.querySelector('i.swatch').title).toBe(fg);
 
   host.style.width = `${Math.ceil(need) + 8}px`;
-  await frames();
+  await frames(2);
   expect(hexes.every((b) => width(b) > 20)).toBe(true);
   expect(strip.scrollWidth).toBeLessThanOrEqual(strip.clientWidth + 1);
 });
@@ -206,7 +205,7 @@ test('a plain wheel over the buttons scrolls them sideways while there is more',
   workspace.textCursor = { col: 0, row: 0 };
   workspace.setAnsiZoom(0.5);
   host.style.width = '200px';
-  await frames();
+  await frames(2);
   const strip = host.querySelector('.strip');
   expect(strip.scrollWidth).toBeGreaterThan(strip.clientWidth);
   expect(strip.classList.contains('more')).toBe(true); // the fade
@@ -219,7 +218,7 @@ test('a plain wheel over the buttons scrolls them sideways while there is more',
   strip.dispatchEvent(new WheelEvent('wheel', { deltaY: 4000, bubbles: true, cancelable: true }));
   const end = strip.scrollLeft;
   expect(end).toBe(strip.scrollWidth - strip.clientWidth);
-  await frames();
+  await frames(2);
   expect(strip.scrollLeft).toBe(end);
   expect(host.querySelector('footer').classList.contains('tight')).toBe(true);
 });
