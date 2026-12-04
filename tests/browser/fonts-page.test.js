@@ -1735,7 +1735,8 @@ test('the drawing\'s narrow font shows Width 7 · 8 · 9, pressed at its width; 
   expect(pressed()).toEqual(['7']);
   expect(host.querySelector('.width-row .width-note').textContent).toBe('Only Phosphor supports a width of 7, it will be exported as 8'); // exports can't hold 7
   await press(widthButtons()[2]);
-  await waitFor(() => project.drawingFont.cellWidth === 9);
+  // The font isn't in Yours, so the press stores it in the browser before the width changes: past a second when busy.
+  await vi.waitFor(() => expect(project.drawingFont.cellWidth).toBe(9), PATIENT);
   expect(pressed()).toEqual(['9']);
   await vi.waitFor(() => expect(host.querySelector('.width-note')).toBe(null));
   expect(project.sauceLetterSpacing).toBe('9');
