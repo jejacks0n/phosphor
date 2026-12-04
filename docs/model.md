@@ -712,8 +712,11 @@ The art layer keeps every cell, so moving the clip or the art shows them again. 
 
 A cell an @-code takes on a row laid out (its room: every cell `laidOut` gives a code, but those a `@CENTER@` passes,
 which are the art's) shows the code's text in the colors of the code's first cell, whatever the layers hold there
-(`callerCells`), and a file for a board leaves it out (`leftOut`): the board prints the code's value there. A character
-there would never be seen on a board, so:
+(`callerCells`), and a file for a board leaves it out (`leftOut`): the board prints the code's value there. When a row
+is laid again (`relay`: a placeholder, a code's text, a drag, a centered line), each code's cells move with it, in
+every cells layer and the base (`rowMoves`), so its first cell keeps its colors; the cells it takes that it didn't have
+(a room that grows, a code added or dragged) are given what its first cell held before (`rowCopies`), a new code's being
+the cell it's placed before, a character there a space. A character there would never be seen on a board, so:
 
 - typing a character there (Edit Mode, a wide one reaching it too) is refused, with a toast saying it's a code's room,
   and nothing changes: in Overwrite anywhere in a code's cells; in Insert and Partial past its first cell, and
@@ -749,10 +752,10 @@ has any cell on that row, and a line taken out takes its records as the layer's 
 **Backspace** and **Delete** are, on every row laid out: put in or taken out at a code's cell, or landing a character
 of the layer's own in a code's cells as the row is laid after the step, on any row, refuses the whole step, said once.
 
-- Lives in: `laidOut`'s `room` (`src/lib/codeLayout.js`), `roomOf` and `linesFollowed`
-  (`src/store/project/shared.js`), `typeAt`, `backspaceAt` and `deleteAt` (`takesRoom`), `lineStep`
-  (`columnTakesRoom`), `shifted` and `writeEditCells` (`src/store/project/editLayer.js`), the record at a stop in
-  `rowShifted` and `linesMoved` (`src/lib/codes.js`), `writeBaseCells` (`src/store/project/baseLayer.js`) and
+- Lives in: `laidOut`'s `room`, `rowMoves` and `rowCopies` (`src/lib/codeLayout.js`), `relay` (its `copyHeld`),
+  `roomOf` and `linesFollowed` (`src/store/project/shared.js`), `typeAt`, `backspaceAt` and `deleteAt` (`takesRoom`),
+  `lineStep` (`columnTakesRoom`), `shifted` and `writeEditCells` (`src/store/project/editLayer.js`), the record at a
+  stop in `rowShifted` and `linesMoved` (`src/lib/codes.js`), `writeBaseCells` (`src/store/project/baseLayer.js`) and
   `pasteAt` (`src/store/project/selection.js`).
 - Checked by: `tests/browser/codes-shift.test.js › laid-out rows › R19: …` (a character typed there refused, the
   toast and nothing changed; **Backspace** right after a code's cells and **Delete** on one, or one that pulls a
@@ -766,9 +769,13 @@ of the layer's own in a code's cells as the row is laid after the step, on any r
   and one at a code's cell is refused`, `› Alt+Up and Alt+Down carry an @-code with its row when the layer in use
   holds a cell on it, and leave it otherwise` and `› typing on Layer 1 over the base's art leaves the @POS@ where it
   is` (the record follows what moves); `tests/browser/codes-layout.test.js › refused over an art layer's ink, …`
-  (typing inside an art layer at a code's first cell refused too); `tests/unit/code-layout.test.js › center after a
-  record` (the room leaves out the cells a `@CENTER@` passes); `tests/unit/codes.test.js` (rowShifted's until and the
-  cell a shift covers, linesMoved's stop).
+  (typing inside an art layer at a code's first cell refused too), `› a placeholder keeps every code on the row in its
+  colors, …`, `› two codes in one record each keep their colors …` and `› a code added, or dragged, takes the
+  colors of the cell it comes before` (a row laid again, on the base and on Layer 1, in the caller's view and the Ctrl-A
+  export); `tests/browser/codes-shift.test.js › laid-out rows › typing that centers a row again keeps a code on it
+  in its colors, …`; `tests/unit/code-layout.test.js › center after a record` (the room leaves out the cells a
+  `@CENTER@` passes) and `› a code's cells move with it, …` (rowMoves and rowCopies); `tests/unit/codes.test.js`
+  (rowShifted's until and the cell a shift covers, linesMoved's stop).
 
 ## Where the rules are walked and what else they reach
 

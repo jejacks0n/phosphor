@@ -82,12 +82,13 @@ under Unreleased.
   its place for every code of that name, saved with the project. A placeholder longer or shorter than the last, or a
   code's text that changes its room, moves the rest of its line up to the next `@POS:` or `@FILL:`, which takes up the
   difference, in every layer and the base, as one undo step, and a centered line centers again; dragging a code closes
-  up its old line and opens its new one. That's refused, with nothing changed, when a code, or art on a layer that moves
-  (a hidden one too), would be pushed past the drawing's right edge, in a drawing with frames, or on a line an art layer
-  has art on. On a line laid out, typing (Insert mode, **Backspace**, **Delete**) and Edit Mode's column steps stop at
-  the next `@POS:` too, which takes up the difference, and an @-code moves with the text typed, taken out or stepped
-  along before it, and with its line when a line is put in or taken out above it. A code's cells take colors, not
-  characters: typing there (but for Insert or Partial typing at a code's first cell, which goes in before it), or a
+  up its old line and opens its new one. Each code keeps its colors as its line moves, and a code added or dragged takes
+  the colors of the cell it's placed before. That's refused, with nothing changed, when a code, or art on a layer that
+  moves (a hidden one too), would be pushed past the drawing's right edge, in a drawing with frames, or on a line an art
+  layer has art on. On a line laid out, typing (Insert mode, **Backspace**, **Delete**) and Edit Mode's column steps
+  stop at the next `@POS:` too, which takes up the difference, and an @-code moves with the text typed, taken out or
+  stepped along before it, and with its line when a line is put in or taken out above it. A code's cells take colors,
+  not characters: typing there (but for Insert or Partial typing at a code's first cell, which goes in before it), or a
   **Backspace**, **Delete** or column step that would take one of them or pull a character into a code that stays, is
   refused with a note, and a character a tool writes there is a space in its colors. A crop from the left keeps each
   `@POS:` where its art is, and typing on a centered line centers it again, the cursor moving with the text. PNG, GIF,

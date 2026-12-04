@@ -7,6 +7,7 @@ import { SYNCHRONET, onSynchronet } from '../support/pluginSolvers.js';
 import { ownDatabase } from '../support/socialDatabase.js';
 import { ownHangMark } from '../support/ownHangMark.js';
 import { usePluginStore } from '@/store/PluginStore';
+import { solverRef } from '@/plugins/solvers';
 import { rectShape } from '@/document/shapes.js';
 
 const INK = { fg: '#aaaaaa' };
@@ -236,6 +237,62 @@ test('a drag closes one row and opens another, one step', async () => {
   expect([baseRow(project, 0), baseRow(project, 1), project.codes]).toEqual(['P  scan|                ', 'Q     list|             ', { '2,1': { text: '@FileNoun@' } }]);
   project.undo();
   expect([baseRow(project, 0), baseRow(project, 1), project.codes]).toEqual(before);
+});
+
+// A code's colors through a move (C1): each part's first cell carries them, a new one takes those of the cell it comes
+// before. Opened onto the base, and by Edit artwork onto Layer 1.
+async function wideMenu(text, layer) {
+  const { project } = await app();
+  await project.setBlankCanvas({ withLayer: true, cols: 40, rows: 4 });
+  await project.openArtFile(new File([text], 'menu.msg'), { layer });
+  await settle(project);
+  return project;
+}
+const colorsOf = (project, text) => {
+  const part = project.laidCodes.rows.get(0).flatMap(({ parts }) => parts).find((p) => p.text === text);
+  const { fg, bg } = project.callersView(project.cells)[part.at];
+  return [fg.hex ?? fg, bg.hex ?? bg];
+};
+const ctrlA = async (project) => {
+  const sent = [];
+  await project.exportFile(solverRef(SYNCHRONET, 'ctrl-a'), { filename: 'menu', deliver: (blob) => sent.push(blob) });
+  return String.fromCharCode(...new Uint8Array(await sent[0].arrayBuffer())).split('\x1a')[0].replaceAll('\x01', '^A');
+};
+
+test('a placeholder keeps every code on the row in its colors, as written for the board, on the base and on Layer 1', async () => {
+  for (const layer of ['base', 'edit']) {
+    for (const value of ['F', 'Filesystem']) {
+      const project = await wideMenu('\x01H\x01C@FileNoun@ \x01Y@FilesNoun@ x@POS:30@|', layer);
+      const before = [colorsOf(project, '@FileNoun@'), colorsOf(project, '@FilesNoun@'), await ctrlA(project)];
+      expect(before.slice(0, 2)).toEqual([['#55ffff', '#000000'], ['#ffff55', '#000000']]);
+      expect(project.setCodeAndValues(0, 0, '@FileNoun@', { FileNoun: value })).toBe(true);
+      expect([colorsOf(project, '@FileNoun@'), colorsOf(project, '@FilesNoun@'), await ctrlA(project)]).toEqual(before);
+      project.undo();
+      await settle(project); // an undo draws the cells again after it
+      expect([colorsOf(project, '@FileNoun@'), colorsOf(project, '@FilesNoun@'), await ctrlA(project)]).toEqual(before);
+    }
+  }
+});
+
+test('two codes in one record each keep their colors as the first one\'s value changes', async () => {
+  for (const layer of ['base', 'edit']) {
+    const project = await wideMenu('\x01H\x01C@FileNoun@\x01Y@Quit@ x', layer);
+    expect(project.codes).toEqual({ '0,0': { text: '@FileNoun@@Quit@' } }); // the colors are the cells'
+    const before = [colorsOf(project, '@FileNoun@'), colorsOf(project, '@Quit@'), await ctrlA(project)];
+    expect(before.slice(0, 2)).toEqual([['#55ffff', '#000000'], ['#ffff55', '#000000']]);
+    expect(project.setCodeAndValues(0, 0, '@FileNoun@@Quit@', { FileNoun: 'F' })).toBe(true);
+    expect([colorsOf(project, '@FileNoun@'), colorsOf(project, '@Quit@'), await ctrlA(project)]).toEqual(before);
+  }
+});
+
+test('a code added, or dragged, takes the colors of the cell it comes before', async () => {
+  for (const layer of ['base', 'edit']) {
+    const project = await wideMenu('\x01H\x01Y\x014Hello world', layer);
+    expect(project.setCode(6, 0, '@FileNoun@')).toBe(true);
+    expect([colorsOf(project, '@FileNoun@'), (await ctrlA(project)).includes('Hello @FileNoun@world')]).toEqual([['#ffff55', '#0000aa'], true]);
+    expect(project.moveCode({ col: 6, row: 0 }, { col: 1, row: 0 })).toBe(true);
+    expect([colorsOf(project, '@FileNoun@'), (await ctrlA(project)).includes('H@FileNoun@ello world')]).toEqual([['#ffff55', '#0000aa'], true]);
+  }
 });
 
 test('in a room only the host', async () => {

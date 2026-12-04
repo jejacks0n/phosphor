@@ -8,7 +8,7 @@ import { cleanCodeValues, recordParts } from '@/lib/codeLayout.js';
 import { MOST_CODES_JSON, cleanKinds, codesSize, movedCode, placeKey, withCode, withKinds } from '@/lib/codes.js';
 import { typedCodeOk } from '@/plugins/formats.js';
 import { usePluginStore } from '@/store/PluginStore.js';
-import { carry, refusal, relaid, relay } from '@/store/project/shared.js';
+import { carry, movesCells, refusal, relaid, relay } from '@/store/project/shared.js';
 
 // Whether a record may be at a place: on the grid, or at the end of the screen (column 0 of the line past the last)
 // where one is already, so it can be edited and never made.
@@ -36,7 +36,7 @@ function withValues(values, given) {
 // (relay), and refused, with nothing changed, when it can't. True, or why not.
 function relayed(project, codes, values, kinds) {
   const plan = relaid(project, codes, values);
-  if (!plan.rows.some(({ moves }) => moves.length)) {
+  if (!plan.rows.some(movesCells)) {
     const refused = refusal(project, plan.rows); // a record pushed past the edge
     if (refused) return refused;
     const before = { codes: project.codes, codeValues: project.codeValues, codeKinds: project.codeKinds };

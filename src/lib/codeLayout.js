@@ -187,15 +187,45 @@ export function rowAfter({ before, values, cells, cols }) {
   return flow(c, centerPlace(end - after[c].col));
 }
 
-// The art runs a change moves: each one after a record, up to the next record (or rowEnd), by its start's change, in
-// the columns before the change. Cells before the first record never move.
-export function rowMoves(before, after, rowEnd) {
-  return before.flatMap((laid, k) => {
-    const from = laid.col + laid.width, until = before[k + 1]?.col ?? rowEnd;
-    const delta = after[k].col + after[k].width - from;
-    return delta && until > from ? [{ from, until, delta }] : [];
+// A record's parts that take cells of their own, the code's colors in the first (a @CENTER@'s are the art's), each paired
+// with the one in the same place among the record's parts before the change: the cell it was laid from (from: a new
+// one's is the cell it comes before, in the columns before the change), the cells it keeps (kept), and where it's laid
+// now (at, width).
+const ownCells = ({ kind, text }) => kind === 'at' && text !== CENTER;
+function pairedParts(was, now) {
+  const before = was.parts.filter(ownCells), shift = now.col - was.col;
+  return now.parts.filter(ownCells).map(({ at, width }, i) => {
+    const old = before[i];
+    return old ? { from: old.at, kept: Math.min(old.width, width), at, width }
+      : { from: Math.min(Math.max(at - shift, was.col), was.col + was.width), kept: 0, at, width };
   });
 }
+
+// The runs a change moves, in the columns before it, until exclusive: each part's cells it keeps, by its own change
+// (never past rowEnd: a code's room past the edge isn't art), and the art after each record up to the next one (or
+// rowEnd), by its end's change; runs that meet with one change are one. Cells before the first record never move.
+export function rowMoves(before, after, rowEnd) {
+  const runs = [], add = (from, until, delta) => {
+    const last = runs.at(-1);
+    if (!delta || until <= from) return;
+    if (last?.until === from && last.delta === delta) last.until = until;
+    else runs.push({ from, until, delta });
+  };
+  before.forEach((laid, k) => {
+    for (const { from, kept, at } of pairedParts(laid, after[k])) add(from, Math.min(from + kept, rowEnd - Math.max(0, at - from)), at - from);
+    const from = laid.col + laid.width;
+    add(from, before[k + 1]?.col ?? rowEnd, after[k].col + after[k].width - from);
+  });
+  return runs;
+}
+
+// The cells a change gives a part that it had none in before: a room that grows, or a new part (docs/model.md R19), each
+// taking what its first cell held before the change (source, in the columns before it), as a part's colors are its
+// first cell's: [{ source, from, until }], from and until where it's laid now, until exclusive and never past rowEnd.
+export const rowCopies = (before, after, rowEnd) => before.flatMap((laid, k) => pairedParts(laid, after[k]).flatMap(({ from, kept, at, width }) => {
+  const until = Math.min(at + width, rowEnd);
+  return from < rowEnd && at + kept < until ? [{ source: from, from: at + kept, until }] : [];
+}));
 
 // Where a row's cells moving by delta from fromCol stop: the first @POS:@ or @FILL:@ at or after it with room for delta
 // (any one, moving left); cols with none.

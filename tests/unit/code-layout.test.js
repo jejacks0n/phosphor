@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MOST_VALUES_JSON, cleanCodeValues, callerCells, centerPlace, hasAtPart, laidOut, layRow, partWidth, posShifted, recordParts, rowAfter, rowMoves, stopOf } from '../../src/lib/codeLayout.js';
+import { MOST_VALUES_JSON, cleanCodeValues, callerCells, centerPlace, hasAtPart, laidOut, layRow, partWidth, posShifted, recordParts, rowAfter, rowCopies, rowMoves, stopOf } from '../../src/lib/codeLayout.js';
 
 const COLS = 80;
 const GRAY = { fg: '#aaaaaa', bg: '#000000' };
@@ -51,11 +51,25 @@ describe('layRow', () => {
     const after = rowAfter({ before, values: { FileNoun: 'Files' }, cells: row('').cells, cols: COLS });
     expect(ends(after)).toEqual([[1, 6], [11, 38]]);
     expect(after.map(({ place }) => place)).toEqual(['1,0', '10,0']);
-    expect(rowMoves(before, after, COLS)).toEqual([{ from: 5, until: 10, delta: 1 }]);
+    // The art after the code and the padding's cells it keeps move as one run; File's grow by one, as its first cell held.
+    expect([rowMoves(before, after, COLS), rowCopies(before, after, COLS)]).toEqual([[{ from: 5, until: 37, delta: 1 }], [{ source: 1, from: 5, until: 6 }]]);
     const shorter = rowAfter({ before, values: { FileNoun: 'Fi' }, cells: row('').cells, cols: COLS });
     expect(ends(shorter)).toEqual([[1, 3], [8, 38]]);
-    expect(rowMoves(before, shorter, COLS)).toEqual([{ from: 5, until: 10, delta: -2 }]);
+    expect([rowMoves(before, shorter, COLS), rowCopies(before, shorter, COLS)]).toEqual([[{ from: 5, until: 38, delta: -2 }], [{ source: 10, from: 36, until: 38 }]]);
+    // On a narrower row a part's run stops at the edge, its room past it no art to push off.
+    expect(rowMoves(before, after, 20)).toEqual([{ from: 5, until: 19, delta: 1 }]);
     expect([partWidth({ kind: 'at', text: '@POS:39@' }, 11, {}), partWidth({ kind: 'at', text: '@FileNoun@' }, 1, { FileNoun: 'Files' })]).toEqual([27, 5]);
+  });
+
+  it('a code\'s cells move with it, and a new one takes the cell it comes before', () => {
+    // @FileNoun@@Quit@, one record: File shorter, Quit's cells go with it, the art after them by the same.
+    const two = lay([[0, '@FileNoun@@Quit@']]);
+    const shorter = rowAfter({ before: two, values: { FileNoun: 'F' }, cells: row('').cells, cols: COLS });
+    expect([rowMoves(two, shorter, COLS), rowCopies(two, shorter, COLS)]).toEqual([[{ from: 4, until: 80, delta: -3 }], []]);
+    // @FileNoun@ added at 6: the art from there moves on, and its cells take what cell 6 held.
+    const added = lay([[6, '']]);
+    const after = rowAfter({ before: added.map((laid) => ({ ...laid, parts: recordParts('@FileNoun@') })), values: {}, cells: row('').cells, cols: COLS });
+    expect([rowMoves(added, after, COLS), rowCopies(added, after, COLS)]).toEqual([[{ from: 6, until: 80, delta: 4 }], [{ source: 6, from: 6, until: 10 }]]);
   });
 
   it('passed pos', () => {
@@ -89,7 +103,8 @@ describe('layRow', () => {
     const floppy = rowAfter({ before, values: { FileNoun: 'Floppy' }, cells, cols: COLS });
     expect(floppy[0]).toMatchObject({ place: '35,0', col: 34, width: 6 });
     expect(floppy[0].parts.map(({ at, width, shows }) => [at, width, shows])).toEqual([[0, 34, ' '.repeat(34)], [34, 6, 'Floppy']]);
-    expect(rowMoves(before, floppy, 44)).toEqual([{ from: 39, until: 44, delta: 1 }]);
+    expect(rowMoves(before, floppy, 44)).toEqual([{ from: 35, until: 39, delta: -1 }, { from: 39, until: 44, delta: 1 }]);
+    expect(rowCopies(before, floppy, 44)).toEqual([{ source: 35, from: 38, until: 40 }]);
     expect(rowAfter({ before, values: { FileNoun: 'Files' }, cells, cols: COLS })[0].col).toBe(35);
     expect([centerPlace(9), centerPlace(11), centerPlace(80), centerPlace(90)]).toEqual([35, 34, 0, 0]);
   });

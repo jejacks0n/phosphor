@@ -10,6 +10,7 @@ import { SYNCHRONET, onSynchronet } from '../support/pluginSolvers.js';
 import { ownDatabase } from '../support/socialDatabase.js';
 import { ownHangMark } from '../support/ownHangMark.js';
 import { usePluginStore } from '@/store/PluginStore';
+import { solverRef } from '@/plugins/solvers';
 import { readArtFile } from '@/lib/ArtFile';
 import { callerCells } from '@/lib/codeLayout';
 import { isPaintBlock } from '@/document/editCells.js';
@@ -25,10 +26,13 @@ afterEach(() => {
   vi.restoreAllMocks(); // ownHangMark's
 });
 
-// An app with Synchronet on.
+// An app with Synchronet on. A test's second one drops the first's script and keeps its database and hang mark.
 async function synchronetApp() {
-  await ownDatabase('phosphor-plugins', 'codes-shift')(); // before any store is made
-  ownHangMark('codes-shift');
+  if (pinia) usePluginStore(pinia).dropScript(SYNCHRONET);
+  else {
+    await ownDatabase('phosphor-plugins', 'codes-shift')(); // before any store is made
+    ownHangMark('codes-shift');
+  }
   const made = await createTestApp();
   ({ pinia } = made);
   await onSynchronet({ pinia });
@@ -339,13 +343,16 @@ test('a host\'s shift undone after the host became an artist leaves the list to 
 
 describe('laid-out rows', () => {
   const INK = { fg: '#aaaaaa' };
-  // A canvas 24 wide, Layer 1 typed P scan| on row 0, and @POS:20@ after scan, which pads to column 19 (| moves there).
+  // A canvas 24 wide, Layer 1 typed P scan on row 0, @POS:20@ after scan, which pads to column 19, and | there: the
+  // padding's cells hold nothing on Layer 1.
   async function posRow(pos = '@POS:20@') {
     const { project, workspace } = await createTestApp();
     await project.setBlankCanvas({ withLayer: true, cols: 24, rows: 6 });
     await settle(project);
-    type(project, 0, 0, 'P scan|');
+    type(project, 0, 0, 'P scan');
     expect(project.setCode(6, 0, pos)).toBe(true);
+    const [{ col, width }] = project.laidCodes.rows.get(0);
+    type(project, col + width, 0, '|');
     return { project, workspace };
   }
   const text = (project, at = 0) => Array.from({ length: project.cols }, (_, col) => project.editCellAt(col, at)?.char ?? '.').join('');
@@ -421,7 +428,7 @@ describe('laid-out rows', () => {
     const { project } = await posRow();
     type(project, 0, 1, 'Q list');
     expect(project.setCode(2, 1, '@FileNoun@')).toBe(true);
-    expect(text(project, 1)).toBe('Q ....list..............');
+    expect(text(project, 1)).toBe('Q     list..............'); // its cells in l's colors, the cell it came before
     const before = [project.editCells, project.history.version];
     toastMessage.value = null;
     expect(project.typeAt(3, 1, 'z', INK)).toBe(null);
@@ -508,7 +515,7 @@ describe('laid-out rows', () => {
     expect(project.setCode(2, 1, '@FileNoun@')).toBe(true);
     expect(project.typeAt(2, 1, 'x', INK, { mode: 'partial' })).toBe(true); // at @FileNoun@'s first cell
     project.commitEdit();
-    expect([text(project, 1).slice(0, 12), project.codes['3,1']]).toEqual(['Q x....list.', { text: '@FileNoun@' }]);
+    expect([text(project, 1).slice(0, 12), project.codes['3,1']]).toEqual(['Q x    list.', { text: '@FileNoun@' }]);
     // Inside its cells past the first, and Overwrite anywhere in them, stay refused.
     for (const [col, mode] of [[4, 'insert'], [3, 'overwrite']]) {
       const before = [project.editCells, project.history.version, project.codes];
@@ -564,10 +571,10 @@ describe('laid-out rows', () => {
     // Before row 1's code, Layer 1's space goes and the code comes along with list: allowed.
     expect(project.deleteAt(1, 1, { mode: 'insert' })).toBe(true);
     project.commitEdit();
-    expect([text(project, 1).slice(0, 10), project.codes['1,1']]).toEqual(['Q....list.', { text: '@FileNoun@' }]);
+    expect([text(project, 1).slice(0, 10), project.codes['1,1']]).toEqual(['Q    list.', { text: '@FileNoun@' }]);
     expect(project.deleteAt(8, 1, { mode: 'insert' })).toBe(true); // after them, as before
     project.commitEdit();
-    expect(text(project, 1).slice(0, 10)).toBe('Q....lis..');
+    expect(text(project, 1).slice(0, 10)).toBe('Q    lis..');
   });
 
   test('R19: a Brush stroke across a code\'s cells changes the value\'s colors and the code\'s text still shows', async () => {
@@ -578,13 +585,14 @@ describe('laid-out rows', () => {
     const was = shown();
     expect(was.map(({ char }) => char).join('')).toBe('File');
     const across = [2, 3, 4, 5].flatMap((x) => [{ x, y: 2, alpha: 1 }, { x, y: 3, alpha: 1 }]);
+    const held = [2, 3, 4, 5].map((col) => project.editCellAt(col, 1)); // spaces in l's colors, the cell the code came before
     project.paintStroke(across, '#ff0000');
     project.commitEdit();
     const now = shown(), first = project.cells[project.cols + 2];
     expect(now.map(({ char }) => char).join('')).toBe('File');
     expect([now[0].fg, now[0].bg, now[3].bg]).toEqual([first.fg, first.bg, first.bg]);
     expect(now[0].bg).not.toBe(was[0].bg);
-    expect([2, 3, 4, 5].some((col) => project.editCellAt(col, 1))).toBe(false);
+    expect([2, 3, 4, 5].map((col) => project.editCellAt(col, 1))).toEqual(held); // no character written
     // Half-block's ▄ is paint too: it stays.
     project.paintStroke(across, '#00ff00', { blockChars: true });
     project.commitEdit();
@@ -682,6 +690,31 @@ describe('laid-out rows', () => {
     press('Backspace');
     expect([workspace.textCursor, project.codes]).toEqual([{ col: 45, row: 0 }, { '35,0': { text: '@CENTER@' } }]);
     project.commitEdit();
+  });
+
+  test('typing that centers a row again keeps a code on it in its colors, on the base and on Layer 1', async () => {
+    for (const layer of ['base', 'edit']) {
+      const { project } = await synchronetApp();
+      await project.setBlankCanvas({ withLayer: true, cols: 12, rows: 6 });
+      await project.openArtFile(new File(['@CENTER@\x01H\x01CMain \x01Y@FileNoun@ menu'], 'menu.msg'), { layer });
+      await settle(project);
+      const code = () => project.laidCodes.rows.get(0).flatMap(({ parts }) => parts).find(({ text }) => text === '@FileNoun@');
+      const colors = () => {
+        const { fg, bg } = project.callersView(project.cells)[code().at];
+        return [code().at, fg.hex ?? fg, bg.hex ?? bg];
+      };
+      const sent = [];
+      const written = async () => {
+        await project.exportFile(solverRef(SYNCHRONET, 'ctrl-a'), { filename: 'menu', deliver: (blob) => sent.push(blob) });
+        return String.fromCharCode(...new Uint8Array(await sent.at(-1).arrayBuffer())).replaceAll('\x01', '^A');
+      };
+      expect(colors()).toEqual([38, '#ffff55', '#000000']);
+      project.useLayer(layer);
+      expect(project.typeAt(47, 0, '!', { fg: '#ffff55' }, { mode: 'insert' })).toBe(true);
+      project.commitEdit();
+      expect([colors(), project._recentered]).toEqual([[37, '#ffff55', '#000000'], -1]);
+      expect(await written()).toContain('Main ^AY@FileNoun@ menu!');
+    }
   });
 
   test('an artist\'s typing on a centered row doesn\'t center it again: the codes are the host\'s', async () => {
