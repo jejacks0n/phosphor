@@ -73,6 +73,9 @@ under Unreleased.
 - With the Synchronet plugin, a Synchronet menu (`.msg`) opens laid out as the board prints it: each @-code takes the
   room its value takes, `@POS:` pads to its column, `@CENTER@` centers, and word codes like `@FileNoun@` start from
   their own name.
+- With the Synchronet plugin, a file exported as Synchronet Ctrl-A writes each code where it was and leaves its room
+  for the board to fill; placeholders are never written. A row of a drawing wider than 80 columns ends at its last
+  character, and a code at the end of the screen goes after the last row's line break.
 
 ### Changed
 

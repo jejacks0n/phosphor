@@ -4,7 +4,9 @@
  */
 import { Sauce } from './Sauce.js';
 import { ansByte, cp437Substitute } from './Cp437.js';
+import { PALETTES } from './ColorUtils.js';
 import { FormatError } from './FormatError.js';
+import { CENTER, crlfBreaks, leftOut, recordParts } from './codeLayout.js';
 import { countAll, countCodes, placeKey } from './codes.js';
 import { CODES_LEVEL } from '@/plugins/manifest.js';
 
@@ -45,6 +47,85 @@ export const formatByte = (write) => (char) => {
   if (write.text === 'utf8') return utf8Of(char)[0];
   return write.cannot?.includes(char) ? null : ansByte(char);
 };
+
+const CRLF = [13, 10];
+// A back-quote code kept (a hot spot), as caretOf writes it: it marks the character after it, so it goes last in its
+// record, and a laid record's is written with the next cell written.
+const BACK_QUOTE = '^A`';
+// A cell a row leaves out at its end: one that shows nothing on black, as a board's screen is where nothing's written
+// (a space's foreground isn't seen; a new canvas's cells are hidden ones).
+const BLACK = PALETTES.cga[0].hex.toLowerCase();
+const isBlank = (cell) => !cell || ((cell.wide === 'trail' || cell.fg.hex === cell.bg.hex || cell.char === ' ') && cell.bg.hex.toLowerCase() === BLACK);
+
+// A record's codes as a file writes them: each @-code (Synchronet's, which Phosphor lays out) its own characters, and
+// each run of other codes between them one piece the format's code writes (text); the whole text one piece when the
+// layout can't cut it (another format's codes). every: false for a file that writes the @-codes alone.
+function piecesOf(parts, every = true) {
+  const pieces = [];
+  for (const part of parts) {
+    if (part.kind === 'at') pieces.push({ at: part });
+    else if (!every) continue;
+    else if (pieces.at(-1)?.text) pieces.at(-1).text += part.text;
+    else pieces.push({ text: part.text });
+  }
+  return pieces;
+}
+const ascii = (text) => Array.from(text, (c) => c.charCodeAt(0));
+
+// Where a file writes a drawing's codes (a place's 'col,row' to its { text }), so the bytes and the Export dialog's
+// count can't disagree. A record goes with the cell at its place (CellWriter.cell) and the one at the end of the screen
+// after the last row's line end; one anywhere else off the grid, or on no cell, isn't written (unwritten). every: a
+// format that writes codes, which writes every part of a record; Phosphor's own .ans and .utf8ans write the @-codes of
+// laid rows alone. laid (the store's laidCodes, with @-codes on): a row with an @-code is written as a board prints it,
+// each record at its laid column, an @-code that takes cells after its first cell's colors, so the board prints it in
+// them, and the cells the codes cover left out (skip, the art a @CENTER@ passes over aside) for the board to fill; a
+// back-quote last is held for the next cell written, whose character it marks. screen: a format's, the board's width:
+// in a drawing wider than it every row's blank cells at its end are left out too. plans: how each such row is written:
+// its cells up to end (the blank ones at its end left out, but one on a last row with nothing else, so a reader counts
+// the row), its records, how far it reaches, and whether it's centered. Placeholders are never written.
+function placedCodes(cols, rows, cells, codes, { laid = null, every = true, screen = null } = {}) {
+  const at = new Map(); // a cell's index -> the text of the record at it
+  const plans = new Map(); // a row -> { end, records, reach, centered }
+  const skip = laid && leftOut(laid, cells, cols, isBlank);
+  let end = null, unwritten = 0;
+  for (const [key, { text }] of Object.entries(codes ?? {})) {
+    const [col, row] = key.split(',').map(Number), i = row * cols + col;
+    const onGrid = /^\d+,\d+$/.test(key) && key === placeKey(col, row) && col < cols && row < rows; // as placeKey writes it
+    if (key === placeKey(0, rows)) end = text;
+    else if (onGrid && laid?.rows.has(row)) continue; // with its row's layout
+    else if (every && onGrid && cells[i]) at.set(i, text);
+    else if (every) unwritten += countCodes(text);
+  }
+  for (let row = 0; row < rows; row++) {
+    const laidRow = laid?.rows.get(row) ?? [];
+    if (!laidRow.length && !(screen && cols > screen)) continue;
+    const base = row * cols, covered = (x) => !!skip?.has(base + x);
+    let last = cols - 1; // the last cell that shows something or has a record, the cells a code covers aside
+    while (last >= 0 && (covered(last) || (isBlank(cells[base + last]) && !at.has(base + last)))) last--;
+    const plan = { end: last + 1, records: [], reach: 0, centered: false };
+    for (const { col, width, parts: all } of laidRow) {
+      const parts = all.filter(({ kind }) => every || kind === 'at');
+      plan.centered ||= parts.some(({ text }) => text === CENTER);
+      let quote = null;
+      if (parts.at(-1)?.text === BACK_QUOTE) {
+        let next = col;
+        while (next < cols && covered(next)) next++;
+        if (next < cols && cells[base + next]) { // else it's written where it is, as at the end of the screen
+          quote = parts.pop().text;
+          plan.end = Math.max(plan.end, next + 1);
+        }
+      }
+      if (!parts.length && !quote) continue;
+      plan.end = Math.max(plan.end, col);
+      plan.reach = Math.max(plan.reach, Math.min(cols, col + width));
+      plan.records.push({ col, pieces: piecesOf(parts), quote });
+    }
+    plan.reach = Math.max(plan.reach, plan.end);
+    if (row === rows - 1 && !plan.reach) plan.end = plan.reach = 1;
+    plans.set(row, plan);
+  }
+  return { at, end, unwritten, plans, skip };
+}
 
 // The file's bytes as they're written, in a Uint8Array that doubles as it fills: an export can be
 // tens of MB, and an array of numbers would take several times that.
@@ -122,19 +203,31 @@ export class CellWriter {
     this.#format.start?.call(undefined, this.#out, this.#info);
   }
 
-  // At level 4 a row's end is told how far its written text reaches and whether a code centers it or broke the line:
-  // the whole row, and no, until codes take cells.
-  lineEnd(row) {
+  // At level 4 a row's end, and the end after the last row, are told the row's facts: how far its written text reaches,
+  // whether a code centers it and whether a code broke the line (the whole row, no and no when not given).
+  #rowInfo(facts) {
+    return this.#format.level >= CODES_LEVEL ? Object.freeze({ ...this.#info, reach: this.#info.cols, centered: false, broken: false, ...facts }) : this.#info;
+  }
+
+  lineEnd(row, facts = {}) {
     this.#atRow(row);
-    const info = this.#format.level >= CODES_LEVEL ? Object.freeze({ ...this.#info, reach: this.#info.cols, centered: false, broken: false }) : this.#info;
-    this.#format.lineEnd.call(undefined, this.#out, info);
+    this.#format.lineEnd.call(undefined, this.#out, this.#rowInfo(facts));
     this.#atRow(row + 1);
     this.forgetColors();
   }
 
-  end(row) {
+  end(row, facts = {}) {
     this.#atRow(row);
-    this.#format.end?.call(undefined, this.#out, this.#info);
+    this.#format.end?.call(undefined, this.#out, this.#rowInfo(facts));
+  }
+
+  // The end with a record at the end of the screen: the last row's line end, then the record (pieces, told the last
+  // row), then end, told the line is broken.
+  endWith(pieces, row, facts) {
+    this.lineEnd(row, facts);
+    this.#atRow(row);
+    this.record(pieces, null);
+    this.end(row, { ...facts, broken: true });
   }
 
   // A code the drawing kept, as the format's code writes it (level 4), checked: { bytes, first }, or null when it isn't
@@ -149,6 +242,44 @@ export class CellWriter {
     if (typeof answer !== 'object' || Object.keys(answer).length !== 2 || typeof first !== 'boolean' || !bytes?.length
       || bytes.length > MOST_CODE_BYTES || !bytes.every(isByte)) throw new FormatError('code');
     return { bytes, first };
+  }
+
+  // A record's pieces written (piecesOf): an @-code's characters, after the colors of colorsOf(its part) when it takes
+  // cells (null: as they are), and a run of other codes through the format's code, told the byte after it (an @-code's
+  // @, else next). Returns whether its last piece wants the colors said in full after it (code's first).
+  record(pieces, next, colorsOf = () => null) {
+    let first = false;
+    pieces.forEach(({ at, text }, k) => {
+      first = false;
+      if (at) {
+        const colors = colorsOf(at);
+        if (colors) this.colors(colors);
+        this.output.pushAll(ascii(at.text));
+        return;
+      }
+      const code = this.code(text, pieces[k + 1]?.at ? 0x40 : next);
+      if (code) this.output.pushAll(code.bytes);
+      first = !!code?.first;
+    });
+    return { first };
+  }
+
+  // A cell's colors alone, in as few codes as say what changed.
+  colors({ fg, bg }) {
+    switch (this.#colorMode) {
+      case 'cga':
+        this.#addCgaBytes(this.sgr, fg, bg, this.#active, this.#utf8 && !this.#format);
+        break;
+      case 'vga':
+        this.#addVgaBytes(this.sgr, fg, bg, this.#active);
+        break;
+      case 'none':
+      case 'count':
+      case 'palette':
+      default:
+        this.#addTrueColorBytes(this.sgr, fg, bg, this.#active);
+        break;
+    }
   }
 
   // After an SGR 0: the next cell says its colors in full.
@@ -175,7 +306,8 @@ export class CellWriter {
   // nothing, unless its lead went out as a space; in CP437 the lead's stand-in is one column, so
   // the trail is a space (its colors are the lead's: no SGR change).
   // text: a code the drawing kept at this cell, written through the format's code after the cell's colors and before
-  // its character, or before the colors when code says first, which are then said in full.
+  // its character, or before the colors when code says first, which are then said in full. A record with @-codes is
+  // written after the colors, piece by piece (record), the colors said in full again when its last piece is first.
   cell(cell, text = null) {
     const { fg, bg } = cell, utf8 = this.#utf8;
     const trail = cell.wide === 'trail';
@@ -183,30 +315,23 @@ export class CellWriter {
     const hidden = fg.hex === bg.hex && (this.#colorMode !== 'vga' || indexOf(fg) === indexOf(bg));
     const char = trail ? (utf8 && !this.#leadAsSpace ? '' : ' ') : hidden ? ' ' : cell.char;
     this.#leadAsSpace = cell.wide === 'lead' && char === ' ';
-    const bytes = this.#bytesOf(char);
-    const code = text === null ? null : this.code(text, bytes.length ? bytes[0] : null);
+    const bytes = this.#bytesOf(char), next = bytes.length ? bytes[0] : null;
+    const pieces = text === null ? [] : piecesOf(recordParts(text) ?? [{ text }]);
+    const code = pieces.length === 1 && !pieces[0].at ? this.code(text, next) : null;
     if (code?.first) {
       this.output.pushAll(code.bytes);
       this.sgr(0);
       this.forgetColors();
     }
-
-    switch (this.#colorMode) {
-      case 'cga':
-        this.#addCgaBytes(this.sgr, fg, bg, this.#active, utf8 && !this.#format);
-        break;
-      case 'vga':
-        this.#addVgaBytes(this.sgr, fg, bg, this.#active);
-        break;
-      case 'none':
-      case 'count':
-      case 'palette':
-      default:
-        this.#addTrueColorBytes(this.sgr, fg, bg, this.#active);
-        break;
-    }
-
+    this.colors({ fg, bg });
     if (code && !code.first) this.output.pushAll(code.bytes);
+    if (pieces.length > 1 || pieces[0]?.at) {
+      if (this.record(pieces, next).first) {
+        this.sgr(0);
+        this.forgetColors();
+        this.colors({ fg, bg });
+      }
+    }
     this.output.pushAll(bytes);
   }
 
@@ -375,50 +500,76 @@ export class AnsiFile {
     return opts.format?.code ? this.#asBytes(opts).unwritten : countAll(opts.codes ?? {});
   }
 
-  // codes: the drawing's kept codes (a place's 'col,row' to its { text }), written by a format that writes codes, each
-  // with the cell at its place (CellWriter.cell), the one at the end of the screen after the last row's cells; one at
-  // no cell isn't written. Returns the bytes, and how many codes were left out.
-  #asBytes({ utf8 = false, colorMode = 'none', iceColors = true, sauce = null, format = null, options = {}, language = 'en', codes = null } = {}) {
+  // codes: the drawing's kept codes (a place's 'col,row' to its { text }), written by a format that writes codes (its
+  // code, level 4), each with the cell at its place (CellWriter.cell), the one at the end of the screen after the last
+  // row's line end; one at no cell isn't written. laid: the store's laidCodes, with @-codes on: a row with an @-code is
+  // written as a board prints it (placedCodes), by a format that writes codes and by Phosphor's own .ans and .utf8ans,
+  // which write its @-codes alone. A row's line end is told how far the row reaches, whether it's centered and whether a
+  // @CRLF@ is its line break (crlfBreaks), and a format's screen leaves out the blank cells at a row's end in a drawing
+  // wider than it. Returns the bytes, and how many codes were left out.
+  #asBytes({ utf8 = false, colorMode = 'none', iceColors = true, sauce = null, format = null, options = {}, language = 'en', codes = null, laid = null } = {}) {
+    const { cols, rows, cells } = this;
     // A viewer that ignores SAUCE wraps at 80 columns, so narrower .ans rows end in CR LF too.
-    const lineFeeds = utf8 || this.cols < 80;
-    const info = { cols: this.cols, rows: this.rows, iceColors, sauce: sauce !== false, options, language };
+    const lineFeeds = utf8 || cols < 80;
+    const info = { cols, rows, iceColors, sauce: sauce !== false, options, language };
     const writer = new CellWriter({ utf8, colorMode, iceColors, format, info });
-    const records = new Map(); // a cell's index -> the text of the record at it
-    let end = null; // the record at the end of the screen
-    if (format?.code) {
-      for (const [key, { text }] of Object.entries(codes ?? {})) {
-        const [col, row] = key.split(',').map(Number), i = row * this.cols + col;
-        if (key === placeKey(0, this.rows)) end = text;
-        else if (/^\d+,\d+$/.test(key) && key === placeKey(col, row) && col < this.cols && row < this.rows && this.cells[i]) records.set(i, text);
-        else writer.unwritten += countCodes(text);
-      }
-    }
+    const writes = format ? !!format.code : !!laid; // codes, or an .ans's @-codes
+    const placed = placedCodes(cols, rows, cells, writes ? codes : null, { laid: writes ? laid : null, every: !!format, screen: format?.screen });
+    writer.unwritten = placed.unwritten;
+    const facts = (y) => {
+      const { end = cols, reach = cols, centered = false } = placed.plans.get(y) ?? {};
+      return { reach, centered, broken: crlfBreaks(laid, y, end, reach, cols) };
+    };
+    // Whether an .ans row ends in CR LF: in a narrow or UTF-8 file, or after a laid row short of the width or centered;
+    // not where a @CRLF@ is its line break.
+    const ansBreaks = (y) => {
+      const { reach, centered, broken } = facts(y);
+      return !broken && (lineFeeds || reach < cols || centered);
+    };
+    const endPieces = placed.end === null ? [] : piecesOf(recordParts(placed.end) ?? (format ? [{ text: placed.end }] : []), !!format);
     if (format) writer.start();
     else writer.sgr(0);
 
-    for (let y = 0; y < this.rows; y++) {
-      for (let x = 0; x < this.cols; x++) {
-        if ((lineFeeds || format) && x === 0 && y > 0) {
-          if (format) writer.lineEnd(y - 1);
-          else {
-            writer.sgr(0);
-            writer.output.push(13, 10);
-            writer.forgetColors();
-          }
+    for (let y = 0; y < rows; y++) {
+      if (y > 0) {
+        if (format) writer.lineEnd(y - 1, facts(y - 1));
+        else if (ansBreaks(y - 1)) {
+          writer.sgr(0);
+          writer.output.pushAll(CRLF);
+          writer.forgetColors();
         }
-        const i = y * this.cols + x;
-        if (this.cells[i]) writer.cell(this.cells[i], records.get(i) ?? null);
       }
+      const base = y * cols, { end = cols, records = [] } = placed.plans.get(y) ?? {};
+      // A laid record at its column, its @-codes that take cells in their first cell's colors, and after an included
+      // file's name (code's first) the colors said in full.
+      const colorsOf = ({ width, text, at }) => (width && text !== CENTER && at < cols ? cells[base + at] ?? null : null);
+      let k = 0, held = null; // the next laid record; a back-quote held for the next cell
+      const laidUpTo = (x) => {
+        for (; k < records.length && records[k].col <= x; k++) {
+          const { pieces, quote } = records[k];
+          if (writer.record(pieces, null, colorsOf).first) { writer.sgr(0); writer.forgetColors(); }
+          held = quote ?? held;
+        }
+      };
+      for (let x = 0; x < cols; x++) {
+        laidUpTo(x);
+        const i = base + x;
+        if (x >= end || placed.skip?.has(i) || !cells[i]) continue;
+        writer.cell(cells[i], held ?? placed.at.get(i) ?? null);
+        held = null;
+      }
+      laidUpTo(cols);
     }
 
     if (format) {
-      if (end !== null) writer.output.pushAll(writer.code(end, null)?.bytes ?? []);
-      writer.end(this.rows - 1);
+      if (endPieces.length) writer.endWith(endPieces, rows - 1, facts(rows - 1));
+      else writer.end(rows - 1, facts(rows - 1));
       const bytes = format.sauce ? this.#appendSauce(writer.output.bytes, sauce, format.sauce === 'ansi' ? 1 : 0) : writer.output.bytes;
       return { bytes, unwritten: writer.unwritten };
     }
     writer.sgr(0);
-    if (utf8) writer.output.push(13, 10);
+    if (utf8 || (endPieces.length && ansBreaks(rows - 1))) writer.output.pushAll(CRLF);
+    writer.record(endPieces, null);
 
     return { bytes: this.#appendSauce(writer.output.bytes, sauce, 1), unwritten: 0 };
   }

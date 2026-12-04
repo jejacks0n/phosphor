@@ -7,6 +7,7 @@ import { readArtFile } from '../../src/lib/ArtFile.js';
 import { readScript } from '../../src/plugins/script.js';
 import { buildCell } from '../../src/lib/Cells.js';
 import { PALETTES } from '../../src/lib/ColorUtils.js';
+import { laidOut } from '../../src/lib/codeLayout.js';
 import { readSauce } from '../../src/lib/Sauce.js';
 import { cleanCodes } from '../../src/lib/codeCheck.js';
 import { MOST_CODES_JSON } from '../../src/lib/codes.js';
@@ -73,10 +74,10 @@ const SYNCHRONET_10 = readScript({ default: (await import('../fixtures/plugins/s
 const readBack = (bytes) => readArtFile(bytes, 'a.msg', undefined, format);
 const unwritten = (cols, rows, cells, codes, write = format.write) => new AnsiFile(cols, rows, cells).unwrittenCodes({ format: write, codes, sauce: false });
 
-test('a kept code is written before its cell\'s character, and the one at the end of the screen after the last row\'s cells', async () => {
+test('a kept code is written before its cell\'s character, and the one at the end of the screen after the last row\'s line end', async () => {
   const cells = [cell('a', 7, 0), cell('b', 7, 0)];
   assert.equal(str(await bytesOf(2, 1, cells, { codes: { '1,0': { text: '^A,' } } })), `${A}N${A}W${A}0a${A},b${A}N\r\n`);
-  assert.equal(str(await bytesOf(2, 1, cells, { codes: { '0,1': { text: '^AP' } } })), `${A}N${A}W${A}0ab${A}P${A}N\r\n`);
+  assert.equal(str(await bytesOf(2, 1, cells, { codes: { '0,1': { text: '^AP' } } })), `${A}N${A}W${A}0ab${A}N\r\n${A}P${A}N`);
   assert.equal(str(await bytesOf(2, 1, cells, { codes: {} })), `${A}N${A}W${A}0ab${A}N\r\n`); // none: as it was
 });
 
@@ -155,25 +156,78 @@ test('a code the format doesn\'t keep is left out and counted, the art as it was
   assert.equal(unwritten(2, 1, cells, codes), 1);
 });
 
-// A format's calls at level 4: a row's end is told how far it reaches and whether a code centers or broke it, and code
-// gets the cells' info with next, the first byte of the character after the code (null at the end), as a plain
-// function. Below level 4 a row's end gets what it always has.
+// A format's calls at level 4: a row's end, and the end after the last row, are told how far the row reaches and
+// whether a code centers or broke it, and code gets the cells' info with next, the first byte of the character after
+// the code (null at the end), as a plain function. A record at the end of the screen goes after the last row's line
+// end, so end is told the line is broken. Below level 4 a row's end and the end get what they always have.
 test('a level 4 format\'s calls are told more than a level 3 one\'s', () => {
-  const seen = { ends: [], codes: [] };
+  const seen = { ends: [], codes: [], last: null };
   const writeOf = (level) => readScript({ default: { formats: [{
     id: 'pip', name: 'Pip', extensions: ['pip'],
     write: {
-      colors: 'cga', text: 'cp437', color() {}, lineEnd(out, info) { seen.ends.push(info); },
+      colors: 'cga', text: 'cp437', color() {}, lineEnd(out, info) { seen.ends.push(info); }, end(out, info) { seen.last = info; },
       ...(level >= 4 && { code(text, info) { seen.codes.push([this, text, info]); return null; } }),
     },
   }] } }, level).formats[0].write;
   const cells = [cell('a', 7, 0), cell('b', 7, 0), cell('☺', 7, 0), cell('d', 7, 0)];
+  const info = { cols: 2, rows: 2, iceColors: true, sauce: false, options: {}, language: 'en' };
   new AnsiFile(2, 2, cells).toBlob({ format: writeOf(3), sauce: false, codes: { '1,0': { text: '^AP' } } });
-  assert.deepEqual(seen.ends, [{ cols: 2, rows: 2, row: 0, iceColors: true, sauce: false, options: {}, language: 'en' }]);
+  assert.deepEqual([seen.ends, seen.last], [[{ ...info, row: 0 }], { ...info, row: 1 }]);
   seen.ends.length = 0;
   new AnsiFile(2, 2, cells).toBlob({ format: writeOf(4), sauce: false, codes: { '1,0': { text: '^AP' }, '0,1': { text: '^A,' }, '0,2': { text: '^AQ' } } });
-  assert.deepEqual(seen.ends, [{ cols: 2, rows: 2, row: 0, iceColors: true, sauce: false, options: {}, language: 'en', reach: 2, centered: false, broken: false }]);
-  assert.ok(seen.ends.every(Object.isFrozen));
-  const info = { cols: 2, rows: 2, iceColors: true, sauce: false, options: {}, language: 'en' };
+  const facts = { reach: 2, centered: false, broken: false };
+  assert.deepEqual(seen.ends, [{ ...info, row: 0, ...facts }, { ...info, row: 1, ...facts }]);
+  assert.deepEqual(seen.last, { ...info, row: 1, ...facts, broken: true });
+  assert.ok([...seen.ends, seen.last].every(Object.isFrozen));
   assert.deepEqual(seen.codes, [[undefined, '^AP', { ...info, row: 0, next: 0x62 }], [undefined, '^A,', { ...info, row: 1, next: 1 }], [undefined, '^AQ', { ...info, row: 1, next: null }]]);
+});
+
+// A menu's @-codes, laid out as the store's laidCodes lays them: each record where it was, and the cells its codes
+// cover left for the board to fill.
+const CGA = Object.fromEntries(PALETTES.cga.map((color) => [color.hex.toLowerCase(), color]));
+const menu = (text) => {
+  const art = readArtFile(Uint8Array.from(text, (c) => c.charCodeAt(0)), 'menu.msg', undefined, format);
+  const cells = art.cells.map((c) => ({ ...c, fg: CGA[c.fg], bg: CGA[c.bg] }));
+  return { ...art, cells, laid: laidOut({ codes: art.codes, values: {}, cols: art.cols, lines: art.rows }) };
+};
+const menuBytes = ({ cols, rows, cells, codes, laid }) => bytesOf(cols, rows, cells, { codes, laid });
+
+// The last row ends through end, told how far it reaches: short of 80 columns, in CR LF.
+test('a value\'s cells are left out, its colors written before it, and the row ends where its art does', async () => {
+  const art = menu('A \x01H\x01C@FileNoun@\x01N menu');
+  assert.equal(str(await menuBytes(art)), `${A}N${A}W${A}0A ${A}H${A}C@FileNoun@${A}N${A}W${A}0 menu${A}N\r\n`);
+  assert.equal(new AnsiFile(art.cols, art.rows, art.cells).unwrittenCodes({ format: format.write, codes: art.codes, laid: art.laid, sauce: false }), 0);
+});
+
+test('a row ending in @CRLF@ has no line end of its own', async () => {
+  const art = menu('A@CRLF@B');
+  assert.equal(str(await menuBytes(art)), `${A}N${A}W${A}0A@CRLF@${A}N${A}W${A}0B${' '.repeat(79)}${A}N${A}/`);
+});
+
+// A board wraps at 80, so a wider drawing's row ends at its last character: in CR LF before column 80, else ^A/. A cell
+// that shows nothing on black is blank, a new canvas's hidden ones too.
+test('wide drawing trims blanks', async () => {
+  const cols = 90, cells = Array.from({ length: cols * 2 }, () => cell(' ', 7, 0));
+  cells[0] = cell('x', 7, 0);
+  cells[84] = cell('y', 7, 0);
+  cells[85] = cell('▓', 0, 0);
+  cells[cols] = cell('z', 7, 0);
+  const bytes = await bytesOf(cols, 2, cells, { sauce: SAUCE });
+  assert.equal(str(bytes.subarray(0, str(bytes).indexOf(`${A}Z`))), `${A}N${A}W${A}0x${' '.repeat(83)}y${A}N${A}/${A}W${A}0z${A}N\r\n`);
+  const art = readArtFile(bytes, 'wide.msg', undefined, format);
+  assert.deepEqual([art.cols, art.rows, art.cells[84].char, art.cells[cols].char], [cols, 2, 'y', 'z']);
+  // Synchronet 1.0, a format with no screen, writes every cell of a row and its line end is told only the width
+  const all = str(await bytesOf(cols, 1, cells.slice(cols), { format: SYNCHRONET_10.write }));
+  assert.equal(all, `${A}N${A}W${A}0z${' '.repeat(cols - 1)}${A}N${A}/`);
+});
+
+// A row trimmed to nothing still ends in a line break, and a last one writes a blank cell, so a reader counts it.
+test('a wide drawing keeps its blank bottom rows', async () => {
+  const cols = 90, blank = () => Array.from({ length: cols * 3 }, () => cell(' ', 7, 0));
+  const cells = blank();
+  cells[0] = cell('x', 7, 0);
+  const art = readArtFile(await bytesOf(cols, 3, cells, { sauce: SAUCE }), 'wide.msg', undefined, format);
+  assert.deepEqual([art.cols, art.rows, art.cells[0].char], [cols, 3, 'x']);
+  const empty = readArtFile(await bytesOf(cols, 3, blank(), { sauce: SAUCE }), 'blank.msg', undefined, format);
+  assert.deepEqual([empty.cols, empty.rows], [cols, 3]);
 });

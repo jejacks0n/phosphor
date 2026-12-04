@@ -152,6 +152,13 @@ describe('laidOut and the caller', () => {
     expect(callerCells(cells, COLS, none)).toBe(cells);
   });
 
+  it('a @CENTER@ leaves the cells it passes as they are', () => {
+    const { cells } = row(`ab${' '.repeat(37)}hi`); // a board's cursor passes over the art before a centered line
+    const laid = laidOut({ codes: { '39,0': { text: '@CENTER@' } }, values: {}, cols: COLS, lines: 1 });
+    expect(laid.covered.has(0)).toBe(true);
+    expect(callerCells(cells, COLS, laid).slice(0, 41)).toEqual(cells.slice(0, 41));
+  });
+
   it('stops', () => {
     // A @FileNoun@ scan@POS:20@|
     const laid = lay([[2, '@FileNoun@'], [11, '@POS:20@']]);

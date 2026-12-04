@@ -106,14 +106,43 @@ export function laidOut({ codes, values, cols, lines }) {
   return { rows, covered };
 }
 
+// The cells a writer leaves out for the board to fill: those the codes cover, but for the art before a @CENTER@ up to
+// its last cell that isn't blank (blank(cell)), which a board's cursor passes over and leaves showing.
+export function leftOut({ rows, covered }, cells, cols, blank) {
+  let out = covered;
+  for (const [row, laid] of rows) {
+    for (const { parts } of laid) {
+      for (const { text, at, width } of parts) {
+        if (text !== CENTER) continue;
+        let last = Math.min(at + width, cols) - 1;
+        while (last >= at && blank(cells[row * cols + last])) last--;
+        if (last >= at && out === covered) out = new Set(covered);
+        for (let c = at; c <= last; c++) out.delete(row * cols + c);
+      }
+    }
+  }
+  return out;
+}
+
+const endsInCrlf = (laid) => laid?.parts.at(-1)?.text === '@CRLF@';
+
+// Whether a @CRLF@ is a row's line break, so a writer writes none of its own: the row's last record ends in one with
+// nothing written after it (end: where its written cells end), or the row reaches the width (reach), where a board has
+// wrapped, and the next row's record at its first column ends in one, as a reader keys a @CRLF@ there.
+export function crlfBreaks(laid, row, end, reach, cols) {
+  const last = laid?.rows.get(row)?.at(-1), next = laid?.rows.get(row + 1)?.[0];
+  return (endsInCrlf(last) && end <= last.col) || (reach >= cols && next?.col === 0 && endsInCrlf(next));
+}
+
 // A copy of the cells with what the caller sees in each code's cells, in the colors of its first cell; the array itself
-// when no code covers a cell.
+// when no code covers a cell. A @CENTER@ prints nothing, so the cells it passes are as they are.
 export function callerCells(cells, cols, { rows, covered }) {
   if (!covered.size) return cells;
   const out = cells.slice();
   for (const [row, laid] of rows) {
     for (const { parts } of laid) {
-      for (const { at, width, shows } of parts) {
+      for (const { text, at, width, shows } of parts) {
+        if (text === CENTER) continue;
         const first = cells[row * cols + at];
         for (let c = at; c < Math.min(at + width, cols); c++) {
           const i = row * cols + c;

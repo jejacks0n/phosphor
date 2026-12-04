@@ -309,7 +309,7 @@ JavaScript's `Intl.PluralRules` and `Intl.ListFormat` do plurals and lists.
 the `checkerboard` slot, which came in at level 2, a script's `formats`, the manifest's `opens` and [words by
 language](#words-by-language), which came in at level 3, and what a format has for codes a drawing keeps (the terminal's
 `keep`, `read.measure`, `end`'s `waits`, `write.code`, `write.screen`, and `reach`, `centered` and `broken` in
-`lineEnd`'s `info`), which came in at level 4. When a later Phosphor adds something a plugin can use (a field in the
+`lineEnd`'s and `end`'s `info`), which came in at level 4. When a later Phosphor adds something a plugin can use (a field in the
 manifest, a color slot, a new kind of option, a call a script is handed), the level goes up by one, and this page says
 which level each thing came in at. Name the lowest level that has everything your plugin uses:
 
@@ -321,7 +321,7 @@ which level each thing came in at. Name the lowest level that has everything you
   Words by language below level 3 are refused at their field.
 - A format of a plugin that names a level below 4 is refused at `read.measure`, `write.code` or `write.screen`, as any
   field Phosphor doesn't know is. Its `end` answering `waits` is a failure, its terminal has no `keep`, and its
-  `lineEnd`'s `info` has no `reach`, `centered` or `broken`: it reads and writes as it did at level 3.
+  `lineEnd`'s and `end`'s `info` have no `reach`, `centered` or `broken`: it reads and writes as it did at level 3.
 - A field Phosphor doesn't know refuses the plugin at any level, in the manifest and in the script, naming it. So a
   misspelled field is told, not ignored, and something from a newer level can't be used under an older number.
 
@@ -1088,7 +1088,7 @@ passes.
 | `start`, `color`, `lineEnd`, `end` | What it writes between the cells. | `color` and `lineEnd` are required. |
 | `notes(drawing)` | Notes the Export dialog shows when the format is picked. | Optional. |
 | `code(text, info)` | How a code the drawing kept is written. | Optional; level 4. |
-| `screen` | The width of the screen its files are shown on, in columns. | Optional; level 4. A whole number, 1 to 300. |
+| `screen` | The width of the screen its files are shown on, in columns: in a drawing wider than it, each row ends at its last cell that shows something (below). | Optional; level 4. A whole number, 1 to 300. |
 | `options` | What the person can set in the Export dialog. | Up to 12, `checkbox` or `choice` only ([Options](#options)), under `write.options`. Not kept. |
 
 Phosphor writes the cells. For each, in order:
@@ -1100,7 +1100,9 @@ Phosphor writes the cells. For each, in order:
 3. `lineEnd(out, info)` between rows. After it, the next row states its colors in full. `info.row` is the row just
    finished.
 4. `end(out, info)`, after the last row. Its `info.row` is the last row, and a format that ends every row with a
-   `lineEnd` (Ctrl-A does) calls its own. Then, when the format has `sauce` and **Include SAUCE** is on, Phosphor's SAUCE
+   `lineEnd` (Ctrl-A does) calls its own, so at level 4 its `info` has the last row's `reach`, `centered` and `broken`
+   too. With a record at the end of the screen, Phosphor calls `lineEnd` for the last row itself, writes the record, and
+   then `end`, whose `broken` is `true`. Then, when the format has `sauce` and **Include SAUCE** is on, Phosphor's SAUCE
    record: DataType 1, the file type `sauce` names, the width, height, iCE flag and font as an `.ans`'s. Ctrl-A's `end`
    writes `^AZ` when `info.sauce` is true, so a board that doesn't know SAUCE stops before the record.
 
@@ -1110,22 +1112,32 @@ helpers (Ctrl-A's `end` calls its `lineEnd` that way). `out` takes bytes: `out.b
 size, the row (0 for `start`, the row being written for `color`), whether iCE colors are on, whether SAUCE is being
 written, the person's values for `options` by id, and the language. At level 4, `lineEnd`'s `info` also has `reach`, the
 columns the row's written text reaches, `centered`, whether a code centers the row (`@CENTER@`), and `broken`, whether a
-code already broke the line (`@CRLF@`).
+code already broke the line (`@CRLF@`). A row's written text is all of it, `reach` the width, but for a row of a
+drawing wider than the format's `screen`, and a row Phosphor lays out for its @-codes (below): such a row leaves out the
+cells at its end that show nothing on black, a space or a cell whose colors match (a last row with nothing else keeps
+one, so a reader counts the row), and reaches as far as its last cell written or code laid. Ctrl-A ends a row with
+nothing more when `broken`, CR LF when `reach` is under 80 or the row is `centered`, else `^A/`.
 
 `code(text, info)` (level 4) writes the codes a drawing kept. Phosphor calls it for each record, with the cell at its
 place: after the cell's colors and before its character, and the record at the end of the screen after the last row's
-cells, before `end`. A record at no cell isn't written. It gets the record's `text`, as `keep` wrote it (`^AP`), and
+line end, before `end`. A record at no cell isn't written. It gets the record's `text`, as `keep` wrote it (`^AP`), and
 `info`, the cells' (its `row` the record's, and for the record at the end of the screen the last row, `rows - 1`), with
 `next`, the first byte of its cell's character, the one a board prints after the code: that byte even when `first` is
 true, with the colors' bytes between, and `null` at the end of the screen and for a wide character's trail in UTF-8,
-which writes nothing. It answers `{ bytes, first }`: `bytes`, 1 to 4096 whole numbers 0 to 255, what the file holds
-for it; and `first`, `true` to write them before the cell's colors, which are then written in full after them, or
-`false` for after. Or `null`, and the record isn't written. It writes nothing itself, and anything else is a failure. The
-Export dialog counts the codes left out: those of a record `code` answers `null` for or at no cell, and all of them in
-a format without `code`. Ctrl-A writes a record's caret text as its bytes, before the colors when its last code is an
-included file (whose name runs to the next control byte), leaves out a back-quote last before a control byte or at the
-end (where it would be home), and answers `null` for a record with a code its reader doesn't keep (`^A1`, a
-background color).
+which writes nothing. It answers `{ bytes, first }`: `bytes`, 1 to 4096 whole numbers 0 to 255, what the file holds for
+it; and `first`, `true` to write them before the cell's colors, which are then written in full after them, or `false`
+for after. Or `null`, and the record isn't written. It writes nothing itself, and anything else is a failure. A record's
+Synchronet @-codes (`@ALIAS@`) are Phosphor's, which it lays out ([Opening ANSI and Text
+Files](layers.md#opening-ansi-and-text-files)): it writes each as its own characters, and calls `code` for each run of
+the record's other codes between them, `next` then an @-code's `@`. Given the drawing's @-codes laid out (with @-codes
+on), a row with one is written as a board prints it: each record at its laid column, an @-code that takes cells after
+its first cell's colors, so the board prints its value in them, the cells its codes take left out for the board to fill,
+and a back-quote last (`^A\``, a hot spot) with the next cell written, whose character it marks; `next` after a run
+there is `null`. A placeholder is never written. The Export dialog counts the codes left out: those of a record `code`
+answers `null` for or at no cell, and all of them in a format without `code`. Ctrl-A writes a record's caret text as its
+bytes, before the colors when its last code is an included file (whose name runs to the next control byte), leaves out a
+back-quote last before a control byte or at the end (where it would be home), and answers `null` for a record with a
+code its reader doesn't keep (`^A1`, a background color).
 
 Each character is written by `text`:
 

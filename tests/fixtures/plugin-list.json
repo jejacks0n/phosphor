@@ -355,7 +355,7 @@
           "en": "Synchronet",
           "fr": "Synchronet"
         },
-        "version": "1.1.0",
+        "version": "1.2.0",
         "author": "Phosphor",
         "description": {
           "en": "Synchronet Ctrl-A: opens a Synchronet board's own screens, .msg and .asc, with their colors, and exports the cells in CP437 and the 16 CGA colors, written with the Ctrl-A codes a Synchronet board's screens use, as a .msg or an .asc.",
@@ -371,8 +371,8 @@
         ],
         "themes": []
       },
-      "manifestHash": "899332179f307c1cf1a5371d6135acaca3e1e857349419fd9da13aba67c3f873",
-      "scriptHash": "70e310b14926f3aec5e0403e73f7545bffed46cec2dd561ed4d9695b2034f19e"
+      "manifestHash": "02122a9dec55710c70983c213e198c3941a7a25ff7df02704b66d376e1365cf9",
+      "scriptHash": "386208a01e6212fb0f3f7bcf9cbd840c5b0dc3f958d2168c9777a65106bdd55f"
     },
     {
       "official": false,

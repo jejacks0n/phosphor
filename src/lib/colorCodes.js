@@ -2,6 +2,7 @@
 // to the art. Pipe numbers are DOS order; a cell's colors (fg.c, bg.c) are ANSI order, and ANSI_OF_DOS turns either into
 // the other.
 import { PIPE_COLOR, isPipeColors, placeKey } from './codes.js';
+import { crlfBreaks, leftOut } from './codeLayout.js';
 import { showsChar } from './Cells.js';
 import { ANSI_OF_DOS } from './XBinFile.js';
 
@@ -90,11 +91,9 @@ const meets = (colors, needs) => !needs || (colors.bg === needs.bg && (needs.fg 
 
 // The first column of a row's tail: after its last cell that shows a character or has a background other than black.
 // A file's short row never wrote those cells. cols when the row has none.
+const isContent = (cell) => cell && ((showsChar(cell) && cell.char !== ' ') || pipeOf(cell.bg) !== 0);
 export function rowTail(cells, cols, row) {
-  for (let col = cols - 1; col >= 0; col--) {
-    const cell = cells[row * cols + col];
-    if (cell && ((showsChar(cell) && cell.char !== ' ') || pipeOf(cell.bg) !== 0)) return col + 1;
-  }
+  for (let col = cols - 1; col >= 0; col--) if (isContent(cells[row * cols + col])) return col + 1;
   return 0;
 }
 
@@ -129,19 +128,28 @@ export function caughtUp(map, cells, cols, lines) {
 
 // A plain-text export's rows: each row's characters up to its tail, a chip's text before the cell it comes before, then
 // the chips in the tail. A character is written as selectionText writes it: a cell that shows nothing is a space, and a
-// wide character's trail adds nothing. end is the end of the screen's chip, or ''.
-export function pipeRows(cells, cols, lines, chips) {
+// wide character's trail adds nothing. end is the end of the screen's chip, or ''. laid (with @-codes on): each
+// record's @-codes before the cell at its laid column, after a chip there, the row written up to it, and the cells
+// they cover left out for the board to fill (the art a @CENTER@ passes over aside, leftOut); a row whose line break is
+// a @CRLF@ (crlfBreaks) runs on into the next.
+export function pipeRows(cells, cols, lines, chips, laid = null) {
   const at = new Map(chips.map(({ col, row, text }) => [placeKey(col, row), text]));
-  const rows = [];
+  const rows = [], skip = laid && leftOut(laid, cells, cols, (cell) => !isContent(cell));
+  let carried = '';
   for (let row = 0; row < lines; row++) {
-    const tail = rowTail(cells, cols, row);
-    let line = '';
+    const records = (laid?.rows.get(row) ?? []).map(({ col, width, parts }) => [col, parts.filter(({ kind }) => kind === 'at').map(({ text }) => text).join(''), width]).filter(([, text]) => text);
+    const tail = Math.max(rowTail(cells, cols, row), ...records.map(([col]) => col));
+    let line = '', k = 0;
     for (let col = 0; col < cols; col++) {
       line += at.get(placeKey(col, row)) ?? '';
+      for (; k < records.length && records[k][0] <= col; k++) line += records[k][1];
       const cell = cells[row * cols + col];
-      if (col < tail && cell?.wide !== 'trail') line += cell && showsChar(cell) ? cell.char : ' ';
+      if (col < tail && !skip?.has(row * cols + col) && cell?.wide !== 'trail') line += cell && showsChar(cell) ? cell.char : ' ';
     }
-    rows.push(line);
+    for (; k < records.length; k++) line += records[k][1];
+    const reach = Math.max(tail, ...records.map(([col, , width]) => Math.min(cols, col + width)));
+    if (row < lines - 1 && crlfBreaks(laid, row, tail, reach, cols)) carried += line;
+    else { rows.push(carried + line); carried = ''; }
   }
   return { rows, end: at.get(placeKey(0, lines)) ?? '' };
 }
