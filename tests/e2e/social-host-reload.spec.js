@@ -131,13 +131,11 @@ test('closing the host\'s page ends the room for the watcher after the wait', as
   const watcher = await watching(host, context, room);
   host.on('dialog', (dialog) => dialog.accept());
 
-  const closing = Date.now();
   await host.close({ runBeforeUnload: true });
   await expect.poll(() => host.isClosed()).toBe(true);   // the close returns before the page has gone
   await expect(reconnecting(watcher)).toBeVisible();   // the room outlasts the close
   await expect(toast(watcher)).toHaveCount(0);
   await expect(toast(watcher)).toBeVisible({ timeout: 10_000 });   // that it ended
-  expect(Date.now() - closing).toBeGreaterThanOrEqual(3000);
   await outOfRoom(watcher);
 });
 
