@@ -32,18 +32,18 @@ jobs:
       - run: npm run test:unit
       - run: npm run build
 
-  # The browser tests were four of the test job's five minutes, so they run in two shards beside it, each about as
-  # long as an end-to-end shard (a third would wait on those). Vitest's own --shard deals the files out by a hash of
-  # their paths: not evenly (one half had 58% of the time when this was written), and still under an end-to-end
-  # shard. On the runner and not in Playwright's image, whose fallback fonts draw some characters wider than their
-  # cells.
+  # The browser tests were four of the test job's five minutes, so they run in shards beside it. Three, since the
+  # end-to-end shards came down to about four minutes and two browser shards took six, the slowest jobs of the run.
+  # Vitest's own --shard deals the files out by a hash of their paths: not evenly (one half had 58% of the time when
+  # there were two). On the runner and not in Playwright's image, whose fallback fonts draw some characters wider than
+  # their cells.
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
-      fail-fast: false # one shard's failure still shows the other's
+      fail-fast: false # one shard's failure still shows the others'
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -54,7 +54,7 @@ jobs:
           cache: npm
       - run: npm ci
       - uses: ./.github/actions/chromium
-      - run: npm run test:browser -- --shard=${{ matrix.shard }}/2
+      - run: npm run test:browser -- --shard=${{ matrix.shard }}/3
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
