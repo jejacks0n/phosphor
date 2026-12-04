@@ -71,6 +71,7 @@ export const useWorkspaceStore = defineStore('workspace', {
     textCursor: null,      // { col, row } of the Text tool's cursor
     lastTextCursor: null,  // where it was when Escape put it away: choosing Edit Mode puts it back there if it's in view
     placedCursor: null,    // the cursor a click or choosing Edit Mode placed: the view doesn't follow it there (AnsiEditor)
+    softKeyboard: false,   // a touch screen's own keyboard is asked for (the F-key strip's Keyboard button: useTextTool's toggleKeyboard)
     selectFromText: false, // the Select tool took over from Edit Mode (a drag, Shift+arrows): setting the selection down goes back
     paletteLayerOpen: false, // the character palette layer has the keyboard
     paletteLayerPage: 'palettes', // the palette layer's page: 'palettes' | 'fonts'

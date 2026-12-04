@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch, onMounted } from 'vue';
+import { computed, ref, watch, watchEffect, onMounted } from 'vue';
 import { useEventListener, useMediaQuery } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
 import { useProjectStore } from '@/store/ProjectStore';
@@ -86,6 +86,28 @@ useEventListener(viewport, PRESS, (e) => {
   // A finger's press ends with its last touch (its pointerup comes first); a pen's or a mouse's with the pointer's.
   if (e.type.startsWith('touch') ? (e.type === 'touchend' || e.type === 'touchcancel') && !e.touches.length : (e.type === 'pointerup' || e.type === 'pointercancel') && e.pointerType !== 'touch') shutting = false;
 }, { capture: true, passive: false });
+
+// A touch screen's own keyboard covers the bottom of the page without the layout shrinking (the visual viewport does),
+// and the browser pans the page up to show the field it's typing in. While it's open, the page is as tall as what's
+// left above it and starts where the pan put the top of the screen (App.vue, and a phone's workspace below), so the
+// art and its cursor stay in sight (AnsiEditor brings the cursor back into the smaller view).
+watchEffect((onCleanup) => {
+  const seen = window.visualViewport, root = document.documentElement.style;
+  if (!workspace.softKeyboard || !seen) return;
+  const fit = () => {
+    root.setProperty('--seen-height', `${seen.height}px`);
+    root.setProperty('--seen-top', `${seen.offsetTop}px`);
+  };
+  fit();
+  seen.addEventListener('resize', fit);
+  seen.addEventListener('scroll', fit);
+  onCleanup(() => {
+    seen.removeEventListener('resize', fit);
+    seen.removeEventListener('scroll', fit);
+    root.removeProperty('--seen-height');
+    root.removeProperty('--seen-top');
+  });
+});
 const plugins = usePluginStore();
 // What the open picker offers: a plugin's format adds its extensions while it's on.
 const extensions = computed(() => ['.svg', PROJECT_EXTENSION, OLD_PROJECT_EXTENSION, ...knownExtensions(plugins).map((e) => `.${e}`)]);
@@ -372,8 +394,8 @@ div.viewport {
   section.edit-workspace {
     position: fixed;
     width: 100vw;
-    height: 100dvh;
-    top: 0;
+    height: var(--seen-height, 100dvh);
+    top: var(--seen-top, 0px);
     left: 0;
     border: 0;
     border-radius: 0;

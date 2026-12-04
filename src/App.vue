@@ -193,7 +193,8 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
 main {
   display: flex;
   flex-direction: row;
-  height: 100svh;
+  height: var(--seen-height, 100svh); /* a touch screen's keyboard open: what it leaves (EditWorkspace) */
+  margin-top: var(--seen-top, 0px);
   width: 100%;
   gap: 2px;
   padding: 8px;

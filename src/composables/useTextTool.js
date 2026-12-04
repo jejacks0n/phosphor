@@ -99,6 +99,23 @@ export const typingNow = (workspace) => workspace.editorTab === 'output' && work
 // let a key through (Alt+←, the browser's Back) can take it when typing won't.
 export const typingTakesKeys = (workspace) => typingNow(workspace) && !workspace.paletteLayerOpen && !editableFocus();
 
+// A touch screen's own keyboard, from the F-key strip's Keyboard button, on or off. A phone opens it only for a field
+// focused in the tap itself, so the textarea is focused here, not later by useTextTool's watch; blurred first, since a
+// field that already has the focus doesn't read its inputmode again. Off, inputmode none (AnsiEditor) keeps it shut
+// while the textarea has the focus, for a keyboard that's plugged in. No cursor (Escape put it away): Edit Mode's. The
+// palette layer, which has the keys while it's open, closes.
+export function toggleKeyboard(workspace) {
+  const on = !workspace.softKeyboard;
+  if (on && !workspace.textCursor) workspace.setActiveTool('text');
+  if (on) workspace.paletteLayerOpen = false;
+  const el = document.querySelector('[data-text-input]');
+  el?.blur();
+  workspace.softKeyboard = on;
+  if (!on || !el) return;
+  el.inputMode = 'text';
+  el.focus({ preventScroll: true });
+}
+
 export function useTextTool(project, workspace, textInput) {
   const palettes = usePaletteStore();
 
@@ -177,8 +194,15 @@ export function useTextTool(project, workspace, textInput) {
   // Typing's undo is the document's, not the field's. The browser's undo is one list for the whole page, so a
   // Cmd+Z in another field (the save dialog's name) would otherwise come here once that field has none left,
   // and take the focus out of it.
+  // A touch screen's keyboard may send Backspace and Enter as edits of the field, with no key a keydown could read
+  // (Android's): they do what the keys do. A key the keydown took never gets here.
+  const EDITS = { deleteContentBackward: 'backspace', insertLineBreak: 'newline', insertParagraph: 'newline' };
   const onBeforeInput = (event) => {
     if (event.inputType === 'historyUndo' || event.inputType === 'historyRedo') event.preventDefault();
+    const type = EDITS[event.inputType];
+    if (!type || event.isComposing || !inUse()) return;
+    event.preventDefault();
+    apply({ type });
   };
   const onCompositionEnd = (event) => {
     if (event.data) typeLines(project, workspace, event.data);
@@ -195,6 +219,7 @@ export function useTextTool(project, workspace, textInput) {
     const el = textInput?.value;
     if (!el) return;
     if (!inUse()) {
+      workspace.softKeyboard = false; // another tool or tab, the palette layer: the keyboard shuts
       if (document.activeElement === el) el.blur();
     } else if (document.activeElement !== el && !editableFocus() && (byPointer || document.activeElement?.dataset?.walk === undefined)) {
       el.focus({ preventScroll: true });
@@ -208,11 +233,15 @@ export function useTextTool(project, workspace, textInput) {
   let byPointer = false; // the last press was a pointer's, not a key's (onChange)
   const onPointerDown = () => { pointerDown = byPointer = true; };
   const onPointerUp = () => setTimeout(() => { pointerDown = false; });
+  // A touch screen's keyboard goes with the focus given up for good: to a field or a dialog, or with no press at all
+  // (the keyboard's own Done, Tab). A press on a button only borrows it (Android's buttons take the focus).
   const onFocusOut = () => {
-    if (!pointerDown) return;
+    if (!pointerDown) return void (workspace.softKeyboard = false);
     setTimeout(() => {
       const el = textInput?.value;
-      if (el && inUse() && document.activeElement !== el && !editableFocus()) el.focus({ preventScroll: true });
+      if (!el || document.activeElement === el) return;
+      if (inUse() && !editableFocus()) el.focus({ preventScroll: true });
+      else workspace.softKeyboard = false;
     });
   };
 
@@ -238,6 +267,7 @@ export function useTextTool(project, workspace, textInput) {
     textInput?.value?.addEventListener('focusout', onFocusOut);
   });
   onBeforeUnmount(() => {
+    workspace.softKeyboard = false; // PIXEL, SAUCE, SOCIAL: the textarea goes, and the keyboard with it
     window.removeEventListener('keydown', onKeyDown);
     window.removeEventListener('keydown', onAnyKey, true);
     document.removeEventListener('change', onChange, true);

@@ -1,7 +1,11 @@
 // Typing at the Text tool's cursor (useTextTool's typeAtCursor and typeText): what fits on the grid,
 // and how runs of typing and pastes become undo steps.
 import { test, expect } from 'vitest';
-import { createTestApp, loadImage } from '../support/app.js';
+import { createApp, h, nextTick } from 'vue';
+import { i18n } from '@/i18n';
+import { createTestApp, loadImage, settle, frames } from '../support/app.js';
+import AnsiEditor from '@/components/AnsiEditor.vue';
+import PaletteStrip from '@/components/PaletteStrip.vue';
 import { typeText, typeAtCursor } from '@/composables/useTextTool';
 import text from '@/tools/text';
 import { cellIndex } from '@/lib/Cells';
@@ -9,11 +13,11 @@ import { cellIndex } from '@/lib/Cells';
 const COLS = 20, ROWS = 20; // 10 character rows
 
 async function blank() {
-  const { project, workspace } = await createTestApp();
+  const { project, workspace, pinia } = await createTestApp();
   await loadImage(project, '/tests/fixtures/images/gradient.png', { cols: COLS, rows: ROWS });
   workspace.editFgColor = '#ffffff';
   workspace.editBgColor = '#000000';
-  return { project, workspace };
+  return { project, workspace, pinia };
 }
 
 // Row r's edit cells as characters, '.' where there's none.
@@ -187,4 +191,61 @@ test('undo puts the cursor back where the undone typing started', async () => {
   project.undo();
   expect(edited(project, 1).slice(2, 7)).toBe('.....');
   expect(workspace.textCursor).toEqual({ col: 2, row: 1 });
+});
+
+// A touch screen's own keyboard: the F-key strip's Keyboard button focuses the ANSI view's textarea in its own click
+// (a phone opens the keyboard for nothing later), and that keyboard's Backspace and Enter, which may come as edits of the
+// field with no key to read, do the keys' work. A press on the art keeps it; another tool shuts it.
+test('the Keyboard button opens a touch screen\'s keyboard on the cursor; its Backspace and Enter type, a press on the art keeps it', async () => {
+  const { project, workspace, pinia } = await blank();
+  workspace.editorTab = 'output';
+  const host = Object.assign(document.createElement('div'), { style: 'position: fixed; left: 0; top: 0; width: 400px; height: 400px; display: flex; flex-direction: column' });
+  document.body.append(host);
+  const app = createApp({ setup: () => () => [h(PaletteStrip), h(AnsiEditor)] }).use(pinia).use(i18n);
+  app.mount(host);
+  try {
+    await settle(project);
+    await frames(2);
+    workspace.setActiveTool('text');
+    workspace.textCursor = { col: 2, row: 1 };
+    const field = host.querySelector('[data-text-input]'), button = host.querySelector('[data-keyboard-toggle]');
+    button.click();
+    expect(workspace.softKeyboard).toBe(true);
+    expect(document.activeElement).toBe(field); // in the click, not after it
+    expect(field.inputMode).toBe('text');
+    await nextTick();
+    expect(button.getAttribute('aria-pressed')).toBe('true');
+
+    field.dispatchEvent(new InputEvent('input', { inputType: 'insertText', data: 'A', bubbles: true }));
+    expect(edited(project, 1).slice(2, 3)).toBe('A');
+    const edit = (inputType) => {
+      const e = new InputEvent('beforeinput', { inputType, bubbles: true, cancelable: true });
+      field.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    expect(edit('deleteContentBackward')).toBe(true);
+    expect(workspace.textCursor).toEqual({ col: 2, row: 1 });
+    expect(edited(project, 1).slice(2, 3)).not.toBe('A');
+    expect(edit('insertLineBreak')).toBe(true);
+    expect(workspace.textCursor).toEqual({ col: 0, row: 2 });
+
+    const art = host.querySelector('article').getBoundingClientRect();
+    host.querySelector('article').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerType: 'mouse', button: 0, clientX: art.left + 5, clientY: art.top + 5 }));
+    expect(document.activeElement).toBe(field);
+    window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientX: art.left + 5, clientY: art.top + 5 }));
+
+    workspace.setActiveTool('brush');
+    await new Promise((resolve) => setTimeout(resolve, 10)); // past typing's watch
+    expect(workspace.softKeyboard).toBe(false);
+    expect(document.activeElement).not.toBe(field);
+
+    workspace.setActiveTool('text');
+    button.click();
+    expect(workspace.softKeyboard).toBe(true);
+    app.unmount(); // another tab: the view goes, and the keyboard with it
+    expect(workspace.softKeyboard).toBe(false);
+  } finally {
+    if (app._instance) app.unmount();
+    host.remove();
+  }
 });

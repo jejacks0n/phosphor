@@ -230,12 +230,15 @@ export function useEditorInteractions(options) {
     if (event.type === 'mousedown' && Date.now() - _lastInteractionTime < 50) return;
     if (event.type === 'pointerdown') _lastInteractionTime = Date.now();
 
-    if (document.activeElement && typeof document.activeElement.blur === 'function') {
+    // Not the Text tool's textarea while a touch screen's keyboard is open: the keyboard would shut with every tap that
+    // moves the cursor, and only a tap can open it again (useTextTool's toggleKeyboard).
+    const keepKeyboard = workspaceStore?.softKeyboard && document.activeElement?.matches?.('[data-text-input]');
+    if (!keepKeyboard && document.activeElement && typeof document.activeElement.blur === 'function') {
       document.activeElement.blur();
     }
 
     // Explicitly focus the container if it's focusable (helps Safari/keyboard sync)
-    if (event.currentTarget && typeof event.currentTarget.focus === 'function') {
+    if (!keepKeyboard && event.currentTarget && typeof event.currentTarget.focus === 'function') {
       event.currentTarget.focus();
     }
 

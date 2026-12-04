@@ -8,6 +8,10 @@ under Unreleased.
 
 ### Added
 
+- Edit Mode on a phone or tablet has a keyboard button at the left of the F-key strip: it opens the screen's own
+  keyboard to type at the cursor, and closes it again. Tapping the art moves the cursor with the keyboard still up,
+  its return and delete keys do what Enter and Backspace do, and the page shrinks to what the keyboard leaves showing,
+  with the cursor kept in view. Another tool or tab closes it.
 - The official Synchronet plugin, in the Marketplace, opens and exports Synchronet Ctrl-A files, the `.msg` and `.asc`
   screens of a Synchronet board. They open with their colors, through the same choices an `.ans` gets; codes a drawing
   can't keep (pauses, delays, dates and times, access codes, hot spots, included files, the board's own colors and any

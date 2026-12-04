@@ -901,7 +901,8 @@
       "prevAria": "Previous palette",
       "palettes": "Character palettes",
       "nextTitle": "Next palette ({key})",
-      "nextAria": "Next palette"
+      "nextAria": "Next palette",
+      "keyboard": "Keyboard"
     },
     "layer": {
       "dialogAria": "Character palettes",
