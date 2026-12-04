@@ -435,13 +435,14 @@ div.viewport {
     box-shadow: 0 4px 12px color-mix(in srgb, var(--shadow) 40%, transparent);
   }
 
-  /* The settings drawer open: the workspace shifts over and shrinks a little, a card with the screen's own corners. No
-     browser says how round a screen's corners are, so --screen-radius is a guess (a recent iPhone's); the shrink would
-     shrink it too, so it's set that much larger. */
+  /* The settings drawer open: the workspace shifts over and shrinks a little, a card with the screen's own corners,
+     tilted on its left edge with its right side toward you. No browser says how round a screen's corners are, so
+     --screen-radius is a guess (a recent iPhone's); the shrink would shrink it too, so it's set that much larger. */
   section.edit-workspace.settings-open {
-    --shrink: 0.9;
+    --shrink: 0.94;
+    --tilt: -12deg;
     --screen-radius: 48px;
-    transform: translateX(260px) scale(var(--shrink));
+    transform: perspective(800px) translateX(260px) scale(var(--shrink)) rotateY(var(--tilt));
     border-radius: calc(var(--screen-radius) / var(--shrink));
     box-shadow: 0 0 40px color-mix(in srgb, var(--shadow) 50%, transparent);
   }
