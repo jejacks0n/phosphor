@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { useProjectStore } from '@/store/ProjectStore';
 import { useWorkspaceStore } from '@/store/WorkspaceStore';
 import { useTextTool } from '@/composables/useTextTool';
+import { useMediaQuery } from '@vueuse/core';
 import { render as renderText } from '@/lib/TextRenderer';
 import { getContext, calcMetrics } from '@/lib/AnsiRuntime';
 import { charRowsOf } from '@/lib/Cells';
@@ -281,12 +282,21 @@ const follow = (at, size, dir, scroll, view, inset, margin) => {
 };
 const cursorRef = useTemplateRef('cursor');
 watch(() => workspaceStore.textCursor, (cursor, old) => {
+  if (cursor && workspaceStore.activeTool === 'text' && cursor !== workspaceStore.placedCursor) followCursor(cursor, old);
+}, { flush: 'post' });
+const followCursor = (cursor, old) => {
   const el = cursorRef.value, v = viewportEl;
-  if (!cursor || !el || !v || workspaceStore.activeTool !== 'text' || cursor === workspaceStore.placedCursor) return;
+  if (!el || !v) return;
   const c = el.getBoundingClientRect(), r = v.getBoundingClientRect(), inset = workspaceStore.rulers ? RULERS : { x: 0, y: 0 };
   v.scrollLeft = follow(c.left - r.left - v.clientLeft + v.scrollLeft, c.width, Math.sign(cursor.col - (old?.col ?? cursor.col)), v.scrollLeft, v.clientWidth, inset.x, MARGIN.x);
   v.scrollTop = follow(c.top - r.top - v.clientTop + v.scrollTop, c.height, Math.sign(cursor.row - (old?.row ?? cursor.row)), v.scrollTop, v.clientHeight, inset.y, MARGIN.y);
-}, { flush: 'post' });
+};
+// A touch screen's keyboard, opening, shrinks the view (EditWorkspace): a cursor it covered comes back into view.
+const touch = useMediaQuery('(pointer: coarse)');
+const keepCursor = () => {
+  const cursor = workspaceStore.textCursor;
+  if (workspaceStore.softKeyboard && cursor) followCursor(cursor, cursor);
+};
 
 // The selection: marching ants, offset while it's being dragged. Its actions are on the options row.
 const selectionBox = computed(() => {
@@ -377,7 +387,7 @@ onMounted(() => {
   viewportEl?.addEventListener('scroll', publishOrigin, { passive: true });
   viewportEl?.addEventListener('scroll', drawInView, { passive: true });
   window.addEventListener('resize', publishOrigin);
-  resizeObserver = new ResizeObserver(drawInView);
+  resizeObserver = new ResizeObserver(() => { drawInView(); keepCursor(); });
   if (viewportEl) resizeObserver.observe(viewportEl);
   if (sizerRef.value) resizeObserver.observe(sizerRef.value);
   publishOrigin();
@@ -428,7 +438,9 @@ onBeforeUnmount(() => {
           :style="textInputStyle"
           autocomplete="off"
           autocapitalize="off"
+          autocorrect="off"
           spellcheck="false"
+          :inputmode="workspaceStore.softKeyboard ? 'text' : touch ? 'none' : null"
           :aria-label="t('tools.text.canvasInputAria')"
       ></textarea>
       <WandOverlay v-if="wand && props.view === 'output'" :wand="wand" :unit="cellUnit" :display="displayRef" :tint="workspaceStore.activeTool === 'wand'"/>

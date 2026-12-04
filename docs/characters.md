@@ -303,6 +303,7 @@ While you draw in someone's room, the art is drawn in the host's font and size, 
 
 With the **Edit Mode** tool (**T**) selected, you can type characters, symbols, and emoji directly onto the canvas:
 
+- **On a phone or tablet**: The keyboard button at the left of the F-key strip opens the screen's own keyboard at the cursor, and pressing it again closes it. While it's open, tapping the art moves the cursor and the keyboard stays; its return goes to the next line and its delete key is **Backspace**. The page shrinks to what the keyboard leaves showing, and the view scrolls to keep the cursor in it. Choosing another tool or tab, opening the palette layer or tapping into a field closes it, as does the keyboard's own Done; the button opens it again. A keyboard plugged into a tablet types without it.
 - **Input methods**: Type with your system's input method (Japanese, Chinese, Korean...), dead keys and accents, and the emoji picker, the same as in any text field.
 - **Spaces**: A space has nothing to draw in the foreground color, so typing one (or the space **Backspace** leaves in Overwrite mode) sets the cell's background and leaves its foreground as it was. On the base, a cell's foreground is its lower half in the PIXEL view, so a typed space puts no stripe of your foreground color there.
 - **Undo**: A run of typing is one undo step. It ends when you pause for a second, move the cursor (a click, the arrow keys, **Enter**, **Home**, **End**), or paste.

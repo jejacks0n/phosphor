@@ -27,7 +27,8 @@ confused, and the work still there if she comes back to the tab later.
   `cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x - d, y }, { x: x + d, y }] })`
   for growing `d`, between a `touchStart` with both points and a `touchEnd` with none. Turning the phone sideways is
   `page.setViewportSize({ width: 844, height: 390 })`, and back upright `{ width: 390, height: 844 }`.
-- Her keyboard is the phone's own, which shows only while a text field or Edit Mode's cursor has focus. It has
+- Her keyboard is the phone's own, which shows only while a text field has focus, or in Edit Mode once she taps the
+  keyboard button at the left of the F-key strip. It has
   letters, numbers, Backspace and the key that says return, Go or Done (Enter); it has no Escape, Tab, arrows or Cmd.
   Type on it with `page.keyboard` once the field has focus (`pressSequentially` or `page.keyboard.type`, then
   `page.keyboard.press('Enter')`).
@@ -72,7 +73,7 @@ Two things every step of hers does, on top of the README's Walking a step:
   off the screen's edge, a dialog wider or taller than 390 by 844, a menu that opens off screen, a tap target smaller
   than a fingertip. Each one is a `visual` finding.
 - **Rated steps use the phone's own keyboard.** A step is rated only where the app shows her that keyboard (a text
-  field, or Edit Mode's cursor). It's rated by the README's ratings, counting the phone keyboard's keys only: the tap
+  field, or Edit Mode's cursor with the keyboard button on). It's rated by the README's ratings, counting the phone keyboard's keys only: the tap
   that brings the keyboard up is how a phone reaches a field, and isn't counted; from there, `keys` when its own
   return, Go or Done (one or two keys) finishes the step, and `mouse` when she has to tap something to finish it
   (Escape, Tab and the arrows aren't on it). Steps with no keyboard on screen are `Rated: no`.
@@ -219,11 +220,14 @@ column to see the words change, switch the theme, and open About.
 - Rated: no (drawing)
 
 ### 13. Write a caption
-- Does: opens ⋯ and picks Edit Mode, taps where the caption goes, types "me :)" on the phone's keyboard, presses
-  return and types a second line; then tries to put the cursor away.
-- Expects: the tap shows the cursor without moving the view and brings up the phone's keyboard; the letters land at the cursor in her colors;
-  return goes to the next line; a run of typing is one undo step. To stop typing she has to tap another tool (Escape
-  isn't on her keyboard).
+- Does: opens ⋯ and picks Edit Mode, taps where the caption goes, taps the keyboard button at the left of the F-key
+  strip, types "me :)" on the phone's keyboard, presses return and types a second line; then tries to put the cursor
+  away.
+- Expects: the tap shows the cursor without moving the view; the keyboard button brings up the phone's keyboard, lit
+  while it's up, and the art and the cursor stay in sight above it; the letters land at the cursor in her colors;
+  return goes to the next line and delete takes back a letter; a tap on the art moves the cursor and the keyboard
+  stays; a run of typing is one undo step. To stop typing she taps the keyboard button again or another tool (Escape
+  isn't on her keyboard), which closes the keyboard.
 - Probes: `extremes`: type an emoji, a few letters with accents and the digits 1 to 4 (they type: the tabs' keys,
   Alt+1 to 4, need an Alt her keyboard hasn't); `interrupt`: halfway through typing, switch to PIXEL and back, and keep
   typing; `back-out`: tap the art away from the cursor.
