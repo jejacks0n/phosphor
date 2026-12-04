@@ -23,7 +23,8 @@ import { usePlayback } from '@/composables/usePlayback';
 import { followParams } from '@/store/project/rendering';
 
 import EditTabs from '@/components/EditTabs.vue';
-import { pullSidePanel, releaseSidePanel } from '@/components/SidePanel.vue';
+import { sidePanelPull } from '@/components/SidePanel.vue';
+import { drawerPull } from '@/lib/drawerPull';
 import ZeroState from '@/components/ZeroState.vue';
 import SauceEditor from '@/components/SauceEditor.vue';
 import DropZone from '@/components/DropZone.vue';
@@ -67,17 +68,22 @@ watch(() => [project.frame, project.frames, project.renderedCells, project.anima
 const chooser = ref(null);
 const touch = useMediaQuery('(pointer: coarse)');
 
-// On a narrow screen two presses on the art aren't the art's. With the settings drawer open (it slides the art aside, a
+// On a narrow screen some presses on the art aren't the art's. With the settings drawer open (it slides the art aside, a
 // strip of it showing) a press there only shuts the drawer. With nothing open, a finger put down within EDGE px of the
-// art's right edge is a swipe in: once it has gone SLOP px left, more across than down, it pulls the side panel out under
-// it, and its speed as it lifts carries the panel on, open or back (SidePanel's pullSidePanel and releaseSidePanel); one
-// that went down first does nothing. Either is taken in the capture phase, before the art's own handlers, and so are that press's moves and lift (a
+// art's right or left edge is a swipe in: once it has gone SLOP px in, more across than down, it pulls the side panel
+// (from the right) or the settings (from the left) out under it, and its speed as it lifts carries the drawer on, open
+// or back (drawerPull); one that went down first does nothing. Either is taken in the capture phase, before the art's own handlers, and so are that press's moves and lift (a
 // finger's touches and pointer events both), so no tool starts a stroke: a finger's stroke can't start at that edge. A
 // wide screen's settings sit beside the art, which paints, and its side panel has no edge swipe.
 const EDGE = 16, SLOP = 8, SPEED_MS = 100;   // the finger's speed as it lifts: over its last SPEED_MS of moves
 const wide = useMediaQuery(desktopQuery);
 const viewport = ref(null);
-let taken = null;   // the press taken: true, or a swipe in, { x, y } where it started, pulling, and its moves ({ x, t })
+let taken = null;   // the press taken: true, or a swipe in: { x, y } where it started, its drawer, pulling, and its moves ({ x, t })
+// The settings, pulled by a swipe from the left: the art goes as far aside as the drawer's open (SETTINGS_SHIFT, the
+// CSS's 260px), shrinking and tilting as it goes (--pulled, 0 to 1).
+const SETTINGS_SHIFT = 260;
+const settingsPull = drawerPull(() => SETTINGS_SHIFT, (open) => open && workspace.toggleSettings());
+const settingsPulled = settingsPull.pulled;
 const PRESS = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'touchstart', 'touchmove', 'touchend', 'touchcancel'];
 useEventListener(viewport, PRESS, (e) => {
   if (e.type === 'pointerdown' && e.pointerType !== 'touch') taken = null; // a pen's or a mouse's lifted off the art
@@ -87,21 +93,25 @@ useEventListener(viewport, PRESS, (e) => {
     if (workspace.settingsOpen) {
       taken = true;
       workspace.toggleSettings();
-    } else if (finger && !workspace.sidePanelOpen && viewport.value.getBoundingClientRect().right - finger.clientX <= EDGE) {
-      taken = { x: finger.clientX, y: finger.clientY, pulling: false, moves: [] };
+    } else if (finger && !workspace.sidePanelOpen) {
+      const box = viewport.value.getBoundingClientRect();
+      const drawer = box.right - finger.clientX <= EDGE ? sidePanelPull : finger.clientX - box.left <= EDGE ? settingsPull : null;
+      if (!drawer) return;
+      taken = { x: finger.clientX, y: finger.clientY, drawer, pulling: false, moves: [] };
     } else return;
   }
   if (!taken) return;
   e.stopPropagation();
   if (e.cancelable) e.preventDefault(); // no mouse events after it, nor a click
   if (taken.moves && e.type === 'touchmove') {
-    const { clientX: x, clientY: y } = e.touches[0], across = taken.x - x, down = Math.abs(y - taken.y);
+    const { clientX: x, clientY: y } = e.touches[0], down = Math.abs(y - taken.y);
+    const across = taken.drawer === sidePanelPull ? taken.x - x : x - taken.x;   // in from its edge
     if (!taken.pulling && Math.max(across, down) > SLOP) {
       if (across > down) taken.pulling = true;
       else taken = true; // not a swipe in: the rest of the press is swallowed
     }
     if (taken.pulling) {
-      pullSidePanel(workspace, across);
+      taken.drawer.pull(across);
       taken.moves.push({ x, t: e.timeStamp });
     }
   }
@@ -109,7 +119,8 @@ useEventListener(viewport, PRESS, (e) => {
   if (e.type.startsWith('touch') ? (e.type === 'touchend' || e.type === 'touchcancel') && !e.touches.length : (e.type === 'pointerup' || e.type === 'pointercancel') && e.pointerType !== 'touch') {
     if (taken.pulling) {
       const moves = taken.moves.filter((m) => m.t >= e.timeStamp - SPEED_MS), first = moves[0], last = moves.at(-1);
-      releaseSidePanel(workspace, moves.length > 1 ? (first.x - last.x) / (last.t - first.t || 1) : 0);
+      const speed = moves.length > 1 ? (last.x - first.x) / (last.t - first.t || 1) : 0;   // rightward
+      taken.drawer.release(taken.drawer === sidePanelPull ? -speed : speed);
     }
     taken = null;
   }
@@ -346,7 +357,8 @@ async function addSvg(file) {
 <template>
   <section
       class="edit-workspace"
-      :class="{ 'settings-open': workspace.settingsOpen, editing: workspace.editMode, image: !!project.image }"
+      :class="{ 'settings-open': workspace.settingsOpen, 'settings-pulled': settingsPulled !== null, editing: workspace.editMode, image: !!project.image }"
+      :style="settingsPulled === null ? null : { '--pulled': settingsPulled / SETTINGS_SHIFT }"
       @click="workspace.settingsOpen && workspace.toggleSettings()"
   >
     <EditTabs v-model="workspace.editorTab"/>
@@ -447,15 +459,22 @@ div.viewport {
   }
 
   /* The settings drawer open: the workspace shifts over and shrinks a little, a card with square top corners and
-     the screen's own at its foot, tilted on its left edge with its right side toward you. No browser says how round a screen's corners are, so
-     --screen-radius is a guess (a recent iPhone's); the shrink would shrink it too, so it's set that much larger. */
-  section.edit-workspace.settings-open {
-    --shrink: 0.97;
-    --tilt: -6deg;
-    --screen-radius: 48px;
-    transform: perspective(800px) translateX(260px) scale(var(--shrink)) rotateY(var(--tilt));
+     the screen's own at its foot, tilted on its left edge with its right side toward you. No browser says how round a
+     screen's corners are, so --screen-radius is a guess (a recent iPhone's); the shrink would shrink it too, so it's set
+     that much larger. Pulled by a swipe from the left (settings-pulled), it's that far along the way, --pulled of it, at
+     once, as the finger goes. */
+  section.edit-workspace.settings-open,
+  section.edit-workspace.settings-pulled {
+    --pulled: 1;
+    --shrink: calc(1 - 0.03 * var(--pulled));
+    --tilt: calc(-6deg * var(--pulled));
+    --screen-radius: calc(48px * var(--pulled));
+    transform: perspective(800px) translateX(calc(260px * var(--pulled))) scale(var(--shrink)) rotateY(var(--tilt));
     border-radius: 0 0 calc(var(--screen-radius) / var(--shrink)) calc(var(--screen-radius) / var(--shrink));
-    box-shadow: 0 0 40px color-mix(in srgb, var(--shadow) 50%, transparent);
+    box-shadow: 0 0 40px color-mix(in srgb, var(--shadow) calc(50% * var(--pulled)), transparent);
+  }
+  section.edit-workspace.settings-pulled {
+    transition: none;
   }
 }
 

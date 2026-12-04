@@ -21,46 +21,17 @@ export function useSidePanelShown(workspace) {
 // A narrow screen's width for it.
 const overlayWidth = (workspace) => Math.min(clamp(workspace.sidePanelWidth), innerWidth - STRIP);
 
-// A swipe in from the art's right edge (EditWorkspace) pulls a narrow screen's panel out under the finger: pulled is how
-// much of it shows, in px, from the finger's first move till it has settled, never more than all of it. Let go, it
-// carries on as the finger was going, slowing as something with weight would, and settles open or shut: shut if the
-// finger stopped short of half of it, or was going back when it let go, however far it had come.
-export const pulled = ref(null);
-let settle = 0;   // the frame of that settle
-export function pullSidePanel(workspace, px) {
-  cancelAnimationFrame(settle);
-  pulled.value = Math.min(overlayWidth(workspace), Math.max(0, px));
-}
-// speed: the finger's, in px/ms, opening it positive. A spring stopping just short of overshoot (critically damped)
-// takes it from where it is, at that speed, to where it goes.
-const STIFF = 0.018;   // the spring's (per ms): about 400 ms to settle from still
-const AHEAD = 150;     // ms: where the finger's speed would carry it this long after, it's let go there
-export function releaseSidePanel(workspace, speed) {
-  if (pulled.value === null) return;
-  const all = overlayWidth(workspace), from = pulled.value;
-  const open = from + speed * AHEAD > all / 2, to = open ? all : 0;
-  const done = () => {
-    pulled.value = null;
-    if (open) toggleSidePanel(workspace, true);
-  };
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return done();
-  const start = performance.now(), gap = from - to;
-  const step = (now) => {
-    const t = now - start, off = (gap + (speed + STIFF * gap) * t) * Math.exp(-STIFF * t);
-    if (Math.abs(off) < 0.5 && t > 50) return done();
-    pulled.value = Math.min(all, Math.max(0, to + off));
-    settle = requestAnimationFrame(step);
-  };
-  settle = requestAnimationFrame(step);
-}
+// A swipe in from the art's right edge pulls a narrow screen's panel out under the finger (drawerPull).
+export const sidePanelPull = drawerPull(() => overlayWidth(useWorkspaceStore()), (open) => open && toggleSidePanel(useWorkspaceStore(), true));
 </script>
 
 <script setup>
-import { computed, defineAsyncComponent, nextTick, ref, useTemplateRef, watch } from 'vue';
+import { computed, defineAsyncComponent, nextTick, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useMediaQuery, useSessionStorage } from '@vueuse/core';
 import { desktopQuery } from '@/social/config';
 import { useWorkspaceStore } from '@/store/WorkspaceStore';
+import { drawerPull } from '@/lib/drawerPull';
 import { useRoomStore } from '@/store/RoomStore';
 import { useDrawingStore } from '@/store/DrawingStore';
 import { useSocialStore } from '@/store/SocialStore';
@@ -97,6 +68,7 @@ const width = computed(() => clamp(workspace.sidePanelWidth));
 const tab = computed(() => workspace.sidePanelTab);
 const { wide, shown } = useSidePanelShown(workspace);
 // Out over the art: open, or pulled out by a swipe (pulled), the part not yet out off the screen's edge.
+const { pulled } = sidePanelPull;
 const out = computed(() => shown.value || (!wide.value && pulled.value !== null));
 const outStyle = computed(() => {
   if (!out.value) return null;
