@@ -63,6 +63,7 @@ test('a file dropped on an open drawing: added where it lands, from the SAUCE ta
     await expect(question(page).getByRole('button', { name: /Open as new project/ }).locator('span.warn')).toBeVisible(); // unsaved work
     await question(page).getByRole('button', { name: /Open as new project/ }).click();
     await expect.poll(() => store(page, 'project', (p) => p.filename)).toBe('photo');
+    await settled(page); // the name comes with the picture, its cells with the render after: the next step reads them
   });
 
   await test.step('with others drawing, the question offers no opening; Cancel leaves the drawing as it was', async () => {
