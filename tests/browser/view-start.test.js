@@ -43,10 +43,11 @@ test('a file taller and wider than the view opens at its top-left', async () => 
   expect(workspace.ansiViewOrigin).toEqual({ col: 0, row: 0 });
 });
 
+// Art just past the box's size: 200 × 300 drawn twice took 12 s of 20 on a busy runner.
 test('with the rulers on, it opens beside them', async () => {
-  const { project, workspace, where } = await mount(200, 300);
+  const { project, workspace, where } = await mount(90, 40);
   workspace.rulers = true;
-  await project.setBlankCanvas({ withLayer: true, cols: 200, rows: 600 });   // a new document, so it starts again
+  await project.setBlankCanvas({ withLayer: true, cols: 90, rows: 80 });   // a new document, so it starts again
   await settle(project);
   await frames(3);
   expect(where().top).toBeCloseTo(20, 0);

@@ -295,19 +295,22 @@ test('a slice inside sends none of the layer as drawing', async () => {
   expect(project.shapes.get(key).art.cells).toContainEqual([1, 'Z', null, RED]);
 });
 
-test('a tab change, opening a file, a new document, a canvas resize, Animate off, a frame change or an export steps out first, keeping the edits', async () => {
-  const typed = (project, key) => project.shapes.get(key)?.art.cells.some(([, char]) => char === 'Z');
-  const cases = {
-    tab: async ({ workspace }) => { workspace.editorTab = 'vector'; },
-    resize: async ({ project }) => {
-      project.cols = 24;
-      await settle(project);
-    },
-    animateOff: async ({ project }) => project.setAnimate(false),
-    frame: async ({ project }) => project.showFrame(1),
-    export: async ({ project }) => project.exportFile('ans'), // its cells are the drawing's, with the layer
-  };
-  for (const [name, act] of Object.entries(cases)) {
+// A tab change, a canvas resize, Animate off, a frame change or an export steps out first, keeping the edits; opening a
+// file or a new document too, the edits in the layer as it goes. A test each, as each is a drawing of its own: eight
+// drawings in one test, each waiting for its renders, took 12 s of its 20 on a busy runner.
+const typed = (project, key) => project.shapes.get(key)?.art.cells.some(([, char]) => char === 'Z');
+const STEPS_OUT = {
+  tab: async ({ workspace }) => { workspace.editorTab = 'vector'; },
+  resize: async ({ project }) => {
+    project.cols = 24;
+    await settle(project);
+  },
+  animateOff: async ({ project }) => project.setAnimate(false),
+  frame: async ({ project }) => project.showFrame(1),
+  export: async ({ project }) => project.exportFile('ans'), // its cells are the drawing's, with the layer
+};
+for (const [name, act] of Object.entries(STEPS_OUT)) {
+  test(`${name} steps out first, keeping the edits`, async () => {
     const app = await withArt(), { project, workspace, key } = app;
     if (name === 'animateOff') project.setAnimate(true);
     if (name === 'frame') {
@@ -315,32 +318,31 @@ test('a tab change, opening a file, a new document, a canvas resize, Animate off
       project.showFrame(0);
     }
     workspace.editorTab = 'output';
-    expect([name, project.enterArt(key)]).toEqual([name, true]);
+    expect(project.enterArt(key)).toBe(true);
     project.typeAt(5, 2, 'Z', { fg: RED }); // a typing run, still open
     await act(app);
-    expect([name, project.artInside, typed(project, key)]).toEqual([name, null, true]);
-    expect([name, project.editCells.get('1,1')?.char]).toEqual([name, 'X']);
-    expect([name, at(project, 5, 2).char]).toEqual([name, 'Z']);
+    expect([project.artInside, typed(project, key)]).toEqual([null, true]);
+    expect(project.editCells.get('1,1')?.char).toBe('X');
+    expect(at(project, 5, 2).char).toBe('Z');
     if (name === 'frame') expect(project.resolvedOf(0).get(key).cell.art.cells).toContainEqual([1, 'Z', null, RED]);
-  }
+  });
+}
 
-  const opened = await withArt();
-  const file = new File([await writeProject({ imageBuffer: opened.project.imageBuffer, ...await opened.project.projectParts() })], 'other.phosphor');
-  const replacing = {
-    open: async (project) => project.openParts(await readProject(file), { filename: 'other' }),
-    newDocument: async (project) => project.clearImage(),
-  };
-  for (const [name, act] of Object.entries(replacing)) {
+for (const name of ['open', 'newDocument']) {
+  test(`${name} steps out first, the edits in the layer as it goes`, async () => {
+    const other = name === 'open' && await withArt();
+    const file = other && new File([await writeProject({ imageBuffer: other.project.imageBuffer, ...await other.project.projectParts() })], 'other.phosphor');
     const { project, key } = await withArt(), seen = [];
     project.$onAction(({ name: action, after }) => {
       if (action === 'leaveArt') after(() => seen.push(typed(project, key)));
     });
     project.enterArt(key);
     project.typeAt(5, 2, 'Z', { fg: RED });
-    await act(project);
-    expect([name, seen, project.artInside]).toEqual([name, [true], null]);
-  }
-});
+    if (file) await project.openParts(await readProject(file), { filename: 'other' });
+    else await project.clearImage();
+    expect([seen, project.artInside]).toEqual([[true], null]);
+  });
+}
 
 test('a whole-layer action steps out first, so undoing it after leaves the drawing as it was', async () => {
   const cases = {
