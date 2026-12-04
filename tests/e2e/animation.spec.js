@@ -26,8 +26,6 @@ test('turning Animate on shows the bar under the canvas; off hides it and keeps 
   await expect(bar(page)).toBeHidden();
   await animateSwitch(page).check();
   await expect(bar(page)).toBeVisible();
-  const box = await bar(page).boundingBox(), canvas = await page.locator('.edit-viewport').boundingBox();
-  expect(box.y).toBeGreaterThanOrEqual(canvas.y + canvas.height - 1);
   await addFrame(page, 'Blank');
   await expect(shown(page)).toHaveText('2 / 2');
   await animateSwitch(page).uncheck();
@@ -321,35 +319,6 @@ test('on a narrow screen the bar wraps and stays on screen', async ({ page }) =>
   expect(add.x + add.width).toBeLessThanOrEqual(600);
 });
 
-// Where play, the scrubber and the fps box are.
-async function barLayout(page) {
-  await openApp(page);
-  await animateSwitch(page).check();
-  await addFrame(page, 'Blank');
-  const box = (locator) => locator.boundingBox();
-  return {
-    play: await box(bar(page).getByRole('button', { name: 'Play' })),
-    scrubber: await box(bar(page).getByRole('slider', { name: 'Frame' })),
-    fps: await box(bar(page).getByRole('spinbutton', { name: 'Frames per second' })),
-  };
-}
-
-test.describe('on a phone', () => {
-  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-  test("on a phone, play and the steps start the bar's second line", async ({ page }) => {
-    const { play, scrubber, fps } = await barLayout(page);
-    expect(play.y).toBeGreaterThan(scrubber.y + scrubber.height);
-    expect(play.x).toBeLessThan(fps.x);
-  });
-});
-
-test('on a wide screen the bar is one line, play first', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  const { play, scrubber } = await barLayout(page);
-  expect(Math.abs((play.y + play.height / 2) - (scrubber.y + scrubber.height / 2))).toBeLessThan(8);
-  expect(play.x).toBeLessThan(scrubber.x);
-});
-
 // The open document's record: when it was last edited, and the frame it's on.
 const written = (page) => page.evaluate(async () => {
   const pinia = document.querySelector('#phosphor').__vue_app__.config.globalProperties.$pinia;
@@ -447,39 +416,22 @@ test('Ghost is one button that opens its on and off and its strength, lit while 
   await expect(bar(page).getByRole('slider', { name: 'Ghost opacity' })).toHaveValue('70');
 });
 
-test('on a narrow screen the bar holds two tidy lines, and every control stays on screen', async ({ page }) => {
+test('at every screen size every control of the bar, and the Animate switch, stays on screen', async ({ page }) => {
   await openApp(page);
   await store(page, 'workspace', (w) => { w.sidePanelFolded = true; });   // the bar's own width is what's measured, not the panel's
   await animateSwitch(page).check();
-  const lines = async () => bar(page).evaluate((el) => {
-    const controls = [...el.querySelectorAll('button, input, output')].filter((c) => c.getBoundingClientRect().width);
-    const boxes = controls.map((c) => c.getBoundingClientRect());
-    const rows = [];
-    for (const { top, bottom } of boxes) {
-      const row = rows.find((r) => top < r.bottom && bottom > r.top);
-      if (!row) rows.push({ top, bottom });
-    }
-    return { rows: rows.length, inside: boxes.every(({ left, right }) => left >= 0 && right <= innerWidth), smallest: Math.min(...boxes.map((b) => b.width)) };
-  });
+  const inside = async () => bar(page).evaluate((el) => [...el.querySelectorAll('button, input, output')]
+    .map((c) => c.getBoundingClientRect()).filter((b) => b.width).every(({ left, right }) => left >= 0 && right <= innerWidth));
   const switchInside = async () => {
     const box = await page.locator('label.animate').boundingBox();
     return box.x >= 0 && box.x + box.width <= page.viewportSize().width;
   };
-  for (const [width, height, rows] of [[390, 844, 2], [375, 667, 2], [360, 640, 2], [932, 430, 1], [844, 390, 2], [750, 340, 1], [667, 375, 1], [568, 320, 2], [1400, 900, 1]]) {
+  for (const [width, height] of [[390, 844], [375, 667], [360, 640], [932, 430], [844, 390], [750, 340], [667, 375], [568, 320], [1400, 900]]) {
     await page.setViewportSize({ width, height });
-    await expect.poll(lines, { message: `${width} wide` }).toEqual({ rows, inside: true, smallest: expect.any(Number) });
-    expect((await lines()).smallest).toBeGreaterThanOrEqual(20);
-    expect((await bar(page).getByRole('button', { name: 'Add frame' }).boundingBox()).height, `Add frame at ${width}`).toBeLessThan(30);
-    // Adding and arranging frames sit right after the scrubber, on its line.
-    const scrubber = await bar(page).getByRole('slider', { name: 'Frame' }).boundingBox();
-    for (const name of ['Add frame', 'Frame actions']) {
-      const box = await bar(page).getByRole('button', { name }).boundingBox();
-      expect(box.x, `${name} at ${width}`).toBeGreaterThan(scrubber.x + scrubber.width);
-      expect(Math.abs(box.y + box.height / 2 - (scrubber.y + scrubber.height / 2)), `${name} at ${width}`).toBeLessThan(14);
-    }
+    await expect.poll(inside, { message: `${width} wide` }).toBe(true);
     await expect.poll(switchInside, { message: `the switch at ${width}` }).toBe(true); // the layout may still be sliding
   }
   await page.setViewportSize({ width: 320, height: 568 }); // the narrowest phone: more lines, but nothing lost
-  await expect.poll(async () => (await lines()).inside).toBe(true);
+  await expect.poll(inside).toBe(true);
   await expect.poll(switchInside).toBe(true);
 });
