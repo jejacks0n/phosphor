@@ -741,6 +741,20 @@ test('a callback that throws doesn\'t reach the channel, and a change that threw
   expect(calls.undo).toEqual([]);
 });
 
+test('a message that comes in on a connection the host has let go of is left alone', async () => {
+  const r = await room(['p1']);
+  const calls = drawingCalls(r);
+  await seated(r, 'p1');
+  r.host.setArtists(['u_p1']);
+  const w = connected(r, 'p1');
+  w.drawing = true;
+  r.host.close(); // the room left while an artist's messages were on their way: they come in on the closed channel
+  for (const msg of [CHANGE, { t: 'undo', stroke: 's' }, { t: 'cursor', at: null, view: null }, { t: 'artist-hello', has: -1, epoch: null }, { t: 'accept' }]) {
+    r.host.heard(w, JSON.stringify(msg));
+  }
+  expect(calls).toEqual({ change: [], undo: [], redo: [], cursor: [], hello: [], answer: [], refused: 0 });
+});
+
 test('someone taken off the list during a hold isn\'t numbered when it ends, and holds overlap', async () => {
   const r = await room(['p1']);
   const calls = drawingCalls(r);
@@ -1442,7 +1456,8 @@ async function catchUpAsked(unpackMs = 0) {
   const chunks = await packValue([{ n: 3 }]);
   const host = new Host({ config, send() {} });
   host.sendTo = () => {};
-  const w = {};
+  const w = { peer: 'p1' };
+  host.watchers.set(w.peer, w); // one of its watchers: a connection it's let go of isn't heard
   const answer = host.askCatchUp(w, { has: 1, epoch: 'e' });
   host.catchUpStart(w, { n: 3, epoch: 'e', kind: 'tail', chunks: chunks.length });
   return { host, w, chunks, answer, made };
