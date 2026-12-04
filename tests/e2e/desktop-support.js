@@ -110,11 +110,13 @@ export async function joinRoom(launched, address) {
 export const letIn = (host, name) => host.getByRole('button', { name: `Let ${name} in` }).first().click();
 
 export const WAITING = 'Waiting for the host to let you in.';
+// Waiting for the host's yes: the status the page says so for.
+export const asked = (page) => expect.poll(() => store(page, 'room', (r) => r.status)).toBe('asked');
 
 // `guest` let in to ann's room, watching it.
 export async function inRoom(ann, guest, address) {
   await joinRoom(guest, address);
-  await expect(guest.page.getByText(WAITING)).toBeVisible();
+  await asked(guest.page);
   await letIn(ann.page, guest.name);
   await live(guest.page);
   await expect.poll(() => store(guest.page, 'room', (r) => !!r.art), { timeout: 20_000 }).toBe(true);
