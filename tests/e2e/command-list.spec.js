@@ -1,5 +1,5 @@
 import { test, expect } from './support.js';
-import { openApp, editAt, chars, cellPoint, typingFocused } from './support.js';
+import { openApp, store, editAt, chars, cellPoint, typingFocused } from './support.js';
 
 // The command list's key on the runner: Cmd+K on a Mac, Ctrl+K on Windows and Linux (Chrome's and Firefox's search box
 // there), taken from the browser.
@@ -116,8 +116,7 @@ test.describe('New from clipboard', () => {
     await editAt(page, 1, 1);
     await page.keyboard.insertText('Hi');
     await page.keyboard.press('Escape');
-    const store = (name, read) => page.evaluate(([name, source]) => new Function('s', `return (${source})(s)`)(document.querySelector('#phosphor').__vue_app__.config.globalProperties.$pinia._s.get(name)), [name, read.toString()]);
-    await store('workspace', (w) => w.selectAll({ c0: 0, r0: 0, c1: 9, r1: 4 })); // 10 × 5 cells, with the Select tool
+    await store(page, 'workspace', (w) => w.selectAll({ c0: 0, r0: 0, c1: 9, r1: 4 })); // 10 × 5 cells, with the Select tool
     await page.keyboard.press('ControlOrMeta+c');
     await page.keyboard.press(MOD_K);
     await page.keyboard.type('new from clip');
@@ -126,15 +125,14 @@ test.describe('New from clipboard', () => {
     // The drawing has the typing unsaved: asked first, as New project asks, and nothing opens until the answer.
     const asked = page.getByRole('dialog', { name: 'Start a new project?' });
     await expect(asked).toBeVisible();
-    expect(await store('project', (p) => [p.cols, p.rows])).toEqual([80, 80]);
+    expect(await store(page, 'project', (p) => [p.cols, p.rows])).toEqual([80, 80]);
     await asked.getByRole('button', { name: /^Start without saving/ }).click();
-    await expect.poll(() => store('project', (p) => [p.cols, p.rows])).toEqual([10, 10]);
+    await expect.poll(() => store(page, 'project', (p) => [p.cols, p.rows])).toEqual([10, 10]);
     await expect.poll(() => chars(page, 1, 1, 2)).toBe('Hi');
-    expect(await store('project', (p) => p.layers.map((layer) => layer.id))).toEqual(['base', 'edit']);
+    expect(await store(page, 'project', (p) => p.layers.map((layer) => layer.id))).toEqual(['base', 'edit']);
   });
 
   test('from the start screen, another tab\'s copy opens: a selection on ANSI at its size, shapes on VECTOR at their bounds', async ({ page }) => {
-    const read = (at, name, fn) => at.evaluate(([name, source]) => new Function('s', `return (${source})(s)`)(document.querySelector('#phosphor').__vue_app__.config.globalProperties.$pinia._s.get(name)), [name, fn.toString()]);
     const fromStart = async () => {
       const other = await page.context().newPage();
       await other.goto('/');
@@ -146,19 +144,19 @@ test.describe('New from clipboard', () => {
       return other;
     };
     await openApp(page);
-    await read(page, 'workspace', (w) => w.selectAll({ c0: 0, r0: 0, c1: 11, r1: 3 })); // 12 × 4 cells
+    await store(page, 'workspace', (w) => w.selectAll({ c0: 0, r0: 0, c1: 11, r1: 3 })); // 12 × 4 cells
     await page.keyboard.press('ControlOrMeta+c');
     const block = await fromStart();
-    await expect.poll(() => read(block, 'project', (p) => p.image && [p.cols, p.rows])).toEqual([12, 8]);
+    await expect.poll(() => store(block, 'project', (p) => p.image && [p.cols, p.rows])).toEqual([12, 8]);
     await expect(block.getByRole('tab', { name: 'ANSI', exact: true })).toHaveAttribute('aria-selected', 'true');
 
     await page.bringToFront();
-    await read(page, 'workspace', (w) => { w.editorTab = 'vector'; });
-    await read(page, 'project', (p) => p.addShape({ z: 0, closed: true, fill: '#ff0000', stroke: null, width: 1, m: [1, 0, 0, 1, 0, 0], points: [[10, 10, 0, 0, 0, 0, 0], [30, 10, 0, 0, 0, 0, 0], [30, 24, 0, 0, 0, 0, 0], [10, 24, 0, 0, 0, 0, 0]] }));
+    await store(page, 'workspace', (w) => { w.editorTab = 'vector'; });
+    await store(page, 'project', (p) => p.addShape({ z: 0, closed: true, fill: '#ff0000', stroke: null, width: 1, m: [1, 0, 0, 1, 0, 0], points: [[10, 10, 0, 0, 0, 0, 0], [30, 10, 0, 0, 0, 0, 0], [30, 24, 0, 0, 0, 0, 0], [10, 24, 0, 0, 0, 0, 0]] }));
     await page.keyboard.press('ControlOrMeta+a');
     await page.keyboard.press('ControlOrMeta+c');
     const shapes = await fromStart();
-    await expect.poll(() => read(shapes, 'project', (p) => p.image && [p.cols, p.rows, p.shapes.size])).toEqual([20, 14, 1]);
+    await expect.poll(() => store(shapes, 'project', (p) => p.image && [p.cols, p.rows, p.shapes.size])).toEqual([20, 14, 1]);
     await expect(shapes.getByRole('tab', { name: 'VECTOR', exact: true })).toHaveAttribute('aria-selected', 'true');
   });
 });
