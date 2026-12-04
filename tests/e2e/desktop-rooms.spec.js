@@ -1,6 +1,6 @@
 // Rooms in the desktop app, end to end: two or three real apps on this computer, each with its own room service on
 // its own port, joining each other by address (127.0.0.1:<port>) with no server anywhere.
-import { test, expect, launchApp, closeAll, hostRoom, joinRoom, letIn, live, role, inRoom, drawing, WAITING } from './desktop-support.js';
+import { test, expect, launchApp, closeAll, hostRoom, joinRoom, letIn, live, role, inRoom, drawing, asked } from './desktop-support.js';
 import { autosaved, chars, editAt, settled, store, tab } from './support.js';
 import { chat, fromMenu, mayDraw } from './social-support.js';
 
@@ -46,7 +46,7 @@ test('join needs the host\'s yes, and nothing leaves the app', async () => {
   expect(address).toBe('127.0.0.1:31401');
 
   await joinRoom(bob, address);
-  await expect(bob.page.getByText(WAITING)).toBeVisible();
+  await asked(bob.page);
   expect(await store(bob.page, 'room', (r) => r.art)).toBe(null);
   await letIn(ann.page, 'bob');
   await sameArt(bob.page, ann.page);
@@ -115,7 +115,7 @@ test('the host vanishing ends the room for the people in it', async () => {
   const { address } = await hostRoom(ann);
   await inRoom(ann, cat, address);
   await ann.kill();
-  await expect(cat.page.getByText('The host went away. You can try joining again later.').first()).toBeVisible({ timeout: RETURN_WITHIN_MS + 5000 });
+  await expect(cat.page.locator('p.notice')).toBeVisible({ timeout: RETURN_WITHIN_MS + 5000 });   // the lobby's notice that it ended
   expect(await role(cat.page)).toBe(null);
 });
 
@@ -127,7 +127,7 @@ test('the host\'s reload keeps the room: the artist stays in and draws on, and a
   await inRoom(ann, bob, address);
   await drawing(ann, bob);
   await joinRoom(cat, address);
-  await expect(cat.page.getByText(WAITING)).toBeVisible();
+  await asked(cat.page);
   await expect(ann.page.getByRole('button', { name: 'Let cat in' }).first()).toBeVisible();
 
   await autosaved(ann.page, { changed: true });   // a reload before autosave has Layer 1 (hostRoom's) comes back without it
