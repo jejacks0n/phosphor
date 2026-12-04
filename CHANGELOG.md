@@ -25,7 +25,7 @@ under Unreleased.
   next cell clicked, and the code placed turns its own kind on: a Ctrl-A code's character alone, a code like %UN typed
   into the art from there, or with @-codes on a code like @ALIAS@ laid out there (typed in as text while they're off). A
   pipe color is refused, since a color is painted. A code follows its cell when typing shifts the row, when a line or
-  column is inserted or deleted, and through Crop, on the layer that holds the cell (the topmost when more than one
+  column is inserted or deleted, and through Crop, on the layer that holds the cell (the topmost shown if more than one
   does, the layer in use when none does). A selection moved, nudged or dragged carries the codes on its cells along, Cut
   and Delete take them out, and a paste or a Stamp puts copies down where it lands, in another drawing or tab too. For
   an artist in a room, or in a drawing with frames, a selection holding a code isn't moved, cut, deleted, rotated or
@@ -91,11 +91,11 @@ under Unreleased.
   art on a layer that moves (a hidden one too), would be pushed past the drawing's right edge, in a drawing with frames,
   or on a line an art layer has art on. On a line laid out, typing (Insert mode, **Backspace**, **Delete**) and Edit
   Mode's column steps stop at the next `@POS:` too, which takes up the difference, and an @-code goes with the cells it
-  sits on: typing or a column or line step on the layer that holds them (the topmost, when more than one does) moves it,
-  another layer's leaves it, and one on cells no layer holds is the layer in use's (in a drawing with frames it stays
-  where it is). A code's cells take colors, not characters: typing there (but for Insert or Partial typing at a code's
-  first cell, which goes in before it), or a **Backspace**, **Delete**, column step or line step that would take one of
-  them or land a character in one (a character of any layer, a hidden one's too), is refused with a note, and a
+  sits on: typing or a column or line step on the layer that holds them (the topmost shown, if more than one does) moves
+  it, another layer's leaves it, and one on cells no layer holds is the layer in use's (in a drawing with frames it
+  stays where it is). A code's cells take colors, not characters: typing there (but for Insert or Partial typing at a
+  code's first cell, which goes in before it), or a **Backspace**, **Delete**, column step or line step that would take
+  one of them or land a character in one (a character of any layer, a hidden one's too), is refused with a note, and a
   character a tool writes there is a space in its colors. A crop from the left keeps each `@POS:` where its art is, and
   typing on a centered line centers it again, the cursor moving with the text. PNG, GIF, MP4, `.cast`, `.bin` and XBin
   exports, and a `.pho`'s picture and its terminal text, show the placeholders; a file a board reads (Synchronet Ctrl-A,

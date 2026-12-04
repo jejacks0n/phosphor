@@ -534,13 +534,14 @@ export function codeFollows(project, moving, covers, typedAt = null) {
   };
 }
 
-// The layer a code at col, row belongs to (docs/model.md R19): the topmost that holds its cell, the cell you see, whose
-// colors it prints in. A cells layer holds it with an entry there (hidden ones too), the base with a pin of its own (a
-// space among them; its picture alone holds none). null when none does: it's the layer in use's.
+// The layer a code at col, row belongs to (docs/model.md R19): the topmost that shows and holds its cell, the cell you
+// see, whose colors it prints in; a hidden one only when none that shows does. A cells layer holds it with an entry
+// there, the base with a pin of its own (a space among them; its picture alone holds none). null when none does: it's
+// the layer in use's.
 export function codeHolder(project, col, row) {
   const key = cellKey(col, row);
-  const top = project.layers.findLast(({ id, kind }) => kind === 'cells' && id !== 'base' && project.cellsOf(id).has(key));
-  return top?.id ?? (project.baseRecords.pins.has(key) ? 'base' : null);
+  const holds = ({ id, kind }) => kind === 'cells' && id !== 'base' && project.cellsOf(id).has(key);
+  return project.shownLayers.findLast(holds)?.id ?? (project.baseRecords.pins.has(key) ? 'base' : project.layers.findLast(holds)?.id ?? null);
 }
 
 // Whether a character written at col, row lands in a code's room (docs/model.md R19: laidCodes.room, where a board

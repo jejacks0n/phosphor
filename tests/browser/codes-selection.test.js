@@ -1,9 +1,9 @@
 // A selection carries its codes (docs/layers.md, Codes): moved, nudged or dragged, cut and pasted, copied and pasted,
 // stamped or deleted, the codes on its cells go with them, in the same undo step (src/store/project/selection.js). A code
 // is in a selection when its place is in the selection's cells and it belongs to a layer the selection takes: the
-// topmost layer holding its cell, or the layer in use when none does (codeHolder in src/store/project/shared.js). An
-// artist's selection holding a code doesn't move, cut, delete, rotate or resize, nor does one in a drawing with frames.
-// The official Synchronet plugin is on, as a .msg is opened through it.
+// topmost shown layer holding its cell, or the layer in use when none does (codeHolder in src/store/project/shared.js).
+// An artist's selection holding a code doesn't move, cut, delete, rotate or resize, nor does one in a drawing with
+// frames. The official Synchronet plugin is on, as a .msg is opened through it.
 import { test, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createApp, markRaw } from 'vue';
 import { createTestApp, settle } from '../support/app.js';
@@ -21,6 +21,7 @@ import { t } from '@/i18n';
 import { flatBlock } from '@/store/project/selection.js';
 import { decodeBlock, encodeBlock } from '@/composables/clipboard';
 import { clipboardHtml, readClipboardHtml } from '@/lib/clipboardBlocks';
+import { MOST_CODES_JSON, codeEntrySize, codesSize } from '@/lib/codes';
 
 let pinia = null; // the test's last app's, with Synchronet on: dropped after it, as the registry outlives a Pinia
 beforeEach(async () => {
@@ -180,6 +181,51 @@ test('a paste\'s codes ride its float, and a paste into another drawing brings t
   expect([far.codes, far.codeKinds]).toEqual([{}, '']);
 });
 
+test('a paste turns on the kinds of the codes that land, not of one off the grid', async () => {
+  const { project } = await menu();
+  const block = project.copySelection(LINE, ['edit']);
+  const narrow = (await createTestApp()).project;
+  await narrow.setBlankCanvas({ withLayer: true, cols: 8, rows: 6 });
+  await settle(narrow);
+  narrow.pasteSelection(block, 0, 1); // its ^AP at column 11
+  expect([narrow.codes, narrow.codeKinds]).toEqual([{ '2,1': { text: '@FileNoun@' } }, 'at']);
+});
+
+test('a float whose codes would be more than a drawing holds says so once and keeps them with the block, set down where it lands with room', async () => {
+  const { project } = await menu();
+  const block = project.copySelection(LINE, ['edit']);
+  const big = (await createTestApp()).project;
+  await big.setBlankCanvas({ withLayer: true, cols: 80, rows: 80 });
+  await settle(big);
+  // ^APs far from row 1, as many as leave room for one more on row 1 at a column under 10 and no more.
+  const filler = {};
+  let size = codesSize({}) + codeEntrySize('5,1', '^AP');
+  for (let row = 10; row < 40; row++) {
+    for (let col = 10; col < 80 && size + codeEntrySize(`${col},${row}`, '^AP') <= MOST_CODES_JSON; col++) {
+      filler[`${col},${row}`] = Object.freeze({ text: '^AP' });
+      size += codeEntrySize(`${col},${row}`, '^AP');
+    }
+  }
+  big.codes = filler;
+  const timers = vi.spyOn(window, 'setTimeout');
+  try {
+    closeToast();
+    let rect = big.pasteSelection(block, -6, 1); // its @FileNoun@ off the grid, its ^AP at 5,1
+    expect(big.codes).toEqual({ ...filler, '5,1': { text: '^AP' } });
+    for (const dc of [6, 1]) { // both would land: too many
+      rect = big.floatSelection(rect, ['edit'], dc, 0);
+      expect([big.codes, toastMessage.value]).toEqual([filler, t('codes.full')]);
+    }
+    expect(timers.mock.calls.filter(([, ms]) => ms === TOAST_MS).length).toBe(1);
+    big.floatSelection(rect, ['edit'], -6, 0); // the @FileNoun@ off the grid again, the ^AP at 6,1
+    expect(big.codes).toEqual({ ...filler, '6,1': { text: '^AP' } });
+    big.undo();
+    expect(big.codes).toEqual({ ...filler, '5,1': { text: '^AP' } });
+  } finally {
+    timers.mockRestore();
+  }
+});
+
 test('Delete takes the codes with the cells', async () => {
   const { project } = await menu();
   project.deleteSelection(LINE, ['edit']);
@@ -285,6 +331,53 @@ test('for an artist and with frames, rotating or resizing a selection holding a 
   }
 });
 
+test('a pasted block\'s codes ride a Rotate and a resize at their places from its top-left corner', async () => {
+  const project = await bare();
+  const pasted = { '2,1': { text: '^AP' }, '8,1': { text: '^AP' } };
+  for (const step of [(rect) => project.turnSelection(rect, ['edit'], 'cw'), (rect) => project.scaleSelection(rect, ['edit'], { c0: 6, r0: 0, w: 3, px: 4 })]) {
+    const landed = step(project.pasteSelection(project.copySelection(BOX, ['edit']), 6, 0));
+    expect([landed === null, project.codes]).toEqual([false, pasted]);
+    project.undo(); // the Rotate or resize, back to the paste as it was pasted
+    expect(project.codes).toEqual(pasted);
+    project.undo();
+    expect(project.codes).toEqual({ '2,1': { text: '^AP' } });
+  }
+});
+
+test('a floating block is judged by the codes it lifted: after a flip hands the code\'s cell to the base, moving, rotating or deleting it is still refused', async () => {
+  const onFirstFrame = (project) => {
+    project.addFrame();
+    project.showFrame(0);
+  };
+  for (const [why, refuse] of [['codes.framesSelection', onFirstFrame], ['codes.hostOnly', (project) => project.continueAsArtist({ send: () => {}, me: 'me' })]]) {
+    // Half-block's ▄ on Layer 1 over the base's b at 2,1, and a code there: Layer 1's, so a selection of Layer 1 lifts
+    // it. The ▄ is paint, so the block rotates.
+    const { project } = await app();
+    await project.setBlankCanvas({ withLayer: true, cols: 12, rows: 6 });
+    await settle(project);
+    project.useLayer('base');
+    project.typeAt(2, 1, 'b', { fg: '#aaaaaa' });
+    project.commitEdit();
+    project.useLayer('edit');
+    project.paintStroke([{ x: 2, y: 2, alpha: 1 }, { x: 2, y: 3, alpha: 1 }], '#00ff00', { blockChars: true });
+    project.commitEdit();
+    project.setCode(2, 1, '^AP');
+    refuse(project);
+    try {
+      const flipped = project.turnSelection(BOX, ['edit'], 'h');
+      expect([project.codes, project.cellsOf('edit').get('3,1')?.char, project.cellsOf('edit').has('2,1')]).toEqual([{ '2,1': { text: '^AP' } }, '▄', false]);
+      for (const step of [() => project.floatSelection(flipped, ['edit'], 1, 0), () => project.turnSelection(flipped, ['edit'], 'cw'), () => project.deleteSelection(flipped, ['edit'])]) {
+        const before = [project.editCells, project.codes, project.history.version];
+        toastMessage.value = null;
+        step();
+        expect([project.editCells, project.codes, project.history.version, toastMessage.value], why).toEqual([...before, t(why)]);
+      }
+    } finally {
+      project._sharing = null;
+    }
+  }
+});
+
 test('a drag refused for its codes says so once, however many moves it makes', async () => {
   const { project, workspace } = await menu();
   project.addFrame();
@@ -308,7 +401,7 @@ test('a drag refused for its codes says so once, however many moves it makes', a
 test('a Cut refused for its codes copies nothing', async () => {
   const { project, workspace } = await menu();
   project.addFrame();
-  Object.assign(workspace, { editorTab: 'output', clipboard: null, activeTool: 'select' });
+  Object.assign(workspace, { editorTab: 'output', clipboard: null });
   workspace.pickLayer('edit');
   workspace.selection = { ...LINE };
   const copied = vi.spyOn(document, 'execCommand');

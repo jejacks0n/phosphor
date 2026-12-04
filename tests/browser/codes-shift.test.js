@@ -63,6 +63,20 @@ test('typing in Insert mode carries a chip with its cell, and undo and redo put 
   expect(project.codes).toEqual({ '3,0': { text: '^A,' } });
 });
 
+test('a kept Ctrl-A code no layer holds is the layer in use\'s: Insert typing before it carries it', async () => {
+  const { project } = await drawing();
+  type(project, 0, 0, 'AB');
+  expect(project.setCode(4, 0, '^A,')).toBe(true);
+  expect([project.editCellAt(4, 0), project.baseRecords.pins.size]).toEqual([undefined, 0]); // none holds its cell
+  project.typeAt(0, 0, 'x', { fg: '#aaaaaa' }, { mode: 'insert' });
+  project.commitEdit();
+  expect(project.codes).toEqual({ '5,0': { text: '^A,' } });
+  project.undo();
+  expect(project.codes).toEqual({ '4,0': { text: '^A,' } });
+  project.redo();
+  expect(project.codes).toEqual({ '5,0': { text: '^A,' } });
+});
+
 test('a chip whose cell is on another layer stays when the layer above is typed on', async () => {
   // Open to draw on top: the art is the base's pins, the layer in use is empty.
   const { project } = await drawing();
@@ -862,6 +876,18 @@ describe('laid-out rows', () => {
     expect(project.typeAt(0, 0, 'z', INK, { mode: 'insert' })).toBe(true);
     project.commitEdit();
     expect([project.codes, project.baseRecords.pins.get('0,0'), project.baseRecords.pins.get('9,0')]).toEqual([{ '3,0': { text: '@FileNoun@' } }, 'z', 's']);
+  });
+
+  test('a hidden layer holds a code\'s cell only when no layer that shows does: with Layer 1 hidden, typing on the base under it moves the code', async () => {
+    const project = await opened('AB @FileNoun@ scan'); // the base holds the code's cells, 3 to 6
+    project.useLayer('edit');
+    project.writeEditCells([3, 4, 5, 6].map((col) => ({ col, row: 0, attrs: { char: ' ', fg: '#ff0000' } }))); // and Layer 1 too
+    project.commitEdit();
+    project.setLayerHidden('edit', true);
+    project.useLayer('base');
+    expect(project.typeAt(0, 0, 'z', INK, { mode: 'insert' })).toBe(true);
+    project.commitEdit();
+    expect([project.codes, project.baseRecords.pins.get('0,0')]).toEqual([{ '4,0': { text: '@FileNoun@' } }, 'z']);
   });
 
   test('Partial typing at a code\'s first cell moves the code when the layer in use holds the cell, by a paint block too', async () => {

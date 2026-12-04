@@ -26,6 +26,7 @@ import { usableChar } from './CharWidth.js';
 import { cleanEntry } from '../document/editCells.js';
 import { MOST_SHAPES, isGoodShapeKey, shapeFromStranger } from '../document/shapes.js';
 import { goodCodeText } from './codeCheck.js';
+import { MOST_CODES_JSON, codeEntrySize, placeKey } from './codes.js';
 
 export const VERSION = 1;
 
@@ -126,12 +127,18 @@ function phosphorField(p) {
     }
   }
   if (Array.isArray(p.codes) && p.codes.length <= n) { // the codes on its cells: a good text at a cell of the block, one a cell
-    const places = new Set();
-    const codes = p.codes.filter((code) => {
+    // None from a list more than a drawing holds (MOST_CODES_JSON), counted before any text is checked.
+    const placed = [];
+    let bytes = 1;
+    for (const code of p.codes) {
       const { x, y, text } = code ?? {};
-      if (!Number.isInteger(x) || !Number.isInteger(y) || x < 0 || x >= p.w || y < 0 || y >= p.h || places.has(y * p.w + x) || !goodCodeText(text)) return false;
-      return places.add(y * p.w + x);
-    }).map(({ x, y, text }) => ({ x, y, text }));
+      if (!Number.isInteger(x) || !Number.isInteger(y) || x < 0 || x >= p.w || y < 0 || y >= p.h || typeof text !== 'string') continue;
+      bytes += codeEntrySize(placeKey(x, y), text);
+      if (bytes > MOST_CODES_JSON) break;
+      placed.push({ x, y, text });
+    }
+    const places = new Set();
+    const codes = bytes > MOST_CODES_JSON ? [] : placed.filter(({ x, y, text }) => !places.has(y * p.w + x) && goodCodeText(text) && places.add(y * p.w + x));
     if (codes.length) out.codes = codes;
   }
   return out;

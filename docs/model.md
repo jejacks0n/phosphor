@@ -747,9 +747,10 @@ the cell it's placed before, a character there a space. A character there would 
   (`writeEditCells` and `pasteAt` make it a space), so what a merge carries there was there before the layout.
 
 A code's record goes with the cells it sits on (`codeFollows`), a laid code's by its first cell, a kept code's and a
-color's (the color list's) by theirs. It belongs to the topmost layer that holds that cell (`codeHolder`: a cells
-layer's entry, a character or colors, hidden layers too; the base's pin, a space among them, its picture alone holding
-none), the cell you see, whose colors it prints in; and held by none, to the layer in use. Typing's shift (Insert and
+color's (the color list's) by theirs. It belongs to the topmost layer that shows and holds that cell (`codeHolder`: a
+cells layer's entry, a character or colors; the base's pin, a space among them, its picture alone holding none), the
+cell you see, whose colors it prints in, a hidden layer only when none that shows holds it; and held by none, to the
+layer in use. Typing's shift (Insert and
 Partial typing, **Backspace**, **Delete**), a column step (a column put in or taken out, Edit Mode's **Alt+→** and
 **Alt+←**) and a line step (a line put in or taken out, **Alt+↑** and **Alt+↓**) take it along when they're its layer's
 and move that cell (or take it out), or put a character in at it (Insert and Partial typing at its first cell, the layer
@@ -767,21 +768,24 @@ it takes (`codesIn`). Moved, nudged or dragged, or turned or resized (by its top
 same offset in its undo step, before its cells land, so `pasteAt` writes a space in their new rooms (`moveCodes`,
 through `linesMoved`): one landing off the grid goes, one on another record's place joins it (`withMoves`). Cut and
 Delete take them out (`deleteWithCodes`); Copy keeps them in the block (`block.codes`), on the system clipboard too,
-where another tab takes only good codes, one to a cell of the block (`phosphorField` in `src/lib/clipboardBlocks.js`,
-`goodCodeText`), and a paste or a Stamp sets copies where it lands, their kinds turned on (`pasteCodes`). For an artist,
-whose paste brings none, and in a drawing with frames, a move, Cut, Delete, Rotate or resize of a selection holding one
-is refused, with a toast and nothing changed (`codesStay`; a floating block's, by the codes where it was lifted from, so
-a flip, which leaves them, can't be moved or deleted after it either): the toast isn't said again while it shows, so a
-drag says it once, and a refused Cut copies nothing (`deleteStays`, which `cutSelection` in
+where another tab takes only good codes, one to a cell of the block, and none from a list more than a drawing holds
+(`phosphorField` in `src/lib/clipboardBlocks.js`, `goodCodeText`), and a paste or a Stamp sets copies where it lands,
+the kinds of those that land turned on (`pasteCodes`); where they'd be more than a drawing holds, none, said once while
+it shows, and a floating paste keeps them, to set down where it lands with room. A floating block's steps go by the
+codes it lifted, judged as it was lifted (`codesHeld`, the run's `codes`), whatever a flip has done to the cells since.
+For an artist, whose paste brings none, and in a drawing with frames, a move, Cut, Delete, Rotate or resize of a
+selection holding one is refused, with a toast and nothing changed (`codesStay`; a floating block's, by the codes it
+lifted, so a flip, which leaves them, can't be moved or deleted after it either): the toast isn't said again while it
+shows, so a drag says it once, and a refused Cut copies nothing (`deleteStays`, which `cutSelection` in
 `src/composables/clipboard.js` asks first).
 
 - Lives in: `laidOut`'s `room`, `rowMoves` and `rowCopies` (`src/lib/codeLayout.js`), `relay` (its `copyHeld`),
   `roomOf`, `linesFollowed`, `codeFollows` and `codeHolder` (`src/store/project/shared.js`), `typeAt`, `backspaceAt` and
   `deleteAt` (`takesRoom`), `lineStep` (`stepTakesRoom`), `landsInRoom`, `shifted` and `writeEditCells`
   (`src/store/project/editLayer.js`), the record at a stop in `rowShifted` and `linesMoved` (`src/lib/codes.js`),
-  `writeBaseCells` (`src/store/project/baseLayer.js`), and `pasteAt`, `codesIn`, `codesStay`, `deleteStays`,
-  `moveCodes`, `deleteWithCodes` and `pasteCodes` (`src/store/project/selection.js`), and `cutSelection`
-  (`src/composables/clipboard.js`).
+  `writeBaseCells` (`src/store/project/baseLayer.js`), and `pasteAt`, `codesIn`, `codesHeld`, `codesStay`,
+  `deleteStays`, `moveCodes`, `deleteWithCodes` and `pasteCodes` (`src/store/project/selection.js`), `cutSelection`
+  (`src/composables/clipboard.js`) and `phosphorField` (`src/lib/clipboardBlocks.js`).
 - Checked by: `tests/browser/codes-shift.test.js › laid-out rows › R19: …` (a character typed there refused, the toast
   and nothing changed; **Backspace** right after a code's cells and **Delete** on one, or one that pulls a character
   into a room that stays, refused the same way; a Brush stroke across a code's cells, the value in the painted colors,
@@ -792,10 +796,12 @@ drag says it once, and a refused Cut copies nothing (`deleteStays`, which `cutSe
   past the row's end onto the next row's art is refused`; `› Backspace or Delete before an @-code in Insert mode pulls
   the code along with the text`, `› Alt+Right and Alt+Left before an @-code carry it with the text, and one at a code's
   cell is refused`, `› Alt+Up and Alt+Down carry an @-code with its line when it's the layer in use's, and leave it when
-  it's the base's`, `› a code no layer holds is the layer in use's: …`, `› a code's cell held by more than one layer is
-  the topmost's: …`, `› Partial typing at a code's first cell moves the code when the layer in use holds the cell, by a
-  paint block too` and `› typing on Layer 1 over the base's art leaves the @POS@ where it is` (the record follows what
-  moves); `tests/browser/codes-layout.test.js › refused over an art layer's ink, …` (typing inside an art layer at a
+  it's the base's`, `› a code no layer holds is the layer in use's: …`, `› a kept Ctrl-A code no layer holds is the
+  layer in use's: …`, `› a code's cell held by more than one layer is the topmost's: …`, `› a hidden layer holds a
+  code's cell only when no layer that shows does: …`, `› Partial typing at a code's first cell moves the code when the
+  layer in use holds the cell, by a paint block too` and `› typing on Layer 1 over the base's art leaves the @POS@ where
+  it is` (the record follows what moves);
+  `tests/browser/codes-layout.test.js › refused over an art layer's ink, …` (typing inside an art layer at a
   code's first cell refused too), `› a placeholder keeps every code on the row in its colors, …`, `› two codes in one
   record each keep their colors …`, `› a code taken out of the middle of a record leaves the next its own colors` and
   `› a code added, or dragged, takes the colors of the cell it comes before` (a row laid again, on the base and on Layer
@@ -807,8 +813,13 @@ drag says it once, and a refused Cut copies nothing (`deleteStays`, which `cutSe
   keeps its own cells by which part it is, …` (rowMoves and rowCopies); `tests/unit/codes.test.js` (rowShifted's until
   and the cell a shift covers, linesMoved's stop); `tests/browser/codes-selection.test.js` (a selection's records moved,
   nudged, off the grid, joined, cut, copied, stamped, pasted into another drawing and deleted, a mask's and another
-  layer's left, an artist's and a framed drawing's move, Cut, Delete, Rotate and resize refused, a flipped block's move
-  and Delete too, a refused drag's note said once and a refused Cut copying nothing).
+  layer's left, an artist's and a framed drawing's move, Cut, Delete, Rotate and resize refused, a flipped block's move,
+  Rotate and Delete too, by the codes it lifted when the flip hands their cell to another layer, a pasted block's codes
+  riding a Rotate and a resize at their places from its top-left corner, a refused drag's note said once and a refused
+  Cut copying nothing, a paste's kinds only those landing, and a float's codes past what a drawing holds said once and
+  kept with it); `tests/unit/clipboard-blocks.test.js` (a block's codes from another tab, and none past what a drawing
+  holds); `tests/browser/social-sharing.test.js › a host's selection moved with a code on it reaches an artist with the
+  code moved`.
 
 ## Where the rules are walked and what else they reach
 

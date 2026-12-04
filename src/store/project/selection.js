@@ -29,6 +29,7 @@ import { toast, toastMessage } from '@/composables/useToast';
 import { t } from '@/i18n';
 import { boundsOf, carry, codeHolder, followCodes, onBottom, over, refusedNoCells, roomOf } from '@/store/project/shared.js';
 import { MOST_CODES_JSON, codesSize, linesMoved, withCode, withKinds } from '@/lib/codes.js';
+import { colorMap } from '@/lib/colorCodes.js';
 import { recordParts } from '@/lib/codeLayout.js';
 import { isCharPin, withPins, withoutPins } from '@/document/baseRecords.js';
 import { turnChar } from '@/lib/TurnChars.js';
@@ -147,7 +148,7 @@ export const selectionActions = {
     if (steps && canTakeBack(this, run, steps)) {
       floated(() => { for (let i = 0; i < steps; i++) this.undo(); }).call(this);
       this._float = null;
-      if (!run.paste) this.selectionEdit([run.from], () => deleteWithCodes(this, run.from, run.layers));
+      if (!run.paste) this.selectionEdit([run.from], () => deleteWithCodes(this, run.from, run.layers, run.codes));
       useWorkspaceStore().selection = null;
       return;
     }
@@ -221,9 +222,10 @@ export const selectionActions = {
     const run = this._float;
     const sameRun = run && canTakeBack(this, run) && run.version === this.history.version && toRaw(rect) === toRaw(run.landed)
       && (!run.layers || sameIds(run.layers, ids));
-    if (!(sameRun && run.paste) && codesStay(this, sameRun ? run.from : rect, sameRun ? run.layers : ids)) return null; // before anything's taken back
+    const codes = !sameRun && codesHeld(this, rect, ids); // what the run lifts, kept for each of its steps
+    if (!(sameRun && run.paste) && codesStay(this, sameRun ? run.codes : codes)) return null; // before anything's taken back
     const block = !sameRun && this.copySelection(rect, ids, { shapes: false });
-    const current = sameRun ? run : { block, redo: (c, r) => this.moveSelection(rect, ids, c, r, block), from: rect, layers: [...ids], dc: 0, dr: 0 };
+    const current = sameRun ? run : { block, redo: (c, r) => this.moveSelection(rect, ids, c, r, block, codes), from: rect, layers: [...ids], codes, dc: 0, dr: 0 };
     const offset = { dc: current.dc + dc, dr: current.dr + dr };
     if (sameRun && run.recorded) this.undo();
     if (!current.turned && !offset.dc && !offset.dr) { // back where it started: a move's nothing, a paste's where it was pasted
@@ -367,17 +369,18 @@ export const selectionActions = {
   },
 
   // Lift, clear the source, drop dc/dr away (copied first, so an overlapping move keeps everything),
-  // each layer's part on its own layer, the codes it holds going with it (moveCodes). Returns where it landed (clipped),
-  // or null when it left the grid or was refused (codesStay).
-  moveSelection(rect, ids, dc, dr, block = null) {
+  // each layer's part on its own layer, the codes it holds going with it (moveCodes; a float's, those it lifted).
+  // Returns where it landed (clipped), or null when it left the grid or was refused (codesStay).
+  moveSelection(rect, ids, dc, dr, block = null, codes = null) {
     if (!dc && !dr) return rect;
     ids = this.layersFor(ids);
-    if (codesStay(this, rect, ids)) return null;
+    codes ??= codesHeld(this, rect, ids);
+    if (codesStay(this, codes)) return null;
     block ||= this.copySelection(rect, ids, { shapes: false });
     const col = rect.c0 + dc, row = rect.r0 + dr;
     const landed = landedAt(block.w, block.h, block.mask ?? null, col, row, this.cols, this.rows);
     this.selectionEdit(landed ? [rect, landed] : [rect], () => {
-      moveCodes(this, rect, ids, dc, dr);
+      moveCodes(this, rect, codes, dc, dr);
       moveParts(this, block, ids, rect, col, row);
     });
     return landed;
@@ -510,11 +513,12 @@ function floatMade(project, rect, ids, make, refusable = true) {
   const run = project._float;
   const sameRun = run && canTakeBack(project, run) && run.version === project.history.version && toRaw(rect) === toRaw(run.landed)
     && (!run.layers || sameIds(run.layers, ids));
-  // Lifted from (cleared each time it lands; none for a paste, which puts back what it covered, on its layer to), and
-  // the block as it floats.
+  // Lifted from (cleared each time it lands; none for a paste, which puts back what it covered, on its layer to), the
+  // codes it lifted (kept as the run's, as floatSelection's), and the block as it floats.
   const lifted = sameRun ? (run.paste ? null : run.from) : rect;
   const liftedLayers = sameRun ? run.layers : [...ids];
-  if (refusable && lifted && codesStay(project, lifted, liftedLayers)) return rect; // before anything's taken back
+  const codes = lifted && (sameRun ? run.codes : codesHeld(project, lifted, liftedLayers));
+  if (refusable && lifted && codesStay(project, codes)) return rect; // before anything's taken back
   if (sameRun && run.recorded) project.undo();
   const under = !lifted ? run.under : null, start = !lifted ? run.start : null, to = !lifted ? run.to : null;
   const { block, col, row, original } = make(sameRun && run, () => project.copySelection(lifted, liftedLayers, { shapes: false }));
@@ -523,7 +527,7 @@ function floatMade(project, rect, ids, make, refusable = true) {
     const landed = landedAt(block.w, block.h, block.mask ?? null, c, r, project.cols, project.rows);
     project.selectionEdit([lifted, under?.rect, landed].filter(Boolean), () => {
       if (lifted) {
-        moveCodes(project, lifted, liftedLayers, c - lifted.c0, r - lifted.r0);
+        moveCodes(project, lifted, codes, c - lifted.c0, r - lifted.r0);
         moveParts(project, block, liftedLayers, lifted, c, r);
       } else project.onLayer(to, () => {
         uncover(project, under);
@@ -537,7 +541,7 @@ function floatMade(project, rect, ids, make, refusable = true) {
   const landed = place(0, 0);
   const recorded = project.history.version !== version;
   project._float = landed && {
-    paste: !lifted, turned: true, block, ...(original && { original }), redo: place, from: lifted ?? run.from, layers: lifted ? liftedLayers : null, under, start, to, pasted: !lifted && run.pasted, stamped: !lifted && run.stamped,
+    paste: !lifted, turned: true, block, ...(original && { original }), redo: place, from: lifted ?? run.from, layers: lifted ? liftedLayers : null, codes, under, start, to, pasted: !lifted && run.pasted, stamped: !lifted && run.stamped,
     dc: 0, dr: 0, landed, version: project.history.version, recorded,
   };
   if (recorded) project.history.last.floats = { before: start && { ...start, start }, after: project._float ?? { paste: !lifted, from: lifted ?? run.from, landed: null } };
@@ -928,9 +932,9 @@ function covered(project, rect) {
 }
 
 // docs/layers.md, Codes: whether a selection holds the record at a key of a map (the codes, or the color list beside
-// them): its place among the selection's cells (its mask's, when it has one) and its layer among ids, the topmost layer
-// holding its cell or the layer in use when none does (codeHolder). None inside an art layer, whose drawing isn't the
-// canvas. Asked before the cells move.
+// them): its place among the selection's cells (its mask's, when it has one) and its layer among ids, the topmost shown
+// layer holding its cell or the layer in use when none does (codeHolder). None inside an art layer, whose drawing isn't
+// the canvas. Asked before the cells move.
 function codesIn(project, rect, ids) {
   if (project._artInside) return () => false;
   return (key) => {
@@ -939,12 +943,20 @@ function codesIn(project, rect, ids) {
   };
 }
 
-// Whether a move, Cut, Delete, Rotate or resize of a selection holding a code is refused, with a toast saying why: an
-// artist's (the codes are the host's), or one in a drawing with frames (the codes are the whole drawing's, every frame's
-// art under them). The toast isn't said again while it shows, so a drag says it once, not at each move.
-function codesStay(project, rect, ids) {
+// The keys of the codes and the color list a selection holds (codesIn), as its cells are now. A floating block's run
+// keeps those it lifted (run.codes) for each of its steps, refused, moved or deleted, whatever a flip has done to the
+// cells since.
+function codesHeld(project, rect, ids) {
+  return new Set([...Object.keys(project.codes), ...Object.keys(colorMap(project.colorCodes))].filter(codesIn(project, rect, ids)));
+}
+
+// Whether a move, Cut, Delete, Rotate or resize of a selection holding a code (of held, codesHeld's) is refused, with a
+// toast saying why: an artist's (the codes are the host's), or one in a drawing with frames (the codes are the whole
+// drawing's, every frame's art under them). The toast isn't said again while it shows, so a drag says it once, not at
+// each move.
+function codesStay(project, held) {
   const why = project._sharing?.role === 'artist' ? 'codes.hostOnly' : project.hasFrames ? 'codes.framesSelection' : null;
-  if (!why || !Object.keys(project.codes).some(codesIn(project, rect, ids))) return false;
+  if (!why || ![...held].some((key) => Object.hasOwn(project.codes, key))) return false;
   if (toastMessage.value !== t(why)) toast(t(why));
   return true;
 }
@@ -957,46 +969,48 @@ function floatSteps(project, rect) {
 }
 
 // Whether Delete, and so Cut, of rect is refused for the codes it holds (codesStay), said: on a floating move or flip,
-// those where it was lifted from; on a floating paste, none (it's taken away as an undo).
+// those it lifted; on a floating paste, none (it's taken away as an undo).
 export function deleteStays(project, rect, ids) {
   const run = project._float, steps = floatSteps(project, rect);
-  if (steps && canTakeBack(project, run, steps)) return !run.paste && codesStay(project, run.from, run.layers);
-  return codesStay(project, rect, project.layersFor(ids));
+  if (steps && canTakeBack(project, run, steps)) return !run.paste && codesStay(project, run.codes);
+  return codesStay(project, codesHeld(project, rect, project.layersFor(ids)));
 }
 
 // The codes and the color list a selection holds moved dc, dr with its cells, inside the open edit (followCodes): one
 // landing off the grid goes, and one landing on another record's place joins it (linesMoved). Before the cells land, so
 // the room a moved code takes is its new place's (pasteAt) and the layout is worked out from there: no row is laid again.
-function moveCodes(project, rect, ids, dc, dr) {
+function moveCodes(project, rect, held, dc, dr) {
   if (!dc && !dr) return;
-  const held = codesIn(project, rect, ids), moves = [{ span: project.gridRect(), from: rect, dx: dc, dy: dr }];
-  followCodes(project, (map, own, good) => linesMoved(map, moves, own, good, held));
+  const moves = [{ span: project.gridRect(), from: rect, dx: dc, dy: dr }];
+  followCodes(project, (map, own, good) => linesMoved(map, moves, own, good, (key) => held.has(key)));
 }
 
 // A selection deleted on each of the layers (Delete, Cut), inside the open edit, and the codes and the color list it holds
 // with it.
-function deleteWithCodes(project, rect, ids) {
-  const held = codesIn(project, rect, ids);
-  followCodes(project, (map) => (Object.keys(map).some(held) ? Object.fromEntries(Object.entries(map).filter(([key]) => !held(key))) : map));
+function deleteWithCodes(project, rect, ids, held = codesHeld(project, rect, ids)) {
+  followCodes(project, (map) => (Object.keys(map).some((key) => held.has(key)) ? Object.fromEntries(Object.entries(map).filter(([key]) => !held.has(key))) : map));
   project.deleteIn(rect, ids);
 }
 
 // A block's codes set at (col, row) as copies, each in place of the record there, over codes (as they were before the
-// paste, so a float's moves put them down again from there), turning on their kinds, inside the open edit. None for an
-// artist (the codes are the host's) or inside an art layer, and none when they'd be more than a drawing holds, said; one
-// off the grid is left out.
+// paste, so a float's moves put them down again from there), turning on the kinds of those that land, inside the open
+// edit. None for an artist (the codes are the host's) or inside an art layer; one off the grid is left out. When they'd
+// be more than a drawing holds, none, said once while it shows (not at each of a float's moves): they stay with the
+// block, to be set down where it lands with room.
 function pasteCodes(project, block, col, row, codes = project.codes) {
   if (project._sharing?.role === 'artist' || project._artInside) return;
   const lines = charRowsOf(project.rows);
-  let next = codes;
-  for (const { x, y, text } of block.codes ?? []) {
-    if (col + x >= 0 && col + x < project.cols && row + y >= 0 && row + y < lines) next = withCode(next, col + x, row + y, text);
+  const landing = (block.codes ?? []).filter(({ x, y }) => col + x >= 0 && col + x < project.cols && row + y >= 0 && row + y < lines);
+  let next = landing.reduce((map, { x, y, text }) => withCode(map, col + x, row + y, text), codes);
+  if (codesSize(next) > MOST_CODES_JSON) {
+    if (toastMessage.value !== t('codes.full')) toast(t('codes.full'));
+    next = codes;
   }
   if (next === project.codes) return;
-  if (codesSize(next) > MOST_CODES_JSON) return void toast(t('codes.full'));
   carry(project, 'codes');
   project.codes = next;
-  const kinds = withKinds(project.codeKinds, (block.codes ?? []).flatMap(({ text }) => (recordParts(text) ?? []).map(({ kind }) => kind)), true);
+  if (next === codes) return; // none set down
+  const kinds = withKinds(project.codeKinds, landing.flatMap(({ text }) => (recordParts(text) ?? []).map(({ kind }) => kind)), true);
   if (kinds === project.codeKinds) return;
   carry(project, 'codeKinds');
   project.codeKinds = kinds;

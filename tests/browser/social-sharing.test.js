@@ -6,7 +6,7 @@ import { createTestApp, loadImage, settle } from '../support/app.js';
 import { eachPixel } from '@/document/changes.js';
 import { TILE } from '@/document/History.js';
 import { MOST_CHANGE_BYTES, CHUNK_BYTES } from '@/social/wire.js';
-import { cellsFit } from '@/store/project/shared.js';
+import { cellsFit, settingsJson } from '@/store/project/shared.js';
 import { MAX_CELLS } from '@/lib/Cells.js';
 import { MOST_CODES_JSON, codesSize } from '@/lib/codes.js';
 import { MOST_COLOR_CODES, cleanColorCodes, countColorCodes } from '@/lib/colorCodes.js';
@@ -1467,6 +1467,22 @@ test('an artist in the room sees a placeholder\'s moved row', async () => {
   expect(row(host).map(([char]) => char).join('')).toMatch(/^P.{7}scan.{7}\|$/); // scan a cell on, | where it was
   expect([artist.codes, artist.codeValues, row(artist)]).toEqual([host.codes, { FileNoun: 'Files' }, row(host)]);
   expect(artist.codes).toEqual({ '2,0': { text: '@FileNoun@' }, '12,0': { text: '@POS:20@' } });
+});
+
+test('a host\'s selection moved with a code on it reaches an artist with the code moved', async () => {
+  const { project: host, sent } = await drawing('host');
+  [...'P scan'].forEach((char, i) => host.typeAt(i, 0, char, INK));
+  host.commitEdit();
+  host.setCodeKinds('ctrlA');
+  host.codes = { '2,0': { text: '^A,' } }; // before scan's s, as a file opened gives them (no plugin here asks a code typed)
+  const settings = settingsJson(host);
+  expect(host.moveSelection({ c0: 0, r0: 0, c1: 9, r1: 0 }, [host.editId], 0, 2)).toEqual({ c0: 0, r0: 2, c1: 9, r1: 2 });
+  expect(settingsJson(host)).not.toBe(settings); // so the room sends them (src/store/drawing/host.js)
+  host.sendSettings();
+  const { project: artist } = await drawing('artist');
+  for (const message of sent.filter(({ t }) => ['numbered', 'base', 'settings'].includes(t))) artist.hearDrawing(message);
+  artist.flushHeard();
+  expect([artist.codes, char(artist, 2, 2), char(artist, 2, 0)]).toEqual([{ '2,2': { text: '^A,' } }, 's', undefined]);
 });
 
 test('an artist\'s setCodeKinds is refused', async () => {

@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { blockFromMoebius, clipboardHtml, moebiusData, readClipboardHtml } from '../../src/lib/clipboardBlocks.js';
 import { MOST_SHAPES, rectShape } from '../../src/document/shapes.js';
+import { MOST_CODES_JSON, codesSize, placeKey } from '../../src/lib/codes.js';
 
 const sample = (name) => readFileSync(new URL(`../fixtures/clipboard/${name}.html`, import.meta.url), 'utf8');
 const SIXTEEN = sample('moebius-16-colors'), TRUE_COLOR = sample('moebius-24-bit');
@@ -73,6 +74,16 @@ test('a Phosphor block\'s codes come with it, each a good code at a cell of the 
   assert.deepEqual(readClipboardHtml(clipboardHtml({ phosphor: { ...phosphor, codes } })).phosphor.codes, good);
   assert.equal(readClipboardHtml(clipboardHtml({ phosphor: { ...phosphor, codes: Array(13).fill(good[0]) } })).phosphor.codes, undefined, 'more than it has cells');
   assert.equal(readClipboardHtml(clipboardHtml({ phosphor: { ...phosphor, codes: 'P' } })).phosphor.codes, undefined, 'not a list');
+});
+
+test('a Phosphor block\'s codes come only while they\'re no more than a drawing holds: past it, none do', () => {
+  const codes = Array.from({ length: 1000 }, (_, i) => ({ x: i % 100, y: Math.floor(i / 100), text: '^AP' }));
+  const sizeOf = (list) => codesSize(Object.fromEntries(list.map(({ x, y, text }) => [placeKey(x, y), { text }])));
+  const fit = codes.findIndex((_, i) => sizeOf(codes.slice(0, i + 1)) > MOST_CODES_JSON); // how many a drawing holds
+  const read = (list) => readClipboardHtml(clipboardHtml({ phosphor: { version: 1, id: 'abc', w: 100, h: 100, codes: list } })).phosphor.codes;
+  assert.deepEqual(read(codes.slice(0, fit)), codes.slice(0, fit));
+  assert.equal(read(codes.slice(0, fit + 1)), undefined, 'one more');
+  assert.equal(read(codes), undefined, 'a thousand');
 });
 
 test('how a copied picture looked comes with its base, each cell whole, or not at all', () => {
