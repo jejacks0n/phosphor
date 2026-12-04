@@ -188,14 +188,15 @@ export function rowAfter({ before, values, cells, cols }) {
 }
 
 // A record's parts that take cells of their own, the code's colors in the first (a @CENTER@'s are the art's), each paired
-// with the one in the same place among the record's parts before the change: the cell it was laid from (from: a new
-// one's is the cell it comes before, in the columns before the change), the cells it keeps (kept), and where it's laid
-// now (at, width).
+// with the one it is among the record's parts before the change, by its text in order (so one taken out of the middle,
+// or put in, leaves the others their own cells): the cell it was laid from (from: a new one's is the cell it comes
+// before, in the columns before the change), the cells it keeps (kept), and where it's laid now (at, width).
 const ownCells = ({ kind, text }) => kind === 'at' && text !== CENTER;
 function pairedParts(was, now) {
-  const before = was.parts.filter(ownCells), shift = now.col - was.col;
-  return now.parts.filter(ownCells).map(({ at, width }, i) => {
-    const old = before[i];
+  const before = was.parts.filter(ownCells), shift = now.col - was.col, taken = new Set();
+  return now.parts.filter(ownCells).map(({ text, at, width }) => {
+    const i = before.findIndex((part, j) => !taken.has(j) && part.text === text), old = before[i];
+    taken.add(i);
     return old ? { from: old.at, kept: Math.min(old.width, width), at, width }
       : { from: Math.min(Math.max(at - shift, was.col), was.col + was.width), kept: 0, at, width };
   });

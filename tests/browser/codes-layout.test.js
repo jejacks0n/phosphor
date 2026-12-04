@@ -285,6 +285,14 @@ test('two codes in one record each keep their colors as the first one\'s value c
   }
 });
 
+test('a code taken out of the middle of a record leaves the next its own colors', async () => {
+  for (const layer of ['base', 'edit']) {
+    const project = await wideMenu('\x01H\x01C@FileNoun@\x01Y@Quit@ x', layer);
+    expect(project.setCodeAndValues(0, 0, '@Quit@', {})).toBe(true); // FileNoun's box emptied
+    expect([colorsOf(project, '@Quit@'), (await ctrlA(project)).split('\r\n')[0]]).toEqual([['#ffff55', '#000000'], '^AN^AH^AY^A0@Quit@ x^AN']);
+  }
+});
+
 test('a code added, or dragged, takes the colors of the cell it comes before', async () => {
   for (const layer of ['base', 'edit']) {
     const project = await wideMenu('\x01H\x01Y\x014Hello world', layer);

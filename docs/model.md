@@ -714,7 +714,8 @@ A cell an @-code takes on a row laid out (its room: every cell `laidOut` gives a
 which are the art's) shows the code's text in the colors of the code's first cell, whatever the layers hold there
 (`callerCells`), and a file for a board leaves it out (`leftOut`): the board prints the code's value there. When a row
 is laid again (`relay`: a placeholder, a code's text, a drag, a centered line), each code's cells move with it, in
-every cells layer and the base (`rowMoves`), so its first cell keeps its colors; the cells it takes that it didn't have
+every cells layer and the base (`rowMoves`), so its first cell keeps its colors, each code of a record known by its text
+(a code taken out of the middle of one leaves the next its own cells); the cells it takes that it didn't have
 (a room that grows, a code added or dragged) are given what its first cell held before (`rowCopies`), a new code's being
 the cell it's placed before, a character there a space. A character there would never be seen on a board, so:
 
@@ -777,13 +778,13 @@ after the step, refuses the whole step, said once.
   leave it otherwise` and `› typing on Layer 1 over the base's art leaves the @POS@ where it is` (the record follows
   what moves); `tests/browser/codes-layout.test.js › refused over an art layer's ink, …` (typing inside an art layer at
   a code's first cell refused too), `› a placeholder keeps every code on the row in its colors, …`, `› two codes in one
-  record each keep their colors …` and `› a code added, or dragged, takes the colors of the cell it comes before` (a row
+  record each keep their colors …`, `› a code taken out of the middle of a record leaves the next its own colors` and `› a code added, or dragged, takes the colors of the cell it comes before` (a row
   laid again, on the base and on Layer 1, in the caller's view and the Ctrl-A export);
   `tests/browser/codes-shift.test.js › laid-out rows › R19: a code goes with the cells it sits on, …`, `› R19: a line
   put in or taken out that would land a character in a code's cells is refused, on Layer 1 and on the base`, `› with
   frames a laid code doesn't follow typing, …` and `› typing that centers a row again keeps a code on it in its colors,
-  …`; `tests/unit/code-layout.test.js › center after a record` (the room leaves out the cells a `@CENTER@` passes) and
-  `› a code's cells move with it, …` (rowMoves and rowCopies); `tests/unit/codes.test.js` (rowShifted's until and the
+  …`; `tests/unit/code-layout.test.js › center after a record` (the room leaves out the cells a `@CENTER@` passes),
+  `› a code's cells move with it, …` and `› a part keeps its own cells by which part it is, …` (rowMoves and rowCopies); `tests/unit/codes.test.js` (rowShifted's until and the
   cell a shift covers, linesMoved's stop).
 
 ## Where the rules are walked and what else they reach

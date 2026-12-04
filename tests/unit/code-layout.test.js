@@ -72,6 +72,18 @@ describe('layRow', () => {
     expect([rowMoves(added, after, COLS), rowCopies(added, after, COLS)]).toEqual([[{ from: 6, until: 80, delta: 4 }], [{ source: 6, from: 6, until: 10 }]]);
   });
 
+  it('a part keeps its own cells by which part it is: one taken out of the middle of a record moves the next onto its place', () => {
+    const relaid = (before, text) => rowAfter({ before: before.map((laid) => ({ ...laid, parts: recordParts(text) })), values: {}, cells: row('').cells, cols: COLS });
+    // FileNoun's taken out of @FileNoun@@Quit@: Quit's cells, 4 to 8, go to 0, and the art after them by the same.
+    const two = lay([[0, '@FileNoun@@Quit@']]);
+    expect([rowMoves(two, relaid(two, '@Quit@'), COLS), rowCopies(two, relaid(two, '@Quit@'), COLS)]).toEqual([[{ from: 4, until: 80, delta: -4 }], []]);
+    // So with a Ctrl-A code and an @CLS@ between them; and two of one name pair in order.
+    const between = lay([[0, '@FileNoun@^AY@CLS@@Quit@']]);
+    expect(rowMoves(between, relaid(between, '^AY@CLS@@Quit@'), COLS)).toEqual([{ from: 4, until: 80, delta: -4 }]);
+    const twice = lay([[0, '@Quit@@FileNoun@@Quit@']]);
+    expect(rowMoves(twice, relaid(twice, '@Quit@@Quit@'), COLS)).toEqual([{ from: 8, until: 80, delta: -4 }]);
+  });
+
   it('passed pos', () => {
     expect(lay([[0, '@POS:5@'], [10, '@POS:5@']]).map(({ width }) => width)).toEqual([4, 0]);
   });
