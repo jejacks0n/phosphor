@@ -29,7 +29,7 @@ never a lost hour of work, whatever the browser does.
   is missing, those steps are skipped with a note. A BinaryText (`.bin`) is `tests/fixtures/ansi/binarytext.bin`, with
   any `.bin` from the packs.
 - To drop a file: a headless browser can't drag from the desktop, so send the drop to the start screen or the
-  canvas with the file in it, as `tests/e2e/art-files.spec.js` does (a DataTransfer holding the file).
+  canvas with the file in it, as `dropOn` in `tests/e2e/support.js` does (a DataTransfer holding the file).
 - Habits: saves often, reloads to check things stuck, keeps two tabs open, uses Back and Forward, leaves the app
   open for hours.
 - A desktop with a big screen, a mouse with a wheel.

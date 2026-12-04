@@ -20,7 +20,7 @@ every key, easing and path where she left it.
   gradients, 200 by 160), and `svg/belle-verriere-mark.svg` (nine paths) for a heavier import, from `tests/fixtures/`
   (`e2e.fixture`).
 - To drop a file over the drawing: a headless browser can't drag from the desktop, so send the drop to the canvas
-  with the file in it, as `tests/e2e/art-files.spec.js` does (a DataTransfer holding the file).
+  with the file in it, as `dropOn` in `tests/e2e/support.js` does (a DataTransfer holding the file).
 - The checks for her exports, from the README's Files: `terminal.castFinalCells(text)` for the .cast, compared with
   the app's cells on the last frame (`terminal.normalizeHidden` first); for the .gif, its first six bytes
   (`GIF89a`) and its size.

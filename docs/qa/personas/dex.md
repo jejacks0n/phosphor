@@ -23,8 +23,8 @@ again unchanged.
 - Real packs from `input/qa/packs/` when they're there: `blocktronics_blocktober/ungenannt_oceanvs.ans` (137 KB, the
   biggest), `fire-41/#41_FIRE.ANS`, and the `.xb` files beside them (`fire-41`, `impure88`).
 - To drop a file on an open drawing: a headless browser can't drag from the desktop, so send the drop to the canvas
-  with the file in it, as `tests/e2e/art-files.spec.js` does (a DataTransfer holding the file), at the cell he'd drop
-  it on.
+  with the file in it, as `dropOn` in `tests/e2e/support.js` does (a DataTransfer holding the file), at the cell he'd
+  drop it on.
 - Habits: Moebius's keys (F1 to F10 for characters, Alt+F, Alt+B, Ctrl+arrows for colors, Alt+arrows for lines and columns, C or S to stamp, Escape to
   set a block down); tries a shortcut before looking for a button; holds arrow keys down; mashes Cmd+Z.
 - A desktop with a full keyboard; a mouse only when he must.
