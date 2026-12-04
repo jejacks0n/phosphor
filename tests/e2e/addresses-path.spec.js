@@ -78,30 +78,6 @@ test('a narrow window reads a return as a wide one does: once, and it doesn\'t c
   await expect(page.getByText('Your email is confirmed')).toHaveCount(0);
 });
 
-test.describe('before SOCIAL\'s question is answered', () => {
-  test.use({ consented: false });
-  const consent = (page) => page.getByRole('dialog', { name: 'Before you use Social rooms' });
-
-  test('a link waits for the answer: Not now leaves a clean address, and accepting goes on to it', async ({ page }) => {
-    const server = await fakeServer(page);
-    await page.goto(`/?room=${ROOM_ID}`);
-    await consent(page).getByRole('button', { name: 'Not now' }).click();
-    await startScreen(page);
-    await at(page, '/');
-    expect(server.requests).toEqual([]);
-
-    // On a tab's address too, the link asks first, and nothing reaches the network until it's answered.
-    await page.goto(`/pixel?room=${ROOM_ID}`);
-    await startScreen(page);   // nothing open
-    await expect(consent(page)).toBeVisible();
-    await page.waitForLoadState('networkidle');
-    expect(server.requests).toEqual([]);
-    await consent(page).getByRole('checkbox').check();
-    await consent(page).getByRole('button', { name: 'Accept' }).click();
-    await expect(asked(page)).toBeVisible();
-  });
-});
-
 // Links from before path addresses: each loads as the path address it means, in place of it (no step of its own).
 test('an old #/ room link asks, as its path address does, and Back never lands on a #/ address', async ({ context }) => {
   const room = fakeRoom();

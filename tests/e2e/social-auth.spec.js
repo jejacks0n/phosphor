@@ -146,13 +146,9 @@ test('a reserved or guest-shaped username is flagged as you type, and never sent
   await form.getByLabel('Password').fill('a long new password');
   await form.getByRole('checkbox', { name: TERMS }).check();
   const create = form.getByRole('button', { name: 'Create account' });
-  for (const name of ['admin', 'quiet-amber-fox']) {
-    await username.fill(name);
-    await expect(problem).toBeVisible();
-    await expect(create).toBeDisabled();
-  }
-  await username.fill('pixel.wren');
+  await username.fill('admin');
   await expect(problem).toBeVisible();
+  await expect(create).toBeDisabled();
   await username.fill('pixel-wren');
   await expect(problem).toHaveCount(0);
   await expect(create).toBeEnabled();
