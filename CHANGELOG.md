@@ -99,6 +99,13 @@ under Unreleased.
   `.msg`'s @-codes as text. An `.ans`, `.utf8ans` or `.txt` exported with @-codes on writes them where a board lays them
   out, as the Synchronet plugin's Synchronet Ctrl-A export does, and the Export dialog counts only the codes it leaves
   out. Codes in's Synchronet Ctrl-A row counts Ctrl-A codes alone.
+- On a line with codes laid out, typing (Insert mode, **Backspace**, **Delete**) and Edit Mode's column steps stop at
+  the next `@POS:`, which takes up the difference, as a placeholder does, and an @-code moves with the text typed, taken
+  out or stepped along before it, and with its line when a line is put in or taken out above it. A code's cells take
+  colors, not characters: typing there (but for Insert typing at a code's first cell, which goes in before it), or a
+  **Backspace**, **Delete** or column step that would take one of them or pull a character into a code that stays, is
+  refused with a note, and a character a tool writes there is a space in its colors. A crop from the left keeps each
+  `@POS:` where its art is, and typing on a centered line centers it again, the cursor moving with the text.
 - The Export dialog fits a small window: its list of formats scrolls on its own, and so does what the picked format
   says when that's long, while the title, the file's name and the buttons stay in view. On a phone the list keeps to
   the top part of the screen and scrolls there.

@@ -27,8 +27,8 @@ import { cellKey, isFrozen } from '@/document/editCells.js';
 import { goodCodeText } from '@/lib/codeCheck.js';
 import { colorMap, colorText } from '@/lib/colorCodes.js';
 import { shown } from '@/lib/AnsiFile.js';
-import { layRow, recordParts, rowAfter, rowMoves } from '@/lib/codeLayout.js';
-import { placeKey, rowShifted } from '@/lib/codes.js';
+import { layRow, recordParts, rowAfter, rowMoves, stopOf } from '@/lib/codeLayout.js';
+import { heldIn, linesMoved, placeKey, rowShifted } from '@/lib/codes.js';
 import { plainActions } from '@/store/project/combineActions.js';
 import { useWorkspaceStore } from '@/store/WorkspaceStore.js';
 import { t } from '@/i18n';
@@ -321,11 +321,12 @@ export function followCodes(project, move, own) {
 }
 
 // The kept codes as nextCodes and the placeholders as nextValues would lay out (docs/layers.md, Codes): each row whose
-// records' texts or widths change, laid before (layRow, a record new to it with no cells) and after (rowAfter, a record
-// gone from it with no cells), the art runs that move (rowMoves: [{ from, until, delta }], until exclusive), and codes,
-// nextCodes with each of those rows' records keyed where it's laid now (two laid at one cell joined, in order). Rows
-// in order; the end of the screen is in none.
-export function relaid(project, nextCodes, nextValues) {
+// records' texts or widths change (and the row again, laid however its cells are now: a keystroke on a centered row),
+// laid before (layRow, a record new to it with no cells) and after (rowAfter, a record gone from it with no cells), the
+// art runs that move (rowMoves: [{ from, until, delta }], until exclusive), and codes, nextCodes with each of those
+// rows' records keyed where it's laid now (two laid at one cell joined, in order). Rows in order; the end of the screen
+// is in none.
+export function relaid(project, nextCodes, nextValues, again = null) {
   const { cols } = project, lines = charRowsOf(project.rows), byRow = new Map(), rows = [];
   for (const key of new Set([...Object.keys(project.codes), ...Object.keys(nextCodes)])) {
     const [col, row] = key.split(',').map(Number);
@@ -335,7 +336,7 @@ export function relaid(project, nextCodes, nextValues) {
   for (const row of [...byRow.keys()].sort((a, b) => a - b)) {
     const lay = (map, values) => layRow({ row, records: byRow.get(row).map(([col, key]) => [col, text(map, key)]), values });
     const before = lay(project.codes, project.codeValues), plain = lay(nextCodes, nextValues);
-    if (before.every(({ place, width }, i) => width === plain[i].width && text(project.codes, place) === text(nextCodes, place))) continue;
+    if (row !== again && before.every(({ place, width }, i) => width === plain[i].width && text(project.codes, place) === text(nextCodes, place))) continue;
     // A @CENTER@'s length reads the row as it shows: a cell that shows nothing (a new canvas's) is a space.
     const shows = [];
     for (let col = 0; col < cols; col++) shows[row * cols + col] = { char: project.cells[row * cols + col] ? shown(project.cells[row * cols + col]) : ' ' };
@@ -404,9 +405,10 @@ export function refusal(project, rows) {
 // they're laid; the codes and placeholders carried (carry). Its right-moving runs go from the right, then its
 // left-moving ones from the left, so none lands on one that hasn't moved yet; the base's with its own memory of what's
 // past the edge (pastEdge), whatever layer is in use. True, or why not ('frames', 'art', 'noRoom': refusal), with
-// nothing changed, the row it's refused on in _refusedRow. In a room it's the host's (setCodeAndValues).
-export function relay(project, nextCodes, nextValues) {
-  const { codes, rows } = relaid(project, nextCodes, nextValues), refused = refusal(project, rows);
+// nothing changed, the row it's refused on in _refusedRow. In a room it's the host's (setCodeAndValues). again: a row
+// laid again whatever changes (relaid).
+export function relay(project, nextCodes, nextValues, again = null) {
+  const { codes, rows } = relaid(project, nextCodes, nextValues, again), refused = refusal(project, rows);
   if (refused) return refused;
   const colorCodes = project.colorCodes, colorsBefore = colorMap(colorCodes), { cols } = project;
   let colors = colorsBefore;
@@ -432,23 +434,49 @@ export function relay(project, nextCodes, nextValues) {
 }
 
 // The moves a line or column step makes on the picked layer, a line (axis 'row') or column ('col') put in at at (delta 1)
-// or taken out there (-1): [{ span, from, dx, dy }], span the cell rect that changes, from the part of it that moves (null:
-// none) by dx, dy; what would move past the grid's edge goes, and the line or column left behind is empty. A column
-// starts a column early on a row where the layer's own character there (an entry, on the base a pin) is wide, so the
-// character moves, or goes, whole. None for a line or column off the grid.
+// or taken out there (-1): [{ span, from, dx, dy, stop }], span the cell rect that changes, from the part of it that
+// moves (null: none) by dx, dy; what would move past the grid's edge goes, and the line or column left behind is empty.
+// A column starts a column early on a row where the layer's own character there (an entry, on the base a pin) is wide,
+// so the character moves, or goes, whole. On a row laid out (laidCodes) it stops at the next @POS:@ with room (stopOf),
+// as typing's shift does: put in, what moves onto the @POS:@'s first cell takes it; taken out, the cell before it is
+// left empty; and the record at the stop goes along. None for a line or column off the grid.
 export function lineMoves(project, axis, at, delta) {
   const { cols } = project, last = charRowsOf(project.rows) - 1, rows = axis === 'row';
-  const move = (span) => ({ span, from: delta > 0 ? span : project.clipRect(rows ? { ...span, r0: span.r0 + 1 } : { ...span, c0: span.c0 + 1 }), dx: rows ? 0 : delta, dy: rows ? delta : 0 });
+  const move = ({ stop, ...span }) => ({ span, from: delta > 0 ? span : project.clipRect(rows ? { ...span, r0: span.r0 + 1 } : { ...span, c0: span.c0 + 1 }), dx: rows ? 0 : delta, dy: rows ? delta : 0, stop });
   if (rows) return at >= 0 && at <= last ? [move({ c0: 0, r0: at, c1: cols - 1, r1: last })] : [];
   if (at < 0 || at >= cols) return [];
   const own = onBottom(project) ? (col, row) => project.baseRecords.pins.get(cellKey(col, row)) : (col, row) => project.editCells.get(cellKey(col, row))?.char;
-  const spans = [];
+  const laid = project.laidCodes.rows, spans = [];
   for (let row = 0; row <= last; row++) {
     const lead = at > 0 && own(at - 1, row), c0 = lead && cellWidth(lead) === 2 ? at - 1 : at, run = spans.at(-1);
-    if (run?.c0 === c0) run.r1 = row;
-    else spans.push({ c0, r0: row, c1: cols - 1, r1: row });
+    const until = laid.has(row) ? stopOf(laid.get(row), delta > 0 ? c0 : c0 + 1, delta, cols) : cols;
+    const c1 = Math.min(cols - 1, delta > 0 ? until : until - 1), stop = until < cols ? until : undefined;
+    if (run?.c0 === c0 && run.c1 === c1 && run.stop === stop) run.r1 = row;
+    else spans.push({ c0, r0: row, c1, r1: row, stop });
   }
   return spans.map(move);
+}
+
+// lineMoves' moves made of the kept codes or the color list (linesMoved, as followCodes moves them): a record on a code's
+// room (docs/model.md R19), which no layer holds, follows the text as typing's shift carries it (shifted in
+// editLayer.js): on a column step when the layer holds (own) a cell of its row's span before it, on a line step when the
+// layer holds any cell on its row. A line taken out takes its records as the layer's own go.
+export function linesFollowed(project, moves) {
+  const room = roomOf(project), { cols } = project;
+  return (codes, own, good) => linesMoved(codes, moves, room ? (col, row) => {
+    if (own(col, row)) return true;
+    const move = room(col, row) && moves.find(({ span }) => col >= span.c0 && col <= span.c1 && row >= span.r0 && row <= span.r1);
+    return !!move && (move.dx ? heldIn(own, row, move.span.c0, col) : heldIn(own, row, 0, cols));
+  } : own, good);
+}
+
+// Whether a character written at col, row lands in a code's room (docs/model.md R19: laidCodes.room, where a board
+// prints the code's value), a wide one (char) by its second column too, or null when no code has any: the writers check
+// once for a whole list.
+export function roomOf(project) {
+  const { room } = project.laidCodes, { cols } = project;
+  const has = (col, row) => room.has(row * cols + col);
+  return room.size ? (col, row, char) => has(col, row) || (!!char && col + 1 < cols && cellWidth(char) === 2 && has(col + 1, row)) : null;
 }
 
 // Cells layer id's data (or the bottom's, baseFields) becomes the edit layer's fields (editCells, paintLayer, hasPaint) as

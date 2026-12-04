@@ -708,12 +708,69 @@ The art layer keeps every cell, so moving the clip or the art shows them again. 
   not, a box against the plain loop over the cells, a box over a two-column character's second column with its middle on
   the clip's right edge, a middle on a straight line clip's end).
 
+### R19. A code's room is the board's: a character written there is a space, its colors kept.
+
+A cell an @-code takes on a row laid out (its room: every cell `laidOut` gives a code, but those a `@CENTER@` passes,
+which are the art's) shows the code's text in the colors of the code's first cell, whatever the layers hold there
+(`callerCells`), and a file for a board leaves it out (`leftOut`): the board prints the code's value there. A character
+there would never be seen on a board, so:
+
+- typing a character there (Edit Mode, a wide one reaching it too) is refused, with a toast saying it's a code's room,
+  and nothing changes: in Overwrite anywhere in a code's cells; in Insert and Partial past its first cell, and
+  wherever the shift would push a character of the layer's own into a code's cells as the row is laid after
+  (`takesRoom`: an artist's, or one inside an art layer, whose codes don't move; a record pushed past the row's end
+  onto the next row's art). At a code's first cell (a `@POS:`'s first padding cell too), Insert and Partial put the
+  character in before the code, which moves along with the shift (below);
+- **Backspace** or **Delete** (in any typing mode) that would take a cell there, or pull a character of the layer's
+  own into a room that stays as the row closes up, is refused the same way, with nothing changed: the room isn't the
+  typist's. A code whose record moves with the shift (below) takes its room along, so closing up the text before it is
+  allowed;
+- an entry written there by `writeEditCells` or `writeBaseCells` (Pencil's characters, Shade, the bucket, shapes,
+  Retouch, a paste: on a layer `pasteAt`, on the base through `writeBaseCells`; a wide one whose second column is
+  there too) keeps its colors and has its character a space. A paint block (Colors only's and Half-block's `▄`, R5) is
+  paint, as is the base's own block (`baseBlock`), and stays, as does a frozen cell pasted (R3);
+- paint (the Brush and the Pencil through `paintStroke`, kept as pixels) is left as it is: the cell still shows the
+  code's text, and the first cell's painted colors are the value's colors;
+- what takes a character away (`takePins`, `unlockCells`, the Eraser) is left as it is;
+- Merge down (`onBase` in `src/store/project/merging.js`) carries what the layer holds into the base as it is, as a
+  shift does (`shiftBaseCells`): a layer can't gain a character in a code's room once its row is laid out
+  (`writeEditCells` and `pasteAt` make it a space), so what a merge carries there was there before the layout.
+
+A laid code's record follows what moves. No layer holds its room, so typing's shift (Insert and Partial typing,
+**Backspace**, **Delete**) and a column step (a column put in or taken out, Edit Mode's **Alt+→** and **Alt+←**) take
+it along only when the layer in use has a cell that moves before it on its row, or one the step takes out there, or a
+character is typed in at its first cell; so does a shift or step that stops at a `@POS:` (docs/layers.md, Codes) with
+the record there. Typing on one layer over another's art leaves the record where it is and opens no gap. A line step
+(a line put in or taken out, Edit Mode's **Alt+↑** and **Alt+↓**) takes it along with its row when the layer in use
+has any cell on that row, and a line taken out takes its records as the layer's own go. A column step is refused as
+**Backspace** and **Delete** are, on every row laid out: put in or taken out at a code's cell, or landing a character
+of the layer's own in a code's cells as the row is laid after the step, on any row, refuses the whole step, said once.
+
+- Lives in: `laidOut`'s `room` (`src/lib/codeLayout.js`), `roomOf` and `linesFollowed`
+  (`src/store/project/shared.js`), `typeAt`, `backspaceAt` and `deleteAt` (`takesRoom`), `lineStep`
+  (`columnTakesRoom`), `shifted` and `writeEditCells` (`src/store/project/editLayer.js`), the record at a stop in
+  `rowShifted` and `linesMoved` (`src/lib/codes.js`), `writeBaseCells` (`src/store/project/baseLayer.js`) and
+  `pasteAt` (`src/store/project/selection.js`).
+- Checked by: `tests/browser/codes-shift.test.js › laid-out rows › R19: …` (a character typed there refused, the toast
+  and nothing changed; **Backspace** right after a code's cells and **Delete** on one, or one that pulls a character
+  into a room that stays, refused the same way; a Brush stroke across a code's cells, the value in the painted colors,
+  and Half-block's `▄` kept; Pencil's character on a layer and on the base, and a paste's, a wide one's by its second
+  column too); `› Insert typing at a code's first cell goes in before the code, which moves along: a @POS@'s first
+  padding cell too` (and Insert past the first cell or Overwrite there refused); `› an artist's Insert typing that
+  would push a character into a code's cells is refused`; `› Insert typing that pushes a code past the row's end onto
+  the next row's art is refused`; `› Backspace or Delete before an @-code in Insert mode pulls the code along with the
+  text`, `› Alt+Right and Alt+Left before an @-code carry it with the text, and one at a code's cell is refused`, `›
+  Alt+Up and Alt+Down carry an @-code with its row when the layer in use holds a cell on it, and leave it otherwise`
+  and `› typing on Layer 1 over the base's art leaves the @POS@ where it is` (the record follows what moves);
+  `tests/unit/code-layout.test.js › center after a record` (the room leaves out the cells a `@CENTER@` passes);
+  `tests/unit/codes.test.js` (rowShifted's until and the cell a shift covers, linesMoved's stop).
+
 ## Where the rules are walked and what else they reach
 
 Maya's QA script walks R2–R11 as a person would, in ANSI and in Color ASCII ([How my layers blend](qa/personas/maya.md#how-my-layers-blend));
 Dex's step 26 walks typing, Blur and Colors only on one layer in ANSI, his step 25 the base's characters in the
 PIXEL view (R11), and his step 6 Shade (R16) and Ink only (R17), as Sam's step 23 does with the Brush and the Pencil;
-Maya's step 35 walks Ink only on the base in Color ASCII. [layers.md](layers.md#how-layers-blend) says the
+Maya's step 35 walks Ink only on the base in Color ASCII; Walt's step 25d walks a code's room (R19) on a menu's lines. [layers.md](layers.md#how-layers-blend) says the
 same in plain words. The rules reach past the stack view: animation frames are built by the same walk with the same
 scales (FrameBuilder: a built frame equals the still, `tests/browser/animation-build.test.js`); a room's artists and
 watchers compose with the same code; exports, Flatten and the thumbnail read the composed cells; copy and paste carry

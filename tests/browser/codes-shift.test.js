@@ -1,19 +1,27 @@
 // A drawing's kept codes and its color list follow the cells they come before when an edit shifts them (src/lib/codes.js:
 // rowShifted, linesMoved, cropped), inside that edit's undo step: Insert typing, Backspace, lines inserted and deleted,
-// Crop. A kind turned on inside an edit (keepKindOn) is in its step too. The official Synchronet plugin is on, as a code
-// set is asked of it and a .msg opened through it.
-import { test, expect, afterEach, vi } from 'vitest';
-import { createTestApp } from '../support/app.js';
+// Crop. A kind turned on inside an edit (keepKindOn) is in its step too. On a row laid out (@-codes on), a shift stops at
+// the next @POS:@ with room, typing re-centers a centered row, and a code's cells take colors, not characters (R19). The
+// official Synchronet plugin is on, as a code set is asked of it and a .msg opened through it.
+import { describe, test, expect, afterEach, vi } from 'vitest';
+import { createApp } from 'vue';
+import { createTestApp, settle } from '../support/app.js';
 import { SYNCHRONET, onSynchronet } from '../support/pluginSolvers.js';
 import { ownDatabase } from '../support/socialDatabase.js';
 import { ownHangMark } from '../support/ownHangMark.js';
 import { usePluginStore } from '@/store/PluginStore';
 import { readArtFile } from '@/lib/ArtFile';
+import { callerCells } from '@/lib/codeLayout';
+import { isPaintBlock } from '@/document/editCells.js';
+import { toastMessage } from '@/composables/useToast';
+import { useTextTool } from '@/composables/useTextTool';
+import { i18n, t } from '@/i18n';
 
-let pinia = null;
+let pinia = null, app = null;
 afterEach(() => {
+  app?.unmount();
   if (pinia) usePluginStore(pinia).dropScript(SYNCHRONET); // the registry outlives a Pinia
-  pinia = null;
+  pinia = app = null;
   vi.restoreAllMocks(); // ownHangMark's
 });
 
@@ -327,4 +335,372 @@ test('a host\'s shift undone after the host became an artist leaves the list to 
   project.undo();
   expect(project.codes).toEqual({ '4,0': { text: '^A,' } });
   project._sharing = null;
+});
+
+describe('laid-out rows', () => {
+  const INK = { fg: '#aaaaaa' };
+  // A canvas 24 wide, Layer 1 typed P scan| on row 0, and @POS:20@ after scan, which pads to column 19 (| moves there).
+  async function posRow(pos = '@POS:20@') {
+    const { project, workspace } = await createTestApp();
+    await project.setBlankCanvas({ withLayer: true, cols: 24, rows: 6 });
+    await settle(project);
+    type(project, 0, 0, 'P scan|');
+    expect(project.setCode(6, 0, pos)).toBe(true);
+    return { project, workspace };
+  }
+  const text = (project, at = 0) => Array.from({ length: project.cols }, (_, col) => project.editCellAt(col, at)?.char ?? '.').join('');
+
+  test('Insert typing before @POS:20@ moves the text to it and leaves the art after it; Backspace closes it up, the POS taking the cell back', async () => {
+    const { project } = await posRow();
+    expect([text(project), project.codes]).toEqual(['P scan.............|....', { '6,0': { text: '@POS:20@' } }]);
+    project.typeAt(2, 0, 'x', INK, { mode: 'insert' });
+    project.commitEdit();
+    expect([text(project), project.codes]).toEqual(['P xscan............|....', { '7,0': { text: '@POS:20@' } }]);
+    expect(project.laidCodes.rows.get(0)[0]).toMatchObject({ col: 7, width: 12 });
+    project.backspaceAt(3, 0, INK, { mode: 'insert' });
+    project.commitEdit();
+    expect([text(project), project.codes]).toEqual(['P scan.............|....', { '6,0': { text: '@POS:20@' } }]);
+    project.deleteAt(2, 0, { mode: 'insert' });
+    project.commitEdit();
+    expect([text(project), project.codes]).toEqual(['P can..............|....', { '5,0': { text: '@POS:20@' } }]);
+    project.undo();
+    expect([text(project), project.codes]).toEqual(['P scan.............|....', { '6,0': { text: '@POS:20@' } }]);
+  });
+
+  test('Backspace or Delete on the last character before the @POS@, or its column taken out, pulls the @POS@ along', async () => {
+    const { project } = await posRow();
+    project.backspaceAt(6, 0, INK, { mode: 'insert' });
+    project.commitEdit();
+    expect([text(project), project.codes]).toEqual(['P sca..............|....', { '5,0': { text: '@POS:20@' } }]);
+    project.undo();
+    project.deleteAt(5, 0, { mode: 'partial' });
+    project.commitEdit();
+    expect([text(project), project.codes]).toEqual(['P sca..............|....', { '5,0': { text: '@POS:20@' } }]);
+    project.undo();
+    expect(project.deleteColumn(5)).toBe(true);
+    expect([text(project), project.codes]).toEqual(['P sca..............|....', { '5,0': { text: '@POS:20@' } }]);
+  });
+
+  test('typing on Layer 1 over the base\'s art leaves the @POS@ where it is: it follows what moves, so no gap opens', async () => {
+    const { project } = await createTestApp();
+    await project.setBlankCanvas({ withLayer: true, cols: 24, rows: 6 });
+    await settle(project);
+    const layer1 = project.editId;
+    project.useLayer('base');
+    type(project, 0, 0, 'P scan|');
+    expect(project.setCode(6, 0, '@POS:20@')).toBe(true);
+    project.useLayer(layer1);
+    project.typeAt(2, 0, 'x', INK, { mode: 'insert' });
+    project.commitEdit();
+    expect([text(project), project.codes]).toEqual(['..x.....................', { '6,0': { text: '@POS:20@' } }]);
+    expect(project.laidCodes.rows.get(0)[0]).toMatchObject({ col: 6, width: 13 });
+  });
+
+  test('with no room left in the @POS@, the rest of the row moves', async () => {
+    const { project } = await posRow('@POS:8@');
+    expect([text(project).slice(0, 10), project.codes]).toEqual(['P scan.|..', { '6,0': { text: '@POS:8@' } }]);
+    project.typeAt(2, 0, 'x', INK, { mode: 'insert' }); // its one cell of room taken
+    expect([text(project).slice(0, 10), project.codes]).toEqual(['P xscan|..', { '7,0': { text: '@POS:8@' } }]);
+    project.typeAt(2, 0, 'y', INK, { mode: 'insert' });
+    project.commitEdit();
+    expect([text(project).slice(0, 10), project.codes]).toEqual(['P yxscan|.', { '8,0': { text: '@POS:8@' } }]);
+  });
+
+  test('Alt+Right and Alt+Left on the row stop at the @POS@ the same way', async () => {
+    const { project } = await posRow();
+    type(project, 0, 1, 'abc');
+    expect(project.insertColumn(2)).toBe(true);
+    expect([text(project), text(project, 1), project.codes]).toEqual(['P .scan............|....', 'ab.c....................', { '7,0': { text: '@POS:20@' } }]);
+    expect(project.deleteColumn(2)).toBe(true);
+    expect([text(project), text(project, 1), project.codes]).toEqual(['P scan.............|....', 'abc.....................', { '6,0': { text: '@POS:20@' } }]);
+    project.undo();
+    expect([text(project), project.codes]).toEqual(['P .scan............|....', { '7,0': { text: '@POS:20@' } }]);
+  });
+
+  test('R19: a character typed in a code\'s cells is refused with a toast, and nothing changes', async () => {
+    const { project } = await posRow();
+    type(project, 0, 1, 'Q list');
+    expect(project.setCode(2, 1, '@FileNoun@')).toBe(true);
+    expect(text(project, 1)).toBe('Q ....list..............');
+    const before = [project.editCells, project.history.version];
+    toastMessage.value = null;
+    expect(project.typeAt(3, 1, 'z', INK)).toBe(null);
+    expect([project.editCells, project.history.version, project._stroke, toastMessage.value]).toEqual([...before, null, t('codes.cellTaken')]);
+  });
+
+  test('Backspace or Delete before an @-code in Insert mode pulls the code along with the text', async () => {
+    const { project } = await posRow();
+    type(project, 0, 1, 'AB  menu');
+    expect(project.setCode(3, 1, '@FileNoun@')).toBe(true);
+    expect([text(project, 1).slice(0, 13), project.codes['3,1']]).toEqual(['AB .... menu.', { text: '@FileNoun@' }]);
+    expect(project.backspaceAt(2, 1, INK, { mode: 'insert' })).toBe(1); // B
+    project.commitEdit();
+    expect([text(project, 1).slice(0, 13), project.codes['2,1'], project.codes['3,1']]).toEqual(['A .... menu..', { text: '@FileNoun@' }, undefined]);
+    expect(project.laidCodes.rows.get(1)[0]).toMatchObject({ col: 2, width: 4 });
+    project.undo();
+    expect(project.deleteAt(0, 1, { mode: 'insert' })).toBe(true); // A
+    project.commitEdit();
+    expect([text(project, 1).slice(0, 13), project.codes['2,1']]).toEqual(['B .... menu..', { text: '@FileNoun@' }]);
+    project.undo();
+    expect(project.typeAt(1, 1, 'x', INK, { mode: 'insert' })).toBe(true); // and typing pushes it, the inverse
+    project.commitEdit();
+    expect([text(project, 1).slice(0, 14), project.codes['4,1']]).toEqual(['AxB .... menu.', { text: '@FileNoun@' }]);
+  });
+
+  test('Alt+Right and Alt+Left before an @-code carry it with the text, and one at a code\'s cell is refused', async () => {
+    const { project } = await createTestApp();
+    await project.setBlankCanvas({ withLayer: true, cols: 24, rows: 6 });
+    await settle(project);
+    type(project, 0, 0, 'AB  menu');
+    expect(project.setCode(3, 0, '@FileNoun@')).toBe(true);
+    expect([text(project).slice(0, 14), project.codes]).toEqual(['AB .... menu..', { '3,0': { text: '@FileNoun@' } }]);
+    expect(project.insertColumn(1)).toBe(true); // the cursor at col 1
+    expect([text(project).slice(0, 14), project.codes]).toEqual(['A.B .... menu.', { '4,0': { text: '@FileNoun@' } }]);
+    expect(project.laidCodes.rows.get(0)[0]).toMatchObject({ col: 4, width: 4 });
+    expect(project.deleteColumn(1)).toBe(true);
+    expect([text(project).slice(0, 14), project.codes]).toEqual(['AB .... menu..', { '3,0': { text: '@FileNoun@' } }]);
+    for (const step of [() => project.deleteColumn(3), () => project.insertColumn(4)]) {
+      const before = [project.editCells, project.history.version, project.codes];
+      toastMessage.value = null;
+      expect([step(), project.editCells, project.history.version, project.codes, project._stroke, toastMessage.value]).toEqual([false, ...before, null, t('codes.cellTaken')]);
+    }
+  });
+
+  test('Alt+Up and Alt+Down carry an @-code with its row when the layer in use holds a cell on it, and leave it otherwise', async () => {
+    // AB @FileNoun@ menu on row 1 of Layer 1 or the base, the record at 3,1 on a cell the layer holds nothing at.
+    async function menuRow(onBase) {
+      const { project } = await createTestApp();
+      await project.setBlankCanvas({ withLayer: true, cols: 24, rows: 6 });
+      await settle(project);
+      const layer1 = project.editId;
+      if (onBase) project.useLayer('base');
+      type(project, 0, 1, 'AB  menu');
+      expect(project.setCode(3, 1, '@FileNoun@')).toBe(true);
+      return { project, layer1 };
+    }
+    const at = (project) => Object.keys(project.codes);
+    const { project } = await menuRow(false);
+    expect(project.editCellAt(3, 1)).toBe(undefined);
+    expect(project.insertLine(0)).toBe(true); // a line put in above the menu's row
+    expect([at(project), text(project, 2).slice(0, 12)]).toEqual([['3,2'], 'AB .... menu']);
+    expect(project.laidCodes.rows.get(2)[0]).toMatchObject({ col: 3, width: 4 });
+    project.undo();
+    expect([at(project), text(project, 1).slice(0, 12)]).toEqual([['3,1'], 'AB .... menu']);
+    expect(project.deleteLine(0)).toBe(true); // the line above taken out
+    expect([at(project), text(project, 0).slice(0, 12)]).toEqual([['3,0'], 'AB .... menu']);
+
+    const base = await menuRow(true);
+    expect(base.project.insertLine(0)).toBe(true);
+    expect([at(base.project), base.project.baseRecords.pins.get('0,2')]).toEqual([['3,2'], 'A']);
+    base.project.undo();
+    base.project.useLayer(base.layer1); // nothing on the menu's row: the base's art and its code stay
+    expect(base.project.insertLine(0)).toBe(true);
+    expect(at(base.project)).toEqual(['3,1']);
+  });
+
+  test('Insert typing at a code\'s first cell goes in before the code, which moves along: a @POS@\'s first padding cell too', async () => {
+    const { project } = await posRow();
+    expect(project.typeAt(6, 0, 'x', INK, { mode: 'insert' })).toBe(true); // the cursor right after scan
+    project.commitEdit();
+    expect([text(project), project.codes]).toEqual(['P scanx............|....', { '7,0': { text: '@POS:20@' } }]);
+    expect(project.laidCodes.rows.get(0)[0]).toMatchObject({ col: 7, width: 12 });
+    type(project, 0, 1, 'Q list');
+    expect(project.setCode(2, 1, '@FileNoun@')).toBe(true);
+    expect(project.typeAt(2, 1, 'x', INK, { mode: 'partial' })).toBe(true); // at @FileNoun@'s first cell
+    project.commitEdit();
+    expect([text(project, 1).slice(0, 12), project.codes['3,1']]).toEqual(['Q x....list.', { text: '@FileNoun@' }]);
+    // Inside its cells past the first, and Overwrite anywhere in them, stay refused.
+    for (const [col, mode] of [[4, 'insert'], [3, 'overwrite']]) {
+      const before = [project.editCells, project.history.version, project.codes];
+      toastMessage.value = null;
+      expect([project.typeAt(col, 1, 'z', INK, { mode }), project.editCells, project.history.version, project.codes, toastMessage.value]).toEqual([null, ...before, t('codes.cellTaken')]);
+    }
+  });
+
+  test('an artist\'s Insert typing that would push a character into a code\'s cells is refused, the code being the host\'s to move', async () => {
+    const { project } = await posRow();
+    type(project, 0, 1, 'ABC');
+    expect(project.setCode(3, 1, '@FileNoun@')).toBe(true);
+    project.continueAsArtist({ send: () => {}, me: 'me' });
+    const before = [project.editCells, project.codes];
+    toastMessage.value = null;
+    expect([project.typeAt(0, 1, 'x', INK, { mode: 'insert' }), project.editCells, project.codes, toastMessage.value]).toEqual([null, ...before, t('codes.cellTaken')]);
+    expect(project.typeAt(8, 1, 'y', INK, { mode: 'insert' })).toBe(true); // after the code, nothing lands in it
+    project.commitEdit();
+    expect(text(project, 1).slice(0, 10)).toBe('ABC.....y.');
+    project._sharing = null;
+  });
+
+  test('Insert typing that pushes a code past the row\'s end onto the next row\'s art is refused', async () => {
+    const { project } = await posRow();
+    type(project, 0, 1, 'AB');
+    expect(project.setCode(20, 1, '@FileNoun@')).toBe(true);
+    type(project, 0, 2, 'xyz');
+    for (let i = 0; i < 3; i++) expect(project.typeAt(0, 1, 'q', INK, { mode: 'insert' })).toBe(true);
+    project.commitEdit();
+    expect(Object.keys(project.codes).filter((key) => key !== '6,0')).toEqual(['23,1']);
+    const before = [project.editCells, project.codes];
+    toastMessage.value = null;
+    expect([project.typeAt(0, 1, 'q', INK, { mode: 'insert' }), project.editCells, project.codes, toastMessage.value]).toEqual([null, ...before, t('codes.cellTaken')]);
+  });
+
+  test('R19: Backspace or Delete that takes a code\'s cell, or pulls a character into a room that stays, is refused with a toast, and nothing changes', async () => {
+    const { project } = await posRow();
+    type(project, 0, 1, 'Q list');
+    expect(project.setCode(2, 1, '@FileNoun@')).toBe(true);
+    const refused = (call, expected) => {
+      const before = [project.editCells, project.history.version, project.codes];
+      toastMessage.value = null;
+      expect([call(), project.editCells, project.history.version, project.codes, project._stroke, toastMessage.value]).toEqual([expected, ...before, null, t('codes.cellTaken')]);
+    };
+    refused(() => project.backspaceAt(6, 1, INK, { mode: 'insert' }), 0); // the cursor right after @FileNoun@'s cells
+    refused(() => project.backspaceAt(6, 1, INK, { mode: 'overwrite' }), 0);
+    refused(() => project.deleteAt(3, 1, { mode: 'overwrite' }), false); // on a code's cell
+    // Layer 1 holds nothing before a code on row 2, so its room stays as list is pulled: its l would land in it.
+    expect(project.setCode(2, 2, '@FileNoun@')).toBe(true);
+    type(project, 6, 2, 'list');
+    refused(() => project.deleteAt(1, 2, { mode: 'insert' }), false);
+    // Before row 1's code, Layer 1's space goes and the code comes along with list: allowed.
+    expect(project.deleteAt(1, 1, { mode: 'insert' })).toBe(true);
+    project.commitEdit();
+    expect([text(project, 1).slice(0, 10), project.codes['1,1']]).toEqual(['Q....list.', { text: '@FileNoun@' }]);
+    expect(project.deleteAt(8, 1, { mode: 'insert' })).toBe(true); // after them, as before
+    project.commitEdit();
+    expect(text(project, 1).slice(0, 10)).toBe('Q....lis..');
+  });
+
+  test('R19: a Brush stroke across a code\'s cells changes the value\'s colors and the code\'s text still shows', async () => {
+    const { project } = await posRow();
+    type(project, 0, 1, 'Q list');
+    expect(project.setCode(2, 1, '@FileNoun@')).toBe(true);
+    const shown = () => callerCells(project.cells, project.cols, project.laidCodes).slice(project.cols + 2, project.cols + 6);
+    const was = shown();
+    expect(was.map(({ char }) => char).join('')).toBe('File');
+    const across = [2, 3, 4, 5].flatMap((x) => [{ x, y: 2, alpha: 1 }, { x, y: 3, alpha: 1 }]);
+    project.paintStroke(across, '#ff0000');
+    project.commitEdit();
+    const now = shown(), first = project.cells[project.cols + 2];
+    expect(now.map(({ char }) => char).join('')).toBe('File');
+    expect([now[0].fg, now[0].bg, now[3].bg]).toEqual([first.fg, first.bg, first.bg]);
+    expect(now[0].bg).not.toBe(was[0].bg);
+    expect([2, 3, 4, 5].some((col) => project.editCellAt(col, 1))).toBe(false);
+    // Half-block's ▄ is paint too: it stays.
+    project.paintStroke(across, '#00ff00', { blockChars: true });
+    project.commitEdit();
+    expect([2, 3, 4, 5].every((col) => isPaintBlock(project.editCellAt(col, 1)))).toBe(true);
+    expect(shown().map(({ char }) => char).join('')).toBe('File');
+  });
+
+  test('R19: Pencil\'s character on a code\'s cell is a space in its colors, on a layer and on the base, and a paste\'s too', async () => {
+    const { project } = await posRow();
+    type(project, 0, 1, 'Q list');
+    expect(project.setCode(2, 1, '@FileNoun@')).toBe(true);
+    project.writeEditCells([{ col: 3, row: 1, attrs: { char: 'Q', fg: '#ff0000', bg: '#0000ff' } }, { col: 7, row: 1, attrs: { char: 'Q', fg: '#ff0000' } }], { clearPaint: true });
+    project.commitEdit();
+    expect([project.editCellAt(3, 1), project.editCellAt(7, 1).char]).toEqual([{ char: ' ', fg: '#ff0000', bg: '#0000ff' }, 'Q']);
+    project.pasteAt({ w: 2, h: 1, cells: [{ char: 'Z', fg: '#00ff00' }, { char: 'Z', fg: '#00ff00' }] }, 5, 1); // a paste's: its last cell is list's l
+    expect([project.editCellAt(5, 1), project.editCellAt(6, 1).char]).toEqual([{ char: ' ', fg: '#00ff00' }, 'Z']);
+    // A wide character whose second column is the code's first cell: a space too, Pencil's and a paste's.
+    project.writeEditCells([{ col: 1, row: 1, attrs: { char: '漢', fg: '#ff0000' } }]);
+    project.commitEdit();
+    expect(project.editCellAt(1, 1)).toEqual({ char: ' ', fg: '#ff0000' });
+    project.pasteAt({ w: 2, h: 1, cells: [{ char: '漢', fg: '#00ff00' }, null] }, 1, 1);
+    expect(project.editCellAt(1, 1)).toEqual({ char: ' ', fg: '#00ff00' });
+    project.useLayer('base');
+    project.writeEditCells([{ col: 4, row: 1, attrs: { char: 'Q', fg: '#ff0000', bg: '#0000ff' } }]);
+    project.commitEdit();
+    expect(project.baseRecords.pins.get('4,1')).toBe(' ');
+    // A paste on the base (landOnBottom): its character there a space too, a frozen cell pasted kept (R3), list's l kept.
+    project.pasteAt({ w: 3, h: 1, cells: [{ char: 'F', fg: '#00ff00', bg: '#000000', frozen: true }, { char: 'Z', fg: '#00ff00' }, { char: 'Z', fg: '#00ff00' }] }, 4, 1);
+    project.commitEdit();
+    expect(['4,1', '5,1', '6,1'].map((key) => project.baseRecords.pins.get(key))).toEqual(['F', ' ', 'Z']);
+  });
+
+  test('@ALIAS@ typed in Edit Mode with @-codes on stays text: no record is made', async () => {
+    const { project } = await posRow();
+    type(project, 0, 2, '@ALIAS@');
+    expect([text(project, 2).slice(0, 8), project.codes, project.kinds]).toEqual(['@ALIAS@.', { '6,0': { text: '@POS:20@' } }, ['at']]);
+  });
+
+  test('a crop from the left keeps each @POS@ where its art is', async () => {
+    const { project } = await posRow();
+    project.cropTo({ c0: 5, r0: 0, c1: 23, r1: 2 });
+    expect([text(project).slice(0, 16), project.codes]).toEqual(['n.............|.', { '1,0': { text: '@POS:15@' } }]);
+    expect(project.laidCodes.rows.get(0)[0]).toMatchObject({ col: 1, width: 13 });
+    project.undo();
+    expect(project.codes).toEqual({ '6,0': { text: '@POS:20@' } });
+  });
+
+  // 'Main Menu' centered on a menu's base (its place 35, 80 columns), Layer 1 in use above it with paint on column 36.
+  async function centered() {
+    const { project, workspace } = await synchronetApp();
+    await project.setBlankCanvas({ withLayer: true, cols: 12, rows: 6 });
+    await project.openArtFile(new File(['@CENTER@Main Menu'], 'menu.msg'));
+    await settle(project);
+    project.paintStroke([{ x: 36, y: 0, alpha: 1 }, { x: 36, y: 1, alpha: 1 }], '#ff0000');
+    project.commitEdit();
+    return { project, workspace };
+  }
+  const shows = (project) => Array.from({ length: 14 }, (_, i) => project.cells[32 + i].char).join(''); // columns 32 to 45
+  const mark = (project) => [35, 36].map((col) => !!project.paintOf('edit')?.hasPaintIn({ c0: col, r0: 0, c1: col, r1: 0 }));
+
+  test('typing on a centered row centers it again, in the keystroke\'s undo step', async () => {
+    const { project } = await centered();
+    const before = [shows(project), mark(project), project.codes];
+    expect(before).toEqual(['   Main Menu  ', [false, true], { '35,0': { text: '@CENTER@' } }]);
+    project.typeAt(44, 0, '!', INK);
+    expect([shows(project), project._recentered, project.codes]).toEqual(['   Main Menu! ', 0, { '35,0': { text: '@CENTER@' } }]);
+    project.typeAt(45, 0, 's', INK);
+    expect([shows(project), project._recentered, mark(project), project.codes]).toEqual(['  Main Menu!s ', -1, [true, false], { '34,0': { text: '@CENTER@' } }]);
+    project.commitEdit();
+    project.undo();
+    await settle(project); // an undo draws the cells again after it
+    expect([shows(project), mark(project), project.codes]).toEqual(before);
+    project.redo();
+    await settle(project);
+    expect([shows(project), project.codes]).toEqual(['  Main Menu!s ', { '34,0': { text: '@CENTER@' } }]);
+    project.backspaceAt(45, 0, INK);
+    expect([shows(project), project._recentered, project.codes]).toEqual(['   Main Menu! ', 1, { '35,0': { text: '@CENTER@' } }]);
+    project.backspaceAt(45, 0, INK);
+    expect([shows(project), project._recentered, project.codes]).toEqual(['   Main Menu  ', 0, { '35,0': { text: '@CENTER@' } }]);
+    project.commitEdit();
+  });
+
+  test('the Text tool\'s cursor follows the text when typing centers its row again', async () => {
+    const { project, workspace } = await centered();
+    app = createApp({ setup() { useTextTool(project, workspace, null); return () => null; } }).use(pinia).use(i18n);
+    app.mount(document.createElement('div'));
+    workspace.editorTab = 'output';
+    workspace.setActiveTool('text');
+    workspace.textCursor = { col: 44, row: 0 };
+    const press = (key) => window.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+    press('!');
+    expect([workspace.textCursor, project.codes]).toEqual([{ col: 45, row: 0 }, { '35,0': { text: '@CENTER@' } }]);
+    press('s'); // 11 long: it moves one left, and the cursor with it
+    expect([workspace.textCursor, project.codes, shows(project)]).toEqual([{ col: 45, row: 0 }, { '34,0': { text: '@CENTER@' } }, '  Main Menu!s ']);
+    press('Backspace');
+    expect([workspace.textCursor, project.codes]).toEqual([{ col: 45, row: 0 }, { '35,0': { text: '@CENTER@' } }]);
+    project.commitEdit();
+  });
+
+  test('an artist\'s typing on a centered row doesn\'t center it again: the codes are the host\'s', async () => {
+    const { project } = await centered();
+    project.continueAsArtist({ send: () => {}, me: 'me' });
+    toastMessage.value = null;
+    project.typeAt(44, 0, '!', INK);
+    project.typeAt(45, 0, 's', INK);
+    expect([shows(project), project._recentered, project.codes, toastMessage.value]).toEqual(['   Main Menu!s', 0, { '35,0': { text: '@CENTER@' } }, null]);
+    project.commitEdit();
+    project._sharing = null;
+  });
+
+  test('a centered row with frames isn\'t re-centered, and says nothing', async () => {
+    const { project } = await centered();
+    project.addFrame();
+    toastMessage.value = null;
+    project.typeAt(44, 0, '!', INK);
+    project.typeAt(45, 0, 's', INK);
+    project.commitEdit();
+    expect([shows(project), project._recentered, project.codes, toastMessage.value]).toEqual(['   Main Menu!s', 0, { '35,0': { text: '@CENTER@' } }, null]);
+  });
 });

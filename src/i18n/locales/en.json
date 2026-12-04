@@ -2595,6 +2595,7 @@
     "typedInArt": "A code like {'@'}ALIAS{'@'} or %UN goes in the art: add it on a new cell with Add a code, or type it in Edit Mode.",
     "color": "A color is painted: paint the cells and its chip follows.",
     "noRoom": "There isn't room for it on this row from here.",
+    "cellTaken": "That's a code's room: the board fills it.",
     "tooManyColors": "Too many color chips to draw here. Zoom in to see them.",
     "full": "This drawing has all the codes it can hold.",
     "lineFull": "No room on line {row} to move the art over.",

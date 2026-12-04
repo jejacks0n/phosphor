@@ -2595,6 +2595,7 @@
     "typedInArt": "Un code comme {'@'}ALIAS{'@'} ou %UN va dans le dessin : ajoutez-le sur une nouvelle cellule avec Ajouter un code, ou tapez-le en Mode Édition.",
     "color": "Une couleur se peint : peignez les cellules et sa puce suit.",
     "noRoom": "Il n'y a pas la place pour lui sur cette ligne à partir d'ici.",
+    "cellTaken": "C'est la place d'un code : le BBS la remplit.",
     "tooManyColors": "Trop de puces de couleur à dessiner ici. Zoomez pour les voir.",
     "full": "Ce dessin a tous les codes qu'il peut contenir.",
     "lineFull": "Pas de place sur la ligne {row} pour décaler le dessin.",

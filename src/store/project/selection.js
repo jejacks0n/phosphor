@@ -24,7 +24,7 @@ import { hex2rgb, rgb2hex } from '@/lib/ColorUtils.js';
 import { useWorkspaceStore } from '@/store/WorkspaceStore.js';
 import { toast } from '@/composables/useToast';
 import { t } from '@/i18n';
-import { boundsOf, onBottom, over, refusedNoCells } from '@/store/project/shared.js';
+import { boundsOf, onBottom, over, refusedNoCells, roomOf } from '@/store/project/shared.js';
 import { isCharPin, withPins, withoutPins } from '@/document/baseRecords.js';
 import { turnChar } from '@/lib/TurnChars.js';
 import { toRaw } from 'vue';
@@ -382,6 +382,8 @@ export const selectionActions = {
     if (refusedNoCells(this, { toast: false })) return; // no cells layer to land on
     const own = block.cells;
     if (block.cells) block = withEditUnder(this, block, col, row);
+    const room = block.cells && roomOf(this); // docs/model.md R19: a character in a code's room is a space in its colors
+    if (room) block = { ...block, cells: block.cells.map((entry, i) => (entry?.char && entry.char !== ' ' && !isPaintBlock(entry) && !isFrozen(entry) && room(col + (i % block.w), row + Math.floor(i / block.w), entry.char) ? mergeEntry(entry, { char: ' ' }) : entry)) };
     if (block.cells) {
       const written = own.flatMap((entry, i) => (entry ? [{ col: col + (i % block.w), row: row + Math.floor(i / block.w), char: entry.char }] : []));
       const inVacated = ({ col: c, row: r }) => vacated && c >= vacated.c0 && c <= vacated.c1 && r >= vacated.r0 && r <= vacated.r1;
@@ -594,7 +596,9 @@ function landOnBottom(project, block, col, row) {
   const at = ({ col: c, row: r }) => (r - row) * block.w + (c - col);
   project.writeBaseCells(rectCells(rect).flatMap((cell) => {
     const entry = block.cells?.[at(cell)];
-    return entry ? [{ ...cell, ...project.completeAt(cell.col, cell.row, entry, 'base'), glyph: entry.char === '▄' && !isPaintBlock(entry) && !isFrozen(entry) }] : []; // R15
+    // A ▄ that's a character is one (R15). A paint block or a frozen cell is its look, kept in a code's room too
+    // (glyph: false); any other character is a space there, as drawing on the base writes it (writeBaseCells, R19).
+    return entry ? [{ ...cell, ...project.completeAt(cell.col, cell.row, entry, 'base'), glyph: isPaintBlock(entry) || isFrozen(entry) ? false : entry.char === '▄' || undefined }] : [];
   }));
   if (!block.paint) return;
   const grid = document.createElement('canvas');

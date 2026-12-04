@@ -12,8 +12,9 @@ import { refusesHidden, sayColorsKept } from '@/tools';
 import { refusedNoCells, sayBaseOnEveryFrame } from '@/store/project/shared.js';
 
 // Type one character at the Text tool's cursor and move right by its width (the keyboard and the
-// F-key strip). The cursor never rests on a wide character's trail. char: as a cell holds it (a palette's glyph); typed
-// text goes through typeKey, which gives it the byte the drawing's font's set does (BitmapFont.fromText).
+// F-key strip), and with the text when its centered row centers again (project._recentered). The cursor never rests on
+// a wide character's trail. char: as a cell holds it (a palette's glyph); typed text goes through typeKey, which gives
+// it the byte the drawing's font's set does (BitmapFont.fromText).
 export function typeAtCursor(project, workspace, char) {
   const cursor = workspace.textCursor;
   if (!cursor || refusesHidden({ project, workspace })) return;
@@ -22,7 +23,7 @@ export function typeAtCursor(project, workspace, char) {
   if (typed === false) toast(t('palette.wideLastColToast'));
   if (!typed) return; // false, or nothing at all: refused while paused
   sayColorsKept({ workspace });
-  workspace.textCursor = snapCursor(project.cells, project.cols, moveCursor(cursor, cellWidth(char), 0, project.cols, charRowsOf(project.rows)), 1);
+  workspace.textCursor = snapCursor(project.cells, project.cols, moveCursor(cursor, cellWidth(char) + project._recentered, 0, project.cols, charRowsOf(project.rows)), 1);
 }
 
 // Text typed from a cell, as the Text tool types it there (the colors and typing mode in use), without its cursor: one
@@ -37,7 +38,7 @@ export function typeTextAt(project, workspace, col, row, text, { kind = null } =
   let whole = true;
   for (const char of text) {
     if (!project.typeAt(col, row, project.drawingFont ? fromText(char, project.drawingFont) : char, workspace.typingAttrs(), { mode: workspace.typingMode })) { whole = false; break; }
-    col += cellWidth(char);
+    col += cellWidth(char) + project._recentered; // after the text, which a centered row moves
   }
   if (whole && kind) project.keepKindOn(kind);
   project.commitPending();
@@ -96,7 +97,7 @@ function typeLines(project, workspace, text) {
     } else if (!full) {
       const before = workspace.textCursor.col;
       typeKey(project, workspace, action.char);
-      full = workspace.textCursor.col - before < cellWidth(action.char);
+      full = workspace.textCursor.col - before < cellWidth(action.char) + project._recentered;
     }
   }
 }
@@ -137,11 +138,15 @@ export function useTextTool(project, workspace, textInput) {
       case 'home': move(-col, 0); break;
       case 'end': move(project.cols, 0); break;
       case 'newline': move(-col, 1); break;
-      case 'backspace':
+      case 'backspace': {
         if (refusesHidden({ project, workspace })) break;
-        move(-(project.backspaceAt(col, row, workspace.typingAttrs(), { mode }) ?? 0), 0, { typing: true }); // nothing, while paused
+        const k = project.backspaceAt(col, row, workspace.typingAttrs(), { mode });
+        if (k !== undefined) move(project._recentered - k, 0, { typing: true }); // nothing, while paused
         break;
-      case 'delete': if (!refusesHidden({ project, workspace })) project.deleteAt(col, row, { mode }); break;
+      }
+      case 'delete':
+        if (!refusesHidden({ project, workspace }) && project.deleteAt(col, row, { mode }) && project._recentered) move(project._recentered, 0, { typing: true });
+        break;
       case 'toggleInsert': workspace.cycleTypingMode(); break;
       case 'line': case 'column': lineStep(project, workspace, action.type, action.delta); break;
       case 'slot': {

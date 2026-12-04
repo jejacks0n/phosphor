@@ -75,7 +75,7 @@ function insideCells(project, inside, cells) {
 }
 
 const NO_CELLS = new Map(); // a hidden or empty layer's cells, never changed
-const NO_LAID = Object.freeze({ rows: new Map(), covered: new Set() }); // no @-codes laid
+const NO_LAID = Object.freeze({ rows: new Map(), covered: new Set(), room: new Set() }); // no @-codes laid
 const NO_CODES = Object.freeze([]); // no typed codes: one array, so nothing reacts to the drawing having none
 const NO_FILTERS = Object.freeze([]); // no plugin filter runs: one array, so params made again compare the same
 

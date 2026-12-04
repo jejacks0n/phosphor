@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MOST_VALUES_JSON, cleanCodeValues, callerCells, centerPlace, hasAtPart, laidOut, layRow, partWidth, recordParts, rowAfter, rowMoves, stopOf } from '../../src/lib/codeLayout.js';
+import { MOST_VALUES_JSON, cleanCodeValues, callerCells, centerPlace, hasAtPart, laidOut, layRow, partWidth, posShifted, recordParts, rowAfter, rowMoves, stopOf } from '../../src/lib/codeLayout.js';
 
 const COLS = 80;
 const GRAY = { fg: '#aaaaaa', bg: '#000000' };
@@ -101,6 +101,7 @@ describe('layRow', () => {
     const [file, center] = laid.rows.get(0);
     expect(center.parts[0]).toMatchObject({ at: 6, width: 29 });
     expect([...laid.covered]).toEqual([...range(2, 6), ...range(6, 35)]);
+    expect([...laid.room]).toEqual(range(2, 6)); // the cells a @CENTER@ passes are the art's
     expect(laid.covered.size).toBe(file.width + center.parts[0].width);
     expect(callerCells(cells, COLS, laid).slice(2, 6).map(({ char }) => char).join('')).toBe('File');
   });
@@ -169,6 +170,10 @@ describe('laidOut and the caller', () => {
     const two = lay([[2, '@FileNoun@'], [11, '@POS:13@'], [20, '@POS:40@']]);
     expect(two.map(({ width }) => width)).toEqual([4, 1, 19]);
     expect(stopOf(two, 6, 2, COLS)).toBe(20);
+  });
+
+  it('a @POS:@ cut from the left', () => {
+    expect([posShifted('^AP@POS:20@@FileNoun@', 5), posShifted('@POS:3@', 5), posShifted('@POSITION@', 5)]).toEqual(['^AP@POS:15@@FileNoun@', '@POS:1@', '@POSITION@']);
   });
 });
 

@@ -85,6 +85,20 @@ test('a row shifting left carries the codes after the gap, and one on a removed 
   assert.equal(rowShifted(codes, 0, 0, -1, 8, all), codes); // nothing left of the row's start to pull into
 });
 
+test('a row shifting up to until carries the codes before it, and the one at it when anything the layer holds moves or is covered', () => {
+  const codes = { '3,0': { text: '^AP' }, '6,0': { text: '@POS:20@' }, '9,0': { text: '^A,' } };
+  assert.deepEqual(rowShifted(codes, 0, 2, 1, 12, all, undefined, 6), { '4,0': { text: '^AP' }, '7,0': { text: '@POS:20@' }, '9,0': { text: '^A,' } });
+  const four = (col) => col === 4; // a cell with no code of its own
+  assert.deepEqual(rowShifted(codes, 0, 2, -1, 12, four, undefined, 6), { '3,0': { text: '^AP' }, '5,0': { text: '@POS:20@' }, '9,0': { text: '^A,' } });
+  assert.equal(rowShifted(codes, 0, 2, -1, 12, none, undefined, 6), codes); // nothing the layer holds moves, so neither does the @POS:@
+  const five = (col) => col === 5; // the last cell before the @POS:@, taken by a Backspace at 6
+  assert.deepEqual(rowShifted({ '6,0': { text: '@POS:20@' } }, 0, 6, -1, 12, five, undefined, 6), { '5,0': { text: '@POS:20@' } });
+  // a right shift stopping where it starts covers the cell at until: the @POS:@ there goes when the layer holds it
+  const six = (col) => col === 6;
+  assert.deepEqual(rowShifted({ '6,0': { text: '@POS:20@' } }, 0, 6, 1, 12, six, undefined, 6), { '7,0': { text: '@POS:20@' } });
+  assert.deepEqual(rowShifted({ '6,0': { text: '@POS:20@' } }, 0, 6, 1, 12, none, undefined, 6), { '6,0': { text: '@POS:20@' } });
+});
+
 test('lines and columns moved carry the codes on their cells, a deleted one\'s go, and the end of the screen follows nothing', () => {
   const codes = { '2,0': { text: '^A,' }, '2,1': { text: '^AP' }, '2,2': { text: '^A~' }, '0,3': { text: '^A!' } };
   const grid = { c0: 0, r0: 0, c1: 7, r1: 2 };
@@ -98,12 +112,27 @@ test('lines and columns moved carry the codes on their cells, a deleted one\'s g
   const own = (col, row) => row !== 2;
   assert.deepEqual(linesMoved(codes, insertAt1, own), { '2,0': { text: '^A,' }, '2,2': { text: '^A~^AP' }, '0,3': { text: '^A!' } });
   assert.deepEqual(linesMoved(codes, insertAt1, own, () => false), codes);
+  // a column cut at a @POS:@'s stop: the record there goes with the cells when the layer holds one before it
+  const row = { '3,0': { text: '^AP' }, '6,0': { text: '@POS:20@' } };
+  const insert = [{ span: { c0: 2, r0: 0, c1: 6, r1: 0 }, from: { c0: 2, r0: 0, c1: 6, r1: 0 }, dx: 1, dy: 0, stop: 6 }];
+  assert.deepEqual(linesMoved(row, insert, (col) => col !== 6), { '4,0': { text: '^AP' }, '7,0': { text: '@POS:20@' } });
+  const remove = [{ span: { c0: 2, r0: 0, c1: 5, r1: 0 }, from: { c0: 3, r0: 0, c1: 5, r1: 0 }, dx: -1, dy: 0, stop: 6 }];
+  assert.deepEqual(linesMoved(row, remove, (col) => col === 4), { '3,0': { text: '^AP' }, '5,0': { text: '@POS:20@' } });
+  assert.equal(linesMoved(row, insert, none), row);
+  // the column just before the stop taken out: nothing moves, and the record at the stop comes back a cell
+  const last = [{ span: { c0: 5, r0: 0, c1: 5, r1: 0 }, from: null, dx: -1, dy: 0, stop: 6 }];
+  assert.deepEqual(linesMoved({ '6,0': { text: '@POS:20@' } }, last, (col) => col === 5), { '5,0': { text: '@POS:20@' } });
 });
 
 test('a crop moves the codes with the art and drops what\'s outside, the end of the screen staying the end', () => {
   const codes = { '1,0': { text: '^A,' }, '4,2': { text: '^AP' }, '0,5': { text: '^A~' } }; // 5 lines; the last is the end of the screen
   assert.deepEqual(cropped(codes, -2, -1, 4, 3, 5), { '2,1': { text: '^AP' }, '0,3': { text: '^A~' } });
   assert.equal(cropped(codes, 0, 0, 8, 5, 5), codes);
+  // a @POS:@ is a column of the screen: cut from the left, it pads to as many columns fewer, at least 1
+  const menu = { '6,0': { text: '@POS:20@' }, '9,0': { text: '^AP@POS:3@' }, '7,0': { text: '^A,' } };
+  const cut = cropped(menu, -5, 0, 10, 1, 1);
+  assert.deepEqual(cut, { '1,0': { text: '@POS:15@' }, '4,0': { text: '^AP@POS:1@' }, '2,0': { text: '^A,' } });
+  assert.equal(cut['2,0'], menu['7,0']);
 });
 
 test('a map\'s size is its JSON\'s length', () => {

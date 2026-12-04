@@ -1,7 +1,7 @@
 // Synchronet's codes as plain text, and the map of where a drawing keeps them. A Ctrl-A code is byte 1 and the byte
 // after it; it's written in caret notation (^A, then the letter or character), so a person can read and type it.
 
-import { recordParts } from './codeLayout.js';
+import { posShifted, recordParts } from './codeLayout.js';
 
 export const MOST_CODE_TEXT = 256;
 export const MOST_CODES_JSON = 16 * 1024;
@@ -247,15 +247,23 @@ function withMoves(codes, moves, good) {
 }
 
 const placeOf = (key) => key.split(',').map(Number);
+// Whether the layer holds (own) a cell of row from from up to until.
+export const heldIn = (own, row, from, until) => {
+  for (let col = from; col < until; col++) if (own(col, row)) return true;
+  return false;
+};
 
 // A row's cells from fromCol moved by delta (typing's Insert, Backspace, Delete): the records on those the layer holds
 // (own) go with them, settled from the leading edge; one on a cell a left shift covers stays, and one pushed past the
-// last column goes to the start of the next row, ahead of what's there, since it came earlier.
-export function rowShifted(codes, row, fromCol, delta, cols, own, good = () => true) {
+// last column goes to the start of the next row, ahead of what's there, since it came earlier. until: only the cells
+// before it move, and the record at it (a @POS:@ taking up the difference) goes along when the layer holds a cell that
+// moves or that the shift covers (a left one's before fromCol, a right one's from until).
+export function rowShifted(codes, row, fromCol, delta, cols, own, good = () => true, until = cols) {
   if (!delta || (delta < 0 && fromCol < 1)) return codes;
+  const carried = () => heldIn(own, row, fromCol + Math.min(delta, 0), until + Math.max(delta, 0));
   const moves = Object.keys(codes).flatMap((key) => {
     const [col, at] = placeOf(key);
-    if (at !== row || col < fromCol || col >= cols || !own(col, row)) return [];
+    if (at !== row || col < fromCol || col >= cols || col > until || !(col < until ? own(col, row) : carried())) return [];
     const to = col + delta;
     return [[col, key, to < cols ? placeKey(to, row) : placeKey(0, row + 1), to >= cols]];
   });
@@ -264,28 +272,34 @@ export function rowShifted(codes, row, fromCol, delta, cols, own, good = () => t
   return withMoves(codes, moves.map(([, ...move]) => move), good);
 }
 
-// Lines and columns moved (lineMoves' [{ span, from, dx, dy }], as moveCells makes them): a record on a cell the layer
-// holds (own), in a span, goes with it when it's in from and lands inside the span, and goes otherwise. The end of the
-// screen is in no span.
+// Lines and columns moved (lineMoves' [{ span, from, dx, dy, stop }], as moveCells makes them): a record on a cell the
+// layer holds (own), in a span, goes with it when it's in from and lands inside the span, and goes otherwise. A span cut
+// at a @POS:@ (stop, its column) takes the record there along when the layer holds a cell of the span before it. The
+// end of the screen is in no span.
 export function linesMoved(codes, moves, own, good = () => true) {
   const inside = (rect, col, row) => !!rect && col >= rect.c0 && col <= rect.c1 && row >= rect.r0 && row <= rect.r1;
   const found = Object.keys(codes).flatMap((key) => {
-    const [col, row] = placeOf(key), move = moves.find(({ span }) => inside(span, col, row));
-    if (!move || !own(col, row)) return [];
+    const [col, row] = placeOf(key);
+    const move = moves.find(({ span, stop }) => inside(span, col, row) || (col === stop && row >= span.r0 && row <= span.r1));
+    const stops = col === move?.stop;
+    if (!move || !(stops ? heldIn(own, row, move.span.c0, col) : own(col, row))) return [];
     const to = [col + move.dx, row + move.dy];
-    return [[col * move.dx + row * move.dy, key, inside(move.from, col, row) && inside(move.span, ...to) ? placeKey(...to) : null, false]];
+    return [[col * move.dx + row * move.dy, key, stops || (inside(move.from, col, row) && inside(move.span, ...to)) ? placeKey(...to) : null, false]];
   });
   found.sort(([a], [b]) => b - a); // from the leading edge
   return withMoves(codes, found.map(([, ...move]) => move), good);
 }
 
 // A crop: each record moved by dc, dr and dropped outside cols by lines; the end of the screen, (0, linesBefore), stays
-// the end, (0, lines). Itself when nothing moves.
+// the end, (0, lines). Cut from the left (dc < 0), each @POS:n@ pads to as many columns fewer (posShifted). Itself when
+// nothing moves.
 export function cropped(codes, dc, dr, cols, lines, linesBefore) {
   const end = placeKey(0, linesBefore), next = {};
   for (const [key, record] of Object.entries(codes)) {
     const [col, row] = key === end ? [0, lines] : placeOf(key).map((v, i) => v + (i ? dr : dc));
-    if (key === end || (col >= 0 && col < cols && row >= 0 && row < lines)) next[placeKey(col, row)] = record;
+    if (key !== end && !(col >= 0 && col < cols && row >= 0 && row < lines)) continue;
+    const text = dc < 0 ? posShifted(record.text, -dc) : record.text;
+    next[placeKey(col, row)] = text === record.text ? record : Object.freeze({ text });
   }
   const keys = Object.keys(codes);
   return keys.length === Object.keys(next).length && keys.every((key) => next[key] === codes[key]) ? codes : next;

@@ -423,6 +423,25 @@ long file (time the reload), and press Back from a fresh start screen.
   place shaped like a pipe color.
 - Rated: yes, wants Cmd+K, then `kinds` and Enter
 
+### 25d. Type on a menu's laid-out lines
+- Does: writes `menu.msg` in the snippet, a line `P @FileNoun@ scan@POS:20@|` and a line `@CENTER@Main Menu`, and
+  opens it. With Edit Mode on the base in Insert mode, types a letter before `scan`, then **Backspace**, then
+  **Alt+→** and **Alt+←** there, and again with the cursor after `P`, then **Alt+↑** and **Alt+↓** with the cursor on
+  that line; types a letter on `@FileNoun@`'s second cell and presses **Backspace** right after its cells, then types
+  a letter at its first cell and undoes it; paints across them with the Brush and shows and hides the codes; puts the
+  cursor after `Menu` and types `!s`, then **Backspace** twice; undoes the run.
+- Expects: the letter pushes `scan` right but `|` stays at column 20 (the `@POS:`'s padding takes it up), and
+  **Backspace** puts it back; the column steps do the same, and after `P` they carry `@FileNoun@`'s chip and the text
+  after it right and back, and the line steps move the whole line, its chips with it, down one and back; the letter on
+  the code's second cell and the **Backspace** are each refused with a note that it's a code's room, nothing changing,
+  and the letter at its first cell goes in before the code, which moves right one with the text after it; the Brush
+  recolors the value (`File`, with codes hidden) and it still shows; `!` leaves `Main Menu!` where it was, `s` moves
+  the line one left to stay centered, and the cursor stays after the text it typed each time; **Backspace** centers it
+  back; undo takes the typing back, the line where it began.
+- Probes: `undo-redo`: redo the run and check the line and cursor come back as typed; `scope`: add a frame first and
+  check `!s` is typed with the line left where it was and nothing said.
+- Rated: yes, wants Cmd+O
+
 ### 26. Files over the limits are refused
 - Does: makes a 300 by 1,700 file and a 301 by 100 file with `files.makeLongAns`, and with unsaved work drops each on
   his open drawing.

@@ -85,25 +85,29 @@ export function layRow({ row, records, values }) {
   });
 }
 
-// Every row with an @-code in a record, laid, and the cells (row * cols + col) the codes cover.
+// Every row with an @-code in a record, laid, the cells (row * cols + col) the codes cover, and of those the codes'
+// room (docs/model.md R19): all but the cells a @CENTER@ passes, which are the art's.
 export function laidOut({ codes, values, cols, lines }) {
   const byRow = new Map();
   for (const [key, { text }] of Object.entries(codes)) {
     const [col, row] = key.split(',').map(Number);
     if (row < lines) byRow.set(row, [...(byRow.get(row) ?? []), [col, text]]);
   }
-  const rows = new Map(), covered = new Set();
+  const rows = new Map(), covered = new Set(), room = new Set();
   for (const [row, records] of byRow) {
     if (!records.some(([, text]) => hasAtPart(text))) continue;
     const laid = layRow({ row, records, values });
     rows.set(row, laid);
     for (const { parts } of laid) {
-      for (const { at, width } of parts) {
-        for (let c = at; c < Math.min(at + width, cols); c++) covered.add(row * cols + c);
+      for (const { text, at, width } of parts) {
+        for (let c = at; c < Math.min(at + width, cols); c++) {
+          covered.add(row * cols + c);
+          if (text !== CENTER) room.add(row * cols + c);
+        }
       }
     }
   }
-  return { rows, covered };
+  return { rows, covered, room };
 }
 
 // The cells a writer leaves out for the board to fill: those the codes cover, but for the art before a @CENTER@ up to
@@ -203,6 +207,10 @@ export function stopOf(laid, fromCol, delta, cols) {
   }
   return cols;
 }
+
+// A record's text with each @POS:n@ for a crop that takes dc columns off the left: n - dc, at least 1, so the art after
+// it stays the cell after its padding.
+export const posShifted = (text, dc) => (recordParts(text) ?? []).map(({ text: part }) => part.replace(/^@POS:(\d+)/, (_, n) => `@POS:${Math.max(1, n - dc)}`)).join('') || text;
 
 export const MOST_VALUE_TEXT = 80;
 export const MOST_VALUES_JSON = 8 * 1024;

@@ -1420,8 +1420,29 @@ the cursor, as one undo step, without leaving Edit Mode.
   form). Left empty, it adds nothing. A chip follows its cell, on the layer that holds the cell, when typing shifts its
   row (Insert mode, **Backspace**, **Delete**), when a line or column is inserted or deleted, and through **Crop**, as
   part of that edit's undo step; one pushed past a row's end goes to the start of the next row, and the one at the end
-  of the screen stays there. It doesn't follow a selection moved or pasted: drag it to where it belongs. A code typed in
-  the art is text, edited and moved as text is. Hiding changes what the ANSI tab draws and nothing else: not the
+  of the screen stays there. An @-code laid out, whose cells no layer holds, follows the text before it on the layer
+  in use as typing shifts the row or a column is put in or taken out, and moves with its line when a line is put in or
+  taken out (**Alt+↑** and **Alt+↓**) on a layer that has anything on that line. On a line laid out (with **@-codes**
+  on), typing's shift and a column put in or taken out (Edit Mode's **Alt+→** and **Alt+←**) stop at the next `@POS:`
+  with room, which takes up the difference, as a placeholder's change does; with none, or no room left in it, the rest
+  of the line moves. The `@POS:`, like any code laid out, goes with the text only when the layer in use has a cell
+  that moves, so typing on one layer over another's art leaves it where it is, with no gap. A code's cells are the
+  board's to fill: a character typed there is refused, with a note saying so, but for Insert and Partial typing at a
+  code's first cell (a `@POS:`'s first padding cell too), which puts the character in before the code and moves the
+  code along. Insert or Partial typing that would push a character into a code's cells (an artist's, whose codes are
+  the host's to move) is refused the same way, as is a **Backspace** or **Delete** that would take one of its cells or
+  pull a character into a code that stays where it is, or a column put in or taken out at a code's cell, or that would
+  land a character in one, on any line. A character a tool writes there (the Pencil's, Shade's, a fill's, a shape's,
+  Retouch's, a paste's, a wide one by its second column too) is a space in its colors. Paint stays paint, so the
+  code's value shows in its first cell's painted colors. A crop that takes columns off the left makes each `@POS:` pad
+  to as many columns fewer, so the art after it stays the cell after its padding. Each keystroke in Edit Mode on a
+  centered line (a character, **Backspace** or **Delete**, in any typing mode), at or after its `@CENTER@`, centers the
+  line again in every cells layer and the base, as a placeholder's change does, in the keystroke's undo step, and the
+  cursor moves with the text. Where that would be refused (in a drawing with frames, on a line an [art
+  layer](#art-layers) has anything on, with no room) or you're an artist in a room, the keystroke stands and the line
+  isn't centered again, with nothing said; the next keystroke that can, or a placeholder, centers it. The Pencil, a
+  paste and shapes don't center it. A chip doesn't follow a selection moved or pasted: drag it to where it belongs. A
+  code typed in the art is text, edited and moved as text is. Hiding changes what the ANSI tab draws and nothing else: not the
   drawing's cells, an export or another tab. Showing and hiding is each person's own; in a room only the host turns
   codes on and changes them, and an artist's click on an @-code's chip opens its box to read, saying so. The **Command List** has **Show or hide the drawing's codes**, **Choose which kinds of
   codes the drawing has**, which opens **Codes in**, and **Turn off codes for this drawing**, which puts the drawing
