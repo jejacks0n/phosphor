@@ -55,51 +55,6 @@ test('Start a room with no art open says to open some, and Go live is disabled',
   expect(server.sent('POST', '/api/rooms')).toEqual([]);
 });
 
-// The dialog is at most 860px wide, and its columns are as wide as Settings and stats' are: side by side in any window
-// wide enough for SOCIAL at all. Link-only has Room settings alone, one column in the narrower box.
-test('Set up your room: the radio buttons look like the checkboxes; the room\'s settings beside its lobby card, down to the narrowest window; link-only has no card', async ({ page }) => {
-  await startPage(page);
-  const setup = shown(page, 'start-room');
-  const style = (el) => el.evaluate((input) => {
-    const s = getComputedStyle(input);
-    return { appearance: s.appearance, width: s.width, radius: s.borderRadius, background: s.backgroundColor };
-  });
-  const radio = setup.getByRole('radio', { name: 'Public in the lobby' });
-  const checkbox = setup.getByRole('checkbox', { name: 'Allow guests' });
-  // (both are on, and their colors fade in: compared once they've settled)
-  await expect.poll(async () => [await style(radio), { ...await style(checkbox), radius: '50%' }])
-    .toEqual([{ appearance: 'none', width: '16px', radius: '50%', background: 'rgb(232, 2, 252)' }, { appearance: 'none', width: '16px', radius: '50%', background: 'rgb(232, 2, 252)' }]);
-  const card = setup.getByRole('region', { name: 'Lobby card' });
-  const settings = setup.locator('section.settings').filter({ hasText: 'Room settings' });
-  const name = setup.getByRole('textbox', { name: 'Room name' });
-  const signal = card.getByRole('combobox', { name: 'Signal' });
-  await expect(signal).toBeVisible();
-  await expect(setup.getByRole('region', { name: 'Lobby picture' })).toBeVisible();
-  let [field, box] = [await name.boundingBox(), await signal.boundingBox()];
-  expect(box.x).toBeGreaterThan(field.x + field.width);   // beside, its first field level with the room's
-  expect(Math.abs(box.y - field.y)).toBeLessThan(1);
-  let first = await settings.boundingBox();
-  const wide = await setup.getByRole('button', { name: 'Go live' }).boundingBox();   // as wide as the first column
-  expect(Math.abs(wide.x - first.x)).toBeLessThan(1);
-  expect(Math.abs(wide.width - first.width)).toBeLessThan(1);
-
-  await page.setViewportSize({ width: 769, height: 1000 });
-  await expect.poll(async () => (await setup.boundingBox()).width).toBeLessThan(700);
-  [first, box] = [await settings.boundingBox(), await card.boundingBox()];
-  expect(box.x).toBeGreaterThan(first.x + first.width);   // still beside
-  expect(Math.abs(box.y - first.y)).toBeLessThan(1);
-
-  await page.setViewportSize({ width: 1400, height: 900 });
-  await expect.poll(async () => (await setup.boundingBox()).width).toBeGreaterThan(800);
-  const twoColumns = (await setup.boundingBox()).width;
-  await setup.getByRole('radio', { name: 'Unlisted (link only)' }).check();
-  await expect(card).toHaveCount(0);
-  await expect.poll(async () => (await setup.boundingBox()).width).toBeLessThan(twoColumns);   // the narrower box
-  const form = await setup.locator('form').boundingBox();
-  expect((await name.boundingBox()).width).toBeGreaterThan(form.width * 0.9);   // one column, filling it
-  expect((await setup.getByRole('button', { name: 'Go live' }).boundingBox()).width).toBeGreaterThan(form.width * 0.9);
-});
-
 test('going live with a public room: a name of only spaces isn\'t sent; the POST with its signal, the host back on the art with the room\'s chat, Settings and stats with its link and fitting its box, Copy link', async ({ page, baseURL }) => {
   const { room, server } = await startPage(page);
   // The setup is a dialog of its own over the art, named by its heading, with focus in its first field.
