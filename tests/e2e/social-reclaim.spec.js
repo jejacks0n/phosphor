@@ -1,14 +1,12 @@
 // A host whose tab closed goes back to the room from a new tab in the same browser: the lobby's card or a plain
 // line offers it, or the question a link asks, and pressing it reloads the tab into the room as a host's reload would.
 import { test, expect, tab, store, chars, editAt, settled, openApp, otherBrowser } from './support.js';
-import { fakeRoom, fakeServer, member, ROOM_ID, shown, goLive, chat, live, joins, artistPage, asked, mayDraw as mayDrawOf, openLobby, messages, say } from './social-support.js';
+import { fakeRoom, fakeServer, member, ROOM_ID, shown, goLive, chat, live, joins, artistPage, asked, mayDraw as mayDrawOf, openLobby, messages, say, listing, card } from './social-support.js';
 
 const BACK = 'Back to your room';
 const LOOKS = 4500;   // long enough for two looks to have passed
 const OFFERED = 15_000;   // how long an offer that's coming may take on a busy machine; a wait for one that isn't stays LOOKS
 
-const listing = () => [{ id: ROOM_ID, name: 'neon harbor', host: 'ansi-fan', count: 0, max: 12, allowGuests: true, signal: null, liveSince: Date.now(), thumbnail: null, blockedInside: false }];
-const card = (page) => shown(page, 'lobby').getByRole('article').filter({ hasText: 'neon harbor' });
 const back = (page) => page.getByRole('button', { name: BACK });
 const chatTab = (page) => page.locator('.side-panel').getByRole('tab', { name: 'Chat' });
 
