@@ -3,7 +3,7 @@
 // The report goes to the server on the reporter's own socket, with the messages as they came, signed by
 // their senders; nothing answers it.
 import { test, expect, store } from './support.js';
-import { fakeRoom, watcherPage, joinFromCard, member, shown, ROOM_ID, openLobby, chat, messages, here, people, say, inRoom } from './social-support.js';
+import { fakeRoom, watcherPage, joinFromCard, member, ROOM_ID, openLobby, chat, messages, here, people, say, inRoom, card } from './social-support.js';
 
 const wren = member({ id: 'u_2', username: 'pixel_wren', name: 'pixel_wren' });
 
@@ -135,7 +135,6 @@ test('reports in a room: the host\'s message, someone already reported, and the 
 
 test('a member reports a room from its card\'s ⋯: the fake\'s lobby hears report-room; the card has no Report room after, a card that leaves the lobby right after its report doesn\'t take "Reported" with it, and a guest\'s card has no ⋯', async ({ context }) => {
   const room = fakeRoom();
-  const card = (page) => shown(page, 'lobby').getByRole('article').filter({ hasText: 'neon harbor' });
   const more = (page) => card(page).getByRole('button', { name: 'More for neon harbor' });
 
   const watcher = await watcherPage(context, room, { me: wren });

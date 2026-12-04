@@ -444,7 +444,12 @@ export async function openStats(host) {
 }
 // A number in the host's Settings and stats, by its label ("Here now"): the locator of its value.
 export const tile = (host, label) => host.locator('dl.numbers > div').filter({ hasText: label }).locator('dd');
-const card = (page) => shown(page, 'lobby').getByRole('article').filter({ hasText: 'neon harbor' });
+// The room as the lobby lists it once it's live (as the server would), and its card there.
+export const listing = () => [{
+  id: ROOM_ID, name: 'neon harbor', host: 'ansi-fan', count: 0, max: 12, allowGuests: true, signal: null,
+  liveSince: Date.now(), thumbnail: null, blockedInside: false,
+}];
+export const card = (page) => shown(page, 'lobby').getByRole('article').filter({ hasText: 'neon harbor' });
 
 // The host live with a room made through Start a room, with `image` open and the form filled as asked;
 // the host's fake server comes back.
@@ -469,11 +474,7 @@ export async function goLive(host, room, { image = 'images/gradient.png', welcom
 // people it has blocked.
 export async function watcherPage(context, room, { me = null, blocked = [], ...serverOptions } = {}) {
   const watcher = await context.newPage();
-  const rooms = [{
-    id: ROOM_ID, name: 'neon harbor', host: 'ansi-fan', count: 0, max: 12, allowGuests: true, signal: null,
-    liveSince: Date.now(), thumbnail: null, blockedInside: false,
-  }];
-  watcher.server = await fakeServer(watcher, { me, room, rooms, blocked, ...serverOptions });   // to change what it says later
+  watcher.server = await fakeServer(watcher, { me, room, rooms: listing(), blocked, ...serverOptions });   // to change what it says later
   return watcher;
 }
 
