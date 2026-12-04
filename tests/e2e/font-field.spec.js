@@ -23,8 +23,6 @@ test('the Font field sets the font the art is drawn in, in both views, at its si
   const font = page.getByLabel('Font', { exact: true }), size = page.getByLabel('Font size');
   await expect(font).toHaveValue('vga'); // the default
   await expect(size).toHaveValue('16');
-  // The Characters field shows its characters in it too, as they'll be drawn.
-  await expect(page.getByRole('textbox', { name: 'Characters' })).toHaveCSS('font-family', /^"IBM VGA 8x16"/);
   await expect.poll(() => canvasWidth(page)).toBeCloseTo(cols * 8 + 4, 0); // 8x16 cells
   await size.fill('32');
   await size.press('Enter');

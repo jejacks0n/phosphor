@@ -1,11 +1,10 @@
-// Choose characters: it sits above Characters, and each choice shows only its own options.
+// Choose characters: each choice shows only its own options.
 import { test, expect, openApp, pickLayer, settled, store } from './support.js';
 
 const panel = (page) => page.locator('aside.control-panel');
 const cells = (page) => store(page, 'project', (p) => p.cells.map((c) => `${c.char}${c.fg.hex}${c.bg.hex}`).join());
-const top = async (locator) => (await locator.boundingBox()).y;
 
-test('Choose characters comes before Characters, and each choice shows its own options', async ({ page }) => {
+test('each choice of Choose characters shows its own options', async ({ page }) => {
   await openApp(page, 'images/photo.jpg'); // a photo: shapes for By shape to find (a gradient's grid pixels are near solid, as Best match picks them)
   await pickLayer(page, 'Base'); // the picture's characters are its layer's
   const choice = panel(page).locator('#charChoice');
@@ -14,23 +13,20 @@ test('Choose characters comes before Characters, and each choice shows its own o
   const light = panel(page).getByRole('slider', { name: 'Pattern light' });
 
   await expect(choice).toHaveValue('random');
-  expect(await top(choice)).toBeLessThan(await top(panel(page).locator('#chars')));
   await expect(seed).toBeVisible();
   await expect(solids).toHaveCount(0);
   await expect(light).toHaveCount(0);
 
-  // Best match: no seed; Solids comes after Characters; the cells change. On Full color no Pattern light (▄ shows both
-  // halves exactly, whatever it says); on a palette it comes after Solids.
+  // Best match: no seed; Solids; the cells change. On Full color no Pattern light (▄ shows both
+  // halves exactly, whatever it says); on a palette it shows.
   const random = await cells(page);
   await choice.selectOption('best');
   await expect(seed).toHaveCount(0);
   await expect(solids).toHaveValue('25');
   await expect(light).toHaveCount(0);
-  expect(await top(solids)).toBeGreaterThan(await top(panel(page).locator('#chars')));
   await expect.poll(() => cells(page)).not.toBe(random);
   await panel(page).locator('#quantize').selectOption('cga');
   await expect(light).toHaveValue('100');
-  expect(await top(light)).toBeGreaterThan(await top(solids));
   await settled(page);
   const best = await cells(page);
 

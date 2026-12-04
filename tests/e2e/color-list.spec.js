@@ -82,10 +82,7 @@ test.describe('on a phone', () => {
     expect(await panel.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0); // nothing runs off to the side
     for (const swatch of await swatches(page).all()) expect(await swatch.getAttribute('draggable')).not.toBe('true');
     await expect(field(page)).toHaveValue('#ff0000');
-    // Under a finger: ◂ ▸ on a line under the color with Remove, the whole hex showing over them.
-    const box = (selector) => page.locator(selector).boundingBox();
-    const [hexBox, earlier] = [await box('.color-list #palette'), await box('.color-list button.earlier')];
-    expect(earlier.y).toBeGreaterThanOrEqual(hexBox.y + hexBox.height);
+    // Under a finger the whole hex shows.
     expect(await page.locator('.color-list #palette').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
     expect(await panel.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
 

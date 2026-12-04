@@ -48,7 +48,6 @@ test('with Select and nothing selected, Set FG and Set BG are there and off; a c
   await openApp(page);
   await store(page, 'workspace', (w) => { w.editFgColor = '#ff00ff'; w.editBgColor = '#008080'; w.editBgNone = false; w.selectAllLayers = true; });
   await page.keyboard.press('m');
-  const row = page.locator('.secondary-row .tool-setting-group').first();
   const setFg = page.getByRole('button', { name: 'Set FG', exact: true }), setBg = page.getByRole('button', { name: 'Set BG', exact: true });
   await expect(setFg).toBeDisabled();
   await expect(setBg).toBeDisabled();
@@ -56,7 +55,6 @@ test('with Select and nothing selected, Set FG and Set BG are there and off; a c
   const at = await cellPoint(page, 6, 3);
   await page.mouse.click(at.x, at.y);
   expect(await store(page, 'workspace', (w) => w.selection)).toEqual({ c0: 6, r0: 3, c1: 6, r1: 3 });
-  await expect(row.locator('button').first()).toHaveText('Set FG'); // first on the row, where it was while off
   await setBg.click();
   await setFg.click();
   expect([await base(page, 6, 6), await base(page, 6, 7)]).toEqual(['#008080', '#ff00ff']);

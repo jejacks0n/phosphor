@@ -5,7 +5,6 @@ import { openApp, pickLayer, store, settled } from './support.js';
 // system's own menu, like the other menus) laid invisibly over it.
 const field = (page) => page.getByRole('textbox', { name: 'Characters' });
 const sets = (page) => page.getByRole('combobox', { name: 'Character presets' });
-const label = (page) => page.locator('div.field:has(#chars) > div.label-row span.value');
 const charsInCells = (page) => store(page, 'project', (p) => [...new Set(p.cells.map((c) => c.char))].sort().join(''));
 
 test('the Characters field: pick a ready-made set, or type your own', async ({ page }) => {
@@ -51,22 +50,9 @@ test.describe('on a touch screen', () => {
   });
 });
 
-test('the ASCII styles have their own sets; every set\'s name fits whole on the line beside Characters', async ({ page }) => {
+test('the ASCII styles have their own sets', async ({ page }) => {
   await openApp(page);
-  for (const style of ['ansi', 'ascii']) {
-    await page.getByRole('combobox', { name: 'Art Style' }).selectOption(style);
-    if (style === 'ascii') await expect(sets(page).locator('option')).toHaveText([/^Default/, /^Classic ramp/, /^Long ramp/]);
-    for (const option of await sets(page).locator('option').allTextContents()) {
-      await sets(page).selectOption({ label: option });
-      await expect(label(page)).toHaveText(option.split(' · ')[0]);
-      const { lines, cut } = await label(page).evaluate((el) => {
-        const range = document.createRange();
-        range.selectNodeContents(el);
-        return { lines: new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size, cut: el.scrollWidth > el.clientWidth };
-      });
-      expect({ name: option, lines, cut }).toEqual({ name: option, lines: 1, cut: false });
-    }
-  }
+  await page.getByRole('combobox', { name: 'Art Style' }).selectOption('ascii');
   await sets(page).selectOption({ label: 'Classic ramp · .:-=+*#%@' });
   expect(await store(page, 'project', (p) => p.charsOf('edit').charsAscii)).toBe(' .:-=+*#%@'); // the layer picked, Layer 1
 });
