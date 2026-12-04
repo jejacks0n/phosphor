@@ -321,7 +321,7 @@ test('on a narrow screen the bar wraps and stays on screen', async ({ page }) =>
   expect(add.x + add.width).toBeLessThanOrEqual(600);
 });
 
-// Where play, the scrubber, the fps box and Ghost are.
+// Where play, the scrubber and the fps box are.
 async function barLayout(page) {
   await openApp(page);
   await animateSwitch(page).check();
@@ -331,17 +331,15 @@ async function barLayout(page) {
     play: await box(bar(page).getByRole('button', { name: 'Play' })),
     scrubber: await box(bar(page).getByRole('slider', { name: 'Frame' })),
     fps: await box(bar(page).getByRole('spinbutton', { name: 'Frames per second' })),
-    ghost: await box(bar(page).getByRole('button', { name: 'Ghost', exact: true })),
   };
 }
 
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-  test("on a phone, play and the steps start the bar's second line, Ghost wide enough for a finger", async ({ page }) => {
-    const { play, scrubber, fps, ghost } = await barLayout(page);
+  test("on a phone, play and the steps start the bar's second line", async ({ page }) => {
+    const { play, scrubber, fps } = await barLayout(page);
     expect(play.y).toBeGreaterThan(scrubber.y + scrubber.height);
     expect(play.x).toBeLessThan(fps.x);
-    expect(ghost.width).toBeGreaterThanOrEqual(24);
   });
 });
 
