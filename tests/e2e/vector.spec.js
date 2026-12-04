@@ -22,82 +22,121 @@ async function dragPoints(page, from, to) {
   await page.mouse.up();
 }
 
-test('Alt-dragging a handle scales the selection from its center', async ({ page }) => {
+// Vector select on a rectangle, then Clear on ANSI. The click, move, scale and turn come first, on the bare cells, and
+// their undos leave the rectangle as added and selected for Shift's moves, which undo each of theirs. Esc and the
+// arrows end by deleting it, so Alt's scale draws a rectangle of its own, which Clear needs (some shape drawn); Clear
+// goes last because it leaves VECTOR for ANSI.
+test('Vector select moves, scales and turns a shape, with Shift, Esc, the arrows and Alt; on ANSI, Clear has nothing to clear when only shapes are drawn', async ({ page }) => {
   await openApp(page);
   await pickLayer(page);
   await settled(page);
-  const key = await addRect(page, 10, 10, 20, 20);
-  await settled(page);
-  await page.mouse.click(...Object.values(await gridPoint(page, 15, 15)));
-  // the bottom-right handle, from (20, 20) out to (25, 25): twice the size about the middle, (15, 15), not 1.5 from the top-left
-  await page.keyboard.down('Alt');
-  await dragPoints(page, await gridPoint(page, 20, 20), await gridPoint(page, 25, 25));
-  await page.keyboard.up('Alt');
-  const m = await matrix(page, key);
-  expect(m[0]).toBeCloseTo(2, 1);
-  expect(m[3]).toBeCloseTo(2, 1);
-  expect(m[4]).toBeCloseTo(-15, 0);
-  expect(m[5]).toBeCloseTo(-15, 0);
-});
+  let key;
 
-test('clicking a shape selects it, dragging moves it, a handle scales it, the knob rotates it, and undo takes each back', async ({ page }) => {
-  await openApp(page);
-  await pickLayer(page);
-  await settled(page);
-  const bare = await cells(page);
-  const key = await addRect(page, 10, 10, 20, 20);
-  await settled(page);
-  expect(await cells(page)).not.toBe(bare);
+  await test.step('clicking a shape selects it, dragging moves it, a handle scales it, the knob rotates it, and undo takes each back', async () => {
+    const bare = await cells(page);
+    key = await addRect(page, 10, 10, 20, 20);
+    await settled(page);
+    expect(await cells(page)).not.toBe(bare);
 
-  await page.mouse.click(...Object.values(await gridPoint(page, 15, 15)));
-  expect(await selected(page)).toEqual([key]);
+    await page.mouse.click(...Object.values(await gridPoint(page, 15, 15)));
+    expect(await selected(page)).toEqual([key]);
 
-  await dragPoints(page, await gridPoint(page, 15, 15), await gridPoint(page, 19, 17));
-  const moved = await matrix(page, key);
-  expect(moved[0]).toBe(1);
-  expect(moved[4]).toBeCloseTo(4, 0);
-  expect(moved[5]).toBeCloseTo(2, 0);
+    await dragPoints(page, await gridPoint(page, 15, 15), await gridPoint(page, 19, 17));
+    const moved = await matrix(page, key);
+    expect(moved[0]).toBe(1);
+    expect(moved[4]).toBeCloseTo(4, 0);
+    expect(moved[5]).toBeCloseTo(2, 0);
 
-  // the bottom-right handle, from (24, 22) out to (34, 32): twice as wide and as tall, the top-left staying
-  await dragPoints(page, await gridPoint(page, 24, 22), await gridPoint(page, 34, 32));
-  const scaled = await matrix(page, key);
-  expect(scaled[0]).toBeCloseTo(2, 1);
-  expect(scaled[3]).toBeCloseTo(2, 1);
+    // the bottom-right handle, from (24, 22) out to (34, 32): twice as wide and as tall, the top-left staying
+    await dragPoints(page, await gridPoint(page, 24, 22), await gridPoint(page, 34, 32));
+    const scaled = await matrix(page, key);
+    expect(scaled[0]).toBeCloseTo(2, 1);
+    expect(scaled[3]).toBeCloseTo(2, 1);
 
-  // the knob, 24 CSS px above the top edge's middle, dragged a quarter turn around the center
-  const center = await gridPoint(page, 24, 22), top = await gridPoint(page, 24, 12);
-  const knob = { x: top.x, y: top.y - 24 };
-  await dragPoints(page, knob, { x: center.x + (center.y - knob.y), y: center.y });
-  const turned = await matrix(page, key);
-  expect(Math.abs(turned[1])).toBeGreaterThan(1); // b: a rotation's sine, scaled
+    // the knob, 24 CSS px above the top edge's middle, dragged a quarter turn around the center
+    const center = await gridPoint(page, 24, 22), top = await gridPoint(page, 24, 12);
+    const knob = { x: top.x, y: top.y - 24 };
+    await dragPoints(page, knob, { x: center.x + (center.y - knob.y), y: center.y });
+    const turned = await matrix(page, key);
+    expect(Math.abs(turned[1])).toBeGreaterThan(1); // b: a rotation's sine, scaled
 
-  for (const back of [scaled, moved, [1, 0, 0, 1, 0, 0]]) {
+    for (const back of [scaled, moved, [1, 0, 0, 1, 0, 0]]) {
+      await page.keyboard.press('ControlOrMeta+z');
+      expect(await matrix(page, key)).toEqual(back);
+    }
+  });
+
+  // Shift held once the drag is going (pressed first, it adds to or takes from the selection).
+  await test.step('Shift while moving a shape keeps it on a straight line or a 45° angle', async () => {
+    await page.mouse.click(...Object.values(await gridPoint(page, 15, 15)));
+    const drag = async (to) => {
+      const from = await gridPoint(page, 15, 15);
+      await page.mouse.move(from.x, from.y);
+      await page.mouse.down();
+      await page.mouse.move(from.x + 4, from.y + 4);
+      await page.keyboard.down('Shift');
+      const end = await gridPoint(page, 15 + to.x, 15 + to.y);
+      for (let i = 1; i <= 6; i++) await page.mouse.move(from.x + (end.x - from.x) * i / 6, from.y + (end.y - from.y) * i / 6);
+      await page.mouse.up();
+      await page.keyboard.up('Shift');
+      const m = await matrix(page, key);
+      await page.keyboard.press('ControlOrMeta+z');
+      return [m[4], m[5]];
+    };
+    const [ax, ay] = await drag({ x: 12, y: 2 }); // mostly across: level
+    expect(ay).toBe(0);
+    expect(ax).toBeGreaterThan(10);
+    const [bx, by] = await drag({ x: 2, y: -12 }); // mostly up: straight up
+    expect(bx).toBe(0);
+    expect(by).toBeLessThan(-10);
+    const [cx, cy] = await drag({ x: 9, y: 11 }); // near the diagonal: on it
+    expect(cx).toBeCloseTo(cy, 4);
+    expect(cx).toBeGreaterThan(8);
+    expect(await matrix(page, key)).toEqual([1, 0, 0, 1, 0, 0]);
+  });
+
+  await test.step('Esc deselects and arrows nudge; a double-click edits points, and Esc leaves them first', async () => {
+    expect(await selected(page)).toEqual([key]); // still, from Shift's moves: a click this soon after them would be a double one
+    await page.keyboard.press('ArrowRight');
+    expect((await matrix(page, key))[4]).toBe(1);
+    await page.keyboard.press('Shift+ArrowDown');
+    expect((await matrix(page, key))[5]).toBe(10);
     await page.keyboard.press('ControlOrMeta+z');
-    expect(await matrix(page, key)).toEqual(back);
-  }
-});
+    expect((await matrix(page, key))[5]).toBe(0);
+    await page.keyboard.press('Escape');
+    expect(await selected(page)).toEqual([]);
 
-test('Esc deselects and arrows nudge; a double-click edits points, and Esc leaves them first', async ({ page }) => {
-  await openApp(page);
-  await pickLayer(page);
-  const key = await addRect(page, 10, 10, 20, 20);
-  await page.mouse.click(...Object.values(await gridPoint(page, 15, 15)));
-  await page.keyboard.press('ArrowRight');
-  expect((await matrix(page, key))[4]).toBe(1);
-  await page.keyboard.press('Shift+ArrowDown');
-  expect((await matrix(page, key))[5]).toBe(10);
-  await page.keyboard.press('ControlOrMeta+z');
-  expect((await matrix(page, key))[5]).toBe(0);
-  await page.keyboard.press('Escape');
-  expect(await selected(page)).toEqual([]);
+    await page.mouse.dblclick(...Object.values(await gridPoint(page, 16, 15)));
+    expect(await store(page, 'workspace', (w) => w.vectorPoints)).toBe(key);
+    await page.keyboard.press('Escape');
+    expect(await store(page, 'workspace', (w) => w.vectorPoints)).toBe(null);
+    expect(await selected(page)).toEqual([key]);
+    await page.keyboard.press('Delete');
+    expect(await store(page, 'project', (p) => p.shapes.size)).toBe(0);
+  });
 
-  await page.mouse.dblclick(...Object.values(await gridPoint(page, 16, 15)));
-  expect(await store(page, 'workspace', (w) => w.vectorPoints)).toBe(key);
-  await page.keyboard.press('Escape');
-  expect(await store(page, 'workspace', (w) => w.vectorPoints)).toBe(null);
-  expect(await selected(page)).toEqual([key]);
-  await page.keyboard.press('Delete');
-  expect(await store(page, 'project', (p) => p.shapes.size)).toBe(0);
+  await test.step('Alt-dragging a handle scales the selection from its center', async () => {
+    await page.keyboard.press('v'); // Vector select again, after the last step's double-click took the Node tool
+    const own = await addRect(page, 10, 10, 20, 20);
+    await settled(page);
+    await store(page, 'workspace', `(w) => { w.vectorSelected = ['${own}']; }`); // a click this soon after that double-click would be a third
+    // the bottom-right handle, from (20, 20) out to (25, 25): twice the size about the middle, (15, 15), not 1.5 from the top-left
+    await page.keyboard.down('Alt');
+    await dragPoints(page, await gridPoint(page, 20, 20), await gridPoint(page, 25, 25));
+    await page.keyboard.up('Alt');
+    const m = await matrix(page, own);
+    expect(m[0]).toBeCloseTo(2, 1);
+    expect(m[3]).toBeCloseTo(2, 1);
+    expect(m[4]).toBeCloseTo(-15, 0);
+    expect(m[5]).toBeCloseTo(-15, 0);
+  });
+
+  await test.step('on ANSI, Clear has nothing to clear when only shapes are drawn', async () => {
+    const clear = page.getByTitle('Clear layer: erase all content on Layer 1.');
+    await pickLayer(page, 'Layer 1');
+    await tab(page, 'ANSI').click();
+    await expect(clear).toBeDisabled();
+  });
 });
 
 const shapeList = (page) => store(page, 'project', (p) => [...p.shapes].map(([key, s]) => ({ key, ...s })));
@@ -138,24 +177,77 @@ test('the Shape tool draws a rectangle, an ellipse and a 5-sided polygon that co
   expect(await shapeList(page)).toHaveLength(0);
 });
 
-test('on VECTOR the color pair is Fill and Stroke: it shows the selected shape\'s, or the next shape\'s', async ({ page }) => {
+// The color pair and its box, on one rectangle. The pair's step reads the next shape's colors before any shape is
+// drawn, then adds the rectangle, which its undo leaves selected with a red fill and no stroke; the box's step changes
+// both and undoes back to that, leaving the recent color it set; Width, the restack and Delete then add a second
+// rectangle above it.
+test('on VECTOR the color pair and its box are Fill and Stroke, and change the selected shape: its colors, Width, Forward, Back and Delete', async ({ page }) => {
   await openApp(page);
   await pickLayer(page);
-  const pair = page.locator('.color-pair');
-  await expect(pair.getByRole('button', { name: 'Fill', exact: true })).toBeVisible();
-  await expect(pair.getByRole('button', { name: 'Stroke', exact: true })).toBeVisible();
-  const fg = await store(page, 'workspace', (w) => w.editFgColor);
-  await expect(pair.getByRole('button', { name: 'Fill', exact: true })).toHaveAttribute('title', new RegExp(fg));
-  await expect(pair.getByRole('button', { name: 'Stroke', exact: true })).toHaveAttribute('title', /none/);
-  const key = await addRect(page, 10, 10, 20, 20);
-  await page.mouse.click(...Object.values(await gridPoint(page, 11, 11)));
-  expect(await selected(page)).toEqual([key]);
-  await expect(pair.getByRole('button', { name: 'Fill', exact: true })).toHaveAttribute('title', /#ff0000/);
-  await page.keyboard.press('ControlOrMeta+Shift+x'); // swaps the shape's Fill and Stroke
-  expect((await shapeList(page))[0]).toMatchObject({ fill: null, stroke: '#ff0000' });
-  await page.keyboard.press('ControlOrMeta+z');
-  expect((await shapeList(page))[0]).toMatchObject({ fill: '#ff0000', stroke: null });
-  expect(await store(page, 'workspace', (w) => w.editFgColor)).toBe(fg); // ANSI's colors are left alone
+  let key;
+
+  await test.step('on VECTOR the color pair is Fill and Stroke: it shows the selected shape\'s, or the next shape\'s', async () => {
+    const pair = page.locator('.color-pair');
+    await expect(pair.getByRole('button', { name: 'Fill', exact: true })).toBeVisible();
+    await expect(pair.getByRole('button', { name: 'Stroke', exact: true })).toBeVisible();
+    const fg = await store(page, 'workspace', (w) => w.editFgColor);
+    await expect(pair.getByRole('button', { name: 'Fill', exact: true })).toHaveAttribute('title', new RegExp(fg));
+    await expect(pair.getByRole('button', { name: 'Stroke', exact: true })).toHaveAttribute('title', /none/);
+    key = await addRect(page, 10, 10, 20, 20);
+    await page.mouse.click(...Object.values(await gridPoint(page, 11, 11)));
+    expect(await selected(page)).toEqual([key]);
+    await expect(pair.getByRole('button', { name: 'Fill', exact: true })).toHaveAttribute('title', /#ff0000/);
+    await page.keyboard.press('ControlOrMeta+Shift+x'); // swaps the shape's Fill and Stroke
+    expect((await shapeList(page))[0]).toMatchObject({ fill: null, stroke: '#ff0000' });
+    await page.keyboard.press('ControlOrMeta+z');
+    expect((await shapeList(page))[0]).toMatchObject({ fill: '#ff0000', stroke: null });
+    expect(await store(page, 'workspace', (w) => w.editFgColor)).toBe(fg); // ANSI's colors are left alone
+  });
+
+  await test.step('VECTOR\'s color box is the one the other tabs have, with Fill and Stroke for FG and BG, and Swap', async () => {
+    await store(page, 'workspace', (w) => { w.recentColors = ['#00ff00']; });
+    expect(await selected(page)).toEqual([key]); // still: a click this soon after the last would be a double one
+    await page.locator('.color-pair .chip.fg').click();
+    const box = page.locator('.color-popover');
+    await expect(box.locator('.head button.on')).toHaveText('Fill');
+    await box.getByRole('button', { name: 'Stroke', exact: true }).click();
+    await expect(box.locator('.head button.on')).toHaveText('Stroke');
+    await box.locator('.swatch.small').first().click(); // the stroke's now
+    expect((await shapeList(page))[0]).toMatchObject({ fill: '#ff0000', stroke: '#00ff00' });
+    await box.getByRole('button', { name: /Swap/ }).click();
+    expect((await shapeList(page))[0]).toMatchObject({ fill: '#00ff00', stroke: '#ff0000' });
+    await page.keyboard.press('Escape');
+    await undoSteps(page, 2); // Swap, Stroke
+    expect((await shapeList(page))[0]).toMatchObject({ fill: '#ff0000', stroke: null });
+  });
+
+  await test.step('Fill, Stroke and the Stroke box\'s Width change the selected shape; Forward and Back restack it; Delete removes it', async () => {
+    const below = key;
+    const above = await addRect(page, 15, 15, 25, 25);
+    expect(await selected(page)).toEqual([below]); // still: a click this soon after the last would be a double one
+
+    await page.locator('.color-pair .chip.fg').click();
+    await page.locator('.color-popover .swatch.none').click();
+    await page.locator('.color-pair .chip.bg').click();
+    await page.locator('.color-popover .swatch.small').first().click();
+    await page.locator('.color-popover').getByLabel('Stroke width', { exact: true }).fill('4');
+    await page.keyboard.press('Escape');
+    const changed = (await shapeList(page)).find((s) => s.key === below);
+    expect([changed.fill, changed.stroke, changed.width]).toEqual([null, '#00ff00', 4]);
+
+    const z = async () => Object.fromEntries((await shapeList(page)).map((s) => [s.key, s.z]));
+    const before = await z(page);
+    await page.getByRole('button', { name: 'Forward', exact: true }).click();
+    expect((await z(page))[below]).toBeGreaterThan((await z(page))[above]);
+    await page.getByRole('button', { name: 'Back', exact: true }).click();
+    expect(await z(page)).toEqual(before);
+    await page.getByRole('button', { name: 'Delete', exact: true }).click();
+    expect((await shapeList(page)).map((s) => s.key)).toEqual([above]);
+
+    await undoSteps(page, 6); // Delete, Back, Forward, Stroke width, Stroke, Fill
+    const back = (await shapeList(page)).find((s) => s.key === below);
+    expect([back.fill, back.stroke, back.width]).toEqual(['#ff0000', null, 1]);
+  });
 });
 
 test('a shape just drawn, shown selected, takes a Fill or Stroke change, and the next shape drawn gets it too; while the Pen draws, only the next does', async ({ page }) => {
@@ -186,92 +278,6 @@ test('a shape just drawn, shown selected, takes a Fill or Stroke change, and the
   await page.keyboard.press('Escape');
   expect((await shapeList(page))[0].stroke).toBe(null);
   expect(await store(page, 'workspace', (w) => w.vectorStyle.stroke)).toBe('#00ff00');
-});
-
-test('VECTOR\'s color box is the one the other tabs have, with Fill and Stroke for FG and BG, and Swap', async ({ page }) => {
-  await openApp(page);
-  await pickLayer(page);
-  await store(page, 'workspace', (w) => { w.recentColors = ['#00ff00']; });
-  const key = await addRect(page, 10, 10, 20, 20);
-  await page.mouse.click(...Object.values(await gridPoint(page, 11, 11)));
-  expect(await selected(page)).toEqual([key]);
-  await page.locator('.color-pair .chip.fg').click();
-  const box = page.locator('.color-popover');
-  await expect(box.locator('.head button.on')).toHaveText('Fill');
-  await box.getByRole('button', { name: 'Stroke', exact: true }).click();
-  await expect(box.locator('.head button.on')).toHaveText('Stroke');
-  await box.locator('.swatch.small').first().click(); // the stroke's now
-  expect((await shapeList(page))[0]).toMatchObject({ fill: '#ff0000', stroke: '#00ff00' });
-  await box.getByRole('button', { name: /Swap/ }).click();
-  expect((await shapeList(page))[0]).toMatchObject({ fill: '#00ff00', stroke: '#ff0000' });
-  await page.keyboard.press('Escape');
-  await undoSteps(page, 2); // Swap, Stroke
-  expect((await shapeList(page))[0]).toMatchObject({ fill: '#ff0000', stroke: null });
-});
-
-// Shift held once the drag is going (pressed first, it adds to or takes from the selection).
-test('Shift while moving a shape keeps it on a straight line or a 45° angle', async ({ page }) => {
-  await openApp(page);
-  await pickLayer(page);
-  await settled(page);
-  const key = await addRect(page, 10, 10, 20, 20);
-  await page.mouse.click(...Object.values(await gridPoint(page, 15, 15)));
-  const drag = async (to) => {
-    const from = await gridPoint(page, 15, 15);
-    await page.mouse.move(from.x, from.y);
-    await page.mouse.down();
-    await page.mouse.move(from.x + 4, from.y + 4);
-    await page.keyboard.down('Shift');
-    const end = await gridPoint(page, 15 + to.x, 15 + to.y);
-    for (let i = 1; i <= 6; i++) await page.mouse.move(from.x + (end.x - from.x) * i / 6, from.y + (end.y - from.y) * i / 6);
-    await page.mouse.up();
-    await page.keyboard.up('Shift');
-    const m = await matrix(page, key);
-    await page.keyboard.press('ControlOrMeta+z');
-    return [m[4], m[5]];
-  };
-  const [ax, ay] = await drag({ x: 12, y: 2 }); // mostly across: level
-  expect(ay).toBe(0);
-  expect(ax).toBeGreaterThan(10);
-  const [bx, by] = await drag({ x: 2, y: -12 }); // mostly up: straight up
-  expect(bx).toBe(0);
-  expect(by).toBeLessThan(-10);
-  const [cx, cy] = await drag({ x: 9, y: 11 }); // near the diagonal: on it
-  expect(cx).toBeCloseTo(cy, 4);
-  expect(cx).toBeGreaterThan(8);
-  expect(await matrix(page, key)).toEqual([1, 0, 0, 1, 0, 0]);
-});
-
-test('Fill, Stroke and the Stroke box\'s Width change the selected shape; Forward and Back restack it; Delete removes it', async ({ page }) => {
-  await openApp(page);
-  await pickLayer(page);
-  await store(page, 'workspace', (w) => { w.recentColors = ['#00ff00']; });
-  const below = await addRect(page, 10, 10, 20, 20);
-  const above = await addRect(page, 15, 15, 25, 25);
-  await page.mouse.click(...Object.values(await gridPoint(page, 11, 11)));
-  expect(await selected(page)).toEqual([below]);
-
-  await page.locator('.color-pair .chip.fg').click();
-  await page.locator('.color-popover .swatch.none').click();
-  await page.locator('.color-pair .chip.bg').click();
-  await page.locator('.color-popover .swatch.small').first().click();
-  await page.locator('.color-popover').getByLabel('Stroke width', { exact: true }).fill('4');
-  await page.keyboard.press('Escape');
-  const changed = (await shapeList(page)).find((s) => s.key === below);
-  expect([changed.fill, changed.stroke, changed.width]).toEqual([null, '#00ff00', 4]);
-
-  const z = async () => Object.fromEntries((await shapeList(page)).map((s) => [s.key, s.z]));
-  const before = await z(page);
-  await page.getByRole('button', { name: 'Forward', exact: true }).click();
-  expect((await z(page))[below]).toBeGreaterThan((await z(page))[above]);
-  await page.getByRole('button', { name: 'Back', exact: true }).click();
-  expect(await z(page)).toEqual(before);
-  await page.getByRole('button', { name: 'Delete', exact: true }).click();
-  expect((await shapeList(page)).map((s) => s.key)).toEqual([above]);
-
-  await undoSteps(page, 6); // Delete, Back, Forward, Stroke width, Stroke, Fill
-  const back = (await shapeList(page)).find((s) => s.key === below);
-  expect([back.fill, back.stroke, back.width]).toEqual(['#ff0000', null, 1]);
 });
 
 test('Cmd+A selects every shape, with Vector select, and not the page\'s text', async ({ page }) => {
@@ -849,67 +855,68 @@ test('the Fill color box makes a gradient and takes it back to solid', async ({ 
   expect((await shapeList(page))[0]).toMatchObject({ fill: null, stroke: { type: 'linear', stops: [[0, '#ff0000'], [1, bg]] } });
 });
 
-test('the Stroke color box makes a gradient stroke, which the Node tool edits; with both gradients, Fill or Stroke says which', async ({ page }) => {
+// One shape's gradients. The Stroke box's step leaves its fill a radial gradient from #ff0000 and its stroke a linear
+// one from #00ff00, the two colors the next step tells their handles apart by; that step starts again from Vector
+// select and a click to select.
+test('a shape\'s gradient fill and stroke: the Stroke box makes one, the Node tool edits it, and Fill or Stroke chooses whose handles show', async ({ page }) => {
   await openApp(page);
   await pickLayer(page);
   await settled(page);
-  const bg = await store(page, 'workspace', (w) => w.editBgColor);
-  await store(page, 'workspace', (w) => { w.recentColors = ['#ffff00']; });
-  await store(page, 'project', `(p) => p.addShape({ z: 0, closed: true, fill: '#ff0000', stroke: '#00ff00', width: 2, m: [1, 0, 0, 1, 0, 0],
-    points: [[10, 10, 0, 0, 0, 0, 0], [20, 10, 0, 0, 0, 0, 0], [20, 20, 0, 0, 0, 0, 0], [10, 20, 0, 0, 0, 0, 0]] })`);
-  await page.mouse.click(...Object.values(await gridPoint(page, 15, 15)));
-  await page.locator('.color-pair .chip.bg').click();
-  const box = page.locator('.color-popover');
-  await box.getByRole('button', { name: 'Linear', exact: true }).click();
-  const shape = async () => (await shapeList(page))[0];
-  expect((await shape()).stroke).toEqual({ type: 'linear', stops: [[0, '#00ff00'], [1, bg]], m: [10, 0, 0, 10, 10, 15] });
-  expect((await shape()).fill).toBe('#ff0000');
-  await page.keyboard.press('Escape');
 
-  // The Node tool: the stroke's gradient, its only one, with the points. Its last stop, clicked, then recolored in the Stroke box.
-  await page.mouse.dblclick(...Object.values(await gridPoint(page, 15, 12)));
-  expect(await store(page, 'workspace', (w) => w.activeTool)).toBe('vnode');
-  await expect(page.locator('.vector-overlay .stop')).toHaveCount(2);
-  await page.mouse.click(...Object.values(await gridPoint(page, 20, 15)));
-  expect(await store(page, 'workspace', (w) => w.vectorStop)).toBe(1);
-  await page.locator('.color-pair .chip.bg').click();
-  await box.locator('.swatch.small').first().click();
-  await page.keyboard.press('Escape');
-  expect((await shape()).stroke.stops).toEqual([[0, '#00ff00'], [1, '#ffff00']]);
-  const which = (name) => page.locator('.vector-options').getByRole('button', { name, exact: true });
-  await expect(which('Fill')).toHaveCount(0); // one gradient: no choice
+  await test.step('the Stroke color box makes a gradient stroke, which the Node tool edits; with both gradients, Fill or Stroke says which', async () => {
+    const bg = await store(page, 'workspace', (w) => w.editBgColor);
+    await store(page, 'workspace', (w) => { w.recentColors = ['#ffff00']; });
+    await store(page, 'project', `(p) => p.addShape({ z: 0, closed: true, fill: '#ff0000', stroke: '#00ff00', width: 2, m: [1, 0, 0, 1, 0, 0],
+      points: [[10, 10, 0, 0, 0, 0, 0], [20, 10, 0, 0, 0, 0, 0], [20, 20, 0, 0, 0, 0, 0], [10, 20, 0, 0, 0, 0, 0]] })`);
+    await page.mouse.click(...Object.values(await gridPoint(page, 15, 15)));
+    await page.locator('.color-pair .chip.bg').click();
+    const box = page.locator('.color-popover');
+    await box.getByRole('button', { name: 'Linear', exact: true }).click();
+    const shape = async () => (await shapeList(page))[0];
+    expect((await shape()).stroke).toEqual({ type: 'linear', stops: [[0, '#00ff00'], [1, bg]], m: [10, 0, 0, 10, 10, 15] });
+    expect((await shape()).fill).toBe('#ff0000');
+    await page.keyboard.press('Escape');
 
-  // The fill a gradient too: the tool goes to it, and Fill or Stroke chooses.
-  await page.locator('.color-pair .chip.fg').click();
-  await box.getByRole('button', { name: 'Radial', exact: true }).click();
-  await page.keyboard.press('Escape');
-  await expect(which('Fill')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('.vector-overlay .stop').first()).toHaveCSS('fill', 'rgb(255, 0, 0)'); // the fill's first stop
-  await which('Stroke').click();
-  await expect(which('Stroke')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('.vector-overlay .stop').first()).toHaveCSS('fill', 'rgb(0, 255, 0)');
-});
+    // The Node tool: the stroke's gradient, its only one, with the points. Its last stop, clicked, then recolored in the Stroke box.
+    await page.mouse.dblclick(...Object.values(await gridPoint(page, 15, 12)));
+    expect(await store(page, 'workspace', (w) => w.activeTool)).toBe('vnode');
+    await expect(page.locator('.vector-overlay .stop')).toHaveCount(2);
+    await page.mouse.click(...Object.values(await gridPoint(page, 20, 15)));
+    expect(await store(page, 'workspace', (w) => w.vectorStop)).toBe(1);
+    await page.locator('.color-pair .chip.bg').click();
+    await box.locator('.swatch.small').first().click();
+    await page.keyboard.press('Escape');
+    expect((await shape()).stroke.stops).toEqual([[0, '#00ff00'], [1, '#ffff00']]);
+    const which = (name) => page.locator('.vector-options').getByRole('button', { name, exact: true });
+    await expect(which('Fill')).toHaveCount(0); // one gradient: no choice
 
-test('with a gradient fill and stroke, the color box\'s Fill or Stroke shows that gradient\'s handles', async ({ page }) => {
-  await openApp(page);
-  await pickLayer(page);
-  await settled(page);
-  await store(page, 'project', `(p) => p.addShape({ z: 0, closed: true, width: 2, m: [1, 0, 0, 1, 0, 0],
-    fill: { type: 'linear', stops: [[0, '#ff0000'], [1, '#0000ff']], m: [10, 0, 0, 10, 10, 15] },
-    stroke: { type: 'linear', stops: [[0, '#00ff00'], [1, '#ffff00']], m: [10, 0, 0, 10, 10, 15] },
-    points: [[10, 10, 0, 0, 0, 0, 0], [20, 10, 0, 0, 0, 0, 0], [20, 20, 0, 0, 0, 0, 0], [10, 20, 0, 0, 0, 0, 0]] })`);
-  await page.mouse.click(...Object.values(await gridPoint(page, 15, 15)));
-  const firstStop = page.locator('.vector-overlay .stop').first();
-  const which = (name) => page.locator('.vector-options').getByRole('button', { name, exact: true });
-  await expect(firstStop).toHaveCSS('fill', 'rgb(255, 0, 0)');
-  await page.locator('.color-pair .chip.bg').click(); // the Stroke chip
-  await expect(firstStop).toHaveCSS('fill', 'rgb(0, 255, 0)');
-  await expect(which('Stroke')).toHaveAttribute('aria-pressed', 'true');
-  const box = page.locator('.color-popover');
-  await box.locator('.head').getByRole('button', { name: 'Fill', exact: true }).click();
-  await expect(firstStop).toHaveCSS('fill', 'rgb(255, 0, 0)');
-  await box.locator('.head').getByRole('button', { name: 'Stroke', exact: true }).click();
-  await expect(firstStop).toHaveCSS('fill', 'rgb(0, 255, 0)');
+    // The fill a gradient too: the tool goes to it, and Fill or Stroke chooses.
+    await page.locator('.color-pair .chip.fg').click();
+    await box.getByRole('button', { name: 'Radial', exact: true }).click();
+    await page.keyboard.press('Escape');
+    await expect(which('Fill')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.vector-overlay .stop').first()).toHaveCSS('fill', 'rgb(255, 0, 0)'); // the fill's first stop
+    await which('Stroke').click();
+    await expect(which('Stroke')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.vector-overlay .stop').first()).toHaveCSS('fill', 'rgb(0, 255, 0)');
+  });
+
+  await test.step('with a gradient fill and stroke, the color box\'s Fill or Stroke shows that gradient\'s handles', async () => {
+    await page.keyboard.press('v');
+    await page.mouse.click(...Object.values(await gridPoint(page, 15, 15)));
+    const firstStop = page.locator('.vector-overlay .stop').first();
+    const which = (name) => page.locator('.vector-options').getByRole('button', { name, exact: true });
+    await which('Fill').click(); // the fill's handles again, after the last step's Stroke
+    await expect(firstStop).toHaveCSS('fill', 'rgb(255, 0, 0)');
+    await page.locator('.color-pair .chip.bg').click(); // the Stroke chip
+    await expect(firstStop).toHaveCSS('fill', 'rgb(0, 255, 0)');
+    await expect(which('Stroke')).toHaveAttribute('aria-pressed', 'true');
+    const box = page.locator('.color-popover');
+    await box.locator('.head').getByRole('button', { name: 'Fill', exact: true }).click();
+    await expect(firstStop).toHaveCSS('fill', 'rgb(255, 0, 0)');
+    await box.locator('.head').getByRole('button', { name: 'Stroke', exact: true }).click();
+    await expect(firstStop).toHaveCSS('fill', 'rgb(0, 255, 0)');
+  });
 });
 
 test('a double-click on a gradient\'s stop opens its color in that side\'s box; on an end with no stop, the stop whose color shows there', async ({ page }) => {
@@ -1076,17 +1083,6 @@ test('Snap to in VECTOR\'s tool row: Cells puts a shape drawn on cell corners', 
   expect([Math.min(...xs(drawn)), Math.min(...ys(drawn)), Math.max(...xs(drawn)), Math.max(...ys(drawn))]).toEqual([10, 12, 20, 18]);
 });
 
-test('on ANSI, Clear has nothing to clear when only shapes are drawn', async ({ page }) => {
-  await openApp(page);
-  await pickLayer(page);
-  await settled(page);
-  await addRect(page, 10, 10, 30, 30);
-  const clear = page.getByTitle('Clear layer: erase all content on Layer 1.');
-  await pickLayer(page, 'Layer 1');
-  await tab(page, 'ANSI').click();
-  await expect(clear).toBeDisabled();
-});
-
 test('dragging a row reorders the layers', async ({ page }) => {
   await openApp(page);
   const panel = page.locator('.side-panel'), open = page.getByRole('button', { name: 'Expand panel' });
@@ -1106,108 +1102,112 @@ test('dragging a row reorders the layers', async ({ page }) => {
 
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-  test('the Pen\'s path shows as it\'s tapped out, a line between its first two points before there\'s anything to fill', async ({ page }) => {
-    await openApp(page);
-    await pickLayer(page);
-    await settled(page);
-    const [cx, cy] = await store(page, 'workspace', (w) => [w.ansiViewOrigin.col + Math.floor(w.ansiViewSize.cols / 2), 2 * (w.ansiViewOrigin.row + Math.floor(w.ansiViewSize.rows / 2))]); // the middle of what a phone's screen shows
-    await page.keyboard.press('p');
-    const line = page.locator('.vector-overlay path.pen');
-    const a = await gridPoint(page, cx - 4, cy), b = await gridPoint(page, cx + 4, cy);
-    await page.touchscreen.tap(a.x, a.y);
-    await page.touchscreen.tap(b.x, b.y);
-    expect(await store(page, 'workspace', (w) => w.vectorPen)).toBeTruthy();
-    await expect(line).toHaveCount(1);
-    const box = await line.boundingBox();
-    expect(box.width).toBeGreaterThan((b.x - a.x) * 0.9); // from the first point to the second
-  });
 
-  test('« opens LAYERS over the art and picks the vector layer; », Escape and a tap on the art beside it shut it', async ({ page }) => {
-    await page.goto('/');
-    await startScreen(page);
-    await openApp(page);
-    const open = page.getByRole('button', { name: 'Expand panel' });
-    const panel = page.locator('.side-panel');
-    const apart = () => page.waitForTimeout(400);   // a second tap this soon after the first is read as a double tap, not a click
-    await expect(panel).toBeHidden();
-    await open.tap();
-    await expect(panel).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Collapse panel' })).toBeFocused();
-    await panel.getByRole('tab', { name: 'Layers' }).tap();
-    await apart();
-    await panel.getByRole('button', { name: 'Add vector layer' }).tap();
-    await expect(tab(page, 'VECTOR')).toHaveAttribute('aria-selected', 'true');   // the tabs follow, beside the panel
-    await expect(tab(page, 'PIXEL')).toHaveCount(0);
-    await expect(panel).toBeVisible();   // which stays open, for a rename or an eye
-    await apart();
-    await panel.locator('li button.pick', { hasText: 'Layer 1' }).tap();
-    await expect(tab(page, 'PIXEL')).toBeVisible();
-    await apart();
-    await panel.locator('li button.pick .name', { hasText: 'Layer 1' }).tap();   // a tap on the picked row's name renames it
-    const box = panel.getByRole('textbox', { name: 'Rename Layer 1' });
-    await expect(box).toBeFocused();
-    await box.fill('Ink');
-    await box.press('Enter');
-    await expect(panel.locator('li button.pick', { hasText: 'Ink' })).toBeFocused();
-    await page.keyboard.press('Escape');
-    await expect(panel).toBeHidden();
-    await expect(open).toBeFocused();
+  // LAYERS over the art goes first: its Add vector layer must make the drawing's first vector layer, or VECTOR shows
+  // before the tap. It leaves Vector 1 for the Pen, whose path is still under way when the options row's step finishes
+  // it with Vector select, and the Stroke box open, which Make clip's step shuts. Its tap beside the panel needs the
+  // phone's 390 wide, which Make clip's 320 then narrows, and the panel becoming the side panel widens the window, so
+  // it's last.
+  test('VECTOR and LAYERS on a phone: the drawer over the art, the Pen tapped out, the options row and its ⋯, and the drawer widening into the side panel', async ({ page }) => {
+    await test.step('« opens LAYERS over the art and picks the vector layer; », Escape and a tap on the art beside it shut it', async () => {
+      await page.goto('/');
+      await startScreen(page);
+      await openApp(page);
+      const open = page.getByRole('button', { name: 'Expand panel' });
+      const panel = page.locator('.side-panel');
+      const apart = () => page.waitForTimeout(400);   // a second tap this soon after the first is read as a double tap, not a click
+      await expect(panel).toBeHidden();
+      await open.tap();
+      await expect(panel).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Collapse panel' })).toBeFocused();
+      await panel.getByRole('tab', { name: 'Layers' }).tap();
+      await apart();
+      await panel.getByRole('button', { name: 'Add vector layer' }).tap();
+      await expect(tab(page, 'VECTOR')).toHaveAttribute('aria-selected', 'true');   // the tabs follow, beside the panel
+      await expect(tab(page, 'PIXEL')).toHaveCount(0);
+      await expect(panel).toBeVisible();   // which stays open, for a rename or an eye
+      await apart();
+      await panel.locator('li button.pick', { hasText: 'Layer 1' }).tap();
+      await expect(tab(page, 'PIXEL')).toBeVisible();
+      await apart();
+      await panel.locator('li button.pick .name', { hasText: 'Layer 1' }).tap();   // a tap on the picked row's name renames it
+      const box = panel.getByRole('textbox', { name: 'Rename Layer 1' });
+      await expect(box).toBeFocused();
+      await box.fill('Ink');
+      await box.press('Enter');
+      await expect(panel.locator('li button.pick', { hasText: 'Ink' })).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(panel).toBeHidden();
+      await expect(open).toBeFocused();
 
-    await apart();
-    await open.tap();
-    await expect(panel).toBeVisible();
-    const before = await store(page, 'project', (p) => p.editVersion);
-    await apart();
-    await page.touchscreen.tap(55, 400);
-    await expect(panel).toBeHidden();
-    expect(await store(page, 'project', (p) => p.editVersion)).toBe(before);   // the tap shut it, and drew nothing
-  });
+      await apart();
+      await open.tap();
+      await expect(panel).toBeVisible();
+      const before = await store(page, 'project', (p) => p.editVersion);
+      await apart();
+      await page.touchscreen.tap(55, 400);
+      await expect(panel).toBeHidden();
+      expect(await store(page, 'project', (p) => p.editVersion)).toBe(before);   // the tap shut it, and drew nothing
+    });
 
-  test('Make clip and Release clip are reached under ⋯ on a narrow phone', async ({ page }) => {
-    await openApp(page);
-    await pickLayer(page);
-    const a = await addRect(page, 4, 4, 14, 14), b = await addRect(page, 6, 6, 12, 12);
-    await page.setViewportSize({ width: 320, height: 700 });
-    await store(page, 'workspace', `(w) => { w.setActiveTool('vselect'); w.vectorSelected = ['${a}', '${b}']; }`);
-    const more = page.locator('.secondary-row .options-more .dropdown-trigger');
-    const folded = page.locator('.secondary-row .options-more .dropdown-content');
-    await more.tap();
-    await folded.getByRole('button', { name: 'Make clip', exact: true }).tap();
-    await expect.poll(() => store(page, 'project', `(p) => p.shapes.get('${b}').clip`)).toBe(true);
-    await page.waitForTimeout(400); // a second tap this soon after the first is read as a double tap
-    await more.tap();
-    await folded.getByRole('button', { name: 'Release clip', exact: true }).tap();
-    await expect.poll(() => store(page, 'project', `(p) => p.shapes.get('${b}').clip ?? false`)).toBe(false);
-  });
+    await test.step('the Pen\'s path shows as it\'s tapped out, a line between its first two points before there\'s anything to fill', async () => {
+      await pickLayer(page);
+      await settled(page);
+      const [cx, cy] = await store(page, 'workspace', (w) => [w.ansiViewOrigin.col + Math.floor(w.ansiViewSize.cols / 2), 2 * (w.ansiViewOrigin.row + Math.floor(w.ansiViewSize.rows / 2))]); // the middle of what a phone's screen shows
+      await page.keyboard.press('p');
+      const line = page.locator('.vector-overlay path.pen');
+      const a = await gridPoint(page, cx - 4, cy), b = await gridPoint(page, cx + 4, cy);
+      await page.touchscreen.tap(a.x, a.y);
+      await page.touchscreen.tap(b.x, b.y);
+      expect(await store(page, 'workspace', (w) => w.vectorPen)).toBeTruthy();
+      await expect(line).toHaveCount(1);
+      const box = await line.boundingBox();
+      expect(box.width).toBeGreaterThan((b.x - a.x) * 0.9); // from the first point to the second
+    });
 
-  test('the panel over the art becomes the side panel when the window widens', async ({ page }) => {
-    await openApp(page);
-    await page.getByRole('button', { name: 'Expand panel' }).tap();
-    await expect(page.locator('.side-panel')).toBeVisible();
-    await page.setViewportSize({ width: 1200, height: 844 });
-    await expect(page.locator('.side-panel')).toHaveCSS('position', 'relative');
-  });
+    await test.step('the options row has every button, in it or under ⋯; Stroke width is in the Stroke box', async () => {
+      await page.keyboard.press('v'); // Vector select, which finishes the Pen's path
+      const key = await addRect(page, 4, 4, 14, 14);
+      await store(page, 'workspace', `(w) => { w.vectorSelected = ['${key}']; }`);
+      const row = page.locator('.vector-options');
+      for (const name of ['Forward', 'Back', 'Group', 'Ungroup']) await expect(row.getByRole('button', { name, exact: true })).toBeInViewport({ ratio: 1 });
+      await page.locator('.secondary-row .options-more .dropdown-trigger').click();
+      const folded = page.locator('.secondary-row .options-more .dropdown-content');
+      await expect(folded.getByRole('button', { name: 'Delete', exact: true })).toBeVisible();
+      for (const name of ['Join', 'Separate', 'Add', 'Subtract']) {
+        await expect(row.getByRole('button', { name, exact: true }).or(folded.getByRole('button', { name, exact: true }))).toBeVisible();
+      }
+      await page.keyboard.press('Escape');
+      await page.locator('.color-pair .chip.bg').click();
+      const box = page.locator('.color-popover');
+      await expect(box.getByLabel('Stroke width', { exact: true })).toBeVisible();
+      await expect(box.getByRole('button', { name: 'Miter join', exact: true })).toBeVisible();
+      const { x, width } = await box.boundingBox();
+      expect(x >= 0 && x + width <= 390).toBe(true); // on the screen
+    });
 
-  test('the options row has every button, in it or under ⋯; Stroke width is in the Stroke box', async ({ page }) => {
-    await openApp(page);
-    await pickLayer(page);
-    const key = await addRect(page, 4, 4, 14, 14);
-    await store(page, 'workspace', `(w) => { w.vectorSelected = ['${key}']; }`);
-    const row = page.locator('.vector-options');
-    for (const name of ['Forward', 'Back', 'Group', 'Ungroup']) await expect(row.getByRole('button', { name, exact: true })).toBeInViewport({ ratio: 1 });
-    await page.locator('.secondary-row .options-more .dropdown-trigger').click();
-    const folded = page.locator('.secondary-row .options-more .dropdown-content');
-    await expect(folded.getByRole('button', { name: 'Delete', exact: true })).toBeVisible();
-    for (const name of ['Join', 'Separate', 'Add', 'Subtract']) {
-      await expect(row.getByRole('button', { name, exact: true }).or(folded.getByRole('button', { name, exact: true }))).toBeVisible();
-    }
-    await page.keyboard.press('Escape');
-    await page.locator('.color-pair .chip.bg').click();
-    const box = page.locator('.color-popover');
-    await expect(box.getByLabel('Stroke width', { exact: true })).toBeVisible();
-    await expect(box.getByRole('button', { name: 'Miter join', exact: true })).toBeVisible();
-    const { x, width } = await box.boundingBox();
-    expect(x >= 0 && x + width <= 390).toBe(true); // on the screen
+    await test.step('Make clip and Release clip are reached under ⋯ on a narrow phone', async () => {
+      await page.keyboard.press('Escape'); // shuts the Stroke box
+      const a = await addRect(page, 4, 4, 14, 14), b = await addRect(page, 6, 6, 12, 12);
+      await page.setViewportSize({ width: 320, height: 700 });
+      await store(page, 'workspace', `(w) => { w.setActiveTool('vselect'); w.vectorSelected = ['${a}', '${b}']; }`);
+      const more = page.locator('.secondary-row .options-more .dropdown-trigger');
+      const folded = page.locator('.secondary-row .options-more .dropdown-content');
+      await more.tap();
+      await folded.getByRole('button', { name: 'Make clip', exact: true }).tap();
+      await expect.poll(() => store(page, 'project', `(p) => p.shapes.get('${b}').clip`)).toBe(true);
+      await page.waitForTimeout(400); // a second tap this soon after the first is read as a double tap
+      await more.tap();
+      await folded.getByRole('button', { name: 'Release clip', exact: true }).tap();
+      await expect.poll(() => store(page, 'project', `(p) => p.shapes.get('${b}').clip ?? false`)).toBe(false);
+    });
+
+    await test.step('the panel over the art becomes the side panel when the window widens', async () => {
+      await page.getByRole('button', { name: 'Expand panel' }).tap();
+      await expect(page.locator('.side-panel')).toBeVisible();
+      await page.setViewportSize({ width: 1200, height: 844 });
+      await expect(page.locator('.side-panel')).toHaveCSS('position', 'relative');
+    });
   });
 });
 
