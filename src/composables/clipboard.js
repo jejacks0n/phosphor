@@ -59,21 +59,23 @@ export function copyEvent(text, html) {
 }
 
 // A Select block as the clipboard's `phosphor` field: its canvases as PNGs.
-export function encodeBlock({ w, h, cells, paint, base, looks }, id) {
+export function encodeBlock({ w, h, cells, paint, base, looks, codes }, id) {
   return {
     version: VERSION, id, w, h,
     ...(cells && { cells }),
     ...(looks && { looks }),
+    ...(codes && { codes }),
     ...(paint && { paint: paint.toDataURL() }),
     ...(base && { base: { pixels: base.pixels.toDataURL(), scale: base.scale, colors: base.colors.toDataURL(), pins: base.pins, ...(base.chars && { chars: base.chars }) } }),
   };
 }
 
 // A `phosphor` field (readClipboardHtml's, checked) back as a Select block, its PNGs decoded.
-export async function decodeBlock({ w, h, cells, paint, base, looks }) {
+export async function decodeBlock({ w, h, cells, paint, base, looks, codes }) {
   const block = { w, h };
   if (cells) block.cells = cells;
   if (looks) block.looks = looks;
+  if (codes) block.codes = codes;
   if (paint) block.paint = await canvasOf(paint);
   if (base) block.base = { ...base, pixels: await canvasOf(base.pixels), colors: await canvasOf(base.colors) };
   return block;

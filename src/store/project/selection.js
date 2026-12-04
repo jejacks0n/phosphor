@@ -571,7 +571,7 @@ function shownByShapes(project, cells) {
   return shown.some(Boolean) ? shown : null;
 }
 
-// A block (copySelection's) as one layer's { w, h, px, cells, paint }, for a paste or another app: the base as edit cells
+// A block (copySelection's) as one layer's { w, h, px, cells, paint, codes }, for a paste or another app: the base as edit cells
 // looking as it did (asCells), each part over the one under it (an entry over the paint under it covers it; a
 // Half-block's ▄ over the base shows its pixels), the shown cells laid in at shownAt, exactly. A block that's one
 // layer's already comes back as it is.
@@ -607,7 +607,7 @@ export function flatBlock(block) {
     paint.width = w;
     paint.height = 2 * h;
   }
-  return { w, h, ...(px != null && { px }), cells, ...(paint && { paint }) };
+  return { w, h, ...(px != null && { px }), cells, ...(paint && { paint }), ...(block.codes && { codes: block.codes }) };
 }
 
 // A one-layer block landing on the base at (col, row), as drawing there does: each entry written as it shows there

@@ -65,6 +65,16 @@ test('a Phosphor block is recognized by its version, and only what a block can h
   assert.ok(readClipboardHtml(clipboardHtml({ ...moebius, phosphor: { ...phosphor, cells: [null] } })).moebius, 'cells the wrong length');
 });
 
+test('a Phosphor block\'s codes come with it, each a good code at a cell of the block, one a cell; the rest are left out', () => {
+  const phosphor = { version: 1, id: 'abc', w: 4, h: 3, cells: Array(12).fill(null) };
+  const good = [{ x: 0, y: 0, text: '^AP' }, { x: 2, y: 1, text: '@FileNoun@' }];
+  const codes = [good[0], { ...good[1], extra: 'left out' }, { x: 4, y: 0, text: '^AP' }, { x: 1, y: -1, text: '^AP' }, { x: 1.5, y: 0, text: '^AP' },
+    { x: 0, y: 0, text: '@BBS@' }, { x: 1, y: 0, text: 'hello' }, { x: 1, y: 1, text: 7 }, null];
+  assert.deepEqual(readClipboardHtml(clipboardHtml({ phosphor: { ...phosphor, codes } })).phosphor.codes, good);
+  assert.equal(readClipboardHtml(clipboardHtml({ phosphor: { ...phosphor, codes: Array(13).fill(good[0]) } })).phosphor.codes, undefined, 'more than it has cells');
+  assert.equal(readClipboardHtml(clipboardHtml({ phosphor: { ...phosphor, codes: 'P' } })).phosphor.codes, undefined, 'not a list');
+});
+
 test('how a copied picture looked comes with its base, each cell whole, or not at all', () => {
   const base = { pixels: 'data:image/png;base64,BBBB', scale: 2, colors: 'data:image/png;base64,CCCC', pins: [null, null] };
   const block = (looks) => readClipboardHtml(clipboardHtml({ phosphor: { version: 1, id: 'abc', w: 2, h: 1, base, looks } })).phosphor;

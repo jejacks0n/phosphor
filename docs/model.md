@@ -766,10 +766,11 @@ A selection holds the records whose cell it takes (inside its mask, when it has 
 it takes (`codesIn`). Moved, nudged or dragged, or turned or resized (by its top-left corner's move), they go by the
 same offset in its undo step, before its cells land, so `pasteAt` writes a space in their new rooms (`moveCodes`,
 through `linesMoved`): one landing off the grid goes, one on another record's place joins it (`withMoves`). Cut and
-Delete take them out (`deleteWithCodes`); Copy keeps them in the block (`block.codes`), and a paste or a Stamp sets
-copies where it lands, their kinds turned on (`pasteCodes`). For an artist, whose paste brings none, and in a drawing
-with frames, a move, Cut or Delete of a selection holding one is refused, with a toast and nothing changed
-(`codesStay`).
+Delete take them out (`deleteWithCodes`); Copy keeps them in the block (`block.codes`), on the system clipboard too,
+where another tab takes only good codes, one to a cell of the block (`phosphorField` in `src/lib/clipboardBlocks.js`,
+`goodCodeText`), and a paste or a Stamp sets copies where it lands, their kinds turned on (`pasteCodes`). For an artist,
+whose paste brings none, and in a drawing with frames, a move, Cut or Delete of a selection holding one is refused, with
+a toast and nothing changed (`codesStay`).
 
 - Lives in: `laidOut`'s `room`, `rowMoves` and `rowCopies` (`src/lib/codeLayout.js`), `relay` (its `copyHeld`),
   `roomOf`, `linesFollowed`, `codeFollows` and `codeHolder` (`src/store/project/shared.js`), `typeAt`, `backspaceAt` and

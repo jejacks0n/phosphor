@@ -16,6 +16,9 @@ import { charRowsOf } from '@/lib/Cells';
 import { masked } from '@/lib/selectionMask';
 import { toastMessage } from '@/composables/useToast';
 import { t } from '@/i18n';
+import { flatBlock } from '@/store/project/selection.js';
+import { decodeBlock, encodeBlock } from '@/composables/clipboard';
+import { clipboardHtml, readClipboardHtml } from '@/lib/clipboardBlocks';
 
 let pinia = null; // the test's last app's, with Synchronet on: dropped after it, as the registry outlives a Pinia
 beforeEach(async () => {
@@ -135,7 +138,7 @@ test('cut and pasted, the codes move; copied and pasted, they are copied, and th
   undoRedo(stamped, START, { ...START, ...DOWN });
 });
 
-test('a paste\'s codes ride its float, and a paste into another drawing brings them', async () => {
+test('a paste\'s codes ride its float, and a paste into another drawing brings them, from another tab too', async () => {
   const { project } = await menu();
   const block = project.copySelection(LINE, ['edit']);
   const rect = project.pasteSelection(block, 0, 1);
@@ -157,6 +160,16 @@ test('a paste\'s codes ride its float, and a paste into another drawing brings t
   expect([other.codes, other.codeKinds]).toEqual([{}, '']);
   other.redo();
   expect([other.codes, other.codeKinds]).toEqual(pasted);
+
+  // Another tab's paste reads the block from the system clipboard's HTML, as Copy writes it (composables/clipboard.js).
+  const far = (await createTestApp()).project;
+  await far.setBlankCanvas({ withLayer: true, cols: 40, rows: 6 });
+  await settle(far);
+  const { phosphor } = readClipboardHtml(clipboardHtml({ phosphor: encodeBlock(flatBlock(block), 'copy') }));
+  far.pasteSelection(await decodeBlock(phosphor), 0, 1);
+  expect([far.codes, far.codeKinds]).toEqual(pasted);
+  far.undo();
+  expect([far.codes, far.codeKinds]).toEqual([{}, '']);
 });
 
 test('Delete takes the codes with the cells', async () => {

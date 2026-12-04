@@ -1028,8 +1028,8 @@ undo step, a hole made in it among them.
 outside the tab:
 
 - **Another Phosphor Tab** (or window): With everything: characters, colors and paint, what every layer you copied
-  shows together, as one layer's. It lands in that document's grid, palette and font, and its color sliders apply to
-  the pasted colors as to anything drawn there.
+  shows together, as one layer's, and the codes on its cells ([Other Tools](#other-tools), Codes). It lands in that
+  document's grid, palette and font, and its color sliders apply to the pasted colors as to anything drawn there.
 - **Moebius**: With its characters and colors. Moebius's Advanced Color fork shows the exact colors; the original
   Moebius shows the nearest of its 16. A character CP437 doesn't have goes as its closest lookalike (or `?`), as in a
   `.ans` export. Copy in Chrome for this: Safari and Firefox rewrite what a web page puts on the clipboard in ways
@@ -1483,19 +1483,19 @@ the cursor, as one undo step, without leaving Edit Mode.
   a layer it takes, as above. Moved, nudged or dragged, they go with the cells in the same undo step: one that lands off
   the grid goes, and one that lands on another chip's cell joins it. **Cut** and **Delete** take them out with the
   cells; a paste puts copies down where it lands, turning their kinds on (so **Copy** and **Paste** make two, in another
-  drawing too), and so does a **Stamp**; flipped, rotated or resized, they keep their place from its top-left corner.
-  For an artist, whose paste brings the cells without them, and in a drawing with frames, a selection holding a chip
-  doesn't move, cut or delete, and a note says why. A code typed in the art is text, edited and moved as text is, and so
-  is an @-code typed with Edit Mode, **@-codes** on or off: a file keeps it as typed, so a board prints it as a code and
-  a `.msg` opened again lays it out, but in the drawing **Add a code** is how one is laid out. Hiding changes what the
-  ANSI tab draws and nothing else: not the drawing's cells, an export or another tab. Showing and hiding is each
-  person's own; in a room only the host turns codes on and changes them: an artist's click on the chip over an @-code's
-  cells opens its box to read, saying so, and for an artist a chip on its pole neither opens nor moves. The **Command
-  List** has **Show or hide the drawing's codes**, **Choose which kinds of codes the drawing has**, which opens **Codes
-  in**, and **Turn off codes for this drawing**, which puts the drawing back as one with no codes and keeps what it
-  held, so turning them on again brings them back. @-codes laid out stay on while a code holds one, and a message says
-  so: their text comes back by opening the file again (with the file still held, unchecking **@-codes** in **Codes in**
-  does it).
+  drawing or tab too), and so does a **Stamp**; flipped, rotated or resized, they keep their place from its top-left
+  corner. For an artist, whose paste brings the cells without them, and in a drawing with frames, a selection holding a
+  chip doesn't move, cut or delete, and a note says why. A code typed in the art is text, edited and moved as text is,
+  and so is an @-code typed with Edit Mode, **@-codes** on or off: a file keeps it as typed, so a board prints it as a
+  code and a `.msg` opened again lays it out, but in the drawing **Add a code** is how one is laid out. Hiding changes
+  what the ANSI tab draws and nothing else: not the drawing's cells, an export or another tab. Showing and hiding is
+  each person's own; in a room only the host turns codes on and changes them: an artist's click on the chip over an
+  @-code's cells opens its box to read, saying so, and for an artist a chip on its pole neither opens nor moves. The
+  **Command List** has **Show or hide the drawing's codes**, **Choose which kinds of codes the drawing has**, which
+  opens **Codes in**, and **Turn off codes for this drawing**, which puts the drawing back as one with no codes and
+  keeps what it held, so turning them on again brings them back. @-codes laid out stay on while a code holds one, and a
+  message says so: their text comes back by opening the file again (with the file still held, unchecking **@-codes** in
+  **Codes in** does it).
 - **Codes in**: The dialog that says which kinds of code a drawing has: **Synchronet Ctrl-A**, **Pipe colors** (`|07`),
   **@-codes** (`@ALIAS@`), **Percent codes** (`%UN`), **Mystic codes** (`|UN`) and **ENiGMA½ fields** (`{userName}`). A
   file's note opens it with **Review**, the **Codes** button does on a drawing with none, and so does **Choose which

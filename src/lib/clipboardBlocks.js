@@ -10,9 +10,10 @@
  * which Moebius's Advanced Color fork reads (and original Moebius ignores).
  *
  * PhosphorField = { version: 1, id, w, h, cells?: (Entry | null)[], paint?: PNG data URL,
- * base?: { pixels: PNG data URL, scale, colors: PNG data URL, pins: (char | null)[], chars?: (true | null)[] } }: a Select
- * block (ProjectStore's copySelection) with its canvases as PNGs. id says which copy it was, so the
- * tab that made it can paste its own block instead.
+ * base?: { pixels: PNG data URL, scale, colors: PNG data URL, pins: (char | null)[], chars?: (true | null)[] },
+ * codes?: [{ x, y, text }] }: a Select block (ProjectStore's copySelection) with its canvases as PNGs, and the drawing's
+ * codes it held, each at its place in the block (only good ones, each in its own place, come in: goodCodeText). id says
+ * which copy it was, so the tab that made it can paste its own block instead.
  *
  * ShapesField = { version: 1, id, shapes: Shape[], keys?: string[] } (document/shapes.js), in a `phosphorShapes` field:
  * shapes copied on VECTOR, bottom to top, for another Phosphor tab, and the keys they had there (a follower pasted with
@@ -24,6 +25,7 @@ import { MAX_CELLS, cellIndex } from './Cells.js';
 import { usableChar } from './CharWidth.js';
 import { cleanEntry } from '../document/editCells.js';
 import { MOST_SHAPES, isGoodShapeKey, shapeFromStranger } from '../document/shapes.js';
+import { goodCodeText } from './codeCheck.js';
 
 export const VERSION = 1;
 
@@ -122,6 +124,15 @@ function phosphorField(p) {
       const looks = list(p.looks) ? p.looks.map(cleanEntry) : [null];
       if (looks.every(Boolean)) out.looks = looks;
     }
+  }
+  if (Array.isArray(p.codes) && p.codes.length <= n) { // the codes on its cells: a good text at a cell of the block, one a cell
+    const places = new Set();
+    const codes = p.codes.filter((code) => {
+      const { x, y, text } = code ?? {};
+      if (!Number.isInteger(x) || !Number.isInteger(y) || x < 0 || x >= p.w || y < 0 || y >= p.h || places.has(y * p.w + x) || !goodCodeText(text)) return false;
+      return places.add(y * p.w + x);
+    }).map(({ x, y, text }) => ({ x, y, text }));
+    if (codes.length) out.codes = codes;
   }
   return out;
 }
