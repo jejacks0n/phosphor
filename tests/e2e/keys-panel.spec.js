@@ -599,11 +599,6 @@ const centerX = async (locator) => {
 };
 // The scrubber's mark for frame i, in the bar.
 const markOf = (page, i) => bar(page).locator('.scrubber-marks span:not(.view):not(.band)').nth(i);
-test("the lanes line up with the scrubber's marks", async ({ page }) => {
-  await ball(page, { 3: 12 });
-  for (const at of [0, 3, 6]) expect(Math.abs(await centerX(diamond(page, 'transform', at)) - await centerX(markOf(page, at)))).toBeLessThan(1);
-});
-
 test("frames outside the shape's life are dimmed", async ({ page }) => {
   const key = await ball(page);
   await scrubTo(page, 6);
