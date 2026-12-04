@@ -7,9 +7,9 @@ import { join } from 'node:path';
 import { _electron } from 'playwright';
 import { test, expect } from '@playwright/test';
 import { fixture, imageInput, tab, settled, store, pickLayer } from './support.js';
-import { fromMenu, invitation, mayDraw, openLobby } from './social-support.js';
+import { fromMenu, invitation, live, mayDraw, openLobby } from './social-support.js';
 import { SOFTWARE_GL as SOFTWARE_GL_ARGS } from '../support/chromiumArgs.js';
-export { test, expect };
+export { test, expect, live };
 
 // A launched app: { app, page, name, port, close }, close also removing its user data folder. Anything the page's
 // Content-Security-Policy refuses is kept in `refused`, for the spec to check. `env` adds to the app's environment
@@ -55,17 +55,21 @@ export async function launchApp({ name = 'ann', port = 31401, env = {}, files = 
   return { app, page, name, port, refused, close, kill };
 }
 
-// The app's menu bar: its menus' labels, and an item clicked by its labels down the menus (File, Save).
+// The app's menu bar: its menus' labels, and an item by its labels down the menus (File, Save), clicked or its enabled
+// read (undefined when there's no such item, so a poll asks again).
 export const menuLabels = (app) => app.evaluate(({ Menu }) => Menu.getApplicationMenu()?.items.map((item) => item.label) ?? []);
-export const clickMenu = (app, ...labels) => app.evaluate(({ Menu }, labels) => {
+const menuItem = (app, labels, click) => app.evaluate(({ Menu }, { labels, click }) => {
   let items = Menu.getApplicationMenu().items, item;
   for (const label of labels) {
     item = items.find((each) => each.label === label);
-    if (!item) throw new Error(`No menu item ${labels.join(' > ')}`);
-    items = item.submenu?.items ?? [];
+    items = item?.submenu?.items ?? [];
   }
+  if (!click) return item?.enabled;
+  if (!item) throw new Error(`No menu item ${labels.join(' > ')}`);
   item.click();
-}, labels);
+}, { labels, click });
+export const clickMenu = (app, ...labels) => menuItem(app, labels, true);
+export const menuEnabled = (app, ...labels) => menuItem(app, labels, false);
 
 // Closes every app given (those that are set), each whatever the others do.
 export const closeAll = (apps) => Promise.all(apps.filter(Boolean).map((a) => a.close().catch(() => {})));
@@ -130,8 +134,13 @@ export async function drawing(host, guest) {
   await settled(guest.page);
 }
 
-export const live = (page) => expect.poll(() => store(page, 'room', (r) => r.status), { timeout: 20_000, intervals: [100] }).toBe('live');
 export const role = (page) => store(page, 'room', (r) => r.role);
+
+// The host hands the room to `name`, by Make host from the people list's menu and the question's yes.
+export async function makeHost(page, name) {
+  await fromMenu(page, 'Make host', name);
+  await page.getByRole('dialog', { name: `Make ${name} the host?` }).getByRole('button', { name: 'Make host' }).click();
+}
 
 // The app's windows (pages), and the next one to open, loaded.
 export const windowsOf = (app) => app.windows();
@@ -155,12 +164,3 @@ export const focusWindow = (app, page) => app.browserWindow(page).then((win) => 
 // Closed as its close button closes it (the window's close event, which can ask first).
 export const closeWindow = (app, page) => app.browserWindow(page).then((win) => win.evaluate((w) => w.close()));
 export const focusedId = (app) => app.evaluate(({ BrowserWindow }) => BrowserWindow.getFocusedWindow()?.webContents.id ?? null);
-// A menu item's enabled, by its labels down the menus.
-export const menuEnabled = (app, ...labels) => app.evaluate(({ Menu }, labels) => {
-  let items = Menu.getApplicationMenu().items, item;
-  for (const label of labels) {
-    item = items.find((each) => each.label === label);
-    items = item?.submenu?.items ?? [];
-  }
-  return item?.enabled;
-}, labels);
