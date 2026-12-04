@@ -1,0 +1,163 @@
+// A row of code records laid out as a board prints it: one cursor along the row, each record's codes taking their cells
+// from its place, the cells a caller sees there, and the row laid again when a value changes. The one place a width is
+// decided; one code alone is src/lib/atCodes.js's (see docs/layers.md, Codes).
+import { AT_TOKEN, SCREEN, parseAtCode, printed, printsNothing, valueOf } from './atCodes.js';
+import { bytesOfCaret, placeKey, splitCodes } from './codes.js';
+
+const AT = new RegExp(AT_TOKEN.source, 'y');
+// One Ctrl-A code in caret notation: ^A and the byte after it, an included file's " taking its name up to a \ or /.
+const CTRL_A = /\^A(?:"(?:\^\^|[^\\/^])*|\^[A-Z^]|[^^])/y;
+const CENTER = '@CENTER@';
+const TAKES_UP = /^@(?:POS|FILL):/;
+
+// A record's text cut into its codes in order, each Ctrl-A one as splitCodes cuts it; null when anything is left over.
+export function recordParts(text) {
+  const parts = [];
+  for (let i = 0; i < text.length; i += parts.at(-1).text.length) {
+    AT.lastIndex = CTRL_A.lastIndex = i;
+    const at = AT.exec(text)?.[0];
+    const piece = at ?? CTRL_A.exec(text)?.[0];
+    if (!piece || (!at && splitCodes(bytesOfCaret(piece) ?? [])?.length !== 1)) return null;
+    parts.push({ kind: at ? 'at' : 'ctrlA', text: piece });
+  }
+  return parts;
+}
+
+export const hasAtPart = (text) => !!recordParts(text)?.some(({ kind }) => kind === 'at');
+
+// A @FILL:@'s text as C writes an escape: \n, \t, \\, \xHH, octal.
+const ESCAPES = { a: '\x07', b: '\b', f: '\f', n: '\n', r: '\r', t: '\t', v: '\v' };
+const unescaped = (s) => s.replace(/\\(x[\dA-Fa-f]{1,2}|[0-7]{1,3}|.)/g, (_, e) => {
+  if (e.length > 1 && e[0] === 'x') return String.fromCharCode(parseInt(e.slice(1), 16));
+  return /^[0-7]/.test(e) ? String.fromCharCode(parseInt(e, 8)) : (ESCAPES[e] ?? e);
+});
+
+// One part at column at: what the caller sees there (its length the part's width), whether a placeholder can fill it,
+// and an @-code's name. @POS:n@ pads to column n (1-based), @FILL:x@ repeats x to the last column but one (a |C one
+// leaves as many columns as it starts from), and @CENTER@ takes nothing here.
+function measure({ kind, text }, at, values) {
+  if (kind !== 'at') return { shows: '', value: false };
+  const code = parseAtCode(text), { name } = code;
+  if (name.startsWith('POS:')) {
+    return { shows: ' '.repeat(Math.max(0, (parseInt(name.slice(4), 10) || 0) - 1 - at)), value: false, name };
+  }
+  if (name.startsWith('FILL:')) {
+    const x = unescaped(name.slice(5)), margin = code.align === 'center' ? Math.max(1, at) : 1;
+    const width = x ? Math.max(0, SCREEN - margin - at) : 0;
+    return { shows: x.repeat(Math.ceil(width / (x.length || 1))).slice(0, width), value: false, name };
+  }
+  return { shows: printed(code, valueOf(code, values), at), value: code.shows === null && !printsNothing(name), name };
+}
+
+export const partWidth = (part, at, values) => measure(part, at, values).shows.length;
+
+// A centered line of len cells begins here (terminal.h's center()).
+export const centerPlace = (len) => (len < SCREEN ? Math.floor((SCREEN - len) / 2) : 0);
+
+// A record (its key place) laid from col: its parts one after another, a @CENTER@ covering the cells before it.
+function layRecord(place, col, parts, values) {
+  let cursor = col;
+  const laid = parts.map(({ kind, text }) => {
+    const at = cursor, m = measure({ kind, text }, at, values);
+    cursor += m.shows.length;
+    if (text === CENTER) return { kind, text, at: 0, width: at, ...m, shows: ' '.repeat(at) };
+    return { kind, text, at, width: m.shows.length, ...m };
+  });
+  return { place, col, width: cursor - col, parts: laid };
+}
+
+// A row's records ([[col, text], …]) laid in column order, each from its own column or the end of the one before it.
+export function layRow({ row, records, values }) {
+  let end = 0;
+  return [...records].sort(([a], [b]) => a - b).map(([col, text]) => {
+    const laid = layRecord(placeKey(col, row), Math.max(col, end), recordParts(text) ?? [], values);
+    end = laid.col + laid.width;
+    return laid;
+  });
+}
+
+// Every row with an @-code in a record, laid, and the cells (row * cols + col) the codes cover.
+export function laidOut({ codes, values, cols, lines }) {
+  const byRow = new Map();
+  for (const [key, { text }] of Object.entries(codes)) {
+    const [col, row] = key.split(',').map(Number);
+    if (row < lines) byRow.set(row, [...(byRow.get(row) ?? []), [col, text]]);
+  }
+  const rows = new Map(), covered = new Set();
+  for (const [row, records] of byRow) {
+    if (!records.some(([, text]) => hasAtPart(text))) continue;
+    const laid = layRow({ row, records, values });
+    rows.set(row, laid);
+    for (const { parts } of laid) {
+      for (const { at, width } of parts) {
+        for (let c = at; c < Math.min(at + width, cols); c++) covered.add(row * cols + c);
+      }
+    }
+  }
+  return { rows, covered };
+}
+
+// A copy of the cells with what the caller sees in each code's cells, in the colors of its first cell; the array itself
+// when no code covers a cell.
+export function callerCells(cells, cols, { rows, covered }) {
+  if (!covered.size) return cells;
+  const out = cells.slice();
+  for (const [row, laid] of rows) {
+    for (const { parts } of laid) {
+      for (const { at, width, shows } of parts) {
+        const first = cells[row * cols + at];
+        for (let c = at; c < Math.min(at + width, cols); c++) {
+          const i = row * cols + c;
+          if (out[i]) out[i] = { ...out[i], char: shows[c - at], fg: first.fg, bg: first.bg };
+        }
+      }
+    }
+  }
+  return out;
+}
+
+// The row laid again after a change: each run of art between records keeps its length, so a record is laid where the
+// runs before it leave the cursor; a @POS:@ or @FILL:@ takes up the difference and a @CENTER@ centers again. A record's
+// col is its new column (its place stays its key). cells are needed for a @CENTER@ alone: its length runs from its
+// place to the last record's end or the last cell that isn't a space, whichever is later.
+export function rowAfter({ before, values, cells, cols }) {
+  const flow = (centered, place) => before.reduce((after, laid, i) => {
+    const prev = before[i - 1], last = after[i - 1];
+    const col = i === centered ? place : prev ? last.col + last.width + laid.col - (prev.col + prev.width) : laid.col;
+    return [...after, layRecord(laid.place, col, laid.parts, values)];
+  }, []);
+  const after = flow(-1);
+  const c = before.findIndex(({ parts }) => parts.some(({ text }) => text === CENTER));
+  if (c < 0) return after;
+  const row = Number(before[c].place.split(',')[1]);
+  let end = after.at(-1).col + after.at(-1).width;
+  for (let col = cols - 1; col >= before[c].col + before[c].width; col--) {
+    const char = cells[row * cols + col]?.char;
+    if (!char || char === ' ') continue;
+    const k = before.findLastIndex((laid) => laid.col + laid.width <= col);
+    end = Math.max(end, col + 1 + after[k].col + after[k].width - (before[k].col + before[k].width));
+    break;
+  }
+  return flow(c, centerPlace(end - after[c].col));
+}
+
+// The art runs a change moves: each one after a record, up to the next record (or rowEnd), by its start's change, in
+// the columns before the change. Cells before the first record never move.
+export function rowMoves(before, after, rowEnd) {
+  return before.flatMap((laid, k) => {
+    const from = laid.col + laid.width, until = before[k + 1]?.col ?? rowEnd;
+    const delta = after[k].col + after[k].width - from;
+    return delta && until > from ? [{ from, until, delta }] : [];
+  });
+}
+
+// Where a row's cells moving by delta from fromCol stop: the first @POS:@ or @FILL:@ at or after it with room for delta
+// (any one, moving left); cols with none.
+export function stopOf(laid, fromCol, delta, cols) {
+  for (const { parts } of laid) {
+    for (const { text, at, width } of parts) {
+      if (at >= fromCol && TAKES_UP.test(text) && (delta < 0 || width >= delta)) return at;
+    }
+  }
+  return cols;
+}
