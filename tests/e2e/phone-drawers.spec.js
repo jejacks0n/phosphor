@@ -60,7 +60,7 @@ async function openSettings(page) {
 // then the tap with the settings drawer open, each shutting what it touched beside. The settings drawer's touch then
 // paints once it's shut, and the drawer opens again for the two controls inside it, the Characters ▾ and a held
 // slider, which leave it open.
-test('the drawers on a phone: a swipe in from the right edge opens the side panel, a touch on the art beside the side panel or the settings shuts it, each painting nothing, and the ▾ and a held slider inside the settings work', async ({ page }) => {
+test('the drawers on a phone: a swipe in from the right edge pulls out the side panel and one from the left the settings, a touch on the art beside the side panel or the settings shuts it, each painting nothing, and the ▾ and a held slider inside the settings work', async ({ page }) => {
   await pencilOnArt(page);
 
   // The side panel is 280 px wide here: a pull lifted still past 140 px of it opens it, short of that shuts it, unless
@@ -116,6 +116,44 @@ test('the drawers on a phone: a swipe in from the right edge opens the side pane
     await f.up();
     await expect(panel).toBeHidden();
     expect(await open()).toBe(false);
+    expect(await untouched(page)).toEqual([false, false]);
+  });
+
+  // The settings open 260 px of the screen, the art going that far aside (shrinking and tilting on its left edge, which
+  // stays where it's put): a swipe in from the left pulls it there under the finger, as the side panel's does.
+  await test.step('a finger swiped in from the art\'s left edge pulls the settings out under it, open or back as it lifts, painting nothing', async () => {
+    const { y } = await cellPoint(page, 0, 4);
+    const art = page.locator('section.edit-workspace');
+    const left = await page.locator('.edit-viewport').evaluate((el) => el.getBoundingClientRect().left);
+    expect(left).toBe(0); // the art reaches the screen's edge
+    const open = () => store(page, 'workspace', (w) => w.settingsOpen);
+    const artAt = async () => (await art.boundingBox()).x;
+
+    let f = await finger(page, { x: left + 4, y });
+    await f.to(left + 104);
+    expect(Math.abs(await artAt() - 100)).toBeLessThan(1);
+    await f.to(left + 24);
+    expect(Math.abs(await artAt() - 20)).toBeLessThan(1);
+    await page.waitForTimeout(200);
+    await f.up();
+    await expect.poll(artAt).toBe(0);
+    expect(await open()).toBe(false);
+
+    f = await finger(page, { x: left + 4, y });
+    await f.to(left + 164);
+    await page.waitForTimeout(200);
+    await f.up();
+    await expect.poll(open).toBe(true);
+    expect(Math.abs(await artAt() - 260)).toBeLessThan(1);
+    await store(page, 'workspace', (w) => w.toggleSettings());
+    await expect.poll(artAt).toBe(0);
+
+    f = await finger(page, { x: left + 4, y });
+    await f.to(left + 64, 2);
+    await f.up();
+    await expect.poll(open).toBe(true);
+    await store(page, 'workspace', (w) => w.toggleSettings());
+    await expect.poll(artAt).toBe(0);
     expect(await untouched(page)).toEqual([false, false]);
   });
 

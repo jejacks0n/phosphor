@@ -141,7 +141,9 @@ in the status bar to see what they do, and try "Start with a blank canvas" from 
 - Does: taps ☰.
 - Expects: the art slides right and the settings column shows on the left, with ☰ turned into ✕; a tap on ✕ or on the
   slid-aside art slides it back; a swipe on the slid-aside art with the Pencil in hand slides it back too, and draws
-  nothing (Undo stays off); the slide is quick and doesn't stutter; everything in the column fits its width.
+  nothing (Undo stays off); the slide is quick and doesn't stutter; everything in the column fits its width. Shut, a
+  swipe in from the art's left edge pulls the settings out under her finger, the art shrinking and tilting as it goes,
+  and opens them when she lets go past halfway; pulled a little way and back, they slide away again, drawing nothing.
 - Probes: `again`: open and close it five times in a row; `interrupt`: open it, turn the phone sideways (the settings
   show beside the art on a wide screen), and back upright; `back-out`: open it and use the phone's Back
   (`page.goBack()`), and check where she lands.
