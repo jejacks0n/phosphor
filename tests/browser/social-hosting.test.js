@@ -632,8 +632,12 @@ function drawingCalls(r) {
   r.host.onAnswer = (sub, yes) => calls.answer.push([sub, yes]);
   return calls;
 }
+// Each peer ready, open on the host's side, and through its opening: the host's view, when it has one, comes last, after
+// the art is packed, so a test that counts what's sent from here on doesn't count it.
 const seated = async (r, ...peers) => {
-  for (const peer of peers) await expect.poll(() => r.log[peer].watch.ready && r.host.open().some((w) => w.peer === peer), PATIENT).toBe(true);
+  for (const peer of peers) {
+    await expect.poll(() => r.log[peer].watch.ready && r.host.open().some((w) => w.peer === peer) && (!r.host.view || r.log[peer].views.length > 0), PATIENT).toBe(true);
+  }
 };
 const connected = (r, peer) => r.host.open().find((w) => w.peer === peer);
 const CHANGE = { t: 'change', stroke: 's', cells: [], runs: [] };
@@ -1095,7 +1099,7 @@ const textsOn = (channel) => channel.sent.filter((d) => typeof d === 'string').m
 const MIB = 1024 * 1024;
 
 async function artistOnFullChannel(r, peer) {
-  await seated(r, peer);
+  await seated(r, ...Object.keys(r.log)); // the whole room in: an artist's arrival is news to the others, on this channel too
   const w = connected(r, peer), channel = fullChannel(w.channel);
   w.channel = channel;
   w.drawing = true;
