@@ -82,58 +82,41 @@ test('never saved to a file: leaving asks; saved once and written: it does not',
   expect(dialogs).toEqual(['beforeunload']);
 });
 
-test('a refresh brings back your work', async ({ page }) => {
+// One drawing reloaded twice: the work written comes back, then a save and a stroke right after it, whose reload is
+// slowed (its route stays, so it's last).
+test('a reload brings back the work written, and a stroke right after a save, unsaved', async ({ page }) => {
   await openApp(page);
-  await typeAndWrite(page, 3, 3, 'kept');
-  await settled(page);
-  expect(await chars(page, 3, 3, 6)).toBe('kept');
-  const before = await store(page, 'project', (p) => JSON.stringify(p.cells));
 
-  await page.reload();
-  await restored(page);
-  expect(await store(page, 'project', (p) => JSON.stringify(p.cells))).toBe(before);
-  await expect(undoButton(page)).toBeDisabled();
-  await expect(zeroState(page)).toHaveCount(0);
-});
+  await test.step('a refresh brings back your work', async () => {
+    await typeAndWrite(page, 3, 3, 'kept');
+    await settled(page);
+    expect(await chars(page, 3, 3, 6)).toBe('kept');
+    const before = await store(page, 'project', (p) => JSON.stringify(p.cells));
 
-test('a stroke right after a save comes back from a reload, unsaved, even one that comes before its write was due', async ({ page }) => {
-  await openApp(page);
-  await saveAs(page, 'Save project (.pho)');
-  await expect.poll(async () => (await record(page))?.savedToFile).toBe(true);
-  await page.getByRole('button', { name: 'Brush' }).click();
-  await drag(page, await cellPoint(page, 4, 5, 0), await cellPoint(page, 14, 5, 0));
-
-  // The next page takes a moment to arrive, as over a network, but less than autosave's second.
-  await page.route('**/*', async (route) => {
-    if (route.request().isNavigationRequest()) await new Promise((resolve) => setTimeout(resolve, 500)); // the page, at its tab's path
-    await route.continue();
+    await page.reload();
+    await restored(page);
+    expect(await store(page, 'project', (p) => JSON.stringify(p.cells))).toBe(before);
+    await expect(undoButton(page)).toBeDisabled();
+    await expect(zeroState(page)).toHaveCount(0);
   });
-  page.once('dialog', (dialog) => dialog.accept()); // its write is under way, not done: leaving still asks
-  await page.reload();
-  await restored(page);
-  expect(await store(page, 'project', (p) => ({ painted: p.hasPaint, unsaved: p.isDirty, savedToFile: p.savedToFile })))
-    .toEqual({ painted: true, unsaved: true, savedToFile: true }); // not the saved drawing, without the stroke
-});
 
-test('a new tab offers recent work and opens it; a tab open on it is marked and disabled', async ({ page, context }) => {
-  await openApp(page);
-  await typeAndWrite(page, 3, 3, 'kept');
+  await test.step('a stroke right after a save comes back from a reload, unsaved, even one that comes before its write was due', async () => {
+    await saveAs(page, 'Save project (.pho)');
+    await expect.poll(async () => (await record(page))?.savedToFile).toBe(true);
+    await page.getByRole('button', { name: 'Brush' }).click();
+    await drag(page, await cellPoint(page, 4, 5, 0), await cellPoint(page, 14, 5, 0));
 
-  const other = await context.newPage();
-  await other.goto('/');
-  await expect(zeroState(other)).toBeAttached();
-  const row = recentList(other).getByRole('listitem');
-  await expect(row).toHaveCount(1);
-  await expect(row).toContainText('gradient');
-  await expect(row.getByRole('button')).toBeDisabled();
-
-  await page.close();
-  await other.reload();
-  await expect(row.getByRole('button')).toBeEnabled();
-  await row.getByRole('button').click();
-  await restored(other);
-  expect(await chars(other, 3, 3, 6)).toBe('kept');
-  await expect(undoButton(other)).toBeDisabled();
+    // The next page takes a moment to arrive, as over a network, but less than autosave's second.
+    await page.route('**/*', async (route) => {
+      if (route.request().isNavigationRequest()) await new Promise((resolve) => setTimeout(resolve, 500)); // the page, at its tab's path
+      await route.continue();
+    });
+    page.once('dialog', (dialog) => dialog.accept()); // its write is under way, not done: leaving still asks
+    await page.reload();
+    await restored(page);
+    expect(await store(page, 'project', (p) => ({ painted: p.hasPaint, unsaved: p.isDirty, savedToFile: p.savedToFile })))
+      .toEqual({ painted: true, unsaved: true, savedToFile: true }); // not the saved drawing, without the stroke
+  });
 });
 
 test('a duplicated tab is its own copy', async ({ page, context }) => {
@@ -162,40 +145,59 @@ test('a duplicated tab is its own copy', async ({ page, context }) => {
   expect(await chars(copy, 5, 3, 6)).not.toBe('mine');
 });
 
-test('New project keeps the old work in the list, and a refresh stays at the zero state', async ({ page }) => {
+// Work kept, then the start screen it's offered on: New project and a refresh leave it in the list, the refreshed start
+// screen's keys reach it and open it, and a new tab then finds it open in this one. That tab closes this one, so it's
+// last.
+test('recent work on the start screen: kept through New project and a refresh, reached by keys, and marked while another tab has it', async ({ page, context }) => {
   await openApp(page);
   await typeAndWrite(page, 3, 3, 'kept');
-  await page.getByRole('button', { name: 'New project' }).click();
-  await page.getByRole('dialog', { name: 'Start a new project?' }).getByRole('button', { name: /Start without saving/ }).click();
-  await expect(zeroState(page)).toBeAttached();
-  const button = recentList(page).getByRole('listitem').getByRole('button');
-  await expect(recentList(page)).toContainText('gradient');
-  await expect(button).toBeEnabled();
 
-  await page.reload();
-  await expect(zeroState(page)).toBeAttached();
-  expect(await store(page, 'project', (p) => p.image)).toBe(null);
-  await expect(recentList(page)).toContainText('gradient');
-  await expect(button).toBeEnabled();
-});
+  await test.step('New project keeps the old work in the list, and a refresh stays at the zero state', async () => {
+    await page.getByRole('button', { name: 'New project' }).click();
+    await page.getByRole('dialog', { name: 'Start a new project?' }).getByRole('button', { name: /Start without saving/ }).click();
+    await expect(zeroState(page)).toBeAttached();
+    const button = recentList(page).getByRole('listitem').getByRole('button');
+    await expect(recentList(page)).toContainText('gradient');
+    await expect(button).toBeEnabled();
 
-test('a fresh tab\'s start screen starts on Choose a file, and Down reaches Pick up where you left off', async ({ page }) => {
-  await openApp(page);
-  await typeAndWrite(page, 3, 3, 'kept');
-  await page.getByRole('button', { name: 'New project' }).click();
-  await page.getByRole('dialog', { name: 'Start a new project?' }).getByRole('button', { name: /Start without saving/ }).click();
-  await page.reload();
-  const open = recentList(page).getByRole('button', { name: /gradient/ });
-  await expect(open).toBeEnabled();
+    await page.reload();
+    await expect(zeroState(page)).toBeAttached();
+    expect(await store(page, 'project', (p) => p.image)).toBe(null);
+    await expect(recentList(page)).toContainText('gradient');
+    await expect(button).toBeEnabled();
+  });
 
-  await expect(zeroState(page).getByRole('button', { name: 'Choose a file' })).toBeFocused();
-  await page.keyboard.press('ArrowDown');
-  await expect(zeroState(page).getByRole('button', { name: 'Start with a blank canvas' })).toBeFocused();
-  await page.keyboard.press('ArrowDown');
-  await expect(open).toBeFocused();
-  await page.keyboard.press('Enter');
-  await expect(zeroState(page)).toHaveCount(0);
-  await expect.poll(() => chars(page, 3, 3, 6)).toBe('kept');
+  await test.step('a fresh tab\'s start screen starts on Choose a file, and Down reaches Pick up where you left off', async () => {
+    const open = recentList(page).getByRole('button', { name: /gradient/ });
+    await expect(open).toBeEnabled();
+
+    await expect(zeroState(page).getByRole('button', { name: 'Choose a file' })).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(zeroState(page).getByRole('button', { name: 'Start with a blank canvas' })).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(open).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(zeroState(page)).toHaveCount(0);
+    await expect.poll(() => chars(page, 3, 3, 6)).toBe('kept');
+  });
+
+  await test.step('a new tab offers recent work and opens it; a tab open on it is marked and disabled', async () => {
+    const other = await context.newPage();
+    await other.goto('/');
+    await expect(zeroState(other)).toBeAttached();
+    const row = recentList(other).getByRole('listitem');
+    await expect(row).toHaveCount(1);
+    await expect(row).toContainText('gradient');
+    await expect(row.getByRole('button')).toBeDisabled();
+
+    await page.close();
+    await other.reload();
+    await expect(row.getByRole('button')).toBeEnabled();
+    await row.getByRole('button').click();
+    await restored(other);
+    expect(await chars(other, 3, 3, 6)).toBe('kept');
+    await expect(undoButton(other)).toBeDisabled();
+  });
 });
 
 const versionsButton = (page) => page.getByRole('button', { name: 'Versions', exact: true });
