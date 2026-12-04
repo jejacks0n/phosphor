@@ -1,8 +1,8 @@
 // Rooms in the desktop app, end to end: two or three real apps on this computer, each with its own room service on
 // its own port, joining each other by address (127.0.0.1:<port>) with no server anywhere.
-import { test, expect, launchApp, closeAll, hostRoom, joinRoom, letIn, live, role, inRoom, drawing, asked } from './desktop-support.js';
-import { autosaved, chars, editAt, settled, store, tab } from './support.js';
-import { chat, fromMenu, mayDraw } from './social-support.js';
+import { test, expect, launchApp, closeAll, hostRoom, joinRoom, letIn, live, role, inRoom, drawing, asked, makeHost } from './desktop-support.js';
+import { autosaved, chars, settled, store, tab, typeAt } from './support.js';
+import { chat, mayDraw } from './social-support.js';
 
 let apps = [];
 test.afterEach(async () => {
@@ -24,18 +24,6 @@ const drawsAgain = async (page) => {
   await mayDraw(page).toBe(true);
   await expect.poll(() => store(page, 'drawing', (d) => d.paused), { timeout: 20_000, intervals: [100] }).toBe(false);
 };
-
-// Types at a cell, and the run of typing ends.
-async function typeAt(page, col, row, text) {
-  await editAt(page, col, row);
-  await page.keyboard.type(text);
-  await page.keyboard.press('Escape');
-}
-
-async function makeHost(page, name) {
-  await fromMenu(page, 'Make host', name);
-  await page.getByRole('dialog', { name: `Make ${name} the host?` }).getByRole('button', { name: 'Make host' }).click();
-}
 
 // ann hosts and bob joins: her yes lets him in as a watcher, whom drawing together then makes an artist, and her quit
 // hands the room to him last, as it ends her app.
