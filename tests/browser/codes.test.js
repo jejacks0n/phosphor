@@ -38,7 +38,7 @@ test('a kind on is one undo step, cleaned, and the next drawing has none', async
   const { project } = await drawing();
   expect([project.codeKinds, project.colorCodes, project.codes, project.kinds, project.hasCodes]).toEqual(['', '', {}, [], false]);
   project.setCodeKinds('at bogus ctrlA');
-  expect([project.codeKinds, project.kinds, project.textKinds, project.hasCodes]).toEqual(['ctrlA at', ['ctrlA', 'at'], ['at'], true]);
+  expect([project.codeKinds, project.kinds, project.textKinds, project.hasCodes]).toEqual(['ctrlA at', ['ctrlA', 'at'], [], true]);
   project.setCodeKinds('at ctrlA'); // the same kinds: no step
   project.undo();
   expect([project.codeKinds, project.hasCodes]).toEqual(['', false]);
@@ -131,22 +131,22 @@ test('two chips join only when the joined text is still a good one', async () =>
 
 test('a typed code counts only once the drawing has codes', async () => {
   const { project } = await drawing();
-  type(project, 1, 0, '@AB@');
+  type(project, 1, 0, '%UN');
   await settle(project);
   expect([project.typedCodeList, project.codeCount]).toEqual([[], 0]);
-  project.setCodeKinds('ctrlA at');
+  project.setCodeKinds('ctrlA percent');
   project.setCode(0, 1, '^A,^A,');
-  expect([project.typedCodeList, project.codeCount]).toEqual([[{ col: 1, row: 0, length: 4, text: '@AB@', kind: 'at' }], 3]);
+  expect([project.typedCodeList, project.codeCount]).toEqual([[{ col: 1, row: 0, length: 3, text: '%UN', kind: 'percent' }], 3]);
 });
 
 test('the count leaves kept codes out while ctrlA is off', async () => {
   const { project } = await drawing();
-  type(project, 1, 0, '@A@');
+  type(project, 1, 0, '%UN');
   await settle(project);
-  project.setCodeKinds('at');
+  project.setCodeKinds('percent');
   project.codes = { '5,1': Object.freeze({ text: '^AP' }) };
   expect(project.codeCount).toBe(1);
-  project.setCodeKinds('ctrlA at');
+  project.setCodeKinds('ctrlA percent');
   expect(project.codeCount).toBe(2);
 });
 
@@ -154,10 +154,10 @@ test('only the text kinds that are on are chips', async () => {
   const { project } = await drawing();
   type(project, 1, 0, '%UN');
   await settle(project);
-  project.setCodeKinds('at');
+  project.setCodeKinds('mystic');
   expect(project.typedCodeList).toEqual([]);
-  project.setCodeKinds('at percent');
-  expect([project.textKinds, project.typedCodeList]).toEqual([['at', 'percent'], [{ col: 1, row: 0, length: 3, text: '%UN', kind: 'percent' }]]);
+  project.setCodeKinds('percent mystic');
+  expect([project.textKinds, project.typedCodeList]).toEqual([['percent', 'mystic'], [{ col: 1, row: 0, length: 3, text: '%UN', kind: 'percent' }]]);
 });
 
 test('pipe colors are on only in a drawing of the 16 colors', async () => {
@@ -222,15 +222,15 @@ test('a record off the grid is kept and counts for nothing', async () => {
   expect(caughtUp(project.colorCodeMap, project.cells, 12, 3)).toEqual([]);
 });
 
-test('a drawing whose codes were never turned on shows @word@ as the text it is, hidden or not', async () => {
+test('a drawing whose codes were never turned on shows %word as the text it is, hidden or not', async () => {
   const { project, workspace } = await drawing();
-  type(project, 1, 0, '@AB@');
+  type(project, 1, 0, '%UN');
   await settle(project);
   workspace.codesShown = false;
   expect(hiddenCells(project.cells, project.typedCodeList, project.cols)).toBe(project.cells);
-  project.setCodeKinds('ctrlA at');
-  expect(hiddenCells(project.cells, project.typedCodeList, project.cols).slice(1, 5).map((c) => c.char).join('')).toBe('    ');
-  expect(project.cells.slice(1, 5).map((c) => c.char).join('')).toBe('@AB@');
+  project.setCodeKinds('ctrlA percent');
+  expect(hiddenCells(project.cells, project.typedCodeList, project.cols).slice(1, 4).map((c) => c.char).join('')).toBe('   ');
+  expect(project.cells.slice(1, 4).map((c) => c.char).join('')).toBe('%UN');
 });
 
 test('the keyless commands: codes.toggle opens Codes in on a drawing with none, then shows and hides; codes.off is one undo step', async () => {
@@ -271,4 +271,13 @@ test('a chip\'s edit is one step of the session\'s log, with no helper of its ow
   const { project } = await drawing();
   expect(Object.keys(project).filter((key) => key.startsWith('_') && /code/i.test(key))).toEqual([]);
   expect(SKIPPED.has('codesLeftOut')).toBe(true);
+});
+
+test('laidCodes covers the cells of an @-code record while at is on, and codeCount counts it', async () => {
+  const { project } = await drawing();
+  project.codes = { '2,0': { text: '@FileNoun@' } };
+  project.codeKinds = 'ctrlA at';
+  expect([[...project.laidCodes.covered], project.codeCount]).toEqual([[2, 3, 4, 5], 1]);
+  project.codeKinds = 'ctrlA';
+  expect(project.laidCodes.covered.size).toBe(0);
 });

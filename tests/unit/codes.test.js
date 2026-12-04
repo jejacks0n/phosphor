@@ -1,7 +1,7 @@
 // Synchronet's codes as plain text: caret notation, splitting a run, typed codes and the map of what's where.
 import { test, expect } from 'vitest';
 import assert from 'node:assert/strict';
-import { bytesOfCaret, caretOf, cleanKinds, codesSize, countAll, countCodes, cropped, hiddenCells, isPipeColors, kindOfCode, kindsOf, linesMoved, movedCode, rereads, rowShifted, scanKinds, splitCodes, typedCode, typedCodes, typedCodesIn, withCode, withKinds } from '../../src/lib/codes.js';
+import { TEXT_KINDS, READER_KINDS, bytesOfCaret, caretOf, cleanKinds, codesSize, countAll, countCodes, cropped, hiddenCells, isPipeColors, kindOfCode, kindsOf, linesMoved, movedCode, rereads, rowShifted, scanKinds, splitCodes, typedCode, typedCodes, typedCodesIn, withCode, withKinds } from '../../src/lib/codes.js';
 
 const b = (text) => Uint8Array.from(text, (c) => c.charCodeAt(0));
 
@@ -35,7 +35,7 @@ test('what\'s typed in a code\'s box is read as the code it means: ^A put in fro
   const cases = [
     ['P', '^AP'], [',', '^A,'], ['  ^AP ', '^AP'], ['^aP', '^AP'], ['^Ap', '^Ap'], ['\x01P', '^AP'], ['\x01\x04', '^A^D'],
     ['^a^d', '^A^D'], ['"tide.msg', '^A"tide.msg'], ['^A,^A,', '^A,^A,'], ['', ''], ['^A', ''], [' ^a ', ''],
-    ['@USER@', '^A@USER@'], // the check refuses it later
+    ['@USER@', '@USER@'], ['^A@USER@', '^A@USER@'], // an @-code stays one; ^A before @ is Ctrl-A's
   ];
   for (const [typed, text] of cases) assert.equal(typedCode(typed), text, JSON.stringify(typed));
 });
@@ -161,8 +161,8 @@ test('Read reads the held file again only when what its reader\'s rows ask diffe
   const file = (pipes, guessed, pipeColors, ctrlA) => ({ pipes, guessed, reads: { pipeColors, plain: guessed && !ctrlA }, keptBy: ctrlA ? { pluginId: 'phosphor.synchronet', formatId: 'ctrl-a' } : null });
   const plainFile = file(3, false, false, false), coloredFile = file(3, false, true, false);
   expect(rereads({ on: [], next: ['pipeColors'], held: null })).toBe(null); // no file: the kinds alone
-  expect(rereads({ on: [], next: ['pipeColors', 'percent'], held: plainFile })).toEqual({ pipeColors: true, plain: false });
-  expect(rereads({ on: ['pipeColors', 'at'], next: ['at'], held: coloredFile })).toEqual({ pipeColors: false, plain: false });
+  expect(rereads({ on: [], next: ['pipeColors', 'percent'], held: plainFile })).toEqual({ pipeColors: true, plain: false, atCodes: false });
+  expect(rereads({ on: ['pipeColors', 'at'], next: ['at'], held: coloredFile })).toEqual({ pipeColors: false, plain: false, atCodes: false });
   expect(rereads({ on: ['pipeColors'], next: ['pipeColors', 'percent'], held: coloredFile })).toBe(null); // a text kind
   expect(rereads({ on: [], next: ['pipeColors'], held: file(0, false, false, false) })).toBe(null); // none found
   // a row unchanged keeps how the file was read: after Turn off codes, checking it again reads nothing again
@@ -170,15 +170,26 @@ test('Read reads the held file again only when what its reader\'s rows ask diffe
   expect(rereads({ on: [], next: ['percent'], held: coloredFile })).toBe(null);
   // an .asc the Synchronet plugin took (guessed)
   const guessed = file(0, true, false, true);
-  expect(rereads({ on: ['ctrlA', 'at'], next: ['at'], held: guessed })).toEqual({ pipeColors: false, plain: true });
-  expect(rereads({ on: ['at'], next: ['ctrlA', 'at'], held: file(0, true, false, false) })).toEqual({ pipeColors: false, plain: false });
+  expect(rereads({ on: ['ctrlA', 'at'], next: ['at'], held: guessed })).toEqual({ pipeColors: false, plain: true, atCodes: false });
+  expect(rereads({ on: ['at'], next: ['ctrlA', 'at'], held: file(0, true, false, false) })).toEqual({ pipeColors: false, plain: false, atCodes: false });
   // its kinds off and another row checked: still read as Ctrl-A
-  expect(rereads({ on: [], next: ['pipeColors'], held: { ...guessed, pipes: 2 } })).toEqual({ pipeColors: true, plain: false });
+  expect(rereads({ on: [], next: ['pipeColors'], held: { ...guessed, pipes: 2 } })).toEqual({ pipeColors: true, plain: false, atCodes: false });
   // a .msg is always one: its Ctrl-A row never reads it again
   expect(rereads({ on: ['ctrlA', 'at'], next: ['at'], held: file(0, false, false, true) })).toBe(null);
   expect(rereads({ on: ['ctrlA'], next: [], held: { ...file(0, false, false, true), reads: { pipeColors: false, plain: true } } })).toBe(null); // plain asked of a .msg means nothing
   // an .asc a format with no measure took (Synchronet 1.0): read through it, though it keeps nothing (no keptBy)
   const older = { pipes: 0, guessed: true, reads: { pipeColors: false, plain: false }, keptBy: null };
   expect(rereads({ on: [], next: ['ctrlA'], held: older })).toBe(null);
-  expect(rereads({ on: ['ctrlA'], next: [], held: older })).toEqual({ pipeColors: false, plain: true });
+  expect(rereads({ on: ['ctrlA'], next: [], held: older })).toEqual({ pipeColors: false, plain: true, atCodes: false });
+});
+
+test('an @-code is a reader\'s kind: counted as a part, typed as itself, and read again by Read', () => {
+  assert.equal(countCodes('^AP@FileNoun@^AQ'), 3);
+  assert.deepEqual([typedCode('@FileNoun@'), typedCode('^A@'), typedCode('P')], ['@FileNoun@', '^A@', '^AP']);
+  assert.deepEqual([TEXT_KINDS, READER_KINDS], [['percent', 'mystic', 'enigma'], ['ctrlA', 'pipeColors', 'at']]);
+  const keptBy = { pluginId: 'phosphor.synchronet', formatId: 'ctrl-a' };
+  const held = (ats, atCodes = false) => ({ pipes: 0, ats, guessed: false, reads: { pipeColors: false, plain: false, atCodes }, keptBy });
+  assert.deepEqual(rereads({ on: [], next: ['at'], held: held(2) }), { pipeColors: false, plain: false, atCodes: true });
+  assert.deepEqual(rereads({ on: ['at'], next: [], held: held(2, true) }), { pipeColors: false, plain: false, atCodes: false });
+  assert.equal(rereads({ on: [], next: ['at'], held: held(0) }), null);
 });

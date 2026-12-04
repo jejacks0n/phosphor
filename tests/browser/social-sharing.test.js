@@ -1434,15 +1434,16 @@ test('a host\'s codes go out with its settings, each record checked when an arti
   const { project: host, sent } = await drawing('host');
   host.setCodeKinds('ctrlA at');
   host.codes = { '1,0': Object.freeze({ text: '^A,' }) }; // as a file opened gives them
+  host.codeValues = { FileNoun: 'File' };
   host.sendSettings();
   const message = sent.find(({ t }) => t === 'settings');
-  expect(message.values.codeKinds).toBe('ctrlA at');
+  expect([message.values.codeKinds, message.values.codeValues]).toEqual(['ctrlA at', { FileNoun: 'File' }]);
   const { project: artist } = await drawing('artist');
   // A record whose text isn't codes is left out; one that is (^AR) is kept, though Synchronet writes no color code back.
   message.values.codes = { ...message.values.codes, x: { text: '^A,' }, '2,0': { text: '^A' }, '3,0': { text: '^AR' }, '4,0': { text: '^AP', kind: 'wait' } };
   artist.hearDrawing({ ...message, n: 1 });
   artist.flushHeard();
-  expect([artist.codeKinds, artist.codes]).toEqual(['ctrlA at', { '1,0': { text: '^A,' }, '3,0': { text: '^AR' }, '4,0': { text: '^AP' } }]);
+  expect([artist.codeKinds, artist.codes, artist.codeValues]).toEqual(['ctrlA at', { '1,0': { text: '^A,' }, '3,0': { text: '^AR' }, '4,0': { text: '^AP' } }, { FileNoun: 'File' }]);
   expect([artist.setCode(2, 0, '^A,'), artist.moveCode({ col: 1, row: 0 }, { col: 2, row: 0 })]).toEqual([undefined, undefined]);
   expect(artist.codes['1,0']).toEqual({ text: '^A,' });
 });

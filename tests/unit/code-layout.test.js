@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { callerCells, centerPlace, hasAtPart, laidOut, layRow, partWidth, recordParts, rowAfter, rowMoves, stopOf } from '../../src/lib/codeLayout.js';
+import { MOST_VALUES_JSON, cleanCodeValues, callerCells, centerPlace, hasAtPart, laidOut, layRow, partWidth, recordParts, rowAfter, rowMoves, stopOf } from '../../src/lib/codeLayout.js';
 
 const COLS = 80;
 const GRAY = { fg: '#aaaaaa', bg: '#000000' };
@@ -162,5 +162,21 @@ describe('laidOut and the caller', () => {
     const two = lay([[2, '@FileNoun@'], [11, '@POS:13@'], [20, '@POS:40@']]);
     expect(two.map(({ width }) => width)).toEqual([4, 1, 19]);
     expect(stopOf(two, 6, 2, COLS)).toBe(20);
+  });
+});
+
+describe('cleanCodeValues', () => {
+  it('keeps a good name and value, and leaves out the rest', () => {
+    expect(cleanCodeValues({ FileNoun: 'File' })).toEqual({ FileNoun: 'File' });
+    for (const bad of [{ 'A B': 'x' }, { X: 'a@b' }, { X: '\x01' }, { X: 'y'.repeat(81) }, { X: '' }]) expect(cleanCodeValues(bad)).toEqual({});
+    class Values { constructor() { this.X = 'y'; } }
+    expect([cleanCodeValues([]), cleanCodeValues(null), cleanCodeValues(new Values())]).toEqual([{}, {}, {}]);
+    expect(Object.isFrozen(cleanCodeValues({ X: 'y' }))).toBe(true);
+  });
+
+  it('stops under its JSON limit', () => {
+    const many = Object.fromEntries(Array.from({ length: 10000 }, (_, i) => [`N${i}`, 'value']));
+    expect(JSON.stringify(cleanCodeValues(many)).length).toBeLessThanOrEqual(MOST_VALUES_JSON);
+    expect(Object.keys(cleanCodeValues(many)).length).toBeGreaterThan(100);
   });
 });

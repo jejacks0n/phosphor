@@ -23,8 +23,9 @@ const held = project._artFile; // the file, until another drawing opens
 const picture = held?.layer === 'picture';
 // A picture keeps no kinds: its two rows are as the held file was read. A drawing's are its kinds, but for a file read
 // through a format that keeps no codes (Synchronet 1.0), whose kinds never said so: its Ctrl-A row is checked.
+const PICTURE_KINDS = READER_KINDS.filter((id) => id !== 'at'); // a picture has no @-codes to read (until Codes in reads them)
 const through = !!held && readThrough(held);
-const on = picture ? READER_KINDS.filter((id) => (id === 'ctrlA' ? through : held.reads.pipeColors))
+const on = picture ? PICTURE_KINDS.filter((id) => (id === 'ctrlA' ? through : held.reads.pipeColors))
   : through && !held.keptBy ? KIND_IDS.filter((id) => id === 'ctrlA' || project.kinds.includes(id)) : project.kinds;
 const file = held && { pipes: held.found.pipeColors?.count ?? 0, guessed: held.guessed, reads: held.reads, keptBy: held.keptBy };
 const scan = scanKinds(project.cells, project.cols);
@@ -39,7 +40,7 @@ function found(id) {
   if (on.includes(id)) return { count: countColorCodes(project.colorCodes) + (held?.colorsOver ?? 0), samples: [] };
   return held ? held.found.pipeColors ?? NONE : scan.pipeColors;
 }
-const ids = picture ? READER_KINDS : KIND_IDS;
+const ids = picture ? PICTURE_KINDS : KIND_IDS;
 const rows = ids.map((id) => ({ id, ...found(id) }));
 const listed = [...rows.filter((row) => row.count > 0), ...rows.filter((row) => !row.count)];
 

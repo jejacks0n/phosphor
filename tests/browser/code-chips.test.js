@@ -148,8 +148,8 @@ test('in the ANSI view a typed code is spaces while hidden and a chip once shown
   const { project, workspace, pinia } = stores;
   workspaceKept = workspace;
   workspace.ansiRenderer = 'dom';
-  type(project, 1, 0, '@AB@');
-  project.setCodeKinds('ctrlA at');
+  type(project, 1, 0, '%UN');
+  project.setCodeKinds('ctrlA percent');
   await settle(project);
   workspace.editorTab = 'output';
   workspace.codesShown = false;
@@ -158,16 +158,16 @@ test('in the ANSI view a typed code is spaces while hidden and a chip once shown
   app = createApp({ render: () => h(AnsiEditor, { view: 'output' }) }).use(pinia).use(i18n);
   app.mount(host);
   await nextTick();
-  const cellsText = () => project.cells.slice(1, 5).map((c) => c.char).join('');
+  const cellsText = () => project.cells.slice(1, 4).map((c) => c.char).join('');
   await expect.poll(() => host.querySelector('pre')?.textContent.length > 0, { timeout: 10_000 }).toBe(true);
-  expect(host.querySelector('pre').textContent).not.toContain('@AB@');
-  expect(host.querySelector('pre').textContent.split('\n')[0].slice(1, 5)).toBe('    ');
+  expect(host.querySelector('pre').textContent).not.toContain('%UN');
+  expect(host.querySelector('pre').textContent.split('\n')[0].slice(1, 4)).toBe('   ');
   expect(host.querySelector('.code-chip')).toBeNull();
-  expect(cellsText()).toBe('@AB@');
+  expect(cellsText()).toBe('%UN');
   workspace.codesShown = true;
-  await expect.poll(() => host.querySelector('pre').textContent.includes('@AB@'), { timeout: 10_000 }).toBe(true);
-  expect(host.querySelector('.code-chip.typed')?.textContent).toBe('@AB@');
-  expect(cellsText()).toBe('@AB@');
+  await expect.poll(() => host.querySelector('pre').textContent.includes('%UN'), { timeout: 10_000 }).toBe(true);
+  expect(host.querySelector('.code-chip.typed')?.textContent).toBe('%UN');
+  expect(cellsText()).toBe('%UN');
 });
 
 test('hidden, a percent code\'s cells are blank at its width, and shown it\'s a chip', async () => {
@@ -211,8 +211,8 @@ test('hidden changes the ANSI tab alone: on VECTOR a typed code is its text, and
   const { project, workspace, pinia } = await drawing();
   workspaceKept = workspace;
   workspace.ansiRenderer = 'dom';
-  type(project, 1, 0, '@AB@');
-  project.setCodeKinds('ctrlA at');
+  type(project, 1, 0, '%UN');
+  project.setCodeKinds('ctrlA percent');
   await settle(project);
   workspace.editorTab = 'output';
   workspace.codesShown = false;
@@ -220,12 +220,12 @@ test('hidden changes the ANSI tab alone: on VECTOR a typed code is its text, and
   document.body.append(host);
   app = createApp({ render: () => h(AnsiEditor, { view: workspace.editorTab }) }).use(pinia).use(i18n);
   app.mount(host);
-  const row0 = () => host.querySelector('pre')?.textContent.split('\n')[0].slice(1, 5);
-  await expect.poll(row0, { timeout: 10_000 }).toBe('    ');
+  const row0 = () => host.querySelector('pre')?.textContent.split('\n')[0].slice(1, 4);
+  await expect.poll(row0, { timeout: 10_000 }).toBe('   ');
   workspace.editorTab = 'vector';
-  await expect.poll(row0, { timeout: 10_000 }).toBe('@AB@');
+  await expect.poll(row0, { timeout: 10_000 }).toBe('%UN');
   workspace.editorTab = 'output';
-  await expect.poll(row0, { timeout: 10_000 }).toBe('    ');
+  await expect.poll(row0, { timeout: 10_000 }).toBe('   ');
 });
 
 test('placing ends when the chips stop being shown: leaving the ANSI tab', async () => {
@@ -627,21 +627,7 @@ test('a new box kept empty adds nothing, closes, and makes no undo step', async 
   expect([input(), stores.workspace.codeDraft, stores.project.codes, stores.project.history.version]).toEqual([null, null, codes, version]);
 });
 
-test('a code like @ALIAS@ in a new box is typed into the art from its place, as one undo step', async () => {
-  const stores = await chipsWithCodes();
-  const { project } = stores;
-  await settle(project);
-  const before = charsAt(project, 1, 2, 9);
-  await newBox(stores, 1, 2);
-  await typeIn('@TESTING@');
-  await key('Enter');
-  await settle(project);
-  expect([charsAt(project, 1, 2, 9), project.codes['1,2'], input()]).toEqual(['@TESTING@', undefined, null]);
-  expect(project.typedCodeList).toContainEqual({ col: 1, row: 2, length: 9, text: '@TESTING@', kind: 'at' });
-  project.undo();
-  await settle(project);
-  expect(charsAt(project, 1, 2, 9)).toBe(before);
-});
+test.todo('a code like @ALIAS@ in a new box is kept as a record of its own, as one undo step (Task 9)');
 
 test('a code like @ALIAS@ with no room on the row from its place types nothing, and says so', async () => {
   const stores = await chipsWithCodes();
@@ -1126,15 +1112,15 @@ test('the last chip drawn on a row has its neighbor drawn after it, and none pas
 // More than MOST_COLOR_CHIPS (2,000) in view: none drawn, and a note says so as that begins.
 test('with more color chips in view than are drawn, none is, while a kept chip and a typed one still are', async () => {
   const { project, workspace } = await dense({ synchronet: true });
-  project.setCodeKinds('pipeColors at');
+  project.setCodeKinds('pipeColors percent');
   project.setCode(0, 1, '^AP'); // ctrlA on with it
-  type(project, 2, 3, '@AB@');
+  type(project, 2, 3, '%UN');
   const typedChip = () => host.querySelector('.code-chip.typed[data-place="2,3"]');
-  await expect.poll(() => [part('0,1')?.textContent, typedChip()?.textContent], { timeout: 10_000 }).toEqual(['|01', '@AB@']);
+  await expect.poll(() => [part('0,1')?.textContent, typedChip()?.textContent], { timeout: 10_000 }).toEqual(['|01', '%UN']);
   workspace.setAnsiZoom(0.5);
   await expect.poll(colorChips, { timeout: 10_000 }).toEqual([]);
   expect([host.querySelectorAll('.code-chip.color').length, host.querySelectorAll('.code-pole.thin').length]).toEqual([0, 0]);
-  expect([kept('0,1')?.textContent, typedChip()?.textContent]).toEqual(['^AP', '@AB@']);
+  expect([kept('0,1')?.textContent, typedChip()?.textContent]).toEqual(['^AP', '%UN']);
   expect(host.querySelectorAll('.code-pole[data-place="0,1"]').length).toBe(1);
 });
 

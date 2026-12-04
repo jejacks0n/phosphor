@@ -26,6 +26,7 @@ import { chunk, crc32 } from '../lib/PngFile.js';
 import { terminalPho, unescapeBytes, START_CHUNK, PROJECT_CHUNK as TERMINAL_PROJECT_CHUNK } from './phoTerminal.js';
 import { cleanCodes } from '../lib/codeCheck.js';
 import { cleanKinds } from '../lib/codes.js';
+import { cleanCodeValues } from '../lib/codeLayout.js';
 import { cleanColorCodes } from '../lib/colorCodes.js';
 import { cleanFilterOptions, cleanSolverNames } from '../plugins/filters.js';
 
@@ -207,6 +208,7 @@ export async function readProject(file) {
   if (settings.codeKind === 'synchronet' && !('codeKinds' in settings)) settings.codeKinds = 'ctrlA at'; // a drawing saved with the one Synchronet kind
   delete settings.codeKind;
   if ('codeKinds' in settings) settings.codeKinds = cleanKinds(settings.codeKinds); // untrusted: ids
+  if ('codeValues' in settings) settings.codeValues = cleanCodeValues(settings.codeValues); // untrusted: words shown in the art
   if ('colorCodes' in settings) settings.colorCodes = cleanColorCodes(settings.colorCodes); // untrusted: text written into files
   const imageBuffer = buffer.slice(offset, offset += imageLen);
   const hasBase = Number.isInteger(baseLength) && baseLength > 0;

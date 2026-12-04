@@ -2,6 +2,7 @@
 // from its place, the cells a caller sees there, and the row laid again when a value changes. The one place a width is
 // decided; one code alone is src/lib/atCodes.js's (see docs/layers.md, Codes).
 import { AT_TOKEN, SCREEN, parseAtCode, printed, printsNothing, valueOf } from './atCodes.js';
+import { isCp437 } from './Cp437.js';
 import { bytesOfCaret, placeKey, splitCodes } from './codes.js';
 
 const AT = new RegExp(AT_TOKEN.source, 'y');
@@ -168,4 +169,27 @@ export function stopOf(laid, fromCol, delta, cols) {
     }
   }
   return cols;
+}
+
+export const MOST_VALUE_TEXT = 80;
+export const MOST_VALUES_JSON = 8 * 1024;
+const printable = (c) => (c >= ' ' && c <= '~') || (c > '\x7f' && isCp437(c));
+
+// Placeholder values from outside (a file, a room, the browser's storage) as a drawing may hold them: a name of 1 to
+// 126 characters with no white space or @, a value of printable text with no @, frozen. Entries past MOST_VALUES_JSON
+// are left out, the ones after them still taken.
+export function cleanCodeValues(value) {
+  const clean = {};
+  if (value === null || typeof value !== 'object') return Object.freeze(clean);
+  const proto = Object.getPrototypeOf(value);
+  if (proto !== Object.prototype && proto !== null) return Object.freeze(clean);
+  let size = 1;
+  for (const [name, text] of Object.entries(value)) {
+    if (!/^[^\s@]{1,126}$/.test(name) || typeof text !== 'string' || !text.length || text.length > MOST_VALUE_TEXT || text.includes('@') || ![...text].every(printable)) continue;
+    const entry = JSON.stringify(name).length + JSON.stringify(text).length + 2;
+    if (size + entry > MOST_VALUES_JSON) continue;
+    size += entry;
+    clean[name] = text;
+  }
+  return Object.freeze(clean);
 }

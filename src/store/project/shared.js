@@ -284,7 +284,7 @@ export function forgetPastEdge(project) {
 // The settings an open edit can change along with its cells: the kept codes and the color list a shift carries
 // (followCodes), and the kinds turned on inside it (keepKindOn). The edit keeps each as it was before its first change
 // (stroke[key], as pastEdge keeps its memory), for its step to put back (commitEdit), and cancelEdit puts it back.
-export const CARRIED = ['codes', 'colorCodes', 'codeKinds'];
+export const CARRIED = ['codes', 'colorCodes', 'codeKinds', 'codeValues'];
 
 // Before key changes inside the open edit (one opened if none is): its value as it was, the first time.
 export function carry(project, key) {
