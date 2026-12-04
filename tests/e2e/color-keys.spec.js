@@ -1,10 +1,9 @@
 import { test, expect } from './support.js';
-import { openApp, store, cellPoint, editAt, settled } from './support.js';
+import { openApp, store, ws, cellPoint, editAt, settled } from './support.js';
 
 // Moebius-style color keys: Alt+F / Alt+A open the color box on the foreground, Alt+B on the
 // background, Shift+Cmd/Ctrl+X swaps the two.
 const box = (page) => page.getByRole('dialog', { name: 'Color picker' });
-const ws = (page, read) => store(page, 'workspace', read);
 const LIST = ['#ffffff', '#aa5601', '#e03020', '#000000', '#4a4a4a'];
 
 // Each step reads the colors as it finds them, and Escape closes what a step leaves open (the selection, the box, the
