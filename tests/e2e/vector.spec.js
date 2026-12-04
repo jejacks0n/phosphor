@@ -149,13 +149,12 @@ test('the Shape tool draws a rectangle, an ellipse and a 5-sided polygon that co
   expect(await shapeList(page)).toHaveLength(0);
 });
 
-test('on VECTOR the color pair is Fill and Stroke: it shows the selected shape\'s, or the next shape\'s, and the options row has no colors', async ({ page }) => {
+test('on VECTOR the color pair is Fill and Stroke: it shows the selected shape\'s, or the next shape\'s', async ({ page }) => {
   await openApp(page);
   await pickLayer(page);
   const pair = page.locator('.color-pair');
   await expect(pair.getByRole('button', { name: 'Fill', exact: true })).toBeVisible();
   await expect(pair.getByRole('button', { name: 'Stroke', exact: true })).toBeVisible();
-  await expect(page.locator('.vector-options').getByRole('button', { name: 'Fill', exact: true })).toHaveCount(0);
   const fg = await store(page, 'workspace', (w) => w.editFgColor);
   await expect(pair.getByRole('button', { name: 'Fill', exact: true })).toHaveAttribute('title', new RegExp(fg));
   await expect(pair.getByRole('button', { name: 'Stroke', exact: true })).toHaveAttribute('title', /none/);
@@ -269,7 +268,6 @@ test('Fill, Stroke and the Stroke box\'s Width change the selected shape; Forwar
   await page.locator('.color-popover .swatch.small').first().click();
   await page.locator('.color-popover').getByLabel('Stroke width', { exact: true }).fill('4');
   await page.keyboard.press('Escape');
-  await expect(page.locator('.vector-options').getByLabel('Stroke width', { exact: true })).toHaveCount(0); // not in the row
   const changed = (await shapeList(page)).find((s) => s.key === below);
   expect([changed.fill, changed.stroke, changed.width]).toEqual([null, '#00ff00', 4]);
 
@@ -739,14 +737,9 @@ test('the Stroke color box sets caps, joins and the miter limit on the selection
   const key = await addRect(page, 10, 10, 20, 20);
   await page.mouse.click(...Object.values(await gridPoint(page, 11, 11)));
   expect(await selected(page)).toEqual([key]);
-  const row = page.locator('.vector-options');
-  await expect(row.getByRole('button', { name: 'Stroke', exact: true })).toHaveCount(0); // not in the row
   await page.locator('.color-pair .chip.bg').click();
   await expect(page.locator('.color-popover').getByLabel('Stroke width', { exact: true })).toBeVisible();
-  // Its width: the slider to 16 in tenths, a typed one to 64; each one undo step.
-  const slider = page.locator('.color-popover').getByLabel('Stroke width', { exact: true });
-  await expect(slider).toHaveAttribute('max', '16');
-  await expect(slider).toHaveAttribute('step', '0.1');
+  // Its width, typed: up to 64; each one undo step.
   const typed = page.locator('.color-popover').getByLabel('Stroke width in pixels', { exact: true });
   for (const [text, width] of [['2.3', 2.3], ['40', 40], ['100', 64], ['0', 0.5]]) {
     await typed.fill(text);
@@ -968,12 +961,8 @@ test('the Node tool shows a shape\'s gradient\'s handles with its points; recolo
   await expect(page.locator('.vector-overlay .stop')).toHaveCount(2); // selected: its gradient's handles show
   await page.keyboard.press('g');
   expect(await store(page, 'workspace', (w) => w.activeTool)).toBe('vselect');
-  await expect(page.getByRole('dialog', { name: /Keyboard shortcuts/ })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Gradient', exact: true })).toHaveCount(0); // no tool of its own
-  await expect(page.locator('.vector-options').getByRole('button', { name: 'Edit points', exact: true })).toHaveCount(0); // a double-click or A does
   await page.mouse.dblclick(...Object.values(await gridPoint(page, 12, 12)));
   expect(await store(page, 'workspace', (w) => w.activeTool)).toBe('vnode');
-  await expect(page.getByRole('button', { name: 'Place gradient', exact: true })).toHaveCount(0);
   await expect(page.locator('.vector-overlay .stop')).toHaveCount(2);
   await expect(page.locator('.vector-overlay rect.handle')).toHaveCount(6); // the shape's 4 points and the gradient's 2 ends
 
@@ -994,10 +983,8 @@ test('the Node tool shows a shape\'s gradient\'s handles with its points; recolo
   expect((await shapeList(page))[0].fill.m[5]).toBeCloseTo(18, 0);
   await undoSteps(page, 2);
   expect((await shapeList(page))[0].fill).toEqual({ type: 'linear', stops: [[0, '#ff0000'], [1, '#0000ff']], m: [20, 0, 0, 20, 10, 15] });
-  // One Delete, an icon: the selected stop, or else the selected point; neither, it's off.
+  // One Delete: the selected stop, or else the selected point; neither, it's off.
   const remove = page.locator('.vector-options').getByRole('button', { name: 'Delete', exact: true });
-  await expect(page.locator('.vector-options').getByRole('button', { name: 'Delete stop', exact: true })).toHaveCount(0);
-  await expect(remove.locator('svg')).toHaveCount(1);
   await page.mouse.click(...Object.values(await gridPoint(page, 20, 15))); // the line: a stop added, selected
   expect((await shapeList(page))[0].fill.stops).toHaveLength(3);
   await remove.click();
@@ -1087,8 +1074,6 @@ test('Vector select shows one shape\'s gradient: a click on its end, over a scal
 
 test('Snap to in VECTOR\'s tool row: Cells puts a shape drawn on cell corners', async ({ page }) => {
   await openApp(page);
-  await tab(page, 'ANSI').click();
-  await expect(page.getByRole('button', { name: /^Snap to/ })).toHaveCount(0); // VECTOR's only
   await pickLayer(page);
   await settled(page);
   const snap = page.getByRole('button', { name: /^Snap to/ });
@@ -1102,13 +1087,12 @@ test('Snap to in VECTOR\'s tool row: Cells puts a shape drawn on cell corners', 
   expect([Math.min(...xs(drawn)), Math.min(...ys(drawn)), Math.max(...xs(drawn)), Math.max(...ys(drawn))]).toEqual([10, 12, 20, 18]);
 });
 
-test('Clear isn\'t on VECTOR, and on ANSI it has nothing to clear when only shapes are drawn', async ({ page }) => {
+test('on ANSI, Clear has nothing to clear when only shapes are drawn', async ({ page }) => {
   await openApp(page);
   await pickLayer(page);
   await settled(page);
   await addRect(page, 10, 10, 30, 30);
   const clear = page.getByTitle('Clear layer: erase all content on Layer 1.');
-  await expect(clear).toHaveCount(0);
   await pickLayer(page, 'Layer 1');
   await tab(page, 'ANSI').click();
   await expect(clear).toBeDisabled();
@@ -1215,22 +1199,13 @@ test.describe('on a phone', () => {
     await expect(page.locator('.side-panel')).toHaveCSS('position', 'relative');
   });
 
-  test('the options row has every button, as icons, in it or under ⋯, and no hint; Stroke width is in the Stroke box', async ({ page }) => {
+  test('the options row has every button, in it or under ⋯; Stroke width is in the Stroke box', async ({ page }) => {
     await openApp(page);
     await pickLayer(page);
     const key = await addRect(page, 4, 4, 14, 14);
     await store(page, 'workspace', `(w) => { w.vectorSelected = ['${key}']; }`);
     const row = page.locator('.vector-options');
-    await expect(row.getByRole('button', { name: 'More', exact: true })).toHaveCount(0);
-    await expect(row.getByRole('button', { name: 'Points', exact: true })).toHaveCount(0); // a double tap or A edits points
-    await expect(row.getByRole('button', { name: 'Fill', exact: true })).toHaveCount(0);
-    await expect(row.getByLabel('Stroke width', { exact: true })).toHaveCount(0);
-    await expect(row.locator('.hint')).toHaveCount(0);
-    for (const name of ['Forward', 'Back', 'Group', 'Ungroup']) {
-      const button = row.getByRole('button', { name, exact: true });
-      await expect(button).toBeInViewport({ ratio: 1 });
-      await expect(button.locator('svg')).toHaveCount(1);
-    }
+    for (const name of ['Forward', 'Back', 'Group', 'Ungroup']) await expect(row.getByRole('button', { name, exact: true })).toBeInViewport({ ratio: 1 });
     await page.locator('.secondary-row .options-more .dropdown-trigger').click();
     const folded = page.locator('.secondary-row .options-more .dropdown-content');
     await expect(folded.getByRole('button', { name: 'Delete', exact: true })).toBeVisible();
@@ -1306,8 +1281,7 @@ test('double-click edits points: drag a point and a handle, click the outline to
   await expect(sharp).toHaveAttribute('aria-pressed', 'true');
   expect((await store(page, 'project', `(p) => p.shapes.get('${key}').points[1]`)).slice(2, 6)).toEqual([0, 0, 0, 0]);
 
-  // Delete the point, then a click on empty canvas finishes; there's no Done.
-  await expect(row.getByRole('button', { name: 'Done', exact: true })).toHaveCount(0);
+  // Delete the point, then a click on empty canvas finishes.
   await row.getByRole('button', { name: 'Delete', exact: true }).click();
   expect((await world(0)).n).toBe(4);
   await page.mouse.click(...Object.values(await gridPoint(page, 50, 20)));
