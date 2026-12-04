@@ -21,7 +21,7 @@ describe('publishing the plugin list', () => {
     const build = job(deploy, 'build');
     const run = build.indexOf('npm run build');
     const list = build.indexOf('node scripts/plugin-list.mjs --out dist/plugins.json --commit ${{ github.sha }} --previous https://next.phosphor.work/plugins.json');
-    const publish = build.indexOf('cloudflare/wrangler-action@v3');
+    const publish = build.indexOf('cloudflare/wrangler-action@');
     expect(run).toBeGreaterThan(-1);
     expect(list).toBeGreaterThan(run);
     expect(publish).toBeGreaterThan(list);
@@ -34,7 +34,7 @@ describe('publishing the plugin list', () => {
     const site = job(desktop, 'site');
     const run = site.indexOf('npm run build');
     const list = site.indexOf('node scripts/plugin-list.mjs --out dist/plugins.json --commit ${{ github.sha }}\n');
-    const publish = site.indexOf('cloudflare/wrangler-action@v3');
+    const publish = site.indexOf('cloudflare/wrangler-action@');
     expect(run).toBeGreaterThan(-1);
     expect(list).toBeGreaterThan(run);
     expect(publish).toBeGreaterThan(list);
@@ -100,7 +100,7 @@ describe('publishing the plugin list', () => {
     expect(dep).toContain('GH_TOKEN: ${{ github.token }}');
     expect(dep).toContain('SHA: ${{ needs.last.outputs.sha }}');
     const check = dep.indexOf('id: check');
-    const publish = dep.indexOf('cloudflare/wrangler-action@v3');
+    const publish = dep.indexOf('cloudflare/wrangler-action@');
     expect(check).toBeGreaterThan(-1);
     expect(publish).toBeGreaterThan(check);
     const checking = dep.slice(check, publish);
@@ -128,7 +128,7 @@ describe('publishing the plugin list', () => {
     expect(build).toContain('SHA: ${{ needs.last.outputs.sha }}');
     expect(build).toContain('GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}');
     expect(build.indexOf('npm run build')).toBeLessThan(build.indexOf('plugin-list.mjs'));
-    expect(build.indexOf('plugin-list.mjs')).toBeLessThan(build.indexOf('actions/upload-artifact@v4'));
+    expect(build.indexOf('plugin-list.mjs')).toBeLessThan(build.indexOf('actions/upload-artifact@'));
     expect(refresh).not.toMatch(/npm run (test|lint)/);
   });
 
@@ -138,8 +138,8 @@ describe('publishing the plugin list', () => {
     expect(top).toContain('contents: read');
     expect(top).toContain('actions: read');
     const dep = job(refresh, 'deploy');
-    expect(dep).toContain('actions/download-artifact@v4');
-    expect(dep).toContain('cloudflare/wrangler-action@v3');
+    expect(dep).toContain('actions/download-artifact@');
+    expect(dep).toContain('cloudflare/wrangler-action@');
     expect(dep).toContain('apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}');
     expect(dep).toContain('accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}');
     expect(dep).toContain('pages deploy dist --project-name=phosphor --branch=main --commit-hash=${{ needs.last.outputs.sha }}');
@@ -175,7 +175,7 @@ describe('hosting on Cloudflare Pages', () => {
 
   it('publishes main to next with wrangler, the commit it built, and never to production', () => {
     const build = job(deploy, 'build');
-    expect(build).toContain('cloudflare/wrangler-action@v3');
+    expect(build).toContain('cloudflare/wrangler-action@');
     expect(build).toContain('apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}');
     expect(build).toContain('accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}');
     expect(build).toContain('pages deploy dist --project-name=phosphor --branch=next --commit-hash=${{ github.sha }}');
@@ -239,7 +239,7 @@ describe('hosting on Cloudflare Pages', () => {
 
   it('checks out the pull request\'s head in every test job, so what is tested is what was pushed', () => {
     for (const name of ['test', 'browser', 'e2e', 'desktop-e2e']) {
-      expect(job(deploy, name), name).toMatch(/- uses: actions\/checkout@v4\n\s+with:\n\s+ref: \$\{\{ github\.event\.pull_request\.head\.sha \|\| github\.sha \}\}/);
+      expect(job(deploy, name), name).toMatch(/- uses: actions\/checkout@v\d+\n\s+with:\n\s+ref: \$\{\{ github\.event\.pull_request\.head\.sha \|\| github\.sha \}\}/);
     }
   });
 });

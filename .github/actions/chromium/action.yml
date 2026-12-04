@@ -14,12 +14,12 @@ runs:
       run: |
         echo "playwright=$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
         echo "ubuntu=$(. /etc/os-release && echo "$VERSION_ID")" >> "$GITHUB_OUTPUT"
-    - uses: actions/cache@v4
+    - uses: actions/cache@v6
       with:
         path: ~/.cache/ms-playwright
         key: playwright-${{ runner.os }}-${{ steps.versions.outputs.playwright }}
     - id: packages
-      uses: actions/cache@v4
+      uses: actions/cache@v6
       with:
         path: ~/playwright-packages
         key: playwright-packages-ubuntu-${{ steps.versions.outputs.ubuntu }}-${{ steps.versions.outputs.playwright }}
