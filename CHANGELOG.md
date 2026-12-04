@@ -70,6 +70,9 @@ under Unreleased.
 - A plugin can give its words in more than one language: its name, description and preview, its themes' names, and the
   names, options and choices of what its script adds. Phosphor shows the words for the language it's shown in, else
   the plugin's first, and changes them when the language changes; the Marketplace sorts by the name shown.
+- With the Synchronet plugin, a Synchronet menu (`.msg`) opens laid out as the board prints it: each @-code takes the
+  room its value takes, `@POS:` pads to its column, `@CENTER@` centers, and word codes like `@FileNoun@` start from
+  their own name.
 
 ### Changed
 

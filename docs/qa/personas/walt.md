@@ -321,7 +321,9 @@ long file (time the reload), and press Back from a fresh start screen.
   digits, a `%` and two capitals) opens as it is, with a note that some of its text looks like codes and a Review
   button, which he leaves. Without the plugin, `screen.msg` asks to install Synchronet (naming the file, the plugin's
   description and that it's Phosphor's own; Not now leaves nothing installed) and `screen.asc` opens as plain text, its
-  byte 1 a ☺. With it, the Ctrl-A file opens 80 columns wide in CP437 both times, as a board's caller sees it.
+  byte 1 a ☺. With it, the Ctrl-A file opens 80 columns wide in CP437 both times, as a board's caller sees it. As
+  `screen.msg` its @-code is laid out as a board prints it, taking the room its value takes, the text after it moved
+  along; as `screen.asc` it's text.
 - Probes: `out-of-order`: drop one on an open drawing and pick Add to this drawing.
 - Rated: yes, wants Cmd+O
 

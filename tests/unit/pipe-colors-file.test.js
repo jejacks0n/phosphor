@@ -33,7 +33,7 @@ test('a file opens the same with pipe colors in it, and says how many it found',
   const art = read('|01A|04B|17C');
   expect([art.cols, art.cells.map((c) => c.char).join(''), art.colorCodes]).toEqual([12, '|01A|04B|17C', '']);
   expect(art.found.pipeColors).toEqual({ count: 3, samples: ['|01', '|04', '|17'] });
-  expect(art.reads).toEqual({ pipeColors: false, plain: false });
+  expect(art.reads).toEqual({ pipeColors: false, plain: false, atCodes: false });
 });
 
 test('read as pipe colors they color the art in DOS order and take no room', () => {
@@ -98,7 +98,7 @@ test('a cleared screen forgets the colors before it', () => {
 
 test('an XBin or BinaryText finds and reads none', () => {
   const art = readArtFile(Uint8Array.from({ length: 320 }, (_, i) => (i % 2 ? 7 : '|07'.charCodeAt((i / 2) % 3))), 'a.bin', undefined, null, { pipeColors: true });
-  expect([art.colorCodes, art.colorsOver, art.found, art.reads]).toEqual(['', 0, {}, { pipeColors: false, plain: false }]);
+  expect([art.colorCodes, art.colorsOver, art.found, art.reads]).toEqual(['', 0, {}, { pipeColors: false, plain: false, atCodes: false }]);
 });
 
 test('an .asc a format took by its bytes reads plain when asked, and a .msg never does', async () => {
@@ -106,7 +106,7 @@ test('an .asc a format took by its bytes reads plain when asked, and a .msg neve
   const guessed = await opened(bytes, 'a.asc', plugins);
   expect([guessed.keptBy, guessed.guessed, guessed.cells[0].char]).toEqual([{ pluginId: 'phosphor.synchronet', formatId: 'ctrl-a' }, true, 'A']);
   const plain = await opened(bytes, 'a.asc', plugins, { plain: true });
-  expect([plain.keptBy, plain.guessed, plain.cells[0].char, plain.reads]).toEqual([null, true, '☺', { pipeColors: false, plain: true }]);
+  expect([plain.keptBy, plain.guessed, plain.cells[0].char, plain.reads]).toEqual([null, true, '☺', { pipeColors: false, plain: true, atCodes: false }]);
   const msg = await opened(bytes, 'a.msg', plugins, { plain: true });
   expect([msg.keptBy?.pluginId, msg.guessed]).toEqual(['phosphor.synchronet', false]);
   expect((await opened(bytes, 'a.asc', { ...plugins, plugins: [] })).guessed).toBe(false); // no format took it
@@ -115,7 +115,7 @@ test('an .asc a format took by its bytes reads plain when asked, and a .msg neve
 test('a .msg read through the Synchronet plugin with pipe colors asked keeps its codes and its color list', async () => {
   const art = await opened(`${A}RA|01B${A}pC`, 'a.msg', withSynchronet(), { pipeColors: true });
   expect([art.cells[1].char, art.cells[1].fg, art.cells[2].char]).toEqual(['B', CGA[4], 'C']);
-  expect([art.codes, art.colorCodes, art.reads]).toEqual([{ '2,0': { text: '^Ap' } }, '1,0|01', { pipeColors: true, plain: false }]);
+  expect([art.codes, art.colorCodes, art.reads]).toEqual([{ '2,0': { text: '^Ap' } }, '1,0|01', { pipeColors: true, plain: false, atCodes: true }]);
 });
 
 test('text that only looks like codes opens as it did', () => {
@@ -138,7 +138,7 @@ test('a file too wide only for its pipe colors is refused, with the art as it re
   const error = refusal(() => read(`${RULE}\r\n|04Hi`));
   expect(error.userMessage).toBe(tooBig(301, 1));
   const art = error.pipeColored;
-  expect([art.cols, art.rows, art.reads, art.found.pipeColors.count]).toEqual([80, 2, { pipeColors: true, plain: false }, 81]);
+  expect([art.cols, art.rows, art.reads, art.found.pipeColors.count]).toEqual([80, 2, { pipeColors: true, plain: false, atCodes: false }, 81]);
   expect(chars(art).slice(0, 82)).toBe(`${'-'.repeat(80)}Hi`);
   expect(art.colorCodes.startsWith('0,0|08 1,0|07 2,0|08')).toBe(true);
   expect(art.cells[80].fg).toBe(CGA[1]); // |04, red in DOS order

@@ -438,7 +438,7 @@ test('with the Synchronet plugin on, a Ctrl-A file opens with its codes kept and
       workspace.codesShown = true; // the last drawing's
       await project.openArtFile(file(), { layer });
       await settle(project);
-      expect([layer, project.codeKinds, project.codes, project.codeCount]).toEqual([layer, 'ctrlA at', { '2,0': { text: '^A,' }, '8,0': { text: '^AP' } }, 2]); // @BBS@ is text
+      expect([layer, project.codeKinds, project.codes, project.codeCount]).toEqual([layer, 'ctrlA at', { '2,0': { text: '^A,' }, '3,0': { text: '@BBS@^AP' } }, 3]); // the @-code laid out, ^AP in its run
       expect(workspace.codesShown).toBe(false);
       expect(toastMessage.value).toBeTruthy();
       toastAction.value.run();

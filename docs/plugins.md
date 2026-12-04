@@ -1020,6 +1020,14 @@ the format's own, says how many codes the screen has (those kept, and @-codes in
 clear took them, or they were past the limits) and whether it animates. Opened as an image, or added to a drawing, it
 brings none, and the note says how many were left out.
 
+Such a file, but for one with one of Phosphor's own extensions (an `.asc`), has its Synchronet @-codes laid out as a
+board prints them ([Opening ANSI and Text Files](layers.md#opening-ansi-and-text-files)), and Phosphor asks `measure`
+there too. At a line's first @-code, to know whether the line is long only for its codes, and at a line's first
+`@CENTER@` (a later one in the line it centers prints nothing), to know how long the rest of its line is, it looks along
+the line, stepping over each of the format's codes by `measure`: one that `moves` stops the look, so the line wraps at
+the format's width and centers on what came before it, and one it `keeps` counts as shown text where it is. A file a
+format with no `measure` reads (a level 3 one) keeps its @-codes as text.
+
 Phosphor asks `measure` about a code a person types into a drawing. The format asked is the first one on offer that has
 `measure` and whose `starts` has the code's first byte, and it's asked about each code in what was typed, in a file of
 the typed text's bytes with an `x` after them (standing for a cell's character, which a code comes before): `terminal`

@@ -5,11 +5,11 @@ import { AT_TOKEN, SCREEN, parseAtCode, printed, printsNothing, valueOf } from '
 import { isCp437 } from './Cp437.js';
 import { bytesOfCaret, placeKey, splitCodes } from './codes.js';
 
-const AT = new RegExp(AT_TOKEN.source, 'y');
+export const AT = new RegExp(AT_TOKEN.source, 'y'); // sticky: set lastIndex before each exec
 // One Ctrl-A code in caret notation: ^A and the byte after it, an included file's " taking its name up to a \ or /.
 const CTRL_A = /\^A(?:"(?:\^\^|[^\\/^])*|\^[A-Z^]|[^^])/y;
-const CENTER = '@CENTER@';
-const TAKES_UP = /^@(?:POS|FILL):/;
+export const CENTER = '@CENTER@';
+export const TAKES_UP = /^@(?:POS|FILL):/;
 
 // A record's text cut into its codes in order, each Ctrl-A one as splitCodes cuts it; null when anything is left over.
 export function recordParts(text) {
@@ -51,6 +51,13 @@ function measure({ kind, text }, at, values) {
 }
 
 export const partWidth = (part, at, values) => measure(part, at, values).shows.length;
+
+// One part at column at: its width, and where it ends in a centered line's length, as center() takes the line after
+// truncsp: a code's text without its trailing spaces, a Ctrl-A code's place; null for a part that shows nothing there.
+export function partSpan(part, at, values) {
+  const { shows } = measure(part, at, values), shown = shows.trimEnd().length;
+  return { width: shows.length, end: part.text !== CENTER && (part.kind === 'ctrlA' || shown) ? at + shown : null };
+}
 
 // A centered line of len cells begins here (terminal.h's center()).
 export const centerPlace = (len) => (len < SCREEN ? Math.floor((SCREEN - len) / 2) : 0);
@@ -135,10 +142,7 @@ export function rowAfter({ before, values, cells, cols }) {
   const row = Number(before[c].place.split(',')[1]);
   let end = after[c].col;
   for (const { parts } of after.slice(c)) {
-    for (const { kind, text, at, shows } of parts) {
-      const shown = shows.trimEnd().length;
-      if (text !== CENTER && (kind === 'ctrlA' || shown)) end = Math.max(end, at + shown);
-    }
+    for (const part of parts) end = Math.max(end, partSpan(part, part.at, values).end ?? end);
   }
   for (let col = cols - 1; col >= before[c].col + before[c].width; col--) {
     const char = cells[row * cols + col]?.char;

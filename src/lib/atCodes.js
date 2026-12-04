@@ -6,6 +6,8 @@ export const SCREEN = 80;
 // An @-code as a board reads one: a letter then up to 126 characters that are neither white space nor @, or a hot spot
 // (~text~cmd or `text`cmd) or a lightbar ([text]cmd), text and cmd at least one character each. @!x@ and a digit first
 // are not codes.
+// A board reads at most 128 characters as one code.
+export const MOST_AT_TEXT = 128;
 export const AT_TOKEN = /@(?:[A-Za-z][^\s@]{0,126}|~[^\s@~]+~[^\s@]+|`[^\s@`]+`[^\s@]+|\[[^\s@\]]+\][^\s@]+)@/g;
 
 // What prints nothing, written by hand from what the board does with each name (the design's lists). A name missing

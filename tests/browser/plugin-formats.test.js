@@ -38,13 +38,13 @@ const pipe = ({ read = {}, ...over } = {}) => ({
   read: { text: 'cp437', width: 0, starts: [0x7c], code, end: () => ({ note: 'Read with pipes.' }), ...read },
   ...over,
 });
-const formats = (over) => readScript({ default: { formats: [pipe(over)] } }, 3);
+const formats = (over, level = 3) => readScript({ default: { formats: [pipe(over)] } }, level);
 
 let pinia = null, mounted = null, host = null;
-const start = async (over) => {
+const start = async (over, level) => {
   const app = await createTestApp();
   ({ pinia } = app);
-  await onPlugin(formats(over), { pluginId: ID, pinia });
+  await onPlugin(formats(over, level), { pluginId: ID, pinia });
   return app;
 };
 const mount = () => {
@@ -84,17 +84,20 @@ test('a .pip file opens through the format, in its colors, and its note is said'
   await settle(project); // its render done here, so it can't make this Pinia the active one in the next test
 });
 
+// A level 4 measure is asked along an @-code's line: the @CENTER@ measures the rest of it, and the | in it.
 test.each([
-  ['answers 99', () => 99, t('plugins.errors.scriptShape', { field: 'code' })],
-  ['throws', () => { throw new Error('a pipe burst'); }, 'a pipe burst'],
-])("a code that %s is the plugin's failure: said, and kept on its row", async (_, code, message) => {
-  const { project, workspace } = await start({ read: { code } });
+  ['a code that answers 99', 3, { code: () => 99 }, 'a|1b', t('plugins.errors.scriptShape', { field: 'code' })],
+  ['a code that throws', 3, { code: () => { throw new Error('a pipe burst'); } }, 'a|1b', 'a pipe burst'],
+  ['a measure that throws', 4, { measure: () => { throw new Error('no ruler'); } }, '@CENTER@a|1b', 'no ruler'],
+  ['a measure that answers {}', 4, { measure: () => ({}) }, '@CENTER@a|1b', t('plugins.errors.scriptShape', { field: 'measure' })],
+])("%s is the plugin's failure: said, and kept on its row", async (_, level, read, text, message) => {
+  const { project, workspace } = await start({ read }, level);
   const words = t('plugins.errors.formatRead', { name: 'Pipes', file: 'boat.pip', message });
-  await workspace.askArt(new File(['a|1b'], 'boat.pip'));
+  await workspace.askArt(new File([text], 'boat.pip'));
   expect(workspace.artDrop).toBe(null);
   expect(toastMessage.value).toBe(words);
   expect(usePluginStore(pinia).problems[ID]).toBe(words);
-  await expect(project.openArtFile(new File(['a|1b'], 'boat.pip'))).rejects.toMatchObject({ userMessage: words });
+  await expect(project.openArtFile(new File([text], 'boat.pip'))).rejects.toMatchObject({ userMessage: words });
 });
 
 test.each([
