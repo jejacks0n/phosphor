@@ -1,7 +1,7 @@
 // Drawing together: a host and an artist, each a real page in one fake Room, joined by real WebRTC. Art never
 // passes through the server, so all of this is between the two pages; the room's socket only carries signals.
 import { readFile } from 'node:fs/promises';
-import { test, expect, tab, store, chars, editAt, typeAt, cellPoint, settled, saveAs, openApp, imageInput, otherBrowser, pickLayer, autosaved } from './support.js';
+import { test, expect, tab, store, chars, cells, editAt, typeAt, cellPoint, settled, saveAs, openApp, imageInput, otherBrowser, pickLayer, autosaved } from './support.js';
 import { fakeRoom, member, ROOM_ID, goLive, shown, chat, addressIs, selected, ARTIST, rowOf, invitation, mayDraw, fromMenu, invitedPage, artistPage, watcherPage, joinFromCard, followLink, here, say, hostAway, edits } from './social-support.js';
 
 test.use({ displayFont: 'jetbrains' }); // the view's scrolling and sizes here were measured in its cells
@@ -15,7 +15,6 @@ const unsaved = (page) => invitation(page).locator('p + p');
 const toast = (page) => page.locator('.app-toast');
 const notice = (page) => chat(page).locator('.drawing-notice');   // what the chat says of the drawing: the host changing, back to watching
 
-const shownCells = (page) => store(page, 'project', (p) => p.cells.map((c) => c.char + c.fg.hex + c.bg.hex).join());
 const pauseLayer = (page) => page.locator('.pause-layer');
 const undoButton = (page) => page.locator('.history-group button').first();
 const redoKey = 'ControlOrMeta+Shift+z', undoKey = 'ControlOrMeta+z';
@@ -170,7 +169,7 @@ test('drawing together, the art: each sees the other\'s stroke as it goes, an ar
       expect(await store(from, 'workspace', (w) => w.isPainting)).toBe(true);   // the press is still down
       await from.mouse.up();
     }
-    await expect(async () => expect(await shownCells(artist)).toBe(await shownCells(host))).toPass({ timeout: 10_000 });
+    await expect(async () => expect(await cells(artist)).toBe(await cells(host))).toPass({ timeout: 10_000 });
   });
   await test.step('a project saved by an artist opens as an ordinary project, with no names in it', async () => {
     await typeAt(host, 2, 2, 'h');
@@ -558,9 +557,9 @@ test('paused while the host is away: keys change nothing, the chat stays free, p
     await expect(waiting).toBeVisible();
     const c = await cellPoint(artist, 25, 5);
     await artist.mouse.move(c.x, c.y, { steps: 3 });   // moving on draws nothing
-    const drawn = await shownCells(artist);
+    const drawn = await cells(artist);
     await artist.mouse.up();
-    expect(await shownCells(artist)).toBe(drawn);
+    expect(await cells(artist)).toBe(drawn);
     expect(await store(artist, 'project', (p) => p._sharing.pending.size)).toBeGreaterThan(0);
 
     // Back on a new connection, what never reached the host goes, once.
@@ -569,7 +568,7 @@ test('paused while the host is away: keys change nothing, the chat stays free, p
     await expect(artist.locator('.waiting')).toHaveCount(0);
     await expect.poll(() => store(artist, 'project', (p) => p._sharing.pending.size), { timeout: 10_000 }).toBe(0);
     await expect.poll(() => store(host, 'project', (p) => p.hasPaint)).toBe(true);
-    await expect(async () => expect(await shownCells(artist)).toBe(await shownCells(host))).toPass({ timeout: 10_000 });
+    await expect(async () => expect(await cells(artist)).toBe(await cells(host))).toPass({ timeout: 10_000 });
 
     // And drawing goes on, numbered once.
     await artist.getByRole('button', { name: 'Edit Mode' }).click();
@@ -858,7 +857,7 @@ test('the host and an artist draw on different layers while both add and reorder
   await bothSame(host, artist, stackOf);
   await expect.poll(() => rowNames(host)).toContain('owl wing');
   await bothSame(host, artist, layerCells);
-  await bothSame(host, artist, shownCells);
+  await bothSame(host, artist, cells);
   for (const page of [host, artist]) {
     expect(await charsOn(page, 'owl wing')).toEqual(['2,2=o']);
     expect(await charsOn(page, 'Layer 1')).toEqual(['6,4=h']);
@@ -871,7 +870,7 @@ test('the host and an artist draw on different layers while both add and reorder
   await typeAt(artist, 3, 2, 'w');
   await bothSame(host, artist, stackOf);
   await bothSame(host, artist, layerCells);
-  await bothSame(host, artist, shownCells);
+  await bothSame(host, artist, cells);
   for (const page of [host, artist]) {
     expect(await charsOn(page, 'owl wing')).toEqual(['2,2=o', '3,2=w']);
     expect(await charsOn(page, 'Layer 1')).toEqual(['6,4=h']);
@@ -898,7 +897,7 @@ test('the host and an artist draw on different layers while both add and reorder
   await expect.poll(() => rowNames(host)).not.toContain('owl wing');
   await bothSame(host, artist, stackOf);
   await bothSame(host, artist, layerCells);
-  await bothSame(host, artist, shownCells);
+  await bothSame(host, artist, cells);
   expect((await rowNames(artist)).length).toBe(3);
 });
 

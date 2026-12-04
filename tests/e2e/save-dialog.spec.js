@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { test, expect } from './support.js';
-import { openApp, store, cellPoint, drag, editAt, settled, saveAs, imageInput, zeroState } from './support.js';
+import { openApp, store, cellPoint, drag, editAt, settled, saveAs, imageInput, zeroState, cells } from './support.js';
 
 const dialog = (page) => page.getByRole('dialog');
 const nameField = (page) => dialog(page).getByRole('textbox', { name: 'File name' });
@@ -50,7 +50,7 @@ test('the Save dialog: keys stay inside it, it closes without saving, a saved pr
     await editAt(page, 3, 3);
     await page.keyboard.insertText('saved 漢');
     await settled(page);
-    const before = await store(page, 'project', (p) => JSON.stringify(p.cells.map((c) => c.char + c.fg.hex + c.bg.hex)));
+    const before = await cells(page);
 
     const download = await saveAs(page, 'Save project (.pho)');
     expect(download.suggestedFilename()).toMatch(/^gradient-\d{8}-\d{6}\.pho$/);
@@ -63,7 +63,7 @@ test('the Save dialog: keys stay inside it, it closes without saving, a saved pr
     expect(await store(page, 'project', (p) => p.image)).toBe(null);
     await imageInput(page).setInputFiles({ name: 'gradient.pho', mimeType: 'image/png', buffer: await readFile(path) });
     await settled(page);
-    expect(await store(page, 'project', (p) => JSON.stringify(p.cells.map((c) => c.char + c.fg.hex + c.bg.hex)))).toBe(before);
+    expect(await cells(page)).toBe(before);
   });
 
   await test.step('Cmd+S opens it with the name ready to type over; a new name renames the download and the document', async () => {
