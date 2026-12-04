@@ -86,7 +86,7 @@ hash addresses instead, and the desktop app always has them. The end-to-end test
   read), and `desktop/lospec.js` for the desktop app. Its tests are `color-list.test.js`, `lospec.test.js` and
   `desktop-lospec.test.js` in `tests/unit`, `color-layer.test.js`, `colors-page.test.js`, `color-palettes-page.test.js`,
   `color-list.test.js`, `color-library-store.test.js` and `desktop-color-palettes-page.test.js` in `tests/browser`, and
-  `color-list.spec.js`, `color-keys.spec.js`, `color-palettes-phone.spec.js` and `colors.spec.js` in `tests/e2e`.
+  `color-list.spec.js` (Search Lospec and the phone's color layer too) and `color-keys.spec.js` in `tests/e2e`.
 - The SOCIAL tab: `src/social/` (the network and crypto modules: API calls, the lobby socket, keys
   and passes, Turnstile, names, the server's error words; for rooms `wire.js` (messages between
   browsers), `peer.js` (WebRTC), `hosting.js`, `watching.js`, `pending.js` (an artist's changes with no number yet), `thumbnail.js`
