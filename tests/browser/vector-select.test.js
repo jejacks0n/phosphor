@@ -210,10 +210,12 @@ test('a follower pressed off its middle and dragged a little moves a little, wit
   expect(project.shapes.get(a).along).toBe(0.0725);
 });
 
-test('an arrow key steps a follower along its path by 1% (Shift: 10%), held to its ends', async () => {
+test('an arrow key steps a follower along its path by 1% (Shift: 10%, Alt: 0.1%), held to its ends', async () => {
   const { project, ctx, a } = await onLine();
   vselect.keydown(ctx, new KeyboardEvent('keydown', { key: 'ArrowRight' }));
   expect(project.shapes.get(a).along).toBe(0.0725);
+  vselect.keydown(ctx, new KeyboardEvent('keydown', { key: 'ArrowRight', altKey: true }));
+  expect(project.shapes.get(a).along).toBe(0.0735);
   vselect.keydown(ctx, new KeyboardEvent('keydown', { key: 'ArrowLeft', shiftKey: true }));
   expect(project.shapes.get(a)).not.toHaveProperty('along'); // 0, the default
   expect(project.shapes.get(a).m).toEqual([1, 0, 0, 1, 0, 0]);
@@ -473,6 +475,13 @@ test('dragging a group moves only its record', async () => {
   vselect.keydown(ctx, new KeyboardEvent('keydown', { key: 'ArrowRight' }));
   expect(project.shapes.get(g).m.slice(4)).toEqual([4, 4]);
   for (const key of [a, b]) expect(project.shapes.get(key)).toBe(records.get(key));
+  // Alt: a tenth, each its own undo step, and ten of them a whole pixel, exactly.
+  vselect.keydown(ctx, new KeyboardEvent('keydown', { key: 'ArrowDown', altKey: true }));
+  expect(project.shapes.get(g).m.slice(4)).toEqual([4, 4.1]);
+  for (let i = 0; i < 10; i++) vselect.keydown(ctx, new KeyboardEvent('keydown', { key: 'ArrowLeft', altKey: true }));
+  expect(project.shapes.get(g).m.slice(4)).toEqual([3, 4.1]);
+  project.undo();
+  expect(project.shapes.get(g).m.slice(4)).toEqual([3.1, 4.1]);
 });
 
 test('a shape inside a moved group drags and nudges by what the pointer does', async () => {

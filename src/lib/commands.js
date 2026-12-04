@@ -463,7 +463,7 @@ export const COMMANDS = [
 
   fixed('vector.penEnd', 'vector', words('penEnd'), { shown: ['Enter', 'Esc'] }),
   fixed('vector.penBack', 'vector', words('penBack'), { keys: 'Backspace' }),
-  fixed('vector.nudge', 'vector', words('vectorNudge'), { shown: [ARROWS] }),
+  fixed('vector.nudge', 'vector', words('vectorNudge', () => ({ alt: shortcut('alt') })), { shown: [ARROWS] }),
   // The key is Vector select's own (vselect's keydown); the run is the button's and the right-click menu's.
   { ...fixed('vector.delete', 'vector', words('vectorDelete'), { keys: ['Delete', 'Backspace'] }),
     name: () => t('common.delete'), menuKey: isMac ? '⌫' : 'Delete',

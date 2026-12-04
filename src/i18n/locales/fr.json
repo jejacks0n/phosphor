@@ -1616,7 +1616,7 @@
       "penEnd": "Terminer la forme en courbe ouverte",
       "penBack": "Retirer le dernier point placé",
       "vshape": "Forme : faites glisser pour tracer un rectangle, une ellipse ou un polygone (maintenez Maj pour un carré ou un cercle)",
-      "vectorNudge": "Décaler les formes sélectionnées (maintenez Maj pour 10 pixels)",
+      "vectorNudge": "Décaler les formes sélectionnées (maintenez Maj pour 10 pixels, {alt} pour un dixième de pixel)",
       "vectorDelete": "Supprimer les formes sélectionnées",
       "vectorEsc": "Quitter la modification des points, puis désélectionner",
       "vectorGroup": "Grouper les formes sélectionnées",

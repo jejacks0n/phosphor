@@ -1616,7 +1616,7 @@
       "penEnd": "Finish shape as an open curve",
       "penBack": "Remove last placed point",
       "vshape": "Shape: drag to draw a rectangle, ellipse, or polygon (hold Shift for square or circle)",
-      "vectorNudge": "Nudge selected shapes (hold Shift for 10 pixels)",
+      "vectorNudge": "Nudge selected shapes (hold Shift for 10 pixels, {alt} for a tenth of one)",
       "vectorDelete": "Delete selected shapes",
       "vectorEsc": "Exit point editing, then deselect",
       "vectorGroup": "Group selected shapes",
