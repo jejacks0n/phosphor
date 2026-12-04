@@ -202,7 +202,7 @@ test('the Export dialog\'s animated ANSI formats: every character kept or listed
   await page.getByRole('toolbar', { name: 'Animation' }).getByRole('button', { name: 'Add frame' }).click();
   await page.getByRole('button', { name: /^Blank/ }).click();
 
-  await test.step('an animated .utf8ans keeps every character and warns above 80x25; an animated .ans lists a character on a frame not showing', async () => {
+  await test.step('an animated .utf8ans keeps every character, warns above 80x25, and lists nothing to replace; an animated .ans lists a character on a frame not showing', async () => {
     await editAt(page, 2, 2);
     await page.keyboard.insertText('漢');
     await settled(page);
@@ -210,6 +210,7 @@ test('the Export dialog\'s animated ANSI formats: every character kept or listed
     const { cols, rows } = await store(page, 'project', (p) => ({ cols: p.cols, rows: Math.ceil(p.rows / 2) }));
     const modal = await openExportModal(page, 'Animated UTF-8 ANS');
     await expect(modal.locator('p.note.warn', { hasText: `${cols}×${rows}` })).toBeVisible();
+    await expect(modal.getByRole('list', { name: 'Replacements' })).toHaveCount(0);
     const [download] = await Promise.all([page.waitForEvent('download'), modal.getByRole('button', { name: /^Export Animated UTF-8 ANS/ }).click()]);
     expect(download.suggestedFilename()).toMatch(/\.utf8ans$/);
     const bytes = new Uint8Array(await readFile(await download.path()));
