@@ -73,7 +73,7 @@ shows while your art is showing. With nothing open, or on SAUCE, it says "Layers
     when you hover over it.
   - Names are saved with the drawing. A rename isn't an undo step.
 - **On a Phone**: The side panel comes in over the art from the right. The unfold button at the right end of the tab bar opens it, as
-  does a swipe in from the art's right edge, and selecting a layer leaves it open, so you can select, rename or hide in one visit. The fold button, **Escape** or a touch on the
+  does a swipe in from the art's right edge, the panel following your finger, and selecting a layer leaves it open, so you can select, rename or hide in one visit. The fold button, **Escape** or a touch on the
   strip of art beside it shuts it, and draws nothing ([The Side Panel](social.md#the-side-panel)).
 - **In a Room**: A room starts from any stack, and everyone in it, the host and artists alike, changes the stack:
   **Add layer**, **Add vector layer**, **Duplicate**, **Delete**, **Move up**, **Move down**, dragging and renaming all

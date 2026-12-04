@@ -2,6 +2,7 @@
 // Its width in px: the narrowest and widest it drags to, where a double-click puts it, and an arrow key's step.
 export const SIDE_PANEL = { min: 240, max: 480, width: 280, step: 16 };
 const STRIP = 72;   // on a narrow screen, the art left showing beside it at the least (a tap there shuts it)
+const clamp = (px) => Math.round(Math.min(SIDE_PANEL.max, Math.max(SIDE_PANEL.min, px)));
 
 // Fold or open it (on a narrow screen, over the art or not). The button that did it goes with it (» there, « in
 // EditTabs), so focus follows to the one that's left.
@@ -16,10 +17,46 @@ export function useSidePanelShown(workspace) {
   const wide = useMediaQuery(desktopQuery);
   return { wide, shown: computed(() => (wide.value ? !workspace.sidePanelFolded : workspace.sidePanelOpen)) };
 }
+
+// A narrow screen's width for it.
+const overlayWidth = (workspace) => Math.min(clamp(workspace.sidePanelWidth), innerWidth - STRIP);
+
+// A swipe in from the art's right edge (EditWorkspace) pulls a narrow screen's panel out under the finger: pulled is how
+// much of it shows, in px, from the finger's first move till it has settled, never more than all of it. Let go, it
+// carries on as the finger was going, slowing as something with weight would, and settles open or shut: shut if the
+// finger stopped short of half of it, or was going back when it let go, however far it had come.
+export const pulled = ref(null);
+let settle = 0;   // the frame of that settle
+export function pullSidePanel(workspace, px) {
+  cancelAnimationFrame(settle);
+  pulled.value = Math.min(overlayWidth(workspace), Math.max(0, px));
+}
+// speed: the finger's, in px/ms, opening it positive. A spring stopping just short of overshoot (critically damped)
+// takes it from where it is, at that speed, to where it goes.
+const STIFF = 0.018;   // the spring's (per ms): about 400 ms to settle from still
+const AHEAD = 150;     // ms: where the finger's speed would carry it this long after, it's let go there
+export function releaseSidePanel(workspace, speed) {
+  if (pulled.value === null) return;
+  const all = overlayWidth(workspace), from = pulled.value;
+  const open = from + speed * AHEAD > all / 2, to = open ? all : 0;
+  const done = () => {
+    pulled.value = null;
+    if (open) toggleSidePanel(workspace, true);
+  };
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return done();
+  const start = performance.now(), gap = from - to;
+  const step = (now) => {
+    const t = now - start, off = (gap + (speed + STIFF * gap) * t) * Math.exp(-STIFF * t);
+    if (Math.abs(off) < 0.5 && t > 50) return done();
+    pulled.value = Math.min(all, Math.max(0, to + off));
+    settle = requestAnimationFrame(step);
+  };
+  settle = requestAnimationFrame(step);
+}
 </script>
 
 <script setup>
-import { computed, defineAsyncComponent, nextTick, useTemplateRef, watch } from 'vue';
+import { computed, defineAsyncComponent, nextTick, ref, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useMediaQuery, useSessionStorage } from '@vueuse/core';
 import { desktopQuery } from '@/social/config';
@@ -56,10 +93,17 @@ const workspace = useWorkspaceStore(), room = useRoomStore(), drawing = useDrawi
 const { t } = useI18n();
 const panel = useTemplateRef('panel');
 
-const clamp = (px) => Math.round(Math.min(SIDE_PANEL.max, Math.max(SIDE_PANEL.min, px)));
 const width = computed(() => clamp(workspace.sidePanelWidth));
 const tab = computed(() => workspace.sidePanelTab);
 const { wide, shown } = useSidePanelShown(workspace);
+// Out over the art: open, or pulled out by a swipe (pulled), the part not yet out off the screen's edge.
+const out = computed(() => shown.value || (!wide.value && pulled.value !== null));
+const outStyle = computed(() => {
+  if (!out.value) return null;
+  if (wide.value) return { width: `${width.value}px` };
+  const style = { width: `min(${width.value}px, calc(100vw - ${STRIP}px))` };
+  return pulled.value === null ? style : { ...style, transform: `translateX(calc(100% - ${pulled.value}px))`, transition: 'none' };
+});
 const chatShown = computed(() => room.inRoom && shown.value && tab.value === 'social');
 watch(wide, () => { workspace.sidePanelOpen = false; });   // narrowed again, it starts shut
 
@@ -146,8 +190,8 @@ function key(e) {
 </script>
 
 <template>
-  <div v-if="!wide && shown" class="scrim" @pointerdown.prevent="toggleSidePanel(workspace, false)" @touchstart.prevent></div>
-  <div ref="panel" class="side-panel" :class="{ folded: !shown, overlay: !wide }" :style="shown ? { width: wide ? `${width}px` : `min(${width}px, calc(100vw - ${STRIP}px))` } : null" @keydown.esc="shut">
+  <div v-if="!wide && out" class="scrim" @pointerdown.prevent="toggleSidePanel(workspace, false)" @touchstart.prevent></div>
+  <div ref="panel" class="side-panel" :class="{ folded: !out, overlay: !wide }" :style="outStyle" @keydown.esc="shut">
     <div
         v-if="shown && wide"
         class="grip" role="separator" aria-orientation="vertical" tabindex="0" :aria-label="t('sidePanel.resizeAria')"
