@@ -1,9 +1,8 @@
 // The toolbar's slots: drawing, selecting, moving around, then the cell tools (ANSI view only). A slot is a tool or a
 // group of them (tools/groups.js).
-import { test, expect, openApp, store, tab, settled } from './support.js';
+import { test, expect, openApp, store, tab, settled, tool } from './support.js';
 
 const row = (page) => page.locator('.tool-group > *').evaluateAll((els) => els.map((el) => el.dataset.slot ?? '|'));
-const tool = (page) => store(page, 'workspace', (w) => w.activeTool);
 
 // The slots are opened on ANSI, where the app opens, before PIXEL's row is read: the slots' step ends with a tool
 // chosen and nothing open, so the tab's switch is all that's left to do.
