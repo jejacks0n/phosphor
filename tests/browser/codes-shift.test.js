@@ -525,6 +525,7 @@ describe('laid-out rows', () => {
     const before = [project.editCells, project.codes];
     toastMessage.value = null;
     expect([project.typeAt(0, 1, 'x', INK, { mode: 'insert' }), project.editCells, project.codes, toastMessage.value]).toEqual([null, ...before, t('codes.cellTaken')]);
+    expect([project.typeAt(3, 1, 'x', INK, { mode: 'insert' }), project.editCells, project.codes]).toEqual([null, ...before]); // at its first cell too: it doesn't move for an artist
     expect(project.typeAt(8, 1, 'y', INK, { mode: 'insert' })).toBe(true); // after the code, nothing lands in it
     project.commitEdit();
     expect(text(project, 1).slice(0, 10)).toBe('ABC.....y.');

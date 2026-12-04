@@ -437,7 +437,28 @@ All three:
   a whole number of 160-column lines, the width BinaryText has without one; then a message says it had no SAUCE record
   and was read as BinaryText 160 columns wide (with iCE colors off). Any other `.bin` is refused: "*name* isn't
   a BinaryText file." A `.bin` that's really an XBin opens as one. Exporting one is under [Saving .bin](characters.md#saving-bin).
-- **Synchronet Ctrl-A Files**: These come with the official Synchronet plugin, installed from the Marketplace ([Plugins](plugins.md)); a `.msg` opened without it asks to install it from the Marketplace and opens once it is, and an `.asc` opens as plain text, its byte 1 a ☺. With it, a `.msg` is always read as a Synchronet Ctrl-A file, and an `.asc` is when it holds Ctrl-A codes. It's read as a caller sees it, in CP437 at 80 columns (or its SAUCE width). Colors, cursor moves and screen clears are kept as they draw. The other codes (pauses, delays, dates and times, access codes, hot spots, included files, the board's own colors and the rest) are kept too, each before the cell it came before, and hidden when the file opens: a note says how many, with a Show codes button. A `.msg` opens laid out as a board prints it: each @-code is a code too, hidden, at the cell it starts at, and takes the room its value takes, its cells blank in the colors there. With no value of its own, a word code like `@FileNoun@` takes its name's room (`File`), a code with a width (`@PROTNAME-L15@`) that width, cut before the screen's last column, and any other its typed length. Codes one after another with nothing between them, Ctrl-A's among them, are one code. `@POS:n@` pads to column *n* (nothing when the line is past it), `@FILL:x@` repeats *x* to the last column but one, `@CENTER@` centers the rest of its line on 80 columns, `@CRLF@` goes to the next line, `@CLEAR@` takes the line breaks after it, and after the file's start `@CLEAR@` and `@CLS@` clear the screen as Ctrl-A's clear does. A line longer than 80 columns only for its codes (one that would fit if every code with no width of its own printed nothing) stays one row, and the drawing is as wide as the widest; any other line wraps at 80. An `.asc` keeps its @-codes as text until Codes in lays them out (Text That Looks Like Codes, below). A screen clear takes the codes before it. Open as an image keeps none, and a file added to a drawing brings its cells alone, a `.msg`'s @-codes in both as the text they are; the note says how many were left out. A screen that animates on a board opens as its last frame, and the note says so; text behind an access code is shown. Synchronet 1.0, before it kept codes, leaves them out and says how many, its @-codes text. A mail program's `.msg` is refused: "*name* is a mail message, not a Synchronet file."
+- **Synchronet Ctrl-A Files**: These come with the official Synchronet plugin, installed from the Marketplace
+  ([Plugins](plugins.md)); a `.msg` opened without it asks to install it from the Marketplace and opens once it is, and
+  an `.asc` opens as plain text, its byte 1 a ☺. With it, a `.msg` is always read as a Synchronet Ctrl-A file, and an
+  `.asc` is when it holds Ctrl-A codes. It's read as a caller sees it, in CP437 at 80 columns (or its SAUCE width).
+  Colors, cursor moves and screen clears are kept as they draw. The other codes (pauses, delays, dates and times, access
+  codes, hot spots, included files, the board's own colors and the rest) are kept too, each before the cell it came
+  before, and hidden when the file opens: a note says how many, with a Show codes button. A `.msg` opens laid out as a
+  board prints it: each @-code is a code too, hidden, at the cell it starts at, and takes the room its value takes, its
+  cells blank in the colors there, where the ANSI tab shows what a caller sees ([Other Tools](#other-tools), Codes).
+  With no value of its own, a word code like `@FileNoun@` takes its name's room (`File`), a code with a width
+  (`@PROTNAME-L15@`) that width, cut before the screen's last column, and any other its typed length. Codes one after
+  another with nothing between them, Ctrl-A's among them, are one code. `@POS:n@` pads to column *n* (nothing when the
+  line is past it), `@FILL:x@` repeats *x* to the last column but one, `@CENTER@` centers the rest of its line on 80
+  columns, `@CRLF@` goes to the next line, `@CLEAR@` takes the line breaks after it, and after the file's start
+  `@CLEAR@` and `@CLS@` clear the screen as Ctrl-A's clear does. A line longer than 80 columns only for its codes (one
+  that would fit if every code with no width of its own printed nothing) stays one row, and the drawing is as wide as
+  the widest; any other line wraps at 80. An `.asc` keeps its @-codes as text until Codes in lays them out (Text That
+  Looks Like Codes, below). A screen clear takes the codes before it. Open as an image keeps none, and a file added to a
+  drawing brings its cells alone, a `.msg`'s @-codes in both as the text they are; the note says how many were left out.
+  A screen that animates on a board opens as its last frame, and the note says so; text behind an access code is shown.
+  Synchronet 1.0, before it kept codes, leaves them out and says how many, its @-codes text. A mail program's `.msg` is
+  refused: "*name* is a mail message, not a Synchronet file."
 - **Text That Looks Like Codes**: A file whose text has a board's codes in it (pipe colors like `|07`, `@`-codes like
   `@ALIAS@`, percent codes like `%UN`, Mystic's `|UN`, ENiGMA½'s `{userName}`) opens as it is: nothing in it is read as
   a code, and a note says some of its text looks like codes, with a **Review** button that opens **Codes in** ([Other
@@ -1352,101 +1373,111 @@ the cursor, as one undo step, without leaving Edit Mode.
   numbers, so moving the cursor doesn't change how it wraps. A long layer name is cut short; hover it for the whole
   name.
 - **Codes**: The status bar's **Codes** button is for a drawing's codes, the kinds it has (**Codes in**, below): the
-  codes a Synchronet Ctrl-A file keeps when the Synchronet plugin opens it, which a drawing can't hold as cells, codes
-  typed in the art like `@ALIAS@` or `%UN`, and pipe colors like `|07`. On a drawing with none it reads **Codes**, and a
-  click opens **Codes in** to choose which kinds of code the drawing has. Once it has codes it reads **Codes** and how
-  many it holds, and a click hides them or shows them again. **Hidden** is how a drawing opens, and it shows the art as
-  a caller sees it: each code typed in the art is drawn as spaces, on its own background. **Shown**, each code is a chip
-  holding its own text (`^A` standing for the Ctrl-A byte): a code typed in the art lies over its own cells, an @-code
-  laid out lies over the cells it takes (its text squeezed into them when it's longer, and shown whole while you point
-  at it), and any other code sits above the cell it comes before (below, on the top row). A chip for codes with no cell
-  of their own (a code's Ctrl-A codes beside its @-codes, or one like `@CLS@`, are one chip) stands on a pole at the
-  left edge of the cell it comes before (the one at the end of the screen on the last cell's right edge), and pointing
-  at the chip lights that cell. With **Pipe colors** on, each change of color is a chip too, holding its pipe code
-  (`|07`), on its pole above the cell it comes before, the pole a thin orange line, so the cell's character still reads.
-  A color chip is small: half a cell high, its text at half the size, in the lower half of the row above its cell (the
-  upper half of the row below, on the top row), so two rows' chips never meet. It's never wider than the room to the
-  next one on its row, its text squeezed to fit when they're close, and never narrower than a cell; pointing at it shows
-  it whole, at the art's size, kept inside the art at its right edge, and lights its cell. These follow the art: where a
-  cell still has the colors the file gave it, the file's own chip stands as the file had it, and where it's been painted
-  another color, the chip says the fewest codes that give that cell its colors (one is made where there was none), so an
-  undo brings the file's own back. Phosphor reads a pipe color's number as the text's color from `|00` to `|15`, the
-  background from `|16` to `|23` and a bright background from `|24` to `|31` (which blinks without iCE colors); a number
-  past 31 changes nothing, and a color carries on past the end of a line until the next code. A drawing remembers where
-  a file's first 2,000 color codes were; when it has more, a note says how many more are worked out from the art, their
-  chips being the fewest codes that give those cells their colors. A color chip can't be clicked, edited or dragged (a
-  click on it is the art's), and it isn't in the count. A color chip at the place of a kept code stands beside that
-  code's chip, touching it, at its size: after it, or before it where there's no room before the art's right edge (at
-  the art's left edge, under what's there, where neither end has room). The kept code's chip is as it is without pipe
-  colors, a click on the color beside it is the art's, and while the kept code is dragged the color chip stands at its
-  cell, small. A kept code's chip lies over every small color chip it reaches, as it lies over the art, their poles
-  still in their own cells; pointing at a kept code's chip brings it and the color beside it in front of the chips
-  around them, so one another lies over shows whole. Only the color chips over the cells in view are drawn, and where
-  more than 2,000 would be in view (a busy picture, or a big drawing zoomed out), none is drawn until you zoom in, and a
-  note says so. Click a chip to edit its text, the codes it holds in place of the code's others: **Enter** keeps it,
-  **Escape** leaves it as it was, and an empty one removes them. What you type is read as the code you mean: `P` alone
-  is `^AP`, and `^ap` is `^AP`. A text that isn't a code Phosphor can keep is refused, with a line saying what a code
-  looks like, and the box stays open; a code typed in the art, like `%UN` (or `@ALIAS@` while **@-codes** is off), is
-  refused here too, since it goes in the art, and so is a pipe color. A code that only a plugin keeps, with none on that
-  does (the Synchronet plugin off, missing or older), asks to install, update or turn on the one that does, and keeps it
-  once it's on. Clicking away keeps a good text. The box of an @-code a value fills, like `@FileNoun@` or `@ALIAS@` (not
-  `@POS:`, `@FILL:` or a hot spot), has a **Placeholder** too: the value to show in its place, kept for the code's name,
-  so every `@FileNoun@` shows it. Empty is none, and its greyed hint is what shows then; a code renamed in the box keeps
-  its new name's placeholder unless you change this one too. Its **(i)** says where it's kept: with the Phosphor project
-  and in exported images, never in a file a board reads, where an ANSI or text export keeps the code for the board to
-  fill in. The exports that are pictures show the placeholder: PNG, GIF, MP4, `.cast`, `.bin`, XBin and a `.pho`'s
-  picture and its terminal text. Synchronet Ctrl-A (the Synchronet plugin's), ANS, UTF-8 ANS, text and the animated ANS
-  keep the code. **Enter** in either field takes both as one undo step and **Escape** leaves both. A placeholder holds
-  up to 80 characters, with no `@` and no control characters; another is refused, the box saying so, as is one whose
-  move is refused (below), the box saying why. A
-  code laid out that takes more or less room than it did (its placeholder longer or shorter than the last, or its text
-  changed) moves the rest of its line, in every cells layer and the base, cells and paint, as one undo step: up to the
-  next `@POS:` on the line, which takes up the difference, or with none (or not enough room in it) the rest of the line;
-  a centered line centers again. That's refused, with nothing changed, when it would push a code, or anything that shows
+  codes a Synchronet file keeps when the Synchronet plugin opens it, which a drawing can't hold as cells (its Ctrl-A
+  codes, and @-codes like `@ALIAS@` laid out as a board prints them), codes typed in the art like `%UN`, and pipe colors
+  like `|07`. On a drawing with none it reads **Codes**, and a click opens **Codes in** to choose which kinds of code
+  the drawing has. Once it has codes it reads **Codes** and how many it holds, and a click hides them or shows them
+  again. **Hidden** is how a drawing opens, and it shows the art as a caller sees it: each code typed in the art is
+  drawn as spaces, on its own background, and each @-code laid out as what a board prints in its cells, in its first
+  cell's colors: its placeholder (below), or with none a word code's name (`File` for `@FileNoun@`), a code with a width
+  its name cut or padded to it (`PROTNAME` and seven spaces for `@PROTNAME-L15@`), `@POS:`'s spaces, `@FILL:`'s text
+  over and over, and any other code its own text. **Shown**, each code is a chip holding its own text (`^A` standing for
+  the Ctrl-A byte): a code typed in the art lies over its own cells, an @-code laid out lies over the cells it takes
+  (its text squeezed into them when it's longer, and shown whole while you point at it), and any other code sits above
+  the cell it comes before (below, on the top row). A chip for codes with no cell of their own (a code's Ctrl-A codes
+  beside its @-codes, or one like `@CLS@`, are one chip) stands on a pole at the left edge of the cell it comes before
+  (the one at the end of the screen on the last cell's right edge), and pointing at the chip lights that cell. With
+  **Pipe colors** on, each change of color is a chip too, holding its pipe code (`|07`), on its pole above the cell it
+  comes before, the pole a thin orange line, so the cell's character still reads. A color chip is small: half a cell
+  high, its text at half the size, in the lower half of the row above its cell (the upper half of the row below, on the
+  top row), so two rows' chips never meet. It's never wider than the room to the next one on its row, its text squeezed
+  to fit when they're close, and never narrower than a cell; pointing at it shows it whole, at the art's size, kept
+  inside the art at its right edge, and lights its cell. These follow the art: where a cell still has the colors the
+  file gave it, the file's own chip stands as the file had it, and where it's been painted another color, the chip says
+  the fewest codes that give that cell its colors (one is made where there was none), so an undo brings the file's own
+  back. Phosphor reads a pipe color's number as the text's color from `|00` to `|15`, the background from `|16` to `|23`
+  and a bright background from `|24` to `|31` (which blinks without iCE colors); a number past 31 changes nothing, and a
+  color carries on past the end of a line until the next code. A drawing remembers where a file's first 2,000 color
+  codes were; when it has more, a note says how many more are worked out from the art, their chips being the fewest
+  codes that give those cells their colors. A color chip can't be clicked, edited or dragged (a click on it is the
+  art's), and it isn't in the count. A color chip at the place of a kept code stands beside that code's chip, touching
+  it, at its size: after it, or before it where there's no room before the art's right edge (at the art's left edge,
+  under what's there, where neither end has room). The kept code's chip is as it is without pipe colors, a click on the
+  color beside it is the art's, and while the kept code is dragged the color chip stands at its cell, small. A kept
+  code's chip lies over every small color chip it reaches, as it lies over the art, their poles still in their own
+  cells; pointing at a kept code's chip brings it and the color beside it in front of the chips around them, so one
+  another lies over shows whole. Only the color chips over the cells in view are drawn, and where more than 2,000 would
+  be in view (a busy picture, or a big drawing zoomed out), none is drawn until you zoom in, and a note says so. Click a
+  chip to edit its text, the codes it holds in place of the code's others: **Enter** keeps it, **Escape** leaves it as
+  it was, and an empty one removes them. What you type is read as the code you mean: `P` alone is `^AP`, and `^ap` is
+  `^AP`. A text that isn't a code Phosphor can keep is refused, with a line saying what a code looks like, and the box
+  stays open; a code typed in the art, like `%UN` (or `@ALIAS@` while **@-codes** is off), is refused here too, since it
+  goes in the art, and so is a pipe color. A code that only a plugin keeps, with none on that does (the Synchronet
+  plugin off, missing or older), asks to install, update or turn on the one that does, and keeps it once it's on.
+  Clicking away keeps a good text. The box of an @-code a value fills, like `@FileNoun@` or `@ALIAS@` (not `@POS:`,
+  `@FILL:` or a hot spot), has a **Placeholder** too: the value to show in its place, kept for the code's name, so every
+  `@FileNoun@` shows it. Empty is none, and its greyed hint is what shows then; a code renamed in the box keeps its new
+  name's placeholder unless you change this one too. Its **(i)** says where it's kept: with the Phosphor project and in
+  exported images, never in a file a board reads, where an ANSI or text export keeps the code for the board to fill in.
+  The exports that are pictures show the placeholder (or with none what shows with codes hidden), whether the codes are
+  shown or not: PNG, GIF, MP4, `.cast`, `.bin`, XBin and a `.pho`'s picture and its terminal text. Synchronet Ctrl-A
+  (the Synchronet plugin's), ANS, UTF-8 ANS and text keep the code and leave its cells for the board to fill; the
+  animated ANS leaves it out, as it does every code, its cells blank. **Enter** in either field takes both as one undo
+  step and **Escape** leaves both. A placeholder holds up to 80 characters, with no `@` and no control characters;
+  another is refused, the box saying so, as is one whose move is refused (below), the box saying why. A code laid out
+  that takes more or less room than it did (its placeholder longer or shorter than the last, or its text changed) moves
+  the rest of its line, in every cells layer and the base, cells and paint, as one undo step: up to the next `@POS:` or
+  `@FILL:` on the line, which takes up the difference, or with none (or not enough room in it) the rest of the line; a
+  centered line centers again. That's refused, with nothing changed, when it would push a code, or anything that shows
   on a layer that moves (a hidden one too), past the drawing's right edge, in a drawing with frames, or on a line an
   [art layer](#art-layers) has anything on, since its cells can't move. A vector shape doesn't move, so it's never in
-  the way. Drag
-  a chip to move its code: it snaps from cell to cell as it goes, and the code moves as many columns and rows as the
-  chip did, so a sideways drag keeps its row and a chip brought back to where it began moves nothing (**Escape** while
-  dragging puts it back). Dropped over another chip, the two are one code, the moved one's after, unless together they
-  aren't one Phosphor can keep. A dragged code that takes room closes up its old line and opens its new one, as one
-  undo step, refused as a changed one is, and dropped in the cells another code takes, it goes back. **Add a code** (**Alt+K**, Option+K on a Mac) places a new one: at the cursor while you
-  type, or on the next cell you click (**Escape** calls it off), showing the drawing's codes. Its box takes a code of
-  any kind, and the command turns no kind of code on by itself: the code you keep turns its own kind on. With
-  **@-codes** on, an @-code like `@ALIAS@` is kept as a code at that cell and laid out from there, its chip over the
-  cells it takes. One whole code typed in the art, like `%UN`, `|PA` or `{userName}`, is typed into the art from that
-  cell, as Edit Mode types it, its kind turned on with it in the same undo step (inside an [art layer](#art-layers), the
-  typing and the kind are two steps), and so is an @-code while **@-codes** is off, turning nothing on; when the row has
-  no room for it from there, it says so and types nothing. A pipe color (`|07`) is
-  refused: a color is painted, and its chip follows. Anything else is read as a Ctrl-A code: its character (or its `^A`
-  form). Left empty, it adds nothing. A chip follows its cell, on the layer that holds the cell, when typing shifts its
-  row (Insert mode, **Backspace**, **Delete**), when a line or column is inserted or deleted, and through **Crop**, as
-  part of that edit's undo step; one pushed past a row's end goes to the start of the next row, and the one at the end
-  of the screen stays there. An @-code laid out, whose cells no layer holds, follows the text before it on the layer
-  in use as typing shifts the row or a column is put in or taken out, and moves with its line when a line is put in or
-  taken out (**Alt+↑** and **Alt+↓**) on a layer that has anything on that line. On a line laid out (with **@-codes**
-  on), typing's shift and a column put in or taken out (Edit Mode's **Alt+→** and **Alt+←**) stop at the next `@POS:`
-  with room, which takes up the difference, as a placeholder's change does; with none, or no room left in it, the rest
-  of the line moves. The `@POS:`, like any code laid out, goes with the text only when the layer in use has a cell
-  that moves, so typing on one layer over another's art leaves it where it is, with no gap. A code's cells are the
-  board's to fill: a character typed there is refused, with a note saying so, but for Insert and Partial typing at a
-  code's first cell (a `@POS:`'s first padding cell too), which puts the character in before the code and moves the
-  code along. Insert or Partial typing that would push a character into a code's cells (an artist's, whose codes are
-  the host's to move) is refused the same way, as is a **Backspace** or **Delete** that would take one of its cells or
-  pull a character into a code that stays where it is, or a column put in or taken out at a code's cell, or that would
-  land a character in one, on any line. A character a tool writes there (the Pencil's, Shade's, a fill's, a shape's,
-  Retouch's, a paste's, a wide one by its second column too) is a space in its colors. Paint stays paint, so the
-  code's value shows in its first cell's painted colors. A crop that takes columns off the left makes each `@POS:` pad
-  to as many columns fewer, so the art after it stays the cell after its padding. Each keystroke in Edit Mode on a
-  centered line (a character, **Backspace** or **Delete**, in any typing mode), at or after its `@CENTER@`, centers the
-  line again in every cells layer and the base, as a placeholder's change does, in the keystroke's undo step, and the
-  cursor moves with the text. Where that would be refused (in a drawing with frames, on a line an [art
-  layer](#art-layers) has anything on, with no room) or you're an artist in a room, the keystroke stands and the line
-  isn't centered again, with nothing said; the next keystroke that can, or a placeholder, centers it. The Pencil, a
-  paste and shapes don't center it. A chip doesn't follow a selection moved or pasted: drag it to where it belongs. A
-  code typed in the art is text, edited and moved as text is. Hiding changes what the ANSI tab draws and nothing else: not the
-  drawing's cells, an export or another tab. Showing and hiding is each person's own; in a room only the host turns
-  codes on and changes them, and an artist's click on an @-code's chip opens its box to read, saying so. The **Command List** has **Show or hide the drawing's codes**, **Choose which kinds of
+  the way. Drag a chip to move its code: it snaps from cell to cell as it goes, and a chip brought back to where it
+  began moves nothing (**Escape** while dragging puts it back). A code with no room of its own moves as many columns and
+  rows as the chip did, so a sideways drag keeps its row. A code laid out that takes room goes with all its chips to
+  where it's dropped, in front of the art there: its old line closes up and its new one opens for it, laid out from that
+  cell, as one undo step, refused as a changed one is, and dropped in the cells another code takes, it goes back.
+  Dropped over another chip, the two are one code, the moved one's after, unless together they aren't one Phosphor can
+  keep. **Add a code** (**Alt+K**, Option+K on a Mac) places a new one: at the cursor while you type, or on the next
+  cell you click (**Escape** calls it off), showing the drawing's codes. Its box takes a code of any kind, and the
+  command turns no kind of code on by itself: the code you keep turns its own kind on. With **@-codes** on, an @-code
+  like `@ALIAS@` is kept as a code at that cell and laid out from there, its chip over the cells it takes. One whole
+  code typed in the art, like `%UN`, `|PA` or `{userName}`, is typed into the art from that cell, as Edit Mode types it,
+  its kind turned on with it in the same undo step (inside an [art layer](#art-layers), the typing and the kind are two
+  steps), and so is an @-code while **@-codes** is off, turning nothing on; when the row has no room for it from there,
+  it says so and types nothing. A pipe color (`|07`) is refused: a color is painted, and its chip follows. Anything else
+  is read as a Ctrl-A code: its character (or its `^A` form). Left empty, it adds nothing. A chip follows its cell, on
+  the layer that holds the cell, when typing shifts its row (Insert mode, **Backspace**, **Delete**), when a line or
+  column is inserted or deleted, and through **Crop**, as part of that edit's undo step; one pushed past a row's end
+  goes to the start of the next row, and the one at the end of the screen stays there. An @-code laid out, whose cells
+  no layer holds, follows the text before it on the layer in use as typing shifts the row or a column is put in or taken
+  out, and moves with its line when a line is put in or taken out (**Alt+↑** and **Alt+↓**) on a layer that has anything
+  on that line. On a line laid out (with **@-codes** on), typing's shift and a column put in or taken out (Edit Mode's
+  **Alt+→** and **Alt+←**) stop at the next `@POS:` with room, which takes up the difference, as a placeholder's change
+  does; with none, or no room left in it, the rest of the line moves. The `@POS:`, like any code laid out, goes with the
+  text only when the layer in use has a cell that moves, so typing on one layer over another's art leaves it where it
+  is, with no gap. A code's cells are the board's to fill: a character typed there is refused, with a note saying so,
+  but for Insert and Partial typing at a code's first cell (codes one after another being one code, the first cell they
+  take; a `@POS:`'s first padding cell too), which puts the character in before the code and moves the code along. An
+  artist's codes are the host's and don't move for them, nor inside an [art layer](#art-layers), so typing there at a
+  code's first cell is refused too. Insert or Partial typing that would push a character into a code's cells (an
+  artist's, say) is refused the same way, as is a **Backspace** or **Delete** that would take one of its cells or pull a
+  character into a code that stays where it is, or a column put in or taken out at a code's cell, or that would land a
+  character in one, on any line. A character a tool writes there (the Pencil's, Shade's, a fill's, a shape's, Retouch's,
+  a paste's, a wide one by its second column too) is a space in its colors. Paint stays paint, so the code's value shows
+  in its first cell's painted colors. A crop that takes columns off the left makes each `@POS:` pad to as many columns
+  fewer, so the art after it stays the cell after its padding. Each keystroke in Edit Mode on a centered line (a
+  character, **Backspace** or **Delete**, in any typing mode), at or after its `@CENTER@`, centers the line again in
+  every cells layer and the base, as a placeholder's change does, in the keystroke's undo step, and the cursor moves
+  with the text. Where that would be refused (in a drawing with frames, on a line an [art layer](#art-layers) has
+  anything on, with no room) or you're an artist in a room, the keystroke stands and the line isn't centered again, with
+  nothing said; the next keystroke that can, or a placeholder, centers it. The Pencil, a paste and shapes don't center
+  it. A chip doesn't follow a selection moved or pasted: drag it to where it belongs. A code typed in the art is text,
+  edited and moved as text is, and so is an @-code typed with Edit Mode, **@-codes** on or off: a file keeps it as
+  typed, so a board prints it as a code and a `.msg` opened again lays it out, but in the drawing **Add a code** is how
+  one is laid out. Hiding changes what the ANSI tab draws and nothing else: not the drawing's cells, an export or
+  another tab. Showing and hiding is each person's own; in a room only the host turns codes on and changes them: an
+  artist's click on the chip over an @-code's cells opens its box to read, saying so, and for an artist a chip on its
+  pole neither opens nor moves. The **Command List** has **Show or hide the drawing's codes**, **Choose which kinds of
   codes the drawing has**, which opens **Codes in**, and **Turn off codes for this drawing**, which puts the drawing
   back as one with no codes and keeps what it held, so turning them on again brings them back. @-codes laid out stay on
   while a code holds one, and a message says so: their text comes back by opening the file again (with the file still
@@ -1470,10 +1501,9 @@ the cursor, as one undo step, without leaving Edit Mode.
   what changed. With no file held, unchecking **Pipe colors** only turns the color chips off and the colors stay
   painted, and it can't be checked while the art has text shaped like a pipe color (open the file again to read those as
   colors). **@-codes** with no file held, or one with no @-codes, can be checked while the art has no text shaped like
-  one, and unchecked
-  while no code holds one; otherwise its row is off (open the file again). On a blank
-  drawing on the CGA palette it can be checked, and each change of color painted is a chip. **Pipe colors** needs the
-  CGA color palette. In a room only the host changes them.
+  one, and unchecked while no code holds one; otherwise its row is off (open the file again). On a blank drawing on the
+  CGA palette it can be checked, and each change of color painted is a chip. **Pipe colors** needs the CGA color
+  palette. In a room only the host changes them.
 - **Zoom** (**Z**): The ANSI view zooms from 25% of its cells' size to 800% (100% is the font at its size), with
   Ctrl+wheel (a trackpad pinch), a pinch on a touch screen, or the Zoom tool. With the Zoom tool, a click (a tap) zooms
   in one step around the point clicked and **Alt**-click (**Option**-click on a Mac) zooms out one, the steps being the

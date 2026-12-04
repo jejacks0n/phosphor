@@ -315,8 +315,9 @@ long file (time the reload), and press Back from a fresh start screen.
   red word, a cursor-right, a delay and an @-code), opened as `screen.msg` and again as `screen.asc`, first on a fresh
   Phosphor without the Synchronet plugin, where opening `screen.msg` asks to install it and he takes **Install and
   open**, then `screen.asc` with it on; he checks the colors, the gap, and the note's count of two codes (its delay and
-  its @-code) with a Show codes button, and as `screen.asc` one code (its delay) with Review beside Show codes. He opens
-  it as an image too and reads that its one code was left out, its @-code text in the picture.
+  its @-code) with a Show codes button, and as `screen.asc` one code (its delay) with Review beside Show codes; there he
+  presses Review, checks @-codes in Codes in and presses Read. He opens it as an image too and reads that its one code
+  was left out, its @-code text in the picture.
 - Expects: the .asc and the .txt each open at their widest line, read as UTF-8 when they look like it and CP437
   otherwise; box characters show as they should. A pack file with text shaped like a board's code (a `|` and two
   digits, a `%` and two capitals) opens as it is, with a note that some of its text looks like codes and a Review
@@ -324,7 +325,8 @@ long file (time the reload), and press Back from a fresh start screen.
   description and that it's Phosphor's own; Not now leaves nothing installed) and `screen.asc` opens as plain text, its
   byte 1 a ☺. With it, the Ctrl-A file opens 80 columns wide in CP437 both times, as a board's caller sees it. As
   `screen.msg` its @-code is laid out as a board prints it, taking the room its value takes, the text after it moved
-  along; as `screen.asc` it's text, and Review's Codes in lists it under @-codes, unchecked.
+  along; as `screen.asc` it's text, and Review's Codes in lists it under @-codes, unchecked. Checked and Read, the
+  file opens again with its @-code laid out as `screen.msg`'s is, with nothing to undo.
 - Probes: `out-of-order`: drop one on an open drawing and pick Add to this drawing.
 - Rated: yes, wants Cmd+O
 
@@ -424,11 +426,11 @@ long file (time the reload), and press Back from a fresh start screen.
 - Rated: yes, wants Cmd+K, then `kinds` and Enter
 
 ### 25d. Type on a menu's laid-out lines
-- Does: writes `menu.msg` in the snippet, a line `P @FileNoun@ scan@POS:20@|` and a line `@CENTER@Main Menu`, and
-  opens it. With Edit Mode on the base in Insert mode, types a letter before `scan`, then **Backspace**, then
-  **Alt+→** and **Alt+←** there, and again with the cursor after `P`, then **Alt+↑** and **Alt+↓** with the cursor on
-  that line; types a letter on `@FileNoun@`'s second cell and presses **Backspace** right after its cells, then types
-  a letter at its first cell and undoes it; paints across them with the Brush and shows and hides the codes; puts the
+- Does: writes `menu.msg` in the snippet, a line `P @FileNoun@ scan@POS:20@|` and a line `@CENTER@Main Menu`, and opens
+  it. With Edit Mode on the base in Insert mode, types a letter before `scan`, then **Backspace**, then **Alt+→** and
+  **Alt+←** there, and again with the cursor after `P`, then **Alt+↑** and **Alt+↓** with the cursor on that
+  line; types a letter on `@FileNoun@`'s second cell and presses **Backspace** right after its cells, then types a
+  letter at its first cell and undoes it; paints across them with the Brush and shows and hides the codes; puts the
   cursor after `Menu` and types `!s`, then **Backspace** twice; undoes the run.
 - Expects: the letter pushes `scan` right but `|` stays at column 20 (the `@POS:`'s padding takes it up), and
   **Backspace** puts it back; the column steps do the same, and after `P` they carry `@FileNoun@`'s chip and the text
@@ -440,6 +442,30 @@ long file (time the reload), and press Back from a fresh start screen.
   back; undo takes the typing back, the line where it began.
 - Probes: `undo-redo`: redo the run and check the line and cursor come back as typed; `scope`: add a frame first and
   check `!s` is typed with the line left where it was and nothing said.
+- Rated: yes, wants Cmd+O
+
+### 25e. Give a menu's codes placeholders
+- Does: writes `menu.msg` in the snippet in a stock menu's shape, CP437 with each line ending CR LF: a first line
+  `@TRUNCATE@@HOT@@CLEAR@`, a title line `@CENTER@Main Menu`, a box 40 columns wide (`┌`, `─` and `┐` on top) with
+  three rows `│ [F] @FileNoun@ list@POS:40@│`, `│ [P] Protocol: @PROTNAME-L15@@POS:40@│` and
+  `│ [Q] @Quit@@POS:40@│`, and its bottom. Opens it with Edit artwork and looks at it with the codes hidden, then
+  presses Show codes and points at `@FileNoun@`'s chip, then clicks it, reads its box and points at the (i); types
+  `Files` in the Placeholder and presses Enter, and hides the codes again; undoes and redoes. Exports PNG, saves the
+  project as a `.pho`, and exports Synchronet Ctrl-A as `.msg`; opens the `.msg`, then the `.pho`.
+- Expects: the menu opens laid out as the board prints it: the first line takes no row (its codes and the title's
+  `@CENTER@` are one chip on a pole at the title's first letter), `Main Menu` is centered on 80 columns, and the box's
+  right border is in column 40 on every row. Hidden, the codes read as a caller sees them: `File`, `Quit`, and
+  `PROTNAME` padded with spaces to 15 cells. Shown, each is a chip over its cells, `@FileNoun@`'s text squeezed into its
+  four and whole while he points at it, and the art doesn't move. The box has the Code `@FileNoun@` and an empty
+  Placeholder with `File` greyed in it, and the (i) says it's saved with the Phosphor project and shown in exported
+  images, ANSI and text exports keeping the code for the board to fill in. Enter closes the box and the focus goes back
+  to the art; hidden, the row reads `Files list`, `list` one column right of where it was, and the border still in
+  column 40 (the `@POS:`'s padding takes up the difference); one undo puts `File` back and `list` with it, and redo
+  takes it again. The PNG shows `Files`. The Ctrl-A file holds `@FileNoun@` and not `Files`, and opens laid out as the
+  menu first did, `File` showing (a placeholder is never in a file a board reads); the `.pho` opens with `Files`.
+- Probes: `back-out`: type a placeholder and press Escape, and check nothing changed; `extremes`: a placeholder of 30
+  characters moves the border on its row right (the `@POS:` has no room left for it), one of 80 is refused in the box
+  with the line it's on and nothing changed, and one with an `@` is refused, the box saying what a placeholder holds.
 - Rated: yes, wants Cmd+O
 
 ### 26. Files over the limits are refused

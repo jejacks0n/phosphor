@@ -27,7 +27,7 @@ under Unreleased.
   pipe color is refused, since a color is painted. A code follows its cell when typing shifts the row, when a line or
   column is inserted or deleted, and through Crop, on the layer that holds the cell; it doesn't follow a selection moved
   or pasted, and is dragged to where it belongs. The Command List has showing and hiding, Add a code, and a command that
-  turns codes off for the drawing.
+  turns codes off for the drawing, which leaves @-codes on while a code holds one, and says so.
 - A file whose text looks like a board's codes (pipe colors like `|07`, @-codes, percent codes, Mystic's or ENiGMA½'s)
   opens as it is, its codes left as text, and a note says so with a Review button. A Synchronet file's note carries
   Review too when its text holds codes of another kind. A file too big to open only for the room its pipe colors take as
@@ -36,10 +36,13 @@ under Unreleased.
 - Codes in, a dialog, lists every kind of code (Synchronet Ctrl-A, pipe colors, @-codes, percent codes, Mystic's and
   ENiGMA½'s) with how many the drawing has and a few of them, and Read turns on the kinds checked, the rest staying
   text, as one undo step. Review opens it, as do the Codes button on a drawing with none and a new command, Choose which
-  kinds of codes the drawing has. Checking or unchecking pipe colors, or Synchronet Ctrl-A for an `.asc` the Synchronet
-  plugin took for one, reads the file again when it was last read the other way, and opens it the way it was opened,
-  asking first over unsaved changes; a row that didn't change keeps how the file was read. With the file no longer
-  held, unchecking pipe colors leaves the colors painted. Pipe colors need the CGA color palette.
+  kinds of codes the drawing has. Checking or unchecking pipe colors, @-codes, or Synchronet Ctrl-A for an `.asc` the
+  Synchronet plugin took for one, reads the file again when it was last read the other way, and opens it the way it was
+  opened, asking first over unsaved changes; a row that didn't change keeps how the file was read. An `.asc`, `.ans` or
+  `.txt` keeps its @-codes as text, and checking @-codes reads it again with them laid out, as a `.msg` opens;
+  unchecking reads them as text again. With no file to read them again (none held, or one with none), @-codes can be
+  turned on while the art has none typed as text and off while no code holds one. With the file no longer held,
+  unchecking pipe colors leaves the colors painted. Pipe colors need the CGA color palette.
 - With pipe colors on, the codes shown include a chip for each change of color, holding its pipe code (`|07`) on a thin
   pole above the cell it comes before. A color chip is small, half a cell high just above its cell, its text squeezed to
   fit when the next one is close, and pointing at it shows it whole. At a kept code's place it stands beside that code's
@@ -72,41 +75,31 @@ under Unreleased.
 - A plugin can give its words in more than one language: its name, description and preview, its themes' names, and the
   names, options and choices of what its script adds. Phosphor shows the words for the language it's shown in, else
   the plugin's first, and changes them when the language changes; the Marketplace sorts by the name shown.
-- With the Synchronet plugin, a Synchronet menu (`.msg`) opens laid out as the board prints it: each @-code takes the
-  room its value takes, `@POS:` pads to its column, `@CENTER@` centers, and word codes like `@FileNoun@` start from
-  their own name.
-- With the Synchronet plugin, a file exported as Synchronet Ctrl-A writes each code where it was and leaves its room
-  for the board to fill; placeholders are never written. A row of a drawing wider than 80 columns ends at its last
-  character, and a code at the end of the screen goes after the last row's line break.
-- A placeholder longer or shorter than the last, or a code's text that changes its room, moves the rest of its line up
-  to the next `@POS:`, which takes up the difference, in every layer and the base, as one undo step; a centered line
-  centers again. Moving a code closes up its old line and opens its new one. It's refused, with nothing changed, when
-  a code, or art on a layer that moves (a hidden one too), would be pushed past the drawing's right edge, in a drawing
-  with frames, or on a line an art layer has art on.
-- A code's box has a Placeholder: the value to show in its place, saved with the project and in exported images,
-  never in a file a board reads.
+- With the Synchronet plugin, a Synchronet menu (`.msg`) opens laid out as a board prints it: each @-code takes the room
+  its value takes, `@POS:` pads to its column, `@FILL:` repeats its text to the line's end, `@CENTER@` centers its line,
+  and a word code like `@FileNoun@` starts from its own name (`File`). With codes hidden, the ANSI view shows each one
+  as a caller sees it, and shown, each is a chip over its cells. A code's box has a Placeholder, the value to show in
+  its place for every code of that name, saved with the project. A placeholder longer or shorter than the last, or a
+  code's text that changes its room, moves the rest of its line up to the next `@POS:` or `@FILL:`, which takes up the
+  difference, in every layer and the base, as one undo step, and a centered line centers again; dragging a code closes
+  up its old line and opens its new one. That's refused, with nothing changed, when a code, or art on a layer that moves
+  (a hidden one too), would be pushed past the drawing's right edge, in a drawing with frames, or on a line an art layer
+  has art on. On a line laid out, typing (Insert mode, **Backspace**, **Delete**) and Edit Mode's column steps stop at
+  the next `@POS:` too, which takes up the difference, and an @-code moves with the text typed, taken out or stepped
+  along before it, and with its line when a line is put in or taken out above it. A code's cells take colors, not
+  characters: typing there (but for Insert or Partial typing at a code's first cell, which goes in before it), or a
+  **Backspace**, **Delete** or column step that would take one of them or pull a character into a code that stays, is
+  refused with a note, and a character a tool writes there is a space in its colors. A crop from the left keeps each
+  `@POS:` where its art is, and typing on a centered line centers it again, the cursor moving with the text. PNG, GIF,
+  MP4, `.cast`, `.bin` and XBin exports, and a `.pho`'s picture and its terminal text, show the placeholders; a file a
+  board reads (Synchronet Ctrl-A, and an `.ans`, `.utf8ans` or `.txt` while @-codes are on) writes each code where it
+  was and leaves its room for the board to fill, never a placeholder, and the Export dialog counts only the codes a
+  format leaves out. Exported as Synchronet Ctrl-A, a row of a drawing wider than 80 columns ends at its last character,
+  and a code at the end of the screen goes after the last row's line break. Open as an image and Add to this drawing
+  bring a `.msg`'s @-codes as text.
 
 ### Changed
 
-- With codes hidden, each @-code of a Synchronet menu shows its placeholder or starting value in the ANSI view, as a
-  caller sees it, and shown, its cells are blank under the code's chip. PNG, GIF, MP4, `.cast`, `.bin` and XBin
-  exports, and a `.pho`'s picture and its terminal text, show them too; the files a board reads keep the code.
-- @-codes are no longer found in a drawing's text as chips; Codes in reads them as a board prints them (more in the
-  next entries).
-- An `.asc`, `.ans` or `.txt` keeps its @-codes as text, and checking @-codes in Codes in reads the file again with them
-  laid out, as a `.msg` opens; unchecking reads them as text again. With no file to read them again (none held, or one
-  with none), @-codes can be turned on while the art has none typed as text and off while no code holds one, and Turn
-  off codes leaves them on while a code holds one, and says so. Open as an image and Add to this drawing bring a
-  `.msg`'s @-codes as text. An `.ans`, `.utf8ans` or `.txt` exported with @-codes on writes them where a board lays them
-  out, as the Synchronet plugin's Synchronet Ctrl-A export does, and the Export dialog counts only the codes it leaves
-  out. Codes in's Synchronet Ctrl-A row counts Ctrl-A codes alone.
-- On a line with codes laid out, typing (Insert mode, **Backspace**, **Delete**) and Edit Mode's column steps stop at
-  the next `@POS:`, which takes up the difference, as a placeholder does, and an @-code moves with the text typed, taken
-  out or stepped along before it, and with its line when a line is put in or taken out above it. A code's cells take
-  colors, not characters: typing there (but for Insert typing at a code's first cell, which goes in before it), or a
-  **Backspace**, **Delete** or column step that would take one of them or pull a character into a code that stays, is
-  refused with a note, and a character a tool writes there is a space in its colors. A crop from the left keeps each
-  `@POS:` where its art is, and typing on a centered line centers it again, the cursor moving with the text.
 - The Export dialog fits a small window: its list of formats scrolls on its own, and so does what the picked format
   says when that's long, while the title, the file's name and the buttons stay in view. On a phone the list keeps to
   the top part of the screen and scrolls there.

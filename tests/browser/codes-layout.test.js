@@ -194,7 +194,7 @@ test('refused with frames', async () => {
   expect([baseRow(project), project.codes, project.codeValues]).toEqual(before);
 });
 
-test('refused over an art layer\'s ink, and inside an art layer a change that moves nothing is still a step', async () => {
+test('refused over an art layer\'s ink, and inside an art layer a change that moves nothing is still a step, and typing at a code\'s first cell is refused', async () => {
   const { project, workspace } = await menu('P @FileNoun@ scan');
   project.addLayer('vector', 'edit');
   project.typeAt(30, 0, 'H', INK);
@@ -206,6 +206,8 @@ test('refused over an art layer\'s ink, and inside an art layer a change that mo
   expect(project.setCodeAndValues(2, 0, '@FileNoun@', { FileNoun: 'Files' })).toBe('art');
   expect([baseRow(project), project.codes, project.codeValues]).toEqual(before);
   expect(project.enterArt(key)).toBe(true);
+  const inside = [new Map(project.editCells), project.codes];
+  expect([project.typeAt(2, 0, 'x', INK, { mode: 'insert' }), project.editCells, project.codes]).toEqual([null, ...inside]); // the records don't move in here (R19)
   expect(project.setCode(10, 0, '^A,')).toBe(true);
   expect(project.codes['10,0']).toEqual({ text: '^A,' });
   project.undo();
