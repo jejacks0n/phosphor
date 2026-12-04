@@ -430,12 +430,20 @@ div.viewport {
     left: 0;
     border: 0;
     border-radius: 0;
-    transition: transform 0.2s ease;
+    transform-origin: left center;
+    transition: transform 0.2s ease, border-radius 0.2s ease, box-shadow 0.2s ease;
     box-shadow: 0 4px 12px color-mix(in srgb, var(--shadow) 40%, transparent);
   }
 
+  /* The settings drawer open: the workspace shifts over and shrinks a little, a card with the screen's own corners. No
+     browser says how round a screen's corners are, so --screen-radius is a guess (a recent iPhone's); the shrink would
+     shrink it too, so it's set that much larger. */
   section.edit-workspace.settings-open {
-    transform: translateX(260px);
+    --shrink: 0.9;
+    --screen-radius: 48px;
+    transform: translateX(260px) scale(var(--shrink));
+    border-radius: calc(var(--screen-radius) / var(--shrink));
+    box-shadow: 0 0 40px color-mix(in srgb, var(--shadow) 50%, transparent);
   }
 }
 
