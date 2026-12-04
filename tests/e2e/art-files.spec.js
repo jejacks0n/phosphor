@@ -1,7 +1,7 @@
 // Dropping an art file or a picture on an open drawing: adding it there, or opening it instead. (Opening one from the
 // start screen is in opening.spec.js.)
 import { test, expect } from './support.js';
-import { chars, store, tab, settled, openApp, cellPoint, fixture } from './support.js';
+import { chars, store, tab, settled, openApp, cellPoint, fixture, frames } from './support.js';
 import { Sauce } from '../../src/lib/Sauce.js';
 import { readFile } from 'node:fs/promises';
 
@@ -22,8 +22,6 @@ async function dropOn(page, selector, bytes, name, at = null, type = '') {
     }
   }, [selector, bytes, name, at, type]);
 }
-
-const frames = (page) => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
 
 // Files dropped on one drawing. The .ans added where it's dropped is undone, so the next drop's cells start clean; the
 // one added on the SAUCE tab stays, leaving unsaved work for the picture's Open as new project to warn of; others
