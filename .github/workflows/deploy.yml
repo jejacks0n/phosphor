@@ -132,7 +132,7 @@ jobs:
           name: desktop-e2e-results
           path: |
             playwright-report/
-            test-results/
+            test-results-desktop/
           if-no-files-found: ignore
 
   # Builds and publishes in one job (no artifact between them): next.phosphor.work (the Pages project's next branch) on

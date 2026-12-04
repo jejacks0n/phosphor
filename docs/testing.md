@@ -223,7 +223,7 @@ npm run test:browser -- -t "last column"   # by test name
 ```
 
 Failed browser tests leave a screenshot under `.vitest/attachments/`; failed end-to-end tests leave a
-trace under `test-results/` (`npx playwright show-trace <path>`).
+trace under `test-results/`, or `test-results-desktop/` for the desktop app's (`npx playwright show-trace <path>`).
 
 ## Coverage
 
