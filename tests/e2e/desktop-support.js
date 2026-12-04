@@ -160,7 +160,29 @@ export const openFromSystem = (app, files) => app.evaluate(({ app }, { files, cw
 // A page's window in the main process: its webContents id, its title, focusing and closing it.
 export const windowId = (app, page) => app.browserWindow(page).then((win) => win.evaluate((w) => w.webContents.id));
 export const windowTitle = (app, page) => app.browserWindow(page).then((win) => win.evaluate((w) => w.getTitle()));
-export const focusWindow = (app, page) => app.browserWindow(page).then((win) => win.evaluate((w) => w.focus()));
+// Focus as the app sees it: a window's own focus events drive the menu and where a file opens, and the system sends them
+// only to the app in front. On a Mac in use, an app launched in the background never comes to the front, and none of
+// its windows gets focus. So a window is focused as the system would, with its focus event sent when the system holds
+// it back; and the focused window is the one the system says, or else the one the app last asked to come forward.
+const watchFocus = (app) => app.evaluate(({ BrowserWindow }) => {
+  if ('asked' in globalThis) return;
+  globalThis.asked = null;
+  const focus = BrowserWindow.prototype.focus;
+  BrowserWindow.prototype.focus = function (...args) {
+    globalThis.asked = this.webContents.id;
+    return focus.apply(this, args);
+  };
+});
+export const focusWindow = async (app, page) => {
+  await watchFocus(app);
+  await (await app.browserWindow(page)).evaluate((w) => {
+    w.focus();
+    if (!w.isFocused()) w.emit('focus');
+  });
+};
+export const focusedId = async (app) => {
+  await watchFocus(app);
+  return app.evaluate(({ BrowserWindow }) => BrowserWindow.getFocusedWindow()?.webContents.id ?? globalThis.asked);
+};
 // Closed as its close button closes it (the window's close event, which can ask first).
 export const closeWindow = (app, page) => app.browserWindow(page).then((win) => win.evaluate((w) => w.close()));
-export const focusedId = (app) => app.evaluate(({ BrowserWindow }) => BrowserWindow.getFocusedWindow()?.webContents.id ?? null);
