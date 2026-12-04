@@ -47,7 +47,7 @@ under Unreleased.
 
 ### Changed
 
-- On a phone, opening the settings (☰) shrinks the art a little as it slides aside, into a card with rounded corners.
+- On a phone, opening the settings (☰) shrinks the art a little as it slides aside, into a card with rounded corners, tilted toward you on its right.
 - The Export dialog fits a small window: its list of formats scrolls on its own, and so does what the picked format
   says when that's long, while the title, the file's name and the buttons stay in view. On a phone the list keeps to
   the top part of the screen and scrolls there.
