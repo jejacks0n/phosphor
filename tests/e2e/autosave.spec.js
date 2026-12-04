@@ -1,4 +1,4 @@
-import { test, expect, openApp, editAt, saveAs, settled, store, chars, imageInput, zeroState, tab, cellPoint, drag, fixture } from './support.js';
+import { test, expect, openApp, editAt, saveAs, settled, store, chars, imageInput, zeroState, tab, cellPoint, drag, fixture, autosaveRecord } from './support.js';
 
 // Whether leaving would ask right now: beforeunload's answer, without leaving.
 const leavingAsks = (page) => page.evaluate(() => {
@@ -18,30 +18,14 @@ const written = (page) => page.evaluate(() => new Promise((resolve, reject) => {
   };
 }));
 
-// The record of the document open in this page, without its bytes; null until it's written.
-async function record(page) {
-  const id = await store(page, 'project', (p) => p.documentId);
-  return page.evaluate((id) => new Promise((resolve, reject) => {
-    const open = indexedDB.open('phosphor-autosave', 1);
-    open.onerror = () => reject(open.error);
-    open.onsuccess = () => {
-      const db = open.result;
-      const get = db.transaction('documents').objectStore('documents').get(id);
-      get.onsuccess = () => {
-        db.close();
-        resolve(get.result ? { ...get.result, rest: null } : null);
-      };
-    };
-  }), id);
-}
 
 // Types at a cell in a document that has had its opening write, and waits for the text to be written.
 async function typeAndWrite(page, col, row, text) {
-  await expect.poll(() => record(page)).not.toBe(null);
-  const { editedAt } = await record(page);
+  await expect.poll(() => autosaveRecord(page)).not.toBe(null);
+  const { editedAt } = await autosaveRecord(page);
   await editAt(page, col, row);
   await page.keyboard.insertText(text);
-  await expect.poll(async () => (await record(page)).editedAt).not.toBe(editedAt);
+  await expect.poll(async () => (await autosaveRecord(page)).editedAt).not.toBe(editedAt);
 }
 
 // A restored document's page, ready to read.
@@ -102,7 +86,7 @@ test('a reload brings back the work written, and a stroke right after a save, un
 
   await test.step('a stroke right after a save comes back from a reload, unsaved, even one that comes before its write was due', async () => {
     await saveAs(page, 'Save project (.pho)');
-    await expect.poll(async () => (await record(page))?.savedToFile).toBe(true);
+    await expect.poll(async () => (await autosaveRecord(page))?.savedToFile).toBe(true);
     await page.getByRole('button', { name: 'Brush' }).click();
     await drag(page, await cellPoint(page, 4, 5, 0), await cellPoint(page, 14, 5, 0));
 
@@ -220,11 +204,11 @@ async function versionCount(page) {
 
 // Types more at a cell of a document already in Edit Mode, and waits for it to be written.
 async function typeMore(page, col, row, text) {
-  const { editedAt } = await record(page);
+  const { editedAt } = await autosaveRecord(page);
   const at = await cellPoint(page, col, row);
   await page.mouse.click(at.x, at.y);
   await page.keyboard.insertText(text);
-  await expect.poll(async () => (await record(page)).editedAt).not.toBe(editedAt);
+  await expect.poll(async () => (await autosaveRecord(page)).editedAt).not.toBe(editedAt);
 }
 
 // A picture opened, with its state as opened kept (As opened) and a version at the first edit, and a second one

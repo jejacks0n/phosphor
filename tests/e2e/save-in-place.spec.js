@@ -2,7 +2,7 @@
 // browser's own pickers, so they're stand-ins giving files in the origin's private file system, and the permission
 // the browser asks for before writing is answered here (and counted): not yet given on each page, as after a reload.
 import { readFileSync } from 'node:fs';
-import { test, expect, fixture, store, settled, editAt, zeroState } from './support.js';
+import { test, expect, fixture, store, settled, editAt, zeroState, autosaveRecord } from './support.js';
 
 const PROJECT = readFileSync(fixture('projects/charmode.phosphor')).toString('base64');
 
@@ -20,18 +20,7 @@ test.beforeEach(async ({ page }) => {
 
 const asked = (page) => page.evaluate(() => window.asked);
 // The name autosave has kept for the open drawing (its record's filename), or null before its first write.
-const keptName = async (page) => {
-  const id = await store(page, 'project', (p) => p.documentId);
-  return page.evaluate((id) => new Promise((resolve, reject) => {
-    const open = indexedDB.open('phosphor-autosave', 1);
-    open.onerror = () => reject(open.error);
-    open.onsuccess = () => {
-      const db = open.result;
-      const get = db.transaction('documents').objectStore('documents').get(id);
-      get.onsuccess = () => { db.close(); resolve(get.result?.filename ?? null); };
-    };
-  }), id);
-};
+const keptName = async (page) => (await autosaveRecord(page))?.filename ?? null;
 const fileBytes = (page, name) => page.evaluate(async (name) => {
   const handle = await (await navigator.storage.getDirectory()).getFileHandle(name);
   return Array.from(new Uint8Array(await (await handle.getFile()).arrayBuffer()));

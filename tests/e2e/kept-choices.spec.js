@@ -1,23 +1,10 @@
 // The colors, the tool on each tab and the tools' options come back with the page (store/kept.js), each tab its own.
-import { test, expect, openApp, editAt, settled, store, chars, tab, cellPoint } from './support.js';
+import { test, expect, openApp, editAt, settled, store, chars, tab, cellPoint, autosaved } from './support.js';
 
 const tools = (page) => store(page, 'workspace', (w) => ({ input: w.inputActiveTool, output: w.outputActiveTool }));
-const documentId = (page) => store(page, 'project', (p) => p.documentId);
-
-// Whether autosave has written the open document, so a reload brings it back.
-const writtenDocument = (page, id) => page.evaluate((id) => new Promise((resolve, reject) => {
-  const open = indexedDB.open('phosphor-autosave', 1);
-  open.onerror = () => reject(open.error);
-  open.onsuccess = () => {
-    const db = open.result;
-    const get = db.transaction('documents').objectStore('documents').get(id);
-    get.onsuccess = () => { db.close(); resolve(!!get.result); };
-  };
-}), id);
 
 async function reload(page) {
-  const id = await documentId(page);
-  await expect.poll(() => writtenDocument(page, id)).toBe(true);
+  await autosaved(page);
   await page.reload();
   await expect(page.locator('.ansi-editor .display')).toBeVisible();
   await settled(page);

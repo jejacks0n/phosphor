@@ -5,7 +5,7 @@
 import { fileURLToPath } from 'node:url';
 import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
-import { test, expect, openApp, pickLayer, settled, autosaved, store, saveAs, imageInput, otherBrowser, tab, drag, screenPixels, pixelBox } from './support.js';
+import { test, expect, openApp, pickLayer, settled, autosaved, autosaveRecord, store, saveAs, imageInput, otherBrowser, tab, drag, screenPixels, pixelBox } from './support.js';
 
 const MANIFEST = fileURLToPath(new URL('../../plugins/midnight/phosphor-plugin.json', import.meta.url));
 const OUTLINES = fileURLToPath(new URL('../../plugins/outlines', import.meta.url));
@@ -260,15 +260,7 @@ test('on a phone the Plugins dialog is all on screen and × closes it', async ({
 
 // The autosave record's editedAt for the open document (0 before its first write): when the write that's there began,
 // which is before it reads the drawing, so a write that began after a change holds it.
-const editedAt = (page) => store(page, 'project', (p) => p.documentId).then((id) => page.evaluate((id) => new Promise((resolve, reject) => {
-  const open = indexedDB.open('phosphor-autosave', 1);
-  open.onerror = () => reject(open.error);
-  open.onsuccess = () => {
-    const db = open.result;
-    const get = db.transaction('documents').objectStore('documents').get(id);
-    get.onsuccess = () => { db.close(); resolve(get.result?.editedAt ?? 0); };
-  };
-}), id));
+const editedAt = async (page) => (await autosaveRecord(page))?.editedAt ?? 0;
 
 test('Smear, Superformula and Aberration install from the Marketplace: Smear paints, Superformula draws, and Aberration is kept over a reload', async ({ page }) => {
   await routeMarket(page);
