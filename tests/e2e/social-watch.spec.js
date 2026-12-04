@@ -2,10 +2,9 @@
 // a watcher (a guest unless said otherwise). Joining from a lobby card or a ?room= link, the host's art
 // live with the host's view, Tracking, Leave, refusals, and the watcher's own art left as it was.
 import { test, expect, openApp, tab, store, editAt, cellPoint, screenPixel, settled, pixelBox } from './support.js';
-import { fakeRoom, ROOM_ID, shown, tile, goLive, watcherPage, joinFromCard, followLink, openStats, selected } from './social-support.js';
+import { fakeRoom, ROOM_ID, shown, tile, goLive, watcherPage, joinFromCard, followLink, openStats, selected, chat, here, people } from './social-support.js';
 
 const watching = (page) => shown(page, 'watch-room');
-const chat = (page) => page.getByRole('complementary', { name: 'Chat' });   // its top has the room's name, the host and Leave
 const trackTag = (page) => watching(page).getByRole('button', { name: 'Track ansi-fan' });   // the tag on the host's box
 const hostCells = (host) => store(host, 'project', (p) => p.cells.map((c) => [c.char, c.fg.hex, c.bg.hex]));
 const watcherCells = (watcher) => store(watcher, 'room', (r) => r.art?.cells.map((c) => [c.char, c.fg.hex, c.bg.hex]) ?? null);
@@ -63,8 +62,8 @@ test('a watcher of tall art: tracking and looking around, their own zoom, their 
   await watcher.goto('/');
   await joinFromCard(watcher);
   await test.step('the host sees the watcher tracking; a wheel is looking around, and Track brings the host\'s view back to the center; the host zooms ANSI out to 50% and the cells are half as wide', async () => {
-    await chat(host).getByRole('button', { name: /^\d+ here$/ }).click();
-    const list = chat(host).getByRole('list', { name: 'Who is here' });
+    await here(host).click();
+    const list = people(host);
     await expect(list.getByRole('listitem')).toHaveText([/quiet-amber-fox\s*guest\s*tracking/]);
     await expect(trackTag(watcher)).toHaveAttribute('aria-pressed', 'true');
     await expect(chat(watcher).getByRole('button', { name: /^Track/ })).toHaveCount(0);   // the tag is the only Track

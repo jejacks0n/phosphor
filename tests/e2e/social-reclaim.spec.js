@@ -1,7 +1,7 @@
 // A host whose tab closed goes back to the room from a new tab in the same browser: the lobby's card or a plain
 // line offers it, or the question a link asks, and pressing it reloads the tab into the room as a host's reload would.
 import { test, expect, tab, store, chars, editAt, settled, openApp, otherBrowser } from './support.js';
-import { fakeRoom, fakeServer, member, ROOM_ID, shown, goLive, chat, live, joins, artistPage, asked, mayDraw as mayDrawOf, openLobby } from './social-support.js';
+import { fakeRoom, fakeServer, member, ROOM_ID, shown, goLive, chat, live, joins, artistPage, asked, mayDraw as mayDrawOf, openLobby, messages, say } from './social-support.js';
 
 const BACK = 'Back to your room';
 const LOOKS = 4500;   // long enough for two looks to have passed
@@ -22,13 +22,6 @@ async function newTab(context, room, { me = member(), rooms = listing(), open = 
   return page;
 }
 
-async function say(page, text) {
-  const box = chat(page).getByRole('textbox', { name: 'Message' });
-  await box.fill(text);
-  await box.press('Enter');
-  await expect(chat(page).getByRole('log').locator('.message')).toHaveCount(1);
-}
-
 // Long enough for the regular keep to have written what just changed.
 const kept = (page) => page.waitForTimeout(1500);
 
@@ -41,6 +34,7 @@ test('Back to your room from the card and from a link: each a host\'s reload', a
   const room = fakeRoom();
   await goLive(host, room);
   await say(host, 'hello room');
+  await expect(messages(host)).toHaveCount(1);
   await kept(host);
   const art = await chars(host, 0, 0, 20);
   await host.close();
@@ -56,7 +50,7 @@ test('Back to your room from the card and from a link: each a host\'s reload', a
     expect(await store(again, 'room', (r) => r.role)).toBe('host');
     expect(await chars(again, 0, 0, 20)).toBe(art);
     await expect(chatTab(again)).toHaveAttribute('aria-selected', 'true');   // in the room: the panel on its chat
-    await expect(chat(again).getByRole('log').locator('.message').first()).toContainText('hello room');
+    await expect(messages(again).first()).toContainText('hello room');
     expect(joins(room)).toBe(0);
     await expect(back(again)).toHaveCount(0);
   });

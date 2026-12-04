@@ -492,11 +492,19 @@ export async function followLink(page) {
 }
 
 // The address and the page, as the flows read them: a tab selected, the address (its path, query and hash), the question a link
-// asks, the chat panel, and whether you're in no room.
+// asks, the chat panel (its messages, its box, and its "N here", which opens who is here), and whether you're in no room.
 export const selected = (page, label) => expect(tab(page, label)).toHaveAttribute('aria-selected', 'true');
 export const addressIs = (page, address) => expect.poll(() => { const url = new URL(page.url()); return url.pathname + url.search + url.hash; }).toBe(address);
 export const asked = (page) => page.getByRole('dialog', { name: 'Join this room?' });
 export const chat = (page) => page.getByRole('complementary', { name: 'Chat' });
+export const messages = (page) => chat(page).getByRole('log').locator('.message');
+export const box = (page) => chat(page).getByRole('textbox', { name: 'Message' });
+export const here = (page) => chat(page).getByRole('button', { name: /^\d+ here$/ });
+// Says `text` the way a person does: into the box, then Enter.
+export async function say(page, text) {
+  await box(page).fill(text);
+  await box(page).press('Enter');
+}
 export const outOfRoom = (page) => expect.poll(() => store(page, 'room', (r) => r.role)).toBe(null);
 export const live = (page) => expect.poll(() => store(page, 'room', (r) => r.status), { timeout: 20_000, intervals: [100] }).toBe('live');
 export const joins = (room) => room.received.filter((r) => r.msg.type === 'join').length;
@@ -511,6 +519,17 @@ export async function watching(host, context, room, options) {
   return watcher;
 }
 
+// The host live in a room of its own (welcome pinned), and a watcher who has joined from the lobby's card as `me` (a guest
+// if none).
+export async function inRoom(host, context, { welcome = '', me = null } = {}) {
+  const room = fakeRoom();
+  const server = await goLive(host, room, { welcome });
+  const watcher = await watcherPage(context, room, { me });
+  await watcher.goto('/');
+  await joinFromCard(watcher);
+  return { room, watcher, server };
+}
+
 // Drawing together: someone in the room who can be asked (a member, not the host), who is here in the host's
 // list and how to pick from their ⋯.
 export const ARTIST = member({ id: 'u_2', username: 'tin_owl', name: 'tin_owl', email: 'owl@example.com' });
@@ -519,7 +538,7 @@ export const rowOf = (host, name = ARTIST.name) => people(host).getByRole('listi
 export const invitation = (page) => chat(page).getByRole('status').filter({ hasText: 'invited you to draw' });
 export const mayDraw = (page) => expect.poll(() => store(page, 'drawing', (d) => d.mayDraw), { timeout: 20_000, intervals: [100] });
 export async function fromMenu(host, action, name = ARTIST.name) {
-  if (!await people(host).isVisible()) await chat(host).getByRole('button', { name: /^\d+ here$/ }).click();
+  if (!await people(host).isVisible()) await here(host).click();
   await rowOf(host, name).getByRole('button', { name: `More for ${name}` }).click();
   await rowOf(host, name).getByRole('button', { name: action }).click();
 }

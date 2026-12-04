@@ -1,18 +1,11 @@
 // A host's reload keeps the room: it comes back at the same address with its art, chat and numbers, the
 // watchers wait and see it, and a room that ended meanwhile says so. Every reload accepts the page-closing prompt.
 import { test, expect, tab, store, chars, editAt, settled, autosaved } from './support.js';
-import { fakeRoom, fakeServer, member, ROOM_ID, ARTIST, shown, tile, goLive, watching, selected, addressIs, asked, chat, outOfRoom, live, joins, artistPage, mayDraw as mayDrawOf, openLobby, openStats } from './social-support.js';
+import { fakeRoom, fakeServer, member, ROOM_ID, ARTIST, shown, tile, goLive, watching, selected, addressIs, asked, chat, outOfRoom, live, joins, artistPage, mayDraw as mayDrawOf, openLobby, openStats, messages, say } from './social-support.js';
 
 const NUMBERS = ['Here now', 'Max', 'Total', 'Messages'];
 const hosts = (room) => room.from('host').filter((m) => m.type === 'host').length;
-const messages = (page) => chat(page).getByRole('log').locator('.message');
 const joined = (page) => chat(page).getByRole('log').locator('.presence').filter({ hasText: 'joined' });
-
-async function say(page, text) {
-  const box = chat(page).getByRole('textbox', { name: 'Message' });
-  await box.fill(text);
-  await box.press('Enter');
-}
 
 // The host's numbers, read in Settings and stats (closed again after).
 async function numbers(host) {

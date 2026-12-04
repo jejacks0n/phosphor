@@ -3,26 +3,16 @@
 // characters, one a second), who can send, folding to the rail, earlier messages on scrolling up, and the
 // host's Delete and room gear, and who is here with Remove and Block.
 import { test, expect, tab, store } from './support.js';
-import { fakeRoom, goLive, watcherPage, joinFromCard, member, shown, addressIs, live, joins, ROOM_ID } from './social-support.js';
+import { fakeRoom, goLive, watcherPage, joinFromCard, member, shown, addressIs, live, joins, ROOM_ID, chat, messages, box, here, people, say, inRoom } from './social-support.js';
 
 test.use({ permissions: ['clipboard-read', 'clipboard-write'] });
 
 const wren = member({ id: 'u_2', username: 'pixel_wren', name: 'pixel_wren' });
 
-const panel = (page) => page.getByRole('complementary', { name: 'Chat' });
-const log = (page) => panel(page).getByRole('log');
-const messages = (page) => log(page).locator('.message');
-const box = (page) => panel(page).getByRole('textbox', { name: 'Message' });
-
-// Says `text` the way a person does: into the box, then Enter.
-async function say(page, text) {
-  await box(page).fill(text);
-  await box(page).press('Enter');
-}
+const log = (page) => chat(page).getByRole('log');
 
 // Who is here, in the host's panel: the "N here" button opens the list (it stays as it was while the room lasts).
-const here = (host) => panel(host).getByRole('button', { name: /^\d+ here$/ });
-const watching = (host) => panel(host).getByRole('list', { name: 'Who is here' }).getByRole('listitem');
+const watching = (host) => people(host).getByRole('listitem');
 const nameOn = (message) => message.locator('.name');   // the sender's name, and "(you)" after it on their own
 const hostTag = (message) => message.locator('span.tag');
 const joinedLine = (page) => log(page).locator('p.joined');   // "You joined"
@@ -31,16 +21,6 @@ const more = (host, name = 'pixel_wren') => watching(host).getByRole('button', {
 const blockDialog = (host) => host.getByRole('dialog', { name: 'Block pixel_wren?' });
 async function openPeople(host) {
   if (await here(host).getAttribute('aria-expanded') === 'false') await here(host).click();
-}
-
-// The host live (welcome pinned), and a watcher who has joined as `me` (a guest if none).
-async function inRoom(host, context, { welcome = '', me = null, blocked = [] } = {}) {
-  const room = fakeRoom();
-  const server = await goLive(host, room, { welcome });
-  const watcher = await watcherPage(context, room, { me, blocked });
-  await watcher.goto('/');
-  await joinFromCard(watcher);
-  return { room, watcher, server };
 }
 
 // One room, the host and a watcher: the panel first, messages before Delete (which takes one), the welcome changed
@@ -53,18 +33,18 @@ test('the chat panel for the host and a watcher: messages, Delete, the room\'s g
     for (const [page, tabs] of [[host, ['ANSI', 'PIXEL']], [watcher, ['ROOM', 'PIXEL']]]) {
       for (const name of tabs) {
         await tab(page, name).click();
-        await expect(panel(page).getByRole('heading', { name: 'neon harbor', level: 2 })).toBeVisible();
-        await expect(panel(page).getByText('be kind, draw big')).toBeVisible();
+        await expect(chat(page).getByRole('heading', { name: 'neon harbor', level: 2 })).toBeVisible();
+        await expect(chat(page).getByText('be kind, draw big')).toBeVisible();
       }
     }
     // Who hosts it, Track and Exit are the watcher's; the host has their own page.
-    await expect(panel(watcher).locator('p.host')).toContainText('ansi-fan');
-    await expect(panel(watcher).getByRole('button', { name: 'Exit' })).toBeVisible();
-    await expect(panel(host).locator('p.host')).toHaveCount(0);
-    await expect(panel(host).getByRole('button', { name: 'Exit' })).toHaveCount(0);
+    await expect(chat(watcher).locator('p.host')).toContainText('ansi-fan');
+    await expect(chat(watcher).getByRole('button', { name: 'Exit' })).toBeVisible();
+    await expect(chat(host).locator('p.host')).toHaveCount(0);
+    await expect(chat(host).getByRole('button', { name: 'Exit' })).toHaveCount(0);
     // The box says who you are, each person their own.
     for (const [page, name, other] of [[watcher, 'pixel_wren', 'ansi-fan'], [host, 'ansi-fan', 'pixel_wren']]) {
-      const foot = panel(page).locator('footer');
+      const foot = chat(page).locator('footer');
       const tag = foot.locator('.who-am-i'); // the name, and the … that opens the account's actions
       await expect(tag).toContainText(name);
       await expect(tag).not.toContainText(other);
@@ -74,7 +54,7 @@ test('the chat panel for the host and a watcher: messages, Delete, the room\'s g
       await expect(shown(page, 'account')).toBeVisible();
       await page.keyboard.press('Escape');
       await expect(shown(page, 'account')).toHaveCount(0);
-      await expect(panel(page).getByRole('heading', { name: 'neon harbor', level: 2 })).toBeVisible();
+      await expect(chat(page).getByRole('heading', { name: 'neon harbor', level: 2 })).toBeVisible();
       expect(await store(page, 'room', (r) => r.role)).toBe(page === host ? 'host' : 'watch');
     }
   });
@@ -108,7 +88,7 @@ test('the chat panel for the host and a watcher: messages, Delete, the room\'s g
     const side = watcher.locator('.side-panel'), rail = watcher.locator('nav.workspace-tabs span.unread');
     await watcher.getByRole('button', { name: 'Collapse panel' }).click();
     await expect(watcher.getByRole('button', { name: 'Expand panel' })).toBeFocused();
-    await expect(panel(watcher).getByRole('heading', { name: 'neon harbor' })).toBeHidden();
+    await expect(chat(watcher).getByRole('heading', { name: 'neon harbor' })).toBeHidden();
     await expect(side).toBeHidden();
     await expect(rail).toHaveCount(0);
 
@@ -116,7 +96,7 @@ test('the chat panel for the host and a watcher: messages, Delete, the room\'s g
     await expect(rail).toHaveText('1');
     await watcher.getByRole('button', { name: 'Expand panel' }).click();
     await expect(watcher.getByRole('button', { name: 'Collapse panel' })).toBeFocused();
-    await expect(panel(watcher)).toBeVisible();
+    await expect(chat(watcher)).toBeVisible();
     await expect(messages(watcher)).toHaveCount(3);
     await expect(messages(watcher).nth(2)).toContainText('psst');
     await watcher.getByRole('button', { name: 'Collapse panel' }).click();
@@ -137,7 +117,7 @@ test('the chat panel for the host and a watcher: messages, Delete, the room\'s g
     }
   });
   await test.step('the room\'s gear: Settings and stats opens in a dialog, where the link is copied and the welcome is pinned for everyone', async () => {
-    const gear = panel(host).getByRole('button', { name: 'Settings and stats' });
+    const gear = chat(host).getByRole('button', { name: 'Settings and stats' });
     await tab(host, 'ANSI').click();
 
     // Settings and stats is a dialog over the tab you're on, where the link is copied and the welcome is changed; closing
@@ -150,8 +130,8 @@ test('the chat panel for the host and a watcher: messages, Delete, the room\'s g
     expect(await store(host, 'workspace', (w) => w.editorTab)).toBe('output');
     await stats.getByLabel('Welcome message').fill('draw something loud');
     await stats.getByRole('button', { name: 'Save' }).click();
-    await expect(panel(host).getByText('draw something loud')).toBeVisible();
-    await expect(panel(watcher).getByText('draw something loud')).toBeVisible();
+    await expect(chat(host).getByText('draw something loud')).toBeVisible();
+    await expect(chat(watcher).getByText('draw something loud')).toBeVisible();
     await host.keyboard.press('Escape');
     await expect(stats).toHaveCount(0);
     await expect(gear).toBeFocused();
@@ -159,7 +139,7 @@ test('the chat panel for the host and a watcher: messages, Delete, the room\'s g
   await test.step('the host\'s panel says who is here, folded; opened it lists each with guest, tracking or looking around, and a member\'s ⋯, whose Remove from room puts them in the lobby with a notice and leaves the host\'s list without them', async () => {
     await expect(here(host)).toHaveText('1 here');
     await expect(here(host)).toHaveAttribute('aria-expanded', 'false');
-    await expect(panel(host).getByRole('list', { name: 'Who is here' })).toHaveCount(0);
+    await expect(people(host)).toHaveCount(0);
 
     const guest = await watcherPage(context, room);
     await guest.goto('/');
@@ -212,7 +192,7 @@ test('the chat panel for the host and a watcher: messages, Delete, the room\'s g
       await expect(box(watcher)).toHaveValue('');   // taken, before the next
     }
     await expect(messages(watcher)).toHaveCount(before + 3);
-    const refused = panel(watcher).locator('p.refused');
+    const refused = chat(watcher).locator('p.refused');
     await expect(refused).toBeEmpty();
     await say(watcher, 'four');
     await expect(refused).not.toBeEmpty();
@@ -272,7 +252,7 @@ async function guestToSignIn(host, context, serverOptions = {}) {
   await watcher.goto('/');
   await joinFromCard(watcher);
   await expect(box(watcher)).toHaveCount(0);
-  await panel(watcher).getByRole('button', { name: 'Sign in to chat' }).click();
+  await chat(watcher).getByRole('button', { name: 'Sign in to chat' }).click();
   await expect(shown(watcher, 'sign-in')).toBeVisible();
   return { room, watcher };
 }
@@ -303,7 +283,7 @@ test('a guest is asked to sign in over the room: closing it returns to the room,
   await expect(shown(watcher, 'watch-room')).toBeVisible();
   expect(await store(watcher, 'room', (r) => r.role)).toBe('watch');
 
-  await panel(watcher).getByRole('button', { name: 'Sign in to chat' }).click();
+  await chat(watcher).getByRole('button', { name: 'Sign in to chat' }).click();
   await addressIs(watcher, `/social/sign-in?room=${ROOM_ID}`);
   await signInWithPassword(watcher);
   await expect.poll(() => joins(room)).toBe(2);
