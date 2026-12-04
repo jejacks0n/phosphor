@@ -217,6 +217,13 @@ export async function editAt(page, col, row) {
   await page.waitForFunction(() => document.activeElement?.dataset?.textInput !== undefined);
 }
 
+// Types at a cell, and the run of typing ends.
+export async function typeAt(page, col, row, text) {
+  await editAt(page, col, row);
+  await page.keyboard.type(text);
+  await page.keyboard.press('Escape');
+}
+
 // The screen's RGBA bytes over a page rect (the e2e browser runs at deviceScaleFactor 1), decoded
 // by the browser.
 export async function screenPixels(page, clip) {
