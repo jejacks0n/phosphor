@@ -87,17 +87,18 @@ under Unreleased.
   moves (a hidden one too), would be pushed past the drawing's right edge, in a drawing with frames, or on a line an art
   layer has art on. On a line laid out, typing (Insert mode, **Backspace**, **Delete**) and Edit Mode's column steps
   stop at the next `@POS:` too, which takes up the difference, and an @-code moves with the text typed, taken out or
-  stepped along before it, and with its line when a line is put in or taken out above it. A code's cells take colors,
-  not characters: typing there (but for Insert or Partial typing at a code's first cell, which goes in before it), or a
-  **Backspace**, **Delete** or column step that would take one of them or pull a character into a code that stays, is
-  refused with a note, and a character a tool writes there is a space in its colors. A crop from the left keeps each
-  `@POS:` where its art is, and typing on a centered line centers it again, the cursor moving with the text. PNG, GIF,
-  MP4, `.cast`, `.bin` and XBin exports, and a `.pho`'s picture and its terminal text, show the placeholders; a file a
-  board reads (Synchronet Ctrl-A, and an `.ans`, `.utf8ans` or `.txt` while @-codes are on) writes each code where it
-  was and leaves its room for the board to fill, never a placeholder, and the Export dialog counts only the codes a
-  format leaves out. Exported as Synchronet Ctrl-A, a row of a drawing wider than 80 columns ends at its last character,
-  and a code at the end of the screen goes after the last row's line break. Open as an image and Add to this drawing
-  bring a `.msg`'s @-codes as text.
+  stepped along before it, and with its line when a line is put in or taken out above it (in a drawing with frames it
+  stays where it is). A code's cells take colors, not characters: typing there (but for Insert or Partial typing at a
+  code's first cell, which goes in before it), or a **Backspace**, **Delete**, column step or line step that would take
+  one of them or land a character in one (a character of any layer, the base's text under the layer typed on and a
+  hidden layer's among them), is refused with a note, and a character a tool writes there is a space in its colors. A
+  crop from the left keeps each `@POS:` where its art is, and typing on a centered line centers it again, the cursor
+  moving with the text. PNG, GIF, MP4, `.cast`, `.bin` and XBin exports, and a `.pho`'s picture and its terminal text,
+  show the placeholders; a file a board reads (Synchronet Ctrl-A, and an `.ans`, `.utf8ans` or `.txt` while @-codes are
+  on) writes each code where it was and leaves its room for the board to fill, never a placeholder, and the Export
+  dialog counts only the codes a format leaves out. Exported as Synchronet Ctrl-A, a row of a drawing wider than 80
+  columns ends at its last character, and a code at the end of the screen goes after the last row's line break. Open as
+  an image and Add to this drawing bring a `.msg`'s @-codes as text.
 
 ### Changed
 

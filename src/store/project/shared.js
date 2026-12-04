@@ -27,7 +27,7 @@ import { cellKey, isFrozen, isPaintBlock } from '@/document/editCells.js';
 import { goodCodeText } from '@/lib/codeCheck.js';
 import { colorMap, colorText } from '@/lib/colorCodes.js';
 import { shown } from '@/lib/AnsiFile.js';
-import { layRow, recordParts, rowAfter, rowCopies, rowMoves, stopOf } from '@/lib/codeLayout.js';
+import { hasAtPart, layRow, recordParts, rowAfter, rowCopies, rowMoves, stopOf } from '@/lib/codeLayout.js';
 import { heldIn, linesMoved, placeKey, rowShifted } from '@/lib/codes.js';
 import { plainActions } from '@/store/project/combineActions.js';
 import { useWorkspaceStore } from '@/store/WorkspaceStore.js';
@@ -512,15 +512,22 @@ export function lineMoves(project, axis, at, delta) {
 // lineMoves' moves made of the kept codes or the color list (linesMoved, as followCodes moves them): a record on a code's
 // room (docs/model.md R19), which no layer holds, follows the text as typing's shift carries it (shifted in
 // editLayer.js): on a column step when the layer holds (own) a cell of its row's span before it, on a line step when the
-// layer holds any cell on its row. A line taken out takes its records as the layer's own go.
+// layer holds any cell on its row. A line taken out takes its records as the layer's own go. In a drawing with frames a
+// laid record stays (laidStays).
 export function linesFollowed(project, moves) {
   const room = roomOf(project), { cols } = project;
   return (codes, own, good) => linesMoved(codes, moves, room ? (col, row) => {
     if (own(col, row)) return true;
     const move = room(col, row) && moves.find(({ span }) => col >= span.c0 && col <= span.c1 && row >= span.r0 && row <= span.r1);
     return !!move && (move.dx ? heldIn(own, row, move.span.c0, col) : heldIn(own, row, 0, cols));
-  } : own, good);
+  } : own, good, laidStays(project, codes));
 }
+
+// docs/model.md R19: in a drawing with frames a laid record (one with an @-code) follows no shift or step, as for an
+// artist, since its other frames' art would need moving too: whether the record at a key of codes stays where it is
+// (undefined without frames: every record may follow). The landing check (stepTakesRoom, in editLayer.js) then refuses
+// a shift or step that would move a character into its cells.
+export const laidStays = (project, codes) => (project.hasFrames ? (key) => hasAtPart(codes[key]?.text ?? '') : undefined);
 
 // Whether a character written at col, row lands in a code's room (docs/model.md R19: laidCodes.room, where a board
 // prints the code's value), a wide one (char) by its second column too, or null when no code has any: the writers check

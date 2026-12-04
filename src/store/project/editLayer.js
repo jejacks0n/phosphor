@@ -19,7 +19,7 @@ import { hex2rgb, rgb2hex } from '@/lib/ColorUtils.js';
 import { heldIn, rowShifted } from '@/lib/codes.js';
 import { CENTER, laidOut, stopOf } from '@/lib/codeLayout.js';
 import { useWorkspaceStore } from '@/store/WorkspaceStore.js';
-import { TYPING_PAUSE_MS, bytesHeld, followCodes, forgetPastEdge, lineMoves, linesFollowed, onBottom, over, ownHalves, pastEdge, readsOf, refusedHidden, refusedNoCells, relaid, relay, roomOf, takePins, ownColored } from '@/store/project/shared.js';
+import { TYPING_PAUSE_MS, bytesHeld, followCodes, forgetPastEdge, laidStays, lineMoves, linesFollowed, onBottom, over, ownHalves, pastEdge, readsOf, refusedHidden, refusedNoCells, relaid, relay, roomOf, takePins, ownColored } from '@/store/project/shared.js';
 import { toast } from '@/composables/useToast';
 import { t } from '@/i18n';
 
@@ -551,65 +551,93 @@ function shiftOwn(project, paint) {
 // The kept codes (or the color list) after row's cells from fromCol move by delta up to until (rowShifted): a record on
 // a cell the layer holds (own) goes with it, and one on a code's room (docs/model.md R19), which no layer holds, follows
 // the text when the layer holds a cell that moves before it, or one a left shift covers, or a character is typed in
-// before it at its first cell (typedAt).
+// before it at its first cell (typedAt). In a drawing with frames a laid record stays (laidStays).
 function shifted(project, codes, row, fromCol, delta, until, own, good, typedAt = null) {
   const room = roomOf(project), from = fromCol + Math.min(delta, 0);
   const follows = room ? (col, at) => own(col, at) || (room(col, at) && (col === typedAt || heldIn(own, at, from, col))) : own;
-  return rowShifted(codes, row, fromCol, delta, project.cols, follows, good, until);
+  return rowShifted(codes, row, fromCol, delta, project.cols, follows, good, until, laidStays(project, codes));
 }
+
+// Whether the codes don't move with a shift or step at all: an artist's are the host's, and inside an art layer the
+// drawing isn't the canvas (followCodes).
+const codesStay = (project) => project._sharing?.role === 'artist' || !!project._artInside;
 
 // docs/model.md R19: whether row's cells from fromCol up to until moving by delta (paint: Insert's) touch a code's room.
 // A left shift (Backspace, Delete) takes the cells it covers out: refused when one is a code's cell as the row is laid
-// now. Then, as the row is laid after, the records moved as the shift moves them (shifted; not at all for an artist or
-// inside an art layer: followCodes): refused when a character of the layer's own (a pin on the base, the base's own
-// block not) lands in a code's cells, or the one typed (typedWidth columns at fromCol: typeAt's right shift) is in
-// them, or a record pushed past the row's end lays a code over a character of the next row's. Said, as a character
-// typed there is.
+// now. Then, as the row and the next are laid after, the records moved as the shift moves them (shifted, codesStay):
+// refused when the character typed (typedWidth columns at fromCol: typeAt's right shift) is in a code's cells, or a
+// character lands in one (landsInRoom: the layer in use's as the shift moves them, any other layer's where it is, a
+// record pushed past the row's end onto the next row's art among them). Said, as a character typed there is.
 function takesRoom(project, row, fromCol, delta, until, paint, typedWidth = 0) {
   const room = roomOf(project);
   if (!room) return false;
-  const { codes, cols } = project, at = (r, col) => r * cols + col;
+  const { codes, cols } = project;
   let takes = false;
   for (let col = fromCol + Math.min(delta, 0); col < fromCol && !takes; col++) takes = room(col, row);
   if (!takes && (typedWidth || fromCol < until)) {
-    const moved = project._sharing?.role === 'artist' || project._artInside ? codes : shifted(project, codes, row, fromCol, delta, until, shiftOwn(project, paint), goodCodeText, typedWidth ? fromCol : null);
-    const near = Object.fromEntries(Object.entries(moved).filter(([key]) => [row, row + 1].includes(+key.split(',')[1])));
-    const after = laidOut({ codes: near, values: project.codeValues, cols, lines: row + 2 }).room, next = row + 1 < charRowsOf(project.rows);
-    for (let col = fromCol; col < fromCol + typedWidth && !takes; col++) takes = after.has(at(row, col));
-    for (let col = fromCol; col < until && !takes; col++) takes = col + delta < cols && charOf(project, col, row) && after.has(at(row, col + delta));
-    for (let col = 0; delta > 0 && next && col < cols && !takes; col++) takes = !room(col, row + 1) && after.has(at(row + 1, col)) && charOf(project, col, row + 1);
+    const moved = codesStay(project) ? codes : shifted(project, codes, row, fromCol, delta, until, shiftOwn(project, paint), goodCodeText, typedWidth ? fromCol : null);
+    const now = roomsOn(project, moved, new Set([row, row + 1])), [left0, left1] = delta > 0 ? [fromCol, fromCol + delta] : [until + delta, until];
+    for (let col = fromCol; col < fromCol + typedWidth && !takes; col++) takes = now.has(row * cols + col);
+    takes ||= landsInRoom(project, now, (col, at) => {
+      if (at === row && col >= fromCol + delta && col < until + delta) return charOf(project, col - delta, at);
+      return !(at === row && col >= left0 && col < left1) && charOf(project, col, at); // a cell the shift leaves has none
+    });
   }
   if (takes) toast(t('codes.cellTaken'));
   return takes;
 }
 
-// Whether the layer in use has a character of its own at col, row (a pin on the base, the base's own block not).
-function charOf(project, col, row) {
-  const key = cellKey(col, row), { baseRecords: records } = project, pin = records.pins.get(key);
-  const char = onBottom(project) ? (pin === '▄' && !isCharPin(records, key) ? null : pin) : ownEntry(project.editCells.get(key), project.renderStyle)?.char;
-  return !!char && char !== ' ';
+// The room (laidOut's) of the records of codes on rows.
+function roomsOn(project, codes, rows) {
+  const near = Object.fromEntries(Object.entries(codes).filter(([key]) => rows.has(+key.split(',')[1])));
+  return laidOut({ codes: near, values: project.codeValues, cols: project.cols, lines: charRowsOf(project.rows) }).room;
 }
 
-// docs/model.md R19, as takesRoom for a column step's moves (lineMoves), on every row laid out: a column put in or taken
-// out at a code's cell as the row is laid now, or a character of the layer's own landing in a code's cells as the row is
-// laid after, its records moved as the step moves them (linesFollowed; none for an artist or inside an art layer:
-// followCodes). Said once, and the whole step refused.
-function columnTakesRoom(project, moves) {
+// docs/model.md R19: whether a shift or step lands a character in a code's room, now (the cells roomsOn gives, as the
+// records lie after it): a cell of it where a layer has a character of its own that isn't a space (a cells layer's,
+// hidden ones too, or the base's pin, its own block not), as the layer in use's is after it (after: col, row) and the
+// others' are, where it had none in a code's room before (a character already there isn't landing).
+function landsInRoom(project, now, after) {
+  const { cols } = project, was = project.laidCodes.room, bottom = onBottom(project);
+  const others = project.layers.filter(({ id, kind }) => kind === 'cells' && id !== 'base' && id !== project.editId).map(({ id }) => project.cellsOf(id));
+  const held = (col, row) => (!bottom && baseChar(project, col, row)) || others.some((cells) => isChar(ownEntry(cells.get(cellKey(col, row)), project.renderStyle)?.char));
+  for (const i of now) {
+    const col = i % cols, row = (i - col) / cols;
+    if (after(col, row) && !(was.has(i) && charOf(project, col, row))) return true;
+    if (!was.has(i) && held(col, row)) return true;
+  }
+  return false;
+}
+
+const isChar = (char) => !!char && char !== ' ';
+
+// Whether the base has a pinned character that isn't a space at col, row (its own block, a ▄ that isn't a character, not).
+function baseChar(project, col, row) {
+  const key = cellKey(col, row), { baseRecords: records } = project, pin = records.pins.get(key);
+  return isChar(pin) && !(pin === '▄' && !isCharPin(records, key));
+}
+
+// Whether the layer in use has a character of its own at col, row (a pin on the base, the base's own block not).
+function charOf(project, col, row) {
+  return onBottom(project) ? baseChar(project, col, row) : isChar(ownEntry(project.editCells.get(cellKey(col, row)), project.renderStyle)?.char);
+}
+
+// docs/model.md R19, as takesRoom for a line or column step's moves (lineMoves): a column put in or taken out at a code's
+// cell as its row is laid now, or a character landing in a code's cells (landsInRoom) as the rows the step moves are laid
+// after it, its records moved as the step moves them (linesFollowed, codesStay). Said once, and the whole step refused.
+function stepTakesRoom(project, axis, moves) {
   const room = roomOf(project);
   if (!room) return false;
-  const { codes, cols } = project;
-  const moved = project._sharing?.role === 'artist' || project._artInside ? codes : linesFollowed(project, moves)(codes, shiftOwn(project, true), goodCodeText);
-  const after = laidOut({ codes: moved, values: project.codeValues, cols, lines: charRowsOf(project.rows) }).room;
-  const takes = [...project.laidCodes.rows.keys()].some((row) => {
-    const move = moves.find(({ span }) => row >= span.r0 && row <= span.r1);
-    if (!move) return false;
-    const { span, from, dx } = move;
-    if (room(span.c0, row)) return true;
-    for (let col = from?.c0; from && col <= from.c1; col++) {
-      if (col + dx >= span.c0 && col + dx <= span.c1 && charOf(project, col, row) && after.has(row * cols + col + dx)) return true;
-    }
-    return false;
-  });
+  const inside = (rect, col, row) => !!rect && col >= rect.c0 && col <= rect.c1 && row >= rect.r0 && row <= rect.r1, rows = new Set();
+  for (const { span } of moves) for (let row = span.r0; row <= span.r1; row++) rows.add(row);
+  let takes = axis === 'col' && moves.some(({ span }) => [...project.laidCodes.rows.keys()].some((row) => row >= span.r0 && row <= span.r1 && room(span.c0, row)));
+  if (!takes) {
+    const { codes } = project, moved = codesStay(project) ? codes : linesFollowed(project, moves)(codes, shiftOwn(project, true), goodCodeText);
+    takes = landsInRoom(project, roomsOn(project, moved, rows), (col, row) => {
+      const move = moves.find(({ span }) => inside(span, col, row)), from = move && [col - move.dx, row - move.dy];
+      return move ? inside(move.from, ...from) && charOf(project, ...from) : charOf(project, col, row);
+    });
+  }
   if (takes) toast(t('codes.cellTaken'));
   return takes;
 }
@@ -633,7 +661,7 @@ function lineStep(project, axis, at, delta) {
     toast(t('layers.hiddenToast'));
     return false;
   }
-  if (axis === 'col' && columnTakesRoom(project, lineMoves(project, axis, at, delta))) return false;
+  if (stepTakesRoom(project, axis, lineMoves(project, axis, at, delta))) return false;
   project.commitPending(); // a run of typing is a step of its own
   if (onBottom(project)) {
     if (!(axis === 'row' ? project.shiftBaseLines(at, delta) : project.shiftBaseColumns(at, delta))) return false;

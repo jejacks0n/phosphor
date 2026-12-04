@@ -737,4 +737,69 @@ describe('laid-out rows', () => {
     project.commitEdit();
     expect([shows(project), project._recentered, project.codes, toastMessage.value]).toEqual(['   Main Menu!s', 0, { '35,0': { text: '@CENTER@' } }, null]);
   });
+
+  // R19 against every layer: a menu opened as a .msg onto the base (or by Edit artwork onto Layer 1), 80 columns.
+  async function opened(text, layer = 'base') {
+    const { project } = await synchronetApp();
+    await project.setBlankCanvas({ withLayer: true, cols: 12, rows: 6 });
+    await project.openArtFile(new File([text], 'menu.msg'), { layer });
+    await settle(project);
+    return project;
+  }
+  const refusedStep = (project, step, expected) => {
+    const before = [project.cellsOf('edit'), project.baseRecords, project.codes, project.history.version];
+    toastMessage.value = null;
+    expect([step(), project.cellsOf('edit'), project.baseRecords, project.codes, project.history.version, project._stroke, toastMessage.value])
+      .toEqual([expected, ...before, null, t('codes.cellTaken')]);
+  };
+
+  test('R19: typing on Layer 1 that would push a code over the base\'s text, or a hidden layer\'s, is refused', async () => {
+    const project = await opened('AB @FileNoun@ scan');
+    project.useLayer('edit');
+    type(project, 0, 0, 'x'); // Layer 1 holds a cell before the code: it follows Layer 1's text
+    expect(project.typeAt(0, 0, 'y', INK, { mode: 'insert' })).toBe(true); // the code at 4, over the base's spaces
+    project.commitEdit();
+    expect(project.codes).toEqual({ '4,0': { text: '@FileNoun@' } });
+    refusedStep(project, () => project.typeAt(0, 0, 'y', INK, { mode: 'insert' }), null); // at 5 it'd be over the base's s
+    // A hidden layer's character counts too.
+    const hidden = await opened('AB @FileNoun@');
+    const layer2 = hidden.addLayer('cells', 'edit');
+    hidden.useLayer(layer2);
+    type(hidden, 7, 0, 'Z');
+    hidden.setLayerHidden(layer2, true);
+    hidden.useLayer('edit');
+    type(hidden, 0, 0, 'x');
+    refusedStep(hidden, () => hidden.typeAt(0, 0, 'y', INK, { mode: 'insert' }), null); // @FileNoun@ at 4 would cover Z at 7
+  });
+
+  test('R19: a line put in or taken out that would land a character in a code\'s cells is refused, on Layer 1 and on the base', async () => {
+    // The menu on the base's line 1, Layer 1's Q above its @FileNoun@: Layer 1 holds nothing on line 1, so the code stays.
+    const project = await opened('\r\nAB @FileNoun@ scan');
+    project.useLayer('edit');
+    type(project, 4, 0, 'Q');
+    refusedStep(project, () => project.insertLine(0), false);
+    expect(project.insertLine(1)).toBe(true); // at the menu's line, below Q: nothing lands
+    // A line taken out above Layer 1's letter brings it up into the code's cells.
+    const below = await opened('P @FileNoun@ scan\r\n@CENTER@Main Menu');
+    below.useLayer('edit');
+    type(below, 3, 1, 'Q');
+    refusedStep(below, () => below.deleteLine(0), false);
+    // The menu on Layer 1 by Edit artwork, the base's Q above it.
+    const base = await opened('\r\nAB @FileNoun@ scan', 'edit');
+    base.useLayer('base');
+    type(base, 4, 0, 'Q');
+    refusedStep(base, () => base.insertLine(0), false);
+  });
+
+  test('with frames a laid code doesn\'t follow typing, so Insert typing that would push into it is refused', async () => {
+    const { project } = await drawing();
+    project.useLayer('base'); // the base's art is every frame's
+    type(project, 0, 0, 'AB');
+    expect(project.setCode(2, 0, '@FileNoun@')).toBe(true);
+    project.addFrame();
+    refusedStep(project, () => project.typeAt(0, 0, 'x', INK, { mode: 'insert' }), null); // B would land in its cells
+    expect(project.typeAt(7, 0, 'y', INK, { mode: 'insert' })).toBe(true); // after the code, as before
+    project.commitEdit();
+    expect([project.codes, project.baseRecords.pins.get('7,0')]).toEqual([{ '2,0': { text: '@FileNoun@' } }, 'y']);
+  });
 });
