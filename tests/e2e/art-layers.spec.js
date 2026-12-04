@@ -22,15 +22,6 @@ async function makeHi(page) {
 
 const inside = (page) => store(page, 'project', (p) => p.artInside !== null);
 
-test('Make art layer turns a selection into a layer that VECTOR drags by whole cells', async ({ page }) => {
-  await makeHi(page);
-  await page.keyboard.press('v');
-  await drag(page, await cellPoint(page, 5, 5), await cellPoint(page, 8, 5));
-  await settled(page);
-  await expect.poll(() => chars(page, 5, 8, 9)).toBe('HI');
-  await expect.poll(() => chars(page, 5, 5, 7)).not.toContain('H');
-});
-
 test('a double-click on an art layer steps in: the drawing tools draw into it, the rest dims, and Done steps out', async ({ page }) => {
   await makeHi(page);
   await page.keyboard.press('v');

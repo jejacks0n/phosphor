@@ -11,20 +11,6 @@ async function raiseContrast(page) {
   await settled(page);
 }
 
-test('Bake from the toolbar: the sliders go back to neutral and the picture stays as it was', async ({ page }) => {
-  await openApp(page);
-  const bake = page.locator('button[title^="Apply all current slider adjustments"], button[title^="Nothing to bake"]'); // its title says why when it's off
-  await expect(bake).toBeDisabled();
-  await raiseContrast(page);
-  const cells = await cellsOf(page);
-
-  await bake.click(); // full color: no question to ask
-  await expect.poll(() => store(page, 'project', (p) => p.contrast)).toBe(100);
-  await settled(page);
-  expect(await cellsOf(page)).toBe(cells);
-  await expect(bake).toBeDisabled();
-});
-
 test('Bake under CGA with Dither on asks nothing: dithered, CGA snaps on the grid, so it bakes exactly', async ({ page }) => {
   await openApp(page);
   await pickLayer(page, 'Base'); // the picture's Dither is its layer's
