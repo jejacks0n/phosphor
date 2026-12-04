@@ -12,151 +12,146 @@ test.afterEach(async () => {
   launched = null;
 });
 
-test('the desktop app opens an image and shows the ANSI tab', async () => {
-  launched = await launchApp();
-  const { page } = launched;
-  expect(page.url()).toMatch(/^app:\/\/phosphor\//);
-  await openImage(page);
-  await expect(page.locator('.ansi-editor .display canvas')).toBeVisible();
-  expect(await store(page, 'project', (p) => p.cols)).toBe(80);
-  expect(launched.refused).toEqual([]);
-});
-
-test('a GIF exports with its worker loaded from app://phosphor/, and a video with its muxer', async () => {
-  launched = await launchApp();
-  const { page } = launched;
-  await openImage(page);
-  await store(page, 'project', (p) => { p.animate = true; p.addFrame('blank'); });
-  const heads = await store(page, 'project', async (p) => {
-    let blob;
-    URL.createObjectURL = (made) => { blob = made; return 'about:blank'; };
-    HTMLAnchorElement.prototype.click = () => {};
-    const bytes = async () => new Uint8Array(await blob.arrayBuffer());
-    await p.exportAnimation('gif', { filename: 'loop' });
-    const gif = String.fromCharCode(...(await bytes()).subarray(0, 6));
-    await p.exportAnimation('mp4', { filename: 'loop' });
-    return [gif, String.fromCharCode(...(await bytes()).subarray(4, 8))];
-  });
-  expect(heads).toEqual(['GIF89a', 'ftyp']);
-  expect(launched.refused).toEqual([]);
-});
-
-test('licenses.json, which About lists, comes from app://phosphor/ with the main process\'s ws in it', async () => {
-  launched = await launchApp();
-  const { page } = launched;
-  const names = await page.evaluate(async () => (await (await fetch('/licenses.json')).json()).map(({ name }) => name));
-  expect(names).toEqual(expect.arrayContaining(['vue', 'paper', 'ws']));
-  expect(launched.refused).toEqual([]);
-});
-
-test('nothing leaves the app', async () => {
+// One app's page, listened to from its launch: the image opened first, which the exports use; licenses.json and the
+// main process's doors asked with it open; and the reload last, which also clears the export's stand-ins, before the
+// check that nothing any step did left the app.
+test('the page in the app: an image opened, its exports, licenses.json and the main process\'s doors, with nothing leaving it', async () => {
   launched = await launchApp();
   const { page } = launched;
   const urls = [];
   page.on('request', (r) => urls.push(r.url()));
-  await page.reload();
-  await openImage(page);
-  expect(urls.length).toBeGreaterThan(0);
-  expect(urls.filter((u) => /^https?:/.test(u))).toEqual([]);
+
+  await test.step('the desktop app opens an image and shows the ANSI tab', async () => {
+    expect(page.url()).toMatch(/^app:\/\/phosphor\//);
+    await openImage(page);
+    await expect(page.locator('.ansi-editor .display canvas')).toBeVisible();
+    expect(await store(page, 'project', (p) => p.cols)).toBe(80);
+    expect(launched.refused).toEqual([]);
+  });
+
+  await test.step('a GIF exports with its worker loaded from app://phosphor/, and a video with its muxer', async () => {
+    await store(page, 'project', (p) => { p.animate = true; p.addFrame('blank'); });
+    const heads = await store(page, 'project', async (p) => {
+      let blob;
+      URL.createObjectURL = (made) => { blob = made; return 'about:blank'; };
+      HTMLAnchorElement.prototype.click = () => {};
+      const bytes = async () => new Uint8Array(await blob.arrayBuffer());
+      await p.exportAnimation('gif', { filename: 'loop' });
+      const gif = String.fromCharCode(...(await bytes()).subarray(0, 6));
+      await p.exportAnimation('mp4', { filename: 'loop' });
+      return [gif, String.fromCharCode(...(await bytes()).subarray(4, 8))];
+    });
+    expect(heads).toEqual(['GIF89a', 'ftyp']);
+    expect(launched.refused).toEqual([]);
+  });
+
+  await test.step('licenses.json, which About lists, comes from app://phosphor/ with the main process\'s ws in it', async () => {
+    const names = await page.evaluate(async () => (await (await fetch('/licenses.json')).json()).map(({ name }) => name));
+    expect(names).toEqual(expect.arrayContaining(['vue', 'paper', 'ws']));
+    expect(launched.refused).toEqual([]);
+  });
+
+  // The page's door to Get from Lospec, through the main process to desktop/lospec.js. A slug that isn't one is refused
+  // before anything is asked, so this reaches no one.
+  await test.step('the page asks the main process for a Lospec palette, which refuses what isn\'t a slug', async () => {
+    expect(await page.evaluate(() => window.phosphorDesktop.lospecPalette('Bad Slug'))).toEqual({ failed: 'notPalette' });
+    expect(launched.refused).toEqual([]);
+  });
+
+  // The page's door to an issue report, through the main process to desktop/issueReport.js. One with nothing written,
+  // and one with a drawing bigger than a report holds, are refused before anything is asked, so this reaches no one.
+  await test.step('the page asks the main process to send an issue report, which refuses one with nothing wrong written, and reads a drawing\'s bytes as the page sent them', async () => {
+    const fields = { doing: '', wrong: '  ', packageVersion: '1.0.0-beta', build: '1.0.0-beta (abc1234)', agent: 'Electron 45 on macOS' };
+    expect(await page.evaluate((report) => window.phosphorDesktop.sendIssueReport(report, { drawing: null, steps: null }), fields)).toEqual({ ok: false, error: 'bad-request' });
+    // The drawing arrives as bytes it can measure (too big, not a file it can't read): a page's Uint8Array crosses whole.
+    const tooBig = await page.evaluate((report) => window.phosphorDesktop.sendIssueReport({ ...report, wrong: 'It broke' }, { drawing: { name: 'big.pho', bytes: new Uint8Array(26 * 1024 * 1024) }, steps: 'steps' }), fields);
+    expect(tooBig).toEqual({ ok: false, error: 'too-big' });
+    expect(launched.refused).toEqual([]);
+  });
+
+  await test.step('nothing leaves the app', async () => {
+    await page.reload();
+    expect(urls.length).toBeGreaterThan(0);
+    expect(urls.filter((u) => /^https?:/.test(u))).toEqual([]);
+  });
 });
 
-// The page's door to Get from Lospec, through the main process to desktop/lospec.js. A slug that isn't one is refused
-// before anything is asked, so this reaches no one.
-test('the page asks the main process for a Lospec palette, which refuses what isn\'t a slug', async () => {
-  launched = await launchApp();
-  const { page } = launched;
-  expect(await page.evaluate(() => window.phosphorDesktop.lospecPalette('Bad Slug'))).toEqual({ failed: 'notPalette' });
-  expect(launched.refused).toEqual([]);
-});
-
-// The page's door to an issue report, through the main process to desktop/issueReport.js. One with nothing written, and
-// one with a drawing bigger than a report holds, are refused before anything is asked, so this reaches no one.
-test('the page asks the main process to send an issue report, which refuses one with nothing wrong written, and reads a drawing\'s bytes as the page sent them', async () => {
-  launched = await launchApp();
-  const { page } = launched;
-  const fields = { doing: '', wrong: '  ', packageVersion: '1.0.0-beta', build: '1.0.0-beta (abc1234)', agent: 'Electron 45 on macOS' };
-  expect(await page.evaluate((report) => window.phosphorDesktop.sendIssueReport(report, { drawing: null, steps: null }), fields)).toEqual({ ok: false, error: 'bad-request' });
-  // The drawing arrives as bytes it can measure (too big, not a file it can't read): a page's Uint8Array crosses whole.
-  const tooBig = await page.evaluate((report) => window.phosphorDesktop.sendIssueReport({ ...report, wrong: 'It broke' }, { drawing: { name: 'big.pho', bytes: new Uint8Array(26 * 1024 * 1024) }, steps: 'steps' }), fields);
-  expect(tooBig).toEqual({ ok: false, error: 'too-big' });
-  expect(launched.refused).toEqual([]);
-});
-
-test('the room service keeps its port and secret across a reload, changes mode without rebinding, and stops', async () => {
-  launched = await launchApp();
-  const { page } = launched;
-  const started = await page.evaluate(() => window.phosphorDesktop.startService({ port: 31401, mode: 'host', sub: 'ann-sub' }));
-  expect(started).toEqual({ port: 31401, addresses: ['127.0.0.1:31401'], secret: expect.any(String) });
-  expect(started.secret.length).toBeGreaterThanOrEqual(32);
-
-  await page.reload();
-  expect(await page.evaluate(() => window.phosphorDesktop.serviceInfo())).toEqual({ ...started, mode: 'host', password: null });   // no room greeted yet
-
-  // The service is there, and says whose it is.
-  const sub = await page.evaluate(() => new Promise((resolve, reject) => {
-    const ws = new WebSocket('ws://127.0.0.1:31401/probe?nonce=n1');
-    ws.onmessage = (e) => { resolve(JSON.parse(e.data).sub); ws.close(); };
-    ws.onerror = ws.onclose = () => reject(new Error('No answer from the probe'));
-  }));
-  expect(sub).toBe('ann-sub');
-
-  const again = await page.evaluate(() => window.phosphorDesktop.startService({ port: 31402, mode: 'standby', sub: 'bob-sub' }));
-  expect(again).toEqual(started);
-  expect(await page.evaluate(() => window.phosphorDesktop.serviceInfo())).toEqual({ ...started, mode: 'standby', password: null });
-
-  await page.evaluate(() => window.phosphorDesktop.stopService());
-  expect(await page.evaluate(() => window.phosphorDesktop.serviceInfo())).toBeNull();
-});
-
-test('the page can start the service only on a real port, a malformed path is not found, and permissions are denied but the screen kept on', async () => {
-  launched = await launchApp();
-  const { page } = launched;
-  for (const port of ['abc', 0, 70000, 1.5]) {
-    await expect(page.evaluate((port) => window.phosphorDesktop.startService({ port, mode: 'host', sub: 's' }), port)).rejects.toThrow(/No port/);
-  }
-  expect(await page.evaluate(() => window.phosphorDesktop.serviceInfo())).toBeNull();
-  expect((await page.evaluate(() => window.phosphorDesktop.startService({ port: ' 31403 ', mode: 'host', sub: 's' }))).port).toBe(31403);
-  expect(await page.evaluate(() => fetch('/%E0%A4%A').then((r) => r.status))).toBe(404);
-  expect(await page.evaluate(() => Notification.requestPermission())).toBe('denied');
-  expect(await page.evaluate(async () => {
-    const lock = await navigator.wakeLock.request('screen');
-    await lock.release();
-    return lock.type;
-  })).toBe('screen');
-});
-
-// A window with unsaved work is asked before the page hears of the quit; the test answers for the person by standing
-// in for the dialog.
-test('a quit with unsaved changes asks first: Stay keeps the app, Leave waits for the page and quits', async () => {
+// One app's room service and quit: the service started, kept over a reload and stopped first, with nothing open; then
+// the ports it refuses, leaving a service on 31403 that the reload before would have kept; and the quit last, over an
+// image opened with unsaved work, as it ends the app. A window with unsaved work is asked before the page hears of the
+// quit; the test answers for the person by standing in for the dialog.
+test('the room service through the page, and a quit that asks first and waits for the page', async () => {
   launched = await launchApp();
   const { app, page } = launched;
-  await openImage(page);
-  await pickLayer(page, 'Layer 1');
-  await page.getByRole('button', { name: 'Pencil' }).click();
-  await drag(page, await cellPoint(page, 4, 5, 0), await cellPoint(page, 14, 5, 0));
-  expect(await store(page, 'project', (p) => p.isDirty)).toBe(true);
-  const answer = (choice) => app.evaluate(({ dialog }, choice) => {
-    globalThis.asked = 0;
-    dialog.showMessageBox = async () => { globalThis.asked++; return { response: choice }; };
-  }, choice);
-  const asked = () => app.evaluate(() => globalThis.asked);
-  await page.evaluate(() => window.phosphorDesktop.onQuit(() => { window.quitAsked = true; }));
 
-  await answer(1);   // Stay
-  await app.evaluate(({ app }) => app.quit());
-  await expect.poll(asked).toBe(1);
-  expect(app.process().exitCode).toBeNull();
-  expect(await store(page, 'project', (p) => p.cols)).toBe(80);
-  expect(await page.evaluate(() => window.quitAsked)).toBeUndefined();   // called off before the page heard
+  await test.step('the room service keeps its port and secret across a reload, changes mode without rebinding, and stops', async () => {
+    const started = await page.evaluate(() => window.phosphorDesktop.startService({ port: 31401, mode: 'host', sub: 'ann-sub' }));
+    expect(started).toEqual({ port: 31401, addresses: ['127.0.0.1:31401'], secret: expect.any(String) });
+    expect(started.secret.length).toBeGreaterThanOrEqual(32);
 
-  await answer(0);   // Leave
-  await app.evaluate(({ app }) => app.quit());
-  await expect.poll(() => page.evaluate(() => window.quitAsked)).toBe(true);
-  expect(await asked()).toBe(1);
-  expect(app.process().exitCode).toBeNull();   // held for the page
-  const closed = new Promise((resolve) => app.process().once('exit', resolve));
-  await page.evaluate(() => window.phosphorDesktop.quitReady());
-  await closed;
+    await page.reload();
+    expect(await page.evaluate(() => window.phosphorDesktop.serviceInfo())).toEqual({ ...started, mode: 'host', password: null });   // no room greeted yet
+
+    // The service is there, and says whose it is.
+    const sub = await page.evaluate(() => new Promise((resolve, reject) => {
+      const ws = new WebSocket('ws://127.0.0.1:31401/probe?nonce=n1');
+      ws.onmessage = (e) => { resolve(JSON.parse(e.data).sub); ws.close(); };
+      ws.onerror = ws.onclose = () => reject(new Error('No answer from the probe'));
+    }));
+    expect(sub).toBe('ann-sub');
+
+    const again = await page.evaluate(() => window.phosphorDesktop.startService({ port: 31402, mode: 'standby', sub: 'bob-sub' }));
+    expect(again).toEqual(started);
+    expect(await page.evaluate(() => window.phosphorDesktop.serviceInfo())).toEqual({ ...started, mode: 'standby', password: null });
+
+    await page.evaluate(() => window.phosphorDesktop.stopService());
+    expect(await page.evaluate(() => window.phosphorDesktop.serviceInfo())).toBeNull();
+  });
+
+  await test.step('the page can start the service only on a real port, a malformed path is not found, and permissions are denied but the screen kept on', async () => {
+    for (const port of ['abc', 0, 70000, 1.5]) {
+      await expect(page.evaluate((port) => window.phosphorDesktop.startService({ port, mode: 'host', sub: 's' }), port)).rejects.toThrow(/No port/);
+    }
+    expect(await page.evaluate(() => window.phosphorDesktop.serviceInfo())).toBeNull();
+    expect((await page.evaluate(() => window.phosphorDesktop.startService({ port: ' 31403 ', mode: 'host', sub: 's' }))).port).toBe(31403);
+    expect(await page.evaluate(() => fetch('/%E0%A4%A').then((r) => r.status))).toBe(404);
+    expect(await page.evaluate(() => Notification.requestPermission())).toBe('denied');
+    expect(await page.evaluate(async () => {
+      const lock = await navigator.wakeLock.request('screen');
+      await lock.release();
+      return lock.type;
+    })).toBe('screen');
+  });
+
+  await test.step('a quit with unsaved changes asks first: Stay keeps the app, Leave waits for the page and quits', async () => {
+    await openImage(page);
+    await pickLayer(page, 'Layer 1');
+    await page.getByRole('button', { name: 'Pencil' }).click();
+    await drag(page, await cellPoint(page, 4, 5, 0), await cellPoint(page, 14, 5, 0));
+    expect(await store(page, 'project', (p) => p.isDirty)).toBe(true);
+    const answer = (choice) => app.evaluate(({ dialog }, choice) => {
+      globalThis.asked = 0;
+      dialog.showMessageBox = async () => { globalThis.asked++; return { response: choice }; };
+    }, choice);
+    const asked = () => app.evaluate(() => globalThis.asked);
+    await page.evaluate(() => window.phosphorDesktop.onQuit(() => { window.quitAsked = true; }));
+
+    await answer(1);   // Stay
+    await app.evaluate(({ app }) => app.quit());
+    await expect.poll(asked).toBe(1);
+    expect(app.process().exitCode).toBeNull();
+    expect(await store(page, 'project', (p) => p.cols)).toBe(80);
+    expect(await page.evaluate(() => window.quitAsked)).toBeUndefined();   // called off before the page heard
+
+    await answer(0);   // Leave
+    await app.evaluate(({ app }) => app.quit());
+    await expect.poll(() => page.evaluate(() => window.quitAsked)).toBe(true);
+    expect(await asked()).toBe(1);
+    expect(app.process().exitCode).toBeNull();   // held for the page
+    const closed = new Promise((resolve) => app.process().once('exit', resolve));
+    await page.evaluate(() => window.phosphorDesktop.quitReady());
+    await closed;
+  });
 });
 
 const { version } = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'));
