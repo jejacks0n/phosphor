@@ -2,9 +2,8 @@
 // trackpad pinch arrives as one), a pinch, or the Zoom tool's drag. Everything that maps the pointer to a cell follows the zoom.
 // tests/fixtures/images/tall.png opens at 80 x 2400 (1200 lines): the view scrolls down it.
 import { test, expect } from './support.js';
-import { openApp, store, tab, settled, cellPoint, drag, ctrlWheel } from './support.js';
+import { openApp, store, tab, settled, cellPoint, drag, ctrlWheel, scroller } from './support.js';
 
-const scroller = (page) => page.locator('.ansi-editor > article');
 const display = (page) => page.locator('.ansi-editor .display');
 const zoom = (page) => store(page, 'workspace', (w) => w.ansiZoom);
 const viewSize = (page) => store(page, 'workspace', (w) => w.ansiViewSize);

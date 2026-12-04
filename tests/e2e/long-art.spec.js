@@ -1,11 +1,10 @@
 import { test, expect } from './support.js';
-import { openApp, store, tab, cellPoint, screenPixel, settled } from './support.js';
+import { openApp, store, tab, cellPoint, screenPixel, settled, scroller } from './support.js';
 
 test.use({ displayFont: 'jetbrains' }); // the view's scrolling and sizes here were measured in its cells
 
 // The ANSI view draws only the cells in view, plus a margin, so a long piece is drawn sharp to its
 // end. tests/fixtures/images/tall.png opens at 80 x 2400 (1200 lines).
-const scroller = (page) => page.locator('.ansi-editor > article');
 const sizer = (page) => page.locator('.ansi-editor div.display');
 const hex = ([r, g, b]) => `#${[r, g, b].map((n) => n.toString(16).padStart(2, '0')).join('')}`;
 const bgOf = (page, col, row) => store(page, 'project', `(p) => p.cells[${row} * p.cols + ${col}].bg.hex.toLowerCase()`);

@@ -193,6 +193,9 @@ export async function settled(page) {
   });
 }
 
+// The ANSI view's scrolling box.
+export const scroller = (page) => page.locator('.ansi-editor > article');
+
 // The page position of a cell's center in the ANSI view (half: 0 top, 1 bottom, or the middle).
 export async function cellPoint(page, col, row, half) {
   const box = await page.locator('.ansi-editor .display').boundingBox();
