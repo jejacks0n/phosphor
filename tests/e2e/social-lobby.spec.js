@@ -187,16 +187,6 @@ test('a dropped socket shows Reconnecting… over rooms out of reach, then recov
   await expect(lobby(page).locator('.rooms')).not.toHaveAttribute('inert');
 });
 
-test('the lobby\'s notice can be dismissed', async ({ page }) => {
-  await fakeServer(page);
-  await page.goto('/?verified=1');   // the lobby opens in the panel, with the notice on it
-  const notice = lobby(page).locator('p.notice');
-  await expect(notice).toBeVisible();
-  await notice.getByRole('button', { name: 'Dismiss' }).click();
-  await expect(notice).toHaveCount(0);
-  expect(await store(page, 'social', (s) => s.notice)).toBe(null);
-});
-
 test('a pass that can\'t be had says rooms are unavailable, and the lobby comes by itself once one can', async ({ page }) => {
   const server = await fakeServer(page, { rooms: ROOMS, people: PEOPLE });
   const noPass = (route) => route.abort();

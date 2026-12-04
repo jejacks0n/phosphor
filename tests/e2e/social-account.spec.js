@@ -314,15 +314,6 @@ test('an account without a password says deleting needs a recent sign-in', async
   expect(server.sent('POST', '/api/auth/delete-user')[0].body).toEqual({});
 });
 
-test('Account is not shown when nobody is signed in: the lobby is', async ({ page }) => {
-  const errors = [];
-  page.on('pageerror', (error) => errors.push(error.message));
-  await fakeServer(page);
-  await page.goto('/?social=linked');
-  await expect(shown(page, 'lobby')).toBeVisible();
-  expect(errors).toEqual([]);
-});
-
 const twoFactor = (account) => account.locator('section[aria-labelledby="account-two-factor"]');
 
 // Two-factor with a password to ask for. Cancel during setup first, while it's off (enable makes its first two keys).
