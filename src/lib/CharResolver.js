@@ -328,12 +328,20 @@ const N = SAMPLES.w * SAMPLES.h;
 // (shown: what the cell shows at each sample, for Floyd–Steinberg), one object overwritten by the
 // next call. Per glyph, in order:
 // - ANSI: fg the mask-weighted mean of the samples, bg the mean weighted by the rest (all of one:
-//   the plain mean), each snapped; shown mixChannel(bg, fg, mask); scored by squared error. A flat
-//   glyph (░ ▒ ▓: one ink at every sample) would get the mean for both, so with a palette it's fitted
-//   as Best match fits one: of every flat glyph's mixes of two palette colors (flatMixes), the one
-//   nearest the samples' mean (nearestMix) gives its glyph that pair, and the other flat glyphs keep
-//   the masked means (one color: never better than the solid). A solid at the samples' mean (snapped)
-//   wins ties and within Solids' tolerance, written as bestMatcher's.
+//   the plain mean), each snapped; shown mixChannel(bg, fg, mask); scored by squared error. Those means
+//   are the glyph's two colors only where its ink is all or nothing (█ ▀ ▌): under ink in between
+//   (a thin line, a letter) each is a blend of both, light gray on black read as dark gray. So a glyph
+//   with ink in between (pair) gets the two colors that come closest to showing the samples through
+//   its mask, by least squares: exact in plain light, and under Pattern light the same solved in linear
+//   light, going from one to the other as Best match's fit does. There the samples under full ink count
+//   as their mean, and those under none as theirs (what the masked means are, so a half block with one
+//   row of part ink, as a bitmap font's ▄ has, is fitted nearly as before), and each sample under part
+//   ink on its own. A flat glyph
+//   (░ ▒ ▓: one ink at every sample) has no two colors to solve for and would get the mean for both,
+//   so with a palette it's fitted as Best match fits one: of every flat glyph's mixes of two palette
+//   colors (flatMixes), the one nearest the samples' mean (nearestMix) gives its glyph that pair, and
+//   the other flat glyphs keep the masked means (one color: never better than the solid). A solid at
+//   the samples' mean (snapped) wins ties and within Solids' tolerance, written as bestMatcher's.
 // - Color ASCII: bg black, fg the least-squares ink over black (sum of mask x sample over sum of mask
 //   squared), snapped, shown mixChannel(0, fg, mask).
 // - Monochrome ASCII: white on black, scored against the samples' brightness (0..255, rgb2gray's).
@@ -362,9 +370,12 @@ function makeShapeMatcher(palette, glyphs, light, style) {
   // color is mixed once a glyph, not once a sample).
   const prepared = glyphs.map(({ char, mask }) => {
     const levels = [...new Set(mask)];
-    let m1 = 0, m0 = 0, m2 = 0;
-    for (const m of mask) { m1 += m; m0 += 1 - m; m2 += m * m; }
-    return { char, mask, m1, m0, m2, levels: Float64Array.from(levels), at: Uint8Array.from(mask, (m) => levels.indexOf(m)), gray: Float64Array.from(mask, (m) => mixChannel(0, 255, m, light)) };
+    let m1 = 0, m0 = 0, m2 = 0, u2 = 0, mu = 0;
+    for (const m of mask) { m1 += m; m0 += 1 - m; m2 += m * m; u2 += (1 - m) * (1 - m); mu += m * (1 - m); }
+    // pair: ink in between (mu is 0 without any), and not so nearly flat that two colors can't be told apart (the
+    // least of a font's glyphs is at 0.16 of u2 x m2, a flat one at 0; ShapeMatcher's shader asks the same).
+    const det = u2 * m2 - mu * mu;
+    return { char, mask, m1, m0, m2, u2, mu, det, pair: mu > 0 && det > 0.01 * u2 * m2, levels: Float64Array.from(levels), at: Uint8Array.from(mask, (m) => levels.indexOf(m)), gray: Float64Array.from(mask, (m) => mixChannel(0, 255, m, light)) };
   });
   // The flat glyphs' mixes (ANSI with a palette), as Best match's: flat's gi is the glyph's index.
   const flat = [];
@@ -374,6 +385,8 @@ function makeShapeMatcher(palette, glyphs, light, style) {
   const shownAt = new Float64Array(most * 3), lum = new Float64Array(N);
   const res = { char: '', fg: null, bg: null, shown: new Float32Array(N * 3) };
   const sum = new Float64Array(3), fit = new Float64Array(3), fitBg = new Float64Array(3);
+  const lit = light > 0 && style === 'ansi' && prepared.some((g) => g.pair) ? new Float64Array(N * 3) : null; // the samples in linear light
+  const unit = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
   const fg = new Float64Array(3), bg = new Float64Array(3), solid = new Float64Array(3), bestFg = new Float64Array(3), bestBg = new Float64Array(3);
   // Monochrome's white, as buildCell makes it (its c the palette's nearest to white).
   const white = buildCell({ r: 0, g: 0, b: 0 }, nearest ? nearest(255, 255, 255) : { r: 255, g: 255, b: 255 }, '', 'ascii').fg;
@@ -426,6 +439,7 @@ function makeShapeMatcher(palette, glyphs, light, style) {
       for (let i = 0; i < N * 3; i += 3) e += (solid[0] - s[i]) ** 2 + (solid[1] - s[i + 1]) ** 2 + (solid[2] - s[i + 2]) ** 2;
       bound = e - tolerance;
     }
+    if (lit) for (let i = 0; i < N * 3; i++) lit[i] = linear(s[i]);
     // The flat mix nearest the mean: its glyph (in prepared) and its two colors.
     let mixGi = -1, mixF = null, mixB = null;
     if (mixes) {
@@ -434,7 +448,7 @@ function makeShapeMatcher(palette, glyphs, light, style) {
     }
     let best = bound, won = null, wonFg = null, wonBg = null;
     for (let gi = 0; gi < prepared.length; gi++) {
-      const g = prepared[gi], { mask, m1, m0, m2 } = g;
+      const g = prepared[gi], { mask, m1, m0, m2, u2, mu, det } = g;
       let F, B = null;
       if (gi === mixGi) { // the nearest flat mix's glyph: its pair
         F = mixF; B = mixB;
@@ -449,7 +463,25 @@ function makeShapeMatcher(palette, glyphs, light, style) {
         fit[0] += m * s[j]; fit[1] += m * s[j + 1]; fit[2] += m * s[j + 2];
         if (ansi) { const u = 1 - m; fitBg[0] += u * s[j]; fitBg[1] += u * s[j + 1]; fitBg[2] += u * s[j + 2]; }
       }
-      if (ansi) {
+      if (ansi && g.pair) { // ink in between: the two colors by least squares
+        for (let k = 0; k < 3; k++) {
+          const q = fit[k], p = fitBg[k];
+          let f = (u2 * q - mu * p) / det, b = (m2 * p - mu * q) / det;
+          if (lit) { // the samples of full ink as their mean, and those of none, as the masked means have them
+            let ql = 0, pl = 0, full = 0, fulls = 0, none = 0, nones = 0;
+            for (let i = 0, j = k; i < N; i++, j += 3) {
+              const m = mask[i];
+              if (m <= 0) { none += s[j]; nones++; } else if (m >= 1) { full += s[j]; fulls++; } else { ql += m * lit[j]; pl += (1 - m) * lit[j]; }
+            }
+            if (fulls) ql += fulls * toLinear(full / fulls);
+            if (nones) pl += nones * toLinear(none / nones);
+            f += (toSrgb(unit((u2 * ql - mu * pl) / det)) - f) * light;
+            b += (toSrgb(unit((m2 * pl - mu * ql) / det)) - b) * light;
+          }
+          fit[k] = f; fitBg[k] = b;
+        }
+        F = snap(fit, fg); B = snap(fitBg, bg);
+      } else if (ansi) {
         for (let k = 0; k < 3; k++) { fit[k] = m1 ? fit[k] / m1 : sum[k] / N; fitBg[k] = m0 ? fitBg[k] / m0 : sum[k] / N; }
         F = snap(fit, fg); B = snap(fitBg, bg);
       } else {

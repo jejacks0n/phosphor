@@ -48,6 +48,10 @@ under Unreleased.
   middle of a French sentence.
 - With a palette and **Solids** at 0, By shape under Pattern light could turn an area of one color into a character
   drawn in that one color twice: it looked like the solid, but the text held a letter. It's the solid now.
+- By shape in ANSI reads the two colors of a character with thin strokes (a line, a letter) as they are. It took each
+  from the samples under the ink and beside it, which under a thin stroke are a blend of both, so a light gray line on
+  black came out dark gray: in a converted picture, and in a file opened with **Open as an image**, whose thin lines
+  now come back in the colors they had. In a bitmap font the half blocks `▄ ▀` are read the same way.
 
 ## 0.9.0-beta (2026-11-30)
 

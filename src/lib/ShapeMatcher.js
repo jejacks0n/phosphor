@@ -127,6 +127,8 @@ void byShape() {
   }
 
   bool ansi = uStyle == 0;
+  vec3 lit[ph_N]; // the samples in linear light
+  for (int i = 0; i < ph_N; i++) lit[i] = toLinear(s[i]);
   vec3 mean = sum / float(ph_N), solid = vec3(0);
   int solidI = -1;
   float best = ph_INF;
@@ -145,19 +147,31 @@ void byShape() {
     mixG = int(of.x); mixF = int(of.y); mixB = int(of.z);
   }
   for (int g = 0; g < ph_glyphs; g++) {
-    vec3 f = vec3(0), b = vec3(0);
-    float m1 = 0.0, m0 = 0.0, m2 = 0.0;
+    vec3 f = vec3(0), b = vec3(0), fl = vec3(0), bl = vec3(0), full = vec3(0), none = vec3(0);
+    float m1 = 0.0, m0 = 0.0, m2 = 0.0, u2 = 0.0, mu = 0.0, fulls = 0.0, nones = 0.0;
     for (int i = 0; i < ph_N; i++) {
-      float k = texelFetch(ph_masks, ivec2(i, g), 0).r;
+      float k = texelFetch(ph_masks, ivec2(i, g), 0).r, u = 1.0 - k;
       m[i] = k;
-      f += k * s[i]; b += (1.0 - k) * s[i];
-      m1 += k; m0 += 1.0 - k; m2 += k * k;
+      f += k * s[i]; b += u * s[i];
+      if (k <= 0.0) { none += s[i]; nones += 1.0; } else if (k >= 1.0) { full += s[i]; fulls += 1.0; } else { fl += k * lit[i]; bl += u * lit[i]; }
+      m1 += k; m0 += u; m2 += k * k; u2 += u * u; mu += k * u;
     }
+    float det = u2 * m2 - mu * mu;
     vec3 fg, bg = vec3(0);
     int fi, bi = -1;
     if (g == mixG) {
       fi = mixF; fg = paletteColor(fi);
       bi = mixB; bg = paletteColor(bi);
+    } else if (ansi && mu > 0.0 && det > 0.01 * u2 * m2) { // ink in between: the two colors by least squares (shapeMatcher's pair)
+      vec3 pf = (u2 * f - mu * b) / det, pb = (m2 * b - mu * f) / det;
+      if (uLight != 0.0) { // in linear light: the samples of full ink as their mean, and those of none
+        if (fulls > 0.0) fl += fulls * toLinear(full / fulls);
+        if (nones > 0.0) bl += nones * toLinear(none / nones);
+        pf += (toSrgb(clamp((u2 * fl - mu * bl) / det, 0.0, 1.0)) - pf) * uLight;
+        pb += (toSrgb(clamp((m2 * bl - mu * fl) / det, 0.0, 1.0)) - pb) * uLight;
+      }
+      fi = snap(pf, fg);
+      bi = snap(pb, bg);
     } else if (ansi) {
       fi = snap(m1 != 0.0 ? f / m1 : mean, fg);
       bi = snap(m0 != 0.0 ? b / m0 : mean, bg);

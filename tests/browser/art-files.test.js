@@ -966,7 +966,10 @@ test('opened as an image, the cells By shape draws exactly come back as the file
 // A made file of the characters By shape has to pick, since it can't draw them exactly: on each of its 12 lines 20 cells
 // each of ░, ▒, ▓ and ─ in one pair of CGA colors (dark and bright colors on black, and three pairs over a color).
 const SHADE_PAIRS = ['34;40', '1;34;40', '31;40', '36;44', '1;31;45', '33;42', '32;40', '35;40', '1;32;40', '36;40', '1;33;40', '33;40'];
-const shadesAndLines = () => new File([SHADE_PAIRS.map((sgr) => `\x1b[0;${sgr}m${[...'░▒▓─'].map((char) => char.repeat(20)).join('')}\x1b[0m\n`).join('')], 'shades-and-lines.utf8ans');
+// More pairs for the lines: a thin line's ink is part ink at every sample, and until By shape fitted its two colors
+// through the mask these came back darker (light gray on black as dark gray) or as another character.
+const LINE_PAIRS = [...SHADE_PAIRS, '37;40', '1;37;40', '1;36;40', '1;31;40', '1;35;44', '30;47', '35;46', '1;33;44', '1;32;41', '31;44'];
+const shadesAndLines = (pairs = SHADE_PAIRS) => new File([pairs.map((sgr) => `\x1b[0;${sgr}m${[...'░▒▓─'].map((char) => char.repeat(20)).join('')}\x1b[0m\n`).join('')], 'shades-and-lines.utf8ans');
 // By shape picks a shade for a flat mix of two palette colors, so the file's shades come back. Measured at Solids 25%
 // (the default): ░ 240 of 240, ▒ 240 of 240, ▓ 140 of 240: ▓ of a dark color on black (5 of the pairs) mixes to within
 // Solids' tolerance of its foreground, so the solid takes it. At Solids 0, ▓ 240 of 240. The floors leave room for one
@@ -988,22 +991,23 @@ test('opened as an image, a file keeps its shades', async () => {
 // The picture is drawn at the processing scale, 4 pixels a grid pixel (2 or 1 for a very long file), so By shape's
 // 4 x 8 samples of a cell are its pixels, each the glyph's ink there mixed at Pattern light, as the matcher mixes it. At a
 // blank canvas's 10 a sample was 2.5 pixels and a thin mark blurred across two rows; at 8, a bitmap font's whole pixels
-// were averaged 2 x 2 in plain light. Then a box-drawing line (─) came out as █; all 240 of the made file's come back.
+// were averaged 2 x 2 in plain light. Then a box-drawing line (─) came out as █; all 440 of the made file's come back,
+// in the colors they were drawn in (22 pairs; the floor leaves room for one to come out otherwise on another GPU).
 const linesBack = (project, art) => art.cells.map((cell, i) => [cell, project.cells[i]]).filter(([cell, shown]) => cell.char === '─'
   && lookOf(shown.char, shown.fg.hex, shown.bg.hex) === lookOf(cell.char, cell.fg, cell.bg)).length;
 test('opened as an image, the picture is 4 pixels a grid pixel, so a thin line comes back', async () => {
-  const { project, art } = await openAsPicture(shadesAndLines());
+  const { project, art } = await openAsPicture(shadesAndLines(LINE_PAIRS));
   expect(project.image.naturalWidth / art.cols).toBe(4);
-  expect(art.cells.filter((cell) => cell.char === '─').length).toBe(240);
-  expect(linesBack(project, art)).toBeGreaterThanOrEqual(220);
+  expect(art.cells.filter((cell) => cell.char === '─').length).toBe(440);
+  expect(linesBack(project, art)).toBeGreaterThanOrEqual(420);
 });
 
 test('opened as an image in a bitmap font, a thin line comes back too', async () => {
   const { project } = await createTestApp();
   await project.setDrawingFont({ name: 'CP437', height: 16, bytes: new Uint8Array(await (await fetch('/fonts/library/moebius/ibm/CP437.F16')).arrayBuffer()) });
-  const { art } = await openAsPicture(shadesAndLines(), { project });
+  const { art } = await openAsPicture(shadesAndLines(LINE_PAIRS), { project });
   expect(project.drawingFont?.name).toBe('CP437');
-  expect(linesBack(project, art)).toBeGreaterThanOrEqual(220);
+  expect(linesBack(project, art)).toBeGreaterThanOrEqual(420);
 });
 
 test('opened as an image, a file too long for 4 pixels a grid pixel is drawn at 2 or 1, never 3', async () => {
