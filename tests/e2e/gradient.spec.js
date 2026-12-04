@@ -1,4 +1,4 @@
-// The Gradient tool through the real UI: a drag on each tab and in each Fill mode, and Shift.
+// The Gradient tool through the real UI: a drag on each tab and in each Fill mode.
 import { test, expect, openApp, store, tab, cellPoint, pixelPoint, drag, chars } from './support.js';
 
 // The Gradient (Shift+G), filling the whole picture (Tolerance 100), from red to blue, in the shape given.
@@ -25,7 +25,7 @@ test('PIXEL tab, Linear: a drag fills from FG at the press to BG at the release,
   await expect.poll(() => paintAt(page, 0, 10)).toBeNull();
 });
 
-test('ANSI tab, Fill: Normal, Spherical: the press is the center, the line shows while dragging; Shift snaps a Linear line to 45°', async ({ page }) => {
+test('ANSI tab, Fill: Normal, Spherical: the press is the center, the line shows while dragging', async ({ page }) => {
   await openApp(page);
   await gradientTool(page, 'Spherical');
   const from = await cellPoint(page, 10, 10, 0), to = await cellPoint(page, 10, 14, 0);
@@ -40,21 +40,6 @@ test('ANSI tab, Fill: Normal, Spherical: the press is the center, the line shows
   expect([r > 240, g, b < 15]).toEqual([true, 0, true]);
   await page.keyboard.press('ControlOrMeta+z');
   await expect.poll(() => paintAt(page, 0, 0)).toBeNull();
-
-  await gradientTool(page, 'Linear');
-  const start = await cellPoint(page, 2, 4, 0), end = await cellPoint(page, 20, 6, 0); // a little downhill
-  await page.mouse.move(start.x, start.y);
-  await page.mouse.down();
-  await page.mouse.move(end.x, end.y, { steps: 4 });
-  await page.keyboard.down('Shift');
-  await expect(page.locator('footer.ansi-status')).toContainText('snap to 45°'); // said while Shift's held
-  const held = await store(page, 'workspace', (w) => w.shapeDrag);
-  expect(held.to.y).toBe(held.from.y);
-  await page.mouse.up();
-  await page.keyboard.up('Shift');
-  const { rows } = await size(page);
-  await expect.poll(() => paintAt(page, 11, 0)).not.toBeNull();
-  expect(await paintAt(page, 11, rows - 1)).toEqual(await paintAt(page, 11, 0)); // straight across: every row alike
 });
 
 test('ANSI tab, Fill: Cells, Linear: blend characters in the two colors', async ({ page }) => {

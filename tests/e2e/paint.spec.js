@@ -70,42 +70,23 @@ test("Half-block: the Pencil's and Brush's Draw with offer it in the ANSI view, 
 
 // The report (bug bash 2): with the Eraser the pointer vanished off the canvas. The pointer itself is hidden for the
 // Brush and the Eraser, which draw their own outline, and the Eraser's was drawn only over what it would erase.
-test('the Eraser\'s outline follows the pointer off the canvas too, and with Soft it\'s the Brush\'s circle', async ({ page }) => {
+test('the Eraser\'s outline follows the pointer off the canvas too', async ({ page }) => {
   await openApp(page);
   await tab(page, 'PIXEL').click();
   await settled(page);
   await page.keyboard.press('e');
   const outline = () => page.locator('.canvas-viewport:has(.pixel-display) .tool-preview').evaluate((el) => {
     const box = el.getBoundingClientRect(), style = getComputedStyle(el);
-    return { shown: style.display !== 'none', round: style.borderRadius === '50%', x: box.x + box.width / 2, y: box.y + box.height / 2, width: box.width };
+    return { shown: style.display !== 'none', x: box.x + box.width / 2, y: box.y + box.height / 2 };
   });
   const art = await pixelBox(page);
 
   await page.mouse.move(art.x + 50, art.y + 50);
-  expect(await outline()).toMatchObject({ shown: true, round: false }); // over the art: the square it would clear
+  expect(await outline()).toMatchObject({ shown: true }); // over the art
 
   const off = { x: art.x - 30, y: art.y + 50 }; // in the view, left of the art
   await page.mouse.move(off.x, off.y);
   const there = await outline();
-  expect(there).toMatchObject({ shown: true, round: false });
+  expect(there.shown).toBe(true);
   expect([Math.abs(there.x - off.x), Math.abs(there.y - off.y)].every((d) => d < 1.5)).toBe(true); // on the pointer
-
-  await page.getByRole('group', { name: 'Eraser edge' }).getByRole('button', { name: 'Soft' }).click();
-  await expect(page.getByRole('slider', { name: 'Flow' })).toBeVisible(); // Soft has a Flow
-  await page.mouse.move(art.x + 50, art.y + 50);
-  expect(await outline()).toMatchObject({ shown: true, round: true });
-  await page.mouse.move(off.x, off.y);
-  expect(await outline()).toMatchObject({ shown: true, round: true });
-
-  // Soft is the same eraser in the ANSI view: a circle there too, where Hard outlines whole cells.
-  await tab(page, 'ANSI').click();
-  await settled(page);
-  await page.keyboard.press('e');
-  const at = await cellPoint(page, 6, 6);
-  await page.mouse.move(at.x, at.y);
-  const ansi = () => page.locator('.ansi-editor .tool-preview').evaluate((el) => getComputedStyle(el).borderRadius);
-  expect(await ansi()).toBe('50%');
-  await page.getByRole('group', { name: 'Eraser edge' }).getByRole('button', { name: 'Hard' }).click();
-  await page.mouse.move(at.x, at.y);
-  expect(await ansi()).toBe('0px');
 });

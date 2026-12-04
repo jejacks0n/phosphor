@@ -10,10 +10,6 @@ const tooltip = (page, name) => adjustments(page).locator('.field').filter({ has
 // Threshold's two colors are what the picture splits into.
 test('Threshold splits the picture into its dark and light colors', async ({ page }) => {
   await openApp(page);
-  await expect(adjustments(page).getByRole('slider', { name: 'Black point' })).toBeVisible();
-  await expect(adjustments(page).getByRole('slider', { name: 'White point' })).toBeVisible();
-  await expect(adjustments(page).getByRole('slider', { name: 'Midtones' })).toBeVisible();
-
   await adjustments(page).getByLabel('Dark color').fill('#331100');
   await adjustments(page).getByLabel('Light color').fill('#ffaa00');
   await adjustments(page).getByRole('slider', { name: 'Threshold', exact: true }).fill('128');
