@@ -259,6 +259,15 @@ export const cells = (page) => store(page, 'project', (p) => p.cells.map((c) => 
 // input methods keep typing into cells and Space types instead of picking up the hand.
 export const typingFocused = (page) => page.evaluate(() => document.activeElement?.dataset?.textInput !== undefined);
 
+// Whether anything is drawn on the cells layers or the vector layer.
+export const hasEdits = (page) => store(page, 'project', (p) => p.hasEdits);
+
+// A Pencil line across a row, cols 4 to 14, its top halves.
+export async function drawLine(page, row) {
+  await page.getByRole('button', { name: 'Pencil' }).click();
+  await drag(page, await cellPoint(page, 4, row, 0), await cellPoint(page, 14, row, 0));
+}
+
 // Edit Mode with the cursor at a cell, its text input focused (it takes focus a moment after the click).
 export async function editAt(page, col, row) {
   await page.getByRole('button', { name: 'Edit Mode' }).click();
