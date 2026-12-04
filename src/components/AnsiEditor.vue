@@ -3,7 +3,7 @@ import { ref, computed, useTemplateRef, watch, nextTick, onMounted, onBeforeUnmo
 import { useI18n } from 'vue-i18n';
 import { useProjectStore } from '@/store/ProjectStore';
 import { useWorkspaceStore } from '@/store/WorkspaceStore';
-import { useTextTool } from '@/composables/useTextTool';
+import { useTextTool, openKeyboard } from '@/composables/useTextTool';
 import { useMediaQuery } from '@vueuse/core';
 import { render as renderText } from '@/lib/TextRenderer';
 import { getContext, calcMetrics } from '@/lib/AnsiRuntime';
@@ -297,6 +297,15 @@ const keepCursor = () => {
   const cursor = workspaceStore.textCursor;
   if (workspaceStore.softKeyboard && cursor) followCursor(cursor, cursor);
 };
+// A finger's tap with the Text tool opens that keyboard too, as a tap in a text field does: at the touch's end, the one
+// moment a phone opens it, once the tap placed the cursor (Text's begin: a short tap's in this same touchend, before
+// this listener, a held one's earlier). A drag that became a selection, a pinch or a pan placed none.
+let placedBefore = null;
+const notePlaced = () => { placedBefore = workspaceStore.placedCursor; };
+const tapOpens = (e) => {
+  if (e.touches.length || props.view !== 'output' || workspaceStore.activeTool !== 'text') return;
+  if (workspaceStore.placedCursor !== placedBefore) openKeyboard(workspaceStore);
+};
 
 // The selection: marching ants, offset while it's being dragged. Its actions are on the options row.
 const selectionBox = computed(() => {
@@ -386,6 +395,8 @@ onMounted(() => {
   viewportEl = displayRef.value?.closest('article') ?? null;
   viewportEl?.addEventListener('scroll', publishOrigin, { passive: true });
   viewportEl?.addEventListener('scroll', drawInView, { passive: true });
+  viewportEl?.addEventListener('touchstart', notePlaced);
+  viewportEl?.addEventListener('touchend', tapOpens);
   window.addEventListener('resize', publishOrigin);
   resizeObserver = new ResizeObserver(() => { drawInView(); keepCursor(); });
   if (viewportEl) resizeObserver.observe(viewportEl);
@@ -409,6 +420,8 @@ onBeforeUnmount(() => {
   cellCanvas?.destroy();
   viewportEl?.removeEventListener('scroll', publishOrigin);
   viewportEl?.removeEventListener('scroll', drawInView);
+  viewportEl?.removeEventListener('touchstart', notePlaced);
+  viewportEl?.removeEventListener('touchend', tapOpens);
   window.removeEventListener('resize', publishOrigin);
   resizeObserver?.disconnect();
 });

@@ -28,7 +28,7 @@ confused, and the work still there if she comes back to the tab later.
   for growing `d`, between a `touchStart` with both points and a `touchEnd` with none. Turning the phone sideways is
   `page.setViewportSize({ width: 844, height: 390 })`, and back upright `{ width: 390, height: 844 }`.
 - Her keyboard is the phone's own, which shows only while a text field has focus, or in Edit Mode once she taps the
-  keyboard button at the left of the F-key strip. It has
+  art (or the keyboard button at the left of the F-key strip). It has
   letters, numbers, Backspace and the key that says return, Go or Done (Enter); it has no Escape, Tab, arrows or Cmd.
   Type on it with `page.keyboard` once the field has focus (`pressSequentially` or `page.keyboard.type`, then
   `page.keyboard.press('Enter')`).
@@ -220,11 +220,11 @@ column to see the words change, switch the theme, and open About.
 - Rated: no (drawing)
 
 ### 13. Write a caption
-- Does: opens ⋯ and picks Edit Mode, taps where the caption goes, taps the keyboard button at the left of the F-key
-  strip, types "me :)" on the phone's keyboard, presses return and types a second line; then tries to put the cursor
-  away.
-- Expects: the tap shows the cursor without moving the view; the keyboard button brings up the phone's keyboard, lit
-  while it's up, and the art and the cursor stay in sight above it; the letters land at the cursor in her colors;
+- Does: opens ⋯ and picks Edit Mode, taps where the caption goes, types "me :)" on the phone's keyboard, presses
+  return and types a second line; then tries to put the cursor away.
+- Expects: the tap shows the cursor without moving the view and brings up the phone's keyboard, the keyboard button at
+  the left of the F-key strip lit while it's up; the art and the cursor stay in sight above it, and nothing of the
+  settings shows through or under it; the letters land at the cursor in her colors;
   return goes to the next line and delete takes back a letter; a tap on the art moves the cursor and the keyboard
   stays; a run of typing is one undo step. To stop typing she taps the keyboard button again or another tool (Escape
   isn't on her keyboard), which closes the keyboard.
