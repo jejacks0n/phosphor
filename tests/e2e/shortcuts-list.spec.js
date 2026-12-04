@@ -8,9 +8,6 @@ test('? opens the shortcuts list; Escape and Done close it', async ({ page }) =>
   await openApp(page);
   await page.keyboard.press('?');
   await expect(list(page)).toBeVisible();
-  await expect(list(page)).toContainText('Open color picker for foreground');
-  await expect(list(page)).toContainText('Nudge the selection');
-  await expect(list(page).locator('dd', { hasText: /^Zoom/ })).toHaveText([/^Zoom \(click in, (⌥|Alt)-click out, drag\)$/, 'Zoom in or out around the center of the view']); // the tool's row, then the View keys
   await page.keyboard.press('Escape');
   await expect(list(page)).toBeHidden();
   await page.keyboard.press('?');

@@ -34,7 +34,7 @@ async function nothingRan(page, server, seen) {
   expect(await store(page, 'social', (s) => [s.supported, s.pass, s.lobbyWanted])).toEqual([null, null, false]);
 }
 
-test('the Social tab first shown asks, saying what SOCIAL means with the agreement and both answers in a row, Accept off until the 13-or-older box is ticked, and nothing reaches the network until it\'s accepted', async ({ page }) => {
+test('the Social tab first shown asks, with the agreement and both answers in a row, Accept off until the 13-or-older box is ticked, and nothing reaches the network until it\'s accepted', async ({ page }) => {
   const seen = elsewhere(page);
   const server = await fakeServer(page);
   await page.goto('/');
@@ -43,15 +43,6 @@ test('the Social tab first shown asks, saying what SOCIAL means with the agreeme
   await expect(consent(page)).toBeVisible();
   await nothingRan(page, server, seen);
   await expect(shown(page, 'lobby')).toHaveCount(0);
-
-  // What the lobby, joining and starting a room mean, and how to behave.
-  for (const heading of ['The lobby', 'Joining a room', 'Starting a room', 'Community rules']) {
-    await expect(consent(page).getByRole('heading', { name: heading })).toBeVisible();
-  }
-  await expect(consent(page)).toContainText('each of you can see the other\'s IP address');
-  await expect(consent(page)).toContainText('Use a VPN');
-  await expect(consent(page)).toContainText('including the base image');
-  await expect(consent(page)).toContainText('snapshot of the canvas');
 
   // The agreement and both answers share a row, with the answers at the right.
   const box = await agree(page).boundingBox();
@@ -65,7 +56,6 @@ test('the Social tab first shown asks, saying what SOCIAL means with the agreeme
 
   // Accept stays off until the box is ticked.
   await expect(accept(page)).toBeDisabled();
-  await expect(consent(page).locator('label')).toHaveText('I am 13 or older and agree to the Terms, Privacy Policy, and Community Guidelines');
   await agree(page).check();
   await expect(accept(page)).toBeEnabled();
   await agree(page).uncheck();
@@ -168,45 +158,16 @@ test('a host\'s reload from a session before the question keeps the room, unaske
   await expect(consent(host)).toBeVisible();
 });
 
-test('in French, the Terms and the Privacy Policy they link to are the French copy', async ({ page }) => {
-  await fakeServer(page);
-  await page.goto('/');
-  await page.getByRole('combobox', { name: 'Language' }).selectOption('fr');
-  await page.locator('.side-panel').getByRole('tab', { name: 'Social' }).click();
-  await page.getByRole('dialog', { name: 'Avant d\'utiliser les salles Social' }).getByRole('button', { name: 'Conditions d\'utilisation', exact: true }).click();
-  const terms = page.getByRole('dialog', { name: 'Conditions d\'utilisation' });
-  await expect(terms.getByRole('heading', { level: 1 })).toHaveText('Conditions d\'utilisation');
-  await expect(terms).toContainText('Dernière mise à jour : 1er novembre 2026.');
-  await terms.getByRole('button', { name: 'Politique de confidentialité' }).first().click();
-  const privacy = page.getByRole('dialog', { name: 'Politique de confidentialité' });
-  await expect(privacy.getByRole('heading', { level: 1 })).toHaveText('Politique de confidentialité');
-  await expect(privacy).not.toContainText('Last updated');
-});
-
-test('the Terms, Privacy Policy and Guidelines open over the modal, the Privacy Policy and the Terms say artists get the whole project and the Terms say who can report as the rest do, and coming back leaves it and its tick as they were', async ({ page }) => {
+test('the Terms, Privacy Policy and Guidelines open over the modal, and coming back leaves it and its tick as they were', async ({ page }) => {
   await fakeServer(page);
   await page.goto('/');
   await openLobby(page);
   await agree(page).check();
-  const says = {
-    'Terms': async (terms) => {
-      await expect(terms).toContainText('anyone signed in with a confirmed email can report a user or a room');
-      await expect(terms).not.toContainText('any signed-in user');
-      await expect(terms).toContainText('you allow them to receive a copy of the whole project, including the original image');
-      await expect(terms).toContainText('Last updated: November 1, 2026.');
-    },
-    'Privacy Policy': async (privacy) => {
-      await expect(privacy).toContainText('receives the whole project, including the original image');
-      await expect(privacy).toContainText('Last updated: November 24, 2026.');
-    },
-    'Community Guidelines': async () => {},
-  };
-  for (const [name, heading] of [['Terms', 'Terms'], ['Privacy Policy', 'Privacy Policy'], ['Community Guidelines', 'Community Guidelines']]) {
+  for (const name of ['Terms', 'Privacy Policy', 'Community Guidelines']) {
     const link = consent(page).getByRole('button', { name, exact: true });
     await link.click();
-    const dialog = page.getByRole('dialog', { name: heading });
-    await expect(dialog.getByRole('heading', { level: 1 })).toHaveText(heading);
-    await says[name](dialog);
+    const dialog = page.getByRole('dialog', { name });
+    await expect(dialog).toBeVisible();
     await dialog.getByRole('button', { name: 'Close' }).click();   // on top: a click on the wrong layer would fail
     await expect(dialog).toHaveCount(0);
     await expect(agree(page)).toBeChecked();

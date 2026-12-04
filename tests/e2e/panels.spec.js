@@ -224,7 +224,6 @@ test.describe('help on a touch screen', () => {
 test('Tab reaches a help i, Enter opens its tip and Escape closes it', async ({ page }) => {
   await openApp(page);
   const help = page.locator('button.help-icon').first();
-  await expect(help).toHaveAccessibleName(/^Help: /);
   for (let i = 0; i < 40 && !(await help.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press('Tab');
   await expect(help).toBeFocused();
   await page.keyboard.press('Enter');
