@@ -76,92 +76,96 @@ test('the art scrolls clear of the rulers, and its zero triangles at the top lef
   expect(pixels.y).toBeGreaterThanOrEqual(top.y + top.height);
 });
 
-// #315: a large Eraser over a ruler is the ruler's pointer, an arrow and no outline; a drag from it places no guide and
-// erases nothing, the art under the ruler's edge included, and its triangle moves zero with a closed hand.
-test('with a large Eraser, the rulers keep their pointer, place nothing, erase nothing, and move zero', async ({ page }) => {
+// The large Eraser first, which places no guide and leaves nothing to undo; the guide that follows the view's scroll and
+// zoom is cleared again with the zoom and scroll put back, so Clear guides starts from none, and leaves none for the
+// reload and the saved file, last since they reload the page and open the file saved.
+test('guides and the rulers\' zero: a large Eraser on the rulers, a guide kept on its character, Clear guides, a reload and the saved file', async ({ page }) => {
   await openApp(page);
-  await handWithRulers(page);
-  await pickLayer(page, 'Base');
-  await page.keyboard.press('e');
-  await store(page, 'workspace', (w) => { w.editEraserCells = 20; });
-  const top = await page.locator('.ruler.top').boundingBox(), from = { x: await edgeX(page, 30), y: top.y + top.height / 2 };
-  await page.mouse.move(from.x, from.y + 60, { steps: 4 });
-  await expect(page.locator('.ansi-editor .tool-preview')).toBeVisible();
-  await page.mouse.move(from.x, from.y, { steps: 4 });
-  expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y).matches('canvas.ruler.top'), from)).toBe(true);
-  await expect(page.locator('.ansi-editor .tool-preview')).toBeHidden();
-  const to = await cellPoint(page, 30, 5);
-  await drag(page, from, to);
-  expect(await guides(page)).toEqual([]);
-  expect(await store(page, 'project', (p) => p.canUndo)).toBe(false);
+  // #315: a large Eraser over a ruler is the ruler's pointer, an arrow and no outline; a drag from it places no guide and
+  // erases nothing, the art under the ruler's edge included, and its triangle moves zero with a closed hand.
+  await test.step('with a large Eraser, the rulers keep their pointer, place nothing, erase nothing, and move zero', async () => {
+    await handWithRulers(page);
+    await pickLayer(page, 'Base');
+    await page.keyboard.press('e');
+    await store(page, 'workspace', (w) => { w.editEraserCells = 20; });
+    const top = await page.locator('.ruler.top').boundingBox(), from = { x: await edgeX(page, 30), y: top.y + top.height / 2 };
+    await page.mouse.move(from.x, from.y + 60, { steps: 4 });
+    await expect(page.locator('.ansi-editor .tool-preview')).toBeVisible();
+    await page.mouse.move(from.x, from.y, { steps: 4 });
+    expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y).matches('canvas.ruler.top'), from)).toBe(true);
+    await expect(page.locator('.ansi-editor .tool-preview')).toBeHidden();
+    const to = await cellPoint(page, 30, 5);
+    await drag(page, from, to);
+    expect(await guides(page)).toEqual([]);
+    expect(await store(page, 'project', (p) => p.canUndo)).toBe(false);
 
-  await page.mouse.move(await edgeX(page, 0), from.y, { steps: 4 });   // zero's triangle
-  await page.mouse.down();
-  await page.mouse.move(to.x, to.y, { steps: 6 });
-  await expect(page.locator('.ansi-editor .tool-preview')).toBeHidden();
-  await page.mouse.up();
-  expect(await ws(page, (w) => w.rulerZero.x)).toBe(30.5);   // column 31's middle
-  expect(await store(page, 'project', (p) => p.canUndo)).toBe(false);
-});
+    await page.mouse.move(await edgeX(page, 0), from.y, { steps: 4 });   // zero's triangle
+    await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps: 6 });
+    await expect(page.locator('.ansi-editor .tool-preview')).toBeHidden();
+    await page.mouse.up();
+    expect(await ws(page, (w) => w.rulerZero.x)).toBe(30.5);   // column 31's middle
+    expect(await store(page, 'project', (p) => p.canUndo)).toBe(false);
+  });
 
-test('a guide stays on its character when the view scrolls and zooms', async ({ page }) => {
-  await openApp(page);
-  await handWithRulers(page);
-  await guideAt(page, 10);
-  const onEdge = async () => Math.abs((await guideLine(page)).x - 0.5 - await edgeX(page, 10));   // the line's left
-  const view = scroller(page);
-  const before = await view.evaluate((el) => el.scrollTop);
-  await view.evaluate((el) => { el.scrollTop += 37; });   // the ANSI view starts at the art's top
-  expect(await view.evaluate((el) => el.scrollTop)).not.toBe(before);
-  await expect.poll(onEdge).toBeLessThanOrEqual(1);
+  await test.step('a guide stays on its character when the view scrolls and zooms', async () => {
+    await handWithRulers(page);
+    await guideAt(page, 10);
+    const onEdge = async () => Math.abs((await guideLine(page)).x - 0.5 - await edgeX(page, 10));   // the line's left
+    const view = scroller(page);
+    const before = await view.evaluate((el) => el.scrollTop);
+    await view.evaluate((el) => { el.scrollTop += 37; });   // the ANSI view starts at the art's top
+    expect(await view.evaluate((el) => el.scrollTop)).not.toBe(before);
+    await expect.poll(onEdge).toBeLessThanOrEqual(1);
 
-  const at = await cellPoint(page, 20, 10);
-  await page.mouse.move(at.x, at.y);
-  await page.keyboard.down('Control');
-  await page.mouse.wheel(0, -100);
-  await page.keyboard.up('Control');
-  expect(await ws(page, (w) => w.ansiZoom)).toBeGreaterThan(1);
-  await view.evaluate((el) => { el.scrollLeft += 37; });
-  expect(await view.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
-  await expect.poll(onEdge).toBeLessThanOrEqual(1);
-});
+    const at = await cellPoint(page, 20, 10);
+    await page.mouse.move(at.x, at.y);
+    await page.keyboard.down('Control');
+    await page.mouse.wheel(0, -100);
+    await page.keyboard.up('Control');
+    expect(await ws(page, (w) => w.ansiZoom)).toBeGreaterThan(1);
+    await view.evaluate((el) => { el.scrollLeft += 37; });
+    expect(await view.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+    await expect.poll(onEdge).toBeLessThanOrEqual(1);
+  });
 
-test('guides come back after a reload, and with the saved file', async ({ page }) => {
-  await openApp(page);
-  await handWithRulers(page);
-  await guideAt(page, 10);
-  // Zero moved with the corner, to the middle of the character at column 5, row 3.
-  await drag(page, await middle(page.locator('.ruler-corner')), await cellPoint(page, 5, 3));
-  const kept = { guides: [{ axis: 'v', pos: 10 }], zero: { x: 5.5, y: 3.5 } };
-  const shown = (page) => ws(page, (w) => ({ guides: w.guides, zero: w.rulerZero }));
-  expect(await shown(page)).toEqual(kept);
+  await store(page, 'workspace', (w) => { w.setAnsiZoom(1); w.guides = []; });
+  await scroller(page).evaluate((el) => { el.scrollLeft = 0; el.scrollTop = 0; });
+  await test.step('Clear guides empties them', async () => {
+    await handWithRulers(page);
+    await guideAt(page, 10);
+    await expect(page.locator('.guide')).toHaveCount(1);
+    await expect(clearGuides(page)).toBeEnabled();
+    await clearGuides(page).click();
+    await expect(page.locator('.guide')).toHaveCount(0);
+    expect(await guides(page)).toEqual([]);
+    await expect(clearGuides(page)).toBeDisabled();
+  });
 
-  await autosaved(page);
-  await page.reload();
-  await settled(page);
-  expect(await shown(page)).toEqual(kept);
-  await expect(page.locator('.guide.v')).toHaveCount(1);
+  await test.step('guides come back after a reload, and with the saved file', async () => {
+    await handWithRulers(page);
+    await guideAt(page, 10);
+    // Zero moved with the corner, to the middle of the character at column 5, row 3.
+    await drag(page, await middle(page.locator('.ruler-corner')), await cellPoint(page, 5, 3));
+    const kept = { guides: [{ axis: 'v', pos: 10 }], zero: { x: 5.5, y: 3.5 } };
+    const shown = (page) => ws(page, (w) => ({ guides: w.guides, zero: w.rulerZero }));
+    expect(await shown(page)).toEqual(kept);
 
-  const path = await (await saveAs(page, 'Save project (.pho)')).path();
-  page.on('dialog', (d) => d.accept());
-  await page.getByRole('button', { name: 'New project' }).click();
-  await expect(zeroState(page)).toBeAttached();
-  expect(await shown(page)).toEqual({ guides: [], zero: { x: 0, y: 0 } });
-  await imageInput(page).setInputFiles({ name: 'gradient.pho', mimeType: 'image/png', buffer: await readFile(path) });
-  await settled(page);
-  expect(await shown(page)).toEqual(kept);
-});
+    await autosaved(page);
+    await page.reload();
+    await settled(page);
+    expect(await shown(page)).toEqual(kept);
+    await expect(page.locator('.guide.v')).toHaveCount(1);
 
-test('Clear guides empties them', async ({ page }) => {
-  await openApp(page);
-  await handWithRulers(page);
-  await guideAt(page, 10);
-  await expect(page.locator('.guide')).toHaveCount(1);
-  await expect(clearGuides(page)).toBeEnabled();
-  await clearGuides(page).click();
-  await expect(page.locator('.guide')).toHaveCount(0);
-  expect(await guides(page)).toEqual([]);
-  await expect(clearGuides(page)).toBeDisabled();
+    const path = await (await saveAs(page, 'Save project (.pho)')).path();
+    page.on('dialog', (d) => d.accept());
+    await page.getByRole('button', { name: 'New project' }).click();
+    await expect(zeroState(page)).toBeAttached();
+    expect(await shown(page)).toEqual({ guides: [], zero: { x: 0, y: 0 } });
+    await imageInput(page).setInputFiles({ name: 'gradient.pho', mimeType: 'image/png', buffer: await readFile(path) });
+    await settled(page);
+    expect(await shown(page)).toEqual(kept);
+  });
 });
 
 // On a phone the workspace slides aside for the settings drawer (a transform), and the rulers, fixed over the view,
