@@ -29,22 +29,60 @@ async function dragAt(page, x, { tap = false } = {}) {
   await swipe(page, { x, y }, tap ? undefined : { x: x + 30, y: y + 20 });
 }
 
+// The Characters field and its ▾ of ready-made sets, in the drawer.
+const field = (page) => page.getByRole('textbox', { name: 'Characters' });
+const sets = (page) => page.getByRole('combobox', { name: 'Character presets' });
+// Where the finger covers the label row, a slider's value shows in a tooltip while it's dragged.
+const adjustments = (page) => page.getByRole('group', { name: /Adjustments/ });
+const tooltip = (page, name) => adjustments(page).locator('.field').filter({ has: page.getByRole('slider', { name, exact: true }) }).locator('.value-tooltip');
+
 async function openSettings(page) {
   await page.getByTitle('Toggle settings').click();
   await expect(page.locator('section.edit-workspace')).toHaveClass(/settings-open/);
   await page.waitForTimeout(300); // the art slides aside
 }
 
-test('a touch on the art with the settings drawer open shuts it and paints nothing; the next one paints', async ({ page }) => {
-  await pencilOnArt(page);
-  await openSettings(page);
-  await dragAt(page, 320);
-  await page.waitForTimeout(300); // as long as a held touch waits to start a stroke
-  expect(await untouched(page)).toEqual([false, false]);
-  expect(await store(page, 'workspace', (w) => w.settingsOpen)).toBe(false);
+// The touch on the art first, from a fresh start, ending with the drawer shut and the art painted; the drawer opens again
+// for the two controls inside it, the Characters ▾ and a held slider, which leave it open.
+test('the settings drawer on a phone: a touch on the art shuts it and paints nothing, and the ▾ and a held slider inside it work', async ({ page }) => {
+  await test.step('a touch on the art with the settings drawer open shuts it and paints nothing; the next one paints', async () => {
+    await pencilOnArt(page);
+    await openSettings(page);
+    await dragAt(page, 320);
+    await page.waitForTimeout(300); // as long as a held touch waits to start a stroke
+    expect(await untouched(page)).toEqual([false, false]);
+    expect(await store(page, 'workspace', (w) => w.settingsOpen)).toBe(false);
 
-  await dragAt(page, 120); // the drawer shut, the same touch draws
-  await expect.poll(() => untouched(page)).toEqual([true, true]);
+    await dragAt(page, 120); // the drawer shut, the same touch draws
+    await expect.poll(() => untouched(page)).toEqual([true, true]);
+  });
+
+  await openSettings(page);
+  await test.step('a tap on the ▾ lands on the select', async () => {
+    await expect(sets(page)).toBeVisible();
+    await page.locator('.charset-field').scrollIntoViewIfNeeded();
+    await page.waitForFunction(() => { // the settings drawer has finished sliding in
+      const b = document.querySelector('.charset-field svg.chevron').getBoundingClientRect();
+      return document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)?.tagName === 'SELECT';
+    });
+    await sets(page).selectOption({ label: 'Pixel · ▄' });
+    await expect(field(page)).toHaveValue('▄');
+  });
+
+  await test.step('a slider\'s tooltip shows while it\'s held, and hides after', async () => {
+    const slider = adjustments(page).getByRole('slider', { name: 'White point' });
+    await slider.scrollIntoViewIfNeeded();
+    await expect(slider).toBeInViewport();
+    await expect(tooltip(page, 'White point')).toBeHidden();
+    const box = await slider.boundingBox();
+    await page.waitForFunction(({ x, y }) => document.elementFromPoint(x, y)?.matches('input[type=range]'), // the drawer has finished sliding in
+      { x: box.x + box.width - 4, y: box.y + box.height / 2 });
+    await page.mouse.move(box.x + box.width - 4, box.y + box.height / 2);
+    await page.mouse.down();
+    await expect(tooltip(page, 'White point')).toBeVisible();
+    await page.mouse.up();
+    await expect(tooltip(page, 'White point')).toBeHidden();
+  });
 });
 
 test('a tap on the art with the settings drawer open shuts it and paints nothing', async ({ page }) => {
