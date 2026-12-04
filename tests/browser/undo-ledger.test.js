@@ -1,5 +1,5 @@
 // Everyone's undo goes through the ledger, position by position: what someone alone sees stays what it
-// was (undo.test.js holds the whole of that), and these are the seams: fixed values at each step,
+// was (undo.test.js and undo-layers.test.js hold the whole of that), and these are the seams: fixed values at each step,
 // whole-layer steps giving back the strokes under them, and what's held and dropped.
 import { test, expect } from 'vitest';
 import { createTestApp, loadImage, settle, cellsKey } from '../support/app.js';
