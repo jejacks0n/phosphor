@@ -111,7 +111,7 @@ describe.each(FOUNDATIONS)('%s', (foundation) => {
       }
       project.commitEdit();
       await picture(project, foundation, 'blend-2-blurred');
-    });
+    }, 60_000); // a Blur move for every cell: 11 s in CI, 17 at worst
 
     // A vector layer with its own characters goes into the base in one step either way (docs/layers.md).
     test('Vector 1 moved onto Base: Keep crisp cells, and Blend into source image', async () => {

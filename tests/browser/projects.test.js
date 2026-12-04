@@ -130,26 +130,26 @@ describe('the old form', () => {
   };
   const resaved = async (project) => writeProject({ imageBuffer: project.imageBuffer, ...await project.projectParts() });
 
-  test('an old project saves in the old form and reads back the same', async () => {
-    const all = [...FIXTURES, '/tests/fixtures/projects/animated.phosphor', '/tests/fixtures/projects/one-sided-curve.phosphor'];
-    for (const url of all) {
+  // A test each: eleven projects opened in one test, each waiting for its render, took 12 s of its 20 on a busy runner.
+  for (const url of [...FIXTURES, '/tests/fixtures/projects/animated.phosphor', '/tests/fixtures/projects/one-sided-curve.phosphor']) {
+    test(`an old project saves in the old form and reads back the same: ${url.slice(url.lastIndexOf('/') + 1)}`, async () => {
       const { project } = await createTestApp();
       const file = await fileFrom(url);
       await project.loadProject(file);
       await settle(project);
       const blob = await resaved(project);
-      expect(await magicOf(blob), url).toBe('PHOSPHOR');
+      expect(await magicOf(blob)).toBe('PHOSPHOR');
       const [own, back] = [await readProject(file), await readProject(blob)];
       // The file's settings come back as it had them; a setting it's older than is written now, as its default.
-      expect(Object.fromEntries(Object.keys(own.settings).map((key) => [key, back.settings[key]])), url).toEqual(own.settings);
+      expect(Object.fromEntries(Object.keys(own.settings).map((key) => [key, back.settings[key]]))).toEqual(own.settings);
       // Paint over cells moved from before the cell layer gave them colors when it opened (keepMigratedLook).
-      if (!own.migrated || !own.paintBuffer) expect([...back.editCells], url).toEqual([...own.editCells]);
-      expect(back.layers, url).toEqual(own.layers);
-      expect(back.stack, url).toBe(undefined);
-      expect(!!back.paintBuffer, url).toBe(!!own.paintBuffer); // the paint, made again: its bytes are the browser's
-      expect(back.shapes, url).toEqual(own.shapes);
-    }
-  });
+      if (!own.migrated || !own.paintBuffer) expect([...back.editCells]).toEqual([...own.editCells]);
+      expect(back.layers).toEqual(own.layers);
+      expect(back.stack).toBe(undefined);
+      expect(!!back.paintBuffer).toBe(!!own.paintBuffer); // the paint, made again: its bytes are the browser's
+      expect(back.shapes).toEqual(own.shapes);
+    });
+  }
 
   test('a renamed, hidden edit layer from phase 1 opens hidden with its name', async () => {
     const { rectShape } = await import('@/document/shapes.js');
