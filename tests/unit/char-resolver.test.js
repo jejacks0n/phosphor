@@ -199,6 +199,25 @@ test('By shape: a color mixed with itself is itself, so an area of one color is 
   }
 });
 
+// A thin line's mask has ink in between and no sample of full ink (─ at 4 x 8: two rows, part inked), so the mean of the
+// samples under its ink is a blend of both colors: light gray on black read as dark gray. The two colors that fit the
+// samples through the mask come back as they went in.
+const THIN = { char: '─', mask: Float32Array.from({ length: 32 }, (_, i) => [0, 0, 0, 0.3, 0.6, 0, 0, 0][i >> 2]) };
+const LETTER = { char: 'o', mask: Float32Array.from({ length: 32 }, (_, i) => [0, 0, 0, 0.5, 0.8, 0.8, 0.5, 0][i >> 2] * [0.4, 1, 0.9, 0.2][i % 4]) };
+test('By shape: a character with ink in between comes back in the colors it was drawn in, at any Pattern light', () => {
+  const pairs = [['#aaaaaa', '#000000'], ['#ffffff', '#000000'], ['#55ffff', '#000000'], ['#ff55ff', '#0000aa'], ['#000000', '#aaaaaa'], ['#ffff55', '#0000aa']];
+  for (const light of [0, 0.5, 1]) {
+    const m = shapeMatcher({ palette: CGA, glyphs: [...masks('▄', '▌', '█'), THIN, LETTER], solids: 0, light, renderStyle: 'ansi' });
+    for (const glyph of [THIN, LETTER]) {
+      for (const [f, b] of pairs) {
+        const fg = CGA.find((c) => hex(c) === f), bg = CGA.find((c) => hex(c) === b), s = new Float32Array(96);
+        for (let i = 0; i < 32; i++) for (const [k, ch] of ['r', 'g', 'b'].entries()) s[i * 3 + k] = Math.round(mixChannel(bg[ch], fg[ch], glyph.mask[i], light));
+        assert.deepEqual(pick(m.match(s)), [glyph.char, f, b], `light ${light}`);
+      }
+    }
+  }
+});
+
 // ░ ▒ ▓ have a flat mask: the same ink at every sample. Fitting fg and bg as the masked means gives both the cell's mean,
 // one color, so a shade could only ever show as a solid. With a palette, a flat glyph's two colors are the pair whose mix
 // comes nearest the cell's mean, as Best match's flat mixes are.
