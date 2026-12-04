@@ -119,6 +119,12 @@ shard shorter than its longest file, so a file that runs for minutes is split, i
 (`social-drawing.test.js` and `social-drawing-handover.test.js` share their room, `drawingRoom.js`; `undo.test.js` and
 `undo-layers.test.js` their fuzz, `undoFuzz.js`).
 
+The end-to-end tests' six shards are dealt the same way (`tests/support/shard.mjs`), by test location (a file's line,
+which runs every test a loop makes there). A location's time is its tests' in `tests/support/e2e-times.json`, each
+test's median over main's last five runs, kept by its file and titles so it holds while the lines around it move; a
+test it doesn't have counts as the median. `node scripts/e2e-times.mjs` writes it again from main's runs with `gh`,
+when the shards drift apart.
+
 ### End-to-end
 
 Playwright against `npm run build` served by `vite preview`. Act through the UI only (roles, labels,
