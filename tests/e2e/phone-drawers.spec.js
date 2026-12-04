@@ -42,11 +42,36 @@ async function openSettings(page) {
   await page.waitForTimeout(300); // the art slides aside
 }
 
-// The touch on the art first, from a fresh start, ending with the drawer shut and the art painted; the drawer opens again
-// for the two controls inside it, the Characters ▾ and a held slider, which leave it open.
-test('the settings drawer on a phone: a touch on the art shuts it and paints nothing, and the ▾ and a held slider inside it work', async ({ page }) => {
+// The touches that must paint nothing go first, while the art is untouched: the swipe and the tap beside the side panel,
+// then the tap with the settings drawer open, each shutting what it touched beside. The settings drawer's touch then
+// paints once it's shut, and the drawer opens again for the two controls inside it, the Characters ▾ and a held
+// slider, which leave it open.
+test('the drawers on a phone: a touch on the art beside the side panel or the settings shuts it and paints nothing, and the ▾ and a held slider inside the settings work', async ({ page }) => {
+  await pencilOnArt(page);
+
+  for (const tap of [false, true]) {
+    await test.step(`a ${tap ? 'tap' : 'swipe'} on the art beside the side panel shuts it and paints nothing`, async () => {
+      await page.getByRole('button', { name: 'Expand panel' }).click();
+      await expect(page.locator('.side-panel.overlay')).toBeVisible();
+      const panel = await page.locator('.side-panel.overlay').boundingBox();
+      expect(panel.x).toBeGreaterThan(20); // a strip of the art shows at the left
+      const { y } = await cellPoint(page, 0, 4);
+      await swipe(page, { x: 10, y }, tap ? undefined : { x: 10, y: y + 30 });
+      await page.waitForTimeout(300);
+      expect(await untouched(page)).toEqual([false, false]);
+      expect(await store(page, 'workspace', (w) => w.sidePanelOpen)).toBe(false);
+    });
+  }
+
+  await test.step('a tap on the art with the settings drawer open shuts it and paints nothing', async () => {
+    await openSettings(page);
+    await dragAt(page, 320, { tap: true });
+    await page.waitForTimeout(300);
+    expect(await untouched(page)).toEqual([false, false]);
+    expect(await store(page, 'workspace', (w) => w.settingsOpen)).toBe(false);
+  });
+
   await test.step('a touch on the art with the settings drawer open shuts it and paints nothing; the next one paints', async () => {
-    await pencilOnArt(page);
     await openSettings(page);
     await dragAt(page, 320);
     await page.waitForTimeout(300); // as long as a held touch waits to start a stroke
@@ -84,30 +109,6 @@ test('the settings drawer on a phone: a touch on the art shuts it and paints not
     await expect(tooltip(page, 'White point')).toBeHidden();
   });
 });
-
-test('a tap on the art with the settings drawer open shuts it and paints nothing', async ({ page }) => {
-  await pencilOnArt(page);
-  await openSettings(page);
-  await dragAt(page, 320, { tap: true });
-  await page.waitForTimeout(300);
-  expect(await untouched(page)).toEqual([false, false]);
-  expect(await store(page, 'workspace', (w) => w.settingsOpen)).toBe(false);
-});
-
-for (const tap of [false, true]) {
-  test(`a ${tap ? 'tap' : 'swipe'} on the art beside the side panel shuts it and paints nothing`, async ({ page }) => {
-    await pencilOnArt(page);
-    await page.getByRole('button', { name: 'Expand panel' }).click();
-    await expect(page.locator('.side-panel.overlay')).toBeVisible();
-    const panel = await page.locator('.side-panel.overlay').boundingBox();
-    expect(panel.x).toBeGreaterThan(20); // a strip of the art shows at the left
-    const { y } = await cellPoint(page, 0, 4);
-    await swipe(page, { x: 10, y }, tap ? undefined : { x: 10, y: y + 30 });
-    await page.waitForTimeout(300);
-    expect(await untouched(page)).toEqual([false, false]);
-    expect(await store(page, 'workspace', (w) => w.sidePanelOpen)).toBe(false);
-  });
-}
 
 test.describe('on a wide screen', () => {
   test.use({ hasTouch: false, isMobile: false, viewport: { width: 1400, height: 900 } });
