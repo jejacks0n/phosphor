@@ -259,7 +259,7 @@ const heldIn = (own, row, from, until) => {
 // before it move, and the record at it (a @POS:@ taking up the difference) goes along when the layer holds a cell that
 // moves or that the shift covers (a left one's before fromCol, a right one's from until). follows (its key): true or
 // false decides whether a record goes, undefined leaves it to own and the rules above (the store decides every laid
-// record, a @POS:@ at the stop among them, by laidFollows).
+// record, a @POS:@ at the stop among them, by codeFollows).
 export function rowShifted(codes, row, fromCol, delta, cols, own, good = () => true, until = cols, follows = () => undefined) {
   if (!delta || (delta < 0 && fromCol < 1)) return codes;
   const carried = () => heldIn(own, row, fromCol + Math.min(delta, 0), until + Math.max(delta, 0));

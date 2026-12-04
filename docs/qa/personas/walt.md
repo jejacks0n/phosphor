@@ -447,7 +447,10 @@ long file (time the reload), and press Back from a fresh start screen.
   three letters at the start of `P`'s line: `@FileNoun@`'s chip stays where it is, on the base's cells (a chip goes with
   the cells it sits on), and the third letter is refused with the note, as it would push the first into the code's
   cells; undo them, type a letter on the layer under `@FileNoun@`'s chip on the line below, and press **Alt+↓** with the
-  cursor on `P`'s line: refused the same way, the letter would land in the code's cells.
+  cursor on `P`'s line: refused the same way, the letter would land in the code's cells; undo it, draw across
+  `@FileNoun@`'s cells on the layer with the Pencil (spaces in its color there, the cells he sees now the layer's), and
+  type a letter at the start of `P`'s line on the layer: the chip goes right one with those cells, and a letter typed
+  there on the base leaves it where it is.
 - Rated: yes, wants Cmd+O
 
 ### 25e. Give a menu's codes placeholders

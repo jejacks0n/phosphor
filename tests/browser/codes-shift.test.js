@@ -473,8 +473,9 @@ describe('laid-out rows', () => {
     }
   });
 
-  test('Alt+Up and Alt+Down carry an @-code with its row when the layer in use holds a cell on it, and leave it otherwise', async () => {
-    // AB @FileNoun@ menu on row 1 of Layer 1 or the base, the record at 3,1 on a cell the layer holds nothing at.
+  test('Alt+Up and Alt+Down carry an @-code with its line when it\'s the layer in use\'s, and leave it when it\'s the base\'s', async () => {
+    // AB @FileNoun@ menu on row 1 of Layer 1 or the base: on Layer 1 nothing holds the code's cells, so it's the layer in
+    // use's; on the base, the base's pins do.
     async function menuRow(onBase) {
       const { project } = await createTestApp();
       await project.setBlankCanvas({ withLayer: true, cols: 24, rows: 6 });
@@ -564,8 +565,12 @@ describe('laid-out rows', () => {
     refused(() => project.backspaceAt(6, 1, INK, { mode: 'insert' }), 0); // the cursor right after @FileNoun@'s cells
     refused(() => project.backspaceAt(6, 1, INK, { mode: 'overwrite' }), 0);
     refused(() => project.deleteAt(3, 1, { mode: 'overwrite' }), false); // on a code's cell
-    // Layer 1 holds nothing before a code on row 2, so its room stays as list is pulled: its l would land in it.
+    // The base holds the cells of a code on row 2, so its room stays as Layer 1's list is pulled: its l would land in it.
+    project.useLayer('base');
+    type(project, 2, 2, ' ');
+    project.useLayer('edit');
     expect(project.setCode(2, 2, '@FileNoun@')).toBe(true);
+    expect(project.baseRecords.pins.get('2,2')).toBe(' ');
     type(project, 6, 2, 'list');
     refused(() => project.deleteAt(1, 2, { mode: 'insert' }), false);
     // Before row 1's code, Layer 1's space goes and the code comes along with list: allowed.
@@ -798,7 +803,7 @@ describe('laid-out rows', () => {
     refusedStep(base, () => base.insertLine(0), false);
   });
 
-  test('with frames a laid code doesn\'t follow typing, so Insert typing that would push into it is refused', async () => {
+  test('with frames a laid code doesn\'t follow typing, a column step or a line step, so one that would push into it is refused', async () => {
     const { project } = await drawing();
     project.useLayer('base'); // the base's art is every frame's
     type(project, 0, 0, 'AB');
@@ -808,5 +813,65 @@ describe('laid-out rows', () => {
     expect(project.typeAt(7, 0, 'y', INK, { mode: 'insert' })).toBe(true); // after the code, as before
     project.commitEdit();
     expect([project.codes, project.baseRecords.pins.get('7,0')]).toEqual([{ '2,0': { text: '@FileNoun@' } }, 'y']);
+    // A column or line step that would land a character in it is refused too: the base's B, and Layer 1's Q a line below.
+    refusedStep(project, () => project.insertColumn(0), false);
+    project.useLayer('edit');
+    type(project, 3, 1, 'Q');
+    refusedStep(project, () => project.deleteLine(0), false);
+  });
+
+  test('a code no layer holds is the layer in use\'s: typing, a column step and a line step carry it, a bare one at column 0 too', async () => {
+    const { project } = await createTestApp();
+    await project.setBlankCanvas({ withLayer: true, cols: 24, rows: 8 });
+    await settle(project);
+    type(project, 0, 1, 'AB');
+    expect(project.setCode(4, 1, '@FileNoun@')).toBe(true); // two empty cells before it, and none holds its own
+    expect([3, 4].map((col) => project.editCellAt(col, 1)).concat(project.baseRecords.pins.size)).toEqual([undefined, undefined, 0]);
+    const steps = [
+      [() => project.typeAt(0, 1, 'x', INK, { mode: 'insert' }) && (project.commitEdit(), true), '5,1'],
+      [() => project.deleteAt(2, 1, { mode: 'insert' }) && (project.commitEdit(), true), '3,1'],
+      [() => project.insertColumn(0), '5,1'],
+      [() => project.insertLine(0), '4,2'],
+    ];
+    for (const [step, at] of steps) {
+      expect(step()).toBe(true);
+      expect(Object.keys(project.codes)).toEqual([at]);
+      for (const [move, place] of [['undo', '4,1'], ['redo', at], ['undo', '4,1']]) {
+        project[move]();
+        expect(Object.keys(project.codes)).toEqual([place]);
+      }
+    }
+    // A bare code at column 0 on an empty line goes with its line when one's put in above it (Alt+Up).
+    expect(project.setCode(0, 2, '@FileNoun@')).toBe(true);
+    expect(project.insertLine(0)).toBe(true);
+    expect(Object.keys(project.codes).sort()).toEqual(['0,3', '4,2']);
+    project.undo();
+    expect(Object.keys(project.codes).sort()).toEqual(['0,2', '4,1']);
+  });
+
+  test('a code\'s cell held by more than one layer is the topmost\'s: typing on it moves the code, on the base under it leaves it', async () => {
+    const project = await opened('AB @FileNoun@ scan'); // the base holds the code's cells, 3 to 6
+    project.useLayer('edit');
+    project.writeEditCells([3, 4, 5, 6].map((col) => ({ col, row: 0, attrs: { char: ' ', fg: '#ff0000' } }))); // and Layer 1 too, in red
+    project.commitEdit();
+    expect(project.typeAt(0, 0, 'y', INK, { mode: 'insert' })).toBe(true);
+    project.commitEdit();
+    expect(project.codes).toEqual({ '4,0': { text: '@FileNoun@' } });
+    project.undo();
+    project.useLayer('base');
+    expect(project.typeAt(0, 0, 'z', INK, { mode: 'insert' })).toBe(true);
+    project.commitEdit();
+    expect([project.codes, project.baseRecords.pins.get('0,0'), project.baseRecords.pins.get('9,0')]).toEqual([{ '3,0': { text: '@FileNoun@' } }, 'z', 's']);
+  });
+
+  test('Partial typing at a code\'s first cell moves the code when the layer in use holds the cell, by a paint block too', async () => {
+    const { project } = await posRow();
+    project.paintStroke([{ x: 2, y: 2, alpha: 1 }, { x: 2, y: 3, alpha: 1 }], '#00ff00', { blockChars: true }); // Half-block's ▄
+    project.commitEdit();
+    expect(isPaintBlock(project.editCellAt(2, 1))).toBe(true);
+    expect(project.setCode(2, 1, '@FileNoun@')).toBe(true);
+    expect(project.typeAt(2, 1, 'x', INK, { mode: 'partial' })).toBe(true);
+    project.commitEdit();
+    expect([project.codes['3,1'], project.editCellAt(2, 1).char]).toEqual([{ text: '@FileNoun@' }, 'x']);
   });
 });

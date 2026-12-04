@@ -19,7 +19,7 @@ import { hex2rgb, rgb2hex } from '@/lib/ColorUtils.js';
 import { rowShifted } from '@/lib/codes.js';
 import { CENTER, laidOut, stopOf } from '@/lib/codeLayout.js';
 import { useWorkspaceStore } from '@/store/WorkspaceStore.js';
-import { TYPING_PAUSE_MS, bytesHeld, followCodes, forgetPastEdge, laidFollows, lineMoves, linesFollowed, onBottom, over, ownHalves, pastEdge, readsOf, refusedHidden, refusedNoCells, relaid, relay, roomOf, takePins, ownColored } from '@/store/project/shared.js';
+import { TYPING_PAUSE_MS, bytesHeld, codeFollows, followCodes, forgetPastEdge, lineMoves, linesFollowed, onBottom, over, ownHalves, pastEdge, readsOf, refusedHidden, refusedNoCells, relaid, relay, roomOf, takePins, ownColored } from '@/store/project/shared.js';
 import { toast } from '@/composables/useToast';
 import { t } from '@/i18n';
 
@@ -548,13 +548,12 @@ function shiftOwn(project, paint) {
   return (col, at) => cells.has(cellKey(col, at));
 }
 
-// The kept codes (or the color list) after row's cells from fromCol move by delta up to until (rowShifted): a record on
-// a cell the layer holds (own) goes with it, and a laid one as laidFollows says (docs/model.md R19), a cell moving when
-// the layer holds it and it's from the shift's start (a left one's covered cells too) up to until, or a character is
-// typed in at its first cell (typedAt).
+// The kept codes (or the color list) after row's cells from fromCol move by delta up to until (rowShifted): a record
+// goes as codeFollows says (docs/model.md R19), the shift covering a cell from its start (a left one's covered cells
+// too) up to until, and moving it when the layer holds it (own) there too, or a character typed in at it (typedAt).
 function shifted(project, codes, row, fromCol, delta, until, own, good, typedAt = null) {
-  const from = fromCol + Math.min(delta, 0), moving = (col, at) => at === row && col >= from && col <= until && own(col, at);
-  return rowShifted(codes, row, fromCol, delta, project.cols, own, good, until, laidFollows(project, moving, typedAt));
+  const from = fromCol + Math.min(delta, 0), covers = (col, at) => at === row && col >= from && col <= until;
+  return rowShifted(codes, row, fromCol, delta, project.cols, own, good, until, codeFollows(project, (col, at) => covers(col, at) && own(col, at), covers, typedAt));
 }
 
 // Whether the codes don't move with a shift or step at all: an artist's are the host's, and inside an art layer the

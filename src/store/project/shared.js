@@ -509,36 +509,38 @@ export function lineMoves(project, axis, at, delta) {
   return spans.map(move);
 }
 
-// lineMoves' moves made of the kept codes or the color list (linesMoved, as followCodes moves them): a record on a cell
-// the layer holds (own) goes with it, and a laid one as laidFollows says, a cell moving when it's in a move's span (or
-// at its stop). A line taken out takes its records as the layer's own go.
+// lineMoves' moves made of the kept codes or the color list (linesMoved, as followCodes moves them): a record goes as
+// codeFollows says, a cell moving when it's in a move's span (or at its stop). A line taken out takes its records as the
+// layer's own go.
 export function linesFollowed(project, moves) {
   const spans = (col, row) => moves.some(({ span, stop }) => row >= span.r0 && row <= span.r1 && col >= span.c0 && (col <= span.c1 || col === stop));
-  return (codes, own, good) => linesMoved(codes, moves, own, good, laidFollows(project, (col, row) => own(col, row) && spans(col, row)));
+  return (codes, own, good) => linesMoved(codes, moves, own, good, codeFollows(project, (col, row) => own(col, row) && spans(col, row), spans));
 }
 
-// docs/model.md R19: a laid code (a record with an @-code, in project.codes) goes with the cells it sits on. Its first
-// cell held (holds) by a layer, it goes when the layer in use's shift or step moves that cell (moving: the layer holds
-// it and the shift moves it, or takes it out), never with another layer's; held by none, it follows the layer in use's
-// text right before it, the cell before its place moving, or a character typed in at its first cell (typedAt). In a
-// drawing with frames it stays, as for an artist, since its other frames' art would need moving too. Whether the record
-// at a key of a map (the codes, or the color list beside them) goes: undefined where no laid code is, for own to decide.
-// The landing check (takesRoom and stepTakesRoom, in editLayer.js) then refuses a character landing in a code's cells.
-export function laidFollows(project, moving, typedAt = null) {
+// docs/model.md R19: a code (a record in project.codes, kept or laid) goes with the cells it sits on, as does a color in
+// the color list. It's the layer's that holds its cell (codeHolder): it goes when that's the layer in use and its shift or
+// step moves the cell (moving: the layer holds it and the shift moves it, or takes it out), or a character is typed in
+// at it (typedAt), never with another layer's. Held by none, it's the layer in use's, and goes with any of its shifts or
+// steps whose span covers its place (covers). In a drawing with frames a laid code stays, as for an artist, since its
+// other frames' art would need moving too. Whether the record at a key of a map (the codes, or the color list) goes. The
+// landing check (takesRoom and stepTakesRoom, in editLayer.js) then refuses a character landing in a code's cells.
+export function codeFollows(project, moving, covers, typedAt = null) {
   const { codes } = project;
   return (key) => {
-    if (!hasAtPart(codes[key]?.text ?? '')) return undefined;
-    if (project.hasFrames) return false;
-    const [col, row] = key.split(',').map(Number);
-    return holds(project, col, row) ? moving(col, row) : col === typedAt || moving(col - 1, row);
+    if (project.hasFrames && hasAtPart(codes[key]?.text ?? '')) return false;
+    const [col, row] = key.split(',').map(Number), holder = codeHolder(project, col, row);
+    if (holder === null) return covers(col, row);
+    return holder === project.editId && (col === typedAt || moving(col, row));
   };
 }
 
-// Whether a layer holds a cell, having a character or colors there: a cells layer's entry (hidden ones too), or the
-// base's pin (a character of its own, a space among them; its picture alone holds none).
-function holds(project, col, row) {
+// The layer a code at col, row belongs to (docs/model.md R19): the topmost that holds its cell, the cell you see, whose
+// colors it prints in. A cells layer holds it with an entry there (hidden ones too), the base with a pin of its own (a
+// space among them; its picture alone holds none). null when none does: it's the layer in use's.
+export function codeHolder(project, col, row) {
   const key = cellKey(col, row);
-  return project.baseRecords.pins.has(key) || project.layers.some(({ id, kind }) => kind === 'cells' && id !== 'base' && project.cellsOf(id).has(key));
+  const top = project.layers.findLast(({ id, kind }) => kind === 'cells' && id !== 'base' && project.cellsOf(id).has(key));
+  return top?.id ?? (project.baseRecords.pins.has(key) ? 'base' : null);
 }
 
 // Whether a character written at col, row lands in a code's room (docs/model.md R19: laidCodes.room, where a board
