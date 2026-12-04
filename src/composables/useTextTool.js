@@ -99,7 +99,15 @@ export const typingNow = (workspace) => workspace.editorTab === 'output' && work
 // let a key through (Alt+←, the browser's Back) can take it when typing won't.
 export const typingTakesKeys = (workspace) => typingNow(workspace) && !workspace.paletteLayerOpen && !editableFocus();
 
-// A touch screen's own keyboard, opened by the F-key strip's Keyboard button or a tap on the art with the Text tool
+// The Text tool's cursor moved dc columns and dr rows (the arrow keys, the typing pad's arrows), off a wide character's
+// trail. Moving the cursor ends a run of typing (Backspace's move is part of it).
+export function moveTextCursor(project, workspace, dc, dr, { typing = false } = {}) {
+  if (!workspace.textCursor) return;
+  if (!typing) project.commitPending();
+  workspace.textCursor = snapCursor(project.cells, project.cols, moveCursor(workspace.textCursor, dc, dr, project.cols, charRowsOf(project.rows)), dc);
+}
+
+// A touch screen's own keyboard, opened by the typing pad's Keyboard button (TypingPad) or a tap on the art with the Text tool
 // (AnsiEditor). A phone opens it only for a field focused in the tap itself, so the textarea is focused here, not later
 // by useTextTool's watch; blurred first, since a field that already has the focus doesn't read its inputmode again.
 // Off, inputmode none (AnsiEditor) keeps it shut while the textarea has the focus, for a keyboard that's plugged in.
@@ -112,7 +120,7 @@ export function openKeyboard(workspace) {
   el.focus({ preventScroll: true });
 }
 
-// The Keyboard button: open, or shut. No cursor (Escape put it away): Edit Mode's. The palette layer, which has the
+// The typing pad's Keyboard button: open, or shut. No cursor (Escape put it away): Edit Mode's. The palette layer, which has the
 // keys while it's open, closes.
 export function toggleKeyboard(workspace) {
   if (workspace.softKeyboard) {
@@ -127,11 +135,7 @@ export function toggleKeyboard(workspace) {
 export function useTextTool(project, workspace, textInput) {
   const palettes = usePaletteStore();
 
-  // Moving the cursor ends a run of typing (Backspace's move is part of it).
-  const move = (dc, dr, { typing = false } = {}) => {
-    if (!typing) project.commitPending();
-    workspace.textCursor = snapCursor(project.cells, project.cols, moveCursor(workspace.textCursor, dc, dr, project.cols, charRowsOf(project.rows)), dc);
-  };
+  const move = (dc, dr, options) => moveTextCursor(project, workspace, dc, dr, options);
 
   const apply = (action) => {
     const { col, row } = workspace.textCursor ?? {};

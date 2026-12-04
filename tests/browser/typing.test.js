@@ -5,7 +5,6 @@ import { createApp, h, nextTick } from 'vue';
 import { i18n } from '@/i18n';
 import { createTestApp, loadImage, settle, frames } from '../support/app.js';
 import AnsiEditor from '@/components/AnsiEditor.vue';
-import PaletteStrip from '@/components/PaletteStrip.vue';
 import { typeText, typeAtCursor } from '@/composables/useTextTool';
 import text from '@/tools/text';
 import { cellIndex } from '@/lib/Cells';
@@ -193,7 +192,7 @@ test('undo puts the cursor back where the undone typing started', async () => {
   expect(workspace.textCursor).toEqual({ col: 2, row: 1 });
 });
 
-// A touch screen's own keyboard: the F-key strip's Keyboard button focuses the ANSI view's textarea in its own click
+// A touch screen's own keyboard: the typing pad's Keyboard button focuses the ANSI view's textarea in its own click
 // (a phone opens the keyboard for nothing later), and that keyboard's Backspace and Enter, which may come as edits of the
 // field with no key to read, do the keys' work. A press on the art keeps it; another tool shuts it.
 async function typingView() {
@@ -201,19 +200,21 @@ async function typingView() {
   workspace.editorTab = 'output';
   const host = Object.assign(document.createElement('div'), { style: 'position: fixed; left: 0; top: 0; width: 400px; height: 400px; display: flex; flex-direction: column' });
   document.body.append(host);
-  const app = createApp({ setup: () => () => [h(PaletteStrip), h(AnsiEditor)] }).use(pinia).use(i18n);
+  const app = createApp({ setup: () => () => h(AnsiEditor) }).use(pinia).use(i18n);
   app.mount(host);
   await settle(project);
   await frames(2);
   return { project, workspace, host, app };
 }
 
-test('the Keyboard button opens a touch screen\'s keyboard on the cursor; its Backspace and Enter type, a press on the art keeps it', async () => {
+test('the typing pad\'s Keyboard button opens a touch screen\'s keyboard on the cursor; its Backspace and Enter type, a press on the art keeps it', async () => {
   const { project, workspace, host, app } = await typingView();
   try {
+    workspace.typingPadOpen = true;
     workspace.setActiveTool('text');
     workspace.textCursor = { col: 2, row: 1 };
-    const field = host.querySelector('[data-text-input]'), button = host.querySelector('[data-keyboard-toggle]');
+    await nextTick();
+    const field = host.querySelector('[data-text-input]'), button = host.querySelector('[data-pad="keyboard"]');
     button.click();
     expect(workspace.softKeyboard).toBe(true);
     expect(document.activeElement).toBe(field); // in the click, not after it
@@ -245,7 +246,8 @@ test('the Keyboard button opens a touch screen\'s keyboard on the cursor; its Ba
     expect(document.activeElement).not.toBe(field);
 
     workspace.setActiveTool('text');
-    button.click();
+    await nextTick();
+    host.querySelector('[data-pad="keyboard"]').click();
     expect(workspace.softKeyboard).toBe(true);
     app.unmount(); // another tab: the view goes, and the keyboard with it
     expect(workspace.softKeyboard).toBe(false);
@@ -278,6 +280,47 @@ test('a finger\'s tap on the art with the Text tool places the cursor and opens 
     expect(workspace.softKeyboard).toBe(true);
     expect(document.activeElement).toBe(field); // in the touch's end
     expect(field.inputMode).toBe('text');
+  } finally {
+    app.unmount();
+    host.remove();
+  }
+});
+
+// The typing pad's arrows move the cursor as the arrow keys do, and one held repeats, as a key does, until it's let go.
+// Folded, the pad is one button that opens it.
+test('the typing pad: its arrows move the cursor, one held repeats until let go; it folds to one button and opens again', async () => {
+  const { workspace, host, app } = await typingView();
+  try {
+    workspace.typingPadOpen = false;
+    workspace.setActiveTool('text');
+    workspace.textCursor = { col: 2, row: 1 };
+    await nextTick();
+    const pad = (id) => host.querySelector(`[data-pad="${id}"]`);
+    expect(pad('right')).toBeNull();
+    pad('open').click();
+    await nextTick();
+    expect(workspace.typingPadOpen).toBe(true);
+
+    const down = (id) => pad(id).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
+    const up = (id) => pad(id).dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+    down('down');
+    up('down');
+    down('left');
+    up('left');
+    expect(workspace.textCursor).toEqual({ col: 1, row: 2 });
+
+    down('right');
+    await new Promise((resolve) => setTimeout(resolve, 600)); // past the repeat's start: a few more steps
+    up('right');
+    const held = workspace.textCursor.col;
+    expect(held).toBeGreaterThan(3);
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(workspace.textCursor.col).toBe(held); // let go: no more
+
+    pad('fold').click();
+    await nextTick();
+    expect(workspace.typingPadOpen).toBe(false);
+    expect(pad('open')).not.toBeNull();
   } finally {
     app.unmount();
     host.remove();

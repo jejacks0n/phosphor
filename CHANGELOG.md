@@ -9,7 +9,8 @@ under Unreleased.
 ### Added
 
 - Edit Mode on a phone or tablet opens the screen's own keyboard: tapping the art places the cursor and opens it, as
-  a tap in a text field does, and a keyboard button at the left of the F-key strip opens it and closes it again.
+  a tap in a text field does. A typing pad floats over the view's bottom right: one button that opens into arrows to
+  move the cursor, held to repeat, around a button that opens and closes the keyboard, and folds back again.
   Tapping the art moves the cursor with the keyboard still up, its return and delete keys do what Enter and Backspace
   do, and the page shrinks to what the keyboard leaves showing, with the cursor kept in view. Another tool or tab
   closes it.

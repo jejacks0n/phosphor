@@ -1,0 +1,144 @@
+<script setup>
+import { onBeforeUnmount } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useProjectStore } from '@/store/ProjectStore';
+import { useWorkspaceStore } from '@/store/WorkspaceStore';
+import { moveTextCursor, toggleKeyboard } from '@/composables/useTextTool';
+import ArrowIcon from '@/components/ArrowIcon.vue';
+
+// A touch screen's typing pad, over the ANSI view's bottom right while Edit Mode is in hand (AnsiEditor): what a
+// phone's own keyboard lacks. Folded, one button; open, the arrows that move the cursor around the button that opens
+// and shuts the keyboard (useTextTool's toggleKeyboard), with the fold where the folded button was. An arrow held
+// repeats, as a key does. Presses take no focus (pointerdown and mousedown prevented), so the keyboard stays up. Shown
+// on a touch screen only (its style); whether it's open is kept in this browser (workspace.typingPadOpen).
+const { t } = useI18n();
+const project = useProjectStore();
+const workspace = useWorkspaceStore();
+
+const ARROWS = [
+  { id: 'up', dc: 0, dr: -1, turn: -90 },
+  { id: 'left', dc: -1, dr: 0, turn: 180 },
+  { id: 'right', dc: 1, dr: 0, turn: 0 },
+  { id: 'down', dc: 0, dr: 1, turn: 90 },
+];
+const REPEAT_AFTER = 400, REPEAT_EVERY = 80; // ms: a held arrow, as a key's repeat
+
+let repeat = null;
+const stop = () => {
+  clearTimeout(repeat);
+  clearInterval(repeat);
+  repeat = null;
+};
+const press = ({ dc, dr }) => {
+  stop();
+  const step = () => moveTextCursor(project, workspace, dc, dr);
+  step();
+  repeat = setTimeout(() => { repeat = setInterval(step, REPEAT_EVERY); }, REPEAT_AFTER);
+};
+onBeforeUnmount(stop);
+
+const KEYBOARD = 'M2 3h12a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm1 2v2h2V5Zm3 0v2h2V5Zm3 0v2h2V5Zm3 0v2h2V5ZM3 8v2h2V8Zm3 0v2h2V8Zm3 0v2h2V8Zm3 0v2h2V8Zm-7 3v1h6v-1Z';
+</script>
+
+<template>
+  <div class="typing-pad" :class="{ open: workspace.typingPadOpen }" @pointerdown.prevent @mousedown.prevent>
+    <template v-if="workspace.typingPadOpen">
+      <button
+          v-for="arrow in ARROWS"
+          :key="arrow.id"
+          type="button"
+          :class="arrow.id"
+          :aria-label="t(`tools.text.pad.${arrow.id}`)"
+          :data-pad="arrow.id"
+          @pointerdown="press(arrow)"
+          @pointerup="stop"
+          @pointercancel="stop"
+          @pointerleave="stop"
+      ><ArrowIcon shape="chevron" :turn="arrow.turn" :size="20"/></button>
+      <button
+          type="button"
+          class="keyboard"
+          :class="{ on: workspace.softKeyboard }"
+          :aria-label="t('tools.text.pad.keyboard')"
+          :aria-pressed="workspace.softKeyboard"
+          data-pad="keyboard"
+          @click="toggleKeyboard(workspace)"
+      ><svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" :d="KEYBOARD"/></svg></button>
+      <button type="button" class="fold" :aria-label="t('tools.text.pad.fold')" data-pad="fold" @click="workspace.typingPadOpen = false">
+        <ArrowIcon shape="chevron" :turn="45" :size="18"/>
+      </button>
+    </template>
+    <button v-else type="button" class="unfold" :aria-label="t('tools.text.pad.open')" aria-expanded="false" data-pad="open" @click="workspace.typingPadOpen = true">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" :d="KEYBOARD"/></svg>
+    </button>
+  </div>
+</template>
+
+<style scoped>
+/* A mouse's screen has the keys themselves. */
+div.typing-pad {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  div.typing-pad {
+    position: absolute;
+    right: 16px;
+    bottom: 12px;
+    z-index: 5;
+    display: grid;
+    grid-template: 44px / 44px; /* folded: its one button, nothing around it to catch a tap meant for the art */
+    gap: 4px;
+    touch-action: none; /* a held arrow doesn't scroll the page */
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+}
+
+div.typing-pad.open {
+  grid-template: repeat(3, 44px) / repeat(3, 44px);
+  right: 10px; /* its fold where the folded button was */
+  bottom: 6px;
+  padding: 6px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface-2) 85%, transparent);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--shadow) 40%, transparent);
+}
+
+button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  border-radius: 10px;
+  background: var(--surface-3);
+  color: var(--text);
+}
+
+button svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+
+button.up { grid-area: 1 / 2; }
+button.left { grid-area: 2 / 1; }
+button.keyboard { grid-area: 2 / 2; }
+button.right { grid-area: 2 / 3; }
+button.down { grid-area: 3 / 2; }
+button.fold { grid-area: 3 / 3; background: none; color: var(--text-dim); }
+
+button.keyboard.on {
+  background: var(--accent);
+  color: var(--text-on-accent);
+}
+
+/* Folded: one round button, where the open pad's fold is. */
+button.unfold {
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--surface-2) 85%, transparent);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--shadow) 40%, transparent);
+}
+</style>
