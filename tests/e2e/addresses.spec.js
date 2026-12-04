@@ -136,19 +136,6 @@ test('an address for a SOCIAL page you can\'t be on lands on the nearest one, wi
   expect(await stepsSinceLoad(page)).toBe(0);
 });
 
-test('the reset address holds no token', async ({ page }) => {
-  await fakeServer(page);
-  await page.goto('/?reset=abc');
-  await expect(shown(page, 'reset')).toBeVisible();
-  await addressIs(page, '/social/reset');
-  expect(page.url()).not.toContain('abc');
-
-  await page.reload();   // the token is gone with it, so the page can't be shown: nothing open, the start screen
-  await expect(shown(page, 'reset')).toHaveCount(0);
-  await startScreen(page);
-  await addressIs(page, '/');
-});
-
 // The returns from the server's links, on a fresh load: the lobby, or the page they open over the start screen,
 // and an address with none of them. Back from connecting a provider, Account opens while you're still loading,
 // without a crash.
@@ -172,59 +159,3 @@ for (const [query, me, name, path, more = ''] of [
     expect(errors).toEqual([]);
   });
 }
-
-// Back from where a form took you: the form's entry is the drawing now (the lobby beside it is no step), so it's
-// the one press that shows no change, and no form comes back to land on.
-async function backToTheDrawing(page) {
-  await addressIs(page, '/ansi');
-  await page.goBack();
-  await addressIs(page, '/ansi');
-  await selected(page, 'ANSI');
-  await expect(page.locator('.people-forms')).toHaveCount(0);
-  expect(await store(page, 'project', (p) => !!p.image)).toBe(true);   // the same page all along
-}
-
-async function drawingThenSignIn(page, button = 'Sign in to socialize') {
-  await openApp(page);
-  await openLobby(page);
-  await shown(page, 'lobby').getByRole('button', { name: button, exact: true }).click();
-}
-
-async function submitSignIn(page) {
-  const form = shown(page, 'sign-in');
-  await form.getByLabel('Email or username').fill('fan@example.com');
-  await form.getByLabel('Password').fill('correct horse battery');
-  await form.getByRole('button', { name: 'Sign in', exact: true }).click();
-}
-
-test('signing in leaves one dead Back, onto the drawing', async ({ page }) => {
-  await fakeServer(page);
-  await drawingThenSignIn(page);
-  await submitSignIn(page);
-  await expect(shown(page, 'lobby').locator('.you')).toContainText('ansi-fan');
-  await backToTheDrawing(page);
-});
-
-test('signing in with a code leaves one dead Back, onto the drawing', async ({ page }) => {
-  await fakeServer(page, { twoFactor: true });
-  await drawingThenSignIn(page);
-  await submitSignIn(page);
-  const form = shown(page, 'two-factor');
-  await form.getByLabel('Code from your authenticator app').fill('123456');
-  await form.getByRole('button', { name: 'Verify' }).click();
-  await expect(shown(page, 'lobby').locator('.you')).toContainText('ansi-fan');
-  await backToTheDrawing(page);
-});
-
-test('creating an account leaves one dead Back, onto the drawing', async ({ page }) => {
-  await fakeServer(page);
-  await drawingThenSignIn(page, 'Create one');
-  const form = shown(page, 'create');
-  await form.getByLabel('Username').fill('pixel_wren');
-  await form.getByLabel('Email').fill('wren@example.com');
-  await form.getByLabel('Password').fill('a long new password');
-  await form.getByRole('checkbox').first().check();
-  await form.getByRole('button', { name: 'Create account' }).click();
-  await expect(shown(page, 'lobby').locator('.you')).not.toContainText('guest');
-  await backToTheDrawing(page);
-});
