@@ -1,7 +1,7 @@
 // Path addresses, the web build's: the room in the address is in the same query a link from outside and a return
 // from the server use, and an old #/ address is the path address it means.
 import { test, expect, store, startScreen, openApp, autosaved } from './support.js';
-import { fakeRoom, fakeServer, ROOM_ID, goLive, watcherPage, followLink, openLobby, shown, selected, asked, live, member, addressIs as at } from './social-support.js';
+import { fakeRoom, fakeServer, ROOM_ID, goLive, watcherPage, followLink, openLobby, shown, selected, asked, live, member, joins, addressIs as at } from './social-support.js';
 
 // Steps that move the address with nothing open (the art tabs are off then): Sign in opening, and Escape closing it.
 async function stepAway(page) {
@@ -10,7 +10,6 @@ async function stepAway(page) {
   await page.keyboard.press('Escape');
   await at(page, '/');
 }
-const joins = (room) => room.received.filter((r) => r.msg.type === 'join').length;
 
 // history.length as each page load found it, to compare with what it is now.
 const noteHistoryAtLoad = (page) => page.addInitScript(() => { window.historyAtLoad = history.length; });

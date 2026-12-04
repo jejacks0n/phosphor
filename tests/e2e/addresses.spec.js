@@ -1,8 +1,7 @@
 // The address, and the browser's Back, Forward and reload; with them, the editor's tabs and the keys that move them.
 import { test, expect, openApp, tab, store, imageInput, fixture, startScreen, autosaved, cellPoint, drag } from './support.js';
-import { fakeServer, shown, openLobby, addressIs } from './social-support.js';
+import { fakeServer, shown, openLobby, addressIs, selected } from './social-support.js';
 
-const selected = (page, label) => expect(tab(page, label)).toHaveAttribute('aria-selected', 'true');
 const editorTabs = (page) => page.locator('.tab-list');
 
 // history.length as each page load found it, to compare with what it is now.

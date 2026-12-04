@@ -1,20 +1,9 @@
 // The room you're watching in the address: Back, Forward and reload, with a real history (its entries'
 // marks are what tell your own room from a link).
 import { test, expect, tab, store, startScreen } from './support.js';
-import { fakeRoom, ROOM_ID, shown, goLive, watcherPage, followLink, joinFromCard, selected, addressIs, asked, chat, outOfRoom, live, joins } from './social-support.js';
+import { fakeRoom, ROOM_ID, shown, goLive, watcherPage, followLink, selected, addressIs, asked, chat, outOfRoom, live, joins, watching } from './social-support.js';
 
 const status = (page) => store(page, 'room', (r) => r.status);
-
-// A host live in `room`, and a watcher on it from the lobby's card, with nothing of its own open: on the ROOM tab,
-// at /room?room=.
-async function watching(host, context, room) {
-  await goLive(host, room);
-  const watcher = await watcherPage(context, room);
-  await watcher.goto('/');
-  await joinFromCard(watcher);
-  await addressIs(watcher, `/room?room=${ROOM_ID}`);
-  return watcher;
-}
 
 test('a watcher reloading on the start screen is back in the room, unasked, still there', async ({ page: host, context }) => {
   const room = fakeRoom();

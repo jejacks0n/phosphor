@@ -1,7 +1,7 @@
 // A host's reload keeps the room: it comes back at the same address with its art, chat and numbers, the
 // watchers wait and see it, and a room that ended meanwhile says so. Every reload accepts the page-closing prompt.
 import { test, expect, tab, store, chars, editAt, settled, autosaved } from './support.js';
-import { fakeRoom, fakeServer, member, ROOM_ID, ARTIST, shown, tile, goLive, watching, selected, addressIs, asked, chat, outOfRoom, live, joins, invitedPage, invitation, mayDraw as mayDrawOf, openLobby, openStats } from './social-support.js';
+import { fakeRoom, fakeServer, member, ROOM_ID, ARTIST, shown, tile, goLive, watching, selected, addressIs, asked, chat, outOfRoom, live, joins, artistPage, mayDraw as mayDrawOf, openLobby, openStats } from './social-support.js';
 
 const NUMBERS = ['Here now', 'Max', 'Total', 'Messages'];
 const hosts = (room) => room.from('host').filter((m) => m.type === 'host').length;
@@ -370,13 +370,6 @@ test('a host\'s reload comes back to each view as it was, and the watcher\'s hos
 // A host's reload in a room that draws together, and a host whose room moved on while it was away.
 const ARTIST_STROKE_WAIT = { timeout: 20_000, intervals: [100] };
 const claimsSub = (pass) => JSON.parse(Buffer.from(pass.split('.')[0], 'base64url')).sub;
-const artistPage = async (context, host, room) => {
-  const page = await invitedPage(context, host, room);
-  await invitation(page).getByRole('button', { name: 'Accept' }).click();
-  await mayDrawOf(page).toBe(true);
-  await settled(page);
-  return page;
-};
 const typeAt = async (page, col, row, text) => {
   await editAt(page, col, row);
   await page.keyboard.type(text);
