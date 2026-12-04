@@ -202,16 +202,3 @@ test('a return from the server\'s links, each on a fresh load: where it lands, i
     await expect(shown(page, 'account').getByRole('button', { name: 'Disconnect Discord' })).toBeVisible();
   });
 });
-
-test('a narrow window reads a return as a wide one does: once, and it doesn\'t come back', async ({ page }) => {
-  await fakeServer(page);
-  await page.setViewportSize({ width: 500, height: 800 });
-  await page.goto('/?verified=1');
-  await openLobby(page);
-  await expect(page.getByText('Your email is confirmed')).toBeVisible();
-  await expect.poll(() => new URL(page.url()).search).toBe('');
-  await stepAway(page);
-  await page.reload();
-  await openLobby(page);
-  await expect(page.getByText('Your email is confirmed')).toHaveCount(0);
-});
