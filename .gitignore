@@ -32,6 +32,7 @@ pnpm-debug.log*
 # Test runs: failure screenshots and reports
 .vitest/
 test-results/
+test-results-desktop/
 playwright-report/
 coverage/
 /dist-coverage
