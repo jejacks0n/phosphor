@@ -28,7 +28,7 @@ async function lineAt(page, y) {
 // The line at the middle of the view.
 async function middleLine(page) {
   const view = await scroller(page).boundingBox();
-  return lineAt(page, view.y + view.height / 2);
+  return view ? lineAt(page, view.y + view.height / 2) : NaN;   // NaN while it has no box, so a poll asks again
 }
 
 // A cell's top-left on the page, measured from inside the display's border.
@@ -187,7 +187,7 @@ test('the ANSI view\'s zoom on a tall picture: the status bar, PIXEL and back, C
     const size = page.getByLabel('Font size');
     await size.fill('32');
     await size.press('Enter');
-    await expect.poll(async () => (await display(page).boundingBox()).height).toBeGreaterThan(1.5 * box.height); // about 32 / 17 as tall
+    await expect.poll(async () => (await display(page).boundingBox())?.height ?? NaN).toBeGreaterThan(1.5 * box.height); // about 32 / 17 as tall
     expect(await zoom(page)).toBeCloseTo(0.5, 6);
     await expect.poll(async () => Math.abs(await middleLine(page) - line)).toBeLessThan(1);
   });

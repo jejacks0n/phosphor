@@ -1,7 +1,7 @@
 // Watching a room: two pages in one fake Room, the host (signed in, art open, live through the UI) and
 // a watcher (a guest unless said otherwise). Joining from a lobby card or a ?room= link, the host's art
 // live with the host's view, Tracking, Leave, refusals, and the watcher's own art left as it was.
-import { test, expect, openApp, tab, store, editAt, cellPoint, screenPixel, settled } from './support.js';
+import { test, expect, openApp, tab, store, editAt, cellPoint, screenPixel, settled, pixelBox } from './support.js';
 import { fakeRoom, ROOM_ID, shown, tile, goLive, watcherPage, joinFromCard, followLink, openStats, selected } from './social-support.js';
 
 const watching = (page) => shown(page, 'watch-room');
@@ -220,26 +220,19 @@ test('a watcher\'s own unsaved art is as it was after joining, watching and leav
   }));
   const before = await own();
   expect(before.dirty).toBe(true);
-  // A view shown again can sit out of place for a moment while it settles, even off the window, where a screenshot
-  // can't be taken: a point off the window reads as null, so a poll asks again rather than failing at once.
-  const pixelAt = ({ x, y }) => {
-    const { width, height } = watcher.viewportSize();
-    return x >= 0 && y >= 0 && x < width && y < height ? screenPixel(watcher, x, y) : null;
-  };
   // (the chat panel narrows the view while in the room, so the cells are found again each time)
-  const pixels = async () => [await pixelAt(await cellPoint(watcher, 5, 3, 0)), await pixelAt(await cellPoint(watcher, 20, 6))];
+  const pixels = async () => {
+    const [on, off] = [await cellPoint(watcher, 5, 3, 0), await cellPoint(watcher, 20, 6)];
+    return [await screenPixel(watcher, on.x, on.y), await screenPixel(watcher, off.x, off.y)];
+  };
   const shownBefore = await pixels();
   await tab(watcher, 'PIXEL').click();
   await settled(watcher);
-  const pixelViewPixel = async () => {   // the middle of the picture, wherever the view puts it once it stays there
-    const canvas = watcher.locator('article[tabindex="0"] .display canvas');
-    const view = await canvas.boundingBox();
-    await watcher.evaluate(() => new Promise(requestAnimationFrame));
-    if (JSON.stringify(await canvas.boundingBox()) !== JSON.stringify(view)) return null;   // still moving
-    return pixelAt({ x: view.x + view.width / 2, y: view.y + view.height / 2 });
+  const pixelViewPixel = async () => {   // the middle of the picture, once the view has placed itself (pixelBox)
+    const view = await pixelBox(watcher);
+    return screenPixel(watcher, view.x + view.width / 2, view.y + view.height / 2);
   };
-  let pixelBefore = null;
-  await expect.poll(async () => (pixelBefore = await pixelViewPixel())).not.toBe(null);
+  const pixelBefore = await pixelViewPixel();
 
   await joinFromCard(watcher);
   await tab(host, 'ANSI').click();

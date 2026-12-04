@@ -559,7 +559,7 @@ test('with 200 frames, the lanes scroll, follow the playhead, take a key dragged
     await page.mouse.down();
     await page.mouse.move(start.x + start.width / 2 + range.width / 2, start.y + start.height / 2, { steps: 5 });
     await page.mouse.up();
-    await expect.poll(async () => Math.abs((await band(page).boundingBox()).x - (start.x + range.width / 2))).toBeLessThan(8);
+    await expect.poll(async () => Math.abs(((await band(page).boundingBox())?.x ?? NaN) - (start.x + range.width / 2))).toBeLessThan(8);
     const frames = await framesInView(page), at = frames[5];
     expect(at).toBeGreaterThan(90);
     await store(page, 'project', `(p) => { p.showFrame(${at}); p.addKey('${key}', 'transform'); }`);
@@ -611,7 +611,7 @@ test.describe('on a phone', () => {
     await test.step('Keys is inside the window down to 360 wide', async () => {
       for (const width of [390, 375, 360]) {
         await page.setViewportSize({ width, height: 700 });
-        await expect.poll(async () => (await keysButton(page).boundingBox()).x + (await keysButton(page).boundingBox()).width, { message: `${width} wide` }).toBeLessThanOrEqual(width);
+        await expect.poll(async () => { const box = await keysButton(page).boundingBox(); return box ? box.x + box.width : NaN; }, { message: `${width} wide` }).toBeLessThanOrEqual(width);
       }
       await page.setViewportSize({ width: 390, height: 844 });
     });
