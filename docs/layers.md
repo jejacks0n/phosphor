@@ -1394,9 +1394,11 @@ the cursor, as one undo step, without leaving Edit Mode.
   so every `@FileNoun@` shows it. Empty is none, and its greyed hint is what shows then; a code renamed in the box keeps
   its new name's placeholder unless you change this one too. Its **(i)** says where it's kept: with the Phosphor project
   and in exported images, never in a file a board reads, where an ANSI or text export keeps the code for the board to
-  fill in. **Enter** in either field takes both as one undo step and **Escape** leaves both. A placeholder holds up to
-  80 characters, with no `@` and no control characters; another is refused, the box saying so, as is one whose move is
-  refused (below), the box saying why. A
+  fill in. The exports that are pictures show the placeholder: PNG, GIF, MP4, `.cast`, `.bin`, XBin and a `.pho`'s
+  picture and its terminal text. Synchronet Ctrl-A (the Synchronet plugin's), ANS, UTF-8 ANS, text and the animated ANS
+  keep the code. **Enter** in either field takes both as one undo step and **Escape** leaves both. A placeholder holds
+  up to 80 characters, with no `@` and no control characters; another is refused, the box saying so, as is one whose
+  move is refused (below), the box saying why. A
   code laid out that takes more or less room than it did (its placeholder longer or shorter than the last, or its text
   changed) moves the rest of its line, in every cells layer and the base, cells and paint, as one undo step: up to the
   next `@POS:` on the line, which takes up the difference, or with none (or not enough room in it) the rest of the line;

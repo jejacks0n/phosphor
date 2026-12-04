@@ -89,7 +89,8 @@ under Unreleased.
 ### Changed
 
 - With codes hidden, each @-code of a Synchronet menu shows its placeholder or starting value in the ANSI view, as a
-  caller sees it, and shown, its cells are blank under the code's chip.
+  caller sees it, and shown, its cells are blank under the code's chip. PNG, GIF, MP4, `.cast`, `.bin` and XBin
+  exports, and a `.pho`'s picture and its terminal text, show them too; the files a board reads keep the code.
 - @-codes are no longer found in a drawing's text as chips; Codes in reads them as a board prints them (more in the
   next entries).
 - An `.asc`, `.ans` or `.txt` keeps its @-codes as text, and checking @-codes in Codes in reads the file again with them

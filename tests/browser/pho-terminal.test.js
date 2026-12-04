@@ -3,6 +3,7 @@
 import { test, expect } from 'vitest';
 import { terminalPho, harmful } from '@/document/phoTerminal.js';
 import { indexedPng, rgbPng } from '@/lib/PngFile.js';
+import { menuWithDisk } from '../support/callersMenu.js';
 
 // Noise in runs of `colors` colors, the first seed whose PNG would act on a terminal printed as it is.
 async function harmfulPicture(colors) {
@@ -33,3 +34,11 @@ for (const colors of [2, 16, 100, 1000]) {
     expect(new Uint8Array(await pixelsOf(file))).toEqual(rgba);
   });
 }
+
+test('a .pho\'s terminal text shows the placeholder, not the code', async () => {
+  const { project, workspace } = await menuWithDisk();
+  workspace.saveForTerminal = true;
+  const text = new TextDecoder('latin1').decode(new Uint8Array(await (await project.projectFile()).arrayBuffer()));
+  expect(text).toContain('A Disk');
+  expect(text).not.toContain('FileNoun@ b');
+});

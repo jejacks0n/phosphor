@@ -12,6 +12,7 @@ import { cellsPng } from '@/lib/PngFile.js';
 import { AnsiFile } from '@/lib/AnsiFile.js';
 import { codesNote } from '@/lib/ArtFile.js';
 import { isAppError } from '@/lib/Terminal.js';
+import { callerCells } from '@/lib/codeLayout.js';
 import { cleanKinds, countAll, withKinds } from '@/lib/codes.js';
 import { keepsCodes, paletteRefusal, readArt, writeArt, writingFormat } from '@/plugins/formats.js';
 import { isSolverRef } from '@/plugins/solvers.js';
@@ -634,8 +635,8 @@ export const documentActions = {
     const lines = charRowsOf(this.rows);
     // The drawing as its .utf8ans export with no SAUCE, for a terminal the file is printed in (docs/pho.md, In a
     // terminal); made only when the file can be laid out for one.
-    const art = async () => new Uint8Array(await new AnsiFile(this.cols, lines, cellsAs(this.artDrawingCells({ steady: true }), this.drawingFont, 'text')).toBlob({ utf8: true, colorMode: this.quantize, iceColors: this.sauceIceColors, sauce: false }).arrayBuffer());
-    return new Blob([await phoFile(await cellsPng(this.cols, lines, this.artDrawingCells()), project, useWorkspaceStore().saveForTerminal ? art : null)], { type: 'application/octet-stream' });
+    const art = async () => new Uint8Array(await new AnsiFile(this.cols, lines, cellsAs(this.callersView(this.artDrawingCells({ steady: true })), this.drawingFont, 'text')).toBlob({ utf8: true, colorMode: this.quantize, iceColors: this.sauceIceColors, sauce: false }).arrayBuffer());
+    return new Blob([await phoFile(await cellsPng(this.cols, lines, this.callersView(this.artDrawingCells())), project, useWorkspaceStore().saveForTerminal ? art : null)], { type: 'application/octet-stream' });
   },
 
   // What a .pho file holds besides the image, all of it as of the call (a canvas is copied when
@@ -749,6 +750,11 @@ export const documentActions = {
     });
   },
 
+  // The cells as a caller sees them: each laid-out code's cells show its placeholder (the cells themselves when none is laid).
+  callersView(cells) {
+    return callerCells(cells, this.cols, this.laidCodes);
+  },
+
   // Every frame's cells, built as a still is, for an export (steadyCells).
   async animationCells() {
     this.commitPending();
@@ -774,15 +780,16 @@ export const documentActions = {
       if (blink) this.commitPending();
       const still = blink && this.steadyCells();
       const frames = blink ? [true, false].map((lit) => still.map((cell) => blinkCell(cell, blink, lit))) : await this.animationCells();
-      const as = (kind) => frames.map((frame) => cellsAs(frame, this.drawingFont, kind)); // a Latin-1 font's text and bytes (BitmapFont.cellsAs)
+      const pictures = frames.map((frame) => this.callersView(frame)); // MP4, GIF and .cast are pictures: the placeholders show
+      const as = (kind, of = frames) => of.map((frame) => cellsAs(frame, this.drawingFont, kind)); // a Latin-1 font's text and bytes (BitmapFont.cellsAs)
       const durations = blink ? [BLINK_MS, BLINK_MS] : this.frames.map((frame) => frameDuration(frame, this.fps));
       if (format === 'ansimation' || format === 'utf8ansimation') {
         const utf8 = format === 'utf8ansimation';
         return new Blob([AnsiFile.animationBytes(this.cols, lines, as(utf8 ? 'text' : 'bytes'), { utf8, colorMode: this.quantize, iceColors: this.sauceIceColors, sauce: sauce && this.sauceFields() })], { type: 'application/octet-stream' });
       } else if (format === 'cast') {
-        return new Blob([castText(this.cols, lines, as('text'), durations.map((ms) => ms / 1000), { colorMode: this.quantize })], { type: 'application/x-asciicast' });
+        return new Blob([castText(this.cols, lines, as('text', pictures), durations.map((ms) => ms / 1000), { colorMode: this.quantize })], { type: 'application/x-asciicast' });
       } else if (format === 'mp4') {
-        const bytes = await videoFile(frames, this.cols, lines, durations, {
+        const bytes = await videoFile(pictures, this.cols, lines, durations, {
           smooth: useWorkspaceStore().smoothText,
           progress,
           unencodable: () => {
@@ -791,7 +798,7 @@ export const documentActions = {
         });
         return new Blob([bytes], { type: 'video/mp4' });
       } else {
-        const bytes = await gifFile(frames, this.cols, lines, durations.map(gifDelay), {
+        const bytes = await gifFile(pictures, this.cols, lines, durations.map(gifDelay), {
           smooth: useWorkspaceStore().smoothText,
           progress,
           tooLarge: (pixels) => {
@@ -903,12 +910,12 @@ export const documentActions = {
         return new Blob([bytes], { type: cp437 ? 'application/octet-stream' : 'text/plain;charset=utf-8' });
       }
       return (id === 'png'
-        ? drawnCells(this.cols, lines, { smooth }, ({ width, height, rgba }) => pngBlob(width, height, rgba(cells)))
+        ? drawnCells(this.cols, lines, { smooth }, ({ width, height, rgba }) => pngBlob(width, height, rgba(this.callersView(cells))))
         : id === 'xb'
         // NON_BLINK as the drawing shows it: blinking only in a 16-color drawing, so another palette's 8 to 15 stay steady
-          ? new Blob([writeXBin({ cols: this.cols, rows: lines, cells, palette: this.xbinPalette, font: this.drawingFont ?? await vgaBitmapFont(), sauce: sauce && this.sauceFields(), iceColors: !this.blinkingBackgrounds })], { type: 'application/octet-stream' })
+          ? new Blob([writeXBin({ cols: this.cols, rows: lines, cells: this.callersView(cells), palette: this.xbinPalette, font: this.drawingFont ?? await vgaBitmapFont(), sauce: sauce && this.sauceFields(), iceColors: !this.blinkingBackgrounds })], { type: 'application/octet-stream' })
           : id === 'bin'
-            ? new Blob([writeBinaryText({ cols: this.cols, rows: lines, cells: cellsAs(cells, this.drawingFont, 'bytes'), sauce: this.sauceFields() })], { type: 'application/octet-stream' })
+            ? new Blob([writeBinaryText({ cols: this.cols, rows: lines, cells: cellsAs(this.callersView(cells), this.drawingFont, 'bytes'), sauce: this.sauceFields() })], { type: 'application/octet-stream' })
             : new AnsiFile(this.cols, lines, cellsAs(cells, this.drawingFont, id === 'utf8ans' ? 'text' : 'bytes')).toBlob({
               sauce: sauce && this.sauceFields(),
               colorMode: this.quantize,

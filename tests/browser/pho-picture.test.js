@@ -4,9 +4,10 @@ import { createTestApp } from '../support/app.js';
 import { drawnCells } from '@/lib/GifFile.js';
 import { cellsPng, MAX_PREVIEW_PIXELS } from '@/lib/PngFile.js';
 import { MAX_BACKING_AREA } from '@/lib/CellCanvas.js';
-import { colorOf } from '@/lib/Cells.js';
+import { charRowsOf, colorOf } from '@/lib/Cells.js';
 import { setDisplayFont } from '@/lib/displayFonts.js';
 import { fontWith } from '../support/blockFonts.js';
+import { menuWithDisk } from '../support/callersMenu.js';
 
 // The tests' own font is JetBrains Mono, which isn't 8×16: the default one is.
 beforeEach(() => setDisplayFont('vga'));
@@ -84,4 +85,15 @@ test('a picture of more than 256 colors and 16,777,216 pixels is written without
     const { r, g, b } = bg(x, y);
     expect(pixel(8 * x + 4, 16 * y + 8)).toEqual([r, g, b]);
   }
+});
+
+test('a .pho\'s picture shows the placeholder a laid-out code holds', async () => {
+  const { project } = await menuWithDisk();
+  const png = await decoded(await cellsPng(project.cols, charRowsOf(project.rows), project.callersView(project.steadyCells())));
+  const raw = await decoded(await cellsPng(project.cols, charRowsOf(project.rows), project.steadyCells()));
+  const file = new Uint8Array(await (await project.projectFile()).arrayBuffer());
+  expect([...png.data]).not.toEqual([...raw.data]);
+  // The file's own picture is the first PNG in it: the one drawn from the caller's view.
+  const first = await decoded(file);
+  expect([...first.data]).toEqual([...png.data]);
 });

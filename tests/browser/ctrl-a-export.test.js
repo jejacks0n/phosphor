@@ -98,15 +98,17 @@ async function openedMenu() {
   return { project, ref };
 }
 
-test('an opened menu exports its @-codes as a board lays them out, and reads back the same', async () => {
+test('an opened menu exports its @-codes as a board lays them out, never a placeholder, and reads back the same', async () => {
   const { project, ref } = await openedMenu();
   expect(Object.keys(project.codes)).toEqual(['2,0', '11,0', '6,1', '0,2']);
+  project.codeValues = { FileNoun: 'Disk' }; // a picture's, never a board's file's
+  const disk = (bytes) => new TextDecoder('latin1').decode(bytes).includes('Disk');
   for (const [id, name, reader, options] of [[ref, 'menu.msg', format, undefined], ['ans', 'menu.ans', null, { atCodes: true }]]) {
-    const art = readArtFile(await exportedBytes(project, id), name, undefined, reader, options);
-    expect([id, art.codes, charsOf(art.cells)]).toEqual([id, project.codes, charsOf(project.cells)]);
+    const bytes = await exportedBytes(project, id), art = readArtFile(bytes, name, undefined, reader, options);
+    expect([id, art.codes, charsOf(art.cells), disk(bytes)]).toEqual([id, project.codes, charsOf(project.cells), false]);
   }
-  const txt = readArtFile(await exportedBytes(project, 'txt'), 'menu.txt', undefined, null, { atCodes: true });
-  expect([txt.codes, rowsOf(txt)]).toEqual([project.codes, rowsOf(project)]);
+  const bytes = await exportedBytes(project, 'txt'), txt = readArtFile(bytes, 'menu.txt', undefined, null, { atCodes: true });
+  expect([txt.codes, rowsOf(txt), disk(bytes)]).toEqual([project.codes, rowsOf(project), false]);
 });
 
 test('with @-codes off, an .ans writes none, the one at the end of the screen too', async () => {

@@ -5,6 +5,7 @@ import { pngBlob } from '@/lib/PngFile.js';
 import { charRowsOf } from '@/lib/Cells.js';
 import { setDisplayFont } from '@/lib/displayFonts.js';
 import { font11, font7 } from '../support/blockFonts.js';
+import { menuWithDisk } from '../support/callersMenu.js';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -125,4 +126,17 @@ test('in a font drawn at its own width of 7 a PNG is 7 pixels a column', async (
   } finally {
     await setDisplayFont('jetbrains');
   }
+});
+
+test('a PNG shows the placeholder a laid-out code holds', async () => {
+  const { project, rowText } = await menuWithDisk();
+  expect(rowText(project.steadyCells())).not.toContain('Disk');
+  const lines = charRowsOf(project.rows), seen = nextDownload();
+  await project.exportFile('png', { smooth: false });
+  const png = await decoded((await seen).bytes);
+  const expected = await drawnCells(project.cols, lines, { smooth: false }, ({ rgba }) => [...rgba(project.callersView(project.steadyCells()))]);
+  const raw = await drawnCells(project.cols, lines, { smooth: false }, ({ rgba }) => [...rgba(project.steadyCells())]);
+  expect(rowText(project.callersView(project.steadyCells()))).toBe('A Disk b      ');
+  expect([...png.data]).toEqual(expected);
+  expect(expected).not.toEqual(raw);
 });

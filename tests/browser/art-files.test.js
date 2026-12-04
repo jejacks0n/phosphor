@@ -27,6 +27,7 @@ import { ownHangMark } from '../support/ownHangMark.js';
 import { usePluginStore } from '@/store/PluginStore';
 import { isOpenableArt } from '@/plugins/formats';
 import { readScript } from '@/plugins/script';
+import { menuWithDisk } from '../support/callersMenu.js';
 
 const plain = (hex) => { const n = parseInt(hex.slice(1), 16); const r = n >> 16, g = (n >> 8) & 255, b = n & 255; return { r, g, b, hex: rgb2hex({ r, g, b }), c: [r, g, b] }; };
 const COLORS = {
@@ -1142,4 +1143,14 @@ test('the art question offers Open as an image: from the start screen beside edi
     app.unmount();
     host.remove();
   }
+});
+
+// A board's own files keep the code, never the placeholder (ctrl-a-export.test.js).
+test('a .bin and an XBin show the placeholder', async () => {
+  const { project, rowText } = await menuWithDisk();
+  let bin, xb;
+  await project.exportFile('bin', { deliver: (b) => { bin = b; } });
+  expect(rowText(readBinaryText(new Uint8Array(await bin.arrayBuffer()), 'x.bin').cells)).toBe('A Disk b      ');
+  await project.exportFile('xb', { deliver: (b) => { xb = b; } });
+  expect(rowText(readXBin(new Uint8Array(await xb.arrayBuffer()), 'x.xb').cells)).toBe('A Disk b      ');
 });
