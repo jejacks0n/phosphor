@@ -1,7 +1,7 @@
 // Drawing together: a host and an artist, each a real page in one fake Room, joined by real WebRTC. Art never
 // passes through the server, so all of this is between the two pages; the room's socket only carries signals.
 import { readFile } from 'node:fs/promises';
-import { test, expect, tab, store, chars, cells, editAt, typeAt, cellPoint, settled, saveAs, openApp, imageInput, otherBrowser, pickLayer, autosaved } from './support.js';
+import { test, expect, tab, store, chars, cells, editAt, typeAt, cellPoint, ctrlWheel, settled, saveAs, openApp, imageInput, otherBrowser, pickLayer, autosaved } from './support.js';
 import { fakeRoom, member, ROOM_ID, goLive, shown, chat, addressIs, selected, ARTIST, rowOf, invitation, mayDraw, fromMenu, invitedPage, artistPage, watcherPage, joinFromCard, followLink, here, say, hostAway, edits } from './social-support.js';
 
 test.use({ displayFont: 'jetbrains' }); // the view's scrolling and sizes here were measured in its cells
@@ -515,9 +515,7 @@ test('paused while the host is away: keys change nothing, the chat stays free, p
     const top = await scroll();
     await artist.mouse.wheel(0, 300);
     await expect.poll(scroll).toBeGreaterThan(top);
-    await artist.keyboard.down('Control');
-    await artist.mouse.wheel(0, 200);
-    await artist.keyboard.up('Control');
+    await ctrlWheel(artist, 200);
     await expect.poll(() => store(artist, 'workspace', (w) => w.ansiZoom)).toBeLessThan(1);
 
     release();

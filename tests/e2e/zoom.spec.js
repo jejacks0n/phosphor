@@ -3,15 +3,9 @@
 // half pixels) never adds up: a trackpad's many tiny sideways moves on a straight up-and-down drag used to walk the
 // picture across.
 import { test, expect } from './support.js';
-import { openApp, store, tab, settled, pixelBox } from './support.js';
+import { openApp, store, tab, settled, pixelBox, ctrlWheel } from './support.js';
 
 const zoom = (page) => store(page, 'workspace', (w) => w.editZoom);
-
-async function ctrlWheel(page, deltaY) {
-  await page.keyboard.down('Control');
-  await page.mouse.wheel(0, deltaY);
-  await page.keyboard.up('Control');
-}
 
 // The Hand's drag first, at 5x, which leaves the zoom alone; the zoom's steps go in from 5x and the first ends there
 // again, so the last starts as a fresh view would.

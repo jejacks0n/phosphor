@@ -1,6 +1,6 @@
 // A host's reload keeps the room: it comes back at the same address with its art, chat and numbers, the
 // watchers wait and see it, and a room that ended meanwhile says so. Every reload accepts the page-closing prompt.
-import { test, expect, tab, store, chars, editAt, typeAt, settled, autosaved } from './support.js';
+import { test, expect, tab, store, chars, editAt, typeAt, settled, autosaved, ctrlWheel } from './support.js';
 import { fakeRoom, fakeServer, member, ROOM_ID, ARTIST, shown, tile, goLive, watching, selected, addressIs, asked, chat, outOfRoom, live, joins, artistPage, mayDraw as mayDrawOf, openLobby, openStats, messages, say, hostAway, edits } from './social-support.js';
 
 const NUMBERS = ['Here now', 'Max', 'Total', 'Messages'];
@@ -233,9 +233,7 @@ async function zoomAndScroll(host, deltaY, col, line, into = 0) {
   const display = host.locator('.display');
   const box = await host.locator('article:has(.display)').last().boundingBox();
   await host.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await host.keyboard.down('Control');
-  await host.mouse.wheel(0, deltaY);
-  await host.keyboard.up('Control');
+  await ctrlWheel(host, deltaY);
   await expect.poll(() => store(host, 'workspace', (w) => w.viewTab === 'output' ? w.ansiViewZoom !== 1 : w.inputView.zoom !== 5)).toBe(true);
   const size = await store(host, 'project', (p) => [p.cols, Math.ceil(p.rows / 2)]);
   await display.evaluate((el, [cols, lines, col, line]) => {
