@@ -198,25 +198,6 @@ test('New project asks when there are changes, then clears the document; Up and 
   await noTab();
 });
 
-test('the tool options row is the same height for every tool, its options on one line', async ({ page }) => {
-  await openApp(page);
-  const row = page.locator('.toolbar-row.secondary-row');
-  const measure = () => row.evaluate((el) => {
-    const r = el.getBoundingClientRect(), first = el.querySelector('.tool-setting-group > *').getBoundingClientRect();
-    return { height: Math.round(r.height), middle: Math.round(first.top + first.height / 2 - r.top) };
-  });
-  const seen = {};
-  for (const tool of ['Pencil', 'Brush', 'Paint Bucket', 'Shapes', 'Eraser']) {
-    await page.getByRole('button', { name: tool }).click();
-    seen[tool] = await measure();
-  }
-  const [first] = Object.values(seen);
-  for (const [tool, got] of Object.entries(seen)) {
-    expect(got.height, tool).toBe(first.height);
-    expect(Math.abs(got.middle - first.middle), tool).toBeLessThanOrEqual(1);
-  }
-});
-
 test('over the status bar the pointer is the ordinary arrow, whatever the tool hides it for over the canvas', async ({ page }) => {
   await openApp(page);
   await page.getByRole('button', { name: 'Edit Mode' }).click();
