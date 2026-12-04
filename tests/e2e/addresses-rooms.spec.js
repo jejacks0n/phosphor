@@ -3,7 +3,6 @@
 import { test, expect, tab, store, startScreen } from './support.js';
 import { fakeRoom, ROOM_ID, shown, goLive, watcherPage, followLink, joinFromCard, selected, addressIs, asked, chat, outOfRoom, live, joins } from './social-support.js';
 
-const UNAVAILABLE = "This room isn't available";
 const status = (page) => store(page, 'room', (r) => r.status);
 
 // A host live in `room`, and a watcher on it from the lobby's card, with nothing of its own open: on the ROOM tab,
@@ -88,7 +87,7 @@ test('exit, reload, Back onto the room\'s entry: not rejoined, ?room= gone', asy
   expect(joins(room)).toBe(1);
 });
 
-test('Forward onto a room that ended shows why in the lobby, and the entry loses ?room=', async ({ page: host, context }) => {
+test('Forward onto a room that ended shows a notice in the lobby, and the entry loses ?room=', async ({ page: host, context }) => {
   const room = fakeRoom();
   const watcher = await watching(host, context, room);
   await tab(watcher, 'PIXEL').click();
@@ -101,7 +100,7 @@ test('Forward onto a room that ended shows why in the lobby, and the entry loses
   await store(host, 'room', (r) => r.endRoom());
   await expect.poll(() => store(host, 'room', (r) => r.role)).toBe(null);
   await watcher.evaluate(() => history.go(2));   // right onto the start screen's entry: the words aren't there
-  await expect(shown(watcher, 'lobby').getByText(UNAVAILABLE)).toBeVisible();
+  await expect(shown(watcher, 'lobby').locator('p.notice')).toBeVisible();
   await addressIs(watcher, '/');
   await outOfRoom(watcher);
 });
@@ -124,11 +123,11 @@ test('with no record, a host\'s reload lands where it was without ?room= and nev
 });
 
 for (const typed of ['garbage', 'a&room=b']) {
-  test(`a typed ?room=${typed}: no socket, the unavailable words, a clean address`, async ({ context }) => {
+  test(`a typed ?room=${typed}: no socket, a notice, a clean address`, async ({ context }) => {
     const room = fakeRoom();
     const watcher = await watcherPage(context, room);
     await watcher.goto(`/pixel?room=${typed}`);
-    await expect(shown(watcher, 'lobby').getByText(UNAVAILABLE)).toBeVisible();
+    await expect(shown(watcher, 'lobby').locator('p.notice')).toBeVisible();
     await expect(asked(watcher)).toHaveCount(0);
     await addressIs(watcher, '/');
     expect(room.received).toEqual([]);

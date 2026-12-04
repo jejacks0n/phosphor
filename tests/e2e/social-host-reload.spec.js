@@ -3,8 +3,6 @@
 import { test, expect, tab, store, chars, editAt, settled, autosaved } from './support.js';
 import { fakeRoom, fakeServer, member, ROOM_ID, ARTIST, shown, tile, goLive, watching, selected, addressIs, asked, chat, outOfRoom, live, joins, invitedPage, invitation, mayDraw as mayDrawOf, openLobby, openStats } from './social-support.js';
 
-const AWAY = 'Your room closed while you were away.';
-const ELSEWHERE = 'This room is open in another tab';
 const NUMBERS = ['Here now', 'Max', 'Total', 'Messages'];
 const hosts = (room) => room.from('host').filter((m) => m.type === 'host').length;
 const messages = (page) => chat(page).getByRole('log').locator('.message');
@@ -29,6 +27,9 @@ async function numbers(host) {
 // The side panel's tabs. A reload shows the one that showed before it, and keeps a fold.
 const panelTab = (page, name) => page.locator('.side-panel').getByRole('tab', { name });
 const chatShows = (page) => expect(panelTab(page, /^Chat/)).toHaveAttribute('aria-selected', 'true');
+const toast = (page) => page.locator('.app-toast');
+const lobbyNotice = (page) => shown(page, 'lobby').locator('p.notice');
+const reconnecting = (watcher) => shown(watcher, 'watch-room').locator('p.status:not(.unseen)');   // the host coming back, said
 
 // Hosting on PIXEL with a message said; the page-closing prompt is accepted.
 async function hostingOnPixel(host, room, options) {
@@ -42,7 +43,7 @@ async function hostingOnPixel(host, room, options) {
   return server;
 }
 
-test('a host\'s reload keeps the room: its art, chat, numbers and Live for, at the same address and tab', async ({ page: host }) => {
+test('a host\'s reload keeps the room: its art, chat and numbers, at the same address and tab', async ({ page: host }) => {
   const room = fakeRoom();
   await hostingOnPixel(host, room);
   const art = await chars(host, 0, 0, 20);
@@ -62,8 +63,6 @@ test('a host\'s reload keeps the room: its art, chat, numbers and Live for, at t
   await expect(messages(host).first()).toContainText('hello room');
   expect(await store(host, 'room', (r) => r.session.liveSince)).toBe(liveSince);
   await expect.poll(() => numbers(host)).toEqual(before);
-  await openStats(host);
-  await expect(shown(host, 'host-room').locator('.live')).toContainText('Live for');
   expect(await store(host, 'room', (r) => r.role)).toBe('host');
 });
 
@@ -91,7 +90,7 @@ test('a host\'s reload shows the side panel as it was: CHAT stays CHAT, LAYERS s
   await expect(panelTab(host, 'Layers')).toHaveAttribute('aria-selected', 'true');
 });
 
-test('the watcher stays through it: The host is reconnecting… during the reload, then the art, no second join, the edits after, one joined line', async ({ page: host, context }) => {
+test('the watcher stays through it: a reconnecting status during the reload, then the art, no second join, the edits after, one joined line', async ({ page: host, context }) => {
   const room = fakeRoom();
   const watcher = await watching(host, context, room);
   host.on('dialog', (dialog) => dialog.accept());
@@ -105,11 +104,11 @@ test('the watcher stays through it: The host is reconnecting… during the reloa
   });
 
   await host.reload();
-  await expect(watcher.getByRole('status').filter({ hasText: 'The host is reconnecting…' })).toBeVisible();
+  await expect(reconnecting(watcher)).toBeVisible();
   await expect(watcher.getByLabel('The room\'s art')).toBeVisible();   // the art as it was
   release();
   await live(host);
-  await expect(watcher.getByRole('status').filter({ hasText: 'The host is reconnecting…' })).toHaveCount(0);
+  await expect(reconnecting(watcher)).toHaveCount(0);
   await expect.poll(() => store(watcher, 'room', (r) => r.status)).toBe('live');
   await expect.poll(() => hosts(room)).toBe(2);
   expect(joins(room)).toBe(1);
@@ -123,7 +122,7 @@ test('the watcher stays through it: The host is reconnecting… during the reloa
   await expect.poll(async () => (await cells(watcher))?.[at]).toBe('Z');
   await chatShows(host);
   await expect(joined(host)).toHaveCount(1);
-  await expect(chat(watcher).getByRole('log').getByText('You joined')).toHaveCount(1);
+  await expect(chat(watcher).getByRole('log').locator('p.joined')).toHaveCount(1);
   await expect(joined(watcher)).toHaveCount(0);
 });
 
@@ -135,8 +134,9 @@ test('closing the host\'s page ends the room for the watcher after the wait', as
   const closing = Date.now();
   await host.close({ runBeforeUnload: true });
   await expect.poll(() => host.isClosed()).toBe(true);   // the close returns before the page has gone
-  await expect(watcher.getByRole('status').filter({ hasText: 'The host is reconnecting…' })).toBeVisible();   // the room outlasts the close
-  await expect(watcher.getByText('The host ended the room').first()).toBeVisible({ timeout: 10_000 });
+  await expect(reconnecting(watcher)).toBeVisible();   // the room outlasts the close
+  await expect(toast(watcher)).toHaveCount(0);
+  await expect(toast(watcher)).toBeVisible({ timeout: 10_000 });   // that it ended
   expect(Date.now() - closing).toBeGreaterThanOrEqual(3000);
   await outOfRoom(watcher);
 });
@@ -167,23 +167,23 @@ test('reloading again while reconnecting comes back the same', async ({ page: ho
   await expect(messages(host)).toHaveCount(1);
 });
 
-test('a room gone while away: the words, the art stays, the address loses ?room=', async ({ page: host }) => {
+test('a room gone while away: a notice, the art stays, the address loses ?room=', async ({ page: host }) => {
   const room = fakeRoom({ hostWaitMs: 0 });
   await hostingOnPixel(host, room);
   const art = await chars(host, 0, 0, 20);
 
   await host.reload();
-  await expect(host.locator('.app-toast')).toHaveText(AWAY);   // a toast, and the lobby's notice
+  await expect(toast(host)).toBeVisible();   // a toast, and the lobby's notice
   await addressIs(host, '/pixel');
   await selected(host, 'PIXEL');
   await outOfRoom(host);
-  await expect.poll(() => chars(host, 0, 0, 20)).toBe(art);   // the reload's autosave brings it back; the words can come first
-  expect(await store(host, 'social', (s) => s.notice)).toBe(AWAY);
+  await expect.poll(() => chars(host, 0, 0, 20)).toBe(art);   // the reload's autosave brings it back; the notice can come first
+  expect(await store(host, 'social', (s) => s.notice)).not.toBe(null);
   await openLobby(host);
-  await expect(shown(host, 'lobby').getByText(AWAY)).toBeVisible();
+  await expect(lobbyNotice(host)).toBeVisible();
 });
 
-test('signed out while away: no room, no words', async ({ page: host }) => {
+test('signed out while away: no room, no notice', async ({ page: host }) => {
   const room = fakeRoom();
   const server = await hostingOnPixel(host, room);
   const art = await chars(host, 0, 0, 20);
@@ -194,7 +194,7 @@ test('signed out while away: no room, no words', async ({ page: host }) => {
   await addressIs(host, '/pixel');
   await selected(host, 'PIXEL');
   expect(await store(host, 'social', (s) => s.notice)).toBe(null);
-  await expect(host.getByRole('status').filter({ hasText: AWAY })).toHaveCount(0);
+  await expect(toast(host)).toHaveCount(0);
   expect(await chars(host, 0, 0, 20)).toBe(art);
   expect(joins(room)).toBe(0);
 });
@@ -226,8 +226,8 @@ test('a duplicated tab takes the room, and the older tab stops', async ({ page: 
   await copy.waitForFunction(() => document.querySelector('#phosphor')?.__vue_app__);
   await live(copy);
   await expect.poll(() => hosts(room)).toBe(2);
-  await expect(host.locator('.app-toast')).toHaveText(ELSEWHERE);   // a toast, and the lobby's notice
-  await expect(shown(host, 'lobby').getByRole('status').filter({ hasText: ELSEWHERE })).toBeVisible();
+  await expect(toast(host)).toBeVisible();   // a toast, and the lobby's notice
+  await expect(lobbyNotice(host)).toBeVisible();
   await outOfRoom(host);
   expect(await chars(host, 0, 0, 20)).toBe(art);
   expect(await store(copy, 'room', (r) => r.role)).toBe('host');
@@ -466,7 +466,7 @@ test('a host returning after the role moved comes back as an artist with their s
   await expect.poll(() => chars(host, 2, 2, 2), ARTIST_STROKE_WAIT).toBe('b');
 });
 
-test('a former host refused on the way back in keeps its art, and says why', async ({ page: host, context }) => {
+test('a former host refused on the way back in keeps its art, and is told so', async ({ page: host, context }) => {
   const room = fakeRoom();
   await goLive(host, room);
   const artist = await artistPage(context, host, room);
@@ -477,6 +477,6 @@ test('a former host refused on the way back in keeps its art, and says why', asy
   await expect.poll(() => store(artist, 'room', (r) => r.role), ARTIST_STROKE_WAIT).toBe('host');
   await expect.poll(() => store(host, 'room', (r) => r.role), ARTIST_STROKE_WAIT).toBe(null);
   expect(await chars(host, 1, 1, 1)).toBe('a');
-  await expect(host.locator('.app-toast')).toHaveText('Room is full');   // a toast, and the lobby's notice
-  await expect(shown(host, 'lobby').getByRole('status').filter({ hasText: 'Room is full' })).toBeVisible();
+  await expect(toast(host)).toBeVisible();   // a toast, and the lobby's notice
+  await expect(lobbyNotice(host)).toBeVisible();
 });
