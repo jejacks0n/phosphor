@@ -167,11 +167,11 @@ export const windowTitle = (app, page) => app.browserWindow(page).then((win) => 
 // its windows gets focus. So a window is focused as the system would, with its focus event sent when the system holds
 // it back; and the focused window is the one the system says, or else the one the app last asked to come forward.
 const watchFocus = (app) => app.evaluate(({ BrowserWindow }) => {
-  if ('asked' in globalThis) return;
-  globalThis.asked = null;
+  if ('broughtForward' in globalThis) return;
+  globalThis.broughtForward = null;
   const focus = BrowserWindow.prototype.focus;
   BrowserWindow.prototype.focus = function (...args) {
-    globalThis.asked = this.webContents.id;
+    globalThis.broughtForward = this.webContents.id;
     return focus.apply(this, args);
   };
 });
@@ -184,7 +184,7 @@ export const focusWindow = async (app, page) => {
 };
 export const focusedId = async (app) => {
   await watchFocus(app);
-  return app.evaluate(({ BrowserWindow }) => BrowserWindow.getFocusedWindow()?.webContents.id ?? globalThis.asked);
+  return app.evaluate(({ BrowserWindow }) => BrowserWindow.getFocusedWindow()?.webContents.id ?? globalThis.broughtForward);
 };
 // Closed as its close button closes it (the window's close event, which can ask first).
 export const closeWindow = (app, page) => app.browserWindow(page).then((win) => win.evaluate((w) => w.close()));
