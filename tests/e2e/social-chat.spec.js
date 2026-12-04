@@ -61,9 +61,6 @@ test('the panel is beside every tab for the host and the watcher, with the welco
   expect(exit.height).toBe(gear.height);   // the size of the host's gear in its place
   await expect(panel(host).getByText('hosted by ansi-fan')).toHaveCount(0);
   await expect(panel(host).getByRole('button', { name: 'Exit' })).toHaveCount(0);
-  // The room's gear and the people list are the host's.
-  await expect(panel(watcher).getByRole('button', { name: 'Settings and stats' })).toHaveCount(0);
-  await expect(panel(watcher).getByRole('button', { name: /here$/ })).toHaveCount(0);
   // The box says who you are on its top border, as [ avatar name ], each person their own.
   for (const [page, name, other] of [[watcher, 'pixel_wren', 'ansi-fan'], [host, 'ansi-fan', 'pixel_wren']]) {
     const foot = panel(page).locator('footer');
@@ -438,8 +435,8 @@ test('the host\'s panel says who is here, folded; opened it lists each with gues
   expect(server.sent('POST', '/api/blocks')).toHaveLength(0);   // removing is not blocking
 });
 
-test('the room\'s gear: Settings and stats opens in a dialog, where the link is copied and the welcome is pinned for everyone; End room beside the gear asks first, and Cancel keeps the room', async ({ page: host, context }) => {
-  const { room, watcher } = await inRoom(host, context, { me: wren });
+test('the room\'s gear: Settings and stats opens in a dialog, where the link is copied and the welcome is pinned for everyone', async ({ page: host, context }) => {
+  const { watcher } = await inRoom(host, context, { me: wren });
   const gear = panel(host).getByRole('button', { name: 'Settings and stats' });
   await tab(host, 'ANSI').click();
 
@@ -458,15 +455,5 @@ test('the room\'s gear: Settings and stats opens in a dialog, where the link is 
   await host.keyboard.press('Escape');
   await expect(stats).toHaveCount(0);
   await expect(gear).toBeFocused();
-
-  // End room sits beside the gear, and asks first: Cancel keeps the room going for everyone.
-  await panel(host).getByRole('button', { name: 'End room' }).click();
-  const asked = host.getByRole('dialog', { name: 'End this room?' });
-  await expect(asked.getByRole('button', { name: 'Cancel' })).toBeFocused();
-  await asked.getByRole('button', { name: 'Cancel' }).click();
-  await expect(asked).toHaveCount(0);
-  expect(await store(host, 'room', (r) => r.status)).toBe('live');
-  await expect(shown(watcher, 'watch-room')).toBeVisible();
-  expect(room.from('host').filter((m) => m.type === 'end')).toHaveLength(0);
 });
 

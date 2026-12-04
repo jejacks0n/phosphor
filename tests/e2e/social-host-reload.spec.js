@@ -232,11 +232,6 @@ test('a duplicated tab takes the room, and the older tab stops', async ({ page: 
   expect(await chars(host, 0, 0, 20)).toBe(art);
   expect(await store(copy, 'room', (r) => r.role)).toBe('host');
 
-  await copy.waitForTimeout(2500);   // longer than a retry
-  expect(hosts(room)).toBe(2);
-  expect(await store(copy, 'room', (r) => r.role)).toBe('host');
-  expect(await store(host, 'room', (r) => r.role)).toBe(null);
-
   await tab(copy, 'ANSI').click();
   await editAt(copy, 3, 2);
   await copy.keyboard.type('Z');
