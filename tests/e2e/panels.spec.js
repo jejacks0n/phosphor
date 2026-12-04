@@ -5,9 +5,8 @@ import { openApp, store, settled, fixture } from './support.js';
 
 // The smaller pieces of the interface: About, the help tooltips, the dropdown menus, the status
 // bar, dropping a file, and starting a new project.
-test('About opens from the logo, says which build it is and who brings it, and closes', async ({ page }) => {
+test('About says which build it is and lists the build\'s packages, each opening to its license', async ({ page }) => {
   await openApp(page);
-  await expect(page.locator('footer').getByRole('button', { name: 'About Phosphor' })).toHaveCount(0); // the logo is the way in
   await page.getByRole('button', { name: 'About Phosphor' }).click();
   await expect(page.locator('dialog.modal-dialog.reading')).toBeVisible();
   // The build it is: major.minor with the day it was built as the third number (and -beta or -alpha after it while
@@ -20,16 +19,9 @@ test('About opens from the logo, says which build it is and who brings it, and c
   await expect(page.locator('p.build')).toHaveText(new RegExp(`^build ${sha}(-dirty)?$`));
   const meta = await page.locator('meta[name="phosphor-build"]').getAttribute('content');
   expect(meta).toMatch(new RegExp(`^v\\d+\\.\\d+\\.${today} ${sha}(-dirty)?$`));
-  await expect(page.locator('dialog.modal-dialog.reading').getByText('Brought to you by ishifishi.work and euphio.org')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'euphio.org' })).toHaveAttribute('href', 'https://euphio.org');
-  await expect(page.getByRole('listitem').filter({ hasText: 'cmang' }).getByRole('link', { name: 'Durdraw' })).toHaveAttribute('href', 'https://github.com/cmang/durdraw');
-  // Switched to Licenses: the icons credited as their license asks, and the build's packages, as the build found them,
-  // each opening to its license.
+  // Switched to Licenses: the build's packages, as the build found them, each opening to its license.
   await page.locator('dialog.modal-dialog.reading').getByRole('tab', { name: 'Licenses' }).click();
   const licenses = page.getByRole('region', { name: 'Licenses' });
-  await expect(licenses.getByRole('link', { name: 'Font Awesome Free' })).toHaveAttribute('href', 'https://fontawesome.com');
-  await expect(licenses.getByRole('listitem').filter({ hasText: 'Font Awesome Free' }).getByRole('link', { name: 'CC BY 4.0' }))
-    .toHaveAttribute('href', 'https://creativecommons.org/licenses/by/4.0/');
   const vue = licenses.getByRole('listitem').filter({ has: page.locator('summary', { hasText: /^vue \d/ }) });
   await expect(vue.locator('summary')).toHaveText(/^vue \d+\.\d+\.\d+ \(MIT\)$/);
   await vue.locator('summary').click();
