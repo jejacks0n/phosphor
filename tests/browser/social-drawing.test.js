@@ -5,7 +5,7 @@ import { test, expect, afterEach, vi } from 'vitest';
 import { createPinia, getActivePinia, setActivePinia } from 'pinia';
 import { createApp, h, nextTick, watch } from 'vue';
 import { i18n } from '@/i18n';
-import { createTestApp, loadImage, settle, cellsKey } from '../support/app.js';
+import { createTestApp, loadImage, settle, cellsKey, PATIENT } from '../support/app.js';
 import { Host } from '@/social/hosting';
 import { Watch } from '@/social/watching';
 import { toBase64url } from '@/social/base64url';
@@ -33,7 +33,6 @@ import { mirrorAxes, withMirror } from '@/lib/mirror';
 const config = { iceServers: [] };
 const later = () => new Promise((resolve) => setTimeout(resolve, 0));
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const PATIENT = { timeout: 8000 };
 const RED = 0xff0000ff, BLUE = 0x0000ffff;
 
 const keys = await crypto.subtle.generateKey('Ed25519', true, ['sign', 'verify']);

@@ -1,7 +1,7 @@
 // A file Phosphor can't open says so, naming it, whether it's dropped or chosen.
 import { test, expect, vi, afterEach } from 'vitest';
 import { createApp } from 'vue';
-import { createTestApp, loadImage, settle, cellsKey } from '../support/app.js';
+import { createTestApp, loadImage, settle, cellsKey, PATIENT } from '../support/app.js';
 import EditWorkspace from '@/components/EditWorkspace.vue';
 import { i18n } from '@/i18n';
 import { toastMessage, closeToast } from '@/composables/useToast.js';
@@ -21,9 +21,8 @@ async function startScreen() {
 
 const filesOf = (file) => { const data = new DataTransfer(); data.items.add(file); return data; };
 const message = () => toastMessage.value;
-// Whether a file opens is known only after it's read, and one with no type after the browser has tried it as a picture,
-// which on a busy machine takes longer than any fixed wait: each test waits for what the file comes to.
-const PATIENT = { interval: 10, timeout: 10_000 };
+// Whether a file opens is known only after it's read, and one with no type after the browser has tried it as a picture:
+// each test waits for what the file comes to.
 const refused = (name) => vi.waitFor(() => expect(message()).toContain(`Phosphor cannot open ${name}`), PATIENT);
 const opened = (project) => vi.waitFor(() => expect(project.image).toBeTruthy(), PATIENT);
 

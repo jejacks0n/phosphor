@@ -1,6 +1,6 @@
 // The drawing's bitmap font as document state: one undo step, saved with the project, kept by a new blank canvas.
 import { test, it, expect, afterEach, vi } from 'vitest';
-import { createTestApp, loadImage, settle } from '../support/app.js';
+import { createTestApp, loadImage, settle, PATIENT } from '../support/app.js';
 import { readXBin, writeXBin } from '@/lib/XBinFile.js';
 import { readProject, writeProject } from '@/document/projectIO.js';
 import { fontId, encodeFont, fontChars, findBlocks, CP437_BLOCKS, slotOf, blocksOf, withBlock, fontKey, encodeBlocks } from '@/lib/BitmapFont.js';
@@ -24,10 +24,6 @@ afterEach(async () => {
   setGlyphRasterizer(rasterizeCoverage);
 });
 
-// A font's answer is written to the browser's copy (IndexedDB) and read back into the workspace's list after the step
-// that changed it returns: on a machine busy with other test files that took longer than waitFor's default second (the
-// width test's first wait timed out twice beside a 30-seed fuzz run, and passed alone), so those waits get longer.
-const PATIENT = { interval: 5, timeout: 10_000 };
 
 // Test fonts say where their blocks are (CP437's): their glyphs are noise, in which none would be found.
 const font = () => ({ name: 'Topaz', height: 8, bytes: Uint8Array.from({ length: 256 * 8 }, (_, i) => i % 251), blocks: [...CP437_BLOCKS] });

@@ -4,7 +4,7 @@
 import { test, expect, afterEach } from 'vitest';
 import { createApp } from 'vue';
 import { i18n } from '@/i18n';
-import { createTestApp, loadImage } from '../support/app.js';
+import { createTestApp, loadImage, PATIENT } from '../support/app.js';
 import { useRoomStore } from '@/store/RoomStore';
 import LobbyPicture from '@/components/social/LobbyPicture.vue';
 import { CP437_BLOCKS } from '@/lib/BitmapFont';
@@ -18,9 +18,6 @@ afterEach(() => {
 const frames = async (n = 4) => {
   for (let i = 0; i < n; i++) await new Promise((resolve) => requestAnimationFrame(resolve));
 };
-// The frame is placed in an animation frame (a resize heard, a scroll set), and a machine busy with other test files
-// draws few: Chromium has drawn none for over a second there (ansi-blink.test.js), past a wait's default deadline.
-const PATIENT = { timeout: 10_000 };
 
 // The picture over 300 lines of art `cols` wide, the room listed and the ANSI view at `row`, in a space
 // `width` px wide.

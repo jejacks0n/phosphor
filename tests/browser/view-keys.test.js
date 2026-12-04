@@ -5,7 +5,7 @@ import { test, expect, afterEach, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { createApp, h, nextTick } from 'vue';
 import { i18n } from '@/i18n';
-import { createTestApp, settle } from '../support/app.js';
+import { createTestApp, settle, PATIENT } from '../support/app.js';
 import { useKeyboardShortcuts } from '@/composables/useKeyboardShortcuts';
 import InputEditor from '@/components/InputEditor.vue';
 import AnsiEditor from '@/components/AnsiEditor.vue';
@@ -104,7 +104,6 @@ test('the zoom keys are the browser\'s in a field, with Alt, and off the art vie
 // A key pressed, and its scroll heard to its end (scrollend) before `there` is asked. The scroll is the browser's own,
 // and in these tests a jump (vitest.config.js: an animated one sometimes ended without moving). Its scroll and
 // scrollend still come with a frame, and a machine busy with other test files draws few: PATIENT.
-const PATIENT = { timeout: 5000 };
 async function scrolls(view, key, there) {
   let ended = false;
   const heard = () => { ended = there(); };

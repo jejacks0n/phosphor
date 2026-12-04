@@ -85,7 +85,7 @@ made tests fail now and then, on a machine running a dozen test files at once (i
 and a half, measured, and the files share one software WebGL):
 
 - A wait on a frame (a slide, a hover's transition, a smooth scroll, a media query's change), on a render or on an
-  export gives up after the default second: it gets a longer deadline, a `PATIENT` constant in its file.
+  export gives up after the default second: it takes `PATIENT`, the longer deadline in `tests/support/app.js`.
 - A fixed time "past the transition" can pass with no frame drawn: wait for the transitions themselves (`hover` in
   `tests/browser/hover-looks.test.js`).
 - A box that's still sliding reads a hair off its size (279.99997 for 280): wait for the slide before measuring it.

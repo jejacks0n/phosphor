@@ -20,7 +20,7 @@ import { useDrawingStore } from '@/store/DrawingStore';
 import { ownDatabase } from '../support/socialDatabase.js';
 import { ownHangMark } from '../support/ownHangMark.js';
 import { serveMarket, listWith, listed } from '../support/servedMarket.js';
-import { createTestApp, settle } from '../support/app.js';
+import { createTestApp, settle, PATIENT } from '../support/app.js';
 import EditWorkspace from '@/components/EditWorkspace.vue';
 import { i18n, t } from '@/i18n';
 import { closeToast, toastMessage } from '@/composables/useToast';
@@ -143,7 +143,6 @@ const A = '\x01';
 const cp = (text) => Uint8Array.from(text, (c) => c.charCodeAt(0));
 const menu = () => new File([cp(`${A}hHello${A}n\r\n`)], 'menu.msg');
 const mail = () => new File([Uint8Array.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1, 0, 0, 0, 0])], 'mail.msg');
-const PATIENT = { interval: 10, timeout: 10_000 };
 const synchronet = readManifest(synchronetManifest);
 
 // before: what's put in the database (or the hang mark) once the app's made, before its plugins load.

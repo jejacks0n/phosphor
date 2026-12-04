@@ -4,7 +4,7 @@ import { afterEach, expect, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { createApp, h, nextTick } from 'vue';
 import { i18n } from '@/i18n';
-import { createTestApp } from '../support/app.js';
+import { createTestApp, PATIENT } from '../support/app.js';
 import HelpInfo from '@/components/HelpInfo.vue';
 import EditToolbar from '@/components/EditToolbar.vue';
 import '@/assets/global.css';
@@ -26,7 +26,6 @@ function mount(component) {
 // Hovered, and the transitions that started run to their end. A hover is heard and a transition moves on frames, and a
 // machine busy with other test files draws few: 300 ms could pass with none, the look still as it was before the hover
 // (the two took 0.3 to 2.4 seconds, measured). So they're waited for, not timed.
-const PATIENT = { timeout: 5000 };
 async function hover(el) {
   await userEvent.hover(el);
   await expect.poll(() => el.matches(':hover'), PATIENT).toBe(true);

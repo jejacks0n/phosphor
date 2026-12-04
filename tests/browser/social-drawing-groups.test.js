@@ -3,7 +3,7 @@
 // by a real Host and real Watches.
 import { test, expect, afterEach } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
-import { createTestApp, loadImage, settle } from '../support/app.js';
+import { createTestApp, loadImage, settle, PATIENT } from '../support/app.js';
 import { Host } from '@/social/hosting';
 import { Watch } from '@/social/watching';
 import { toBase64url } from '@/social/base64url';
@@ -21,7 +21,6 @@ import vnode from '@/tools/vnode.js';
 const config = { iceServers: [] };
 const later = () => new Promise((resolve) => setTimeout(resolve, 0));
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const PATIENT = { timeout: 8000 };
 const LOCKED = (name) => `${name} is currently editing this layer`;
 
 const keys = await crypto.subtle.generateKey('Ed25519', true, ['sign', 'verify']);

@@ -4,7 +4,7 @@
 import { test, expect, afterEach, vi } from 'vitest';
 import { createApp, h, nextTick } from 'vue';
 import { i18n } from '@/i18n';
-import { createTestApp, settle } from '../support/app.js';
+import { createTestApp, settle, PATIENT } from '../support/app.js';
 import AnsiEditor from '@/components/AnsiEditor.vue';
 import { PALETTES } from '@/lib/ColorUtils';
 
@@ -21,10 +21,6 @@ afterEach(() => {
 });
 
 const cga = PALETTES.cga;
-// The view draws a cell's blink in an animation frame, and a machine busy with other test files draws few: Chromium
-// drew none for 1.3 s while the blink's timer kept turning every 229 ms, so the default second ran out (and none for up
-// to 4.9 s with sixteen files at once, measured). A wait for the next look gets longer.
-const PATIENT = { timeout: 10_000 };
 const css = (hex) => `rgb(${[hex.slice(1, 3), hex.slice(3, 5), hex.slice(5, 7)].map((v) => parseInt(v, 16)).join(', ')})`;
 
 // The ANSI view (its DOM view) of a CGA drawing with white A on bright blue in its first cell; the first cell's run.

@@ -3,7 +3,7 @@
 // and a project file ask Save project first / … without saving / Cancel (UnsavedDialog).
 import { test, expect, afterEach, vi } from 'vitest';
 import { createApp, h } from 'vue';
-import { createTestApp } from '../support/app.js';
+import { createTestApp, PATIENT } from '../support/app.js';
 import EditWorkspace from '@/components/EditWorkspace.vue';
 import UnsavedDialog from '@/components/UnsavedDialog.vue';
 import { i18n } from '@/i18n';
@@ -17,9 +17,6 @@ afterEach(() => {
 });
 
 const settle = (ms = 50) => new Promise((resolve) => setTimeout(resolve, ms));
-// A file read or opened waits for a frame to show its note, then draws, on a machine that may be busy with other test
-// files: this tiny file's open took from 0.2 to 4.9 seconds, measured, so these waits get longer than the default second.
-const PATIENT = { timeout: 10_000 };
 
 // A blank canvas open in the workspace, with a change not saved unless `clean`.
 async function drawing({ clean = false } = {}) {
