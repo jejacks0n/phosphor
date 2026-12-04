@@ -1,7 +1,7 @@
 // Dropping an art file or a picture on an open drawing: adding it there, or opening it instead. (Opening one from the
 // start screen is in opening.spec.js.)
 import { test, expect } from './support.js';
-import { chars, store, tab, settled, openApp, cellPoint, fixture, frames } from './support.js';
+import { chars, store, tab, settled, openApp, cellPoint, fixture, frames, dropOn } from './support.js';
 import { Sauce } from '../../src/lib/Sauce.js';
 import { readFile } from 'node:fs/promises';
 
@@ -9,19 +9,6 @@ const question = (page) => page.getByRole('dialog');
 
 // A 3 x 2 .ans: ABC over DEF, 3 wide by its SAUCE, titled Tiny.
 const tiny = [...new Sauce({ cols: 3, rows: 2 }, { title: 'Tiny' }).appendTo(Buffer.from('ABCDEF', 'latin1'))];
-
-// Drop a file on the element at a selector, at a page point (or its middle), as dragging one from the desktop does.
-async function dropOn(page, selector, bytes, name, at = null, type = '') {
-  await page.evaluate(([selector, bytes, name, at, type]) => {
-    const dataTransfer = new DataTransfer();
-    dataTransfer.items.add(new File([new Uint8Array(bytes)], name, { type }));
-    const target = document.querySelector(selector), box = target.getBoundingClientRect();
-    const point = at ?? { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-    for (const type of ['dragenter', 'dragover', 'drop']) {
-      target.dispatchEvent(new DragEvent(type, { dataTransfer, bubbles: true, cancelable: true, clientX: point.x, clientY: point.y }));
-    }
-  }, [selector, bytes, name, at, type]);
-}
 
 // Files dropped on one drawing. The .ans added where it's dropped is undone, so the next drop's cells start clean; the
 // one added on the SAUCE tab stays, leaving unsaved work for the picture's Open as new project to warn of; others
