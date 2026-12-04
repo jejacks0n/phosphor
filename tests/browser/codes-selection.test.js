@@ -132,6 +132,7 @@ test('cut and pasted, the codes move; copied and pasted, they are copied, and th
   expect(stamped.codes).toEqual(START); // left where it is, not doubled
   stamped.floatSelection(landed, ['edit'], 0, 2);
   expect(stamped.codes).toEqual({ ...START, ...DOWN });
+  undoRedo(stamped, START, { ...START, ...DOWN });
 });
 
 test('a paste\'s codes ride its float, and a paste into another drawing brings them', async () => {
@@ -149,10 +150,13 @@ test('a paste\'s codes ride its float, and a paste into another drawing brings t
   const other = (await createTestApp()).project;
   await other.setBlankCanvas({ withLayer: true, cols: 40, rows: 6 });
   await settle(other);
+  const pasted = [{ '2,1': { text: '@FileNoun@' }, '11,1': { text: '^AP' } }, 'ctrlA at'];
   other.pasteSelection(block, 0, 1);
-  expect([other.codes, other.codeKinds]).toEqual([{ '2,1': { text: '@FileNoun@' }, '11,1': { text: '^AP' } }, 'ctrlA at']);
+  expect([other.codes, other.codeKinds]).toEqual(pasted);
   other.undo();
   expect([other.codes, other.codeKinds]).toEqual([{}, '']);
+  other.redo();
+  expect([other.codes, other.codeKinds]).toEqual(pasted);
 });
 
 test('Delete takes the codes with the cells', async () => {
@@ -169,14 +173,23 @@ test('a masked selection that leaves a code\'s cell out leaves the code', async 
   const sel = masked(markRaw({ view: 'output', width: project.cols, height: charRowsOf(project.rows), mask }));
   project.moveSelection(sel, ['edit'], 0, 2);
   expect([project.codes, project.cellsOf('edit').get('7,2').char]).toEqual([START, 's']);
+  project.undo();
+  expect([project.codes, project.cellsOf('edit').get('7,0').char, project.cellsOf('edit').get('7,2')?.char]).toEqual([START, 's', ' ']);
+  project.redo();
+  expect([project.codes, project.cellsOf('edit').get('7,2').char]).toEqual([START, 's']);
 });
 
 test('a selection on Layer 1 over a code the base holds leaves the code and moves Layer 1\'s cells', async () => {
   const { project } = await menu('base');
   project.typeAt(0, 0, 'X', { fg: '#ffffff' });
   project.commitEdit();
+  const moved = () => [project.codes, project.cellsOf('edit').get('0,2')?.char, project.cellsOf('edit').has('0,0')];
   project.moveSelection(LINE, ['edit'], 0, 2);
-  expect([project.codes, project.cellsOf('edit').get('0,2').char, project.cellsOf('edit').has('0,0')]).toEqual([START, 'X', false]);
+  expect(moved()).toEqual([START, 'X', false]);
+  project.undo();
+  expect(moved()).toEqual([START, undefined, true]);
+  project.redo();
+  expect(moved()).toEqual([START, 'X', false]);
 });
 
 test('an artist\'s move, cut or Delete of a selection holding a code is refused, and an artist\'s paste brings no code', async () => {
@@ -209,4 +222,5 @@ test('with frames a move, cut or Delete of a selection holding a code is refused
   }
   project.pasteSelection(block, 0, 2);
   expect(project.codes).toEqual({ ...START, ...DOWN });
+  undoRedo(project, START, { ...START, ...DOWN });
 });
