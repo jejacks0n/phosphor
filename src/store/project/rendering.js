@@ -413,13 +413,15 @@ export const renderingActions = {
     return fitRect(this.image.naturalWidth || this.image.width, this.image.naturalHeight || this.image.height, cols, rows, this.fitAspect);
   },
 
-  // Full re-render on the next frame (calls in the same frame coalesce).
-  // _renderQueued and _rendering say whether one is still to come (tests wait on them). busy: words for the busy note,
-  // up from now until the render ends (it waits for a frame with the note in it).
+  // Full re-render on the next frame (calls in the same frame coalesce), once the one under way has ended: two at once
+  // share the renderer, and the one before, ending last, would leave its cells (a picture opened mid-render showing the
+  // last one's). _renderQueued and _rendering say whether one is still to come (tests wait on them). busy: words for the
+  // busy note, up from now until the render ends (it waits for a frame with the note in it).
   render({ busy = null } = {}) {
     if (this._renderQueued) return;
     this._renderQueued = true;
     const run = async () => {
+      while (this._rendering) await new Promise((resolve) => { requestAnimationFrame(resolve); }); // still queued, under its note
       this._renderQueued = false;
       if (!this.image) return;
       this._rendering = true;
