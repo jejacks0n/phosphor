@@ -9,87 +9,89 @@ const ws = (page, read) => store(page, 'workspace', read);
 const scroller = (page) => page.locator('.ansi-editor > article');
 const colorAt = (page, col, row, slot) => store(page, 'project', `(p) => p.underlyingAt(${col}, ${row}).${slot}`); // what the Eyedropper reads
 
-test('Alt picks the foreground and Alt+Shift the background, from Pencil and Shapes; letting go brings the tool back', async ({ page }) => {
+// None of these steps draws, so each one's check that nothing was drawn holds for the steps before it too. The Space
+// step leaves Select's selection, which Escape drops before the focused button's step.
+test('held keys: Alt picks colors from a drawing tool, Space pans with any tool, and neither draws', async ({ page }) => {
   await openApp(page);
-  for (const tool of ['Pencil', 'Shapes']) {
-    await page.getByRole('button', { name: tool }).click();
-    const id = await ws(page, (w) => w.activeTool);
+  await test.step('Alt picks the foreground and Alt+Shift the background, from Pencil and Shapes; letting go brings the tool back', async () => {
+    for (const tool of ['Pencil', 'Shapes']) {
+      await page.getByRole('button', { name: tool }).click();
+      const id = await ws(page, (w) => w.activeTool);
 
-    const at = await cellPoint(page, 10, 3, 0);
+      const at = await cellPoint(page, 10, 3, 0);
+      await page.keyboard.down('Alt');
+      await page.mouse.click(at.x, at.y);
+      expect(await ws(page, (w) => w.editFgColor)).toBe(await colorAt(page, 10, 3, 'fg'));
+
+      const bgAt = await cellPoint(page, 60, 20, 0);
+      await page.keyboard.down('Shift');
+      await page.mouse.click(bgAt.x, bgAt.y);
+      await page.keyboard.up('Shift');
+      await page.keyboard.up('Alt');
+      expect(await ws(page, (w) => [w.editBgNone, w.editBgColor])).toEqual([false, await colorAt(page, 60, 20, 'bg')]);
+      expect(await ws(page, (w) => w.editFgColor)).toBe(await colorAt(page, 10, 3, 'fg'));
+
+      expect(await ws(page, (w) => w.activeTool)).toBe(id);
+      expect(await store(page, 'project', (p) => p.hasEdits)).toBe(false); // nothing was drawn
+    }
+  });
+
+  await test.step('letting go of Alt mid-drag doesn\'t turn the pick into a stroke', async () => {
+    await page.getByRole('button', { name: 'Pencil' }).click();
+    const from = await cellPoint(page, 5, 5), to = await cellPoint(page, 25, 5);
     await page.keyboard.down('Alt');
-    await page.mouse.click(at.x, at.y);
-    expect(await ws(page, (w) => w.editFgColor)).toBe(await colorAt(page, 10, 3, 'fg'));
-
-    const bgAt = await cellPoint(page, 60, 20, 0);
-    await page.keyboard.down('Shift');
-    await page.mouse.click(bgAt.x, bgAt.y);
-    await page.keyboard.up('Shift');
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
     await page.keyboard.up('Alt');
-    expect(await ws(page, (w) => [w.editBgNone, w.editBgColor])).toEqual([false, await colorAt(page, 60, 20, 'bg')]);
-    expect(await ws(page, (w) => w.editFgColor)).toBe(await colorAt(page, 10, 3, 'fg'));
+    await page.mouse.move(to.x, to.y, { steps: 6 });
+    expect(await ws(page, (w) => w.activeTool)).toBe('picker'); // until the drag ends
+    await page.mouse.up();
+    expect(await ws(page, (w) => w.activeTool)).toBe('pencil');
+    expect(await store(page, 'project', (p) => p.hasEdits)).toBe(false);
+  });
 
-    expect(await ws(page, (w) => w.activeTool)).toBe(id);
-    expect(await store(page, 'project', (p) => p.hasEdits)).toBe(false); // nothing was drawn
-  }
-});
+  await test.step('Space pans with any tool, keeps a selection, and never paints', async () => {
+    await page.getByRole('button', { name: 'Brush' }).click();
+    const from = await cellPoint(page, 30, 20);
+    await page.mouse.move(from.x, from.y);
+    const top = await scroller(page).evaluate((el) => el.scrollTop);
+    await page.keyboard.down('Space');
+    await page.mouse.down();
+    await page.mouse.move(from.x, from.y - 120, { steps: 6 });
+    await page.mouse.up();
+    await page.keyboard.up('Space');
+    expect(await scroller(page).evaluate((el) => el.scrollTop)).toBeGreaterThan(top);
+    expect(await ws(page, (w) => w.activeTool)).toBe('brush');
+    expect(await store(page, 'project', (p) => p.hasEdits)).toBe(false);
 
-test('letting go of Alt mid-drag doesn\'t turn the pick into a stroke', async ({ page }) => {
-  await openApp(page);
-  await page.getByRole('button', { name: 'Pencil' }).click();
-  const from = await cellPoint(page, 5, 5), to = await cellPoint(page, 25, 5);
-  await page.keyboard.down('Alt');
-  await page.mouse.move(from.x, from.y);
-  await page.mouse.down();
-  await page.keyboard.up('Alt');
-  await page.mouse.move(to.x, to.y, { steps: 6 });
-  expect(await ws(page, (w) => w.activeTool)).toBe('picker'); // until the drag ends
-  await page.mouse.up();
-  expect(await ws(page, (w) => w.activeTool)).toBe('pencil');
-  expect(await store(page, 'project', (p) => p.hasEdits)).toBe(false);
-});
+    await page.getByRole('button', { name: 'Select', exact: true }).click();
+    await page.keyboard.press('ControlOrMeta+a');
+    const selection = await ws(page, (w) => w.selection);
+    await page.mouse.move(from.x, from.y); // over the canvas (the Select button still has focus)
+    await page.keyboard.down('Space');
+    expect(await ws(page, (w) => w.activeTool)).toBe('hand');
+    await page.keyboard.up('Space');
+    expect(await ws(page, (w) => [w.activeTool, w.selection])).toEqual(['select', selection]);
+  });
 
-test('Space pans with any tool, keeps a selection, and never paints', async ({ page }) => {
-  await openApp(page);
-  await page.getByRole('button', { name: 'Brush' }).click();
-  const from = await cellPoint(page, 30, 20);
-  await page.mouse.move(from.x, from.y);
-  const top = await scroller(page).evaluate((el) => el.scrollTop);
-  await page.keyboard.down('Space');
-  await page.mouse.down();
-  await page.mouse.move(from.x, from.y - 120, { steps: 6 });
-  await page.mouse.up();
-  await page.keyboard.up('Space');
-  expect(await scroller(page).evaluate((el) => el.scrollTop)).toBeGreaterThan(top);
-  expect(await ws(page, (w) => w.activeTool)).toBe('brush');
-  expect(await store(page, 'project', (p) => p.hasEdits)).toBe(false);
+  await page.keyboard.press('Escape');
+  await test.step('with a button focused and the pointer over the canvas, Space pans and doesn\'t press the button', async () => {
+    const lock = page.getByRole('button', { name: 'Lock aspect ratio' });
+    const pressed = await lock.getAttribute('aria-pressed');
+    await lock.focus();
+    const at = await cellPoint(page, 30, 20);
+    await page.mouse.move(at.x, at.y);
+    await page.keyboard.down('Space');
+    expect(await ws(page, (w) => w.activeTool)).toBe('hand');
+    await page.keyboard.up('Space');
+    await expect(lock).toHaveAttribute('aria-pressed', pressed);
 
-  await page.getByRole('button', { name: 'Select', exact: true }).click();
-  await page.keyboard.press('ControlOrMeta+a');
-  const selection = await ws(page, (w) => w.selection);
-  await page.mouse.move(from.x, from.y); // over the canvas (the Select button still has focus)
-  await page.keyboard.down('Space');
-  expect(await ws(page, (w) => w.activeTool)).toBe('hand');
-  await page.keyboard.up('Space');
-  expect(await ws(page, (w) => [w.activeTool, w.selection])).toEqual(['select', selection]);
-});
-
-test('with a button focused and the pointer over the canvas, Space pans and doesn\'t press the button', async ({ page }) => {
-  await openApp(page);
-  const lock = page.getByRole('button', { name: 'Lock aspect ratio' });
-  const pressed = await lock.getAttribute('aria-pressed');
-  await lock.focus();
-  const at = await cellPoint(page, 30, 20);
-  await page.mouse.move(at.x, at.y);
-  await page.keyboard.down('Space');
-  expect(await ws(page, (w) => w.activeTool)).toBe('hand');
-  await page.keyboard.up('Space');
-  await expect(lock).toHaveAttribute('aria-pressed', pressed);
-
-  // Away from the canvas, Space presses the focused button as usual.
-  await page.mouse.move(5, 5);
-  await lock.focus();
-  await page.keyboard.press('Space');
-  await expect(lock).not.toHaveAttribute('aria-pressed', pressed);
+    // Away from the canvas, Space presses the focused button as usual.
+    await page.mouse.move(5, 5);
+    await lock.focus();
+    await page.keyboard.press('Space');
+    await expect(lock).not.toHaveAttribute('aria-pressed', pressed);
+  });
 });
 
 // An opened .ans with Edit artwork: gray "!" over red "!" cells, nothing but black under them.
