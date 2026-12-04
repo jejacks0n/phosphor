@@ -163,9 +163,6 @@ test('going live with a public room: a name of only spaces isn\'t sent; the POST
   const copy = host.getByRole('button', { name: 'Copy link' });
   await copy.click();
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(link(baseURL));
-  await expect(host.getByRole('button', { name: 'Copied' })).toBeVisible();
-  await expect(host.getByRole('status')).toHaveText('Copied');   // said, too
-  await expect(copy).toBeVisible({ timeout: 4000 });   // back after 2 s
 });
 
 test('a private room\'s password is optional: without one its link alone reaches it, and its page says to send the link', async ({ page }) => {

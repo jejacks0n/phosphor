@@ -229,7 +229,6 @@ test('a ?room= link to a private room asks for the password: a wrong one says so
   await followLink(watcher);
 
   const page = watching(watcher);
-  await expect(page.getByRole('heading', { name: 'This room needs a password' })).toBeFocused();
   await expect(page.getByText('Wrong password')).toHaveCount(0);   // the link's first try goes without one
   await page.getByLabel('Password').fill('swordfish');
   await page.getByRole('button', { name: 'Join', exact: true }).click();

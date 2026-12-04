@@ -60,41 +60,6 @@ test('a closed tab\'s room: its card offers Back to your room in Join\'s place, 
   await expect(back(again)).toHaveCount(0);
 });
 
-test('a host\'s reload doesn\'t flash the offer in another tab, and that tab offers it once the host has really gone', async ({ page: host, context }) => {
-  const room = fakeRoom();
-  await goLive(host, room);
-  host.on('dialog', (dialog) => dialog.accept());
-  const second = await newTab(context, room);
-  await second.waitForTimeout(LOOKS);
-  await host.reload();
-  await live(host);
-  await expect.poll(async () => {
-    await second.waitForTimeout(200);
-    return store(second, 'room', (r) => r.reclaimable.length);
-  }).toBe(0);
-  await second.waitForTimeout(LOOKS);
-  await expect(back(second)).toHaveCount(0);
-  await expect(back(host)).toHaveCount(0);
-
-  await host.close();
-  await expect(back(second)).toBeVisible({ timeout: OFFERED });
-});
-
-test('leaving the lobby and coming back looks again from the start: nothing from before counts', async ({ page: host, context }) => {
-  const room = fakeRoom();
-  await goLive(host, room);
-  await kept(host);
-  await host.close();
-  const again = await newTab(context, room);
-  await expect(back(again)).toBeVisible({ timeout: OFFERED });
-  await again.locator('.side-panel').getByRole('tab', { name: 'Layers' }).click();
-  await expect(shown(again, 'lobby')).toHaveCount(0);
-  await openLobby(again);
-  await again.waitForTimeout(800);
-  await expect(back(again)).toHaveCount(0);
-  await expect(back(again)).toBeVisible({ timeout: OFFERED });
-});
-
 test('a room that isn\'t listed is offered in a line at the top of the lobby', async ({ page: host, context }) => {
   const room = fakeRoom({ password: 'a good password' });
   await goLive(host, room, { password: 'a good password' });

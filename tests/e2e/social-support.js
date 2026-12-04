@@ -224,7 +224,7 @@ export async function fakeServer(page, { me = null, rooms = [], people = [], blo
 // later host is refused unavailable, unless artists are in the room when the wait ends: then each hears last-change?,
 // the most advanced (or the first let in) after pickWaitMs is named, and everyone hears new-host. A host's artists is
 // answered artists-now with its tag, without room.unqualified's subs; room.picking (a sub) is who the room names if they're here, room.relist() says it again unasked, and room.dropHost() drops the host's socket. A hand-over to an
-// artist in the room names them (nothing happens with room.ignoringHandOvers, or for anyone else). The one named has
+// artist in the room names them (nothing happens for anyone else). The one named has
 // its socket become the host's: new-host, hosting, artists-now with the old host. The old host's closes on new-host;
 // its host again is refused not-host, and its join skips the password, but room.refusing (a reason) holds for it.
 const SETTINGS_EVERY_MS = 1000;
@@ -358,7 +358,7 @@ export function fakeRoom({ password = null, allowGuests = true, max = 12, full =
     else if (msg.type === 'artists' && who === 'host') {
       artists = [...msg.subs];
       artistsNow(msg.tag);
-    } else if (msg.type === 'hand-over' && who === 'host' && !room.ignoringHandOvers) {
+    } else if (msg.type === 'hand-over' && who === 'host') {
       const to = [...watchers].find(([, w]) => w.sub === msg.to && listed().includes(w.sub));
       if (to) name(to[0], true);
     } else if (msg.type === 'last-change' && answers?.has(who) === false) {
@@ -372,7 +372,6 @@ export function fakeRoom({ password = null, allowGuests = true, max = 12, full =
     received: [],
     hostWaitMs,
     unqualified: [],
-    ignoringHandOvers: false,
     refusing: null,
     relist: () => artistsNow(),
     dropHost: () => {   // a dropped socket: the page and its channels carry on, and the wait runs

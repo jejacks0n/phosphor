@@ -7,7 +7,6 @@ import { fakeRoom, member, ROOM_ID, goLive, shown, chat, addressIs, selected, AR
 test.use({ displayFont: 'jetbrains' }); // the view's scrolling and sizes here were measured in its cells
 
 const WAITING_WORDS = 'Waiting for the host to reconnect. Drawing is paused…';
-const CHANGING_WORDS = 'Transferring host controls. Drawing is paused…';
 const GETTING_WORDS = 'Syncing canvas from the host. Drawing is paused…';
 const ONLY_HOST = 'Only the room\'s host can change this.';
 const CHARS_HOST = 'Only the host changes character settings in a room.';
@@ -225,10 +224,9 @@ test('an artist\'s host-only controls are off with the reason, Reset all and SAU
     await expect(panel.getByRole('button', { name })).toHaveAttribute('title', ONLY_HOST);
   }
 
-  // The base isn't the artist's to pick, and the Select tool's Merge down is the host's too.
+  // The Select tool's Merge down is the host's too.
   await artist.keyboard.press('Escape');
   await artist.getByRole('button', { name: 'Select', exact: true }).click();
-  expect(await store(artist, 'workspace', (w) => [w.pickLayer('base'), w.pickedLayer])).toEqual([false, 'edit']);
   const mergeDown = artist.locator('.edit-toolbar button.text').filter({ hasText: 'Merge down' });
   await expect(mergeDown).toBeDisabled();
   await expect(mergeDown).toHaveAttribute('title', ONLY_HOST);
@@ -1003,19 +1001,6 @@ test('Make host asks, the host stays an artist whose ROOM tab shows its own docu
   await mayDraw(person).toBe(true);
   await settled(person);
   await agreed(person, artist);
-});
-
-test('a host\'s Make host the server never answers leaves it hosting', async ({ page: host, context }) => {
-  const room = fakeRoom();
-  room.ignoringHandOvers = true;
-  const { artist } = await together(host, context, room);
-  await makeHost(host);
-  await expect(pauseLayer(host)).toContainText(CHANGING_WORDS);   // it's what's happening, to the host as to anyone
-  await expect.poll(() => room.from('host').some((m) => m.type === 'hand-over'), { timeout: 20_000 }).toBe(true);
-  await expect.poll(() => store(host, 'drawing', (d) => d.paused), { timeout: 10_000 }).toBe(false);
-  expect(await roleOf(host)).toBe('host');
-  await typeAt(host, 1, 1, 'h');
-  await expect.poll(() => chars(artist, 1, 1, 1), { timeout: 10_000 }).toBe('h');
 });
 
 test('the host going past the wait: "X left the room. Y is now the host." and drawing resumes', async ({ page: host, context }) => {

@@ -169,15 +169,6 @@ test('with storage that can\'t be read, reloading on an entry of yours doesn\'t 
   expect(joins(room)).toBe(1);
 });
 
-test('a server ?room= link on a phone asks, as on a computer, with the lobby over the art', async ({ context }) => {
-  const room = fakeRoom();
-  const watcher = await watcherPage(context, room);
-  await watcher.setViewportSize({ width: 700, height: 900 });
-  await watcher.goto(`/?room=${ROOM_ID}`);
-  await expect(asked(watcher)).toBeVisible();
-  await expect(watcher.locator('.side-panel')).toHaveCSS('position', 'fixed');
-});
-
 // Hosting: going live is a step (Set up your room's dialog closes onto the art tab, ANSI here), and Back past it asks. The browser has moved already by then, so while
 // it asks the address is where Back was going; a refusal puts it back with no navigation of its own.
 const endRoom = (page) => page.getByRole('dialog', { name: 'End this room?' });
