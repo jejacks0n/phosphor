@@ -1,11 +1,10 @@
 import { test, expect } from './support.js';
-import { openApp, store, cellPoint, scroller } from './support.js';
+import { openApp, store, ws, cellPoint, scroller } from './support.js';
 
 test.use({ displayFont: 'jetbrains' }); // the view's scrolling and sizes here were measured in its cells
 
 // Held keys: Alt (Option) swaps a drawing tool for the color picker, Alt+Shift picks the background,
 // Space pans with any tool.
-const ws = (page, read) => store(page, 'workspace', read);
 const colorAt = (page, col, row, slot) => store(page, 'project', `(p) => p.underlyingAt(${col}, ${row}).${slot}`); // what the Eyedropper reads
 
 // None of these steps draws, so each one's check that nothing was drawn holds for the steps before it too. The Space
