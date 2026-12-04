@@ -2597,6 +2597,7 @@
     "noRoom": "Il n'y a pas la place pour lui sur cette ligne à partir d'ici.",
     "tooManyColors": "Trop de puces de couleur à dessiner ici. Zoomez pour les voir.",
     "full": "Ce dessin a tous les codes qu'il peut contenir.",
+    "atStays": "Les codes {'@'} restent mis en page : rouvrez le fichier pour les lire comme du texte.",
     "boxLabel": "Le texte du code",
     "noFormat": "Aucun plugin activé ne garde de codes comme celui-ci.",
     "boxHint": "^AP, {'@'}CODE{'@'} ou %UN",
@@ -2616,7 +2617,8 @@
       "read": "Lire",
       "leave": "Laisser en texte",
       "needsCga": "Les couleurs pipe demandent la palette de couleurs CGA.",
-      "openAgain": "Rouvrez le fichier pour les lire comme des couleurs."
+      "openAgain": "Rouvrez le fichier pour les lire comme des couleurs.",
+      "openAgainAt": "Rouvrez le fichier pour les lire comme du texte ou les mettre en page."
     }
   }
 }

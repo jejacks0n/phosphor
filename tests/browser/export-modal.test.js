@@ -888,6 +888,25 @@ test('a format that leaves kept codes out says how many, Synchronet Ctrl-A only 
   }
 });
 
+test('an opened menu\'s @-codes, written by Synchronet Ctrl-A and with @-codes on by ANS, aren\'t counted as left out', async () => {
+  const { project } = await synchronet();
+  await project.openArtFile(new File(['A @FileNoun@ and @FileNoun@\r\nName: @ALIAS@\r\n@PAUSE@'], 'menu.msg'), { layer: 'edit' });
+  await settle(project);
+  const { unmount } = mountModal();
+  try {
+    const modal = document.querySelector('.modal-dialog'), note = () => modal.querySelector('.note.codes-left')?.textContent ?? null;
+    for (const name of ['Synchronet Ctrl-A', 'ANS']) {
+      await pick(modal, name);
+      expect([name, note()]).toEqual([name, null]);
+    }
+    project.setCodeKinds('ctrlA'); // @-codes off: ANS writes none of them
+    await nextTick();
+    expect(note()).toBe(t('export.modal.codesLeft', { count: 4 }, 4));
+  } finally {
+    unmount();
+  }
+});
+
 test('a drawing with no kept codes shows no note about them in any format', async () => {
   await ctrlaDrawing();
   const { unmount } = mountModal();

@@ -2597,6 +2597,7 @@
     "noRoom": "There isn't room for it on this row from here.",
     "tooManyColors": "Too many color chips to draw here. Zoom in to see them.",
     "full": "This drawing has all the codes it can hold.",
+    "atStays": "{'@'}-codes stay laid out: open the file again to read them as text.",
     "boxLabel": "The code's text",
     "noFormat": "No plugin that's on keeps codes like this one.",
     "boxHint": "^AP, {'@'}CODE{'@'} or %UN",
@@ -2616,7 +2617,8 @@
       "read": "Read",
       "leave": "Leave as text",
       "needsCga": "Pipe colors need the CGA color palette.",
-      "openAgain": "Open the file again to read these as colors."
+      "openAgain": "Open the file again to read these as colors.",
+      "openAgainAt": "Open the file again to read these as text or laid out."
     }
   }
 }

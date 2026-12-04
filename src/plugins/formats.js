@@ -6,7 +6,8 @@
 // measure runs under the hang mark. A code a person types is asked of the format that measures it. Nothing here gates
 // formats in a room: a file is read in this browser, into ordinary cells.
 import { ART_EXTENSIONS, checkedMeasure, decode, extensionOf, isArtFile, readArtFile } from '@/lib/ArtFile';
-import { MOST_CODE_TEXT, bytesOfCaret, splitCodes } from '@/lib/codes';
+import { MOST_CODE_TEXT, bytesOfCaret } from '@/lib/codes';
+import { recordParts } from '@/lib/codeLayout';
 import { FormatError, fail, isAppError } from '@/lib/Terminal';
 import { isXBin } from '@/lib/XBinFile';
 import { allOf, optionValues, registeredHash } from '@/plugins/solvers';
@@ -163,20 +164,22 @@ export function codeFormat(byte, plugins) {
 }
 
 // Whether a code a person types (a chip's box, Add a code) is one its format keeps, over the formats on offer now: 'ok'
-// when every code in it is, as its format's measure says of it in a file of the text's bytes and a character after them
-// (a cell's, which a code comes before); 'noFormat' when no format on offer measures a code in it, or its measure fails
-// (the plugin's failure, kept on its row and not said here); 'notKept' when a code isn't kept, or the text isn't codes
-// a record can hold. Phosphor's own error is thrown.
+// when every Ctrl-A code in it is, as its format's measure says of it in a file of the text's bytes and a character after
+// them (a cell's, which a code comes before), its @-codes being Phosphor's own, which it lays out; 'noFormat' when no
+// format on offer measures a code in it, or its measure fails (the plugin's failure, kept on its row and not said here);
+// 'notKept' when a code isn't kept, or the text isn't codes a record can hold. Phosphor's own error is thrown.
 export function typedCodeOk(text, plugins) {
-  const bytes = typeof text === 'string' && text.length <= MOST_CODE_TEXT ? bytesOfCaret(text) : null, parts = bytes && splitCodes(bytes);
-  if (!parts) return 'notKept';
+  const parts = typeof text === 'string' && text.length <= MOST_CODE_TEXT ? recordParts(text) : null, bytes = parts?.length && bytesOfCaret(text);
+  if (!bytes) return 'notKept';
   const file = Uint8Array.of(...bytes, 0x78); // an x after them
   let at = 0;
-  for (const part of parts) {
-    const format = codeFormat(part[0], plugins), answer = format && measured(format, file, at, text, plugins);
-    if (!format || answer === undefined) return 'noFormat';
-    if (!answer?.keeps) return 'notKept';
-    at += part.length;
+  for (const { kind, text: part } of parts) {
+    if (kind === 'ctrlA') {
+      const format = codeFormat(bytes[at], plugins), answer = format && measured(format, file, at, text, plugins);
+      if (!format || answer === undefined) return 'noFormat';
+      if (!answer?.keeps) return 'notKept';
+    }
+    at += bytesOfCaret(part).length;
   }
   return 'ok';
 }

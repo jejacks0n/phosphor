@@ -437,16 +437,18 @@ All three:
   a whole number of 160-column lines, the width BinaryText has without one; then a message says it had no SAUCE record
   and was read as BinaryText 160 columns wide (with iCE colors off). Any other `.bin` is refused: "*name* isn't
   a BinaryText file." A `.bin` that's really an XBin opens as one. Exporting one is under [Saving .bin](characters.md#saving-bin).
-- **Synchronet Ctrl-A Files**: These come with the official Synchronet plugin, installed from the Marketplace ([Plugins](plugins.md)); a `.msg` opened without it asks to install it from the Marketplace and opens once it is, and an `.asc` opens as plain text, its byte 1 a ☺. With it, a `.msg` is always read as a Synchronet Ctrl-A file, and an `.asc` is when it holds Ctrl-A codes. It's read as a caller sees it, in CP437 at 80 columns (or its SAUCE width). Colors, cursor moves and screen clears are kept as they draw. The other codes (pauses, delays, dates and times, access codes, hot spots, included files, the board's own colors and the rest) are kept too, each before the cell it came before, and hidden when the file opens: a note says how many, with a Show codes button. A `.msg` opens laid out as a board prints it: each @-code is a code too, hidden, at the cell it starts at, and takes the room its value takes, its cells blank in the colors there. With no value of its own, a word code like `@FileNoun@` takes its name's room (`File`), a code with a width (`@PROTNAME-L15@`) that width, cut before the screen's last column, and any other its typed length. Codes one after another with nothing between them, Ctrl-A's among them, are one code. `@POS:n@` pads to column *n* (nothing when the line is past it), `@FILL:x@` repeats *x* to the last column but one, `@CENTER@` centers the rest of its line on 80 columns, `@CRLF@` goes to the next line, `@CLEAR@` takes the line breaks after it, and after the file's start `@CLEAR@` and `@CLS@` clear the screen as Ctrl-A's clear does. A line longer than 80 columns only for its codes (one that would fit if every code with no width of its own printed nothing) stays one row, and the drawing is as wide as the widest; any other line wraps at 80. An `.asc` keeps its @-codes as text. A screen clear takes the codes before it. Open as an image keeps none, and a file added to a drawing brings its cells alone; the note says how many were left out. A screen that animates on a board opens as its last frame, and the note says so; text behind an access code is shown. Synchronet 1.0, before it kept codes, leaves them out and says how many, its @-codes text. A mail program's `.msg` is refused: "*name* is a mail message, not a Synchronet file."
+- **Synchronet Ctrl-A Files**: These come with the official Synchronet plugin, installed from the Marketplace ([Plugins](plugins.md)); a `.msg` opened without it asks to install it from the Marketplace and opens once it is, and an `.asc` opens as plain text, its byte 1 a ☺. With it, a `.msg` is always read as a Synchronet Ctrl-A file, and an `.asc` is when it holds Ctrl-A codes. It's read as a caller sees it, in CP437 at 80 columns (or its SAUCE width). Colors, cursor moves and screen clears are kept as they draw. The other codes (pauses, delays, dates and times, access codes, hot spots, included files, the board's own colors and the rest) are kept too, each before the cell it came before, and hidden when the file opens: a note says how many, with a Show codes button. A `.msg` opens laid out as a board prints it: each @-code is a code too, hidden, at the cell it starts at, and takes the room its value takes, its cells blank in the colors there. With no value of its own, a word code like `@FileNoun@` takes its name's room (`File`), a code with a width (`@PROTNAME-L15@`) that width, cut before the screen's last column, and any other its typed length. Codes one after another with nothing between them, Ctrl-A's among them, are one code. `@POS:n@` pads to column *n* (nothing when the line is past it), `@FILL:x@` repeats *x* to the last column but one, `@CENTER@` centers the rest of its line on 80 columns, `@CRLF@` goes to the next line, `@CLEAR@` takes the line breaks after it, and after the file's start `@CLEAR@` and `@CLS@` clear the screen as Ctrl-A's clear does. A line longer than 80 columns only for its codes (one that would fit if every code with no width of its own printed nothing) stays one row, and the drawing is as wide as the widest; any other line wraps at 80. An `.asc` keeps its @-codes as text until Codes in lays them out (Text That Looks Like Codes, below). A screen clear takes the codes before it. Open as an image keeps none, and a file added to a drawing brings its cells alone, a `.msg`'s @-codes in both as the text they are; the note says how many were left out. A screen that animates on a board opens as its last frame, and the note says so; text behind an access code is shown. Synchronet 1.0, before it kept codes, leaves them out and says how many, its @-codes text. A mail program's `.msg` is refused: "*name* is a mail message, not a Synchronet file."
 - **Text That Looks Like Codes**: A file whose text has a board's codes in it (pipe colors like `|07`, `@`-codes like
   `@ALIAS@`, percent codes like `%UN`, Mystic's `|UN`, ENiGMA½'s `{userName}`) opens as it is: nothing in it is read as
   a code, and a note says some of its text looks like codes, with a **Review** button that opens **Codes in** ([Other
-  Tools](#other-tools), Codes in) to choose which kinds are codes. A Synchronet file's note carries **Review** when its
-  text holds codes of a kind that isn't on: beside **Show codes**, or alone when there's nothing to show, and a plugin's
-  own note on the file is said again before it. A Synchronet file with nothing to say of its own gets the note that its
-  text looks like codes instead, when its text holds some. Open as an image counts only pipe colors, since a picture has
-  no text: a Synchronet file opened that way has **Review** as its note's only button when it has some. A file added to
-  a drawing says nothing of them. A file over the limits only for the room its pipe colors take as text (a rule 80 cells
+  Tools](#other-tools), Codes in) to choose which kinds are codes. @-codes in an `.asc`, `.ans` or `.txt` are text
+  until **@-codes** is checked there, which reads the file again with them laid out as a `.msg`'s are; with no file to
+  read again, @-codes can be turned on while the art has none typed as text, and off while no code holds one. A
+  Synchronet file's note carries **Review** when its text holds codes of a kind that isn't on: beside **Show codes**, or
+  alone when there's nothing to show, and a plugin's own note on the file is said again before it. A Synchronet file
+  with nothing to say of its own gets the note that its text looks like codes instead, when its text holds some. Open
+  as an image counts only pipe colors, since a picture has no text: a Synchronet file opened that way has **Review** as
+  its note's only button when it has some. A file added to a drawing says nothing of them. A file over the limits only for the room its pipe colors take as text (a rule 80 cells
   wide with a color at each cell is 320 characters) isn't read with them unasked either: the message that gives its size
   also gives the size it would be with its pipe colors read as colors, with a **Read pipe colors** button, and stays
   until you press that, close it or another message comes. Read pipe colors asks how to open the file, as every art file
@@ -1402,7 +1404,9 @@ the cursor, as one undo step, without leaving Edit Mode.
   drawing's cells, an export or another tab. Showing and hiding is each person's own; in a room only the host turns
   codes on and changes them. The **Command List** has **Show or hide the drawing's codes**, **Choose which kinds of
   codes the drawing has**, which opens **Codes in**, and **Turn off codes for this drawing**, which puts the drawing
-  back as one with no codes and keeps what it held, so turning them on again brings them back.
+  back as one with no codes and keeps what it held, so turning them on again brings them back. @-codes laid out stay on
+  while a code holds one, and a message says so: their text comes back by opening the file again (with the file still
+  held, unchecking **@-codes** in **Codes in** does it).
 - **Codes in**: The dialog that says which kinds of code a drawing has: **Synchronet Ctrl-A**, **Pipe colors** (`|07`),
   **@-codes** (`@ALIAS@`), **Percent codes** (`%UN`), **Mystic codes** (`|UN`) and **ENiGMA½ fields** (`{userName}`). A
   file's note opens it with **Review**, the **Codes** button does on a drawing with none, and so does **Choose which
@@ -1411,15 +1415,18 @@ the cursor, as one undo step, without leaving Edit Mode.
   checked here. **Read** applies the rows that changed as one undo step and shows the codes; **Leave as text**,
   **Escape** and a click outside it change nothing. A drawing opened as an image has the two rows the file is read by,
   **Synchronet Ctrl-A** and **Pipe colors**, checked as it was read. While the file the drawing was opened from is held
-  (until another drawing opens; a reload or a project doesn't keep it), checking or unchecking **Pipe colors** when the
-  file has some, or **Synchronet Ctrl-A** for an `.asc` the Synchronet plugin took for one, reads the file again that
-  way when it was last read the other way, and opens it as it was opened (Edit artwork, Open to draw on top, or Open as
-  an image): a fresh open, with nothing to undo, asked first when the drawing has unsaved changes, and off with others
-  drawing in a room, as opening a file is. So unchecking **Pipe colors** brings the file's `|07` text back. A row that
-  didn't change keeps how the file was read, so after **Turn off codes for this drawing**, checking **Pipe colors**
-  again only turns it back on, and an `.asc` the plugin read stays read that way when another row is what changed. With
-  no file held, unchecking **Pipe colors** only turns the color chips off and the colors stay painted, and it can't be
-  checked while the art has text shaped like a pipe color (open the file again to read those as colors). On a blank
+  (until another drawing opens; a reload or a project doesn't keep it), checking or unchecking **Pipe colors** or
+  **@-codes** when the file has some, or **Synchronet Ctrl-A** for an `.asc` the Synchronet plugin took for one, reads
+  the file again that way when it was last read the other way, and opens it as it was opened (Edit artwork, Open to
+  draw on top, or Open as an image): a fresh open, with nothing to undo, asked first when the drawing has unsaved
+  changes, and off with others drawing in a room, as opening a file is. So unchecking **Pipe colors** brings the file's
+  `|07` text back, unchecking **@-codes** a `.msg`'s `@BBS@`, and checking **@-codes** lays out an `.asc`'s, `.ans`'s
+  or `.txt`'s. A row that didn't change keeps how the file was read, so after **Turn off codes for this drawing**,
+  checking **Pipe colors** again only turns it back on, and an `.asc` the plugin read stays read that way when another
+  row is what changed. With no file held, unchecking **Pipe colors** only turns the color chips off and the colors stay
+  painted, and it can't be checked while the art has text shaped like a pipe color (open the file again to read those
+  as colors). **@-codes** with no file held can be checked while the art has no text shaped like one, and unchecked
+  while no code holds one; otherwise its row is off (open the file again). On a blank
   drawing on the CGA palette it can be checked, and each change of color painted is a chip. **Pipe colors** needs the
   CGA color palette. In a room only the host changes them.
 - **Zoom** (**Z**): The ANSI view zooms from 25% of its cells' size to 800% (100% is the font at its size), with

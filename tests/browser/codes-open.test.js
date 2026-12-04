@@ -20,6 +20,7 @@ const { t } = i18n.global;
 const LOOKS_LIKE = t('document.codes.looksLike'), REVIEW = t('document.codes.review'), SHOW = t('document.codes.show');
 const textFile = (text, name) => new File([Uint8Array.from(text, (c) => c.charCodeAt(0))], name);
 const read = async (file, options) => readArtFile(new Uint8Array(await file.arrayBuffer()), file.name, undefined, null, options);
+const chars = (project, n) => project.cells.slice(0, n).map((cell) => cell.char).join('');
 
 let synchronetOn = null; // the test's Pinia with Synchronet on: dropped after it, as the registry outlives a Pinia
 afterEach(() => {
@@ -113,6 +114,56 @@ test('a format\'s own note is said again before Review', async () => {
   const { project } = await open(file, { layer: 'edit', art });
   expect([project.codeKinds, project.codes]).toEqual(['', {}]);
   expect([toastMessage.value, toastAction.value.label]).toEqual([`${art.note} ${LOOKS_LIKE}`, REVIEW]);
+});
+
+// A menu line with an @-code, in red: a .msg lays it out as a board prints it; an .asc (taken for Synchronet's by its
+// color) keeps it as text until Codes in reads it again; a picture has it as text.
+const MENU = '\x01RA @FileNoun@ menu';
+
+test('a .msg opens with its @-codes laid out, an .asc and a picture with them as text', async () => {
+  const msg = textFile(MENU, 'menu.msg');
+  const { project, pinia } = await open(msg, { layer: 'edit' }, { synchronet: true });
+  expect([project.codeKinds, project.codes, chars(project, 11)]).toEqual(['ctrlA at', { '2,0': { text: '@FileNoun@' } }, 'A      menu']);
+  expect([...project.laidCodes.covered]).toEqual([2, 3, 4, 5]);
+  expect([project._artFile.ats, project._artFile.reads.atCodes]).toEqual([1, true]);
+
+  closeToast();
+  await project.openArtFile(textFile(MENU, 'menu.asc'), { layer: 'edit' });
+  await settle(project);
+  expect([project.codeKinds, project.codes, chars(project, 17)]).toEqual(['ctrlA', {}, 'A @FileNoun@ menu']);
+  expect([toastMessage.value, toastAction.value.label, toastSecond.value]).toEqual([LOOKS_LIKE, REVIEW, null]);
+  expect([project._artFile.ats, project._artFile.reads.atCodes]).toEqual([1, false]);
+
+  // beside a kept code, the note counts that one alone: the @-code is text, which Review offers
+  closeToast();
+  await project.openArtFile(textFile('\x01Rhi\x01, @BBS@', 'logoff.asc'), { layer: 'edit' });
+  expect(toastMessage.value).toBe(t('document.codes.has', { count: 1 }, 1));
+  expect([toastAction.value.label, toastSecond.value.label]).toEqual([SHOW, REVIEW]);
+
+  // as an image, read with its @-codes as text, though the file was read laid out to ask how to open it
+  for (const art of [undefined, await readArt(msg, undefined, usePluginStore(pinia))]) {
+    await project.openArtFile(msg, { layer: 'picture', art });
+    await settle(project);
+    expect([project.codeKinds, project.codes, project.chars.includes('@'), project._artFile.reads.atCodes]).toEqual(['', {}, true, false]);
+  }
+});
+
+test('a .msg added to a drawing brings its @-codes as the text they are', async () => {
+  const { project, workspace, pinia } = await open(textFile('hi', 'plain.msg'), { layer: 'edit' }, { synchronet: true });
+  const host = document.body.appendChild(document.createElement('div'));
+  const app = createApp(EditWorkspace).use(pinia).use(i18n);
+  app.mount(host);
+  try {
+    await workspace.askArt(textFile(MENU, 'menu.msg'), { at: { col: 0, row: 0 } });
+    await nextTick();
+    [...document.querySelectorAll('button.choice')].find((b) => b.textContent.includes('Add to this drawing')).click();
+    await vi.waitFor(() => expect(workspace.selection).not.toBeNull(), PATIENT);
+    await settle(project);
+    expect([chars(project, 17), project.codes]).toEqual(['A @FileNoun@ menu', {}]);
+  } finally {
+    app.unmount();
+    host.remove();
+  }
 });
 
 test('opened with kinds given, they\'re on from the start with nothing to undo and no unsaved change', async () => {

@@ -76,13 +76,14 @@ const ascii = (text) => Array.from(text, (c) => c.charCodeAt(0));
 // count can't disagree. A record goes with the cell at its place (CellWriter.cell) and the one at the end of the screen
 // after the last row's line end; one anywhere else off the grid, or on no cell, isn't written (unwritten). every: a
 // format that writes codes, which writes every part of a record; Phosphor's own .ans and .utf8ans write the @-codes of
-// laid rows alone. laid (the store's laidCodes, with @-codes on): a row with an @-code is written as a board prints it,
-// each record at its laid column, an @-code that takes cells after its first cell's colors, so the board prints it in
-// them, and the cells the codes cover left out (skip, the art a @CENTER@ passes over aside) for the board to fill; a
-// back-quote last is held for the next cell written, whose character it marks. screen: a format's, the board's width:
-// in a drawing wider than it every row's blank cells at its end are left out too. plans: how each such row is written:
-// its cells up to end (the blank ones at its end left out, but one on a last row with nothing else, so a reader counts
-// the row), its records, how far it reaches, and whether it's centered. Placeholders are never written.
+// laid rows and the end of the screen's alone, the rest unwritten. laid (the store's laidCodes, with @-codes on): a row
+// with an @-code is written as a board prints it, each record at its laid column, an @-code that takes cells after its
+// first cell's colors, so the board prints it in them, and the cells the codes cover left out (skip, the art a
+// @CENTER@ passes over aside) for the board to fill; a back-quote last is held for the next cell written, whose
+// character it marks. screen: a format's, the board's width: in a drawing wider than it every row's blank cells at its
+// end are left out too. plans: how each such row is written: its cells up to end (the blank ones at its end left out,
+// but one on a last row with nothing else, so a reader counts the row), its records, how far it reaches, and whether
+// it's centered. Placeholders are never written.
 function placedCodes(cols, rows, cells, codes, { laid = null, every = true, screen = null } = {}) {
   const at = new Map(); // a cell's index -> the text of the record at it
   const plans = new Map(); // a row -> { end, records, reach, centered }
@@ -94,8 +95,9 @@ function placedCodes(cols, rows, cells, codes, { laid = null, every = true, scre
     if (key === placeKey(0, rows)) end = text;
     else if (onGrid && laid?.rows.has(row)) continue; // with its row's layout
     else if (every && onGrid && cells[i]) at.set(i, text);
-    else if (every) unwritten += countCodes(text);
+    else unwritten += countCodes(text); // at no cell, or an .ans's on a row with none laid
   }
+  if (end !== null && !every) unwritten += countCodes(end) - (recordParts(end)?.filter(({ kind }) => kind === 'at').length ?? 0);
   for (let row = 0; row < rows; row++) {
     const laidRow = laid?.rows.get(row) ?? [];
     if (!laidRow.length && !(screen && cols > screen)) continue;
@@ -105,6 +107,7 @@ function placedCodes(cols, rows, cells, codes, { laid = null, every = true, scre
     const plan = { end: last + 1, records: [], reach: 0, centered: false };
     for (const { col, width, parts: all } of laidRow) {
       const parts = all.filter(({ kind }) => every || kind === 'at');
+      unwritten += all.length - parts.length; // an .ans's codes that aren't @-codes
       plan.centered ||= parts.some(({ text }) => text === CENTER);
       let quote = null;
       if (parts.at(-1)?.text === BACK_QUOTE) {
@@ -493,11 +496,12 @@ export class AnsiFile {
   }
 
   // How many of the drawing's kept codes a file written with these options (toBlob's) leaves out: every one, but in a
-  // format that writes codes (its code, level 4), where it's those code answered null for and those at no cell. Counted
-  // by writing the file, so the count and the bytes agree. ponytail: the whole file is written for a count; count from
-  // the records' own cells if a large drawing's count is ever slow.
+  // format that writes codes (its code, level 4), where it's those code answered null for and those at no cell, and in
+  // an .ans given the layout (laid), which writes the @-codes of laid rows alone. Counted by writing the file, so the
+  // count and the bytes agree. ponytail: the whole file is written for a count; count from the records' own cells if a
+  // large drawing's count is ever slow.
   unwrittenCodes(opts = {}) {
-    return opts.format?.code ? this.#asBytes(opts).unwritten : countAll(opts.codes ?? {});
+    return (opts.format ? opts.format.code : opts.laid) ? this.#asBytes(opts).unwritten : countAll(opts.codes ?? {});
   }
 
   // codes: the drawing's kept codes (a place's 'col,row' to its { text }), written by a format that writes codes (its
@@ -572,7 +576,7 @@ export class AnsiFile {
     if (utf8 || (endPieces.length && ansBreaks(rows - 1))) writer.output.pushAll(CRLF);
     writer.record(endPieces, null);
 
-    return { bytes: this.#appendSauce(writer.output.bytes, sauce, 1), unwritten: 0 };
+    return { bytes: this.#appendSauce(writer.output.bytes, sauce, 1), unwritten: placed.unwritten };
   }
 
   // An ANSiMation: a screen cleared once, then each frame as only the cells that differ from the one before, so a

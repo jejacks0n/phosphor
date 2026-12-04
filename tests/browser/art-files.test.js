@@ -3,7 +3,7 @@
 // and nothing to undo or save.
 import { test, expect, vi } from 'vitest';
 import { createApp, nextTick } from 'vue';
-import { i18n } from '@/i18n';
+import { i18n, t } from '@/i18n';
 import EditWorkspace from '@/components/EditWorkspace.vue';
 import { PATIENT, createTestApp, loadImage, settle, cellsKey } from '../support/app.js';
 import { AnsiFile } from '@/lib/AnsiFile';
@@ -445,9 +445,9 @@ test('with the Synchronet plugin on, a Ctrl-A file opens with its codes kept and
       expect(workspace.codesShown).toBe(true);
     }
     closeToast();
-    await project.openArtFile(file(), { layer: 'picture' });
+    await project.openArtFile(file(), { layer: 'picture' }); // its @-code the text it is, in the picture
     expect([project.codeKinds, project.codes, workspace.codesShown]).toEqual(['', {}, false]);
-    expect([!!toastMessage.value, toastAction.value]).toEqual([true, null]); // said, with nothing to show
+    expect([toastMessage.value, toastAction.value]).toEqual([t('document.codes.image', { count: 2 }, 2), null]); // said, with nothing to show
     closeToast();
     await project.openArtFile(new File([bytes('hi')], 'plain.msg'), { layer: 'edit' });
     expect([project.codeKinds, project.codes]).toEqual(['ctrlA at', {}]); // a Synchronet file with none yet
@@ -461,8 +461,9 @@ test('with the Synchronet plugin on, a Ctrl-A file opens with its codes kept and
   }
 });
 
-// A format that keeps codes with no measure (none is written yet) leaves them kept, and they're never hidden: the kinds
-// turn on, the opening says what it kept, and the Codes button counts them, as for one with measure.
+// A format that keeps codes with no measure (none is written yet) leaves them kept, and they're never hidden: Ctrl-A
+// turns on (its @-codes are text, as an .asc's), the opening says what it kept, and the Codes button counts them, as for
+// one with measure.
 test('codes a format kept with no measure turn the kinds on, are said on opening and counted', async () => {
   const { project } = await afterAnotherDocument();
   const keeps = readScript({ default: { formats: [{ id: 'k', name: 'K', extensions: ['kk'], read: {
@@ -473,7 +474,7 @@ test('codes a format kept with no measure turn the kinds on, are said on opening
   closeToast();
   await project.openArtFile(new File([bytes], 'a.kk'), { layer: 'edit', art });
   await settle(project);
-  expect([project.codeKinds, project.codes, project.codeCount]).toEqual(['ctrlA at', { '2,0': { text: '^A,' } }, 1]);
+  expect([project.codeKinds, project.codes, project.codeCount]).toEqual(['ctrlA', { '2,0': { text: '^A,' } }, 1]);
   expect([!!toastMessage.value, toastAction.value?.label]).toEqual([true, 'Show codes']);
 });
 

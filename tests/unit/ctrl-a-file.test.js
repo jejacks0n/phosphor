@@ -187,16 +187,15 @@ test('codes that do nothing aren\'t kept, and a BinaryText has no codes', () => 
   assert.deepEqual([bin.codes, bin.animates], [{}, false]);
 });
 
-test('Phosphor\'s note on opening is said when there\'s something to say: codes kept or typed, left out, or a screen that animates', () => {
-  const none = { kept: 0, typed: 0, cleared: 0, over: 0, animates: false };
+test('Phosphor\'s note on opening is said when there\'s something to say: codes kept, left out, or a screen that animates', () => {
+  const none = { kept: 0, cleared: 0, over: 0, animates: false };
   assert.equal(codesNote(none, 'edit'), '');
-  assert.equal(codesNote({ ...none, typed: 5 }, 'picture'), ''); // an image's @-codes stay its text
-  for (const [count, choice] of [[{ typed: 1 }, 'base'], [{ cleared: 1 }, 'edit'], [{ over: 1 }, 'edit'], [{ animates: true }, 'edit'], [{ kept: 1 }, 'picture'], [{ cleared: 1 }, 'add']]) {
+  for (const [count, choice] of [[{ kept: 1 }, 'base'], [{ cleared: 1 }, 'edit'], [{ over: 1 }, 'edit'], [{ animates: true }, 'edit'], [{ kept: 1 }, 'picture'], [{ cleared: 1 }, 'add']]) {
     assert.notEqual(codesNote({ ...none, ...count }, choice), '', choice);
   }
-  // The counts it gives: the kept and typed together, each left out apart, and all of them for an image or a file added.
+  // The counts it gives: the kept, each left out apart, and all of them for an image or a file added.
   const says = (count) => new RegExp(`\\b${count}\\b`);
-  assert.match(codesNote({ ...none, kept: 9, typed: 5 }, 'edit'), says(14));
+  assert.match(codesNote({ ...none, kept: 14 }, 'edit'), says(14));
   const left = { ...none, kept: 2, cleared: 4, over: 3 };
   for (const count of [2, 4, 3]) assert.match(codesNote(left, 'edit'), says(count));
   for (const choice of ['picture', 'add']) assert.match(codesNote(left, choice), says(9), choice);

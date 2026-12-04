@@ -19,13 +19,16 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-async function cgaDrawing() {
+async function withSynchronet() {
   await ownDatabase('phosphor-plugins', 'ctrl-a-export')(); // before any store is made
   ownHangMark('ctrl-a-export');
   const made = await createTestApp();
   ({ pinia } = made);
-  const ref = await onSynchronet({ pinia });
-  const { project } = made;
+  return { project: made.project, ref: await onSynchronet({ pinia }) };
+}
+
+async function cgaDrawing() {
+  const { project, ref } = await withSynchronet();
   await project.setBlankCanvas({ withLayer: true, cols: 6, rows: 4 }); // 4 grid rows are 2 character rows
   project.quantize = 'cga';
   project.typeAt(1, 0, 'A', { fg: '#ff5555', bg: '#0000aa' }); // bright red on blue
@@ -81,4 +84,33 @@ test('a code typed in the art exports the same bytes before and after codes are 
   const before = await exportedBytes(project, ref);
   workspace.codesShown = true;
   expect(await exportedBytes(project, ref)).toEqual(before);
+});
+
+// An opened menu's @-codes written where a board lays them out, the cells they cover left for it to fill: read again,
+// the Ctrl-A file and the .ans and .txt (read with their @-codes laid out) give the same codes and cells.
+const MENU = 'A @FileNoun@ and @FileNoun@\r\nName: @ALIAS@\r\n@PAUSE@';
+const charsOf = (cells) => cells.map((cell) => cell.char).join('');
+const rowsOf = ({ cells, cols }) => Array.from({ length: cells.length / cols }, (_, r) => charsOf(cells.slice(r * cols, (r + 1) * cols)).trimEnd());
+async function openedMenu() {
+  const { project, ref } = await withSynchronet();
+  await project.openArtFile(new File([MENU], 'menu.msg'), { layer: 'edit' });
+  await settle(project);
+  return { project, ref };
+}
+
+test('an opened menu exports its @-codes as a board lays them out, and reads back the same', async () => {
+  const { project, ref } = await openedMenu();
+  expect(Object.keys(project.codes)).toEqual(['2,0', '11,0', '6,1', '0,2']);
+  for (const [id, name, reader, options] of [[ref, 'menu.msg', format, undefined], ['ans', 'menu.ans', null, { atCodes: true }]]) {
+    const art = readArtFile(await exportedBytes(project, id), name, undefined, reader, options);
+    expect([id, art.codes, charsOf(art.cells)]).toEqual([id, project.codes, charsOf(project.cells)]);
+  }
+  const txt = readArtFile(await exportedBytes(project, 'txt'), 'menu.txt', undefined, null, { atCodes: true });
+  expect([txt.codes, rowsOf(txt)]).toEqual([project.codes, rowsOf(project)]);
+});
+
+test('with @-codes off, an .ans writes none, the one at the end of the screen too', async () => {
+  const { project } = await openedMenu();
+  project.setCodeKinds('ctrlA');
+  expect(new TextDecoder('latin1').decode(await exportedBytes(project, 'ans'))).not.toContain('@');
 });

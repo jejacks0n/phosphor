@@ -24,11 +24,11 @@ export const isArtFile = (name) => ART_EXTENSIONS.includes(extensionOf(name));
 
 // The note on opening a file a format kept codes of: how many codes the screen has, what was left out and why, and that
 // it animates. choice: how it opens ('edit', 'base', 'picture' or 'add'). '' when there's nothing to say.
-export function codesNote({ kept, typed, cleared, over, animates }, choice) {
+export function codesNote({ kept, cleared, over, animates }, choice) {
   const key = (name, count) => count > 0 && t(`document.codes.${name}`, { count }, count);
   const parts = choice === 'picture' ? [key('image', kept + cleared + over)]
     : choice === 'add' ? [key('added', kept + cleared + over)]
-      : [key('has', kept + typed), key('cleared', cleared), key('over', over), animates && t('document.codes.animates')];
+      : [key('has', kept), key('cleared', cleared), key('over', over), animates && t('document.codes.animates')];
   return parts.filter(Boolean).join(' ');
 }
 

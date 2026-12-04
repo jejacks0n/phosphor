@@ -19,7 +19,7 @@ import { readArt } from '@/plugins/formats';
 const { t } = i18n.global;
 const textFile = (text, name) => new File([Uint8Array.from(text, (c) => c.charCodeAt(0))], name);
 const RED = '#aa0000', GRAY = '#aaaaaa';
-const NEEDS_CGA = t('codes.dialog.needsCga'), OPEN_AGAIN = t('codes.dialog.openAgain'), NONE = t('codes.dialog.none');
+const NEEDS_CGA = t('codes.dialog.needsCga'), OPEN_AGAIN = t('codes.dialog.openAgain'), OPEN_AGAIN_AT = t('codes.dialog.openAgainAt'), NONE = t('codes.dialog.none');
 const KIND = (id) => t(`codes.kinds.${id}`);
 
 let app = null, host = null, synchronetOn = null; // the test's Pinia with Synchronet on: dropped after it, as the registry outlives a Pinia
@@ -208,7 +208,7 @@ test('after Turn off codes, checking only Percent codes reads nothing again', as
 test('an .asc the Synchronet plugin took stays read by it when another row is what changed', async () => {
   const stores = await opened('\x01RA|04\x01GB', 'menu.asc', undefined, { synchronet: true });
   const { project } = stores;
-  expect([project.kinds, project._artFile.guessed]).toEqual([['ctrlA', 'at'], true]);
+  expect([project.kinds, project._artFile.guessed]).toEqual([['ctrlA'], true]); // an .asc's @-codes are text until checked
   project.setCodeKinds(''); // Turn off codes, a change since it opened: reading again asks first
   await show(stores);
   await toggle(KIND('pipeColors'));
@@ -255,12 +255,12 @@ test('pipe colors is off with another palette', async () => {
 test('an .asc the Synchronet plugin took reads plain when its row is unchecked', async () => {
   const stores = await opened('\x01RA\x01GB', 'menu.asc', undefined, { synchronet: true });
   const { project } = stores;
-  expect([project.kinds, chars(project, 2)]).toEqual([['ctrlA', 'at'], 'AB']);
+  expect([project.kinds, chars(project, 2)]).toEqual([['ctrlA'], 'AB']);
   await show(stores);
   expect(box(KIND('ctrlA')).checked).toBe(true);
   await toggle(KIND('ctrlA'));
   await press('Read');
-  await vi.waitFor(() => expect(project.kinds).toEqual(['at']), PATIENT);
+  await vi.waitFor(() => expect(project.kinds).toEqual([]), PATIENT);
   await settle(project);
   expect([chars(project, 6), project._artFile.keptBy, project._artFile.guessed]).toEqual(['☺RA☺GB', null, true]);
 });
@@ -304,6 +304,77 @@ test('a .msg\'s row unchecked only hides its kept codes', async () => {
   await toggle(KIND('ctrlA'));
   await press('Read');
   expect([msg.project.kinds, msg.project.codes, chars(msg.project, 8)]).toEqual([['at'], { '2,0': { text: '^A,' } }, before]);
+});
+
+const atRow = () => rows().find(([name]) => name === KIND('at'));
+
+test('checking @-codes on an .asc reads it again laid out, asked first over unsaved changes; unchecking reads it as text', async () => {
+  const stores = await opened('Hi @FileNoun@ there', 'menu.asc');
+  const { project, workspace } = stores;
+  project.typeAt(18, 0, 'Z', { fg: '#aaaaaa', bg: '#000000' });
+  project.commitEdit();
+  await show(stores);
+  expect(atRow()).toEqual([KIND('at'), '1', ['@FileNoun@'], false]); // the held file's
+  await toggle(KIND('at'));
+  await press('Read');
+  await vi.waitFor(() => expect(workspace.unsavedAsk).not.toBe(null), PATIENT);
+  workspace.unsavedAsk.go();
+  await vi.waitFor(() => expect(project._artFile.reads.atCodes).toBe(true), PATIENT);
+  await settle(project);
+  expect([project.kinds, project.codes, chars(project, 13)]).toEqual([['at'], { '3,0': { text: '@FileNoun@' } }, `Hi${' '.repeat(6)}there`]);
+
+  await show(stores);
+  expect(atRow()).toEqual([KIND('at'), '1', ['@FileNoun@'], true]); // the codes' own
+  await toggle(KIND('at'));
+  await press('Read');
+  await vi.waitFor(() => expect(project._artFile.reads.atCodes).toBe(false), PATIENT);
+  await settle(project);
+  expect([project.kinds, project.codes, chars(project, 19)]).toEqual([[], {}, 'Hi @FileNoun@ there']);
+});
+
+test('checking pipe colors on a .msg reads it again with its @-codes still laid out', async () => {
+  const stores = await opened('|04A @FileNoun@', 'menu.msg', undefined, { synchronet: true });
+  const { project } = stores;
+  expect(project.codes).toEqual({ '5,0': { text: '@FileNoun@' } });
+  await show(stores);
+  await toggle(KIND('pipeColors'));
+  await press('Read');
+  await vi.waitFor(() => expect(project._artFile.reads.pipeColors).toBe(true), PATIENT);
+  await settle(project);
+  expect([project.kinds, project.codes, project._artFile.reads.atCodes]).toEqual([['ctrlA', 'pipeColors', 'at'], { '2,0': { text: '@FileNoun@' } }, true]);
+});
+
+test('with no file, @-codes stay on while a code holds one and stay off over text shaped like one; a blank drawing\'s is a setting', async () => {
+  const stores = await opened('A @FileNoun@ menu', 'menu.msg', undefined, { synchronet: true });
+  stores.project._artFile = null; // after a reload, say
+  await show(stores);
+  expect(atRow()).toEqual([KIND('at'), '1', ['@FileNoun@'], true]);
+  expect([box(KIND('at')).disabled, reasonOf(KIND('at'))]).toEqual([true, OPEN_AGAIN_AT]);
+
+  unmount();
+  const text = await opened('A @FileNoun@ menu', 'menu.asc');
+  text.project._artFile = null;
+  await show(text);
+  expect(atRow()).toEqual([KIND('at'), '1', ['@FileNoun@'], false]); // the art's text
+  expect([box(KIND('at')).disabled, reasonOf(KIND('at'))]).toEqual([true, OPEN_AGAIN_AT]);
+
+  unmount();
+  const blank = await createTestApp();
+  await blank.project.setBlankCanvas({ cols: 8, rows: 8 });
+  await show(blank);
+  expect([box(KIND('at')).disabled, reasonOf(KIND('at'))]).toEqual([false, null]);
+  await toggle(KIND('at'));
+  await press('Read');
+  expect([blank.project.kinds, blank.project.canUndo]).toEqual([['at'], true]);
+  await show(blank);
+  expect([box(KIND('at')).disabled, reasonOf(KIND('at'))]).toEqual([false, null]); // no code holds one: it can go off
+});
+
+test('a kept code of a Ctrl-A code and an @-code counts one under each', async () => {
+  const stores = await opened('\x01P@FileNoun@ menu', 'menu.msg', undefined, { synchronet: true });
+  expect(stores.project.codes).toEqual({ '0,0': { text: '^AP@FileNoun@' } });
+  await show(stores);
+  expect(rows().slice(0, 2)).toEqual([[KIND('ctrlA'), '1', ['^AP'], true], [KIND('at'), '1', ['@FileNoun@'], true]]);
 });
 
 test('a drawing opened as an image has the reader\'s two rows, checked as the file was read', async () => {

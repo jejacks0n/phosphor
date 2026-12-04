@@ -1028,14 +1028,14 @@ the line, stepping over each of the format's codes by `measure`: one that `moves
 the format's width and centers on what came before it, and one it `keeps` counts as shown text where it is. A file a
 format with no `measure` reads (a level 3 one) keeps its @-codes as text.
 
-Phosphor asks `measure` about a code a person types into a drawing. The format asked is the first one on offer that has
-`measure` and whose `starts` has the code's first byte, and it's asked about each code in what was typed, in a file of
-the typed text's bytes with an `x` after them (standing for a cell's character, which a code comes before): `terminal`
-is `null`, `name` is `''`, `sauce` is `null`, and `own` is an object of its own. A code it doesn't keep isn't taken.
-With no such format on, a typed code isn't taken either, and Phosphor asks to install, update or turn on the plugin that
-opens a `.msg` (Synchronet), as it asks about a file it can't read. A code from a file, a project or a room is taken
-whether a format is on or not, as long as it's text a code can be, so a drawing never loses its codes for want of a
-plugin.
+Phosphor asks `measure` about a Ctrl-A code a person types into a drawing; a Synchronet @-code typed with it is
+Phosphor's own, laid out with no format asked. The format asked is the first one on offer that has `measure` and whose
+`starts` has the code's first byte, and it's asked about each Ctrl-A code in what was typed, in a file of the typed
+text's bytes with an `x` after them (standing for a cell's character, which a code comes before): `terminal` is `null`,
+`name` is `''`, `sauce` is `null`, and `own` is an object of its own. A code it doesn't keep isn't taken. With no such
+format on, a typed Ctrl-A code isn't taken either, and Phosphor asks to install, update or turn on the plugin that opens
+a `.msg` (Synchronet), as it asks about a file it can't read. A code from a file, a project or a room is taken whether a
+format is on or not, as long as it's text a code can be, so a drawing never loses its codes for want of a plugin.
 
 ### The terminal
 

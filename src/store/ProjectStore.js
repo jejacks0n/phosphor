@@ -200,7 +200,7 @@ export const useProjectStore = defineStore('project', {
     _sameDocument: false, // and it's this document brought up to date, so undo and the selection stay
     _documentN: null, // the ledger's number the open document was autosaved at, as it came back (useAutosave)
     _layersStarted: 0, // how many times the layers have started over for a document opened (document.js: newLayers)
-    _artFile: null, // { file, layer, keptBy, found, guessed, reads, colorsOver }: the art file the drawing was opened from, held with the way it opened, in memory only, until another drawing opens (markRaw; openArtFile)
+    _artFile: null, // { file, layer, keptBy, found, ats, guessed, reads, colorsOver }: the art file the drawing was opened from, held with the way it opened, in memory only, until another drawing opens (markRaw; openArtFile)
     _artInside: null, // the art layer stepped into, and the drawing kept aside meanwhile (vector.js: enterArt)
     _locks: {}, // in a room, sub -> { key, name }: the art layer they're drawing in, as their cursors say (DrawingStore keeps it)
     _picks: {}, // in a room, sub -> { layer, name }: the layer they've picked, as their cursors say (DrawingStore keeps it)

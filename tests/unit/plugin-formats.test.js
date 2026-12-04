@@ -192,6 +192,13 @@ describe('typedCodeOk', () => {
     expect([took.filter(typed), refused.filter(typed)]).toEqual([took, []]);
   });
 
+  // A record's @-codes are Phosphor's, which lays them out: only its Ctrl-A codes are asked of a format.
+  it('an @-code needs no format; beside a Ctrl-A code, only that one is asked', async () => {
+    expect(['@FileNoun@', '@FileNoun@^AP'].map((text) => typedCodeOk(text, store([])))).toEqual(['ok', 'noFormat']);
+    const plugins = await on();
+    expect(['^AP@FileNoun@', '@BBS@^A1'].map((text) => typedCodeOk(text, plugins))).toEqual(['ok', 'notKept']);
+  });
+
   it('with Synchronet off, not installed, or 1.0 (level 3, which has no measure), no format measures a code', async () => {
     expect(typedCodeOk('^AP', store([]))).toBe('noFormat');
     const plugins = await on();

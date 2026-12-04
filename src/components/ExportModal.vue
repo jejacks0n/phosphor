@@ -179,10 +179,11 @@ const commentsCut = computed(() => (carriesSauce.value && includesSauce.value &&
 const quoted = (text) => ([...text].length > 30 ? `${[...text].slice(0, 30).join('')}…` : text);
 
 // The drawing's codes a format leaves out: every one, but in a plugin's format that writes codes (its write.code), those
-// it can't write where they are, counted by writing the file as the export would (codesLeftOut). Counted as a format is
-// picked, and again when what it's written with changes.
+// it can't write where they are, and with @-codes on in an .ans, .utf8ans or .txt, those that aren't @-codes on a row
+// laid out, counted by writing the file as the export would (codesLeftOut). Counted as a format is picked, and again
+// when what it's written with changes, the layout among it.
 const codesNote = ref(null);
-watch([selectedId, formatOptions, includesSauce, () => project.codes, () => project.quantize], ([id]) => {
+watch([selectedId, formatOptions, includesSauce, () => project.codes, () => project.laidCodes, () => project.quantize], ([id]) => {
   const count = project.codesLeftOut(id, { sauce: includesSauce.value, options: formatOptions.value });
   codesNote.value = count > 0 ? { key: selected.value.def?.write.code ? 'codesUnwritten' : 'codesLeft', count } : null;
 }, { immediate: true });

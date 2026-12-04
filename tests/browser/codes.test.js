@@ -12,6 +12,8 @@ import { caughtUp } from '@/lib/colorCodes.js';
 import { commandById, commandContext, runCommand } from '@/lib/commands';
 import { readProject, writeProject } from '@/document/projectIO.js';
 import { SKIPPED } from '@/dev/skipped.js';
+import { closeToast, toastMessage } from '@/composables/useToast';
+import { t } from '@/i18n';
 
 let pinia = null; // the test's, with Synchronet on: dropped after it, as the registry outlives a Pinia
 afterEach(() => {
@@ -254,6 +256,26 @@ test('the keyless commands: codes.toggle opens Codes in on a drawing with none, 
   expect([project.codeKinds, Object.keys(project.codes)]).toEqual(['', ['2,0']]);
   project.undo();
   expect(project.codeKinds).toBe('ctrlA at');
+});
+
+// @-codes laid out stay on while a code holds one: off, a Ctrl-A export would write their records and their blanks too.
+test('codes.off leaves @-codes on while a code holds one, file held or not, and says so', async () => {
+  const { project, workspace } = await drawing();
+  const ctx = () => commandContext(project, workspace);
+  project.setCode(1, 0, '@FileNoun@');
+  project.setCodeKinds('ctrlA at');
+  closeToast();
+  runCommand('codes.off', ctx());
+  expect([project.codeKinds, toastMessage.value]).toEqual(['at', t('codes.atStays')]);
+  project.setCode(1, 0, '');
+  runCommand('codes.off', ctx());
+  expect(project.codeKinds).toBe('');
+
+  // a file held: the same (Codes in reads it again to bring the text back)
+  await project.openArtFile(new File(['A @FileNoun@'], 'menu.msg'), { layer: 'edit' });
+  closeToast();
+  runCommand('codes.off', ctx());
+  expect([project.codeKinds, Object.keys(project.codes), toastMessage.value]).toEqual(['at', ['2,0'], t('codes.atStays')]);
 });
 
 test('a host\'s update of the same drawing leaves an artist\'s codes shown, and another drawing starts them hidden', async () => {

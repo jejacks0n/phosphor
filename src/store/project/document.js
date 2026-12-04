@@ -12,7 +12,7 @@ import { cellsPng } from '@/lib/PngFile.js';
 import { AnsiFile } from '@/lib/AnsiFile.js';
 import { codesNote } from '@/lib/ArtFile.js';
 import { isAppError } from '@/lib/Terminal.js';
-import { cleanKinds, countAll, typedCodesIn, withKinds } from '@/lib/codes.js';
+import { cleanKinds, countAll, withKinds } from '@/lib/codes.js';
 import { keepsCodes, paletteRefusal, readArt, writeArt, writingFormat } from '@/plugins/formats.js';
 import { isSolverRef } from '@/plugins/solvers.js';
 import { usePluginStore } from '@/store/PluginStore.js';
@@ -105,12 +105,18 @@ function exported(filename, ext) {
 }
 
 // A plugin's format's file as an export writes it (write: the format's def's write; values: its options' values by id):
-// the drawing's steady cells and size, and what toBlob is told, the drawing's codes among it. The Export dialog counts
-// the codes a format leaves out (codesLeftOut) from the same file.
+// the drawing's steady cells and size, and what toBlob is told, the drawing's codes and their layout (laidCodes) among
+// it. The Export dialog counts the codes a format leaves out (codesLeftOut) from the same file.
 function formatFile(project, write, values, sauce) {
   const file = new AnsiFile(project.cols, charRowsOf(project.rows), cellsAs(project.steadyCells(), project.drawingFont, write.text === 'utf8' ? 'text' : 'bytes'));
-  return [file, { format: write, iceColors: project.sauceIceColors, sauce: sauce && !!write.sauce && project.sauceFields(), options: values, language: locale.value, codes: project.codes }];
+  return [file, { format: write, iceColors: project.sauceIceColors, sauce: sauce && !!write.sauce && project.sauceFields(), options: values, language: locale.value, codes: project.codes, laid: project.laidCodes }];
 }
+
+// Phosphor's own files that write a drawing's @-codes where a board lays them out, with @-codes on (laid), their other
+// codes left out.
+const AT_WRITERS = ['ans', 'utf8ans', 'txt'];
+// The codes such a file is given: the drawing's while @-codes are on, else none (laidCodes is never null).
+const atCodesOf = (project) => (project.kinds.includes('at') ? project.codes : null);
 
 // The note shown while it takes a while (useBusy).
 const opening = (name) => t('document.opening', { name });
@@ -313,12 +319,15 @@ export const documentActions = {
   // settings (the rest at their defaults, so the sliders leave it as the file shows it). Loading, not an edit: nothing to undo or save. A file that can't open
   // throws (with its userMessage) before anything changes. `art`: the file as read already (workspace.askArt). `kinds`: the
   // kinds of code to open with, given when the file is read again (a re-read); null for a first open, which takes
-  // Synchronet's for a file that keeps codes (keepsCodes) and pipe colors when they were read, and says what else looks
-  // like codes.
+  // Synchronet's for a file that keeps codes (keepsCodes; @-codes when they were laid out) and pipe colors when they
+  // were read, and says what else looks like codes. As an image a file's @-codes are the text they are: one read with
+  // them laid out is read again.
   async openArtFile(file, { layer = 'base', art = null, kinds = null } = {}) {
     const plugins = usePluginStore(); // before any await: this Pinia's
     return busyWhile(opening(file.name), async () => {
-      art ??= await readArt(file, await knownBlocksOf(useWorkspaceStore().userFonts), plugins);
+      if (!art || (layer === 'picture' && art.reads.atCodes)) {
+        art = await readArt(file, await knownBlocksOf(useWorkspaceStore().userFonts), plugins, { ...art?.reads, ...(layer === 'picture' && { atCodes: false }) });
+      }
       const { sauce } = art;
       const stored = art.xbin && art.font ? (useWorkspaceStore().userFonts ?? await loadFonts().catch(() => [])).find((f) => f.id === fontId(art.font)) : null; // the lines and sets kept in this browser for the XBin's font
       const reason = this.inRoom && art.xbin && notSetUp(art.font); // a room can't edit blocks, so it takes no font that needs it
@@ -366,7 +375,7 @@ export const documentActions = {
         sauceRecord: keptRecord(sauce, art.cols, art.rows),
         sauceIceColors: art.iceColors, // an .ans's record (or its code), an XBin's NON_BLINK, a .bin's record
         // the kinds are part of the open, so there's no undo step after it; as an image, none (a picture has no text)
-        codeKinds: layer === 'picture' ? '' : kinds !== null ? cleanKinds(kinds) : withKinds(keepsCodes(art) ? 'ctrlA at' : '', ['pipeColors'], art.reads.pipeColors),
+        codeKinds: layer === 'picture' ? '' : kinds !== null ? cleanKinds(kinds) : withKinds(keepsCodes(art) ? (art.reads.atCodes ? 'ctrlA at' : 'ctrlA') : '', ['pipeColors'], art.reads.pipeColors),
         colorCodes: layer !== 'picture' ? art.colorCodes : '',
         codes: layer !== 'picture' ? art.codes : {}, // as an image, none
       };
@@ -389,13 +398,13 @@ export const documentActions = {
       });
       if (!opened) return;
       // The file is held with the way it opened, in memory only, until another drawing opens (newDocument).
-      this._artFile = markRaw({ file, layer, keptBy: art.keptBy ?? null, found: art.found, guessed: !!art.guessed, reads: art.reads, colorsOver: art.colorsOver });
+      this._artFile = markRaw({ file, layer, keptBy: art.keptBy ?? null, found: art.found, ats: art.found.at?.count ?? 0, guessed: !!art.guessed, reads: art.reads, colorsOver: art.colorsOver });
       // Read for its codes, so they're shown: again from Codes in (kinds), or with its pipe colors by its size note's
       // button (workspace.askArt), the one first read that takes them (as an image it keeps none). A file a format kept
       // codes of, with codes of its own, keeps them hidden then, as its note says they are, with Show codes (offersShow).
-      const kept = keepsCodes(art);
-      const count = kept && { kept: countAll(art.codes), typed: typedCodesIn(art.cells, art.cols).length };
-      const offersShow = layer !== 'picture' && count && count.kept + count.typed > 0;
+      // Its @-codes as text aren't codes: Review offers them.
+      const kept = countAll(art.codes);
+      const offersShow = layer !== 'picture' && kept > 0;
       if (kinds !== null || (art.reads.pipeColors && layer !== 'picture' && !offersShow)) useWorkspaceStore().codesShown = true;
       if (art.xbin && !art.font) useWorkspaceStore().displayFont = 'vga'; // an XBin with no font of its own is drawn in IBM VGA's
       if (layer !== 'picture') {
@@ -428,7 +437,7 @@ export const documentActions = {
       const on = [...(layer === 'picture' ? [] : settings.codeKinds.split(' ')), ...(art.reads.pipeColors ? ['pipeColors'] : [])];
       const review = Object.entries(art.found).some(([id, { count }]) => count > 0 && !on.includes(id) && (layer !== 'picture' || id === 'pipeColors'))
         && { label: t('document.codes.review'), run: () => { useWorkspaceStore().codesDialog = true; } };
-      const note = kept && codesNote({ ...count, ...art.codesLeft, animates: art.animates }, layer);
+      const note = keepsCodes(art) && codesNote({ kept, ...art.codesLeft, animates: art.animates }, layer);
       const show = note && offersShow && { label: t('document.codes.show'), run: () => { useWorkspaceStore().codesShown = true; } };
       const [action, second] = [show, review].filter(Boolean); // a second button stands only beside a first
       const said = (words) => (art.note ? `${art.note} ${words}` : words);
@@ -438,11 +447,10 @@ export const documentActions = {
     });
   },
 
-  // The held file (_artFile) read again through readArt with the reader's options ({ pipeColors, plain }: rereads in
-  // lib/codes.js). The art, for openArtFile to open; a file that can't be read throws (with its userMessage) and nothing
-  // changes.
-  async readArtAgain(options) {
-    const { file } = this._artFile;
+  // The held file (_artFile), or the file given, read again through readArt with the reader's options ({ pipeColors,
+  // plain, atCodes }: rereads in lib/codes.js). The art, for openArtFile to open or a paste to add; a file that can't be
+  // read throws (with its userMessage) and nothing changes.
+  async readArtAgain(options, file = this._artFile.file) {
     const workspace = useWorkspaceStore(), plugins = usePluginStore(); // before any await: this Pinia's
     return busyWhile(opening(file.name), async () => markRaw(await readArt(file, await knownBlocksOf(workspace.userFonts), plugins, options)));
   },
@@ -834,10 +842,13 @@ export const documentActions = {
 
   // How many of the drawing's codes an export as id leaves out (the Export dialog's note): every one, but through a
   // plugin's format that writes codes (its write.code), those it can't write, counted by writing the file as exportFile
-  // does, under the hang mark. Null when that format refuses the palette, or fails: kept on its plugin's row, as notes are
-  // (Phosphor's own error warned of in the console).
+  // does, under the hang mark, and with @-codes on in an .ans, .utf8ans or .txt, those that aren't @-codes on a row laid
+  // out (as AnsiFile writes them, with the codes and layout exportFile gives). Null when that format refuses the
+  // palette, or fails: kept on its plugin's row, as notes are (Phosphor's own error warned of in the console).
   codesLeftOut(id, { sauce = true, options = {} } = {}) {
     const all = countAll(this.codes), plugins = usePluginStore();
+    const codes = AT_WRITERS.includes(id) && atCodesOf(this);
+    if (all && codes) return new AnsiFile(this.cols, charRowsOf(this.rows), this.steadyCells()).unwrittenCodes({ codes, laid: this.laidCodes });
     const format = all && isSolverRef(id) ? writingFormat(id, plugins) : null;
     if (!format?.def.write.code) return all;
     if (paletteRefusal(format.def, this.quantize)) return null;
@@ -863,7 +874,9 @@ export const documentActions = {
   // place it keeps its width. extension is the file's own (a format with more than one picks), the format's first by
   // default. A plugin's format is its ref (plugins/formats.js): written through its hooks under the
   // hang mark with options (its values by id, each left out at its default), with the drawing's codes for one that writes
-  // them, refusing a palette it can't write; a failure throws with the plugin's words, kept on its row.
+  // them, refusing a palette it can't write; a failure throws with the plugin's words, kept on its row. A row with
+  // @-codes is written as a board lays it out (laidCodes), by a format that writes codes, and with @-codes on by an
+  // .ans, .utf8ans or .txt too, whose writers take the codes then alone.
   async exportFile(id, { filename = this.filename, smooth = false, deliver = downloadBlob, sauce = true, encoding = 'utf8', extension, options = {}, ...opts } = {}) {
     const plugins = usePluginStore(); // before any await: this Pinia's
     const format = isSolverRef(id) ? writingFormat(id, plugins) : null;
@@ -877,6 +890,7 @@ export const documentActions = {
     if (id === 'bin' && this.quantize !== 'cga') throw Object.assign(new Error('BinaryText holds CGA\'s 16'), { userMessage: t('export.errors.binPalette') });
     const blob = await busyWhile(saving(`${filename}.${extension}`), async () => {
       const cells = this.steadyCells(); // without iCE colors, as the ANSI view shows them
+      const laid = this.laidCodes, codes = atCodesOf(this);
       if (format) {
         return writeArt(format, `${filename}.${extension}`, options, (write, values) => {
           const [file, opts] = formatFile(this, write, values, sauce);
@@ -885,7 +899,7 @@ export const documentActions = {
       }
       if (id === 'txt') {
         const cp437 = encoding === 'cp437';
-        const bytes = textFile(cellsAs(cells, this.drawingFont, cp437 ? 'bytes' : 'text'), this.cols, lines, { colors: this.pipeColorsOn ? this.colorCodeMap : null, encoding });
+        const bytes = textFile(cellsAs(cells, this.drawingFont, cp437 ? 'bytes' : 'text'), this.cols, lines, { colors: this.pipeColorsOn ? this.colorCodeMap : null, encoding, laid, codes });
         return new Blob([bytes], { type: cp437 ? 'application/octet-stream' : 'text/plain;charset=utf-8' });
       }
       return (id === 'png'
@@ -900,6 +914,8 @@ export const documentActions = {
               colorMode: this.quantize,
               iceColors: this.sauceIceColors,
               utf8: id === 'utf8ans',
+              laid,
+              codes,
               ...opts,
             }));
     });

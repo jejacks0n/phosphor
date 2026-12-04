@@ -315,7 +315,8 @@ long file (time the reload), and press Back from a fresh start screen.
   red word, a cursor-right, a delay and an @-code), opened as `screen.msg` and again as `screen.asc`, first on a fresh
   Phosphor without the Synchronet plugin, where opening `screen.msg` asks to install it and he takes **Install and
   open**, then `screen.asc` with it on; he checks the colors, the gap, and the note's count of two codes (its delay and
-  its @-code) with a Show codes button. He opens it as an image too and reads that its one code was left out.
+  its @-code) with a Show codes button, and as `screen.asc` one code (its delay) with Review beside Show codes. He opens
+  it as an image too and reads that its one code was left out, its @-code text in the picture.
 - Expects: the .asc and the .txt each open at their widest line, read as UTF-8 when they look like it and CP437
   otherwise; box characters show as they should. A pack file with text shaped like a board's code (a `|` and two
   digits, a `%` and two capitals) opens as it is, with a note that some of its text looks like codes and a Review
@@ -323,7 +324,7 @@ long file (time the reload), and press Back from a fresh start screen.
   description and that it's Phosphor's own; Not now leaves nothing installed) and `screen.asc` opens as plain text, its
   byte 1 a ☺. With it, the Ctrl-A file opens 80 columns wide in CP437 both times, as a board's caller sees it. As
   `screen.msg` its @-code is laid out as a board prints it, taking the room its value takes, the text after it moved
-  along; as `screen.asc` it's text.
+  along; as `screen.asc` it's text, and Review's Codes in lists it under @-codes, unchecked.
 - Probes: `out-of-order`: drop one on an open drawing and pick Add to this drawing.
 - Rated: yes, wants Cmd+O
 

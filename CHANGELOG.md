@@ -81,6 +81,13 @@ under Unreleased.
 
 - @-codes are no longer found in a drawing's text as chips; Codes in reads them as a board prints them (more in the
   next entries).
+- An `.asc`, `.ans` or `.txt` keeps its @-codes as text, and checking @-codes in Codes in reads the file again with them
+  laid out, as a `.msg` opens; unchecking reads them as text again. With no file to read again, @-codes can be turned
+  on while the art has none typed as text and off while no code holds one, and Turn off codes leaves them on while a
+  code holds one, and says so. Open as an image and Add to this drawing bring a `.msg`'s @-codes as text. An `.ans`,
+  `.utf8ans` or `.txt` exported with @-codes on writes them where a board lays them out, as the Synchronet plugin's
+  Synchronet Ctrl-A export does, and the Export dialog counts only the codes it leaves out. Codes in's Synchronet Ctrl-A
+  row counts Ctrl-A codes alone.
 - The Export dialog fits a small window: its list of formats scrolls on its own, and so does what the picked format
   says when that's long, while the title, the file's name and the buttons stay in view. On a phone the list keeps to
   the top part of the screen and scrolls there.
