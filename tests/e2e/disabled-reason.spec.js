@@ -22,42 +22,53 @@ async function finger(page, from, to = from) {
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
 }
 
-test('a tap on a disabled button shows why it is off', async ({ page }) => {
-  const { bake } = await openBake(page);
-  await bake.tap({ force: true }); // a disabled button fails Playwright's actionability wait
-  await expect(page.locator('.app-toast')).toBeVisible();
-});
-
-test('a tap on a child of a disabled button, such as its icon, shows why it is off', async ({ page }) => {
+// The swipe goes first, before any toast has shown. Each toast is tapped away, which shuts the Actions menu too, so the
+// menu opens again before the next step. The button laid over the menu goes last, since it stays over everything in it.
+test('a disabled button on a phone: a tap on it or on its child says why it is off, and a swipe from it or a tap on what is laid over it says nothing', async ({ page }) => {
   const { bake, x, y } = await openBake(page);
-  await bake.evaluate((el) => { // a child that takes the touch, like an icon or a label
-    const child = document.createElement('span');
-    child.style.cssText = 'position:absolute;inset:0;pointer-events:auto';
-    el.style.position = 'relative';
-    el.append(child);
-  });
-  expect(await page.evaluate(([x, y]) => document.elementFromPoint(x, y).tagName, [x, y])).toBe('SPAN');
-  await finger(page, { x, y });
-  await expect(page.locator('.app-toast')).toBeVisible();
-});
+  const toast = page.locator('.app-toast');
+  const tapAway = async () => {
+    await toast.tap();
+    await expect(toast).toHaveCount(0);
+    await page.getByRole('button', { name: 'Actions' }).click();
+    await expect(bake).toBeDisabled();
+  };
 
-test('a swipe that starts over a disabled button shows no toast', async ({ page }) => {
-  const { x, y } = await openBake(page);
-  await finger(page, { x, y }, { x, y: y + 60 });
-  await page.waitForTimeout(300);
-  await expect(page.locator('.app-toast')).toHaveCount(0);
-});
-
-test('a tap on something laid over a disabled button shows no toast', async ({ page }) => {
-  const { bake, x, y } = await openBake(page);
-  await bake.evaluate((el) => { // laid inside the Actions menu: it is in the top layer, nothing outside goes over it
-    const over = document.createElement('button');
-    over.style.cssText = `position:absolute;z-index:99999;inset:0;width:auto;height:auto`; // all of the menu
-    el.parentElement.append(over);
+  await test.step('a swipe that starts over a disabled button shows no toast', async () => {
+    await finger(page, { x, y }, { x, y: y + 60 });
+    await page.waitForTimeout(300);
+    await expect(toast).toHaveCount(0);
   });
-  await finger(page, { x, y });
-  await page.waitForTimeout(300);
-  await expect(page.locator('.app-toast')).toHaveCount(0);
+
+  await test.step('a tap on a disabled button shows why it is off', async () => {
+    await bake.tap({ force: true }); // a disabled button fails Playwright's actionability wait
+    await expect(toast).toBeVisible();
+  });
+  await tapAway();
+
+  await test.step('a tap on a child of a disabled button, such as its icon, shows why it is off', async () => {
+    await bake.evaluate((el) => { // a child that takes the touch, like an icon or a label
+      const child = document.createElement('span');
+      child.style.cssText = 'position:absolute;inset:0;pointer-events:auto';
+      el.style.position = 'relative';
+      el.append(child);
+    });
+    expect(await page.evaluate(([x, y]) => document.elementFromPoint(x, y).tagName, [x, y])).toBe('SPAN');
+    await finger(page, { x, y });
+    await expect(toast).toBeVisible();
+  });
+  await tapAway();
+
+  await test.step('a tap on something laid over a disabled button shows no toast', async () => {
+    await bake.evaluate((el) => { // laid inside the Actions menu: it is in the top layer, nothing outside goes over it
+      const over = document.createElement('button');
+      over.style.cssText = `position:absolute;z-index:99999;inset:0;width:auto;height:auto`; // all of the menu
+      el.parentElement.append(over);
+    });
+    await finger(page, { x, y });
+    await page.waitForTimeout(300);
+    await expect(toast).toHaveCount(0);
+  });
 });
 
 // On a wide screen that also takes touch: a drawing whose font has no lower half (an 8×16 font of zero bytes has no
