@@ -482,6 +482,23 @@ long file (time the reload), and press Back from a fresh start screen.
   with the line it's on and nothing changed, and one with an `@` is refused, the box saying what a placeholder holds.
 - Rated: yes, wants Cmd+O
 
+### 25f. Move a menu's line with a selection
+- Does: opens 25e's `menu.msg` with three blank lines added after the box's bottom, with Edit artwork, and presses Show
+  codes. With the Select tool, selects the `[Q]` row across the box and drags it three rows down, below the box, presses
+  the up arrow once, then clicks outside it and undoes. Selects the `[F]` row, copies it (Cmd+C), pastes it (Cmd+V),
+  which floats over the row, and drags the pasted block down onto a blank line below the box; hides the codes and
+  exports Synchronet Ctrl-A as `.msg`. Then selects the pasted row and presses Delete.
+- Expects: the `@Quit@` and `@Main@` chips ride with their row as it's dragged and nudged, each over its own cells, and
+  hidden, `Quit` is bright cyan and `Main` yellow where the row lands; the row's old place keeps no chip. One undo puts
+  the row and its chips back where they began. The pasted block carries a copy of `@FileNoun@`'s chip as it's dragged,
+  the `[F]` row keeping its own, so hidden, both rows read `File list`, and the exported file holds `@FileNoun@` twice.
+  Delete takes the pasted row's chip with its cells.
+- Probes: `undo-redo`: redo the drag and check the chips land with the row again; `scope`: add a frame and drag the
+  `[Q]` row: it doesn't move, and a note says a selection that holds a code can't be moved, cut or deleted in a drawing
+  with frames; `layers`: add a layer and, on it with All layers off, select the `[Q]` row and drag it: the chips stay
+  with Layer 1's cells.
+- Rated: yes, wants Cmd+O
+
 ### 26. Files over the limits are refused
 - Does: makes a 300 by 1,700 file and a 301 by 100 file with `files.makeLongAns`, and with unsaved work drops each on
   his open drawing.

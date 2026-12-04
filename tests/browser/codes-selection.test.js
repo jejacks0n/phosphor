@@ -1,0 +1,212 @@
+// A selection carries its codes (docs/layers.md, Codes): moved, nudged or dragged, cut and pasted, copied and pasted,
+// stamped or deleted, the codes on its cells go with them, in the same undo step (src/store/project/selection.js). A code
+// is in a selection when its place is in the selection's cells and it belongs to a layer the selection takes: the
+// topmost layer holding its cell, or the layer in use when none does (codeHolder in src/store/project/shared.js). An
+// artist's selection holding a code doesn't move, cut or delete, nor does one in a drawing with frames. The official
+// Synchronet plugin is on, as a .msg is opened through it.
+import { test, expect, beforeEach, afterEach, vi } from 'vitest';
+import { markRaw } from 'vue';
+import { createTestApp, settle } from '../support/app.js';
+import { SYNCHRONET, onSynchronet } from '../support/pluginSolvers.js';
+import { ownDatabase } from '../support/socialDatabase.js';
+import { ownHangMark } from '../support/ownHangMark.js';
+import { usePluginStore } from '@/store/PluginStore';
+import { solverRef } from '@/plugins/solvers';
+import { charRowsOf } from '@/lib/Cells';
+import { masked } from '@/lib/selectionMask';
+import { toastMessage } from '@/composables/useToast';
+import { t } from '@/i18n';
+
+let pinia = null; // the test's last app's, with Synchronet on: dropped after it, as the registry outlives a Pinia
+beforeEach(async () => {
+  await ownDatabase('phosphor-plugins', 'codes-selection')(); // before any store is made
+  ownHangMark('codes-selection');
+});
+afterEach(() => {
+  if (pinia) usePluginStore(pinia).dropScript(SYNCHRONET);
+  pinia = null;
+  vi.restoreAllMocks();
+});
+
+// A menu opened as a .msg, 80 columns and 4 lines: line 0 is P @FileNoun@ scan in cyan and yellow with a kept ^AP after
+// scan, then two blank lines and end. By Edit artwork (layer 'edit') every cell of it is Layer 1's; onto the base, the
+// base's pins.
+async function menu(layer = 'edit') {
+  if (pinia) usePluginStore(pinia).dropScript(SYNCHRONET); // the test's last app
+  const made = await createTestApp(), { project, workspace } = made;
+  ({ pinia } = made);
+  await onSynchronet({ pinia });
+  await project.setBlankCanvas({ withLayer: true, cols: 12, rows: 6 });
+  await project.openArtFile(new File(['\x01H\x01CP @FileNoun@ \x01Yscan\x01P\r\n\r\n\r\nend'], 'menu.msg'), { layer });
+  await settle(project);
+  project.codeValues = { FileNoun: 'Disk' };
+  return { project, workspace };
+}
+const LINE = { c0: 0, r0: 0, c1: 79, r1: 0 };
+const START = { '2,0': { text: '@FileNoun@' }, '11,0': { text: '^AP' } };
+const DOWN = { '2,2': { text: '@FileNoun@' }, '11,2': { text: '^AP' } };
+// What a caller sees from col on line row, and the first cell's colors there.
+const seen = (project, row, col = 0, to = 12) => {
+  const cells = project.callersView(project.cells).slice(row * project.cols + col, row * project.cols + to);
+  return [cells.map(({ char }) => char).join(''), cells[2 - col]?.fg?.hex ?? cells[2 - col]?.fg];
+};
+const ctrlA = async (project) => {
+  const sent = [];
+  await project.exportFile(solverRef(SYNCHRONET, 'ctrl-a'), { filename: 'menu', deliver: (blob) => sent.push(blob) });
+  return String.fromCharCode(...new Uint8Array(await sent[0].arrayBuffer())).split('\x1a')[0].replaceAll('\x01', '^A');
+};
+// Each step undone, redone and undone again, the codes as before and after it each time.
+const undoRedo = (project, before, after) => {
+  for (const [step, codes] of [['undo', before], ['redo', after], ['undo', before]]) {
+    project[step]();
+    expect(project.codes).toEqual(codes);
+  }
+};
+
+test('a menu line on Layer 1 moved two lines down takes its codes, the placeholder showing there in the code\'s colors', async () => {
+  const { project } = await menu();
+  expect([project.codes, seen(project, 0), seen(project, 2)]).toEqual([START, ['P Disk scan ', '#55ffff'], ['            ', '#aaaaaa']]);
+  expect(project.moveSelection(LINE, ['edit'], 0, 2)).toEqual({ c0: 0, r0: 2, c1: 79, r1: 2 });
+  expect([project.codes, seen(project, 2), seen(project, 0)[0].includes('Disk')]).toEqual([DOWN, ['P Disk scan ', '#55ffff'], false]);
+  expect(project.laidCodes.rows.has(0)).toBe(false);
+  undoRedo(project, START, DOWN);
+});
+
+test('on the base, a kept ^AP and a laid code go with the base\'s cells', async () => {
+  const { project } = await menu('base');
+  expect(project.codes).toEqual(START);
+  expect(project.moveSelection(LINE, ['base'], 0, 2)).toEqual({ c0: 0, r0: 2, c1: 79, r1: 2 });
+  expect([project.codes, seen(project, 2)]).toEqual([DOWN, ['P Disk scan ', '#55ffff']]);
+  undoRedo(project, START, DOWN);
+});
+
+test('nudges move the codes, and two moves of one float are one step from where it started', async () => {
+  const { project } = await menu();
+  let rect = project.floatSelection(LINE, ['edit'], 0, 1);
+  expect(project.codes).toEqual({ '2,1': { text: '@FileNoun@' }, '11,1': { text: '^AP' } });
+  rect = project.floatSelection(rect, ['edit'], 0, 1);
+  expect([rect, project.codes]).toEqual([{ c0: 0, r0: 2, c1: 79, r1: 2 }, DOWN]);
+  undoRedo(project, START, DOWN);
+  // Nudged left, the line's own text crosses where the code's cells were and keeps its characters.
+  project.floatSelection(LINE, ['edit'], -2, 0);
+  expect([project.codes, seen(project, 0, 0, 9)]).toEqual([{ '0,0': { text: '@FileNoun@' }, '9,0': { text: '^AP' } }, ['Disk scan', '#55ffff']]);
+  expect(project.cellsOf('edit').get('5,0').char).toBe('s');
+});
+
+test('a code moved off the grid goes, and undo brings it back', async () => {
+  const { project } = await menu();
+  expect(project.moveSelection({ c0: 0, r0: 0, c1: 79, r1: 1 }, ['edit'], 0, -1)).toEqual({ c0: 0, r0: 0, c1: 79, r1: 0 });
+  expect(project.codes).toEqual({});
+  undoRedo(project, START, {});
+});
+
+test('a code moved onto another record joins it', async () => {
+  const { project } = await menu();
+  expect([project.setCode(11, 2, '^A,'), project.codes['11,2']]).toEqual([true, { text: '^A,' }]);
+  const before = project.codes;
+  project.moveSelection(LINE, ['edit'], 0, 2);
+  expect(project.codes).toEqual({ '2,2': { text: '@FileNoun@' }, '11,2': { text: '^A,^AP' } });
+  undoRedo(project, before, project.codes);
+});
+
+test('cut and pasted, the codes move; copied and pasted, they are copied, and the Ctrl-A export holds both; a stamp copies them too', async () => {
+  const cut = (await menu()).project;
+  const block = cut.copySelection(LINE, ['edit']);
+  cut.deleteSelection(LINE, ['edit']);
+  expect(cut.codes).toEqual({});
+  cut.pasteSelection(block, 0, 2);
+  expect([cut.codes, seen(cut, 2)]).toEqual([DOWN, ['P Disk scan ', '#55ffff']]);
+  undoRedo(cut, {}, DOWN);
+  cut.undo();
+  expect(cut.codes).toEqual(START);
+
+  const { project } = await menu();
+  project.pasteSelection(project.copySelection(LINE, ['edit']), 0, 2);
+  expect(project.codes).toEqual({ ...START, ...DOWN });
+  const bytes = await ctrlA(project);
+  expect(bytes.split('\r\n').filter((line) => line.includes('@FileNoun@') && line.includes('^AP'))).toHaveLength(2);
+  undoRedo(project, START, { ...START, ...DOWN });
+
+  const stamped = (await menu()).project;
+  const landed = stamped.stampSelection(LINE, ['edit']);
+  expect(stamped.codes).toEqual(START); // left where it is, not doubled
+  stamped.floatSelection(landed, ['edit'], 0, 2);
+  expect(stamped.codes).toEqual({ ...START, ...DOWN });
+});
+
+test('a paste\'s codes ride its float, and a paste into another drawing brings them', async () => {
+  const { project } = await menu();
+  const block = project.copySelection(LINE, ['edit']);
+  const rect = project.pasteSelection(block, 0, 1);
+  expect(project.codes).toEqual({ ...START, '2,1': { text: '@FileNoun@' }, '11,1': { text: '^AP' } });
+  project.floatSelection(rect, ['edit'], 0, 1);
+  expect(project.codes).toEqual({ ...START, ...DOWN });
+  project.undo();
+  expect(project.codes).toEqual({ ...START, '2,1': { text: '@FileNoun@' }, '11,1': { text: '^AP' } });
+  project.undo();
+  expect(project.codes).toEqual(START);
+
+  const other = (await createTestApp()).project;
+  await other.setBlankCanvas({ withLayer: true, cols: 40, rows: 6 });
+  await settle(other);
+  other.pasteSelection(block, 0, 1);
+  expect([other.codes, other.codeKinds]).toEqual([{ '2,1': { text: '@FileNoun@' }, '11,1': { text: '^AP' } }, 'ctrlA at']);
+  other.undo();
+  expect([other.codes, other.codeKinds]).toEqual([{}, '']);
+});
+
+test('Delete takes the codes with the cells', async () => {
+  const { project } = await menu();
+  project.deleteSelection(LINE, ['edit']);
+  expect(project.codes).toEqual({});
+  undoRedo(project, START, {});
+});
+
+test('a masked selection that leaves a code\'s cell out leaves the code', async () => {
+  const { project } = await menu();
+  const mask = new Uint8Array(project.cols * charRowsOf(project.rows));
+  for (const col of [0, 7, 8, 9, 10]) mask[col] = 1; // P and scan
+  const sel = masked(markRaw({ view: 'output', width: project.cols, height: charRowsOf(project.rows), mask }));
+  project.moveSelection(sel, ['edit'], 0, 2);
+  expect([project.codes, project.cellsOf('edit').get('7,2').char]).toEqual([START, 's']);
+});
+
+test('a selection on Layer 1 over a code the base holds leaves the code and moves Layer 1\'s cells', async () => {
+  const { project } = await menu('base');
+  project.typeAt(0, 0, 'X', { fg: '#ffffff' });
+  project.commitEdit();
+  project.moveSelection(LINE, ['edit'], 0, 2);
+  expect([project.codes, project.cellsOf('edit').get('0,2').char, project.cellsOf('edit').has('0,0')]).toEqual([START, 'X', false]);
+});
+
+test('an artist\'s move, cut or Delete of a selection holding a code is refused, and an artist\'s paste brings no code', async () => {
+  const { project } = await menu();
+  const block = project.copySelection(LINE, ['edit']);
+  project.continueAsArtist({ send: () => {}, me: 'me' });
+  try {
+    for (const step of [() => project.floatSelection(LINE, ['edit'], 0, 2), () => project.moveSelection(LINE, ['edit'], 0, 2), () => project.deleteSelection(LINE, ['edit'])]) {
+      const before = [project.editCells, project.codes, project.history.version];
+      toastMessage.value = null;
+      step();
+      expect([project.editCells, project.codes, project.history.version, project._float ?? null, toastMessage.value]).toEqual([...before, null, t('codes.hostOnly')]);
+    }
+    project.pasteSelection(block, 0, 2);
+    expect([project.codes, project.cellsOf('edit').get('7,2').char]).toEqual([START, 's']);
+  } finally {
+    project._sharing = null;
+  }
+});
+
+test('with frames a move, cut or Delete of a selection holding a code is refused, and a paste brings its codes', async () => {
+  const { project } = await menu();
+  const block = project.copySelection(LINE, ['edit']);
+  project.addFrame();
+  for (const step of [() => project.floatSelection(LINE, ['edit'], 0, 2), () => project.deleteSelection(LINE, ['edit'])]) {
+    const before = [project.editCells, project.codes, project.history.version];
+    toastMessage.value = null;
+    step();
+    expect([project.editCells, project.codes, project.history.version, toastMessage.value]).toEqual([...before, t('codes.framesSelection')]);
+  }
+  project.pasteSelection(block, 0, 2);
+  expect(project.codes).toEqual({ ...START, ...DOWN });
+});

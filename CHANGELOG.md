@@ -26,9 +26,11 @@ under Unreleased.
   into the art from there, or with @-codes on a code like @ALIAS@ laid out there (typed in as text while they're off). A
   pipe color is refused, since a color is painted. A code follows its cell when typing shifts the row, when a line or
   column is inserted or deleted, and through Crop, on the layer that holds the cell (the topmost when more than one
-  does, the layer in use when none does); it doesn't follow a selection moved or pasted, and is dragged to where it
-  belongs. The Command List has showing and hiding, Add a code, and a command that turns codes off for the drawing,
-  which leaves @-codes on while a code holds one, and says so.
+  does, the layer in use when none does). A selection moved, nudged or dragged carries the codes on its cells along, Cut
+  and Delete take them out, and a paste or a Stamp puts copies down where it lands, in another drawing too. For an
+  artist in a room, or in a drawing with frames, a selection holding a code isn't moved, cut or deleted, and a note says
+  why; an artist's paste brings none. The Command List has showing and hiding, Add a code, and a command that turns
+  codes off for the drawing, which leaves @-codes on while a code holds one, and says so.
 - A file whose text looks like a board's codes (pipe colors like `|07`, @-codes, percent codes, Mystic's or ENiGMA½'s)
   opens as it is, its codes left as text, and a note says so with a Review button. A Synchronet file's note carries
   Review too when its text holds codes of another kind. A file too big to open only for the room its pipe colors take as

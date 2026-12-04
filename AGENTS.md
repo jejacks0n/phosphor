@@ -111,7 +111,7 @@ hash addresses instead, and the desktop app always has them. The end-to-end test
   `AnsiStatusBar.vue`. Its tests are `codes.test.js`, `code-check.test.js`, `at-codes.test.js`, `code-layout.test.js`,
   `at-code-file.test.js`, `color-codes.test.js`, `pipe-colors-file.test.js`, `text-file.test.js`, `ctrl-a-file.test.js`,
   `ctrl-a-export.test.js` and `art-file-round-trip.test.js` in `tests/unit`, `codes.test.js`, `codes-dialog.test.js`,
-  `codes-open.test.js`, `codes-shift.test.js`, `codes-layout.test.js`, `code-chips.test.js`,
+  `codes-open.test.js`, `codes-shift.test.js`, `codes-layout.test.js`, `codes-selection.test.js`, `code-chips.test.js`,
   `pipe-colors-export.test.js` and `ctrl-a-export.test.js` in `tests/browser` (and the placeholder in a picture's
   export, with `tests/support/callersMenu.js`, in `png-export.test.js`, `gif-export.test.js`, `art-files.test.js`,
   `pho-picture.test.js` and `pho-terminal.test.js`), and `codes.spec.js` in `tests/e2e`.

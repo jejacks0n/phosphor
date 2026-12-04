@@ -2600,6 +2600,8 @@
     "full": "This drawing has all the codes it can hold.",
     "lineFull": "No room on line {row} to move the art over.",
     "framesOff": "In a drawing with frames, a code or a placeholder can't change a line's width.",
+    "framesSelection": "In a drawing with frames, a selection that holds a code can't be moved, cut or deleted.",
+    "hostOnly": "Only the room's host can change this: the selection holds a code.",
     "artLayerOff": "An art layer has art on line {row}, and it can't move.",
     "atStays": "{'@'}-codes stay laid out: open the file again to read them as text.",
     "boxLabel": "The code's text",

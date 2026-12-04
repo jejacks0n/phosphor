@@ -1478,18 +1478,24 @@ the cursor, as one undo step, without leaving Edit Mode.
   base, as a placeholder's change does, in the keystroke's undo step, and the cursor moves with the text. Where that
   would be refused (in a drawing with frames, on a line an [art layer](#art-layers) has anything on, with no room) or
   you're an artist in a room, the keystroke stands and the line isn't centered again, with nothing said; the next
-  keystroke that can, or a placeholder, centers it. The Pencil, a paste and shapes don't center it. A chip doesn't
-  follow a selection moved or pasted: drag it to where it belongs. A code typed in the art is text, edited and moved as
-  text is, and so is an @-code typed with Edit Mode, **@-codes** on or off: a file keeps it as typed, so a board prints
-  it as a code and a `.msg` opened again lays it out, but in the drawing **Add a code** is how one is laid out. Hiding
-  changes what the ANSI tab draws and nothing else: not the drawing's cells, an export or another tab. Showing and
-  hiding is each person's own; in a room only the host turns codes on and changes them: an artist's click on the chip
-  over an @-code's cells opens its box to read, saying so, and for an artist a chip on its pole neither opens nor moves.
-  The **Command List** has **Show or hide the drawing's codes**, **Choose which kinds of codes the drawing has**, which
-  opens **Codes in**, and **Turn off codes for this drawing**, which puts the drawing back as one with no codes and
-  keeps what it held, so turning them on again brings them back. @-codes laid out stay on while a code holds one, and a
-  message says so: their text comes back by opening the file again (with the file still held, unchecking **@-codes** in
-  **Codes in** does it).
+  keystroke that can, or a placeholder, centers it. The Pencil, a paste and shapes don't center it. A selection carries
+  the chips on the cells it takes (with a Magic Wand's or Shift's selection, only on the cells it holds) that belong to
+  a layer it takes, as above. Moved, nudged or dragged, they go with the cells in the same undo step: one that lands off
+  the grid goes, and one that lands on another chip's cell joins it. **Cut** and **Delete** take them out with the
+  cells; a paste puts copies down where it lands, turning their kinds on (so **Copy** and **Paste** make two, in another
+  drawing too), and so does a **Stamp**; flipped, rotated or resized, they keep their place from its top-left corner.
+  For an artist, whose paste brings the cells without them, and in a drawing with frames, a selection holding a chip
+  doesn't move, cut or delete, and a note says why. A code typed in the art is text, edited and moved as text is, and so
+  is an @-code typed with Edit Mode, **@-codes** on or off: a file keeps it as typed, so a board prints it as a code and
+  a `.msg` opened again lays it out, but in the drawing **Add a code** is how one is laid out. Hiding changes what the
+  ANSI tab draws and nothing else: not the drawing's cells, an export or another tab. Showing and hiding is each
+  person's own; in a room only the host turns codes on and changes them: an artist's click on the chip over an @-code's
+  cells opens its box to read, saying so, and for an artist a chip on its pole neither opens nor moves. The **Command
+  List** has **Show or hide the drawing's codes**, **Choose which kinds of codes the drawing has**, which opens **Codes
+  in**, and **Turn off codes for this drawing**, which puts the drawing back as one with no codes and keeps what it
+  held, so turning them on again brings them back. @-codes laid out stay on while a code holds one, and a message says
+  so: their text comes back by opening the file again (with the file still held, unchecking **@-codes** in **Codes in**
+  does it).
 - **Codes in**: The dialog that says which kinds of code a drawing has: **Synchronet Ctrl-A**, **Pipe colors** (`|07`),
   **@-codes** (`@ALIAS@`), **Percent codes** (`%UN`), **Mystic codes** (`|UN`) and **ENiGMA½ fields** (`{userName}`). A
   file's note opens it with **Review**, the **Codes** button does on a drawing with none, and so does **Choose which

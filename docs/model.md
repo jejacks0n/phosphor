@@ -762,11 +762,21 @@ line step is refused as **Backspace** and **Delete** are (`stepTakesRoom`): a co
 cell on a row laid out, or a character of any layer landing in a code's cells (`landsInRoom`, as for typing) as the rows
 are laid after the step, refuses the whole step, said once.
 
+A selection holds the records whose cell it takes (inside its mask, when it has one) and whose layer, as above, is one
+it takes (`codesIn`). Moved, nudged or dragged, or turned or resized (by its top-left corner's move), they go by the
+same offset in its undo step, before its cells land, so `pasteAt` writes a space in their new rooms (`moveCodes`,
+through `linesMoved`): one landing off the grid goes, one on another record's place joins it (`withMoves`). Cut and
+Delete take them out (`deleteWithCodes`); Copy keeps them in the block (`block.codes`), and a paste or a Stamp sets
+copies where it lands, their kinds turned on (`pasteCodes`). For an artist, whose paste brings none, and in a drawing
+with frames, a move, Cut or Delete of a selection holding one is refused, with a toast and nothing changed
+(`codesStay`).
+
 - Lives in: `laidOut`'s `room`, `rowMoves` and `rowCopies` (`src/lib/codeLayout.js`), `relay` (its `copyHeld`),
   `roomOf`, `linesFollowed`, `codeFollows` and `codeHolder` (`src/store/project/shared.js`), `typeAt`, `backspaceAt` and
   `deleteAt` (`takesRoom`), `lineStep` (`stepTakesRoom`), `landsInRoom`, `shifted` and `writeEditCells`
   (`src/store/project/editLayer.js`), the record at a stop in `rowShifted` and `linesMoved` (`src/lib/codes.js`),
-  `writeBaseCells` (`src/store/project/baseLayer.js`) and `pasteAt` (`src/store/project/selection.js`).
+  `writeBaseCells` (`src/store/project/baseLayer.js`), and `pasteAt`, `codesIn`, `codesStay`, `moveCodes`,
+  `deleteWithCodes` and `pasteCodes` (`src/store/project/selection.js`).
 - Checked by: `tests/browser/codes-shift.test.js › laid-out rows › R19: …` (a character typed there refused, the toast
   and nothing changed; **Backspace** right after a code's cells and **Delete** on one, or one that pulls a character
   into a room that stays, refused the same way; a Brush stroke across a code's cells, the value in the painted colors,
@@ -790,7 +800,9 @@ are laid after the step, refuses the whole step, said once.
   and `› typing that centers a row again keeps a code on it in its colors, …`; `tests/unit/code-layout.test.js › center
   after a record` (the room leaves out the cells a `@CENTER@` passes), `› a code's cells move with it, …` and `› a part
   keeps its own cells by which part it is, …` (rowMoves and rowCopies); `tests/unit/codes.test.js` (rowShifted's until
-  and the cell a shift covers, linesMoved's stop).
+  and the cell a shift covers, linesMoved's stop); `tests/browser/codes-selection.test.js` (a selection's records moved,
+  nudged, off the grid, joined, cut, copied, stamped, pasted into another drawing and deleted, a mask's and another
+  layer's left, an artist's and a framed drawing's refused).
 
 ## Where the rules are walked and what else they reach
 
