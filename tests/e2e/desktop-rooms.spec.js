@@ -37,75 +37,47 @@ async function makeHost(page, name) {
   await page.getByRole('dialog', { name: `Make ${name} the host?` }).getByRole('button', { name: 'Make host' }).click();
 }
 
-test('join needs the host\'s yes, and nothing leaves the app', async () => {
+// ann hosts and bob joins: her yes lets him in as a watcher, whom drawing together then makes an artist, and her quit
+// hands the room to him last, as it ends her app.
+test('a room by address: the host\'s yes, drawing together, and the host quitting hands it to the artist', async () => {
   const ann = await launch({ name: 'ann', port: 31401 });
   const bob = await launch({ name: 'bob', port: 31402 });
-  const urls = [];
-  for (const { page } of [ann, bob]) page.on('request', (r) => urls.push(r.url()));
-  const { address } = await hostRoom(ann);
-  expect(address).toBe('127.0.0.1:31401');
 
-  await joinRoom(bob, address);
-  await asked(bob.page);
-  expect(await store(bob.page, 'room', (r) => r.art)).toBe(null);
-  await letIn(ann.page, 'bob');
-  await sameArt(bob.page, ann.page);
-  await expect(chat(bob.page).getByRole('heading', { name: 'night shift' })).toBeVisible();
-  await chat(bob.page).getByRole('textbox', { name: 'Message' }).fill('hello from bob');
-  await chat(bob.page).getByRole('textbox', { name: 'Message' }).press('Enter');
-  await expect(chat(ann.page).getByText('hello from bob')).toBeVisible();
+  await test.step('join needs the host\'s yes, and nothing leaves the app', async () => {
+    const urls = [];
+    for (const { page } of [ann, bob]) page.on('request', (r) => urls.push(r.url()));
+    const { address } = await hostRoom(ann);
+    expect(address).toBe('127.0.0.1:31401');
 
-  expect(urls.length).toBeGreaterThan(0);
-  expect(urls.filter((u) => /^https?:/.test(u))).toEqual([]);
-});
+    await joinRoom(bob, address);
+    await asked(bob.page);
+    expect(await store(bob.page, 'room', (r) => r.art)).toBe(null);
+    await letIn(ann.page, 'bob');
+    await sameArt(bob.page, ann.page);
+    await expect(chat(bob.page).getByRole('heading', { name: 'night shift' })).toBeVisible();
+    await chat(bob.page).getByRole('textbox', { name: 'Message' }).fill('hello from bob');
+    await chat(bob.page).getByRole('textbox', { name: 'Message' }).press('Enter');
+    await expect(chat(ann.page).getByText('hello from bob')).toBeVisible();
 
-test('drawing together: the host invites, the artist types, and the host sees it', async () => {
-  const ann = await launch({ name: 'ann', port: 31401 });
-  const bob = await launch({ name: 'bob', port: 31402 });
-  const { address } = await hostRoom(ann);
-  await inRoom(ann, bob, address);
-  await drawing(ann, bob);
-  await typeAt(bob.page, 3, 2, 'Z');
-  await expect.poll(() => chars(ann.page, 2, 3, 3), { timeout: 10_000 }).toBe('Z');
-});
+    expect(urls.length).toBeGreaterThan(0);
+    expect(urls.filter((u) => /^https?:/.test(u))).toEqual([]);
+  });
 
-test('a planned hand-over: ann makes bob host, cat follows bob to his address, and her art matches his', async () => {
-  const ann = await launch({ name: 'ann', port: 31401 });
-  const bob = await launch({ name: 'bob', port: 31402 });
-  const cat = await launch({ name: 'cat', port: 31403 });
-  const { address } = await hostRoom(ann);
-  await inRoom(ann, bob, address);
-  await inRoom(ann, cat, address);
-  await drawing(ann, bob);
-  await typeAt(bob.page, 3, 2, 'b');
-  await expect.poll(() => chars(ann.page, 2, 3, 3), { timeout: 10_000 }).toBe('b');
+  await test.step('drawing together: the host invites, the artist types, and the host sees it', async () => {
+    await drawing(ann, bob);
+    await typeAt(bob.page, 3, 2, 'Z');
+    await expect.poll(() => chars(ann.page, 2, 3, 3), { timeout: 10_000 }).toBe('Z');
+  });
 
-  await makeHost(ann.page, 'bob');
-  await expect.poll(() => role(bob.page), { timeout: 20_000 }).toBe('host');
-  expect(await store(bob.page, 'room', (r) => r.addresses)).toEqual(['127.0.0.1:31422']);   // his standby's, 20 above his remembered port
-  await expect.poll(() => role(ann.page)).toBe('watch');
-  await expect.poll(() => store(cat.page, 'room', (r) => r._address), { timeout: 20_000 }).toBe('127.0.0.1:31422');
-  await live(cat.page);
-  await sameArt(cat.page, bob.page);
-
-  await tab(bob.page, 'ANSI').click();
-  await typeAt(bob.page, 5, 3, 'c');
-  await sameArt(cat.page, bob.page);
-  await drawsAgain(ann.page);
-  await typeAt(ann.page, 7, 4, 'a');   // the old host draws on as an artist
-  await expect.poll(() => chars(bob.page, 4, 7, 7), { timeout: 10_000 }).toBe('a');
-  await sameArt(cat.page, bob.page);
-
-  // And back: ann's own service stood by while she drew, so bob can hand it to her, and cat follows.
-  await expect.poll(() => store(bob.page, 'room', (r) => Object.keys(r.hostable).length), { timeout: 10_000 }).toBe(1);
-  await makeHost(bob.page, 'ann');
-  await expect.poll(() => role(ann.page), { timeout: 20_000 }).toBe('host');
-  await expect.poll(() => store(cat.page, 'room', (r) => r._address), { timeout: 20_000 }).toBe('127.0.0.1:31401');
-  await live(cat.page);
-  await drawsAgain(bob.page);
-  await typeAt(bob.page, 9, 5, 'd');
-  await expect.poll(() => chars(ann.page, 5, 9, 9), { timeout: 10_000 }).toBe('d');
-  await sameArt(cat.page, ann.page);
+  await test.step('quitting as host hands the room to an artist', async () => {
+    await expect.poll(() => store(ann.page, 'room', (r) => Object.keys(r.hostable).length), { timeout: 10_000 }).toBe(1);
+    const exited = new Promise((resolve) => ann.app.process().once('exit', resolve));
+    await ann.app.evaluate(({ app }) => app.quit());
+    await exited;
+    await expect.poll(() => role(bob.page), { timeout: 20_000 }).toBe('host');
+    await live(bob.page);
+    expect(await store(bob.page, 'room', (r) => r.addresses)).toEqual(['127.0.0.1:31422']);   // his standby's, 20 above his remembered port
+  });
 });
 
 test('the host vanishing ends the room for the people in it', async () => {
@@ -119,46 +91,64 @@ test('the host vanishing ends the room for the people in it', async () => {
   expect(await role(cat.page)).toBe(null);
 });
 
-test('the host\'s reload keeps the room: the artist stays in and draws on, and a join waiting is asked again', async () => {
+// ann hosts with bob drawing: her reload keeps the room while cat asks to join, and lets cat in after it; the hand-over
+// to bob and back then starts from that room, all three in it.
+test('three apps in one room: the host\'s reload keeps it, and a planned hand-over to the artist and back', async () => {
   const ann = await launch({ name: 'ann', port: 31401 });
   const bob = await launch({ name: 'bob', port: 31402 });
   const cat = await launch({ name: 'cat', port: 31403 });
   const { address } = await hostRoom(ann);
   await inRoom(ann, bob, address);
   await drawing(ann, bob);
-  await joinRoom(cat, address);
-  await asked(cat.page);
-  await expect(ann.page.getByRole('button', { name: 'Let cat in' }).first()).toBeVisible();
 
-  await autosaved(ann.page, { changed: true });   // a reload before autosave has Layer 1 (hostRoom's) comes back without it
-  await ann.page.reload();
-  await live(ann.page);
-  expect(await role(ann.page)).toBe('host');
-  await letIn(ann.page, 'cat');
-  await sameArt(cat.page, ann.page);
-  await settled(ann.page);
-  await tab(ann.page, 'ANSI').click();
-  await typeAt(ann.page, 4, 4, 'R');
-  expect(await role(bob.page)).toBe('watch');
-  await expect.poll(() => chars(bob.page, 4, 4, 4), { timeout: 10_000 }).toBe('R');
-  await drawsAgain(bob.page);
-  await typeAt(bob.page, 6, 4, 'S');
-  await expect.poll(() => chars(ann.page, 4, 6, 6), { timeout: 10_000 }).toBe('S');
-  await sameArt(cat.page, ann.page);
-});
+  await test.step('the host\'s reload keeps the room: the artist stays in and draws on, and a join waiting is asked again', async () => {
+    await joinRoom(cat, address);
+    await asked(cat.page);
+    await expect(ann.page.getByRole('button', { name: 'Let cat in' }).first()).toBeVisible();
 
-test('quitting as host hands the room to an artist', async () => {
-  const ann = await launch({ name: 'ann', port: 31401 });
-  const bob = await launch({ name: 'bob', port: 31402 });
-  const { address } = await hostRoom(ann);
-  await inRoom(ann, bob, address);
-  await drawing(ann, bob);
-  await expect.poll(() => store(ann.page, 'room', (r) => Object.keys(r.hostable).length), { timeout: 10_000 }).toBe(1);
+    await autosaved(ann.page, { changed: true });   // a reload before autosave has Layer 1 (hostRoom's) comes back without it
+    await ann.page.reload();
+    await live(ann.page);
+    expect(await role(ann.page)).toBe('host');
+    await letIn(ann.page, 'cat');
+    await sameArt(cat.page, ann.page);
+    await settled(ann.page);
+    await tab(ann.page, 'ANSI').click();
+    await typeAt(ann.page, 4, 4, 'R');
+    expect(await role(bob.page)).toBe('watch');
+    await expect.poll(() => chars(bob.page, 4, 4, 4), { timeout: 10_000 }).toBe('R');
+    await drawsAgain(bob.page);
+    await typeAt(bob.page, 6, 4, 'S');
+    await expect.poll(() => chars(ann.page, 4, 6, 6), { timeout: 10_000 }).toBe('S');
+    await sameArt(cat.page, ann.page);
+  });
 
-  const exited = new Promise((resolve) => ann.app.process().once('exit', resolve));
-  await ann.app.evaluate(({ app }) => app.quit());
-  await exited;
-  await expect.poll(() => role(bob.page), { timeout: 20_000 }).toBe('host');
-  await live(bob.page);
-  expect(await store(bob.page, 'room', (r) => r.addresses)).toEqual(['127.0.0.1:31422']);   // his standby's, 20 above his remembered port
+  await test.step('a planned hand-over: ann makes bob host, cat follows bob to his address, and her art matches his', async () => {
+    await makeHost(ann.page, 'bob');
+    await expect.poll(() => role(bob.page), { timeout: 20_000 }).toBe('host');
+    expect(await store(bob.page, 'room', (r) => r.addresses)).toEqual(['127.0.0.1:31422']);   // his standby's, 20 above his remembered port
+    await expect.poll(() => role(ann.page)).toBe('watch');
+    await expect.poll(() => store(cat.page, 'room', (r) => r._address), { timeout: 20_000 }).toBe('127.0.0.1:31422');
+    await live(cat.page);
+    await sameArt(cat.page, bob.page);
+
+    await tab(bob.page, 'ANSI').click();
+    await typeAt(bob.page, 5, 3, 'c');
+    await sameArt(cat.page, bob.page);
+    await drawsAgain(ann.page);
+    await typeAt(ann.page, 7, 4, 'a');   // the old host draws on as an artist
+    await expect.poll(() => chars(bob.page, 4, 7, 7), { timeout: 10_000 }).toBe('a');
+    await sameArt(cat.page, bob.page);
+
+    // And back: ann's own service stood by while she drew, so bob can hand it to her, and cat follows.
+    await expect.poll(() => store(bob.page, 'room', (r) => Object.keys(r.hostable).length), { timeout: 10_000 }).toBe(1);
+    await makeHost(bob.page, 'ann');
+    await expect.poll(() => role(ann.page), { timeout: 20_000 }).toBe('host');
+    await expect.poll(() => store(cat.page, 'room', (r) => r._address), { timeout: 20_000 }).toBe('127.0.0.1:31401');
+    await live(cat.page);
+    await drawsAgain(bob.page);
+    await typeAt(bob.page, 9, 5, 'd');
+    await expect.poll(() => chars(ann.page, 5, 9, 9), { timeout: 10_000 }).toBe('d');
+    await sameArt(cat.page, ann.page);
+  });
 });
