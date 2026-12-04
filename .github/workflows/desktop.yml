@@ -23,7 +23,7 @@ jobs:
       contents: read
       actions: read # to find main's run for the commit
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # every tag, to compare with
       # The tag is the next version, and it can be signed. The check is told the names of the signing secrets that are
@@ -75,11 +75,11 @@ jobs:
     env:
       HAS_KEY: ${{ secrets.FONTS_DEPLOY_KEY != '' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # main's head, to compare with, and every tag
           ssh-key: ${{ secrets.FONTS_DEPLOY_KEY }} # empty when the secret isn't set, which is no key
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -138,8 +138,8 @@ jobs:
       # true for a pre-release tag: electron-builder then makes a published pre-release rather than a draft.
       EP_PRE_RELEASE: ${{ needs.version.outputs.prerelease }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -184,8 +184,8 @@ jobs:
       group: production
       cancel-in-progress: false # never stop a deploy halfway
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -201,7 +201,7 @@ jobs:
       - run: node scripts/plugin-list.mjs --out dist/plugins.json --commit ${{ github.sha }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - uses: cloudflare/wrangler-action@v3
+      - uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
