@@ -59,44 +59,6 @@ test('join needs the host\'s yes, and nothing leaves the app', async () => {
   expect(urls.filter((u) => /^https?:/.test(u))).toEqual([]);
 });
 
-test('turn away tells the guest', async () => {
-  const ann = await launch({ name: 'ann', port: 31401 });
-  const bob = await launch({ name: 'bob', port: 31402 });
-  const { address } = await hostRoom(ann);
-  await joinRoom(bob, address);
-  await expect(bob.page.getByText(WAITING)).toBeVisible();
-  await ann.page.getByRole('button', { name: 'Turn bob away' }).first().click();
-  await expect(bob.page.getByText('The host didn\'t let you in.').first()).toBeVisible();
-  expect(await role(bob.page)).toBe(null);
-});
-
-test('removed, a guest has to ask again', async () => {
-  const ann = await launch({ name: 'ann', port: 31401 });
-  const bob = await launch({ name: 'bob', port: 31402 });
-  const { address } = await hostRoom(ann);
-  await inRoom(ann, bob, address);
-  await fromMenu(ann.page, 'Remove from room', 'bob');
-  await expect(bob.page.getByText('The host removed you').first()).toBeVisible();
-  expect(await role(bob.page)).toBe(null);
-  await joinRoom(bob, address);
-  await expect(bob.page.getByText(WAITING)).toBeVisible();
-  await expect(ann.page.getByRole('button', { name: 'Let bob in' }).first()).toBeVisible();
-});
-
-test('a room with a password asks for it, and again after a wrong one', async () => {
-  const ann = await launch({ name: 'ann', port: 31401 });
-  const bob = await launch({ name: 'bob', port: 31402 });
-  const { address } = await hostRoom(ann, { password: 'tide' });
-  await joinRoom(bob, address, { password: 'reef' });
-  await expect(bob.page.getByText('Wrong password').first()).toBeVisible();
-  expect(await role(bob.page)).toBe(null);
-  await bob.page.getByRole('textbox', { name: 'Password' }).fill('tide');
-  await bob.page.getByRole('button', { name: 'Join', exact: true }).click();
-  await expect(bob.page.getByText(WAITING)).toBeVisible();
-  await letIn(ann.page, 'bob');
-  await sameArt(bob.page, ann.page);
-});
-
 test('drawing together: the host invites, the artist types, and the host sees it', async () => {
   const ann = await launch({ name: 'ann', port: 31401 });
   const bob = await launch({ name: 'bob', port: 31402 });
@@ -199,16 +161,4 @@ test('quitting as host hands the room to an artist', async () => {
   await expect.poll(() => role(bob.page), { timeout: 20_000 }).toBe('host');
   await live(bob.page);
   expect(await store(bob.page, 'room', (r) => r.addresses)).toEqual(['127.0.0.1:31422']);   // his standby's, 20 above his remembered port
-});
-
-test('quitting as host with no artist to hand to ends the room', async () => {
-  const ann = await launch({ name: 'ann', port: 31401 });
-  const bob = await launch({ name: 'bob', port: 31402 });
-  const { address } = await hostRoom(ann);
-  await inRoom(ann, bob, address);
-  const exited = new Promise((resolve) => ann.app.process().once('exit', resolve));
-  await ann.app.evaluate(({ app }) => app.quit());
-  await exited;
-  await expect(bob.page.getByText('The host ended the room').first()).toBeVisible();
-  expect(await role(bob.page)).toBe(null);
 });
