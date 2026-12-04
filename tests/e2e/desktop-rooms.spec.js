@@ -39,6 +39,7 @@ test('a room by address: the host\'s yes, drawing together, and the host quittin
 
     await joinRoom(bob, address);
     await asked(bob.page);
+    await expect(bob.page.locator('.watch-room p.status:not(.unseen)')).toBeVisible();   // the page says so
     expect(await store(bob.page, 'room', (r) => r.art)).toBe(null);
     await letIn(ann.page, 'bob');
     await sameArt(bob.page, ann.page);
