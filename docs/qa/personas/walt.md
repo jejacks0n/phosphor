@@ -444,10 +444,10 @@ long file (time the reload), and press Back from a fresh start screen.
   check `!s` is typed with the line left where it was and nothing said, and that of two letters typed at the start of
   `P`'s line in Insert mode the second is refused with the note, `@FileNoun@` staying where it is (with frames a code
   doesn't move with the text, and `P` would land in its cells); `layers`: add a layer and, with Edit Mode on it in
-  Insert mode, type three letters at the start of `P`'s line: the second carries `@FileNoun@`'s chip one right with the
-  layer's letters, `scan` on the base staying, and the third is refused with the note, as it would carry the code over
-  `scan`'s `s`; undo them, type a letter on the layer under `@FileNoun@`'s chip on the line below, and press **Alt+↓**
-  with the cursor on `P`'s line: refused the same way, the letter would land in the code's cells.
+  Insert mode, type three letters at the start of `P`'s line: `@FileNoun@`'s chip stays where it is, on the base's cells
+  (a chip goes with the cells it sits on), and the third letter is refused with the note, as it would push the first
+  into the code's cells; undo them, type a letter on the layer under `@FileNoun@`'s chip on the line below, and press
+  **Alt+↓** with the cursor on `P`'s line: refused the same way, the letter would land in the code's cells.
 - Rated: yes, wants Cmd+O
 
 ### 25e. Give a menu's codes placeholders

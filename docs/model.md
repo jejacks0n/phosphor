@@ -720,15 +720,16 @@ the cell it's placed before, a character there a space. A character there would 
 
 - typing a character there (Edit Mode, a wide one reaching it too) is refused, with a toast saying it's a code's room,
   and nothing changes: in Overwrite anywhere in a code's cells; in Insert and Partial past its first cell, and
-  wherever a character would land in a code's cells as the row is laid after the shift (`takesRoom`, `landsInRoom`):
-  one of the layer's own the shift moves there (an artist's, or one inside an art layer or in a drawing with frames,
-  whose codes don't move), or one of any other layer's (every cells layer, hidden ones too, and the base's own
-  characters) that a code moving with the text comes over, a record pushed past the row's end onto the next row's art
+  wherever a character would land in a code's cells as the row is laid after the shift (`takesRoom`, `landsInRoom`): one
+  of the layer's own the shift moves there (into a code that stays: one on another layer's cells, an artist's, or one
+  inside an art layer or in a drawing with frames), or one of any other layer's (every cells layer, hidden ones too, and
+  the base's own characters) that a moving code comes over, a record pushed past the row's end onto the next row's art
   among them; a space isn't a character here, and one already in a code's cells isn't landing. At a record's first cell
   (the first cell its codes take; a `@POS:` that begins a record, its first padding cell), Insert and Partial put the
   character in before the record, which moves along with the shift (below); at the first cell of a code later in its
-  record (the `@POS:` of `@FileNoun@@POS:20@`, say) it's refused, as past a code's first cell. For an artist, inside
-  an art layer or in a drawing with frames, the record doesn't move, so typing at its first cell is refused too;
+  record (the `@POS:` of `@FileNoun@@POS:20@`, say) it's refused, as past a code's first cell. For an artist, inside an
+  art layer, in a drawing with frames or on another layer's cells, the record doesn't move, so typing at its first cell
+  is refused too;
 - **Backspace** or **Delete** (in any typing mode) that would take a cell there, or land a character in one as the row
   closes up (one of the layer's own pulled into a room that stays, or any layer's that a moving code comes over), is
   refused the same way, with nothing changed: the room isn't the typist's. A code whose record moves with the shift
@@ -744,45 +745,46 @@ the cell it's placed before, a character there a space. A character there would 
   shift does (`shiftBaseCells`): a layer can't gain a character in a code's room once its row is laid out
   (`writeEditCells` and `pasteAt` make it a space), so what a merge carries there was there before the layout.
 
-A laid code's record follows what moves. No layer holds its room, so typing's shift (Insert and Partial typing,
-**Backspace**, **Delete**) and a column step (a column put in or taken out, Edit Mode's **Alt+→** and **Alt+←**)
-take it along only when the layer in use has a cell that moves before it on its row, or one the step takes out there, or
-a character is typed in at its first cell; so does a shift or step that stops at a `@POS:` (docs/layers.md, Codes) with
-the record there. Typing on one layer over another's art leaves the record where it is and opens no gap. A line step
-(a line put in or taken out, Edit Mode's **Alt+↑** and **Alt+↓**) takes it along with its row when the layer in use
-has any cell on that row, and a line taken out takes its records as the layer's own go. In a drawing with frames a laid
-record follows none of these, as for an artist (`laidStays`): its other frames' art would have to move with it; a kept
-Ctrl-A code still follows. A column or line step is refused as **Backspace** and **Delete** are (`stepTakesRoom`):
-a column put in or taken out at a code's cell on a row laid out, or a character of any layer landing in a code's cells
-(`landsInRoom`, as for typing) as the rows are laid after the step, refuses the whole step, said once.
+A laid code's record goes with the cells it sits on (`laidFollows`). Its first cell held by a layer (a cells layer's
+entry, a character or colors, hidden layers too; the base's pin, a space among them, its picture alone holding none),
+typing's shift (Insert and Partial typing, **Backspace**, **Delete**), a column step (a column put in or taken out, Edit
+Mode's **Alt+→** and **Alt+←**) and a line step (a line put in or taken out, **Alt+↑** and **Alt+↓**) take it along when
+they're the layer in use's and move that cell (or take it out), and another layer's never do. Held by none, it follows
+the layer in use's text right before it: the cell before its place, held and moving (or taken out by a left shift), or a
+character typed in at its first cell. A shift or step that stops at a `@POS:` (docs/layers.md, Codes) decides the record
+there the same way, so typing on one layer over another's art leaves it where it is and opens no gap. A line taken out
+takes its records as the layer's own go. In a drawing with frames a laid record follows none of these, as for an artist:
+its other frames' art would have to move with it; a kept Ctrl-A code still follows its own cell. A column or line step
+is refused as **Backspace** and **Delete** are (`stepTakesRoom`): a column put in or taken out at a code's cell on a row
+laid out, or a character of any layer landing in a code's cells (`landsInRoom`, as for typing) as the rows are laid
+after the step, refuses the whole step, said once.
 
 - Lives in: `laidOut`'s `room`, `rowMoves` and `rowCopies` (`src/lib/codeLayout.js`), `relay` (its `copyHeld`),
-  `roomOf`, `linesFollowed` and `laidStays` (`src/store/project/shared.js`), `typeAt`, `backspaceAt` and `deleteAt`
+  `roomOf`, `linesFollowed` and `laidFollows` (`src/store/project/shared.js`), `typeAt`, `backspaceAt` and `deleteAt`
   (`takesRoom`), `lineStep` (`stepTakesRoom`), `landsInRoom`, `shifted` and `writeEditCells`
   (`src/store/project/editLayer.js`), the record at a stop in `rowShifted` and `linesMoved` (`src/lib/codes.js`),
   `writeBaseCells` (`src/store/project/baseLayer.js`) and `pasteAt` (`src/store/project/selection.js`).
-- Checked by: `tests/browser/codes-shift.test.js › laid-out rows › R19: …` (a character typed there refused, the
-  toast and nothing changed; **Backspace** right after a code's cells and **Delete** on one, or one that pulls a
-  character into a room that stays, refused the same way; a Brush stroke across a code's cells, the value in the painted
-  colors, and Half-block's `▄` kept; Pencil's character on a layer and on the base, and a paste's, a wide one's by its
-  second column too); `› Insert typing at a code's first cell goes in before the code, which moves along: a @POS@'s
-  first padding cell too` (and Insert past the first cell or Overwrite there refused); `› an artist's Insert typing
-  that would push a character into a code's cells is refused` (at the code's first cell too); `› Insert typing that
-  pushes a code past the row's end onto the next row's art is refused`; `› Backspace or Delete before an @-code in
-  Insert mode pulls the code along with the text`, `› Alt+Right and Alt+Left before an @-code carry it with the text,
-  and one at a code's cell is refused`, `› Alt+Up and Alt+Down carry an @-code with its row when the layer in use
-  holds a cell on it, and leave it otherwise` and `› typing on Layer 1 over the base's art leaves the @POS@ where it
-  is` (the record follows what moves); `tests/browser/codes-layout.test.js › refused over an art layer's ink, …`
-  (typing inside an art layer at a code's first cell refused too), `› a placeholder keeps every code on the row in its
-  colors, …`, `› two codes in one record each keep their colors …` and `› a code added, or dragged, takes the
-  colors of the cell it comes before` (a row laid again, on the base and on Layer 1, in the caller's view and the Ctrl-A
-  export); `tests/browser/codes-shift.test.js › laid-out rows › R19: typing on Layer 1 that would push a code over
-  the base's text, or a hidden layer's, is refused`, `› R19: a line put in or taken out that would land a character in
-  a code's cells is refused, on Layer 1 and on the base`, `› with frames a laid code doesn't follow typing, …` and
-  `› typing that centers a row again keeps a code on it in its colors, …`; `tests/unit/code-layout.test.js › center
-  after a record` (the room leaves out the cells a `@CENTER@` passes) and `› a code's cells move with it, …`
-  (rowMoves and rowCopies); `tests/unit/codes.test.js` (rowShifted's until and the cell a shift covers, linesMoved's
-  stop).
+- Checked by: `tests/browser/codes-shift.test.js › laid-out rows › R19: …` (a character typed there refused, the toast
+  and nothing changed; **Backspace** right after a code's cells and **Delete** on one, or one that pulls a character
+  into a room that stays, refused the same way; a Brush stroke across a code's cells, the value in the painted colors,
+  and Half-block's `▄` kept; Pencil's character on a layer and on the base, and a paste's, a wide one's by its second
+  column too); `› Insert typing at a code's first cell goes in before the code, which moves along: a @POS@'s first
+  padding cell too` (and Insert past the first cell or Overwrite there refused); `› an artist's Insert typing that would
+  push a character into a code's cells is refused` (at the code's first cell too); `› Insert typing that pushes a code
+  past the row's end onto the next row's art is refused`; `› Backspace or Delete before an @-code in Insert mode pulls
+  the code along with the text`, `› Alt+Right and Alt+Left before an @-code carry it with the text, and one at a code's
+  cell is refused`, `› Alt+Up and Alt+Down carry an @-code with its row when the layer in use holds a cell on it, and
+  leave it otherwise` and `› typing on Layer 1 over the base's art leaves the @POS@ where it is` (the record follows
+  what moves); `tests/browser/codes-layout.test.js › refused over an art layer's ink, …` (typing inside an art layer at
+  a code's first cell refused too), `› a placeholder keeps every code on the row in its colors, …`, `› two codes in one
+  record each keep their colors …` and `› a code added, or dragged, takes the colors of the cell it comes before` (a row
+  laid again, on the base and on Layer 1, in the caller's view and the Ctrl-A export);
+  `tests/browser/codes-shift.test.js › laid-out rows › R19: a code goes with the cells it sits on, …`, `› R19: a line
+  put in or taken out that would land a character in a code's cells is refused, on Layer 1 and on the base`, `› with
+  frames a laid code doesn't follow typing, …` and `› typing that centers a row again keeps a code on it in its colors,
+  …`; `tests/unit/code-layout.test.js › center after a record` (the room leaves out the cells a `@CENTER@` passes) and
+  `› a code's cells move with it, …` (rowMoves and rowCopies); `tests/unit/codes.test.js` (rowShifted's until and the
+  cell a shift covers, linesMoved's stop).
 
 ## Where the rules are walked and what else they reach
 
