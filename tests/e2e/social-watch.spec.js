@@ -47,7 +47,10 @@ const scrolls = (watcher) => watcher.locator('.room-art').evaluate((el) => {
 });
 const centered = async (watcher) => (await scrolls(watcher)).off <= 1;
 
-test('the host sees the watcher tracking; a wheel is looking around, and Track brings the host\'s view back to the center; the host zooms ANSI out to 50% and the cells are half as wide', async ({ page: host, context }) => {
+// One room on tall art with the host partway down it, and a watcher: the host sees them tracking and looking around,
+// then the watcher's own zoom (the host back at 100% first), then their window changing size, and the short window
+// last, as it fits the art to that window (Track pressed first, as the step before left them looking around).
+test('a watcher of tall art: tracking and looking around, their own zoom, their window resized and a short window', async ({ page: host, context }) => {
   const room = fakeRoom();
   await goLive(host, room, { image: 'images/tall.png' });   // 1,200 lines: the watcher's art scrolls
   await tab(host, 'ANSI').click();
@@ -59,154 +62,126 @@ test('the host sees the watcher tracking; a wheel is looking around, and Track b
   const watcher = await watcherPage(context, room);
   await watcher.goto('/');
   await joinFromCard(watcher);
-  await chat(host).getByRole('button', { name: /^\d+ here$/ }).click();
-  const list = chat(host).getByRole('list', { name: 'Who is here' });
-  await expect(list.getByRole('listitem')).toHaveText([/quiet-amber-fox\s*guest\s*tracking/]);
-  await expect(trackTag(watcher)).toHaveAttribute('aria-pressed', 'true');
-  await expect(chat(watcher).getByRole('button', { name: /^Track/ })).toHaveCount(0);   // the tag is the only Track
-  await expect.poll(async () => (await scrolls(watcher)).at > 0 && await centered(watcher)).toBe(true);
+  await test.step('the host sees the watcher tracking; a wheel is looking around, and Track brings the host\'s view back to the center; the host zooms ANSI out to 50% and the cells are half as wide', async () => {
+    await chat(host).getByRole('button', { name: /^\d+ here$/ }).click();
+    const list = chat(host).getByRole('list', { name: 'Who is here' });
+    await expect(list.getByRole('listitem')).toHaveText([/quiet-amber-fox\s*guest\s*tracking/]);
+    await expect(trackTag(watcher)).toHaveAttribute('aria-pressed', 'true');
+    await expect(chat(watcher).getByRole('button', { name: /^Track/ })).toHaveCount(0);   // the tag is the only Track
+    await expect.poll(async () => (await scrolls(watcher)).at > 0 && await centered(watcher)).toBe(true);
 
-  const art = watching(watcher).getByLabel('The room\'s art');
-  const box = await art.boundingBox();
-  await watcher.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await watcher.mouse.wheel(0, 2000);
-  const track = trackTag(watcher);
-  await expect(track).toHaveAttribute('aria-pressed', 'false');
-  await expect(track).toBeInViewport();   // the box is scrolled away, the tag isn't
-  await expect(list.getByRole('listitem')).toHaveText([/quiet-amber-fox\s*guest\s*looking around/]);
-  await expect.poll(() => centered(watcher)).toBe(false);
+    const art = watching(watcher).getByLabel('The room\'s art');
+    const box = await art.boundingBox();
+    await watcher.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await watcher.mouse.wheel(0, 2000);
+    const track = trackTag(watcher);
+    await expect(track).toHaveAttribute('aria-pressed', 'false');
+    await expect(track).toBeInViewport();   // the box is scrolled away, the tag isn't
+    await expect(list.getByRole('listitem')).toHaveText([/quiet-amber-fox\s*guest\s*looking around/]);
+    await expect.poll(() => centered(watcher)).toBe(false);
 
-  await track.click();
-  await expect(track).toHaveAttribute('aria-pressed', 'true');
-  await expect.poll(() => centered(watcher)).toBe(true);
-  await expect(list.getByRole('listitem')).toHaveText([/quiet-amber-fox\s*guest\s*tracking/]);
+    await track.click();
+    await expect(track).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(() => centered(watcher)).toBe(true);
+    await expect(list.getByRole('listitem')).toHaveText([/quiet-amber-fox\s*guest\s*tracking/]);
 
-  // The width of a cell in the watcher's box: its width over the columns the host's view holds.
-  const cellWidth = async () => (await watcher.locator('.host-view').boundingBox()).width / await store(watcher, 'room', (r) => r.hostView.cols);
-  await expect.poll(cellWidth).toBeGreaterThan(0);
-  const whole = await cellWidth();
-  await tab(host, 'ANSI').click();
-  await store(host, 'workspace', (w) => { w.ansiZoom = 0.5; });
-  await expect.poll(() => store(watcher, 'room', (r) => r.hostView.zoom)).toBe(0.5);
-  await expect.poll(async () => (await cellWidth()) / whole).toBeCloseTo(0.5, 1);
-});
-
-test('a tracking watcher\'s art stays centered when their own view changes size; looking around, it stays put', async ({ page: host, context }) => {
-  const room = fakeRoom();
-  await goLive(host, room, { image: 'images/tall.png' });   // the art scrolls, and the host is partway down it
-  await tab(host, 'ANSI').click();
-  await settled(host);
-  await store(host, 'workspace', (w) => { w.ansiZoom = 1; });
-  await host.locator('.ansi-editor > article').evaluate((el) => { el.scrollTop = el.scrollHeight / 2; });
-  await expect.poll(() => store(host, 'workspace', (w) => w.ansiViewOrigin.row)).toBeGreaterThan(400);
-
-  const watcher = await watcherPage(context, room);
-  await watcher.setViewportSize({ width: 830, height: 500 });
-  await watcher.goto('/');
-  await joinFromCard(watcher);
-  const art = watching(watcher).getByLabel('The room\'s art');
-  const offCenter = () => art.evaluate((el) => {
-    const box = el.querySelector('.host-view').getBoundingClientRect(), seen = el.getBoundingClientRect();
-    return box.height ? Math.abs(box.top + box.height / 2 - (seen.top + seen.height / 2)) : Infinity;
+    // The width of a cell in the watcher's box: its width over the columns the host's view holds.
+    const cellWidth = async () => (await watcher.locator('.host-view').boundingBox()).width / await store(watcher, 'room', (r) => r.hostView.cols);
+    await expect.poll(cellWidth).toBeGreaterThan(0);
+    const whole = await cellWidth();
+    await tab(host, 'ANSI').click();
+    await store(host, 'workspace', (w) => { w.ansiZoom = 0.5; });
+    await expect.poll(() => store(watcher, 'room', (r) => r.hostView.zoom)).toBe(0.5);
+    await expect.poll(async () => (await cellWidth()) / whole).toBeCloseTo(0.5, 1);
   });
-  await expect.poll(offCenter).toBeLessThanOrEqual(1);
+  await test.step('a watcher zooms the art themselves: it stops tracking, and Track goes back to the host\'s zoom', async () => {
+    await store(host, 'workspace', (w) => { w.ansiZoom = 1; });   // back from the step before's 50%
+    await expect.poll(() => store(watcher, 'room', (r) => r.hostView.zoom)).toBe(1);
+    await expect(trackTag(watcher)).toHaveAttribute('aria-pressed', 'true');
+    const zoom = watcher.getByRole('group', { name: 'Zoom' });
+    const width = async () => (await watcher.locator('.room-art .sizer').boundingBox()).width;
+    await expect(zoom).toContainText('100%');
+    await expect.poll(width).toBeGreaterThan(0);
+    const whole = await width();
+    await expect(zoom.getByRole('button', { name: 'Zoom in' })).toBeDisabled();
 
-  await watcher.getByRole('button', { name: 'Collapse panel' }).click();
-  await expect.poll(offCenter).toBeLessThanOrEqual(1);
-  await watcher.setViewportSize({ width: 950, height: 500 });
-  await expect.poll(offCenter).toBeLessThanOrEqual(1);
+    await zoom.getByRole('button', { name: 'Zoom out' }).click();
+    await zoom.getByRole('button', { name: 'Zoom out' }).click();
+    await expect(zoom).toContainText('50%');
+    await expect(trackTag(watcher)).toHaveAttribute('aria-pressed', 'false');
+    await expect.poll(async () => (await width()) / whole).toBeCloseTo(0.5, 1);
 
-  await art.hover();
-  await watcher.mouse.wheel(0, 40);
-  await expect(trackTag(watcher)).toHaveAttribute('aria-pressed', 'false');
-  await expect.poll(offCenter).toBeGreaterThan(1);
-  const at = await art.evaluate((el) => el.scrollTop), height = await art.evaluate((el) => el.clientHeight);
-  await watcher.setViewportSize({ width: 950, height: 450 });
-  await expect.poll(() => art.evaluate((el) => el.clientHeight)).toBeLessThan(height);
-  expect(await art.evaluate((el) => el.scrollTop)).toBe(at);
-});
+    await watcher.locator('.room-art').hover();
+    await watcher.keyboard.down('Control');
+    await watcher.mouse.wheel(0, 500);
+    await watcher.keyboard.up('Control');
+    await expect(zoom).toContainText('25%');
+    await expect(zoom.getByRole('button', { name: 'Zoom out' })).toBeDisabled();
 
-test('a tracking watcher in a short window, on a phone held sideways, is drawn small enough to see all of the host\'s view; looking around keeps that zoom, and Track fits again', async ({ page: host, context }) => {
-  const room = fakeRoom();
-  await goLive(host, room, { image: 'images/tall.png' });
-  await tab(host, 'ANSI').click();
-  await settled(host);
-  await store(host, 'workspace', (w) => { w.ansiZoom = 1; });
-  const hostArt = host.locator('.ansi-editor > article');
-  await hostArt.evaluate((el) => { el.scrollTop = el.scrollHeight / 2; });
-  await expect.poll(() => store(host, 'workspace', (w) => w.ansiViewOrigin.row)).toBeGreaterThan(400);
-
-  const watcher = await watcherPage(context, room);
-  await watcher.setViewportSize({ width: 844, height: 390 });
-  await watcher.goto('/');
-  await joinFromCard(watcher);
-  await expect(trackTag(watcher)).toHaveAttribute('aria-pressed', 'true');
-  const art = watching(watcher).getByLabel('The room\'s art');
-  await expect(art).toBeInViewport({ ratio: 1 });   // nothing of the art's own window is cut off
-  const fits = () => art.evaluate((el) => {
-    const box = el.querySelector('.host-view').getBoundingClientRect(), seen = el.getBoundingClientRect();
-    return box.height > 0 && box.top >= seen.top - 1 && box.bottom <= seen.bottom + 1 && box.left >= seen.left - 1 && box.right <= seen.right + 1;
+    await trackTag(watcher).click();
+    await expect(zoom).toContainText('100%');
+    await expect.poll(width).toBe(whole);
   });
-  await expect.poll(fits).toBe(true);
-  const zoom = () => store(watcher, 'room', (r) => r.artZoom);
-  expect(await zoom()).toBeLessThan(1);
-  expect(await store(watcher, 'room', (r) => r.hostView.zoom)).toBe(1);
+  await test.step('a tracking watcher\'s art stays centered when their own view changes size; looking around, it stays put', async () => {
+    await watcher.setViewportSize({ width: 830, height: 500 });
+    const art = watching(watcher).getByLabel('The room\'s art');
+    const offCenter = () => art.evaluate((el) => {
+      const box = el.querySelector('.host-view').getBoundingClientRect(), seen = el.getBoundingClientRect();
+      return box.height ? Math.abs(box.top + box.height / 2 - (seen.top + seen.height / 2)) : Infinity;
+    });
+    await expect.poll(offCenter).toBeLessThanOrEqual(1);
 
-  // Wherever the host goes, the box stays whole in the window, up to the art's very ends.
-  await hostArt.evaluate((el) => { el.scrollTop = 0; });
-  await expect.poll(() => store(watcher, 'room', (r) => r.hostView.row)).toBe(0);
-  await expect.poll(fits).toBe(true);
-  await hostArt.evaluate((el) => { el.scrollTop = el.scrollHeight; });
-  await expect.poll(() => art.evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop)).toBeLessThanOrEqual(1);
-  await expect.poll(fits).toBe(true);
-  await expect(trackTag(watcher)).toHaveAttribute('aria-pressed', 'true');   // still tracking, not looking around
+    await watcher.getByRole('button', { name: 'Collapse panel' }).click();
+    await expect.poll(offCenter).toBeLessThanOrEqual(1);
+    await watcher.setViewportSize({ width: 950, height: 500 });
+    await expect.poll(offCenter).toBeLessThanOrEqual(1);
 
-  const fitted = await zoom();
-  await art.hover();
-  await watcher.mouse.wheel(0, -400);
-  await expect(trackTag(watcher)).toHaveAttribute('aria-pressed', 'false');
-  expect(await zoom()).toBe(fitted);
-  await watcher.getByRole('group', { name: 'Zoom' }).getByRole('button', { name: 'Zoom in' }).click();
-  await expect.poll(zoom).toBeGreaterThan(fitted);
-  await trackTag(watcher).click();
-  await expect.poll(zoom).toBe(fitted);
-  await expect.poll(fits).toBe(true);
-});
+    await art.hover();
+    await watcher.mouse.wheel(0, 40);
+    await expect(trackTag(watcher)).toHaveAttribute('aria-pressed', 'false');
+    await expect.poll(offCenter).toBeGreaterThan(1);
+    const at = await art.evaluate((el) => el.scrollTop), height = await art.evaluate((el) => el.clientHeight);
+    await watcher.setViewportSize({ width: 950, height: 450 });
+    await expect.poll(() => art.evaluate((el) => el.clientHeight)).toBeLessThan(height);
+    expect(await art.evaluate((el) => el.scrollTop)).toBe(at);
+  });
+  await test.step('a tracking watcher in a short window, on a phone held sideways, is drawn small enough to see all of the host\'s view; looking around keeps that zoom, and Track fits again', async () => {
+    const hostArt = host.locator('.ansi-editor > article');
+    await watcher.setViewportSize({ width: 844, height: 390 });
+    await watcher.getByRole('button', { name: 'Expand panel' }).click();   // as the step before left it: the panel folded, looking around
+    await trackTag(watcher).click();
+    await expect(trackTag(watcher)).toHaveAttribute('aria-pressed', 'true');
+    const art = watching(watcher).getByLabel('The room\'s art');
+    await expect(art).toBeInViewport({ ratio: 1 });   // nothing of the art's own window is cut off
+    const fits = () => art.evaluate((el) => {
+      const box = el.querySelector('.host-view').getBoundingClientRect(), seen = el.getBoundingClientRect();
+      return box.height > 0 && box.top >= seen.top - 1 && box.bottom <= seen.bottom + 1 && box.left >= seen.left - 1 && box.right <= seen.right + 1;
+    });
+    await expect.poll(fits).toBe(true);
+    const zoom = () => store(watcher, 'room', (r) => r.artZoom);
+    expect(await zoom()).toBeLessThan(1);
+    expect(await store(watcher, 'room', (r) => r.hostView.zoom)).toBe(1);
 
-test('a watcher zooms the art themselves: it stops tracking, and Track goes back to the host\'s zoom', async ({ page: host, context }) => {
-  const room = fakeRoom();
-  await goLive(host, room, { image: 'images/tall.png' });
-  await tab(host, 'ANSI').click();
-  await settled(host);
-  await store(host, 'workspace', (w) => { w.ansiZoom = 1; });
+    // Wherever the host goes, the box stays whole in the window, up to the art's very ends.
+    await hostArt.evaluate((el) => { el.scrollTop = 0; });
+    await expect.poll(() => store(watcher, 'room', (r) => r.hostView.row)).toBe(0);
+    await expect.poll(fits).toBe(true);
+    await hostArt.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+    await expect.poll(() => art.evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop)).toBeLessThanOrEqual(1);
+    await expect.poll(fits).toBe(true);
+    await expect(trackTag(watcher)).toHaveAttribute('aria-pressed', 'true');   // still tracking, not looking around
 
-  const watcher = await watcherPage(context, room);
-  await watcher.goto('/');
-  await joinFromCard(watcher);
-  await expect(trackTag(watcher)).toHaveAttribute('aria-pressed', 'true');
-  const zoom = watcher.getByRole('group', { name: 'Zoom' });
-  const width = async () => (await watcher.locator('.room-art .sizer').boundingBox()).width;
-  await expect(zoom).toContainText('100%');
-  await expect.poll(width).toBeGreaterThan(0);
-  const whole = await width();
-  await expect(zoom.getByRole('button', { name: 'Zoom in' })).toBeDisabled();
-
-  await zoom.getByRole('button', { name: 'Zoom out' }).click();
-  await zoom.getByRole('button', { name: 'Zoom out' }).click();
-  await expect(zoom).toContainText('50%');
-  await expect(trackTag(watcher)).toHaveAttribute('aria-pressed', 'false');
-  await expect.poll(async () => (await width()) / whole).toBeCloseTo(0.5, 1);
-
-  await watcher.locator('.room-art').hover();
-  await watcher.keyboard.down('Control');
-  await watcher.mouse.wheel(0, 500);
-  await watcher.keyboard.up('Control');
-  await expect(zoom).toContainText('25%');
-  await expect(zoom.getByRole('button', { name: 'Zoom out' })).toBeDisabled();
-
-  await trackTag(watcher).click();
-  await expect(zoom).toContainText('100%');
-  await expect.poll(width).toBe(whole);
+    const fitted = await zoom();
+    await art.hover();
+    await watcher.mouse.wheel(0, -400);
+    await expect(trackTag(watcher)).toHaveAttribute('aria-pressed', 'false');
+    expect(await zoom()).toBe(fitted);
+    await watcher.getByRole('group', { name: 'Zoom' }).getByRole('button', { name: 'Zoom in' }).click();
+    await expect.poll(zoom).toBeGreaterThan(fitted);
+    await trackTag(watcher).click();
+    await expect.poll(zoom).toBe(fitted);
+    await expect.poll(fits).toBe(true);
+  });
 });
 
 test('a ?room= link to a private room asks for the password: a wrong one is refused with an alert, the right one joins', async ({ page: host, context }) => {
