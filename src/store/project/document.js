@@ -116,6 +116,9 @@ function formatFile(project, write, values, sauce) {
 // Phosphor's own files that write a drawing's @-codes where a board lays them out, with @-codes on (laid), their other
 // codes left out.
 const AT_WRITERS = ['ans', 'utf8ans', 'txt'];
+// The exports that are pictures, drawing the cells as a caller sees them (callersView), placeholders and all; the Export
+// dialog says their @-codes show, rather than counting them left out.
+export const CALLERS_VIEW = ['png', 'gif', 'mp4', 'cast', 'bin', 'xb'];
 // The codes such a file is given: the drawing's while @-codes are on, else none (laidCodes is never null).
 const atCodesOf = (project) => (project.kinds.includes('at') ? project.codes : null);
 
@@ -780,7 +783,7 @@ export const documentActions = {
       if (blink) this.commitPending();
       const still = blink && this.steadyCells();
       const frames = blink ? [true, false].map((lit) => still.map((cell) => blinkCell(cell, blink, lit))) : await this.animationCells();
-      const pictures = frames.map((frame) => this.callersView(frame)); // MP4, GIF and .cast are pictures: the placeholders show
+      const pictures = CALLERS_VIEW.includes(format) ? frames.map((frame) => this.callersView(frame)) : frames; // MP4, GIF and .cast: the placeholders show
       const as = (kind, of = frames) => of.map((frame) => cellsAs(frame, this.drawingFont, kind)); // a Latin-1 font's text and bytes (BitmapFont.cellsAs)
       const durations = blink ? [BLINK_MS, BLINK_MS] : this.frames.map((frame) => frameDuration(frame, this.fps));
       if (format === 'ansimation' || format === 'utf8ansimation') {
@@ -897,7 +900,7 @@ export const documentActions = {
     if (id === 'bin' && this.quantize !== 'cga') throw Object.assign(new Error('BinaryText holds CGA\'s 16'), { userMessage: t('export.errors.binPalette') });
     const blob = await busyWhile(saving(`${filename}.${extension}`), async () => {
       const cells = this.steadyCells(); // without iCE colors, as the ANSI view shows them
-      const laid = this.laidCodes, codes = atCodesOf(this);
+      const laid = this.laidCodes, codes = atCodesOf(this), seen = CALLERS_VIEW.includes(id) ? this.callersView(cells) : cells;
       if (format) {
         return writeArt(format, `${filename}.${extension}`, options, (write, values) => {
           const [file, opts] = formatFile(this, write, values, sauce);
@@ -910,12 +913,12 @@ export const documentActions = {
         return new Blob([bytes], { type: cp437 ? 'application/octet-stream' : 'text/plain;charset=utf-8' });
       }
       return (id === 'png'
-        ? drawnCells(this.cols, lines, { smooth }, ({ width, height, rgba }) => pngBlob(width, height, rgba(this.callersView(cells))))
+        ? drawnCells(this.cols, lines, { smooth }, ({ width, height, rgba }) => pngBlob(width, height, rgba(seen)))
         : id === 'xb'
         // NON_BLINK as the drawing shows it: blinking only in a 16-color drawing, so another palette's 8 to 15 stay steady
-          ? new Blob([writeXBin({ cols: this.cols, rows: lines, cells: this.callersView(cells), palette: this.xbinPalette, font: this.drawingFont ?? await vgaBitmapFont(), sauce: sauce && this.sauceFields(), iceColors: !this.blinkingBackgrounds })], { type: 'application/octet-stream' })
+          ? new Blob([writeXBin({ cols: this.cols, rows: lines, cells: seen, palette: this.xbinPalette, font: this.drawingFont ?? await vgaBitmapFont(), sauce: sauce && this.sauceFields(), iceColors: !this.blinkingBackgrounds })], { type: 'application/octet-stream' })
           : id === 'bin'
-            ? new Blob([writeBinaryText({ cols: this.cols, rows: lines, cells: cellsAs(this.callersView(cells), this.drawingFont, 'bytes'), sauce: this.sauceFields() })], { type: 'application/octet-stream' })
+            ? new Blob([writeBinaryText({ cols: this.cols, rows: lines, cells: cellsAs(seen, this.drawingFont, 'bytes'), sauce: this.sauceFields() })], { type: 'application/octet-stream' })
             : new AnsiFile(this.cols, lines, cellsAs(cells, this.drawingFont, id === 'utf8ans' ? 'text' : 'bytes')).toBlob({
               sauce: sauce && this.sauceFields(),
               colorMode: this.quantize,

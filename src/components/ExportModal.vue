@@ -20,6 +20,7 @@ import { scanKinds } from '@/lib/codes';
 import { MOST_COMMENT_LINES, sauceUnmappable } from '@/lib/Sauce';
 import { ansByte, cp437Byte } from '@/lib/Cp437';
 import { EXPORT_FORMATS as FORMATS, fileStem, timestamped } from '@/document/projectIO';
+import { CALLERS_VIEW } from '@/store/project/document';
 import { canExportVideo } from '@/lib/VideoFile';
 import { shownWords } from '@/plugins/words';
 import { locale } from '@/i18n';
@@ -181,11 +182,15 @@ const quoted = (text) => ([...text].length > 30 ? `${[...text].slice(0, 30).join
 // The drawing's codes a format leaves out: every one, but in a plugin's format that writes codes (its write.code), those
 // it can't write where they are, and with @-codes on in an .ans, .utf8ans or .txt, those that aren't @-codes on a row
 // laid out, counted by writing the file as the export would (codesLeftOut). Counted as a format is picked, and again
-// when what it's written with changes, the layout among it.
-const codesNote = ref(null);
-watch([selectedId, formatOptions, includesSauce, () => project.codes, () => project.laidCodes, () => project.quantize], ([id]) => {
+// when what it's written with changes, the layout among it. A picture (PNG, GIF, MP4, .cast, .bin, XBin) shows the
+// laid-out @-codes as a caller sees them, so those aren't left out: they get their own note, and the rest are counted
+// as before.
+const codesNote = ref(null), shownCodes = ref(0);
+watch([selectedId, formatOptions, includesSauce, () => project.codes, () => project.laidCodes, () => project.quantize, () => project.cells], ([id]) => {
   const count = project.codesLeftOut(id, { sauce: includesSauce.value, options: formatOptions.value });
-  codesNote.value = count > 0 ? { key: selected.value.def?.write.code ? 'codesUnwritten' : 'codesLeft', count } : null;
+  const shown = CALLERS_VIEW.includes(id) ? [...project.laidCodes.rows.values()].flat().reduce((sum, { parts }) => sum + parts.filter(({ kind }) => kind === 'at').length, 0) : 0;
+  shownCodes.value = shown;
+  codesNote.value = count - shown > 0 ? { key: selected.value.def?.write.code ? 'codesUnwritten' : 'codesLeft', count: count - shown } : null;
 }, { immediate: true });
 
 function pickFormat(id) {
@@ -349,6 +354,7 @@ function cancel() {
               :options="selected.def.options" :values="formatOptions" id-prefix="export-option" @change="formatOptions = $event"
           />
 
+          <p v-if="shownCodes" class="note codes-shown">{{ t('export.modal.codesShown', { count: shownCodes }, shownCodes) }}</p>
           <p v-if="codesNote" class="note codes-left">{{ t(`export.modal.${codesNote.key}`, { count: codesNote.count }, codesNote.count) }}</p>
 
           <p v-if="binPadded" class="note bin-column">{{ t('export.modal.binOddWidth', { cols: project.cols, wider: project.cols + 1 }) }}</p>

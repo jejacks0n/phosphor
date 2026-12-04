@@ -1446,6 +1446,7 @@
       "extension": "Extension du fichier",
       "extensionNow": "Extension du fichier : {ext}",
       "codesLeft": "Ce format omet {count} code du dessin. | Ce format omet {count} codes du dessin.",
+      "codesShown": "Cette image montre le {count} {'@'}-code du dessin tel qu'un appelant le voit, avec son espace réservé, et ne garde aucun code. | Cette image montre les {count} {'@'}-codes du dessin tels qu'un appelant les voit, avec leurs espaces réservés, et ne garde aucun code.",
       "codesUnwritten": "{count} code ne peut pas être écrit là où il est, et est omis. | {count} codes ne peuvent pas être écrits là où ils sont, et sont omis.",
       "steadyBlink": "Les cellules qui clignotent dans la vue ANSI (couleurs iCE désactivées) sortent fixes ici, avec leur fond clair. ANS, XBin et BinaryText gardent le clignotement.",
       "blinkGif": "Deux images en boucle : les cellules qui clignotent, leurs lettres visibles puis masquées, comme dans la vue ANSI.",

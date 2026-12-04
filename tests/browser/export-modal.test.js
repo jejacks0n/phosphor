@@ -874,6 +874,14 @@ test('a format that leaves kept codes out says how many, Synchronet Ctrl-A only 
     project.codes = { ...project.codes, '0,2': Object.freeze({ text: '^A`' }) }; // a back-quote at the end of the screen
     await nextTick();
     expect(note()).toBe(t('export.modal.codesUnwritten', { count: 1 }, 1));
+    // one before a cell that an edit makes a ☺, a control byte, where it would be home: counted again as the cells change
+    project.codes = { ...project.codes, '2,0': Object.freeze({ text: '^A`' }) };
+    await nextTick();
+    expect(note()).toBe(t('export.modal.codesUnwritten', { count: 1 }, 1));
+    project.typeAt(2, 0, '☺', { fg: '#aaaaaa' });
+    project.commitEdit();
+    await settle(project);
+    expect(note()).toBe(t('export.modal.codesUnwritten', { count: 2 }, 2));
     await usePluginStore(pinia).setEnabled(SYNCHRONET, false);
     await nextTick();
     const rows = [...modal.querySelectorAll('.format-btn:not(:disabled)')];
@@ -881,7 +889,7 @@ test('a format that leaves kept codes out says how many, Synchronet Ctrl-A only 
     for (const row of rows) {
       row.click();
       await nextTick();
-      expect(note(), row.textContent).toBe(left(4));
+      expect(note(), row.textContent).toBe(left(5));
     }
   } finally {
     unmount();
@@ -902,6 +910,34 @@ test('an opened menu\'s @-codes, written by Synchronet Ctrl-A and with @-codes o
     project.setCodeKinds('ctrlA'); // @-codes off: ANS writes none of them
     await nextTick();
     expect(note()).toBe(t('export.modal.codesLeft', { count: 4 }, 4));
+  } finally {
+    unmount();
+  }
+});
+
+test('a picture shows an opened menu\'s @-codes as a caller sees them, and counts only the other codes as left out', async () => {
+  const { project } = await synchronet();
+  await project.openArtFile(new File(['A @FileNoun@ and @FileNoun@\r\nName: @ALIAS@'], 'menu.msg'), { layer: 'edit' });
+  await settle(project);
+  const { unmount } = mountModal();
+  try {
+    const modal = document.querySelector('.modal-dialog');
+    const shown = () => modal.querySelector('.note.codes-shown')?.textContent, left = () => modal.querySelector('.note.codes-left')?.textContent;
+    const three = t('export.modal.codesShown', { count: 3 }, 3);
+    for (const name of ['PNG', 'XBin', 'BinaryText']) {
+      await pick(modal, name);
+      expect([name, shown(), left()]).toEqual([name, three, undefined]);
+    }
+    await pick(modal, 'ANS');
+    expect([shown(), left()]).toEqual([undefined, undefined]);
+    project.setCodeKinds('ctrlA at');
+    project.codes = { ...project.codes, '0,1': Object.freeze({ text: '^AH' }) }; // a Ctrl-A code, which a picture does leave out
+    await settle(project);
+    await pick(modal, 'PNG');
+    expect([shown(), left()]).toEqual([three, t('export.modal.codesLeft', { count: 1 }, 1)]);
+    project.setCodeKinds('ctrlA'); // @-codes off: none is laid, so all four are left out
+    await nextTick();
+    expect([shown(), left()]).toEqual([undefined, t('export.modal.codesLeft', { count: 4 }, 4)]);
   } finally {
     unmount();
   }

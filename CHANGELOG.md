@@ -100,10 +100,10 @@ under Unreleased.
   typing on a centered line centers it again, the cursor moving with the text. PNG, GIF, MP4, `.cast`, `.bin` and XBin
   exports, and a `.pho`'s picture and its terminal text, show the placeholders; a file a board reads (Synchronet Ctrl-A,
   and an `.ans`, `.utf8ans` or `.txt` while @-codes are on) writes each code where it was and leaves its room for the
-  board to fill, never a placeholder, and the Export dialog counts only the codes a format leaves out. Exported as
-  Synchronet Ctrl-A, a row of a drawing wider than 80 columns ends at its last character, and a code at the end of the
-  screen goes after the last row's line break. Open as an image and Add to this drawing bring a `.msg`'s @-codes as
-  text.
+  board to fill, never a placeholder, and the Export dialog counts only the codes a format leaves out, and for a picture
+  says its @-codes show as a caller sees them rather than counting them as left out. Exported as Synchronet Ctrl-A, a
+  row of a drawing wider than 80 columns ends at its last character, and a code at the end of the screen goes after the
+  last row's line break. Open as an image and Add to this drawing bring a `.msg`'s @-codes as text.
 
 ### Changed
 

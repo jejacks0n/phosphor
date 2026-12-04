@@ -1446,6 +1446,7 @@
       "extension": "File extension",
       "extensionNow": "File extension: {ext}",
       "codesLeft": "This format leaves out the drawing's {count} code. | This format leaves out the drawing's {count} codes.",
+      "codesShown": "This picture shows the drawing's {count} {'@'}-code as a caller sees it, with its placeholder, and keeps no codes. | This picture shows the drawing's {count} {'@'}-codes as a caller sees them, with their placeholders, and keeps no codes.",
       "codesUnwritten": "{count} code can't be written where it is, and is left out. | {count} codes can't be written where they are, and are left out.",
       "steadyBlink": "Cells that blink in the ANSI view (iCE colors is off) come out steady here, their backgrounds bright. ANS, XBin and BinaryText keep the blink.",
       "blinkGif": "Two frames, looping: the cells that blink, their letters on and off as in the ANSI view.",
