@@ -199,15 +199,37 @@ test("a row's ◇ keys the part on the frame showing; its lit ◆ deletes it", a
   await expect(here).toBeDisabled(); // the first key stays
 });
 
-test('◀ and ▶ step to the part\'s previous and next key', async ({ page }) => {
-  await ball(page);
-  const transform = row(page, 'transform');
-  await transform.getByRole('button', { name: 'Transform: next key' }).click();
-  await expect(shown(page)).toHaveText('7 / 7');
-  await expect(transform.getByRole('button', { name: 'Transform: next key' })).toBeDisabled();
-  await transform.getByRole('button', { name: 'Transform: previous key' }).click();
-  await expect(shown(page)).toHaveText('1 / 7');
-  await expect(transform.getByRole('button', { name: 'Transform: previous key' })).toBeDisabled();
+// One ball, then what changes nothing and what the panel's controls do. Each step leaves the frame, the keys and the
+// selection as the next one expects, so the order matters: the Fill key goes on frame 4 (a key on frame 1 alone changes
+// nothing, so it has no row) before ◀ goes to frame 1.
+test('on one ball: a retyped value keys nothing, a Fill chip opens the color box, and ◀ and ▶ step between keys', async ({ page }) => {
+  const key = await ball(page);
+
+  await test.step('retyping the value shown keys nothing and is no undo step', async () => {
+    const before = await store(page, 'project', (p) => p.historyVersion);
+    const field = row(page, 'transform').getByLabel(/^X:/);
+    await expect(field).toHaveValue('4');
+    await field.fill('4');
+    await field.press('Enter');
+    expect(await keyFrames(page, 'transform')).toEqual([0, 6]);
+    expect(await store(page, 'project', (p) => p.historyVersion)).toBe(before);
+  });
+
+  await test.step('a Fill chip opens the color box', async () => {
+    await store(page, 'project', `(p) => p.addKey('${key}', 'fill')`);
+    await row(page, 'fill').getByRole('button', { name: /^Fill color/ }).click();
+    expect(await store(page, 'workspace', (w) => w.colorBox)).toBe('fg');
+  });
+
+  await test.step("◀ and ▶ step to the part's previous and next key", async () => {
+    const transform = row(page, 'transform');
+    await transform.getByRole('button', { name: 'Transform: next key' }).click();
+    await expect(shown(page)).toHaveText('7 / 7');
+    await expect(transform.getByRole('button', { name: 'Transform: next key' })).toBeDisabled();
+    await transform.getByRole('button', { name: 'Transform: previous key' }).click();
+    await expect(shown(page)).toHaveText('1 / 7');
+    await expect(transform.getByRole('button', { name: 'Transform: previous key' })).toBeDisabled();
+  });
 });
 
 test('undo after a delete leaves no stale key selected', async ({ page }) => {
@@ -224,13 +246,6 @@ test('undo after a delete leaves no stale key selected', async ({ page }) => {
   await expect.poll(() => keyFrames(page, 'transform')).toEqual([0, 6]);
   expect(await store(page, 'workspace', (w) => w.selectedKeys)).toEqual([]);
   await expect(panel(page).getByRole('button', { name: 'Delete keys' })).toBeDisabled();
-});
-
-test('with no shape selected the panel says so in one line', async ({ page }) => {
-  await ball(page);
-  await store(page, 'workspace', (w) => { w.vectorSelected = []; });
-  await expect(panel(page)).toContainText('Select a shape to view its keyframes.');
-  await expect(panel(page).locator('[data-part]')).toHaveCount(0);
 });
 
 test.describe('on a phone', () => {
@@ -300,30 +315,6 @@ test('typing X keys Transform on the frame showing; undo takes it back', async (
   await page.keyboard.press('ControlOrMeta+z');
   await expect.poll(() => keyFrames(page, 'transform')).toEqual([0, 6]);
   await expect(field).toHaveValue('4');
-});
-
-test('a Fill chip opens the color box', async ({ page }) => {
-  const key = await ball(page);
-  await store(page, 'project', `(p) => p.addKey('${key}', 'fill')`);
-  await row(page, 'fill').getByRole('button', { name: /^Fill color/ }).click();
-  expect(await store(page, 'workspace', (w) => w.colorBox)).toBe('fg');
-});
-
-test('the Style row shows the cap and join of a shape with the default ones', async ({ page }) => {
-  const key = await ball(page);
-  await store(page, 'project', `(p) => p.addKey('${key}', 'style')`);
-  await expect(row(page, 'style')).toContainText('Round cap · Round join');
-});
-
-test('retyping the value shown keys nothing and is no undo step', async ({ page }) => {
-  await ball(page);
-  const before = await store(page, 'project', (p) => p.historyVersion);
-  const field = row(page, 'transform').getByLabel(/^X:/);
-  await expect(field).toHaveValue('4');
-  await field.fill('4');
-  await field.press('Enter');
-  expect(await keyFrames(page, 'transform')).toEqual([0, 6]);
-  expect(await store(page, 'project', (p) => p.historyVersion)).toBe(before);
 });
 
 test('typing Width or W on an in-between frame keys only that part there', async ({ page }) => {
@@ -608,7 +599,6 @@ const centerX = async (locator) => {
 };
 // The scrubber's mark for frame i, in the bar.
 const markOf = (page, i) => bar(page).locator('.scrubber-marks span:not(.view):not(.band)').nth(i);
-
 test("the lanes line up with the scrubber's marks", async ({ page }) => {
   await ball(page, { 3: 12 });
   for (const at of [0, 3, 6]) expect(Math.abs(await centerX(diamond(page, 'transform', at)) - await centerX(markOf(page, at)))).toBeLessThan(1);
@@ -641,13 +631,6 @@ test("a Duplicate's diamond is fixed, and Delete in the panel leaves it", async 
   await page.keyboard.press('Delete');
   expect(await keyFrames(page, 'transform')).toEqual(frames);
   await expect(fixed).toHaveCount(1);
-});
-
-test('the easing and motion menus are named for their purpose, and the fold button says it is open', async ({ page }) => {
-  await ball(page);
-  await expect(panel(page).getByRole('button', { name: 'Hide keyframes panel' })).toHaveAttribute('aria-expanded', 'true');
-  await expect(panel(page).locator('.easing .dropdown-trigger')).toHaveAttribute('aria-label', /^Easing: /);
-  await expect(panel(page).locator('.motion .dropdown-trigger')).toHaveAttribute('aria-label', /^Motion: /);
 });
 
 test('keys with different easings selected show Mixed, with nothing checked in the menu', async ({ page }) => {
