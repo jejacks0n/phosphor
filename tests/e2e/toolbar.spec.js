@@ -1,7 +1,6 @@
 // The toolbar's slots: drawing, selecting, moving around, then the cell tools (ANSI view only). A slot is a tool or a
 // group of them (tools/groups.js).
 import { test, expect, openApp, store, tab, settled } from './support.js';
-import { fakeRoom, goLive } from './social-support.js';
 
 const row = (page) => page.locator('.tool-group > *').evaluateAll((els) => els.map((el) => el.dataset.slot ?? '|'));
 const tool = (page) => store(page, 'workspace', (w) => w.activeTool);
@@ -59,9 +58,8 @@ test('the toolbar folds by its own width, so the side panel open folds it sooner
   await page.setViewportSize({ width: 1358, height: 900 });
   await expect(overlay()).toBeVisible();
 
-  await goLive(page, fakeRoom());   // hosting: the side panel opens on the chat, 280px from the editor
-  await expect(page.locator('aside.chat')).toBeVisible();
-  await tab(page, 'PIXEL').click();
+  await page.getByRole('button', { name: 'Expand panel' }).click();   // the side panel, 280px beside the editor
+  await expect(page.locator('.side-panel')).toBeVisible();
   await expect(folded()).toBeVisible();
   await expect(overlay()).toHaveCount(0);
   await expect(actions()).toBeHidden();   // still room for these
