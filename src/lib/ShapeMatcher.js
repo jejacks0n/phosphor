@@ -51,13 +51,13 @@ vec3 toLinear(vec3 v) { return vec3(toLinear(v.r), toLinear(v.g), toLinear(v.b))
 float toSrgb(float l) { return 255.0 * (l <= 0.0031308 ? l * 12.92 : 1.055 * pow(l, 1.0 / 2.4) - 0.055); }
 vec3 toSrgb(vec3 l) { return vec3(toSrgb(l.r), toSrgb(l.g), toSrgb(l.b)); }
 
-// bg mixed with fg by ink, lb and lf their linear light.
+// bg mixed with fg by ink, lb and lf their linear light. A channel the same in both is itself (mixChannel's).
 vec3 mixed(vec3 bg, vec3 fg, vec3 lb, vec3 lf, float ink) {
   if (ink <= 0.0) return bg;
   if (ink >= 1.0) return fg;
   vec3 plain = bg + (fg - bg) * ink;
   if (uLight == 0.0) return plain;
-  return plain + (toSrgb(lb * (1.0 - ink) + lf * ink) - plain) * uLight;
+  return mix(plain + (toSrgb(lb * (1.0 - ink) + lf * ink) - plain) * uLight, bg, equal(bg, fg));
 }
 
 vec3 paletteColor(int i) { return vec3(texelFetch(ph_palette, ivec2(i, 0), 0).rgb); }

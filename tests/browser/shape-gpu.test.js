@@ -28,6 +28,7 @@ async function bothWays(image, settings) {
   project.renderer.reset();
   project.render();
   await settle(project);
+  spy.mockRestore(); // a spy left up is the one the next call gets, still answering null: both of its renders the JavaScript's
   return { gpu, js: key(project.cells), used, cells: project.cells };
 }
 
@@ -44,6 +45,19 @@ for (const [renderStyle, quantize] of [['ansi', 'cga'], ['ansi', 'none'], ['colo
         expect(agreement(gpu, js), `${image} ${dithering.dither}`).toBeGreaterThanOrEqual(0.99);
         if (quantize !== 'none') for (const cell of cells) expect(typeof cell.fg.c).toBe('number'); // palette entries
       }
+    }
+  });
+}
+
+// Characters with ink in between (lines, letters), at each Pattern light and with Solids at 0, where nothing but the
+// error decides between a character and the solid. A photo's cells are noisy and many snap both colors to one.
+const BETWEEN = ' ─│┼═║┌┘.:\'"-=+*#/\\|()<>^~AaeoMW0@%&▀▄█';
+for (const quantize of ['cga', 'vga', 'none']) {
+  test(`the shader picks what the JavaScript picks for characters with ink in between (By shape, ${quantize})`, async () => {
+    for (const patternLight of [0, 50, 100]) {
+      const { gpu, js, used } = await bothWays('photo.jpg', { renderStyle: 'ansi', quantize, charChoice: 'shape', chars: BETWEEN, solids: 0, patternLight, dither: 0 });
+      expect(used, `light ${patternLight}`).toBeGreaterThan(0);
+      expect(agreement(gpu, js), `light ${patternLight}`).toBeGreaterThanOrEqual(0.99);
     }
   });
 }

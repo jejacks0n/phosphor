@@ -33,9 +33,11 @@ const LINEAR = Float64Array.from({ length: 256 }, (_, v) => toLinear(v));
 const linear = (v) => ((v | 0) === v && v >= 0 && v <= 255 ? LINEAR[v] : toLinear(v));
 
 // One channel of a half: bg mixed with fg by ink (0..1). Pattern light (0..1) goes from a plain
-// average of the two (0) to the average in linear light (1), how a screen's eye blends them.
+// average of the two (0) to the average in linear light (1), how a screen's eye blends them. One
+// value mixed with itself is itself, not what rounding makes of it there and back: a glyph in one
+// color shows what the solid shows, to the last bit, so the solid's tie holds.
 export function mixChannel(bg, fg, ink, light) {
-  if (ink <= 0) return bg;
+  if (ink <= 0 || bg === fg) return bg;
   if (ink >= 1) return fg;
   const plain = bg + (fg - bg) * ink;
   if (!light) return plain;
