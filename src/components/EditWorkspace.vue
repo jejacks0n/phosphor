@@ -353,6 +353,7 @@ async function addSvg(file) {
       <AnimationBar v-if="project.image && project.animate && workspace.editMode"/>
     </template>
     <PluginOffer v-if="workspace.pluginOffer" :opener="opener"/>
+    <div v-if="workspace.softKeyboard" class="under-keyboard" aria-hidden="true"></div>
   </section>
 </template>
 
@@ -376,6 +377,19 @@ section.edit-workspace.editing.image {
   linear-gradient(-45deg, var(--surface-dark) 25%, transparent 25%),
   linear-gradient(45deg, transparent 75%, var(--surface-dark) 75%),
   linear-gradient(-45deg, transparent 75%, var(--surface-dark) 75%);
+}
+
+/* Below what a touch screen's keyboard leaves showing, the workspace's plain ground: a keyboard you can see through
+   (iOS's), or its gap as it slides in, would show the settings drawer under the workspace. Fixed, so the workspace's
+   clip doesn't hide it. */
+div.under-keyboard {
+  position: fixed;
+  top: calc(var(--seen-top, 0px) + var(--seen-height, 100dvh));
+  left: 0;
+  right: 0;
+  height: 100lvh;
+  background: var(--surface-1);
+  pointer-events: none;
 }
 
 div.layer-anchor {
