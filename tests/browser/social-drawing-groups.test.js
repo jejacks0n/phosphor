@@ -3,7 +3,7 @@
 // by a real Host and real Watches.
 import { test, expect, afterEach } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
-import { createTestApp, loadImage, settle, PATIENT } from '../support/app.js';
+import { createTestApp, loadImage, settle, PATIENT, wait } from '../support/app.js';
 import { Host } from '@/social/hosting';
 import { Watch } from '@/social/watching';
 import { toBase64url } from '@/social/base64url';
@@ -19,8 +19,6 @@ import { toastMessage } from '@/composables/useToast';
 import vnode from '@/tools/vnode.js';
 
 const config = { iceServers: [] };
-const later = () => new Promise((resolve) => setTimeout(resolve, 0));
-const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const LOCKED = (name) => `${name} is currently editing this layer`;
 
 const keys = await crypto.subtle.generateKey('Ed25519', true, ['sign', 'verify']);
@@ -51,7 +49,7 @@ async function hosting() {
     config, passKey, roomId: 'room',
     send: async (msg) => {
       if (msg.type !== 'signal-to') return;
-      await later();
+      await wait();
       room.people.get(msg.to)?.watch.signalFrom('host', msg.data);
     },
     ...drawing.hostCallbacks(),
@@ -72,7 +70,7 @@ async function artist(room, sub) {
   const person = { sub, pinia, project, drawing };
   person.watch = new Watch({
     config, roomId: 'room', passKey,
-    send: async (msg) => { await later(); room.host.signalFrom(sub, msg.data); },
+    send: async (msg) => { await wait(); room.host.signalFrom(sub, msg.data); },
     onRoom: () => {}, onArt: () => {}, onView: () => {},
     onState: (state) => drawing.connection(state),
     ...drawing.watchCallbacks(),

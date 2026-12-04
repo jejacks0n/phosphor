@@ -5,7 +5,7 @@ import { page, userEvent } from 'vitest/browser';
 import { createApp, h, nextTick } from 'vue';
 import { i18n } from '@/i18n';
 import CharPaletteLayer from '@/components/CharPaletteLayer.vue';
-import { createTestApp } from '../support/app.js';
+import { createTestApp, frame } from '../support/app.js';
 import { usePaletteStore } from '@/store/PaletteStore.js';
 import { fontId, CP437_BLOCKS } from '@/lib/BitmapFont.js';
 import { readPaletteFile, writePaletteFile } from '@/lib/PaletteFile.js';
@@ -48,7 +48,6 @@ const tieButton = () => host.querySelector('.head .tie > button');
 const yoursMenu = () => group('Yours').querySelector('.dropdown-content');
 // Two frames with no scroll anywhere. The layer takes the focus as it mounts, which scrolls this test page, and a
 // scroll of what holds a menu closes it, so a menu opens once that's over (in the app the page doesn't scroll).
-const frame = () => new Promise((done) => requestAnimationFrame(done));
 async function scrollsDone() {
   let moved = true;
   const on = () => { moved = true; };

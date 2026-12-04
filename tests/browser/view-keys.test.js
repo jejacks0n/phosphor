@@ -5,7 +5,7 @@ import { test, expect, afterEach, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { createApp, h, nextTick } from 'vue';
 import { i18n } from '@/i18n';
-import { createTestApp, settle, PATIENT } from '../support/app.js';
+import { createTestApp, settle, PATIENT, frames } from '../support/app.js';
 import { useKeyboardShortcuts } from '@/composables/useKeyboardShortcuts';
 import InputEditor from '@/components/InputEditor.vue';
 import AnsiEditor from '@/components/AnsiEditor.vue';
@@ -19,10 +19,6 @@ afterEach(() => {
   app = host = null;
 });
 
-const frames = (n = 3) => new Promise((resolve) => {
-  const step = () => (--n ? requestAnimationFrame(step) : resolve());
-  requestAnimationFrame(step);
-});
 
 // A 600 × 400 view of a 120 × 200 drawing, with the app's keys.
 async function mount(tab) {
@@ -40,7 +36,7 @@ async function mount(tab) {
   app.mount(host);
   await nextTick();
   await settle(project);
-  await frames();
+  await frames(3);
   const view = host.querySelector('article');
   const display = view.querySelector('.canvas-container').firstElementChild; // the sizer
   // The point of the drawing (a fraction of it across and down) at the middle of the view.
@@ -60,21 +56,21 @@ const press = (key, extra = {}) => {
 test('ANSI: Cmd+= doubles the zoom and Cmd+- halves it, about the middle of the view; Cmd+0 goes back to 100%', async () => {
   const { workspace, view, middle } = await mount('output');
   view.scrollTop += 300; // off the top, so the middle can stay put
-  await frames();
+  await frames(3);
   const was = middle();
 
   expect(press('=').defaultPrevented).toBe(true); // not the browser's page zoom
-  await frames();
+  await frames(3);
   expect(workspace.ansiZoom).toBe(2);
   expect(middle().x).toBeCloseTo(was.x, 2);
   expect(middle().y).toBeCloseTo(was.y, 2);
 
   press('-');
   press('-', { metaKey: false, ctrlKey: true });
-  await frames();
+  await frames(3);
   expect(workspace.ansiZoom).toBe(0.5);
   press('0');
-  await frames();
+  await frames(3);
   expect(workspace.ansiZoom).toBe(1);
   expect(middle().y).toBeCloseTo(was.y, 2);
 });
@@ -82,10 +78,10 @@ test('ANSI: Cmd+= doubles the zoom and Cmd+- halves it, about the middle of the 
 test('PIXEL: the keys zoom it too, and Cmd+0 goes back to the zoom it opens at', async () => {
   const { workspace } = await mount('input');
   press('+');
-  await frames();
+  await frames(3);
   expect(workspace.editZoom).toBe(PIXEL_ZOOM_START * 2);
   press('0');
-  await frames();
+  await frames(3);
   expect(workspace.editZoom).toBe(PIXEL_ZOOM_START);
 });
 
@@ -154,7 +150,7 @@ test('in Edit Mode, with Tab gone on to a button, Space and Enter still type and
   const { project, workspace } = await mount('output');
   workspace.outputActiveTool = 'text';
   workspace.textCursor = { col: 2, row: 2 };
-  await frames();
+  await frames(3);
   const typing = host.querySelector('textarea[data-text-input]');
   typing.focus();
   await userEvent.keyboard('{Tab}'); // to the status bar's typing mode button

@@ -4,6 +4,7 @@
 // RTCPeerConnection instead.
 import { test, expect, afterEach, vi } from 'vitest';
 import { openPeer } from '@/social/peer';
+import { wait } from '../support/app.js';
 
 const open = [];
 afterEach(() => {
@@ -11,8 +12,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const later = () => new Promise((resolve) => setTimeout(resolve, 0));
-const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const config = { iceServers: [] };
 
 // A host and a watcher wired together; the log has each one's open channel and closings.
@@ -23,13 +22,13 @@ function pair({ deliverAnswer = true, connectWithinMs } = {}) {
   const opened = { host: channel('host'), watcher: channel('watcher') };
   host = openPeer({
     initiator: true, config, connectWithinMs,
-    sendSignal: async (data) => { await later(); watcher.signal(data); },
+    sendSignal: async (data) => { await wait(); watcher.signal(data); },
     onOpen: (c) => log.host.open(c),
     onClose: (info) => log.host.closed.push(info),
   });
   watcher = openPeer({
     initiator: false, config, connectWithinMs,
-    sendSignal: async (data) => { await later(); if (deliverAnswer) host.signal(data); },
+    sendSignal: async (data) => { await wait(); if (deliverAnswer) host.signal(data); },
     onOpen: (c) => log.watcher.open(c),
     onClose: (info) => log.watcher.closed.push(info),
   });

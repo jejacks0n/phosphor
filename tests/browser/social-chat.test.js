@@ -9,12 +9,10 @@ import { openPeer } from '@/social/peer';
 import { newId, signedText } from '@/social/chat';
 import { sign } from '@/social/keys';
 import { toBase64url } from '@/social/base64url';
-import { PATIENT } from '../support/app.js';
+import { PATIENT, wait } from '../support/app.js';
 
 const config = { iceServers: [] };
 const ROOM = 'abcdefgh23';
-const later = () => new Promise((resolve) => setTimeout(resolve, 0));
-const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const toClose = [];
 afterEach(() => {
@@ -52,7 +50,7 @@ async function room(people) {
     config, passKey, roomId: ROOM,
     send: async (msg) => {
       if (msg.type !== 'signal-to') return r.toHost.push(msg);
-      await later();
+      await wait();
       r.log[msg.to]?.watch.signalFrom('host', msg.data);
     },
     onWatchers: (list) => r.watchers.push(list),
@@ -71,7 +69,7 @@ function watcher(r, peer) {
   const log = { chat: [], states: [] };
   log.watch = new Watch({
     config, passKey, roomId: ROOM,
-    send: async (msg) => { await later(); r.host.signalFrom(peer, msg.data); },
+    send: async (msg) => { await wait(); r.host.signalFrom(peer, msg.data); },
     onRoom() {}, onArt() {}, onView() {},
     onState: (state) => log.states.push(state),
     onChat: (event) => log.chat.push(event),
@@ -359,13 +357,13 @@ async function hostileHost() {
   let host;
   const watch = new Watch({
     config, passKey, roomId: ROOM,
-    send: async (msg) => { await later(); host.signal(msg.data); },
+    send: async (msg) => { await wait(); host.signal(msg.data); },
     onRoom() {}, onArt() {}, onView() {}, onState() {},
     onChat: (event) => log.chat.push(event),
   });
   toClose.push(watch);
   const ready = new Promise((resolve) => {
-    host = openPeer({ initiator: true, config, sendSignal: async (data) => { await later(); watch.signalFrom('host', data); }, onOpen: resolve, onClose() {} });
+    host = openPeer({ initiator: true, config, sendSignal: async (data) => { await wait(); watch.signalFrom('host', data); }, onOpen: resolve, onClose() {} });
   });
   toClose.push(host);
   const channel = await ready;

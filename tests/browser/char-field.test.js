@@ -2,7 +2,7 @@
 import { test, expect, afterEach, beforeAll, afterAll } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { createApp } from 'vue';
-import { createTestApp, settle } from '../support/app.js';
+import { createTestApp, settle, frames } from '../support/app.js';
 import { cp437Font, font8 } from '../support/blockFonts.js';
 import { i18n } from '@/i18n';
 import EditToolbar from '@/components/EditToolbar.vue';
@@ -15,8 +15,6 @@ beforeAll(() => page.viewport(1280, 720));
 afterAll(() => page.viewport(414, 896));
 afterEach(() => { mounted?.unmount(); shortcuts?.unmount(); host?.remove(); mounted = host = shortcuts = null; });
 
-const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
-const frames = async () => { await frame(); await frame(); };
 
 async function toolOn(tool, settings, font = null) {
   const app = await createTestApp();
@@ -31,18 +29,18 @@ async function toolOn(tool, settings, font = null) {
   document.body.append(host);
   mounted = createApp(EditToolbar).use(app.pinia).use(i18n);
   mounted.mount(host);
-  await frames();
+  await frames(2);
   return app;
 }
 const field = () => host.querySelector('.char-input');
 const setField = async (value) => {
   field().value = value;
   field().dispatchEvent(new Event('input', { bubbles: true }));
-  await frames();
+  await frames(2);
 };
 const openPicker = async () => {
   host.querySelector('.char-field .dropdown-trigger').click();
-  await frames();
+  await frames(2);
 };
 
 test('the Shapes tool offers Character from the start, and with it shows the character field', async () => {
@@ -50,10 +48,10 @@ test('the Shapes tool offers Character from the start, and with it shows the cha
   expect(workspace.activeChar).toBe('█');
   expect(field()).toBeNull();
   host.querySelector('.option-menu button').click();
-  await frames();
+  await frames(2);
   expect([...document.querySelectorAll('.dropdown-content button.choice')].map((b) => b.textContent)).toContain('██Character');
   workspace.shapeDrawWith = 'char';
-  await frames();
+  await frames(2);
   expect(field().value).toBe('█');
 });
 
@@ -61,10 +59,10 @@ test('the Bucket shows the character field with Cells and Set → Char lit, and 
   const { workspace } = await toolOn('bucket', { bucketFillWith: 'normal', bucketSet: { fg: true, bg: true, char: true } });
   expect(field()).toBeNull();
   workspace.bucketFillWith = 'cells';
-  await frames();
+  await frames(2);
   expect(field()).not.toBeNull();
   workspace.bucketSet = { fg: true, bg: true, char: false };
-  await frames();
+  await frames(2);
   expect(field()).toBeNull();
 });
 
@@ -100,7 +98,7 @@ test('the picker holds the palette\'s glyphs and every slot of the font; a click
   const slots = [...document.querySelectorAll('.dropdown-content .char-slots button')];
   expect(slots.map((b) => b.dataset.char)).toEqual(slotChars(font8));
   slots[1].click();
-  await frames();
+  await frames(2);
   expect(workspace.activeChar).toBe(slotChars(font8)[1]);
   expect(document.querySelector('.dropdown-content')).toBeNull();
   expect([...usePaletteStore(pinia).active.glyphs]).toEqual(palette);
@@ -108,7 +106,7 @@ test('the picker holds the palette\'s glyphs and every slot of the font; a click
   const quick = [...document.querySelectorAll('.dropdown-content .char-palette button')];
   expect(quick.map((b) => b.dataset.char)).toEqual(palette.filter(Boolean));
   quick[0].click();
-  await frames();
+  await frames(2);
   expect(workspace.activeChar).toBe(fitFont(quick[0].dataset.char, font8));
 });
 
@@ -116,13 +114,13 @@ test('slot 0 is the font\'s own glyph in a bitmap font; with no drawing font it\
   const { workspace } = await toolOn('shapes', { shapeDrawWith: 'char' }, font8);
   await openPicker();
   document.querySelector('.dropdown-content .char-slots button').click();
-  await frames();
+  await frames(2);
   expect(workspace.activeChar).toBe(slotChars(font8)[0]);
   mounted.unmount(); host.remove();
   const plain = await toolOn('shapes', { shapeDrawWith: 'char' });
   expect(plain.project.drawingFont).toBeNull();
   await openPicker();
   document.querySelector('.dropdown-content .char-slots button').click();
-  await frames();
+  await frames(2);
   expect(plain.workspace.activeChar).toBe(' ');
 });

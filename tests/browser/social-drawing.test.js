@@ -5,7 +5,7 @@ import { test, expect, afterEach, vi } from 'vitest';
 import { createPinia, getActivePinia, setActivePinia } from 'pinia';
 import { createApp, h, nextTick, watch } from 'vue';
 import { i18n } from '@/i18n';
-import { createTestApp, loadImage, settle, cellsKey, PATIENT } from '../support/app.js';
+import { createTestApp, loadImage, settle, cellsKey, PATIENT, wait } from '../support/app.js';
 import { Host } from '@/social/hosting';
 import { Watch } from '@/social/watching';
 import { toBase64url } from '@/social/base64url';
@@ -31,8 +31,6 @@ import { getTool } from '@/tools';
 import { mirrorAxes, withMirror } from '@/lib/mirror';
 
 const config = { iceServers: [] };
-const later = () => new Promise((resolve) => setTimeout(resolve, 0));
-const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const RED = 0xff0000ff, BLUE = 0x0000ffff;
 
 const keys = await crypto.subtle.generateKey('Ed25519', true, ['sign', 'verify']);
@@ -70,7 +68,7 @@ async function hosting({ cols = 40, rows = 40, name = null, before = () => {}, w
     config, passKey, roomId: 'room',
     send: async (msg) => {
       if (msg.type !== 'signal-to') return;
-      await later();
+      await wait();
       room.people.get(msg.to)?.watch.signalFrom('host', msg.data);
     },
     ...drawing.hostCallbacks(),
@@ -92,7 +90,7 @@ async function join(room, sub, { guest = false } = {}) {
   let liveChannel = null;
   person.watch = new Watch({
     config, roomId: 'room', passKey,
-    send: async (msg) => { await later(); room.host.signalFrom(sub, msg.data); },
+    send: async (msg) => { await wait(); room.host.signalFrom(sub, msg.data); },
     onRoom: () => {}, onArt: () => {}, onView: () => {},
     onState: (state) => { // 'live' with the channel's own state then, and the channel kept to compare with at the end
       if (state === 'live') liveChannel = person.watch.channel;
@@ -222,7 +220,7 @@ test('host and artist end with equal edit layers after crossing strokes', async 
     dab(ann.project, 2 * i, 20, '#0000ff');
     room.project.editCell(i, 5, { char: 'H' });
     ann.project.editCell(i + 6, 5, { char: 'A' });
-    await later();
+    await wait();
   }
   room.project.commitEdit();
   ann.project.commitEdit();
@@ -304,7 +302,7 @@ test('two artists paint and type on two layers at once, and every page matches',
     setActivePinia(bo.pinia);
     bo.project.typeAt(2 * i, 2, 'B', { fg: '#00ff00' });
     dab(bo.project, 2 * i, 30, '#0000ff'); // paint on a layer the host has none on yet
-    await later();
+    await wait();
   }
   ann.project.commitEdit();
   bo.project.commitEdit();
@@ -2631,7 +2629,7 @@ async function newHostIs(room, chosen, { planned, former = null } = {}) {
     config, passKey, roomId: 'room',
     send: async (msg) => {
       if (msg.type !== 'signal-to') return;
-      await later();
+      await wait();
       next.people.get(msg.to)?.watch.signalFrom('host', msg.data);
     },
     ...chosen.drawing.hostCallbacks(),
@@ -2647,7 +2645,7 @@ async function newHostIs(room, chosen, { planned, former = null } = {}) {
     person.watch.close();
     person.drawing.connection('lost');
     person.drawing.hostChanged({ planned });
-    person.watch.send = async (msg) => { await later(); next.host.signalFrom(person.sub, msg.data); };
+    person.watch.send = async (msg) => { await wait(); next.host.signalFrom(person.sub, msg.data); };
   }
   if (former) {   // the old host, in the room again as an artist on a new Watch of its own
     room.host.close();
@@ -2656,7 +2654,7 @@ async function newHostIs(room, chosen, { planned, former = null } = {}) {
     const person = { sub: former, project, drawing };
     person.watch = new Watch({
       config, roomId: 'room', passKey,
-      send: async (msg) => { await later(); next.host.signalFrom(former, msg.data); },
+      send: async (msg) => { await wait(); next.host.signalFrom(former, msg.data); },
       onRoom: () => {}, onArt: () => {}, onView: () => {},
       onState: (state) => drawing.connection(state),
       ...drawing.watchCallbacks(),
@@ -2899,7 +2897,7 @@ test('a handover the new host never acknowledges leaves the old host hosting', a
   room.host.handOverWithinMs = 200;
   ann.watch.onHandOver = () => {};   // never answers
   const asked = room.drawing.makeHost('ann');
-  await later();
+  await wait();
   expect(room.drawing.paused).toBe(true);
   ann.project.editCell(1, 1, { char: 'A' });   // waits while the host isn't numbering
   ann.project.commitEdit();
@@ -2938,7 +2936,7 @@ test('an artist\'s layer-op held through a hand-over that fails is done once the
   room.host.handOverWithinMs = 200;
   ann.watch.onHandOver = () => {};   // never answers
   const asked = room.drawing.makeHost('ann');
-  await later();
+  await wait();
   expect(room.drawing.paused).toBe(true);
   setActivePinia(ann.pinia);
   ann.project.renameLayer('edit', 'Ink');   // held while the host isn't numbering
@@ -3161,7 +3159,7 @@ test('a host reloaded with a delete of a layer with something on it in the kept 
     config, passKey, roomId: 'room',
     send: async (msg) => {
       if (msg.type !== 'signal-to') return;
-      await later();
+      await wait();
       ann.watch.signalFrom('host', msg.data);
     },
     ...room.drawing.hostCallbacks(),
@@ -3169,7 +3167,7 @@ test('a host reloaded with a delete of a layer with something on it in the kept 
   room.drawing.hosted(again, { me: () => 'host' });
   again.setRoom({ name: 'Night shift', welcome: '' });
   toStop.push(() => again.close());
-  ann.watch.send = async (msg) => { await later(); again.signalFrom('ann', msg.data); };
+  ann.watch.send = async (msg) => { await wait(); again.signalFrom('ann', msg.data); };
   room.drawing.resumeHosting({ artists: ['ann'], invited: [] }, row);
   room.drawing.hostingAgain();
   expect(room.project.layerById(layer)).toBeUndefined();
@@ -3220,7 +3218,7 @@ test('a host reloads a four-layer room: the stack and ids come back, artists\' s
     config, passKey, roomId: 'room',
     send: async (msg) => {
       if (msg.type !== 'signal-to') return;
-      await later();
+      await wait();
       ann.watch.signalFrom('host', msg.data);
     },
     ...drawing.hostCallbacks(),
@@ -3228,7 +3226,7 @@ test('a host reloads a four-layer room: the stack and ids come back, artists\' s
   drawing.hosted(again, { me: () => 'host' });
   again.setRoom({ name: 'Night shift', welcome: '' });
   toStop.push(() => { drawing.close(); again.close(); });
-  ann.watch.send = async (msg) => { await later(); again.signalFrom('ann', msg.data); };
+  ann.watch.send = async (msg) => { await wait(); again.signalFrom('ann', msg.data); };
   drawing.resumeHosting({ artists: ['ann'], invited: [] }, row);
   drawing.hostingAgain();
   await again.peer('ann', await passFor('ann'));
@@ -3271,7 +3269,7 @@ test('a host back with no way to know joins the artists\' ahead of it: it catche
     config, passKey, roomId: 'room',
     send: async (msg) => {
       if (msg.type !== 'signal-to') return;
-      await later();
+      await wait();
       ann.watch.signalFrom('host', msg.data);
     },
     ...room.drawing.hostCallbacks(),
@@ -3279,7 +3277,7 @@ test('a host back with no way to know joins the artists\' ahead of it: it catche
   room.drawing.hosted(again, { me: () => 'host' });
   again.setRoom({ name: 'Night shift', welcome: '' });
   toStop.push(() => again.close());
-  ann.watch.send = async (msg) => { await later(); again.signalFrom('ann', msg.data); };
+  ann.watch.send = async (msg) => { await wait(); again.signalFrom('ann', msg.data); };
   room.drawing.resumeHosting({ artists: ['ann'], invited: [] }, row);
   room.drawing.hostingAgain();
   expect(room.drawing.paused).toBe(true);
@@ -3329,7 +3327,7 @@ test('a host catching up by an artist\'s tail with a delete of a layer with some
     config, passKey, roomId: 'room',
     send: async (msg) => {
       if (msg.type !== 'signal-to') return;
-      await later();
+      await wait();
       ann.watch.signalFrom('host', msg.data);
     },
     ...room.drawing.hostCallbacks(),
@@ -3337,7 +3335,7 @@ test('a host catching up by an artist\'s tail with a delete of a layer with some
   room.drawing.hosted(again, { me: () => 'host' });
   again.setRoom({ name: 'Night shift', welcome: '' });
   toStop.push(() => again.close());
-  ann.watch.send = async (msg) => { await later(); again.signalFrom('ann', msg.data); };
+  ann.watch.send = async (msg) => { await wait(); again.signalFrom('ann', msg.data); };
   const caughtUp = vi.spyOn(room.project, 'takeCatchUp');
   room.drawing.resumeHosting({ artists: ['ann'], invited: [] }, row);
   room.drawing.hostingAgain();
@@ -3386,7 +3384,7 @@ test('a host catching up by an artist\'s tail that deletes a layer and adds one 
     config, passKey, roomId: 'room',
     send: async (msg) => {
       if (msg.type !== 'signal-to') return;
-      await later();
+      await wait();
       ann.watch.signalFrom('host', msg.data);
     },
     ...room.drawing.hostCallbacks(),
@@ -3394,7 +3392,7 @@ test('a host catching up by an artist\'s tail that deletes a layer and adds one 
   room.drawing.hosted(again, { me: () => 'host' });
   again.setRoom({ name: 'Night shift', welcome: '' });
   toStop.push(() => again.close());
-  ann.watch.send = async (msg) => { await later(); again.signalFrom('ann', msg.data); };
+  ann.watch.send = async (msg) => { await wait(); again.signalFrom('ann', msg.data); };
   const caughtUp = vi.spyOn(room.project, 'takeCatchUp');
   room.drawing.resumeHosting({ artists: ['ann'], invited: [] }, row);
   room.drawing.hostingAgain();
@@ -3440,7 +3438,7 @@ test('a host catching up by an artist\'s tail takes the stack in it, and a strok
     config, passKey, roomId: 'room',
     send: async (msg) => {
       if (msg.type !== 'signal-to') return;
-      await later();
+      await wait();
       ann.watch.signalFrom('host', msg.data);
     },
     ...room.drawing.hostCallbacks(),
@@ -3448,7 +3446,7 @@ test('a host catching up by an artist\'s tail takes the stack in it, and a strok
   room.drawing.hosted(again, { me: () => 'host' });
   again.setRoom({ name: 'Night shift', welcome: '' });
   toStop.push(() => again.close());
-  ann.watch.send = async (msg) => { await later(); again.signalFrom('ann', msg.data); };
+  ann.watch.send = async (msg) => { await wait(); again.signalFrom('ann', msg.data); };
   room.drawing.resumeHosting({ artists: ['ann'], invited: [] }, row);
   room.drawing.hostingAgain();
   await again.peer('ann', await passFor('ann'));
@@ -3486,7 +3484,7 @@ test('a host whose kept ledger doesn\'t reach takes the artist\'s agreed picture
     config, passKey, roomId: 'room',
     send: async (msg) => {
       if (msg.type !== 'signal-to') return;
-      await later();
+      await wait();
       ann.watch.signalFrom('host', msg.data);
     },
     ...room.drawing.hostCallbacks(),
@@ -3494,7 +3492,7 @@ test('a host whose kept ledger doesn\'t reach takes the artist\'s agreed picture
   room.drawing.hosted(again, { me: () => 'host' });
   again.setRoom({ name: 'Night shift', welcome: '' });
   toStop.push(() => again.close());
-  ann.watch.send = async (msg) => { await later(); again.signalFrom('ann', msg.data); };
+  ann.watch.send = async (msg) => { await wait(); again.signalFrom('ann', msg.data); };
   room.drawing.resumeHosting({ artists: ['ann'], invited: [] }, null);
   room.drawing.hostingAgain();
   await again.peer('ann', await passFor('ann'));
@@ -3580,7 +3578,7 @@ test('a host back from a reload with no ledger tells artists undo starts over', 
     config, passKey, roomId: 'room',
     send: async (msg) => {
       if (msg.type !== 'signal-to') return;
-      await later();
+      await wait();
       ann.watch.signalFrom('host', msg.data);
     },
     ...room.drawing.hostCallbacks(),
@@ -3588,7 +3586,7 @@ test('a host back from a reload with no ledger tells artists undo starts over', 
   room.drawing.hosted(again, { me: () => 'host' });
   again.setRoom({ name: 'Night shift', welcome: '' });
   toStop.push(() => again.close());
-  ann.watch.send = async (msg) => { await later(); again.signalFrom('ann', msg.data); };
+  ann.watch.send = async (msg) => { await wait(); again.signalFrom('ann', msg.data); };
   room.drawing.resumeHosting({ artists: ['ann'], invited: [] }, null);
   room.drawing.hostingAgain();
   await again.peer('ann', await passFor('ann'));
@@ -3876,8 +3874,8 @@ test('settings a catch-up brings aren\'t numbered and sent to those still to be 
   gatheringAgain(room, ['ann']);
   const sent = vi.spyOn(room.project, 'sendSettings');
   room.project.applySettings({ brightness: room.project.brightness + 7 });
-  await later();
-  await later();
+  await wait();
+  await wait();
   expect(sent).not.toHaveBeenCalled();
 });
 
@@ -3893,8 +3891,8 @@ test('a catch-up answer landing after the gather has stopped isn\'t taken', asyn
   await expect.poll(() => answer, PATIENT).not.toBe(null);
   room.drawing.backToWatching('ann');
   answer({ n: room.project._ledger.n + 5, epoch: 'other', kind: 'project', parts: {} });
-  await later();
-  await later();
+  await wait();
+  await wait();
   expect(taken).not.toHaveBeenCalled();
 });
 
@@ -4719,7 +4717,7 @@ test('a project that finishes opening after a new connection began leaves that c
   ann.drawing.connection('connecting');
   release();
   await taking.mock.results[0].value;
-  await later();
+  await wait();
   expect(ann.drawing.paused).toBe(true);   // the new connection's host hasn't said what it numbered
   ann.drawing.connection('live');
   expect(ann.drawing.paused).toBe(true);
@@ -4849,7 +4847,7 @@ test('two people dragging one shape end as two edits to one cell do', async () =
   for (let i = 1; i <= 5; i++) {
     room.project.updateShapes([[key, transformed(start, translation(i, 0))]]);
     ann.project.updateShapes([[key, transformed(start, translation(0, 2 * i))]]);
-    await later();
+    await wait();
   }
   room.project.commitEdit();
   ann.project.commitEdit();
@@ -5281,7 +5279,7 @@ test('a host\'s switch to a font of another height goes to the room as the proje
   const ann = await artist(room, 'ann');
   const projects = vi.spyOn(room.host, 'sendProjectToAll');
   await room.project.setDrawingFont(font8); // nothing drawn: a settings step, the grid's change sends it
-  await later();
+  await wait();
   expect([room.project.cols, room.project.rows]).toEqual([40, 80]);
   expect(projects).toHaveBeenCalledOnce();
   await expect.poll(() => ann.project.rows, PATIENT).toBe(80);
@@ -5289,7 +5287,7 @@ test('a host\'s switch to a font of another height goes to the room as the proje
   await settle(room.project);
   projects.mockClear();
   await room.project.setDrawingFont(font11); // something drawn: the whole-layer step sends it
-  await later();
+  await wait();
   expect([room.project.cols, room.project.rows]).toEqual([40, 59]);
   expect(projects).toHaveBeenCalledOnce();
   await expect.poll(() => ann.project.rows, PATIENT).toBe(59);

@@ -9,11 +9,9 @@ import { newId } from '@/social/chat';
 import { packSnapshot, packValue, CHUNK_BYTES, MOST_SNAPSHOT_BYTES, MOST_SNAPSHOT_CHUNKS } from '@/social/wire';
 import { toBase64url } from '@/social/base64url';
 import { hex2rgb } from '@/lib/ColorUtils';
-import { PATIENT } from '../support/app.js';
+import { PATIENT, wait } from '../support/app.js';
 
 const config = { iceServers: [] };
-const later = () => new Promise((resolve) => setTimeout(resolve, 0));
-const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const toClose = [];
 afterEach(() => {
@@ -63,7 +61,7 @@ async function room(peers = ['p1', 'p2'], { lost = [], first = art(), restore, r
       if (msg.type !== 'signal-to') return r.toHost.push(msg);
       if (r.lost.has(msg.to)) return;
       if (msg.data.sdp?.type === 'offer') r.offers[msg.to] = (r.offers[msg.to] ?? 0) + 1;
-      await later();
+      await wait();
       r.log[msg.to]?.watch.signalFrom('host', msg.data);
     },
     onWatchers: (list) => r.watchers.push(list),
@@ -82,7 +80,7 @@ function watcher(r, peer) {
   const log = { rooms: [], arts: [], views: [], states: [] };
   log.watch = new Watch({
     config,
-    send: async (msg) => { await later(); r.host.signalFrom(peer, msg.data); },
+    send: async (msg) => { await wait(); r.host.signalFrom(peer, msg.data); },
     onRoom: (room) => log.rooms.push(room),
     onArt: (a) => log.arts.push(a),
     onView: (view) => log.views.push(view),
@@ -420,7 +418,7 @@ async function hostileHost() {
   let host;
   const watch = new Watch({
     config,
-    send: async (msg) => { await later(); host.signal(msg.data); },
+    send: async (msg) => { await wait(); host.signal(msg.data); },
     onRoom: (room) => log.rooms.push(room),
     onView: (view) => log.views.push(view),
     onArt: (a) => log.arts.push(a),
@@ -428,7 +426,7 @@ async function hostileHost() {
   });
   toClose.push(watch);
   const opened = new Promise((resolve) => {
-    host = openPeer({ initiator: true, config, sendSignal: async (data) => { await later(); watch.signalFrom('host', data); }, onOpen: resolve, onClose() {} });
+    host = openPeer({ initiator: true, config, sendSignal: async (data) => { await wait(); watch.signalFrom('host', data); }, onOpen: resolve, onClose() {} });
   });
   toClose.push(host);
   const channel = await opened;
@@ -914,7 +912,7 @@ test('a refused change counts in took and is answered with a project, one in fli
   makes[1]([new Uint8Array(4)]);
   await expect.poll(() => sends.sent().filter((m) => m.t === 'project-start').length).toBe(2);
   expect(sends.sent().filter((m) => m.t === 'project-start').at(-1).took).toBe(3);
-  await later();
+  await wait();
   expect(makes.length).toBe(2);
 });
 
@@ -995,14 +993,14 @@ test('a project past what a channel buffers goes at the pace it drains, and the 
   r.host.project = () => ({ n: 1, epoch: 'e', chunks: Promise.resolve(chunks) });
   let done = false;
   const going = r.host.sendProject(w).then(() => { done = true; });
-  await later();
+  await wait();
   r.host.sendAll({ t: 'numbered', n: 2 });
   expect(done).toBe(false);
   expect(w.projecting).toBe(true);
   expect(channel.sent.filter((d) => typeof d === 'string' && JSON.parse(d).t === 'numbered')).toEqual([]);
   while (!done) {
     channel.drain();
-    await later();
+    await wait();
   }
   await going;
   expect(close).not.toHaveBeenCalled();
@@ -1025,9 +1023,9 @@ test('art waits for a project\'s chunks if they go back to watching during it, a
   r.host.project = () => ({ n: 1, epoch: 'e', chunks: Promise.resolve(chunks) });
   let done = false;
   r.host.sendProject(w).then(() => { done = true; });
-  await later();
+  await wait();
   r.host.setArtists([]);
-  await later();
+  await wait();
   const chunksThen = channel.sent.length;
   r.host.setArt(changed(art(), [5]));   // cells
   r.host.setArt(art('z'.repeat(COLS * LINES)));   // too much: a snapshot
@@ -1042,7 +1040,7 @@ test('art waits for a project\'s chunks if they go back to watching during it, a
   expect(texts()).not.toContain('snapshot');
   while (!done) {
     channel.drain();
-    await later();
+    await wait();
   }
   await expect.poll(() => texts().includes('snapshot'), PATIENT).toBe(true);
   expect(w.behind).toBe(false);
@@ -1062,11 +1060,11 @@ test('someone put back to watching in the middle of a project is still sent the 
   r.host.project = () => ({ n: 1, epoch: 'e', chunks: Promise.resolve(chunks) });
   let done = false;
   r.host.sendProject(w).then(() => { done = true; });
-  await later();
+  await wait();
   r.host.setArtists([]);
   while (!done) {
     channel.drain();
-    await later();
+    await wait();
   }
   expect(channel.sent.filter((d) => typeof d !== 'string' && d.byteLength === CHUNK_BYTES).length).toBe(200);   // and after them, the art
 });
@@ -1081,7 +1079,7 @@ test('a connection gone while a project waits to drain ends the wait', async () 
   w.drawing = true;
   r.host.project = () => ({ n: 1, epoch: 'e', chunks: Promise.resolve(Array.from({ length: 200 }, () => new Uint8Array(CHUNK_BYTES))) });
   const going = r.host.sendProject(w);
-  await later();
+  await wait();
   r.host.drop('p1');
   await going;
   expect(channel.sent.filter((d) => typeof d !== 'string').length).toBeLessThan(200);
@@ -1206,7 +1204,7 @@ test('past the limit while a project is on its way, what waited goes and one mor
   expect(w.queued).toBe(0);
   channel.bufferedAmount = 9 * MIB;
   channel.drain();
-  await later();
+  await wait();
   expect(releases.length).toBe(1);   // a drain doesn't start one while one is on its way
   releases[0]([new Uint8Array(4)]);
   await expect.poll(() => releases.length).toBe(2);

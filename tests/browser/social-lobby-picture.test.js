@@ -4,7 +4,7 @@
 import { test, expect, afterEach } from 'vitest';
 import { createApp } from 'vue';
 import { i18n } from '@/i18n';
-import { createTestApp, loadImage, PATIENT } from '../support/app.js';
+import { createTestApp, loadImage, PATIENT, frames } from '../support/app.js';
 import { useRoomStore } from '@/store/RoomStore';
 import LobbyPicture from '@/components/social/LobbyPicture.vue';
 import { CP437_BLOCKS } from '@/lib/BitmapFont';
@@ -15,9 +15,6 @@ afterEach(() => {
   host?.remove();
 });
 
-const frames = async (n = 4) => {
-  for (let i = 0; i < n; i++) await new Promise((resolve) => requestAnimationFrame(resolve));
-};
 
 // The picture over 300 lines of art `cols` wide, the room listed and the ANSI view at `row`, in a space
 // `width` px wide.
@@ -34,7 +31,7 @@ async function mount(row, cols = 40, width = 400) {
   app.mount(host);
   const el = host.querySelector('.room-art');
   await expect.poll(() => el.scrollTop, PATIENT).toBeGreaterThan(0);
-  await frames();
+  await frames(4);
   const sizer = el.firstElementChild.getBoundingClientRect();
   const exact = host.querySelector('input[type=checkbox]');
   return { project, room, workspace, el, exact, cell: { width: sizer.width / cols, height: sizer.height / 300 } };
@@ -44,23 +41,23 @@ test('unchecked, the frame follows the view, and scrolling it only looks', async
   const { room, workspace, el, exact } = await mount(200);
   expect(exact.checked).toBe(false);
   el.scrollTop -= 60;   // as a key or the wheel does
-  await frames();
+  await frames(4);
   expect(room.lobbyPin).toBe(null);
   const looked = el.scrollTop;
   workspace.ansiViewOrigin = { col: 0, row: 100 };
   await expect.poll(() => el.scrollTop, PATIENT).toBeLessThan(looked);
-  await frames();
+  await frames(4);
   expect(room.lobbyPin).toBe(null);
 });
 
 test('"Use this exact position" pins the cells the frame shows; scrolling moves the pin, and unchecking follows again', async () => {
   const { room, workspace, el, exact, cell } = await mount(200);
   el.scrollTop = 120 * cell.height;
-  await frames();
+  await frames(4);
   exact.click();
   expect(room.lobbyPin).toEqual({ col: 0, row: 120 });
   workspace.ansiViewOrigin = { col: 0, row: 20 };   // the view moves: the pin doesn't
-  await frames();
+  await frames(4);
   expect(room.lobbyPin).toEqual({ col: 0, row: 120 });
   el.scrollTop += 3 * cell.height;
   await expect.poll(() => room.lobbyPin, PATIENT).toEqual({ col: 0, row: 123 });
@@ -76,7 +73,7 @@ test('wide art: the window is 80 columns, the frame scrolls across, and the pin 
   workspace.ansiViewOrigin = { col: 120, row: 200 };   // the view's middle is column 140
   await expect.poll(() => Math.round(el.scrollLeft / cell.width), PATIENT).toBe(100);
   el.scrollLeft = 30 * cell.width;
-  await frames();
+  await frames(4);
   exact.click();
   expect(room.lobbyPin.col).toBe(30);
 });
@@ -84,12 +81,12 @@ test('wide art: the window is 80 columns, the frame scrolls across, and the pin 
 test('a pin is not rewritten when the art gets wider and the cells smaller under it', async () => {
   const { project, room, el, exact, cell } = await mount(200);
   el.scrollTop = 200 * cell.height;
-  await frames();
+  await frames(4);
   exact.click();
   expect(room.lobbyPin).toEqual({ col: 0, row: 200 });
   await loadImage(project, '/tests/fixtures/images/tall.png', { cols: 80, rows: 600 });   // twice the columns: half the cell
   await expect.poll(() => el.firstElementChild.getBoundingClientRect().height, PATIENT).toBeLessThan(300 * cell.height * 0.6);
-  await frames();
+  await frames(4);
   expect(room.lobbyPin).toEqual({ col: 0, row: 200 });
   const now = el.firstElementChild.getBoundingClientRect().height / 300;
   expect(Math.round(el.scrollTop / now)).toBe(200);
@@ -105,7 +102,7 @@ test('the frame follows the art without leaving a resize observer undelivered', 
     host.style.width = '260px';
     await expect.poll(() => el.firstElementChild.getBoundingClientRect().height, PATIENT).toBeLessThan(300 * cell.height);
     await loadImage(project, '/tests/fixtures/images/tall.png', { cols: 80, rows: 600 });
-    await frames();
+    await frames(4);
     expect(errors).toEqual([]);
   } finally {
     removeEventListener('error', note);
@@ -123,7 +120,7 @@ test('the frame fills the width it\'s given, never past it, and follows when tha
   await mount(200, 40, 600);
   const frame = host.querySelector('.frame');
   const fills = async () => {
-    await frames();
+    await frames(4);
     const { width } = frame.getBoundingClientRect();
     expect(width).toBeLessThanOrEqual(room() + 0.5);
     expect(width).toBeGreaterThan(room() - 40 / devicePixelRatio - 1);

@@ -3,7 +3,7 @@ import { test, expect, afterEach, beforeAll, afterAll } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { createApp, h } from 'vue';
 import { useDisabledReason } from '@/composables/useDisabledReason.js';
-import { createTestApp, settle } from '../support/app.js';
+import { createTestApp, settle, frame } from '../support/app.js';
 import { i18n } from '@/i18n';
 import EditToolbar from '@/components/EditToolbar.vue';
 import { getTool } from '@/tools';
@@ -15,7 +15,6 @@ beforeAll(() => page.viewport(1200, 800));
 afterAll(() => page.viewport(414, 896));
 afterEach(() => { mounted?.unmount(); host?.remove(); mounted = host = null; closeToast(); });
 
-const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
 async function drawing(font = noLowerHalf) {
   const app = await createTestApp();
   await app.project.setBlankCanvas({ withLayer: true, cols: 20, rows: 20 });
