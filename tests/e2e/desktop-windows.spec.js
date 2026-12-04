@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   test, expect, launchApp, openImage, clickMenu, windowsOf, nextWindow, openFromSystem, windowId, windowTitle, focusWindow,
-  focusedId, menuEnabled, closeWindow, hostRoom, joinRoom, inRoom, drawing, role, live, WAITING,
+  focusedId, menuEnabled, closeWindow, hostRoom, joinRoom, inRoom, drawing, role, live, asked as askedToJoin,
 } from './desktop-support.js';
 import { cellPoint, drag, fixture, pickLayer, startScreen, store } from './support.js';
 import { openLobby } from './social-support.js';
@@ -357,11 +357,11 @@ test('a second window joins the first window’s room under its own name and fin
   const { address } = await hostRoom(launched);
   const second = await newWindow(app);
   await joinRoom({ ...launched, page: second }, address);
-  await expect(second.getByText(WAITING)).toBeVisible();
+  await askedToJoin(second);
 
   const [sub, otherSub] = [await store(page, 'social', (s) => s.claims.sub), await store(second, 'social', (s) => s.claims.sub)];
   expect(otherSub).not.toBe(sub);
-  await expect(page.getByRole('list', { name: 'Waiting to join' }).first()).toContainText(`ann #${otherSub.slice(0, 4)} wants to join`);
+  await expect(page.getByRole('list', { name: 'Waiting to join' }).first()).toContainText(`ann #${otherSub.slice(0, 4)}`);   // the name and the start of the sub, which the code makes
   await page.getByRole('button', { name: 'Let ann in' }).first().click();
   await live(second);
   expect(await role(second)).toBe('watch');

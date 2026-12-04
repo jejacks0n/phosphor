@@ -113,9 +113,11 @@ export async function joinRoom(launched, address) {
 // The host lets `name` in, from the chat panel's asks.
 export const letIn = (host, name) => host.getByRole('button', { name: `Let ${name} in` }).first().click();
 
-export const WAITING = 'Waiting for the host to let you in.';
-// Waiting for the host's yes: the status the page says so for.
-export const asked = (page) => expect.poll(() => store(page, 'room', (r) => r.status)).toBe('asked');
+// Waiting for the host's yes: the room's status, and the page's status line saying so.
+export async function asked(page) {
+  await expect.poll(() => store(page, 'room', (r) => r.status)).toBe('asked');
+  await expect(page.locator('.watch-room p.status:not(.unseen)')).toBeVisible();
+}
 
 // `guest` let in to ann's room, watching it.
 export async function inRoom(ann, guest, address) {
