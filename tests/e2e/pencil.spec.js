@@ -30,6 +30,9 @@ async function pencil(page) {
   };
 }
 
+// The grid pixels a stroke painted down a column, through the middle of a row of cells: 2r - 5 to 2r + 6.
+const thickness = (page, col, row) => store(page, 'project', `(p) => Array.from({ length: 12 }, (_, i) => p.paintLayer.pixelAt(${col}, ${row} * 2 + 1 - 6 + i)).filter(Boolean).length`);
+
 async function penStroke(p, from, to, steps = 10) {
   await p.down(from);
   for (let i = 1; i <= steps; i++) await p.move({ x: from.x + ((to.x - from.x) * i) / steps, y: from.y + ((to.y - from.y) * i) / steps });
@@ -103,9 +106,7 @@ test('the Apple Pencil: Select and Edit Mode, a palm, pressure and the lift on t
     await penStroke(p, await cellPoint(page, 4, 17), await cellPoint(page, 30, 17));
     p.press(0.2);
     await penStroke(p, await cellPoint(page, 4, 23), await cellPoint(page, 30, 23));
-    // The grid pixels down the column through each stroke's middle that it painted.
-    const thickness = (row) => store(page, 'project', `(p) => Array.from({ length: 12 }, (_, i) => p.paintLayer.pixelAt(17, ${row} * 2 + 1 - 6 + i)).filter(Boolean).length`);
-    const firm = await thickness(17), light = await thickness(23);
+    const firm = await thickness(page, 17, 17), light = await thickness(page, 17, 23);
     expect(light).toBeGreaterThan(0);
     expect(light).toBeLessThan(firm);
   });
@@ -126,10 +127,9 @@ test('the Apple Pencil: Select and Edit Mode, a palm, pressure and the lift on t
       await p.lifting({ x: to.x + 1, y: to.y }, buttons);
       await p.lifting({ x: to.x + 2, y: to.y }, buttons);
       await p.up({ x: to.x + 2, y: to.y });
-      const thickness = (col) => store(page, 'project', `(p) => Array.from({ length: 12 }, (_, i) => p.paintLayer.pixelAt(${col}, ${r} * 2 + 1 - 6 + i)).filter(Boolean).length`);
-      const middle = await thickness(17);
+      const middle = await thickness(page, 17, r);
       expect(middle).toBeGreaterThan(0);
-      expect(Math.max(await thickness(30), await thickness(31))).toBeLessThanOrEqual(middle); // the end no heavier than the rest
+      expect(Math.max(await thickness(page, 30, r), await thickness(page, 31, r))).toBeLessThanOrEqual(middle); // the end no heavier than the rest
     });
   }
 
@@ -169,7 +169,6 @@ for (const flat of [0.24, 0.5]) {
     await page.mouse.down();
     await page.mouse.move((await cellPoint(page, 30, 24)).x, (await cellPoint(page, 30, 24)).y, { steps: 10 });
     await page.mouse.up();
-    const thickness = (row) => store(page, 'project', `(p) => Array.from({ length: 12 }, (_, i) => p.paintLayer.pixelAt(17, ${row} * 2 + 1 - 6 + i)).filter(Boolean).length`);
-    expect([await thickness(4), await thickness(14)]).toEqual([await thickness(24), await thickness(24)]); // as the mouse's
+    expect([await thickness(page, 17, 4), await thickness(page, 17, 14)]).toEqual([await thickness(page, 17, 24), await thickness(page, 17, 24)]); // as the mouse's
   });
 }
