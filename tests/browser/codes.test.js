@@ -95,7 +95,7 @@ test('a code is set, changed, moved and removed, one undo step each; a bad text 
 });
 
 test('the codes fill up at exactly the limit, as their JSON counts it', async () => {
-  const { project } = await drawing({ cols: 80, rows: 24 });
+  const { project, pinia } = await drawing({ cols: 80, rows: 24 });
   project.setCodeKinds('ctrlA at');
   const codes = {};
   let i = 0;
@@ -106,6 +106,9 @@ test('the codes fill up at exactly the limit, as their JSON counts it', async ()
   expect(project.setCode(col, row, `^A"${name}x`)).toBe('full'); // a character over
   expect(project.setCode(col, row, `^A"${name}`)).toBe(true);
   expect(JSON.stringify(project.codes).length).toBe(MOST_CODES_JSON);
+  // with no format on to keep it, a code that wouldn't fit is full first: no plugin is offered for it
+  await usePluginStore(pinia).setEnabled(SYNCHRONET, false);
+  expect(project.setCode(79, 11, '^AP')).toBe('full');
 });
 
 test('with no format on to keep it, a typed code is refused; a record set to its own text again, or removed, is taken', async () => {

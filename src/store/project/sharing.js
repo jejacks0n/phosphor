@@ -43,7 +43,7 @@ const HIDDEN_TAB_MS = 100; // a hidden tab has no frames, and still has to catch
 // Refused while paused: everything that changes the drawing, and the stack. changeSelection isn't here: it's not a change
 // to the document, and Deselect goes on working.
 export const DRAWING_ACTIONS = [
-  'paintEditPixels', 'putEditPixels', 'paintBasePixels', 'paintStroke', 'eraseEditPixels', 'editCell', 'typeAt', 'writeAt', 'backspaceAt', 'deleteAt', 'typing', 'editRun', 'shiftCells',
+  'paintEditPixels', 'putEditPixels', 'paintBasePixels', 'paintStroke', 'eraseEditPixels', 'editCell', 'typeAt', 'writeAt', 'backspaceAt', 'deleteAt', 'typing', 'editRun', 'shiftCells', 'setCodeAndValues', 'moveCode',
   'insertLine', 'deleteLine', 'insertColumn', 'deleteColumn', 'shiftBaseLines', 'shiftBaseColumns',
   'writeEditCells', 'writeBlocks', 'colorsOnlyCells', 'shadeCells', 'inkCells', 'clearEditCells', 'unlockCells', 'flipCell', 'flipPaint', 'clearEditLayer',
   'deleteSelection', 'pasteSelection', 'stampSelection', 'floatSelection', 'turnSelection', 'scaleSelection', 'deleteInWand', 'recolorSelection', 'recolorCells', 'moveSelection',
@@ -59,7 +59,7 @@ export const DRAWING_ACTIONS = [
 export const HOST_ONLY_ACTIONS = [
   'eraseBase', 'eraseBasePixels', 'flipBase', 'writeBase', 'writeBaseCells', 'shiftBaseCells', 'shiftBaseLines', 'shiftBaseColumns', 'paintBasePixels', 'addPictureToLayer',
   'bake', 'flattenDrawing', 'mergeCellOf', 'mergeDown', 'mergeIntoPicture', 'mergeShapes', 'mergeShapesIntoPicture', 'clearEditLayer',
-  'setSlider', 'commitSliders', 'resetSliders', 'resetGroup', 'randomizeSeed', 'setLayerChars', 'setDrawingFont', 'setDrawingFontWidth', 'setIceColors', 'setCodeKinds', 'keepKindOn', 'setCode', 'moveCode',
+  'setSlider', 'commitSliders', 'resetSliders', 'resetGroup', 'randomizeSeed', 'setLayerChars', 'setDrawingFont', 'setDrawingFontWidth', 'setIceColors', 'setCodeKinds', 'keepKindOn', 'setCode', 'setCodeAndValues', 'moveCode',
   'updateCols', 'updateRows', 'cropTo',
   'setImageFromFile', 'setBlankCanvas', 'replaceImage', 'newDocument', 'clearImage', 'loadProject', 'restoreDocument', 'openParts', 'openArtFile',
 ];

@@ -76,6 +76,11 @@ under Unreleased.
 - With the Synchronet plugin, a file exported as Synchronet Ctrl-A writes each code where it was and leaves its room
   for the board to fill; placeholders are never written. A row of a drawing wider than 80 columns ends at its last
   character, and a code at the end of the screen goes after the last row's line break.
+- A placeholder longer or shorter than the last, or a code's text that changes its room, moves the rest of its line up
+  to the next `@POS:`, which takes up the difference, in every layer and the base, as one undo step; a centered line
+  centers again. Moving a code closes up its old line and opens its new one. It's refused, with nothing changed, when
+  a code, or art on a layer that moves (a hidden one too), would be pushed past the drawing's right edge, in a drawing
+  with frames, or on a line an art layer has art on.
 
 ### Changed
 

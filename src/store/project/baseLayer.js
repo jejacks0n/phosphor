@@ -91,19 +91,20 @@ export const baseLayerActions = {
   // picture's among them, as a moved selection's are), its pin and its indexes, and a cell nothing lands on is erased.
   // Without (Partial), the pinned characters alone, each with its cell's pixels: the base's other pixels stay, a
   // character moved onto them taking their place, and a cell one leaves has no pixels of the base's own and no pin, so
-  // the picture shows there again.
-  shiftBaseCells(row, fromCol, delta, { paint = false } = {}) {
+  // the picture shows there again. until: only the cells before it move, onto the cells from it a right shift covers,
+  // and nothing goes past the edge or comes back (the row's end by default).
+  shiftBaseCells(row, fromCol, delta, { paint = false, until = this.cols } = {}) {
     const { cols } = this, { pins, indexes } = this.baseRecords, c0 = Math.max(0, Math.min(fromCol, fromCol + delta));
     if (!delta || c0 >= cols || (delta < 0 && fromCol < 1)) return;
     const key = (col) => cellKey(col, row), left = [], landed = []; // the cells that move or are covered; [to, from]
-    for (let col = c0; col < cols; col++) {
+    for (let col = c0; col < Math.min(until, cols); col++) {
       if (!paint && !pins.has(key(col))) continue;
       left.push(col);
       if (col >= fromCol && col + delta < cols) landed.push([col + delta, col]);
     }
     // Past the edge (pastEdge): a left shift brings back what a right shift pushed there, to the row's last cells: with
     // paint, each cell as it was; without, the pinned characters alone, each with its cell's pixels.
-    const { was, keep } = pastEdge(this, row);
+    const { was, keep } = until < cols ? { was: [], keep() {} } : pastEdge(this, row, 'base'); // its own, whatever's in use (relay)
     const back = delta < 0 ? was.slice(0, -delta).flatMap((slot, i) => (slot && (paint || slot.pin != null) ? [{ col: cols + delta + i, ...slot }] : [])) : [];
     if (delta < 0 && was.length) keep(was.slice(-delta));
     if (!left.length && !back.length) return;

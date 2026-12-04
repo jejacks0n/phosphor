@@ -1385,11 +1385,19 @@ the cursor, as one undo step, without leaving Edit Mode.
   `^AP`. A text that isn't a code Phosphor can keep is refused, with a line saying what a code looks like, and the box
   stays open; a code typed in the art, like `@ALIAS@` or `%UN`, is refused here too, since it goes in the art, and so is
   a pipe color. A code that only a plugin keeps, with none on that does (the Synchronet plugin off, missing or older),
-  asks to install, update or turn on the one that does, and keeps it once it's on. Clicking away keeps a good text. Drag
+  asks to install, update or turn on the one that does, and keeps it once it's on. Clicking away keeps a good text. A
+  code laid out that takes more or less room than it did (its placeholder longer or shorter than the last, or its text
+  changed) moves the rest of its line, in every cells layer and the base, cells and paint, as one undo step: up to the
+  next `@POS:` on the line, which takes up the difference, or with none (or not enough room in it) the rest of the line;
+  a centered line centers again. That's refused, with nothing changed, when it would push a code, or anything that shows
+  on a layer that moves (a hidden one too), past the drawing's right edge, in a drawing with frames, or on a line an
+  [art layer](#art-layers) has anything on, since its cells can't move. A vector shape doesn't move, so it's never in
+  the way. Drag
   a chip to move its code: it snaps from cell to cell as it goes, and the code moves as many columns and rows as the
   chip did, so a sideways drag keeps its row and a chip brought back to where it began moves nothing (**Escape** while
   dragging puts it back). Dropped over another chip, the two are one code, the moved one's after, unless together they
-  aren't one Phosphor can keep. **Add a code** (**Alt+K**, Option+K on a Mac) places a new one: at the cursor while you
+  aren't one Phosphor can keep. A dragged code that takes room closes up its old line and opens its new one, as one
+  undo step, refused as a changed one is. **Add a code** (**Alt+K**, Option+K on a Mac) places a new one: at the cursor while you
   type, or on the next cell you click (**Escape** calls it off), showing the drawing's codes. Its box takes a code of
   any kind, and the command turns no kind of code on by itself: the code you keep turns its own kind on. One whole code
   typed in the art, like `@ALIAS@`, `%UN`, `|PA` or `{userName}`, is typed into the art from that cell, as Edit Mode

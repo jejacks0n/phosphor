@@ -185,15 +185,16 @@ export function migrateCharEdits(pairs, cols) {
 // Insert/delete within one row. delta +1: entries at col >= fromCol move right, and any pushed to
 // col >= cols drop off. delta -1: the entry at fromCol - 1 is removed and entries at col >= fromCol
 // move left. Other rows, and entries kept beyond the grid (col >= cols), are untouched; returns the
-// same Map when the row has nothing to move.
-export function shiftRow(map, row, fromCol, delta, cols) {
+// same Map when the row has nothing to move. until: only the entries before it move, onto the cells from it a right
+// shift covers, and the ones from it on stay (the row's end by default).
+export function shiftRow(map, row, fromCol, delta, cols, until = cols) {
   if (delta < 0 && fromCol < 1) return map;
   const moving = [], removed = [];
   for (const [key, entry] of map) {
     const at = parseKey(key);
     if (at.row !== row || at.col >= cols) continue;
-    if (at.col >= fromCol) moving.push([at.col, entry]);
-    else if (delta < 0 && at.col >= fromCol + delta) removed.push(key); // the cells a left shift covers
+    if (at.col >= fromCol && at.col < until) moving.push([at.col, entry]);
+    else if (delta < 0 ? at.col < fromCol && at.col >= fromCol + delta : at.col >= until && at.col < until + delta) removed.push(key); // the cells a shift covers
   }
   if (!moving.length && !removed.length) return map;
 

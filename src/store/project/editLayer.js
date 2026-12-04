@@ -320,22 +320,22 @@ export const editLayerActions = {
   // Overwrite), its characters of someone's own: paint stays where
   // it is, and so does what's paint to it (a paint block, a frozen cell: docs/model.md R1), a character moved onto it
   // taking its place. With paint (Insert), everything the layer has there: every entry, and the paint. On the base,
-  // shiftBaseCells.
-  shiftCells(row, fromCol, delta, { paint = false } = {}) {
+  // shiftBaseCells. until: only the cells before it move (shiftRow), and nothing goes past the edge or comes back.
+  shiftCells(row, fromCol, delta, { paint = false, until = this.cols } = {}) {
     // The kept codes on the cells that move go with them: without paint, a layer's characters of someone's own alone.
     const ownChars = paint || onBottom(this) ? undefined : (col, at) => !!ownEntry(this.editCells.get(cellKey(col, at)), this.renderStyle);
-    followCodes(this, (codes, own, good) => rowShifted(codes, row, fromCol, delta, this.cols, own, good), ownChars);
-    if (onBottom(this)) return this.shiftBaseCells(row, fromCol, delta, { paint });
+    followCodes(this, (codes, own, good) => rowShifted(codes, row, fromCol, delta, this.cols, (col, at) => col < until && own(col, at), good), ownChars);
+    if (onBottom(this)) return this.shiftBaseCells(row, fromCol, delta, { paint, until });
     const stays = [];
     for (const [key, entry] of paint ? [] : this.editCells) {
       const at = parseKey(key);
-      if (at.row === row && at.col >= fromCol + Math.min(delta, 0) && !ownEntry(entry, this.renderStyle)) stays.push([key, entry]);
+      if (at.row === row && at.col >= fromCol + Math.min(delta, 0) && at.col < until + Math.max(delta, 0) && !ownEntry(entry, this.renderStyle)) stays.push([key, entry]);
     }
     const from = stays.length ? withoutCells(this.editCells, stays.map(([key]) => parseKey(key))) : this.editCells;
-    let moved = shiftRow(from, row, fromCol, delta, this.cols);
+    let moved = shiftRow(from, row, fromCol, delta, this.cols, until);
     // Past the edge (pastEdge): a right shift's last cells are remembered, each with its paint when the paint moves too,
     // and a left shift brings back as many: with paint, the cell as it was; without, a character of someone's own alone.
-    const { cols } = this, { was, keep } = pastEdge(this, row), back = [], cellAt = (col) => ({ c0: col, r0: row, c1: col, r1: row });
+    const { cols } = this, { was, keep } = until < cols ? { was: [], keep() {} } : pastEdge(this, row), back = [], cellAt = (col) => ({ c0: col, r0: row, c1: col, r1: row });
     if (delta > 0) {
       keep([...Array.from({ length: delta }, (_, i) => {
         const col = cols - delta + i, falls = col >= fromCol, entry = falls ? from.get(cellKey(col, row)) ?? null : null;
@@ -353,7 +353,7 @@ export const editLayerActions = {
       });
       keep(was.slice(-delta));
     }
-    const span = paint && this.clipRect({ c0: Math.min(fromCol, fromCol + delta), r0: row, c1: cols - 1, r1: row });
+    const span = paint && this.clipRect({ c0: Math.min(fromCol, fromCol + delta), r0: row, c1: Math.max(until, until + delta) - 1, r1: row });
     const painted = !!span && !!this.paintLayer?.hasPaintIn(span);
     if (moved === this.editCells && !painted && !back.length) return;
     const pixels = Array.from({ length: cols }, (_, x) => ({ x, y: 2 * row }));
@@ -362,9 +362,9 @@ export const editLayerActions = {
       pixels.push(...pixels.map(({ x, y }) => ({ x, y: y + 1 })));
       this.noteDrawn(pixels);
       if (painted) {
-        const tail = fromCol < cols && this.paintLayer.copyCells({ ...span, c0: fromCol });
+        const tail = fromCol < until && this.paintLayer.copyCells({ ...span, c0: fromCol, c1: until - 1 });
         this.paintLayer.eraseCells(span);
-        if (tail) this.paintLayer.pasteCells(tail, fromCol + delta, row, cols - fromCol, 1, span);
+        if (tail) this.paintLayer.pasteCells(tail, fromCol + delta, row, until - fromCol, 1, span);
       }
       for (const { col, paint: cell } of back) this.paintLayer.pasteCells(cell, col, row, 1, 1);
       this.hasPaint = this.paintLayer.hasPaint;

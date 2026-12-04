@@ -1448,6 +1448,27 @@ test('a host\'s codes go out with its settings, each record checked when an arti
   expect(artist.codes['1,0']).toEqual({ text: '^A,' });
 });
 
+test('an artist in the room sees a placeholder\'s moved row', async () => {
+  const { project: host, sent } = await drawing('host');
+  host.typeAt(0, 0, 'P', INK);
+  [...' scan'].forEach((char, i) => host.typeAt(6 + i, 0, char, INK));
+  host.typeAt(19, 0, '|', INK);
+  host.commitEdit();
+  host.setCodeKinds('ctrlA at');
+  host.codes = { '2,0': { text: '@FileNoun@' }, '11,0': { text: '@POS:20@' } };
+  expect(host.setCodeAndValues(2, 0, '@FileNoun@', { FileNoun: 'Files' })).toBe(true);
+  host.sendSettings();
+  const { project: artist } = await drawing('artist');
+  for (const message of sent.filter(({ t }) => ['numbered', 'base', 'settings'].includes(t))) artist.hearDrawing(message);
+  artist.flushHeard();
+  await settle(host);
+  await settle(artist);
+  const row = (project) => project.cells.slice(0, 20).map(({ char, fg, bg }) => [char, fg.hex, bg.hex]);
+  expect(row(host).map(([char]) => char).join('')).toMatch(/^P.{7}scan.{7}\|$/); // scan a cell on, | where it was
+  expect([artist.codes, artist.codeValues, row(artist)]).toEqual([host.codes, { FileNoun: 'Files' }, row(host)]);
+  expect(artist.codes).toEqual({ '2,0': { text: '@FileNoun@' }, '12,0': { text: '@POS:20@' } });
+});
+
 test('an artist\'s setCodeKinds is refused', async () => {
   const { project: artist } = await drawing('artist');
   expect(artist.setCodeKinds('ctrlA at')).toBe(undefined);

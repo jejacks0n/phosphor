@@ -27,6 +27,8 @@ const utf8Of = (char) => {
 
 const isByte = (n) => Number.isInteger(n) && n >= 0 && n <= 255;
 const MOST_CODE_BYTES = 4096;
+// The character as CellWriter.cell writes it: a trail, or a cell whose colors match, is a space.
+export const shown = (cell) => (cell.wide === 'trail' || cell.fg.hex === cell.bg.hex ? ' ' : cell.char);
 
 // What a format is handed to write with: whole bytes, and text in ASCII (anything else is the format's mistake).
 const outOf = (output) => Object.freeze({
