@@ -29,45 +29,46 @@ async function installMidnight(page) {
   await dialog(page).getByRole('button', { name: 'Close' }).click();
 }
 
-test('a plugin installed from a file gives a theme that is there before the app starts after a reload', async ({ page }) => {
+// Midnight from a file, picked: kept for the page index.html paints before the app starts, then left off for a visit
+// with plugins=off, where the dialog removes it.
+test('Midnight installed from a file: its theme there before the app starts, then left off by plugins=off and removed', async ({ page }) => {
   await page.goto('/');
-  await installMidnight(page);
-  await pluginThemes(page).selectOption({ label: 'Midnight' });
-  expect(await theme(page)).toBe('dark');
-  await expect.poll(() => background(page)).toBe('rgb(16, 22, 43)');
 
-  await page.route('**/assets/*.js', (route) => route.abort());   // the app never starts: only index.html's script runs
-  await page.reload();
-  expect(await theme(page)).toBe('dark');
-  expect(await background(page)).toBe('rgb(16, 22, 43)');
-  await expect(page.getByRole('radiogroup', { name: 'Theme' })).toHaveCount(0);
+  await test.step('a plugin installed from a file gives a theme that is there before the app starts after a reload', async () => {
+    await installMidnight(page);
+    await pluginThemes(page).selectOption({ label: 'Midnight' });
+    expect(await theme(page)).toBe('dark');
+    await expect.poll(() => background(page)).toBe('rgb(16, 22, 43)');
 
-  await page.unroute('**/assets/*.js');
-  await page.reload();
-  await expect(pluginThemes(page)).toHaveValue(MIDNIGHT);
-});
+    await page.route('**/assets/*.js', (route) => route.abort());   // the app never starts: only index.html's script runs
+    await page.reload();
+    expect(await theme(page)).toBe('dark');
+    expect(await background(page)).toBe('rgb(16, 22, 43)');
+    await expect(page.getByRole('radiogroup', { name: 'Theme' })).toHaveCount(0);
 
-test('plugins=off loads without the theme, keeps the choice, and the dialog can still remove the plugin', async ({ page }) => {
-  await page.goto('/');
-  await installMidnight(page);
-  await pluginThemes(page).selectOption({ label: 'Midnight' });
-  await expect.poll(() => background(page)).toBe('rgb(16, 22, 43)');
+    await page.unroute('**/assets/*.js');
+    await page.reload();
+    await expect(pluginThemes(page)).toHaveValue(MIDNIGHT);
+  });
 
-  await page.goto('/?plugins=off');
-  await expect(page.getByRole('button', { name: 'Plugins', exact: true })).toBeVisible();
-  expect(await background(page)).toBe('rgb(26, 26, 26)');
-  expect(await page.evaluate(() => localStorage.getItem('phosphor.theme'))).toBe(MIDNIGHT);
+  await test.step('plugins=off loads without the theme, keeps the choice, and the dialog can still remove the plugin', async () => {
+    await expect.poll(() => background(page)).toBe('rgb(16, 22, 43)');
+    await page.goto('/?plugins=off');
+    await expect(page.getByRole('button', { name: 'Plugins', exact: true })).toBeVisible();
+    expect(await background(page)).toBe('rgb(26, 26, 26)');
+    expect(await page.evaluate(() => localStorage.getItem('phosphor.theme'))).toBe(MIDNIGHT);
 
-  await page.getByRole('button', { name: 'Plugins', exact: true }).click();
-  await installedTab(page);
-  await expect(dialog(page).locator('p.note')).toBeVisible();   // plugins are off for this visit
-  await dialog(page).getByRole('button', { name: 'Remove Midnight' }).click();
-  await dialog(page).getByRole('button', { name: /^Remove/ }).click();
-  await expect(dialog(page).getByText('No plugins yet.')).toBeVisible();
+    await page.getByRole('button', { name: 'Plugins', exact: true }).click();
+    await installedTab(page);
+    await expect(dialog(page).locator('p.note')).toBeVisible();   // plugins are off for this visit
+    await dialog(page).getByRole('button', { name: 'Remove Midnight' }).click();
+    await dialog(page).getByRole('button', { name: /^Remove/ }).click();
+    await expect(dialog(page).locator('p.none')).toBeVisible();   // the list empty
 
-  await page.goto('/');
-  await expect(page.getByRole('radiogroup', { name: 'Theme' }).getByRole('radio', { name: 'Dark' })).toBeChecked();
-  await expect(pluginThemes(page)).toHaveCount(0);
+    await page.goto('/');
+    await expect(page.getByRole('radiogroup', { name: 'Theme' }).getByRole('radio', { name: 'Dark' })).toBeChecked();
+    await expect(pluginThemes(page)).toHaveCount(0);
+  });
 });
 
 // index.html paints a kept theme's fonts by themes.js's rules before the app starts, checking each family itself: a
@@ -196,50 +197,54 @@ async function routeMarket(page, list = () => LIST, files = FILES) {
 }
 const openPlugins = (page) => page.getByRole('button', { name: 'Plugins', exact: true }).click();
 
-test('Outlines is found in the Marketplace, installed as Official and draws', async ({ page }) => {
+// The Marketplace over a drawing: Outlines found, installed and drawing; then Midnight installed from it, and with a
+// newer Midnight listed, a reload opens the dialog on Installed with its Update.
+test('the Marketplace: Outlines installed as Official and drawing, then Midnight, and after a reload Installed first with an Update', async ({ page }) => {
   await routeMarket(page);
   await openApp(page, 'images/square.png');
   await pickLayer(page, 'Base');
-  await openPlugins(page);
-  await expect(dialog(page).getByRole('tab', { name: 'Marketplace' })).toHaveAttribute('aria-selected', 'true');
-  await dialog(page).getByPlaceholder('Search plugins').fill('out');
-  await expect(dialog(page).getByRole('link', { name: 'Midnight' })).toHaveCount(0);
-  await dialog(page).getByRole('button', { name: 'Install', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Install Outlines 1.0.2?' })).toBeVisible();
-  await expect(page.getByText('Official', { exact: true })).toBeVisible(); // the question says where it comes from
-  await dialog(page).getByRole('button', { name: /^Install Adds a script/ }).click();
-  await installedTab(page);
-  await expect(dialog(page).getByRole('switch', { name: 'Outlines' })).toBeVisible();
-  await expect(dialog(page).locator('span.badge', { hasText: 'Official' })).toBeVisible();
-  await dialog(page).getByRole('button', { name: 'Close' }).click();
-  await charChoice(page).selectOption({ label: 'Outlines' });
-  await expect.poll(() => middleColumn(page)).toContain('-');
-});
 
-test('after a reload the dialog opens on Installed, and a higher listed version shows Update', async ({ page }) => {
-  await routeMarket(page);
-  await page.goto('/');
-  await openPlugins(page);
-  await dialog(page).getByPlaceholder('Search plugins').fill('midnight');
-  await dialog(page).getByRole('button', { name: 'Install', exact: true }).click();
-  await dialog(page).getByRole('button', { name: /^Install Adds 1 theme/ }).click();
-  await installedTab(page);
-  await expect(dialog(page).getByRole('switch', { name: 'Midnight' })).toBeVisible();
+  await test.step('Outlines is found in the Marketplace, installed as Official and draws', async () => {
+    await openPlugins(page);
+    await expect(dialog(page).getByRole('tab', { name: 'Marketplace' })).toHaveAttribute('aria-selected', 'true');
+    await dialog(page).getByPlaceholder('Search plugins').fill('out');
+    await expect(dialog(page).getByRole('link', { name: 'Midnight' })).toHaveCount(0);
+    await dialog(page).getByRole('button', { name: 'Install', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Install Outlines 1.0.2?' })).toBeVisible();
+    await expect(page.getByText('Official', { exact: true })).toBeVisible(); // the question says where it comes from
+    await dialog(page).getByRole('button', { name: /^Install Adds a script/ }).click();
+    await installedTab(page);
+    await expect(dialog(page).getByRole('switch', { name: 'Outlines' })).toBeVisible();
+    await expect(dialog(page).locator('span.badge', { hasText: 'Official' })).toBeVisible();
+    await dialog(page).getByRole('button', { name: 'Close' }).click();
+    await charChoice(page).selectOption({ label: 'Outlines' });
+    await expect.poll(() => middleColumn(page)).toContain('-');
+  });
 
-  const manifest = JSON.stringify({ ...JSON.parse(await readFile(MANIFEST, 'utf8')), version: '1.3.0' }, null, 2) + '\n';
-  const newer = JSON.parse(JSON.stringify(LIST));
-  const entry = newer.plugins.find((p) => p.manifest.id === 'phosphor.midnight');
-  entry.manifest.version = '1.3.0';
-  entry.manifestHash = createHash('sha256').update(manifest).digest('hex');
-  await page.unroute('**/plugins.json');
-  await page.unroute(`${RAW}**`);
-  await routeMarket(page, () => newer, { ...FILES, [`jejacks0n/phosphor/${SHA}/plugins/midnight/phosphor-plugin.json`]: manifest });
+  await test.step('after a reload the dialog opens on Installed, and a higher listed version shows Update', async () => {
+    await openPlugins(page);
+    await dialog(page).getByRole('tab', { name: 'Marketplace' }).click();
+    await dialog(page).getByPlaceholder('Search plugins').fill('midnight');
+    await dialog(page).getByRole('button', { name: 'Install', exact: true }).click();
+    await dialog(page).getByRole('button', { name: /^Install Adds 1 theme/ }).click();
+    await installedTab(page);
+    await expect(dialog(page).getByRole('switch', { name: 'Midnight' })).toBeVisible();
 
-  await page.reload();
-  await openPlugins(page);
-  await expect(dialog(page).getByRole('tab', { name: /^Installed/ })).toHaveAttribute('aria-selected', 'true');
-  await dialog(page).getByRole('button', { name: 'Update Midnight' }).click();
-  await expect(dialog(page).getByRole('heading', { name: 'Replace Midnight 1.2.0 with 1.3.0?' })).toBeVisible();
+    const manifest = JSON.stringify({ ...JSON.parse(await readFile(MANIFEST, 'utf8')), version: '1.3.0' }, null, 2) + '\n';
+    const newer = JSON.parse(JSON.stringify(LIST));
+    const entry = newer.plugins.find((p) => p.manifest.id === 'phosphor.midnight');
+    entry.manifest.version = '1.3.0';
+    entry.manifestHash = createHash('sha256').update(manifest).digest('hex');
+    await page.unroute('**/plugins.json');
+    await page.unroute(`${RAW}**`);
+    await routeMarket(page, () => newer, { ...FILES, [`jejacks0n/phosphor/${SHA}/plugins/midnight/phosphor-plugin.json`]: manifest });
+
+    await page.reload();
+    await openPlugins(page);
+    await expect(dialog(page).getByRole('tab', { name: /^Installed/ })).toHaveAttribute('aria-selected', 'true');
+    await dialog(page).getByRole('button', { name: 'Update Midnight' }).click();
+    await expect(dialog(page).getByRole('heading', { name: 'Replace Midnight 1.2.0 with 1.3.0?' })).toBeVisible();
+  });
 });
 
 test('on a phone the Plugins dialog is all on screen and × closes it', async ({ page }) => {
