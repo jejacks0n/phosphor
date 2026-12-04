@@ -188,6 +188,17 @@ test('By shape: a palette color is a solid, and Solids takes one within the tole
   assert.deepEqual(at(1, bar), ['█', '#555555', '#555555']);
 });
 
+// Under Pattern light a mix goes to linear light and back, which rounding leaves a hair off: a glyph whose two colors
+// are one palette color would show not quite that color, and so beat the solid, or lose to it, by the hair.
+test('By shape: a color mixed with itself is itself, so an area of one color is a solid, never a character in one color', () => {
+  for (const light of [0.5, 1]) for (const ink of [0.1, 0.3, 0.6, 0.9]) for (let v = 0; v < 256; v++) assert.equal(mixChannel(v, v, ink, light), v);
+  const part = { char: 'o', mask: Float32Array.from({ length: 32 }, (_, i) => [0, 0.3, 0.6, 0.9][i % 4]) };
+  for (const light of [0.5, 1]) {
+    const m = shapeMatcher({ palette: CGA, glyphs: [part, ...masks('█')], solids: 0, light, renderStyle: 'ansi' });
+    for (const v of [168, 169, 171, 172]) assert.deepEqual(pick(m.match(new Float32Array(96).fill(v))), ['█', '#aaaaaa', '#aaaaaa'], `light ${light}, ${v}`);
+  }
+});
+
 // ░ ▒ ▓ have a flat mask: the same ink at every sample. Fitting fg and bg as the masked means gives both the cell's mean,
 // one color, so a shade could only ever show as a solid. With a palette, a flat glyph's two colors are the pair whose mix
 // comes nearest the cell's mean, as Best match's flat mixes are.

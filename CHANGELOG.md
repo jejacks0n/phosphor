@@ -46,6 +46,8 @@ under Unreleased.
 - About spells Phosphor's name right: its last paragraph said "Phosphore".
 - About in French says its link to the Moebius fork in French; it read "fork of the Moebius ANSI editor" in the
   middle of a French sentence.
+- With a palette and **Solids** at 0, By shape under Pattern light could turn an area of one color into a character
+  drawn in that one color twice: it looked like the solid, but the text held a letter. It's the solid now.
 
 ## 0.9.0-beta (2026-11-30)
 
