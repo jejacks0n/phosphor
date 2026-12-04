@@ -1,7 +1,7 @@
 // A host's reload keeps the room: it comes back at the same address with its art, chat and numbers, the
 // watchers wait and see it, and a room that ended meanwhile says so. Every reload accepts the page-closing prompt.
-import { test, expect, tab, store, chars, editAt, settled, autosaved } from './support.js';
-import { fakeRoom, fakeServer, member, ROOM_ID, ARTIST, shown, tile, goLive, watching, selected, addressIs, asked, chat, outOfRoom, live, joins, artistPage, mayDraw as mayDrawOf, openLobby, openStats, messages, say } from './social-support.js';
+import { test, expect, tab, store, chars, editAt, typeAt, settled, autosaved } from './support.js';
+import { fakeRoom, fakeServer, member, ROOM_ID, ARTIST, shown, tile, goLive, watching, selected, addressIs, asked, chat, outOfRoom, live, joins, artistPage, mayDraw as mayDrawOf, openLobby, openStats, messages, say, hostAway, edits } from './social-support.js';
 
 const NUMBERS = ['Here now', 'Max', 'Total', 'Messages'];
 const hosts = (room) => room.from('host').filter((m) => m.type === 'host').length;
@@ -138,14 +138,7 @@ test('the watcher stays through it: a reconnecting status during the reload, the
   host.on('dialog', (dialog) => dialog.accept());
   await expect(joined(host)).toHaveCount(1);
   const cells = (page) => store(page, 'room', (r) => r.art?.cells.map((c) => c.char).join('') ?? null);
-  let release = null;
-  const held = new Promise((resolve) => { release = resolve; });
-  await host.route(/\/api\/me$/, async (route) => {   // who you are is held, so the host's return is too
-    await held;
-    await route.fallback().catch(() => {});   // the page may have gone on by now
-  });
-
-  await host.reload();
+  const release = await hostAway(host);   // who you are is held, so the host's return is too
   await expect(reconnecting(watcher)).toBeVisible();
   await expect(watcher.getByLabel('The room\'s art')).toBeVisible();   // the art as it was
   release();
@@ -363,12 +356,6 @@ test('a host\'s reload comes back to each view as it was, and the watcher\'s hos
 // A host's reload in a room that draws together, and a host whose room moved on while it was away.
 const ARTIST_STROKE_WAIT = { timeout: 20_000, intervals: [100] };
 const claimsSub = (pass) => JSON.parse(Buffer.from(pass.split('.')[0], 'base64url')).sub;
-const typeAt = async (page, col, row, text) => {
-  await editAt(page, col, row);
-  await page.keyboard.type(text);
-  await page.keyboard.press('Escape');
-};
-const edits = (page) => store(page, 'project', (p) => JSON.stringify([...p.editCells].sort(([a], [b]) => (a < b ? -1 : 1))));
 const keptLedgerN = (page) => page.evaluate((id) => new Promise((resolve, reject) => {
   const open = indexedDB.open('phosphor-room-ledgers', 1);
   open.onupgradeneeded = () => open.result.createObjectStore('rooms', { keyPath: 'id' }).createIndex('at', 'at');
@@ -421,13 +408,7 @@ test('a host\'s reload with an artist drawing: no strokes lost while the artist 
     room.hostWaitMs = 100;   // the role moves while the host is away
     await typeAt(artist, 1, 1, 'a');
     await expect.poll(() => chars(host, 1, 1, 1)).toBe('a');
-    let release = null;
-    const held = new Promise((resolve) => { release = resolve; });
-    await host.route(/\/api\/me$/, async (route) => {
-      await held;
-      await route.fallback().catch(() => {});
-    });
-    await host.reload();
+    const release = await hostAway(host);
     await expect.poll(() => store(artist, 'room', (r) => r.role), ARTIST_STROKE_WAIT).toBe('host');
     await typeAt(artist, 2, 2, 'b');
     release();

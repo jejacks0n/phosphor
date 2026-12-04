@@ -531,6 +531,22 @@ export async function inRoom(host, context, { welcome = '', me = null } = {}) {
   return { room, watcher, server };
 }
 
+// The host's page goes away and comes back, as a reload does; it waits at who-you-are until release(). Its question on
+// leaving is for the test to accept, once per page: a second handler would accept it twice, which throws.
+export async function hostAway(host) {
+  let release = null;
+  const held = new Promise((resolve) => { release = resolve; });
+  await host.route(/\/api\/me$/, async (route) => {
+    await held;
+    await route.fallback().catch(() => {});   // the page may have gone on by now
+  });
+  await host.reload();
+  return release;
+}
+
+// The edit layer's cells as one string, in order, so two pages' can be compared.
+export const edits = (page) => store(page, 'project', (p) => JSON.stringify([...p.editCells].sort(([a], [b]) => (a < b ? -1 : 1))));
+
 // Drawing together: someone in the room who can be asked (a member, not the host), who is here in the host's
 // list and how to pick from their ⋯.
 export const ARTIST = member({ id: 'u_2', username: 'tin_owl', name: 'tin_owl', email: 'owl@example.com' });

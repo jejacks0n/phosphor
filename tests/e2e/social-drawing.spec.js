@@ -1,8 +1,8 @@
 // Drawing together: a host and an artist, each a real page in one fake Room, joined by real WebRTC. Art never
 // passes through the server, so all of this is between the two pages; the room's socket only carries signals.
 import { readFile } from 'node:fs/promises';
-import { test, expect, tab, store, chars, editAt, cellPoint, settled, saveAs, openApp, imageInput, otherBrowser, pickLayer, autosaved } from './support.js';
-import { fakeRoom, member, ROOM_ID, goLive, shown, chat, addressIs, selected, ARTIST, rowOf, invitation, mayDraw, fromMenu, invitedPage, artistPage, watcherPage, joinFromCard, followLink, here, say } from './social-support.js';
+import { test, expect, tab, store, chars, editAt, typeAt, cellPoint, settled, saveAs, openApp, imageInput, otherBrowser, pickLayer, autosaved } from './support.js';
+import { fakeRoom, member, ROOM_ID, goLive, shown, chat, addressIs, selected, ARTIST, rowOf, invitation, mayDraw, fromMenu, invitedPage, artistPage, watcherPage, joinFromCard, followLink, here, say, hostAway, edits } from './social-support.js';
 
 test.use({ displayFont: 'jetbrains' }); // the view's scrolling and sizes here were measured in its cells
 
@@ -15,7 +15,6 @@ const unsaved = (page) => invitation(page).locator('p + p');
 const toast = (page) => page.locator('.app-toast');
 const notice = (page) => chat(page).locator('.drawing-notice');   // what the chat says of the drawing: the host changing, back to watching
 
-const edits = (page) => store(page, 'project', (p) => JSON.stringify([...p.editCells].sort(([a], [b]) => (a < b ? -1 : 1))));
 const shownCells = (page) => store(page, 'project', (p) => p.cells.map((c) => c.char + c.fg.hex + c.bg.hex).join());
 const pauseLayer = (page) => page.locator('.pause-layer');
 const undoButton = (page) => page.locator('.history-group button').first();
@@ -28,13 +27,6 @@ async function together(host, context, room, options = {}) {
   await tab(host, 'ANSI').click();
   await settled(host);
   return { artist, server };
-}
-
-// Types at a cell, and the run of typing ends.
-async function typeAt(page, col, row, text) {
-  await editAt(page, col, row);
-  await page.keyboard.type(text);
-  await page.keyboard.press('Escape');
 }
 
 // The top of tall art in view.
@@ -54,19 +46,6 @@ const paintedOnRow = (page, row) => store(page, 'project', `(p) => {
 const sameArt = async (a, b) => {
   await expect(async () => expect(await edits(a)).toBe(await edits(b))).toPass({ timeout: 10_000 });
 };
-
-// The host's page goes away and comes back, as a reload does; it waits at who-you-are until release(). Its question on
-// leaving is for the test to accept, once per page: a second handler would accept it twice, which throws.
-async function hostAway(host) {
-  let release = null;
-  const held = new Promise((resolve) => { release = resolve; });
-  await host.route(/\/api\/me$/, async (route) => {
-    await held;
-    await route.fallback().catch(() => {});
-  });
-  await host.reload();
-  return release;
-}
 
 // The host's Host says it's going without the page going, so its ledger stays: the artist's channel closes,
 // the room's socket drops the watcher, and they come back in on a new connection.
