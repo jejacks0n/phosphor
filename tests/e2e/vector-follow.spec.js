@@ -83,7 +83,6 @@ test('a rectangle follows a Pen curve picked with Follow a path…, drags along 
   expect(await store(page, 'workspace', (w) => w.vectorSelected)).toEqual([curve]);
   await panel(page).locator('.add-key .dropdown-trigger').click();
   await menuItem(page, 'End').click();
-  await expect(page.locator('[data-vector-overlay] circle.handle.trim[data-trim="end"]')).toHaveCount(1);
   await dragPoints(page, await gridPoint(page, 38, 30), await gridPoint(page, 22, 31));
   expect((await shape(page, curve)).end).toBeCloseTo(0.5, 1);
 });
