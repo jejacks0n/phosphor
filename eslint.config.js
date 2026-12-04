@@ -4,7 +4,7 @@ import globals from 'globals';
 import stylistic from '@stylistic/eslint-plugin';
 
 export default [
-  { ignores: ['dist/**', 'dist-desktop/**', 'release/**', 'dist-qa/**', 'qa-runs/**', 'input/**', 'server/**', '.vitest/**', 'test-results/**', 'playwright-report/**'] },
+  { ignores: ['dist/**', 'dist-desktop/**', 'release/**', 'dist-qa/**', 'qa-runs/**', 'input/**', 'server/**', '.vitest/**', 'test-results/**', 'test-results-desktop/**', 'playwright-report/**', 'coverage/**', 'dist-coverage/**'] },
   js.configs.recommended,
   ...pluginVue.configs['flat/essential'],
   {
