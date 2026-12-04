@@ -55,6 +55,7 @@ export const test = base.extend({
     await context.routeWebSocket('ws://localhost:8787/**', (ws) => ws.close());
     await use(context);
     await flushCoverage();
+    for (const flush of others.splice(0)) await flush();   // a second person's browser the test left open
   },
   coverageOut: [async ({}, use, workerInfo) => { // eslint-disable-line no-empty-pattern
     await use();
@@ -68,10 +69,11 @@ export const test = base.extend({
   },
 });
 
-// A second person's browser, in a spec that has one, who's been asked too.
+// A second person's browser, in a spec that has one, who's been asked too. Its coverage is read when the test ends.
+const others = [];
 export async function otherBrowser(browser) {
   const context = await browser.newContext();
-  watchCoverage(context);
+  others.push(watchCoverage(context));
   await noBlur(context);
   await noFilePickers(context);
   await seedConsent(context);
