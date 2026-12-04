@@ -99,21 +99,29 @@ export const typingNow = (workspace) => workspace.editorTab === 'output' && work
 // let a key through (Alt+←, the browser's Back) can take it when typing won't.
 export const typingTakesKeys = (workspace) => typingNow(workspace) && !workspace.paletteLayerOpen && !editableFocus();
 
-// A touch screen's own keyboard, from the F-key strip's Keyboard button, on or off. A phone opens it only for a field
-// focused in the tap itself, so the textarea is focused here, not later by useTextTool's watch; blurred first, since a
-// field that already has the focus doesn't read its inputmode again. Off, inputmode none (AnsiEditor) keeps it shut
-// while the textarea has the focus, for a keyboard that's plugged in. No cursor (Escape put it away): Edit Mode's. The
-// palette layer, which has the keys while it's open, closes.
-export function toggleKeyboard(workspace) {
-  const on = !workspace.softKeyboard;
-  if (on && !workspace.textCursor) workspace.setActiveTool('text');
-  if (on) workspace.paletteLayerOpen = false;
+// A touch screen's own keyboard, opened by the F-key strip's Keyboard button or a tap on the art with the Text tool
+// (AnsiEditor). A phone opens it only for a field focused in the tap itself, so the textarea is focused here, not later
+// by useTextTool's watch; blurred first, since a field that already has the focus doesn't read its inputmode again.
+// Off, inputmode none (AnsiEditor) keeps it shut while the textarea has the focus, for a keyboard that's plugged in.
+export function openKeyboard(workspace) {
   const el = document.querySelector('[data-text-input]');
-  el?.blur();
-  workspace.softKeyboard = on;
-  if (!on || !el) return;
+  if (!el || (workspace.softKeyboard && document.activeElement === el)) return;
+  el.blur();
+  workspace.softKeyboard = true;
   el.inputMode = 'text';
   el.focus({ preventScroll: true });
+}
+
+// The Keyboard button: open, or shut. No cursor (Escape put it away): Edit Mode's. The palette layer, which has the
+// keys while it's open, closes.
+export function toggleKeyboard(workspace) {
+  if (workspace.softKeyboard) {
+    workspace.softKeyboard = false;
+    return document.querySelector('[data-text-input]')?.blur();
+  }
+  if (!workspace.textCursor) workspace.setActiveTool('text');
+  workspace.paletteLayerOpen = false;
+  openKeyboard(workspace);
 }
 
 export function useTextTool(project, workspace, textInput) {

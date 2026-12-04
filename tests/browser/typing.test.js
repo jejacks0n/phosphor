@@ -196,16 +196,21 @@ test('undo puts the cursor back where the undone typing started', async () => {
 // A touch screen's own keyboard: the F-key strip's Keyboard button focuses the ANSI view's textarea in its own click
 // (a phone opens the keyboard for nothing later), and that keyboard's Backspace and Enter, which may come as edits of the
 // field with no key to read, do the keys' work. A press on the art keeps it; another tool shuts it.
-test('the Keyboard button opens a touch screen\'s keyboard on the cursor; its Backspace and Enter type, a press on the art keeps it', async () => {
+async function typingView() {
   const { project, workspace, pinia } = await blank();
   workspace.editorTab = 'output';
   const host = Object.assign(document.createElement('div'), { style: 'position: fixed; left: 0; top: 0; width: 400px; height: 400px; display: flex; flex-direction: column' });
   document.body.append(host);
   const app = createApp({ setup: () => () => [h(PaletteStrip), h(AnsiEditor)] }).use(pinia).use(i18n);
   app.mount(host);
+  await settle(project);
+  await frames(2);
+  return { project, workspace, host, app };
+}
+
+test('the Keyboard button opens a touch screen\'s keyboard on the cursor; its Backspace and Enter type, a press on the art keeps it', async () => {
+  const { project, workspace, host, app } = await typingView();
   try {
-    await settle(project);
-    await frames(2);
     workspace.setActiveTool('text');
     workspace.textCursor = { col: 2, row: 1 };
     const field = host.querySelector('[data-text-input]'), button = host.querySelector('[data-keyboard-toggle]');
@@ -246,6 +251,35 @@ test('the Keyboard button opens a touch screen\'s keyboard on the cursor; its Ba
     expect(workspace.softKeyboard).toBe(false);
   } finally {
     if (app._instance) app.unmount();
+    host.remove();
+  }
+});
+
+// A finger's tap on the art with the Text tool opens it too, in the touch's end, where it placed the cursor. With
+// another tool, a tap opens nothing.
+test('a finger\'s tap on the art with the Text tool places the cursor and opens the keyboard; with the Pencil it doesn\'t', async () => {
+  const { workspace, host, app } = await typingView();
+  try {
+    const art = host.querySelector('article'), field = host.querySelector('[data-text-input]');
+    const tap = () => {
+      const box = host.querySelector('.display').getBoundingClientRect(); // the cells
+      const touch = new Touch({ identifier: 1, target: art, clientX: box.left + 30, clientY: box.top + 40 });
+      art.dispatchEvent(new TouchEvent('touchstart', { touches: [touch], changedTouches: [touch], bubbles: true, cancelable: true }));
+      art.dispatchEvent(new TouchEvent('touchend', { touches: [], changedTouches: [touch], bubbles: true, cancelable: true }));
+    };
+    workspace.setActiveTool('pencil');
+    tap();
+    expect(workspace.softKeyboard).toBe(false);
+
+    workspace.setActiveTool('text');
+    const before = workspace.textCursor;
+    tap();
+    expect(workspace.textCursor).not.toEqual(before);
+    expect(workspace.softKeyboard).toBe(true);
+    expect(document.activeElement).toBe(field); // in the touch's end
+    expect(field.inputMode).toBe('text');
+  } finally {
+    app.unmount();
     host.remove();
   }
 });
