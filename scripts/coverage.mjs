@@ -5,7 +5,7 @@
 // that stops asserting something still runs its lines.
 //
 //   npx vitest run --coverage
-//   VITE_SOCIAL_STUN=none npx vite build --sourcemap --minify false --outDir dist-coverage
+//   GITHUB_SHA=$(git rev-parse HEAD) VITE_SOCIAL_STUN=none npx vite build --sourcemap --minify false --outDir dist-coverage
 //   npx vite preview --port 4180 --strictPort --outDir dist-coverage    (and leave it running)
 //   COVERAGE=1 npx playwright test
 //   node scripts/coverage.mjs
@@ -38,7 +38,8 @@ function linesRun(map, into = new Map()) {
 
 // The chunk of this build a script ran as. An earlier build of the same src/ named its chunks by other hashes (its
 // stamp, the commit, is in the code), but its chunk is this one: the same name before the hash, and the same length,
-// which a script's first range, the whole script, gives.
+// which a script's first range, the whole script, gives. The length holds only if neither build's stamp says -dirty,
+// which a build of a tree with changes in it does: hence GITHUB_SHA above, which stamps the commit alone.
 const built = readdirSync(assets).filter((f) => f.endsWith('.js'));
 function chunk({ url, functions }) {
   const name = new URL(url).pathname.split('/').pop();
