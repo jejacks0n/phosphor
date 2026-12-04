@@ -225,6 +225,17 @@ npm run test:browser -- -t "last column"   # by test name
 Failed browser tests leave a screenshot under `.vitest/attachments/`; failed end-to-end tests leave a
 trace under `test-results/` (`npx playwright show-trace <path>`).
 
+## Coverage
+
+Which lines of `src/` the tests run, by layer, and what a change to the tests stops running. The steps are at the top
+of `scripts/coverage.mjs`: Vitest's coverage of the unit and browser tests, then the end-to-end tests with `COVERAGE=1`
+against a build with source maps (`tests/e2e/coverage.js` collects each page's), then the report. Named an earlier
+run's or main's end-to-end coverage, the report lists the lines it ran that this run's tests don't, file by file: what
+a cut or a fold lost. Each one should be a dead end, copy or a look; anything else is a check to put back.
+
+It counts lines run, not claims checked: a test that stops asserting something still runs its lines. It doesn't see the
+GIF worker, or what ran before a navigation the page made itself (a link, the app's own reload).
+
 ## Software WebGL
 
 The image pipeline runs on WebGL, and GPUs round differently. Both browser layers launch Chromium

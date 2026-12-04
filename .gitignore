@@ -33,6 +33,8 @@ pnpm-debug.log*
 .vitest/
 test-results/
 playwright-report/
+coverage/
+/dist-coverage
 
 
 # The SOCIAL server: its own repo, symlinked here for working on both side by side
