@@ -2,23 +2,14 @@
 // or opened in its place. A broken file says so and changes nothing. (What an SVG leaves out is said in
 // tests/browser/svg-import.test.js.)
 import { readFileSync } from 'node:fs';
-import { test, expect, imageInput, zeroState, store, tab, settled, openApp, fixture } from './support.js';
+import { test, expect, imageInput, zeroState, store, tab, settled, openApp, fixture, dropOn } from './support.js';
 
 const rose = readFileSync(fixture('svg/rose-mark.svg'));
 const shapeCount = (page) => store(page, 'project', (p) => p.shapes.size);
 const toast = (page) => page.locator('.app-toast');
 const question = (page) => page.getByRole('dialog');
 
-async function dropOn(page, selector, bytes, name) {
-  await page.evaluate(([selector, bytes, name]) => {
-    const dataTransfer = new DataTransfer();
-    dataTransfer.items.add(new File([new Uint8Array(bytes)], name, { type: 'image/svg+xml' }));
-    const target = document.querySelector(selector), box = target.getBoundingClientRect();
-    for (const type of ['dragenter', 'dragover', 'drop']) {
-      target.dispatchEvent(new DragEvent(type, { dataTransfer, bubbles: true, cancelable: true, clientX: box.x + box.width / 2, clientY: box.y + box.height / 2 }));
-    }
-  }, [selector, [...bytes], name]);
-}
+const SVG = 'image/svg+xml';
 
 // What the fixture comes in as: a clipped group each for Figma's frame, its alpha mask, Illustrator's use, the box's
 // units and the luminance mask's region, in the file's group.
@@ -76,7 +67,7 @@ test('an SVG on the start screen: a broken one says so and changes nothing, ther
     await openApp(page);
     await settled(page);
     const before = await store(page, 'project', (p) => p.cells.map((c) => c.char).join(''));
-    await dropOn(page, '.ansi-editor .display', Buffer.from('not svg at all'), 'broken.svg');
+    await dropOn(page, '.ansi-editor .display', Buffer.from('not svg at all'), 'broken.svg', null, SVG);
     await question(page).getByRole('button', { name: /Add to this drawing/ }).click();
     await expect(toast(page)).toBeVisible();
     expect(await shapeCount(page)).toBe(0);
@@ -87,7 +78,7 @@ test('an SVG on the start screen: a broken one says so and changes nothing, ther
   await test.step('an SVG dropped on the start screen opens it too', async () => {
     await page.evaluate(() => sessionStorage.removeItem('phosphor-autosave-document'));
     await page.goto('/');
-    await dropOn(page, 'article.drop-zone', rose, 'rose.svg');
+    await dropOn(page, 'article.drop-zone', rose, 'rose.svg', null, SVG);
     await expect(tab(page, 'VECTOR')).toHaveAttribute('aria-selected', 'true');
     expect(await shapeCount(page)).toBe(7); // its six shapes and the file's group
   });
@@ -99,7 +90,7 @@ test('an SVG dropped over a drawing asks Add or Open: Add puts its shapes in, cl
   await openApp(page);
 
   await test.step('an SVG of clips and masks dropped over a drawing adds the same, its region clips worked out', async () => {
-    await dropOn(page, '.ansi-editor .display', readFileSync(fixture('svg/clips-and-masks.svg')), 'clips-and-masks.svg');
+    await dropOn(page, '.ansi-editor .display', readFileSync(fixture('svg/clips-and-masks.svg')), 'clips-and-masks.svg', null, SVG);
     await question(page).getByRole('button', { name: /Add to this drawing/ }).click();
     await clipsAndMasks(page);
   });
@@ -109,7 +100,7 @@ test('an SVG dropped over a drawing asks Add or Open: Add puts its shapes in, cl
     expect(await shapeCount(page)).toBe(0);
     await tab(page, 'ANSI').click();
     const cols = await store(page, 'project', (p) => p.cols);
-    await dropOn(page, '.ansi-editor .display', rose, 'rose.svg');
+    await dropOn(page, '.ansi-editor .display', rose, 'rose.svg', null, SVG);
     await expect(question(page)).toContainText('rose.svg');
     await question(page).getByRole('button', { name: /Add to this drawing/ }).click();
     await expect(question(page)).toBeHidden();
@@ -120,7 +111,7 @@ test('an SVG dropped over a drawing asks Add or Open: Add puts its shapes in, cl
     expect(await shapeCount(page)).toBe(0); // one step
 
     // Open as new project: in place of this drawing.
-    await dropOn(page, '.ansi-editor .display', rose, 'rose.svg');
+    await dropOn(page, '.ansi-editor .display', rose, 'rose.svg', null, SVG);
     await expect(question(page).getByRole('button', { name: /Open as new project/ }).locator('span.warn')).toBeVisible(); // the drawing has changes
     await question(page).getByRole('button', { name: /Open as new project/ }).click();
     await expect(tab(page, 'VECTOR')).toHaveAttribute('aria-selected', 'true');

@@ -122,6 +122,19 @@ export async function dropFile(page, bytes, name) {
   }, [[...bytes], name]);
 }
 
+// Drop a file on the element at a selector, at a page point (or its middle), as dragging one from the desktop does.
+export async function dropOn(page, selector, bytes, name, at = null, type = '') {
+  await page.evaluate(([selector, bytes, name, at, type]) => {
+    const dataTransfer = new DataTransfer();
+    dataTransfer.items.add(new File([new Uint8Array(bytes)], name, { type }));
+    const target = document.querySelector(selector), box = target.getBoundingClientRect();
+    const point = at ?? { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    for (const type of ['dragenter', 'dragover', 'drop']) {
+      target.dispatchEvent(new DragEvent(type, { dataTransfer, bubbles: true, cancelable: true, clientX: point.x, clientY: point.y }));
+    }
+  }, [selector, [...bytes], name, at, type]);
+}
+
 // Save or export through the save dialog: the button, then the dialog's Save/Export; the download.
 export async function saveAs(page, button, { name } = {}) {
   await page.getByRole('button', { name: button }).click();
