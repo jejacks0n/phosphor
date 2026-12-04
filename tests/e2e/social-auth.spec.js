@@ -1,11 +1,9 @@
 // Signing in, creating an account, a forgotten password, a new one from the emailed link, and picking a
 // username after a first Discord or GitHub sign-in.
 import { test, expect, openApp, store, startScreen } from './support.js';
-import { fakeServer, member, openLobby, shown, selected, addressIs } from './social-support.js';
+import { fakeServer, member, openLobby, shown, selected, addressIs, social, TERMS } from './social-support.js';
 
-const social = (page) => page.locator('section.lobby, .people-forms');
 const notice = (page) => social(page).getByRole('status');
-const TERMS = /^I am 13 or older and agree to the Terms\s*, Privacy Policy\s*, and Community Guidelines$/;
 
 // The app at `url`; a plain load opens the lobby (a link back from the server opens what it brought itself).
 async function open(page, url = '/') {

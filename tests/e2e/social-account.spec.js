@@ -1,8 +1,7 @@
 // The Account page: your username, the ways to sign in, two-factor, who you blocked (a page of its own), and deleting the account.
 import { test, expect } from './support.js';
-import { fakeServer, member, openLobby, shown, addressIs } from './social-support.js';
+import { fakeServer, member, openLobby, shown, addressIs, social } from './social-support.js';
 
-const social = (page) => page.locator('section.lobby, .people-forms');
 
 // A date as the app words it, formatted in the browser so the test follows its locale and time zone.
 const day = (page, ms) => page.evaluate((t) => new Date(t).toLocaleDateString(undefined, { month: 'long', day: 'numeric' }), ms);
