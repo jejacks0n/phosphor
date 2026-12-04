@@ -1,5 +1,5 @@
 // The VECTOR tab: the ANSI art with the shapes' outlines over it, and the tools that draw and change them.
-import { test, expect, openApp, store, tab, pickLayer, settled, startScreen, drag } from './support.js';
+import { test, expect, openApp, store, tab, pickLayer, settled, startScreen, drag, cells } from './support.js';
 
 // The page position of grid pixel (x, y) (fractional) in the ANSI and VECTOR views.
 async function gridPoint(page, x, y) {
@@ -13,7 +13,6 @@ const addRect = (page, x0, y0, x1, y1) => store(page, 'project', `(p) => p.addSh
   points: [[${x0}, ${y0}, 0, 0, 0, 0, 0], [${x1}, ${y0}, 0, 0, 0, 0, 0], [${x1}, ${y1}, 0, 0, 0, 0, 0], [${x0}, ${y1}, 0, 0, 0, 0, 0]] })`);
 const matrix = (page, key) => store(page, 'project', `(p) => p.shapes.get('${key}').m`);
 const selected = (page) => store(page, 'workspace', (w) => w.vectorSelected);
-const cells = (page) => store(page, 'project', (p) => p.cells.map((c) => c.char + c.fg.hex + c.bg.hex).join('|'));
 
 async function dragPoints(page, from, to) {
   await page.mouse.move(from.x, from.y);
