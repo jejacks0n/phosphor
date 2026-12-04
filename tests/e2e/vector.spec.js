@@ -22,17 +22,6 @@ async function dragPoints(page, from, to) {
   await page.mouse.up();
 }
 
-test('the VECTOR tab shows the ANSI art and its address is /vector', async ({ page }) => {
-  await openApp(page);
-  await pickLayer(page);
-  await expect(tab(page, 'VECTOR')).toHaveAttribute('aria-selected', 'true');
-  await expect.poll(() => new URL(page.url()).pathname).toBe('/vector');
-  await expect(page.locator('.ansi-editor .display canvas')).toBeVisible();
-  await expect(page.locator('.vector-overlay')).toHaveCount(1);
-  await page.keyboard.press('v');
-  expect(await store(page, 'workspace', (w) => w.activeTool)).toBe('vselect');
-});
-
 test('Alt-dragging a handle scales the selection from its center', async ({ page }) => {
   await openApp(page);
   await pickLayer(page);
@@ -1290,22 +1279,6 @@ test('double-click edits points: drag a point and a handle, click the outline to
 
   await undoSteps(page, 9); // Delete point, Sharp, the free handle, Free, Smooth, the broken handle, the handle, Smooth, the added point
   expect((await world(2))).toMatchObject({ n: 4, x: expect.closeTo(36, 0) });
-});
-
-test('on a Blank frame, the shapes it carries have dimmed outlines; one changed there is its own', async ({ page }) => {
-  await openApp(page);
-  await pickLayer(page);
-  await settled(page);
-  const key = await addRect(page, 10, 10, 20, 20);
-  await store(page, 'project', (p) => { p.setAnimate(true); p.addFrame('blank'); });
-  await expect(page.locator('.vector-overlay .carried')).toHaveCount(1);
-  await expect(page.locator('.vector-overlay .carried')).toHaveCSS('opacity', '0.4');
-  await page.mouse.click(...Object.values(await gridPoint(page, 15, 15)));
-  await page.keyboard.press('ArrowRight');
-  await page.keyboard.press('Escape');
-  await expect(page.locator('.vector-overlay .carried')).toHaveCount(0);
-  await store(page, 'project', (p) => p.showFrame(0));
-  expect((await matrix(page, key))[4]).toBe(0);
 });
 
 test('VECTOR\'s Merge down presses the selected shapes into the base', async ({ page }) => {

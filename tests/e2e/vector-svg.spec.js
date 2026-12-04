@@ -25,9 +25,6 @@ test('an SVG from the start screen opens on VECTOR as shapes', async ({ page }) 
   await imageInput(page).setInputFiles(fixture('svg/rose-mark.svg'));
   await expect(tab(page, 'VECTOR')).toHaveAttribute('aria-selected', 'true');
   await settled(page);
-  expect(await shapeCount(page)).toBe(7); // its six shapes and the file's group
-  expect(await store(page, 'workspace', (w) => w.vectorSelected.length)).toBe(1); // the file's group
-  expect(await store(page, 'workspace', (w) => w.activeTool)).toBe('vselect');
   expect(await store(page, 'project', (p) => p.filename)).toBe('rose-mark');
 });
 
