@@ -177,12 +177,16 @@ test('pipe colors are on only in a drawing of the 16 colors', async () => {
   expect(project.pipeColorsOn).toBe(false);
 });
 
-test('a project file\'s codes are cleaned as it is read, and an older file without them leaves a drawing with none', async () => {
+test('a project file\'s codes and placeholders are cleaned as it is read, and an older file without them leaves a drawing with none', async () => {
   const { project } = await drawing();
   const parts = await project.projectParts();
   const file = async (settings) => new File([await writeProject({ imageBuffer: project.imageBuffer, ...parts, settings })], 'a.pho');
-  const read = await readProject(await file({ ...parts.settings, codeKinds: 'pipe', colorCodes: '0,0|07 x|1', codes: { '1,0': { text: '^A,' }, bad: { text: '^AR' } } }));
-  expect([read.settings.codeKinds, read.settings.colorCodes, read.settings.codes]).toEqual(['', '0,0|07', { '1,0': { text: '^A,' } }]);
+  const values = { FileNoun: 'Disk', Quit: 'Bye', At: 'a@b', Ctrl: 'a\x01b', Long: 'x'.repeat(81), Number: 7 };
+  const read = await readProject(await file({ ...parts.settings, codeKinds: 'pipe', colorCodes: '0,0|07 x|1', codes: { '1,0': { text: '^A,' }, bad: { text: '^AR' } }, codeValues: values }));
+  expect([read.settings.codeKinds, read.settings.colorCodes, read.settings.codes, read.settings.codeValues]).toEqual(['', '0,0|07', { '1,0': { text: '^A,' } }, { FileNoun: 'Disk', Quit: 'Bye' }]);
+  await project.loadProject(await file({ ...parts.settings, codeValues: values }));
+  await settle(project);
+  expect(project.codeValues).toEqual({ FileNoun: 'Disk', Quit: 'Bye' });
   project.setCodeKinds('ctrlA at');
   project.setCode(1, 0, '^A,');
   project.colorCodes = '0,0|07';
@@ -190,9 +194,10 @@ test('a project file\'s codes are cleaned as it is read, and an older file witho
   delete older.codeKinds;
   delete older.colorCodes;
   delete older.codes;
+  delete older.codeValues;
   await project.loadProject(await file(older));
   await settle(project);
-  expect([project.codeKinds, project.colorCodes, project.codes]).toEqual(['', '', {}]);
+  expect([project.codeKinds, project.colorCodes, project.codes, project.codeValues]).toEqual(['', '', {}, {}]);
 });
 
 test('a drawing saved with the one Synchronet kind reads with ctrlA and at on', async () => {

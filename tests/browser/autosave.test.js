@@ -909,6 +909,19 @@ test('restoreDocument brings back a layer\'s own character settings', async () =
   expect(project.charsOf('edit')).toEqual(own);
 });
 
+test('restoreDocument brings back the codes\' placeholders', async () => {
+  const { project } = await opened();
+  const id = project.documentId;
+  project.$patch({ codeValues: { FileNoun: 'Disk', Quit: 'Bye' } });
+  await settle(project);
+  await autosave.flush();
+  const saved = await readLatest(id);
+  project.clearImage();
+  await project.restoreDocument(saved, { documentId: id });
+  await settle(project);
+  expect(project.codeValues).toEqual({ FileNoun: 'Disk', Quit: 'Bye' }); // read as a .pho's are (codes.test.js)
+});
+
 test('a drawing with only the base comes back with only the base, picked, and what was typed on it', async () => {
   const { project, workspace } = await mounted();
   await project.setBlankCanvas({ cols: 20, rows: 20 });
