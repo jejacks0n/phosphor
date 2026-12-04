@@ -57,16 +57,24 @@ test('the Characters section: Choose characters\' options, the Characters field\
   });
 
   await sets(page).selectOption('0'); // Default, the first set
-  await test.step('the Dither slider breaks up a palette\'s bands', async () => {
+  await test.step('the dither fields show with a palette, and the slider and the style break up its bands', async () => {
+    const style = panel(page).getByLabel('Dither style', { exact: true });
     const dither = panel(page).getByRole('slider', { name: 'Dither' });
+    await expect(style).toHaveCount(0);
+    await expect(dither).toHaveCount(0);
     await panel(page).locator('#quantize').selectOption('cga');
     await settled(page);
     const banded = await cells(page);
     await dither.fill('100');
     await expect.poll(() => cells(page)).not.toBe(banded);
+    await settled(page);
+    const floyd = await cells(page);
+    await style.selectOption('bayer');
+    await expect.poll(() => cells(page)).not.toBe(floyd);
+    await panel(page).locator('#quantize').selectOption('none');
+    await expect(style).toHaveCount(0);
   });
 
-  await panel(page).locator('#quantize').selectOption('none');
   await test.step('each choice of Choose characters shows its own options', async () => {
     const choice = panel(page).locator('#charChoice');
     const seed = panel(page).locator('#seed');

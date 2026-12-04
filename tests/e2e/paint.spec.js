@@ -103,7 +103,7 @@ test('the Pencil and the Brush in the ANSI view: strokes, and Draw with\'s box l
 
 // The report (bug bash 2): with the Eraser the pointer vanished off the canvas. The pointer itself is hidden for the
 // Brush and the Eraser, which draw their own outline, and the Eraser's was drawn only over what it would erase.
-test('the Eraser\'s outline follows the pointer off the canvas too', async ({ page }) => {
+test('the Eraser\'s outline follows the pointer off the canvas too, and Soft brings its Flow', async ({ page }) => {
   await openApp(page);
   await tab(page, 'PIXEL').click();
   await settled(page);
@@ -122,4 +122,9 @@ test('the Eraser\'s outline follows the pointer off the canvas too', async ({ pa
   const there = await outline();
   expect(there.shown).toBe(true);
   expect([Math.abs(there.x - off.x), Math.abs(there.y - off.y)].every((d) => d < 1.5)).toBe(true); // on the pointer
+
+  await expect(page.getByRole('slider', { name: 'Flow' })).toHaveCount(0);
+  await page.getByRole('group', { name: 'Eraser edge' }).getByRole('button', { name: 'Soft' }).click();
+  await expect.poll(() => store(page, 'workspace', (w) => w.editEraserSoft)).toBe(true);
+  await expect(page.getByRole('slider', { name: 'Flow' })).toBeVisible(); // Soft has a Flow
 });
