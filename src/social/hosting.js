@@ -469,8 +469,11 @@ export class Host {
     if (this.view && this.watchers.get(w.peer) === w && channel.readyState === 'open') this.sendTo(w, { t: 'view', ...this.view });
   }
 
-  // Who it's from decides how long it may be, so that's looked at before anything is parsed.
+  // Who it's from decides how long it may be, so that's looked at before anything is parsed. A connection let go of
+  // (the room left or handed on, its watcher removed or met again) can still bring what was on its way: that's not
+  // heard.
   heard(w, data) {
+    if (this.watchers.get(w.peer) !== w) return;
     if (w.catchUp && typeof data !== 'string') return this.catchUpChunk(w, data);
     const artist = this.isArtist(w.claims?.sub);
     if (typeof data !== 'string' || data.length > (artist ? MOST_ARTIST_BYTES : MOST_HEARD_BYTES)) return;
