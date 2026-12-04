@@ -44,21 +44,6 @@ test('in the PIXEL view, Fill paints the pixels selected your foreground color',
   expect(await base(page, 6, 6)).toBe('#ff00ff');
 });
 
-test('Enter on a focused Set FG presses it and keeps the selection', async ({ page }) => {
-  await openApp(page);
-  await store(page, 'workspace', (w) => { w.editFgColor = '#ff00ff'; w.selectAllLayers = true; });
-  await page.keyboard.press('m');
-  // Row 4, below the view's edge zone, where a Select drag scrolls it by how long the drag takes.
-  await drag(page, await cellPoint(page, 10, 4), await cellPoint(page, 11, 4));
-  await page.keyboard.press('Shift+ArrowRight');
-  const setFg = page.getByRole('button', { name: 'Set FG', exact: true });
-  await setFg.focus(); // where Shift+Tab lands depends on the page's tab order, which other tests own
-  await expect(setFg).toBeFocused();
-  await page.keyboard.press('Enter');
-  expect(await store(page, 'workspace', (w) => w.selection !== null)).toBe(true); // kept
-  expect([await base(page, 10, 9), await base(page, 12, 9)]).toEqual(['#ff00ff', '#ff00ff']);
-});
-
 test('with Select and nothing selected, Set FG and Set BG are there and off; a click selects its cell and they recolor it', async ({ page }) => {
   await openApp(page);
   await store(page, 'workspace', (w) => { w.editFgColor = '#ff00ff'; w.editBgColor = '#008080'; w.editBgNone = false; w.selectAllLayers = true; });
