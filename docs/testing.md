@@ -127,16 +127,18 @@ private file system (`tests/browser/save-in-place.test.js`, `tests/e2e/save-in-p
 The end-to-end tests run on the web build, with path addresses (`/social`); `tests/e2e/addresses-path.spec.js` holds
 what's particular to them, and old hash addresses (`/#/social`) loading as their paths.
 
-From `tests/e2e/edit-drag-select.spec.js` (shortened):
+From `tests/e2e/edit-mode.spec.js` (shortened), one step of a test that walks Edit Mode's keyboard on one opened page:
 
 ```js
 import { test, expect, openApp, store, cellPoint, drag } from './support.js';
 
-test('a drag in Edit Mode becomes a Select selection; Escape sets it down and goes back to typing', async ({ page }) => {
+test('Edit Mode keeps the keyboard: selections hand it back, and so do the color box, the dialogs, Tab and the settings', async ({ page }) => {
   await openApp(page);
-  await page.getByRole('button', { name: 'Edit Mode' }).click();
-  await drag(page, await cellPoint(page, 3, 3), await cellPoint(page, 8, 6));
-  expect(await store(page, 'workspace', (w) => w.selection)).toEqual({ c0: 3, r0: 3, c1: 8, r1: 6 });
+  await test.step('a drag in Edit Mode becomes a Select selection; Escape sets it down and goes back to typing', async () => {
+    await page.getByRole('button', { name: 'Edit Mode' }).click();
+    await drag(page, await cellPoint(page, 3, 10), await cellPoint(page, 8, 13));
+    expect(await store(page, 'workspace', (w) => w.selection)).toEqual({ c0: 3, r0: 10, c1: 8, r1: 13 });
+  });
 });
 ```
 

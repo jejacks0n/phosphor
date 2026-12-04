@@ -1,7 +1,7 @@
-// Tool keys: a letter chooses a tool (Photoshop's letters, Moebius's where it has the same tool), not
-// while typing. Each tool's button shows its key. Moebius's block keys on a selection: selection-tools.spec.js.
+// Tool keys: a letter chooses a tool (Photoshop's letters, Moebius's where it has the same tool). Each tool's button
+// shows its key. Letters while typing: edit-mode.spec.js; Moebius's block keys on a selection: selection-tools.spec.js.
 import { test, expect } from './support.js';
-import { openApp, store, editAt, chars, tab, settled } from './support.js';
+import { openApp, store, tab, settled } from './support.js';
 
 const tool = (page) => store(page, 'workspace', (w) => w.activeTool);
 
@@ -64,30 +64,4 @@ test('choosing tools: the letters, and the tool each art tab keeps', async ({ pa
     await go(page, 'ANSI'); // back where you were: PIXEL's Select stays there
     expect(await tool(page)).toBe('brush');
   });
-});
-
-test('in Edit Mode letters type; Escape puts the cursor away and they choose tools again; a text field keeps its keys: letters, Alt+F, ? and Space', async ({ page }) => {
-  await openApp(page);
-  await editAt(page, 2, 2);
-  await page.keyboard.type('pb');
-  await expect.poll(() => chars(page, 2, 2, 3)).toBe('pb');
-  expect(await tool(page)).toBe('text');
-  await page.keyboard.press('Escape');
-  expect(await store(page, 'workspace', (w) => w.textCursor)).toBe(null);
-  await page.keyboard.press('p');
-  expect(await tool(page)).toBe('pencil');
-
-  const seed = page.getByRole('textbox', { name: 'Character Seed' });
-  await seed.fill('');
-  await seed.press('b');
-  await expect(seed).toHaveValue('b');
-  expect(await tool(page)).toBe('pencil');
-  await seed.press('Alt+f');
-  await expect(page.getByRole('dialog', { name: 'Color picker' })).toBeHidden();
-  await seed.press('?');
-  await expect(seed).toHaveValue(/^b.*\?$/);
-  await expect(page.getByRole('dialog', { name: 'Keyboard shortcuts' })).toBeHidden();
-  await seed.fill('');
-  await seed.type('two words'); // the pointer still over the canvas
-  await expect(seed).toHaveValue('two words');
 });
