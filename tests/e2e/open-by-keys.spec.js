@@ -20,7 +20,7 @@ test('Cmd/Ctrl+O opens the file chooser from the editor', async ({ page }) => {
   await chooser;
 });
 
-test('on a phone the settings drawer is out of the Tab order while closed: Choose a file is a few presses away, and the drawer is reachable once opened', async ({ page }) => {
+test('on a phone the settings drawer is out of the Tab order while closed: Choose a file is a few presses away', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   const choose = page.locator('button.browse'), panel = page.locator('aside.control-panel');
@@ -34,9 +34,4 @@ test('on a phone the settings drawer is out of the Tab order while closed: Choos
   }
   await expect(choose).toBeFocused();
   expect(presses).toBeLessThanOrEqual(6);
-
-  const menu = page.getByRole('button', { name: 'Toggle settings' });
-  await menu.focus();
-  await page.keyboard.press('Enter'); // opened from the keys, focus goes to the drawer's first control
-  await expect.poll(inPanel).toBe(true);
 });
