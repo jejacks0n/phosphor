@@ -2,11 +2,10 @@
 // real file input on a fresh page with no plugin, the question to install the official Synchronet plugin from the
 // Marketplace (answered here), Install and open, the open-as choice, the drawing.
 import { readFile } from 'node:fs/promises';
-import { test, expect, imageInput, chars, store, settled } from './support.js';
+import { test, expect, imageInput, chars, store, settled, routeMarket } from './support.js';
 
 const FIXTURES = new URL('../fixtures/', import.meta.url);
 const LIST = JSON.parse(await readFile(new URL('plugin-list.json', FIXTURES), 'utf8'));
-const RAW = 'https://raw.githubusercontent.com/';
 const SHA = '0123456789abcdef0123456789abcdef01234567';
 const plugin = (file) => readFile(new URL(`../../plugins/synchronet/${file}`, import.meta.url), 'utf8');
 const FILES = {
@@ -16,13 +15,7 @@ const FILES = {
 const menu = Buffer.from('\x01hMENU\x01n word', 'latin1'); // bright "MENU", then normal " word"
 
 test('a .msg on a fresh page asks to install Synchronet, then opens as a Ctrl-A drawing', async ({ page }) => {
-  await page.route('**/plugins.json', (route) => route.fulfill({ json: LIST }));
-  await page.route(`${RAW}**`, (route) => {
-    const body = FILES[route.request().url().slice(RAW.length)];
-    return body === undefined
-      ? route.fulfill({ status: 404, body: '' })
-      : route.fulfill({ body, contentType: 'text/plain' });
-  });
+  await routeMarket(page, LIST, FILES);
   await page.goto('/');
   await imageInput(page).setInputFiles({ name: 'menu.msg', mimeType: 'application/octet-stream', buffer: menu });
   const question = page.getByRole('dialog');

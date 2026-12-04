@@ -1,22 +1,16 @@
 import { readFile } from 'node:fs/promises';
-import { test, expect, openApp, store, settled, editAt } from './support.js';
+import { test, expect, openApp, store, settled, editAt, routeMarket } from './support.js';
 import { AnsiFile } from '../../src/lib/AnsiFile.js';
 import { readSauce } from '../support/sauce.js';
 import { replay, terminalGrid } from '../support/terminal.js';
 
-// The Marketplace as the page sees it: the fixture list at /plugins.json and the official Synchronet plugin's files from
-// raw GitHub, both answered here.
+// The Marketplace's fixture list, and the official Synchronet plugin's files on raw GitHub at the commit it lists.
 const LIST = JSON.parse(await readFile(new URL('../fixtures/plugin-list.json', import.meta.url), 'utf8'));
-const RAW = 'https://raw.githubusercontent.com/';
 const SYNCHRONET = Object.fromEntries(await Promise.all(['phosphor-plugin.json', 'synchronet.js'].map(async (file) => [
   `jejacks0n/phosphor/${LIST.plugins[0].commit}/plugins/synchronet/${file}`, await readFile(new URL(`../../plugins/synchronet/${file}`, import.meta.url), 'utf8'),
 ])));
 async function installSynchronet(page) {
-  await page.route('**/plugins.json', (route) => route.fulfill({ json: LIST }));
-  await page.route(`${RAW}**`, (route) => {
-    const body = SYNCHRONET[route.request().url().slice(RAW.length)];
-    return body === undefined ? route.fulfill({ status: 404, body: '' }) : route.fulfill({ body, contentType: 'text/plain' });
-  });
+  await routeMarket(page, LIST, SYNCHRONET);
   await page.getByRole('button', { name: 'Plugins', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByPlaceholder('Search plugins').fill('synchronet');
