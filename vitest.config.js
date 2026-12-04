@@ -37,6 +37,8 @@ export default defineConfig({
     __BUILD__: JSON.stringify(buildInfo()), // as the app is built (vite.config.js)
   },
   test: {
+    // Coverage of src/ by the unit and browser tests, only with --coverage (scripts/coverage.mjs).
+    coverage: { provider: 'v8', include: ['src/**/*.{js,vue}'], reporter: ['json'], reportsDirectory: 'coverage/vitest' },
     projects: [
       {
         extends: true,

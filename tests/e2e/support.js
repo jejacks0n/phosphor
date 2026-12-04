@@ -3,6 +3,7 @@
 import { fileURLToPath } from 'node:url';
 import { test as base } from '@playwright/test';
 import { CONSENT_KEY, CONSENT_VERSION } from '../../src/social/consent.js';
+import { COVERAGE, coverageSpec, watchCoverage, writeCoverage } from './coverage.js';
 
 import { expect } from '@playwright/test';
 export { expect };
@@ -39,7 +40,9 @@ export const test = base.extend({
   // The font the art is drawn in at first (an id in displayFonts.js), for a file whose numbers were measured in another
   // than the app's default, IBM VGA: `test.use({ displayFont: 'jetbrains' })`. A font the test then picks is kept.
   displayFont: [null, { option: true }],
-  context: async ({ context, consented, displayFont }, use) => {
+  context: async ({ context, consented, displayFont }, use, testInfo) => {
+    coverageSpec(testInfo.file);
+    const flushCoverage = watchCoverage(context);
     await noBlur(context);
     await noFilePickers(context);
     if (consented) await seedConsent(context);
@@ -51,7 +54,12 @@ export const test = base.extend({
     await context.route('http://localhost:8787/**', (route) => route.abort());
     await context.routeWebSocket('ws://localhost:8787/**', (ws) => ws.close());
     await use(context);
+    await flushCoverage();
   },
+  coverageOut: [async ({}, use, workerInfo) => { // eslint-disable-line no-empty-pattern
+    await use();
+    if (COVERAGE) writeCoverage(workerInfo.workerIndex);
+  }, { scope: 'worker', auto: true }],
   page: async ({ page, expectedRefusal }, use) => {
     const refused = [];
     page.on('console', (m) => { if (m.text().includes('Content Security Policy') && !expectedRefusal?.test(m.text())) refused.push(m.text()); });
@@ -63,6 +71,7 @@ export const test = base.extend({
 // A second person's browser, in a spec that has one, who's been asked too.
 export async function otherBrowser(browser) {
   const context = await browser.newContext();
+  watchCoverage(context);
   await noBlur(context);
   await noFilePickers(context);
   await seedConsent(context);
