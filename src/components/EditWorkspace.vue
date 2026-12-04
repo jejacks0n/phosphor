@@ -23,7 +23,7 @@ import { usePlayback } from '@/composables/usePlayback';
 import { followParams } from '@/store/project/rendering';
 
 import EditTabs from '@/components/EditTabs.vue';
-import { toggleSidePanel } from '@/components/SidePanel.vue';
+import { pullSidePanel, releaseSidePanel } from '@/components/SidePanel.vue';
 import ZeroState from '@/components/ZeroState.vue';
 import SauceEditor from '@/components/SauceEditor.vue';
 import DropZone from '@/components/DropZone.vue';
@@ -69,14 +69,15 @@ const touch = useMediaQuery('(pointer: coarse)');
 
 // On a narrow screen two presses on the art aren't the art's. With the settings drawer open (it slides the art aside, a
 // strip of it showing) a press there only shuts the drawer. With nothing open, a finger put down within EDGE px of the
-// art's right edge is a swipe in: once it has gone SWIPE px left, more across than down, the side panel opens, as « opens
-// it. Either is taken in the capture phase, before the art's own handlers, and so are that press's moves and lift (a
+// art's right edge is a swipe in: once it has gone SLOP px left, more across than down, it pulls the side panel out under
+// it, and its speed as it lifts carries the panel on, open or back (SidePanel's pullSidePanel and releaseSidePanel); one
+// that went down first does nothing. Either is taken in the capture phase, before the art's own handlers, and so are that press's moves and lift (a
 // finger's touches and pointer events both), so no tool starts a stroke: a finger's stroke can't start at that edge. A
 // wide screen's settings sit beside the art, which paints, and its side panel has no edge swipe.
-const EDGE = 16, SWIPE = 30;
+const EDGE = 16, SLOP = 8, SPEED_MS = 100;   // the finger's speed as it lifts: over its last SPEED_MS of moves
 const wide = useMediaQuery(desktopQuery);
 const viewport = ref(null);
-let taken = null;   // the press taken: true, or { x, y } where a swipe in started, till it opens the panel
+let taken = null;   // the press taken: true, or a swipe in, { x, y } where it started, pulling, and its moves ({ x, t })
 const PRESS = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'touchstart', 'touchmove', 'touchend', 'touchcancel'];
 useEventListener(viewport, PRESS, (e) => {
   if (e.type === 'pointerdown' && e.pointerType !== 'touch') taken = null; // a pen's or a mouse's lifted off the art
@@ -87,21 +88,31 @@ useEventListener(viewport, PRESS, (e) => {
       taken = true;
       workspace.toggleSettings();
     } else if (finger && !workspace.sidePanelOpen && viewport.value.getBoundingClientRect().right - finger.clientX <= EDGE) {
-      taken = { x: finger.clientX, y: finger.clientY };
+      taken = { x: finger.clientX, y: finger.clientY, pulling: false, moves: [] };
     } else return;
   }
   if (!taken) return;
   e.stopPropagation();
   if (e.cancelable) e.preventDefault(); // no mouse events after it, nor a click
-  if (taken.x !== undefined && e.type === 'touchmove') {
-    const across = taken.x - e.touches[0].clientX, down = Math.abs(e.touches[0].clientY - taken.y);
-    if (across > SWIPE && across > down) {
-      taken = true; // the rest of the press is swallowed
-      toggleSidePanel(workspace, true);
+  if (taken.moves && e.type === 'touchmove') {
+    const { clientX: x, clientY: y } = e.touches[0], across = taken.x - x, down = Math.abs(y - taken.y);
+    if (!taken.pulling && Math.max(across, down) > SLOP) {
+      if (across > down) taken.pulling = true;
+      else taken = true; // not a swipe in: the rest of the press is swallowed
+    }
+    if (taken.pulling) {
+      pullSidePanel(workspace, across);
+      taken.moves.push({ x, t: e.timeStamp });
     }
   }
   // A finger's press ends with its last touch (its pointerup comes first); a pen's or a mouse's with the pointer's.
-  if (e.type.startsWith('touch') ? (e.type === 'touchend' || e.type === 'touchcancel') && !e.touches.length : (e.type === 'pointerup' || e.type === 'pointercancel') && e.pointerType !== 'touch') taken = null;
+  if (e.type.startsWith('touch') ? (e.type === 'touchend' || e.type === 'touchcancel') && !e.touches.length : (e.type === 'pointerup' || e.type === 'pointercancel') && e.pointerType !== 'touch') {
+    if (taken.pulling) {
+      const moves = taken.moves.filter((m) => m.t >= e.timeStamp - SPEED_MS), first = moves[0], last = moves.at(-1);
+      releaseSidePanel(workspace, moves.length > 1 ? (first.x - last.x) / (last.t - first.t || 1) : 0);
+    }
+    taken = null;
+  }
 }, { capture: true, passive: false });
 
 // A touch screen's own keyboard covers the bottom of the page without the layout shrinking (the visual viewport does),

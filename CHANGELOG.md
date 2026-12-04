@@ -14,8 +14,9 @@ under Unreleased.
   Tapping the art moves the cursor with the keyboard still up, its return and delete keys do what Enter and Backspace
   do, and the page shrinks to what the keyboard leaves showing, with the cursor kept in view. Another tool or tab
   closes it.
-- On a phone, a swipe in from the art's right edge opens the side panel (LAYERS, SOCIAL or CHAT), as the unfold button
-  does. A finger put down at that edge draws nothing.
+- On a phone, a swipe in from the art's right edge pulls the side panel (LAYERS, SOCIAL or CHAT) out under your finger.
+  Let go past halfway, or with a flick, and it opens; let go short of that, or going back, and it slides away again. A
+  finger put down at that edge draws nothing.
 - The official Synchronet plugin, in the Marketplace, opens and exports Synchronet Ctrl-A files, the `.msg` and `.asc`
   screens of a Synchronet board. They open with their colors, through the same choices an `.ans` gets; codes a drawing
   can't keep (pauses, delays, dates and times, access codes, hot spots, included files, the board's own colors and any

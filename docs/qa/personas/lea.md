@@ -105,7 +105,8 @@ script. Every section ends with Free time.
 ### 2. Open my selfie
 - Does: taps Choose a file and picks `photo.jpg`.
 - Expects: it opens on ANSI as character art, 80 columns wide, fitted to the screen's width; the unfold button at the tab bar's right
-  end opens LAYERS over the art, and so does a swipe in from the art's right edge, drawing nothing; the toolbar shows the color pair, the Pencil, Brush, Eraser, Paint Bucket, Shapes, a ⋯ for the rest,
+  end opens LAYERS over the art, and so does a swipe in from the art's right edge, the panel under her finger as she slows and stops, drawing nothing;
+  pulled halfway and back before she lets go, it slides away again; the toolbar shows the color pair, the Pencil, Brush, Eraser, Paint Bucket, Shapes, a ⋯ for the rest,
   and Actions; the status bar says "Base"; LAYERS has only Base. Opening takes under the `file` budget.
 - Probes: `out-of-order`: first pick `fonts/wide.ttf` by mistake (it says "Couldn't open … Make sure it's a supported
   image or .pho file."); `again`: press New project and open `p3.png`, then `photo.webp`, then `rgba.png`, then

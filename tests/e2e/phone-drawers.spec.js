@@ -14,6 +14,20 @@ async function swipe(page, from, to = from) {
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
 }
 
+// A finger held down at `from`, moved (in steps) and lifted when asked: for a pull that stops and goes back.
+async function finger(page, from) {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] });
+  let at = from;
+  return {
+    async to(x, steps = 8) {
+      for (let i = 1; i <= steps; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: at.x + ((x - at.x) * i) / steps, y: at.y }] });
+      at = { x, y: at.y };
+    },
+    up: () => cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }),
+  };
+}
+
 const untouched = (page) => store(page, 'project', (p) => [p.hasEdits, p.canUndo]);
 
 async function pencilOnArt(page) {
@@ -49,21 +63,60 @@ async function openSettings(page) {
 test('the drawers on a phone: a swipe in from the right edge opens the side panel, a touch on the art beside the side panel or the settings shuts it, each painting nothing, and the ▾ and a held slider inside the settings work', async ({ page }) => {
   await pencilOnArt(page);
 
-  await test.step('a finger down the art\'s right edge paints nothing and opens nothing; one swiped in from it opens the side panel', async () => {
+  // The side panel is 280 px wide here: a pull lifted still past 140 px of it opens it, short of that shuts it, unless
+  // the finger was still going.
+  await test.step('a finger down the art\'s right edge paints nothing and opens nothing; one swiped in from it pulls the side panel out under it, open or back as it lifts', async () => {
     const { y } = await cellPoint(page, 0, 4);
     const right = await page.locator('.edit-viewport').evaluate((el) => el.getBoundingClientRect().right);
     expect(right).toBe(390); // the art reaches the screen's edge
+    const panel = page.locator('.side-panel.overlay');
+    const open = () => store(page, 'workspace', (w) => w.sidePanelOpen);
+    const shut = async () => {
+      await page.getByRole('button', { name: 'Collapse panel' }).click();
+      await expect(panel).toBeHidden();
+    };
     await swipe(page, { x: right - 4, y }, { x: right - 4, y: y + 60 });
     await page.waitForTimeout(300);
     expect(await untouched(page)).toEqual([false, false]);
-    expect(await store(page, 'workspace', (w) => w.sidePanelOpen)).toBe(false);
+    expect(await open()).toBe(false);
+    await expect(panel).toBeHidden();
 
-    await swipe(page, { x: right - 4, y }, { x: right - 120, y: y + 10 });
-    await expect(page.locator('.side-panel.overlay')).toBeVisible();
-    await page.waitForTimeout(300);
+    // Pulled 100 px, it follows; back to 20 and held, lifted, it goes back.
+    let f = await finger(page, { x: right - 4, y });
+    await f.to(right - 104);
+    expect((await panel.boundingBox()).x).toBeCloseTo(right - 100, 0);
+    await f.to(right - 24);
+    expect((await panel.boundingBox()).x).toBeCloseTo(right - 20, 0);
+    await page.waitForTimeout(200);
+    await f.up();
+    await expect(panel).toBeHidden();
+    expect(await open()).toBe(false);
+
+    // Pulled past half and held, lifted, it opens.
+    f = await finger(page, { x: right - 4, y });
+    await f.to(right - 204);
+    await page.waitForTimeout(200);
+    await f.up();
+    await expect.poll(open).toBe(true);
+    expect((await panel.boundingBox()).x).toBe(right - 280);
+    await shut();
+
+    // A flick of 60 px (two moves a frame apart: about 900 px a second) carries it open; a slow drag of 60 px (eight
+    // moves) goes back; past half, going back as it lifts, it goes back.
+    await swipe(page, { x: right - 4, y }, { x: right - 64, y });
+    await expect(panel).toBeHidden();
+    f = await finger(page, { x: right - 4, y });
+    await f.to(right - 64, 2);
+    await f.up();
+    await expect.poll(open).toBe(true);
+    await shut();
+    f = await finger(page, { x: right - 4, y });
+    await f.to(right - 224);
+    await f.to(right - 174, 4);
+    await f.up();
+    await expect(panel).toBeHidden();
+    expect(await open()).toBe(false);
     expect(await untouched(page)).toEqual([false, false]);
-    await page.getByRole('button', { name: 'Collapse panel' }).click();
-    await expect(page.locator('.side-panel.overlay')).toBeHidden();
   });
 
   for (const tap of [false, true]) {
