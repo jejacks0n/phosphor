@@ -29,7 +29,7 @@ test('the Gradient tool: a drag in the PIXEL tab, and in the ANSI tab with Fill:
   });
 
   await tab(page, 'ANSI').click();
-  await test.step('ANSI tab, Fill: Normal, Spherical: the press is the center, the line shows while dragging', async () => {
+  await test.step('ANSI tab, Fill: Normal, Spherical: the press is the center, the line shows while dragging; Shift snaps a Linear line to 45°', async () => {
     await gradientTool(page, 'Spherical');
     const from = await cellPoint(page, 10, 10, 0), to = await cellPoint(page, 10, 14, 0);
     await page.mouse.move(from.x, from.y);
@@ -43,6 +43,22 @@ test('the Gradient tool: a drag in the PIXEL tab, and in the ANSI tab with Fill:
     expect([r > 240, g, b < 15]).toEqual([true, 0, true]);
     await page.keyboard.press('ControlOrMeta+z');
     await expect.poll(() => paintAt(page, 0, 0)).toBeNull();
+
+    // Shift going down mid-drag, the pointer still, snaps the line at once; the drag is undone after.
+    await gradientTool(page, 'Linear');
+    const start = await cellPoint(page, 2, 4, 0), end = await cellPoint(page, 20, 6, 0); // a little downhill
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    await page.mouse.move(end.x, end.y, { steps: 4 });
+    await page.keyboard.down('Shift');
+    await expect.poll(() => store(page, 'workspace', (w) => w.shapeDrag.to.y === w.shapeDrag.from.y)).toBe(true);
+    await page.mouse.up();
+    await page.keyboard.up('Shift');
+    const { rows } = await size(page);
+    await expect.poll(() => paintAt(page, 11, 0)).not.toBeNull();
+    expect(await paintAt(page, 11, rows - 1)).toEqual(await paintAt(page, 11, 0)); // straight across: every row alike
+    await page.keyboard.press('ControlOrMeta+z');
+    await expect.poll(() => paintAt(page, 11, 0)).toBeNull();
   });
 
   await test.step('ANSI tab, Fill: Cells, Linear: blend characters in the two colors', async () => {
