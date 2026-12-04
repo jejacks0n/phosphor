@@ -86,7 +86,7 @@ test('a watcher of tall art: tracking and looking around, their own zoom, their 
     await expect(list.getByRole('listitem')).toHaveText([/quiet-amber-fox\s*guest\s*tracking/]);
 
     // The width of a cell in the watcher's box: its width over the columns the host's view holds.
-    const cellWidth = async () => (await watcher.locator('.host-view').boundingBox()).width / await store(watcher, 'room', (r) => r.hostView.cols);
+    const cellWidth = async () => ((await watcher.locator('.host-view').boundingBox())?.width ?? 0) / await store(watcher, 'room', (r) => r.hostView.cols);
     await expect.poll(cellWidth).toBeGreaterThan(0);
     const whole = await cellWidth();
     await tab(host, 'ANSI').click();
@@ -99,7 +99,7 @@ test('a watcher of tall art: tracking and looking around, their own zoom, their 
     await expect.poll(() => store(watcher, 'room', (r) => r.hostView.zoom)).toBe(1);
     await expect(trackTag(watcher)).toHaveAttribute('aria-pressed', 'true');
     const zoom = watcher.getByRole('group', { name: 'Zoom' });
-    const width = async () => (await watcher.locator('.room-art .sizer').boundingBox()).width;
+    const width = async () => (await watcher.locator('.room-art .sizer').boundingBox())?.width ?? 0;   // 0 while it isn't laid out, so a poll asks again
     await expect(zoom).toContainText('100%');
     await expect.poll(width).toBeGreaterThan(0);
     const whole = await width();
@@ -220,19 +220,26 @@ test('a watcher\'s own unsaved art is as it was after joining, watching and leav
   }));
   const before = await own();
   expect(before.dirty).toBe(true);
-  // (the chat panel narrows the view while in the room, so the cells are found again each time)
-  const pixels = async () => {
-    const [on, off] = [await cellPoint(watcher, 5, 3, 0), await cellPoint(watcher, 20, 6)];
-    return [await screenPixel(watcher, on.x, on.y), await screenPixel(watcher, off.x, off.y)];
+  // A view shown again can sit out of place for a moment while it settles, even off the window, where a screenshot
+  // can't be taken: a point off the window reads as null, so a poll asks again rather than failing at once.
+  const pixelAt = ({ x, y }) => {
+    const { width, height } = watcher.viewportSize();
+    return x >= 0 && y >= 0 && x < width && y < height ? screenPixel(watcher, x, y) : null;
   };
+  // (the chat panel narrows the view while in the room, so the cells are found again each time)
+  const pixels = async () => [await pixelAt(await cellPoint(watcher, 5, 3, 0)), await pixelAt(await cellPoint(watcher, 20, 6))];
   const shownBefore = await pixels();
   await tab(watcher, 'PIXEL').click();
   await settled(watcher);
-  const pixelViewPixel = async () => {   // the middle of the picture, wherever the view puts it
-    const view = await watcher.locator('article[tabindex="0"] .display canvas').boundingBox();
-    return screenPixel(watcher, view.x + view.width / 2, view.y + view.height / 2);
+  const pixelViewPixel = async () => {   // the middle of the picture, wherever the view puts it once it stays there
+    const canvas = watcher.locator('article[tabindex="0"] .display canvas');
+    const view = await canvas.boundingBox();
+    await watcher.evaluate(() => new Promise(requestAnimationFrame));
+    if (JSON.stringify(await canvas.boundingBox()) !== JSON.stringify(view)) return null;   // still moving
+    return pixelAt({ x: view.x + view.width / 2, y: view.y + view.height / 2 });
   };
-  const pixelBefore = await pixelViewPixel();
+  let pixelBefore = null;
+  await expect.poll(async () => (pixelBefore = await pixelViewPixel())).not.toBe(null);
 
   await joinFromCard(watcher);
   await tab(host, 'ANSI').click();
