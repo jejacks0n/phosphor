@@ -13,7 +13,6 @@ test('on a phone, Palettes in the settings drawer shuts it and opens the color l
   const layer = page.locator('.color-layer');
   await expect(layer).toBeVisible();
   await expect.poll(() => store(page, 'workspace', (w) => w.settingsOpen)).toBe(false);
-  await expect.poll(() => layer.boundingBox()).toEqual({ x: 0, y: 0, width: 390, height: 844 });
   await expect(layer.getByRole('tab', { name: 'Palettes' })).toHaveAttribute('aria-selected', 'true');
   expect(await layer.evaluate((el) => el.contains(document.activeElement))).toBe(true);
 

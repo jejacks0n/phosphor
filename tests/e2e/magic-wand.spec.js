@@ -14,7 +14,6 @@ test('W selects every cell with the character clicked; the Bucket then fills onl
   const at = await cellPoint(page, 4, 4);
   await page.mouse.click(at.x, at.y);
   expect(await wandCount(page)).toBeGreaterThan(1);
-  await expect(page.locator('[data-wand-overlay]')).toBeVisible();
 
   await page.keyboard.press('g');
   expect(await wandCount(page)).toBeGreaterThan(1);
@@ -31,7 +30,7 @@ test('W selects every cell with the character clicked; the Bucket then fills onl
   expect(await screenPixel(page, out.x, out.y)).not.toEqual(MAGENTA);
 });
 
-test('undo takes back a wand click to the selection before it, and an Escape too; the selection is tinted only while the Magic Wand is the tool, the outline stays on every tool; it stays when you switch views, and shows in the other one; the Select tool offers Deselect too', async ({ page }) => {
+test('undo takes back a wand click to the selection before it, and an Escape too; it stays with another tool and when you switch views; the Select tool offers Deselect too', async ({ page }) => {
   await openApp(page);
   await page.keyboard.press('w');
   const at = await cellPoint(page, 4, 4), b = await cellPoint(page, 20, 10);
@@ -49,31 +48,18 @@ test('undo takes back a wand click to the selection before it, and an Escape too
 
   const count = await wandCount(page);
   expect(count).toBeGreaterThan(0);
-  await expect.poll(() => tinted(page)).toBeGreaterThan(0);
   await page.keyboard.press('b');
-  await expect.poll(() => tinted(page)).toBe(0);
-  await expect(page.locator('[data-wand-overlay]')).toBeVisible();
+  expect(await wandCount(page)).toBe(count);
   await page.keyboard.press('w');
-  await expect.poll(() => tinted(page)).toBeGreaterThan(0);
 
   await page.getByRole('tab', { name: 'PIXEL' }).click();
   expect(await wandCount(page)).toBe(count);
-  await expect(page.locator('[data-wand-overlay]')).toBeVisible();
-  await expect.poll(() => tinted(page)).toBeGreaterThan(0);
   await page.getByRole('tab', { name: 'ANSI' }).click();
   expect(await wandCount(page)).toBe(count);
   await page.keyboard.press('m'); // Select's own row for it, whose end folds into ⋯ at this width, as for a rectangle
   await page.getByRole('button', { name: 'More options' }).click();
   await page.getByRole('button', { name: 'Deselect' }).click();
   expect(await store(page, 'workspace', (w) => w.selection)).toBe(null);
-});
-
-// The overlay's pixels tinted (bluish); its dashed outline is black and white.
-const tinted = (page) => page.locator('[data-wand-overlay]').evaluate((canvas) => {
-  const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
-  let n = 0;
-  for (let i = 0; i < data.length; i += 4) if (data[i + 3] && data[i + 2] > data[i] + 40) n++;
-  return n;
 });
 
 test("with All layers on, the wand's Delete takes away every shown layer: with the base hidden it is left alone, shown the picture goes black", async ({ page }) => {

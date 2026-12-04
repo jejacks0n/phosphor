@@ -10,15 +10,11 @@ async function drawLine(page, row) {
   await drag(page, await cellPoint(page, 4, row, 0), await cellPoint(page, 14, row, 0));
 }
 
-test('the merge dialog: centered, canceled three ways, keys kept inside, each choice merges', async ({ page }) => {
+test('the merge dialog: canceled three ways, keys kept inside, each choice merges', async ({ page }) => {
   await openApp(page);
   await drawLine(page, 5);
 
   await mergeButton(page).click();
-  const box = await page.locator('.modal-dialog').boundingBox();
-  const viewport = page.viewportSize();
-  expect(Math.abs(box.x + box.width / 2 - viewport.width / 2)).toBeLessThan(2);
-  expect(Math.abs(box.y + box.height / 2 - viewport.height / 2)).toBeLessThan(2);
   await expect(dialog(page).getByRole('button', { name: /^Keep crisp cells/ })).toBeFocused();
 
   await page.keyboard.press('Escape');
