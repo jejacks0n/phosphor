@@ -40,11 +40,14 @@ async function opened(foundation) {
   return { ...app, L1: layer('cells'), V: layer('vector') };
 }
 
-// The ANSI view's cells as Export › PNG draws them, against matrix/{foundation}/{step}.png.
+// The ANSI view's cells as Export › PNG draws them, against matrix/{foundation}/{step}.png. A picture that differs fails
+// the test and the test carries on, so one run names every picture a change moved, each with the picture made beside
+// it (tests/matrix/README.md, Showing a change).
 async function picture(project, foundation, step) {
   await settle(project);
   const lines = project.cells.length / project.cols;
-  await matchImage(`matrix/${foundation}/${step}.png`, await cellsPng(project.cols, lines, project.cells), { cols: project.cols, lines });
+  const png = await cellsPng(project.cols, lines, project.cells);
+  await expect.soft(matchImage(`matrix/${foundation}/${step}.png`, png, { cols: project.cols, lines })).resolves.toBeUndefined();
 }
 
 // Each cell as it looks: one color where its two are the same, whatever the glyph (a █ and a ▒ of one color look alike).

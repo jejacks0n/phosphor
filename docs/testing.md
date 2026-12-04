@@ -251,7 +251,8 @@ A picture is a reference too: `matchImage` (`tests/support/references.js`) compa
 for pixel, not byte for byte, so a change in how a PNG is written isn't a change in the picture.
 `tests/browser/matrix.test.js` takes one after each step of each scenario of the review matrix
 ([tests/matrix/README.md](../tests/matrix/README.md)), the ANSI view's cells as Export › PNG draws them. On a failure it names the cells that
-differ, as col,row, and writes two files under `.vitest/attachments/references/` (in CI, the browser job's artifact):
+differ, as col,row, carries on to the scenario's next picture (so one run names every picture a change moved), and
+writes two files under `.vitest/attachments/references/` (in CI, the browser job's artifact):
 the picture made (`*.actual.png`) and a diff (`*.diff.png`, the reference dimmed, what differs in red). `git diff`
 doesn't show a picture, so open each changed reference before you commit it. The pictures are drawn in a bitmap font
 (CP437 8×16, from the font library), whose glyphs are its bits on every machine: a font of outlines is rasterized by
