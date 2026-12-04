@@ -48,8 +48,8 @@ const HistoryPanel = defineAsyncComponent(() => import('@/components/dev/History
 // and counts the messages you haven't seen, as the CHAT tab does while LAYERS shows. In a room a speaker sits left of the », on
 // either tab, for the tone for new messages. Width and fold are kept in the browser; going into a room opens it on CHAT, a reload into
 // one shows it as it was (folded or not, on LAYERS or CHAT), and leaving shows the lobby there.
-// On a narrow screen it comes over the art from the right instead, shut until « opens it, with a strip of the art
-// left showing: », Escape or a tap on that strip shuts it. No edge to drag there; going into a room shuts it.
+// On a narrow screen it comes over the art from the right instead, shut until « (or a swipe in from the art's right
+// edge: EditWorkspace) opens it, with a strip of the art left showing: », Escape or a tap on that strip shuts it. No edge to drag there; going into a room shuts it.
 
 const DESKTOP = import.meta.env.VITE_DESKTOP === '1';   // no lobby: the desktop's start page (your name, Join, Start a room) in its place
 const workspace = useWorkspaceStore(), room = useRoomStore(), drawing = useDrawingStore(), social = useSocialStore();
