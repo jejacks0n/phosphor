@@ -53,58 +53,142 @@ test('Start a room with no art open warns, and Go live is disabled', async ({ pa
   expect(server.sent('POST', '/api/rooms')).toEqual([]);
 });
 
-test('going live with a public room: a name of only spaces isn\'t sent; the POST with its signal, the host back on the art with the room\'s chat, Settings and stats with its link, Copy link', async ({ page, baseURL }) => {
+// One public room from Go live to End room: going live leaves Settings and stats open, where the welcome typed on
+// Start a room is, the server's word on the settings comes, the socket drops and comes back, and Save sends them,
+// with End room last, as it ends the room.
+test('a public room from Go live to End room: Settings and stats, the server\'s settings, a dropped socket, Save and End room', async ({ page, baseURL }) => {
   const { room, server } = await startPage(page);
-  // The setup is a dialog of its own over the art, named by its heading, with focus in its first field.
-  const setup = shown(page, 'start-room');
-  await expect(page.getByRole('dialog', { name: 'Set up your room' }).locator('.people-forms')).toHaveAttribute('data-page', 'start-room');
-  await expect(setup.getByRole('textbox', { name: 'Room name' })).toBeFocused();
-  await expect(setup.getByRole('region', { name: 'Lobby picture' }).getByLabel('The room\'s art')).toBeVisible();
-  await expect(page.getByRole('radio', { name: 'Public in the lobby' })).toBeChecked();
-  await expect(page.getByRole('checkbox', { name: 'Allow guests' })).toBeChecked();
-  await expect(page.getByRole('spinbutton', { name: 'Max watchers' })).toHaveValue('12');
-  await expect(page.getByRole('spinbutton', { name: 'Max watchers' })).toHaveAttribute('max', '30');
-  await page.getByRole('spinbutton', { name: 'Max watchers' }).fill('45');   // past the most, it comes back to it
-  await expect(page.getByRole('spinbutton', { name: 'Max watchers' })).toHaveValue('30');
-  await page.getByRole('spinbutton', { name: 'Max watchers' }).fill('12');
-  await expect(page.getByRole('textbox', { name: 'Password' })).toHaveCount(0);
-  const signal = page.getByRole('combobox', { name: 'Signal' });
-  await expect(signal.locator('option').first()).toHaveJSProperty('selected', true);   // none
+  await test.step('going live with a public room: a name of only spaces isn\'t sent; the POST with its signal, the host back on the art with the room\'s chat, Settings and stats with its link, Copy link', async () => {
+    // The setup is a dialog of its own over the art, named by its heading, with focus in its first field.
+    const setup = shown(page, 'start-room');
+    await expect(page.getByRole('dialog', { name: 'Set up your room' }).locator('.people-forms')).toHaveAttribute('data-page', 'start-room');
+    await expect(setup.getByRole('textbox', { name: 'Room name' })).toBeFocused();
+    await expect(setup.getByRole('region', { name: 'Lobby picture' }).getByLabel('The room\'s art')).toBeVisible();
+    await expect(page.getByRole('radio', { name: 'Public in the lobby' })).toBeChecked();
+    await expect(page.getByRole('checkbox', { name: 'Allow guests' })).toBeChecked();
+    await expect(page.getByRole('spinbutton', { name: 'Max watchers' })).toHaveValue('12');
+    await expect(page.getByRole('spinbutton', { name: 'Max watchers' })).toHaveAttribute('max', '30');
+    await page.getByRole('spinbutton', { name: 'Max watchers' }).fill('45');   // past the most, it comes back to it
+    await expect(page.getByRole('spinbutton', { name: 'Max watchers' })).toHaveValue('30');
+    await page.getByRole('spinbutton', { name: 'Max watchers' }).fill('12');
+    await expect(page.getByRole('textbox', { name: 'Password' })).toHaveCount(0);
+    const signal = page.getByRole('combobox', { name: 'Signal' });
+    await expect(signal.locator('option').first()).toHaveJSProperty('selected', true);   // none
 
-  await signal.selectOption('Open to chat');
+    await signal.selectOption('Open to chat');
 
-  const name = page.getByRole('textbox', { name: 'Room name' });
-  await name.fill('   ');
-  await page.getByRole('button', { name: 'Go live' }).click();
-  await expect(name).toBeFocused();   // the browser's own "match the format"
-  expect(await name.evaluate((input) => input.validity.valid)).toBe(false);
-  expect(server.sent('POST', '/api/rooms')).toEqual([]);
+    const name = page.getByRole('textbox', { name: 'Room name' });
+    await name.fill('   ');
+    await page.getByRole('button', { name: 'Go live' }).click();
+    await expect(name).toBeFocused();   // the browser's own "match the format"
+    expect(await name.evaluate((input) => input.validity.valid)).toBe(false);
+    expect(server.sent('POST', '/api/rooms')).toEqual([]);
 
-  await name.fill('  neon harbor  ');
-  await page.getByRole('textbox', { name: 'Welcome message' }).fill('hi all');
-  await expect(page.getByText('6/200')).toBeVisible();
-  await page.getByRole('button', { name: 'Go live' }).click();
+    await name.fill('  neon harbor  ');
+    await page.getByRole('textbox', { name: 'Welcome message' }).fill('hi all');
+    await expect(page.getByText('6/200')).toBeVisible();
+    await page.getByRole('button', { name: 'Go live' }).click();
 
-  // The dialog closes; the host stays on the art tab, with the room's chat in the side panel.
-  await expect(page.getByRole('dialog', { name: 'Set up your room' })).toHaveCount(0);
-  await selected(page, 'ANSI');
-  await expect(chat(page).getByRole('heading', { name: 'neon harbor' })).toBeVisible();
-  await expect(chat(page).getByRole('textbox', { name: 'Message' })).toBeVisible();
+    // The dialog closes; the host stays on the art tab, with the room's chat in the side panel.
+    await expect(page.getByRole('dialog', { name: 'Set up your room' })).toHaveCount(0);
+    await selected(page, 'ANSI');
+    await expect(chat(page).getByRole('heading', { name: 'neon harbor' })).toBeVisible();
+    await expect(chat(page).getByRole('textbox', { name: 'Message' })).toBeVisible();
 
-  await openStats(page);
-  const host = shown(page, 'host-room');
-  await expect(page.getByRole('dialog', { name: 'Settings and stats' }).locator('div.host-room')).toBeVisible();
-  await expect(host.getByRole('textbox', { name: 'Welcome message' })).toBeFocused();   // its first field
-  await expect(host.getByRole('heading', { name: 'neon harbor' })).toBeVisible();
-  await expect(tile(host, 'Here now')).toHaveText('0');
-  await expect(host.getByText(link(baseURL))).toBeVisible();
-  expect(server.sent('POST', '/api/rooms').map((r) => r.body)).toEqual([{ name: 'neon harbor', public: true, allowGuests: true, max: 12, signal: 'chat' }]);
-  await expect.poll(() => room.received[0]).toMatchObject({ from: 'host', msg: { type: 'host' } });
-  await expect.poll(() => store(page, 'room', (r) => r.status)).toBe('live');
+    await openStats(page);
+    const host = shown(page, 'host-room');
+    await expect(page.getByRole('dialog', { name: 'Settings and stats' }).locator('div.host-room')).toBeVisible();
+    await expect(host.getByRole('textbox', { name: 'Welcome message' })).toBeFocused();   // its first field
+    await expect(host.getByRole('heading', { name: 'neon harbor' })).toBeVisible();
+    await expect(tile(host, 'Here now')).toHaveText('0');
+    await expect(host.getByText(link(baseURL))).toBeVisible();
+    expect(server.sent('POST', '/api/rooms').map((r) => r.body)).toEqual([{ name: 'neon harbor', public: true, allowGuests: true, max: 12, signal: 'chat' }]);
+    await expect.poll(() => room.received[0]).toMatchObject({ from: 'host', msg: { type: 'host' } });
+    await expect.poll(() => store(page, 'room', (r) => r.status)).toBe('live');
 
-  const copy = host.getByRole('button', { name: 'Copy link' });
-  await copy.click();
-  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(link(baseURL));
+    const copy = host.getByRole('button', { name: 'Copy link' });
+    await copy.click();
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(link(baseURL));
+  });
+  await test.step('the welcome typed on Start a room is the one in Settings and stats', async () => {
+    await expect(shown(page, 'host-room').getByRole('textbox', { name: 'Welcome message' })).toHaveValue('hi all');
+  });
+  await test.step('Room settings follow the room when the server says how it is, also while Settings and stats is closed; what you typed stays while it\'s closed', async () => {
+    const host = shown(page, 'host-room');
+    const most = host.getByRole('spinbutton', { name: 'Max watchers' });
+    const welcome = host.getByRole('textbox', { name: 'Welcome message' });
+    await expect(most).toHaveValue('12');
+    Object.assign(room.setup, { max: 20, allowGuests: false });   // the server's word is how the room is: a reconnect later finds it so
+    room.send('host', { type: 'settings-now', room: room.info() });
+    await expect(most).toHaveValue('20');
+    await expect(host.getByRole('checkbox', { name: 'Allow guests' })).not.toBeChecked();
+
+    await welcome.fill('back in 5');
+    await page.keyboard.press('Escape');
+    await expect(host).toHaveCount(0);
+    room.setup.max = 25;
+    room.send('host', { type: 'settings-now', room: room.info() });
+    await expect.poll(() => store(page, 'room', (r) => r.room.max)).toBe(25);
+    await openStats(page);
+    await expect(most).toHaveValue('25');
+    await expect(welcome).toHaveValue('back in 5');
+
+    await most.fill('3');
+    await reopenStats(page);
+    await expect(welcome).toHaveValue('back in 5');
+    await expect(most).toHaveValue('3');
+    await most.fill('99');
+    await expect(most).toHaveValue('30');
+  });
+  await test.step('the host\'s socket drops: a reconnecting status until it says host again, and what\'s typed in Room settings survives', async () => {
+    const host = shown(page, 'host-room');
+    await host.getByRole('textbox', { name: 'Welcome message' }).fill('back in 5');
+    await host.getByRole('spinbutton', { name: 'Max watchers' }).fill('3');
+    const reconnecting = host.locator('p.status:not(.unseen)');
+    room.drop('host');
+    await expect(reconnecting).toBeVisible();
+    await expect.poll(() => room.from('host').filter((m) => m.type === 'host').length).toBe(2);
+    await expect.poll(() => store(page, 'room', (r) => r.status)).toBe('live');
+    await expect(reconnecting).toHaveCount(0);
+    await expect(tile(host, 'Here now')).toHaveText('0');
+    await expect(host.getByRole('textbox', { name: 'Welcome message' })).toHaveValue('back in 5');
+    await expect(host.getByRole('spinbutton', { name: 'Max watchers' })).toHaveValue('3');
+  });
+  await test.step('Room settings send the guests, max watchers and signal, and two quick saves leave the latest; End room asks first, Cancel keeps the room; End room sends end, and the lobby comes back in the side panel', async () => {
+    // The server takes settings at most once a second (a sooner one is answered with the room as it is);
+    // the app waits 1.25 s after the last it sent, so a quick second Save still lands.
+    const host = shown(page, 'host-room');
+    const most = host.getByRole('spinbutton', { name: 'Max watchers' });
+    await host.getByRole('checkbox', { name: 'Allow guests' }).check();   // the server turned guests off two steps back
+    await most.fill('6');
+    await host.getByRole('button', { name: 'Save' }).click();
+    await most.fill('8');
+    await host.getByRole('checkbox', { name: 'Allow guests' }).uncheck();
+    await host.getByRole('button', { name: 'Save' }).click();
+    await expect.poll(() => room.from('host').filter((m) => m.type === 'settings')).toEqual([
+      { type: 'settings', allowGuests: true, max: 6, signal: 'chat' },
+      { type: 'settings', allowGuests: false, max: 8, signal: 'chat' },
+    ]);
+    expect([room.setup.allowGuests, room.setup.max]).toEqual([false, 8]);
+    await page.waitForTimeout(300);   // a settings-now would be back by now
+    expect(await store(page, 'room', (r) => [r.room.allowGuests, r.room.max])).toEqual([false, 8]);
+
+    await host.getByRole('button', { name: 'End room' }).click();
+    const ask = page.getByRole('dialog', { name: 'End this room?' });
+    await expect(ask.getByRole('button', { name: 'Cancel' })).toBeFocused();
+    await ask.getByRole('button', { name: 'Cancel' }).click();
+    await expect(ask).toHaveCount(0);
+    await expect(host.getByRole('button', { name: 'End room' })).toBeFocused();
+    expect(await store(page, 'room', (r) => r.role)).toBe('host');
+
+    await host.getByRole('button', { name: 'End room' }).click();
+    await ask.getByRole('button', { name: 'End room' }).click();
+    await expect.poll(() => room.from('host').map((m) => m.type)).toContain('end');
+    await expect(host).toHaveCount(0);
+    await expect(shown(page, 'lobby').getByRole('heading', { name: 'Public rooms', exact: true })).toBeFocused();
+    await expect(chat(page)).toHaveCount(0);
+    expect(await store(page, 'room', (r) => r.role)).toBe(null);
+  });
 });
 
 test('a private room\'s password is optional: without one its link alone reaches it', async ({ page }) => {
@@ -134,16 +218,6 @@ test('a private room with a password sends it, and its page has no lobby picture
   expect(room.setup.password).toBe('hunter22');
 });
 
-test('the welcome typed on Start a room is the one in Settings and stats', async ({ page }) => {
-  const WELCOME = 'be kind, draw big';
-  await startPage(page);
-  await shown(page, 'start-room').getByRole('textbox', { name: 'Welcome message' }).fill(WELCOME);
-  await page.getByRole('textbox', { name: 'Room name' }).fill('neon harbor');
-  await page.getByRole('button', { name: 'Go live' }).click();
-  await openStats(page);
-  await expect(shown(page, 'host-room').getByRole('textbox', { name: 'Welcome message' })).toHaveValue(WELCOME);
-});
-
 test('what\'s typed in Start a room stays when its dialog is closed and opened again, and is gone once the room is made', async ({ page }) => {
   await startPage(page);
   const start = shown(page, 'start-room');
@@ -164,88 +238,6 @@ test('what\'s typed in Start a room stays when its dialog is closed and opened a
   await page.getByRole('button', { name: 'Start a room' }).click();
   await expect(start.getByRole('textbox', { name: 'Room name' })).toHaveValue('');
   await expect(start.getByRole('checkbox', { name: 'Allow guests' })).toBeChecked();
-});
-
-test('Room settings follow the room when the server says how it is, also while Settings and stats is closed; what you typed stays while it\'s closed', async ({ page }) => {
-  const { room } = await goLive(page);
-  await openStats(page);
-  const host = shown(page, 'host-room');
-  const most = host.getByRole('spinbutton', { name: 'Max watchers' });
-  const welcome = host.getByRole('textbox', { name: 'Welcome message' });
-  await expect(most).toHaveValue('12');
-  room.send('host', { type: 'settings-now', room: { ...room.info(), max: 20, allowGuests: false } });
-  await expect(most).toHaveValue('20');
-  await expect(host.getByRole('checkbox', { name: 'Allow guests' })).not.toBeChecked();
-
-  await welcome.fill('back in 5');
-  await page.keyboard.press('Escape');
-  await expect(host).toHaveCount(0);
-  room.send('host', { type: 'settings-now', room: { ...room.info(), max: 25 } });
-  await expect.poll(() => store(page, 'room', (r) => r.room.max)).toBe(25);
-  await openStats(page);
-  await expect(most).toHaveValue('25');
-  await expect(welcome).toHaveValue('back in 5');
-
-  await most.fill('3');
-  await reopenStats(page);
-  await expect(welcome).toHaveValue('back in 5');
-  await expect(most).toHaveValue('3');
-  await most.fill('99');
-  await expect(most).toHaveValue('30');
-});
-
-// The server takes settings at most once a second (a sooner one is answered with the room as it is);
-// the app waits 1.25 s after the last it sent, so a quick second Save still lands.
-test('Room settings send the guests, max watchers and signal, and two quick saves leave the latest; End room asks first, Cancel keeps the room; End room sends end, and the lobby comes back in the side panel', async ({ page }) => {
-  const { room } = await goLive(page);
-  await openStats(page);
-  const host = shown(page, 'host-room');
-  const most = host.getByRole('spinbutton', { name: 'Max watchers' });
-  await most.fill('6');
-  await host.getByRole('button', { name: 'Save' }).click();
-  await most.fill('8');
-  await host.getByRole('checkbox', { name: 'Allow guests' }).uncheck();
-  await host.getByRole('button', { name: 'Save' }).click();
-  await expect.poll(() => room.from('host').filter((m) => m.type === 'settings')).toEqual([
-    { type: 'settings', allowGuests: true, max: 6, signal: null },
-    { type: 'settings', allowGuests: false, max: 8, signal: null },
-  ]);
-  expect([room.setup.allowGuests, room.setup.max]).toEqual([false, 8]);
-  await page.waitForTimeout(300);   // a settings-now would be back by now
-  expect(await store(page, 'room', (r) => [r.room.allowGuests, r.room.max])).toEqual([false, 8]);
-
-  await host.getByRole('button', { name: 'End room' }).click();
-  const ask = page.getByRole('dialog', { name: 'End this room?' });
-  await expect(ask.getByRole('button', { name: 'Cancel' })).toBeFocused();
-  await ask.getByRole('button', { name: 'Cancel' }).click();
-  await expect(ask).toHaveCount(0);
-  await expect(host.getByRole('button', { name: 'End room' })).toBeFocused();
-  expect(await store(page, 'room', (r) => r.role)).toBe('host');
-
-  await host.getByRole('button', { name: 'End room' }).click();
-  await ask.getByRole('button', { name: 'End room' }).click();
-  await expect.poll(() => room.from('host').map((m) => m.type)).toContain('end');
-  await expect(host).toHaveCount(0);
-  await expect(shown(page, 'lobby').getByRole('heading', { name: 'Public rooms', exact: true })).toBeFocused();
-  await expect(chat(page)).toHaveCount(0);
-  expect(await store(page, 'room', (r) => r.role)).toBe(null);
-});
-
-test('the host\'s socket drops: a reconnecting status until it says host again, and what\'s typed in Room settings survives', async ({ page }) => {
-  const { room } = await goLive(page);
-  await openStats(page);
-  const host = shown(page, 'host-room');
-  await host.getByRole('textbox', { name: 'Welcome message' }).fill('back in 5');
-  await host.getByRole('spinbutton', { name: 'Max watchers' }).fill('3');
-  const reconnecting = host.locator('p.status:not(.unseen)');
-  room.drop('host');
-  await expect(reconnecting).toBeVisible();
-  await expect.poll(() => room.from('host').filter((m) => m.type === 'host').length).toBe(2);
-  await expect.poll(() => store(page, 'room', (r) => r.status)).toBe('live');
-  await expect(reconnecting).toHaveCount(0);
-  await expect(tile(host, 'Here now')).toHaveText('0');
-  await expect(host.getByRole('textbox', { name: 'Welcome message' })).toHaveValue('back in 5');
-  await expect(host.getByRole('spinbutton', { name: 'Max watchers' })).toHaveValue('3');
 });
 
 // Review focus 4: the art isn't changed, so it's the room that asks; once closed, the server hears no end (a reload
