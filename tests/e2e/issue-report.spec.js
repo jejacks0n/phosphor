@@ -16,63 +16,66 @@ test.beforeEach(async ({ context, baseURL }) => {
   });
 });
 
-test('on next, Report an issue under the logo sends what was written, the drawing and the steps, and says which issue it became', async ({ page }) => {
+// One page on next: the report first, then the console's HISTORY switch, its reload last.
+test('on next: Report an issue sends what was written, the drawing and the steps, and phosphor.history shows the HISTORY tab', async ({ page }) => {
   const reports = await fakeIssueReports(page, { origin: SERVER });
   await page.goto(`${NEXT}/`);
-  await imageInput(page).setInputFiles(fixture('images/gradient.png'));
-  await tab(page, 'ANSI').click();
-  await settled(page);
 
-  // A built app: the screen under the logo, and the steps are kept with no HISTORY tab showing.
-  const banner = page.locator('aside.control-panel p.stage');
-  await expect(banner).toBeVisible();
-  await expect(page.locator('.side-panel').getByRole('tab', { name: 'History' })).toHaveCount(0);
+  await test.step('on next, Report an issue under the logo sends what was written, the drawing and the steps, and says which issue it became', async () => {
+    await imageInput(page).setInputFiles(fixture('images/gradient.png'));
+    await tab(page, 'ANSI').click();
+    await settled(page);
 
-  await banner.getByRole('button', { name: 'Report an issue' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Report an issue' });
-  await expect(dialog.getByLabel('What were you doing?')).toBeFocused();
-  await expect(dialog.getByRole('button', { name: 'Send' })).toBeDisabled();
-  await dialog.getByLabel('What were you doing?').fill('Opening a picture');
-  await dialog.getByLabel('What went wrong?').fill('The sky came out too dark');
-  await expect(dialog.getByRole('checkbox', { name: 'Send my drawing and this session\'s steps' })).toBeChecked();
-  await expect(dialog.locator('p.what')).toHaveText(/^gradient\.pho, \d+(\.\d)? (KB|MB) · \d+ steps$/);
-  expect(reports).toEqual([]); // nothing before Send
+    // A built app: the screen under the logo, and the steps are kept with no HISTORY tab showing.
+    const banner = page.locator('aside.control-panel p.stage');
+    await expect(banner).toBeVisible();
+    await expect(page.locator('.side-panel').getByRole('tab', { name: 'History' })).toHaveCount(0);
 
-  await dialog.getByRole('button', { name: 'Send' }).click();
-  await expect(dialog.getByRole('status')).toBeVisible();
-  await expect(dialog.getByRole('link', { name: 'issue #312' })).toHaveAttribute('href', 'https://github.com/jejacks0n/phosphor/issues/312');
+    await banner.getByRole('button', { name: 'Report an issue' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Report an issue' });
+    await expect(dialog.getByLabel('What were you doing?')).toBeFocused();
+    await expect(dialog.getByRole('button', { name: 'Send' })).toBeDisabled();
+    await dialog.getByLabel('What were you doing?').fill('Opening a picture');
+    await dialog.getByLabel('What went wrong?').fill('The sky came out too dark');
+    await expect(dialog.getByRole('checkbox', { name: 'Send my drawing and this session\'s steps' })).toBeChecked();
+    await expect(dialog.locator('p.what')).toHaveText(/^gradient\.pho, \d+(\.\d)? (KB|MB) · \d+ steps$/);
+    expect(reports).toEqual([]); // nothing before Send
 
-  expect(reports).toHaveLength(1);
-  const [{ origin, fields, files }] = reports;
-  expect(origin).toBe(NEXT);
-  expect(fields).toEqual({
-    doing: 'Opening a picture', wrong: 'The sky came out too dark', platform: 'web', agent: expect.stringMatching(/^Chrome \d+ on \w+$/),
-    packageVersion: expect.stringMatching(/^\d+\.\d+\.\d+/), build: expect.stringMatching(/^\d+\.\d+\.\d{8}\S* \([0-9a-f]{7}(-dirty)?\)$/),
+    await dialog.getByRole('button', { name: 'Send' }).click();
+    await expect(dialog.getByRole('status')).toBeVisible();
+    await expect(dialog.getByRole('link', { name: 'issue #312' })).toHaveAttribute('href', 'https://github.com/jejacks0n/phosphor/issues/312');
+
+    expect(reports).toHaveLength(1);
+    const [{ origin, fields, files }] = reports;
+    expect(origin).toBe(NEXT);
+    expect(fields).toEqual({
+      doing: 'Opening a picture', wrong: 'The sky came out too dark', platform: 'web', agent: expect.stringMatching(/^Chrome \d+ on \w+$/),
+      packageVersion: expect.stringMatching(/^\d+\.\d+\.\d+/), build: expect.stringMatching(/^\d+\.\d+\.\d{8}\S* \([0-9a-f]{7}(-dirty)?\)$/),
+    });
+    expect([files.drawing.name, files.drawing.type]).toEqual(['gradient.pho', 'image/png']);
+    expect(files.drawing.bytes.subarray(1, 4).toString('latin1')).toBe('PNG');
+    expect(['phPc', 'phPr'].some((type) => files.drawing.bytes.includes(Buffer.from(type)))).toBe(true); // the project inside it, in either form (docs/pho.md)
+    expect([files.steps.name, files.steps.type]).toEqual(['steps.txt', 'text/plain']);
+    const steps = files.steps.bytes.toString('utf8');
+    expect(steps).toMatch(/^Phosphor \S+ \(\S+\)\n/);
+    expect(steps).toMatch(/^\+\d+\.\ds {2}project\.replaceImage \(HTMLImageElement, /m); // the built app kept the session's steps
+    expect(steps).not.toMatch(/projectFile|artDrawingCells|sliderValues/); // and none of the report's own making, or of what only reads
+
+    await dialog.getByRole('button', { name: 'Close' }).last().click();
+    await expect(dialog).toHaveCount(0);
+    await expect(banner.getByRole('button', { name: 'Report an issue' })).toBeFocused();
   });
-  expect([files.drawing.name, files.drawing.type]).toEqual(['gradient.pho', 'image/png']);
-  expect(files.drawing.bytes.subarray(1, 4).toString('latin1')).toBe('PNG');
-  expect(['phPc', 'phPr'].some((type) => files.drawing.bytes.includes(Buffer.from(type)))).toBe(true); // the project inside it, in either form (docs/pho.md)
-  expect([files.steps.name, files.steps.type]).toEqual(['steps.txt', 'text/plain']);
-  const steps = files.steps.bytes.toString('utf8');
-  expect(steps).toMatch(/^Phosphor \S+ \(\S+\)\n/);
-  expect(steps).toMatch(/^\+\d+\.\ds {2}project\.replaceImage \(HTMLImageElement, /m); // the built app kept the session's steps
-  expect(steps).not.toMatch(/projectFile|artDrawingCells|sliderValues/); // and none of the report's own making, or of what only reads
 
-  await dialog.getByRole('button', { name: 'Close' }).last().click();
-  await expect(dialog).toHaveCount(0);
-  await expect(banner.getByRole('button', { name: 'Report an issue' })).toBeFocused();
-});
-
-test('phosphor.history(true) in the console shows the HISTORY tab in a built app, a reload keeps it, and false hides it', async ({ page }) => {
-  await page.goto(`${NEXT}/`);
-  const history = page.locator('.side-panel').getByRole('tab', { name: 'History' });
-  await expect(history).toHaveCount(0);
-  expect(await page.evaluate(() => Object.keys(window.phosphor))).toEqual(['history']);
-  await page.evaluate(() => window.phosphor.history(true));
-  await history.click();
-  await expect(page.locator('aside.history')).toBeVisible();
-  await page.reload();
-  await expect(history).toBeVisible();
-  await page.evaluate(() => window.phosphor.history(false));
-  await expect(history).toHaveCount(0);
+  await test.step('phosphor.history(true) in the console shows the HISTORY tab in a built app, a reload keeps it, and false hides it', async () => {
+    const history = page.locator('.side-panel').getByRole('tab', { name: 'History' });
+    await expect(history).toHaveCount(0);
+    expect(await page.evaluate(() => Object.keys(window.phosphor))).toEqual(['history']);
+    await page.evaluate(() => window.phosphor.history(true));
+    await history.click();
+    await expect(page.locator('aside.history')).toBeVisible();
+    await page.reload();
+    await expect(history).toBeVisible();
+    await page.evaluate(() => window.phosphor.history(false));
+    await expect(history).toHaveCount(0);
+  });
 });
