@@ -100,16 +100,15 @@ test('the animated export warns above 80x25 and downloads an .ans', async ({ pag
   await bar.getByRole('button', { name: 'Add frame' }).click();
   await page.getByRole('button', { name: /^Wipe/ }).click();
 
+  const { cols, rows } = await store(page, 'project', (p) => ({ cols: p.cols, rows: Math.ceil(p.rows / 2) }));
   const modal = await openExportModal(page, 'Animated ANS');
-  await expect(modal).toContainText('baud rate');
-  await expect(modal).toContainText('clip during playback');
+  await expect(modal.locator('p.note.warn', { hasText: `${cols}×${rows}` })).toBeVisible();
 
   const [download] = await Promise.all([page.waitForEvent('download'), modal.getByRole('button', { name: /^Export Animated ANS/ }).click()]);
   expect(download.suggestedFilename()).toMatch(/\.ans$/);
   const bytes = new Uint8Array(await readFile(await download.path()));
   const sauce = readSauce(bytes);
   expect(sauce.fileType).toBe(2);
-  const { cols, rows } = await store(page, 'project', (p) => ({ cols: p.cols, rows: Math.ceil(p.rows / 2) }));
   expect([sauce.width, sauce.height]).toEqual([cols, rows]);
   expect(replay(bytes, cols, rows, { utf8: false }).clears).toBe(1);
 });
@@ -125,7 +124,7 @@ test('at 80x25 or smaller the export says nothing about rows past the terminal',
     p.rows = 50;
   });
   const modal = await openExportModal(page, 'Animated ANS');
-  await expect(modal).not.toContainText('clip during playback');
+  await expect(modal.locator('p.note.warn')).toHaveCount(0);
   await page.keyboard.press('Escape');
 });
 
@@ -138,14 +137,14 @@ test('an animated .utf8ans keeps every character, warns above 80x25, and lists n
   await page.keyboard.insertText('漢');
   await settled(page);
 
+  const { cols, rows } = await store(page, 'project', (p) => ({ cols: p.cols, rows: Math.ceil(p.rows / 2) }));
   const modal = await openExportModal(page, 'Animated UTF-8 ANS');
-  await expect(modal).toContainText('clip during playback');
+  await expect(modal.locator('p.note.warn', { hasText: `${cols}×${rows}` })).toBeVisible();
   await expect(modal.getByRole('list', { name: 'Replacements' })).toHaveCount(0);
   const [download] = await Promise.all([page.waitForEvent('download'), modal.getByRole('button', { name: /^Export Animated UTF-8 ANS/ }).click()]);
   expect(download.suggestedFilename()).toMatch(/\.utf8ans$/);
   const bytes = new Uint8Array(await readFile(await download.path()));
   expect(readSauce(bytes).fileType).toBe(2);
-  const { cols, rows } = await store(page, 'project', (p) => ({ cols: p.cols, rows: Math.ceil(p.rows / 2) }));
   const played = replay(bytes, cols, rows, { utf8: true });
   expect(played.clears).toBe(1);
   expect(played.grid[2 * cols + 2].char).toBe('漢');

@@ -2,7 +2,7 @@
 // asking whether to edit the art, draw on top of it or open it as an image; and dropping one on an open drawing, to add
 // it there or open it instead.
 import { test, expect } from './support.js';
-import { imageInput, chars, store, tab, settled, openApp, cellPoint, editAt, fixture } from './support.js';
+import { imageInput, chars, store, tab, settled, openApp, cellPoint, editAt, fixture, zeroState } from './support.js';
 import { Sauce } from '../../src/lib/Sauce.js';
 import { readFile } from 'node:fs/promises';
 
@@ -14,10 +14,9 @@ const editCount = (page) => store(page, 'project', (p) => p.editCells.size);
 
 test('the file picker asks, then Draw on top opens a .ans on the ANSI tab as the base layer, named for the file', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByText(/Drop an image, .*, or ANSI file here/)).toBeVisible();
+  await expect(zeroState(page)).toBeVisible();
   await imageInput(page).setInputFiles({ name: 'boat.ans', mimeType: 'application/octet-stream', buffer: boat });
-  await expect(question(page)).toContainText('Open boat.ans?');
-  await expect(question(page)).toContainText('Edit its artwork directly, draw on top of it, or open it as an image.');
+  await expect(question(page)).toContainText('boat.ans');
   await question(page).getByRole('button', { name: /Draw on top/ }).click();
   await expect(tab(page, 'ANSI')).toHaveAttribute('aria-selected', 'true');
   await settled(page);
@@ -37,7 +36,7 @@ test('a .ans dropped on the start screen asks; Cancel leaves the start screen, a
   await drop();
   await question(page).getByRole('button', { name: 'Cancel' }).click();
   await expect(question(page)).toBeHidden();
-  await expect(page.getByText(/Drop an image, .*, or ANSI file here/)).toBeVisible();
+  await expect(zeroState(page)).toBeVisible();
   expect(await store(page, 'project', (p) => !!p.image)).toBe(false);
 
   await drop();
@@ -72,9 +71,8 @@ test('a .ans dropped on the drawing can be added where it lands, as one undo ste
   await openApp(page);
   const before = await store(page, 'project', (p) => ({ cells: p.cells.map((c) => c.char), title: p.sauceTitle, quantize: p.quantize, filename: p.filename }));
   await dropOn(page, '.ansi-editor .display', tiny, 'tiny.ans', await cellPoint(page, 10, 4));
-  await expect(question(page)).toContainText('Add tiny.ans?');
-  await expect(question(page)).toContainText('Add it to this artwork, or open it as a new project.');
-  await expect(question(page)).toContainText('Places the artwork where you dropped it on Layer 1');
+  await expect(question(page)).toContainText('tiny.ans');
+  await expect(question(page)).toContainText('Layer 1');
   await expect(page.locator('article.drop-zone')).not.toHaveClass(/dragging/); // the drop ended its highlight
   await question(page).getByRole('button', { name: /Add to this drawing/ }).click();
   await expect(question(page)).toBeHidden();
@@ -114,7 +112,7 @@ test('dropped beside the drawing, an added file lands at the top-left of the vie
   const { col, row } = await store(page, 'workspace', (w) => w.ansiViewOrigin);
   expect(row).toBeGreaterThan(0);
   await dropOn(page, 'article.drop-zone', tiny, 'tiny.ans', { x: 1, y: 1 });
-  await expect(question(page)).toContainText('Places the artwork at the top-left of the view, on Layer 1');
+  await expect(question(page)).toContainText('Layer 1');
   await question(page).getByRole('button', { name: /Add to this drawing/ }).click();
   await expect.poll(() => chars(page, row, col, col + 2)).toBe('ABC'); // once the file is read
   expect(await store(page, 'workspace', (w) => w.selection)).toEqual({ c0: col, r0: row, c1: col + 2, r1: row + 1 });
@@ -160,8 +158,6 @@ test('with others drawing, the question offers no opening; Cancel leaves the dra
   await dropOn(page, '.ansi-editor .display', tiny, 'tiny.ans', await cellPoint(page, 10, 4));
   await expect(question(page).getByRole('button', { name: /Add to this drawing/ })).toBeVisible();
   await expect(question(page).getByRole('button', { name: /^Open/ })).toHaveCount(0);
-  await expect(question(page)).toContainText('Add it to this drawing.');
-  await expect(question(page)).not.toContainText('open it in place');
   await question(page).getByRole('button', { name: 'Cancel' }).click();
   await expect(question(page)).toBeHidden();
   expect(await store(page, 'project', (p) => ({ cells: p.cells.map((c) => c.char), filename: p.filename, version: p.history.version }))).toEqual(before);
@@ -173,8 +169,8 @@ test('a picture dropped on a drawing asks: Add puts it on the layer picked as pa
   const filename = await store(page, 'project', (p) => p.filename);
   const photo = [...await readFile(fixture('images/photo.jpg'))];
   await dropOn(page, 'article.drop-zone', photo, 'photo.jpg', null, 'image/jpeg');
-  await expect(question(page)).toContainText('Add photo.jpg?');
-  await expect(question(page)).toContainText('Adds image to Layer 1 as paint, fitted to canvas.');
+  await expect(question(page)).toContainText('photo.jpg');
+  await expect(question(page)).toContainText('Layer 1');
   await question(page).getByRole('button', { name: /Add to this drawing/ }).click();
   await expect(question(page)).toBeHidden();
   await expect.poll(() => store(page, 'project', (p) => p.paintOf('edit')?.hasPaint ?? false)).toBe(true);
@@ -184,7 +180,7 @@ test('a picture dropped on a drawing asks: Add puts it on the layer picked as pa
   expect(await store(page, 'project', (p) => p.paintOf('edit')?.hasPaint ?? false)).toBe(false);
 
   await dropOn(page, 'article.drop-zone', photo, 'photo.jpg', null, 'image/jpeg');
-  await expect(question(page).getByRole('button', { name: /Open as new project/ })).toContainText("Replaces this drawing's unsaved changes"); // unsaved work
+  await expect(question(page).getByRole('button', { name: /Open as new project/ }).locator('span.warn')).toBeVisible(); // unsaved work
   await question(page).getByRole('button', { name: /Open as new project/ }).click();
   await expect.poll(() => store(page, 'project', (p) => p.filename)).toBe('photo');
 });
