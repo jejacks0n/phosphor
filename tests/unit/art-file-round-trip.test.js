@@ -76,6 +76,19 @@ describe('an export reads back as it was exported', () => {
     });
   }
 
+  // A kept code goes before its cell's character, the one at the end of the screen after the last row, and each
+  // reads back at its place, the cells as they were.
+  for (const cols of [8, 80]) {
+    test(`Synchronet Ctrl-A with kept codes, ${cols} columns`, async () => {
+      const rows = 5, cells = build(cols, rows, 'cga', CHARS.ans);
+      const codes = { '3,0': { text: '^A,' }, '0,2': { text: '^A"tide.msg' }, [`0,${rows}`]: { text: '^AP' } };
+      const blob = new AnsiFile(cols, rows, cells).toBlob({ format: CTRL_A.write, sauce: SAUCE, codes });
+      const art = readArtFile(new Uint8Array(await blob.arrayBuffer()), 'drawing.msg', undefined, CTRL_A);
+      expectCells(art, cells, cols, rows, false);
+      assert.deepEqual(art.codes, codes);
+    });
+  }
+
   // Without iCE colors a bright background is written as blink (I), and reads back bright, the drawing's iCE colors off.
   test('Synchronet Ctrl-A without iCE colors', async () => {
     const cols = 8, rows = 5, cells = build(cols, rows, 'cga', CHARS.ans);

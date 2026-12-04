@@ -25,7 +25,7 @@ const CONTROLS = new Set([7, 8, 9, 10, 13, 26, 27]);
 // 20 good characters past ASCII. More, and it's no UTF-8 at all (an .ans renamed, say, where a block and a shade can
 // pass for a UTF-8 pair), so it reads as an .ans does, saying so (notUtf8). A format's `text` settles it: 'cp437' is
 // always bytes, 'utf8' always UTF-8 (a stray bad byte a �).
-function decode(bytes, name, text = 'either') {
+export function decode(bytes, name, text = 'either') {
   const utf8 = extensionOf(name) === 'utf8ans';
   let decoded = null, notUtf8 = false;
   if (text === 'utf8') decoded = new TextDecoder().decode(bytes);
@@ -55,6 +55,17 @@ function checkedEnd(answer, level) {
     && (answer.note === undefined || (plainText(answer.note) && answer.note.length <= MOST_NOTE));
   if (!ok) throw new FormatError('end');
   return answer;
+}
+
+// What `measure` may answer about the code at `at` (level 4): null, where the art ends, or { last, moves, keeps } alone,
+// last an index into the file's characters (length of them) from at on, moves and keeps booleans.
+export function checkedMeasure(answer, at, length) {
+  if (answer === null) return null;
+  const { last, moves, keeps } = answer ?? {};
+  const ok = typeof answer === 'object' && Object.keys(answer).length === 3 && Number.isInteger(last) && last >= at && last < length
+    && typeof moves === 'boolean' && typeof keeps === 'boolean';
+  if (!ok) throw new FormatError('measure');
+  return { last, moves, keeps };
 }
 
 // format: a plugin's format that claimed the file (plugins/formats.js), read through its codes; none for Phosphor's own way.

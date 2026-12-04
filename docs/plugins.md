@@ -883,6 +883,7 @@ export default {
       begin,                         // optional: before the first byte
       code,                          // a code, and the last character it took
       end,                           // optional: where reading stopped
+      measure,                       // optional, level 4: what a code does, without doing it
     },
     write: {
       colors: 'cga',                 // the 16 colors
@@ -895,6 +896,7 @@ export default {
       color: (out, codes, info) => { /* … */ },
       lineEnd: (out, info) => { /* … */ },
       end: (out, info) => { /* … */ },
+      code: (text, info) => { /* … */ }, // optional, level 4: a code the drawing kept, written back
     },
   }],
 };
@@ -1011,6 +1013,13 @@ the index of the last character the code takes, as `code` would answer it (`at` 
 moves the cursor or puts a character; and `keeps`, `true` when `code` would keep it. Or `null` where the art ends.
 Anything else is a failure.
 
+Phosphor asks `measure` about a code a person types into a drawing. The format asked is the first one on offer that has
+`measure` and whose `starts` has the code's first byte, and it's asked about each code in what was typed, in a file of
+the typed text's bytes with a character after them (the cell's, which a code comes before): `terminal` is `null`, `name`
+is `''`, `sauce` is `null`, and `own` is an object of its own. A code it doesn't keep isn't taken, and with no such
+format on, a typed code isn't taken at all. A code from a file, a project or a room is taken whether a format is on or
+not, as long as it's text a code can be, so a drawing never loses its codes for want of a plugin.
+
 ### The terminal
 
 `file.terminal` is the one Phosphor reads its own `.ans` files with, so a format's cursor, wrapping, colors and limits
@@ -1034,13 +1043,15 @@ useful.
 - Clears: `clearScreen()` (as `ESC[2J`), `clearLine(mode)` (as `ESC[K`, `1K` and `2K`) and `clearBelow()`.
 - `keep(from, to)` (level 4): the characters `from` to `to` of the code `code` is reading (indexes into `file.chars`,
   whole numbers, `from` no more than `to`, both in the code) are kept with the drawing as a code at the cursor's place,
-  or at the next row's start when `wrapping`. It answers nothing, and anything else is a failure. Codes kept with
-  nothing put between them are one record there, in the file's order, but for a `` ^A` `` (a back-quote), which goes
-  last, as it marks the character after it. A record is text: a byte 1 to 26 as `^A` to `^Z`, a `^` as `^^` and
-  printable ASCII as itself (a file read as UTF-8 keeps each character by its code point). A code with a character
-  outside those, a record past 256 characters, and records past 16 KB in all are left out and counted, and
-  `clearScreen()` (or `ESC[2J`) drops what was kept before it. Ctrl-A keeps its pauses, delays, dates and times, access
-  codes, hot spots, included files, the board's own colors and the codes it doesn't name.
+  or at the next row's start when `wrapping`. It answers nothing, and anything else is a failure. Codes kept at one
+  place are one record there, in the file's order, whatever was put between them, but for a `` ^A` `` (a back-quote),
+  which goes last, as it marks the character after it; a second back-quote at the place is left out. A record is text:
+  a byte 1 to 26 as `^A` to `^Z`, a `^` as `^^` and printable ASCII as itself. A code with any other byte (0, 27 to 31,
+  127 and up) is left out. A file read as UTF-8 keeps each character by its code point, and a character past 255 in a
+  code kept is a failure. A code that would take its record past 256 characters is left out, the record keeping the
+  codes before it, and so are whole records past 16 KB in all; `clearScreen()` (or `ESC[2J`) drops what was kept before
+  it. Each code left out is counted. Ctrl-A keeps its pauses, delays, dates and times, access codes, hot spots, included
+  files, the board's own colors and the codes it doesn't name.
 
 The size limits are checked at every `put` and every clear, as always, and the reading stops at the first one a file
 passes.
@@ -1084,11 +1095,18 @@ written, the person's values for `options` by id, and the language. At level 4, 
 columns the row's written text reaches, `centered`, whether a code centers the row (`@CENTER@`), and `broken`, whether a
 code already broke the line (`@CRLF@`).
 
-`code(text, info)` (level 4) gets a kept code's `text`, as `keep` wrote it (`^AP`), and `info` with `next`, the byte
-written right after it (`null` at the end of the file). It answers `{ bytes, first }`: `bytes`, 1 to 4096 whole numbers
-0 to 255, what the file holds for it; and `first`, `true` to write them before the cell's colors, which are then written
-in full after them, or `false` for after. Or `null`, and the code isn't written but counted as left out. It writes
-nothing itself, and anything else is a failure.
+`code(text, info)` (level 4) writes the codes a drawing kept. Phosphor calls it for each record, with the cell at its
+place: after the cell's colors and before its character, and the record at the end of the screen after the last row's
+cells, before `end`. A record at no cell isn't written. It gets the record's `text`, as `keep` wrote it (`^AP`), and
+`info`, the cells' (its `row` the record's), with `next`, the first byte of the character written after it (`null` at
+the end of the screen). It answers `{ bytes, first }`: `bytes`, 1 to 4096 whole numbers 0 to 255, what the file holds
+for it; and `first`, `true` to write them before the cell's colors, which are then written in full after them, or
+`false` for after. Or `null`, and the record isn't written. It writes nothing itself, and anything else is a failure. The
+Export dialog counts the codes left out: those of a record `code` answers `null` for or at no cell, and all of them in
+a format without `code`. Ctrl-A writes a record's caret text as its bytes, before the colors when its last code is an
+included file (whose name runs to the next control byte), leaves out a back-quote last before a control byte or at the
+end (where it would be home), and answers `null` for a record with a code its reader doesn't keep (`^A1`, a
+background color).
 
 Each character is written by `text`:
 
@@ -1123,17 +1141,17 @@ Each one is also in the command list, as "Export as" and its name, opening the d
 ### When a format fails
 
 A call whose answer Phosphor checks is one of these: `code`'s index, `end`'s object (`iceColors` and, at level 4,
-`waits` true or false, and a `note` of plain text, 300 characters at most), `claims`' true, false or words, and `notes`'
-list. Every call of a format runs under the same hang mark as a plugin's first call
-([When a script stops Phosphor](#when-a-script-stops-phosphor)), so a file that freezes a reader switches the plugin off
-next time.
+`waits` true or false, and a `note` of plain text, 300 characters at most), `claims`' true, false or words, `notes`'
+list, and at level 4 `measure`'s object or `null` and the writer's `code`'s object or `null`. Every call of a format
+runs under the same hang mark as a plugin's first call ([When a script stops Phosphor](#when-a-script-stops-phosphor)),
+so a file that freezes a reader switches the plugin off next time.
 
 A call that throws, or answers with something that isn't one of those, is a failure: a toast in Phosphor's words ("Synchronet Ctrl-A couldn't open
 main.msg: …", with the error's message), and the plugin's row in the Plugins dialog says so until you Reload the plugin or the
 page. A file is never half opened: nothing of it appears. An export that fails says so in the Export dialog instead of a
 toast ("Synchronet Ctrl-A couldn't export: …"), and no file is saved; `notes` that fail show no note, and say so on the
-row alone. Words from `claims` are a refusal, not a failure: a toast of the words alone, and nothing on the row. A
-format refuses a file from `claims`, never by throwing.
+row alone, as a `measure` that fails does, the typed code not taken. Words from `claims` are a refusal, not a failure: a
+toast of the words alone, and nothing on the row. A format refuses a file from `claims`, never by throwing.
 
 ## In a room
 

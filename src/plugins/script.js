@@ -282,7 +282,8 @@ function readCannot(cannot, at) {
   return chars;
 }
 
-// A writer; at level 4 (CODES_LEVEL) it may have code and screen (the board's width, 1 to 300) too.
+// A writer; at level 4 (CODES_LEVEL) it may have code and screen (the board's width, 1 to 300) too. It keeps the level,
+// which says what its calls are told (AnsiFile.js).
 function readWriter(raw, at, level) {
   const keys = ['colors', 'text', 'blink', 'sauce', 'chars', 'cannot', 'start', 'color', 'lineEnd', 'end', 'notes', 'options'];
   const fields = pick(raw, level >= CODES_LEVEL ? [...keys, 'code', 'screen'] : keys, at);
@@ -312,7 +313,7 @@ function readWriter(raw, at, level) {
     chars: Object.freeze(chars), cannot: readCannot(fields.cannot, `${at}.cannot`),
     start: fn(fields.start, `${at}.start`, true), color: fn(fields.color, `${at}.color`), lineEnd: fn(fields.lineEnd, `${at}.lineEnd`),
     end: fn(fields.end, `${at}.end`, true), notes: fn(fields.notes, `${at}.notes`, true), options,
-    code: fn(fields.code, `${at}.code`, true), screen,
+    code: fn(fields.code, `${at}.code`, true), screen, level,
   });
 }
 

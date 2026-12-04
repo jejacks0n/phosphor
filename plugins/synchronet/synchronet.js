@@ -1,8 +1,8 @@
 // Synchronet, an official Phosphor plugin: the Ctrl-A files of a Synchronet board's own screens, opened and exported
 // (docs/plugins.md, "Writing a format"). In a Ctrl-A file byte 1 starts a code, and the character after it says what it
 // does: ^AH is bright, ^AR red, ^A/ a new line. Phosphor reads the text, the escape codes and the SAUCE record, and
-// writes the cells; this says what each code does, which codes the drawing keeps, and how colors and line ends are
-// written.
+// writes the cells; this says what each code does, which codes the drawing keeps and how they're written back, and how
+// colors and line ends are written.
 
 // The words it shows, in English and French. A count's words are [one, more].
 const WORDS = {
@@ -32,11 +32,34 @@ const WORDS = {
 const wordsFor = (language) => WORDS[language] ?? WORDS[language.split('-')[0]] ?? WORDS.en;
 const isOne = (language, n) => new Intl.PluralRules(language).select(n) === 'one';
 
-// The Ctrl-A codes a drawing can't keep, by kind, in the order the note names them. A control byte after byte 1 is an
-// access code too, " an included file, and any code not named anywhere is other.
+// The Ctrl-A codes a drawing can't hold as cells, by kind, in the order the note names them. A control byte after byte
+// 1 is an access code too, " an included file, and any code not named anywhere is other.
 const LEFT_OUT = { pause: 'PQ', delay: ',;.', dateTime: 'DT', access: '!@#$%^&*()', hotSpot: '~', include: '"', boardColors: 'UVX', other: 'S' };
 const COLOR_CODES = 'KRGYBMCWHIEN01234567';
 const NAMED_CODES = COLOR_CODES + '-_+F<[]/?\\LJ>\'`AZ' + Object.values(LEFT_OUT).join(''); // letters either case
+// The codes that become the picture, not a code the drawing keeps: colors, attributes, moves and clears, a ☺, and \, z
+// and f, which do nothing (letters either case but F, bold, and f, nothing). Of them, those that move the cursor or put
+// a character (letters either case).
+const PICTURE = 'KRGYBMCWHIENLJAkrgybmcwhienlja01234567F+-_<[]/?>\'\\zf';
+const MOVES = '<[]/?\'LJA';
+
+// Where the art ends, at the byte after byte 1: nothing there, Z, or a 0x1A (the end of the art, which no file read
+// holds, but a code written could).
+const ends = (byte) => byte === undefined || byte === 0x5a || byte === 0x1a;
+// The kind of the code whose byte after byte 1 is at k, when the drawing keeps it, else null. A back-quote marks the
+// character after it, a hot spot, but before a control byte or the end it's home.
+function keptKind(bytes, k) {
+  const byte = bytes[k], c = String.fromCharCode(byte);
+  if (byte >= 1 && byte <= 26) return 'access'; // an access gate; the text it gates shows
+  if (c === '`') return bytes[k + 1] >= 0x20 ? 'hotSpot' : null;
+  if (byte >= 128 || PICTURE.includes(c)) return null;
+  return Object.keys(LEFT_OUT).find((kind) => LEFT_OUT[kind].includes(c.toUpperCase())) ?? 'other';
+}
+// An included file's name, its " at k: up to \, / or a control. Returns its last byte.
+function nameEnd(bytes, k) {
+  while (bytes[k + 1] >= 0x20 && bytes[k + 1] <= 0x7e && bytes[k + 1] !== 0x5c && bytes[k + 1] !== 0x2f) k++;
+  return k;
+}
 
 // Where the art stops, before any SAUCE record: the first 0x1A before the record's comment block or the record, else
 // where they start, else the end. (A 0x1A inside the record, a width of 26 say, is not the end of the art.)
@@ -90,11 +113,14 @@ function code(file, at) {
   const { terminal: term, bytes, own } = file;
   let k = at + 1;
   const byte = bytes[k];
-  if (byte === undefined || byte === 0x5a) return -1;
-  const c = String.fromCharCode(byte), up = c.toUpperCase();
-  let kind = null; // a kept code's, in LEFT_OUT
-  if (byte >= 128) term.right(byte - 127); // cursor right, as a board sends ESC[nC
-  else if (byte >= 1 && byte <= 26) kind = 'access'; // an access gate; the text it gates shows
+  if (ends(byte)) return -1;
+  const c = String.fromCharCode(byte), up = c.toUpperCase(), kind = keptKind(bytes, k);
+  if (kind) {
+    if (kind === 'include') k = nameEnd(bytes, k);
+    own.left[kind]++;
+    term.keep(at, k);
+    if (kind === 'delay') own.waited = true;
+  } else if (byte >= 128) term.right(byte - 127); // cursor right, as a board sends ESC[nC
   else if ('KRGYBMCW'.includes(up)) term.sgr(30 + 'KRGYBMCW'.indexOf(up));
   else if (c >= '0' && c <= '7') term.sgr(40 + +c);
   else if (up === 'H' || c === 'F') term.sgr(1);
@@ -113,20 +139,20 @@ function code(file, at) {
   else if (up === 'L') term.clearScreen();
   else if (up === 'J') term.clearBelow(); // the height stays
   else if (c === '>') term.clearLine();
-  else if (c === '\'' || (c === '`' && !(bytes[k + 1] >= 0x20))) term.home(); // ` is home before a control or the end
-  else if (c === '`') kind = 'hotSpot'; // a hot spot; the character after it shows
+  else if (c === '\'' || c === '`') term.home(); // a back-quote not kept is before a control or the end
   else if (up === 'A') term.put('☺');
-  else if (c === '"') { // an included file, its name up to \, / or a control
-    kind = 'include';
-    while (bytes[k + 1] >= 0x20 && bytes[k + 1] <= 0x7e && bytes[k + 1] !== 0x5c && bytes[k + 1] !== 0x2f) k++;
-  } else if (!'\\zf'.includes(c)) kind = Object.keys(LEFT_OUT).find((one) => LEFT_OUT[one].includes(up)) ?? 'other'; // \ (it only acts under 80 columns), z and f do nothing
-  if (kind) {
-    own.left[kind]++;
-    term.keep(at, k);
-    if (kind === 'delay') own.waited = true;
-  }
+  // \ (it only acts under 80 columns), z and f do nothing
   own.spans.push([at, k]);
   return k;
+}
+
+// What the code at `at` does, without doing it: the last byte it takes, whether it moves the cursor or puts a
+// character, and whether code keeps it; null where the art ends.
+function measure({ bytes }, at) {
+  const k = at + 1, byte = bytes[k];
+  if (ends(byte)) return null;
+  const kind = keptKind(bytes, k), c = String.fromCharCode(byte);
+  return { last: kind === 'include' ? nameEnd(bytes, k) : k, moves: byte >= 128 || MOVES.includes(c.toUpperCase()) || (c === '`' && !kind), keeps: !!kind };
 }
 
 // An @-code: a board puts text in its place (the caller's name, a count, a column to move to). It stays typed text. A
@@ -154,6 +180,41 @@ function end(file, at) {
   return { ...(own.usedE && { iceColors: true }), ...(own.waited && { waits: true }), note: note(file.language, own.left, atCodes) };
 }
 
+// A kept code's text as bytes, in caret notation: ^A to ^Z are 1 to 26, ^^ a caret, printable ASCII itself; null for
+// anything else.
+function bytesOf(text) {
+  const bytes = [];
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (c === '^') {
+      const next = text[++i];
+      if (next === '^') bytes.push(0x5e);
+      else if (next >= 'A' && next <= 'Z') bytes.push(next.charCodeAt(0) - 64);
+      else return null;
+    } else if (c >= ' ' && c <= '~') bytes.push(c.charCodeAt(0));
+    else return null;
+  }
+  return bytes;
+}
+
+// A kept code's record written back, before the character next starts. Its bytes, each code one the reader keeps, or
+// null: written before the cell's colors when its last code is an included file, whose name runs to the next control
+// byte (Phosphor then says the colors in full), else after them. A back-quote last marks the character after it, so
+// before a control byte, or at the end, where it would be home, it's left out.
+function writeCode(text, { next }) {
+  const bytes = bytesOf(text);
+  if (!bytes) return null;
+  let last = 0; // the last code's byte 1
+  for (let at = 0; at < bytes.length; at = bytes[at + 1] === 0x22 ? nameEnd(bytes, at + 1) + 1 : at + 2) {
+    if (bytes[at] !== 1 || ends(bytes[at + 1])) return null;
+    last = at;
+    const quoteLast = bytes[at + 1] === 0x60 && at + 2 === bytes.length; // kept or not by the character next
+    if (!quoteLast && !keptKind(bytes, at + 1)) return null;
+  }
+  if (bytes[last + 1] === 0x60 && !(next >= 0x20)) bytes.length = last;
+  return bytes.length ? { bytes, first: bytes[last + 1] === 0x22 } : null;
+}
+
 // Writing: byte 1 and a letter for each SGR number, N reset, H bright, E bright background (I, blinking, without iCE
 // colors), K R G Y B M C W the foregrounds, 0-7 the backgrounds.
 const letterOf = (code, iceColors) => code === 0 ? 'N' : code === 1 ? 'H' : code === 5 ? (iceColors ? 'E' : 'I') : code < 40 ? 'KRGYBMCW'[code - 30] : String(code - 40);
@@ -170,7 +231,7 @@ export default {
     name: { en: 'Synchronet Ctrl-A', fr: 'Synchronet Ctrl-A' },
     extensions: ['msg', 'asc'],
     claims,
-    read: { text: 'cp437', width: 80, starts: [1], begin, code, end },
+    read: { text: 'cp437', width: 80, starts: [1], begin, code, end, measure },
     write: {
       colors: 'cga', text: 'cp437', blink: true, sauce: 'ascii',
       chars: { '☺': [1, 0x41] }, // a byte 1 would take the next character as its code
@@ -178,6 +239,7 @@ export default {
       start: (out) => out.bytes(1, 0x4e),
       color: (out, codes, info) => { for (const one of codes) out.bytes(1, letterOf(one, info.iceColors).charCodeAt(0)); },
       lineEnd,
+      code: writeCode,
       // ^AZ ends the art before the record, so a board that doesn't know SAUCE doesn't show it.
       end(out, info) {
         lineEnd(out, info);

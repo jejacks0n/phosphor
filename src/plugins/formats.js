@@ -2,9 +2,11 @@
 // extensions they add to what Phosphor opens, which one claims a file, the file read through it, and a drawing written
 // through it with what the Export dialog shows first (its palette refusal, its notes). A refusal is the format's words; a
 // call that throws or answers badly is the plugin's failure, said in Phosphor's words and kept on its row; Phosphor's
-// own errors (too big, empty) stay its own, whichever call they came out of. Every claims, read, write and notes runs
-// under the hang mark. Nothing here gates formats in a room: a file is read in this browser, into ordinary cells.
-import { ART_EXTENSIONS, extensionOf, isArtFile, readArtFile } from '@/lib/ArtFile';
+// own errors (too big, empty) stay its own, whichever call they came out of. Every claims, read, write, notes and
+// measure runs under the hang mark. A code a person types is asked of the format that measures it. Nothing here gates
+// formats in a room: a file is read in this browser, into ordinary cells.
+import { ART_EXTENSIONS, checkedMeasure, decode, extensionOf, isArtFile, readArtFile } from '@/lib/ArtFile';
+import { bytesOfCaret, splitCodes } from '@/lib/codes';
 import { FormatError, fail, isAppError } from '@/lib/Terminal';
 import { isXBin } from '@/lib/XBinFile';
 import { allOf, optionValues, registeredHash } from '@/plugins/solvers';
@@ -141,6 +143,46 @@ export function paletteRefusal(def, quantize) {
   if (colors === 'cga' && quantize !== 'cga') return t('export.errors.formatPalette', { name: shownWords(def.name) });
   if (colors === 'vga' && quantize !== 'cga' && quantize !== 'vga') return t('export.errors.formatPaletteVga', { name: shownWords(def.name) });
   return null;
+}
+
+// The format on offer that a code starting with byte is asked about, as { pluginId, def }, or null: the first, in
+// offeredFormats' order, whose reader starts a code at it and has measure (level 4).
+export function codeFormat(byte, plugins) {
+  const found = offeredFormats(plugins).find(([, , def]) => def.read?.measure && def.read.starts.includes(byte));
+  return found ? { pluginId: found[1], def: found[2] } : null;
+}
+
+// Whether a code a person types (a chip's box, Add a code) is one its format keeps, over the formats on offer now: 'ok'
+// when every code in it is, as its format's measure says of it in a file of the text's bytes and a character after them
+// (a cell's, which a code comes before); 'noFormat' when no format on offer measures a code in it, or its measure fails
+// (the plugin's failure, kept on its row and not said here); 'notKept' when a code isn't kept, or the text isn't codes.
+export function typedCodeOk(text, plugins) {
+  const bytes = typeof text === 'string' ? bytesOfCaret(text) : null, parts = bytes && splitCodes(bytes);
+  if (!parts) return 'notKept';
+  const file = Uint8Array.of(...bytes, 0x78); // an x after them
+  let at = 0;
+  for (const part of parts) {
+    const format = codeFormat(part[0], plugins), answer = format && measured(format, file, at, text, plugins);
+    if (!format || answer === undefined) return 'noFormat';
+    if (!answer?.keeps) return 'notKept';
+    at += part.length;
+  }
+  return 'ok';
+}
+
+// A format's measure of the code at `at` in bytes, as a file the reader would hand it with no terminal, under the hang
+// mark: its checked answer, or undefined when it failed (said on its plugin's row in claims' words, the code its file).
+function measured(format, bytes, at, text, plugins) {
+  const { measure, text: kind } = format.def.read; // called as a plain function: `this` is undefined
+  try {
+    return run(plugins, 'plugins.errors.formatClaim', format, text, () => {
+      const chars = Object.freeze(decode(bytes, '', kind).items);
+      const file = Object.freeze({ bytes: bytes.slice(), chars, name: '', sauce: null, language: locale.value, own: {}, terminal: null });
+      return checkedMeasure(measure(file, at), at, chars.length);
+    });
+  } catch {
+    return undefined;
+  }
 }
 
 // A drawing written through a format ({ pluginId, def }): write(def.write, options) makes the file, options being the

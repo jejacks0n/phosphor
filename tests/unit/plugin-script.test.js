@@ -213,9 +213,12 @@ describe('readOutlines', () => {
   ])('refuses %# ', (raw) => expect(() => readOutlines(raw)).toThrow(shape('outline')));
 });
 
-// A format (level 3): Synchronet Ctrl-A, the official Synchronet plugin's, as its script gives it.
+// A format (level 3): Synchronet Ctrl-A, the official Synchronet plugin's, as its script gives it but for its measure
+// and code, which came in at level 4.
 const CTRL_A = (await import('../../plugins/synchronet/synchronet.js')).default.formats[0];
-const FORMAT = { ...CTRL_A };
+const FORMAT = { ...CTRL_A, read: { ...CTRL_A.read }, write: { ...CTRL_A.write } };
+delete FORMAT.read.measure;
+delete FORMAT.write.code;
 const formatsOf = (...formats) => readScript({ default: { formats } }, 3).formats;
 const withFormat = (change) => formatsOf({ ...FORMAT, ...change });
 const withRead = (change) => withFormat({ read: { ...FORMAT.read, ...change } });
@@ -264,12 +267,12 @@ describe('readScript: formats', () => {
     const measure = () => null, code = () => null;
     const at = (level, read, write) => readScript({ default: { formats: [{ ...FORMAT, read: { ...FORMAT.read, ...read }, write: { ...FORMAT.write, ...write } }] } }, level).formats[0];
     const def = at(4, { measure }, { code, screen: 80 });
-    expect(def).toMatchObject({ level: 4, read: { measure }, write: { code, screen: 80 } });
+    expect(def).toMatchObject({ level: 4, read: { measure }, write: { code, screen: 80, level: 4 } }); // the writer's, for what its calls are told
     expect(at(4).read.measure).toBe(null);
     expect(at(4).write).toMatchObject({ code: null, screen: null });
     expect(at(4, {}, { screen: 1 }).write.screen).toBe(1);
     expect(at(4, {}, { screen: 300 }).write.screen).toBe(300);
-    expect(formatsOf(FORMAT)[0].level).toBe(3);
+    expect(formatsOf(FORMAT)[0]).toMatchObject({ level: 3, write: { level: 3 } });
     expect(() => at(3, { measure })).toThrow(shape('formats[0].read.measure'));
     expect(() => at(3, {}, { code })).toThrow(shape('formats[0].write.code'));
     expect(() => at(3, {}, { screen: 80 })).toThrow(shape('formats[0].write.screen'));
