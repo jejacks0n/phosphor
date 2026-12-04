@@ -55,177 +55,187 @@ async function halfZoom(page) {
   await frames(page);
 }
 
-test('Ctrl+wheel out shrinks the cells, keeps the cell under the pointer, and stops at 25%; in stops at 800%', async ({ page }) => {
+// One tall picture, at 100% between steps: each step zooms from there and leaves the zoom at 100% again, except the
+// last, whose font size the others would have to undo. The Zoom tool's step leaves that tool picked, which the font
+// size doesn't mind.
+test('the ANSI view\'s zoom on a tall picture: the status bar, PIXEL and back, Ctrl+wheel, the Zoom tool and the font size', async ({ page }) => {
   await openApp(page, 'images/tall.png');
-  await scroller(page).evaluate((el) => { el.scrollTop = el.scrollHeight / 2; });
-  const view = await scroller(page).boundingBox();
-  const at = { x: (await cellPoint(page, 5, 0)).x, y: view.y + view.height * 0.3 };
-  await page.mouse.move(at.x, at.y);
-  await frames(page);
-  const before = await lineAt(page, at.y);
-  // The cell's height: the view's against how many whole cells it shows (the cells are whole device
-  // pixels, so a zoom's cell is rounded).
-  const viewHeight = await scroller(page).evaluate((el) => el.clientHeight);
-  const cellHeight = async () => viewHeight / (await viewSize(page)).rows;
-  const full = await cellHeight();
 
-  await ctrlWheel(page, HALF);
-  expect(await zoom(page)).toBeCloseTo(0.5, 6);
-  await expect.poll(async () => await cellHeight() / full).toBeLessThan(0.56);
-  expect(await cellHeight() / full).toBeGreaterThan(0.45);
-  await expect.poll(async () => Math.abs(await lineAt(page, at.y) - before)).toBeLessThan(0.5);
-
-  for (let i = 0; i < 5; i++) await ctrlWheel(page, 100);
-  expect(await zoom(page)).toBe(0.25);
-  await expect.poll(async () => await cellHeight() / full).toBeLessThan(0.33);
-  expect(await cellHeight() / full).toBeGreaterThan(0.22);
-  await expect.poll(async () => Math.abs(await lineAt(page, at.y) - before)).toBeLessThan(0.5);
-
-  for (let i = 0; i < 3; i++) await ctrlWheel(page, -100);
-  expect(await zoom(page)).toBeCloseTo(0.25 * Math.exp(3), 6); // past 100%
-  await ctrlWheel(page, -100);
-  expect(await zoom(page)).toBe(8);
-  await frames(page);
-  const top = await scroller(page).evaluate((el) => el.scrollTop), size = await display(page).boundingBox();
-  await ctrlWheel(page, -100); // at 800%, in changes nothing
-  await frames(page);
-  expect(await zoom(page)).toBe(8);
-  expect(await scroller(page).evaluate((el) => el.scrollTop)).toBe(top);
-  expect(await display(page).boundingBox()).toEqual(size);
-});
-
-for (const renderer of ['canvas', 'DOM']) {
-  test(`at 50%, Paint, Select and the cell highlight land on the cell under the pointer (${renderer} view)`, async ({ page }) => {
-    await openApp(page);
-    if (renderer === 'DOM') {
-      await page.getByRole('button', { name: 'DOM', exact: true }).click();
-      await expect(page.locator('.ansi-editor pre.display')).toBeVisible();
-    }
-    const height = () => display(page).evaluate((el) => el.clientHeight); // the cells' height, all the lines
-    await expect.poll(height).toBeGreaterThan(100); // the DOM view rendered
-    const full = await height();
+  await test.step('the status bar shows 50% (or 400%), and pressing it goes back to 100%, leaving the focus beside it', async () => {
+    const zoomButton = page.locator('.ansi-status button', { hasText: /%$/ });
+    await expect(zoomButton).toHaveCount(0); // at 100%, nothing to go back from
+    await store(page, 'workspace', (w) => w.setAnsiZoom(0.996)); // shown as 100%: still nothing
+    await frames(page);
+    await expect(zoomButton).toHaveCount(0);
+    await store(page, 'workspace', (w) => w.setAnsiZoom(1));
     await halfZoom(page);
-    await expect.poll(async () => await height() / full).toBeLessThan(0.56);
-    expect(await height() / full).toBeGreaterThan(0.45);
+    await scroller(page).evaluate((el) => { el.scrollTop = el.scrollHeight / 2; });
+    await frames(page);
+    const line = await middleLine(page);
+    const button = page.getByRole('button', { name: 'Zoom 50%: reset to 100%', exact: true });
+    await button.focus();
+    await page.keyboard.press('Enter');
+    expect(await zoom(page)).toBe(1);
+    await expect(zoomButton).toHaveCount(0);
+    await expect(page.locator('.ansi-status button').first()).toBeFocused(); // not lost with the button
+    await expect.poll(async () => Math.abs(await middleLine(page) - line)).toBeLessThan(1); // the view keeps its middle
 
-    await page.getByRole('button', { name: 'Edit Mode' }).click();
-    const at = await cellPoint(page, 5, 5);
-    await page.mouse.click(at.x, at.y);
-    await expectAt(page, '.text-cursor', 5, 5);
-    await page.keyboard.press('Escape');
-
-    const row = (r) => store(page, 'project', `(p) => p.cells.slice(${r} * p.cols, ${r} * p.cols + 20).map((c) => c.fg.hex + c.bg.hex)`);
-    const before = await row(7);
-    await page.getByRole('button', { name: 'Pencil' }).click();
-    const paintAt = await cellPoint(page, 4, 7, 0);
-    await page.mouse.click(paintAt.x, paintAt.y);
-    const changed = (await row(7)).map((v, i) => v !== before[i]);
-    expect(changed.flatMap((c, i) => (c ? [i] : []))).toEqual([4]);
-
-    // The Eraser's outline sits on the cell under the pointer.
-    await page.getByRole('button', { name: 'Eraser' }).click();
-    const eraseAt = await cellPoint(page, 5, 5);
-    await page.mouse.move(eraseAt.x, eraseAt.y);
-    await expectAt(page, '.tool-preview', 5, 5);
-
-    await page.getByRole('button', { name: 'Select', exact: true }).click();
-    await drag(page, await cellPoint(page, 3, 3), await cellPoint(page, 8, 6));
-    expect(await store(page, 'workspace', (w) => w.selection)).toEqual({ c0: 3, r0: 3, c1: 8, r1: 6 });
-    await expectAt(page, '.marquee', 3, 3);
+    await store(page, 'workspace', (w) => w.setAnsiZoom(4)); // zoomed in, too
+    await page.getByRole('button', { name: 'Zoom 400%: reset to 100%', exact: true }).click();
+    expect(await zoom(page)).toBe(1);
   });
-}
 
-test('a font-size change at 50% keeps the place and stays at 50%', async ({ page }) => {
-  await openApp(page, 'images/tall.png');
-  await halfZoom(page);
-  await scroller(page).evaluate((el) => { el.scrollTop = el.scrollHeight / 2; });
-  await frames(page);
-  const line = await middleLine(page), box = await display(page).boundingBox();
-  const size = page.getByLabel('Font size');
-  await size.fill('32');
-  await size.press('Enter');
-  await expect.poll(async () => (await display(page).boundingBox()).height).toBeGreaterThan(1.5 * box.height); // about 32 / 17 as tall
-  expect(await zoom(page)).toBeCloseTo(0.5, 6);
-  await expect.poll(async () => Math.abs(await middleLine(page) - line)).toBeLessThan(1);
+  await test.step('the zoom and the place survive going to PIXEL and back', async () => {
+    await halfZoom(page);
+    await scroller(page).evaluate((el) => { el.scrollTop = 3000; });
+    await frames(page);
+    const origin = await store(page, 'workspace', (w) => w.ansiViewOrigin);
+    expect(origin.row).toBeGreaterThan(0);
+
+    await tab(page, 'PIXEL').click();
+    await settled(page);
+    await tab(page, 'ANSI').click();
+    await settled(page);
+    expect(await zoom(page)).toBeCloseTo(0.5, 6);
+    await expect.poll(() => scroller(page).evaluate((el) => el.scrollTop)).toBe(3000);
+    await expect.poll(() => store(page, 'workspace', (w) => w.ansiViewOrigin)).toEqual(origin);
+    await store(page, 'workspace', (w) => w.setAnsiZoom(1));
+  });
+
+  await test.step('Ctrl+wheel out shrinks the cells, keeps the cell under the pointer, and stops at 25%; in stops at 800%', async () => {
+    await scroller(page).evaluate((el) => { el.scrollTop = el.scrollHeight / 2; });
+    const view = await scroller(page).boundingBox();
+    const at = { x: (await cellPoint(page, 5, 0)).x, y: view.y + view.height * 0.3 };
+    await page.mouse.move(at.x, at.y);
+    await frames(page);
+    const before = await lineAt(page, at.y);
+    // The cell's height: the view's against how many whole cells it shows (the cells are whole device
+    // pixels, so a zoom's cell is rounded).
+    const viewHeight = await scroller(page).evaluate((el) => el.clientHeight);
+    const cellHeight = async () => viewHeight / (await viewSize(page)).rows;
+    const full = await cellHeight();
+
+    await ctrlWheel(page, HALF);
+    expect(await zoom(page)).toBeCloseTo(0.5, 6);
+    await expect.poll(async () => await cellHeight() / full).toBeLessThan(0.56);
+    expect(await cellHeight() / full).toBeGreaterThan(0.45);
+    await expect.poll(async () => Math.abs(await lineAt(page, at.y) - before)).toBeLessThan(0.5);
+
+    for (let i = 0; i < 5; i++) await ctrlWheel(page, 100);
+    expect(await zoom(page)).toBe(0.25);
+    await expect.poll(async () => await cellHeight() / full).toBeLessThan(0.33);
+    expect(await cellHeight() / full).toBeGreaterThan(0.22);
+    await expect.poll(async () => Math.abs(await lineAt(page, at.y) - before)).toBeLessThan(0.5);
+
+    for (let i = 0; i < 3; i++) await ctrlWheel(page, -100);
+    expect(await zoom(page)).toBeCloseTo(0.25 * Math.exp(3), 6); // past 100%
+    await ctrlWheel(page, -100);
+    expect(await zoom(page)).toBe(8);
+    await frames(page);
+    const top = await scroller(page).evaluate((el) => el.scrollTop), size = await display(page).boundingBox();
+    await ctrlWheel(page, -100); // at 800%, in changes nothing
+    await frames(page);
+    expect(await zoom(page)).toBe(8);
+    expect(await scroller(page).evaluate((el) => el.scrollTop)).toBe(top);
+    expect(await display(page).boundingBox()).toEqual(size);
+    await store(page, 'workspace', (w) => w.setAnsiZoom(1));
+  });
+
+  await test.step('Z picks Zoom on the ANSI view; a drag zooms, a click steps in and Alt-click out', async () => {
+    await scroller(page).evaluate((el) => { el.scrollTop = el.scrollHeight / 2; }); // tall enough to scroll, so the point clicked can stay put
+    await page.keyboard.press('z');
+    expect(await store(page, 'workspace', (w) => w.activeTool)).toBe('zoom');
+    const view = await scroller(page).boundingBox();
+    const from = { x: view.x + view.width - 20, y: view.y + view.height / 2 };
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(from.x - 300, from.y, { steps: 5 }); // left: out, by half every 300 px
+    await page.mouse.up();
+    expect(await zoom(page)).toBeCloseTo(0.5, 6);
+
+    // dex-13: a click zooms in a step, around the point clicked; a press that wobbles a few pixels is still a click.
+    const at = { x: view.x + view.width / 2, y: view.y + view.height / 2 };
+    const line = await lineAt(page, at.y);
+    await page.mouse.click(at.x, at.y);
+    await expect.poll(() => zoom(page)).toBe(1);
+    await expect.poll(async () => Math.abs(await lineAt(page, at.y) - line)).toBeLessThan(0.5); // the line clicked stays put
+    await page.mouse.move(at.x, at.y);
+    await page.mouse.down();
+    await page.mouse.move(at.x + 3, at.y + 2);
+    await page.mouse.up();
+    await expect.poll(() => zoom(page)).toBe(2);
+    // Alt-click (Option-click) zooms out a step.
+    await page.keyboard.down('Alt');
+    await page.mouse.click(at.x, at.y);
+    await page.keyboard.up('Alt');
+    await expect.poll(() => zoom(page)).toBe(1);
+    // A press that goes past the wobble is a drag, even one that comes back to where it began: nothing changes.
+    await page.mouse.move(at.x, at.y);
+    await page.mouse.down();
+    await page.mouse.move(at.x - 100, at.y, { steps: 3 });
+    await page.mouse.move(at.x, at.y, { steps: 3 });
+    await page.mouse.up();
+    await frames(page);
+    expect(await zoom(page)).toBeCloseTo(1, 6);
+  });
+
+  await test.step('a font-size change at 50% keeps the place and stays at 50%', async () => {
+    await halfZoom(page);
+    await scroller(page).evaluate((el) => { el.scrollTop = el.scrollHeight / 2; });
+    await frames(page);
+    const line = await middleLine(page), box = await display(page).boundingBox();
+    const size = page.getByLabel('Font size');
+    await size.fill('32');
+    await size.press('Enter');
+    await expect.poll(async () => (await display(page).boundingBox()).height).toBeGreaterThan(1.5 * box.height); // about 32 / 17 as tall
+    expect(await zoom(page)).toBeCloseTo(0.5, 6);
+    await expect.poll(async () => Math.abs(await middleLine(page) - line)).toBeLessThan(1);
+  });
 });
 
-test('the status bar shows 50% (or 400%), and pressing it goes back to 100%, leaving the focus beside it', async ({ page }) => {
-  await openApp(page, 'images/tall.png');
-  const zoomButton = page.locator('.ansi-status button', { hasText: /%$/ });
-  await expect(zoomButton).toHaveCount(0); // at 100%, nothing to go back from
-  await store(page, 'workspace', (w) => w.setAnsiZoom(0.996)); // shown as 100%: still nothing
-  await frames(page);
-  await expect(zoomButton).toHaveCount(0);
-  await store(page, 'workspace', (w) => w.setAnsiZoom(1));
-  await halfZoom(page);
-  await scroller(page).evaluate((el) => { el.scrollTop = el.scrollHeight / 2; });
-  await frames(page);
-  const line = await middleLine(page);
-  const button = page.getByRole('button', { name: 'Zoom 50%: reset to 100%', exact: true });
-  await button.focus();
-  await page.keyboard.press('Enter');
-  expect(await zoom(page)).toBe(1);
-  await expect(zoomButton).toHaveCount(0);
-  await expect(page.locator('.ansi-status button').first()).toBeFocused(); // not lost with the button
-  await expect.poll(async () => Math.abs(await middleLine(page) - line)).toBeLessThan(1); // the view keeps its middle
+// The canvas view, then the DOM view: each run zooms from 100% to 50% and leaves the zoom at 100% and nothing selected
+// for the next. The DOM run paints a row of its own, since the canvas run's cell is painted already.
+test('at 50%, Paint, Select and the cell highlight land on the cell under the pointer, in the canvas view and the DOM view', async ({ page }) => {
+  await openApp(page);
+  for (const [renderer, paintRow] of [['canvas', 7], ['DOM', 9]]) {
+    await test.step(`at 50%, Paint, Select and the cell highlight land on the cell under the pointer (${renderer} view)`, async () => {
+      if (renderer === 'DOM') {
+        await page.getByRole('button', { name: 'DOM', exact: true }).click();
+        await expect(page.locator('.ansi-editor pre.display')).toBeVisible();
+      }
+      const height = () => display(page).evaluate((el) => el.clientHeight); // the cells' height, all the lines
+      await expect.poll(height).toBeGreaterThan(100); // the DOM view rendered
+      const full = await height();
+      await halfZoom(page);
+      await expect.poll(async () => await height() / full).toBeLessThan(0.56);
+      expect(await height() / full).toBeGreaterThan(0.45);
 
-  await store(page, 'workspace', (w) => w.setAnsiZoom(4)); // zoomed in, too
-  await page.getByRole('button', { name: 'Zoom 400%: reset to 100%', exact: true }).click();
-  expect(await zoom(page)).toBe(1);
-});
+      await page.getByRole('button', { name: 'Edit Mode' }).click();
+      const at = await cellPoint(page, 5, 5);
+      await page.mouse.click(at.x, at.y);
+      await expectAt(page, '.text-cursor', 5, 5);
+      await page.keyboard.press('Escape');
 
-test('the zoom and the place survive going to PIXEL and back', async ({ page }) => {
-  await openApp(page, 'images/tall.png');
-  await halfZoom(page);
-  await scroller(page).evaluate((el) => { el.scrollTop = 3000; });
-  await frames(page);
-  const origin = await store(page, 'workspace', (w) => w.ansiViewOrigin);
-  expect(origin.row).toBeGreaterThan(0);
+      const row = (r) => store(page, 'project', `(p) => p.cells.slice(${r} * p.cols, ${r} * p.cols + 20).map((c) => c.fg.hex + c.bg.hex)`);
+      const before = await row(paintRow);
+      await page.getByRole('button', { name: 'Pencil' }).click();
+      const paintAt = await cellPoint(page, 4, paintRow, 0);
+      await page.mouse.click(paintAt.x, paintAt.y);
+      const changed = (await row(paintRow)).map((v, i) => v !== before[i]);
+      expect(changed.flatMap((c, i) => (c ? [i] : []))).toEqual([4]);
 
-  await tab(page, 'PIXEL').click();
-  await settled(page);
-  await tab(page, 'ANSI').click();
-  await settled(page);
-  expect(await zoom(page)).toBeCloseTo(0.5, 6);
-  await expect.poll(() => scroller(page).evaluate((el) => el.scrollTop)).toBe(3000);
-  await expect.poll(() => store(page, 'workspace', (w) => w.ansiViewOrigin)).toEqual(origin);
-});
+      // The Eraser's outline sits on the cell under the pointer.
+      await page.getByRole('button', { name: 'Eraser' }).click();
+      const eraseAt = await cellPoint(page, 5, 5);
+      await page.mouse.move(eraseAt.x, eraseAt.y);
+      await expectAt(page, '.tool-preview', 5, 5);
 
-test('Z picks Zoom on the ANSI view; a drag zooms, a click steps in and Alt-click out', async ({ page }) => {
-  await openApp(page, 'images/tall.png'); // tall enough to scroll, so the point clicked can stay put
-  await scroller(page).evaluate((el) => { el.scrollTop = el.scrollHeight / 2; });
-  await page.keyboard.press('z');
-  expect(await store(page, 'workspace', (w) => w.activeTool)).toBe('zoom');
-  const view = await scroller(page).boundingBox();
-  const from = { x: view.x + view.width - 20, y: view.y + view.height / 2 };
-  await page.mouse.move(from.x, from.y);
-  await page.mouse.down();
-  await page.mouse.move(from.x - 300, from.y, { steps: 5 }); // left: out, by half every 300 px
-  await page.mouse.up();
-  expect(await zoom(page)).toBeCloseTo(0.5, 6);
-
-  // dex-13: a click zooms in a step, around the point clicked; a press that wobbles a few pixels is still a click.
-  const at = { x: view.x + view.width / 2, y: view.y + view.height / 2 };
-  const line = await lineAt(page, at.y);
-  await page.mouse.click(at.x, at.y);
-  await expect.poll(() => zoom(page)).toBe(1);
-  await expect.poll(async () => Math.abs(await lineAt(page, at.y) - line)).toBeLessThan(0.5); // the line clicked stays put
-  await page.mouse.move(at.x, at.y);
-  await page.mouse.down();
-  await page.mouse.move(at.x + 3, at.y + 2);
-  await page.mouse.up();
-  await expect.poll(() => zoom(page)).toBe(2);
-  // Alt-click (Option-click) zooms out a step.
-  await page.keyboard.down('Alt');
-  await page.mouse.click(at.x, at.y);
-  await page.keyboard.up('Alt');
-  await expect.poll(() => zoom(page)).toBe(1);
-  // A press that goes past the wobble is a drag, even one that comes back to where it began: nothing changes.
-  await page.mouse.move(at.x, at.y);
-  await page.mouse.down();
-  await page.mouse.move(at.x - 100, at.y, { steps: 3 });
-  await page.mouse.move(at.x, at.y, { steps: 3 });
-  await page.mouse.up();
-  await frames(page);
-  expect(await zoom(page)).toBeCloseTo(1, 6);
+      await page.getByRole('button', { name: 'Select', exact: true }).click();
+      await drag(page, await cellPoint(page, 3, 3), await cellPoint(page, 8, 6));
+      expect(await store(page, 'workspace', (w) => w.selection)).toEqual({ c0: 3, r0: 3, c1: 8, r1: 6 });
+      await expectAt(page, '.marquee', 3, 3);
+      await page.keyboard.press('Escape');
+      await store(page, 'workspace', (w) => w.setAnsiZoom(1));
+    });
+  }
 });
