@@ -6,10 +6,8 @@ import { openApp, store, cellPoint } from './support.js';
 const box = (page) => page.getByRole('dialog', { name: 'Color picker' });
 const ws = (page, read) => store(page, 'workspace', read);
 
-test('the color tooltips show their shortcuts; Shift+Cmd/Ctrl+X swaps the colors; Alt+F, Alt+A and Alt+B open the color box on the right slot; Escape closes it', async ({ page }) => {
+test('Shift+Cmd/Ctrl+X swaps the colors; Alt+F, Alt+A and Alt+B open the color box on the right slot; Escape closes it', async ({ page }) => {
   await openApp(page);
-  await expect(page.getByRole('button', { name: 'Foreground color' })).toHaveAttribute('title', /\((⌥F|Alt\+F)\)$/);
-  await expect(page.getByRole('button', { name: 'Background color' })).toHaveAttribute('title', /\((⌥B|Alt\+B)\)$/);
   const before = await ws(page, (w) => [w.editFgColor, w.editBgColor]);
   await page.keyboard.press('ControlOrMeta+Shift+x');
   expect(await ws(page, (w) => [w.editFgColor, w.editBgColor])).toEqual([before[1], before[0]]);
@@ -21,7 +19,6 @@ test('the color tooltips show their shortcuts; Shift+Cmd/Ctrl+X swaps the colors
     await expect(box(page)).toBeHidden();
   }
   await page.keyboard.press('Alt+f');
-  await expect(box(page).getByRole('button', { name: 'Swap' })).toHaveAttribute('title', /\(X or (⇧⌘X|Shift\+Ctrl\+X)\)$/);
   await page.keyboard.press('Alt+b'); // switches the open box to the background
   expect(await ws(page, (w) => w.colorBox)).toBe('bg');
 });

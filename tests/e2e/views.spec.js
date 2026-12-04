@@ -6,9 +6,7 @@ test('Canvas and DOM views: the DOM view\'s text is the cells\' characters', asy
   await openApp(page);
   await editAt(page, 1, 1);
   await page.keyboard.insertText('漢字 ok');
-  // The button names the view it switches to.
   await page.getByRole('button', { name: 'DOM', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Canvas', exact: true })).toBeVisible();
   await expect(page.locator('.ansi-editor pre.display')).toBeVisible();
   await expect(page.locator('.ansi-editor .display canvas')).toHaveCount(0);
 

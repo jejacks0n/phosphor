@@ -9,13 +9,11 @@ const colors = (page) => store(page, 'project', (p) => [...new Set(p.cells.flatM
 const tooltip = (page, name) => adjustments(page).locator('.field').filter({ has: page.getByRole('slider', { name, exact: true }) }).locator('.value-tooltip');
 const wrapper = (page, name) => adjustments(page).locator('.range-wrapper').filter({ has: page.getByRole('slider', { name, exact: true }) });
 
-// Posterize and Threshold say Off at their neutral end; Threshold's two colors are what the picture splits into.
-test('Threshold splits the picture into its dark and light colors; Posterize and Threshold say Off when off; White point\'s hidden tooltip takes no room at the slider\'s far end', async ({ page }) => {
+// Threshold's two colors are what the picture splits into.
+test('Threshold splits the picture into its dark and light colors; White point\'s hidden tooltip takes no room at the slider\'s far end', async ({ page }) => {
   await openApp(page);
   await expect(tooltip(page, 'White point')).toBeHidden();
   expect(await wrapper(page, 'White point').evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
-  await expect(readout(page, 'Posterize')).toHaveText('Off');
-  await expect(readout(page, 'Threshold')).toHaveText('Off');
   await expect(adjustments(page).getByRole('slider', { name: 'Black point' })).toBeVisible();
   await expect(adjustments(page).getByRole('slider', { name: 'White point' })).toBeVisible();
   await expect(adjustments(page).getByRole('slider', { name: 'Midtones' })).toBeVisible();

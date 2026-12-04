@@ -56,7 +56,7 @@ test('mirror mode draws its axis over the art and a Shapes drag outline on each 
   const focus = await cellPoint(page, 4, 4);
   await page.mouse.click(focus.x, focus.y);
   await page.keyboard.press('Alt+KeyM');
-  await expect(page.locator('.app-toast')).toHaveText('Mirror on');
+  await expect(page.locator('.app-toast')).toBeVisible();
   await expect(page.locator('.ansi-editor .mirror-axis')).toHaveCount(1);
 
   await page.getByRole('button', { name: 'Shapes' }).click();

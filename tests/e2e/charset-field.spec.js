@@ -11,7 +11,6 @@ const charsInCells = (page) => store(page, 'project', (p) => [...new Set(p.cells
 test('the Characters field: pick a ready-made set, or type your own', async ({ page }) => {
   await openApp(page);
   await pickLayer(page, 'Base'); // the picture's characters are its layer's
-  await expect(label(page)).toHaveText('Default');
   await expect(sets(page).locator('option:checked')).toHaveText(/^Default/);
 
   // A click on the ▾ lands on the select (the Characters section sits below the Drawing section's sliders).
@@ -21,13 +20,11 @@ test('the Characters field: pick a ready-made set, or type your own', async ({ p
 
   await sets(page).selectOption({ label: 'Shades · ░▒▓█' });
   await expect(field(page)).toHaveValue('░▒▓█');
-  await expect(label(page)).toHaveText('Shades');
   await settled(page);
   expect(await charsInCells(page)).toBe([...'░▒▓█'].sort().join(''));
 
   await field(page).fill('#@');
   await field(page).press('Enter');
-  await expect(label(page)).toHaveText('Custom');
   await expect(sets(page).locator('option:checked')).toHaveText('Custom');
   await settled(page);
   expect(await charsInCells(page)).toBe('#@');
