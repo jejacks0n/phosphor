@@ -39,8 +39,11 @@ async function open(file, options, { synchronet = false } = {}) {
   if (synchronet) await onSynchronet({ pinia: synchronetOn = pinia });
   closeToast();
   await project.openArtFile(file, options);
+  // What the open said, read as it's said: on a busy machine the file's first render has run for 15 s, past the toast's
+  // ten seconds, and the toast was gone by the time it settled.
+  const said = { message: toastMessage.value, action: toastAction.value, second: toastSecond.value };
   await settle(project);
-  return { project, workspace, pinia };
+  return { project, workspace, pinia, said };
 }
 
 // How many of the picture's pixels are red (CGA's #aa0000, or a mix of it with black at a glyph's edge).
@@ -56,15 +59,13 @@ function redPixels(image) {
 
 test('a file that looks like codes opens untouched, says so, and holds the file', async () => {
   const file = textFile('|04Hi %UN |__|', 'menu.asc');
-  const { project, workspace } = await open(file, { layer: 'edit' });
+  const { project, workspace, said } = await open(file, { layer: 'edit' });
   expect(project.cells.map((cell) => cell.char).join('')).toBe('|04Hi %UN |__|');
   expect(project.cells.every((cell) => cell.fg.hex.toLowerCase() === '#aaaaaa' && cell.bg.hex.toLowerCase() === '#000000')).toBe(true);
   expect([project.codeKinds, project.colorCodes, project.hasCodes]).toEqual(['', '', false]);
-  expect(toastMessage.value).toBe(LOOKS_LIKE);
-  expect(toastAction.value.label).toBe(REVIEW);
-  expect(toastSecond.value).toBe(null);
+  expect([said.message, said.action.label, said.second]).toEqual([LOOKS_LIKE, REVIEW, null]);
   expect(workspace.codesDialog).toBe(false);
-  toastAction.value.run();
+  said.action.run();
   expect(workspace.codesDialog).toBe(true);
   expect(project._artFile.file).toBe(file);
   expect(project._artFile).toMatchObject({ layer: 'edit', keptBy: null, guessed: false, reads: { pipeColors: false, plain: false }, colorsOver: 0 });
@@ -72,17 +73,17 @@ test('a file that looks like codes opens untouched, says so, and holds the file'
 });
 
 test('a file with nothing that looks like a code says nothing', async () => {
-  const { project } = await open(textFile('Hello', 'hello.txt'), { layer: 'edit' });
-  expect(toastMessage.value).toBeFalsy();
+  const { project, said } = await open(textFile('Hello', 'hello.txt'), { layer: 'edit' });
+  expect(said.message).toBeFalsy();
   expect(project._artFile.file.name).toBe('hello.txt');
 });
 
 test('a Synchronet file still gets its note, with Review beside Show codes when other kinds were found', async () => {
-  const { project, workspace } = await open(textFile('hi\x01, %UN\x01P', 'logoff.msg'), { layer: 'edit' }, { synchronet: true });
+  const { project, workspace, said } = await open(textFile('hi\x01, %UN\x01P', 'logoff.msg'), { layer: 'edit' }, { synchronet: true });
   expect(project.codeKinds).toBe('ctrlA at');
-  expect([!!toastMessage.value, toastMessage.value === LOOKS_LIKE]).toEqual([true, false]); // the codes' note
-  expect([toastAction.value.label, toastSecond.value.label]).toEqual([SHOW, REVIEW]);
-  toastSecond.value.run();
+  expect(said.message).toBe(t('document.codes.has', { count: 2 }, 2));
+  expect([said.action.label, said.second.label]).toEqual([SHOW, REVIEW]);
+  said.second.run();
   expect(workspace.codesDialog).toBe(true);
   expect(project._artFile.keptBy).toEqual({ pluginId: SYNCHRONET, formatId: 'ctrl-a' });
 
@@ -111,9 +112,9 @@ test('a format\'s own note is said again before Review', async () => {
   const file = textFile('hi\x01, %UN', 'old.msg');
   const art = { ...readArtFile(new Uint8Array(await file.arrayBuffer()), file.name, undefined, format10), keptBy: null };
   expect(art.note).toBeTruthy();
-  const { project } = await open(file, { layer: 'edit', art });
+  const { project, said } = await open(file, { layer: 'edit', art });
   expect([project.codeKinds, project.codes]).toEqual(['', {}]);
-  expect([toastMessage.value, toastAction.value.label]).toEqual([`${art.note} ${LOOKS_LIKE}`, REVIEW]);
+  expect([said.message, said.action.label]).toEqual([`${art.note} ${LOOKS_LIKE}`, REVIEW]);
 });
 
 // A menu line with an @-code, in red: a .msg lays it out as a board prints it; an .asc (taken for Synchronet's by its
@@ -170,11 +171,11 @@ test('opened with kinds given, they\'re on from the start with nothing to undo a
   const file = textFile('|04Hi %UN', 'menu.asc');
   const art = await read(file, { pipeColors: true });
   expect(art.colorCodes).toBe('0,0|04');
-  const { project, workspace } = await open(file, { layer: 'edit', art, kinds: 'percent bogus pipeColors' });
+  const { project, workspace, said } = await open(file, { layer: 'edit', art, kinds: 'percent bogus pipeColors' });
   expect([project.codeKinds, project.colorCodes]).toEqual(['pipeColors percent', '0,0|04']);
   expect(project.cells.map((cell) => cell.char).join('')).toBe('Hi %UN');
   expect([project.canUndo, project.unsavedChanges, workspace.codesShown]).toEqual([false, false, true]);
-  expect(toastMessage.value).not.toBe(LOOKS_LIKE);
+  expect(said.message).not.toBe(LOOKS_LIKE);
   expect(project._artFile.reads.pipeColors).toBe(true);
 
   // every kind unchecked is a re-read too: none on, and still nothing said about codes
@@ -196,10 +197,10 @@ test('opened with kinds given, they\'re on from the start with nothing to undo a
 
 test('as an image a file keeps no kinds and no color list, and pipe colors chosen color the picture', async () => {
   const file = textFile('|04XXXX', 'red.asc');
-  const { project, workspace } = await open(file, { layer: 'picture' });
+  const { project, workspace, said } = await open(file, { layer: 'picture' });
   await settle(project);
   expect([project.codeKinds, project.colorCodes, redPixels(project.image)]).toEqual(['', '', 0]);
-  expect([toastMessage.value, toastAction.value.label]).toEqual([LOOKS_LIKE, REVIEW]);
+  expect([said.message, said.action.label]).toEqual([LOOKS_LIKE, REVIEW]);
   expect(project._artFile.layer).toBe('picture');
 
   closeToast();
@@ -305,10 +306,10 @@ test('opened by that button, the color codes past the list\'s most are said; as 
   const dense = textFile(`${RULE}\r\n`.repeat(26), 'dense.asc'); // 2,080 pipe colors
   const refused = await read(dense).catch((error) => error);
   expect([refused.userMessage, refused.pipeColored.cols]).toEqual([TOO_BIG, 80]);
-  const { project, workspace, pinia } = await open(dense, { layer: 'edit', art: await read(dense, { pipeColors: true }) }, { synchronet: true }); // as its button reads it
+  const { project, workspace, pinia, said } = await open(dense, { layer: 'edit', art: await read(dense, { pipeColors: true }) }, { synchronet: true }); // as its button reads it
   const button = (file) => readArt(file, undefined, usePluginStore(pinia), { pipeColors: true });
   expect([project.cols, project.codeKinds, workspace.codesShown]).toEqual([80, 'pipeColors', true]);
-  expect([toastMessage.value, toastAction.value]).toEqual([t('document.codes.colorsOver', { count: 80 }, 80), null]);
+  expect([said.message, said.action]).toEqual([t('document.codes.colorsOver', { count: 80 }, 80), null]);
 
   closeToast();
   workspace.codesShown = false;
