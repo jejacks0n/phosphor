@@ -43,51 +43,100 @@ async function hostingOnPixel(host, room, options) {
   return server;
 }
 
-test('a host\'s reload keeps the room: its art, chat and numbers, at the same address and tab', async ({ page: host }) => {
+// Hosting on PIXEL with a message said, the host's page reloading (or going to the plain address) in each step: the
+// chat checked before the side panel's step leaves LAYERS showing; the room gone last, as it ends it.
+test('a host\'s reload keeps the room: its art, chat and numbers, a second reload while reconnecting, the plain address, the side panel, and a room gone meanwhile', async ({ page: host }) => {
   const room = fakeRoom();
   await hostingOnPixel(host, room);
-  const art = await chars(host, 0, 0, 20);
-  const liveSince = await store(host, 'room', (r) => r.session.liveSince);
-  const before = await numbers(host);
+  await test.step('a host\'s reload keeps the room: its art, chat and numbers, at the same address and tab', async () => {
+    const art = await chars(host, 0, 0, 20);
+    const liveSince = await store(host, 'room', (r) => r.session.liveSince);
+    const before = await numbers(host);
 
-  await host.reload();
-  await live(host);
-  await addressIs(host, `/pixel?room=${ROOM_ID}`);
-  await selected(host, 'PIXEL');
-  await expect(asked(host)).toHaveCount(0);
-  expect(joins(room)).toBe(0);
-  await expect.poll(() => hosts(room)).toBe(2);
-  expect(await chars(host, 0, 0, 20)).toBe(art);
-  await chatShows(host);
-  await expect(messages(host)).toHaveCount(1);
-  await expect(messages(host).first()).toContainText('hello room');
-  expect(await store(host, 'room', (r) => r.session.liveSince)).toBe(liveSince);
-  await expect.poll(() => numbers(host)).toEqual(before);
-  expect(await store(host, 'room', (r) => r.role)).toBe('host');
-});
+    await host.reload();
+    await live(host);
+    await addressIs(host, `/pixel?room=${ROOM_ID}`);
+    await selected(host, 'PIXEL');
+    await expect(asked(host)).toHaveCount(0);
+    expect(joins(room)).toBe(0);
+    await expect.poll(() => hosts(room)).toBe(2);
+    expect(await chars(host, 0, 0, 20)).toBe(art);
+    await chatShows(host);
+    await expect(messages(host)).toHaveCount(1);
+    await expect(messages(host).first()).toContainText('hello room');
+    expect(await store(host, 'room', (r) => r.session.liveSince)).toBe(liveSince);
+    await expect.poll(() => numbers(host)).toEqual(before);
+    expect(await store(host, 'room', (r) => r.role)).toBe('host');
+  });
+  await test.step('reloading again while reconnecting comes back the same', async () => {
+    const liveSince = await store(host, 'room', (r) => r.session.liveSince);
+    const art = await chars(host, 0, 0, 20);
+    let slow = true;   // who you are is slow to answer, so the room is still reconnecting
+    await host.route(/\/api\/(me|pass)$/, async (route) => {
+      if (slow) await new Promise((resolve) => setTimeout(resolve, 1500));
+      await route.fallback();
+    });
 
-test('a host\'s reload shows the side panel as it was: CHAT stays CHAT, LAYERS stays LAYERS, and a fold stays folded', async ({ page: host }) => {
-  const room = fakeRoom();
-  await hostingOnPixel(host, room);
-  await chatShows(host);
-  await host.reload();
-  await live(host);
-  await chatShows(host);
-  await expect(messages(host)).toHaveCount(1);
+    await host.reload();
+    await expect.poll(() => store(host, 'room', (r) => r.status)).toBe('reconnecting');
+    await host.reload();
+    await expect.poll(() => store(host, 'room', (r) => r.status)).toBe('reconnecting');
+    slow = false;
+    await live(host);
+    await addressIs(host, `/pixel?room=${ROOM_ID}`);
+    await selected(host, 'PIXEL');
+    expect(joins(room)).toBe(0);
+    expect(await store(host, 'room', (r) => r.session.liveSince)).toBe(liveSince);
+    expect(await chars(host, 0, 0, 20)).toBe(art);
+    await chatShows(host);
+    await expect(messages(host)).toHaveCount(1);
+  });
+  await test.step('the site\'s plain address in the hosting tab mounts, asks nothing and is still hosting', async () => {
 
-  await panelTab(host, 'Layers').click();
-  await host.reload();
-  await live(host);
-  await expect(panelTab(host, 'Layers')).toHaveAttribute('aria-selected', 'true');
-  await expect(panelTab(host, /^Chat/)).toHaveAttribute('aria-selected', 'false');
+    await host.goto('/');
+    await live(host);
+    await expect(asked(host)).toHaveCount(0);
+    await expect(host.getByRole('dialog', { name: 'End this room?' })).toHaveCount(0);
+    await expect.poll(() => new URL(host.url()).search).toContain(`room=${ROOM_ID}`);
+    expect(await store(host, 'room', (r) => [r.role, r.id])).toEqual(['host', ROOM_ID]);
+    expect(joins(room)).toBe(0);
+  });
+  await test.step('a host\'s reload shows the side panel as it was: CHAT stays CHAT, LAYERS stays LAYERS, and a fold stays folded', async () => {
+    await chatShows(host);
+    await host.reload();
+    await live(host);
+    await chatShows(host);
+    await expect(messages(host)).toHaveCount(1);
 
-  await host.getByRole('button', { name: 'Collapse panel' }).click();
-  await host.reload();
-  await live(host);
-  await expect(host.getByRole('button', { name: 'Expand panel' })).toBeVisible();
-  await expect(host.locator('.side-panel')).toBeHidden();
-  await host.getByRole('button', { name: 'Expand panel' }).click();
-  await expect(panelTab(host, 'Layers')).toHaveAttribute('aria-selected', 'true');
+    await panelTab(host, 'Layers').click();
+    await host.reload();
+    await live(host);
+    await expect(panelTab(host, 'Layers')).toHaveAttribute('aria-selected', 'true');
+    await expect(panelTab(host, /^Chat/)).toHaveAttribute('aria-selected', 'false');
+
+    await host.getByRole('button', { name: 'Collapse panel' }).click();
+    await host.reload();
+    await live(host);
+    await expect(host.getByRole('button', { name: 'Expand panel' })).toBeVisible();
+    await expect(host.locator('.side-panel')).toBeHidden();
+    await host.getByRole('button', { name: 'Expand panel' }).click();
+    await expect(panelTab(host, 'Layers')).toHaveAttribute('aria-selected', 'true');
+  });
+  await test.step('a room gone while away: a notice, the art stays, the address loses ?room=', async () => {
+    room.hostWaitMs = 0;   // the room doesn't wait for this reload
+    await tab(host, 'PIXEL').click();
+    const art = await chars(host, 0, 0, 20);
+
+    await host.reload();
+    await expect(toast(host)).toBeVisible();   // a toast, and the lobby's notice
+    await addressIs(host, '/pixel');
+    await selected(host, 'PIXEL');
+    await outOfRoom(host);
+    await expect.poll(() => chars(host, 0, 0, 20)).toBe(art);   // the reload's autosave brings it back; the notice can come first
+    expect(await store(host, 'social', (s) => s.notice)).not.toBe(null);
+    await openLobby(host);
+    await expect(lobbyNotice(host)).toBeVisible();
+  });
 });
 
 test('the watcher stays through it: a reconnecting status during the reload, then the art, no second join, the edits after, one joined line', async ({ page: host, context }) => {
@@ -139,48 +188,6 @@ test('closing the host\'s page ends the room for the watcher after the wait', as
   await outOfRoom(watcher);
 });
 
-test('reloading again while reconnecting comes back the same', async ({ page: host }) => {
-  const room = fakeRoom();
-  await hostingOnPixel(host, room);
-  const liveSince = await store(host, 'room', (r) => r.session.liveSince);
-  const art = await chars(host, 0, 0, 20);
-  let slow = true;   // who you are is slow to answer, so the room is still reconnecting
-  await host.route(/\/api\/(me|pass)$/, async (route) => {
-    if (slow) await new Promise((resolve) => setTimeout(resolve, 1500));
-    await route.fallback();
-  });
-
-  await host.reload();
-  await expect.poll(() => store(host, 'room', (r) => r.status)).toBe('reconnecting');
-  await host.reload();
-  await expect.poll(() => store(host, 'room', (r) => r.status)).toBe('reconnecting');
-  slow = false;
-  await live(host);
-  await addressIs(host, `/pixel?room=${ROOM_ID}`);
-  await selected(host, 'PIXEL');
-  expect(joins(room)).toBe(0);
-  expect(await store(host, 'room', (r) => r.session.liveSince)).toBe(liveSince);
-  expect(await chars(host, 0, 0, 20)).toBe(art);
-  await chatShows(host);
-  await expect(messages(host)).toHaveCount(1);
-});
-
-test('a room gone while away: a notice, the art stays, the address loses ?room=', async ({ page: host }) => {
-  const room = fakeRoom({ hostWaitMs: 0 });
-  await hostingOnPixel(host, room);
-  const art = await chars(host, 0, 0, 20);
-
-  await host.reload();
-  await expect(toast(host)).toBeVisible();   // a toast, and the lobby's notice
-  await addressIs(host, '/pixel');
-  await selected(host, 'PIXEL');
-  await outOfRoom(host);
-  await expect.poll(() => chars(host, 0, 0, 20)).toBe(art);   // the reload's autosave brings it back; the notice can come first
-  expect(await store(host, 'social', (s) => s.notice)).not.toBe(null);
-  await openLobby(host);
-  await expect(lobbyNotice(host)).toBeVisible();
-});
-
 test('signed out while away: no room, no notice', async ({ page: host }) => {
   const room = fakeRoom();
   const server = await hostingOnPixel(host, room);
@@ -194,19 +201,6 @@ test('signed out while away: no room, no notice', async ({ page: host }) => {
   expect(await store(host, 'social', (s) => s.notice)).toBe(null);
   await expect(toast(host)).toHaveCount(0);
   expect(await chars(host, 0, 0, 20)).toBe(art);
-  expect(joins(room)).toBe(0);
-});
-
-test('the site\'s plain address in the hosting tab mounts, asks nothing and is still hosting', async ({ page: host }) => {
-  const room = fakeRoom();
-  await hostingOnPixel(host, room);
-
-  await host.goto('/');
-  await live(host);
-  await expect(asked(host)).toHaveCount(0);
-  await expect(host.getByRole('dialog', { name: 'End this room?' })).toHaveCount(0);
-  await expect.poll(() => new URL(host.url()).search).toContain(`room=${ROOM_ID}`);
-  expect(await store(host, 'room', (r) => [r.role, r.id])).toEqual(['host', ROOM_ID]);
   expect(joins(room)).toBe(0);
 });
 
@@ -277,97 +271,101 @@ const boxesFrom = (watcher) => store(watcher, 'room', (r) => {
   });
 });
 
-test('a host scrolled and zoomed in ANSI comes back to the same view, and the watcher\'s host box doesn\'t move', async ({ page: host, context }) => {
+// Hosting tall art in a small window, with a watcher: each view's step, ANSI, PIXEL, SAUCE, and part way into a cell
+// in ANSI and PIXEL. Each starts its tab at its first zoom, as a wheel's zoom adds to the last, and counts the host's
+// returns from its own.
+test('a host\'s reload comes back to each view as it was, and the watcher\'s host box with it: ANSI, PIXEL, SAUCE, and part way into a cell', async ({ page: host, context }) => {
   const room = fakeRoom();
   const watcher = await hostingTallArt(host, context, room);
-  await tab(host, 'ANSI').click();
-  await zoomAndScroll(host, 30, 0, 200);
-  const before = await shared(host);
-  expect(before.row).toBeGreaterThan(0);
-  await expect.poll(() => store(watcher, 'room', (r) => r.hostView)).toEqual(before);
-  await boxesFrom(watcher);
-
-  await host.reload();
-  await live(host);
-  await expect.poll(() => hosts(room)).toBe(2);
-  await addressIs(host, `/ansi?room=${ROOM_ID}`);
-  await expect.poll(() => shared(host)).toEqual(before);
-  await settled(host);
-  expect(await shared(host)).toEqual(before);
-  expect(await store(host, 'workspace', (w) => w.viewToRestore)).toBe(null);
-  await expect.poll(() => store(watcher, 'room', (r) => r.hostView)).toEqual(before);
-  expect((await watcher.evaluate(() => window.boxes)).filter((box) => box !== JSON.stringify(before))).toEqual([]);
-});
-
-test('a host scrolled and zoomed in PIXEL comes back to the same view, and the watcher\'s host box doesn\'t move', async ({ page: host, context }) => {
-  const room = fakeRoom();
-  const watcher = await hostingTallArt(host, context, room);
-  await tab(host, 'PIXEL').click();
-  await zoomAndScroll(host, -100, 7, 200);
-  const before = await shared(host);
-  await expect.poll(() => store(watcher, 'room', (r) => r.hostView)).toEqual(before);
-  await boxesFrom(watcher);
-  const zoom = await store(host, 'workspace', (w) => w.editZoom);
-
-  await host.reload();
-  await live(host);
-  await expect.poll(() => hosts(room)).toBe(2);
-  await addressIs(host, `/pixel?room=${ROOM_ID}`);
-  await selected(host, 'PIXEL');
-  await expect.poll(() => shared(host)).toEqual(before);
-  await settled(host);
-  expect(await shared(host)).toEqual(before);
-  expect(await store(host, 'workspace', (w) => [w.editZoom, w.viewToRestore])).toEqual([zoom, null]);
-  await expect.poll(() => store(watcher, 'room', (r) => r.hostView)).toEqual(before);
-  expect((await watcher.evaluate(() => window.boxes)).filter((box) => box !== JSON.stringify(before))).toEqual([]);
-});
-
-// SAUCE has no view of the art: the one the host had waits for an art tab.
-test('reloaded on SAUCE, watchers keep the view; going to ANSI opens at it', async ({ page: host, context }) => {
-  const room = fakeRoom();
-  const watcher = await hostingTallArt(host, context, room);
-  await tab(host, 'ANSI').click();
-  await zoomAndScroll(host, 30, 0, 200);
-  const before = await shared(host);
-  await expect.poll(() => store(watcher, 'room', (r) => r.hostView)).toEqual(before);
-  await tab(host, 'SAUCE').click();
-  await boxesFrom(watcher);
-
-  await host.reload();
-  await live(host);
-  await expect.poll(() => hosts(room)).toBe(2);
-  await addressIs(host, `/sauce?room=${ROOM_ID}`);
-  await selected(host, 'SAUCE');
-  expect(await shared(host)).toEqual(before);
-  await expect.poll(() => store(watcher, 'room', (r) => r.hostView)).toEqual(before);
-  expect((await watcher.evaluate(() => window.boxes)).filter((box) => box !== JSON.stringify(before))).toEqual([]);
-
-  await tab(host, 'ANSI').click();
-  await expect.poll(() => store(host, 'workspace', (w) => w.viewToRestore)).toBe(null);
-  await settled(host);
-  expect(await shared(host)).toEqual(before);
-  expect(await store(watcher, 'room', (r) => r.hostView)).toEqual(before);
-});
-
-for (const [label, wheel, address] of [['ANSI', 30, 'ansi'], ['PIXEL', 100, 'pixel']]) {
-  test(`a view part way into a cell in ${label} comes back with the same first cell and a box at most a cell different`, async ({ page: host, context }) => {
-    const room = fakeRoom();
-    await hostingTallArt(host, context, room);
+  // A tab shown at its first zoom, measured there.
+  const unzoomed = async (label) => {
+    await store(host, 'workspace', (w) => { w.ansiZoom = 1; w.editZoom = 5; });
     await tab(host, label).click();
-    await zoomAndScroll(host, wheel, 0, 200, 0.4);
+    await expect.poll(() => store(host, 'workspace', (w) => (w.viewTab === 'output' ? w.ansiViewZoom : w.inputView.zoom))).toBe(label === 'ANSI' ? 1 : 5);
+  };
+  await test.step('a host scrolled and zoomed in ANSI comes back to the same view, and the watcher\'s host box doesn\'t move', async () => {
+    await unzoomed('ANSI');
+    await zoomAndScroll(host, 30, 0, 200);
     const before = await shared(host);
+    expect(before.row).toBeGreaterThan(0);
+    await expect.poll(() => store(watcher, 'room', (r) => r.hostView)).toEqual(before);
+    await boxesFrom(watcher);
 
+    const returns = hosts(room);
     await host.reload();
     await live(host);
-    await addressIs(host, `/${address}?room=${ROOM_ID}`);
+    await expect.poll(() => hosts(room)).toBe(returns + 1);
+    await addressIs(host, `/ansi?room=${ROOM_ID}`);
+    await expect.poll(() => shared(host)).toEqual(before);
+    await settled(host);
+    expect(await shared(host)).toEqual(before);
+    expect(await store(host, 'workspace', (w) => w.viewToRestore)).toBe(null);
+    await expect.poll(() => store(watcher, 'room', (r) => r.hostView)).toEqual(before);
+    expect((await watcher.evaluate(() => window.boxes)).filter((box) => box !== JSON.stringify(before))).toEqual([]);
+  });
+  await test.step('a host scrolled and zoomed in PIXEL comes back to the same view, and the watcher\'s host box doesn\'t move', async () => {
+    await unzoomed('PIXEL');
+    await zoomAndScroll(host, -100, 7, 200);
+    const before = await shared(host);
+    await expect.poll(() => store(watcher, 'room', (r) => r.hostView)).toEqual(before);
+    await boxesFrom(watcher);
+    const zoom = await store(host, 'workspace', (w) => w.editZoom);
+
+    const returns = hosts(room);
+    await host.reload();
+    await live(host);
+    await expect.poll(() => hosts(room)).toBe(returns + 1);
+    await addressIs(host, `/pixel?room=${ROOM_ID}`);
+    await selected(host, 'PIXEL');
+    await expect.poll(() => shared(host)).toEqual(before);
+    await settled(host);
+    expect(await shared(host)).toEqual(before);
+    expect(await store(host, 'workspace', (w) => [w.editZoom, w.viewToRestore])).toEqual([zoom, null]);
+    await expect.poll(() => store(watcher, 'room', (r) => r.hostView)).toEqual(before);
+    expect((await watcher.evaluate(() => window.boxes)).filter((box) => box !== JSON.stringify(before))).toEqual([]);
+  });
+  await test.step('reloaded on SAUCE, watchers keep the view; going to ANSI opens at it', async () => {
+    await unzoomed('ANSI');
+    await zoomAndScroll(host, 30, 0, 200);
+    const before = await shared(host);
+    await expect.poll(() => store(watcher, 'room', (r) => r.hostView)).toEqual(before);
+    await tab(host, 'SAUCE').click();
+    await boxesFrom(watcher);
+
+    const returns = hosts(room);
+    await host.reload();
+    await live(host);
+    await expect.poll(() => hosts(room)).toBe(returns + 1);
+    await addressIs(host, `/sauce?room=${ROOM_ID}`);
+    await selected(host, 'SAUCE');
+    expect(await shared(host)).toEqual(before);
+    await expect.poll(() => store(watcher, 'room', (r) => r.hostView)).toEqual(before);
+    expect((await watcher.evaluate(() => window.boxes)).filter((box) => box !== JSON.stringify(before))).toEqual([]);
+
+    await tab(host, 'ANSI').click();
     await expect.poll(() => store(host, 'workspace', (w) => w.viewToRestore)).toBe(null);
     await settled(host);
-    const after = await shared(host);
-    expect([after.col, after.row, after.zoom]).toEqual([before.col, before.row, before.zoom]);
-    expect(Math.abs(after.cols - before.cols)).toBeLessThanOrEqual(1);
-    expect(Math.abs(after.rows - before.rows)).toBeLessThanOrEqual(1);
+    expect(await shared(host)).toEqual(before);
+    expect(await store(watcher, 'room', (r) => r.hostView)).toEqual(before);
   });
-}
+  for (const [label, wheel, address] of [['ANSI', 30, 'ansi'], ['PIXEL', 100, 'pixel']]) {
+    await test.step(`a view part way into a cell in ${label} comes back with the same first cell and a box at most a cell different`, async () => {
+      await unzoomed(label);
+      await zoomAndScroll(host, wheel, 0, 200, 0.4);
+      const before = await shared(host);
+
+      await host.reload();
+      await live(host);
+      await addressIs(host, `/${address}?room=${ROOM_ID}`);
+      await expect.poll(() => store(host, 'workspace', (w) => w.viewToRestore)).toBe(null);
+      await settled(host);
+      const after = await shared(host);
+      expect([after.col, after.row, after.zoom]).toEqual([before.col, before.row, before.zoom]);
+      expect(Math.abs(after.cols - before.cols)).toBeLessThanOrEqual(1);
+      expect(Math.abs(after.rows - before.rows)).toBeLessThanOrEqual(1);
+    });
+  }
+});
 
 // A host's reload in a room that draws together, and a host whose room moved on while it was away.
 const ARTIST_STROKE_WAIT = { timeout: 20_000, intervals: [100] };
@@ -395,73 +393,73 @@ const keptLedgerN = (page) => page.evaluate((id) => new Promise((resolve, reject
   };
 }), ROOM_ID);
 
-test('a host reloading while an artist is ahead of autosave loses no strokes', async ({ page: host, context }) => {
+// One host and an artist; the host's page reloads in each step, the leaving question accepted by the one handler. No
+// strokes lost first, while the room waits for the host; then the room's wait cut short, so the role moves.
+test('a host\'s reload with an artist drawing: no strokes lost while the artist is ahead of autosave, and back as an artist once the role has moved', async ({ page: host, context }) => {
   const room = fakeRoom();
   await goLive(host, room);
   const artist = await artistPage(context, host, room);
-  await tab(host, 'ANSI').click();
-  await settled(host);
-  await typeAt(host, 1, 1, 'h');
-  await expect.poll(() => chars(artist, 1, 1, 1)).toBe('h');
-  const n = await store(host, 'project', (p) => p._ledger.n);
-  await expect.poll(() => keptLedgerN(host), ARTIST_STROKE_WAIT).toBe(n);   // the ledger has this much
-
-  // The artist's strokes reach the host, and the host goes before anything writes them down.
-  await typeAt(artist, 20, 12, 'abc');
-  await expect.poll(() => chars(host, 12, 20, 22)).toBe('abc');
   host.on('dialog', (dialog) => dialog.accept());
-  await host.reload();
-  await live(host);
+  await test.step('a host reloading while an artist is ahead of autosave loses no strokes', async () => {
+    await tab(host, 'ANSI').click();
+    await settled(host);
+    await typeAt(host, 1, 1, 'h');
+    await expect.poll(() => chars(artist, 1, 1, 1)).toBe('h');
+    const n = await store(host, 'project', (p) => p._ledger.n);
+    await expect.poll(() => keptLedgerN(host), ARTIST_STROKE_WAIT).toBe(n);   // the ledger has this much
 
-  await expect.poll(() => chars(host, 12, 20, 22), ARTIST_STROKE_WAIT).toBe('abc');
-  expect(await chars(host, 1, 1, 1)).toBe('h');
-  await expect.poll(() => store(host, 'drawing', (d) => d.paused), ARTIST_STROKE_WAIT).toBe(false);
-  await expect.poll(() => store(artist, 'drawing', (d) => d.paused), ARTIST_STROKE_WAIT).toBe(false);
-  await expect(async () => expect(await edits(artist)).toBe(await edits(host))).toPass({ timeout: 10_000 });
+    // The artist's strokes reach the host, and the host goes before anything writes them down.
+    await typeAt(artist, 20, 12, 'abc');
+    await expect.poll(() => chars(host, 12, 20, 22)).toBe('abc');
+    await host.reload();
+    await live(host);
 
-  // The host's undo came through it, and both draw on.
-  expect(await store(host, 'project', (p) => p.canUndo)).toBe(true);
-  await tab(host, 'ANSI').click();
-  await settled(host);
-  await host.keyboard.press('ControlOrMeta+z');
-  await expect.poll(() => chars(artist, 1, 1, 1), ARTIST_STROKE_WAIT).not.toBe('h');
-  await typeAt(artist, 3, 3, 'z');
-  await typeAt(host, 4, 4, 'y');
-  await expect(async () => expect(await edits(artist)).toBe(await edits(host))).toPass(ARTIST_STROKE_WAIT);
-  expect(await store(host, 'drawing', (d) => d.notice)).toBe(null);
-});
+    await expect.poll(() => chars(host, 12, 20, 22), ARTIST_STROKE_WAIT).toBe('abc');
+    expect(await chars(host, 1, 1, 1)).toBe('h');
+    await expect.poll(() => store(host, 'drawing', (d) => d.paused), ARTIST_STROKE_WAIT).toBe(false);
+    await expect.poll(() => store(artist, 'drawing', (d) => d.paused), ARTIST_STROKE_WAIT).toBe(false);
+    await expect(async () => expect(await edits(artist)).toBe(await edits(host))).toPass({ timeout: 10_000 });
 
-test('a host returning after the role moved comes back as an artist with their stale record gone', async ({ page: host, context }) => {
-  const room = fakeRoom({ hostWaitMs: 100 });
-  await goLive(host, room);
-  const artist = await artistPage(context, host, room);
-  await typeAt(artist, 1, 1, 'a');
-  await expect.poll(() => chars(host, 1, 1, 1)).toBe('a');
-  host.on('dialog', (dialog) => dialog.accept());
-  let release = null;
-  const held = new Promise((resolve) => { release = resolve; });
-  await host.route(/\/api\/me$/, async (route) => {
-    await held;
-    await route.fallback().catch(() => {});
+    // The host's undo came through it, and both draw on.
+    expect(await store(host, 'project', (p) => p.canUndo)).toBe(true);
+    await tab(host, 'ANSI').click();
+    await settled(host);
+    await host.keyboard.press('ControlOrMeta+z');
+    await expect.poll(() => chars(artist, 1, 1, 1), ARTIST_STROKE_WAIT).not.toBe('h');
+    await typeAt(artist, 3, 3, 'z');
+    await typeAt(host, 4, 4, 'y');
+    await expect(async () => expect(await edits(artist)).toBe(await edits(host))).toPass(ARTIST_STROKE_WAIT);
+    expect(await store(host, 'drawing', (d) => d.notice)).toBe(null);
   });
-  await host.reload();
-  await expect.poll(() => store(artist, 'room', (r) => r.role), ARTIST_STROKE_WAIT).toBe('host');
-  await typeAt(artist, 2, 2, 'b');
-  release();
-  await expect.poll(() => room.received.some((r) => r.msg.type === 'join' && !r.msg.password && r.from !== null && r.msg.pass && claimsSub(r.msg.pass) === 'u_1'), ARTIST_STROKE_WAIT).toBe(true);
-  await expect.poll(() => store(host, 'room', (r) => r.role), ARTIST_STROKE_WAIT).toBe('watch');
-  expect(await host.evaluate(() => sessionStorage.getItem('phosphor-hosting'))).toBe(null);
-  await mayDrawOf(host).toBe(true);
-  await expect(async () => expect(await edits(host)).toBe(await edits(artist))).toPass(ARTIST_STROKE_WAIT);
-  await tab(host, 'ANSI').click();
-  await settled(host);
-  await typeAt(host, 3, 3, 'c');
-  await expect.poll(() => chars(artist, 3, 3, 3), ARTIST_STROKE_WAIT).toBe('c');
+  await test.step('a host returning after the role moved comes back as an artist with their stale record gone', async () => {
+    room.hostWaitMs = 100;   // the role moves while the host is away
+    await typeAt(artist, 1, 1, 'a');
+    await expect.poll(() => chars(host, 1, 1, 1)).toBe('a');
+    let release = null;
+    const held = new Promise((resolve) => { release = resolve; });
+    await host.route(/\/api\/me$/, async (route) => {
+      await held;
+      await route.fallback().catch(() => {});
+    });
+    await host.reload();
+    await expect.poll(() => store(artist, 'room', (r) => r.role), ARTIST_STROKE_WAIT).toBe('host');
+    await typeAt(artist, 2, 2, 'b');
+    release();
+    await expect.poll(() => room.received.some((r) => r.msg.type === 'join' && !r.msg.password && r.from !== null && r.msg.pass && claimsSub(r.msg.pass) === 'u_1'), ARTIST_STROKE_WAIT).toBe(true);
+    await expect.poll(() => store(host, 'room', (r) => r.role), ARTIST_STROKE_WAIT).toBe('watch');
+    expect(await host.evaluate(() => sessionStorage.getItem('phosphor-hosting'))).toBe(null);
+    await mayDrawOf(host).toBe(true);
+    await expect(async () => expect(await edits(host)).toBe(await edits(artist))).toPass(ARTIST_STROKE_WAIT);
+    await tab(host, 'ANSI').click();
+    await settled(host);
+    await typeAt(host, 3, 3, 'c');
+    await expect.poll(() => chars(artist, 3, 3, 3), ARTIST_STROKE_WAIT).toBe('c');
 
-  // Its next reload comes back into the room too, as an artist.
-  await host.reload();
-  await mayDrawOf(host).toBe(true);
-  await expect.poll(() => chars(host, 2, 2, 2), ARTIST_STROKE_WAIT).toBe('b');
+    // Its next reload comes back into the room too, as an artist.
+    await host.reload();
+    await mayDrawOf(host).toBe(true);
+    await expect.poll(() => chars(host, 2, 2, 2), ARTIST_STROKE_WAIT).toBe('b');
+  });
 });
 
 test('a former host refused on the way back in keeps its art, and is told so', async ({ page: host, context }) => {
