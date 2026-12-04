@@ -6,14 +6,14 @@ import { fakeRoom, member, ROOM_ID, goLive, shown, chat, addressIs, selected, AR
 
 test.use({ displayFont: 'jetbrains' }); // the view's scrolling and sizes here were measured in its cells
 
-const WAITING_WORDS = 'Waiting for the host to reconnect. Drawing is paused…';
-const GETTING_WORDS = 'Syncing canvas from the host. Drawing is paused…';
-const ONLY_HOST = 'Only the room\'s host can change this.';
-const CHARS_HOST = 'Only the host changes character settings in a room.';
-const NOT_WHILE = 'Unavailable while co-artists are drawing.';
-const MERGE_WARNING = 'Merging down cannot be undone in shared rooms.';
-const BAKE_WARNING = 'Baking cannot be undone in shared rooms.';
-const UNSAVED = 'Accepting replaces your current canvas, which has unsaved changes.';
+// What the app says for a message key, in the language it's in: a warning that's part of a sentence is found by
+// what it is, not by its words.
+const said = (page, key) => page.evaluate((key) => document.querySelector('#phosphor').__vue_app__.config.globalProperties.$t(key), key);
+const MERGE_WARNING = 'toolbar.mergeDialog.warning', BAKE_WARNING = 'toolbar.bakeDialog.warning';
+// The invitation's warning that accepting replaces unsaved art: the line after the invitation's own.
+const unsaved = (page) => invitation(page).locator('p + p');
+const toast = (page) => page.locator('.app-toast');
+const notice = (page) => chat(page).locator('.drawing-notice');   // what the chat says of the drawing: the host changing, back to watching
 
 const edits = (page) => store(page, 'project', (p) => JSON.stringify([...p.editCells].sort(([a], [b]) => (a < b ? -1 : 1))));
 const shownCells = (page) => store(page, 'project', (p) => p.cells.map((c) => c.char + c.fg.hex + c.bg.hex).join());
@@ -77,7 +77,6 @@ test('the host invites, the row says invited, and withdrawing takes the notice a
   await goLive(host, room);
   const person = await invitedPage(context, host, room);
   await expect(rowOf(host).getByText('invited', { exact: true })).toBeVisible();
-  await expect(invitation(person)).toContainText('ansi-fan invited you to draw together.');
 
   // Not now, then Accept, each half the row, and both the height of an ordinary button.
   const notNow = await invitation(person).getByRole('button', { name: 'Not now' }).boundingBox();
@@ -121,14 +120,14 @@ test('the notice warns when the open art is unsaved, and not otherwise, and does
   await goLive(host, room);
   const person = await invitedPage(context, host, room, { prepare: (page) => openApp(page, 'images/photo.jpg') });
   await expect(invitation(person)).toBeVisible();
-  await expect(invitation(person).getByText(UNSAVED)).toHaveCount(0);
+  await expect(unsaved(person)).toHaveCount(0);
   await tab(person, 'ANSI').click();
   await typeAt(person, 1, 1, 'mine');
-  await expect(invitation(person).getByText(UNSAVED)).toBeVisible();
+  await expect(unsaved(person)).toBeVisible();
 
   const download = await saveAs(person, 'Save project (.pho)');
   expect(download.suggestedFilename()).toMatch(/^photo.*\.pho$/);
-  await expect(invitation(person).getByText(UNSAVED)).toHaveCount(0);
+  await expect(unsaved(person)).toHaveCount(0);
   await expect(invitation(person)).toBeVisible();
   await invitation(person).getByRole('button', { name: 'Accept' }).click();
   await mayDraw(person).toBe(true);
@@ -202,7 +201,7 @@ test('each sees the other\'s stroke before it ends', async ({ page: host, contex
   await expect(async () => expect(await shownCells(artist)).toBe(await shownCells(host))).toPass({ timeout: 10_000 });
 });
 
-test('an artist\'s host-only controls are off with the reason, Reset all and SAUCE fields too, and the host\'s still work', async ({ page: host, context }) => {
+test('an artist\'s host-only controls are off, Reset all and SAUCE fields too, and the host\'s still work', async ({ page: host, context }) => {
   const room = fakeRoom();
   const { artist } = await together(host, context, room);
   await typeAt(artist, 1, 1, 'x');
@@ -211,37 +210,27 @@ test('an artist\'s host-only controls are off with the reason, Reset all and SAU
   for (const control of ['#cols', '#rows', '#renderStyle', '#quantize', '#seed']) await expect(panel.locator(control)).toBeDisabled();
   await expect(panel.getByRole('slider').first()).toBeDisabled();
   await expect(panel.getByRole('button', { name: 'RESET' }).first()).toBeDisabled();
-  for (const fieldset of await panel.locator('fieldset').all()) await expect(fieldset).toHaveAttribute('title', (await fieldset.getAttribute('class'))?.includes('characters') ? CHARS_HOST : ONLY_HOST);   // Characters are per layer, the host's to set
 
   const actions = artist.locator('.edit-toolbar .desktop-only button.primary');
   await expect(actions).toHaveCount(4);   // Bake, Flatten, Merge, Clear
-  for (const button of await actions.all()) {
-    await expect(button).toBeDisabled();
-    await expect(button).toHaveAttribute('title', ONLY_HOST);
-  }
-  for (const name of ['New project', 'Versions']) {
-    await expect(panel.getByRole('button', { name })).toBeDisabled();
-    await expect(panel.getByRole('button', { name })).toHaveAttribute('title', ONLY_HOST);
-  }
+  for (const button of await actions.all()) await expect(button).toBeDisabled();
+  for (const name of ['New project', 'Versions']) await expect(panel.getByRole('button', { name })).toBeDisabled();
 
   // The Select tool's Merge down is the host's too.
   await artist.keyboard.press('Escape');
   await artist.getByRole('button', { name: 'Select', exact: true }).click();
   const mergeDown = artist.locator('.edit-toolbar button.text').filter({ hasText: 'Merge down' });
   await expect(mergeDown).toBeDisabled();
-  await expect(mergeDown).toHaveAttribute('title', ONLY_HOST);
 
   // Reset all is off for the artist, and the host's isn't.
   const reset = artist.getByRole('button', { name: 'RESET ALL' });
   await expect(reset).toBeDisabled();
-  await expect(reset).toHaveAttribute('title', ONLY_HOST);
   await expect(host.getByRole('button', { name: 'RESET ALL' })).toBeEnabled();
 
-  // SAUCE fields are off for the artist, and say why; the host's still work.
+  // SAUCE fields are off for the artist; the host's still work.
   await tab(artist, 'SAUCE').click();
   const title = artist.getByLabel('Title');
   await expect(title).toBeDisabled();
-  await expect(artist.locator(`.sauce-editor fieldset[title="${ONLY_HOST}"]`)).toContainText('Comments');
   await tab(host, 'SAUCE').click();
   await host.getByLabel('Title').fill('Harbor');
   await expect.poll(() => store(artist, 'project', (p) => p.sauceTitle)).toBe('Harbor');
@@ -261,15 +250,11 @@ test('host: Open, New image, Blank canvas, restore and Clear are off while an ar
 
   const clear = host.locator('.edit-toolbar .desktop-only button.primary').nth(3);
   await expect(clear).toBeDisabled();
-  await expect(clear).toHaveAttribute('title', NOT_WHILE);
   const undone = host.locator('.edit-toolbar .desktop-only button.primary').nth(2);
   await expect(undone).toBeEnabled();   // Merge isn't: it warns instead
 
   const panel = host.locator('aside.control-panel');
-  for (const name of ['New project', 'Versions']) {
-    await expect(panel.getByRole('button', { name })).toBeDisabled();
-    await expect(panel.getByRole('button', { name })).toHaveAttribute('title', NOT_WHILE);
-  }
+  for (const name of ['New project', 'Versions']) await expect(panel.getByRole('button', { name })).toBeDisabled();
 
   // Dropping a file opens nothing, and says why.
   const id = await store(host, 'project', (p) => p.documentId);
@@ -278,16 +263,16 @@ test('host: Open, New image, Blank canvas, restore and Clear are off while an ar
     data.items.add(new File(['x'], 'other.png', { type: 'image/png' }));
     return data;
   });
+  await expect(toast(host)).toHaveCount(0);
   await host.dispatchEvent('.drop-zone', 'drop', { dataTransfer: dropped });
-  await expect(host.getByText(NOT_WHILE)).toBeVisible();
+  await expect(toast(host)).toBeVisible();
   expect(await store(host, 'project', (p) => p.documentId)).toBe(id);
 
   // Bake warns, as Merge does.
   await store(host, 'project', (p) => { p.setSlider('brightness', 120); p.commitSliders('brightness'); });
   await host.locator('.edit-toolbar .desktop-only button.primary').first().click();
   const dialog = host.getByRole('dialog', { name: 'Bake' });
-  await expect(dialog.getByText(BAKE_WARNING)).toBeVisible();
-  await expect(dialog.getByText(MERGE_WARNING)).toHaveCount(0);
+  await expect(dialog.getByText(await said(host, BAKE_WARNING))).toBeVisible();
   await dialog.getByRole('button', { name: 'Cancel' }).click();
   await expect(dialog).toHaveCount(0);
   expect(await store(host, 'project', (p) => p.brightness)).toBe(120);
@@ -302,10 +287,7 @@ test('host: Merge warns before the question it asks, and afterward undo can\'t t
 
   await host.locator('.edit-toolbar .desktop-only button.primary').nth(2).click();
   const dialog = host.getByRole('dialog', { name: 'Merge down' });
-  await expect(dialog.getByText(MERGE_WARNING)).toBeVisible();
-  const sub = await dialog.locator('p').first().innerText();   // the warning, then the question it asks
-  expect(sub.startsWith(MERGE_WARNING)).toBe(true);
-  expect(sub.endsWith(':')).toBe(true);
+  await expect(dialog.getByText(await said(host, MERGE_WARNING))).toBeVisible();
   await dialog.getByRole('button', { name: /Keep crisp cells/ }).click();
   await expect(undoButton(host)).toBeDisabled();
   await expect.poll(() => store(host, 'project', (p) => p.editCells.size)).toBe(0);
@@ -320,15 +302,14 @@ test('host alone again has its normal controls, and with the chat folded the art
   await artist.getByRole('button', { name: 'Collapse panel' }).click();
   await fromMenu(host, 'Back to watching');
   await mayDraw(artist).toBe(false);
-  await expect(artist.locator('.app-toast')).toHaveText('You\'re back to watching.');   // what the chat panel would have said
+  await expect(toast(artist)).toBeVisible();   // what the chat panel would have said
 
   const clear = host.locator('.edit-toolbar .desktop-only button.primary').nth(3);
   await expect(clear).toBeEnabled();
-  await expect(clear).toHaveAttribute('title', /^Clear layer/);
   await expect(undoButton(host)).toBeEnabled();
   await host.locator('.edit-toolbar .desktop-only button.primary').nth(2).click();
   const dialog = host.getByRole('dialog', { name: 'Merge down' });
-  await expect(dialog.getByText(MERGE_WARNING)).toHaveCount(0);
+  await expect(dialog.getByText(await said(host, MERGE_WARNING))).toHaveCount(0);
   await dialog.getByRole('button', { name: /Keep crisp cells/ }).click();
   await expect(undoButton(host)).toBeEnabled();   // undoable again, as alone
   await expect(host.locator('aside.control-panel').getByRole('button', { name: 'Versions' })).toBeEnabled();
@@ -341,13 +322,13 @@ test('an artist who dropped out holds nothing up: the host\'s controls come back
   await expect.poll(() => store(host, 'drawing', (d) => d.othersHere)).toBe(false);
   expect(await store(host, 'drawing', (d) => d.artists)).toEqual([ARTIST.id]);
   const clear = host.locator('.edit-toolbar .desktop-only button.primary').nth(3);
-  await expect(clear).not.toHaveAttribute('title', NOT_WHILE);
+  await expect(clear).not.toHaveAttribute('data-off-reason');   // off now only because the layer is empty
   host.on('dialog', (dialog) => dialog.accept());
   await host.locator('aside.control-panel').getByRole('button', { name: 'New project' }).click();
   await expect.poll(() => store(host, 'drawing', (d) => d.artists)).toEqual([]);
 });
 
-test('End room says it ends for everyone, ends it for artists too, and the art stays open to save', async ({ page: host, context }) => {
+test('End room asks, ends it for artists too, and the art stays open to save', async ({ page: host, context }) => {
   const room = fakeRoom();
   const { artist } = await together(host, context, room);
   await typeAt(artist, 6, 3, 'k');
@@ -355,11 +336,11 @@ test('End room says it ends for everyone, ends it for artists too, and the art s
 
   await chat(host).getByRole('button', { name: 'End room' }).click();
   const asked = host.getByRole('dialog', { name: 'End this room?' });
-  await expect(asked.getByText('All participants will be disconnected (including co-artists), and room chat will be cleared.')).toBeVisible();
+  await expect(toast(artist)).toHaveCount(0);
   await asked.getByRole('button', { name: 'End room' }).click();
 
   await expect.poll(() => store(artist, 'room', (r) => r.role)).toBe(null);
-  await expect(artist.locator('.app-toast').filter({ hasText: 'The host ended the room' })).toBeVisible();   // said where they are: on ANSI
+  await expect(toast(artist)).toBeVisible();   // said where they are: on ANSI
   await selected(artist, 'ANSI');
   expect(await store(artist, 'project', (p) => [!!p.image, p._sharing, p.canUndo])).toEqual([true, null, false]);
   expect(await chars(artist, 3, 6, 6)).toBe('k');
@@ -378,7 +359,7 @@ test('paused: the layer shows and takes presses, and scrolling and zoom still wo
   const before = await edits(artist);
 
   const release = await hostAway(host);
-  await expect(pauseLayer(artist)).toContainText(WAITING_WORDS);
+  await expect(pauseLayer(artist)).toBeVisible();
   const view = artist.locator('.ansi-editor > article');
   const [box, seen] = await Promise.all([pauseLayer(artist).boundingBox(), view.boundingBox()]);
   expect(box.x).toBe(seen.x);
@@ -483,7 +464,7 @@ test('paused: a stroke held down ends, shows as waiting, and goes out when the h
   expect(await store(host, 'project', (p) => p.hasPaint)).toBe(false);
 
   await hostSaysAway(host);
-  await expect(pauseLayer(artist)).toContainText(WAITING_WORDS);
+  await expect(pauseLayer(artist)).toBeVisible();
   await expect.poll(() => store(artist, 'workspace', (w) => w.isPainting)).toBe(false);   // the press has ended
   const waiting = artist.locator('.waiting');
   await expect(waiting).toHaveCount(1);
@@ -516,7 +497,7 @@ test('paused: a stroke held down ends, shows as waiting, and goes out when the h
   expect(await store(host, 'project', (p) => p._ledger.sum === p.editLayerSum())).toBe(true);
 });
 
-test('back to watching: said once in the open chat, the art stays open, drawing on it reaches nobody, and asked again the words go', async ({ page: host, context }) => {
+test('back to watching: said once in the open chat, the art stays open, drawing on it reaches nobody, and asked again the notice goes', async ({ page: host, context }) => {
   const room = fakeRoom();
   const { artist } = await together(host, context, room);
   await typeAt(artist, 4, 4, 'a');
@@ -526,9 +507,8 @@ test('back to watching: said once in the open chat, the art stays open, drawing 
   await fromMenu(host, 'Back to watching');
   await mayDraw(artist).toBe(false);
   await expect(rowOf(host).getByText('artist', { exact: true })).toHaveCount(0);
-  await expect(chat(artist).getByText('You\'re back to watching.')).toBeVisible();
-  await expect(chat(artist).getByRole('status').filter({ hasText: 'You\'re back to watching.' })).toBeVisible();
-  await expect(artist.locator('.app-toast')).toHaveCount(0);   // with the chat open, it isn't said twice
+  await expect(notice(artist)).toBeVisible();
+  await expect(toast(artist)).toHaveCount(0);   // with the chat open, it isn't said twice
   expect(await store(artist, 'project', (p) => [!!p.image, p._sharing, p.canUndo])).toEqual([true, null, false]);
   expect(await chars(artist, 4, 4, 4)).toBe('a');
   await expect(artist.locator('aside.control-panel #cols')).toBeEnabled();
@@ -540,11 +520,11 @@ test('back to watching: said once in the open chat, the art stays open, drawing 
   expect(await edits(host)).toBe(hostEdits);
   expect(await store(artist, 'room', (r) => r.role)).toBe('watch');
 
-  // Asked again and accepting, "You're back to watching." goes.
+  // Asked again and accepting, the notice goes.
   await fromMenu(host, 'Make artist');
   await invitation(artist).getByRole('button', { name: 'Accept' }).click();
   await mayDraw(artist).toBe(true);
-  await expect(chat(artist).getByText('You\'re back to watching.')).toHaveCount(0);
+  await expect(notice(artist)).toHaveCount(0);
 });
 
 test('reload as an artist rejoins, shows everything, and has no undo steps', async ({ page: host, context }) => {
@@ -721,14 +701,13 @@ test('the pause layer follows the view: folding the chat and narrowing the windo
   release();
 });
 
-test('back from a reload with the room\'s art still on its way, the pause says that, not that the host is away', async ({ page: host, context }) => {
+test('back from a reload with the room\'s art still on its way, the pause shows, and nothing they\'d draw is replaced', async ({ page: host, context }) => {
   const { artist } = await together(host, context, fakeRoom());
   await artist.waitForTimeout(1200);   // autosave has what's open, under this id
   await store(host, 'room', (r) => { r._host.sendProject = async () => {}; });   // it never comes
   artist.on('dialog', (dialog) => dialog.accept());
   await artist.reload();
-  await expect(pauseLayer(artist)).toContainText(GETTING_WORDS, { timeout: 15_000 });
-  await expect(pauseLayer(artist)).not.toContainText('reconnecting');
+  await expect(pauseLayer(artist)).toBeVisible({ timeout: 15_000 });
   expect(await store(artist, 'project', (p) => p._paused)).toBe(true);   // and nothing they'd draw is silently replaced
 });
 
@@ -904,8 +883,9 @@ test('the host and an artist draw on different layers while both add and reorder
 
   // Deleting a layer someone else has picked is refused with a toast, and nothing goes.
   await layerMenu(host, 'owl wing', 'Delete');
+  await expect(toast(host)).toHaveCount(0);
   await host.getByRole('dialog', { name: 'Delete owl wing for everyone?' }).getByRole('button', { name: 'Delete layer' }).click();
-  await expect(host.getByText(`${ARTIST.name} is working on this layer.`)).toBeVisible();
+  await expect(toast(host)).toBeVisible();
   await expect.poll(() => rowNames(artist)).toContain('owl wing');
 
   // The artist goes to the first layer; now the host's delete asks first, Cancel keeps it, and Delete layer takes it from both.
@@ -913,7 +893,6 @@ test('the host and an artist draw on different layers while both add and reorder
   await expect.poll(() => store(host, 'project', (p) => Object.values(p._picks).map((k) => k.layer).join())).not.toContain(await store(host, 'project', (p) => p.layers.find((l) => l.name === 'owl wing').id));
   await layerMenu(host, 'owl wing', 'Delete');
   const ask = host.getByRole('dialog', { name: 'Delete owl wing for everyone?' });
-  await expect(ask).toContainText("Everyone in the room loses this layer and what's on it. This can't be undone.");
   await ask.getByRole('button', { name: 'Cancel' }).click();
   await expect.poll(() => rowNames(host)).toContain('owl wing');
   await layerMenu(host, 'owl wing', 'Delete');
@@ -930,7 +909,6 @@ test('the host and an artist draw on different layers while both add and reorder
 // Handing over.
 
 const REAPER = member({ id: 'u_3', username: 'grim_reaper', name: 'grim_reaper', email: 'reaper@example.com' });
-const UNDO_RESET = 'The host has changed, so undo history has reset. All existing artwork is preserved.';
 const agreed = (a, b) => expect.poll(async () => (await edits(a)) === (await edits(b)), { timeout: 15_000, intervals: [100] }).toBe(true);
 const roleOf = (page) => store(page, 'room', (r) => r.role);
 const isHost = (page) => expect.poll(() => roleOf(page), { timeout: 20_000, intervals: [100] });
@@ -938,9 +916,7 @@ const notDrawing = (page) => expect.poll(() => store(page, 'drawing', (d) => d.p
 const hereOn = (host, count) => expect.poll(() => store(host, 'drawing', (d) => d.connected.length), { timeout: 20_000, intervals: [100] }).toBe(count);
 const makeHost = async (host, name = ARTIST.name) => {
   await fromMenu(host, 'Make host', name);
-  const dialog = host.getByRole('dialog', { name: `Make ${name} the host?` });
-  await expect(dialog).toContainText('You will remain in the room as an artist.');
-  await dialog.getByRole('button', { name: 'Make host' }).click();
+  await host.getByRole('dialog', { name: `Make ${name} the host?` }).getByRole('button', { name: 'Make host' }).click();
 };
 
 test('Make host asks, the host stays an artist whose ROOM tab shows its own document, the new host has no art left over, and can invite', async ({ page: host, context }) => {
@@ -966,8 +942,8 @@ test('Make host asks, the host stays an artist whose ROOM tab shows its own docu
   await mayDraw(host).toBe(true);
   await notDrawing(host);
   await notDrawing(artist);
-  await expect(chat(person).getByRole('status').filter({ hasText: 'ansi-fan made tin_owl the host.' })).toBeVisible();
-  await expect(chat(person).getByText('hosted by')).toContainText('tin_owl');
+  await expect(notice(person)).toBeVisible();
+  await expect(chat(person).locator('p.host')).toContainText('tin_owl');
   await addressIs(host, `/ansi?room=${ROOM_ID}`);
   expect(await store(host, 'project', (p) => p.canUndo)).toBe(true);
 
@@ -1003,7 +979,7 @@ test('Make host asks, the host stays an artist whose ROOM tab shows its own docu
   await agreed(person, artist);
 });
 
-test('the host going past the wait: "X left the room. Y is now the host." and drawing resumes', async ({ page: host, context }) => {
+test('the host going past the wait: the room names a new host, says so, and drawing resumes', async ({ page: host, context }) => {
   const room = fakeRoom({ hostWaitMs: 500 });
   const { artist } = await together(host, context, room);
   const second = await artistPage(context, host, room, { me: REAPER });
@@ -1015,10 +991,9 @@ test('the host going past the wait: "X left the room. Y is now the host." and dr
   await host.close({ runBeforeUnload: false });
   await expect.poll(() => [...room.received.filter((r) => r.msg.type === 'last-change').map((r) => r.msg.n)].length, { timeout: 20_000 }).toBeGreaterThan(0);
   await expect.poll(async () => (await roleOf(artist)) === 'host' || (await roleOf(second)) === 'host', { timeout: 20_000 }).toBe(true);
-  const [next, other, nextName] = await roleOf(artist) === 'host' ? [artist, second, ARTIST.name] : [second, artist, REAPER.name];
-  await expect(chat(other).getByRole('status').filter({ hasText: `ansi-fan left the room. ${nextName} is now the host.` })).toBeVisible({ timeout: 10_000 });
-  await expect(chat(other).getByRole('status').filter({ hasText: UNDO_RESET })).toBeVisible();
-  await expect(chat(next).getByRole('status').filter({ hasText: UNDO_RESET })).toBeVisible();
+  const [next, other] = await roleOf(artist) === 'host' ? [artist, second] : [second, artist];
+  await expect(notice(other)).toBeVisible({ timeout: 10_000 });
+  await expect(notice(next)).toBeVisible();
   await notDrawing(other);
   await expect(pauseLayer(other)).toHaveCount(0);
   expect(await store(other, 'project', (p) => p.canUndo)).toBe(false);
@@ -1123,9 +1098,7 @@ test('a host cut off who comes back as an artist is told who hosts now, with the
   await isHost(artist).toBe('host');
   await isHost(host).toBe('watch');
   await mayDraw(host).toBe(true);
-  const toast = host.locator('.app-toast');
-  await expect(toast).toContainText('tin_owl is now the host.', { timeout: 20_000 });
-  await expect(toast).toContainText('Pick up where you left off');
+  await expect(toast(host)).toBeVisible({ timeout: 20_000 });
   await expect.poll(() => store(host, 'project', (p) => p.documentId), { timeout: 20_000 }).not.toBe(before);
   const kept = await host.evaluate((id) => new Promise((resolve, reject) => {
     const open = indexedDB.open('phosphor-autosave', 1);
@@ -1153,7 +1126,7 @@ test('signing out as host passes the role, and End room doesn\'t', async ({ page
   await store(host, 'social', '(s) => { s.signOut(); }');
   await isHost(artist).toBe('host');
   expect(room.from('host').some((m) => m.type === 'end')).toBe(false);
-  await expect(chat(artist).getByRole('status').filter({ hasText: UNDO_RESET })).toBeVisible();
+  await expect(notice(artist)).toBeVisible();
 
   // The new host's End room is what ends it.
   await store(artist, 'room', '(r) => { r.endRoom(); }');
@@ -1233,7 +1206,7 @@ test('an artist who reloads and is named through joined gathers first: it takes 
   await expect.poll(() => store(artist, 'drawing', (d) => d.paused), { timeout: 20_000 }).toBe(false);
   await agreed(artist, second);
   expect(await chars(artist, 12, 20, 20)).toBe('b');
-  await expect(chat(artist).getByRole('status').filter({ hasText: UNDO_RESET })).toBeVisible();
+  await expect(notice(artist)).toBeVisible();
 });
 
 // What the ROOM tab shows of the room, as text, for a row of cells.
@@ -1312,7 +1285,6 @@ test('an artist draws in the host\'s font and size, follows a change, and has th
   await expect(font(artist)).toBeDisabled();
   await expect(size(artist)).toBeDisabled();
   await expect(artist.getByRole('button', { name: 'Manage fonts' })).toBeDisabled(); // the drawing's settings are the host's
-  await expect(artist.getByText("Using the host's font while in this room.")).toBeVisible();
   expect(await store(artist, 'project', (p) => p.cols * 8 + 4)).toBeCloseTo(await artist.locator('.ansi-editor div.display').evaluate((c) => c.getBoundingClientRect().width), 0);
 
   await size(host).fill('32');

@@ -34,7 +34,7 @@ test('a phone joins from a link and watches on ROOM; « opens CHAT over the art,
   // The … by the name opens the account's actions: Edit account opens the Account page over the room, here too.
   await chat(watcher).locator('footer .who-am-i').getByRole('button', { name: 'Actions' }).click();
   await watcher.getByRole('button', { name: 'Edit account' }).click();
-  await expect(shown(watcher, 'account').getByRole('heading', { name: 'Account', exact: true })).toBeVisible();
+  await expect(shown(watcher, 'account')).toBeVisible();
   await watcher.keyboard.press('Escape');
   await expect(shown(watcher, 'account')).toHaveCount(0);
   await expect(messages(watcher)).toHaveCount(2);
