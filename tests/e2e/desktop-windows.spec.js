@@ -89,9 +89,10 @@ test('Open… from a window with a drawing opens the file in a new window and le
   expect(await store(page, 'project', (p) => p.filename)).toBe('gradient');
 });
 
-// `file` dropped on the page's drop zone. A file put in a DataTransfer by the page has no path, so it's picked first in
-// an input of the test's own (setInputFiles gives it the real file, with its path) and dropped from there.
-async function dropFile(page, file) {
+// `file` dropped on the page's drop zone from the disk. A file put in a DataTransfer by the page has no path (support.js's
+// dropFile, bytes and a name), so it's picked first in an input of the test's own (setInputFiles gives it the real file,
+// with its path, which opening it in a new window goes by) and dropped from there.
+async function dropFromDisk(page, file) {
   await page.evaluate(() => document.body.append(Object.assign(document.createElement('input'), { type: 'file', id: 'test-drop', hidden: true })));
   await page.locator('#test-drop').setInputFiles(file);
   await page.evaluate(() => {
@@ -109,7 +110,7 @@ test('a picture dropped over a drawing and opened in a new window leaves the dra
   await openImage(page, 'images/one.png');
   const drawingOf = (each) => store(each, 'project', (p) => [p.filename, p.layers.length, p.editVersion]);
   const before = await drawingOf(page);
-  await dropFile(page, fixture('images/gradient.png'));
+  await dropFromDisk(page, fixture('images/gradient.png'));
   await expect(page.getByRole('button', { name: /Add to this drawing/ })).toBeVisible();
   const next = nextWindow(app);
   await page.getByRole('button', { name: /Open in a new window/ }).click();
