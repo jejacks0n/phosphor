@@ -6,21 +6,65 @@ import { openApp, store, cellPoint, drag, editAt, chars, tab, settled } from './
 
 const tool = (page) => store(page, 'workspace', (w) => w.activeTool);
 
-test('letters choose the tools the view offers', async ({ page }) => {
-  await openApp(page);
-  for (const [key, id] of [['p', 'pencil'], ['b', 'brush'], ['e', 'eraser'], ['g', 'bucket'], ['Shift+G', 'gradient'], ['r', 'blur'], ['o', 'dodge'], ['Shift+O', 'burn'], ['u', 'shapes'], ['i', 'picker'], ['h', 'hand'], ['f', 'flip'], ['m', 'select'], ['t', 'text'], ['Escape', 'text'], ['h', 'hand'], ['k', 'text']]) {
-    await page.keyboard.press(key); // Edit Mode comes with its cursor, so letters type there until Escape puts it away
-    expect(await tool(page), key).toBe(id);
-  }
-
-  await tab(page, 'PIXEL').click();
+async function go(page, name) {
+  await tab(page, name).click();
   await settled(page);
-  await page.keyboard.press('z');
-  expect(await tool(page)).toBe('zoom'); // on PIXEL as on ANSI
-  await page.keyboard.press('p');
-  expect(await tool(page)).toBe('pencil');
-  await page.keyboard.press('t'); // Edit Mode is the ANSI view's
-  expect(await tool(page)).toBe('pencil');
+}
+
+// The letters first, ending on the PIXEL tab; back on ANSI, Escape puts away the cursor the K left, and the tabs' steps
+// choose each tool they check. Select and the Magic Wand go with you between the PIXEL and ANSI tabs: leave one with
+// either in hand and the other tab takes it. Every other tool stays with its own tab.
+test('choosing tools: the letters, and the tool each art tab keeps', async ({ page }) => {
+  await openApp(page);
+  await test.step('letters choose the tools the view offers', async () => {
+    for (const [key, id] of [['p', 'pencil'], ['b', 'brush'], ['e', 'eraser'], ['g', 'bucket'], ['Shift+G', 'gradient'], ['r', 'blur'], ['o', 'dodge'], ['Shift+O', 'burn'], ['u', 'shapes'], ['i', 'picker'], ['h', 'hand'], ['f', 'flip'], ['m', 'select'], ['t', 'text'], ['Escape', 'text'], ['h', 'hand'], ['k', 'text']]) {
+      await page.keyboard.press(key); // Edit Mode comes with its cursor, so letters type there until Escape puts it away
+      expect(await tool(page), key).toBe(id);
+    }
+
+    await tab(page, 'PIXEL').click();
+    await settled(page);
+    await page.keyboard.press('z');
+    expect(await tool(page)).toBe('zoom'); // on PIXEL as on ANSI
+    await page.keyboard.press('p');
+    expect(await tool(page)).toBe('pencil');
+    await page.keyboard.press('t'); // Edit Mode is the ANSI view's
+    expect(await tool(page)).toBe('pencil');
+  });
+
+  await go(page, 'ANSI');
+  await page.keyboard.press('Escape');
+  await test.step('leaving a tab with Select or the Magic Wand brings it to the other tab; other tools stay put', async () => {
+    await page.keyboard.press('b'); // ANSI: the Brush
+    await go(page, 'PIXEL');
+    await page.keyboard.press('e'); // PIXEL: the Eraser
+    await go(page, 'ANSI');
+    expect(await tool(page)).toBe('brush');
+
+    await page.keyboard.press('m');
+    await go(page, 'PIXEL');
+    expect(await tool(page)).toBe('select');
+    await page.keyboard.press('w');
+    await go(page, 'ANSI');
+    expect(await tool(page)).toBe('wand');
+
+    await page.keyboard.press('b'); // choosing another tool here doesn't touch the PIXEL tab's
+    await go(page, 'PIXEL');
+    expect(await tool(page)).toBe('wand');
+  });
+
+  await test.step('by way of SAUCE: the tab you last edited in is the one you left', async () => {
+    await go(page, 'PIXEL');
+    await page.keyboard.press('m');
+    await go(page, 'SAUCE');
+    await go(page, 'ANSI');
+    expect(await tool(page)).toBe('select');
+
+    await page.keyboard.press('b');
+    await go(page, 'SAUCE');
+    await go(page, 'ANSI'); // back where you were: PIXEL's Select stays there
+    expect(await tool(page)).toBe('brush');
+  });
 });
 
 test('in Edit Mode letters type; Escape puts the cursor away and they choose tools again; a text field keeps its keys: letters, Alt+F, ? and Space', async ({ page }) => {
