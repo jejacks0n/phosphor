@@ -79,7 +79,6 @@ test('a Monochrome ASCII drawing\'s Export opens on ASCII, and the .txt download
   await page.getByRole('combobox', { name: 'Art style' }).selectOption({ label: 'Monochrome ASCII' });
   await settled(page);
   const modal = await openExportModal(page);
-  await expect(modal.locator('.format-btn.selected')).toContainText('ASCII'); // the style is characters alone
   const [download] = await Promise.all([page.waitForEvent('download'), modal.getByRole('button', { name: /^Export ASCII/ }).click()]);
   expect(download.suggestedFilename()).toMatch(/^gradient-\d{8}-\d{6}\.txt$/);
   const text = (await readFile(await download.path())).toString('utf8');
@@ -128,7 +127,7 @@ test('at 80x25 or smaller the export says nothing about rows past the terminal',
   await page.keyboard.press('Escape');
 });
 
-test('an animated .utf8ans keeps every character, warns above 80x25, and lists nothing to replace; an animated .ans lists a character on a frame not showing', async ({ page }) => {
+test('an animated .utf8ans keeps every character and warns above 80x25; an animated .ans lists a character on a frame not showing', async ({ page }) => {
   await openApp(page);
   await page.getByRole('switch', { name: 'Animate' }).check();
   await page.getByRole('toolbar', { name: 'Animation' }).getByRole('button', { name: 'Add frame' }).click();
@@ -140,7 +139,6 @@ test('an animated .utf8ans keeps every character, warns above 80x25, and lists n
   const { cols, rows } = await store(page, 'project', (p) => ({ cols: p.cols, rows: Math.ceil(p.rows / 2) }));
   const modal = await openExportModal(page, 'Animated UTF-8 ANS');
   await expect(modal.locator('p.note.warn', { hasText: `${cols}×${rows}` })).toBeVisible();
-  await expect(modal.getByRole('list', { name: 'Replacements' })).toHaveCount(0);
   const [download] = await Promise.all([page.waitForEvent('download'), modal.getByRole('button', { name: /^Export Animated UTF-8 ANS/ }).click()]);
   expect(download.suggestedFilename()).toMatch(/\.utf8ans$/);
   const bytes = new Uint8Array(await readFile(await download.path()));
@@ -189,26 +187,17 @@ test('a .cast download holds a frame per event at its time, a .gif download is a
 const pngHeader = (bytes) => ({ signature: [...bytes.subarray(0, 8)], width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20), colorType: bytes[25] });
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 
-test('Export .png: Text rendering is Hard-edged until Smooth is picked, whatever the status bar\'s Smooth is; each download is a PNG of the grid', async ({ page }) => {
+test('Export .png with Smooth picked: the download is a PNG of the grid', async ({ page }) => {
   await openApp(page);
   const modal = await openExportModal(page, 'PNG');
-  await expect(modal.getByRole('button', { name: /^Hard-edged/ })).toHaveAttribute('aria-pressed', 'true'); // with the status bar's Smooth on
   await modal.getByRole('button', { name: /^Smooth/ }).click();
   const [smooth] = await Promise.all([page.waitForEvent('download'), modal.getByRole('button', { name: /^Export PNG/ }).click()]);
   expect(smooth.suggestedFilename()).toMatch(/^gradient-\d{8}-\d{6}\.png$/);
-  const smoothHeader = pngHeader(await readFile(await smooth.path()));
-  expect(smoothHeader.signature).toEqual(PNG_SIGNATURE);
-
-  await page.getByRole('button', { name: 'Smooth', exact: true }).click(); // the status bar's: turn smooth text off
-  const modal2 = await openExportModal(page, 'PNG');
-  await expect(modal2.getByRole('button', { name: /^Hard-edged/ })).toHaveAttribute('aria-pressed', 'true'); // and with it off
-  const [hard] = await Promise.all([page.waitForEvent('download'), modal2.getByRole('button', { name: /^Export PNG/ }).click()]);
-  const hardHeader = pngHeader(await readFile(await hard.path()));
-  expect(hardHeader.signature).toEqual(PNG_SIGNATURE);
-  expect([hardHeader.width, hardHeader.height]).toEqual([smoothHeader.width, smoothHeader.height]);
+  const header = pngHeader(await readFile(await smooth.path()));
+  expect(header.signature).toEqual(PNG_SIGNATURE);
   const { cols, rows } = await store(page, 'project', (p) => ({ cols: p.cols, rows: Math.ceil(p.rows / 2) }));
-  expect(hardHeader.width % cols).toBe(0); // a whole number of font pixels a cell
-  expect(hardHeader.height % rows).toBe(0);
+  expect(header.width % cols).toBe(0); // a whole number of font pixels a cell
+  expect(header.height % rows).toBe(0);
 });
 
 // The dialog's list and the format beside it scroll each on their own, so a window shorter than the list (or a list

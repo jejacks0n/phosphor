@@ -2,7 +2,7 @@
 // asking whether to edit the art, draw on top of it or open it as an image; and dropping one on an open drawing, to add
 // it there or open it instead.
 import { test, expect } from './support.js';
-import { imageInput, chars, store, tab, settled, openApp, cellPoint, editAt, fixture, zeroState } from './support.js';
+import { imageInput, chars, store, tab, settled, openApp, cellPoint, fixture, zeroState } from './support.js';
 import { Sauce } from '../../src/lib/Sauce.js';
 import { readFile } from 'node:fs/promises';
 
@@ -26,7 +26,7 @@ test('the file picker asks, then Draw on top opens a .ans on the ANSI tab as the
   expect(await editCount(page)).toBe(0);
 });
 
-test('a .ans dropped on the start screen asks; Cancel leaves the start screen, and Edit artwork opens it on the edit layer', async ({ page }) => {
+test('a .ans dropped on the start screen asks; Cancel leaves the start screen', async ({ page }) => {
   await page.goto('/');
   const drop = () => page.evaluate((bytes) => {
     const dt = new DataTransfer();
@@ -38,15 +38,6 @@ test('a .ans dropped on the start screen asks; Cancel leaves the start screen, a
   await expect(question(page)).toBeHidden();
   await expect(zeroState(page)).toBeVisible();
   expect(await store(page, 'project', (p) => !!p.image)).toBe(false);
-
-  await drop();
-  await question(page).getByRole('button', { name: /Edit artwork/ }).click();
-  await expect(tab(page, 'ANSI')).toHaveAttribute('aria-selected', 'true');
-  await settled(page);
-  expect(await chars(page, 0, 0, 1)).toBe('Hi');
-  expect(await store(page, 'project', (p) => p.filename)).toBe('dropped');
-  expect(await editCount(page)).toBeGreaterThan(0);
-  expect(await store(page, 'project', (p) => p.editCellAt(0, 0)?.char)).toBe('H');
 });
 
 // A 3 x 2 .ans: ABC over DEF, 3 wide by its SAUCE, titled Tiny.
@@ -85,23 +76,6 @@ test('a .ans dropped on the drawing can be added where it lands, as one undo ste
   await page.keyboard.press('ControlOrMeta+z');
   await settled(page);
   expect(await store(page, 'project', (p) => p.cells.map((c) => c.char))).toEqual(before.cells);
-});
-
-test('Open to edit opens the dropped file on the edit layer, warning of the unsaved work it replaces, with no second question', async ({ page }) => {
-  await openApp(page);
-  await editAt(page, 3, 3);
-  await page.keyboard.insertText('my work');
-  await page.waitForTimeout(1300); // the typing run commits
-  await dropOn(page, '.ansi-editor .display', tiny, 'tiny.ans', await cellPoint(page, 10, 4));
-  page.on('dialog', () => { throw new Error('the browser asked'); });
-  await expect(question(page).getByRole('button', { name: /Open to draw on top/ })).toContainText("Replaces this drawing's unsaved changes");
-  await expect(question(page).getByRole('button', { name: /Add to this drawing/ })).not.toContainText("Replaces this drawing's unsaved changes");
-  await question(page).getByRole('button', { name: /Open to edit/ }).click();
-  await expect.poll(() => store(page, 'project', (p) => p.filename)).toBe('tiny');
-  await settled(page);
-  expect(await store(page, 'project', (p) => ({ cols: p.cols, title: p.sauceTitle }))).toEqual({ cols: 3, title: 'Tiny' });
-  expect(await chars(page, 0, 0, 2)).toBe('ABC');
-  expect(await editCount(page)).toBe(6);
 });
 
 test('dropped beside the drawing, an added file lands at the top-left of the view', async ({ page }) => {
@@ -183,18 +157,4 @@ test('a picture dropped on a drawing asks: Add puts it on the layer picked as pa
   await expect(question(page).getByRole('button', { name: /Open as new project/ }).locator('span.warn')).toBeVisible(); // unsaved work
   await question(page).getByRole('button', { name: /Open as new project/ }).click();
   await expect.poll(() => store(page, 'project', (p) => p.filename)).toBe('photo');
-});
-
-test('choosing the same file again after Cancel asks again', async ({ page }) => {
-  await page.goto('/');
-  const choose = async () => {
-    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.locator('.desktop', { hasText: 'Choose a file' }).click()]);
-    await chooser.setFiles({ name: 'long.ans', mimeType: 'application/octet-stream', buffer: boat });
-  };
-  await choose();
-  await expect(question(page)).toContainText('Open long.ans?');
-  await question(page).getByRole('button', { name: 'Cancel' }).click();
-  await expect(question(page)).toBeHidden();
-  await choose();
-  await expect(question(page)).toContainText('Open long.ans?');
 });

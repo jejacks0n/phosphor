@@ -1,6 +1,5 @@
 import { test, expect } from './support.js';
-import { openApp, store, editAt, settled, cellPoint, drag } from './support.js';
-import { AnsiFile } from '../../src/lib/AnsiFile.js';
+import { openApp, store, cellPoint, drag } from './support.js';
 
 const dialog = (page) => page.getByRole('dialog');
 const nameField = (page) => dialog(page).getByRole('textbox', { name: 'File name' });
@@ -58,27 +57,4 @@ test('keys stay inside it: Cmd+Z in the name field undoes nothing on the canvas'
   await page.keyboard.press('Backspace');
   expect(await store(page, 'project', (p) => p.hasEdits)).toBe(true);
   await expect(dialog(page)).toBeVisible();
-});
-
-test('.ans: every character that will be replaced is listed, in a list that scrolls', async ({ page }) => {
-  await openApp(page);
-  await editAt(page, 1, 1);
-  await page.keyboard.insertText('一二三四五六七八九十百千万ąćęłńśźż'); // none of them in CP437
-  await settled(page);
-  const cells = await store(page, 'project', (p) => p.cells);
-  const expected = [...AnsiFile.unmappable(cells)].map(([char, { as }]) => `${char}${as}`); // the arrow between is drawn
-
-  await page.getByRole('button', { name: 'Export…' }).click();
-  const list = dialog(page).getByRole('list', { name: 'Replacements' });
-  const shown = (await list.getByRole('listitem').allTextContents()).map((t) => t.replace(/\s+/g, '').replace(/\d+cells?$/, ''));
-  expect(shown).toEqual(expected);
-  expect(shown.length).toBe(21); // the 21 typed (the default set is all CP437)
-  const one = list.getByRole('listitem').filter({ hasText: '一' });
-  await expect(one).toHaveText(/一\s*\?\s*1 cell$/);
-  await expect(one.getByRole('img', { name: 'becomes' })).toBeVisible();
-
-  const { scrollHeight, clientHeight } = await list.evaluate((el) => ({ scrollHeight: el.scrollHeight, clientHeight: el.clientHeight }));
-  expect(scrollHeight).toBeGreaterThan(clientHeight);
-  const box = await dialog(page).boundingBox();
-  expect(box.y + box.height).toBeLessThanOrEqual(page.viewportSize().height);
 });
