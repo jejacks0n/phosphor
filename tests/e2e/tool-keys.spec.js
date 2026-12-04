@@ -1,9 +1,7 @@
 // Tool keys: a letter chooses a tool (Photoshop's letters, Moebius's where it has the same tool). Each tool's button
 // shows its key. Letters while typing: edit-mode.spec.js; Moebius's block keys on a selection: selection-tools.spec.js.
 import { test, expect } from './support.js';
-import { openApp, store, tab, settled } from './support.js';
-
-const tool = (page) => store(page, 'workspace', (w) => w.activeTool);
+import { openApp, tab, settled, tool } from './support.js';
 
 async function go(page, name) {
   await tab(page, name).click();

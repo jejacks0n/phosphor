@@ -2,14 +2,13 @@
 // kept selection in Edit Mode; and in the PIXEL view, a rectangle of whole cells (two grid pixels tall each) that moves,
 // copies and pastes as it does in the ANSI view. Flip and flop turn a block's characters with it; Rotate turns pixels,
 // so it's off while the selection has characters.
-import { test, expect, openApp, store, tab, settled, cellPoint, pixelPoint, drag, editAt, chars } from './support.js';
+import { test, expect, openApp, store, tab, settled, cellPoint, pixelPoint, drag, editAt, chars, tool } from './support.js';
 
 test.use({ permissions: ['clipboard-read', 'clipboard-write'] });
 
 const selection = (page) => store(page, 'workspace', (w) => w.selection);
 // What a cell shows on its top half (a moved block of the picture lands as edit cells looking as it did).
 const shownBg = (page, col, row) => store(page, 'project', `(p) => p.cells[${row} * p.cols + ${col}].bg.hex.toLowerCase()`);
-const tool = (page) => store(page, 'workspace', (w) => w.activeTool);
 
 // Each step works on rows of its own (4 to 7, 5 and 6, 10, 12, 14 to 16, then 20 to 22 in the PIXEL view, last since it
 // leaves that tab showing), and Escape or Enter sets down what a step leaves selected before the next. A move floats until

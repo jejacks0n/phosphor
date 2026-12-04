@@ -201,6 +201,9 @@ export function store(page, name, read = (s) => s.$state) {
 // Two animation frames gone by: what a resize or a scroll sends goes out before a frame's callbacks.
 export const frames = (page) => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
 
+// The tool in hand, by its id.
+export const tool = (page) => store(page, 'workspace', (w) => w.activeTool);
+
 // No render queued or running.
 export async function settled(page) {
   await page.waitForFunction(() => {
