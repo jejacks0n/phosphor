@@ -2,6 +2,7 @@ import { defineConfig, configDefaults } from 'vitest/config';
 import { playwright } from '@vitest/browser-playwright';
 import { buildInfo, codePlugins, alias } from './vite.config.js';
 import { SOFTWARE_GL, launchWithout } from './tests/support/chromiumArgs.js';
+import TimedSequencer from './tests/support/sequencer.js';
 
 // The test layers (docs/testing.md): unit tests in Node for pure logic, and browser tests in Chromium
 // for the store and everything that needs a real canvas or WebGL. Chromium runs on software WebGL
@@ -39,6 +40,8 @@ export default defineConfig({
   test: {
     // Coverage of src/ by the unit and browser tests, only with --coverage (scripts/coverage.mjs).
     coverage: { provider: 'v8', include: ['src/**/*.{js,vue}'], reporter: ['json'], reportsDirectory: 'coverage/vitest' },
+    // CI's browser shards dealt by each file's time there (tests/support/sequencer.js), not by a hash of its path.
+    sequence: { sequencer: TimedSequencer },
     projects: [
       {
         extends: true,
