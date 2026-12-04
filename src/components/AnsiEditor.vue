@@ -9,6 +9,7 @@ import { render as renderText } from '@/lib/TextRenderer';
 import { getContext, calcMetrics } from '@/lib/AnsiRuntime';
 import { charRowsOf } from '@/lib/Cells';
 import { hiddenCells, typedCodesIn } from '@/lib/codes';
+import { callerCells } from '@/lib/codeLayout';
 import { caughtUp } from '@/lib/colorCodes';
 import CellCanvas, { gridYAt } from '@/lib/CellCanvas';
 import { viewWindow, viewIn, wholeCellsIn, scrollToCell } from '@/lib/viewWindow';
@@ -197,22 +198,26 @@ let steady = { shown: null, under: null, cells: null };
 // The codes typed in the cells being drawn, found there (not in the document's cells: a movie playing, an art layer
 // and a ghosted frame draw others), once for each set of cells shown and of text kinds on. Only on the ANSI tab of a
 // drawing with codes.
-let found = { shown: null, kinds: null, typed: null, hidden: null };
+let found = { shown: null, kinds: null, typed: null, hidden: null, laid: null };
 const hasCodes = () => props.view === 'output' && projectStore.hasCodes;
 const codesHidden = () => hasCodes() && !workspaceStore.codesShown;
 const shownTyped = computed(() => {
   const shown = projectStore.shownCells;
   if (!hasCodes()) return [];
   const kinds = projectStore.textKinds;
-  if (found.shown !== shown || found.kinds !== kinds) found = { shown, kinds, typed: typedCodesIn(shown, projectStore.cols, kinds), hidden: null };
+  if (found.shown !== shown || found.kinds !== kinds) found = { shown, kinds, typed: typedCodesIn(shown, projectStore.cols, kinds), hidden: null, laid: null };
   return found.typed;
 });
-// The cells the views draw: the shown ones, a typed code's cells blanked while codes are hidden on the ANSI tab.
+// The cells the views draw: the shown ones, a typed code's cells blanked while codes are hidden on the ANSI tab, and
+// each laid-out @-code's cells showing its placeholder or starting value, as a caller sees them.
 const drawnCells = () => {
   const shown = projectStore.shownCells;
   if (!codesHidden()) return shown;
   const typed = shownTyped.value; // first, so a new set of cells drops the blanked copy
-  return (found.hidden ??= hiddenCells(shown, typed, projectStore.cols));
+  const laid = projectStore.laidCodes;
+  if (found.laid !== laid) found.hidden = null;
+  found.laid = laid;
+  return (found.hidden ??= callerCells(hiddenCells(shown, typed, projectStore.cols), projectStore.cols, laid));
 };
 const steadyShown = () => {
   const shown = drawnCells(), under = projectStore.blinkingBackgrounds;
@@ -379,7 +384,7 @@ const selectionBox = computed(() => {
 
 // The first content renders immediately so it's laid out before the viewport restores/centers its
 // scroll on the next frame; later updates (e.g. every paint move) coalesce to one render per frame.
-watch([() => projectStore.shownCells, () => workspaceStore.codesShown, () => projectStore.textKinds, () => projectStore.hasCodes, () => props.view], () => ((useDom.value ? displayRef.value?.childElementCount : cellCanvas) ? queueRender() : render()));
+watch([() => projectStore.shownCells, () => workspaceStore.codesShown, () => projectStore.textKinds, () => projectStore.hasCodes, () => projectStore.laidCodes, () => props.view], () => ((useDom.value ? displayRef.value?.childElementCount : cellCanvas) ? queueRender() : render()));
 watch(() => [projectStore.cols, projectStore.rows], () => {
   metrics.value = null;
   queueRender();

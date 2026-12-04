@@ -2,7 +2,9 @@
 // ones counted, and the kinds, the kept list and the color list in a project file. A code typed is asked of the official
 // Synchronet plugin's format.
 import { test, expect, afterEach, vi } from 'vitest';
-import { createTestApp, settle } from '../support/app.js';
+import { createApp, h } from 'vue';
+import AnsiEditor from '@/components/AnsiEditor.vue';
+import { PATIENT, createTestApp, settle } from '../support/app.js';
 import { SYNCHRONET, onSynchronet } from '../support/pluginSolvers.js';
 import { ownDatabase } from '../support/socialDatabase.js';
 import { ownHangMark } from '../support/ownHangMark.js';
@@ -13,7 +15,7 @@ import { commandById, commandContext, runCommand } from '@/lib/commands';
 import { readProject, writeProject } from '@/document/projectIO.js';
 import { SKIPPED } from '@/dev/skipped.js';
 import { closeToast, toastMessage } from '@/composables/useToast';
-import { t } from '@/i18n';
+import { i18n, t } from '@/i18n';
 
 let pinia = null; // the test's, with Synchronet on: dropped after it, as the registry outlives a Pinia
 afterEach(() => {
@@ -302,4 +304,27 @@ test('laidCodes covers the cells of an @-code record while at is on, and codeCou
   expect([[...project.laidCodes.covered], project.codeCount]).toEqual([[2, 3, 4, 5], 1]);
   project.codeKinds = 'ctrlA';
   expect(project.laidCodes.covered.size).toBe(0);
+});
+
+test('the caller\'s view shows placeholders', async () => {
+  const { project, workspace } = await drawing();
+  workspace.ansiRenderer = 'dom';
+  await project.openArtFile(new File(['A @FileNoun@ menu'], 'menu.msg'), { layer: 'edit' });
+  workspace.editorTab = 'output';
+  workspace.codesShown = false;
+  const host = Object.assign(document.createElement('div'), { style: 'position: fixed; left: 0; top: 0; width: 600px; height: 300px; display: flex' });
+  document.body.append(host);
+  const app = createApp({ render: () => h(AnsiEditor, { view: 'output' }) }).use(pinia).use(i18n);
+  app.mount(host);
+  try {
+    const row0 = () => host.querySelector('pre')?.textContent.split('\n')[0].slice(0, 13);
+    await expect.poll(row0, PATIENT).toBe('A File menu  ');
+    project.$patch({ codeValues: { FileNoun: 'Disk' } });
+    await expect.poll(row0, PATIENT).toBe('A Disk menu  ');
+    workspace.codesShown = true;
+    await expect.poll(row0, PATIENT).toBe('A      menu  ');
+  } finally {
+    app.unmount();
+    host.remove();
+  }
 });
