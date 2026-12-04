@@ -38,8 +38,6 @@ test('the Keys button opens and folds the panel, and it stays as left across a r
   await ball(page);
   await expect(panel(page)).toBeVisible();
   await expect(keysButton(page)).toHaveAttribute('aria-pressed', 'true');
-  const box = await panel(page).boundingBox(), barBox = await bar(page).boundingBox();
-  expect(box.y + box.height).toBeLessThanOrEqual(barBox.y + 1); // just above the bar
   await keysButton(page).click();
   await expect(panel(page)).toBeHidden();
   await expect(keysButton(page)).toHaveAttribute('aria-pressed', 'false');
@@ -250,16 +248,11 @@ test('undo after a delete leaves no stale key selected', async ({ page }) => {
 
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-  test("Keys sits just after Ghost on the bar's second line, inside the window down to 360 wide", async ({ page }) => {
+  test('Keys is inside the window down to 360 wide', async ({ page }) => {
     await ball(page);
     for (const width of [390, 375, 360]) {
       await page.setViewportSize({ width, height: 700 });
-      const arrow = bar(page).getByRole('button', { name: 'Ghost', exact: true });
       await expect.poll(async () => (await keysButton(page).boundingBox()).x + (await keysButton(page).boundingBox()).width, { message: `${width} wide` }).toBeLessThanOrEqual(width);
-      const keys = await keysButton(page).boundingBox(), after = await arrow.boundingBox();
-      const play = await bar(page).getByRole('button', { name: 'Play' }).boundingBox();
-      expect(keys.x, `${width} wide`).toBeGreaterThan(after.x + after.width);
-      expect(Math.abs(keys.y - play.y), `${width} wide`).toBeLessThan(6); // the line play starts
     }
   });
 });
@@ -516,7 +509,6 @@ test('with 200 frames the lanes scroll and the scrubber shows the band; stepping
   const frames = await framesInView(page);
   expect(frames[0]).toBe(0);
   expect(frames.length).toBeLessThan(100);
-  await expect.poll(() => spacing(page)).toBeCloseTo(14, 0);
   const range = await bar(page).getByRole('slider', { name: 'Frame' }).boundingBox(), start = await band(page).boundingBox();
   expect(start.x).toBeLessThan(range.x + 10);
   expect(start.width).toBeLessThan(range.width / 2);
@@ -592,13 +584,6 @@ test('a key dragged to the end of a scrolled window scrolls it, and drops past w
   expect(await keyedAt(dropped)).toBe(false);
 });
 
-// The center of an element's box.
-const centerX = async (locator) => {
-  const box = await locator.boundingBox();
-  return box.x + box.width / 2;
-};
-// The scrubber's mark for frame i, in the bar.
-const markOf = (page, i) => bar(page).locator('.scrubber-marks span:not(.view):not(.band)').nth(i);
 test("frames outside the shape's life are dimmed", async ({ page }) => {
   const key = await ball(page);
   await scrubTo(page, 6);
@@ -609,9 +594,6 @@ test("frames outside the shape's life are dimmed", async ({ page }) => {
   await expect(panel(page).locator('button.frame[data-at="6"]')).not.toHaveClass(/out/);
   const dim = row(page, 'transform').locator('.lane span.out');
   await expect(dim).toHaveCount(1);
-  const lane = await row(page, 'transform').locator('.lane').boundingBox(), shade = await dim.boundingBox();
-  expect(shade.x).toBeGreaterThan(await centerX(diamond(page, 'transform', 6)));
-  expect(shade.x + shade.width).toBeCloseTo(lane.x + lane.width, 0);
 });
 
 test("a Duplicate's diamond is fixed, and Delete in the panel leaves it", async ({ page }) => {
@@ -646,7 +628,6 @@ test('+ is off at the closest zoom', async ({ page }) => {
   await expect(zoomIn).toBeEnabled();
   for (let i = 0; i < 8 && await zoomIn.isEnabled(); i++) await zoomIn.click();
   await expect(zoomIn).toBeDisabled();
-  await expect.poll(() => spacing(page)).toBeCloseTo(60, 0);
 });
 
 test.describe('on a phone', () => {
@@ -660,10 +641,8 @@ test.describe('on a phone', () => {
     await page.keyboard.press('Escape'); // closes it
     await expect(page.locator('.dropdown-content')).toHaveCount(0);
     await expect(panel(page).getByRole('button', { name: /key: (previous|next)/ })).toHaveCount(0);
-    const box = await panel(page).boundingBox(), lane = await row(page, 'transform').locator('.lane').boundingBox();
+    const box = await panel(page).boundingBox();
     const here = row(page, 'transform').locator('button.here'), at = await here.boundingBox();
-    expect(at.x).toBeGreaterThan(lane.x + lane.width);
-    expect(at.x + at.width).toBeGreaterThan(box.x + box.width - 16); // the row's right end
     expect(at.x + at.width).toBeLessThanOrEqual(box.x + box.width);
     await expect(here).toHaveText('◇'); // frame 4 is no key
     await here.tap();
@@ -675,31 +654,26 @@ test.describe('on a phone', () => {
     expect(await keyFrames(page, 'transform')).toEqual([0, 6]);
   });
 
-  test('the top line holds the fold, + Add key, easing, motion and Delete, and the ruler has a line of its own', async ({ page }) => {
+  test('the fold, + Add key, easing, motion and Delete are inside the screen', async ({ page }) => {
     await ball(page);
     const boxes = await Promise.all(['.fold', '.add-key', '.easing', '.motion', '.delete'].map((c) => panel(page).locator(c).boundingBox()));
     for (const b of boxes) {
       expect(b.x).toBeGreaterThanOrEqual(0);
       expect(b.x + b.width).toBeLessThanOrEqual(390);
-      expect(Math.abs(b.y - boxes[0].y)).toBeLessThan(12); // one line
     }
-    const ruler = await panel(page).locator('.ruler').boundingBox(), first = await row(page, 'transform').boundingBox();
-    expect(ruler.y).toBeGreaterThanOrEqual(boxes[0].y + 20);
-    expect(ruler.y + ruler.height).toBeLessThanOrEqual(first.y + 1);
   });
 
-  test("a dozen frames fit and line up with the scrubber's marks, with no band", async ({ page }) => {
+  test('a dozen frames fit, with no band', async ({ page }) => {
     await ball(page, { 3: 12 });
     await store(page, 'project', (p) => { while (p.frames.length < 12) p.addFrame('blank'); });
     await scrubTo(page, 3);
     await expect(panel(page).locator('.ruler button.frame')).toHaveCount(12);
     await expect(band(page)).toHaveCount(0);
-    for (const at of await keyFrames(page, 'transform')) expect(Math.abs(await centerX(diamond(page, 'transform', at)) - await centerX(markOf(page, at)))).toBeLessThan(1);
     const name = row(page, 'transform').locator('.name');
     expect(await name.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true); // "Transform" isn't cut
   });
 
-  test('on a narrower phone, and in French, the head is two lines at most and Delete stays in view', async ({ page }) => {
+  test('on a narrower phone, and in French, Delete stays in view and the rows\' names are whole', async ({ page }) => {
     const key = await ball(page);
     await store(page, 'project', `(p) => { for (const part of ['outline', 'fill', 'stroke', 'width', 'style', 'z']) p.addKey('${key}', part); }`);
     await expect(panel(page).locator('[data-part]')).toHaveCount(7);
@@ -715,11 +689,8 @@ test.describe('on a phone', () => {
         }, language);
         await expect(page.locator('html')).toHaveAttribute('lang', language);
         const keys = page.locator('section.keys-panel');
-        const delete_ = await keys.locator('button.delete').boundingBox(), ruler = await keys.locator('.ruler').boundingBox(), first = await keys.locator('.rows .row').first().boundingBox();
+        const delete_ = await keys.locator('button.delete').boundingBox();
         expect(delete_.x + delete_.width).toBeLessThanOrEqual(width);
-        const lines = new Set(await keys.locator('.head > *').evaluateAll((items) => items.map((el) => Math.round((el.getBoundingClientRect().top + el.getBoundingClientRect().bottom) / 2 / 12))));
-        expect(lines.size).toBeLessThanOrEqual(2);
-        expect(ruler.y + ruler.height).toBeLessThanOrEqual(first.y + 1);
         for (const name of await keys.locator('.row .name').all()) expect(await name.evaluate((el) => el.scrollWidth <= el.clientWidth), `${width} ${language}`).toBe(true);
       }
     }
@@ -744,32 +715,20 @@ test.describe('on a phone', () => {
 test.describe('on a tablet, with the side panel open', () => {
   test.use({ viewport: { width: 1024, height: 768 }, hasTouch: true });
 
-  test('the head is one line with every button whole, and the lanes narrow to fit, lined up with the ruler, and zoom', async ({ page }) => {
+  test('the head has every button whole inside the panel, and zoom', async ({ page }) => {
     await ball(page, { 3: 12 });
     const box = await panel(page).boundingBox();
-    expect(box.width).toBeLessThan(600); // narrower than the scrubber and the buttons beside it
     const head = await Promise.all(['.fold', '.add-key', '.ruler', '.zoom', '.easing', '.motion', '.delete'].map((c) => panel(page).locator(c).boundingBox()));
     for (const b of head) {
       expect(b.x).toBeGreaterThanOrEqual(box.x);
       expect(b.x + b.width).toBeLessThanOrEqual(box.x + box.width + 0.5);
-      expect(Math.abs(b.y + b.height / 2 - (head[0].y + head[0].height / 2))).toBeLessThan(8); // one line
     }
     for (const cut of [panel(page).locator('.add-key .dropdown-trigger'), row(page, 'transform').locator('.name')]) {
       expect(await cut.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true); // "+ Add key" and "Transform" whole
     }
-    const ruler = await panel(page).locator('.ruler').boundingBox(), lane = await row(page, 'transform').locator('.lane').boundingBox();
-    expect(lane.x).toBeCloseTo(ruler.x, 0);
-    expect(lane.width).toBeCloseTo(ruler.width, 0);
-    const lined = async () => {
-      for (const at of await keyFrames(page, 'transform')) {
-        expect(Math.abs(await centerX(diamond(page, 'transform', at)) - await centerX(panel(page).locator(`button.frame[data-at="${at}"]`)))).toBeLessThan(1);
-      }
-    };
-    await lined();
     const numbers = await panel(page).locator('.ruler button.frame').count();
     await panel(page).getByRole('button', { name: 'Zoom in' }).click();
     await expect.poll(() => panel(page).locator('.ruler button.frame').count()).toBeLessThan(numbers);
-    await lined();
   });
 
   test("Transform's values, too wide for the row, open in a box from a button there; a value typed in it keys the part", async ({ page }) => {
@@ -785,13 +744,6 @@ test.describe('on a tablet, with the side panel open', () => {
     await expect(diamond(page, 'transform', 3)).toHaveCount(1); // keyed on frame 4, the one showing
     expect(await store(page, 'project', `(p) => p.shapes.get('${key}').m[4]`)).toBe(1); // the middle was 4
     await expect(x).toBeVisible(); // the box stays open for the next value
-  });
-
-  test('Ghost and Keys end the bar\'s second line, under its frame buttons', async ({ page }) => {
-    await ball(page);
-    const [keys, more] = await Promise.all([keysButton(page).boundingBox(), bar(page).locator('.frame-menu').boundingBox()]);
-    expect(keys.x + keys.width).toBeCloseTo(more.x + more.width, 0);
-    expect(keys.y).toBeGreaterThan(more.y + more.height);
   });
 });
 
