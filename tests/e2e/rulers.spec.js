@@ -69,7 +69,7 @@ test('the art scrolls clear of the rulers, and its zero triangles at the top lef
   await tab(page, 'PIXEL').click();
   await store(page, 'workspace', (w) => w.setEditZoom(16));
   const pixelView = page.locator('.pixel-display');
-  await expect.poll(async () => (await pixelView.boundingBox()).width).toBe(300 * 16);
+  await expect.poll(async () => (await pixelView.boundingBox())?.width ?? NaN).toBe(300 * 16);
   await page.locator('article[tabindex="0"]:has(.pixel-display)').evaluate((el) => { el.scrollLeft = 0; el.scrollTop = 0; });
   const pixels = await pixelView.boundingBox();
   expect(pixels.x).toBeGreaterThanOrEqual(left.x + left.width);

@@ -105,7 +105,7 @@ test('the ANSI view on a long piece: its end drawn, what scrolling brings back, 
     const size = page.getByLabel('Font size');
     await size.fill('32');
     await size.press('Enter');
-    await expect.poll(async () => (await sizer(page).boundingBox()).height).toBeGreaterThan(1.5 * box.height); // about 32 / 17 as tall
+    await expect.poll(async () => (await sizer(page).boundingBox())?.height ?? NaN).toBeGreaterThan(1.5 * box.height); // about 32 / 17 as tall
     expect(await page.evaluate(() => window.__scrollTops.filter((top) => top === 0))).toEqual([]);
     // No frame shows the sizer's empty surface where the art should be.
     const frames = await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => {

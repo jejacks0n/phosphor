@@ -353,7 +353,7 @@ test('60 messages before a second watcher joins: the last 50, where you joined, 
   await expect(messages(late).first()).toContainText('m1');
   await expect(earlier(late)).toHaveCount(0);
   // the place held: m11, which was at the top, is still where the eye was
-  const fromTop = async () => (await messages(late).nth(10).boundingBox()).y - (await log(late).boundingBox()).y;
+  const fromTop = async () => ((await messages(late).nth(10).boundingBox())?.y ?? NaN) - ((await log(late).boundingBox())?.y ?? NaN);
   await expect.poll(async () => Math.abs(await fromTop())).toBeLessThan(60);
   await expect(messages(late).nth(10)).toContainText('m11');
 
