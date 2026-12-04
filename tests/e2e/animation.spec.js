@@ -1,4 +1,4 @@
-import { test, expect, openApp, store, tab, chars, cellPoint, settled } from './support.js';
+import { test, expect, openApp, store, tab, chars, cellPoint, settled, frames } from './support.js';
 import { openLobby } from './social-support.js';
 
 const animateSwitch = (page) => page.getByRole('switch', { name: 'Animate' });
@@ -250,9 +250,6 @@ test("the scrubber's marks, and the frame menu's New cells", async ({ page }) =>
     await expect.poll(() => chars(page, 2, 2, 4)).toMatch(/^A.B$/); // and nothing drawn changed
   });
 });
-
-// Two frames: what a resize or a scroll sends goes out before a frame's callbacks.
-const frames = (page) => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
 
 // The bar on screen. The menus open above it at the default size first, then the bar wraps at 600 wide, then the
 // phone sizes open both menus. The walk of every size folds the side panel, which the others need open, so it's last.

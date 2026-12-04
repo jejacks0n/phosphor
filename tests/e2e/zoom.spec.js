@@ -3,7 +3,7 @@
 // half pixels) never adds up: a trackpad's many tiny sideways moves on a straight up-and-down drag used to walk the
 // picture across.
 import { test, expect } from './support.js';
-import { openApp, store, tab, settled, pixelBox, ctrlWheel } from './support.js';
+import { openApp, store, tab, settled, pixelBox, ctrlWheel, frames } from './support.js';
 
 const zoom = (page) => store(page, 'workspace', (w) => w.editZoom);
 
@@ -45,7 +45,7 @@ test('moving about the PIXEL view: the Hand\'s drag and Ctrl+wheel\'s zoom', asy
     expect(await zoom(page)).toBeCloseTo(25 / zoomedIn, 6); // out by as much again, not down to 1x
     await ctrlWheel(page, -100);
     expect(await zoom(page)).toBeCloseTo(5, 6);
-    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))); // its scroll, landed
+    await frames(page); // its scroll, landed
 
     const box = await canvas.boundingBox();
     const at = { x: box.x + box.width * 0.3, y: box.y + box.height * 0.3 };
