@@ -1,44 +1,11 @@
-// Opening .ans, .utf8ans, .asc and .txt files from the start screen: the file picker and the drop zone, each
-// asking whether to edit the art, draw on top of it or open it as an image; and dropping one on an open drawing, to add
-// it there or open it instead.
+// Dropping an art file or a picture on an open drawing: adding it there, or opening it instead. (Opening one from the
+// start screen is in opening.spec.js.)
 import { test, expect } from './support.js';
-import { imageInput, chars, store, tab, settled, openApp, cellPoint, fixture, zeroState } from './support.js';
+import { chars, store, tab, settled, openApp, cellPoint, fixture } from './support.js';
 import { Sauce } from '../../src/lib/Sauce.js';
 import { readFile } from 'node:fs/promises';
 
-// Two rows: "Hi" in red, then "there".
-const boat = Buffer.from('\x1b[31mHi\x1b[0m\r\nthere', 'latin1');
-
 const question = (page) => page.getByRole('dialog');
-const editCount = (page) => store(page, 'project', (p) => p.editCells.size);
-
-test('the file picker asks, then Draw on top opens a .ans on the ANSI tab as the base layer, named for the file', async ({ page }) => {
-  await page.goto('/');
-  await expect(zeroState(page)).toBeVisible();
-  await imageInput(page).setInputFiles({ name: 'boat.ans', mimeType: 'application/octet-stream', buffer: boat });
-  await expect(question(page)).toContainText('boat.ans');
-  await question(page).getByRole('button', { name: /Draw on top/ }).click();
-  await expect(tab(page, 'ANSI')).toHaveAttribute('aria-selected', 'true');
-  await settled(page);
-  expect(await chars(page, 0, 0, 1)).toBe('Hi');
-  expect(await chars(page, 1, 0, 4)).toBe('there');
-  expect(await store(page, 'project', (p) => p.filename)).toBe('boat');
-  expect(await editCount(page)).toBe(0);
-});
-
-test('a .ans dropped on the start screen asks; Cancel leaves the start screen', async ({ page }) => {
-  await page.goto('/');
-  const drop = () => page.evaluate((bytes) => {
-    const dt = new DataTransfer();
-    dt.items.add(new File([new Uint8Array(bytes)], 'dropped.ans'));
-    document.querySelector('article.drop-zone').dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true }));
-  }, [...boat]);
-  await drop();
-  await question(page).getByRole('button', { name: 'Cancel' }).click();
-  await expect(question(page)).toBeHidden();
-  await expect(zeroState(page)).toBeVisible();
-  expect(await store(page, 'project', (p) => !!p.image)).toBe(false);
-});
 
 // A 3 x 2 .ans: ABC over DEF, 3 wide by its SAUCE, titled Tiny.
 const tiny = [...new Sauce({ cols: 3, rows: 2 }, { title: 'Tiny' }).appendTo(Buffer.from('ABCDEF', 'latin1'))];
