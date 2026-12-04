@@ -33,10 +33,10 @@ jobs:
       - run: npm run build
 
   # The browser tests were four of the test job's five minutes, so they run in shards beside it. Three, since the
-  # end-to-end shards came down to about four minutes and two browser shards took six, the slowest jobs of the run.
-  # Vitest's own --shard deals the files out by a hash of their paths: not evenly (one half had 58% of the time when
-  # there were two). On the runner and not in Playwright's image, whose fallback fonts draw some characters wider than
-  # their cells.
+  # end-to-end shards came down to under three minutes and two browser shards took six, the slowest jobs of the run.
+  # Vitest's own --shard deals the files out by a hash of their paths: not evenly (of the three, one runs in three and
+  # a half minutes and the others in five). On the runner and not in Playwright's image, whose fallback fonts draw
+  # some characters wider than their cells.
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -62,7 +62,7 @@ jobs:
           path: .vitest/attachments/
           if-no-files-found: ignore
 
-  # The end-to-end tests are most of the time, so they run in shards, each on its own runner beside the jobs above.
+  # The end-to-end tests run in shards, each on its own runner beside the jobs above.
   # In Playwright's image, which has Chromium and the packages it needs: installing them from Ubuntu's mirror took
   # nine minutes on some runners. The image's version is the Playwright in package-lock.json, and goes up with it.
   e2e:
