@@ -2,7 +2,7 @@
 // trackpad pinch arrives as one), a pinch, or the Zoom tool's drag. Everything that maps the pointer to a cell follows the zoom.
 // tests/fixtures/images/tall.png opens at 80 x 2400 (1200 lines): the view scrolls down it.
 import { test, expect } from './support.js';
-import { openApp, store, tab, settled, cellPoint, drag, ctrlWheel, scroller, frames } from './support.js';
+import { openApp, store, tab, settled, cellPoint, drag, ctrlWheel, scroller, frames, colors } from './support.js';
 
 const display = (page) => page.locator('.ansi-editor .display');
 const zoom = (page) => store(page, 'workspace', (w) => w.ansiZoom);
@@ -208,12 +208,11 @@ test('at 50%, Paint, Select and the cell highlight land on the cell under the po
       await expectAt(page, '.text-cursor', 5, 5);
       await page.keyboard.press('Escape');
 
-      const row = (r) => store(page, 'project', `(p) => p.cells.slice(${r} * p.cols, ${r} * p.cols + 20).map((c) => c.fg.hex + c.bg.hex)`);
-      const before = await row(paintRow);
+      const before = await colors(page, paintRow, 0, 19);
       await page.getByRole('button', { name: 'Pencil' }).click();
       const paintAt = await cellPoint(page, 4, paintRow, 0);
       await page.mouse.click(paintAt.x, paintAt.y);
-      const changed = (await row(paintRow)).map((v, i) => v !== before[i]);
+      const changed = (await colors(page, paintRow, 0, 19)).map((v, i) => v !== before[i]);
       expect(changed.flatMap((c, i) => (c ? [i] : []))).toEqual([4]);
 
       // The Eraser's outline sits on the cell under the pointer.

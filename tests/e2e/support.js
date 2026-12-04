@@ -271,6 +271,9 @@ export async function drag(page, from, to) {
 // A row's characters, cols c0..c1 (a wide character's trail adds nothing).
 export const chars = (page, row, c0, c1) => store(page, 'project', `(p) => p.cells.slice(${row} * p.cols + ${c0}, ${row} * p.cols + ${c1} + 1).filter((c) => c.wide !== 'trail').map((c) => c.char).join('')`);
 
+// A row's colors, cols c0..c1: each cell's foreground and background, as one string.
+export const colors = (page, row, c0, c1) => store(page, 'project', `(p) => p.cells.slice(${row} * p.cols + ${c0}, ${row} * p.cols + ${c1} + 1).map((c) => c.fg.hex + c.bg.hex)`);
+
 // The colors the cells use, foreground and background, each once, sorted.
 export const cellColors = (page) => store(page, 'project', (p) => [...new Set(p.cells.flatMap((c) => [c.fg.hex, c.bg.hex]))].sort());
 
