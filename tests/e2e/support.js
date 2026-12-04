@@ -228,6 +228,13 @@ export async function fingers(page) {
   return (type, ...points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(({ x, y }, id) => ({ x, y, id })) });
 }
 
+// A mouse wheel turned with Ctrl held: a zoom, at the pointer.
+export async function ctrlWheel(page, deltaY) {
+  await page.keyboard.down('Control');
+  await page.mouse.wheel(0, deltaY);
+  await page.keyboard.up('Control');
+}
+
 export async function drag(page, from, to) {
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();

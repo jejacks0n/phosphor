@@ -1,4 +1,4 @@
-import { test, expect, openApp, store, pickLayer, autosaved, fingers } from './support.js';
+import { test, expect, openApp, store, pickLayer, autosaved, fingers, ctrlWheel } from './support.js';
 
 const animateSwitch = (page) => page.getByRole('switch', { name: 'Animate' });
 const bar = (page) => page.getByRole('toolbar', { name: 'Animation' });
@@ -570,9 +570,7 @@ test('with 200 frames, the lanes scroll, follow the playhead, take a key dragged
   await test.step('Ctrl-wheel zooms; the zoom stays across a reload', async () => {
     const lane = await row(page, 'transform').locator('.lane').boundingBox();
     await page.mouse.move(lane.x + 100, lane.y + 5);
-    await page.keyboard.down('Control');
-    await page.mouse.wheel(0, -100);
-    await page.keyboard.up('Control');
+    await ctrlWheel(page, -100);
     await expect.poll(() => store(page, 'workspace', (w) => w.keysZoom)).toBeCloseTo(17.5);
     await expect.poll(() => spacing(page)).toBeCloseTo(17.5, 0);
     await panel(page).getByRole('button', { name: 'Zoom in' }).click();

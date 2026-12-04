@@ -3,7 +3,7 @@
 // back after a reload and with its saved file.
 import { readFile } from 'node:fs/promises';
 import { test, expect } from './support.js';
-import { openApp, store, settled, cellPoint, drag, saveAs, autosaved, imageInput, zeroState, tab, pickLayer } from './support.js';
+import { openApp, store, settled, cellPoint, drag, ctrlWheel, saveAs, autosaved, imageInput, zeroState, tab, pickLayer } from './support.js';
 
 test.use({ displayFont: 'jetbrains' }); // the view's scrolling and sizes here were measured in its cells
 
@@ -120,9 +120,7 @@ test('guides and the rulers\' zero: a large Eraser on the rulers, a guide kept o
 
     const at = await cellPoint(page, 20, 10);
     await page.mouse.move(at.x, at.y);
-    await page.keyboard.down('Control');
-    await page.mouse.wheel(0, -100);
-    await page.keyboard.up('Control');
+    await ctrlWheel(page, -100);
     expect(await ws(page, (w) => w.ansiZoom)).toBeGreaterThan(1);
     await view.evaluate((el) => { el.scrollLeft += 37; });
     expect(await view.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);

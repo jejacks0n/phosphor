@@ -1,7 +1,7 @@
 // Watching a room: two pages in one fake Room, the host (signed in, art open, live through the UI) and
 // a watcher (a guest unless said otherwise). Joining from a lobby card or a ?room= link, the host's art
 // live with the host's view, Tracking, Leave, refusals, and the watcher's own art left as it was.
-import { test, expect, openApp, tab, store, editAt, cellPoint, screenPixel, settled, pixelBox } from './support.js';
+import { test, expect, openApp, tab, store, editAt, cellPoint, screenPixel, settled, pixelBox, ctrlWheel } from './support.js';
 import { fakeRoom, ROOM_ID, shown, tile, goLive, watcherPage, joinFromCard, followLink, openStats, selected, chat, here, people } from './social-support.js';
 
 const watching = (page) => shown(page, 'watch-room');
@@ -111,9 +111,7 @@ test('a watcher of tall art: tracking and looking around, their own zoom, their 
     await expect.poll(async () => (await width()) / whole).toBeCloseTo(0.5, 1);
 
     await watcher.locator('.room-art').hover();
-    await watcher.keyboard.down('Control');
-    await watcher.mouse.wheel(0, 500);
-    await watcher.keyboard.up('Control');
+    await ctrlWheel(watcher, 500);
     await expect(zoom).toContainText('25%');
     await expect(zoom.getByRole('button', { name: 'Zoom out' })).toBeDisabled();
 
