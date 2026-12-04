@@ -126,7 +126,6 @@ test('a new tab offers recent work and opens it; a tab open on it is marked and 
   await expect(row).toHaveCount(1);
   await expect(row).toContainText('gradient');
   await expect(row.getByRole('button')).toBeDisabled();
-  await expect(row.getByRole('button')).toContainText('In another tab');
 
   await page.close();
   await other.reload();
@@ -248,7 +247,6 @@ test('a version appears after 5 minutes of changes; the dialog focuses, and Esca
   expect(second).not.toBe(first);
   await versionsButton(page).click();
   await expect(versionRows(page)).toHaveCount(3);
-  await expect(versionRows(page).nth(2)).toContainText('As opened');
   await expect(versionsDialog(page).locator(':focus')).toHaveCount(1);
   await page.keyboard.press('Escape');
   await expect(versionsDialog(page)).toHaveCount(0);

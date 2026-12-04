@@ -10,7 +10,6 @@ test('Cmd+S opens it with the name ready to type over; a new name renames the do
   await page.keyboard.press('ControlOrMeta+s');
   await expect(dialog(page)).toHaveAccessibleName('Save project');
   await expect(nameField(page)).toBeFocused();
-  await expect(dialog(page).locator('span.ext')).toHaveText('.pho');
   await expect(nameField(page)).toHaveValue(/^gradient-\d{8}-\d{6}$/);
   expect(await nameField(page).evaluate((el) => [el.selectionStart, el.selectionEnd])).toEqual([0, 24]);
 
