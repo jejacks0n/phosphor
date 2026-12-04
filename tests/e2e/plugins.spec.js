@@ -5,13 +5,12 @@
 import { fileURLToPath } from 'node:url';
 import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
-import { test, expect, openApp, pickLayer, settled, autosaved, autosaveRecord, store, saveAs, imageInput, otherBrowser, tab, drag, screenPixels, pixelBox, RAW, routeMarket } from './support.js';
+import { test, expect, openApp, pickLayer, settled, autosaved, autosaveRecord, store, saveAs, imageInput, otherBrowser, tab, drag, screenPixels, pixelBox, RAW, routeMarket, theme } from './support.js';
 
 const MANIFEST = fileURLToPath(new URL('../../plugins/midnight/phosphor-plugin.json', import.meta.url));
 const OUTLINES = fileURLToPath(new URL('../../plugins/outlines', import.meta.url));
 const OUTLINES_ZIP = fileURLToPath(new URL('../fixtures/plugins/outlines.zip', import.meta.url));
 const MIDNIGHT = 'plugin:phosphor.midnight/midnight';
-const theme = (page) => page.locator('html').getAttribute('data-theme');
 const background = (page) => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
 const pluginThemes = (page) => page.getByRole('combobox', { name: 'Plugin themes' });
 const dialog = (page) => page.getByRole('dialog');
