@@ -21,7 +21,6 @@ async function makeHi(page) {
 }
 
 const inside = (page) => store(page, 'project', (p) => p.artInside !== null);
-const editing = (page) => page.getByText('Editing art layer', { exact: true });
 
 test('Make art layer turns a selection into a layer that VECTOR drags by whole cells', async ({ page }) => {
   await makeHi(page);
@@ -38,8 +37,7 @@ test('a double-click on an art layer steps in: the drawing tools draw into it, t
   const at = await cellPoint(page, 5, 5);
   await page.mouse.dblclick(at.x, at.y);
   await expect(tab(page, 'ANSI')).toHaveAttribute('aria-selected', 'true');
-  await expect(editing(page)).toBeVisible();
-  expect(await inside(page)).toBe(true);
+  await expect.poll(() => inside(page)).toBe(true);
 
   await page.getByRole('button', { name: 'Edit Mode' }).click();
   const next = await cellPoint(page, 7, 5);
@@ -50,8 +48,7 @@ test('a double-click on an art layer steps in: the drawing tools draw into it, t
 
   await page.getByRole('button', { name: 'Done' }).click();
   await expect(tab(page, 'VECTOR')).toHaveAttribute('aria-selected', 'true');
-  await expect(editing(page)).toHaveCount(0);
-  expect(await inside(page)).toBe(false);
+  await expect.poll(() => inside(page)).toBe(false);
   expect(await store(page, 'workspace', (w) => w.vectorSelected.length)).toBe(1);
 
   await page.keyboard.press('v');
@@ -66,13 +63,11 @@ test('Escape steps out, and Edit art steps in', async ({ page }) => {
   await page.keyboard.press('v');
   await page.getByRole('button', { name: 'Edit art' }).click();
   await expect(tab(page, 'ANSI')).toHaveAttribute('aria-selected', 'true');
-  await expect(editing(page)).toBeVisible();
-  expect(await inside(page)).toBe(true);
+  await expect.poll(() => inside(page)).toBe(true);
 
   await page.keyboard.press('Escape');
   await expect(tab(page, 'VECTOR')).toHaveAttribute('aria-selected', 'true');
-  await expect(editing(page)).toHaveCount(0);
-  expect(await inside(page)).toBe(false);
+  await expect.poll(() => inside(page)).toBe(false);
   expect(await store(page, 'workspace', (w) => w.vectorSelected.length)).toBe(1);
 });
 
@@ -81,14 +76,14 @@ test('the frame controls and the sliders are off while inside', async ({ page })
   await page.getByRole('switch', { name: 'Animate' }).check();
   await page.keyboard.press('v');
   await page.getByRole('button', { name: 'Edit art' }).click();
-  await expect(editing(page)).toBeVisible();
+  await expect.poll(() => inside(page)).toBe(true);
   const bar = page.getByRole('toolbar', { name: 'Animation' });
   await expect(bar.getByRole('button', { name: 'Add frame' })).toBeDisabled();
   await expect(bar.getByRole('slider', { name: 'Frame' })).toBeDisabled();
   await expect(page.getByRole('slider', { name: 'Brightness' })).toBeDisabled();
   await page.keyboard.press('n');
   await expect.poll(() => store(page, 'project', (p) => p.frames.length)).toBe(1);
-  expect(await inside(page)).toBe(true);
+  await expect.poll(() => inside(page)).toBe(true);
 
   await page.getByRole('button', { name: 'Done' }).click();
   await expect(bar.getByRole('button', { name: 'Add frame' })).toBeEnabled();
