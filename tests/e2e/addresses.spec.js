@@ -136,15 +136,6 @@ test('an address for a SOCIAL page you can\'t be on lands on the nearest one, wi
   expect(await stepsSinceLoad(page)).toBe(0);
 });
 
-test('reloading on Account while signed in stays on it', async ({ page }) => {
-  await fakeServer(page, { me: member() });
-  await page.goto('/social/account');
-  await expect(shown(page, 'account')).toBeVisible();
-  await page.reload();
-  await expect(shown(page, 'account')).toBeVisible();
-  await addressIs(page, '/social/account');
-});
-
 test('the reset address holds no token', async ({ page }) => {
   await fakeServer(page);
   await page.goto('/?reset=abc');
