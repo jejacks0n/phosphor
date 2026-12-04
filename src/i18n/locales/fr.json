@@ -641,7 +641,16 @@
     },
     "text": {
       "title": "Mode Édition",
-      "canvasInputAria": "Écrire sur le canevas"
+      "canvasInputAria": "Écrire sur le canevas",
+      "pad": {
+        "open": "Touches de saisie",
+        "fold": "Replier les touches de saisie",
+        "keyboard": "Clavier",
+        "up": "Curseur vers le haut",
+        "down": "Curseur vers le bas",
+        "left": "Curseur vers la gauche",
+        "right": "Curseur vers la droite"
+      }
     },
     "select": {
       "title": "Sélection",
@@ -901,8 +910,7 @@
       "prevAria": "Palette précédente",
       "palettes": "Palettes de caractères",
       "nextTitle": "Palette suivante ({key})",
-      "nextAria": "Palette suivante",
-      "keyboard": "Clavier"
+      "nextAria": "Palette suivante"
     },
     "layer": {
       "dialogAria": "Palettes de caractères",

@@ -18,6 +18,7 @@ import { BLINK_MS, blinkCell, lessMotion } from '@/lib/blink';
 import EditorViewport from '@/components/EditorViewport.vue';
 import VectorOverlay from '@/components/VectorOverlay.vue';
 import AnsiStatusBar from '@/components/AnsiStatusBar.vue';
+import TypingPad from '@/components/TypingPad.vue';
 
 // The ANSI view: cells drawn on a canvas (CellCanvas), or rendered as text in a <pre> (the DOM
 // renderer, kept beside it for the trial: workspace.ansiRenderer); a grid pixel is half a
@@ -462,11 +463,19 @@ onBeforeUnmount(() => {
       </template>
     </template>
   </EditorViewport>
+  <!-- The typing pad sits over the view's bottom right, just above the status bar: an anchor with no height. -->
+  <div v-if="props.view === 'output' && workspaceStore.activeTool === 'text'" class="pad-anchor"><TypingPad/></div>
   <AnsiStatusBar/>
   </div>
 </template>
 
 <style scoped>
+div.pad-anchor {
+  position: relative;
+  flex: none;
+  height: 0;
+}
+
 div.ansi-editor {
   display: flex;
   flex-direction: column;

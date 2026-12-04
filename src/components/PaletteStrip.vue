@@ -3,7 +3,7 @@ import { useI18n } from 'vue-i18n';
 import { useProjectStore } from '@/store/ProjectStore';
 import { useWorkspaceStore } from '@/store/WorkspaceStore';
 import { usePaletteStore } from '@/store/PaletteStore';
-import { typeAtCursor, toggleKeyboard } from '@/composables/useTextTool';
+import { typeAtCursor } from '@/composables/useTextTool';
 import { commandById } from '@/lib/commands';
 import { keyLabel, keysFor } from '@/lib/keymap';
 
@@ -30,17 +30,6 @@ const use = (glyph) => {
 
 <template>
   <div class="palette-strip">
-    <!-- A touch screen's own keyboard (no other way to open it there), first so a phone's row shows it unscrolled. -->
-    <button
-        class="nav keyboard"
-        :class="{ on: workspace.softKeyboard }"
-        :title="t('palette.strip.keyboard')"
-        :aria-label="t('palette.strip.keyboard')"
-        :aria-pressed="workspace.softKeyboard"
-        data-keyboard-toggle
-        @mousedown.prevent
-        @click="toggleKeyboard(workspace)"
-    ><svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M2 3h12a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm1 2v2h2V5Zm3 0v2h2V5Zm3 0v2h2V5Zm3 0v2h2V5ZM3 8v2h2V8Zm3 0v2h2V8Zm3 0v2h2V8Zm3 0v2h2V8Zm-7 3v1h6v-1Z"/></svg></button>
     <div class="keys">
       <button
           v-for="(glyph, i) in palettes.active.glyphs"
@@ -151,15 +140,5 @@ button.nav svg {
 button.nav.on {
   background: var(--accent);
   color: var(--text-on-accent);
-}
-
-/* A mouse's screen has a keyboard of its own. */
-button.keyboard {
-  display: none;
-}
-@media (pointer: coarse) {
-  button.keyboard {
-    display: flex;
-  }
 }
 </style>

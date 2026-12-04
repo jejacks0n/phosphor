@@ -641,7 +641,16 @@
     },
     "text": {
       "title": "Edit Mode",
-      "canvasInputAria": "Type into the canvas"
+      "canvasInputAria": "Type into the canvas",
+      "pad": {
+        "open": "Typing keys",
+        "fold": "Fold the typing keys",
+        "keyboard": "Keyboard",
+        "up": "Cursor up",
+        "down": "Cursor down",
+        "left": "Cursor left",
+        "right": "Cursor right"
+      }
     },
     "select": {
       "title": "Select",
@@ -901,8 +910,7 @@
       "prevAria": "Previous palette",
       "palettes": "Character palettes",
       "nextTitle": "Next palette ({key})",
-      "nextAria": "Next palette",
-      "keyboard": "Keyboard"
+      "nextAria": "Next palette"
     },
     "layer": {
       "dialogAria": "Character palettes",
