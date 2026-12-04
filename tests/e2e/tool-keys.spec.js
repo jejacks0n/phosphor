@@ -1,8 +1,7 @@
 // Tool keys: a letter chooses a tool (Photoshop's letters, Moebius's where it has the same tool), not
-// while typing; with a selection, Moebius's block keys act on it: E erases, S or C stamps, Enter
-// sets it down. Each tool's button shows its key.
+// while typing. Each tool's button shows its key. Moebius's block keys on a selection: selection-tools.spec.js.
 import { test, expect } from './support.js';
-import { openApp, store, cellPoint, drag, editAt, chars, tab, settled } from './support.js';
+import { openApp, store, editAt, chars, tab, settled } from './support.js';
 
 const tool = (page) => store(page, 'workspace', (w) => w.activeTool);
 
@@ -91,32 +90,4 @@ test('in Edit Mode letters type; Escape puts the cursor away and they choose too
   await seed.fill('');
   await seed.type('two words'); // the pointer still over the canvas
   await expect(seed).toHaveValue('two words');
-});
-
-test('with a selection: S stamps and the block moves on, E erases, Enter sets it down; C stamps too, as in Moebius: the copy stays and the block floats on', async ({ page }) => {
-  await openApp(page);
-  await editAt(page, 5, 5);
-  await page.keyboard.type('A');
-  await page.keyboard.press('Escape');
-  await page.keyboard.press('m');
-  await drag(page, await cellPoint(page, 5, 5), await cellPoint(page, 6, 5));
-  expect(await store(page, 'workspace', (w) => w.selection)).toEqual({ c0: 5, r0: 5, c1: 6, r1: 5 });
-  await page.keyboard.press('s');
-  for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight');
-  await expect.poll(() => chars(page, 5, 5, 8)).toMatch(/^A..A$/);
-  expect(await store(page, 'workspace', (w) => w.selection)).toEqual({ c0: 8, r0: 5, c1: 9, r1: 5 });
-
-  await page.keyboard.press('e');
-  await expect.poll(() => chars(page, 5, 8, 8)).not.toBe('A');
-  expect(await chars(page, 5, 5, 5)).toBe('A');
-  expect(await tool(page)).toBe('select'); // E acted on the selection, not the Eraser
-
-  await page.keyboard.press('Enter');
-  expect(await store(page, 'workspace', (w) => w.selection)).toBe(null);
-
-  await drag(page, await cellPoint(page, 5, 5), await cellPoint(page, 6, 5));
-  await page.keyboard.press('c');
-  await page.keyboard.press('ArrowDown');
-  await expect.poll(() => chars(page, 6, 5, 5)).toBe('A');
-  expect(await chars(page, 5, 5, 5)).toBe('A');
 });
