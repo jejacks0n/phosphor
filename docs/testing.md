@@ -7,7 +7,7 @@ the site isn't deployed.
 ```bash
 npm test               # everything: lint, unit, browser, end-to-end
 npm run test:unit      # pure logic, in Node (a second or two)
-npm run test:browser   # the store, canvas and WebGL, in Chromium (a few minutes; CI splits it into 3 shards)
+npm run test:browser   # the store, canvas and WebGL, in Chromium (a few minutes; CI splits it into 6 shards, under three minutes each)
 npm run test:e2e       # real clicks and keys against a production build (CI splits it into 6 shards, two to three minutes each)
 npm run test:e2e:desktop  # the desktop app in Electron (not part of npm test; CI runs it as its own job)
 npm run test:update    # rewrite the reference files (read the diff before committing)
@@ -108,6 +108,16 @@ and a half, measured, and the files share one software WebGL):
 - A store asked for after an `await` can be another test's: a test that finishes late makes its own Pinia the active
   one again (every Pinia action and getter does). Take `getActivePinia()` right after `createTestApp()`, before the
   next `await`, and ask for later stores by it (`useRoomStore(pinia)`).
+
+CI runs the browser tests in six shards, each file dealt to one by how long it took in main's last runs, the longest
+first to the shard with the least so far (`tests/support/sequencer.js`). The times are `tests/support/browser-times.json`,
+and a file it doesn't have counts as the median: after a file is added, split or grows and has been through main,
+`node scripts/browser-times.mjs` reads main's last five runs with `gh` and writes it again, to commit. Each time is a
+median, so until three of the five runs are after a change, the times before it win: pass fewer runs then
+(`node scripts/browser-times.mjs 1`). No deal makes a
+shard shorter than its longest file, so a file that runs for minutes is split, its harness shared from `tests/support/`
+(`social-drawing.test.js` and `social-drawing-handover.test.js` share their room, `drawingRoom.js`; `undo.test.js` and
+`undo-layers.test.js` their fuzz, `undoFuzz.js`).
 
 ### End-to-end
 
