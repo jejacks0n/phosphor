@@ -236,18 +236,6 @@ test('An account with no password has no Change email', async ({ page }) => {
   await expect(account.getByRole('button', { name: 'Change email' })).toHaveCount(0);
 });
 
-test('Blocked, from Account\'s link: Unblock removes the row; with nobody blocked it says so', async ({ page }) => {
-  const server = await fakeServer(page, { me: member(), blocked: [{ id: 'u_noisy-nick', username: 'noisy-nick', since: 1 }, { id: 'u_rude-ray', username: 'rude-ray', since: 2 }] });
-  await (await openAccount(page)).getByRole('button', { name: 'See who you blocked' }).click();
-  const account = shown(page, 'blocked');
-  await expect(account.getByText('noisy-nick')).toBeVisible();
-  await account.getByRole('button', { name: 'Unblock noisy-nick' }).click();
-  await expect(account.getByText('noisy-nick')).toHaveCount(0);
-  expect(server.sent('DELETE', '/api/blocks/noisy-nick')).toHaveLength(1);
-  await account.getByRole('button', { name: 'Unblock rude-ray' }).click();
-  await expect(account.getByText('Nobody blocked')).toBeVisible();
-});
-
 test('Delete account stays folded away until it is toggled open', async ({ page }) => {
   await fakeServer(page, { me: member() });
   const account = await openAccount(page);

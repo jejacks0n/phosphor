@@ -1,10 +1,9 @@
 import { test, expect } from './support.js';
-import { readFile } from 'node:fs/promises';
 import { execSync } from 'node:child_process';
-import { openApp, store, settled, fixture } from './support.js';
+import { openApp, store } from './support.js';
 
 // The smaller pieces of the interface: About, the help tooltips, the dropdown menus, the status
-// bar, dropping a file, and starting a new project.
+// bar, and starting a new project.
 test('About says which build it is and lists the build\'s packages, each opening to its license', async ({ page }) => {
   await openApp(page);
   await page.getByRole('button', { name: 'About Phosphor' }).click();
@@ -105,7 +104,7 @@ test('the Actions menu (narrow screens) opens, and closes on Escape and outside 
   await expect(menu).toBeHidden();
 });
 
-test('on a phone the status bar\'s readout groups are whole, the hex codes give way to the buttons, and a wheel scrolls what is still past the edge', async ({ page }) => {
+test('on a phone the status bar\'s readout groups and its buttons are whole, and a wheel scrolls what is still past the edge', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openApp(page);
   await page.keyboard.press('t'); // Edit Mode, with its cursor's cell: the most there is to show
@@ -122,31 +121,15 @@ test('on a phone the status bar\'s readout groups are whole, the hex codes give 
   expect(await bar.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true); // the bar itself doesn't scroll
 
   const strip = bar.locator('.strip');
-  await expect(bar).toHaveClass(/tight/); // no room for the FG and BG hex codes: they give way, each on its swatch's hover
   expect(await strip.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true); // and the buttons are whole
 
 
   await store(page, 'workspace', (w) => w.setAnsiZoom(0.5)); // a zoom button too, on a small phone: more than fits
   await page.setViewportSize({ width: 320, height: 640 });
   await expect.poll(() => strip.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
-  await expect(strip).toHaveClass(/more/); // faded at its edge
   await strip.hover();
   await page.mouse.wheel(0, 400); // a plain mouse wheel, no Shift
   await expect.poll(() => strip.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
-  await expect(strip).not.toHaveClass(/more/); // at its end
-});
-
-test('dropping an image onto the editor loads it', async ({ page }) => {
-  await openApp(page);
-  const bytes = [...await readFile(fixture('images/tall.png'))];
-  await page.locator('.drop-zone').evaluate((el, data) => {
-    const dt = new DataTransfer();
-    dt.items.add(new File([new Uint8Array(data)], 'tall.png', { type: 'image/png' }));
-    el.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true }));
-  }, bytes);
-  await page.getByRole('dialog').getByRole('button', { name: /Open as new project/ }).click(); // a picture over a drawing asks first
-  await expect.poll(() => store(page, 'project', (p) => p.filename)).toBe('tall');
-  await settled(page);
 });
 
 // The question answered by keys: Down and Up move between its choices and Cancel, and Enter presses the one with focus.

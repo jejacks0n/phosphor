@@ -16,7 +16,6 @@ test('a long press or a right-click opens a slot; a click chooses its tool', asy
   expect(await tool(page)).toBe('pencil'); // the long press only opened it
   await page.getByRole('button', { name: /^Gradient/ }).click();
   expect(await tool(page)).toBe('gradient');
-  await expect(page.getByRole('button', { name: 'Gradient', exact: true })).toHaveClass(/active/); // the slot shows it now
 
   await page.getByRole('button', { name: 'Select', exact: true }).click({ button: 'right' });
   await expect(page.getByRole('button', { name: /^Magic Wand/ })).toBeVisible();

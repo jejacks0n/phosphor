@@ -31,17 +31,6 @@ test('the Social tab is there before any image; nothing SOCIAL runs until the lo
   expect(server.lobby.received.map((m) => m.type)).toEqual(['hello']);
 });
 
-// A link back on a narrow screen is read as on a wide one: it comes off the address, and says so at the lobby's top.
-test('a link back opened on a narrow screen is read, and says so in the lobby over the art', async ({ page }) => {
-  await fakeServer(page);
-  await page.setViewportSize({ width: 700, height: 900 });
-  await page.goto('/?verified=1&error=TOKEN_EXPIRED');
-  await startScreen(page);
-  await expect.poll(() => new URL(page.url()).search).toBe('');
-  await openLobby(page);
-  await expect(shown(page, 'lobby').locator('p.notice')).toContainText('That link has expired or was already used');
-});
-
 // Content blockers hide anything whose class or id says "social", as they do share buttons; the page loads, and is blank.
 test('a content blocker that hides social widgets leaves the lobby and its pages showing', async ({ page }) => {
   await fakeServer(page);

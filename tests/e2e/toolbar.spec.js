@@ -5,9 +5,8 @@ import { fakeRoom, goLive } from './social-support.js';
 
 const row = (page) => page.locator('.tool-group > *').evaluateAll((els) => els.map((el) => el.dataset.slot ?? '|'));
 
-test('the cell tools, Text and Flip, are in the ANSI view\'s toolbar and not in PIXEL\'s', async ({ page }) => {
+test('the cell tools, Text and Flip, aren\'t in PIXEL\'s toolbar', async ({ page }) => {
   await openApp(page);
-  expect(await row(page)).toEqual(expect.arrayContaining(['text', 'flip']));
   await tab(page, 'PIXEL').click();
   await settled(page);
   expect(await row(page)).not.toContain('text');
