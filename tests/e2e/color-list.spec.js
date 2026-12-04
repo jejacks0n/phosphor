@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { test, expect, openApp, store, settled } from './support.js';
+import { test, expect, openApp, store, settled, cellColors } from './support.js';
 
 // The color layer's Palettes page and the Custom color list's editor, This drawing's details there, where only the whole
 // page can go wrong: a real drag, a file chosen and a download, Get from Lospec under the built page's
@@ -23,8 +23,6 @@ async function customList(page, list = LIST) {
 }
 
 const swatches = (page) => page.locator('.color-list button.swatch');
-// Every color the cells show is one of the list's.
-const cellColors = (page) => store(page, 'project', (p) => [...new Set(p.cells.flatMap((c) => [c.fg.hex, c.bg.hex]))].sort());
 
 // The list typed once, and the layer left open on it: the keys first, which change nothing; Import and Put back, which
 // end on the list as typed; then the drag, which reorders it. The layer closes before Lospec's step, which opens it
