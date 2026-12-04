@@ -73,37 +73,57 @@ const CELLS = [
   ['vertical halves', { shapeKind: 'ellipse', shapeDrawWith: 'half', shapeVerticalHalves: true }],
 ];
 
+// One drawing the cases take turns on, each with its settings over the drawing's first and its shape undone after. A
+// drawing each waits for its own render, a few frames, and a busy runner can take over a second for one: twelve
+// drawings in one test ran past 20 s.
+const CASE_KEYS = ['shapeKind', 'editFgNone', 'editBgNone', ...new Set([...PAINTED, ...CELLS].flatMap(([, s]) => Object.keys(s)))];
+async function caseDrawing() {
+  const { project, workspace, ctx } = await drawing('input');
+  const first = Object.fromEntries(CASE_KEYS.map((key) => [key, workspace[key]]));
+  const take = (view, settings) => {
+    expect([project.hasPaint, project.editCells.size], 'the case before left nothing').toEqual([false, 0]);
+    workspace.editorTab = ctx.view = view;
+    Object.assign(workspace, first, settings);
+    closeToast();
+  };
+  return { project, ctx, take };
+}
+
 test('with the foreground None a painted shape is its fill alone, the outline in the background color too', async () => {
+  const { project, ctx, take } = await caseDrawing();
   for (const [view, settings] of PAINTED) {
     const label = `${view} ${JSON.stringify(settings)}`;
     for (const fgNone of [false, true]) {
-      const { project, ctx } = await drawing(view, { shapeKind: 'rect', ...settings, editFgNone: fgNone });
+      take(view, { shapeKind: 'rect', ...settings, editFgNone: fgNone });
       expect(shape(ctx, { x: 4, y: 4 }, { x: 12, y: 12 }), label).toBe(true);
       expect(hex(project.paintLayer.pixelAt(4, 8)), `${label} edge, fg none ${fgNone}`).toBe(fgNone ? BLUE : RED);
       expect(hex(project.paintLayer.pixelAt(8, 8)), `${label} inside`).toBe(BLUE);
       expect(toastMessage.value, label).toBe(null);
+      project.undo();
     }
   }
   for (const [label, settings] of CELLS) {
     for (const fgNone of [false, true]) {
-      const { project, ctx } = await drawing('output', { shapeKind: 'rect', ...settings, editFgNone: fgNone });
+      take('output', { shapeKind: 'rect', ...settings, editFgNone: fgNone });
       expect(shape(ctx, { x: 4, y: 4 }, { x: 16, y: 16 }), label).toBe(true);
       const edge = [...project.editCells.values()].filter((e) => e.char.trim());
       expect(edge.length, label).toBeGreaterThan(0);
       expect(edge.every((e) => e.fg === (fgNone ? BLUE : RED)), `${label} edge, fg none ${fgNone}`).toBe(true);
+      project.undo();
     }
   }
 });
 
 test('with nothing to fill, a painted shape draws nothing and says why: both colors None, or a line with the foreground None', async () => {
+  const { project, ctx, take } = await caseDrawing();
   for (const [view, settings] of [...PAINTED, ...CELLS.map(([, s]) => ['output', s])]) {
     const label = `${view} ${JSON.stringify(settings)}`;
-    const both = await drawing(view, { shapeKind: 'rect', ...settings, editBgNone: true });
-    expect(shape(both.ctx, { x: 4, y: 4 }, { x: 12, y: 12 }), label).toBe(false);
+    take(view, { shapeKind: 'rect', ...settings, editBgNone: true });
+    expect(shape(ctx, { x: 4, y: 4 }, { x: 12, y: 12 }), label).toBe(false);
     expect(toastMessage.value, label).toBe(BOTH_NONE);
-    expect([both.project.hasPaint, both.project.editCells.size], label).toEqual([false, 0]);
-    const line = await drawing(view, { ...settings, shapeKind: 'line' });
-    expect(shape(line.ctx, { x: 4, y: 4 }, { x: 12, y: 12 }), label).toBe(false);
+    expect([project.hasPaint, project.editCells.size], label).toEqual([false, 0]);
+    take(view, { ...settings, shapeKind: 'line' });
+    expect(shape(ctx, { x: 4, y: 4 }, { x: 12, y: 12 }), label).toBe(false);
     expect(toastMessage.value, label).toBe(FG_NONE);
   }
 });
