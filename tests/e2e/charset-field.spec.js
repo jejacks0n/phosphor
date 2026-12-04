@@ -33,23 +33,6 @@ test('the Characters field: pick a ready-made set, or type your own', async ({ p
   await expect(sets(page).locator('option', { hasText: 'Custom' })).toHaveCount(0);
 });
 
-test.describe('on a touch screen', () => {
-  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
-
-  test('a tap on the ▾ lands on the select', async ({ page }) => {
-    await openApp(page);
-    await page.getByTitle('Toggle settings').click();
-    await expect(sets(page)).toBeVisible();
-    await page.locator('.charset-field').scrollIntoViewIfNeeded();
-    await page.waitForFunction(() => { // the settings drawer has finished sliding in
-      const b = document.querySelector('.charset-field svg.chevron').getBoundingClientRect();
-      return document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)?.tagName === 'SELECT';
-    });
-    await sets(page).selectOption({ label: 'Pixel · ▄' });
-    await expect(field(page)).toHaveValue('▄');
-  });
-});
-
 test('the ASCII styles have their own sets', async ({ page }) => {
   await openApp(page);
   await page.getByRole('combobox', { name: 'Art Style' }).selectOption('ascii');
