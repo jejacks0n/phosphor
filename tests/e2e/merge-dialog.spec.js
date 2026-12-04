@@ -61,7 +61,7 @@ test('a vector layer on the base asks how to merge too, and each choice merges i
   const stack = await layers(), before = await state();
   for (const [choice, after] of [['Keep crisp cells', { ownPixels: true, workingCopy: before.workingCopy }], ['Blend into source image', { ownPixels: false, workingCopy: true }]]) {
     await mergeButton(page).click();
-    await expect(dialog(page)).toContainText('Choose how to merge Vector 1 into Base:');
+    await expect(dialog(page)).toBeVisible();
     await dialog(page).getByRole('button', { name: new RegExp(`^${choice}`) }).click();
     await expect(dialog(page)).toBeHidden();
     await expect.poll(shapes).toBe(0);

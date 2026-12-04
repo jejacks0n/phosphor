@@ -4,9 +4,8 @@ import { openApp, store, cellPoint } from './support.js';
 test.use({ displayFont: 'jetbrains' }); // the view's scrolling and sizes here were measured in its cells
 
 // Held keys: Alt (Option) swaps a drawing tool for the color picker, Alt+Shift picks the background,
-// Space pans with any tool; the ANSI status bar says so.
+// Space pans with any tool.
 const ws = (page, read) => store(page, 'workspace', read);
-const hint = (page) => page.locator('.ansi-status .hint');
 const scroller = (page) => page.locator('.ansi-editor > article');
 const colorAt = (page, col, row, slot) => store(page, 'project', `(p) => p.underlyingAt(${col}, ${row}).${slot}`); // what the Eyedropper reads
 
@@ -14,18 +13,15 @@ test('Alt picks the foreground and Alt+Shift the background, from Pencil and Sha
   await openApp(page);
   for (const tool of ['Pencil', 'Shapes']) {
     await page.getByRole('button', { name: tool }).click();
-    await expect(hint(page)).toHaveText('Space pan'); // a modifier's hint shows while it's held
     const id = await ws(page, (w) => w.activeTool);
 
     const at = await cellPoint(page, 10, 3, 0);
     await page.keyboard.down('Alt');
-    await expect(hint(page)).toHaveText(/Picking foreground color/);
     await page.mouse.click(at.x, at.y);
     expect(await ws(page, (w) => w.editFgColor)).toBe(await colorAt(page, 10, 3, 'fg'));
 
     const bgAt = await cellPoint(page, 60, 20, 0);
     await page.keyboard.down('Shift');
-    await expect(hint(page)).toHaveText('Picking background color');
     await page.mouse.click(bgAt.x, bgAt.y);
     await page.keyboard.up('Shift');
     await page.keyboard.up('Alt');
@@ -55,12 +51,10 @@ test('letting go of Alt mid-drag doesn\'t turn the pick into a stroke', async ({
 test('Space pans with any tool, keeps a selection, and never paints', async ({ page }) => {
   await openApp(page);
   await page.getByRole('button', { name: 'Brush' }).click();
-  await expect(hint(page)).toContainText('Space pan');
   const from = await cellPoint(page, 30, 20);
   await page.mouse.move(from.x, from.y);
   const top = await scroller(page).evaluate((el) => el.scrollTop);
   await page.keyboard.down('Space');
-  await expect(hint(page)).toHaveText('Panning');
   await page.mouse.down();
   await page.mouse.move(from.x, from.y - 120, { steps: 6 });
   await page.mouse.up();

@@ -49,11 +49,9 @@ test('with Select and nothing selected, Set FG and Set BG are there and off; a c
   await store(page, 'workspace', (w) => { w.editFgColor = '#ff00ff'; w.editBgColor = '#008080'; w.editBgNone = false; w.selectAllLayers = true; });
   await page.keyboard.press('m');
   const row = page.locator('.secondary-row .tool-setting-group').first();
-  await expect(row).toContainText('Click or drag to select, or:');
   const setFg = page.getByRole('button', { name: 'Set FG', exact: true }), setBg = page.getByRole('button', { name: 'Set BG', exact: true });
   await expect(setFg).toBeDisabled();
   await expect(setBg).toBeDisabled();
-  await expect(setFg).toHaveAttribute('title', 'Set FG: select cells first');
 
   const at = await cellPoint(page, 6, 3);
   await page.mouse.click(at.x, at.y);

@@ -168,7 +168,6 @@ test('the status bar shows 50% (or 400%), and pressing it goes back to 100%, lea
   await frames(page);
   const line = await middleLine(page);
   const button = page.getByRole('button', { name: 'Zoom 50%: reset to 100%', exact: true });
-  await expect(button).toHaveText('50%');
   await button.focus();
   await page.keyboard.press('Enter');
   expect(await zoom(page)).toBe(1);

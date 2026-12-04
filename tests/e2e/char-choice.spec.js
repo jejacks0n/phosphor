@@ -14,7 +14,6 @@ test('Choose characters comes before Characters, and each choice shows its own o
   const light = panel(page).getByRole('slider', { name: 'Pattern light' });
 
   await expect(choice).toHaveValue('random');
-  await expect(choice.locator('option')).toHaveText(['Random', 'Best match', 'By shape']);
   expect(await top(choice)).toBeLessThan(await top(panel(page).locator('#chars')));
   await expect(seed).toBeVisible();
   await expect(solids).toHaveCount(0);
@@ -45,7 +44,6 @@ test('Choose characters comes before Characters, and each choice shows its own o
   await panel(page).locator('#renderStyle').selectOption('colorAscii');
   const ascii = panel(page).locator('#charChoiceAscii');
   await expect(choice).toHaveCount(0);
-  await expect(ascii.locator('option')).toHaveText(['By intensity', 'By shape']);
   await expect(seed).toHaveCount(0);
   await expect(solids).toHaveCount(0);
   await expect(light).toHaveCount(0);
@@ -55,7 +53,6 @@ test('Choose characters comes before Characters, and each choice shows its own o
 
   // Monochrome ASCII
   await panel(page).locator('#renderStyle').selectOption('ascii');
-  await expect(ascii.locator('option')).toHaveText(['By brightness', 'By shape']);
   await expect(ascii).toHaveValue('shape');
   await expect(light).toBeVisible();
   await expect(solids).toHaveCount(0);

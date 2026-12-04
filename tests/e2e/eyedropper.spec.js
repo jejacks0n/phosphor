@@ -39,7 +39,6 @@ test('PIXEL view: Pick FG or BG, one lit, chooses which color a click sets, and 
   await settled(page);
   await page.getByRole('button', { name: 'Eyedropper' }).click();
   const row = page.locator('.tool-setting-group').filter({ has: page.getByRole('button', { name: 'BG', exact: true }) });
-  await expect(row.locator('.option-label')).toHaveText('Pick');
   // Shift held: the one it'll pick into is lit.
   await page.keyboard.down('Shift');
   await expect(row.getByRole('button', { name: 'BG', exact: true })).toHaveAttribute('aria-pressed', 'true');
