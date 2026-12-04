@@ -1,7 +1,5 @@
 import { test, expect } from './support.js';
-import { openApp, store, cellPoint, drag, chars, tab, settled, pixelBox } from './support.js';
-
-const row = (page, r) => store(page, 'project', `(p) => p.cells.slice(${r} * p.cols, ${r} * p.cols + 20).map((c) => c.fg.hex + c.bg.hex)`);
+import { openApp, store, cellPoint, drag, chars, colors, tab, settled, pixelBox } from './support.js';
 
 // Draw with: Shade (docs/model.md R16) with real presses: the menu picks it, the options row trades the Brush's paint
 // sliders for Darker and Lighter, each click steps a cell one shade on, and Cmd held as you press steps it back.
@@ -15,13 +13,13 @@ test('the Pencil and the Brush in the ANSI view: strokes, and Draw with\'s box l
   await openApp(page);
   for (const [tool, r] of [['Pencil', 5], ['Brush', 9]]) {
     await test.step(`${tool}: a right-click paints nothing, and strokes change the cells under them`, async () => {
-      const before = await row(page, r), was = await version(page);
+      const before = await colors(page, r, 0, 19), was = await version(page);
       await page.getByRole('button', { name: tool }).click();
       const at = await cellPoint(page, 4, r - 1);
       await page.mouse.click(at.x, at.y, { button: 'right' });
       expect(await version(page)).toBe(was);
       await drag(page, await cellPoint(page, 4, r, 0), await cellPoint(page, 14, r, 0));
-      const after = await row(page, r);
+      const after = await colors(page, r, 0, 19);
       const changed = after.map((v, i) => v !== before[i]);
       expect(changed.slice(5, 14).every(Boolean)).toBe(true);
       expect(changed.slice(17).some(Boolean)).toBe(false);

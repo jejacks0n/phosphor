@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { test, expect } from './support.js';
-import { openApp, store, cellPoint, drag, chars, editAt, fixture } from './support.js';
+import { openApp, store, cellPoint, drag, chars, colors, editAt, fixture } from './support.js';
 
 test.use({ permissions: ['clipboard-read', 'clipboard-write'] });
 
@@ -9,9 +9,6 @@ async function select(page, c0, r0, c1, r1) {
   await drag(page, await cellPoint(page, c0, r0), await cellPoint(page, c1, r1));
   await expect.poll(() => store(page, 'workspace', (w) => w.selection)).toEqual({ c0, r0, c1, r1 });
 }
-
-// Whole rows' colors, cols c0..c1: what a block pasted from elsewhere must show.
-const colors = (page, row, c0, c1) => store(page, 'project', `(p) => p.cells.slice(${row} * p.cols + ${c0}, ${row} * p.cols + ${c1} + 1).map((c) => c.fg.hex + c.bg.hex)`);
 
 // This tab's copy and paste first, from an empty clipboard; Escape sets down each step's pasted block before the next.
 // Moebius's block lands at rows 5 and 6; the copy into another tab comes last, typing over row 4 and copying rows 4 and 5
