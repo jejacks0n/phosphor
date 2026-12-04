@@ -4,7 +4,7 @@ import { keepOnGrid, normalizeRect } from '@/document/editCells';
 import { stacked } from '@/document/shapes.js';
 import { outermostBelow } from '@/document/groups.js';
 import { charRowsOf } from '@/lib/Cells';
-import { copySelection, decodeBlock } from '@/composables/clipboard';
+import { copySelection, cutSelection, decodeBlock } from '@/composables/clipboard';
 import { readClipboardHtml } from '@/lib/clipboardBlocks';
 import { bytesAsCells } from '@/lib/BitmapFont.js';
 import { typeText, typingNow } from '@/composables/useTextTool';
@@ -162,10 +162,8 @@ export function useKeyboardShortcuts(projectStore, workspaceStore) {
     }
     if (key === 'a') projectStore.changeSelection((w) => w.selectAll(projectStore.gridRect()));
     else if (key === 'c' && sel) copySelection(projectStore, workspaceStore, sel, layers);
-    else if (key === 'x' && sel) {
-      copySelection(projectStore, workspaceStore, sel, layers);
-      deleting(sel, layers);
-    } else return false;
+    else if (key === 'x' && sel) cutSelection(projectStore, workspaceStore, sel, layers);
+    else return false;
     e.preventDefault();
     return true;
   };

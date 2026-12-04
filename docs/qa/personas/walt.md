@@ -494,9 +494,9 @@ long file (time the reload), and press Back from a fresh start screen.
   the `[F]` row keeping its own, so hidden, both rows read `File list`, and the exported file holds `@FileNoun@` twice.
   Delete takes the pasted row's chip with its cells.
 - Probes: `undo-redo`: redo the drag and check the chips land with the row again; `scope`: add a frame and drag the
-  `[Q]` row: it doesn't move, and a note says a selection that holds a code can't be moved, cut or deleted in a drawing
-  with frames; `layers`: add a layer and, on it with All layers off, select the `[Q]` row and drag it: the chips stay
-  with Layer 1's cells.
+  `[Q]` row: it doesn't move, and a note, said once, says a selection that holds a code can't be moved, cut, deleted,
+  rotated or resized in a drawing with frames, and Cmd+X on it puts nothing on the clipboard; `layers`: add a layer and,
+  on it with All layers off, select the `[Q]` row and drag it: the chips stay with Layer 1's cells.
 - Rated: yes, wants Cmd+O
 
 ### 26. Files over the limits are refused

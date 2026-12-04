@@ -2600,7 +2600,7 @@
     "full": "Ce dessin a tous les codes qu'il peut contenir.",
     "lineFull": "Pas de place sur la ligne {row} pour décaler le dessin.",
     "framesOff": "Dans un dessin à plusieurs images, un code ou une valeur provisoire ne peut pas changer la largeur d'une ligne.",
-    "framesSelection": "Dans un dessin à plusieurs images, une sélection qui contient un code ne peut pas être déplacée, coupée ni supprimée.",
+    "framesSelection": "Dans un dessin à plusieurs images, une sélection qui contient un code ne peut pas être déplacée, coupée, supprimée, tournée ni redimensionnée.",
     "hostOnly": "Seul l'hôte de la salle peut modifier ceci : la sélection contient un code.",
     "artLayerOff": "Un calque d'art a du dessin sur la ligne {row}, et il ne peut pas bouger.",
     "atStays": "Les codes {'@'} restent mis en page : rouvrez le fichier pour les lire comme du texte.",

@@ -2,10 +2,10 @@
 // stamped or deleted, the codes on its cells go with them, in the same undo step (src/store/project/selection.js). A code
 // is in a selection when its place is in the selection's cells and it belongs to a layer the selection takes: the
 // topmost layer holding its cell, or the layer in use when none does (codeHolder in src/store/project/shared.js). An
-// artist's selection holding a code doesn't move, cut or delete, nor does one in a drawing with frames. The official
-// Synchronet plugin is on, as a .msg is opened through it.
+// artist's selection holding a code doesn't move, cut, delete, rotate or resize, nor does one in a drawing with frames.
+// The official Synchronet plugin is on, as a .msg is opened through it.
 import { test, expect, beforeEach, afterEach, vi } from 'vitest';
-import { markRaw } from 'vue';
+import { createApp, markRaw } from 'vue';
 import { createTestApp, settle } from '../support/app.js';
 import { SYNCHRONET, onSynchronet } from '../support/pluginSolvers.js';
 import { ownDatabase } from '../support/socialDatabase.js';
@@ -14,7 +14,9 @@ import { usePluginStore } from '@/store/PluginStore';
 import { solverRef } from '@/plugins/solvers';
 import { charRowsOf } from '@/lib/Cells';
 import { masked } from '@/lib/selectionMask';
-import { toastMessage } from '@/composables/useToast';
+import { closeToast, toastMessage, TOAST_MS } from '@/composables/useToast';
+import { useKeyboardShortcuts } from '@/composables/useKeyboardShortcuts';
+import select from '@/tools/select';
 import { t } from '@/i18n';
 import { flatBlock } from '@/store/project/selection.js';
 import { decodeBlock, encodeBlock } from '@/composables/clipboard';
@@ -31,14 +33,20 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+// An app with the Synchronet plugin on, which opens a .msg and keeps a Ctrl-A code set.
+async function app() {
+  if (pinia) usePluginStore(pinia).dropScript(SYNCHRONET); // the test's last app
+  const made = await createTestApp();
+  ({ pinia } = made);
+  await onSynchronet({ pinia });
+  return made;
+}
+
 // A menu opened as a .msg, 80 columns and 4 lines: line 0 is P @FileNoun@ scan in cyan and yellow with a kept ^AP after
 // scan, then two blank lines and end. By Edit artwork (layer 'edit') every cell of it is Layer 1's; onto the base, the
 // base's pins.
 async function menu(layer = 'edit') {
-  if (pinia) usePluginStore(pinia).dropScript(SYNCHRONET); // the test's last app
-  const made = await createTestApp(), { project, workspace } = made;
-  ({ pinia } = made);
-  await onSynchronet({ pinia });
+  const { project, workspace } = await app();
   await project.setBlankCanvas({ withLayer: true, cols: 12, rows: 6 });
   await project.openArtFile(new File(['\x01H\x01CP @FileNoun@ \x01Yscan\x01P\r\n\r\n\r\nend'], 'menu.msg'), { layer });
   await settle(project);
@@ -236,4 +244,85 @@ test('with frames a move, cut or Delete of a selection holding a code is refused
   project.pasteSelection(block, 0, 2);
   expect(project.codes).toEqual({ ...START, ...DOWN });
   undoRedo(project, START, { ...START, ...DOWN });
+});
+
+// A code no layer holds, on an empty canvas with a dab of the Brush's paint on Layer 1: a selection around it has no
+// characters, so it rotates and resizes, and a flip of it changes something.
+async function bare() {
+  const { project } = await app();
+  await project.setBlankCanvas({ withLayer: true, cols: 12, rows: 6 });
+  await settle(project);
+  project.paintStroke([{ x: 0, y: 0, alpha: 1 }], '#00ff00');
+  project.commitEdit();
+  project.setCode(2, 1, '^AP');
+  return project;
+}
+const BOX = { c0: 0, r0: 0, c1: 5, r1: 2 };
+
+test('for an artist and with frames, rotating or resizing a selection holding a code is refused; a flip leaves the code, and moving or deleting the flipped block is refused', async () => {
+  for (const [why, refuse] of [['codes.framesSelection', (project) => project.addFrame()], ['codes.hostOnly', (project) => project.continueAsArtist({ send: () => {}, me: 'me' })]]) {
+    const project = await bare();
+    refuse(project);
+    try {
+      expect(project.hasCharacters(BOX, ['edit'])).toBe(false);
+      for (const step of [() => project.turnSelection(BOX, ['edit'], 'cw'), () => project.scaleSelection(BOX, ['edit'], { c0: 0, r0: 0, w: 8, px: 6 })]) {
+        const before = [project.codes, project.history.version];
+        toastMessage.value = null;
+        expect(step()).toBe(BOX);
+        expect([project.codes, project.history.version, project._float ?? null, toastMessage.value]).toEqual([...before, null, t(why)]);
+      }
+      const flipped = project.turnSelection(BOX, ['edit'], 'h');
+      expect(project.codes).toEqual({ '2,1': { text: '^AP' } }); // a flip keeps a code's place in the selection
+      for (const step of [() => project.floatSelection(flipped, ['edit'], 1, 0), () => project.deleteSelection(flipped, ['edit'])]) {
+        const before = [project.codes, project.history.version];
+        toastMessage.value = null;
+        step();
+        expect([project.codes, project.history.version, toastMessage.value], why).toEqual([...before, t(why)]);
+      }
+    } finally {
+      project._sharing = null;
+    }
+  }
+});
+
+test('a drag refused for its codes says so once, however many moves it makes', async () => {
+  const { project, workspace } = await menu();
+  project.addFrame();
+  workspace.pickLayer('edit');
+  workspace.selection = { ...LINE };
+  const version = project.history.version, ctx = { project, workspace, view: 'output' };
+  const at = (col, row) => ({ x: col + 0.5, y: 2 * row + 1 });
+  const timers = vi.spyOn(window, 'setTimeout');
+  try {
+    closeToast();
+    select.begin(ctx, at(2, 0), {});
+    for (const row of [1, 2, 3]) select.move(ctx, at(2, row - 1), at(2, row));
+    select.end(ctx);
+    const shown = timers.mock.calls.filter(([, ms]) => ms === TOAST_MS).length; // each toast that goes away sets one
+    expect([project.codes, project.history.version, toastMessage.value, shown]).toEqual([START, version, t('codes.framesSelection'), 1]);
+  } finally {
+    timers.mockRestore();
+  }
+});
+
+test('a Cut refused for its codes copies nothing', async () => {
+  const { project, workspace } = await menu();
+  project.addFrame();
+  Object.assign(workspace, { editorTab: 'output', clipboard: null, activeTool: 'select' });
+  workspace.pickLayer('edit');
+  workspace.selection = { ...LINE };
+  const copied = vi.spyOn(document, 'execCommand');
+  const app = createApp({ setup() { useKeyboardShortcuts(project, workspace); return () => null; } });
+  app.mount(document.createElement('div'));
+  try {
+    const before = [project.editCells, project.codes, project.history.version];
+    closeToast();
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'x', metaKey: true, ctrlKey: true, cancelable: true }));
+    await settle(project);
+    expect([project.editCells, project.codes, project.history.version, workspace.clipboard, copied.mock.calls.length, toastMessage.value])
+      .toEqual([...before, null, 0, t('codes.framesSelection')]);
+  } finally {
+    app.unmount();
+    copied.mockRestore();
+  }
 });

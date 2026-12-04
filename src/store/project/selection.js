@@ -25,7 +25,7 @@ import { cellIndex, cellsOfPixels, charRowsOf } from '@/lib/Cells.js';
 import { cellWidth } from '@/lib/CharWidth.js';
 import { hex2rgb, rgb2hex } from '@/lib/ColorUtils.js';
 import { useWorkspaceStore } from '@/store/WorkspaceStore.js';
-import { toast } from '@/composables/useToast';
+import { toast, toastMessage } from '@/composables/useToast';
 import { t } from '@/i18n';
 import { boundsOf, carry, codeHolder, followCodes, onBottom, over, refusedNoCells, roomOf } from '@/store/project/shared.js';
 import { MOST_CODES_JSON, codesSize, linesMoved, withCode, withKinds } from '@/lib/codes.js';
@@ -141,10 +141,9 @@ export const selectionActions = {
   // the paste and its moves, are undone and, for a move, the place it came from is cleared (one undo
   // step), and the selection goes with the block. Otherwise what's selected is deleted.
   deleteSelection(rect, ids) {
+    if (deleteStays(this, rect, ids)) return;
     ids = this.layersFor(ids);
-    const run = this._float;
-    // Its steps: a move's, or a paste's and the moves after it.
-    const steps = run?.version === this.history.version && toRaw(rect) === toRaw(run.landed) ? Number(!!run.recorded) + Number(!!(run.paste && run.pasted)) : 0;
+    const run = this._float, steps = floatSteps(this, rect);
     if (steps && canTakeBack(this, run, steps)) {
       floated(() => { for (let i = 0; i < steps; i++) this.undo(); }).call(this);
       this._float = null;
@@ -152,7 +151,6 @@ export const selectionActions = {
       useWorkspaceStore().selection = null;
       return;
     }
-    if (codesStay(this, rect, ids)) return;
     this.selectionEdit([rect], () => deleteWithCodes(this, rect, ids));
   },
 
@@ -223,7 +221,7 @@ export const selectionActions = {
     const run = this._float;
     const sameRun = run && canTakeBack(this, run) && run.version === this.history.version && toRaw(rect) === toRaw(run.landed)
       && (!run.layers || sameIds(run.layers, ids));
-    if (!sameRun && codesStay(this, rect, ids)) return null; // before anything's taken back
+    if (!(sameRun && run.paste) && codesStay(this, sameRun ? run.from : rect, sameRun ? run.layers : ids)) return null; // before anything's taken back
     const block = !sameRun && this.copySelection(rect, ids, { shapes: false });
     const current = sameRun ? run : { block, redo: (c, r) => this.moveSelection(rect, ids, c, r, block), from: rect, layers: [...ids], dc: 0, dr: 0 };
     const offset = { dc: current.dc + dc, dr: current.dr + dr };
@@ -253,7 +251,7 @@ export const selectionActions = {
     return floatMade(this, rect, ids, (run, lift) => {
       const block = turnBlock(run && run.block ? run.block : lift(), op, this.pixelAspect, this.drawingFont);
       return { block, col: Math.max(0, Math.min(rect.c0, this.cols - block.w)), row: Math.max(0, Math.min(rect.r0, charRowsOf(this.rows) - block.h)) };
-    });
+    }, op === 'cw'); // Rotate is refused as a move is when what's lifted holds a code; a flip leaves its codes
   }),
 
   // Resize what's selected (its handles, with the Select tool): the block drawn to.w cells across and to.px pixel rows
@@ -504,17 +502,20 @@ function cutCells(canvas, bits, w, h, op) {
 // Rotate's and Resize's float (turnSelection, scaleSelection): make(run, lift) gives the block as it floats, from the
 // run's when it goes on (run, else false) or what's lifted (lift()), with its top-left (col, row) and, for Resize, the
 // block it scaled (original, kept on the float). The rest is theirs alike: one run with the moves, one undo step, the
-// codes the selection holds going with it (moveCodes) and a paste's set where it lands (pasteCodes).
-function floatMade(project, rect, ids, make) {
+// codes the selection holds going with it (moveCodes) and a paste's set where it lands (pasteCodes). Refused as a move
+// is when what's lifted holds a code (codesStay: rect back, nothing changed), unless refusable is false (a flip, which
+// leaves its codes where they are).
+function floatMade(project, rect, ids, make, refusable = true) {
   project.commitPending();
   const run = project._float;
   const sameRun = run && canTakeBack(project, run) && run.version === project.history.version && toRaw(rect) === toRaw(run.landed)
     && (!run.layers || sameIds(run.layers, ids));
-  if (sameRun && run.recorded) project.undo();
   // Lifted from (cleared each time it lands; none for a paste, which puts back what it covered, on its layer to), and
   // the block as it floats.
   const lifted = sameRun ? (run.paste ? null : run.from) : rect;
   const liftedLayers = sameRun ? run.layers : [...ids];
+  if (refusable && lifted && codesStay(project, lifted, liftedLayers)) return rect; // before anything's taken back
+  if (sameRun && run.recorded) project.undo();
   const under = !lifted ? run.under : null, start = !lifted ? run.start : null, to = !lifted ? run.to : null;
   const { block, col, row, original } = make(sameRun && run, () => project.copySelection(lifted, liftedLayers, { shapes: false }));
   const place = (dc, dr) => {
@@ -938,13 +939,29 @@ function codesIn(project, rect, ids) {
   };
 }
 
-// Whether a move, Cut or Delete of a selection holding a code is refused, with a toast saying why: an artist's (the codes
-// are the host's), or one in a drawing with frames (the codes are the whole drawing's, every frame's art under them).
+// Whether a move, Cut, Delete, Rotate or resize of a selection holding a code is refused, with a toast saying why: an
+// artist's (the codes are the host's), or one in a drawing with frames (the codes are the whole drawing's, every frame's
+// art under them). The toast isn't said again while it shows, so a drag says it once, not at each move.
 function codesStay(project, rect, ids) {
   const why = project._sharing?.role === 'artist' ? 'codes.hostOnly' : project.hasFrames ? 'codes.framesSelection' : null;
   if (!why || !Object.keys(project.codes).some(codesIn(project, rect, ids))) return false;
-  toast(t(why));
+  if (toastMessage.value !== t(why)) toast(t(why));
   return true;
+}
+
+// A floating block's steps that Delete takes back when rect is where it landed: a move's, or a paste's and the moves
+// after it.
+function floatSteps(project, rect) {
+  const run = project._float;
+  return run?.version === project.history.version && toRaw(rect) === toRaw(run.landed) ? Number(!!run.recorded) + Number(!!(run.paste && run.pasted)) : 0;
+}
+
+// Whether Delete, and so Cut, of rect is refused for the codes it holds (codesStay), said: on a floating move or flip,
+// those where it was lifted from; on a floating paste, none (it's taken away as an undo).
+export function deleteStays(project, rect, ids) {
+  const run = project._float, steps = floatSteps(project, rect);
+  if (steps && canTakeBack(project, run, steps)) return !run.paste && codesStay(project, run.from, run.layers);
+  return codesStay(project, rect, project.layersFor(ids));
 }
 
 // The codes and the color list a selection holds moved dc, dr with its cells, inside the open edit (followCodes): one

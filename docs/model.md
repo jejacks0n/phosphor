@@ -769,15 +769,19 @@ through `linesMoved`): one landing off the grid goes, one on another record's pl
 Delete take them out (`deleteWithCodes`); Copy keeps them in the block (`block.codes`), on the system clipboard too,
 where another tab takes only good codes, one to a cell of the block (`phosphorField` in `src/lib/clipboardBlocks.js`,
 `goodCodeText`), and a paste or a Stamp sets copies where it lands, their kinds turned on (`pasteCodes`). For an artist,
-whose paste brings none, and in a drawing with frames, a move, Cut or Delete of a selection holding one is refused, with
-a toast and nothing changed (`codesStay`).
+whose paste brings none, and in a drawing with frames, a move, Cut, Delete, Rotate or resize of a selection holding one
+is refused, with a toast and nothing changed (`codesStay`; a floating block's, by the codes where it was lifted from, so
+a flip, which leaves them, can't be moved or deleted after it either): the toast isn't said again while it shows, so a
+drag says it once, and a refused Cut copies nothing (`deleteStays`, which `cutSelection` in
+`src/composables/clipboard.js` asks first).
 
 - Lives in: `laidOut`'s `room`, `rowMoves` and `rowCopies` (`src/lib/codeLayout.js`), `relay` (its `copyHeld`),
   `roomOf`, `linesFollowed`, `codeFollows` and `codeHolder` (`src/store/project/shared.js`), `typeAt`, `backspaceAt` and
   `deleteAt` (`takesRoom`), `lineStep` (`stepTakesRoom`), `landsInRoom`, `shifted` and `writeEditCells`
   (`src/store/project/editLayer.js`), the record at a stop in `rowShifted` and `linesMoved` (`src/lib/codes.js`),
-  `writeBaseCells` (`src/store/project/baseLayer.js`), and `pasteAt`, `codesIn`, `codesStay`, `moveCodes`,
-  `deleteWithCodes` and `pasteCodes` (`src/store/project/selection.js`).
+  `writeBaseCells` (`src/store/project/baseLayer.js`), and `pasteAt`, `codesIn`, `codesStay`, `deleteStays`,
+  `moveCodes`, `deleteWithCodes` and `pasteCodes` (`src/store/project/selection.js`), and `cutSelection`
+  (`src/composables/clipboard.js`).
 - Checked by: `tests/browser/codes-shift.test.js › laid-out rows › R19: …` (a character typed there refused, the toast
   and nothing changed; **Backspace** right after a code's cells and **Delete** on one, or one that pulls a character
   into a room that stays, refused the same way; a Brush stroke across a code's cells, the value in the painted colors,
@@ -803,7 +807,8 @@ a toast and nothing changed (`codesStay`).
   keeps its own cells by which part it is, …` (rowMoves and rowCopies); `tests/unit/codes.test.js` (rowShifted's until
   and the cell a shift covers, linesMoved's stop); `tests/browser/codes-selection.test.js` (a selection's records moved,
   nudged, off the grid, joined, cut, copied, stamped, pasted into another drawing and deleted, a mask's and another
-  layer's left, an artist's and a framed drawing's refused).
+  layer's left, an artist's and a framed drawing's move, Cut, Delete, Rotate and resize refused, a flipped block's move
+  and Delete too, a refused drag's note said once and a refused Cut copying nothing).
 
 ## Where the rules are walked and what else they reach
 

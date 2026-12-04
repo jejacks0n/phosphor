@@ -2,7 +2,7 @@ import { MAX_CELLS, MAX_COLS, MAX_LINES, selectionText } from '@/lib/Cells';
 import { bytesAsCells, cellsAs } from '@/lib/BitmapFont.js';
 import { ctx2d } from '@/lib/Canvas';
 import { VERSION, clipboardHtml, moebiusData, readClipboardHtml } from '@/lib/clipboardBlocks';
-import { flatBlock } from '@/store/project/selection.js';
+import { deleteStays, flatBlock } from '@/store/project/selection.js';
 import { shapeBounds, transformed, translation, withShape } from '@/document/shapes.js';
 import { parentOf } from '@/document/groups.js';
 import { overlapBounds } from '@/document/clips.js';
@@ -34,6 +34,14 @@ export function copySelection(project, workspace, rect, ids) {
   const written = () => { if (workspace.clipboardId === id) workspace.clipboardText = text; };
   if (copyEvent(text, html)) written();
   else navigator.clipboard?.writeText(text).then(written, () => {});
+}
+
+// Cut: copied, then deleted under the busy note (most of a second over a whole large drawing). Refused as Delete is (a
+// selection holding a code, for an artist or with frames: deleteStays), with nothing copied.
+export function cutSelection(project, workspace, rect, ids) {
+  if (deleteStays(project, rect, ids)) return;
+  copySelection(project, workspace, rect, ids);
+  return busyWhile(t('busy.deleting'), () => project.deleteSelection(rect, ids));
 }
 
 // Both entries (text null: the HTML alone) written through a copy event, in the key press or click that
