@@ -1,7 +1,8 @@
 # Testing Phosphor
 
-Every change comes with a test. The tests run on every pull request and before every deploy: if one
-fails, the site isn't deployed.
+A change to a path that matters comes with a test; copy, dead ends and looks don't (AGENTS.md's rule). Before writing
+a test, find the nearest one and extend it. The tests run on every pull request and before every deploy: if one fails,
+the site isn't deployed.
 
 ```bash
 npm test               # everything: lint, unit, browser, end-to-end
@@ -37,7 +38,8 @@ wrong. When a feature has one:
   the server would): the client's side of each answer is a browser test against a fake socket.
 - No fixed waits. "Nothing happens for N seconds" is a browser test with a fake clock (`vi.useFakeTimers`);
   in an end-to-end test, poll for what you're waiting for.
-- A bug fix starts with a failing test in the lowest layer that sees the bug, as anything else does.
+- A bug fix starts with a failing test in the lowest layer that sees the bug. The test stays when the bug was on a
+  path that matters.
 
 ### Unit
 

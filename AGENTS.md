@@ -201,11 +201,16 @@ hash addresses instead, and the desktop app always has them. The end-to-end test
   Whatever the server's internals are, they're documented in `server/` and nowhere else. The one
   exception is the Privacy Policy (in `src/components/LegalDialog.vue`), which names the services
   that handle people's data, Cloudflare among them, because the law asks it to.
-- **Every change comes with a test in the right layer**: pure logic in `tests/unit`, the store,
-  canvas, WebGL and a component mounted on its own in `tests/browser`, and in `tests/e2e` only what
-  the whole page can get wrong (focus, real pointer events, downloads, reloads). A bug fix starts with
-  a test that fails, in the lowest layer that sees it. [docs/testing.md](docs/testing.md) says which
-  layer and how.
+- **A test is kept for a path that matters**: what a person's work goes through (the document, the
+  store, files, history, rooms) or what other code builds on (a shared component, a library, what a
+  build makes). The product's picture (cells, renders, exports, the matrix) always matters. Copy, a
+  dead end (About and its credits) and a look (a gap, an alignment, a hover's color) keep no test: a
+  test written first to drive such a change goes once it passes. Before writing a test, find the
+  tests nearest it and extend one. A kept test goes in the right layer: pure logic in `tests/unit`,
+  the store, canvas, WebGL and a component mounted on its own in `tests/browser`, and in `tests/e2e`
+  only what the whole page can get wrong (focus, real pointer events, downloads, reloads). A bug fix
+  starts with a test that fails, in the lowest layer that sees it.
+  [docs/testing.md](docs/testing.md) says which layer and how.
 - **Moderation can be described, never how it decides.** Docs and UI may say that reports exist,
   what a report sends, that people can be silenced or suspended and what they see then. Nothing in UI
   copy, `docs/`, comments, tests or commit messages says how reports lead to silencing (how many, how
