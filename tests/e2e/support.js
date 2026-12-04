@@ -242,6 +242,10 @@ export const chars = (page, row, c0, c1) => store(page, 'project', `(p) => p.cel
 // Every cell's character and colors as one string: what shows, to compare before and after, or on two pages.
 export const cells = (page) => store(page, 'project', (p) => p.cells.map((c) => c.char + c.fg.hex + c.bg.hex).join('|'));
 
+// Whether the text input that types into the cells has focus. It has it again after a dialog or the color box closes, so
+// input methods keep typing into cells and Space types instead of picking up the hand.
+export const typingFocused = (page) => page.evaluate(() => document.activeElement?.dataset?.textInput !== undefined);
+
 // Edit Mode with the cursor at a cell, its text input focused (it takes focus a moment after the click).
 export async function editAt(page, col, row) {
   await page.getByRole('button', { name: 'Edit Mode' }).click();

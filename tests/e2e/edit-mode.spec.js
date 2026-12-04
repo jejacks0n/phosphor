@@ -1,5 +1,5 @@
 import { test, expect } from './support.js';
-import { openApp, store, chars, editAt, settled, cellPoint, drag } from './support.js';
+import { openApp, store, chars, editAt, settled, cellPoint, drag, typingFocused } from './support.js';
 
 test.use({ displayFont: 'jetbrains' }); // the view's scrolling and sizes here were measured in its cells
 
@@ -106,9 +106,6 @@ test('Edit Mode\'s typing: where it starts, what it types, a run\'s undo, and th
   });
 });
 
-// After a dialog or the color box closes, the text input has focus again (so input methods keep
-// typing into cells), and Space types instead of picking up the hand.
-const typingFocused = (page) => page.evaluate(() => document.activeElement?.dataset?.textInput !== undefined);
 const tool = (page) => store(page, 'workspace', (w) => w.activeTool);
 
 // Each step types on rows of its own: the selections at rows 3 and 4, then 10 to 13, and the rest from row 16 down, two
