@@ -3,13 +3,12 @@
 // back after a reload and with its saved file.
 import { readFile } from 'node:fs/promises';
 import { test, expect } from './support.js';
-import { openApp, store, settled, cellPoint, drag, ctrlWheel, saveAs, autosaved, imageInput, zeroState, tab, pickLayer } from './support.js';
+import { openApp, store, settled, cellPoint, drag, ctrlWheel, scroller, saveAs, autosaved, imageInput, zeroState, tab, pickLayer } from './support.js';
 
 test.use({ displayFont: 'jetbrains' }); // the view's scrolling and sizes here were measured in its cells
 
 const ws = (page, read) => store(page, 'workspace', read);
 const guides = (page) => ws(page, (w) => w.guides);
-const scroller = (page) => page.locator('.ansi-editor > article');
 const rulersBox = (page) => page.getByRole('checkbox', { name: 'Rulers' });
 const clearGuides = (page) => page.getByRole('button', { name: 'Clear guides' });
 
