@@ -1,5 +1,5 @@
 import { test, expect } from './support.js';
-import { openApp, store, ws, cellPoint, editAt, settled } from './support.js';
+import { openApp, store, ws, editAt, settled } from './support.js';
 
 // Moebius-style color keys: Alt+F / Alt+A open the color box on the foreground, Alt+B on the
 // background, Shift+Cmd/Ctrl+X swaps the two.
@@ -88,10 +88,7 @@ test('the color keys and the color box: its arrows, swapping, opening on a slot,
     expect(page.url()).toBe(url);
     expect(await ws(page, (w) => w.activeTool)).toBe('pencil');
 
-    await page.getByRole('button', { name: 'Edit Mode' }).click();
-    const at = await cellPoint(page, 2, 2);
-    await page.mouse.click(at.x, at.y);
-    await page.waitForFunction(() => document.activeElement?.dataset?.textInput !== undefined);
+    await editAt(page, 2, 2);
     const bg = await ws(page, (w) => w.editBgColor);
     await step('ArrowRight');
     expect(await ws(page, (w) => w.editBgColor)).not.toBe(bg);
