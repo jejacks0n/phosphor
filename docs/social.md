@@ -381,7 +381,8 @@ The side panel stays open as you move between tabs, so you can work on your own 
   opens it on CHAT. A reload in a room shows it as it was: folded or open, on CHAT or LAYERS.
 - **Toasts**: What the chat panel says about the drawing also shows as a toast while the chat isn't showing.
 - **Narrow screens**: The panel comes in over the art from the right, leaving a strip of the art showing, and starts
-  shut. The unfold button at the right end of the tab bar opens it, with the count of what was said beside it (or **Alt+T**), and the fold button, Escape or
+  shut. The unfold button at the right end of the tab bar opens it, with the count of what was said beside it (or **Alt+T**), as does a swipe in from
+  the art's right edge (a finger put down at that edge draws nothing), and the fold button, Escape or
   a touch on the strip of art shuts it (and draws nothing). Opening it closes the settings (☰), and opening those shuts it. Its edge doesn't
   drag. Going into a room shuts it, so you see the art, and the unfold button counts what's said.
 

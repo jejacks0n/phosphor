@@ -23,6 +23,7 @@ import { usePlayback } from '@/composables/usePlayback';
 import { followParams } from '@/store/project/rendering';
 
 import EditTabs from '@/components/EditTabs.vue';
+import { toggleSidePanel } from '@/components/SidePanel.vue';
 import ZeroState from '@/components/ZeroState.vue';
 import SauceEditor from '@/components/SauceEditor.vue';
 import DropZone from '@/components/DropZone.vue';
@@ -66,25 +67,41 @@ watch(() => [project.frame, project.frames, project.renderedCells, project.anima
 const chooser = ref(null);
 const touch = useMediaQuery('(pointer: coarse)');
 
-// A narrow screen's settings drawer slides the art aside, a strip of it showing: a press there only shuts the drawer.
-// It's taken in the capture phase, before the art's own handlers, and so are that press's moves and lift (a finger's
-// touches and pointer events both), so no tool starts a stroke. A wide screen's settings sit beside the art, which paints.
+// On a narrow screen two presses on the art aren't the art's. With the settings drawer open (it slides the art aside, a
+// strip of it showing) a press there only shuts the drawer. With nothing open, a finger put down within EDGE px of the
+// art's right edge is a swipe in: once it has gone SWIPE px left, more across than down, the side panel opens, as « opens
+// it. Either is taken in the capture phase, before the art's own handlers, and so are that press's moves and lift (a
+// finger's touches and pointer events both), so no tool starts a stroke: a finger's stroke can't start at that edge. A
+// wide screen's settings sit beside the art, which paints, and its side panel has no edge swipe.
+const EDGE = 16, SWIPE = 30;
 const wide = useMediaQuery(desktopQuery);
 const viewport = ref(null);
-let shutting = false;
+let taken = null;   // the press taken: true, or { x, y } where a swipe in started, till it opens the panel
 const PRESS = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'touchstart', 'touchmove', 'touchend', 'touchcancel'];
 useEventListener(viewport, PRESS, (e) => {
-  if (e.type === 'pointerdown' && e.pointerType !== 'touch') shutting = false; // a pen's or a mouse's lifted off the art
-  if (!shutting && (e.type === 'pointerdown' || e.type === 'touchstart')) {
-    if (wide.value || !workspace.settingsOpen) return;
-    shutting = true;
-    workspace.toggleSettings();
+  if (e.type === 'pointerdown' && e.pointerType !== 'touch') taken = null; // a pen's or a mouse's lifted off the art
+  if (!taken && (e.type === 'pointerdown' || e.type === 'touchstart')) {
+    if (wide.value) return;
+    const finger = e.type === 'pointerdown' ? e.pointerType === 'touch' && e : e.touches.length === 1 && e.touches[0].touchType !== 'stylus' && e.touches[0];
+    if (workspace.settingsOpen) {
+      taken = true;
+      workspace.toggleSettings();
+    } else if (finger && !workspace.sidePanelOpen && viewport.value.getBoundingClientRect().right - finger.clientX <= EDGE) {
+      taken = { x: finger.clientX, y: finger.clientY };
+    } else return;
   }
-  if (!shutting) return;
+  if (!taken) return;
   e.stopPropagation();
   if (e.cancelable) e.preventDefault(); // no mouse events after it, nor a click
+  if (taken.x !== undefined && e.type === 'touchmove') {
+    const across = taken.x - e.touches[0].clientX, down = Math.abs(e.touches[0].clientY - taken.y);
+    if (across > SWIPE && across > down) {
+      taken = true; // the rest of the press is swallowed
+      toggleSidePanel(workspace, true);
+    }
+  }
   // A finger's press ends with its last touch (its pointerup comes first); a pen's or a mouse's with the pointer's.
-  if (e.type.startsWith('touch') ? (e.type === 'touchend' || e.type === 'touchcancel') && !e.touches.length : (e.type === 'pointerup' || e.type === 'pointercancel') && e.pointerType !== 'touch') shutting = false;
+  if (e.type.startsWith('touch') ? (e.type === 'touchend' || e.type === 'touchcancel') && !e.touches.length : (e.type === 'pointerup' || e.type === 'pointercancel') && e.pointerType !== 'touch') taken = null;
 }, { capture: true, passive: false });
 
 // A touch screen's own keyboard covers the bottom of the page without the layout shrinking (the visual viewport does),

@@ -46,8 +46,25 @@ async function openSettings(page) {
 // then the tap with the settings drawer open, each shutting what it touched beside. The settings drawer's touch then
 // paints once it's shut, and the drawer opens again for the two controls inside it, the Characters ▾ and a held
 // slider, which leave it open.
-test('the drawers on a phone: a touch on the art beside the side panel or the settings shuts it and paints nothing, and the ▾ and a held slider inside the settings work', async ({ page }) => {
+test('the drawers on a phone: a swipe in from the right edge opens the side panel, a touch on the art beside the side panel or the settings shuts it, each painting nothing, and the ▾ and a held slider inside the settings work', async ({ page }) => {
   await pencilOnArt(page);
+
+  await test.step('a finger down the art\'s right edge paints nothing and opens nothing; one swiped in from it opens the side panel', async () => {
+    const { y } = await cellPoint(page, 0, 4);
+    const right = await page.locator('.edit-viewport').evaluate((el) => el.getBoundingClientRect().right);
+    expect(right).toBe(390); // the art reaches the screen's edge
+    await swipe(page, { x: right - 4, y }, { x: right - 4, y: y + 60 });
+    await page.waitForTimeout(300);
+    expect(await untouched(page)).toEqual([false, false]);
+    expect(await store(page, 'workspace', (w) => w.sidePanelOpen)).toBe(false);
+
+    await swipe(page, { x: right - 4, y }, { x: right - 120, y: y + 10 });
+    await expect(page.locator('.side-panel.overlay')).toBeVisible();
+    await page.waitForTimeout(300);
+    expect(await untouched(page)).toEqual([false, false]);
+    await page.getByRole('button', { name: 'Collapse panel' }).click();
+    await expect(page.locator('.side-panel.overlay')).toBeHidden();
+  });
 
   for (const tap of [false, true]) {
     await test.step(`a ${tap ? 'tap' : 'swipe'} on the art beside the side panel shuts it and paints nothing`, async () => {
