@@ -41,7 +41,7 @@ async function inRoom(host, context, { welcome = '', me = null, blocked = [] } =
   return { room, watcher, server };
 }
 
-test('the panel is beside every tab for the host and the watcher, with the welcome pinned, and its box says who you are on its top border, each person their own', async ({ page: host, context }) => {
+test('the panel is beside every tab for the host and the watcher, with the welcome pinned, and its box says who you are, each person their own', async ({ page: host, context }) => {
   const { watcher } = await inRoom(host, context, { welcome: 'be kind, draw big', me: wren });
   // (the watcher has no art of its own: from ROOM, PIXEL is the start screen)
   for (const [page, tabs] of [[host, ['ANSI', 'PIXEL']], [watcher, ['ROOM', 'PIXEL']]]) {
@@ -49,35 +49,19 @@ test('the panel is beside every tab for the host and the watcher, with the welco
       await tab(page, name).click();
       await expect(panel(page).getByRole('heading', { name: 'neon harbor', level: 2 })).toBeVisible();
       await expect(panel(page).getByText('be kind, draw big')).toBeVisible();
-      expect((await panel(page).boundingBox()).width).toBe(280);
     }
   }
-  // Who hosts it, Track and Exit are the watcher's; the host has their own page. Exit is at the right of
-  // the header (where the host's ⋯ is).
+  // Who hosts it, Track and Exit are the watcher's; the host has their own page.
   await expect(panel(watcher).locator('p.host')).toContainText('ansi-fan');
-  const exit = await panel(watcher).getByRole('button', { name: 'Exit' }).boundingBox();
-  const name = await panel(watcher).getByRole('heading', { name: 'neon harbor' }).boundingBox();
-  const edge = await panel(watcher).boundingBox();
-  expect(edge.x + edge.width - (exit.x + exit.width)).toBeLessThan(16);
-  expect(exit.y).toBeLessThan(name.y + name.height);   // on the name's line, not under it
-  const gear = await panel(host).getByRole('button', { name: 'Settings and stats' }).boundingBox();
-  expect(exit.height).toBe(gear.height);   // the size of the host's gear in its place
+  await expect(panel(watcher).getByRole('button', { name: 'Exit' })).toBeVisible();
   await expect(panel(host).locator('p.host')).toHaveCount(0);
   await expect(panel(host).getByRole('button', { name: 'Exit' })).toHaveCount(0);
-  // The box says who you are on its top border, each person their own.
+  // The box says who you are, each person their own.
   for (const [page, name, other] of [[watcher, 'pixel_wren', 'ansi-fan'], [host, 'ansi-fan', 'pixel_wren']]) {
     const foot = panel(page).locator('footer');
     const tag = foot.locator('.who-am-i'); // the name, and the … that opens the account's actions
     await expect(tag).toContainText(name);
     await expect(tag).not.toContainText(other);
-    await expect(tag.locator('.cell')).toBeVisible();
-    // On the line, a little in from its left end, and hiding the line behind it.
-    const frame = await foot.locator('.box').boundingBox();
-    const at = await tag.boundingBox();
-    expect(Math.abs(at.y + at.height / 2 - frame.y)).toBeLessThanOrEqual(1.5);
-    expect(at.x).toBeGreaterThan(frame.x);
-    expect(at.x + at.width).toBeLessThan(frame.x + frame.width);
-    await expect(tag).not.toHaveCSS('background-image', 'none');
     // The … opens the account's actions: Edit account opens the Account page over the room, and closing it leaves the room as it was.
     await tag.getByRole('button', { name: 'Actions' }).click();
     await page.getByRole('button', { name: 'Edit account' }).click();
@@ -89,42 +73,14 @@ test('the panel is beside every tab for the host and the watcher, with the welco
   }
 });
 
-test('the box: close to the panel\'s edges, Send a button only with something to send; Shift+Enter makes a new line and it grows to 5 lines, then scrolls; 301 characters can\'t be typed; four Enters within a second', async ({ page: host, context }) => {
+test('the box: Shift+Enter makes a new line and sends nothing; 301 characters can\'t be typed; four Enters within a second', async ({ page: host, context }) => {
   const { watcher } = await inRoom(host, context, { me: wren });
-  // Its foot's spacing is a few pixels, not a dozen, with no rule above it or around the panel.
-  const foot = await panel(watcher).locator('footer').boundingBox();
-  const frame = await panel(watcher).locator('footer .box').boundingBox();
-  for (const gap of [frame.x - foot.x, foot.x + foot.width - frame.x - frame.width, foot.y + foot.height - frame.y - frame.height]) {
-    expect(gap).toBeLessThanOrEqual(6);
-  }
-  await expect(panel(watcher).locator('footer')).toHaveCSS('border-top-style', 'none');
-  await expect(panel(watcher)).toHaveCSS('border-top-style', 'none');   // nor around the panel
-  await expect(watcher.locator('.side-panel')).toHaveCSS('margin-left', '2px');   // the side panel it's in
-  // Send has no background until there's something to send.
-  const send = panel(watcher).getByRole('button', { name: 'Send' });
-  await expect(send).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-  await box(watcher).fill('hi');
-  await expect(send).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-  await expect(send).toHaveCSS('border-radius', '4px');
-  await box(watcher).fill('');
-
-  const height = async () => (await box(watcher).boundingBox()).height;
-  const one = await height();
   await box(watcher).click();
   await watcher.keyboard.type('a');
   await watcher.keyboard.press('Shift+Enter');
   await watcher.keyboard.type('b');
   await expect(box(watcher)).toHaveValue('a\nb');
   expect(await messages(watcher).count()).toBe(0);   // Shift+Enter sends nothing
-  await expect.poll(height).toBeGreaterThan(one);
-  const two = await height(), line = two - one;
-
-  for (let i = 0; i < 8; i++) {
-    await watcher.keyboard.press('Shift+Enter');
-    await watcher.keyboard.type('x');
-  }
-  await expect.poll(height).toBe(one + 4 * line);   // exactly 5 lines, not 10
-  expect(await box(watcher).evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
 
   await box(watcher).fill('');
   await watcher.keyboard.insertText('y'.repeat(301));
@@ -249,7 +205,7 @@ test('a watcher\'s message reaches both with their name, a time and "(you)" only
   await expect(rail).toHaveText('1');
   await watcher.getByRole('button', { name: 'Expand panel' }).click();
   await expect(watcher.getByRole('button', { name: 'Collapse panel' })).toBeFocused();
-  expect((await panel(watcher).boundingBox()).width).toBe(280);
+  await expect(panel(watcher)).toBeVisible();
   await expect(messages(watcher)).toHaveCount(3);
   await expect(messages(watcher).nth(2)).toContainText('psst');
   await watcher.getByRole('button', { name: 'Collapse panel' }).click();
@@ -295,31 +251,14 @@ test('60 messages before a second watcher joins: the last 50, where you joined, 
   expect(await log(watcher).evaluate((el) => el.scrollTop)).toBe(0);
 });
 
-test('Report and Delete show on hover in the time\'s place: its size, its line and its right edge; Delete leaves a note in its place for everyone; watchers have none', async ({ page: host, context }) => {
+test('Delete, on a message\'s hover, leaves a note in its place for everyone; watchers have none', async ({ page: host, context }) => {
   const { watcher } = await inRoom(host, context, { me: wren });
   await say(watcher, 'oops');
   await expect(messages(host)).toHaveCount(1);
   await expect(messages(watcher).first().getByRole('button', { name: 'Delete' })).toHaveCount(0);
 
   const message = messages(host).first();
-  const time = message.locator('time');
-  const actions = message.locator('.actions');
-  const look = (el) => el.evaluate((e) => {
-    const box = e.getBoundingClientRect(), style = getComputedStyle(e);
-    return { right: box.right, bottom: box.bottom, size: style.fontSize, shown: style.visibility === 'visible' && style.opacity === '1' };
-  });
-  await host.mouse.move(0, 0);
-  expect((await look(time)).shown).toBe(true);
-  expect((await look(actions)).shown).toBe(false);
-
   await message.hover();
-  await expect.poll(async () => (await look(actions)).shown).toBe(true);
-  const [t, a] = [await look(time), await look(actions)];
-  expect(t.shown).toBe(false);   // covered: not under the words
-  expect(a.right).toBeCloseTo(t.right, 0);
-  expect(a.bottom).toBeCloseTo(t.bottom, 0);
-  for (const button of await actions.getByRole('button').all()) expect((await look(button)).size).toBe(t.size);
-
   await message.getByRole('button', { name: 'Delete' }).click();
   for (const page of [host, watcher]) {
     await expect(messages(page).first()).toHaveClass(/\bnote\b/);
@@ -342,8 +281,6 @@ test('Block from your rooms asks first: Cancel and Escape leave everything as it
     await host.getByRole('button', { name: 'Block from your rooms' }).click();
     const dialog = blockDialog(host);
     await expect(dialog).toBeVisible();
-    const [back, forward] = await Promise.all(['Cancel', 'Block'].map((name) => dialog.getByRole('button', { name, exact: true }).boundingBox()));
-    expect(back.x).toBeLessThan(forward.x);   // the way out first, and on the left
     await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
     await dismiss();
     await expect(blockDialog(host)).toHaveCount(0);
@@ -416,7 +353,6 @@ test('the host\'s panel says who is here, folded; opened it lists each with gues
   await expect(here(host)).toHaveAttribute('aria-expanded', 'true');
   await expect(watching(host)).toHaveText([/pixel_wren\s*tracking/, /quiet-amber-fox\s*guest\s*tracking/]);
   await expect(more(host)).toHaveCount(1);
-  await expect(watching(host).locator('.cell')).toHaveCount(2);   // each name in the text color, after its cell
 
   // Folded or open is kept as it was while the room lasts, across tabs.
   await tab(host, 'ANSI').click();

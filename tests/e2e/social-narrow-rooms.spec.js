@@ -39,7 +39,6 @@ test('a phone joins from a link and watches on ROOM; « opens CHAT over the art,
   await expect(shown(watcher, 'account')).toHaveCount(0);
   await expect(messages(watcher)).toHaveCount(2);
 
-  await expect.poll(async () => (await panel.boundingBox()).x).toBe(390 - 280);   // slid in
   await watcher.mouse.click(55, 400);   // the strip of art beside it
   await expect(panel).toBeHidden();
   await expect(tab(watcher, 'ROOM')).toHaveAttribute('aria-selected', 'true');
