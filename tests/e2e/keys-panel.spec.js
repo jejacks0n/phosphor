@@ -1,4 +1,4 @@
-import { test, expect, openApp, store, pickLayer, autosaved } from './support.js';
+import { test, expect, openApp, store, pickLayer, autosaved, fingers } from './support.js';
 
 const animateSwitch = (page) => page.getByRole('switch', { name: 'Animate' });
 const bar = (page) => page.getByRole('toolbar', { name: 'Animation' });
@@ -621,8 +621,7 @@ test.describe('on a phone', () => {
       await diamond(page, 'transform', 6).tap();
       await expect(diamond(page, 'transform', 6)).toHaveAttribute('aria-pressed', 'true');
       await expect(shown(page)).toHaveText('7 / 7');
-      const cdp = await page.context().newCDPSession(page);
-      const touch = (type, ...points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(({ x, y }, id) => ({ x, y, id })) });
+      const touch = await fingers(page);
       const [a, b] = await Promise.all([0, 1].map((at) => panel(page).locator(`button.frame[data-at="${at}"]`).boundingBox()));
       const box = await diamond(page, 'transform', 3).boundingBox(), x = box.x + box.width / 2, y = box.y + box.height / 2;
       await touch('touchStart', { x, y });
@@ -722,8 +721,7 @@ test.describe('on a touch screen', () => {
 
   test('a second finger pressed during a drag is ignored; one undo puts the keys back', async ({ page }) => {
     await ball(page, { 3: 12 });
-    const cdp = await page.context().newCDPSession(page);
-    const touch = (type, ...points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(({ x, y }, id) => ({ x, y, id })) });
+    const touch = await fingers(page);
     const [a, b] = await Promise.all([0, 1].map((at) => panel(page).locator(`button.frame[data-at="${at}"]`).boundingBox()));
     const step = b.x - a.x, center = async (locator) => {
       const box = await locator.boundingBox();

@@ -206,6 +206,14 @@ export async function pixelPoint(page, x, y) {
   return { x: box.x + (x + 0.5) * (box.width / cols), y: box.y + (y + 0.5) * (box.height / rows) };
 }
 
+// Touch points through the DevTools protocol (the touchscreen API only taps): touch(type, ...points), a point's id its
+// place in the list. Each call is sent at once, without waiting for the one before, so a pinch's second finger lands as
+// quickly as a real one.
+export async function fingers(page) {
+  const cdp = await page.context().newCDPSession(page);
+  return (type, ...points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(({ x, y }, id) => ({ x, y, id })) });
+}
+
 export async function drag(page, from, to) {
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
