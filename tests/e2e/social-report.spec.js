@@ -3,13 +3,10 @@
 // The report goes to the server on the reporter's own socket, with the messages as they came, signed by
 // their senders; nothing answers it.
 import { test, expect, store } from './support.js';
-import { fakeRoom, goLive, watcherPage, joinFromCard, member, shown, ROOM_ID, openLobby } from './social-support.js';
+import { fakeRoom, watcherPage, joinFromCard, member, shown, ROOM_ID, openLobby, chat, messages, here, people, say, inRoom } from './social-support.js';
 
 const wren = member({ id: 'u_2', username: 'pixel_wren', name: 'pixel_wren' });
 
-const panel = (page) => page.getByRole('complementary', { name: 'Chat' });
-const messages = (page) => panel(page).getByRole('log').locator('.message');
-const box = (page) => panel(page).getByRole('textbox', { name: 'Message' });
 const dialog = (page, name) => page.getByRole('dialog', { name: `Report ${name}?` });
 const roomDialog = (page) => page.getByRole('dialog', { name: 'Report this room?' });
 const reported = (page) => page.locator('p.reported:not(:empty)');   // "Reported. Thank you."
@@ -28,28 +25,13 @@ async function holdTime(page) {
   await page.clock.pauseAt(now + 5 * 60_000);
 }
 
-async function say(page, text) {
-  await box(page).fill(text);
-  await box(page).press('Enter');
-}
-
-// The host live, and a watcher who has joined as `me` (a guest if none); the watcher is the room's p_1.
-async function inRoom(host, context, { me = wren } = {}) {
-  const room = fakeRoom();
-  await goLive(host, room);
-  const watcher = await watcherPage(context, room, { me });
-  await watcher.goto('/');
-  await joinFromCard(watcher);
-  return { room, watcher };
-}
-
 const sentReports = (room, who) => room.from(who).filter((m) => m.type === 'report');
 
 // One room, the host and pixel_wren: pixel_wren reports the host's message, then the host reports tin_owl, who joins
 // for it (pixel_wren's message from the step before is the one that keeps its Report), and pixel_wren reports the room
 // last, as Report room goes with it.
 test('reports in a room: the host\'s message, someone already reported, and the room', async ({ page: host, context }) => {
-  const { room, watcher } = await inRoom(host, context);
+  const { room, watcher } = await inRoom(host, context, { me: wren });   // the watcher is the room's p_1
   await test.step('a member reports the host\'s message: Cancel and Escape send nothing, with focus back on its Report; the reason is asked for, the report carries the message as it came, and "Reported" shows', async () => {
     await say(host, 'first');
     await say(watcher, 'between');
@@ -99,11 +81,11 @@ test('reports in a room: the host\'s message, someone already reported, and the 
     await joinFromCard(owl);
     await say(owl, 'two');   // pixel_wren's message is the step before's
     for (const page of [host, watcher]) await expect(messages(page).last()).toContainText('two');
-    const reportFrom = (page, name) => panel(page).getByRole('button', { name: `Report message from ${name}` });
+    const reportFrom = (page, name) => chat(page).getByRole('button', { name: `Report message from ${name}` });
 
     // The host reports tin_owl from N here ⋯: gone from that ⋯ and tin_owl's message, still there for pixel_wren.
-    await panel(host).getByRole('button', { name: /^\d+ here$/ }).click();
-    const more = (name) => panel(host).getByRole('list', { name: 'Who is here' }).getByRole('button', { name: `More for ${name}` });
+    await here(host).click();
+    const more = (name) => people(host).getByRole('button', { name: `More for ${name}` });
     await more('tin_owl').click();
     await host.getByRole('button', { name: 'Report', exact: true }).click();
     await dialog(host, 'tin_owl').getByRole('radio', { name: 'Spam or flooding' }).check();
@@ -128,7 +110,7 @@ test('reports in a room: the host\'s message, someone already reported, and the 
   });
   await test.step('a member reports the room from the chat: the fake hears report-room with a reason and a picture, and "Reported" shows', async () => {
     await expect(reported(watcher)).toHaveCount(0);   // the step before's has gone
-    const reportRoom = panel(watcher).getByRole('button', { name: 'Report room' });
+    const reportRoom = chat(watcher).getByRole('button', { name: 'Report room' });
     await reportRoom.click();
     const asked = roomDialog(watcher);
     await asked.getByRole('button', { name: 'Cancel' }).click();   // nothing sent; focus back on Report room
@@ -145,7 +127,7 @@ test('reports in a room: the host\'s message, someone already reported, and the 
     const [report] = room.from('p_1').filter((m) => m.type === 'report-room');
     expect(report).toMatchObject({ type: 'report-room', reason: 'sexual', picture: expect.stringMatching(/^[A-Za-z0-9+/]+=*$/) });
     await expect(reportRoom).toHaveCount(0);
-    await expect(panel(watcher).getByRole('button', { name: 'Exit' })).toBeVisible();
+    await expect(chat(watcher).getByRole('button', { name: 'Exit' })).toBeVisible();
   });
 });
 

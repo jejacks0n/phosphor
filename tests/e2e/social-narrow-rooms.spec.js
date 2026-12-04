@@ -1,16 +1,9 @@
 // Rooms on a narrow screen: a link joins and the art shows on ROOM, the side panel shut over it; « opens CHAT over the
 // art with what was said counted, a message goes from there, and a tap on the art beside the panel shuts it.
 import { test, expect, tab } from './support.js';
-import { fakeRoom, goLive, watcherPage, followLink, member, live, selected, chat, shown } from './social-support.js';
+import { fakeRoom, goLive, watcherPage, followLink, member, live, selected, chat, shown, messages, say } from './social-support.js';
 
 const wren = member({ id: 'u_2', username: 'pixel_wren', name: 'pixel_wren' });
-const messages = (page) => chat(page).getByRole('log').locator('.message');
-
-async function say(page, text) {
-  const box = chat(page).getByRole('textbox', { name: 'Message' });
-  await box.fill(text);
-  await box.press('Enter');
-}
 
 // One room: a phone joins it and chats with the host in the whole window, then the host's window narrows, last, as it
 // stays narrow.

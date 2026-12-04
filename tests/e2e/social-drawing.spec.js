@@ -2,7 +2,7 @@
 // passes through the server, so all of this is between the two pages; the room's socket only carries signals.
 import { readFile } from 'node:fs/promises';
 import { test, expect, tab, store, chars, editAt, cellPoint, settled, saveAs, openApp, imageInput, otherBrowser, pickLayer, autosaved } from './support.js';
-import { fakeRoom, member, ROOM_ID, goLive, shown, chat, addressIs, selected, ARTIST, rowOf, invitation, mayDraw, fromMenu, invitedPage, artistPage, watcherPage, joinFromCard, followLink } from './social-support.js';
+import { fakeRoom, member, ROOM_ID, goLive, shown, chat, addressIs, selected, ARTIST, rowOf, invitation, mayDraw, fromMenu, invitedPage, artistPage, watcherPage, joinFromCard, followLink, here, say } from './social-support.js';
 
 test.use({ displayFont: 'jetbrains' }); // the view's scrolling and sizes here were measured in its cells
 
@@ -944,11 +944,6 @@ test('Make host and the new host: asked first, the old host draws on as an artis
   const person = await watcherPage(context, room, { me: REAPER });
   await person.goto('/');
   await joinFromCard(person);
-  const say = async (page, text) => {
-    const box = chat(page).getByRole('textbox', { name: 'Message' });
-    await box.fill(text);
-    await box.press('Enter');
-  };
   // Said and muted before the change, for the new host's step.
   await say(host, 'before the change');
   await expect(chat(artist).getByRole('log')).toContainText('before the change');
@@ -999,7 +994,7 @@ test('Make host and the new host: asked first, the old host draws on as an artis
     await agreed(host, artist);
 
     // The new host hosts: the old one is listed as an artist, and someone else can be asked.
-    await chat(artist).getByRole('button', { name: /^\d+ here$/ }).click();
+    await here(artist).click();
     await expect(rowOf(artist, 'ansi-fan').getByText('artist', { exact: true })).toBeVisible({ timeout: 10_000 });
     await fromMenu(artist, 'Make artist', REAPER.name);
     await expect(invitation(person)).toBeVisible({ timeout: 10_000 });
