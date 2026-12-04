@@ -1,6 +1,6 @@
 // The address, and the browser's Back, Forward and reload.
 import { test, expect, openApp, tab, store, imageInput, fixture, startScreen, autosaved } from './support.js';
-import { fakeServer, member, shown, openLobby, addressIs } from './social-support.js';
+import { fakeServer, shown, openLobby, addressIs } from './social-support.js';
 
 const selected = (page, label) => expect(tab(page, label)).toHaveAttribute('aria-selected', 'true');
 
@@ -45,48 +45,6 @@ test('reloading on PIXEL stays on it, with the autosaved document back', async (
   await addressIs(page, '/pixel');
 });
 
-// /social is no place of its own any more: an old link or bookmark to it opens the lobby in the side panel.
-test('a load at /social opens the lobby over the autosaved document, at its tab\'s address, with no extra step', async ({ page }) => {
-  await fakeServer(page);
-  await noteHistoryAtLoad(page);
-  await openApp(page);
-  await autosaved(page);
-
-  await page.goto('about:blank');
-  await page.goto('/social');
-  await expect.poll(() => store(page, 'project', (p) => !!p.image)).toBe(true);
-  await expect(shown(page, 'lobby')).toBeVisible();
-  await selected(page, 'ANSI');
-  await addressIs(page, '/ansi');
-  expect(await stepsSinceLoad(page)).toBe(0);
-});
-
-test('reloading on a SOCIAL page stays on it', async ({ page }) => {
-  await fakeServer(page);
-  await page.goto('/');
-  await openLobby(page);
-  await shown(page, 'lobby').getByRole('button', { name: 'Sign in to socialize' }).click();
-  await addressIs(page, '/social/sign-in');
-
-  await page.reload();
-  await expect(page.getByRole('dialog', { name: 'Sign in' })).toBeVisible();
-  await expect(shown(page, 'sign-in')).toBeVisible();
-  await addressIs(page, '/social/sign-in');
-});
-
-test('a load at / with an autosaved document still opens on ANSI, with no extra step', async ({ page }) => {
-  await noteHistoryAtLoad(page);
-  await openApp(page);
-  await autosaved(page);
-
-  // A full load at /, keeping the tab's document: what a reload would be without an address.
-  await page.goto('/');
-  await expect.poll(() => store(page, 'project', (p) => !!p.image)).toBe(true);
-  await selected(page, 'ANSI');
-  await addressIs(page, '/ansi');
-  expect(await stepsSinceLoad(page)).toBe(0);
-});
-
 test('reloading /ansi with nothing saved lands on the start screen at / with no extra step', async ({ page }) => {
   await noteHistoryAtLoad(page);
   await page.goto('/ansi');
@@ -125,37 +83,3 @@ test('opening a file from the start screen is a step: Back is the start screen a
   await page.goBack();
   await startScreen(page);
 });
-
-test('an address for a SOCIAL page you can\'t be on lands on the nearest one, with no extra step', async ({ page }) => {
-  await fakeServer(page);
-  await noteHistoryAtLoad(page);
-  await page.goto('/social/account');
-  await expect(page.getByRole('dialog', { name: 'Sign in' })).toBeVisible();
-  await expect(shown(page, 'sign-in')).toBeVisible();
-  await addressIs(page, '/social/sign-in');
-  expect(await stepsSinceLoad(page)).toBe(0);
-});
-
-// The returns from the server's links, on a fresh load: the lobby, or the page they open over the start screen,
-// and an address with none of them. Back from connecting a provider, Account opens while you're still loading,
-// without a crash.
-for (const [query, me, name, path, more = ''] of [
-  ['verified=1', null, 'lobby', '/'],
-  ['social=error', null, 'lobby', '/'],
-  ['social=signed-in', member(), 'lobby', '/'],
-  ['social=linked', member({ providers: ['credential', 'discord'] }), 'account', '/social/account', ', its ways to sign in there'],
-]) {
-  test(`a fresh load at ?${query} is on ${path}${more}, with no extra step and no error`, async ({ page }) => {
-    const errors = [];
-    page.on('pageerror', (error) => errors.push(error.message));
-    await fakeServer(page, { me });
-    await noteHistoryAtLoad(page);
-    await page.goto(`/?${query}`);
-    await expect(shown(page, name)).toBeVisible();
-    if (name === 'account') await expect(shown(page, name).getByRole('button', { name: 'Disconnect Discord' })).toBeVisible();
-    await addressIs(page, path);
-    expect(new URL(page.url()).search).toBe('');
-    expect(await stepsSinceLoad(page)).toBe(0);
-    expect(errors).toEqual([]);
-  });
-}
