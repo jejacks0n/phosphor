@@ -65,7 +65,7 @@ export const useWorkspaceStore = defineStore('workspace', {
     codesShown: false,       // the codes drawn on ANSI, hidden at every drawing's start (newDocument), never kept
     codesDialog: false,      // the codes dialog is open (Review, on a file's note), shut at every drawing's start (newDocument), never kept
     placingCode: false,      // Add a code's next press on the art places a code (CodeChips)
-    codeDraft: null,         // { col, row }: the place a code is being typed at, until it's kept or dropped
+    codeDraft: null,         // { col, row, part? }: the place a code is being typed at (part: a laid chip's code), until it's kept or dropped
     guidesFile: null,        // the file id the guides belong to; null: they last until the page closes
     isShiftPressed: false,
     isAltPressed: false,     // Option on a Mac: Vector select scales from the middle

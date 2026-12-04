@@ -370,6 +370,21 @@ test('with no file, @-codes stay on while a code holds one and stay off over tex
   expect([box(KIND('at')).disabled, reasonOf(KIND('at'))]).toEqual([false, null]); // no code holds one: it can go off
 });
 
+// A held file with no @-codes isn't read again for them, so the row is as it is with none held.
+test('with a file held that has no @-codes, @-codes stay on while a code holds one and stay off over text shaped like one', async () => {
+  const stores = await opened('A menu', 'menu.msg', undefined, { synchronet: true });
+  expect(stores.project.setCode(2, 0, '@ALIAS@')).toBe(true);
+  await show(stores);
+  expect([atRow()[3], box(KIND('at')).disabled, reasonOf(KIND('at'))]).toEqual([true, true, OPEN_AGAIN_AT]);
+
+  unmount();
+  const text = await opened('A menu', 'menu.asc');
+  [...'@AB@'].forEach((char, i) => text.project.typeAt(2 + i, 0, char, { fg: GRAY, bg: '#000000' }));
+  text.project.commitEdit();
+  await show(text);
+  expect([atRow()[3], box(KIND('at')).disabled, reasonOf(KIND('at'))]).toEqual([false, true, OPEN_AGAIN_AT]);
+});
+
 test('a kept code of a Ctrl-A code and an @-code counts one under each', async () => {
   const stores = await opened('\x01P@FileNoun@ menu', 'menu.msg', undefined, { synchronet: true });
   expect(stores.project.codes).toEqual({ '0,0': { text: '^AP@FileNoun@' } });

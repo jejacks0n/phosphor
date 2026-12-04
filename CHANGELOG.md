@@ -20,12 +20,14 @@ under Unreleased.
   them, so the art shows as a caller sees it, or shows them. Shown, each code is a chip holding its own text: a click
   edits its text in place, and a drag moves it to another cell. A code with no cell of its own stands on a pole at the
   left edge of the cell it comes before, and pointing at its chip lights that cell. A code typed with no plugin on to
-  keep it asks to install the one that does. Add a code (Alt+K) places a new one of any kind, at the cursor or on the
-  next cell clicked, and the code placed turns its own kind on: a Ctrl-A code's character alone, or a code like @ALIAS@
-  or %UN, typed into the art from there. A pipe color is refused, since a color is painted. A code follows its cell when
-  typing shifts the row, when a line or column is inserted or deleted, and through Crop, on the layer that holds the
-  cell; it doesn't follow a selection moved or pasted, and is dragged to where it belongs. The Command List has showing
-  and hiding, Add a code, and a command that turns codes off for the drawing.
+  keep it asks to install, update or turn on the one that does. Add a code (Alt+K) places a new one of any kind, at
+  the cursor or on the
+  next cell clicked, and the code placed turns its own kind on: a Ctrl-A code's character alone, a code like %UN typed
+  into the art from there, or with @-codes on a code like @ALIAS@ laid out there (typed in as text while they're off). A
+  pipe color is refused, since a color is painted. A code follows its cell when typing shifts the row, when a line or
+  column is inserted or deleted, and through Crop, on the layer that holds the cell; it doesn't follow a selection moved
+  or pasted, and is dragged to where it belongs. The Command List has showing and hiding, Add a code, and a command that
+  turns codes off for the drawing.
 - A file whose text looks like a board's codes (pipe colors like `|07`, @-codes, percent codes, Mystic's or ENiGMA½'s)
   opens as it is, its codes left as text, and a note says so with a Review button. A Synchronet file's note carries
   Review too when its text holds codes of another kind. A file too big to open only for the room its pipe colors take as
@@ -81,6 +83,8 @@ under Unreleased.
   centers again. Moving a code closes up its old line and opens its new one. It's refused, with nothing changed, when
   a code, or art on a layer that moves (a hidden one too), would be pushed past the drawing's right edge, in a drawing
   with frames, or on a line an art layer has art on.
+- A code's box has a Placeholder: the value to show in its place, saved with the project and in exported images,
+  never in a file a board reads.
 
 ### Changed
 
@@ -89,12 +93,12 @@ under Unreleased.
 - @-codes are no longer found in a drawing's text as chips; Codes in reads them as a board prints them (more in the
   next entries).
 - An `.asc`, `.ans` or `.txt` keeps its @-codes as text, and checking @-codes in Codes in reads the file again with them
-  laid out, as a `.msg` opens; unchecking reads them as text again. With no file to read again, @-codes can be turned
-  on while the art has none typed as text and off while no code holds one, and Turn off codes leaves them on while a
-  code holds one, and says so. Open as an image and Add to this drawing bring a `.msg`'s @-codes as text. An `.ans`,
-  `.utf8ans` or `.txt` exported with @-codes on writes them where a board lays them out, as the Synchronet plugin's
-  Synchronet Ctrl-A export does, and the Export dialog counts only the codes it leaves out. Codes in's Synchronet Ctrl-A
-  row counts Ctrl-A codes alone.
+  laid out, as a `.msg` opens; unchecking reads them as text again. With no file to read them again (none held, or one
+  with none), @-codes can be turned on while the art has none typed as text and off while no code holds one, and Turn
+  off codes leaves them on while a code holds one, and says so. Open as an image and Add to this drawing bring a
+  `.msg`'s @-codes as text. An `.ans`, `.utf8ans` or `.txt` exported with @-codes on writes them where a board lays them
+  out, as the Synchronet plugin's Synchronet Ctrl-A export does, and the Export dialog counts only the codes it leaves
+  out. Codes in's Synchronet Ctrl-A row counts Ctrl-A codes alone.
 - The Export dialog fits a small window: its list of formats scrolls on its own, and so does what the picked format
   says when that's long, while the title, the file's name and the buttons stay in view. On a phone the list keeps to
   the top part of the screen and scrolls there.

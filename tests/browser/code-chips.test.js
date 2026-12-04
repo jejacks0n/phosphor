@@ -2,7 +2,7 @@
 // other code's above the cell it comes before; and the ANSI view (its DOM renderer) showing spaces where a code is
 // while they're hidden, and the chip once shown, with the document's cells never touched. A kept chip opens as a text box,
 // drags to another cell, and a new one is placed.
-import { test, expect, afterEach, vi } from 'vitest';
+import { describe, test, expect, afterEach, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { createApp, h, nextTick } from 'vue';
 import { i18n } from '@/i18n';
@@ -17,6 +17,7 @@ import { SYNCHRONET, onSynchronet } from '../support/pluginSolvers.js';
 import { ownDatabase } from '../support/socialDatabase.js';
 import { ownHangMark } from '../support/ownHangMark.js';
 import { closeToast, toast, toastMessage } from '@/composables/useToast';
+import { useWorkspaceStore } from '@/store/WorkspaceStore';
 import { readArtFile } from '@/lib/ArtFile';
 import { caughtUp } from '@/lib/colorCodes.js';
 import { commandContext, runCommand } from '@/lib/commands';
@@ -627,11 +628,33 @@ test('a new box kept empty adds nothing, closes, and makes no undo step', async 
   expect([input(), stores.workspace.codeDraft, stores.project.codes, stores.project.history.version]).toEqual([null, null, codes, version]);
 });
 
-test.todo('a code like @ALIAS@ in a new box is kept as a record of its own, as one undo step (Task 9)');
+// With @-codes on, an @-code typed in a new box is a record laid out from its place; with them off it's text in the art.
+test('a code like @ALIAS@ in a new box is kept as a record of its own with @-codes on, one undo step; off, it\'s typed in the art and turns no kind on', async () => {
+  const stores = await bareChips();
+  const { project } = stores;
+  project.setCodeKinds('at');
+  const last = project.history.last;
+  await newBox(stores, 2, 1);
+  await typeIn('@ALIAS@');
+  await key('Enter');
+  await settle(project);
+  expect([input(), project.codes, project.codeKinds]).toEqual([null, { '2,1': { text: '@ALIAS@' } }, 'at']);
+  expect([host.querySelector('.code-chip.laid')?.textContent, placed(host.querySelector('.code-chip.laid'))]).toEqual(['@ALIAS@', ['16px', '16px']]);
+  project.undo();
+  await settle(project);
+  expect([project.codes, project.history.last]).toEqual([{}, last]);
+  project.setCodeKinds('');
+  await newBox(stores, 2, 1);
+  await typeIn('@ALIAS@');
+  await key('Enter');
+  await settle(project);
+  expect([input(), project.codes, project.codeKinds, charsAt(project, 2, 1, 7)]).toEqual([null, {}, '', '@ALIAS@']);
+});
 
-test('a code like @ALIAS@ with no room on the row from its place types nothing, and says so', async () => {
+test('with @-codes off, a code like @ALIAS@ with no room on the row from its place types nothing, and says so', async () => {
   const stores = await chipsWithCodes();
   const { project } = stores;
+  project.setCodeKinds('ctrlA');
   await settle(project);
   const [before, version] = [charsAt(project, 6, 1, 6), project.history.version];
   await newBox(stores, 6, 1);
@@ -641,8 +664,9 @@ test('a code like @ALIAS@ with no room on the row from its place types nothing, 
   expect([input()?.value, charsAt(project, 6, 1, 6), project.history.version, project.codes['6,1']]).toEqual(['@TESTING@', before, version, undefined]);
 });
 
-test('in a kept chip\'s box a code like @ALIAS@ is refused with a line saying where it goes', async () => {
+test('with @-codes off, in a kept chip\'s box a code like @ALIAS@ is refused with a line saying where it goes', async () => {
   const { project } = await chipsWithCodes();
+  project.setCodeKinds('ctrlA');
   await click('4,1');
   await typeIn('@TESTING@');
   await key('Enter');
@@ -653,6 +677,7 @@ test('in a kept chip\'s box a code like @ALIAS@ is refused with a line saying wh
 test('leaving the box keeps what\'s typed as Enter does', async () => {
   const stores = await chipsWithCodes();
   const { project } = stores;
+  project.setCodeKinds('ctrlA'); // @-codes off: an @-code goes in the art, and a kept chip's box refuses one
   await newBox(stores);
   await typeIn('P');
   input().dispatchEvent(new FocusEvent('blur'));
@@ -1420,4 +1445,247 @@ test('a color chip\'s pole is a thin line, a kept chip\'s is as it was, and a ce
   withCodes(stores);
   await mountChips(stores, { colors: [{ col: 4, row: 1, text: '|02' }, { col: 6, row: 1, text: '|04' }] });
   expect([poles('6,1').length, poles('4,1').length, poles('2,0').length]).toEqual([1, 1, 1]);
+});
+
+// A Synchronet menu's @-codes laid out as a board prints them (codeLayout.js): a code that takes cells is a chip lying on
+// them, its text squeezed into them and shown whole while pointed at, and a record's codes that take none are one chip
+// on its pole. Each chip's box edits its own codes in the record, and a value code's box has its Placeholder.
+describe('laid-out codes', () => {
+  async function menuChips(text) {
+    const stores = await drawing();
+    await stores.project.openArtFile(new File([text], 'menu.msg'));
+    await settle(stores.project);
+    stores.workspace.codesShown = true;
+    await mountChips(stores, { typed: [], coordsAt });
+    return stores;
+  }
+  const laid = () => [...host.querySelectorAll('.code-chip.laid')];
+  const laidChip = (text) => laid().find((el) => el.textContent === text);
+  const valueField = () => host.querySelector('.code-chip .value-field');
+  const info = () => host.querySelector('.code-chip .help-icon'); // the app's (i), HelpInfo.vue
+  const tip = () => document.querySelector('.help-tooltip');
+  async function tap(button) { // as help-info.test.js taps it
+    for (const type of ['pointerenter', 'pointerdown']) button.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType: 'touch' }));
+    button.click();
+    await nextTick();
+  }
+  const INFO = 'Saved with the Phosphor project and shown in exported images. ANSI and text exports keep the code for the board to fill in.';
+  async function pressOn(el) {
+    down(el, at(0, 0));
+    onWindow('pointerup', at(0, 0));
+    await ticks();
+  }
+  async function typeValue(text) {
+    valueField().value = text;
+    valueField().dispatchEvent(new Event('input'));
+    await nextTick();
+  }
+  const keyIn = async (el, name) => { el.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true })); await ticks(); };
+
+  test('a menu row\'s codes are each a chip at their cells, not over one another, and shown whole while pointed at', async () => {
+    await menuChips('@PROTNAME-L15@ and @FileNoun@ menu');
+    expect(laid().map((el) => [el.textContent, placed(el)])).toEqual([['@PROTNAME-L15@', ['0px', '0px']], ['@FileNoun@', ['160px', '0px']]]);
+    const [first, second] = laid().map((el) => box(el).map(parseFloat));
+    expect(first[0] + first[2]).toBeLessThanOrEqual(second[0]);
+    expect([host.querySelectorAll('.code-chip.kept, .code-pole').length, getComputedStyle(laidChip('@FileNoun@')).pointerEvents]).toEqual([0, 'auto']); // no pole
+    laidChip('@FileNoun@').dispatchEvent(new PointerEvent('pointerenter'));
+    await nextTick();
+    expect([host.querySelector('.code-whole')?.textContent, placed(host.querySelector('.code-whole'))]).toEqual(['@FileNoun@', ['160px', '0px']]);
+    laidChip('@FileNoun@').dispatchEvent(new PointerEvent('pointerleave'));
+    await nextTick();
+    expect(host.querySelector('.code-whole')).toBeNull();
+  });
+
+  test('a record of a Ctrl-A code and an @-code is a chip on a pole for the one and a chip over its cells for the other', async () => {
+    await menuChips('\x01P@FileNoun@ menu');
+    expect([kept('0,0')?.textContent, poles('0,0').length, laid().map((el) => [el.textContent, placed(el)])]).toEqual(['^AP', 1, [['@FileNoun@', ['0px', '0px']]]]);
+  });
+
+  test('a @CENTER@ is on its pole, not over the cells it passes', async () => {
+    await menuChips('@CENTER@Main @FileNoun@ menu');
+    expect([kept('33,0')?.textContent, laid().map((el) => el.textContent)]).toEqual(['@CENTER@', ['@FileNoun@']]);
+  });
+
+  test('pressing a value code\'s chip opens a box with its Code and its Placeholder, its starting value the hint, and an (i) saying where it\'s kept', async () => {
+    await menuChips('\x01P@FileNoun@ menu');
+    await pressOn(laidChip('@FileNoun@'));
+    expect([input()?.value, document.activeElement === input(), input().getAttribute('aria-label')]).toEqual(['@FileNoun@', true, 'The code\'s text']);
+    expect([valueField().value, valueField().placeholder, valueField().labels[0].textContent.trim()]).toEqual(['', 'File', 'Placeholder']);
+    expect(info().getAttribute('aria-label')).toBe('Help: Placeholder');
+    await tap(info());
+    expect([tip()?.textContent.trim(), info().getAttribute('aria-describedby') === tip()?.id, !!input()]).toEqual([INFO, true, true]);
+    await keyIn(info(), 'Escape'); // shuts the tip alone
+    expect([tip(), !!input()]).toEqual([null, true]);
+  });
+
+  test('a Placeholder typed and Enter sets the code\'s value and moves its cells, one undo step; Escape leaves both', async () => {
+    const { project } = await menuChips('\x01P@FileNoun@ menu');
+    const before = [project.codes, project.codeValues];
+    await pressOn(laidChip('@FileNoun@'));
+    await typeIn('@DirNoun@');
+    await typeValue('Disks');
+    await keyIn(valueField(), 'Escape');
+    expect([input(), project.codes, project.codeValues]).toEqual([null, ...before]);
+
+    await pressOn(laidChip('@FileNoun@'));
+    input().dispatchEvent(new FocusEvent('blur', { relatedTarget: valueField() })); // to the Placeholder: still open
+    await ticks();
+    expect(input()).not.toBeNull();
+    await typeValue('Files');
+    await keyIn(valueField(), 'Enter');
+    expect([input(), project.codeValues]).toEqual([null, { FileNoun: 'Files' }]);
+    project.undo();
+    expect([project.codes, project.codeValues]).toEqual(before);
+  });
+
+  test('an open box that nothing was typed in follows its placeholder, so an undo isn\'t written back as it closes', async () => {
+    const { project } = await menuChips('\x01P@FileNoun@ menu');
+    project.setCodeAndValues(0, 0, '^AP@FileNoun@', { FileNoun: 'Files' });
+    await ticks();
+    await pressOn(laidChip('@FileNoun@'));
+    expect(valueField().value).toBe('Files');
+    project.undo();
+    await ticks();
+    expect(valueField().value).toBe('');
+    input().dispatchEvent(new FocusEvent('blur'));
+    await ticks();
+    expect([input(), project.codeValues]).toEqual([null, {}]);
+    project.setCode(0, 0, '@FileNoun@^AP');
+    await ticks();
+    await pressOn(laidChip('@FileNoun@'));
+    expect(useWorkspaceStore().codeDraft).toEqual({ col: 0, row: 0, part: 0 });
+    await typeIn('@DirNoun@');
+    project.undo(); // its code's place in the record taken by one that takes no cells: what's typed goes nowhere
+    await ticks();
+    expect([input(), useWorkspaceStore().codeDraft, project.codes]).toEqual([null, null, { '0,0': { text: '^AP@FileNoun@' } }]);
+  });
+
+  test('with a box open, a press on a chip whose code the row\'s move takes elsewhere only keeps what was typed', async () => {
+    const { project, workspace } = await menuChips('P @FileNoun@ scan\x01,|');
+    await pressOn(laidChip('@FileNoun@'));
+    await typeValue('Files');
+    down(kept('11,0'), START);
+    onWindow('pointerup', START);
+    await ticks();
+    expect([input(), workspace.codeDraft, Object.keys(project.codes), project.codeValues]).toEqual([null, null, ['2,0', '12,0'], { FileNoun: 'Files' }]);
+  });
+
+  test('a code renamed in an untouched box leaves the new name\'s placeholder as it was', async () => {
+    const { project } = await menuChips('\x01P@FileNoun@ menu @DirNoun@');
+    expect(project.setCodeAndValues(18, 0, '@DirNoun@', { DirNoun: 'Dirs' })).toBe(true);
+    await ticks();
+    await pressOn(laidChip('@FileNoun@'));
+    await typeIn('@DirNoun@');
+    await key('Enter');
+    expect([input(), project.codes['0,0'], project.codeValues]).toEqual([null, { text: '^AP@DirNoun@' }, { DirNoun: 'Dirs' }]);
+  });
+
+  test('Enter on the (i) opens its tip and leaves the box open, applying nothing', async () => {
+    const { project } = await menuChips('\x01P@FileNoun@ menu');
+    await pressOn(laidChip('@FileNoun@'));
+    await typeValue('Files');
+    info().focus();
+    await userEvent.keyboard('{Enter}');
+    await ticks();
+    expect([!!input(), tip()?.textContent.trim(), project.codeValues]).toEqual([true, INFO, {}]);
+  });
+
+  test('a press on the Placeholder\'s label, the box\'s padding or the (i) keeps the box open', async () => {
+    const { project } = await menuChips('\x01P@FileNoun@ menu');
+    await pressOn(laidChip('@FileNoun@'));
+    await typeIn('@DirNoun@');
+    await userEvent.click(valueField().labels[0], { position: { x: 3, y: 4 } }); // its words, not the field
+    await ticks();
+    expect([!!input(), document.activeElement === valueField(), project.codes['0,0']]).toEqual([true, true, { text: '^AP@FileNoun@' }]);
+    await userEvent.click(host.querySelector('.code-chip .value'), { position: { x: 2, y: 2 } }); // its padding
+    await userEvent.click(info());
+    await ticks();
+    expect([!!input(), document.activeElement === valueField(), project.codes['0,0']]).toEqual([true, true, { text: '^AP@FileNoun@' }]);
+  });
+
+  test('a placeholder with an @ is refused in the box, saying what one can hold', async () => {
+    const { project } = await menuChips('\x01P@FileNoun@ menu');
+    await pressOn(laidChip('@FileNoun@'));
+    await typeValue('Fi@les');
+    await keyIn(valueField(), 'Enter');
+    expect([host.querySelector('.code-chip .refused')?.textContent, project.codeValues, valueField()?.value])
+      .toEqual(['A placeholder is up to 80 characters, with no @ and no control characters.', {}, 'Fi@les']);
+  });
+
+  test('a placeholder that moves art past the edge is refused in the box, saying its line', async () => {
+    const { project } = await menuChips(`\x01P@FileNoun@${' '.repeat(74)}X`);
+    await pressOn(laidChip('@FileNoun@'));
+    await typeValue('Folders');
+    await keyIn(valueField(), 'Enter');
+    expect([host.querySelector('.code-chip .refused')?.textContent, project.codeValues, valueField()?.value]).toEqual(['No room on line 1 to move the art over.', {}, 'Folders']);
+  });
+
+  test('each chip\'s box edits its own codes in the record: a value code\'s in its place, the pole\'s in their own places', async () => {
+    const stores = await bareChips();
+    const { project } = stores;
+    expect(project.setCode(0, 1, '^AP@FileNoun@^A,@AB@')).toBe(true);
+    await ticks();
+    expect([kept('0,1')?.textContent, laid().map((el) => el.textContent)]).toEqual(['^AP^A,', ['@FileNoun@', '@AB@']]);
+    await pressOn(laidChip('@AB@'));
+    expect(input().value).toBe('@AB@');
+    await typeIn('@CD@');
+    await key('Enter');
+    expect(project.codes['0,1']).toEqual({ text: '^AP@FileNoun@^A,@CD@' });
+    await pressOn(kept('0,1'));
+    expect(input().value).toBe('^AP^A,');
+    await typeIn('^AP^A,^A,'); // one more: after the last of its own
+    await key('Enter');
+    expect(project.codes['0,1']).toEqual({ text: '^AP@FileNoun@^A,^A,@CD@' });
+    await pressOn(kept('0,1'));
+    await typeIn(','); // fewer: in the first of its own places
+    await key('Enter');
+    expect(project.codes['0,1']).toEqual({ text: '^A,@FileNoun@@CD@' });
+  });
+
+  test('with no plugin on, a code typed in the pole\'s box asks for the plugin with the whole record, its @-codes kept', async () => {
+    serveMarket();
+    const stores = await drawing({ synchronet: false });
+    const { project, workspace } = stores;
+    project.setCodeKinds('ctrlA at');
+    project.codes = { '0,1': { text: '^A,@FileNoun@' } };
+    workspace.codesShown = true;
+    await mountChips(stores, () => ({ coordsAt, typed: [] }));
+    await settle(project);
+    await pressOn(kept('0,1'));
+    await typeIn('^AP');
+    await key('Enter');
+    await vi.waitFor(() => expect(workspace.pluginOffer?.code).toEqual({ col: 0, row: 1, text: '^AP@FileNoun@' }), PATIENT);
+    expect(project.codes).toEqual({ '0,1': { text: '^A,@FileNoun@' } });
+  });
+
+  test('a drag into a code\'s cells is refused: the chip goes back and nothing changes', async () => {
+    const { project } = await menuChips('@PROTNAME-L15@ and @FileNoun@ menu');
+    const [codes, version] = [project.codes, project.history.version];
+    down(laidChip('@FileNoun@'), START);
+    onWindow('pointermove', by(-15, 0));
+    await nextTick();
+    expect(laidChip('@FileNoun@').style.transform).toBe('translate(-120px, 0px)');
+    onWindow('pointerup', by(-15, 0));
+    await ticks();
+    expect([project.codes, project.history.version, laidChip('@FileNoun@').style.transform]).toEqual([codes, version, '']);
+    down(laidChip('@FileNoun@'), START); // past its own cells, before the e of menu: it moves there, its old cells closed up
+    onWindow('pointerup', by(6, 0));
+    await ticks();
+    expect(Object.keys(project.codes)).toEqual(['0,0', '22,0']);
+  });
+
+  test('an artist\'s box is read-only and says why', async () => {
+    const { project } = await menuChips('\x01P@FileNoun@ menu');
+    project._sharing = { role: 'artist' };
+    await nextTick();
+    expect(laidChip('@FileNoun@').title).toBe(useDrawingStore().hostOnly);
+    await pressOn(laidChip('@FileNoun@'));
+    expect([input()?.readOnly, valueField()?.readOnly, host.querySelector('.code-chip .refused')?.textContent]).toEqual([true, true, 'Only the room\'s host can change this.']);
+    await key('Enter');
+    expect([input(), project.codes, project.codeValues]).toEqual([null, { '0,0': { text: '^AP@FileNoun@' } }, {}]);
+    down(laidChip('@FileNoun@'), START);
+    onWindow('pointerup', by(6, 0));
+    await ticks();
+    expect(project.codes).toEqual({ '0,0': { text: '^AP@FileNoun@' } });
+  });
 });

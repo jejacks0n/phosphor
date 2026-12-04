@@ -390,8 +390,10 @@ long file (time the reload), and press Back from a fresh start screen.
 - Expects: each chip holds its own code's text, and one with no cell of its own stands on a pole at the left edge of
   the cell it comes before, which lights while he points at the chip and, dragged, is the cell it will land on; the art doesn't move when the codes are shown or hidden; a text that
   isn't a code is refused with a line saying what a code looks like; Add a code's box shows the three forms it takes
-  (`^AP, @CODE@ or %UN`); the character alone is kept as its `^A` code, and the @-code is typed into the art from the
-  cell he clicked, a chip over its own cells; `%UN` is typed in the same way and turns Percent codes on with it (Codes
+  (`^AP, @CODE@ or %UN`); the character alone is kept as its `^A` code, and the @-code is kept as a code at the cell
+  he clicked, laid out from there, a chip over the cells it takes; clicked, its box has the code and a Placeholder whose
+  greyed hint is what shows with none, and an (i) saying it's kept with the project and in exported images, never in a
+  file a board reads; `%UN` is typed into the art from its cell and turns Percent codes on with it (Codes
   in shows the row checked), one undo taking both; `|07` is refused with a line saying a color is painted; the dragged
   chip lands where he let it go; the exported file opens with the same Ctrl-A codes and @-codes, and `%UN` as text
   (a `.msg` opens with Synchronet's kinds alone), its note carrying Review beside Show codes.

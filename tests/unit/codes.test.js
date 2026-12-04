@@ -36,6 +36,7 @@ test('what\'s typed in a code\'s box is read as the code it means: ^A put in fro
     ['P', '^AP'], [',', '^A,'], ['  ^AP ', '^AP'], ['^aP', '^AP'], ['^Ap', '^Ap'], ['\x01P', '^AP'], ['\x01\x04', '^A^D'],
     ['^a^d', '^A^D'], ['"tide.msg', '^A"tide.msg'], ['^A,^A,', '^A,^A,'], ['', ''], ['^A', ''], [' ^a ', ''],
     ['@USER@', '@USER@'], ['^A@USER@', '^A@USER@'], // an @-code stays one; ^A before @ is Ctrl-A's
+    ['@USER@^AP', '@USER@^AP'], // whole codes, an @-code first, stay as they are
   ];
   for (const [typed, text] of cases) assert.equal(typedCode(typed), text, JSON.stringify(typed));
 });

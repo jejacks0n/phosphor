@@ -55,13 +55,14 @@ const listed = [...rows.filter((row) => row.count > 0), ...rows.filter((row) => 
 
 const toggled = (id) => (on.includes(id) ? on.filter((each) => each !== id) : [...on, id]);
 // Why a row is off, or null: an artist's are all off; pipe colors need CGA, and can't be turned on over text shaped like
-// them with no file to read again; @-codes, with no file, can't be turned on over text shaped like them, nor off while
-// a kept code holds one; and a change that would read the file again is refused where opening is.
+// them with no file to read again; @-codes, where checking or unchecking wouldn't read the file again (none held, or one
+// with no @-codes), can't be turned on over text shaped like them, nor off while a kept code holds one; and a change
+// that would read the file again is refused where opening is.
 const reasons = computed(() => Object.fromEntries(ids.map((id) => [id,
   drawing.hostOnly
     ?? (id === 'pipeColors' && project.quantize !== 'cga' ? t('codes.dialog.needsCga') : null)
     ?? (id === 'pipeColors' && !on.includes(id) && !held && scan.pipeColors.count > 0 ? t('codes.dialog.openAgain') : null)
-    ?? (id === 'at' && !held && (on.includes(id) ? keptAts : scan.at).count > 0 ? t('codes.dialog.openAgainAt') : null)
+    ?? (id === 'at' && (!held || rereads({ on, next: toggled(id), held: file }) === null) && (on.includes(id) ? keptAts : scan.at).count > 0 ? t('codes.dialog.openAgainAt') : null)
     ?? (READER_KINDS.includes(id) && rereads({ on, next: toggled(id), held: file }) !== null ? drawing.offWithOthers : null)])));
 
 const checked = ref([...on]);

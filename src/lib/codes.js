@@ -57,11 +57,11 @@ export function splitCodes(bytes) {
 
 // What's typed in a code's box as the text to try: trimmed, a real byte 1 to 26 as its caret, a ^ before a small letter
 // read as its capital (the character after ^A is left as typed: ^Ap isn't ^AP), and ^A put in front when it isn't
-// there. Nothing, or ^A alone, is ''.
+// there and the text isn't whole codes (@USER@^AP stays). Nothing, or ^A alone, is ''.
 export function typedCode(text) {
   const read = Array.from(text.trim(), (c) => (c >= '\x01' && c <= '\x1a' ? `^${String.fromCharCode(64 + c.charCodeAt(0))}` : c))
     .join('').replace(/\^(.)/g, (pair, c) => (c >= 'a' && c <= 'z' ? `^${c.toUpperCase()}` : pair));
-  const code = read.startsWith('^A') || recordParts(read)?.every(({ kind }) => kind === 'at') ? read : `^A${read}`;
+  const code = read.startsWith('^A') || recordParts(read) ? read : `^A${read}`;
   return code === '^A' ? '' : code;
 }
 
