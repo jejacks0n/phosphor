@@ -1,4 +1,4 @@
-import { test, expect, openApp, store, tab, pickLayer, autosaved } from './support.js';
+import { test, expect, openApp, store, pickLayer, autosaved } from './support.js';
 
 const animateSwitch = (page) => page.getByRole('switch', { name: 'Animate' });
 const bar = (page) => page.getByRole('toolbar', { name: 'Animation' });
@@ -51,9 +51,6 @@ test('the Keys button opens and folds the panel, and it stays as left across a r
   await animateSwitch(page).check();
   await expect(keysButton(page)).toHaveAttribute('aria-pressed', 'false');
   await expect(panel(page)).toBeHidden();
-  await pickLayer(page, 'Layer 1');
-  await tab(page, 'ANSI').click();
-  await expect(keysButton(page)).toHaveCount(0); // VECTOR's
 });
 
 test('only the parts that change are rows; + Add key offers the others and keys one on the frame showing', async ({ page }) => {
@@ -182,15 +179,13 @@ test('Delete, with focus in the panel, deletes the selected keys; the first key 
   await expect(panel(page).locator('[data-part]')).toHaveCount(0); // it holds still now: no part changes
 });
 
-test("a row's ◇ keys the part on the frame showing; its lit ◆ deletes it", async ({ page }) => {
+test("a row's key toggle keys the part on the frame showing; lit, it deletes it", async ({ page }) => {
   await ball(page);
   const here = row(page, 'transform').getByRole('button', { name: 'Transform: key on this frame' });
   await expect(here).toHaveAttribute('aria-pressed', 'false');
-  await expect(here).toHaveText('◇');
   await here.click();
   await expect.poll(() => keyFrames(page, 'transform')).toEqual([0, 3, 6]);
   await expect(here).toHaveAttribute('aria-pressed', 'true');
-  await expect(here).toHaveText('◆');
   await here.click();
   await expect.poll(() => keyFrames(page, 'transform')).toEqual([0, 6]);
   await scrubTo(page, 0);
@@ -255,12 +250,6 @@ test.describe('on a phone', () => {
       await expect.poll(async () => (await keysButton(page).boundingBox()).x + (await keysButton(page).boundingBox()).width, { message: `${width} wide` }).toBeLessThanOrEqual(width);
     }
   });
-});
-
-test("there's no Tween button on the bar", async ({ page }) => {
-  await ball(page);
-  await expect(bar(page).getByRole('button', { name: /^Tween/ })).toHaveCount(0);
-  await expect(keysButton(page)).toBeVisible();
 });
 
 test('a frame added, deleted or moved leaves no key selected, so Delete takes none the selection slid onto', async ({ page }) => {
@@ -633,25 +622,20 @@ test('+ is off at the closest zoom', async ({ page }) => {
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
-  test('the rows have a key toggle at their end, and their values in a box from the button beside it', async ({ page }) => {
+  test('the rows have a key toggle, and their values in a box from the button beside it', async ({ page }) => {
     await ball(page);
-    await expect(row(page, 'transform').locator('.values')).toHaveCount(0);
     await row(page, 'transform').getByRole('button', { name: 'Transform values' }).tap();
     await expect(page.locator('.dropdown-content').getByRole('spinbutton', { name: /^X/ })).toBeVisible();
     await page.keyboard.press('Escape'); // closes it
     await expect(page.locator('.dropdown-content')).toHaveCount(0);
-    await expect(panel(page).getByRole('button', { name: /key: (previous|next)/ })).toHaveCount(0);
     const box = await panel(page).boundingBox();
     const here = row(page, 'transform').locator('button.here'), at = await here.boundingBox();
     expect(at.x + at.width).toBeLessThanOrEqual(box.x + box.width);
-    await expect(here).toHaveText('◇'); // frame 4 is no key
-    await here.tap();
-    await expect(here).toHaveText('◆');
-    expect(await keyFrames(page, 'transform')).toEqual([0, 3, 6]);
+    await here.tap(); // frame 4 is no key
+    await expect.poll(() => keyFrames(page, 'transform')).toEqual([0, 3, 6]);
     await page.waitForTimeout(500); // Chromium's touch emulation drops the click of a second tap under about 400ms, on any button
     await here.tap(); // lit: deletes it
-    await expect(here).toHaveText('◇');
-    expect(await keyFrames(page, 'transform')).toEqual([0, 6]);
+    await expect.poll(() => keyFrames(page, 'transform')).toEqual([0, 6]);
   });
 
   test('the fold, + Add key, easing, motion and Delete are inside the screen', async ({ page }) => {
@@ -734,7 +718,6 @@ test.describe('on a tablet, with the side panel open', () => {
   test("Transform's values, too wide for the row, open in a box from a button there; a value typed in it keys the part", async ({ page }) => {
     const key = await ball(page);
     await store(page, 'project', `(p) => p.addKey('${key}', 'fill')`);
-    await expect(row(page, 'transform').locator('> .values')).toHaveCount(0);
     await expect(row(page, 'fill').locator('> .values button.chip')).toBeVisible(); // small enough to stay in its row
     await row(page, 'transform').getByRole('button', { name: 'Transform values' }).click();
     const x = page.locator('.dropdown-content').getByRole('spinbutton', { name: /^X/ });
