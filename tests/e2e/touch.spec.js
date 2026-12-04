@@ -1,16 +1,9 @@
 // Touch: one finger draws with the active tool, after a short delay so a pinch can begin first; two
 // fingers pinch-zoom and leave no mark.
 import { test, expect } from './support.js';
-import { openApp, store, cellPoint, tab, settled } from './support.js';
+import { openApp, store, cellPoint, tab, settled, fingers } from './support.js';
 
 test.use({ hasTouch: true });
-
-// Touch points through the DevTools protocol (the touchscreen API only taps). Each call is sent at
-// once, without waiting for the one before, so a pinch's second finger lands as quickly as a real one.
-async function fingers(page) {
-  const cdp = await page.context().newCDPSession(page);
-  return (type, ...points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(({ x, y }, id) => ({ x, y, id })) });
-}
 
 const nudge = ({ x, y }, d) => ({ x: x + d, y: y + d });
 
