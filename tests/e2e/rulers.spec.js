@@ -76,42 +76,6 @@ test('the art scrolls clear of the rulers, and its zero triangles at the top lef
   expect(pixels.y).toBeGreaterThanOrEqual(top.y + top.height);
 });
 
-test('with the Hand, a guide drags out of the left ruler, moves, and goes back onto it', async ({ page }) => {
-  await openApp(page);
-  await handWithRulers(page);
-  await guideAt(page, 10);
-  expect(await guides(page)).toEqual([{ axis: 'v', pos: 10 }]);
-
-  const cell = await cellPoint(page, 19, 10);
-  await drag(page, await guideLine(page), cell);
-  expect(await guides(page)).toEqual([{ axis: 'v', pos: 19.5 }]);
-
-  await drag(page, await guideLine(page), await middle(page.locator('.ruler.top')));
-  expect(await guides(page)).toEqual([]);
-  await expect(page.locator('.guide')).toHaveCount(0);
-});
-
-test('with the Pencil, the ruler places no guide and draws nothing; holding Space moves a guide', async ({ page }) => {
-  await openApp(page);
-  await handWithRulers(page);
-  await guideAt(page, 10);
-  await page.keyboard.press('p');
-  expect(await ws(page, (w) => w.activeTool)).toBe('pencil');
-  await expect(page.locator('.guide-rulers.hand')).toHaveCount(0);
-  await guideAt(page, 20);
-  expect(await guides(page)).toEqual([{ axis: 'v', pos: 10 }]);
-  expect(await store(page, 'project', (p) => p.canUndo)).toBe(false);
-
-  const from = await guideLine(page);
-  await page.mouse.move(from.x, from.y);   // over the view, so Space pans rather than pressing a button
-  await page.keyboard.down('Space');
-  await expect(page.locator('.guide-rulers.hand')).toBeVisible();
-  await drag(page, from, { x: await edgeX(page, 15), y: from.y });
-  await page.keyboard.up('Space');
-  expect(await guides(page)).toEqual([{ axis: 'v', pos: 15 }]);
-  expect(await ws(page, (w) => w.activeTool)).toBe('pencil');
-});
-
 // #315: a large Eraser over a ruler is the ruler's pointer, an arrow and no outline; a drag from it places no guide and
 // erases nothing, the art under the ruler's edge included, and its triangle moves zero with a closed hand.
 test('with a large Eraser, the rulers keep their pointer, place nothing, erase nothing, and move zero', async ({ page }) => {

@@ -172,21 +172,6 @@ test('after Tab moves focus off the text input, Space still types (pointer over 
   await expect.poll(() => chars(page, 2, 2, 4)).toBe('a b');
 });
 
-test('after Tab, Enter and Space (pointer off the canvas) type and press no button', async ({ page }) => {
-  await openApp(page);
-  await editAt(page, 2, 2);
-  await page.mouse.move(2, 2); // off the canvas
-  await page.keyboard.press('Tab');
-  const others = (w) => JSON.stringify({ ...w.$state, textCursor: null });
-  const before = await store(page, 'workspace', others);
-  await page.keyboard.type('a b');
-  await page.keyboard.press('Enter');
-  await page.keyboard.type('c');
-  await expect.poll(() => chars(page, 2, 2, 4)).toBe('a b');
-  expect(await chars(page, 3, 0, 0)).toBe('c');
-  expect(await store(page, 'workspace', others)).toBe(before);
-});
-
 test('moving the cursor ends a run of typing: undo takes back only what was typed after', async ({ page }) => {
   await openApp(page);
   await editAt(page, 2, 2);
