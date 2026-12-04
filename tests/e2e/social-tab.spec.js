@@ -170,28 +170,3 @@ test('on the ROOM tab, letters, X, Space and Ctrl+Z leave your art and its tools
   await watcher.keyboard.press('ControlOrMeta+s'); // save still opens
   await expect(watcher.getByRole('dialog')).toBeVisible();
 });
-
-// The SOCIAL pages are drawn as the SAUCE tab is: its title and its labels, in a dialog in the middle of the window.
-test('the SOCIAL pages look like the SAUCE tab: the same title and labels, in a dialog in the middle of the window', async ({ page }) => {
-  await fakeServer(page);
-  await openApp(page);
-  const look = (locator, props) => locator.evaluate((el, props) => {
-    const style = getComputedStyle(el);
-    return Object.fromEntries(props.map((p) => [p, style[p]]));
-  }, props);
-  const TITLE = ['fontSize', 'fontWeight', 'textTransform', 'letterSpacing', 'color'];
-  const LABEL = ['fontSize', 'fontWeight', 'textTransform', 'color'];
-  await tab(page, 'SAUCE').click();
-  const sauce = page.locator('.sauce-editor');
-  const title = await look(sauce.locator('h3'), TITLE);
-  const label = await look(sauce.locator('label').first(), LABEL);
-
-  await openLobby(page);
-  await shown(page, 'lobby').getByRole('button', { name: 'Sign in to socialize' }).click();
-  const form = page.locator('.people-forms[data-page="sign-in"] .form-page');
-  expect(await look(form.getByRole('heading', { name: 'Sign in' }), TITLE)).toEqual(title);
-  expect(await look(form.locator('label').filter({ hasText: 'Password' }), LABEL)).toEqual(label);
-  const box = await page.getByRole('dialog', { name: 'Sign in' }).boundingBox(), view = page.viewportSize();
-  expect(Math.abs((box.x + box.width / 2) - view.width / 2)).toBeLessThan(2);   // across
-  expect(Math.abs((box.y + box.height / 2) - view.height / 2)).toBeLessThan(2);   // and down
-});

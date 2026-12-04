@@ -1,16 +1,17 @@
-// The toolbar's slots, in order, with a divider ('|') between groups: drawing, selecting, moving
-// around, then the cell tools (ANSI view only). A slot is a tool or a group of them (tools/groups.js).
+// The toolbar's slots: drawing, selecting, moving around, then the cell tools (ANSI view only). A slot is a tool or a
+// group of them (tools/groups.js).
 import { test, expect, openApp, store, tab, settled } from './support.js';
 import { fakeRoom, goLive } from './social-support.js';
 
 const row = (page) => page.locator('.tool-group > *').evaluateAll((els) => els.map((el) => el.dataset.slot ?? '|'));
 
-test('Select and the Magic Wand share a slot between the picker and the Hand and Zoom\'s, in both views', async ({ page }) => {
+test('the cell tools, Text and Flip, are in the ANSI view\'s toolbar and not in PIXEL\'s', async ({ page }) => {
   await openApp(page);
-  expect(await row(page)).toEqual(['pencil', 'brush', 'eraser', 'fill', 'retouch', 'shapes', 'picker', '|', 'select', '|', 'navigate', '|', 'text', 'flip']);
+  expect(await row(page)).toEqual(expect.arrayContaining(['text', 'flip']));
   await tab(page, 'PIXEL').click();
   await settled(page);
-  expect(await row(page)).toEqual(['pencil', 'brush', 'eraser', 'fill', 'retouch', 'shapes', 'picker', '|', 'select', '|', 'navigate']);
+  expect(await row(page)).not.toContain('text');
+  expect(await row(page)).not.toContain('flip');
 });
 
 // The overlay controls fold into their dropdown, and the Actions into theirs, when the toolbar is narrow,

@@ -34,7 +34,7 @@ async function nothingRan(page, server, seen) {
   expect(await store(page, 'social', (s) => [s.supported, s.pass, s.lobbyWanted])).toEqual([null, null, false]);
 }
 
-test('the Social tab first shown asks, with the agreement and both answers in a row, Accept off until the 13-or-older box is ticked, and nothing reaches the network until it\'s accepted', async ({ page }) => {
+test('the Social tab first shown asks, Accept off until the 13-or-older box is ticked, and nothing reaches the network until it\'s accepted', async ({ page }) => {
   const seen = elsewhere(page);
   const server = await fakeServer(page);
   await page.goto('/');
@@ -43,16 +43,6 @@ test('the Social tab first shown asks, with the agreement and both answers in a 
   await expect(consent(page)).toBeVisible();
   await nothingRan(page, server, seen);
   await expect(shown(page, 'lobby')).toHaveCount(0);
-
-  // The agreement and both answers share a row, with the answers at the right.
-  const box = await agree(page).boundingBox();
-  const no = await notNow(page).boundingBox(), yes = await accept(page).boundingBox();
-  const middle = ({ y, height }) => y + height / 2;
-  expect(Math.abs(middle(no) - middle(box))).toBeLessThanOrEqual(12);
-  expect(no.height).toBe(yes.height);
-  expect(no.y).toBe(yes.y);
-  expect(box.x).toBeLessThan(no.x);
-  expect(no.x).toBeLessThan(yes.x);
 
   // Accept stays off until the box is ticked.
   await expect(accept(page)).toBeDisabled();

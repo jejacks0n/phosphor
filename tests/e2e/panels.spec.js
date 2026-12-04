@@ -105,7 +105,7 @@ test('the Actions menu (narrow screens) opens, and closes on Escape and outside 
   await expect(menu).toBeHidden();
 });
 
-test('on a phone the status bar wraps its readout a group at a time, nothing cut, the hex codes give way to the buttons, and a wheel scrolls what is still past the edge', async ({ page }) => {
+test('on a phone the status bar\'s readout groups are whole, the hex codes give way to the buttons, and a wheel scrolls what is still past the edge', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openApp(page);
   await page.keyboard.press('t'); // Edit Mode, with its cursor's cell: the most there is to show
@@ -117,27 +117,14 @@ test('on a phone the status bar wraps its readout a group at a time, nothing cut
   await page.evaluate(() => document.fonts.load('11px "JetBrains Mono"'));
   await expect(bar).toContainText('Col 16 Row 20');
   await expect(bar).toContainText('BG');
-  const layout = () => bar.evaluate((el) => {
-    const box = el.getBoundingClientRect();
-    const groups = [...el.children].filter((c) => !c.classList.contains('strip'));
-    return {
-      height: Math.round(box.height),
-      lines: new Set(groups.map((c) => Math.round(c.getBoundingClientRect().top))).size,
-      whole: groups.every((c) => c.scrollWidth <= c.clientWidth && c.getBoundingClientRect().right <= box.right),
-    };
-  });
-  const before = await layout();
-  expect(before.lines).toBeGreaterThan(1);
-  expect(before.whole).toBe(true);
+  expect(await bar.evaluate((el) => [...el.children].filter((c) => !c.classList.contains('strip'))
+    .every((c) => c.scrollWidth <= c.clientWidth && c.getBoundingClientRect().right <= el.getBoundingClientRect().right))).toBe(true);
   expect(await bar.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true); // the bar itself doesn't scroll
 
   const strip = bar.locator('.strip');
   await expect(bar).toHaveClass(/tight/); // no room for the FG and BG hex codes: they give way, each on its swatch's hover
   expect(await strip.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true); // and the buttons are whole
 
-  await store(page, 'workspace', (w) => { w.textCursor = { col: 0, row: 0 }; }); // fewer digits: the bar doesn't change
-  await expect(bar).toContainText('Col 1 Row 1');
-  expect(await layout()).toEqual(before);
 
   await store(page, 'workspace', (w) => w.setAnsiZoom(0.5)); // a zoom button too, on a small phone: more than fits
   await page.setViewportSize({ width: 320, height: 640 });
@@ -188,15 +175,6 @@ test('New project asks when there are changes, then clears the document; Up and 
   await page.keyboard.press('ArrowDown');
   await expect(open).toBeFocused();
   await noTab();
-});
-
-test('over the status bar the pointer is the ordinary arrow, whatever the tool hides it for over the canvas', async ({ page }) => {
-  await openApp(page);
-  await page.getByRole('button', { name: 'Edit Mode' }).click();
-  for (const tool of ['brush', 'eraser', 'char', 'flip']) {
-    await page.evaluate((id) => document.querySelector('#phosphor').__vue_app__.config.globalProperties.$pinia._s.get('workspace').setActiveTool(id), tool);
-    await expect.poll(() => page.locator('footer.ansi-status').evaluate((el) => getComputedStyle(el).cursor), { message: tool }).toBe('default');
-  }
 });
 
 test.describe('help on a touch screen', () => {

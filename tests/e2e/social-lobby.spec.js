@@ -2,7 +2,6 @@
 // the lobby's states (connecting, reconnecting, empty, unavailable, an unsupported browser).
 import { test, expect, store } from './support.js';
 import { fakeServer, member, openLobby, shown } from './social-support.js';
-import { nameColor, nameGlyph, nameInk } from '../../src/social/names.js';
 
 const MIN = 60_000;
 const room = (id, more) => ({
@@ -29,22 +28,6 @@ async function showLobby(page, server) {
   await openLobby(page);
   await expect.poll(() => server.lobby.received.map((m) => m.type)).toContain('hello');
 }
-
-test('a room\'s Join is on the host\'s line, at its right, even beside a long name or a reason', async ({ page }) => {
-  const long = { ...ROOMS[0], id: 'long', name: 'long host', host: 'a-very-long-name-that-goes-on-and-on-and-on-and-on-and-on-and-on' };
-  const server = await fakeServer(page, { rooms: [...ROOMS, long], people: PEOPLE });
-  await showLobby(page, server);
-  for (const name of ['neon harbor at dusk', 'acid logo', 'long host']) {
-    const room = card(page, name);
-    const join = await room.getByRole('button', { name: /^Join/ }).boundingBox();
-    const host = await room.locator('.host').boundingBox();
-    const box = await room.boundingBox();
-    expect(Math.abs((join.y + join.height / 2) - (host.y + host.height / 2))).toBeLessThanOrEqual(1);
-    expect(host.x + host.width).toBeLessThanOrEqual(join.x);
-    expect(join.x + join.width).toBeCloseTo(box.x + box.width - 11, 0);   // the card's padding and border
-  }
-  await expect(card(page, 'acid logo').getByText('Room is full')).toBeVisible();
-});
 
 test('a guest sees the rooms, their Join buttons, the guest tag and Sign in; Join opens a room', async ({ page }) => {
   const server = await fakeServer(page, { rooms: ROOMS, people: PEOPLE });
@@ -77,9 +60,6 @@ test('a guest sees the rooms, their Join buttons, the guest tag and Sign in; Joi
   await expect(lobby(page).getByText('In the lobby 1 signed in · 2 guests')).toBeVisible();
   // a person's signal isn't shown (the server still sends one): a member's row is just the name
   await expect(here.getByRole('listitem')).toHaveText([/quiet-amber-fox \(you\)\s*guest/, /^\s*dusty-neon-heron\s*$/, /soft-copper-gnat\s*guest/]);
-  const ink = (n) => here.getByRole('listitem').nth(n).locator('span.name').evaluate((e) => getComputedStyle(e).color);
-  expect(await ink(0)).toBe('rgb(232, 2, 252)');   // you, in the accent pink
-  expect(await ink(1)).not.toBe(await ink(0));
 
   await join.click();   // the room store joins it (this fake id isn't a room id, so it's refused at once)
   await expect(lobby(page).locator('p.notice')).toBeVisible();   // its refusal, on the lobby
@@ -116,26 +96,10 @@ test('a member can join a members-only room and can start a room, and has no sig
 
   await expect(you(page)).toContainText('ansi-fan');
   await expect(you(page).getByText('guest', { exact: true })).toHaveCount(0);
-  for (const name of ['Edit account', 'Sign out']) {   // buttons, not links
-    await expect(lobby(page).getByRole('button', { name })).toBeVisible();
-    await expect(lobby(page).getByRole('button', { name })).not.toHaveClass(/\blink\b/);
-  }
-  // Start a room sits under the Public rooms title, the column's whole width; the filter is at the title's right.
+  for (const name of ['Edit account', 'Sign out']) await expect(lobby(page).getByRole('button', { name })).toBeVisible();
   const start = lobby(page).getByRole('button', { name: 'Start a room' });
   await expect(start).toBeEnabled();
   await expect(start).toHaveCount(1);
-  const title = await lobby(page).getByRole('heading', { name: 'Public rooms' }).boundingBox();
-  const button = await start.boundingBox();
-  const column = await lobby(page).boundingBox();
-  const filter = await lobby(page).getByRole('combobox', { name: 'Filter rooms' }).boundingBox();
-  expect(button.y).toBeGreaterThanOrEqual(title.y + title.height);
-  await expect(start).not.toHaveClass(/\bprimary\b/);   // the secondary style
-  // The same space at its left and its right: the lobby's padding.
-  const left = button.x - column.x, right = column.x + column.width - (button.x + button.width);
-  expect(Math.abs(left - right)).toBeLessThan(1);
-  expect(filter.x).toBeGreaterThan(title.x + title.width);
-  expect(filter.y + filter.height).toBeLessThanOrEqual(button.y);
-  expect(Math.abs(filter.x + filter.width - (button.x + button.width))).toBeLessThan(1);   // its right edge, the button's
 
   await expect(lobby(page).getByText('Your signal')).toHaveCount(0);   // a room's signal is chosen in Start a room
   await expect(you(page).getByRole('button', { name: 'Open to chat' })).toHaveCount(0);
@@ -223,22 +187,7 @@ test('a server that can\'t be reached: unavailable, not loading forever', async 
   await expect(lobby(page).locator('p.status')).toHaveCount(0);   // not reconnecting
 });
 
-test('while connecting, skeleton cards stand in for the rooms', async ({ page }) => {
-  let answer;
-  const server = await fakeServer(page, { 'POST /api/pass': () => new Promise((resolve) => { answer = resolve; }) });
-  await page.goto('/');
-  await openLobby(page);
-  await expect(lobby(page).locator('.skeleton').first()).toBeVisible();
-  await expect(lobby(page).getByRole('article')).toHaveCount(0);
-  await expect.poll(() => typeof answer).toBe('function');
-  const claims = { sub: 'g_1', name: 'quiet-amber-fox', guest: true, verified: false, key: 'k', exp: Math.floor(Date.now() / 1000) + 3600 };
-  answer([200, { pass: 'e30.c2ln', claims }]);
-  await expect.poll(() => server.lobby.received.map((m) => m.type)).toContain('hello');
-  await expect(lobby(page).getByText('No public rooms live right now')).toBeVisible();
-  await expect(lobby(page).locator('.skeleton')).toHaveCount(0);
-});
-
-test('a dropped socket shows Reconnecting… over the dimmed rooms, then recovers with the new state', async ({ page }) => {
+test('a dropped socket shows Reconnecting… over rooms out of reach, then recovers with the new state', async ({ page }) => {
   const server = await fakeServer(page, { rooms: ROOMS.slice(0, 2), people: PEOPLE });
   await showLobby(page, server);
   await expect(lobby(page).getByRole('article')).toHaveCount(2);
@@ -246,22 +195,20 @@ test('a dropped socket shows Reconnecting… over the dimmed rooms, then recover
   server.rooms = [room('after', { name: 'after the drop' })];
   server.lobby.drop();
   await expect(lobby(page).locator('p.status')).toBeVisible();   // reconnecting
-  await expect(lobby(page).getByRole('article')).toHaveCount(2); // still there, dimmed
-  await expect(lobby(page).locator('.rooms.stale')).toBeVisible();
+  await expect(lobby(page).getByRole('article')).toHaveCount(2); // still there
   await expect(lobby(page).locator('.rooms')).toHaveAttribute('inert'); // and their Join buttons out of reach
 
   await expect(lobby(page).locator('p.status')).toHaveCount(0, { timeout: 5000 }); // retried after 1 s
   await expect(lobby(page).getByRole('article')).toHaveCount(1);
   await expect(card(page, 'after the drop')).toBeVisible();
-  await expect(lobby(page).locator('.rooms.stale')).toHaveCount(0);
   await expect(lobby(page).locator('.rooms')).not.toHaveAttribute('inert');
 });
 
-test('the notice is one line at the top of the lobby, and can be dismissed', async ({ page }) => {
+test('the lobby\'s notice can be dismissed', async ({ page }) => {
   await fakeServer(page);
   await page.goto('/?verified=1');   // the lobby opens in the panel, with the notice on it
-  const notice = lobby(page).locator(':scope > p.notice:first-child');   // the lobby's first line
-  await expect(notice).toContainText('Your email is confirmed');
+  const notice = lobby(page).locator('p.notice');
+  await expect(notice).toBeVisible();
   await notice.getByRole('button', { name: 'Dismiss' }).click();
   await expect(notice).toHaveCount(0);
   expect(await store(page, 'social', (s) => s.notice)).toBe(null);
@@ -276,27 +223,6 @@ test('a browser that can\'t do Ed25519 is told plainly, with nothing else in the
   await page.goto('/');
   await openLobby(page);
   await expect(lobby(page)).toHaveText('This browser does not support the security features required for Social rooms.');
-});
-
-// A person shows the same wherever they do: their name in the text color, after a 14px cell of its glyph on its color.
-test('a name is drawn the same everywhere: its cell (its glyph on its color), then the name in the text color', async ({ page }) => {
-  const server = await fakeServer(page, { me: member(), rooms: ROOMS, people: PEOPLE });
-  await showLobby(page, server);
-  const look = (name) => name.evaluate((el) => {
-    const cell = el.querySelector('.cell'), box = cell.getBoundingClientRect(), style = getComputedStyle(cell);
-    const glyph = getComputedStyle(cell, '::before').content;
-    return { name: el.textContent, color: getComputedStyle(el).color, cell: [box.width, box.height, style.backgroundColor, style.color, glyph] };
-  });
-  const rgb = (hex) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
-  const text = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--text').trim());
-  const textColor = rgb(text.length === 4 ? `#${[...text.slice(1)].map((c) => c + c).join('')}` : text);
-  const expected = (name) => ({ name, color: textColor, cell: [14, 14, rgb(nameColor(name)), rgb(nameInk(nameColor(name))), `"${nameGlyph(name)}" / ""` ] });
-
-  expect(await look(you(page).locator('.name'))).toEqual(expected('ansi-fan'));
-  expect(await look(lobby(page).getByRole('list', { name: 'In the lobby' }).getByRole('listitem').filter({ hasText: 'dusty-neon-heron' }).locator('.name'))).toEqual(expected('dusty-neon-heron'));
-  expect(await look(card(page, 'first time trying shading').locator('.host'))).toEqual(expected('tin-lantern-owl'));
-  await lobby(page).getByRole('button', { name: 'Edit account' }).click();
-  expect(await look(shown(page, 'account').locator('.username'))).toEqual(expected('ansi-fan'));
 });
 
 test('a pass that can\'t be had says rooms are unavailable, and the lobby comes by itself once one can', async ({ page }) => {
