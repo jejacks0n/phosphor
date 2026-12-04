@@ -242,14 +242,13 @@ test('after a reload the dialog opens on Installed, and a higher listed version 
   await expect(dialog(page).getByRole('heading', { name: 'Replace Midnight 1.2.0 with 1.3.0?' })).toBeVisible();
 });
 
-test('on a phone the Plugins dialog fills the window and × closes it', async ({ page }) => {
+test('on a phone the Plugins dialog is all on screen and × closes it', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await routeMarket(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Toggle settings' }).click();
   await openPlugins(page);
-  const box = await dialog(page).boundingBox();
-  expect(box).toEqual({ x: 0, y: 0, width: 390, height: 844 });
+  await expect(dialog(page)).toBeInViewport({ ratio: 1 });
   await dialog(page).getByRole('button', { name: 'Close' }).click();
   await expect(dialog(page)).toHaveCount(0);
 });

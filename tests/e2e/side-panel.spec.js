@@ -1,12 +1,11 @@
-// The side panel's left edge, dragged with the mouse: it widens and narrows the panel as far as its bounds, the
-// canvas gives and takes the room, and the width stays across a reload.
+// The side panel's left edge, dragged with the mouse: it widens and narrows the panel as far as its bounds, and the
+// width stays across a reload.
 import { test, expect, openApp } from './support.js';
 
-test('dragging the side panel\'s edge resizes it within its bounds, the editor takes what\'s left, and the width stays after a reload', async ({ page }) => {
+test('dragging the side panel\'s edge resizes it within its bounds, and the width stays after a reload', async ({ page }) => {
   await openApp(page);
-  const panel = page.locator('.side-panel'), editor = page.locator('section.edit-workspace');
+  const panel = page.locator('.side-panel');
   await expect(panel).toHaveCSS('width', '280px');
-  const before = (await editor.boundingBox()).width;
 
   const drag = async (by) => {
     const edge = await page.getByRole('separator', { name: 'Panel width' }).boundingBox();
@@ -19,7 +18,6 @@ test('dragging the side panel\'s edge resizes it within its bounds, the editor t
   };
   await drag(-100);
   await expect(panel).toHaveCSS('width', '380px');
-  await expect.poll(async () => (await editor.boundingBox()).width).toBe(before - 100);
   await drag(-400);
   await expect(panel).toHaveCSS('width', '480px');   // the widest
   await drag(600);

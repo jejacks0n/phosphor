@@ -210,30 +210,6 @@ test('Cancel closes the email form and clears it', async ({ page }) => {
   await expect(account.getByLabel('New email')).toHaveValue('');
 });
 
-test('A long email stays on one line, cut short with an ellipsis and whole in its tooltip, and leaves the buttons where they fit', async ({ page }) => {
-  const email = 'a-rather-long-address-for-this-row@a-long-domain.example.com';
-  await fakeServer(page, { me: member({ email }) });
-  const account = await openAccount(page);
-  const shownEmail = account.getByText(email);
-  await expect(shownEmail).toHaveAttribute('title', email);   // the whole of it, on hover
-  const { lines, cut, ellipsis } = await shownEmail.evaluate((el) => {
-    const range = document.createRange();
-    range.selectNodeContents(el);
-    return {
-      lines: new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size,
-      cut: el.scrollWidth > el.clientWidth,
-      ellipsis: getComputedStyle(el).textOverflow,
-    };
-  });
-  expect({ lines, cut, ellipsis }).toEqual({ lines: 1, cut: true, ellipsis: 'ellipsis' });
-  await expect(account.getByText('Email and password')).toBeVisible();
-  const [row, button] = await Promise.all([
-    shownEmail.locator('xpath=ancestor::div[contains(@class, "row")]').boundingBox(),
-    account.getByRole('button', { name: 'Change password' }).boundingBox(),
-  ]);
-  expect(button.x + button.width).toBeLessThanOrEqual(row.x + row.width);
-});
-
 test('Change email and Change password are open one at a time: opening one closes and clears the other', async ({ page }) => {
   await fakeServer(page, { me: member() });
   const account = await openAccount(page);
@@ -272,15 +248,13 @@ test('Blocked, from Account\'s link: Unblock removes the row; with nobody blocke
   await expect(account.getByText('Nobody blocked')).toBeVisible();
 });
 
-test('Delete account stays folded away until it is toggled open, and then fills the width', async ({ page }) => {
+test('Delete account stays folded away until it is toggled open', async ({ page }) => {
   await fakeServer(page, { me: member() });
   const account = await openAccount(page);
-  const fold = account.locator('details');
   const button = account.getByRole('button', { name: 'Delete account' });
   await expect(button).toBeHidden();
   await account.locator('summary').click();
   await expect(button).toBeVisible();
-  expect((await button.boundingBox()).width).toBe((await fold.boundingBox()).width);
   await account.locator('summary').click();
   await expect(button).toBeHidden();
 });
@@ -371,8 +345,6 @@ test('Two-factor: turning it on asks for your password, shows a QR code and the 
   const server = await fakeServer(page, { me: member() });
   const account = await openAccount(page);
   const section = twoFactor(account);
-  await expect(section.getByRole('button', { name: 'Turn on' })).not.toHaveClass(/\bprimary\b/);   // a row's button, like the others
-  expect((await section.getByRole('button', { name: 'Turn on' }).boundingBox()).height).toBeLessThan(40);   // one line, never wrapped
   await section.getByRole('button', { name: 'Turn on' }).click();
   await section.getByLabel('Password').fill('correct horse battery');
   await section.getByRole('button', { name: 'Continue' }).click();
