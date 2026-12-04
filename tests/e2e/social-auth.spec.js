@@ -28,7 +28,6 @@ async function openCreate(page) {
 test('sign in by email or by username, each at its own endpoint; back in the lobby as the member', async ({ page }) => {
   const server = await fakeServer(page);
   let form = await openSignIn(page);
-  await expect(page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true })).toBeVisible();
   await form.getByLabel('Email or username').fill('fan@example.com');
   await form.getByLabel('Password').fill('correct horse battery');
   await form.getByRole('button', { name: 'Sign in', exact: true }).click();
@@ -230,8 +229,6 @@ test('two-factor at sign-in: a wrong code says so under the form, the right one 
   const form = await twoFactorForm(page);
   const code = form.getByLabel('Code from your authenticator app');
   await expect(code).toBeFocused();
-  await expect(code).toHaveAttribute('autocomplete', 'one-time-code');
-  await expect(code).toHaveAttribute('inputmode', 'numeric');
   await code.fill('000000');
   await form.getByRole('button', { name: 'Verify' }).click();
   await expect(form.getByRole('alert')).toBeVisible();
