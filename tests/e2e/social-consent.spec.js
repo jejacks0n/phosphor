@@ -1,13 +1,11 @@
 // SOCIAL's first question: nothing of SOCIAL runs until it's answered, however you arrive (the Social tab, a page, a link).
 import { test, expect, tab, store, openApp, startScreen } from './support.js';
-import { fakeServer, fakeRoom, goLive, shown, asked, addressIs, selected, live, chat, ROOM_ID, openLobby } from './social-support.js';
+import { fakeServer, fakeRoom, goLive, shown, asked, addressIs, selected, live, chat, ROOM_ID, openLobby, lobbyTab, TERMS, databases } from './social-support.js';
 import { CONSENT_KEY } from '../../src/social/consent.js';
 
 test.use({ consented: false });
 
-const TERMS = /^I am 13 or older and agree to the Terms\s*, Privacy Policy\s*, and Community Guidelines$/;
 const consent = (page) => page.getByRole('dialog', { name: 'Before you use Social rooms' });
-const lobbyTab = (page) => page.locator('.side-panel').getByRole('tab', { name: 'Social' });
 const agree = (page) => consent(page).getByRole('checkbox', { name: TERMS });
 const notNow = (page) => consent(page).getByRole('button', { name: 'Not now' });
 const accept = (page) => consent(page).getByRole('button', { name: 'Accept' });
@@ -23,7 +21,6 @@ const elsewhere = (page) => {
   page.on('websocket', (socket) => seen.push(socket.url()));
   return seen;
 };
-const databases = (page) => page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name));
 // Nothing from SOCIAL ran: no request or socket, no key, no pass.
 async function nothingRan(page, server, seen) {
   await page.waitForLoadState('networkidle');

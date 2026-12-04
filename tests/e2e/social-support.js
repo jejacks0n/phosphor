@@ -431,12 +431,18 @@ export function fakeRoom({ password = null, allowGuests = true, max = 12, full =
 // joining from the lobby's card.
 const PLACES = { lobby: 'section.lobby', 'watch-room': 'div.watch-room', 'host-room': 'div.host-room' };
 export const shown = (page, name) => page.locator(PLACES[name] ?? `.people-forms[data-page="${name}"]`);
+// The lobby or a page in its dialog, whichever shows; the side panel's Social tab; the label of the box that agrees to
+// the terms; and the browser's databases by name (phosphor-social once SOCIAL has made its key).
+export const social = (page) => page.locator('section.lobby, .people-forms');
+export const lobbyTab = (page) => page.locator('.side-panel').getByRole('tab', { name: 'Social' });
+export const TERMS = /^I am 13 or older and agree to the Terms\s*, Privacy Policy\s*, and Community Guidelines$/;
+export const databases = (page) => page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name));
 // The lobby, in the side panel (opened by the tabs' « if it's folded away, when it's in the page but hidden).
 export async function openLobby(page) {
   await page.locator('.side-panel').waitFor({ state: 'attached' });
   const open = page.getByRole('button', { name: 'Expand panel' });
   if (await open.isVisible()) await open.click();
-  await page.locator('.side-panel').getByRole('tab', { name: 'Social' }).click();
+  await lobbyTab(page).click();
 }
 // The host's Settings and stats, from the gear in the chat's header.
 export async function openStats(host) {

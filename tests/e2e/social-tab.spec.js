@@ -1,10 +1,7 @@
 // Where SOCIAL lives, desktop only: the side panel's Social tab (Beta), and the ROOM tab while you watch a room,
 // where your art isn't showing and the editor's shortcuts are off.
 import { test, expect, openApp, tab, store, cellPoint, drag, settled, startScreen } from './support.js';
-import { fakeServer, fakeRoom, goLive, watcherPage, joinFromCard, openLobby, shown, selected, addressIs } from './social-support.js';
-
-const databases = (page) => page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name));
-const lobbyTab = (page) => page.locator('.side-panel').getByRole('tab', { name: 'Social' });
+import { fakeServer, fakeRoom, goLive, watcherPage, joinFromCard, openLobby, shown, selected, addressIs, lobbyTab, databases } from './social-support.js';
 
 // One load with nothing open: nothing runs until the lobby is first shown; then a file dropped on it, and the content
 // blocker's style last, since it stays on the page.
