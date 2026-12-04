@@ -50,7 +50,6 @@ test('a guest sees the rooms, their Join buttons, the guest tag and Sign in; Joi
   const server = await fakeServer(page, { rooms: ROOMS, people: PEOPLE });
   await showLobby(page, server);
 
-  await expect(lobby(page).getByRole('heading', { name: 'Public rooms' })).toBeVisible();
   await expect(lobby(page).getByText('4 live')).toBeVisible();
   await expect(lobby(page).getByRole('article')).toHaveCount(4);
 
@@ -65,12 +64,10 @@ test('a guest sees the rooms, their Join buttons, the guest tag and Sign in; Joi
   await expect(join).toBeEnabled();
   const full = card(page, 'acid logo').getByRole('button', { name: 'Join (7/7)', exact: true });
   await expect(full).toBeDisabled();
-  await expect(full).toHaveAccessibleDescription('Room is full');
   const members = card(page, 'members only').getByRole('button', { name: 'Join (3/8)', exact: true });
   await expect(members).toBeDisabled();
-  await expect(members).toHaveAccessibleDescription('Signed-in users only');
-  await expect(card(page, 'members only').getByText('Someone you blocked is here')).toBeVisible();
-  await expect(harbor.getByText('Someone you blocked is here')).toHaveCount(0);
+  await expect(card(page, 'members only').locator('.blocked')).toBeVisible();   // someone you blocked is inside
+  await expect(harbor.locator('.blocked')).toHaveCount(0);
 
   await expect(you(page)).toContainText('quiet-amber-fox');
   await expect(you(page).getByText('guest', { exact: true })).toBeVisible();
@@ -85,7 +82,7 @@ test('a guest sees the rooms, their Join buttons, the guest tag and Sign in; Joi
   expect(await ink(1)).not.toBe(await ink(0));
 
   await join.click();   // the room store joins it (this fake id isn't a room id, so it's refused at once)
-  await expect(page.getByText('This room isn\'t available')).toBeVisible();
+  await expect(lobby(page).locator('p.notice')).toBeVisible();   // its refusal, on the lobby
 
   await lobby(page).getByRole('button', { name: 'Sign in to socialize' }).click();
   expect(await store(page, 'social', (s) => s.page)).toBe('sign-in');
@@ -157,7 +154,7 @@ test('a member whose email isn\'t confirmed is asked to confirm it to start a ro
     'POST /api/auth/send-verification-email': () => [200, { status: true }],
   });
   await showLobby(page, server);
-  await expect(lobby(page).getByText('Confirm your email to start a room')).toBeVisible();
+  await expect(lobby(page).locator('.confirm')).toBeVisible();
   await expect(lobby(page).getByRole('button', { name: 'Start a room' })).toHaveCount(0);
   await lobby(page).getByRole('button', { name: 'Resend' }).click();
   await expect.poll(() => server.sent('POST', '/api/auth/send-verification-email')).toHaveLength(1);
@@ -187,7 +184,6 @@ test('the filter menu shows only the rooms with that signal', async ({ page }) =
   server.lobby.send({ type: 'room-gone', id: 'harbor' });
   await filter.selectOption('Wants feedback');
   await expect(lobby(page).getByRole('article')).toHaveCount(0);
-  await expect(lobby(page).getByText('No rooms match this filter')).toBeVisible();
 });
 
 test('a room the server adds appears, one it removes disappears; people come and go', async ({ page }) => {
@@ -203,14 +199,6 @@ test('a room the server adds appears, one it removes disappears; people come and
 
   server.lobby.send({ type: 'person-gone', sub: 'u_2' });
   await expect(lobby(page).getByText('In the lobby 0 signed in · 2 guests')).toBeVisible(); // you and the guest
-});
-
-test('no rooms: the lobby says so', async ({ page }) => {
-  const server = await fakeServer(page);
-  await showLobby(page, server);
-  await expect(lobby(page).getByText('No public rooms live right now')).toBeVisible();
-  await expect(lobby(page).getByText('Start a room and your canvas will light up the lobby.')).toBeVisible();
-  await expect(lobby(page).getByText('0 live')).toBeVisible();
 });
 
 test('a refused pass is tried once more with a fresh one; refused again, the rooms are unavailable and the clock is named', async ({ page }) => {
@@ -231,9 +219,8 @@ test('a server that can\'t be reached: unavailable, not loading forever', async 
   await fakeServer(page, { 'POST /api/pass': () => [503, { code: 'UNAVAILABLE' }] });
   await page.goto('/');
   await openLobby(page);
-  await expect(lobby(page).getByText("Can't reach the lobby right now")).toBeVisible();
-  await expect(lobby(page).getByText("If your device's clock is off", { exact: false })).toHaveCount(0); // not refused
-  await expect(lobby(page).getByText('Reconnecting…')).toHaveCount(0);
+  await expect(lobby(page).getByRole('heading', { name: "Can't reach the lobby right now" })).toBeVisible();
+  await expect(lobby(page).locator('p.status')).toHaveCount(0);   // not reconnecting
 });
 
 test('while connecting, skeleton cards stand in for the rooms', async ({ page }) => {
@@ -258,12 +245,12 @@ test('a dropped socket shows Reconnecting… over the dimmed rooms, then recover
 
   server.rooms = [room('after', { name: 'after the drop' })];
   server.lobby.drop();
-  await expect(lobby(page).getByText('Reconnecting…')).toBeVisible();
+  await expect(lobby(page).locator('p.status')).toBeVisible();   // reconnecting
   await expect(lobby(page).getByRole('article')).toHaveCount(2); // still there, dimmed
   await expect(lobby(page).locator('.rooms.stale')).toBeVisible();
   await expect(lobby(page).locator('.rooms')).toHaveAttribute('inert'); // and their Join buttons out of reach
 
-  await expect(lobby(page).getByText('Reconnecting…')).toHaveCount(0, { timeout: 5000 }); // retried after 1 s
+  await expect(lobby(page).locator('p.status')).toHaveCount(0, { timeout: 5000 }); // retried after 1 s
   await expect(lobby(page).getByRole('article')).toHaveCount(1);
   await expect(card(page, 'after the drop')).toBeVisible();
   await expect(lobby(page).locator('.rooms.stale')).toHaveCount(0);

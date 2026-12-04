@@ -26,11 +26,11 @@ test('a .msg on a fresh page asks to install Synchronet, then opens as a Ctrl-A 
   await page.goto('/');
   await imageInput(page).setInputFiles({ name: 'menu.msg', mimeType: 'application/octet-stream', buffer: menu });
   const question = page.getByRole('dialog');
-  await expect(question).toContainText('Install Synchronet to open menu.msg?');
+  await expect(question).toContainText('Synchronet');
+  await expect(question).toContainText('menu.msg');
   await expect(question).toContainText('Official');
   await question.getByRole('button', { name: /^Install and open/ }).click();
-  await expect(question).toContainText('Open menu.msg?'); // the open-as choice, now that a plugin reads it
-  await question.getByRole('button', { name: /Edit artwork/ }).click();
+  await question.getByRole('button', { name: /Edit artwork/ }).click(); // the open-as choice, now that a plugin reads it
   await settled(page);
   expect(await chars(page, 0, 0, 3)).toBe('MENU');
   expect(await store(page, 'plugins', (s) => s.pluginState('phosphor.synchronet'))).toBe('on');

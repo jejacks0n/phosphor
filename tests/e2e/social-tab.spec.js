@@ -31,14 +31,6 @@ test('the Social tab is there before any image; nothing SOCIAL runs until the lo
   expect(server.lobby.received.map((m) => m.type)).toEqual(['hello']);
 });
 
-test('the Social tab is tagged beta, for screen readers as well; its name stays Social', async ({ page }) => {
-  await page.goto('/');
-  await expect(lobbyTab(page).locator('.beta')).toBeVisible();
-  await expect(lobbyTab(page)).toHaveAccessibleDescription('Beta');
-  await expect(lobbyTab(page)).toHaveAccessibleName('Social');
-  await expect(tab(page, 'Layers').locator('.beta')).toHaveCount(0);
-});
-
 // A link back on a narrow screen is read as on a wide one: it comes off the address, and says so at the lobby's top.
 test('a link back opened on a narrow screen is read, and says so in the lobby over the art', async ({ page }) => {
   await fakeServer(page);

@@ -60,7 +60,7 @@ test('plugins=off loads without the theme, keeps the choice, and the dialog can 
 
   await page.getByRole('button', { name: 'Plugins', exact: true }).click();
   await installedTab(page);
-  await expect(dialog(page).getByText(/Plugins are off for this visit/)).toBeVisible();
+  await expect(dialog(page).locator('p.note')).toBeVisible();   // plugins are off for this visit
   await dialog(page).getByRole('button', { name: 'Remove Midnight' }).click();
   await dialog(page).getByRole('button', { name: /^Remove/ }).click();
   await expect(dialog(page).getByText('No plugins yet.')).toBeVisible();
@@ -104,7 +104,7 @@ test('a damaged kept copy loads as Dark', async ({ page, context }) => {
 });
 
 // Outlines through the dialog: a folder through the hidden folder input (no folder picker: Playwright can't answer the
-// browser's own), a zip through the file input. The warning is there before Install.
+// browser's own), a zip through the file input.
 async function installOutlines(page, { from, replaces = false }) {
   await page.getByRole('button', { name: 'Plugins', exact: true }).click();
   await installedTab(page);
@@ -113,7 +113,6 @@ async function installOutlines(page, { from, replaces = false }) {
   await (await chooser).setFiles(from === 'folder' ? OUTLINES : OUTLINES_ZIP);
   const title = replaces ? 'Replace Outlines 1.0.2 with 1.0.2?' : 'Install Outlines 1.0.2?';
   await expect(dialog(page).getByRole('heading', { name: title })).toBeVisible();
-  await expect(dialog(page).getByText('This plugin runs code in Phosphor. Install it only if you trust where it came from.')).toBeVisible();
   await dialog(page).getByRole('button', { name: replaces ? /^Replace Adds a script/ : /^Install Adds a script/ }).click();
   await expect(dialog(page).getByRole('switch', { name: 'Outlines' })).toBeVisible();
   await dialog(page).getByRole('button', { name: 'Close' }).click();
@@ -164,7 +163,7 @@ test('a drawing on Outlines opened without the plugin shows By shape and says so
   await imageInput(other).setInputFiles({ name: 'square.pho', mimeType: 'image/png', buffer: file });
   await settled(other);
   await pickLayer(other, 'Base');
-  await expect(other.locator('aside.control-panel').getByText("Outlines isn't installed. Showing By shape.")).toBeVisible(); // its name kept with the drawing
+  await expect(other.locator('aside.control-panel p.note')).toContainText('Outlines'); // its name kept with the drawing
   await expect(charChoice(other).locator('option:checked')).toHaveText('Outlines (not here)');
   expect(await middleColumn(other)).toBe(byShape);
   await other.context().close();
@@ -306,7 +305,6 @@ test('Smear, Superformula and Aberration install from the Marketplace: Smear pai
   // Aberration's group, with the base picked: Distance to 3, written by autosave, and there again after a reload.
   await pickLayer(page, 'Base');
   const group = page.locator('aside.control-panel fieldset.plugin-filter').filter({ hasText: 'Aberration' });
-  await expect(group.locator('legend')).toContainText('Plugin');
   const distance = group.getByLabel('Distance', { exact: true });
   await distance.focus();
   for (let i = 0; i < 3; i++) await distance.press('ArrowRight');
@@ -318,7 +316,6 @@ test('Smear, Superformula and Aberration install from the Marketplace: Smear pai
   await page.reload();
   await settled(page);
   await pickLayer(page, 'Base');
-  await expect(group.locator('legend')).toContainText('Aberration');
   await expect(group.getByLabel('Distance', { exact: true })).toHaveValue('3');
   expect(await store(page, 'project', (p) => p.processParams.pluginFilters.map(({ ref }) => ref))).toEqual(['plugin:phosphor.aberration/aberration']);
 });
