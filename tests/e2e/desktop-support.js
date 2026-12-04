@@ -85,14 +85,13 @@ async function startPage({ page, name }) {
 
 // The launched app hosting a room on its own port through Start a room, with an image open and Layer 1 added for the
 // room's artists to draw on (a new drawing has only the base); its address.
-export async function hostRoom(launched, { roomName = 'night shift', password = '' } = {}) {
+export async function hostRoom(launched, { roomName = 'night shift' } = {}) {
   const { page, port } = launched;
   await openImage(page);
   await pickLayer(page, 'Layer 1');
   await startPage(launched);
   await page.getByRole('button', { name: 'Start a room' }).click();
   await page.getByRole('textbox', { name: 'Room name' }).fill(roomName);
-  if (password) await page.getByRole('textbox', { name: 'Password' }).fill(password);
   await page.getByRole('spinbutton', { name: 'Port' }).fill(String(port));
   await page.getByRole('button', { name: 'Go live' }).click();
   await live(page);
@@ -100,15 +99,11 @@ export async function hostRoom(launched, { roomName = 'night shift', password = 
 }
 
 // The launched app asking to join the room at `address`, by Join on the Social tab.
-export async function joinRoom(launched, address, { password } = {}) {
+export async function joinRoom(launched, address) {
   const { page } = launched;
   await startPage(launched);
   await page.getByRole('textbox', { name: 'Address' }).fill(address);
   await page.getByRole('button', { name: 'Join', exact: true }).click();
-  if (password !== undefined) {
-    await page.getByRole('textbox', { name: 'Password' }).fill(password);
-    await page.getByRole('button', { name: 'Join', exact: true }).click();
-  }
 }
 
 // The host lets `name` in, from the chat panel's asks.

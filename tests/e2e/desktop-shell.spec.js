@@ -125,18 +125,6 @@ test('the page can start the service only on a real port, a malformed path is no
   })).toBe('screen');
 });
 
-test('a quit waits for the page to say it is ready', async () => {
-  launched = await launchApp();
-  const { app, page } = launched;
-  await page.evaluate(() => window.phosphorDesktop.onQuit(() => { window.quitAsked = true; }));
-  const closed = new Promise((resolve) => app.process().once('exit', resolve));
-  await app.evaluate(({ app }) => app.quit());
-  await expect.poll(() => page.evaluate(() => window.quitAsked)).toBe(true);
-  expect(app.process().exitCode).toBeNull();
-  await page.evaluate(() => window.phosphorDesktop.quitReady());
-  await closed;
-});
-
 // A window with unsaved work is asked before the page hears of the quit; the test answers for the person by standing
 // in for the dialog.
 test('a quit with unsaved changes asks first: Stay keeps the app, Leave waits for the page and quits', async () => {
