@@ -102,7 +102,9 @@ function zeroText(axis, z) {
   return t(`rulers.zeroBetween${kind}s`, { a: z, b: z + 1 });
 }
 
-// The label beside the pointer while dragging, and the dashed zero lines.
+// The label beside the pointer while dragging, and the dashed zero lines. A finger's (or a pen's, the hand under it) is
+// above it, clear of the fingertip, centered on it but kept on the screen at its edges; a mouse's is below and right.
+const ABOVE = 44;   // px from the touch to the label's foot
 const dragPill = computed(() => {
   const d = drag.value;
   if (!d?.client) return null;
@@ -110,7 +112,11 @@ const dragPill = computed(() => {
   if (d.kind === 'guide') text = d.pos !== null ? guideLabel(d.pos - zero.value[d.axis === 'v' ? 'x' : 'y']) : d.index !== null ? t('rulers.remove') : null;
   else if (d.kind === 'zero') text = zeroText(d.axis, zero.value[d.axis]);
   else text = `${zeroText('x', zero.value.x)} · ${zeroText('y', zero.value.y)}`;
-  return text && { text, zeroing: d.kind !== 'guide', style: { left: `${d.client.x + 14}px`, top: `${d.client.y + 14}px` } };
+  const { x, y } = d.client;
+  const style = d.touch
+    ? { left: `${x}px`, top: `max(24px, ${y - ABOVE}px)`, transform: `translate(clamp(${-x}px, -50%, calc(100vw - ${x}px - 100%)), -100%)` }
+    : { left: `${x + 14}px`, top: `${y + 14}px` };
+  return text && { text, zeroing: d.kind !== 'guide', style };
 });
 const zeroLines = computed(() => {
   const d = drag.value;
@@ -158,7 +164,7 @@ function keep(event) {
 function start(event, d) {
   if (!keep(event)) return;
   props.root?.focus({ preventScroll: true });
-  drag.value = { ...d, client: null, shown: { ...zero.value }, pointer: event.pointerId };
+  drag.value = { ...d, client: null, shown: { ...zero.value }, pointer: event.pointerId, touch: event.pointerType === 'touch' || event.pointerType === 'pen' };
 }
 // A ruler: its triangle drags zero, anywhere else, with the Hand, a new guide (out of the top ruler a horizontal one);
 // with another tool nothing, but the press is still the ruler's, so it draws nothing either.
