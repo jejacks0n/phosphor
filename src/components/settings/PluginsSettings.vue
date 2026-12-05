@@ -14,8 +14,7 @@ import { useWorkspaceStore } from '@/store/WorkspaceStore';
 import { vMore } from '@/lib/vMore';
 
 // Settings > Plugins (docs/plugins.md), two tabs of its own at its top: Marketplace (PluginMarket) and Installed. It
-// opens on Installed when anything is installed, else on Marketplace, and then on the tab last used this visit (the
-// store's dialogTab); it loads the marketplace's list once a visit, on either tab, so Installed can show Update and No
+// opens on Marketplace, and then on the tab last used this visit (the store's dialogTab); it loads the marketplace's list once a visit, on either tab, so Installed can show Update and No
 // longer listed. Installed: what's installed, each switched on or off or removed, and a plugin installed from a folder,
 // a .zip or a lone manifest, picked or dropped: the browser's folder picker can't choose a file nor its file picker a
 // folder, so there's a button for each. Installing and removing ask first, in a ChoiceDialog over Settings (in the
@@ -40,7 +39,7 @@ const plugins = usePluginStore();
 // Another window may have changed them. The tab is chosen once they're read, then kept: an install doesn't move it.
 onMounted(() => plugins.load().then(() => { plugins.dialogTab ??= tab.value; }));
 onMounted(() => plugins.loadMarket());
-const tab = computed(() => plugins.dialogTab ?? (plugins.plugins.length ? 'installed' : 'market'));
+const tab = computed(() => plugins.dialogTab ?? 'market');
 // Its two tabs, each naming the panel below while it's the one shown; Installed says how many. Left and Right (wrapping)
 // move to a tab and show it, as Settings' own do.
 const tabs = computed(() => [

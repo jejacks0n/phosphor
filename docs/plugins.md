@@ -11,9 +11,8 @@ in the desktop app), and nowhere else: another browser or computer doesn't have 
 
 Plugins are a tab of [Settings](settings.md): **Settings…** at the bottom of the settings panel, then **Plugins**. The
 command list's **Plugins** opens Settings there, and so does **Plugins…** in the desktop app (in the Phosphor menu on
-macOS, in Help elsewhere). It has two buttons along its top, **Marketplace** and **Installed**. It opens on Installed
-when you have any plugins, and on Marketplace when you have none; the one you used last stays for the rest of the
-visit. Installing or removing a plugin asks first, over Settings, and Settings is there again after the answer.
+macOS, in Help elsewhere). It has two buttons along its top, **Marketplace** and **Installed**. It opens on Marketplace;
+the one you used last stays for the rest of the visit. Installing or removing a plugin asks first, over Settings, and Settings is there again after the answer.
 
 **Installed** lists each plugin you have: its name and version, who made it, what it adds ("1 theme", and once its
 script is loaded "1 solver", "1 brush", "1 shape", "1 filter" or "1 format"), its homepage, its description, and a line saying where

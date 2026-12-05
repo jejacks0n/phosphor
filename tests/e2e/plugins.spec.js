@@ -193,8 +193,8 @@ for (const [folder, script] of [['smear', 'smear.js'], ['superformula', 'superfo
 }
 
 // The Marketplace over a drawing: Outlines found, installed and drawing; then Midnight installed from it, and with a
-// newer Midnight listed, a reload opens the dialog on Installed with its Update.
-test('the Marketplace: Outlines installed as Official and drawing, then Midnight, and after a reload Installed first with an Update', async ({ page }) => {
+// newer Midnight listed, after a reload the dialog opens on the Marketplace, and Installed has its Update.
+test('the Marketplace: Outlines installed as Official and drawing, then Midnight, and after a reload the Marketplace first and an Update on Installed', async ({ page }) => {
   await routeMarket(page, LIST, FILES);
   await openApp(page, 'images/square.png');
   await pickLayer(page, 'Base');
@@ -216,7 +216,7 @@ test('the Marketplace: Outlines installed as Official and drawing, then Midnight
     await expect.poll(() => middleColumn(page)).toContain('-');
   });
 
-  await test.step('after a reload the dialog opens on Installed, and a higher listed version shows Update', async () => {
+  await test.step('after a reload the dialog opens on the Marketplace, and on Installed a higher listed version shows Update', async () => {
     await openPlugins(page);
     await dialog(page).getByRole('tab', { name: 'Marketplace' }).click();
     await dialog(page).getByPlaceholder('Search plugins').fill('midnight');
@@ -236,7 +236,8 @@ test('the Marketplace: Outlines installed as Official and drawing, then Midnight
 
     await page.reload();
     await openPlugins(page);
-    await expect(dialog(page).getByRole('tab', { name: /^Installed/ })).toHaveAttribute('aria-selected', 'true');
+    await expect(dialog(page).getByRole('tab', { name: 'Marketplace' })).toHaveAttribute('aria-selected', 'true');
+    await installedTab(page);
     await dialog(page).getByRole('button', { name: 'Update Midnight' }).click();
     await expect(dialog(page).getByRole('heading', { name: 'Replace Midnight 1.2.0 with 1.3.0?' })).toBeVisible();
   });
