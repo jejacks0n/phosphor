@@ -8,6 +8,8 @@ import { readScript } from '../../src/plugins/script.js';
 import { buildCell } from '../../src/lib/Cells.js';
 import { PALETTES } from '../../src/lib/ColorUtils.js';
 import { readSauce } from '../../src/lib/Sauce.js';
+import { cleanCodes } from '../../src/lib/codeCheck.js';
+import { MOST_CODES_JSON } from '../../src/lib/codes.js';
 
 const format = readScript({ default: (await import('../../plugins/synchronet/synchronet.js')).default }, 4).formats[0];
 const A = '\x01';
@@ -84,6 +86,30 @@ test('every record reads back as itself: at a color change, at a row\'s start, a
   const art = readBack(await bytesOf(2, 2, cells, { codes, sauce: SAUCE })); // the record gives the width, so the last cell leaves a pending wrap
   assert.deepEqual(art.codes, codes);
   assert.deepEqual(art.cells.map((c) => c.char), ['a', 'b', 'c', 'd']);
+});
+
+// A map whose JSON is exactly size characters, in 80 columns: waits, then an included file whose name makes up the rest.
+function mapOfSize(size) {
+  const codes = {};
+  let i = 0;
+  while (JSON.stringify(codes).length < size - 60) codes[`${i % 80},${Math.floor(i++ / 80)}`] = { text: '^A,' };
+  const key = `${i % 80},${Math.floor(i / 80)}`;
+  codes[key] = { text: '^A"' };
+  codes[key] = { text: `^A"${'n'.repeat(size - JSON.stringify(codes).length)}` };
+  assert.equal(JSON.stringify(codes).length, size);
+  return codes;
+}
+
+// The codes' size counted one way, as its JSON's length: by cleanCodes (a map from outside) and by the reader alike.
+test('a map of exactly the limit is kept whole, by cleanCodes and by the reader, and one a character over loses its last record', async () => {
+  const full = mapOfSize(MOST_CODES_JSON), over = mapOfSize(MOST_CODES_JSON + 1);
+  const last = (codes) => Object.keys(codes).at(-1);
+  assert.deepEqual(cleanCodes(full), full);
+  assert.deepEqual(Object.keys(cleanCodes(over)), Object.keys(over).slice(0, -1));
+  const read = async (codes) => readBack(await bytesOf(80, 12, Array(960).fill(cell('x', 7, 0)), { codes }));
+  assert.deepEqual((await read(full)).codes, full);
+  const short = await read(over);
+  assert.deepEqual([short.codes[last(over)], Object.keys(short.codes).length, short.codesLeft.over], [undefined, Object.keys(over).length - 1, 1]);
 });
 
 test('a code that can\'t be written where it is is left out and counted', async () => {

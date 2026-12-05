@@ -1,7 +1,7 @@
 // Synchronet's codes as plain text: caret notation, splitting a run, typed codes and the map of what's where.
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { bytesOfCaret, caretOf, countAll, countCodes, cropped, hiddenCells, linesMoved, movedCode, rowShifted, splitCodes, typedCodes, typedCodesIn, withCode } from '../../src/lib/codes.js';
+import { bytesOfCaret, caretOf, codesSize, countAll, countCodes, cropped, hiddenCells, linesMoved, movedCode, rowShifted, splitCodes, typedCodes, typedCodesIn, withCode } from '../../src/lib/codes.js';
 
 const b = (text) => Uint8Array.from(text, (c) => c.charCodeAt(0));
 
@@ -94,4 +94,8 @@ test('a crop moves the codes with the art and drops what\'s outside, the end of 
   const codes = { '1,0': { text: '^A,' }, '4,2': { text: '^AP' }, '0,5': { text: '^A~' } }; // 5 lines; the last is the end of the screen
   assert.deepEqual(cropped(codes, -2, -1, 4, 3, 5), { '2,1': { text: '^AP' }, '0,3': { text: '^A~' } });
   assert.equal(cropped(codes, 0, 0, 8, 5, 5), codes);
+});
+
+test('a map\'s size is its JSON\'s length', () => {
+  for (const codes of [{ '0,0': { text: '^A,' } }, { '0,0': { text: '^A,' }, '12,345': { text: '^A"a "b" \\c.msg' } }]) assert.equal(codesSize(codes), JSON.stringify(codes).length);
 });

@@ -2,7 +2,7 @@
 // with its format off or missing keeps its codes: a run of codes in caret notation (src/lib/codes.js), each one's bytes
 // written back as the same text, a back-quote only last, as the reader joins them (Terminal.codes), within
 // MOST_CODE_TEXT. Whether a format keeps each code is asked only of one a person types (plugins/formats.js: typedCodeOk).
-import { MOST_CODE_TEXT, MOST_CODES_JSON, bytesOfCaret, caretOf, splitCodes } from './codes.js';
+import { MOST_CODE_TEXT, MOST_CODES_JSON, bytesOfCaret, caretOf, codeEntrySize, codesSize, placeKey, splitCodes } from './codes.js';
 
 const BACK_QUOTE = 0x60;
 
@@ -12,6 +12,9 @@ export function goodCodeText(text) {
   return !!parts && parts.map(caretOf).join('') === text && parts.every((part, i) => part[1] !== BACK_QUOTE || i === parts.length - 1);
 }
 
+// Whether a key is a place as placeKey writes it, so no two keys name one place.
+const isPlace = (key) => /^\d+,\d+$/.test(key) && placeKey(...key.split(',').map(Number)) === key;
+
 // A map from outside (a file, a room, the browser's storage) as a drawing may hold it: places as placeKey writes them
 // and good records, each a frozen { text } alone. Entries are taken in the map's order, and one that would take its
 // JSON past MOST_CODES_JSON is left out as the reader leaves it out, the ones after it still taken.
@@ -20,10 +23,10 @@ export function cleanCodes(value) {
   if (value === null || typeof value !== 'object') return clean;
   const proto = Object.getPrototypeOf(value);
   if (proto !== Object.prototype && proto !== null) return clean;
-  let size = 2; // the map's JSON, as it grows: its braces, and each entry with its colon and comma (the reader's count)
+  let size = codesSize(clean); // the map's JSON, as it grows
   for (const [key, record] of Object.entries(value)) {
-    if (!/^\d+,\d+$/.test(key) || record === null || typeof record !== 'object' || !goodCodeText(record.text)) continue;
-    const entry = JSON.stringify(key).length + JSON.stringify({ text: record.text }).length + 2;
+    if (!isPlace(key) || record === null || typeof record !== 'object' || !goodCodeText(record.text)) continue;
+    const entry = codeEntrySize(key, record.text);
     if (size + entry > MOST_CODES_JSON) continue;
     size += entry;
     clean[key] = Object.freeze({ text: record.text });

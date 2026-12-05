@@ -8,6 +8,7 @@ import { Sauce } from '../../src/lib/Sauce.js';
 import { PALETTES } from '../../src/lib/ColorUtils.js';
 import { FormatError, isAppError } from '../../src/lib/Terminal.js';
 import { countAll, typedCodesIn } from '../../src/lib/codes.js';
+import { goodCodeText } from '../../src/lib/codeCheck.js';
 import { locale } from '../../src/i18n/index.js';
 
 const format = readScript({ default: (await import('../../plugins/synchronet/synchronet.js')).default }, 4).formats[0];
@@ -25,7 +26,12 @@ const open = (bytes, name) => {
   return readArtFile(bytes, name, undefined, answer ? format : null);
 };
 const isCtrlA = (bytes, name) => claims(bytes, name) === true;
-const read = (text, name = 'a.msg') => open(cp(text), name);
+// Every record the reader gives passes the check a drawing's records pass, so it's written back and read as itself.
+const read = (text, name = 'a.msg') => {
+  const art = open(cp(text), name);
+  for (const [key, record] of Object.entries(art.codes)) assert.ok(goodCodeText(record.text), `${key}: ${record.text}`);
+  return art;
+};
 const at = (art, col, row = 0) => art.cells[row * art.cols + col];
 const text = (art, row = 0) => art.cells.slice(row * art.cols, (row + 1) * art.cols).map((c) => c.char).join('');
 const cga = (i) => PALETTES.cga[i].hex.toLowerCase();
@@ -241,6 +247,7 @@ test('a hot spot at a place another code comes to later stays last, before its c
   assert.deepEqual([twice.codes, twice.codesLeft], [{ '3,0': { text: '^A`' } }, { cleared: 0, over: 1 }]);
   const long = read(`${A}"${'n'.repeat(200)}${A}"${'m'.repeat(100)}\r\nx`); // 203 characters, then 103 more at one place
   assert.deepEqual([long.codes, long.codesLeft], [{ '0,0': { text: `^A"${'n'.repeat(200)}` } }, { cleared: 0, over: 1 }]);
+  assert.deepEqual(read(`ab${A}\x1acd`).codes, {}); // byte 26 ends the art: no ^A^Z
 });
 
 test('a file animates when it waits and writes over what it drew', () => {
@@ -248,6 +255,7 @@ test('a file animates when it waits and writes over what it drew', () => {
   assert.equal(read(`ab${A},cd`).animates, false); // a wait alone
   assert.equal(read(`ab${A}<c`).animates, false); // written over, with no wait
   assert.equal(read(`ab${A}>cd${A},`).animates, false); // an erase's blanks aren't drawn
+  assert.equal(read(`${A}4${A}> Main Menu${A}N\r\nline two${A},`).animates, false); // a colored bar, with a wait after it
   assert.equal(read(`junk${A}Lab${A},`).animates, false); // a clear takes what was drawn
 });
 

@@ -17,9 +17,11 @@ test('a record\'s text is good when it\'s a run of codes in caret notation that 
   }
 });
 
-test('a map from outside is cleaned to its good records', () => {
+test('a map from outside is cleaned to its good records, at places as placeKey writes them', () => {
   assert.deepEqual(cleanCodes({ '2,0': { text: '^A,', kind: 'wait' }, x: { text: '^A,' }, '-1,0': { text: '^A,' }, '3,0': { text: '^AR' }, '4,0': '^A,', '5,0': { text: 7 }, '6,0': null, '7,0': { text: '^A' } }), { '2,0': { text: '^A,' }, '3,0': { text: '^AR' } });
   assert.deepEqual([cleanCodes(null), cleanCodes([]), cleanCodes('x')], [{}, {}, {}]);
+  // a key is kept only as placeKey writes it, so no two keys name one place
+  assert.deepEqual(cleanCodes({ '01,0': { text: '^A,' }, '1,0': { text: '^AP' }, '1,00': { text: '^A,' }, '99999999999999999999,0': { text: '^A,' } }), { '1,0': { text: '^AP' } });
   const many = cleanCodes(Object.fromEntries(Array.from({ length: 3000 }, (_, i) => [`${i},0`, { text: '^A,' }])));
   assert.ok(JSON.stringify(many).length <= 16 * 1024);
   assert.deepEqual(many['0,0'], { text: '^A,' }); // the first are the ones kept

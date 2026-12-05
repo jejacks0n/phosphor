@@ -6,7 +6,7 @@ import { SYNCHRONET, onSynchronet } from '../support/pluginSolvers.js';
 import { ownDatabase } from '../support/socialDatabase.js';
 import { ownHangMark } from '../support/ownHangMark.js';
 import { usePluginStore } from '@/store/PluginStore';
-import { hiddenCells } from '@/lib/codes.js';
+import { MOST_CODES_JSON, hiddenCells } from '@/lib/codes.js';
 import { commandById, commandContext, runCommand } from '@/lib/commands';
 import { readProject, writeProject } from '@/document/projectIO.js';
 
@@ -17,7 +17,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-async function drawing({ synchronet = true } = {}) {
+async function drawing({ synchronet = true, cols = 12, rows = 6 } = {}) {
   await ownDatabase('phosphor-plugins', 'codes')(); // before any store is made
   ownHangMark('codes');
   const made = await createTestApp();
@@ -26,7 +26,7 @@ async function drawing({ synchronet = true } = {}) {
     await onSynchronet({ pinia });
   }
   const { project, workspace } = made;
-  await project.setBlankCanvas({ withLayer: true, cols: 12, rows: 6 }); // 6 grid rows are 3 lines
+  await project.setBlankCanvas({ withLayer: true, cols, rows }); // 6 grid rows are 3 lines
   return { project, workspace };
 }
 const type = (project, col, row, text) => { [...text].forEach((char, i) => project.typeAt(col + i, row, char, { fg: '#aaaaaa' })); project.commitEdit(); };
@@ -62,7 +62,25 @@ test('a code is set, changed, moved and removed, one undo step each; a bad text 
   project.redo();
   project.setCode(5, 1, '');
   expect(project.codes).toEqual({ '2,0': { text: '^A,^A,' } });
+  project.undo(); // a removal undone and redone
+  expect(project.codes).toEqual({ '2,0': { text: '^A,^A,' }, '5,1': { text: '^AP' } });
+  project.redo();
+  expect(project.codes).toEqual({ '2,0': { text: '^A,^A,' } });
   expect(project.moveCode({ col: 9, row: 9 }, { col: 0, row: 0 })).toBe(false);
+});
+
+test('the codes fill up at exactly the limit, as their JSON counts it', async () => {
+  const { project } = await drawing({ cols: 80, rows: 24 });
+  project.setCodeKind('synchronet');
+  const codes = {};
+  let i = 0;
+  while (JSON.stringify(codes).length < MOST_CODES_JSON - 60) codes[`${i % 80},${Math.floor(i++ / 80)}`] = Object.freeze({ text: '^A,' });
+  project.codes = codes;
+  const [col, row] = [i % 80, Math.floor(i / 80)];
+  const name = 'n'.repeat(MOST_CODES_JSON - JSON.stringify({ ...codes, [`${col},${row}`]: { text: '^A"' } }).length);
+  expect(project.setCode(col, row, `^A"${name}x`)).toBe('full'); // a character over
+  expect(project.setCode(col, row, `^A"${name}`)).toBe(true);
+  expect(JSON.stringify(project.codes).length).toBe(MOST_CODES_JSON);
 });
 
 test('with no format on to keep it, a typed code is refused; a record set to its own text again, or removed, is taken', async () => {

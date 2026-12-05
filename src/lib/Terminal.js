@@ -6,7 +6,7 @@
 import { cellWidth, graphemes } from './CharWidth.js';
 import { PALETTES } from './ColorUtils.js';
 import { MAX_CELLS, MAX_COLS, MAX_LINES } from './Cells.js';
-import { MOST_CODE_TEXT, MOST_CODES_JSON, caretOf, placeKey } from './codes.js';
+import { MOST_CODE_TEXT, MOST_CODES_JSON, caretOf, codeEntrySize, codesSize, placeKey } from './codes.js';
 import { t } from '@/i18n';
 import { formatNumber } from '@/i18n/format';
 import { FormatError } from './FormatError.js';
@@ -233,9 +233,9 @@ export class Terminal {
       records.set(key, record);
     }
     const codes = {};
-    let size = 2; // the map's JSON, as it grows: its braces, and each entry with its comma
+    let size = codesSize(codes); // the map's JSON, as it grows
     for (const [key, { text, quote, count }] of records) {
-      const entry = JSON.stringify(key).length + JSON.stringify({ text: text + quote }).length + 2; // the colon and a comma
+      const entry = codeEntrySize(key, text + quote);
       if (size + entry <= MOST_CODES_JSON) { size += entry; codes[key] = Object.freeze({ text: text + quote }); }
       else this.codesLeft.over += count;
     }

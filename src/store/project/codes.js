@@ -3,7 +3,7 @@
 // in place. In a room only the host does these.
 import { charRowsOf } from '@/lib/Cells.js';
 import { goodCodeText } from '@/lib/codeCheck.js';
-import { MOST_CODES_JSON, movedCode, placeKey, withCode } from '@/lib/codes.js';
+import { MOST_CODES_JSON, codesSize, movedCode, placeKey, withCode } from '@/lib/codes.js';
 import { typedCodeOk } from '@/plugins/formats.js';
 import { usePluginStore } from '@/store/PluginStore.js';
 
@@ -45,7 +45,7 @@ export const codeActions = {
       const typed = typedCodeOk(text, usePluginStore());
       if (typed !== 'ok') return typed === 'noFormat' ? 'noFormat' : 'refused';
     }
-    if (JSON.stringify(next).length > MOST_CODES_JSON) return 'full';
+    if (codesSize(next) > MOST_CODES_JSON) return 'full';
     this._putCodes(next);
     return true;
   },
@@ -56,7 +56,7 @@ export const codeActions = {
     if (!this._codePlace(to.col, to.row)) return false;
     const next = movedCode(this.codes, from, to);
     if (next === this.codes) return false;
-    if (!goodCodeText(next[placeKey(to.col, to.row)].text) || JSON.stringify(next).length > MOST_CODES_JSON) return false;
+    if (!goodCodeText(next[placeKey(to.col, to.row)].text) || codesSize(next) > MOST_CODES_JSON) return false;
     this._putCodes(next);
     return true;
   },

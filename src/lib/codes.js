@@ -95,6 +95,12 @@ export function hiddenCells(cells, typed, cols) {
 
 export const placeKey = (col, row) => `${col},${row}`;
 
+// The length of a map's JSON (each record a { text } alone), counted one entry at a time as the reader, cleanCodes and
+// the store all count it against MOST_CODES_JSON: the opening brace, then each entry's key, colon and record with the
+// comma or closing brace after it. An empty map counts 1, under its 2, which no limit is near.
+export const codeEntrySize = (key, text) => JSON.stringify(key).length + JSON.stringify({ text }).length + 2;
+export const codesSize = (codes) => Object.entries(codes).reduce((size, [key, { text }]) => size + codeEntrySize(key, text), 1);
+
 // The map with a place's record set, or gone when its text is ''; itself when nothing changes.
 export function withCode(codes, col, row, text) {
   const key = placeKey(col, row);
