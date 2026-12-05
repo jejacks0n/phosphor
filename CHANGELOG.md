@@ -74,6 +74,8 @@ under Unreleased.
 
 ### Fixed
 
+- With a theme in a wide font (BBS), a long preset name beside Characters (Blocks & shades) made the settings panel
+  scroll sideways. It's cut short now, its whole name in its tooltip.
 - A picture opened while the last drawing was still being converted (a slow By shape, say) could show the last
   drawing's characters until the next change. It now shows its own.
 - With the Paint Bucket's **All layers** off, a fill ran out of a box of `█` or of colored spaces typed on the
