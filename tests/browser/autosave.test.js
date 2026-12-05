@@ -1858,7 +1858,8 @@ const SEVEN = [['timed', 2], ['timed', 18], ['timed', 180], ['before-restore', 2
 async function projectMenu({ kept = SEVEN, restoreVersion = vi.fn() } = {}) {
   const { project, workspace, pinia } = await opened();
   const now = Date.now();
-  vi.mocked(listVersions).mockResolvedValue(kept.map(([reason, mins], i) => ({ id: 100 + i, reason, savedAt: now - mins * MIN, bytes: 1 })));
+  if (kept) vi.mocked(listVersions).mockResolvedValue(kept.map(([reason, mins], i) => ({ id: 100 + i, reason, savedAt: now - mins * MIN, bytes: 1 })));
+  else vi.mocked(listVersions).mockRejectedValue(new Error('unreadable')); // kept: null, versions that can't be read
   const menu = createApp(ProjectMenu).use(pinia).use(i18n).provide('autosave', { flush: autosave.flush, restoreVersion });
   const host = document.body.appendChild(document.createElement('div'));
   menu.mount(host);
@@ -1959,6 +1960,34 @@ test('the project\'s menu shows its items once the versions are read, and only f
     host.querySelector('.dropdown-trigger').click(); // shut
     await open();
     expect(rows()[0]).toBe('Go back to');
+  } finally {
+    unmount();
+  }
+});
+
+// Drawing in someone's room, the host's numbering is the room's, so going back isn't the artist's to do.
+test('drawing in someone\'s room, the project\'s menu versions are off, saying why, and a press restores nothing', async () => {
+  const { project, item, restoreVersion, unmount } = await projectMenu();
+  try {
+    project._sharing = { role: 'artist' };
+    await nextTick();
+    const row = item('2 mins ago');
+    expect([row.disabled, row.title, row.hasAttribute('data-off-reason')]).toEqual([true, "Only the room's host can change this.", true]);
+    row.click();
+    await nextTick();
+    expect(restoreVersion).not.toHaveBeenCalled();
+  } finally {
+    project._sharing = null;
+    unmount();
+  }
+});
+
+// Versions that can't be read leave the menu's other ways out: All versions… says what went wrong.
+test('versions that can\'t be read leave the project\'s menu with All versions… and Close project', async () => {
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const { rows, unmount } = await projectMenu({ kept: null });
+  try {
+    expect(rows()).toEqual(['All versions…', '—', 'Close project']);
   } finally {
     unmount();
   }
