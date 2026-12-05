@@ -157,6 +157,58 @@ test('the drawers on a phone: a swipe in from the right edge pulls out the side 
     expect(await untouched(page)).toEqual([false, false]);
   });
 
+  // Open, a drawer goes back with a finger on the strip of art beside it, or one within 24 px of its inner edge; one
+  // further in is the drawer's own (a scroll, a text selection) and moves nothing.
+  await test.step('a finger on the strip beside an open drawer, or by its inner edge, pushes it back, and one further in doesn\'t', async () => {
+    const { y } = await cellPoint(page, 0, 4);
+    const panel = page.locator('.side-panel.overlay');
+    const art = page.locator('section.edit-workspace');
+    const ws = (key) => store(page, 'workspace', `(w) => w.${key}`);
+    const held = async (from, to) => {
+      const f = await finger(page, { x: from, y });
+      await f.to(to);
+      await page.waitForTimeout(200);
+      await f.up();
+    };
+
+    await page.getByRole('button', { name: 'Expand panel' }).click();
+    await expect.poll(async () => (await panel.boundingBox())?.x).toBe(110); // 280 px of the 390
+    let f = await finger(page, { x: 50, y });
+    await f.to(150);
+    expect(Math.abs((await panel.boundingBox()).x - 210)).toBeLessThan(1);
+    await page.waitForTimeout(200);
+    await f.up();
+    await expect.poll(async () => (await panel.boundingBox())?.x).toBe(110); // 180 of 280 still out: it opens again
+    expect(await ws('sidePanelOpen')).toBe(true);
+    await held(210, 360); // further in
+    expect((await panel.boundingBox()).x).toBe(110);
+    await held(50, 250);
+    await expect(panel).toBeHidden();
+    expect(await ws('sidePanelOpen')).toBe(false);
+    await page.getByRole('button', { name: 'Expand panel' }).click();
+    await expect.poll(async () => (await panel.boundingBox())?.x).toBe(110);
+    await held(120, 320); // by its edge
+    await expect(panel).toBeHidden();
+
+    await store(page, 'workspace', (w) => w.toggleSettings());
+    await expect.poll(async () => Math.round((await art.boundingBox()).x)).toBe(260);
+    f = await finger(page, { x: 320, y });
+    await f.to(120);
+    expect(Math.abs((await art.boundingBox()).x - 60)).toBeLessThan(1);
+    await page.waitForTimeout(200);
+    await f.up();
+    await expect.poll(async () => (await art.boundingBox()).x).toBe(0);
+    expect(await ws('settingsOpen')).toBe(false);
+    await store(page, 'workspace', (w) => w.toggleSettings());
+    await expect.poll(async () => Math.round((await art.boundingBox()).x)).toBe(260);
+    await held(120, 20); // further in
+    expect(await ws('settingsOpen')).toBe(true);
+    await held(250, 50); // by its edge
+    await expect.poll(async () => (await art.boundingBox()).x).toBe(0);
+    expect(await ws('settingsOpen')).toBe(false);
+    expect(await untouched(page)).toEqual([false, false]);
+  });
+
   for (const tap of [false, true]) {
     await test.step(`a ${tap ? 'tap' : 'swipe'} on the art beside the side panel shuts it and paints nothing`, async () => {
       await page.getByRole('button', { name: 'Expand panel' }).click();

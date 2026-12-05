@@ -365,7 +365,8 @@ Terms from it and check they fit, and look for a Share button.
 - Does: opens the app at a room's address (`/social?room=abc123`), as a link in a message would.
 - Expects: it asks "Join this room?" with the lobby open over the art; Join takes her to ROOM with the host's art and
   the panel shut; the unfold button opens CHAT over the art, with what was said counted beside it, and a tap or a swipe on the strip of art shuts
-  it, drawing nothing ([The Side Panel](../../social.md#the-side-panel)). Her work in progress is still there when she leaves.
+  it, drawing nothing (a swipe toward the edge pushing it back under her finger, as one by the panel's left edge does, while
+  selecting a message's text further in moves nothing) ([The Side Panel](../../social.md#the-side-panel)). Her work in progress is still there when she leaves.
 - Probes: `interrupt`: open the link with work in progress, and check nothing was lost; `again`: open it twice.
 - Rated: no (touch only: no keyboard shows here)
 

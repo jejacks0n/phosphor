@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, watch, watchEffect, onMounted } from 'vue';
-import { useEventListener, useMediaQuery } from '@vueuse/core';
+import { useMediaQuery } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
 import { useProjectStore } from '@/store/ProjectStore';
 import { useWorkspaceStore } from '@/store/WorkspaceStore';
@@ -8,7 +8,6 @@ import { useDrawingStore } from '@/store/DrawingStore';
 import { toast } from '@/composables/useToast';
 import { busyWhile } from '@/composables/useBusy';
 import { desktop, fileFrom } from '@/social/desktop';
-import { desktopQuery } from '@/social/config';
 import { holdsProject, loadImage, pickFile, PROJECT_EXTENSION, OLD_PROJECT_EXTENSION, savesInPlace } from '@/document/projectIO';
 import { formatsReady, isOpenableArt } from '@/plugins/formats';
 import { knownExtensions } from '@/plugins/official';
@@ -23,8 +22,7 @@ import { usePlayback } from '@/composables/usePlayback';
 import { followParams } from '@/store/project/rendering';
 
 import EditTabs from '@/components/EditTabs.vue';
-import { sidePanelPull } from '@/components/SidePanel.vue';
-import { drawerPull } from '@/lib/drawerPull';
+import { useDrawerSwipes, settingsPull, SETTINGS_SHIFT } from '@/composables/useDrawerSwipes';
 import ZeroState from '@/components/ZeroState.vue';
 import SauceEditor from '@/components/SauceEditor.vue';
 import DropZone from '@/components/DropZone.vue';
@@ -68,63 +66,11 @@ watch(() => [project.frame, project.frames, project.renderedCells, project.anima
 const chooser = ref(null);
 const touch = useMediaQuery('(pointer: coarse)');
 
-// On a narrow screen some presses on the art (or the start screen, before there's any) aren't the art's. With the settings drawer open (it slides the art aside, a
-// strip of it showing) a press there only shuts the drawer. With nothing open, a finger put down within EDGE px of the
-// art's right or left edge is a swipe in: once it has gone SLOP px in, more across than down, it pulls the side panel
-// (from the right) or the settings (from the left) out under it, and its speed as it lifts carries the drawer on, open
-// or back (drawerPull); one that went down first does nothing. Either is taken in the capture phase, before the art's own handlers, and so are that press's moves and lift (a
-// finger's touches and pointer events both), so no tool starts a stroke: a finger's stroke can't start at that edge. A
-// wide screen's settings sit beside the art, which paints, and its side panel has no edge swipe.
-const EDGE = 16, SLOP = 8, SPEED_MS = 100;   // the finger's speed as it lifts: over its last SPEED_MS of moves
-const wide = useMediaQuery(desktopQuery);
+// A phone's drawers follow a finger in from the art's edges and back out (useDrawerSwipes); a press on the art beside
+// the open settings only shuts them. A wide screen's settings sit beside the art, which paints.
 const area = ref(null);   // the DropZone: the art, or the start screen
-let taken = null;   // the press taken: true, or a swipe in: { x, y } where it started, its drawer, pulling, and its moves ({ x, t })
-// The settings, pulled by a swipe from the left: the art goes as far aside as the drawer's open (SETTINGS_SHIFT, the
-// CSS's 260px), shrinking and tilting as it goes (--pulled, 0 to 1).
-const SETTINGS_SHIFT = 260;
-const settingsPull = drawerPull(() => SETTINGS_SHIFT, (open) => open && workspace.toggleSettings());
+useDrawerSwipes(workspace, area);
 const settingsPulled = settingsPull.pulled;
-const PRESS = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'touchstart', 'touchmove', 'touchend', 'touchcancel'];
-useEventListener(() => area.value?.$el, PRESS, (e) => {
-  if (e.type === 'pointerdown' && e.pointerType !== 'touch') taken = null; // a pen's or a mouse's lifted off the art
-  if (!taken && (e.type === 'pointerdown' || e.type === 'touchstart')) {
-    if (wide.value) return;
-    const finger = e.type === 'pointerdown' ? e.pointerType === 'touch' && e : e.touches.length === 1 && e.touches[0].touchType !== 'stylus' && e.touches[0];
-    if (workspace.settingsOpen) {
-      taken = true;
-      workspace.toggleSettings();
-    } else if (finger && !workspace.sidePanelOpen) {
-      const box = area.value.$el.getBoundingClientRect();
-      const drawer = box.right - finger.clientX <= EDGE ? sidePanelPull : finger.clientX - box.left <= EDGE ? settingsPull : null;
-      if (!drawer) return;
-      taken = { x: finger.clientX, y: finger.clientY, drawer, pulling: false, moves: [] };
-    } else return;
-  }
-  if (!taken) return;
-  e.stopPropagation();
-  if (e.cancelable) e.preventDefault(); // no mouse events after it, nor a click
-  if (taken.moves && e.type === 'touchmove') {
-    const { clientX: x, clientY: y } = e.touches[0], down = Math.abs(y - taken.y);
-    const across = taken.drawer === sidePanelPull ? taken.x - x : x - taken.x;   // in from its edge
-    if (!taken.pulling && Math.max(across, down) > SLOP) {
-      if (across > down) taken.pulling = true;
-      else taken = true; // not a swipe in: the rest of the press is swallowed
-    }
-    if (taken.pulling) {
-      taken.drawer.pull(across);
-      taken.moves.push({ x, t: e.timeStamp });
-    }
-  }
-  // A finger's press ends with its last touch (its pointerup comes first); a pen's or a mouse's with the pointer's.
-  if (e.type.startsWith('touch') ? (e.type === 'touchend' || e.type === 'touchcancel') && !e.touches.length : (e.type === 'pointerup' || e.type === 'pointercancel') && e.pointerType !== 'touch') {
-    if (taken.pulling) {
-      const moves = taken.moves.filter((m) => m.t >= e.timeStamp - SPEED_MS), first = moves[0], last = moves.at(-1);
-      const speed = moves.length > 1 ? (last.x - first.x) / (last.t - first.t || 1) : 0;   // rightward
-      taken.drawer.release(taken.drawer === sidePanelPull ? -speed : speed);
-    }
-    taken = null;
-  }
-}, { capture: true, passive: false });
 
 // A touch screen's own keyboard covers the bottom of the page without the layout shrinking (the visual viewport does),
 // and the browser pans the page up to show the field it's typing in. While it's open, the page is as tall as what's

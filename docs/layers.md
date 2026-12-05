@@ -74,7 +74,8 @@ shows while your art is showing. With nothing open, or on SAUCE, it says "Layers
   - Names are saved with the drawing. A rename isn't an undo step.
 - **On a Phone**: The side panel comes in over the art from the right. The unfold button at the right end of the tab bar opens it, as
   does a swipe in from the art's right edge, the panel following your finger, and selecting a layer leaves it open, so you can select, rename or hide in one visit. The fold button, **Escape** or a touch on the
-  strip of art beside it shuts it, and draws nothing ([The Side Panel](social.md#the-side-panel)).
+  strip of art beside it shuts it, and draws nothing, and a swipe toward the edge, on that strip or by the panel's left
+  edge, pushes it back ([The Side Panel](social.md#the-side-panel)).
 - **In a Room**: A room starts from any stack, and everyone in it, the host and artists alike, changes the stack:
   **Add layer**, **Add vector layer**, **Duplicate**, **Delete**, **Move up**, **Move down**, dragging and renaming all
   work, and everyone sees the result. Artists draw on any layer but the bottom one.
@@ -211,7 +212,9 @@ slider group says how many of its sliders are on.
 On a phone the settings slide out from **☰** at the left end of the tab bar, sliding the art aside and shrinking it a
 little, a card with rounded corners at its foot, tilted toward you on its right. A swipe in from the art's left edge (or the start screen's) pulls them out too, the art following your
 finger: let go past halfway, or with a flick, they open; short of that, or going back, they slide away (a finger put
-down at that edge draws nothing). A touch on the strip of art still showing only shuts them: nothing is drawn until they're shut. Opened with the keys, focus goes into them,
+down at that edge draws nothing). A touch on the strip of art still showing only shuts them: nothing is drawn until they're shut. A swipe to the
+left, on that strip or within a finger's width of the settings' right edge, pushes them back under your finger (further
+in, a swipe is the settings' own). Opened with the keys, focus goes into them,
 to the Phosphor logo, so **Tab** goes on to **Dimensions** (on a beta, to **Report an issue** under the logo first: [Betas and reporting an issue](README.md#betas-and-reporting-an-issue)). **Escape** shuts them and puts focus back on **☰**. In a field
 you type in, such as Dimensions or the hex of the Custom color list, Escape is the field's: it puts back what was there,
 and the settings stay open.
