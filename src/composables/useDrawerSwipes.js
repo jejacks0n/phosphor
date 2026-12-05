@@ -7,7 +7,9 @@ import { sidePanelPull, toggleSidePanel } from '@/components/SidePanel.vue';
 // A phone's two drawers, the settings from the left and the side panel from the right, follow a finger in and out
 // (drawerPull: let go, they carry on at its speed and settle open or shut).
 // - In: with neither open, a finger put down within EDGE px of the art's (or the start screen's) left or right edge,
-//   once it has gone SLOP px in, more across than down, pulls that side's drawer out under it.
+//   once it has gone SLOP px in, more across than down, pulls that side's drawer out under it. Those EDGE px are the
+//   swipe areas: a finger can't start a stroke or place the text cursor in them (about a column of a phone's 80), so
+//   they're as narrow as a swipe from the screen's bezel lands. A second finger before the pull makes it a pinch.
 // - Out, from beside it: with one open, a finger on the strip of art left showing (the settings' card, the side
 //   panel's scrim) pushes it back. A tap there, or a press that went another way, only shuts it.
 // - Out, from inside it: within INNER px of its inner edge (the one by the art), a finger that goes SLOP px toward the
@@ -17,7 +19,7 @@ import { sidePanelPull, toggleSidePanel } from '@/components/SidePanel.vue';
 // and so are its moves and lift (a finger's touches and pointer events both): no tool starts a stroke, so a finger's
 // stroke can't start at the art's edges. A pen's or a mouse's press on the art with the settings open only shuts them,
 // as before. A wide screen has none of this.
-const EDGE = 16, INNER = 24, SLOP = 8;   // INNER: from the settings' card (SETTINGS_SHIFT) or the side panel's left edge
+const EDGE = 10, INNER = 24, SLOP = 8;   // INNER: from the settings' card (SETTINGS_SHIFT) or the side panel's left edge
 const SPEED_MS = 100;   // the finger's speed as it lifts: over its last SPEED_MS of moves
 
 // The settings: the art goes as far aside as they're open (SETTINGS_SHIFT, the CSS's 260px in EditWorkspace), shrinking
@@ -73,6 +75,8 @@ export function useDrawerSwipes(workspace, area) {
       if (!press) return;
     }
     if (!press) return;
+    // A second finger on a swipe in that hasn't pulled yet makes it a pinch: the rest is the art's, which zooms.
+    if (e.type === 'touchstart' && e.touches.length > 1 && press.take && press.from === 0 && !press.pulling) return (press = null);
     if (press.moves && e.type === 'touchmove') {
       const { clientX: x, clientY: y } = e.touches[0], along = press.dir * (x - press.x), down = Math.abs(y - press.y);
       if (!press.pulling && Math.max(Math.abs(along), down) > SLOP) {
