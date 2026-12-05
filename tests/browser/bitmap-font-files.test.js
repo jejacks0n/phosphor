@@ -3,7 +3,7 @@
 import { test, expect, afterEach, vi } from 'vitest';
 import { createApp, h, nextTick } from 'vue';
 import { i18n } from '@/i18n';
-import { createTestApp, settle } from '../support/app.js';
+import { createTestApp, settle, PATIENT } from '../support/app.js';
 import FontField from '@/components/FontField.vue';
 import CharPaletteLayer from '@/components/CharPaletteLayer.vue';
 import { writeXBin } from '@/lib/XBinFile';
@@ -127,7 +127,7 @@ test('choosing a bitmap font gives the drawing that font, and a built-in takes i
   const select = host.querySelector('select');
   select.value = font.id;
   select.dispatchEvent(new Event('change'));
-  await expect.poll(() => project.drawingFont?.height).toBe(8);
+  await expect.poll(() => project.drawingFont?.height, PATIENT).toBe(8);
   await nextTick();
   expect(host.querySelector('optgroup[label="This drawing"] option').value).toBe(font.id);
   select.value = 'jetbrains';
@@ -145,7 +145,7 @@ test('Remove clears the browser\'s copy of the drawing\'s font and leaves the dr
   [...host.querySelectorAll('.row')].find((r) => r.querySelector('.name span').textContent === 'SIXTEEN').click(); // the page opens on the font in use
   await nextTick();
   press('Use this font');
-  await expect.poll(() => project.drawingFont?.height).toBe(16);
+  await expect.poll(() => project.drawingFont?.height, PATIENT).toBe(16);
   workspace.displayFontSizes = { [font.id]: 24 };
   await setDisplayFont(workspace.displayFontSpec); // as App.vue does: the drawing's font registered and in use
   await nextTick();

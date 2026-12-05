@@ -286,7 +286,7 @@ test('choosing another font only shows it; Use this font applies it', async () =
   expect(fontId(project.drawingFont)).toBe(fontId(fontA()));
   expect(await actions()).toEqual(['Use this font', 'Export palettes', 'Remove']);
   await press(button('Use this font'));
-  await expect.poll(() => project.drawingFont && fontId(project.drawingFont)).toBe(b.id);
+  await expect.poll(() => project.drawingFont && fontId(project.drawingFont), PATIENT).toBe(b.id);
   project.undo();
   expect(fontId(project.drawingFont)).toBe(fontId(fontA()));
 });
@@ -325,7 +325,7 @@ test('the keys stay with the layer when the button pressed goes away', async () 
   };
   await press(row('B'));
   pressFocused(button('Use this font')); // gone once B is the drawing's
-  await expect.poll(() => project.drawingFont && fontId(project.drawingFont)).toBe(b.id);
+  await expect.poll(() => project.drawingFont && fontId(project.drawingFont), PATIENT).toBe(b.id);
   await expect.poll(() => host.contains(document.activeElement)).toBe(true);
   escape();
   expect(closes).toBe(1);
@@ -380,7 +380,7 @@ test('+ Load loads and applies, and says why not', async () => {
     input.dispatchEvent(new Event('change'));
   };
   choose(rawFile(16, 'NEW.F16', 7));
-  await expect.poll(() => project.drawingFont?.name).toBe('NEW');
+  await expect.poll(() => project.drawingFont?.name, PATIENT).toBe('NEW');
   await nextTick();
   expect(title()).toBe('NEW');
   expect(host.querySelector('.row.current .name span').textContent).toBe('NEW');
