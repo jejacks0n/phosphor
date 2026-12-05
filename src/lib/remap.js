@@ -50,7 +50,7 @@ const among = (key, list, mac) => list.some((each) => sameKey(each, key, { loose
 export function refusal(command, key, { mac = isMac, desktop = DESKTOP } = {}) {
   const why = among(key, fixedKeys(mac), mac) ? 'fixed' : among(key, desktop ? MENU : BROWSER, mac) ? (desktop ? 'menu' : 'browser')
     : needsChord(command, { mac }) && !isChord(key) ? 'needsChord' : null;
-  return why && { path: `settings.keys.refused.${why}` };
+  return why && { path: `preferences.keys.refused.${why}` };
 }
 
 // Another command that could take key where command would: matched as takeKey matches (Cmd or Ctrl for a Mod, unless

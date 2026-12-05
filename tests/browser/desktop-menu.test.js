@@ -11,6 +11,7 @@ import { useRoomStore } from '@/store/RoomStore';
 import { useSocialStore } from '@/store/SocialStore';
 import { createTestApp, loadImage } from '../support/app.js';
 import { commandById } from '@/lib/commands';
+import { isMac } from '@/lib/keyLabels';
 import { resetKeys, setKeys } from '@/lib/keyChanges';
 
 let project, workspace, pinia, desktop, scope, command, opened;
@@ -60,7 +61,13 @@ test('the menu is sent its accelerators from the command table, as Electron writ
   expect(lastMenu()[3]).toEqual({
     new: 'CmdOrCtrl+N', open: 'CmdOrCtrl+O', save: 'CmdOrCtrl+S', saveAs: 'Shift+CmdOrCtrl+S', export: 'CmdOrCtrl+E',
     undo: 'CmdOrCtrl+Z', redo: 'Shift+CmdOrCtrl+Z', commandList: 'CmdOrCtrl+K',
+    settings: isMac ? 'CmdOrCtrl+,' : undefined, // Preferences…: Cmd+, on a Mac; elsewhere Ctrl+, steps the character set
   });
+});
+
+test('Preferences… opens Settings on General', () => {
+  command('settings');
+  expect(workspace.settingsDialog).toBe('general');
 });
 
 test('a changed key is sent as the menu\'s accelerator', async () => {

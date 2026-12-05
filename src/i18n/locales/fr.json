@@ -1545,6 +1545,7 @@
     "notUtf8": "{name} n'est pas en UTF-8 : il a été lu en CP437, comme un fichier .ans."
   },
   "shortcuts": {
+    "changeKeys": "Changer les touches…",
     "pluginTools": "Outils des plugins",
     "title": "Raccourcis clavier",
     "holdKey": "maintenir {key}",
@@ -2414,6 +2415,7 @@
     "missing": "{name} n'est plus là.",
     "openFailed": "Ce fichier n'a pas pu être ouvert.",
     "plugins": "Plugins…",
+    "preferences": "Préférences…",
     "startPluginsOff": "Recharger sans les plugins",
     "commandList": "Liste des commandes…"
   },
@@ -2422,6 +2424,28 @@
     "failed": "Impossible de rechercher les mises à jour. Vérifiez votre connexion et réessayez.",
     "upToDate": "Phosphor {version} est la version la plus récente.",
     "available": "Phosphor {version} est disponible (vous avez {current}). Ouvrir sa page de téléchargement ?"
+  },
+  "preferences": {
+    "title": "Réglages",
+    "open": "Réglages…",
+    "tabs": {
+      "keys": "Clavier",
+      "general": "Général",
+      "backup": "Sauvegarde"
+    },
+    "general": {
+      "language": "Langue",
+      "theme": "Thème",
+      "pluginTheme": "Thème d’un plugin",
+      "toasts": "Les messages restent",
+      "seconds": "{n} s",
+      "untilClicked": "Jusqu’au clic",
+      "chatTone": "Son du chat",
+      "chatToneLabel": "Un son pour un message quand vous n’êtes pas dans le chat",
+      "saving": "Enregistrement",
+      "plugins": "Plugins",
+      "kept": "Vos couleurs, l’outil de chaque onglet et les options des outils sont gardés aussi, comme vous les laissez dans la barre d’outils."
+    }
   },
   "plugins": {
     "brushFailed": "{name} a échoué : {message}",

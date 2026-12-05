@@ -15,6 +15,7 @@ const { theme, pluginsOpen } = storeToRefs(workspace);
 // what the command does shows.
 const wide = useMediaQuery(desktopQuery);
 const openCommands = () => Object.assign(workspace, { settingsOpen: false, commandListOpen: true });
+const openSettings = () => Object.assign(workspace, { settingsOpen: false, settingsDialog: 'general' });
 const plugins = usePluginStore();
 // The select shows a plugin's theme while it's the one in use, and Themes (from plugins)… otherwise.
 const pluginTheme = computed(() => (plugins.themes.some(({ ref }) => ref === theme.value) ? theme.value : ''));
@@ -68,6 +69,7 @@ const themes = computed(() => [
       <option value="" disabled hidden>{{ t('tabs.themes.more') }}</option>
       <option v-for="item in plugins.themes" :key="item.ref" :value="item.ref">{{ item.name }}</option>
     </select>
+    <button type="button" class="footer-button" @click="openSettings">{{ t('preferences.open') }}</button>
     <button type="button" class="footer-button" @click="pluginsOpen = true">{{ t('plugins.open') }}</button>
     <button v-if="!wide" type="button" class="footer-button" @click="openCommands">{{ t('footer.commands') }}</button>
     <div class="copyright">{{ t('footer.copyright', { year }) }}</div>

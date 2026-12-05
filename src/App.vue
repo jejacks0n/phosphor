@@ -36,6 +36,7 @@ import DeleteLayerDialog from '@/components/DeleteLayerDialog.vue';
 import ExportModal from '@/components/ExportModal.vue';
 import VersionsDialog from '@/components/VersionsDialog.vue';
 import ShortcutsDialog from '@/components/ShortcutsDialog.vue';
+import SettingsDialog from '@/components/SettingsDialog.vue';
 import CommandList from '@/components/CommandList.vue';
 import AppToast from '@/components/AppToast.vue';
 import BusyNote from '@/components/BusyNote.vue';
@@ -46,7 +47,7 @@ const workspace = useWorkspaceStore();
 const room = useRoomStore();
 const { image } = storeToRefs(project);
 const wide = useMediaQuery(desktopQuery);   // a narrow screen's settings are a drawer
-const { activeTool, isPainting, isCtrlPressed, isAltPressed, isMiddleClick, showAboutModal, issueReportOpen, pluginsOpen, saveDialog, exportModal, shortcutsOpen, commandListOpen, legalPage, versionsOpen } = storeToRefs(workspace);
+const { activeTool, isPainting, isCtrlPressed, isAltPressed, isMiddleClick, showAboutModal, issueReportOpen, pluginsOpen, settingsDialog, saveDialog, exportModal, shortcutsOpen, commandListOpen, legalPage, versionsOpen } = storeToRefs(workspace);
 
 useTheme();
 
@@ -176,6 +177,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
     <AboutPhosphor v-if="showAboutModal" @close="showAboutModal = false"/>
     <IssueReportDialog v-if="issueReportOpen" @close="issueReportOpen = false"/>
     <PluginsDialog v-if="pluginsOpen" @close="pluginsOpen = false"/>
+    <SettingsDialog v-if="settingsDialog" @close="settingsDialog = false"/>
     <UnsavedDialog/>
     <DeleteLayerDialog/>
     <SaveDialog v-if="saveDialog" @close="saveDialog = null"/>

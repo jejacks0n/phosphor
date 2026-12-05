@@ -19,6 +19,7 @@ export function menuTemplate({ labels: l, accelerators = {}, state, recent, act,
   const about = command(l.about, 'about');
   const updates = command(l.checkUpdates, 'checkUpdates');
   const plugins = command(l.plugins, 'plugins');
+  const preferences = command(l.preferences, 'settings'); // Settings, on the Phosphor menu on macOS, Edit's end elsewhere
   const openRecent = recent.length
     ? [...recent.map((file) => ({ label: basename(file), click: () => act.openRecent(file) })), sep, { label: l.clearRecent, click: () => act.clearRecent() }]
     : [{ label: l.noRecent, enabled: false }];
@@ -26,7 +27,7 @@ export function menuTemplate({ labels: l, accelerators = {}, state, recent, act,
   return [
     ...(mac ? [{
       label: 'Phosphor',
-      submenu: [about, updates, plugins, sep, { role: 'services', label: l.services }, sep, { role: 'hide', label: l.hide }, { role: 'hideOthers', label: l.hideOthers }, { role: 'unhide', label: l.showAll }, sep, { role: 'quit', label: l.quit }],
+      submenu: [about, updates, plugins, preferences, sep, { role: 'services', label: l.services }, sep, { role: 'hide', label: l.hide }, { role: 'hideOthers', label: l.hideOthers }, { role: 'unhide', label: l.showAll }, sep, { role: 'quit', label: l.quit }],
     }] : []),
     {
       label: l.file,
@@ -56,6 +57,7 @@ export function menuTemplate({ labels: l, accelerators = {}, state, recent, act,
         { role: 'copy', label: l.copy },
         { role: 'paste', label: l.paste },
         { role: 'selectAll', label: l.selectAll },
+        ...(mac ? [] : [sep, preferences]),
       ],
     },
     {

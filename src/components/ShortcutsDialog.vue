@@ -5,6 +5,7 @@ import ModalDialog from '@/components/ModalDialog.vue';
 import { isMac } from '@/lib/keyLabels';
 import { COMMANDS, GROUPS, shownKeys as shown, toolCommands } from '@/lib/commands';
 import { useProjectStore } from '@/store/ProjectStore';
+import { useWorkspaceStore } from '@/store/WorkspaceStore';
 import { pluginTools } from '@/tools';
 import { vMore } from '@/lib/vMore';
 
@@ -16,6 +17,9 @@ import { vMore } from '@/lib/vMore';
 const emit = defineEmits(['close']);
 const { t } = useI18n();
 const project = useProjectStore();
+const workspace = useWorkspaceStore();
+// Settings' Keyboard tab, in this list's place.
+const changeKeys = () => Object.assign(workspace, { shortcutsOpen: false, settingsDialog: 'keys' });
 
 
 // The tools as rows: the art views' (the Tools group, plugin brushes in a group of their own) and then those only
@@ -58,6 +62,7 @@ const groups = computed(() => {
     </div>
     <div class="actions">
       <button class="primary" autofocus @click="emit('close')">{{ t('common.done') }}</button><!-- focus starts here, not on the × -->
+      <button @click="changeKeys">{{ t('shortcuts.changeKeys') }}</button>
     </div>
   </ModalDialog>
 </template>
@@ -132,6 +137,8 @@ p.note {
 }
 
 div.actions {
+  display: flex;
+  gap: 8px;
   margin-top: 16px;
 }
 
