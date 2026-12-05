@@ -410,6 +410,12 @@ test('in Edit Mode the pad keeps its keys and adds Commands', async () => {
     pad('open').click();
     await nextTick();
     expect(keys().sort()).toEqual(['commands', 'down', 'fold', 'keyboard', 'left', 'right', 'up']);
+    workspace.setActiveTool('hand'); // out of Edit Mode: Commands alone, the pad still open for coming back
+    await nextTick();
+    expect(keys()).toEqual(['commands']);
+    workspace.setActiveTool('text');
+    await nextTick();
+    expect(keys()).toHaveLength(7);
     workspace.softKeyboard = true;
     pad('commands').click();
     expect(workspace.commandListOpen).toBe(true);

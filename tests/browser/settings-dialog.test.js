@@ -39,14 +39,22 @@ async function mount(tab) {
 }
 const button = (words) => [...document.querySelectorAll('dialog button')].find((b) => b.textContent.trim() === words);
 
-test('General: the toast time', async () => {
-  await mount('general');
+test('General: the toast time and the touch screen\'s button over the art', async () => {
+  const { workspace } = await mount('general');
   expect(document.querySelector('[role="tab"][aria-selected="true"]').textContent.trim()).toBe('General');
   expect([...document.querySelectorAll('[role="tab"]')].map((tab) => tab.textContent.trim())).toEqual(['General', 'Plugins', 'Keyboard']);
   button('Until clicked').click();
   expect(toastTime.value).toBe(0);
   button('5 s').click();
   expect(toastTime.value).toBe(5);
+
+  const touch = [...document.querySelectorAll('dialog label')].find((l) => l.textContent.includes('Show the Commands button over the art')).querySelector('input');
+  onTestFinished(() => localStorage.removeItem('phosphor.touchButton'));
+  expect(touch.checked).toBe(true);
+  touch.click();
+  expect(workspace.touchButton).toBe(false);
+  await nextTick();
+  expect(localStorage.getItem('phosphor.touchButton')).toBe('false');
 });
 
 // Keyboard: a row's chips, + Add, and the key pressed while one listens. Built for the platform the tests run on.

@@ -160,3 +160,44 @@ test.describe('New from clipboard', () => {
     await expect(shapes.getByRole('tab', { name: 'VECTOR', exact: true })).toHaveAttribute('aria-selected', 'true');
   });
 });
+
+// A phone has no Cmd+K: the round button over the art is Commands, and in Edit Mode the typing pad, with Commands among
+// its keys. Taps on it take no focus, so the keyboard stays up until Commands gives it to the list's filter; the list
+// closed hands it back to typing, the keyboard with it.
+test.describe('on a phone', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+
+  test('the button over the art opens the command list; in Edit Mode the pad\'s Commands does, and the list closed gives typing back its keyboard', async ({ page }) => {
+    await openApp(page);
+    const pad = (id) => page.locator(`[data-pad="${id}"]`);
+    const keyboardUp = () => store(page, 'workspace', (w) => w.softKeyboard);
+    const inputMode = () => page.locator('[data-text-input]').getAttribute('inputmode');
+
+    await test.step('outside Edit Mode a tap on Commands opens the list, its filter ready', async () => {
+      await pad('commands').tap();
+      await expect(list(page)).toBeVisible();
+      await expect(list(page).getByRole('combobox')).toBeFocused();
+      await list(page).getByRole('button', { name: 'Close' }).tap();
+      await expect(list(page)).toBeHidden();
+    });
+
+    await test.step('in Edit Mode the pad\'s keys take no focus, and its Commands opens the list', async () => {
+      await store(page, 'workspace', (w) => { w.setActiveTool('text'); w.typingPadOpen = true; });
+      await page.touchscreen.tap(...Object.values(await cellPoint(page, 4, 4)));
+      await expect.poll(keyboardUp).toBe(true);
+      await expect.poll(() => typingFocused(page)).toBe(true);
+      await pad('right').tap();
+      expect(await typingFocused(page)).toBe(true);
+      await pad('commands').tap();
+      await expect(list(page).getByRole('combobox')).toBeFocused();
+    });
+
+    await test.step('the list closed, typing has the focus and the keyboard again', async () => {
+      await list(page).getByRole('button', { name: 'Close' }).tap();
+      await expect(list(page)).toBeHidden();
+      await expect.poll(() => typingFocused(page)).toBe(true);
+      expect(await keyboardUp()).toBe(true);
+      expect(await inputMode()).toBe('text');
+    });
+  });
+});

@@ -90,7 +90,7 @@ test('on a narrow screen Commands opens the command list and shuts the drawer; a
 
 // A touch screen with a drawing open has its button over the art for the command list, so the drawer's Commands goes;
 // it's back where that button isn't: no drawing (the start screen), or the button turned off in Settings.
-test('on a touch screen the button over the art takes Commands\' place, which is back with no drawing or the button off', async () => {
+test('on a touch screen the button over the art takes Commands\' place, which is back with no drawing, no art showing or the button off', async () => {
   const media = window.matchMedia.bind(window);
   vi.spyOn(window, 'matchMedia').mockImplementation((query) => (query === '(pointer: coarse)'
     ? { matches: true, media: query, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }
@@ -100,6 +100,10 @@ test('on a touch screen the button over the art takes Commands\' place, which is
   const commands = () => page.getByRole('button', { name: 'Commands' }).query();
   await expect.poll(commands).not.toBe(null); // the start screen
   project.image = { width: 8, height: 8 };
+  workspace.editorTab = 'output';
+  await expect.poll(commands).toBe(null);
+  workspace.editorTab = 'sauce'; // no art, no button over it
+  await expect.poll(commands).not.toBe(null);
   workspace.editorTab = 'output';
   await expect.poll(commands).toBe(null);
   workspace.touchButton = false;
