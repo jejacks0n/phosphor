@@ -63,15 +63,17 @@ async function restore(id) {
     :sub="t('versions.sub')"
     @cancel="close"
   >
-    <ul v-more v-if="versions?.length" :aria-label="t('versions.title')" @keydown="arrows">
-      <li v-for="version in versions" :key="version.id">
-        <span class="when">{{ when(version.savedAt) }}</span>
-        <span v-if="version.reason === 'before-restore'" class="reason">{{ t('versions.beforeRestore') }}</span>
-        <span v-else-if="version.reason === 'opened'" class="reason">{{ t('versions.asOpened') }}</span>
-        <span class="size">{{ size(version.bytes) }}</span>
-        <button type="button" :disabled="restoring" @click="restore(version.id)">{{ t('common.restore') }}</button>
-      </li>
-    </ul>
+    <div v-if="versions?.length" class="list-frame">
+      <ul v-more :aria-label="t('versions.title')" @keydown="arrows">
+        <li v-for="version in versions" :key="version.id">
+          <span class="when">{{ when(version.savedAt) }}</span>
+          <span v-if="version.reason === 'before-restore'" class="reason">{{ t('versions.beforeRestore') }}</span>
+          <span v-else-if="version.reason === 'opened'" class="reason">{{ t('versions.asOpened') }}</span>
+          <span class="size">{{ size(version.bytes) }}</span>
+          <button type="button" :disabled="restoring" @click="restore(version.id)">{{ t('common.restore') }}</button>
+        </li>
+      </ul>
+    </div>
     <p v-else-if="versions" class="none">{{ t('versions.empty') }}</p>
 
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
@@ -85,15 +87,23 @@ async function restore(id) {
 <style scoped src="./dialogActions.css"></style>
 <style scoped>
 /* As long as it needs to be, scrolling past a few rows. */
-ul {
+/* The list's frame, apart from the list so its fade (v-more) leaves the border and background whole. */
+div.list-frame {
+  display: flex;
+  flex-direction: column;
   max-height: 260px;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: var(--surface-1);
+}
+
+ul {
+  min-height: 0;
   margin: 0;
   padding: 4px 0;
   overflow-y: auto;
   list-style: none;
-  border: 1px solid var(--border-subtle);
-  border-radius: 8px;
-  background: var(--surface-1);
 }
 
 li {

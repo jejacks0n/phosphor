@@ -176,83 +176,85 @@ const update = (record) => {
         <PluginMarket v-if="tab === 'market'" :reading="reading" @take="takeListed"/>
         <template v-else>
           <p class="intro">{{ t('plugins.sub') }}</p>
-          <ul v-more v-if="plugins.plugins.length" ref="list">
-            <li v-for="record in plugins.plugins" :key="record.id" :data-id="record.id">
-              <div class="text">
-                <div class="head">
-                  <strong class="name">{{ shownWords(record.manifest.name) }}</strong>
-                  <span class="version">{{ record.manifest.version }}</span>
-                  <span v-if="record.listing?.official" class="badge">{{ t('plugins.official') }}</span>
-                  <span v-if="update(record)" class="badge">{{ t('plugins.updateTo', { version: update(record).manifest.version }) }}</span>
-                  <span v-if="plugins.notListed(record.id)" class="badge dim">{{ t('plugins.notListed') }}</span>
+          <div v-if="plugins.plugins.length" class="list-frame">
+            <ul v-more ref="list">
+              <li v-for="record in plugins.plugins" :key="record.id" :data-id="record.id">
+                <div class="text">
+                  <div class="head">
+                    <strong class="name">{{ shownWords(record.manifest.name) }}</strong>
+                    <span class="version">{{ record.manifest.version }}</span>
+                    <span v-if="record.listing?.official" class="badge">{{ t('plugins.official') }}</span>
+                    <span v-if="update(record)" class="badge">{{ t('plugins.updateTo', { version: update(record).manifest.version }) }}</span>
+                    <span v-if="plugins.notListed(record.id)" class="badge dim">{{ t('plugins.notListed') }}</span>
+                  </div>
+                  <p class="line">
+                    <span v-if="!record.listing?.official">{{ t('plugins.by', { author: record.manifest.author }) }}</span>
+                    <span v-if="record.manifest.themes.length">{{ adds(record.manifest) }}</span>
+                    <span v-if="record.manifest.themes.length" class="swatches" aria-hidden="true">
+                      <i v-for="(color, i) in swatches(record.manifest)" :key="i" :style="{ background: color }"/>
+                    </span>
+                    <template v-for="kind in ['solvers', 'brushes', 'shapes', 'filters', 'formats']" :key="kind">
+                      <span v-if="plugins.partsOf(record.id)[kind]">{{ t(`plugins.${kind}`, plugins.partsOf(record.id)[kind]) }}</span>
+                    </template>
+                    <span v-if="record.manifest.script">{{ t('plugins.runsCode') }}</span>
+                    <span v-if="record.listing && !record.listing.official">{{ t('plugins.fromMarket') }}</span>
+                    <a v-if="record.manifest.homepage" :href="record.manifest.homepage" target="_blank" rel="noopener noreferrer">{{ address(record.manifest.homepage) }}</a>
+                    <span v-if="record.handle">{{ record.handle.kind === 'directory' ? t('plugins.fromFolder') : t('plugins.fromFile') }}</span>
+                  </p>
+                  <p v-if="record.manifest.description" class="description">{{ shownWords(record.manifest.description) }}</p>
                 </div>
-                <p class="line">
-                  <span v-if="!record.listing?.official">{{ t('plugins.by', { author: record.manifest.author }) }}</span>
-                  <span v-if="record.manifest.themes.length">{{ adds(record.manifest) }}</span>
-                  <span v-if="record.manifest.themes.length" class="swatches" aria-hidden="true">
-                    <i v-for="(color, i) in swatches(record.manifest)" :key="i" :style="{ background: color }"/>
-                  </span>
-                  <template v-for="kind in ['solvers', 'brushes', 'shapes', 'filters', 'formats']" :key="kind">
-                    <span v-if="plugins.partsOf(record.id)[kind]">{{ t(`plugins.${kind}`, plugins.partsOf(record.id)[kind]) }}</span>
-                  </template>
-                  <span v-if="record.manifest.script">{{ t('plugins.runsCode') }}</span>
-                  <span v-if="record.listing && !record.listing.official">{{ t('plugins.fromMarket') }}</span>
-                  <a v-if="record.manifest.homepage" :href="record.manifest.homepage" target="_blank" rel="noopener noreferrer">{{ address(record.manifest.homepage) }}</a>
-                  <span v-if="record.handle">{{ record.handle.kind === 'directory' ? t('plugins.fromFolder') : t('plugins.fromFile') }}</span>
-                </p>
-                <p v-if="record.manifest.description" class="description">{{ shownWords(record.manifest.description) }}</p>
-              </div>
-              <div class="act">
-                <button
-                    type="button"
-                    role="switch"
-                    class="switch"
-                    :aria-checked="record.enabled ? 'true' : 'false'"
-                    :aria-label="shownWords(record.manifest.name)"
-                    @click="plugins.setEnabled(record.id, !record.enabled)"
-                >{{ record.enabled ? t('plugins.on') : t('plugins.off') }}</button>
-                <button
-                    v-if="update(record)"
-                    type="button"
-                    class="update primary"
-                    :aria-label="t('plugins.updateNamed', { name: shownWords(record.manifest.name) })"
-                    @click="takeListed(update(record))"
-                >{{ t('plugins.market.update') }}</button>
-                <button
-                    type="button"
-                    class="remove"
-                    :aria-label="t('plugins.removeNamed', { name: shownWords(record.manifest.name) })"
-                    :title="t('plugins.removeNamed', { name: shownWords(record.manifest.name) })"
-                    @click="asking = { remove: { id: record.id, manifest: record.manifest } }"
-                    v-html="TRASH"
-                />
-              </div>
-              <div v-if="record.handle" class="file">
-                <button
-                    type="button"
-                    :aria-label="t('plugins.reloadNamed', { name: shownWords(record.manifest.name) })"
-                    @click="plugins.reload(record.id)"
-                >{{ t('plugins.reload') }}</button>
-                <button
-                    type="button"
-                    role="switch"
-                    class="switch"
-                    :aria-checked="plugins.following[record.id] ? 'true' : 'false'"
-                    :aria-label="t('plugins.followNamed', { name: shownWords(record.manifest.name) })"
-                    @click="plugins.follow(record.id, !plugins.following[record.id])"
-                >{{ t('plugins.follow') }}</button>
-              </div>
-              <div v-if="plugins.pendingCode[record.id]" class="pending">
-                <p role="status">{{ t('plugins.nowRunsCode', { name: shownWords(record.manifest.name) }) }}</p>
-                <p class="warn">{{ t('plugins.install.warning') }}</p>
-                <div class="file">
-                  <button type="button" :aria-label="t('plugins.allowNamed', { name: shownWords(record.manifest.name) })" @click="answerCode(record.id, true)">{{ t('plugins.allow') }}</button>
-                  <button type="button" :aria-label="t('plugins.notNowNamed', { name: shownWords(record.manifest.name) })" @click="answerCode(record.id, false)">{{ t('plugins.notNow') }}</button>
+                <div class="act">
+                  <button
+                      type="button"
+                      role="switch"
+                      class="switch"
+                      :aria-checked="record.enabled ? 'true' : 'false'"
+                      :aria-label="shownWords(record.manifest.name)"
+                      @click="plugins.setEnabled(record.id, !record.enabled)"
+                  >{{ record.enabled ? t('plugins.on') : t('plugins.off') }}</button>
+                  <button
+                      v-if="update(record)"
+                      type="button"
+                      class="update primary"
+                      :aria-label="t('plugins.updateNamed', { name: shownWords(record.manifest.name) })"
+                      @click="takeListed(update(record))"
+                  >{{ t('plugins.market.update') }}</button>
+                  <button
+                      type="button"
+                      class="remove"
+                      :aria-label="t('plugins.removeNamed', { name: shownWords(record.manifest.name) })"
+                      :title="t('plugins.removeNamed', { name: shownWords(record.manifest.name) })"
+                      @click="asking = { remove: { id: record.id, manifest: record.manifest } }"
+                      v-html="TRASH"
+                  />
                 </div>
-              </div>
-              <p v-if="plugins.problems[record.id]" class="problem" role="alert">{{ plugins.problems[record.id] }}</p>
-            </li>
-          </ul>
+                <div v-if="record.handle" class="file">
+                  <button
+                      type="button"
+                      :aria-label="t('plugins.reloadNamed', { name: shownWords(record.manifest.name) })"
+                      @click="plugins.reload(record.id)"
+                  >{{ t('plugins.reload') }}</button>
+                  <button
+                      type="button"
+                      role="switch"
+                      class="switch"
+                      :aria-checked="plugins.following[record.id] ? 'true' : 'false'"
+                      :aria-label="t('plugins.followNamed', { name: shownWords(record.manifest.name) })"
+                      @click="plugins.follow(record.id, !plugins.following[record.id])"
+                  >{{ t('plugins.follow') }}</button>
+                </div>
+                <div v-if="plugins.pendingCode[record.id]" class="pending">
+                  <p role="status">{{ t('plugins.nowRunsCode', { name: shownWords(record.manifest.name) }) }}</p>
+                  <p class="warn">{{ t('plugins.install.warning') }}</p>
+                  <div class="file">
+                    <button type="button" :aria-label="t('plugins.allowNamed', { name: shownWords(record.manifest.name) })" @click="answerCode(record.id, true)">{{ t('plugins.allow') }}</button>
+                    <button type="button" :aria-label="t('plugins.notNowNamed', { name: shownWords(record.manifest.name) })" @click="answerCode(record.id, false)">{{ t('plugins.notNow') }}</button>
+                  </div>
+                </div>
+                <p v-if="plugins.problems[record.id]" class="problem" role="alert">{{ plugins.problems[record.id] }}</p>
+              </li>
+            </ul>
+          </div>
           <p v-else-if="!plugins.unavailable" class="none">
             {{ t('plugins.empty') }}
             <a :href="DOCS" target="_blank" rel="noopener noreferrer">{{ t('plugins.docs') }}</a>
@@ -290,15 +292,23 @@ p.intro {
   color: var(--text-muted);
 }
 
+/* The list's frame, apart from the list so its fade (v-more) leaves the border and background whole. */
+div.list-frame {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: var(--surface-1);
+}
+
 ul {
   min-height: 0;
   margin: 0;
   padding: 0;
   overflow: auto;
   list-style: none;
-  border: 1px solid var(--border-subtle);
-  border-radius: 8px;
-  background: var(--surface-1);
 }
 
 li {   /* its text, with its buttons beside it; under it on a narrow window */

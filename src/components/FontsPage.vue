@@ -612,29 +612,33 @@ const exportPalettes = () => {
             @change="setPart(section, $event)"
             @removed="removed"
         />
-        <div v-more class="grid sheet" :class="{ picking: picked && !inRoom }" :style="styleOf(chosen)" @mouseleave="hovered = null">
-          <span
-              v-for="(c, i) in chars"
-              :key="i"
-              class="cell"
-              :class="{ role: blockAt.has(i), picked: !!blockAt.get(i)?.some((b) => BLOCKS[b].key === picked) }"
-              @mouseenter="hovered = i"
-              @pointerdown="pressSlot($event, (e) => chosenZoom(e, i))"
-              @pointerup="releaseSlot"
-              @pointerleave="releaseSlot"
-              @pointercancel="releaseSlot"
-              @contextmenu.prevent
-              @click="clickSlot($event, i)"
-              :draggable="!inRoom"
-              @dragstart="dragSlot($event, i)"
-          >{{ c === '␀' ? ' ' : c }}</span>
+        <div class="sheet-frame">
+          <div v-more class="grid sheet" :class="{ picking: picked && !inRoom }" :style="styleOf(chosen)" @mouseleave="hovered = null">
+            <span
+                v-for="(c, i) in chars"
+                :key="i"
+                class="cell"
+                :class="{ role: blockAt.has(i), picked: !!blockAt.get(i)?.some((b) => BLOCKS[b].key === picked) }"
+                @mouseenter="hovered = i"
+                @pointerdown="pressSlot($event, (e) => chosenZoom(e, i))"
+                @pointerup="releaseSlot"
+                @pointerleave="releaseSlot"
+                @pointercancel="releaseSlot"
+                @contextmenu.prevent
+                @click="clickSlot($event, i)"
+                :draggable="!inRoom"
+                @dragstart="dragSlot($event, i)"
+            >{{ c === '␀' ? ' ' : c }}</span>
+          </div>
         </div>
         <div class="info">{{ hovered === null ? t('palette.fonts.slotHint') : readout(hovered) }}</div>
       </template>
       <template v-else>
         <div class="note">{{ t('palette.fonts.trueTypeNote') }}</div>
-        <div v-more class="sample-text" :style="{ fontFamily: familyFor(chosen) }">
-          <div v-for="(line, i) in lines" :key="i">{{ line }}</div>
+        <div class="sample-frame">
+          <div v-more class="sample-text" :style="{ fontFamily: familyFor(chosen) }">
+            <div v-for="(line, i) in lines" :key="i">{{ line }}</div>
+          </div>
         </div>
       </template>
       <dl v-if="held" class="origin">
@@ -664,24 +668,26 @@ const exportPalettes = () => {
         <button v-for="x in tagsOf(libEntry)" :key="x.key" class="chip" :title="tagLabel(x.key)" @click="pickTag(x.key)">{{ tagLabel(x.key) }}</button>
       </div>
       <template v-if="previewChars">
-        <div v-more class="grid sheet" :style="styleOf({ kind: 'bitmap', height: libEntry.height, family: preview.family })" @mouseleave="hovered = null">
-          <span
-              v-for="(c, i) in previewChars"
-              :key="i"
-              class="cell"
-              @mouseenter="hovered = i"
-              @pointerdown="pressSlot($event, (e) => zoom?.n !== i && showZoom(e, i, c, libFace))"
-              @pointerup="releaseSlot"
-              @pointerleave="releaseSlot"
-              @pointercancel="releaseSlot"
-              @contextmenu.prevent
-              @click="pressedLong(i) || showZoom($event, i, c, libFace)"
-          >{{ c === '␀' ? ' ' : c }}</span>
+        <div class="sheet-frame">
+          <div v-more class="grid sheet" :style="styleOf({ kind: 'bitmap', height: libEntry.height, family: preview.family })" @mouseleave="hovered = null">
+            <span
+                v-for="(c, i) in previewChars"
+                :key="i"
+                class="cell"
+                @mouseenter="hovered = i"
+                @pointerdown="pressSlot($event, (e) => zoom?.n !== i && showZoom(e, i, c, libFace))"
+                @pointerup="releaseSlot"
+                @pointerleave="releaseSlot"
+                @pointercancel="releaseSlot"
+                @contextmenu.prevent
+                @click="pressedLong(i) || showZoom($event, i, c, libFace)"
+            >{{ c === '␀' ? ' ' : c }}</span>
+          </div>
         </div>
         <div class="info">{{ hovered === null ? t('palette.fonts.slotHint') : t('palette.fonts.slot', { n: hovered, char: previewChars[hovered] }) }}</div>
       </template>
       <GlyphSample v-else-if="!libEntry.linked && previewFailed === libEntry.id" :sample="libEntry.sample" :height="libEntry.height" :width="libEntry.width" class="big" />
-      <div v-more v-else-if="!libEntry.linked" class="grid sheet"></div>
+      <div v-else-if="!libEntry.linked" class="sheet-frame"><div v-more class="grid sheet"></div></div>
       <dl class="origin">
         <template v-for="l in originLines(libEntry)" :key="l.label">
           <dt>{{ l.label }}</dt>
@@ -934,20 +940,30 @@ div.edit-side {
 }
 
 /* The 256 slots, 16 to a row as the font's sheet lays them out, framed as the Palettes page's glyph pane. A slot is never
-   narrower than 28px or a little more than its glyph: past that the sheet scrolls across as well as down. */
-div.grid.sheet {
-  grid-template-columns: repeat(16, minmax(max(28px, 1.25em), 1fr));
-  overflow: auto;
+   narrower than 28px or a little more than its glyph: past that the sheet scrolls across as well as down. The frame is
+   apart from the sheet, so its fade (v-more) leaves the border and background whole; the sample's too. */
+div.sheet-frame {
+  display: flex;
+  flex-direction: column;
   min-height: 160px;
-  padding: 6px;
+  overflow: hidden;
   border: 1px solid var(--surface-3);
   border-radius: 4px;
   background: var(--surface-0);
+}
+
+div.grid.sheet {
+  flex: 1;
+  min-height: 0;
+  grid-template-columns: repeat(16, minmax(max(28px, 1.25em), 1fr));
+  overflow: auto;
+  padding: 6px;
   line-height: 1;
   align-content: start;
 }
 
-div.grid.sheet.picking { /* a block is picked: a click here sets its slot */
+/* A block is picked: a click here sets its slot. On the frame, where the sheet's fade (v-more) doesn't cut it off. */
+div.sheet-frame:has(> div.grid.sheet.picking) {
   outline: 1px dashed var(--accent);
   outline-offset: 2px;
 }
@@ -983,11 +999,15 @@ span.cell:hover {
   background: var(--surface-2);
 }
 
-div.sample-text {
-  padding: 10px 12px;
+div.sample-frame {
+  overflow: hidden;
   border: 1px solid var(--surface-3);
   border-radius: 4px;
   background: var(--surface-0);
+}
+
+div.sample-text {
+  padding: 10px 12px;
   font-size: var(--ui-18, 18px);
   line-height: 1.5;
   white-space: pre;

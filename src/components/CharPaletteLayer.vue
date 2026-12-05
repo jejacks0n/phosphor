@@ -470,31 +470,33 @@ onBeforeUnmount(() => {
             </div>
             <input v-model="find" :placeholder="t('palette.layer.findPlaceholder')" :aria-label="t('palette.layer.findAria')">
           </div>
-          <div v-more class="pane">
-            <div v-if="pane.note" class="note">{{ pane.note }}</div>
-            <div v-if="pane.blocks" class="blocks">
-              <button v-for="b in pane.blocks" :key="b.index" :class="{ on: b.index === pane.block }" @click="block = b.index">{{ b.name }}</button>
+          <div class="pane-frame">
+            <div v-more class="pane">
+              <div v-if="pane.note" class="note">{{ pane.note }}</div>
+              <div v-if="pane.blocks" class="blocks">
+                <button v-for="b in pane.blocks" :key="b.index" :class="{ on: b.index === pane.block }" @click="block = b.index">{{ b.name }}</button>
+              </div>
+              <div class="grid" :style="{ fontSize: paneSize, '--display-font-size': paneSize }">
+                <button
+                    v-for="(char, i) in pane.chars"
+                    :key="i + char"
+                    class="g"
+                    :class="{ inset: char && current.glyphs.includes(char), utf: char && !isCp437(char) && !project.drawingFont, bad: char && !fits(char) }"
+                    :disabled="!char"
+                    :aria-disabled="char && !fits(char) ? 'true' : undefined"
+                    :draggable="!!char && fits(char)"
+                    @mouseenter="onGlyphHover(char)"
+                    @dragstart="onDragStart($event, `glyph:${char}`)"
+                    @pointerdown="char && fits(char) && pressGlyph($event, i, char)"
+                    @pointerup="release"
+                    @pointerleave="release"
+                    @pointercancel="release"
+                    @contextmenu.prevent
+                    @click="pressedLong(i) || pickGlyph(char)"
+                ><span class="glyph-cell">{{ char || ' ' }}</span></button>
+              </div>
+              <GlyphZoom v-if="zoom" :key="zoom.n" :char="zoom.char" :family="zoom.family" :size="zoom.size" :cell="zoom.cell" :label="zoomLabel(zoom.char)" @close="zoomOut"/>
             </div>
-            <div class="grid" :style="{ fontSize: paneSize, '--display-font-size': paneSize }">
-              <button
-                  v-for="(char, i) in pane.chars"
-                  :key="i + char"
-                  class="g"
-                  :class="{ inset: char && current.glyphs.includes(char), utf: char && !isCp437(char) && !project.drawingFont, bad: char && !fits(char) }"
-                  :disabled="!char"
-                  :aria-disabled="char && !fits(char) ? 'true' : undefined"
-                  :draggable="!!char && fits(char)"
-                  @mouseenter="onGlyphHover(char)"
-                  @dragstart="onDragStart($event, `glyph:${char}`)"
-                  @pointerdown="char && fits(char) && pressGlyph($event, i, char)"
-                  @pointerup="release"
-                  @pointerleave="release"
-                  @pointercancel="release"
-                  @contextmenu.prevent
-                  @click="pressedLong(i) || pickGlyph(char)"
-              ><span class="glyph-cell">{{ char || ' ' }}</span></button>
-            </div>
-            <GlyphZoom v-if="zoom" :key="zoom.n" :char="zoom.char" :family="zoom.family" :size="zoom.size" :cell="zoom.cell" :label="zoomLabel(zoom.char)" @close="zoomOut"/>
           </div>
           <div class="info">{{ info }}</div>
         </div>
@@ -739,16 +741,25 @@ div.sources div.tabs input {
   font-size: var(--ui-11, 11px);
 }
 
-div.pane {
+/* The pane's frame, apart from the pane so its fade (v-more) leaves the border and background whole. */
+div.pane-frame {
   display: flex;
   flex-direction: column;
   flex: 1;
   min-height: 96px; /* as tall as the layer lets it be */
-  overflow: auto; /* across too, on a phone: 16 glyphs to a row */
-  padding: 6px;
+  overflow: hidden;
   border: 1px solid var(--surface-3);
   border-radius: 4px;
   background: var(--surface-0);
+}
+
+div.pane {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: auto; /* across too, on a phone: 16 glyphs to a row */
+  padding: 6px;
   gap: 6px;
 }
 
