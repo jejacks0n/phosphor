@@ -2489,7 +2489,7 @@
       "theme": "Theme",
       "installedThemes": "Installed themes…",
       "toasts": "Toast messages",
-      "toastsHint": "How long alert messages stay visible",
+      "toastsHint": "How long alert messages stay visible.",
       "seconds": "{n} s",
       "untilClicked": "Until clicked",
       "chatTone": "Chat tone",

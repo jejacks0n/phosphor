@@ -107,6 +107,9 @@ dd.touch {
 span.hint {
   color: var(--text-muted);
 }
+dd.toasts span.hint { /* under the buttons, not beside them */
+  flex-basis: 100%;
+}
 /* A row of buttons as tall as a field (34px), the theme's beside Installed themes… and the toasts' alike. */
 dl.general .toggle-group {
   height: 34px;
