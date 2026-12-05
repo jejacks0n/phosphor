@@ -310,14 +310,16 @@ function cancel() {
           <!-- ANS, BinaryText and a plugin's CP437 format: the characters they replace -->
           <template v-if="replacements.length">
             <p class="note">{{ t('save.cp437Note', { count: replacements.length, ext: `.${extension}` }, replacements.length) }}</p>
-            <ul v-more class="replacements" :aria-label="t('save.replacementsAria')" tabindex="0">
-              <li v-for="r in replacements" :key="r.char">
-                <span class="char">{{ r.char }}</span>
-                <span class="arrow" role="img" :aria-label="t('save.becomesAria')"><ArrowIcon shape="arrow" :size="14"/></span>
-                <span class="char">{{ r.as }}</span>
-                <span class="count">{{ t('save.cellCount', { count: r.count }, r.count) }}</span>
-              </li>
-            </ul>
+            <div class="replacements-frame">
+              <ul v-more class="replacements" :aria-label="t('save.replacementsAria')" tabindex="0">
+                <li v-for="r in replacements" :key="r.char">
+                  <span class="char">{{ r.char }}</span>
+                  <span class="arrow" role="img" :aria-label="t('save.becomesAria')"><ArrowIcon shape="arrow" :size="14"/></span>
+                  <span class="char">{{ r.as }}</span>
+                  <span class="count">{{ t('save.cellCount', { count: r.count }, r.count) }}</span>
+                </li>
+              </ul>
+            </div>
             <p class="note">{{ t('save.keepHint') }}</p>
           </template>
 
@@ -331,14 +333,16 @@ function cancel() {
           <p v-if="commentsCut" class="note warn">{{ t('save.sauceCommentsOver', { most: MOST_COMMENT_LINES, line: commentsCut.line, text: quoted(commentsCut.text) }) }}</p>
           <template v-if="sauceReplacements.length">
             <p class="note">{{ t('save.sauceNote', { count: sauceReplacements.length }, sauceReplacements.length) }}</p>
-            <ul v-more class="replacements" :aria-label="t('save.sauceReplacementsAria')" tabindex="0">
-              <li v-for="r in sauceReplacements" :key="r.char">
-                <span class="char">{{ r.char }}</span>
-                <span class="arrow" role="img" :aria-label="t('save.becomesAria')"><ArrowIcon shape="arrow" :size="14"/></span>
-                <span class="char">{{ r.as }}</span>
-                <span class="count">{{ r.fields.map((field) => t(`sauce.${field}`)).join(', ') }}</span>
-              </li>
-            </ul>
+            <div class="replacements-frame">
+              <ul v-more class="replacements" :aria-label="t('save.sauceReplacementsAria')" tabindex="0">
+                <li v-for="r in sauceReplacements" :key="r.char">
+                  <span class="char">{{ r.char }}</span>
+                  <span class="arrow" role="img" :aria-label="t('save.becomesAria')"><ArrowIcon shape="arrow" :size="14"/></span>
+                  <span class="char">{{ r.as }}</span>
+                  <span class="count">{{ r.fields.map((field) => t(`sauce.${field}`)).join(', ') }}</span>
+                </li>
+              </ul>
+            </div>
             <p class="note">{{ t('save.sauceHint') }}</p>
           </template>
 
@@ -567,20 +571,31 @@ p.note {
 p.warn { color: var(--warning); }
 
 /* As long as it needs to be, scrolling past a few rows. */
-ul.replacements {
+/* The list's frame, apart from the list so its fade (v-more) leaves the border and background whole; the list's focus
+   ring is drawn on it, where the fade's mask doesn't cut it off. */
+div.replacements-frame {
+  display: flex;
+  flex-direction: column;
   max-height: 120px;
   flex-shrink: 0;
-  margin: 0;
-  padding: 4px 0;
-  overflow-y: auto;
-  list-style: none;
+  overflow: hidden;
   border: 1px solid var(--border-subtle);
   border-radius: 8px;
   background: var(--surface-1);
 }
-ul.replacements:focus-visible {
+div.replacements-frame:has(> ul:focus-visible) {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+ul.replacements {
+  min-height: 0;
+  margin: 0;
+  padding: 4px 0;
+  overflow-y: auto;
+  list-style: none;
+}
+ul.replacements:focus-visible {
+  outline: none;
 }
 ul.replacements li {
   display: flex;
