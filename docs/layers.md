@@ -189,9 +189,6 @@ The settings on the left come in sections, each following a layer:
   - Every layer converts something (the base its picture, a drawing layer its paint, a vector layer its shapes), so
     the section is always there. A new drawing selects the base, so the picture's own settings show first: select a
     drawing layer to change how its paint becomes characters.
-- **Transforms**: **Colorize** (with its color), **Hue shift** and **Invert**.
-- **Adjustments**: **Brightness**, **Contrast**, **Black point**, **White point**, **Midtones**, **Saturation**,
-  **Posterize** and **Threshold** (with its **Dark color** and **Light color**).
 - **Picture (Base)**: **Smoothing**, how the picture and the base's own pixels are scaled to the grid. Only with the
   base selected, and only where it changes something: a picture, or a picture merged down onto the base (it lives in
   the base's pixels then, finer than a grid pixel). A blank canvas has none, and still has none after a Bake, after
@@ -199,6 +196,9 @@ The settings on the left come in sections, each following a layer:
   that picture, but Smoothing has nothing finer to scale. Paint finer than that (a merged shape's edge, a thin stroke)
   goes into the picture at its own detail, and characters blended in are drawn as their glyphs, both finer than a grid
   pixel where the picture has more than one pixel a grid pixel, so Smoothing shows then.
+- **Transforms**: **Colorize** (with its color), **Hue shift** and **Invert**.
+- **Adjustments**: **Brightness**, **Contrast**, **Black point**, **White point**, **Midtones**, **Saturation**,
+  **Posterize** and **Threshold** (with its **Dark color** and **Light color**).
 - **Image filters**: **Blur**, **Simplify**, **Sharpen**, **Edges** (with its color) and **Edge thickness**, which work
   on the picture itself. Only with the base selected, and only with a picture: on a blank canvas, or after Flatten, a
   note says image filters require an image instead. After a Bake or **Blend into source image** the picture is a working
@@ -265,7 +265,7 @@ generating a new seed or changing the character set doesn't change them.
 Moving a slider in Transforms, Adjustments or Image filters is an undo step, like a brush stroke:
 
 - **Slider Steps**: A whole drag is one step, a run of arrow-key nudges on one slider is one step, and so are
-  **Reset**, **Reset all**, and picking the Colorize, Threshold or Edges colors. Undo goes back through slider moves
+  **Reset**, **Reset all sliders** (the command list's, which puts every slider back at once), and picking the Colorize, Threshold or Edges colors. Undo goes back through slider moves
   and drawing in the order you made them.
 - **A New Drawing**: Starts with every slider back at its default, whatever the drawing before had them at: a picture,
   an SVG or a blank canvas, and the start screen after **New project**.

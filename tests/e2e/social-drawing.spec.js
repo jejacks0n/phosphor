@@ -241,7 +241,7 @@ test('drawing together, the controls: reporting works for an artist, the host-on
     await expect.poll(() => room.from('p_1').filter((m) => m.type === 'report-room').length).toBe(1);
     expect(await store(artist, 'drawing', (d) => d.mayDraw)).toBe(true);
   });
-  await test.step('an artist\'s host-only controls are off, Reset all and SAUCE fields too, and the host\'s still work', async () => {
+  await test.step('an artist\'s host-only controls are off, SAUCE fields too, and the host\'s still work', async () => {
     await typeAt(artist, 1, 1, 'x');
 
     const panel = artist.locator('aside.control-panel');
@@ -259,11 +259,6 @@ test('drawing together, the controls: reporting works for an artist, the host-on
     await artist.getByRole('button', { name: 'Select', exact: true }).click();
     const mergeDown = artist.locator('.edit-toolbar button.text').filter({ hasText: 'Merge down' });
     await expect(mergeDown).toBeDisabled();
-
-    // Reset all is off for the artist, and the host's isn't.
-    const reset = artist.getByRole('button', { name: 'RESET ALL' });
-    await expect(reset).toBeDisabled();
-    await expect(host.getByRole('button', { name: 'RESET ALL' })).toBeEnabled();
 
     // SAUCE fields are off for the artist; the host's still work.
     await tab(artist, 'SAUCE').click();

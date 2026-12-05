@@ -27,7 +27,7 @@ post, an .ans that opens the same in a terminal, and a .pho file she can reopen 
 ## What they lean on
 
 - The left column's settings: Dimensions, Art style, Color palette, the Characters section (Choose characters, the
-  Characters set, the seed, Solids, Pattern light, Dither style and Dither), Transforms, Adjustments and Image filters
+  Characters set, the seed, Solids, Pattern light, Dither style and Dither), Picture (Smoothing), Transforms, Adjustments and Image filters
   ([Layers](../../layers.md#the-left-column), [Characters](../../characters.md#how-the-converter-picks-characters)).
 - LAYERS: its header (the count, Add layer, Add vector layer), picking, the eye, Merge down, Bake ([Layers](../../layers.md)).
 - The Brush, Edit Mode, the Paint Bucket and the Gradient beside it ([Layers](../../layers.md#other-tools)), and the
@@ -200,7 +200,7 @@ the help (the i beside a label) for Choose characters, and try the same settings
   paint with); a folded section says how many of its sliders are on ("2 on"), and stays folded across a reload in this
   browser.
 - Probes: `interrupt`: reload with sections folded and check they come back folded; `back-out`: press Reset on
-  Adjustments, then undo it; `again`: Reset all twice.
+  Adjustments, then undo it; `again`: Reset all sliders (the command list) twice.
 - Rated: yes, wants a key to fold a section from its title (Enter or Space on the focused title)
 
 **Free time:** she'd try Colorize and Hue shift on a photo with Threshold off, see whether Simplify plus Posterize

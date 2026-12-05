@@ -113,9 +113,10 @@ const charsNote = computed(() => {
   return t('panel.charsNote', { name: layerName(picked.value) });
 });
 // The sections under Drawing, in order: the picked layer's Characters (every layer converts something: the base its
-// picture, a cells layer its paint, a vector layer its shapes), the drawing's slider groups, and only with the base picked the
-// picture's own Smoothing and Image filters (effects only with a real image: not a blank canvas's or a flattened
-// drawing's stand-in; a working copy, after Bake or Blend into source image, is one the filters work on).
+// picture, a cells layer its paint, a vector layer its shapes), with the base picked the picture's own Smoothing, the
+// drawing's slider groups, and with the base picked Image filters (only with a real image: not a blank canvas's or a
+// flattened drawing's stand-in; a working copy, after Bake or Blend into source image, is one the filters work on).
+// Every slider back at once (Reset all) is the command list's (drawing.resetSliders).
 const hasRealImage = computed(() => !!store.image && !isUniform(store.image));
 const sections = computed(() => {
   const [transform, adjust, effects] = sliderGroups.value;
@@ -127,7 +128,8 @@ const sections = computed(() => {
   // After Image filters, and only where they show, a group per plugin filter (store.filterGroups), titled with its name;
   // none in a room, where none applies.
   const filters = room.inRoom ? [] : store.filterGroups.map((filter) => ({ id: filter.ref, title: filter.name, filter }));
-  return [characters, transform, adjust, ...(workspace.pickedLayer === 'base' ? [...scaled, ...(hasRealImage.value ? [effects, ...filters] : [])] : [])];
+  const base = workspace.pickedLayer === 'base';
+  return [characters, ...(base ? scaled : []), transform, adjust, ...(base && hasRealImage.value ? [effects, ...filters] : [])];
 });
 
 const help = (key) => getSetting(key).help;
@@ -423,8 +425,6 @@ function onKeyDown(event) {
     </template>
 
     <p v-if="workspace.pickedLayer === 'base' && !hasRealImage" class="note effects-note">{{ t('panel.effectsNoImage') }}</p>
-
-    <button :disabled="!!locked" :title="locked" :data-off-reason="locked ? '' : undefined" @click="store.resetSliders">{{ t('panel.resetAll') }}</button>
 
     <hr/>
 

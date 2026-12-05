@@ -160,7 +160,7 @@ test('the Characters legend names the picked layer, and Picture Base and Image f
   expect(sectionOf('Picture Base').disabled).toBe(false);
   expect(sectionOf('Image filters').disabled).toBe(false);
   expect(fieldsets().map((set) => (set.querySelector('legend .title') ?? set.querySelector('legend')).textContent.trim().split(/\s+/)[0]))
-    .toEqual(['Drawing', 'Chars', 'Transforms', 'Adjustments', 'Picture', 'Image']);
+    .toEqual(['Drawing', 'Chars', 'Picture', 'Transforms', 'Adjustments', 'Image']);
   const vector = project.addLayer('vector', 'edit');
   workspace.pickLayer(vector);
   await nextTick();

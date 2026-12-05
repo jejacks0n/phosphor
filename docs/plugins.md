@@ -789,7 +789,7 @@ optional: one string of 64 KB at most, GLSL put before each pass's function ([Th
 A filter runs only while one of its options is off its default, so installing one changes no drawing, and its Reset
 puts it back. Make each option's default the setting that changes nothing, as Aberration's Distance 0 is. Its values are
 part of the drawing: each change is an undo step, as a slider's is, and they go wherever the drawing's settings go
-(autosave, Versions and the file). Image filters' Reset leaves them; Reset all clears them.
+(autosave, Versions and the file). Image filters' Reset leaves them; Reset all sliders (the command list) clears them.
 
 Filters work on the picture after Blur, Simplify and Edges, one after another in the order their groups show, and then come the color sliders, Sharpen and the palette. That order
 is by id: the plugin's `id`, then the filter's, as plain text (`ann.fx`'s filters before `zed.fx`'s, and `blur` before
@@ -1108,7 +1108,7 @@ draws a Rectangle), and the plugin filter groups don't show, so no filter can be
 
 Hosting is refused while the drawing holds a plugin filter's values, running or not: **Go live**, and on the desktop app
 **Start a room**, are off and say so, naming it ("This drawing holds settings for the plugin filter Aberration, which rooms don't
-use. Reset it first."). Reset (or Reset all) lifts it: a filter whose plugin is off or missing still holds its values. A
+use. Reset it first."). Reset (or Reset all sliders, in the command list) lifts it: a filter whose plugin is off or missing still holds its values. A
 layer on a plugin solver is refused the same way ([Characters](characters.md#plugin-solvers)). Joining a room isn't
 affected.
 
