@@ -2436,8 +2436,6 @@
   "preferences": {
     "backup": {
       "intro": "Save your settings and keys to a file to bring them to another browser or computer.",
-      "holds": "It holds your language, theme, toast time and the rest of General, your colors, the tools and their options, your character palettes and color favorites, your keys, your fonts, and the names of your plugins.",
-      "leaves": "It leaves out your drawings, a drawing’s own settings and your SOCIAL account. A plugin isn’t installed by reading the file in: it’s listed, to install yourself.",
       "export": "Export settings…",
       "import": "Import settings…",
       "notSettings": "That file isn’t a Phosphor settings file: nothing changed.",

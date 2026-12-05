@@ -43,10 +43,6 @@ const values = (item) => ({ ...item.values, key: isKey(item.values?.key) ? keyLa
       <input ref="picker" type="file" accept=".json,application/json" hidden @change="read">
     </div>
     <p class="hint">{{ t('preferences.backup.intro') }}</p>
-    <ul class="holds">
-      <li>{{ t('preferences.backup.holds') }}</li>
-      <li>{{ t('preferences.backup.leaves') }}</li>
-    </ul>
     <div v-if="result" class="import-result" role="status">
       <p v-if="result.error">{{ t('preferences.backup.notSettings') }}</p>
       <template v-else>
@@ -66,11 +62,6 @@ const values = (item) => ({ ...item.values, key: isKey(item.values?.key) ? keyLa
 <style scoped>
 p.hint {
   margin: 10px 0 6px;
-  color: var(--text-muted);
-}
-ul.holds {
-  margin: 0;
-  padding-left: 18px;
   color: var(--text-muted);
 }
 div.actions {
