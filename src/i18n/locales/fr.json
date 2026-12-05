@@ -2486,8 +2486,7 @@
       "untilClicked": "Jusqu’au clic",
       "chatTone": "Son du chat",
       "chatToneLabel": "Un son pour un message quand vous n’êtes pas dans le chat",
-      "saving": "Enregistrement",
-      "kept": "Vos couleurs, l’outil de chaque onglet et les options des outils sont gardés aussi, comme vous les laissez dans la barre d’outils."
+      "saving": "Enregistrement"
     }
   },
   "plugins": {

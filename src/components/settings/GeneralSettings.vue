@@ -59,7 +59,6 @@ const toastOptions = computed(() => TOAST_TIMES.map((n) => ({ key: String(n), la
     <dt>{{ t('preferences.general.saving') }}</dt>
     <dd><label class="choice"><input v-model="workspace.saveForTerminal" type="checkbox"> {{ t('save.forTerminal') }}</label></dd>
   </dl>
-  <p class="kept">{{ t('preferences.general.kept') }}</p>
 </template>
 
 <style scoped>
@@ -112,10 +111,6 @@ label.choice {
   display: flex;
   gap: 6px;
   align-items: center;
-}
-p.kept {
-  margin: 12px 0 0;
-  color: var(--text-muted);
 }
 @media (max-width: 700px) {
   dl.general {

@@ -2486,8 +2486,7 @@
       "untilClicked": "Until clicked",
       "chatTone": "Chat tone",
       "chatToneLabel": "A tone for a message while you’re not in the chat",
-      "saving": "Saving",
-      "kept": "Your colors, the tool on each tab and the tools’ options are kept too, as you leave them in the toolbar."
+      "saving": "Saving"
     }
   },
   "plugins": {
