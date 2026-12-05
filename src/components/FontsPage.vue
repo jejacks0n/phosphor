@@ -945,7 +945,7 @@ div.edit-side {
 div.sheet-frame {
   display: flex;
   flex-direction: column;
-  min-height: 160px;
+  min-height: 172px; /* the sheet's 160px and its padding */
   overflow: hidden;
   border: 1px solid var(--surface-3);
   border-radius: 4px;

@@ -91,7 +91,7 @@ async function restore(id) {
 div.list-frame {
   display: flex;
   flex-direction: column;
-  max-height: 260px;
+  max-height: 268px; /* the list's 260px and its padding */
   overflow: hidden;
   border: 1px solid var(--border-subtle);
   border-radius: 8px;

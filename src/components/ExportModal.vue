@@ -576,7 +576,7 @@ p.warn { color: var(--warning); }
 div.replacements-frame {
   display: flex;
   flex-direction: column;
-  max-height: 120px;
+  max-height: 128px; /* the list's 120px and its padding */
   flex-shrink: 0;
   overflow: hidden;
   border: 1px solid var(--border-subtle);
