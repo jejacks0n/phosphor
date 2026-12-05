@@ -2435,7 +2435,7 @@
   },
   "preferences": {
     "backup": {
-      "intro": "Enregistrez vos réglages et vos touches dans un fichier pour les retrouver dans un autre navigateur ou sur un autre ordinateur. En lire un remplace les réglages qu’il contient.",
+      "intro": "Enregistrez vos réglages et vos touches dans un fichier pour les retrouver dans un autre navigateur ou sur un autre ordinateur.",
       "holds": "Il contient votre langue, votre thème, la durée des messages et le reste de Général, vos couleurs, les outils et leurs options, vos palettes de caractères et couleurs favorites, vos touches, vos polices et le nom de vos plugins.",
       "leaves": "Il laisse de côté vos dessins, les réglages propres à un dessin et votre compte SOCIAL. Lire le fichier n’installe aucun plugin : il est listé, à installer vous-même.",
       "export": "Exporter les réglages…",
