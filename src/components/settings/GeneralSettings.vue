@@ -36,18 +36,13 @@ const openPlugins = () => { workspace.pluginsOpen = true; }; // over Settings, w
       </select>
     </dd>
     <dt>{{ t('preferences.general.theme') }}</dt>
-    <dd>
+    <dd class="theme"><!-- the plugins' themes after the app's own, with one installed -->
       <ToggleGroup single :model-value="one(THEMES, theme)" :options="themeOptions" :label="t('preferences.general.theme')" @update:model-value="theme = lit($event)"/>
+      <select v-if="plugins.themes.length" :value="pluginTheme" :aria-label="t('tabs.pluginThemesAria')" @change="theme = $event.target.value">
+        <option value="" disabled hidden>{{ t('preferences.general.installedThemes') }}</option>
+        <option v-for="item in plugins.themes" :key="item.ref" :value="item.ref">{{ item.name }}</option>
+      </select>
     </dd>
-    <template v-if="plugins.themes.length">
-      <dt><label for="settings-plugin-theme">{{ t('preferences.general.pluginTheme') }}</label></dt>
-      <dd>
-        <select id="settings-plugin-theme" :value="pluginTheme" @change="theme = $event.target.value">
-          <option value="" disabled hidden>{{ t('tabs.themes.more') }}</option>
-          <option v-for="item in plugins.themes" :key="item.ref" :value="item.ref">{{ item.name }}</option>
-        </select>
-      </dd>
-    </template>
     <dt>{{ t('preferences.general.toasts') }}</dt>
     <dd>
       <ToggleGroup single :model-value="one(TOAST_TIMES.map(String), String(toastTime))" :options="toastOptions" :label="t('preferences.general.toasts')"
@@ -68,7 +63,6 @@ const openPlugins = () => { workspace.pluginsOpen = true; }; // over Settings, w
 dl.general {
   display: grid;
   grid-template-columns: minmax(140px, 30%) 1fr;
-  align-items: center;
   margin: 0;
 }
 dl.general > dt,
@@ -83,8 +77,18 @@ dl.general > dt {
   text-transform: uppercase;
   color: var(--accent);
 }
-dl.general > dd {
+dl.general > dt,
+dl.general > dd { /* a row's label and control as tall as each other, so its line runs straight across */
   display: flex;
+  align-items: center;
+}
+dd.theme {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+dd.theme select {
+  flex: 1 1 12em;
+  width: auto;
 }
 dl.general select {
   width: 100%;
