@@ -237,7 +237,7 @@ test('Group, Ungroup, Step into and out, Join, Add, Subtract and Delete: VECTOR\
 
 test('every row added here has words in en and fr, and a reason with words in both', async () => {
   const { project, workspace } = await drawing();
-  const ids = COMMANDS.filter((c) => /^(drawing\.(bake|flatten|mergeDown|canvasSize|animate|font)|layer\.|vector\.(forward|backward|toFront|toBack|duplicate|group|ungroup|stepIn|stepOut|delete|join|add|subtract)|rooms\.)/.test(c.id));
+  const ids = COMMANDS.filter((c) => /^(drawing\.(bake|flatten|mergeDown|canvasSize|resetSliders|animate|font)|layer\.|vector\.(forward|backward|toFront|toBack|duplicate|group|ungroup|stepIn|stepOut|delete|join|add|subtract)|rooms\.)/.test(c.id));
   expect(ids.length).toBeGreaterThan(20);
   for (const c of ids) {
     expect(te(c.label.path, 'en') && te(c.label.path, 'fr'), c.id).toBe(true);
@@ -311,6 +311,22 @@ test('Dimensions is off, saying who, while someone is inside an art layer, as it
   useDrawingStore(pinia).cursors = { ann: { at: null, view: null, name: 'Ann', inside: art } };
   expect(reasonOf('drawing.canvasSize', project, workspace)).toBe('Ann is currently editing an art layer');
   expect(reasonOf('drawing.canvasSize', project, workspace)).toBe(useDrawingStore(pinia).someoneInside); // the field's title
+});
+
+// The settings panel's Reset all, which is the command list's alone: every slider back, off as the settings are.
+test('Reset all sliders puts every slider back, and is off for a room\'s artist and inside an art layer', async () => {
+  const { project, workspace } = await drawing();
+  project.setSlider('blur', 2);
+  project.commitSliders('blur');
+  expect(reasonOf('drawing.resetSliders', project, workspace)).toBe(true);
+  runCommand('drawing.resetSliders', ctxOf(project, workspace));
+  expect(project.blur).toBe(0);
+  project.startSharing({ send: vi.fn(), role: 'artist', me: 'a' });
+  expect(reasonOf('drawing.resetSliders', project, workspace)).toBe('Only the room\'s host can change this.');
+  project.stopSharing();
+  const key = project.addShape(makeArt({ m: [1, 0, 0, 1, 2, 4], art: { cols: 3, rows: 2, cells: [[0, 'A', '#0000ff', '#ff0000']] } }));
+  project.enterArt(key);
+  expect(reasonOf('drawing.resetSliders', project, workspace)).toBe('Exit the art layer to adjust these settings.');
 });
 
 test('Make art layer is off with nothing drawn in the selection, as its button is, and on with something', async () => {

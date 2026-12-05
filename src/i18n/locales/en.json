@@ -189,7 +189,6 @@
       "off": "{name} is off. The picture shows without it."
     },
     "reset": "Reset",
-    "resetAll": "Reset all",
     "onCount": "{count} on",
     "charRows": "{n} row | {n} rows",
     "rowsAria": "Pixel rows",
@@ -1570,6 +1569,7 @@
       "softer": "Softer: the tool's hardness, or the Eraser's Soft edge",
       "harder": "Harder: the tool's hardness, or the Eraser's Hard edge",
       "reloadPlugins": "Reload plugins",
+      "resetSliders": "Reset all sliders",
       "vectorMakeClip": "Clip the selected shapes to the top one",
       "vectorReleaseClip": "Release the selected clip",
       "layer": "Layer: {action}",

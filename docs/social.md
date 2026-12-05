@@ -211,7 +211,7 @@ What you've typed stays while you visit another tab. **Go live** shares the art 
   plugin solver, which rooms don't use. Choose a built-in solver for it, or Flatten the drawing first."
 - **Plugin filters**: Nor while the drawing holds a plugin filter's values, running or not
   ([In a room](plugins.md#in-a-room)). Go live is off, and the box names it: "This drawing holds settings for the plugin
-  filter Aberration, which rooms don't use. Reset it first." Its Reset (with the base picked) or Reset all lifts it.
+  filter Aberration, which rooms don't use. Reset it first." Its Reset (with the base picked) or Reset all sliders (the command list) lifts it.
 - **Animation**: A drawing with frames can't go live: "Shared rooms do not support animation yet."
 
 Once you're live you keep drawing as usual, and watchers see each change as you make it, with a box in your name color

@@ -62,7 +62,8 @@ under Unreleased.
 
 ### Changed
 
-- The settings panel's Characters section, titled Chars with the layer's name beside it as "all layers" is beside Drawing (Picture with Base likewise), comes right after Drawing, with no line between them, before Transforms and Adjustments.
+- The settings panel's Characters section, titled Chars with the layer's name beside it as "all layers" is beside Drawing (Picture with Base likewise), comes right after Drawing, with no line between them, and Picture (Smoothing) right after it, before Transforms and Adjustments.
+- The settings panel's Reset all button is gone: **Reset all sliders** in the command list puts every slider back at once, off as the settings are in a room or inside an art layer.
 - On a touch screen, the label that shows a guide's or zero's position while you drag it sits above your finger (or
   pen), not under it.
 - On a phone, opening the settings (☰) shrinks the art a little as it slides aside, into a card with rounded corners at its foot, tilted toward you on its right.

@@ -206,7 +206,7 @@ in the status bar to see what they do, and try "Start with a blank canvas" from 
   after a new change and check Redo is off.
 - Rated: no (touch only: no keyboard shows here)
 
-**Free time:** she'd press Reset all, try Colorize with its color, switch the language picker at the bottom of the
+**Free time:** she'd run Reset all sliders from the command list, try Colorize with its color, switch the language picker at the bottom of the
 column to see the words change, switch the theme, and open About.
 
 ## Drawing on it

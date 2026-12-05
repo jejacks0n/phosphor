@@ -189,7 +189,6 @@
       "off": "{name} est désactivé. L'image s'affiche sans lui."
     },
     "reset": "Réinitialiser",
-    "resetAll": "Tout réinitialiser",
     "onCount": "{count} actif | {count} actifs",
     "charRows": "{n} ligne | {n} lignes",
     "rowsAria": "Lignes de pixels",
@@ -1570,6 +1569,7 @@
       "softer": "Plus doux : la dureté de l’outil, ou le bord doux de la gomme",
       "harder": "Plus dur : la dureté de l’outil, ou le bord dur de la gomme",
       "reloadPlugins": "Recharger les plugins",
+      "resetSliders": "Réinitialiser tous les curseurs",
       "vectorMakeClip": "Découper les formes sélectionnées selon celle du dessus",
       "vectorReleaseClip": "Libérer la découpe sélectionnée",
       "layer": "Calque : {action}",

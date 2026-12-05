@@ -557,6 +557,10 @@ export const COMMANDS = [
   { id: 'drawing.canvasSize', group: 'drawingCommands', label: said('settings.cols.label'),
     available: (ctx) => ok(drawn(ctx) !== true ? drawn(ctx) : dimensionsOff(ctx.project, useDrawingStore())),
     run: ({ workspace }) => { workspace.dimensionsRequest++; } },
+  // The settings panel's Reset all, here alone: every slider back to a new drawing's, off as the settings are.
+  { id: 'drawing.resetSliders', group: 'drawingCommands', label: said('shortcuts.commands.resetSliders'),
+    available: ({ project }) => (useDrawingStore().mayDraw ? 'social.drawing.onlyHost' : project.artInside ? 'art.settingsOff' : true),
+    run: ({ project }) => project.resetSliders() },
   // Crop to the selection (the Select row's Crop): off as Dimensions is, and with nothing selected.
   { id: 'drawing.crop', group: 'drawingCommands', label: said('toolbar.selection.crop'), where: art,
     available: (ctx) => ok(ctx.workspace.selection ? dimensionsOff(ctx.project, useDrawingStore()) : 'shortcuts.reasons.nothingSelected'),
