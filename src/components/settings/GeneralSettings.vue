@@ -82,8 +82,9 @@ dl.general > dd { /* a row's label and control as tall as each other, so its lin
   display: flex;
   align-items: center;
 }
-dd.theme {
+dl.general > dd.theme { /* the buttons as tall as the plugins' themes beside them */
   flex-wrap: wrap;
+  align-items: stretch;
   gap: 8px;
 }
 dd.theme select {
