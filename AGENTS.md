@@ -183,6 +183,10 @@ hash addresses instead, and the desktop app always has them. The end-to-end test
   nothing they were given, SOCIAL's), `src/dev/historyTab.js` and `src/components/dev/HistoryPanel.vue`: every step
   taken this session as a log, kept in every build, and the HISTORY tab that shows it, in development or once
   `phosphor.history(true)` is run in the console ([docs/testing.md](docs/testing.md)).
+- `src/lib/vMore.js`: `v-more`, on everything that scrolls (a list, a panel, a dialog's body), fades an edge while
+  there's more past it, with `[data-more]` in `src/assets/global.css`; a new scroller gets it. Not the status bar's
+  strip (its own), the toolbar's rows, the art, nor the lobby's and a room's pictures. Its test is
+  `tests/browser/more-edges.test.js`.
 - The review matrix ([tests/matrix/README.md](tests/matrix/README.md)): foundations (what a drawing starts from: its
   style, Choose characters, palette, a slider) and one two-layer setup drawn on each, for walking merging, blending,
   flattening and baking. `tests/matrix/` holds its scripts (the axes and pairwise runs, the setup's layout and builder,

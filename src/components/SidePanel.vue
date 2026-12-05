@@ -47,6 +47,7 @@ import DesktopStartPage from '@/components/social/DesktopStartPage.vue';
 import LayersList from '@/components/LayersList.vue';
 import ArrowIcon from '@/components/ArrowIcon.vue';
 import { historyTabShown } from '@/dev/historyTab.js';
+import { vMore } from '@/lib/vMore';
 
 // A HISTORY tab listing every step taken (dev/actionLog.js, installed in main.js), in development, or in a built app once
 // phosphor.history(true) has been run in the console (dev/historyTab.js). The panel loads lazily, so an app that never
@@ -206,7 +207,7 @@ function key(e) {
         <!-- The fold, at the row's right end: folded, EditTabs shows « at this same spot. -->
         <button class="panel link" :aria-label="t('sidePanel.foldAria')" aria-expanded="true" @click="toggleSidePanel(workspace)"><ArrowIcon shape="double" :size="10"/></button>
       </div>
-      <aside v-show="tab === 'layers'" class="layers" :aria-label="t('sidePanel.layers')">
+      <aside v-more v-show="tab === 'layers'" class="layers" :aria-label="t('sidePanel.layers')">
         <LayersList/>
       </aside>
       <ChatPanel v-if="room.inRoom" v-show="tab === 'social'" :shown="chatShown"/>

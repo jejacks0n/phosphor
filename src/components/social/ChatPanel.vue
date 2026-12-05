@@ -14,6 +14,7 @@ import RoomMenu from './RoomMenu.vue';
 import RoomPeople from './RoomPeople.vue';
 import ReportDialog from './ReportDialog.vue';
 import ModalDialog from '@/components/ModalDialog.vue';
+import { vMore } from '@/lib/vMore';
 
 // The chat of the room you host or watch, the side panel's CHAT tab (SidePanel, every tab, while you're in
 // one): the room's name (and, watching, who hosts it, and Exit; hosting, the room menu and who is here;
@@ -172,7 +173,7 @@ function askIfAtTop() {
         <button class="link" :aria-label="t('common.dismiss')" @click="drawing.notice = null">✕</button>
       </p>
       <label v-if="project._sharing" class="show-cursors"><input v-model="drawing.showCursors" type="checkbox"> {{ t('social.chat.showCursors') }}</label>
-      <div ref="list" class="list" role="log" :aria-label="t('social.chat.messagesAria')" tabindex="-1" @scroll.passive="askIfAtTop">
+      <div v-more ref="list" class="list" role="log" :aria-label="t('social.chat.messagesAria')" tabindex="-1" @scroll.passive="askIfAtTop">
         <p v-if="room.chatMore" class="more">{{ t('social.chat.scrollForEarlier') }}</p>
         <p v-if="room.role === 'watch' && room.joinedAt === null && room.status === 'live'" class="joined">{{ t('social.chat.youJoined') }}</p>
         <!-- A row is drawn again only when what it shows changes, not on every new message. -->

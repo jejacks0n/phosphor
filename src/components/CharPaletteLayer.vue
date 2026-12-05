@@ -19,6 +19,7 @@ import ArrowIcon from '@/components/ArrowIcon.vue';
 import DropdownMenu from '@/components/DropdownMenu.vue';
 import GlyphZoom from '@/components/GlyphZoom.vue';
 import { useGlyphZoom } from '@/composables/useGlyphZoom';
+import { vMore } from '@/lib/vMore';
 
 // The character palette layer: one element in two sizes. Compact, it's the list of palettes (each
 // shown as its 12 glyphs) for choosing one; Edit grows the same element into the editor, with the
@@ -369,7 +370,7 @@ onBeforeUnmount(() => {
           <input v-model="filter" type="search" :placeholder="t('palette.layer.filterPlaceholder')" :aria-label="t('palette.layer.filterAria')">
           <button @click="toggleEditing">{{ editing ? t('palette.layer.doneBtn') : t('palette.layer.editBtn') }}</button>
         </div>
-        <div class="list">
+        <div v-more class="list">
           <template v-for="g in groups" :key="g.key">
             <div class="group">
               <button class="group-head" :aria-expanded="open(g.key)" @click="fold(g.key)">
@@ -469,7 +470,7 @@ onBeforeUnmount(() => {
             </div>
             <input v-model="find" :placeholder="t('palette.layer.findPlaceholder')" :aria-label="t('palette.layer.findAria')">
           </div>
-          <div class="pane">
+          <div v-more class="pane">
             <div v-if="pane.note" class="note">{{ pane.note }}</div>
             <div v-if="pane.blocks" class="blocks">
               <button v-for="b in pane.blocks" :key="b.index" :class="{ on: b.index === pane.block }" @click="block = b.index">{{ b.name }}</button>

@@ -5,6 +5,7 @@ import { useSocialStore } from '@/store/SocialStore';
 import { useRoomStore } from '@/store/RoomStore';
 import { USERNAME_MAX } from '@/social/names';
 import { checkForUpdates } from '@/composables/useDesktopMenu';
+import { vMore } from '@/lib/vMore';
 
 // The desktop build's side panel Social tab out of a room, in the lobby's place: your name (kept on this computer, and
 // needed first: it's the name on your pass), Join by an address someone gives you (and its password, once the room
@@ -44,7 +45,7 @@ async function join() {
 
 <template>
   <!-- Not "social" in a class or id: content blockers hide those. A section.lobby, as LobbyPage, for the side panel's focus. -->
-  <section class="lobby" :aria-label="t('sidePanel.lobby')">
+  <section v-more class="lobby" :aria-label="t('sidePanel.lobby')">
     <p v-if="social.supported === false" class="unsupported">{{ t(social.unsupportedKey) }}</p>
     <template v-else>
       <p v-if="social.notice && social.page === 'lobby'" class="notice" role="status">

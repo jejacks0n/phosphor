@@ -11,6 +11,7 @@ import { desktop } from '@/social/desktop';
 import { downloadBlob, fileStem } from '@/document/projectIO';
 import ArrowIcon from '@/components/ArrowIcon.vue';
 import ColorList from '@/components/ColorList.vue';
+import { vMore } from '@/lib/vMore';
 
 // The color layer's Palettes page (docs/layers.md), laid out as the Fonts page: on the left one list, This drawing (New
 // drawings with none open: the settings the next one starts with), Favorites (the palettes starred, ColorLibraryStore)
@@ -174,7 +175,7 @@ const save = ({ slug, name, colors }) => downloadBlob(new Blob([hexFile(colors)]
       <div class="top">
         <input v-model="search" type="search" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" :placeholder="t('colorPalettes.search')" :aria-label="t('colorPalettes.searchAria')">
       </div>
-      <div class="list">
+      <div v-more class="list">
         <template v-for="g in groups" :key="g.key">
           <div v-if="g.key === 'drawing'" class="group"><span class="label">{{ g.label }}</span></div>
           <div v-else class="group">
@@ -209,7 +210,7 @@ const save = ({ slug, name, colors }) => downloadBlob(new Blob([hexFile(colors)]
     </div>
 
     <!-- the row chosen -->
-    <div class="edit-side">
+    <div v-more class="edit-side">
       <p v-if="locked" class="locked">{{ locked }}</p>
       <template v-if="palette">
         <div class="head">

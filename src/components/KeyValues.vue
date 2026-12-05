@@ -9,6 +9,7 @@ import { groupBounds, hasArtWithin, isGroup, movedBy, worldMatrixOf } from '@/do
 import { isArt } from '@/document/artLayers.js';
 import { transformValues, withTransformValue } from '@/lib/shapeValues.js';
 import { pathOf, placedShapes } from '@/document/followers.js';
+import { vMore } from '@/lib/vMore';
 
 // One Keys panel row's values on the frame showing: typing one changes the shape there, which keys that part there
 // (the store notes what an edit changed). A follower on its path shows its X and Y there, not typed (the path decides),
@@ -104,7 +105,7 @@ const cased = (word) => word[0].toUpperCase() + word.slice(1);
 </script>
 
 <template>
-  <div v-if="shape && placed" class="values">
+  <div v-more v-if="shape && placed" class="values">
     <template v-if="part === 'transform'">
       <label v-for="[name, step, title = name] in fields" :key="name" :title="t(`keysPanel.values.${title}Title`)">
         {{ t(`keysPanel.values.${name}`) }}

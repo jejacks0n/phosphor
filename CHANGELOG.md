@@ -56,6 +56,9 @@ under Unreleased.
 - The Export dialog fits a small window: its list of formats scrolls on its own, and so does what the picked format
   says when that's long, while the title, the file's name and the buttons stay in view. On a phone the list keeps to
   the top part of the screen and scrolls there.
+- A list, panel or dialog that scrolls fades at an edge while there's more past it, as the status bar's row of buttons
+  does, so one cut off between two rows doesn't look like all there is where scrollbars are hidden: the settings, the
+  side panel, the chat, the dialogs, the color layer's and character palette's lists and the lobby among them.
 
 ### Fixed
 

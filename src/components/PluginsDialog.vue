@@ -10,6 +10,7 @@ import { marketState, swatches } from '@/plugins/listing';
 import { shownWords } from '@/plugins/words';
 import { adds, installQuestion } from '@/plugins/installWords';
 import { TRASH } from '@/components/icons';
+import { vMore } from '@/lib/vMore';
 
 // The Plugins dialog (docs/plugins.md), two tabs: Marketplace (PluginMarket) and Installed. It opens on Installed when
 // anything is installed, else on Marketplace, and then on the tab last used this visit (the store's dialogTab); it loads
@@ -175,7 +176,7 @@ const update = (record) => {
         <PluginMarket v-if="tab === 'market'" :reading="reading" @take="takeListed"/>
         <template v-else>
           <p class="intro">{{ t('plugins.sub') }}</p>
-          <ul v-if="plugins.plugins.length" ref="list">
+          <ul v-more v-if="plugins.plugins.length" ref="list">
             <li v-for="record in plugins.plugins" :key="record.id" :data-id="record.id">
               <div class="text">
                 <div class="head">
