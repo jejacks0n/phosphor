@@ -165,17 +165,17 @@ test('guides and the rulers\' zero: a large Eraser on the rulers, a guide kept o
 });
 
 // On a phone the workspace slides aside for the settings drawer (a transform), and the rulers, fixed over the view,
-// slide with it. Measured mid-slide (iOS's keyboard coming up for the command list's field resizes the window
-// then), they still lie over the view once it's back.
+// slide with it. Measured mid-slide (a dialog opening as the drawer shuts, iOS's keyboard coming up for a field in it,
+// resizes the window then), they still lie over the view once it's back.
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
   test('the rulers stay over the view when it was measured mid-slide', async ({ page }) => {
     await openApp(page);
-    await ws(page, (w) => { w.rulers = true; w.touchButton = false; }); // the drawer's Commands: no button over the art
+    await ws(page, (w) => { w.rulers = true; });
     await expect(page.locator('.guide-rulers')).toBeVisible();
     await page.getByRole('button', { name: 'Toggle settings' }).tap();
-    await page.getByRole('button', { name: 'Commands' }).tap();
+    await page.getByRole('button', { name: 'Settings…' }).tap(); // shuts the drawer as the dialog opens
     await page.evaluate(() => window.dispatchEvent(new Event('resize')));   // mid-slide
     await expect(page.getByRole('dialog')).toBeVisible();
     await page.keyboard.press('Escape');
