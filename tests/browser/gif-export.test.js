@@ -97,7 +97,7 @@ test('a still CGA drawing with a blinking cell exports a two-frame GIF: the lett
   expect(at(lit, 2)).toEqual(at(dark, 2)); // a cell that doesn't blink is the same in both
 });
 
-test('an animation export shows the placeholder, and an ansimation keeps the code', async () => {
+test('an animation export shows the placeholder, and an ansimation leaves the code out, its cells blank', async () => {
   const { project, workspace, rowText } = await menuWithDisk();
   const frames = await project.animationCells();
   expect(rowText(project.callersView(frames[0]))).toBe('A Disk b      ');
@@ -111,5 +111,6 @@ test('an animation export shows the placeholder, and an ansimation keeps the cod
   await project.exportAnimation('cast', { deliver: (b) => { cast = b; } });
   expect(await cast.text()).toContain('A Disk');
   await project.exportAnimation('ansimation', { deliver: (b) => { ans = b; } });
-  expect(new TextDecoder('latin1').decode(await ans.arrayBuffer())).not.toContain('Disk');
+  const bytes = new TextDecoder('latin1').decode(await ans.arrayBuffer());
+  expect([bytes.includes('Disk'), bytes.includes('@FileNoun@')]).toEqual([false, false]); // it writes no code, as for every code
 });
