@@ -639,6 +639,7 @@
       "canvasInputAria": "Écrire sur le canevas",
       "pad": {
         "open": "Touches de saisie",
+        "commands": "Commandes",
         "fold": "Replier les touches de saisie",
         "keyboard": "Clavier",
         "up": "Curseur vers le haut",
@@ -2497,6 +2498,9 @@
       "chatTone": "Son du chat",
       "chatToneLabel": "Un son pour un message quand vous n’êtes pas dans le chat",
       "saving": "Enregistrement",
+      "touch": "Écrans tactiles",
+      "touchButton": "Afficher le bouton Commandes sur le dessin",
+      "touchButtonHint": "En mode Édition, il porte les touches de saisie.",
       "backup": "Sauvegarde"
     }
   },

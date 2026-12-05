@@ -114,6 +114,8 @@ export const KEPT = [
   // How Save writes a .pho: laid out so that printed in a terminal it shows its drawing (phoTerminal.js), or (off) the
   // plain form, smaller, which copies of Phosphor from before the terminal form open too.
   { key: 'saveForTerminal', default: true, good: bool },
+  // A touch screen's button over the art (TypingPad): Commands, and the typing keys in Edit Mode; off, it's not shown.
+  { key: 'touchButton', default: true, good: bool },
 ];
 
 export const keptKey = (entry) => `phosphor.${entry.key}`;

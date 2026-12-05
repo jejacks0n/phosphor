@@ -463,8 +463,9 @@ onBeforeUnmount(() => {
       </template>
     </template>
   </EditorViewport>
-  <!-- The typing pad sits over the view's bottom right, just above the status bar: an anchor with no height. -->
-  <div v-if="props.view === 'output' && workspaceStore.activeTool === 'text'" class="pad-anchor"><TypingPad/></div>
+  <!-- A touch screen's button (Commands, or Edit Mode's typing pad) sits over the view's bottom right, just above the
+       status bar: an anchor with no height. -->
+  <div v-if="workspaceStore.touchButton" class="pad-anchor"><TypingPad/></div>
   <AnsiStatusBar/>
   </div>
 </template>

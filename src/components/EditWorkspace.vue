@@ -30,6 +30,7 @@ import AnimationBar from '@/components/AnimationBar.vue';
 import KeysPanel from '@/components/KeysPanel.vue';
 import AnsiEditor from '@/components/AnsiEditor.vue';
 import InputEditor from '@/components/InputEditor.vue';
+import TypingPad from '@/components/TypingPad.vue';
 import EditToolbar from '@/components/EditToolbar.vue';
 import CharPaletteLayer from '@/components/CharPaletteLayer.vue';
 import ColorLayer from '@/components/ColorLayer.vue';
@@ -321,6 +322,9 @@ async function addSvg(file) {
       <DropZone ref="area" @file-dropped="handleFileSelected">
         <div class="edit-viewport viewport" :class="{ editing: workspace.editMode }" v-if="project.image">
           <InputEditor v-if="workspace.editorTab === 'input'"/>
+          <!-- PIXEL's touch screen button (TypingPad: Commands) over its bottom right, from an anchor with no width at the
+               row's end; ANSI and VECTOR place theirs over their status bar (AnsiEditor). -->
+          <div v-if="workspace.editorTab === 'input' && workspace.touchButton" class="pad-anchor"><TypingPad/></div>
           <AnsiEditor v-if="workspace.editorTab === 'output' || workspace.editorTab === 'vector'" :view="workspace.editorTab"/>
           <SauceEditor v-if="workspace.editorTab === 'sauce'"/>
         </div>
@@ -381,6 +385,12 @@ div.under-keyboard {
 div.layer-anchor {
   position: relative;
   height: 0;
+}
+
+div.pad-anchor {
+  position: relative;
+  flex: none;
+  width: 0;
 }
 
 div.viewport {
