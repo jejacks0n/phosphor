@@ -2497,7 +2497,7 @@
       "chatToneHint": "An alert for chat message in a room that’s not visible.",
       "touch": "Touch screens",
       "touchButton": "Show the Commands button over the art",
-      "touchButtonHint": "Shortcut to the command palette, keyboard, and arrow keys",
+      "touchButtonHint": "Shortcut to the command palette, keyboard, and arrow keys.",
       "backup": "Import/export"
     }
   },

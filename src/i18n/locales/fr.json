@@ -2497,7 +2497,7 @@
       "chatToneHint": "Une alerte pour un message de chat dans un salon qui n’est pas visible.",
       "touch": "Écrans tactiles",
       "touchButton": "Afficher le bouton Commandes sur le dessin",
-      "touchButtonHint": "Raccourci vers la palette de commandes, le clavier et les flèches",
+      "touchButtonHint": "Raccourci vers la palette de commandes, le clavier et les flèches.",
       "backup": "Importer/exporter"
     }
   },
