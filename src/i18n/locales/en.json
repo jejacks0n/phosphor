@@ -2435,7 +2435,7 @@
   },
   "preferences": {
     "backup": {
-      "intro": "Save your settings and keys to a file to bring them to another browser or computer.",
+      "intro": "Save your settings to a file as a backup you can restore.",
       "export": "Export settings…",
       "import": "Import settings…",
       "notSettings": "That file isn’t a Phosphor settings file: nothing changed.",
