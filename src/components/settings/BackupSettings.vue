@@ -5,19 +5,29 @@ import { downloadBlob } from '@/document/projectIO';
 import { commandById } from '@/lib/commands';
 import { isKey, keyLabel } from '@/lib/keymap';
 import { exportSettings, importSettings, storesNow } from '@/store/preferences';
+import { useWorkspaceStore } from '@/store/WorkspaceStore';
 
 // Settings > Back up: every preference and key in one file (phosphor-settings.json) to take to another browser or
-// computer, and a file read back, which replaces the settings it names. What wasn't taken is listed after.
+// computer, and a file read back, which replaces the settings it names and adds its fonts. What wasn't taken is listed
+// after: a plugin from the Marketplace with a way to find it there.
 const { t } = useI18n();
 const stores = storesNow();
 const picker = useTemplateRef('picker');
 const result = ref(null); // { error } or { applied, newer, listed }
 
-const save = () => downloadBlob(new Blob([exportSettings(stores)], { type: 'application/json' }), 'phosphor-settings.json');
+const save = async () => downloadBlob(new Blob([await exportSettings(stores)], { type: 'application/json' }), 'phosphor-settings.json');
 async function read(event) {
   const [file] = event.target.files;
   event.target.value = '';
-  if (file) result.value = importSettings(await file.text(), stores);
+  if (file) result.value = await importSettings(await file.text(), stores);
+}
+// The Plugins dialog in Settings' place, on the Marketplace, searched for the plugin.
+const workspace = useWorkspaceStore();
+function findInMarket(name) {
+  stores.plugins.dialogTab = 'market';
+  stores.plugins.marketView.search = name;
+  workspace.settingsDialog = false;
+  workspace.pluginsOpen = true;
 }
 
 // What a listed item is about: a command's words where it's one, else the setting's name as the file has it.
@@ -43,7 +53,10 @@ const values = (item) => ({ ...item.values, key: isKey(item.values?.key) ? keyLa
         <p>{{ t('preferences.backup.applied', { n: result.applied }, result.applied) }}</p>
         <p v-if="result.newer">{{ t('preferences.backup.newer') }}</p>
         <ul v-if="result.listed.length">
-          <li v-for="(item, i) in result.listed" :key="i" :data-reason="item.reason" :data-key="item.key">{{ t(`preferences.backup.reasons.${item.reason}`, values(item)) }}</li>
+          <li v-for="(item, i) in result.listed" :key="i" :data-reason="item.reason" :data-key="item.key">
+            {{ t(`preferences.backup.reasons.${item.reason}`, values(item)) }}
+            <button v-if="item.reason === 'pluginMarket'" type="button" class="link" @click="findInMarket(item.values.name)">{{ t('preferences.backup.findInMarket') }}</button>
+          </li>
         </ul>
       </template>
     </div>

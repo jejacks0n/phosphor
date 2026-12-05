@@ -58,8 +58,10 @@ Your colors, the tool on each tab and the tools' options are kept too, as you le
 
 **Export settings…** saves everything Settings keeps, and your keys, to `phosphor-settings.json`: the language, theme,
 toast time and the rest of General, your colors, the tools and their options, the rulers, the ghost's strength and
-frames, the font the art is drawn in and its sizes, your character palettes and color favorites. It leaves out your
-drawings, a drawing's own settings, the plugins installed, your SOCIAL account and fonts loaded from your computer.
+frames, the font the art is drawn in and its sizes, your character palettes and color favorites, the fonts you loaded
+or kept from the library (each with its own setup: its width, blocks, line styles and character sets), and the names of
+the plugins installed. It leaves out your drawings, a drawing's own settings, your SOCIAL account and the plugins
+themselves.
 
 **Import settings…** reads one back, in another browser or on another computer:
 
@@ -70,6 +72,11 @@ drawings, a drawing's own settings, the plugins installed, your SOCIAL account a
 - the file's keys replace your changed keys, on a Mac and elsewhere: a command you changed that the file doesn't name
   has its own keys again. A key the file can't use (a command that isn't here, a refused key) is left out and listed,
   and a key the file gives one command that a command it doesn't name has by default is taken from that one, as Swap
-  would.
+  would;
+- the file's fonts are added to yours (none of yours is taken away), each checked as a font loaded from your computer
+  is; a bitmap font you already have takes the file's setup. One that can't be used is listed;
+- a plugin the file names that isn't installed here is listed, never installed: one from the Marketplace with **Find in
+  the Marketplace**, which opens Plugins there, searched for it; one loaded from a file, to load again
+  ([Plugins](plugins.md)).
 
 A file from a newer Phosphor is read the same way, and says so. A file that isn't a settings file changes nothing.

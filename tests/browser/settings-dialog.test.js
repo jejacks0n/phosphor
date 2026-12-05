@@ -1,13 +1,17 @@
 // The Settings dialog (SettingsDialog): its tabs, and General's preferences, each written where the app keeps it.
-import { test, expect, afterEach } from 'vitest';
+import { test, expect, afterEach, onTestFinished } from 'vitest';
 import { createApp, h, nextTick } from 'vue';
 import { i18n } from '@/i18n';
 import { createTestApp } from '../support/app.js';
 import SettingsDialog from '@/components/SettingsDialog.vue';
 import { useKeyboardShortcuts } from '@/composables/useKeyboardShortcuts';
 import { toastTime } from '@/composables/useToast';
+import { usePluginStore } from '@/store/PluginStore';
 import { commandById } from '@/lib/commands';
 import { keysOf, resetKeys, setKeys } from '@/lib/keyChanges';
+import { addBitmapFont, addFont, loadFonts, removeFont, storedBitmapFont, storeFontPart } from '@/lib/userFonts';
+import { toBase64url } from '@/social/base64url';
+import { exportSettings, storesNow } from '@/store/preferences';
 import { keyLabel } from '@/lib/keymap';
 import { isMac } from '@/lib/keyLabels';
 
@@ -31,7 +35,7 @@ async function mount(tab) {
   }).use(pinia).use(i18n);
   app.mount(document.body.appendChild(document.createElement('div')));
   await nextTick();
-  return { workspace };
+  return { workspace, pinia };
 }
 const button = (words) => [...document.querySelectorAll('dialog button')].find((b) => b.textContent.trim() === words);
 
@@ -186,4 +190,61 @@ test('Back up: a bad key in the file is listed as the text it was', async () => 
   const listed = await importKeys({ 'file.export': ['Mod+E', 'a\nb', 42] });
   expect(listed.filter((li) => li.dataset.reason === 'keyBad')).toHaveLength(2);
   expect(keysOf(commandById('file.export'))).toEqual(['Mod+E']);
+});
+
+// Your fonts and plugins in the file: a font comes back as it was kept (its id, and a bitmap font's own setup), and a
+// plugin is listed, never installed: one from the Marketplace is found there.
+const fontFile = async (fixture, name) => new File([await (await fetch(`/tests/fixtures/fonts/${fixture}`)).arrayBuffer()], name);
+async function importText(text) {
+  const input = document.querySelector('dialog input[type="file"]');
+  const files = new DataTransfer();
+  files.items.add(new File([text], 'phosphor-settings.json'));
+  input.files = files.files;
+  input.dispatchEvent(new Event('change'));
+  await expect.poll(() => document.querySelector('.import-result')).toBeTruthy();
+  return [...document.querySelectorAll('.import-result li')];
+}
+
+test('Back up: your fonts go in the file and come back, a bitmap font with its own setup; one that can\'t be used is listed', async () => {
+  const { workspace } = await mount('backup');
+  const outline = await addFont(await fontFile('tall.ttf', 'Tall Mono.ttf'));
+  const bitmap = await addBitmapFont(new File([new Uint8Array(256 * 16).fill(5)], 'Mine.F16'));
+  const LINES = { hide: [], styles: [{ id: 'l1', name: 'H', slots: Array(11).fill(219) }] };
+  await storeFontPart(bitmap.id, 'lines', LINES);
+  await storeFontPart(bitmap.id, 'width', 8);
+  const text = await exportSettings(storesNow());
+  await removeFont(outline.id);
+  await removeFont(bitmap.id);
+  onTestFinished(async () => { await removeFont(outline.id); await removeFont(bitmap.id); });
+
+  const file = JSON.parse(text);
+  const wobbly = toBase64url(new Uint8Array(await (await fontFile('proportional.ttf', 'x')).arrayBuffer()));
+  file.fonts.push({ kind: 'outline', id: 'user-wobbly', name: 'Wobbly', data: wobbly }, { kind: 'bitmap', name: 'Short', data: 'AAAA' });
+  const listed = await importText(JSON.stringify(file));
+
+  const kept = await loadFonts();
+  expect(kept.find((f) => f.id === outline.id)).toMatchObject({ name: 'Tall Mono', kind: 'outline' });
+  expect(await storedBitmapFont(bitmap.id)).toMatchObject({ name: 'Mine', height: 16, lines: LINES, width: 8 });
+  expect(kept.some((f) => f.id === 'user-wobbly')).toBe(false);
+  expect(workspace.userFonts.map((f) => f.id)).toEqual(expect.arrayContaining([outline.id, bitmap.id]));
+  expect(listed.filter((li) => li.dataset.reason === 'fontBad').map((li) => li.dataset.key)).toEqual(['Wobbly', 'Short']);
+});
+
+test('Back up: your plugins are listed in the file, and an import lists those not here: the Marketplace\'s to find there', async () => {
+  const { workspace, pinia } = await mount('backup');
+  const plugins = usePluginStore(pinia);
+  plugins.plugins = [{ id: 'someone.glow', manifest: { id: 'someone.glow', name: 'Glow' }, enabled: true, source: 'marketplace' }];
+  expect(JSON.parse(await exportSettings(storesNow())).plugins).toEqual([{ id: 'someone.glow', name: 'Glow', source: 'marketplace' }]);
+  plugins.plugins = [];
+
+  const listed = await importText(JSON.stringify({
+    phosphor: 'settings', format: 1,
+    plugins: [{ id: 'someone.glow', name: 'Glow', source: 'marketplace' }, { id: 'me.mine', name: 'Mine', source: 'file' }, { id: 7 }],
+  }));
+  expect(listed.map((li) => `${li.dataset.reason} ${li.dataset.key}`)).toEqual(['pluginMarket someone.glow', 'pluginFile me.mine']);
+  listed[0].querySelector('button').click();
+  expect(workspace.settingsDialog).toBe(false);
+  expect(workspace.pluginsOpen).toBe(true);
+  expect(plugins.dialogTab).toBe('market');
+  expect(plugins.marketView.search).toBe('Glow');
 });

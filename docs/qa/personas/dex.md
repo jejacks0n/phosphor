@@ -475,9 +475,10 @@ the terminal, try opening a `.xb`, and time the export of the 200-line piece.
   **Back up**, **Export settings…**, and in a private window **Import settings…** with that file
   ([Settings](../../settings.md)).
 - Expects: the chip listens and takes the key pressed without opening anything; Alt+B says it's Background color's and
-  Swap leaves Background color with no key (a bare B would type); Shift+Cmd+E opens Export and Cmd+E no longer does; the ? list and Export's tooltip in
-  the command list show the new key; the private window's import lists nothing it couldn't use, and Shift+Cmd+E opens
-  Export there.
+  Swap leaves Background color with no key (a bare B would type); Shift+Cmd+E opens Export and Cmd+E no longer does;
+  the ? list and Export's tooltip in the command list show the new key; the private window's import lists nothing it
+  couldn't use but any plugins he had (one from the Marketplace with Find in the Marketplace, which opens Plugins
+  searched for it), any fonts he loaded are in the Fonts page's Favorites, and Shift+Cmd+E opens Export there.
 - Probes: `out-of-order`: press S for Undo (refused: it needs Cmd, Ctrl or Alt), Cmd+W (the browser's), Escape while
   it listens (nothing changes, Settings stays open), Ctrl+Alt+E off a Mac (refused: AltGr); `again`: Reset on
   Background color (asks to take Alt+B back from the Brush), Reset on Export, then Reset all;
