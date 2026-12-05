@@ -1,5 +1,5 @@
 // The install question's words, from the manifest and where it came from alone (nothing of its script has run): the
-// Plugins dialog's question and the offer to install a plugin that opens a file (PluginOffer) both say them.
+// Settings > Plugins' question and the offer to install a plugin that opens a file (PluginOffer) both say them.
 import { shownWords } from '@/plugins/words';
 import { t } from '@/i18n';
 
@@ -22,7 +22,7 @@ export function source({ manifest, listing }) {
 // The script warning, for a manifest with a script.
 export const warning = (manifest) => (manifest.script ? t('plugins.install.warning') : undefined);
 
-// The Plugins dialog's question: what read or readListed gave ({ manifest, replaces, listing? }).
+// Settings > Plugins' question: what read or readListed gave ({ manifest, replaces, listing? }).
 export function installQuestion(install) {
   const { manifest, replaces } = install;
   const named = { name: shownWords(manifest.name), version: manifest.version };

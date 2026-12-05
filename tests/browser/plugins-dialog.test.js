@@ -9,7 +9,8 @@ import { createPinia, setActivePinia } from 'pinia';
 import midnight from '../../plugins/midnight/phosphor-plugin.json?raw';
 import fog from '../fixtures/plugins/fog/phosphor-plugin.json?raw';
 import { i18n, locale } from '@/i18n';
-import PluginsDialog from '@/components/PluginsDialog.vue';
+import SettingsDialog from '@/components/SettingsDialog.vue';
+import { useWorkspaceStore } from '@/store/WorkspaceStore';
 import { usePluginStore } from '@/store/PluginStore';
 import { readManifest } from '@/plugins/manifest';
 import { solverRef } from '@/plugins/solvers';
@@ -51,7 +52,8 @@ const mount = async (before = () => {}, { tab = 'installed', pinia = createPinia
   if (tab) store.dialogTab = tab;
   host = document.createElement('div');
   document.body.append(host);
-  app = createApp(PluginsDialog).use(pinia).use(i18n);
+  useWorkspaceStore(pinia).settingsDialog = 'plugins';
+  app = createApp(SettingsDialog).use(pinia).use(i18n);
   app.mount(host);
   await Promise.all(loads); // the dialog's own loads, done before anything's installed
   return store;
@@ -73,15 +75,17 @@ const pick = async (text) => {
   files.items.add(new File([text], 'phosphor-plugin.json', { type: 'application/json' }));
   input.files = files.files;
   input.dispatchEvent(new Event('change'));
-  await vi.waitFor(() => expect(heading()).not.toBe('Plugins'));
+  await vi.waitFor(() => expect(heading()).not.toBe('Settings'));
 };
-// What the dialog showing is called: a question's title, or the Plugins dialog's name (its tabs are in a title's place).
-const heading = () => document.querySelector('dialog h2')?.textContent ?? document.querySelector('dialog').getAttribute('aria-label');
-const dialogText = () => document.querySelector('dialog').textContent;
+// What the dialog on top is called: a question's title, or Settings' name (its tabs are in a title's place).
+const top = () => [...document.querySelectorAll('dialog[open]')].at(-1); // a question over Settings, or Settings
+const heading = () => top().querySelector('h2')?.textContent ?? top().getAttribute('aria-label');
+const dialogText = () => top().textContent;
+const question = () => page.elementLocator(top()); // the question asked over Settings
 const installed = async (text = midnight) => {
   await pick(text);
-  await page.getByRole('button', { name: /^(Install|Replace)/ }).click();
-  await expect.element(page.getByRole('dialog', { name: 'Plugins' })).toBeVisible();
+  await question().getByRole('button', { name: /^(Install|Replace)/ }).click();
+  await vi.waitFor(() => expect(heading()).toBe('Settings')); // the question gone
 };
 
 test("a loaded plugin's row counts what its script adds", async () => {
@@ -102,8 +106,8 @@ test('empty, it says what plugins are; a manifest picked is asked about, then li
   expect(dialogText()).toContain('by Phosphor');
   expect(dialogText()).toContain('Adds 1 theme. Runs no code.');
   expect(dialogText()).not.toContain('runs code in Phosphor');
-  await page.getByRole('button', { name: /^Install/ }).click();
-  await expect.element(page.getByRole('dialog', { name: 'Plugins' })).toBeVisible();
+  await question().getByRole('button', { name: /^Install/ }).click();
+  await vi.waitFor(() => expect(heading()).toBe('Settings')); // the question gone
   const row = document.querySelector('dialog li');
   for (const words of ['Midnight', '1.2.0', 'by Phosphor', '1 theme', 'A deep blue theme for late nights.']) expect(row.textContent).toContain(words);
   const link = row.querySelector('a');
@@ -117,7 +121,7 @@ test('Cancel at the question installs nothing', async () => {
   const store = await mount();
   await pick(midnight);
   await page.getByRole('button', { name: 'Cancel' }).click();
-  await expect.element(page.getByRole('dialog', { name: 'Plugins' })).toBeVisible();
+  await vi.waitFor(() => expect(heading()).toBe('Settings')); // the question gone
   expect(store.plugins).toEqual([]);
 });
 
@@ -217,11 +221,11 @@ test('Remove asks first, then forgets it', async () => {
   expect(heading()).toBe('Remove Midnight?');
   expect(dialogText()).toContain('Its themes go with it.');
   await page.getByRole('button', { name: 'Cancel' }).click();
-  await expect.element(page.getByRole('dialog', { name: 'Plugins' })).toBeVisible();
+  await vi.waitFor(() => expect(heading()).toBe('Settings')); // the question gone
   expect(store.plugins).toHaveLength(1);
   await page.getByRole('button', { name: 'Remove Midnight' }).click();
-  await page.getByRole('button', { name: /^Remove/ }).click();
-  await expect.element(page.getByRole('dialog', { name: 'Plugins' })).toBeVisible();
+  await question().getByRole('button', { name: /^Remove/ }).click();
+  await vi.waitFor(() => expect(heading()).toBe('Settings')); // the question gone
   expect(store.plugins).toEqual([]);
 });
 
@@ -230,8 +234,8 @@ test('installing a plugin again asks to replace it', async () => {
   await installed();
   await pick(changed((m) => { m.version = '1.3.0'; }));
   expect(heading()).toBe('Replace Midnight 1.2.0 with 1.3.0?');
-  await page.getByRole('button', { name: /^Replace/ }).click();
-  await expect.element(page.getByRole('dialog', { name: 'Plugins' })).toBeVisible();
+  await question().getByRole('button', { name: /^Replace/ }).click();
+  await vi.waitFor(() => expect(heading()).toBe('Settings')); // the question gone
   expect(store.plugins[0].manifest.version).toBe('1.3.0');
 });
 
@@ -312,7 +316,7 @@ const drop = (element, text) => {
 
 test('a manifest dropped anywhere on the dialog is asked about, and a drop on the question is taken without leaving the page', async () => {
   await mount();
-  await expect.element(page.getByRole('dialog', { name: 'Plugins' })).toBeVisible();
+  await vi.waitFor(() => expect(heading()).toBe('Settings')); // the question gone
   expect(drop(document.querySelector('dialog > .head'), midnight)).toBe(true);
   await vi.waitFor(() => expect(heading()).toBe('Install Midnight 1.2.0?'));
   expect(drop(document.querySelector('dialog > .head'), midnight)).toBe(true);
@@ -323,14 +327,14 @@ test('a browser that will not keep plugins asks nothing about a dropped file, an
   const store = await mount();
   await pick(midnight);
   vi.spyOn(indexedDB, 'open').mockImplementation(() => { throw new DOMException('no', 'QuotaExceededError'); });
-  await page.getByRole('button', { name: /^Install/ }).click();
+  await question().getByRole('button', { name: /^Install/ }).click();
   await expect.element(page.getByRole('alert')).toHaveTextContent('This browser didn\'t keep the plugin.');
   expect(store.plugins).toEqual([]);
 
   store.unavailable = true;
   expect(drop(document.querySelector('dialog > .head'), midnight)).toBe(true);
   await new Promise((resolve) => setTimeout(resolve, 50));
-  expect(heading()).toBe('Plugins');
+  expect(heading()).toBe('Settings');
 });
 
 test('Tab goes from the last row on to Install from a file…, past the hidden file input', async () => {
@@ -353,7 +357,7 @@ const pickFolder = async (manifestText, script = SCRIPT) => {
   files.items.add(new File([script], 'edges.js', { type: 'text/javascript' }));
   input.files = files.files;
   input.dispatchEvent(new Event('change'));
-  await vi.waitFor(() => expect(heading()).not.toBe('Plugins'));
+  await vi.waitFor(() => expect(heading()).not.toBe('Settings'));
 };
 
 test('the question for a plugin with a script warns that it runs code; a theme-only one says it runs none', async () => {
@@ -368,8 +372,8 @@ test('the question for a plugin with a script warns that it runs code; a theme-o
   expect(dialogText()).toContain('Adds 1 theme and a script.');
   expect(dialogText()).toContain(WARNING);
   expect(dialogText()).not.toContain('Runs no code');
-  await page.getByRole('button', { name: /^Install/ }).click();
-  await expect.element(page.getByRole('dialog', { name: 'Plugins' })).toBeVisible();
+  await question().getByRole('button', { name: /^Install/ }).click();
+  await vi.waitFor(() => expect(heading()).toBe('Settings')); // the question gone
   expect(store.solvers[solverRef('phosphor.midnight', 'edges')]).toMatchObject({ name: 'Edges' });
   expect(document.querySelector('dialog li').textContent).toContain('Runs code');
 
@@ -380,7 +384,7 @@ test('the question for a plugin with a script warns that it runs code; a theme-o
 
   // a script that won't load is refused in its own words, and nothing is kept
   await pickFolder(scripted((m) => { m.version = '1.4.0'; }), 'export default {');
-  await page.getByRole('button', { name: /^Replace/ }).click();
+  await question().getByRole('button', { name: /^Replace/ }).click();
   await vi.waitFor(() => expect(document.querySelector('dialog [role=alert]')?.textContent).toMatch(/^The plugin's script couldn't be loaded: ./));
   expect(store.plugins[0].manifest.version).toBe('1.2.0');
 });
@@ -399,7 +403,7 @@ test('the file button takes a .zip as well as a manifest, and the folder button 
   onTestFinished(() => { delete window.showDirectoryPicker; });
   await page.getByRole('button', { name: 'Install from a folder…' }).click();
   await vi.waitFor(() => expect(heading()).toBe('Install Midnight 1.2.0?'));
-  await page.getByRole('button', { name: /^Install/ }).click();
+  await question().getByRole('button', { name: /^Install/ }).click();
   await expect.element(page.getByRole('button', { name: 'Reload Midnight' })).toBeVisible(); // the folder's kept
   expect(store.plugins[0].handle.kind).toBe('directory');
   expect(dialogText()).toContain('From a folder');
@@ -423,7 +427,7 @@ test('a dropped folder is asked about; a dropped zip too', async () => {
   await vi.waitFor(() => expect(heading()).toBe('Install Midnight 1.2.0?'));
   expect(dialogText()).toContain(WARNING);
   await page.getByRole('button', { name: 'Cancel' }).click();
-  await expect.element(page.getByRole('dialog', { name: 'Plugins' })).toBeVisible();
+  await vi.waitFor(() => expect(heading()).toBe('Settings')); // the question gone
 
   const zip = await zipOf([['midnight-main/phosphor-plugin.json', scripted()], ['midnight-main/edges.js', SCRIPT]]);
   const data = new DataTransfer();
@@ -456,15 +460,14 @@ test('a row waiting on code asks before running it', async () => {
 
 // The tabs.
 const tab = (name) => page.getByRole('tab', { name: new RegExp(`^${name}`) });
-const selected = () => document.querySelector('dialog [role=tab][aria-selected=true]').textContent.trim();
+const selected = () => document.querySelector('div.plugins [role=tab][aria-selected=true]').textContent.trim();
 
 test('Marketplace and Installed are tabs: arrow keys move between them, and Installed shows its count', async () => {
   await mount(async (store) => { await store.install(JSON.parse(midnight)); });
-  const tabs = [...document.querySelectorAll('dialog > .head [role=tablist] [role=tab]')]; // the dialog's first line, in a title's place
+  const tabs = [...document.querySelectorAll('div.plugins [role=tablist] [role=tab]')]; // at the top of Settings' Plugins tab
   expect(tabs.map((one) => one.textContent.replace(/\s+/g, ' ').trim())).toEqual(['Marketplace', 'Installed 1']);
-  expect(document.querySelector('dialog h2')).toBeNull();
-  expect(document.querySelector('dialog').getAttribute('aria-label')).toBe('Plugins');
-  const panel = page.getByRole('tabpanel').element();
+  expect(document.querySelector('div.plugins [role=tablist]').getAttribute('aria-label')).toBe('Plugins');
+  const panel = document.querySelector('div.plugins [role=tabpanel]');
   expect(panel.getAttribute('aria-labelledby')).toBe(tabs[1].id);
   expect(tabs[1].getAttribute('aria-controls')).toBe(panel.id);
   expect(tabs[0].hasAttribute('aria-controls')).toBe(false); // its panel isn't there to point at
@@ -475,8 +478,8 @@ test('Marketplace and Installed are tabs: arrow keys move between them, and Inst
   await userEvent.keyboard('{ArrowRight}');
   await expect.element(tab('Marketplace')).toHaveAttribute('aria-selected', 'true');
   expect(document.activeElement).toBe(tab('Marketplace').element());
-  expect(page.getByRole('tabpanel').element().textContent).toContain('Anyone\'s plugins');
-  expect(tabs[0].getAttribute('aria-controls')).toBe(page.getByRole('tabpanel').element().id);
+  expect(document.querySelector('div.plugins [role=tabpanel]').textContent).toContain('Anyone\'s plugins');
+  expect(tabs[0].getAttribute('aria-controls')).toBe(document.querySelector('div.plugins [role=tabpanel]').id);
   expect(tabs[1].hasAttribute('aria-controls')).toBe(false);
   await userEvent.keyboard('{ArrowLeft}');
   await expect.element(tab('Installed')).toHaveAttribute('aria-selected', 'true');
@@ -552,9 +555,9 @@ test('an Installed row says Official or From the marketplace, Update when the li
   await page.getByRole('button', { name: 'Update Midnight' }).click();
   await vi.waitFor(() => expect(heading()).toBe('Replace Midnight 1.2.0 with 1.3.0?'));
   expect(dialogText()).toContain('Official');
-  await page.getByRole('button', { name: /^Replace/ }).click();
+  await question().getByRole('button', { name: /^Replace/ }).click();
   await vi.waitFor(() => expect(store.plugins.find(({ id }) => id === 'phosphor.midnight').manifest.version).toBe('1.3.0'));
-  await expect.element(page.getByRole('dialog', { name: 'Plugins' })).toBeVisible();
+  await vi.waitFor(() => expect(heading()).toBe('Settings')); // the question gone
   expect(selected()).toMatch(/^Installed/);
   expect(page.getByRole('button', { name: 'Update Midnight' }).query()).toBe(null);
 });

@@ -158,6 +158,11 @@ export async function routeMarket(page, list, files) {
 }
 
 // An editor tab: PIXEL, ANSI, SAUCE or SOCIAL.
+// Settings > Plugins, opened from the settings panel's foot.
+export async function openPlugins(page) {
+  await page.getByRole('button', { name: 'Settings…' }).click();
+  await page.getByRole('dialog').getByRole('tab', { name: 'Plugins', exact: true }).click();
+}
 export const tab = (page, label) => page.getByRole('tab', { name: label, exact: true });
 
 // A layer picked in LAYERS, as the tabs follow: 'Vector 1' (the default) is VECTOR, added with Add vector layer when the

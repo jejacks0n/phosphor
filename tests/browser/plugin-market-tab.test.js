@@ -9,7 +9,8 @@ import { createPinia, setActivePinia } from 'pinia';
 import midnight from '../../plugins/midnight/phosphor-plugin.json?raw';
 import fog from '../fixtures/plugins/fog/phosphor-plugin.json?raw';
 import { i18n, locale } from '@/i18n';
-import PluginsDialog from '@/components/PluginsDialog.vue';
+import SettingsDialog from '@/components/SettingsDialog.vue';
+import { useWorkspaceStore } from '@/store/WorkspaceStore';
 import { usePluginStore } from '@/store/PluginStore';
 import { ownDatabase } from '../support/socialDatabase.js';
 import { ownHangMark } from '../support/ownHangMark.js';
@@ -49,7 +50,8 @@ const mount = async (before = async () => {}) => {
   await before(store);
   host = document.createElement('div');
   document.body.append(host);
-  app = createApp(PluginsDialog).use(pinia).use(i18n);
+  useWorkspaceStore(pinia).settingsDialog = 'plugins';
+  app = createApp(SettingsDialog).use(pinia).use(i18n);
   app.mount(host);
   await Promise.all(loads);
   await Promise.all(loads); // a load started by one that finished
@@ -58,9 +60,11 @@ const mount = async (before = async () => {}) => {
 const cards = () => [...document.querySelectorAll('dialog li.card')];
 const card = (name) => cards().find((one) => one.querySelector('.name').textContent === name);
 const names = () => cards().map((one) => one.querySelector('.name').textContent);
-// What the dialog showing is called: a question's title, or the Plugins dialog's name (its tabs are in a title's place).
-const heading = () => document.querySelector('dialog h2')?.textContent ?? document.querySelector('dialog').getAttribute('aria-label');
-const dialogText = () => document.querySelector('dialog').textContent;
+// What the dialog on top is called: a question's title, or Settings' name (its tabs are in a title's place).
+const top = () => [...document.querySelectorAll('dialog[open]')].at(-1); // a question over Settings, or Settings
+const heading = () => top().querySelector('h2')?.textContent ?? top().getAttribute('aria-label');
+const dialogText = () => top().textContent;
+const question = () => page.elementLocator(top()); // the question asked over Settings
 const button = (name) => card(name).querySelector('div.foot button');
 const amber = listed({ description: 'The warm glow of a 1983 terminal.', script: 'amber.js' });
 
@@ -68,7 +72,7 @@ test('with nothing installed it opens on Marketplace: the line under the tabs an
   served['/plugins.json'] = listWith((plugins) => [...plugins, amber]);
   await mount();
   await expect.element(page.getByRole('tab', { name: 'Marketplace' })).toHaveAttribute('aria-selected', 'true');
-  expect(page.getByRole('tabpanel').element().textContent).toContain('Anyone\'s plugins, as their authors made them.');
+  expect(document.querySelector('div.plugins [role=tabpanel]').textContent).toContain('Anyone\'s plugins, as their authors made them.');
   expect(names()).toEqual(['Aberration', 'BBS', 'Midnight', 'OLED', 'Outlines', 'Rain', 'Smear', 'Superformula', 'Synchronet', 'Amber CRT', 'Fog']);
 
   const outlines = card('Outlines');
@@ -194,10 +198,10 @@ test('Install asks first, naming Official and warning of code, and the answer in
   await vi.waitFor(() => expect(names()).toHaveLength(10));
   button('Outlines').click();
   await vi.waitFor(() => expect(heading()).toBe('Install Outlines 1.0.2?'));
-  expect(document.querySelector('dialog p.sub').textContent).toBe('Official');
+  expect(top().querySelector('p.sub').textContent).toBe('Official');
   expect(dialogText()).toContain('Adds a script.');
   expect(dialogText()).toContain(WARNING);
-  await page.getByRole('button', { name: /^Install/ }).click();
+  await question().getByRole('button', { name: /^Install/ }).click();
   await vi.waitFor(() => expect(store.plugins).toHaveLength(1));
   expect(store.plugins[0]).toMatchObject({
     id: 'phosphor.outlines', source: 'marketplace',
@@ -209,7 +213,7 @@ test('Install asks first, naming Official and warning of code, and the answer in
 
   button('Fog').click();
   await vi.waitFor(() => expect(heading()).toBe('Install Fog 1.2.0?'));
-  expect(document.querySelector('dialog p.sub').textContent).toBe('by Kim, from the marketplace, kim/phosphor-fog');
+  expect(top().querySelector('p.sub').textContent).toBe('by Kim, from the marketplace, kim/phosphor-fog');
   expect(dialogText()).not.toContain(WARNING);
   await page.getByRole('button', { name: 'Cancel' }).click();
   await expect.element(page.getByRole('tab', { name: 'Marketplace' })).toBeVisible();
@@ -224,8 +228,8 @@ test('Replace names where the new one comes from, and the answer keeps its listi
   await vi.waitFor(() => expect(button('Fog').textContent).toBe('Replace'));
   button('Fog').click();
   await vi.waitFor(() => expect(heading()).toBe('Replace Fog 1.2.0 with 1.2.0?'));
-  expect(document.querySelector('dialog p.sub').textContent).toBe('by Kim, from the marketplace, kim/phosphor-fog');
-  await page.getByRole('button', { name: /^Replace/ }).click();
+  expect(top().querySelector('p.sub').textContent).toBe('by Kim, from the marketplace, kim/phosphor-fog');
+  await question().getByRole('button', { name: /^Replace/ }).click();
   await vi.waitFor(() => expect(store.plugins[0].source).toBe('marketplace'));
   expect(store.plugins[0].listing).toEqual({ repo: 'kim/phosphor-fog', path: '', commit: COMMIT, official: false });
 });
@@ -236,7 +240,7 @@ test('a listed plugin whose files changed says so on the tab, and installs nothi
   await vi.waitFor(() => expect(names()).toHaveLength(10));
   button('Fog').click();
   await expect.element(page.getByRole('alert')).toHaveTextContent(CHANGED);
-  expect(heading()).toBe('Plugins');
+  expect(heading()).toBe('Settings');
   expect(store.plugins).toEqual([]);
 });
 
@@ -318,7 +322,7 @@ test('a card being read says Reading… and can\'t be pressed again until its qu
   held['kim.fog'].resolve();
   await vi.waitFor(() => expect(heading()).toBe('Install Fog 1.2.0?'));
   await page.getByRole('button', { name: 'Cancel' }).click();
-  await vi.waitFor(() => expect(heading()).toBe('Plugins'));
+  await vi.waitFor(() => expect(heading()).toBe('Settings'));
   expect(button('Fog').textContent).toBe('Install');
   expect(button('Fog').disabled).toBe(false);
 });
@@ -331,7 +335,7 @@ test('a browser that will not keep plugins asks nothing about a card', async () 
   button('Fog').click();
   await new Promise((resolve) => setTimeout(resolve, 50));
   expect(read).not.toHaveBeenCalled();
-  expect(heading()).toBe('Plugins');
+  expect(heading()).toBe('Settings');
 });
 
 test('the search, the filter and where the grid was scrolled to come back after a question', async () => {
@@ -351,7 +355,7 @@ test('the search, the filter and where the grid was scrolled to come back after 
   button('Fog').click();
   await vi.waitFor(() => expect(heading()).toBe('Install Fog 1.2.0?'));
   await page.getByRole('button', { name: 'Cancel' }).click();
-  await vi.waitFor(() => expect(heading()).toBe('Plugins'));
+  await vi.waitFor(() => expect(heading()).toBe('Settings'));
   expect(page.getByRole('searchbox', { name: 'Search plugins' }).element().value).toBe('theme');
   expect(page.getByRole('combobox', { name: 'Show' }).element().value).toBe('themes');
   expect(names()).toHaveLength(11);

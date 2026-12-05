@@ -389,8 +389,8 @@ and sideways.
 ## Plugins
 
 ### 26. Add a theme from a file
-- Does: opens the settings, taps Plugins (it opens on Marketplace, as she has no plugins), taps the Installed tab, taps Install from a file… and picks `plugins/midnight/phosphor-plugin.json`;
-  reads the question and taps Install; closes the dialog, opens Settings… and picks Midnight in Installed themes… beside the theme buttons.
+- Does: opens the settings, taps Settings… and its Plugins tab (it opens on Marketplace, as she has no plugins), taps Installed, taps Install from a file… and picks `plugins/midnight/phosphor-plugin.json`;
+  reads the question and taps Install; taps the General tab and picks Midnight in Installed themes… beside the theme buttons.
 - Expects: the question says "Install Midnight 1.2.0?", "by Phosphor" and "Adds 1 theme. Runs no code."; the row shows
   Midnight, 1.2.0, by Phosphor, 1 theme and its homepage; with Midnight picked the whole app turns deep blue (the panels,
   borders and words, the glow behind the art, the buttons, with Install and Export a bright cyan) and no theme button is
@@ -400,7 +400,7 @@ and sideways.
 - Rated: no (touch only: no keyboard shows here)
 
 ### 27. Reload, switch it off, remove it
-- Does: reloads with Midnight in use; opens Plugins (it opens on Installed now) and taps Midnight's switch to Off; taps it back On, picks Midnight
+- Does: reloads with Midnight in use; opens Settings > Plugins (it opens on Installed now) and taps Midnight's switch to Off; taps it back On, picks Midnight
   again, then taps Midnight's trash can and Remove.
 - Expects: the reload is deep blue from the first moment, with no flash of Dark; Off takes the theme away and the app
   goes Dark, with the Dark icon checked and the select gone; the trash can asks "Remove Midnight?" first, and after it the
@@ -410,7 +410,7 @@ and sideways.
 - Rated: no (touch only: no keyboard shows here)
 
 ### 28. Add Outlines
-- Does: with her selfie open, opens the settings, taps Plugins and the Installed tab, taps Install from a file… and picks
+- Does: with her selfie open, opens the settings, taps Settings…, its Plugins tab and Installed, taps Install from a file… and picks
   `tests/fixtures/plugins/outlines.zip` (a phone's file picker gives a .zip, not a folder, so this is how she installs it); reads the question and taps Install; then taps Install from a
   folder… to see what her phone offers.
 - Expects: the question says "Install Outlines 1.0.2?", "by Phosphor" and "Adds a script.", with "⚠ This plugin runs
@@ -425,14 +425,14 @@ and sideways.
 - Rated: no (touch only: no keyboard shows here)
 
 ### 28b. Browse the Marketplace and install from it
-- Does: with no plugins installed, opens the settings and taps Plugins (it opens on Marketplace, filling her phone's window);
+- Does: with no plugins installed, opens the settings, taps Settings… and its Plugins tab (it opens on Marketplace, Settings filling her phone's window);
   looks at the cards, types "fog" in Search plugins, clears it, picks Themes then Scripts in the Show menu, and picks
-  All again; taps Install on Fog, reads the question and taps Install; taps the Installed tab; then back on Marketplace
+  All again; taps Install on Fog, reads the question (over Settings) and taps Install; taps Installed; then back on Marketplace
   taps Install on Outlines, reads the question and taps Cancel. The app answers `/plugins.json` with the fixture list
   (`tests/fixtures/plugin-list.json`), and the development server serves the listed plugins' files from the checkout, so
   Install works there.
-- Expects: the dialog fills the whole window (no page behind it showing at the sides) with the Marketplace and Installed
-  tabs as its first line, the × at their right end (no "Plugins" title over them), the search and Show menu
+- Expects: Settings fills the whole window (no page behind it showing at the sides), its tabs and × on the first line
+  and Marketplace and Installed under them, the search and Show menu
   in reach of a thumb, and the cards in one column, each with its art band, name, version, Official or author, a description
   cut to two lines and its button, nothing wider than 390; Fog's button says Reading… (and does nothing when tapped)
   until its question shows; Fog's question names Fog, its author and "from the
@@ -446,8 +446,8 @@ and sideways.
 - Rated: no (touch only: no keyboard shows here)
 
 ### 28c. Go black for her phone's screen
-- Does: on Marketplace taps Install on OLED, reads the question and taps Install; closes the dialog, opens the settings,
-  taps Settings…, picks OLED in Installed themes… and closes it; taps an (i) beside a setting; closes the settings and reloads.
+- Does: on Marketplace taps Install on OLED, reads the question and taps Install; taps the General tab,
+  picks OLED in Installed themes… and closes Settings; opens the settings; taps an (i) beside a setting; closes the settings and reloads.
 - Expects: OLED's card says Official and 1 theme, and its question "Install OLED 1.0.0?", "Official" and "Adds 1 theme.
   Runs no code."; with OLED picked the settings behind their words are pure black, and the panels, buttons and the
   checkerboard around her selfie only a step up from it, the buttons and fields told apart by their borders; every word
@@ -491,7 +491,7 @@ and sideways.
 - Rated: no (touch only: no keyboard shows here)
 
 ### 30. Take Outlines away
-- Does: with Outlines chosen, opens Plugins and taps Outlines's switch to Off; looks at Choose characters and at LAYERS;
+- Does: with Outlines chosen, opens Settings > Plugins and taps Outlines's switch to Off; looks at Choose characters and at LAYERS;
   taps Export .png and looks at the dialog before closing it; then taps the switch back On, and reloads the page.
 - Expects: with it Off the picture is By shape's, Choose characters says "Outlines is off. Showing By shape." and
   LAYERS' Base row has a ⚠; the export dialog says "Base shows By shape in place of its plugin solver."; back On the
@@ -499,12 +499,12 @@ and sideways.
   is the same. Hosting a room isn't on a phone, so Phosphor refusing to host while a layer uses a plugin solver is
   walked in Juno's step 3, not here ([Characters](../../characters.md#plugin-solvers)).
 - Probes: `interrupt`: open the app at `/?plugins=off` with Outlines chosen and check the note says "Plugins are off
-  for this visit. Showing By shape.", and the Plugins dialog says plugins are off for this visit; `again`: switch it Off and On three times; `back-out`: tap Remove, then Cancel at "Remove Outlines?", and check
+  for this visit. Showing By shape.", and Settings > Plugins says plugins are off for this visit; `again`: switch it Off and On three times; `back-out`: tap Remove, then Cancel at "Remove Outlines?", and check
   Outlines is still chosen.
 - Rated: no (touch only: no keyboard shows here)
 
 ### 31. Install a brush, a shape and a filter
-- Does: opens the settings, taps Plugins and the Marketplace tab, picks Scripts in the Show menu; taps Install on Smear,
+- Does: opens the settings, taps Settings…, its Plugins tab and Marketplace, picks Scripts in the Show menu; taps Install on Smear,
   reads the question and taps Install; then the same for Superformula and Aberration; taps the Installed tab.
 - Expects: Scripts shows the cards of the plugins with a script (Outlines, Smear, Superformula and Aberration), not
   BBS, Midnight, OLED, Rain or Fog; each question names the plugin ("Install Smear 1.0.4?"), says it's Official and "Adds a script.",
@@ -563,7 +563,7 @@ and sideways.
 - Rated: yes, wants Go on the phone's keyboard
 
 ### 35. Switch Aberration off
-- Does: opens Plugins and taps Aberration's switch to Off; reads Aberration's group in the settings; taps Export .png
+- Does: opens Settings > Plugins and taps Aberration's switch to Off; reads Aberration's group in the settings; taps Export .png
   and looks at the dialog before closing it; then taps the switch back On.
 - Expects: with it Off the picture shows without the split, and the group is dimmed and says "Aberration is off. The
   picture shows without it.", keeping her values; the export dialog says "Left out: the plugin filter Aberration.";

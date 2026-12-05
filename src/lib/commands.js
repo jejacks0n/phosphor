@@ -509,7 +509,7 @@ export const COMMANDS = [
   { id: 'panels.layers', group: 'panels', label: said('sidePanel.layers'),
     run: ({ workspace }) => { workspace.toggleSidePanel(true); workspace.sidePanelTab = 'layers'; } },
   { id: 'panels.social', group: 'panels', keys: 'Alt+KeyT', once: true, label: words('social'), title: said('sidePanel.social'), ...toChat },
-  { id: 'panels.plugins', group: 'panels', label: said('menu.plugins'), run: ({ workspace }) => { workspace.pluginsOpen = true; } },
+  { id: 'panels.plugins', group: 'panels', label: said('menu.plugins'), run: ({ workspace }) => { workspace.settingsDialog = 'plugins'; } },
   // Settings (SettingsDialog), on General. Cmd+, in the desktop app on a Mac, as its Preferences…; elsewhere Ctrl+, steps
   // the character set, and on the web Cmd+, is the browser's own.
   { id: 'panels.settings', group: 'panels', keys: DESKTOP ? { mac: ['Mod+Comma'], other: [] } : undefined, strictMod: true, once: true,

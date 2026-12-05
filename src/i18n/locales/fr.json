@@ -2473,6 +2473,7 @@
     "tabs": {
       "keys": "Clavier",
       "general": "Général",
+      "plugins": "Plugins",
       "backup": "Sauvegarde"
     },
     "general": {
@@ -2486,14 +2487,12 @@
       "chatTone": "Son du chat",
       "chatToneLabel": "Un son pour un message quand vous n’êtes pas dans le chat",
       "saving": "Enregistrement",
-      "plugins": "Plugins",
       "kept": "Vos couleurs, l’outil de chaque onglet et les options des outils sont gardés aussi, comme vous les laissez dans la barre d’outils."
     }
   },
   "plugins": {
     "brushFailed": "{name} a échoué : {message}",
     "shapeFailed": "Impossible de dessiner {name} : {message}",
-    "open": "Plugins",
     "title": "Plugins",
     "sub": "Les plugins ajoutent à Phosphor des thèmes et des façons de choisir les caractères. Ils viennent dans un dossier, un .zip ou un phosphor-plugin.json, et sont gardés dans ce navigateur.",
     "empty": "Aucun plugin pour le moment.",

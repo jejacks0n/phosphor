@@ -11,8 +11,8 @@ import { busyWhile } from '@/composables/useBusy';
 import { toast } from '@/composables/useToast';
 
 // The question for a file Phosphor can't read that a plugin can (workspace.pluginOffer, findOffer's offer): install it
-// from the Marketplace, update an older copy, or turn on one that's off, then open the file. Its words are the Plugins
-// dialog's install question's (installWords.js). Nothing is fetched or run until the person answers; then the file is
+// from the Marketplace, update an older copy, or turn on one that's off, then open the file. Its words are Settings > Plugins'
+// install question's (installWords.js). Nothing is fetched or run until the person answers; then the file is
 // handed back to go on as it would have with the plugin there, unless another file came in meanwhile. Not now and
 // Escape do nothing more. opener, called at the answer, gives what opens the file then (nothing, once another file has
 // come in): a prop, not an event, as the question closes at the answer and an unmounted component's events go nowhere.

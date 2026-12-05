@@ -5,7 +5,8 @@ import { page } from 'vitest/browser';
 import { createApp } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import { i18n } from '@/i18n';
-import PluginsDialog from '@/components/PluginsDialog.vue';
+import SettingsDialog from '@/components/SettingsDialog.vue';
+import { useWorkspaceStore } from '@/store/WorkspaceStore';
 import { usePluginStore } from '@/store/PluginStore';
 
 let app, host;
@@ -22,7 +23,8 @@ test('started with plugins off, the desktop note says to open a new window', asy
   usePluginStore().off = true;
   host = document.createElement('div');
   document.body.append(host);
-  app = createApp(PluginsDialog).use(pinia).use(i18n);
+  useWorkspaceStore(pinia).settingsDialog = 'plugins';
+  app = createApp(SettingsDialog).use(pinia).use(i18n);
   app.mount(host);
   await expect.element(page.getByText('Plugins are off in this window. Switch one off or remove it here, then open a new window (File > New Window).')).toBeVisible();
 });

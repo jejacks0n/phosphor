@@ -5,7 +5,7 @@
 import { fileURLToPath } from 'node:url';
 import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
-import { test, expect, openApp, pickLayer, settled, autosaved, autosaveRecord, store, saveAs, imageInput, otherBrowser, tab, drag, screenPixels, pixelBox, RAW, routeMarket, theme } from './support.js';
+import { test, expect, openApp, pickLayer, settled, autosaved, autosaveRecord, store, saveAs, imageInput, otherBrowser, tab, drag, screenPixels, pixelBox, RAW, routeMarket, theme, openPlugins } from './support.js';
 
 const MANIFEST = fileURLToPath(new URL('../../plugins/midnight/phosphor-plugin.json', import.meta.url));
 const OUTLINES = fileURLToPath(new URL('../../plugins/outlines', import.meta.url));
@@ -17,11 +17,11 @@ async function pluginThemes(page) {
   if (!(await page.locator('dialog[open]').count())) await page.getByRole('button', { name: 'Settings…' }).click();
   return page.locator('dialog[open]').getByRole('combobox', { name: 'Plugin themes' });
 }
-const dialog = (page) => page.getByRole('dialog');
+const dialog = (page) => page.getByRole('dialog').last(); // the question asked over Settings, or Settings
 const installedTab = (page) => dialog(page).getByRole('tab', { name: /^Installed/ }).click(); // the file buttons live there
 
 async function installMidnight(page) {
-  await page.getByRole('button', { name: 'Plugins', exact: true }).click();
+  await openPlugins(page);
   await installedTab(page);
   const chooser = page.waitForEvent('filechooser');
   await dialog(page).getByRole('button', { name: 'Install from a file…' }).click();
@@ -57,11 +57,11 @@ test('Midnight installed from a file: its theme there before the app starts, the
   await test.step('plugins=off loads without the theme, keeps the choice, and the dialog can still remove the plugin', async () => {
     await expect.poll(() => background(page)).toBe('rgb(16, 22, 43)');
     await page.goto('/?plugins=off');
-    await expect(page.getByRole('button', { name: 'Plugins', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Settings…' })).toBeVisible();
     expect(await background(page)).toBe('rgb(26, 26, 26)');
     expect(await page.evaluate(() => localStorage.getItem('phosphor.theme'))).toBe(MIDNIGHT);
 
-    await page.getByRole('button', { name: 'Plugins', exact: true }).click();
+    await openPlugins(page);
     await installedTab(page);
     await expect(dialog(page).locator('p.note')).toBeVisible();   // plugins are off for this visit
     await dialog(page).getByRole('button', { name: 'Remove Midnight' }).click();
@@ -102,7 +102,7 @@ test('a damaged kept copy loads as Dark', async ({ page, context }) => {
     localStorage.setItem('phosphor.themeColors', '{nope');
   });
   await page.goto('/');
-  await expect(page.getByRole('button', { name: 'Plugins', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Settings…' })).toBeVisible();
   expect(await theme(page)).toBe('dark');
   expect(await background(page)).toBe('rgb(26, 26, 26)');
   expect(errors).toEqual([]);
@@ -111,7 +111,7 @@ test('a damaged kept copy loads as Dark', async ({ page, context }) => {
 // Outlines through the dialog: a folder through the hidden folder input (no folder picker: Playwright can't answer the
 // browser's own), a zip through the file input.
 async function installOutlines(page, { from, replaces = false }) {
-  await page.getByRole('button', { name: 'Plugins', exact: true }).click();
+  await openPlugins(page);
   await installedTab(page);
   const chooser = page.waitForEvent('filechooser');
   await dialog(page).getByRole('button', { name: from === 'folder' ? 'Install from a folder…' : 'Install from a file…' }).click();
@@ -191,7 +191,6 @@ for (const [folder, script] of [['smear', 'smear.js'], ['superformula', 'superfo
     FILES[`jejacks0n/phosphor/${SHA}/plugins/${folder}/${file}`] = await readFile(new URL(`../../plugins/${folder}/${file}`, import.meta.url), 'utf8');
   }
 }
-const openPlugins = (page) => page.getByRole('button', { name: 'Plugins', exact: true }).click();
 
 // The Marketplace over a drawing: Outlines found, installed and drawing; then Midnight installed from it, and with a
 // newer Midnight listed, a reload opens the dialog on Installed with its Update.
@@ -207,7 +206,7 @@ test('the Marketplace: Outlines installed as Official and drawing, then Midnight
     await expect(dialog(page).getByRole('link', { name: 'Midnight' })).toHaveCount(0);
     await dialog(page).getByRole('button', { name: 'Install', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Install Outlines 1.0.2?' })).toBeVisible();
-    await expect(page.getByText('Official', { exact: true })).toBeVisible(); // the question says where it comes from
+    await expect(dialog(page).getByText('Official', { exact: true })).toBeVisible(); // the question says where it comes from
     await dialog(page).getByRole('button', { name: /^Install Adds a script/ }).click();
     await installedTab(page);
     await expect(dialog(page).getByRole('switch', { name: 'Outlines' })).toBeVisible();
@@ -243,7 +242,7 @@ test('the Marketplace: Outlines installed as Official and drawing, then Midnight
   });
 });
 
-test('on a phone the Plugins dialog is all on screen and × closes it', async ({ page }) => {
+test('on a phone Settings > Plugins is all on screen and × closes it', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await routeMarket(page, LIST, FILES);
   await page.goto('/');

@@ -117,7 +117,7 @@ function listen(store) {
       store.problems[pluginOfSolver(ref)] ??= t('plugins.errors.solverFault', { name: nameOf(solverFor(ref), ref) });
     }),
   ];
-  // in a scope of its own: a load made while a component mounts (the Plugins dialog's) would tie it to that component,
+  // in a scope of its own: a load made while a component mounts (Settings > Plugins') would tie it to that component,
   // and it would stop when the dialog closed
   const scope = effectScope(true);
   scope.run(() => watch(locale, () => store.refreshScripts()));
@@ -172,7 +172,7 @@ async function readRecords(store, first) {
 let marketLoads = 0;
 let marketLoad = null;
 
-// By name, in the plugin's first language (its fallback, firstWords), so the order (the Plugins dialog's, which formats
+// By name, in the plugin's first language (its fallback, firstWords), so the order (Settings > Plugins', which formats
 // are asked in and brushes take their slots and keys in) is the same whatever language the app is shown in.
 const byName = (a, b) => firstWords(a.manifest.name).localeCompare(firstWords(b.manifest.name)) || a.id.localeCompare(b.id);
 
@@ -194,7 +194,7 @@ export const usePluginStore = defineStore('plugins', {
     pendingCode: {},                         // { [id]: { manifest, scriptText, handle, following } }: a reload that adds a script, asked about; not kept
     // the marketplace's list: idle, loading, ready or failed, and why it failed (a ListError's code, or unreachable); not kept
     market: { status: 'idle', entries: [], built: null, reason: null },
-    dialogTab: null,                         // the Plugins dialog's tab, 'market' or 'installed', once it's opened this visit; not kept
+    dialogTab: null,                         // Settings > Plugins' Marketplace or Installed, 'market' or 'installed', once it's opened this visit; not kept
     marketView: { search: '', filter: 'all', scroll: 0 }, // the Marketplace tab's search, filter and scroll, for the visit; not kept
   }),
 
