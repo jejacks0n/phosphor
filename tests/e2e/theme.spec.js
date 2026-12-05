@@ -1,52 +1,48 @@
-// The theme picker beside the language, at the bottom of the settings panel: Dark (the default), Light, or System
-// (which follows the computer), shown as a moon, a sun and a computer display; and the language beside it.
+// The theme and the language, in Settings > General: Dark (the default), Light, or System (which follows the computer),
+// each a button with its moon, sun or computer display; and the language above them.
 import { test, expect, theme } from './support.js';
 
-const picker = (page) => page.getByRole('radiogroup', { name: 'Theme' });
+const general = async (page) => {
+  await page.getByRole('button', { name: /^(Settings|Réglages)…$/ }).click();
+  return page.locator('dialog[open]');
+};
+const picker = (dialog) => dialog.getByRole('group', { name: 'Theme' });
+const lit = (dialog, name) => expect(picker(dialog).getByRole('button', { name, exact: true })).toHaveAttribute('aria-pressed', 'true');
 
-// The Dark default is read first, before any pick; the keys' step then picks from System on a dark computer, so a move
-// to Light shows; the language goes last, since French renames the controls the theme's steps find.
-test('the settings panel\'s foot: the theme picked by click and by key, kept, and the language switched and kept', async ({ page }) => {
+// The Dark default is read first, before any pick; the language goes last, since French renames the controls the
+// theme's steps find.
+test('Settings > General: the theme picked and kept, and the language switched and kept', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' });
   await page.goto('/');
 
   await test.step('Dark to begin with, even on a light computer; System follows the computer; the pick is kept', async () => {
-    await expect(picker(page).getByRole('radio', { name: 'Dark' })).toBeChecked();
+    let dialog = await general(page);
+    await lit(dialog, 'Dark');
     expect(await theme(page)).toBe('dark');
 
-    await picker(page).getByRole('radio', { name: 'System' }).click();
+    await picker(dialog).getByRole('button', { name: 'System' }).click();
     expect(await theme(page)).toBe('light');
     await page.emulateMedia({ colorScheme: 'dark' });
     await expect.poll(() => theme(page)).toBe('dark');
 
-    await picker(page).getByRole('radio', { name: 'Light' }).click();
-    await expect(picker(page).getByRole('radio', { name: 'Light' })).toBeChecked();
+    await picker(dialog).getByRole('button', { name: 'Light' }).click();
+    await lit(dialog, 'Light');
     expect(await theme(page)).toBe('light');
 
     await page.reload();   // kept, and set before the app starts
     expect(await theme(page)).toBe('light');
-    await expect(picker(page).getByRole('radio', { name: 'Light' })).toBeChecked();
+    dialog = await general(page);
+    await lit(dialog, 'Light');
 
     await page.emulateMedia({ colorScheme: 'light' });
-    await picker(page).getByRole('radio', { name: 'Dark' }).click();
+    await picker(dialog).getByRole('button', { name: 'Dark' }).click();
     expect(await theme(page)).toBe('dark');
-  });
-
-  await test.step('the picker is one stop for Tab, and the arrow keys move the choice', async () => {
-    await page.emulateMedia({ colorScheme: 'dark' });
-    await picker(page).getByRole('radio', { name: 'System' }).click();
-    await page.keyboard.press('ArrowLeft');
-    await expect(picker(page).getByRole('radio', { name: 'Light' })).toBeChecked();
-    await expect(picker(page).getByRole('radio', { name: 'Light' })).toBeFocused();
-    expect(await theme(page)).toBe('light');
-    await page.keyboard.press('ArrowRight');
-    await page.keyboard.press('ArrowRight');   // wraps to the first
-    await expect(picker(page).getByRole('radio', { name: 'Dark' })).toBeChecked();
   });
 
   await test.step('switching language to French updates the document locale and persists across reload', async () => {
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-    const langSelect = page.getByRole('combobox', { name: 'Language' });
+    const dialog = page.locator('dialog[open]');
+    const langSelect = dialog.getByRole('combobox', { name: 'Language' });
     await expect(langSelect).toHaveValue('en');
 
     await langSelect.selectOption('fr');
@@ -54,9 +50,10 @@ test('the settings panel\'s foot: the theme picked by click and by key, kept, an
 
     await page.reload();   // kept from localStorage
     await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
-    await expect(page.getByRole('combobox', { name: 'Langue' })).toHaveValue('fr');
+    const french = (await general(page)).getByRole('combobox', { name: 'Langue' });
+    await expect(french).toHaveValue('fr');
 
-    await page.getByRole('combobox', { name: 'Langue' }).selectOption('en');
+    await french.selectOption('en');
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   });
 });

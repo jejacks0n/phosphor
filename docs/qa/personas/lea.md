@@ -206,8 +206,8 @@ in the status bar to see what they do, and try "Start with a blank canvas" from 
   after a new change and check Redo is off.
 - Rated: no (touch only: no keyboard shows here)
 
-**Free time:** she'd run Reset all sliders from the command list, try Colorize with its color, switch the language picker at the bottom of the
-column to see the words change, switch the theme, and open About.
+**Free time:** she'd run Reset all sliders from the command list, try Colorize with its color, switch the language in Settings to see the words
+change, switch the theme there, and open About.
 
 ## Drawing on it
 
@@ -390,11 +390,11 @@ and sideways.
 
 ### 26. Add a theme from a file
 - Does: opens the settings, taps Plugins (it opens on Marketplace, as she has no plugins), taps the Installed tab, taps Install from a file… and picks `plugins/midnight/phosphor-plugin.json`;
-  reads the question and taps Install; closes the dialog and picks Midnight in the select under the theme icons.
+  reads the question and taps Install; closes the dialog, opens Settings… and picks Midnight in Installed themes… beside the theme buttons.
 - Expects: the question says "Install Midnight 1.2.0?", "by Phosphor" and "Adds 1 theme. Runs no code."; the row shows
   Midnight, 1.2.0, by Phosphor, 1 theme and its homepage; with Midnight picked the whole app turns deep blue (the panels,
-  borders and words, the glow behind the art, the buttons, with Install and Export a bright cyan) and no theme icon is
-  checked; the language and the icons keep their row, a half each, with the select on its own row under them, fitting the column's width ([Plugins](../../plugins.md)).
+  borders and words, the glow behind the art, the buttons, with Install and Export a bright cyan) and no theme button is
+  lit; the select fits beside the buttons, or under them where the dialog is narrow ([Plugins](../../plugins.md)).
 - Probes: `out-of-order`: first pick `images/photo.jpg` (it says "That file isn't a plugin's manifest."); `again`:
   install the same file twice (the second asks "Replace Midnight 1.2.0 with 1.2.0?").
 - Rated: no (touch only: no keyboard shows here)
@@ -446,20 +446,20 @@ and sideways.
 - Rated: no (touch only: no keyboard shows here)
 
 ### 28c. Go black for her phone's screen
-- Does: on Marketplace taps Install on OLED, reads the question and taps Install; closes the dialog, opens the settings
-  and picks OLED in the select under the theme icons; taps an (i) beside a setting; closes the settings and reloads.
+- Does: on Marketplace taps Install on OLED, reads the question and taps Install; closes the dialog, opens the settings,
+  taps Settings…, picks OLED in Installed themes… and closes it; taps an (i) beside a setting; closes the settings and reloads.
 - Expects: OLED's card says Official and 1 theme, and its question "Install OLED 1.0.0?", "Official" and "Adds 1 theme.
   Runs no code."; with OLED picked the settings behind their words are pure black, and the panels, buttons and the
   checkerboard around her selfie only a step up from it, the buttons and fields told apart by their borders; every word
   reads clearly, the dimmer ones too; the (i)'s tip shows on a dark gray box with its edge plain against the black; the
   reload is black from the first moment, with no flash of Dark ([Plugins](../../plugins.md#picking-a-plugins-theme)).
-- Probes: `again`: tap Install on OLED once it says Installed (nothing happens); `back-out`: pick the Dark icon, then
+- Probes: `again`: tap Install on OLED once it says Installed (nothing happens); `back-out`: pick Dark, then
   OLED again in the select.
 - Rated: no (touch only: no keyboard shows here)
 
 ### 28d. Try text mode
-- Does: on Marketplace taps Install on BBS, reads the question and taps Install; picks BBS in the select under the
-  theme icons; scrolls the settings, opens Art style's menu and closes it, taps an (i); closes the settings, opens Layers
+- Does: on Marketplace taps Install on BBS, reads the question and taps Install; picks BBS in Settings… > Installed
+  themes…; scrolls the settings, opens Art style's menu and closes it, taps an (i); closes the settings, opens Layers
   and the color box's Palettes tab; reloads; then picks OLED again.
 - Expects: BBS's card says Official and 1 theme, and its question "Install BBS 1.0.0?", "Official" and "Adds 1 theme.
   Runs no code."; with BBS picked every word of the interface is in the blocky VGA font of an old PC, most of them at

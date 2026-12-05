@@ -1,6 +1,6 @@
-// The settings column's footer: a select of the themes plugins add, beside the Dark, Light and System icons and there
-// only when a plugin offers one, the Plugins button that opens the dialog, and on a narrow screen, where the settings
-// are a drawer, a Commands button under it that opens the command list.
+// Settings > General's theme: a select of the themes plugins add, beside the Dark, Light and System buttons and there
+// only when a plugin offers one. And the settings column's footer: the Plugins button that opens the dialog, and on a
+// narrow screen, where the settings are a drawer, a Commands button under it that opens the command list.
 import { afterEach, beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { createApp, nextTick } from 'vue';
@@ -8,6 +8,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import midnight from '../../plugins/midnight/phosphor-plugin.json?raw';
 import { i18n } from '@/i18n';
 import ProjectFooter from '@/components/ProjectFooter.vue';
+import GeneralSettings from '@/components/settings/GeneralSettings.vue';
 import { usePluginStore } from '@/store/PluginStore';
 import { useWorkspaceStore } from '@/store/WorkspaceStore';
 import { ownDatabase } from '../support/socialDatabase.js';
@@ -25,14 +26,14 @@ afterEach(() => {
   localStorage.removeItem('phosphor.theme');
 });
 
-const mount = () => {
+const mount = (component = ProjectFooter) => {
   const pinia = createPinia();
   setActivePinia(pinia);
   const plugins = usePluginStore(), workspace = useWorkspaceStore();
   host = document.createElement('div');
   host.style.width = '280px';
   document.body.append(host);
-  app = createApp(ProjectFooter).use(pinia).use(i18n);
+  app = createApp(component).use(pinia).use(i18n);
   app.mount(host);
   return { plugins, workspace };
 };
@@ -41,31 +42,34 @@ const select = () => page.getByRole('combobox', { name: 'Plugin themes' });
 test('with no plugin theme there is no select, and Plugins opens the dialog', async () => {
   const { workspace } = mount();
   await nextTick();
-  expect(select().query()).toBe(null);
   await page.getByRole('button', { name: 'Plugins' }).click();
   expect(workspace.pluginsOpen).toBe(true);
+  app.unmount();
+  mount(GeneralSettings);
+  await nextTick();
+  expect(select().query()).toBe(null);
 });
 
-test('a plugin theme is picked in the select, which unchecks the icons; an icon puts the select back', async () => {
-  const { plugins, workspace } = mount();
+test('a plugin theme is picked in the select, which unlights the buttons; a button puts the select back', async () => {
+  const { plugins, workspace } = mount(GeneralSettings);
   await plugins.install(JSON.parse(midnight));
   await expect.element(select()).toBeVisible();
-  expect([...select().element().options].map((option) => option.text.trim())).toEqual(['Themes (from plugins)…', 'Midnight']);
+  expect([...select().element().options].map((option) => option.text.trim())).toEqual(['Installed themes…', 'Midnight']);
   expect(select().element().value).toBe('');
 
   await userEvent.selectOptions(select(), MIDNIGHT);
   expect(workspace.theme).toBe(MIDNIGHT);
   await nextTick();
-  expect(host.querySelectorAll('input[type=radio]:checked')).toHaveLength(0);
+  expect(page.getByRole('group', { name: 'Theme' }).element().querySelectorAll('[aria-pressed=true]')).toHaveLength(0);
 
-  await page.getByRole('radio', { name: 'Light' }).click();
+  await page.getByRole('button', { name: 'Light' }).click();
   expect(workspace.theme).toBe('light');
   await nextTick();
   expect(select().element().value).toBe('');
 });
 
 test('a theme whose plugin is switched off leaves the select', async () => {
-  const { plugins } = mount();
+  const { plugins } = mount(GeneralSettings);
   await plugins.install(JSON.parse(midnight));
   await expect.element(select()).toBeVisible();
   await plugins.setEnabled('phosphor.midnight', false);

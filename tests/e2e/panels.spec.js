@@ -29,12 +29,12 @@ test('About says which build it is and lists the build\'s packages, each opening
   await expect(page.locator('dialog.modal-dialog.reading')).toBeHidden();
 });
 
-// The page itself never scrolls: nothing hangs below the window (the panel's footer, the language picker in it, scrolls
-// inside the panel). A page that could scroll moves the whole app when anything scrolls into view, and that scroll
+// The page itself never scrolls: nothing hangs below the window (the panel's footer, its buttons, scrolls inside the
+// panel). A page that could scroll moves the whole app when anything scrolls into view, and that scroll
 // closes an open menu.
 test('nothing hangs below the window, so the page has nothing to scroll', async ({ page }) => {
   await openApp(page);
-  await expect(page.getByRole('combobox', { name: 'Language' })).toBeAttached();
+  await expect(page.getByRole('button', { name: 'Settings…' })).toBeAttached();
   expect(await page.evaluate(() => [document.body.scrollHeight, document.body.scrollWidth])).toEqual([900, 1400]);
 });
 
