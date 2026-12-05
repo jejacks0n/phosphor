@@ -68,8 +68,8 @@ under Unreleased.
 
 - On a phone or tablet, the round button over the art's bottom right is there with any tool, on PIXEL, ANSI and VECTOR:
   outside Edit Mode it's Commands, which opens the command list, and in Edit Mode it's the typing pad as before, with
-  Commands in its top-left corner. Settings > General's Touch screens turns it off. The settings drawer's Commands
-  shows only where the button isn't.
+  Commands in its top-left corner. Settings > General's Touch screens turns it off. The settings drawer's foot no
+  longer has a Commands button.
 - The top of the settings panel is the project's: its name (Untitled for a blank canvas not yet saved), with Save and
   Export… under it, where the panel's foot had Save project, Export…, Versions and New project (the SAUCE page no longer
   repeats them). The name is a menu: Go back to the five newest versions, each named by how long ago it was kept ("18

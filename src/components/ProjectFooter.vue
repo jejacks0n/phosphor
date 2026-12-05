@@ -1,16 +1,10 @@
 <script setup>
 import { useI18n } from 'vue-i18n';
-import { useMediaQuery } from '@vueuse/core';
-import { desktopQuery } from '@/social/config';
 import { useWorkspaceStore } from '@/store/WorkspaceStore';
 
 const { t } = useI18n();
 const workspace = useWorkspaceStore();
-// Where the settings are a drawer (a phone) there's no Cmd+K: the command list opens from here, and the drawer shuts so
-// what the command does shows. Not where a touch screen has its button over the art for it (TypingPad).
-const wide = useMediaQuery(desktopQuery);
-const touch = useMediaQuery('(pointer: coarse)');
-const openCommands = () => Object.assign(workspace, { settingsOpen: false, commandListOpen: true });
+// Where the settings are a drawer (a phone), it shuts as the Settings dialog opens.
 const openSettings = () => Object.assign(workspace, { settingsOpen: false, settingsDialog: 'general' });
 const year = new Date().getFullYear();
 </script>
@@ -18,7 +12,6 @@ const year = new Date().getFullYear();
 <template>
   <footer class="project-footer">
     <button type="button" class="footer-button" @click="openSettings">{{ t('preferences.open') }}</button>
-    <button v-if="!wide && !(touch && workspace.touchButtonShown)" type="button" class="footer-button" @click="openCommands">{{ t('footer.commands') }}</button>
     <div class="copyright">{{ t('footer.copyright', { year }) }}</div>
   </footer>
 </template>

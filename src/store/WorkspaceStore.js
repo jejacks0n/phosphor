@@ -207,7 +207,6 @@ export const useWorkspaceStore = defineStore('workspace', {
     editMode: (state) => ['input', 'output', 'vector'].includes(state.editorTab), // the art is showing
     // A touch screen's button over the art (TypingPad) is there: a drawing open on an art view, and Settings leaving it on.
     // Whether the screen is a touch screen is the caller's to ask (a media query).
-    touchButtonShown() { return this.touchButton && !!useProjectStore().image && this.editMode; },
     // The editor's tabs, in order, as EditTabs shows them and Alt+1–4 choose them (commands.js): [{ id, disabled }]. The
     // picked layer decides the art tabs, by its kind: a cells layer (the base among them) shows PIXEL and ANSI, a vector
     // layer VECTOR, and inside an art layer VECTOR and ANSI (shownPick is its vector layer's row then). 'vector' before
