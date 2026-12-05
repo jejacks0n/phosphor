@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount } from 'vue';
+import { computed, onBeforeUnmount, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useProjectStore } from '@/store/ProjectStore';
 import { useWorkspaceStore } from '@/store/WorkspaceStore';
@@ -12,7 +12,7 @@ import ArrowIcon from '@/components/ArrowIcon.vue';
 // button; open, the arrows that move the cursor around the button that opens and shuts the keyboard (useTextTool's
 // toggleKeyboard), the fold where the folded button was, and Commands in the corner across from it. An arrow held
 // repeats, as a key does. Presses take no focus (pointerdown and mousedown prevented), so the keyboard stays up until
-// Commands takes it for the list's filter (useTextTool gives it back as the list closes). Shown on a touch screen only
+// Commands takes it for the list's filter (given back as the list closes). Shown on a touch screen only
 // (its style); whether the pad is open is kept in this browser (workspace.typingPadOpen).
 const { t } = useI18n();
 const project = useProjectStore();
@@ -41,7 +41,19 @@ const press = ({ dc, dr }) => {
 onBeforeUnmount(stop);
 
 const typing = computed(() => workspace.editorTab === 'output' && workspace.activeTool === 'text');
-const commands = () => { workspace.commandListOpen = true; };
+watch(typing, (on) => { if (!on) stop(); }); // an arrow held as Edit Mode ends goes with it, never let go
+
+// The list's filter takes the focus and the keyboard with it (useTextTool's onFocusOut); the focus comes back as the
+// list closes, and the keyboard with it if it was up and Edit Mode still is, so the typing goes on.
+let keyboardUp = false;
+const commands = () => {
+  keyboardUp = typing.value && workspace.softKeyboard;
+  workspace.commandListOpen = true;
+};
+watch(() => workspace.commandListOpen, (open) => {
+  if (!open && keyboardUp && typing.value) workspace.softKeyboard = true;
+  if (!open) keyboardUp = false;
+});
 
 const KEYBOARD = 'M2 3h12a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm1 2v2h2V5Zm3 0v2h2V5Zm3 0v2h2V5Zm3 0v2h2V5ZM3 8v2h2V8Zm3 0v2h2V8Zm3 0v2h2V8Zm3 0v2h2V8Zm-7 3v1h6v-1Z';
 // A terminal's prompt in a rounded screen: commands to run, the same on any phone. Stroked.
