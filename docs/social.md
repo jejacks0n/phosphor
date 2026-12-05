@@ -384,7 +384,9 @@ The side panel stays open as you move between tabs, so you can work on your own 
   shut. The unfold button at the right end of the tab bar opens it, with the count of what was said beside it (or **Alt+T**), as does a swipe in from
   the art's right edge: the panel follows your finger, and let go past halfway, or with a flick, it opens; short of that,
   or going back, it slides away (a finger put down at that edge draws nothing). The fold button, Escape or
-  a touch on the strip of art shuts it (and draws nothing). Opening it closes the settings (☰), and opening those shuts it. Its edge doesn't
+  a touch on the strip of art shuts it (and draws nothing), and a swipe toward the edge pushes it back under your finger,
+  on that strip or within a finger's width of the panel's left edge (further in, a swipe is the panel's own, for
+  scrolling or selecting text). Opening it closes the settings (☰), and opening those shuts it. Its edge doesn't
   drag. Going into a room shuts it, so you see the art, and the unfold button counts what's said.
 
 ---

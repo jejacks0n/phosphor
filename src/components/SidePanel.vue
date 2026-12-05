@@ -21,8 +21,12 @@ export function useSidePanelShown(workspace) {
 // A narrow screen's width for it.
 const overlayWidth = (workspace) => Math.min(clamp(workspace.sidePanelWidth), innerWidth - STRIP);
 
-// A swipe in from the art's right edge pulls a narrow screen's panel out under the finger (drawerPull).
-export const sidePanelPull = drawerPull(() => overlayWidth(useWorkspaceStore()), (open) => open && toggleSidePanel(useWorkspaceStore(), true));
+// A swipe in from the art's right edge pulls a narrow screen's panel out under the finger, and one on the strip beside it
+// or by its left edge pushes it back (drawerPull, useDrawerSwipes).
+export const sidePanelPull = drawerPull(() => overlayWidth(useWorkspaceStore()), (open) => {
+  const workspace = useWorkspaceStore();
+  if (open !== workspace.sidePanelOpen) toggleSidePanel(workspace, open);
+});
 </script>
 
 <script setup>
@@ -162,7 +166,7 @@ function key(e) {
 </script>
 
 <template>
-  <div v-if="!wide && out" class="scrim" @pointerdown.prevent="toggleSidePanel(workspace, false)" @touchstart.prevent></div>
+  <div v-if="!wide && out" class="scrim side-panel-scrim" @pointerdown.prevent="toggleSidePanel(workspace, false)" @touchstart.prevent></div>
   <div ref="panel" class="side-panel" :class="{ folded: !out, overlay: !wide }" :style="outStyle" @keydown.esc="shut">
     <div
         v-if="shown && wide"

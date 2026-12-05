@@ -1,8 +1,8 @@
 import { ref } from 'vue';
 
-// A phone's drawer pulled by a finger swiped in from the screen's edge (EditWorkspace takes the swipe): the side panel
-// from the right, the settings from the left. pulled is how far it's out, in px, from the finger's first move till it
-// has settled, never more than all of it (size()). Let go, it carries on as the finger was going, slowing as something
+// A phone's drawer pulled by a finger, in from the screen's edge or back out (useDrawerSwipes takes the swipes): the side
+// panel from the right, the settings from the left. pulled is how far it's out, in px, from the finger's first move till
+// it has settled, never more than all of it (size()). Let go, it carries on as the finger was going, slowing as something
 // with weight would, and settles open or shut: shut if the finger stopped short of half of it, or was going back when it
 // let go, however far it had come. settled(open) is told which, once it's still; pulled is null again then.
 const STIFF = 0.018;   // the spring's (per ms): about 400 ms to settle from still
@@ -13,6 +13,7 @@ export function drawerPull(size, settled) {
   let frame = 0;
   return {
     pulled,
+    size,
     pull(px) {
       cancelAnimationFrame(frame);
       pulled.value = Math.min(size(), Math.max(0, px));
