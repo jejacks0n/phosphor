@@ -2494,6 +2494,7 @@
       "untilClicked": "Until clicked",
       "chatTone": "Chat tone",
       "chatToneLabel": "Play a sound for messages while away",
+      "chatToneHint": "A short tone when someone else writes in a room’s chat and you’re not in it. The speaker beside the side panel’s tabs turns it on and off too.",
       "touch": "Touch screens",
       "touchButton": "Show the Commands button over the art",
       "touchButtonHint": "Shortcut to the command palette, keyboard, and arrow keys",

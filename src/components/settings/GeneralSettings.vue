@@ -56,7 +56,10 @@ const toastOptions = computed(() => TOAST_TIMES.map((n) => ({ key: String(n), la
       <span class="hint">{{ t('preferences.general.toastsHint') }}</span>
     </dd>
     <dt>{{ t('preferences.general.chatTone') }}</dt>
-    <dd><label class="choice"><input v-model="workspace.chatTone" type="checkbox"> {{ t('preferences.general.chatToneLabel') }}</label></dd>
+    <dd class="tone">
+      <label class="choice"><input v-model="workspace.chatTone" type="checkbox"> {{ t('preferences.general.chatToneLabel') }}</label>
+      <span class="hint">{{ t('preferences.general.chatToneHint') }}</span>
+    </dd>
     <dt>{{ t('preferences.general.touch') }}</dt>
     <dd class="touch">
       <label class="choice"><input v-model="workspace.touchButton" type="checkbox"> {{ t('preferences.general.touchButton') }}</label>
@@ -96,6 +99,7 @@ dd.theme {
   gap: 8px;
 }
 dd.toasts,
+dd.tone,
 dd.touch {
   flex-wrap: wrap;
   gap: 8px 12px;
