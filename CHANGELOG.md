@@ -66,8 +66,8 @@ under Unreleased.
 
 ### Changed
 
-- On a phone or tablet, the round button over the art's bottom right is there with any tool, on PIXEL, ANSI and VECTOR:
-  outside Edit Mode it's Commands, which opens the command list, and in Edit Mode it's the typing pad as before, with
+- On a phone or tablet, the round button over the art's bottom right is there with any tool, on PIXEL, ANSI and VECTOR, and on
+  the start screen too: outside Edit Mode it's Commands, which opens the command list, and in Edit Mode it's the typing pad as before, with
   Commands in its top-left corner. Settings > General's Touch screens turns it off. The settings drawer's foot no
   longer has a Commands button.
 - The top of the settings panel is the project's: its name (Untitled for a blank canvas not yet saved), with Save and
