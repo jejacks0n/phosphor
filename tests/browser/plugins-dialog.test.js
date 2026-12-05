@@ -511,7 +511,7 @@ test('Marketplace and Installed are tabs: arrow keys move between them, and Inst
   await expect.element(tab('Marketplace')).toHaveAttribute('aria-selected', 'true');
 });
 
-test('it opens on Marketplace with nothing installed and on Installed with something, then on the tab last used this visit; it loads the list once', async () => {
+test('it opens on Marketplace, installed plugins or not, then on the tab last used this visit; it loads the list once', async () => {
   const pinia = createPinia();
   let store = await mount(() => {}, { tab: null, pinia });
   expect(selected()).toBe('Marketplace');
@@ -527,7 +527,7 @@ test('it opens on Marketplace with nothing installed and on Installed with somet
   unmount();
   store = await mount(() => {}, { tab: null }); // another visit, the plugin kept
   expect(store.plugins).toHaveLength(1);
-  expect(selected()).toMatch(/^Installed/);
+  expect(selected()).toBe('Marketplace');
 });
 
 test('opening the dialog calls loadMarket once', async () => {

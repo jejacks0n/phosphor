@@ -393,7 +393,7 @@
   "tests/e2e/plugins.spec.js › on a phone the Plugins dialog fills the window and × closes it": 1000,
   "tests/e2e/plugins.spec.js › on a phone Settings > Plugins is all on screen and × closes it": 1000,
   "tests/e2e/plugins.spec.js › plugins=off loads without the theme, keeps the choice, and the dialog can still remove the plugin": 2900,
-  "tests/e2e/plugins.spec.js › the Marketplace: Outlines installed as Official and drawing, then Midnight, and after a reload Installed first with an Update": 6300,
+  "tests/e2e/plugins.spec.js › the Marketplace: Outlines installed as Official and drawing, then Midnight, and after a reload the Marketplace first and an Update on Installed": 6300,
   "tests/e2e/rulers.spec.js › Rulers off hides the guides; Clear guides empties them": 2500,
   "tests/e2e/rulers.spec.js › a guide stays on its character when the view scrolls and zooms": 3100,
   "tests/e2e/rulers.spec.js › guides and the rulers' zero: a large Eraser on the rulers, a guide kept on its character, Clear guides, a reload and the saved file": 7900,

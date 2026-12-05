@@ -14,7 +14,8 @@ under Unreleased.
   on a Mac): your own preferences, kept in this browser and never in a drawing. General has the language and theme, how
   long messages at the bottom of the screen stay (5, 10 or 20 seconds, or until clicked), the chat's tone, the touch
   screen's button, and Import/export last. Plugins, the Marketplace and your installed plugins, is a tab of it now, where it
-  had a dialog and a button of its own (the desktop app's Plugins… and the command list's Plugins open it there).
+  had a dialog and a button of its own (the desktop app's Plugins… and the command list's Plugins open it there), and it
+  opens on the Marketplace.
   Keyboard (also from Change keys… in the keyboard shortcuts list)
   changes a command's keys: click one and press the key to use in its place, or + Add another, × to take one away and
   Reset to have the command's own back. A key another command has asks whether to swap them; keys that do their own

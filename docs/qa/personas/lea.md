@@ -392,7 +392,7 @@ and sideways.
 ## Plugins
 
 ### 26. Add a theme from a file
-- Does: opens the settings, taps Settings… and its Plugins tab (it opens on Marketplace, as she has no plugins), taps Installed, taps Install from a file… and picks `plugins/midnight/phosphor-plugin.json`;
+- Does: opens the settings, taps Settings… and its Plugins tab (it opens on Marketplace), taps Installed, taps Install from a file… and picks `plugins/midnight/phosphor-plugin.json`;
   reads the question and taps Install; taps Preview Midnight on its row, then Revert, then Preview again and Keep; taps
   the General tab, picks Dark, and picks Midnight in Installed themes… beside the theme buttons.
 - Expects: the question says "Install Midnight 1.2.0?", "by Phosphor" and "Adds 1 theme. Runs no code."; the row shows
@@ -406,7 +406,7 @@ and sideways.
 - Rated: no (touch only: no keyboard shows here)
 
 ### 27. Reload, switch it off, remove it
-- Does: reloads with Midnight in use; opens Settings > Plugins (it opens on Installed now) and taps Midnight's switch to Off; taps it back On, picks Midnight
+- Does: reloads with Midnight in use; opens Settings > Plugins (it opens on Marketplace), taps Installed and Midnight's switch to Off; taps it back On, picks Midnight
   again, then taps Midnight's trash can and Remove.
 - Expects: the reload is deep blue from the first moment, with no flash of Dark; Off takes the theme away and the app
   goes Dark, with the Dark icon checked and the select gone; the trash can asks "Remove Midnight?" first, and after it the
