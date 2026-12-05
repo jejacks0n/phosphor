@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, onUnmounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import ModalDialog from '@/components/ModalDialog.vue';
 import GeneralSettings from '@/components/settings/GeneralSettings.vue';
@@ -15,6 +15,7 @@ import { useWorkspaceStore } from '@/store/WorkspaceStore';
 const emit = defineEmits(['close']);
 const { t } = useI18n();
 const workspace = useWorkspaceStore();
+onUnmounted(() => { workspace.themePreview = null; }); // a theme previewed in Plugins and not kept goes with Settings
 
 const tab = computed(() => workspace.settingsDialog || 'general');
 const tabs = computed(() => ['general', 'plugins', 'keys'].map((key) => ({

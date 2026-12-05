@@ -205,6 +205,30 @@ test('the switch turns a plugin off and on', async () => {
   expect(store.plugins[0].enabled).toBe(true);
 });
 
+// A theme tried from its row: shown over the theme kept until Keep makes it the theme or Revert drops it; closing
+// Settings drops it too.
+test('a theme\'s Preview shows it; Revert puts back the kept one, Keep makes it the theme, and closing Settings drops a preview', async () => {
+  await mount();
+  await installed();
+  const workspace = useWorkspaceStore();
+  const MIDNIGHT = 'plugin:phosphor.midnight/midnight';
+  await page.getByRole('button', { name: 'Preview Midnight' }).click();
+  expect([workspace.themePreview, workspace.theme]).toEqual([MIDNIGHT, 'dark']);
+  await page.getByRole('button', { name: 'Revert Midnight' }).click();
+  expect([workspace.themePreview, workspace.theme]).toEqual([null, 'dark']);
+
+  await page.getByRole('button', { name: 'Preview Midnight' }).click();
+  await page.getByRole('button', { name: 'Keep Midnight' }).click();
+  expect([workspace.themePreview, workspace.theme]).toEqual([null, MIDNIGHT]);
+  await expect.element(page.getByText('Midnight in use')).toBeVisible();
+  expect(page.getByRole('button', { name: 'Preview Midnight' }).query()).toBe(null);
+
+  workspace.theme = 'dark';
+  await page.getByRole('button', { name: 'Preview Midnight' }).click();
+  unmount();
+  expect([workspace.themePreview, workspace.theme]).toEqual([null, 'dark']);
+});
+
 test('Remove is a trash can named for its plugin', async () => {
   await mount();
   await installed();
@@ -340,7 +364,7 @@ test('a browser that will not keep plugins asks nothing about a dropped file, an
 test('Tab goes from the last row on to Install from a file…, past the hidden file input', async () => {
   await mount();
   await installed();
-  page.getByRole('button', { name: 'Remove Midnight' }).element().focus(); // the row's last control
+  page.getByRole('button', { name: 'Preview Midnight' }).element().focus(); // the row's last control
   await userEvent.tab();
   expect(document.activeElement.textContent).toBe('Install from a file…');
 });
