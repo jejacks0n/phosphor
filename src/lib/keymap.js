@@ -4,9 +4,14 @@ import { isMac, MAC_NAMES, OTHER_NAMES } from './keyLabels.js';
 // The part is a KeyboardEvent.code when it looks like one (KeyN, Digit1, BracketLeft, ArrowUp) and is matched
 // against e.code, so Alt+N still finds the N key when the Mac's Option makes it a different character. Any other
 // part is a key value (K, ?, [, Escape) matched against e.key, letters in either case.
-const CODE = /^(Key[A-Z]|Digit\d|Bracket(Left|Right)|Comma|Period|Slash|Arrow(Up|Down|Left|Right))$/;
-const SHOWN = { BracketLeft: '[', BracketRight: ']', Comma: ',', Period: '.', Slash: '/', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→' };
-const ELECTRON = { ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right', BracketLeft: '[', BracketRight: ']', Comma: ',', Period: '.', Slash: '/' };
+const CODE = /^(Key[A-Z]|Digit\d|Bracket(Left|Right)|Comma|Period|Slash|Minus|Equal|Semicolon|Quote|Backquote|Backslash|Arrow(Up|Down|Left|Right))$/;
+// A punctuation code's character (a US layout's), as the ? list and Electron write it.
+const CHARS = { BracketLeft: '[', BracketRight: ']', Comma: ',', Period: '.', Slash: '/', Minus: '-', Equal: '=', Semicolon: ';', Quote: "'", Backquote: '`', Backslash: '\\' };
+const SHOWN = { ...CHARS, ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→' };
+const ELECTRON = { ...CHARS, ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right' };
+// The keys named by their key value that a key may end in, besides a code or a single character.
+const NAMED = /^(F([1-9]|1\d|2[0-4])|Escape|Enter|Tab|Backspace|Delete|Insert|Home|End|PageUp|PageDown)$/;
+const MODIFIER_KEYS = new Set(['Shift', 'Control', 'Alt', 'Meta', 'AltGraph', 'CapsLock', 'Fn', 'OS']);
 
 export function parseKey(str) {
   const [, mods, part] = str.match(/^((?:(?:Mod|Ctrl|Alt|Shift)\+)*)(.+)$/);
@@ -50,4 +55,37 @@ export function accelerator(str) {
   const k = parseKey(str);
   const part = k.code ? ELECTRON[k.code] ?? k.code.replace(/^(Key|Digit)/, '') : k.key;
   return [k.shift && 'Shift', k.ctrl && 'Ctrl', k.mod && 'CmdOrCtrl', k.alt && 'Alt'].filter(Boolean).concat(part).join('+');
+}
+
+// Whether str is a key in this grammar: modifiers, then a code, a single character or a named key.
+export function isKey(str) {
+  if (typeof str !== 'string') return false;
+  const [, , part] = str.match(/^((?:(?:Mod|Ctrl|Alt|Shift)\+)*)(.+)$/) ?? [];
+  return !!part && (CODE.test(part) || [...part].length === 1 || NAMED.test(part));
+}
+
+// A key as what it is: its modifiers, and its part lower-cased with a code read as its character ('Alt+KeyF' is 'Alt+F',
+// 'Mod+Comma' is 'Mod+,'). loose counts Ctrl and Mod as one, as takeKey takes Cmd or Ctrl for a row's Mod.
+const normal = (str, loose) => {
+  const k = parseKey(str);
+  const part = k.code ? CHARS[k.code] ?? k.code.replace(/^(Key|Digit)/, '') : k.key;
+  return [loose ? (k.mod || k.ctrl) && 'mod' : [k.mod && 'mod', k.ctrl && 'ctrl'].filter(Boolean).join('+'), k.alt && 'alt', k.shift && 'shift', part.toLowerCase()]
+    .filter(Boolean).join('+');
+};
+export const sameKey = (a, b, { loose = false } = {}) => normal(a, loose) === normal(b, loose);
+
+// A key pressed, in this grammar, or null while only modifiers are down (or the Windows key, which the browser keeps
+// for itself elsewhere). Mod is the platform's own (Cmd on a Mac, Ctrl elsewhere), Ctrl the Control key on a Mac. The
+// part is the physical key where the grammar has a code for it, so Option's characters don't matter; else the key's value.
+export function keyFromEvent(e, { mac = isMac } = {}) {
+  if (MODIFIER_KEYS.has(e.key) || (!mac && e.metaKey)) return null;
+  const mods = [e.shiftKey && 'Shift', mac && e.ctrlKey && 'Ctrl', (mac ? e.metaKey : e.ctrlKey) && 'Mod', e.altKey && 'Alt'];
+  let part = CODE.test(e.code ?? '') ? e.code : e.key;
+  if (!part) return null;
+  if (!CODE.test(part) && [...part].length === 1) {
+    part = part.toUpperCase();
+    if (part.toLowerCase() === part) mods[0] = false; // a symbol's value carries its Shift ('?' is Shift+/)
+  }
+  const key = [...mods.filter(Boolean), part].join('+');
+  return isKey(key) ? key : null;
 }
