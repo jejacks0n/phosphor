@@ -2435,7 +2435,7 @@
   },
   "preferences": {
     "backup": {
-      "intro": "Enregistrez vos réglages et vos touches dans un fichier pour les retrouver dans un autre navigateur ou sur un autre ordinateur.",
+      "intro": "Enregistrez vos réglages dans un fichier, une sauvegarde que vous pourrez restaurer.",
       "export": "Exporter les réglages…",
       "import": "Importer des réglages…",
       "notSettings": "Ce fichier n’est pas un fichier de réglages Phosphor : rien n’a changé.",
