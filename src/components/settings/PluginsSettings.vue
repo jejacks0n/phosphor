@@ -247,6 +247,14 @@ const update = (record) => {
                   <p v-if="record.manifest.description" class="description">{{ shownWords(record.manifest.description) }}</p>
                 </div>
                 <div class="act">
+                  <template v-for="theme in themesOf(record)" :key="theme.ref">
+                    <span v-if="workspace.theme === theme.ref && !workspace.themePreview" class="in-use">{{ t('plugins.inUse', { name: theme.name }) }}</span>
+                    <template v-else-if="workspace.themePreview === theme.ref">
+                      <button type="button" class="primary" :aria-label="t('plugins.keepNamed', { name: theme.name })" @click="keepPreview">{{ t('plugins.keep') }}</button>
+                      <button type="button" :aria-label="t('plugins.revertNamed', { name: theme.name })" @click="workspace.themePreview = null">{{ t('plugins.revert') }}</button>
+                    </template>
+                    <button v-else-if="workspace.theme !== theme.ref" type="button" @click="workspace.themePreview = theme.ref">{{ t('plugins.previewNamed', { name: theme.name }) }}</button>
+                  </template>
                   <button
                       type="button"
                       role="switch"
@@ -270,16 +278,6 @@ const update = (record) => {
                       @click="asking = { remove: { id: record.id, manifest: record.manifest } }"
                       v-html="TRASH"
                   />
-                </div>
-                <div v-if="themesOf(record).length" class="file preview">
-                  <template v-for="theme in themesOf(record)" :key="theme.ref">
-                    <span v-if="workspace.theme === theme.ref && !workspace.themePreview" class="in-use">{{ t('plugins.inUse', { name: theme.name }) }}</span>
-                    <template v-else-if="workspace.themePreview === theme.ref">
-                      <button type="button" class="primary" :aria-label="t('plugins.keepNamed', { name: theme.name })" @click="keepPreview">{{ t('plugins.keep') }}</button>
-                      <button type="button" :aria-label="t('plugins.revertNamed', { name: theme.name })" @click="workspace.themePreview = null">{{ t('plugins.revert') }}</button>
-                    </template>
-                    <button v-else-if="workspace.theme !== theme.ref" type="button" @click="workspace.themePreview = theme.ref">{{ t('plugins.previewNamed', { name: theme.name }) }}</button>
-                  </template>
                 </div>
                 <div v-if="record.handle" class="file">
                   <button
@@ -484,6 +482,7 @@ div.file {
   margin-top: 8px;
 }
 span.in-use {
+  align-self: center;
   color: var(--text-muted);
 }
 button.remove {
