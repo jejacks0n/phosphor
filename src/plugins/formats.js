@@ -6,7 +6,7 @@
 // measure runs under the hang mark. A code a person types is asked of the format that measures it. Nothing here gates
 // formats in a room: a file is read in this browser, into ordinary cells.
 import { ART_EXTENSIONS, checkedMeasure, decode, extensionOf, isArtFile, readArtFile } from '@/lib/ArtFile';
-import { bytesOfCaret, splitCodes } from '@/lib/codes';
+import { MOST_CODE_TEXT, bytesOfCaret, splitCodes } from '@/lib/codes';
 import { FormatError, fail, isAppError } from '@/lib/Terminal';
 import { isXBin } from '@/lib/XBinFile';
 import { allOf, optionValues, registeredHash } from '@/plugins/solvers';
@@ -161,9 +161,10 @@ export function codeFormat(byte, plugins) {
 // Whether a code a person types (a chip's box, Add a code) is one its format keeps, over the formats on offer now: 'ok'
 // when every code in it is, as its format's measure says of it in a file of the text's bytes and a character after them
 // (a cell's, which a code comes before); 'noFormat' when no format on offer measures a code in it, or its measure fails
-// (the plugin's failure, kept on its row and not said here); 'notKept' when a code isn't kept, or the text isn't codes.
+// (the plugin's failure, kept on its row and not said here); 'notKept' when a code isn't kept, or the text isn't codes
+// a record can hold. Phosphor's own error is thrown.
 export function typedCodeOk(text, plugins) {
-  const bytes = typeof text === 'string' ? bytesOfCaret(text) : null, parts = bytes && splitCodes(bytes);
+  const bytes = typeof text === 'string' && text.length <= MOST_CODE_TEXT ? bytesOfCaret(text) : null, parts = bytes && splitCodes(bytes);
   if (!parts) return 'notKept';
   const file = Uint8Array.of(...bytes, 0x78); // an x after them
   let at = 0;
@@ -178,6 +179,7 @@ export function typedCodeOk(text, plugins) {
 
 // A format's measure of the code at `at` in bytes, as a file the reader would hand it with no terminal, under the hang
 // mark: its checked answer, or undefined when it failed (said on its plugin's row in claims' words, the code its file).
+// Phosphor's own error is thrown, as run throws it.
 function measured(format, bytes, at, text, plugins) {
   const { measure, text: kind } = format.def.read; // called as a plain function: `this` is undefined
   try {
@@ -186,7 +188,8 @@ function measured(format, bytes, at, text, plugins) {
       const file = Object.freeze({ bytes: bytes.slice(), chars, name: '', sauce: null, language: locale.value, own: {}, terminal: null });
       return checkedMeasure(measure(file, at), at, chars.length);
     });
-  } catch {
+  } catch (error) {
+    if (isAppError(error)) throw error;
     return undefined;
   }
 }
