@@ -1,6 +1,6 @@
 // A button that is off because of something (a room, a lock) says why in its title and marks itself for a tap: phones
 // show no tooltips, so useDisabledReason shows the title as a toast (the real touch is tests/e2e/disabled-reason.spec.js).
-import { test, expect, afterEach } from 'vitest';
+import { test, expect, vi, afterEach } from 'vitest';
 import { createApp, nextTick } from 'vue';
 import { getActivePinia } from 'pinia';
 import { createTestApp } from '../support/app.js';
@@ -21,7 +21,7 @@ test('the project menu\'s All versions… and Close project, off in a room, are 
   project._sharing = { role: 'artist' };
   await nextTick();
   host.querySelector('.dropdown-trigger').click();
-  await nextTick();
+  await vi.waitUntil(() => document.querySelector('.dropdown-content button'), { interval: 5 }); // once the versions are read
   const why = "Only the room's host can change this.";
   expect(off()).toEqual([['All versions…', why, true], ['Close project', why, true]]);
   expect([...host.querySelectorAll('div.actions button')].map((b) => b.disabled)).toEqual([false, false]);

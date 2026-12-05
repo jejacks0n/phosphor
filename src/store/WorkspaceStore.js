@@ -465,14 +465,14 @@ export const useWorkspaceStore = defineStore('workspace', {
     },
     // Goes on (go) at once when the drawing has nothing unsaved; otherwise asks first (UnsavedDialog): save the
     // project, then go on; go on without saving; or stay (then stay, if given). name: the file that would open, or null
-    // for New project.
+    // for Close project.
     confirmLeave(name, go, stay) {
       const project = useProjectStore();
       project.commitPending(); // text typed a moment ago counts
       if (!project.image || !project.unsavedChanges) return void go();
       this.unsavedAsk = markRaw({ name, go, stay });
     },
-    // New project (the button, the desktop menu, Back onto the start screen): asked first when there's unsaved work.
+    // Close project (the project menu's, the command list's, the desktop menu's, Back onto the start screen): asked first when there's unsaved work.
     // Resolves whether the drawing closed.
     newProject() {
       const project = useProjectStore();

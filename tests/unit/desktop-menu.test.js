@@ -9,7 +9,7 @@ const IDLE = { hasImage: false, canChange: true, inRoom: false, hosting: false }
 const SYSTEM = { version: '1.2.3-beta' };
 
 const ACCELERATORS = {
-  new: 'CmdOrCtrl+N', open: 'CmdOrCtrl+O', save: 'CmdOrCtrl+S', saveAs: 'Shift+CmdOrCtrl+S', export: 'CmdOrCtrl+E',
+  open: 'CmdOrCtrl+O', save: 'CmdOrCtrl+S', saveAs: 'Shift+CmdOrCtrl+S', export: 'CmdOrCtrl+E',
   undo: 'CmdOrCtrl+Z', redo: 'Shift+CmdOrCtrl+Z', commandList: 'CmdOrCtrl+K',
 };
 
@@ -54,7 +54,7 @@ test('an item has the accelerator the page sent for its command, and none when t
 test('each app action sends its command, with the shortcuts the page also answers', () => {
   const { template, calls } = menu({ state: { hasImage: true, canChange: true, inRoom: false, hosting: false } });
   const expected = [
-    ['<file>', '<closeProject>', 'new', 'CmdOrCtrl+N'], ['<file>', '<open>', 'open', 'CmdOrCtrl+O'], ['<file>', '<save>', 'save', 'CmdOrCtrl+S'],
+    ['<file>', '<closeProject>', 'new', undefined], ['<file>', '<open>', 'open', 'CmdOrCtrl+O'], ['<file>', '<save>', 'save', 'CmdOrCtrl+S'],
     ['<file>', '<saveAs>', 'saveAs', 'Shift+CmdOrCtrl+S'], ['<file>', '<export>', 'export', 'CmdOrCtrl+E'], ['<file>', '<versions>', 'versions', undefined],
     ['<edit>', '<undo>', 'undo', 'CmdOrCtrl+Z'], ['<edit>', '<redo>', 'redo', 'Shift+CmdOrCtrl+Z'],
     ['<room>', '<hostRoom>', 'hostRoom', undefined], ['<room>', '<joinRoom>', 'joinRoom', undefined],

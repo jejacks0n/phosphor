@@ -1528,7 +1528,8 @@
     "filling": "Filling…",
     "merging": "Merging…",
     "deleting": "Deleting…",
-    "pasting": "Pasting…"
+    "pasting": "Pasting…",
+    "restoring": "Restoring…"
   },
   "document": {
     "opening": "Opening {name}…",
