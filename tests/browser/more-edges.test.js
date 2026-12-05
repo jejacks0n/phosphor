@@ -17,14 +17,14 @@ afterEach(() => {
 const frame = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
 
 // A 100 x 100 box of `rows` rows 30 px tall, each `width` px wide.
-async function list(rows, width = 50) {
+async function list(rows, width = 50, modifiers = {}) {
   const count = ref(rows), extra = ref(null);
   host = document.createElement('div');
   document.body.append(host);
   app = createApp({
     render: () => withDirectives(h('div', { class: 'box', style: extra.value }, [
       h('div', Array.from({ length: count.value }, (_, i) => h('div', { key: i, style: `height: 30px; width: ${width}px` }))),
-    ]), [[vMore]]),
+    ]), [[vMore, undefined, undefined, modifiers]]),
   });
   app.mount(host);
   const box = host.firstElementChild;
@@ -44,12 +44,27 @@ test('scrolled from the top to the middle to the end, the edges with more past t
   const { box } = await list(10);
   expect(edges(box)).toEqual(['bottom']);
   expect(getComputedStyle(box).maskImage).not.toBe('none');
+  box.scrollTop = 10;
+  await frame();
+  expect(box.style.getPropertyValue('--more-top')).toBe('10px'); // it comes in as far as it's scrolled
   box.scrollTop = 100;
   await frame();
   expect(edges(box)).toEqual(['top', 'bottom']);
+  expect(box.style.getPropertyValue('--more-top')).toBe('24px');
   box.scrollTop = box.scrollHeight;
   await frame();
   expect(edges(box)).toEqual(['top']);
+});
+
+test('v-more.bottom fades only the bottom', async () => {
+  const { box } = await list(10, 50, { bottom: true });
+  box.scrollTop = 100;
+  await frame();
+  expect(edges(box)).toEqual(['bottom']);
+  box.scrollTop = box.scrollHeight;
+  await frame();
+  expect(edges(box)).toEqual([]);
+  expect(box.hasAttribute('data-more')).toBe(false);
 });
 
 test('sideways too', async () => {
