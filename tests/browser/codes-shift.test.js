@@ -6,6 +6,7 @@
 import { describe, test, expect, afterEach, vi } from 'vitest';
 import { createApp } from 'vue';
 import { createTestApp, settle } from '../support/app.js';
+import { type } from '../support/codes.js';
 import { SYNCHRONET, onSynchronet } from '../support/pluginSolvers.js';
 import { ownDatabase } from '../support/socialDatabase.js';
 import { ownHangMark } from '../support/ownHangMark.js';
@@ -44,7 +45,6 @@ async function drawing() {
   await project.setBlankCanvas({ withLayer: true, cols: 12, rows: 6 }); // 6 grid rows are 3 lines
   return { project, workspace };
 }
-const type = (project, col, row, text) => { [...text].forEach((char, i) => project.typeAt(col + i, row, char, { fg: '#aaaaaa' })); project.commitEdit(); };
 
 test('typing in Insert mode carries a chip with its cell, and undo and redo put it back each time', async () => {
   const { project } = await drawing();

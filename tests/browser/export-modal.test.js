@@ -2,7 +2,7 @@ import { test, expect, vi, afterEach } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { createApp, nextTick } from 'vue';
 import { i18n, t } from '@/i18n';
-import { createTestApp, settle, PATIENT } from '../support/app.js';
+import { createTestApp, settle, PATIENT, wait } from '../support/app.js';
 import { SYNCHRONET, onSynchronet } from '../support/pluginSolvers.js';
 import { ownDatabase } from '../support/socialDatabase.js';
 import { ownHangMark } from '../support/ownHangMark.js';
@@ -752,7 +752,7 @@ const shownExt = (modal) => extTrigger(modal).textContent.trim();
 // real click never is), as layers-list.test.js's openMenu says.
 const extChoices = async (modal) => {
   extTrigger(modal).click();
-  await new Promise((resolve) => setTimeout(resolve, 5));
+  await wait(5);
   return [...modal.querySelectorAll('.filename-row .dropdown-content button')];
 };
 const chooseExt = async (modal, ext) => {

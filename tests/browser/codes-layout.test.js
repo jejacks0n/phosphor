@@ -2,39 +2,26 @@
 // store/project/codes.js, through relay in store/project/shared.js): up to the next @POS:@, which takes up the
 // difference, in every cells layer and the base, as one undo step, or refused with nothing changed.
 import { test, expect, beforeEach, afterEach, vi } from 'vitest';
-import { createTestApp, settle } from '../support/app.js';
-import { SYNCHRONET, onSynchronet } from '../support/pluginSolvers.js';
+import { settle } from '../support/app.js';
+import { synchronetApp, dropSynchronet, ctrlA } from '../support/codes.js';
 import { ownDatabase } from '../support/socialDatabase.js';
 import { ownHangMark } from '../support/ownHangMark.js';
-import { usePluginStore } from '@/store/PluginStore';
-import { solverRef } from '@/plugins/solvers';
 import { rectShape } from '@/document/shapes.js';
 
 const INK = { fg: '#aaaaaa' };
 
-let pinia = null; // the test's, with Synchronet on: dropped after it, as the registry outlives a Pinia
 beforeEach(async () => {
   await ownDatabase('phosphor-plugins', 'codes-layout')(); // before any store is made
   ownHangMark('codes-layout');
 });
 afterEach(() => {
-  if (pinia) usePluginStore(pinia).dropScript(SYNCHRONET);
-  pinia = null;
+  dropSynchronet();
   vi.restoreAllMocks();
 });
 
-// An app with the Synchronet plugin on, which opens a .msg and keeps a Ctrl-A code typed.
-async function app() {
-  if (pinia) usePluginStore(pinia).dropScript(SYNCHRONET); // the test's last app
-  const made = await createTestApp();
-  ({ pinia } = made);
-  await onSynchronet({ pinia });
-  return made;
-}
-
 // A menu opened as a .msg: its art on the base, its @-codes laid out, and Layer 1 ('edit') above it, empty.
 async function menu(text) {
-  const { project, workspace } = await app();
+  const { project, workspace } = await synchronetApp();
   await project.setBlankCanvas({ withLayer: true, cols: 12, rows: 6 });
   await project.openArtFile(new File([text], 'menu.msg'));
   await settle(project);
@@ -123,7 +110,7 @@ test('the base\'s own art at the edge refuses, a space written there doesn\'t', 
 });
 
 test('a record pushed past the edge is refused when no art moves too', async () => {
-  const { project } = await app();
+  const { project } = await synchronetApp();
   await project.setBlankCanvas({ withLayer: true, cols: 40, rows: 6 });
   await settle(project);
   expect(project.setCode(35, 0, '@FileNoun@')).toBe(true);
@@ -158,7 +145,7 @@ test('a placeholder a drawing can\'t hold is refused, with nothing changed', asy
 });
 
 test('a blank canvas has room, a code that opens a row turns its kind on in that step, and one that moves nothing is a settings step, as before', async () => {
-  const { project } = await app();
+  const { project } = await synchronetApp();
   await project.setBlankCanvas({ withLayer: true, cols: 20, rows: 6 });
   await settle(project);
   [...'P scan'].forEach((char, i) => project.typeAt(i, 0, char, INK));
@@ -242,7 +229,7 @@ test('a drag closes one row and opens another, one step', async () => {
 // A code's colors through a move (C1): each part's first cell carries them, a new one takes those of the cell it comes
 // before. Opened onto the base, and by Edit artwork onto Layer 1.
 async function wideMenu(text, layer) {
-  const { project } = await app();
+  const { project } = await synchronetApp();
   await project.setBlankCanvas({ withLayer: true, cols: 40, rows: 4 });
   await project.openArtFile(new File([text], 'menu.msg'), { layer });
   await settle(project);
@@ -252,11 +239,6 @@ const colorsOf = (project, text) => {
   const part = project.laidCodes.rows.get(0).flatMap(({ parts }) => parts).find((p) => p.text === text);
   const { fg, bg } = project.callersView(project.cells)[part.at];
   return [fg.hex ?? fg, bg.hex ?? bg];
-};
-const ctrlA = async (project) => {
-  const sent = [];
-  await project.exportFile(solverRef(SYNCHRONET, 'ctrl-a'), { filename: 'menu', deliver: (blob) => sent.push(blob) });
-  return String.fromCharCode(...new Uint8Array(await sent[0].arrayBuffer())).split('\x1a')[0].replaceAll('\x01', '^A');
 };
 
 test('a placeholder keeps every code on the row in its colors, as written for the board, on the base and on Layer 1', async () => {

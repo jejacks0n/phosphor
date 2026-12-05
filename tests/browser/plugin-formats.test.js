@@ -7,6 +7,7 @@ import { createApp, nextTick } from 'vue';
 import { i18n, t } from '@/i18n';
 import EditWorkspace from '@/components/EditWorkspace.vue';
 import { PATIENT, createTestApp, settle } from '../support/app.js';
+import { RULE } from '../support/codes.js';
 import { onPlugin } from '../support/pluginSolvers.js';
 import { ownHangMark } from '../support/ownHangMark.js';
 import { ownDatabase } from '../support/socialDatabase.js';
@@ -111,9 +112,7 @@ test.each([
   expect(usePluginStore(pinia).problems).toEqual({});
 });
 
-// A format whose codes start at ~, so the file's pipe colors are Phosphor's to read: an 80-cell rule with a color at each
-// cell is 320 characters as text.
-const RULE = Array.from({ length: 80 }, (_, k) => `|${k % 2 ? '07' : '08'}-`).join('');
+// A format whose codes start at ~, so the file's pipe colors are Phosphor's to read (RULE).
 const tilde = (read = {}) => ({ read: { starts: [0x7e], ...read } });
 
 test("a file a format reads, too big only for its pipe colors: Phosphor's own words with the offer, and the button reads it through the format", async () => {

@@ -6,7 +6,8 @@ import { describe, test, expect, afterEach, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { createApp, h, nextTick } from 'vue';
 import { i18n } from '@/i18n';
-import { createTestApp, settle, PATIENT } from '../support/app.js';
+import { createTestApp, settle, PATIENT, frames } from '../support/app.js';
+import { synchronetDrawing, dropSynchronet, type } from '../support/codes.js';
 import { serveMarket } from '../support/servedMarket.js';
 import CodeChips from '@/components/CodeChips.vue';
 import PluginOffer from '@/components/PluginOffer.vue';
@@ -34,6 +35,7 @@ afterEach(() => {
   host?.remove();
   if (workspaceKept) workspaceKept.ansiRenderer = 'canvas'; // kept in this browser's storage, for the tests after
   if (pinia) usePluginStore(pinia).dropScript(SYNCHRONET); // the registry outlives a Pinia
+  dropSynchronet();
   app = host = workspaceKept = pinia = null;
   closeToast();
   vi.restoreAllMocks();
@@ -42,20 +44,9 @@ afterEach(() => {
 const chip = (place) => host.querySelector(`.code-chip[data-place="${place}"]`);
 const box = (el) => [el.style.left, el.style.top, el.style.width, el.style.height];
 const placed = (el) => [el.style.left, el.style.top]; // a kept chip's place; its size is a look
-const type = (project, col, row, text) => { [...text].forEach((char, i) => project.typeAt(col + i, row, char, { fg: '#aaaaaa' })); project.commitEdit(); };
 
 // A drawing with the official Synchronet plugin on, which a code typed in the box is asked of (or off: synchronet false).
-async function drawing({ synchronet = true, cols = 12, rows = 6 } = {}) {
-  await ownDatabase('phosphor-plugins', 'code-chips')(); // before any store is made
-  ownHangMark('code-chips');
-  const stores = await createTestApp();
-  if (synchronet) {
-    ({ pinia } = stores);
-    await onSynchronet({ pinia });
-  }
-  await stores.project.setBlankCanvas({ withLayer: true, cols, rows }); // 6 grid rows are 3 lines
-  return stores;
-}
+const drawing = (options) => synchronetDrawing('code-chips', options);
 const typed = [{ col: 1, row: 1, length: 4, text: '@AB@' }];
 const place = (col, row) => ({ left: `${col * 8}px`, top: `${row * 16}px` });
 
@@ -160,13 +151,13 @@ test('in the ANSI view a typed code is spaces while hidden and a chip once shown
   app.mount(host);
   await nextTick();
   const cellsText = () => project.cells.slice(1, 4).map((c) => c.char).join('');
-  await expect.poll(() => host.querySelector('pre')?.textContent.length > 0, { timeout: 10_000 }).toBe(true);
+  await expect.poll(() => host.querySelector('pre')?.textContent.length > 0, PATIENT).toBe(true);
   expect(host.querySelector('pre').textContent).not.toContain('%UN');
   expect(host.querySelector('pre').textContent.split('\n')[0].slice(1, 4)).toBe('   ');
   expect(host.querySelector('.code-chip')).toBeNull();
   expect(cellsText()).toBe('%UN');
   workspace.codesShown = true;
-  await expect.poll(() => host.querySelector('pre').textContent.includes('%UN'), { timeout: 10_000 }).toBe(true);
+  await expect.poll(() => host.querySelector('pre').textContent.includes('%UN'), PATIENT).toBe(true);
   expect(host.querySelector('.code-chip.typed')?.textContent).toBe('%UN');
   expect(cellsText()).toBe('%UN');
 });
@@ -185,16 +176,16 @@ test('hidden, a percent code\'s cells are blank at its width, and shown it\'s a 
   app = createApp({ render: () => h(AnsiEditor, { view: 'output' }) }).use(pinia).use(i18n);
   app.mount(host);
   const row0 = () => host.querySelector('pre')?.textContent.split('\n')[0].slice(1, 5);
-  await expect.poll(row0, { timeout: 10_000 }).toBe('   x');
+  await expect.poll(row0, PATIENT).toBe('   x');
   expect(host.querySelector('.code-chip')).toBeNull();
   workspace.codesShown = true;
-  await expect.poll(row0, { timeout: 10_000 }).toBe('%UNx');
+  await expect.poll(row0, PATIENT).toBe('%UNx');
   expect(host.querySelector('.code-chip.typed')?.textContent).toBe('%UN');
   expect(project.cells.slice(1, 5).map((c) => c.char).join('')).toBe('%UNx');
   workspace.codesShown = false;
-  await expect.poll(row0, { timeout: 10_000 }).toBe('   x');
+  await expect.poll(row0, PATIENT).toBe('   x');
   project.codeKinds = 'at'; // the same cells, percent off as an undo or a host's settings leave it: its text again
-  await expect.poll(row0, { timeout: 10_000 }).toBe('%UNx');
+  await expect.poll(row0, PATIENT).toBe('%UNx');
 });
 
 test('with ctrlA off the kept chips aren\'t shown, a typed one is, and a box opened still is', async () => {
@@ -222,11 +213,11 @@ test('hidden changes the ANSI tab alone: on VECTOR a typed code is its text, and
   app = createApp({ render: () => h(AnsiEditor, { view: workspace.editorTab }) }).use(pinia).use(i18n);
   app.mount(host);
   const row0 = () => host.querySelector('pre')?.textContent.split('\n')[0].slice(1, 4);
-  await expect.poll(row0, { timeout: 10_000 }).toBe('   ');
+  await expect.poll(row0, PATIENT).toBe('   ');
   workspace.editorTab = 'vector';
-  await expect.poll(row0, { timeout: 10_000 }).toBe('%UN');
+  await expect.poll(row0, PATIENT).toBe('%UN');
   workspace.editorTab = 'output';
-  await expect.poll(row0, { timeout: 10_000 }).toBe('   ');
+  await expect.poll(row0, PATIENT).toBe('   ');
 });
 
 test('placing ends when the chips stop being shown: leaving the ANSI tab', async () => {
@@ -239,7 +230,7 @@ test('placing ends when the chips stop being shown: leaving the ANSI tab', async
   app = createApp({ render: () => h(AnsiEditor, { view: workspace.editorTab }) }).use(pinia).use(i18n);
   app.mount(host);
   workspace.placingCode = true;
-  await expect.poll(() => !!host.querySelector('.code-place'), { timeout: 10_000 }).toBe(true);
+  await expect.poll(() => !!host.querySelector('.code-place'), PATIENT).toBe(true);
   workspace.editorTab = 'vector';
   await nextTick();
   await nextTick();
@@ -880,34 +871,34 @@ const SCREEN = '|04abc|02def\r\nxyz\r\n';
 test('with pipe colors on and codes shown, a color chip stands at each remembered place', async () => {
   const { project, workspace } = await pipedEditor(SCREEN);
   expect([project.colorCodes, project.pipeColorsOn, workspace.codesShown]).toEqual(['0,0|04 3,0|02', true, true]);
-  await expect.poll(colorChips, { timeout: 10_000 }).toEqual([['0,0', '|04'], ['3,0', '|02']]);
+  await expect.poll(colorChips, PATIENT).toEqual([['0,0', '|04'], ['3,0', '|02']]);
   for (const place of ['0,0', '3,0']) expect(host.querySelectorAll(`.code-pole[data-place="${place}"]`).length).toBe(1);
   expect(colorChip('3,0').getAttribute('aria-hidden')).toBe('true'); // not read out, one by one
 });
 
 test('a repainted cell\'s chip says the new color, and undo brings the file\'s back', async () => {
   const { project } = await pipedEditor(SCREEN);
-  await expect.poll(colorChips, { timeout: 10_000 }).toEqual([['0,0', '|04'], ['3,0', '|02']]);
+  await expect.poll(colorChips, PATIENT).toEqual([['0,0', '|04'], ['3,0', '|02']]);
   project.typeAt(3, 0, 'd', { fg: '#ffff55' }); // yellow, |14: the cell after it still needs the green
   project.commitEdit();
-  await expect.poll(colorChips, { timeout: 10_000 }).toEqual([['0,0', '|04'], ['3,0', '|14'], ['4,0', '|02']]);
+  await expect.poll(colorChips, PATIENT).toEqual([['0,0', '|04'], ['3,0', '|14'], ['4,0', '|02']]);
   expect(project.colorCodes).toBe('0,0|04 3,0|02'); // painting never changes the list
   project.undo();
-  await expect.poll(colorChips, { timeout: 10_000 }).toEqual([['0,0', '|04'], ['3,0', '|02']]);
+  await expect.poll(colorChips, PATIENT).toEqual([['0,0', '|04'], ['3,0', '|02']]);
 });
 
 test('a row put in above moves them down a row', async () => {
   const { project } = await pipedEditor(SCREEN);
-  await expect.poll(colorChips, { timeout: 10_000 }).toEqual([['0,0', '|04'], ['3,0', '|02']]);
+  await expect.poll(colorChips, PATIENT).toEqual([['0,0', '|04'], ['3,0', '|02']]);
   project.insertLine(0);
-  await expect.poll(colorChips, { timeout: 10_000 }).toEqual([['0,1', '|04'], ['3,1', '|02']]);
+  await expect.poll(colorChips, PATIENT).toEqual([['0,1', '|04'], ['3,1', '|02']]);
 });
 
 test('the end of the screen\'s color chip stands beside its pole on the last cell\'s right edge', async () => {
   const { project } = await pipedEditor(SCREEN);
   const lines = project.rows / 2;
   project.colorCodes = `0,0|04 3,0|02 0,${lines}|07`; // as a host's settings or a project bring it
-  await expect.poll(colorChips, { timeout: 10_000 }).toEqual([['0,0', '|04'], ['3,0', '|02'], [`0,${lines}`, '|07']]);
+  await expect.poll(colorChips, PATIENT).toEqual([['0,0', '|04'], ['3,0', '|02'], [`0,${lines}`, '|07']]);
   const edges = (el) => [parseFloat(el.style.left), parseFloat(el.style.left) + parseFloat(el.style.width)];
   const poleAt = (place) => parseFloat(host.querySelector(`.code-pole[data-place="${place}"]`).style.left);
   const start = poleAt('0,0'), cell = (poleAt('3,0') - start) / 3, right = start + project.cols * cell;
@@ -918,7 +909,7 @@ test('the end of the screen\'s color chip stands beside its pole on the last cel
 
 test('hidden, or with pipe colors off, or on another palette, there are none', async () => {
   const { project, workspace } = await pipedEditor(SCREEN);
-  await expect.poll(colorChips, { timeout: 10_000 }).toHaveLength(2);
+  await expect.poll(colorChips, PATIENT).toHaveLength(2);
   workspace.codesShown = false;
   await ticks();
   expect(colorChips()).toEqual([]);
@@ -936,7 +927,7 @@ test('hidden, or with pipe colors off, or on another palette, there are none', a
 
 test('a color chip can\'t be opened or dragged, and pointing at it lights its cell', async () => {
   const { project, workspace } = await pipedEditor(SCREEN);
-  await expect.poll(colorChips, { timeout: 10_000 }).toHaveLength(2);
+  await expect.poll(colorChips, PATIENT).toHaveLength(2);
   const list = project.colorCodes, art = vi.fn();
   host.querySelector('article').addEventListener('pointerdown', art);
   await userEvent.click(colorChip('3,0')); // a real pointer, left resting on the chip
@@ -980,7 +971,7 @@ async function boxesAlone(project, ...places) {
 test('a color chip at a kept chip\'s place is a part beside it, on top at rest; a press on it is the art\'s', async () => {
   const { project, workspace } = await pipedEditor(SCREEN, { synchronet: true });
   project.setCode(0, 0, '^AP'); // ctrlA on with it
-  await expect.poll(() => part('0,0')?.textContent, { timeout: 10_000 }).toBe('|04');
+  await expect.poll(() => part('0,0')?.textContent, PATIENT).toBe('|04');
   expect([kept('0,0').textContent, part('0,0').getAttribute('aria-hidden'), colorChip('0,0')]).toEqual(['^AP', 'true', part('0,0')]);
   expect([part('0,0').style.left, part('0,0').style.top]).toEqual([`${parseFloat(kept('0,0').style.left) + parseFloat(kept('0,0').style.width)}px`, kept('0,0').style.top]);
   expect(topAt(part('0,0'))).toBe(part('0,0'));
@@ -1008,7 +999,7 @@ test('a color chip at a kept chip\'s place is a part beside it, on top at rest; 
 test('while a kept chip is dragged, the color chip at its place is a small one on its own thin pole', async () => {
   const { project } = await pipedEditor(SCREEN, { synchronet: true });
   project.setCode(0, 0, '^AP');
-  await expect.poll(() => part('0,0')?.textContent, { timeout: 10_000 }).toBe('|04');
+  await expect.poll(() => part('0,0')?.textContent, PATIENT).toBe('|04');
   down(kept('0,0'), START);
   onWindow('pointermove', by(2, 1));
   await nextTick();
@@ -1024,7 +1015,7 @@ test('of two kept chips each is on top in its own box, and pointing at one shows
   const { project } = await pipedEditor(SCREEN, { synchronet: true });
   project.setCode(0, 0, '^AP');
   project.setCode(3, 0, '^A,');
-  await expect.poll(() => [part('0,0')?.textContent, part('3,0')?.textContent], { timeout: 10_000 }).toEqual(['|04', '|02']);
+  await expect.poll(() => [part('0,0')?.textContent, part('3,0')?.textContent], PATIENT).toEqual(['|04', '|02']);
   for (const place of ['0,0', '3,0']) expect(topAt(kept(place))).toBe(kept(place));
   expect([topAt(part('0,0')), topAt(part('3,0'))]).toEqual([kept('3,0'), kept('0,0')]);
   for (const [place, other] of [['0,0', '3,0'], ['3,0', '0,0']]) {
@@ -1051,7 +1042,7 @@ const artEdges = (cols) => {
 test('with a box open its color part stays beside it, inside the art and seen', async () => {
   const { project, workspace } = await pipedEditor(WIDE, { synchronet: true });
   project.setCode(0, 0, '^AP');
-  await expect.poll(() => part('0,0')?.textContent, { timeout: 10_000 }).toBe('|04');
+  await expect.poll(() => part('0,0')?.textContent, PATIENT).toBe('|04');
   const [left, right] = artEdges(project.cols);
   workspace.codeDraft = { col: 0, row: 0 };
   await ticks();
@@ -1065,7 +1056,7 @@ test('with a box open, a kept chip its color part reaches is on top, and a press
   const { project, workspace } = await pipedEditor(WIDE, { synchronet: true });
   project.setCode(0, 0, '^AP');
   project.setCode(7, 0, '^A,');
-  await expect.poll(() => part('0,0')?.textContent, { timeout: 10_000 }).toBe('|04');
+  await expect.poll(() => part('0,0')?.textContent, PATIENT).toBe('|04');
   workspace.codeDraft = { col: 0, row: 0 };
   await ticks();
   await pointerAway();
@@ -1080,7 +1071,7 @@ test('with a box open, a kept chip its color part reaches is on top, and a press
 
 test('the count leaves color chips out', async () => {
   const { project } = await pipedEditor(SCREEN, { synchronet: true });
-  await expect.poll(colorChips, { timeout: 10_000 }).toHaveLength(2);
+  await expect.poll(colorChips, PATIENT).toHaveLength(2);
   const codes = () => [...host.querySelectorAll('.strip button')].find((b) => b.textContent.startsWith('Codes'));
   expect(codes().textContent).toBe('Codes 0');
   project.setCode(5, 1, '^AP');
@@ -1100,7 +1091,7 @@ const MARGIN = 3;
 const colsOn = (row) => colorChips().filter(([place]) => place.endsWith(`,${row}`)).map(([place]) => Number(place.split(',')[0]));
 const from = (first, count) => Array.from({ length: count }, (_, i) => first + i);
 const dense = (options) => pipedEditor('|01x|02x', { art: tiled, ...options });
-const shownAt = async (workspace) => expect.poll(() => viewed(workspace) && colorChips().length > 0, { timeout: 10_000 }).toBe(true);
+const shownAt = async (workspace) => expect.poll(() => viewed(workspace) && colorChips().length > 0, PATIENT).toBe(true);
 
 test('only the chips over the cells in view are in the page', async () => {
   const { project, workspace } = await dense();
@@ -1120,9 +1111,9 @@ test('scrolling right brings a column\'s chips in and takes those left behind ou
   await shownAt(workspace);
   const walks = vi.mocked(caughtUp).mock.calls.length;
   host.querySelector('article').scrollLeft += 100 * 8;
-  await expect.poll(() => workspace.ansiViewOrigin.col, { timeout: 10_000 }).toBeGreaterThan(50);
+  await expect.poll(() => workspace.ansiViewOrigin.col, PATIENT).toBeGreaterThan(50);
   const { col } = workspace.ansiViewOrigin, { cols } = workspace.ansiViewSize;
-  await expect.poll(() => colsOn(1), { timeout: 10_000 }).toEqual(from(col - MARGIN, cols + 2 * MARGIN + 1));
+  await expect.poll(() => colsOn(1), PATIENT).toEqual(from(col - MARGIN, cols + 2 * MARGIN + 1));
   expect(Math.min(...colorChips().map(([place]) => Number(place.split(',')[0])))).toBe(col - MARGIN);
   expect(vi.mocked(caughtUp).mock.calls.length).toBe(walks);
 });
@@ -1141,9 +1132,9 @@ test('with more color chips in view than are drawn, none is, while a kept chip a
   project.setCode(0, 1, '^AP'); // ctrlA on with it
   type(project, 2, 3, '%UN');
   const typedChip = () => host.querySelector('.code-chip.typed[data-place="2,3"]');
-  await expect.poll(() => [part('0,1')?.textContent, typedChip()?.textContent], { timeout: 10_000 }).toEqual(['|01', '%UN']);
+  await expect.poll(() => [part('0,1')?.textContent, typedChip()?.textContent], PATIENT).toEqual(['|01', '%UN']);
   workspace.setAnsiZoom(0.5);
-  await expect.poll(colorChips, { timeout: 10_000 }).toEqual([]);
+  await expect.poll(colorChips, PATIENT).toEqual([]);
   expect([host.querySelectorAll('.code-chip.color').length, host.querySelectorAll('.code-pole.thin').length]).toEqual([0, 0]);
   expect([kept('0,1')?.textContent, typedChip()?.textContent]).toEqual(['^AP', '%UN']);
   expect(host.querySelectorAll('.code-pole[data-place="0,1"]').length).toBe(1);
@@ -1153,7 +1144,7 @@ test('at the least zoom a picture-sized drawing draws no color chip', async () =
   const { workspace } = await dense();
   await shownAt(workspace);
   workspace.setAnsiZoom(0.25);
-  await expect.poll(() => workspace.ansiViewZoom, { timeout: 10_000 }).toBe(0.25);
+  await expect.poll(() => workspace.ansiViewZoom, PATIENT).toBe(0.25);
   await ticks();
   expect([workspace.ansiZoom, colorChips().length, host.querySelectorAll('.code-pole.thin').length]).toEqual([0.25, 0, 0]);
 });
@@ -1164,22 +1155,22 @@ test('the note says so once as that begins, not at a scroll or a cell change, an
   await shownAt(workspace);
   closeToast();
   workspace.setAnsiZoom(0.5);
-  await expect.poll(() => toastMessage.value, { timeout: 10_000 }).toBe(note);
+  await expect.poll(() => toastMessage.value, PATIENT).toBe(note);
   closeToast();
   host.querySelector('article').scrollTop += 400;
-  await expect.poll(() => workspace.ansiViewOrigin.row, { timeout: 10_000 }).toBeGreaterThan(10);
+  await expect.poll(() => workspace.ansiViewOrigin.row, PATIENT).toBeGreaterThan(10);
   project.typeAt(5, 30, 'q', { fg: '#ffff55' });
   project.commitEdit();
   await settle(project);
   workspace.setAnsiZoom(0.25);
-  await expect.poll(() => workspace.ansiViewZoom, { timeout: 10_000 }).toBe(0.25);
+  await expect.poll(() => workspace.ansiViewZoom, PATIENT).toBe(0.25);
   await ticks();
   expect([toastMessage.value, colorChips().length]).toEqual([null, 0]);
   workspace.setAnsiZoom(1);
-  await expect.poll(() => colorChips().length, { timeout: 10_000 }).toBeGreaterThan(0);
+  await expect.poll(() => colorChips().length, PATIENT).toBeGreaterThan(0);
   expect(toastMessage.value).toBeNull();
   workspace.setAnsiZoom(0.5);
-  await expect.poll(() => toastMessage.value, { timeout: 10_000 }).toBe(note);
+  await expect.poll(() => toastMessage.value, PATIENT).toBe(note);
 });
 
 // An ANSI view mounted afresh, as coming from PIXEL mounts it, over the most drawn says the note once; under it, nothing.
@@ -1192,16 +1183,16 @@ test('an ANSI view mounted afresh over the most drawn says the note once, and un
     host.remove();
     vi.mocked(toast).mockClear();
     mountEditor(stores);
-    await expect.poll(() => host.querySelector('.code-chips') !== null, { timeout: 10_000 }).toBe(true);
-    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))); // the view published again
+    await expect.poll(() => host.querySelector('.code-chips') !== null, PATIENT).toBe(true);
+    await frames(2); // the view published again
     await ticks();
   };
   workspace.setAnsiZoom(0.5);
-  await expect.poll(() => toastMessage.value, { timeout: 10_000 }).toBe(note);
+  await expect.poll(() => toastMessage.value, PATIENT).toBe(note);
   await afresh();
   expect([said(), colorChips().length]).toEqual([[note], 0]);
   workspace.setAnsiZoom(1);
-  await expect.poll(() => colorChips().length, { timeout: 10_000 }).toBeGreaterThan(0);
+  await expect.poll(() => colorChips().length, PATIENT).toBeGreaterThan(0);
   await afresh();
   expect(said()).toEqual([]);
   expect(colorChips().length).toBeGreaterThan(0);
@@ -1213,14 +1204,14 @@ test('an ANSI view mounted with a bigger view\'s size kept says no note and draw
   const stores = await dense();
   const { workspace } = stores, note = i18n.global.t('codes.tooManyColors');
   workspace.setAnsiZoom(0.5);
-  await expect.poll(() => toastMessage.value, { timeout: 10_000 }).toBe(note);
+  await expect.poll(() => toastMessage.value, PATIENT).toBe(note);
   app.unmount();
   host.remove();
   workspace.setAnsiZoom(1);
   vi.mocked(toast).mockClear();
   mountEditor(stores);
-  await expect.poll(() => colorChips().length, { timeout: 10_000 }).toBeGreaterThan(0);
-  await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  await expect.poll(() => colorChips().length, PATIENT).toBeGreaterThan(0);
+  await frames(2);
   await ticks();
   const { rows, cols } = workspace.ansiViewSize;
   expect([vi.mocked(toast).mock.calls, colorChips().length]).toEqual([[], (rows + 2) * (cols + MARGIN + 1)]);
@@ -1238,7 +1229,7 @@ for (const [how, leave] of [
     host.querySelector('article').addEventListener('touchmove', heard);
     touch('touchstart');
     leave(workspace);
-    await expect.poll(() => colorChip('1,1'), { timeout: 10_000 }).toBeNull();
+    await expect.poll(() => colorChip('1,1'), PATIENT).toBeNull();
     expect([el.isConnected, el.classList.contains('gone')]).toEqual([true, true]);
     touch('touchmove');
     expect(heard).toHaveBeenCalledTimes(1);
@@ -1251,14 +1242,14 @@ for (const [how, leave] of [
 const rowsOf = () => colorChips().map(([place]) => Number(place.split(',')[1]));
 test('a scroll, or a taller view, brings the chips of the rows now in view, walking nothing again', async () => {
   const { workspace } = await pipedEditor('|01x|02x', { art: sparse });
-  await expect.poll(() => viewed(workspace) && colorChips().length > 0, { timeout: 10_000 }).toBe(true);
+  await expect.poll(() => viewed(workspace) && colorChips().length > 0, PATIENT).toBe(true);
   const walks = vi.mocked(caughtUp).mock.calls.length;
   host.querySelector('article').scrollTop += 40 * 16 * workspace.ansiZoom; // forty lines or so down
-  await expect.poll(() => workspace.ansiViewOrigin.row, { timeout: 10_000 }).toBeGreaterThan(20);
+  await expect.poll(() => workspace.ansiViewOrigin.row, PATIENT).toBeGreaterThan(20);
   const top = workspace.ansiViewOrigin.row, bottom = top + workspace.ansiViewSize.rows;
-  await expect.poll(() => Math.min(...rowsOf()), { timeout: 10_000 }).toBe(top - 1);
+  await expect.poll(() => Math.min(...rowsOf()), PATIENT).toBe(top - 1);
   host.style.height = '600px'; // the view grows with no scroll: a panel shut, say
-  await expect.poll(() => Math.max(...rowsOf()), { timeout: 10_000 }).toBeGreaterThan(bottom + 2);
+  await expect.poll(() => Math.max(...rowsOf()), PATIENT).toBeGreaterThan(bottom + 2);
   expect(vi.mocked(caughtUp).mock.calls.length).toBe(walks);
 });
 
@@ -1272,7 +1263,7 @@ test('catching up doesn\'t run while codes are hidden or pipe colors are off', a
   workspace.codesShown = false;
   vi.mocked(caughtUp).mockClear();
   mountEditor(stores);
-  await expect.poll(() => viewed(workspace), { timeout: 10_000 }).toBe(true);
+  await expect.poll(() => viewed(workspace), PATIENT).toBe(true);
   project.typeAt(4, 1, 'q', { fg: '#ffff55' });
   project.commitEdit();
   await settle(project);
@@ -1290,7 +1281,7 @@ test('catching up doesn\'t run while codes are hidden or pipe colors are off', a
   fresh.workspace.codesShown = true;
   vi.mocked(caughtUp).mockClear();
   mountEditor(fresh);
-  await expect.poll(() => viewed(fresh.workspace), { timeout: 10_000 }).toBe(true);
+  await expect.poll(() => viewed(fresh.workspace), PATIENT).toBe(true);
   fresh.project.typeAt(1, 1, 'q', { fg: '#ffff55' });
   fresh.project.commitEdit();
   await settle(fresh.project);
@@ -1310,7 +1301,7 @@ const share = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom
 
 test('color chips on cells one apart each hold their own code, none over another, nor over the top row\'s', async () => {
   await pipedEditor(MENU);
-  await expect.poll(() => onRow(2).length, { timeout: 10_000 }).toBe(12);
+  await expect.poll(() => onRow(2).length, PATIENT).toBe(12);
   const row = onRow(2).slice(0, 4);
   expect(row.map((el) => [el.dataset.place, el.textContent])).toEqual([['0,2', '|12'], ['1,2', '|15'], ['2,2', '|12'], ['3,2', '|07']]);
   const boxes = onRow(2).map(boxOf);
@@ -1323,7 +1314,7 @@ test('color chips on cells one apart each hold their own code, none over another
 
 test('pointing at a squeezed color chip lights its cell, its whole text taking no press; pointing away puts it back', async () => {
   await pipedEditor(MENU);
-  await expect.poll(() => onRow(2).length, { timeout: 10_000 }).toBe(12);
+  await expect.poll(() => onRow(2).length, PATIENT).toBe(12);
   const el = host.querySelector('.code-chip.color[data-place="1,2"]');
   el.dispatchEvent(new PointerEvent('pointerenter', { buttons: 1 })); // drawing across it: nothing
   await nextTick();
@@ -1344,7 +1335,7 @@ test('a color chip shown whole stays inside the art at its right edge, the end o
   const { project } = await pipedEditor(SCREEN);
   const lines = project.rows / 2;
   project.colorCodes = `0,0|04 3,0|02 5,1|07 0,${lines}|15`;
-  await expect.poll(colorChips, { timeout: 10_000 }).toEqual([['0,0', '|04'], ['3,0', '|02'], ['5,1', '|07'], [`0,${lines}`, '|15']]);
+  await expect.poll(colorChips, PATIENT).toEqual([['0,0', '|04'], ['3,0', '|02'], ['5,1', '|07'], [`0,${lines}`, '|15']]);
   const poleAt = (place) => parseFloat(host.querySelector(`.code-pole[data-place="${place}"]`).style.left);
   const right = poleAt('0,0') + project.cols * ((poleAt('3,0') - poleAt('0,0')) / 3);
   for (const place of ['5,1', `0,${lines}`]) {
@@ -1361,7 +1352,7 @@ test('a color chip shown whole stays inside the art at its right edge, the end o
 // chip a touch began on stays (unseen) until the touch ends, though the stroke or a pan took it away.
 test('a touch that began on a color chip keeps it in the page until the touch ends, so the art hears it out', async () => {
   const { project } = await pipedEditor(SCREEN);
-  await expect.poll(colorChips, { timeout: 10_000 }).toEqual([['0,0', '|04'], ['3,0', '|02']]);
+  await expect.poll(colorChips, PATIENT).toEqual([['0,0', '|04'], ['3,0', '|02']]);
   const el = colorChip('3,0'), heard = vi.fn();
   host.querySelector('article').addEventListener('touchmove', heard);
   const touch = (type) => {
@@ -1371,7 +1362,7 @@ test('a touch that began on a color chip keeps it in the page until the touch en
   touch('touchstart');
   for (const col of [3, 4, 5]) project.typeAt(col, 0, 'def'[col - 3], { fg: '#aa0000' }); // red as before it: no chip needed
   project.commitEdit();
-  await expect.poll(() => colorChips().some(([place]) => place === '3,0'), { timeout: 10_000 }).toBe(false);
+  await expect.poll(() => colorChips().some(([place]) => place === '3,0'), PATIENT).toBe(false);
   expect([el.isConnected, el.classList.contains('gone')]).toEqual([true, true]);
   touch('touchmove');
   expect(heard).toHaveBeenCalledTimes(1);
@@ -1391,13 +1382,13 @@ const textAtPlace = (place) => colorChips().find(([at]) => at === place)?.[1];
 test('a touch where a color chip\'s character is lands on the chip, so the art hears it after the text shortens', async () => {
   const { project } = await pipedEditor(SCREEN);
   project.colorCodes = '0,0|04 3,0|02|16';
-  await expect.poll(() => textAtPlace('3,0'), { timeout: 10_000 }).toBe('|02|16');
+  await expect.poll(() => textAtPlace('3,0'), PATIENT).toBe('|02|16');
   const target = topAt(colorChip('3,0').querySelectorAll('.squeeze span')[4]), heard = vi.fn(), touch = touchOn(target, 1);
   expect(target).toBe(colorChip('3,0'));
   host.querySelector('article').addEventListener('touchmove', heard);
   touch('touchstart');
   project.colorCodes = '0,0|04 3,0|02';
-  await expect.poll(() => textAtPlace('3,0'), { timeout: 10_000 }).toBe('|02');
+  await expect.poll(() => textAtPlace('3,0'), PATIENT).toBe('|02');
   touch('touchmove');
   expect(heard).toHaveBeenCalledTimes(1);
   touch('touchend');
@@ -1405,13 +1396,13 @@ test('a touch where a color chip\'s character is lands on the chip, so the art h
 
 test('two fingers on two color chips are held each on its own: one let go keeps the other\'s chip', async () => {
   const { project } = await pipedEditor(SCREEN);
-  await expect.poll(colorChips, { timeout: 10_000 }).toEqual([['0,0', '|04'], ['3,0', '|02']]);
+  await expect.poll(colorChips, PATIENT).toEqual([['0,0', '|04'], ['3,0', '|02']]);
   const [a, b] = [colorChip('0,0'), colorChip('3,0')], [first, second] = [touchOn(a, 1), touchOn(b, 2)];
   first('touchstart');
   second('touchstart');
   for (const [col, row] of [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [5, 0], [0, 1], [1, 1], [2, 1]]) project.typeAt(col, row, 'abcdefxyz'[row * 6 + col], { fg: '#aaaaaa' });
   project.commitEdit(); // gray on black, as a screen starts: no chip needed
-  await expect.poll(colorChips, { timeout: 10_000 }).toEqual([]);
+  await expect.poll(colorChips, PATIENT).toEqual([]);
   expect([a.isConnected, b.isConnected]).toEqual([true, true]);
   second('touchend');
   await ticks();
@@ -1424,13 +1415,13 @@ test('two fingers on two color chips are held each on its own: one let go keeps 
 test('a touch that began on a color part keeps it in the page until the touch ends, so the art hears it out', async () => {
   const { project } = await pipedEditor(SCREEN, { synchronet: true });
   project.setCode(0, 0, '^AP');
-  await expect.poll(() => part('0,0')?.textContent, { timeout: 10_000 }).toBe('|04');
+  await expect.poll(() => part('0,0')?.textContent, PATIENT).toBe('|04');
   const el = part('0,0'), heard = vi.fn(), touch = touchOn(el, 1);
   host.querySelector('article').addEventListener('touchmove', heard);
   touch('touchstart');
   for (const col of [0, 1, 2]) project.typeAt(col, 0, 'abc'[col], { fg: '#aaaaaa' }); // gray, as a screen starts: no code
   project.commitEdit();
-  await expect.poll(() => colorChips().some(([place]) => place === '0,0'), { timeout: 10_000 }).toBe(false);
+  await expect.poll(() => colorChips().some(([place]) => place === '0,0'), PATIENT).toBe(false);
   expect([el.isConnected, el.classList.contains('gone'), kept('0,0')?.textContent]).toEqual([true, true, '^AP']);
   touch('touchmove');
   expect(heard).toHaveBeenCalledTimes(1);

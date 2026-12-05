@@ -7,11 +7,9 @@
 import { test, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createApp, markRaw } from 'vue';
 import { createTestApp, settle } from '../support/app.js';
-import { SYNCHRONET, onSynchronet } from '../support/pluginSolvers.js';
+import { synchronetApp, dropSynchronet, ctrlA } from '../support/codes.js';
 import { ownDatabase } from '../support/socialDatabase.js';
 import { ownHangMark } from '../support/ownHangMark.js';
-import { usePluginStore } from '@/store/PluginStore';
-import { solverRef } from '@/plugins/solvers';
 import { charRowsOf } from '@/lib/Cells';
 import { masked } from '@/lib/selectionMask';
 import { closeToast, toastMessage, TOAST_MS } from '@/composables/useToast';
@@ -23,31 +21,20 @@ import { decodeBlock, encodeBlock } from '@/composables/clipboard';
 import { clipboardHtml, readClipboardHtml } from '@/lib/clipboardBlocks';
 import { MOST_CODES_JSON, codeEntrySize, codesSize } from '@/lib/codes';
 
-let pinia = null; // the test's last app's, with Synchronet on: dropped after it, as the registry outlives a Pinia
 beforeEach(async () => {
   await ownDatabase('phosphor-plugins', 'codes-selection')(); // before any store is made
   ownHangMark('codes-selection');
 });
 afterEach(() => {
-  if (pinia) usePluginStore(pinia).dropScript(SYNCHRONET);
-  pinia = null;
+  dropSynchronet();
   vi.restoreAllMocks();
 });
-
-// An app with the Synchronet plugin on, which opens a .msg and keeps a Ctrl-A code set.
-async function app() {
-  if (pinia) usePluginStore(pinia).dropScript(SYNCHRONET); // the test's last app
-  const made = await createTestApp();
-  ({ pinia } = made);
-  await onSynchronet({ pinia });
-  return made;
-}
 
 // A menu opened as a .msg, 80 columns and 4 lines: line 0 is P @FileNoun@ scan in cyan and yellow with a kept ^AP after
 // scan, then two blank lines and end. By Edit artwork (layer 'edit') every cell of it is Layer 1's; onto the base, the
 // base's pins.
 async function menu(layer = 'edit') {
-  const { project, workspace } = await app();
+  const { project, workspace } = await synchronetApp();
   await project.setBlankCanvas({ withLayer: true, cols: 12, rows: 6 });
   await project.openArtFile(new File(['\x01H\x01CP @FileNoun@ \x01Yscan\x01P\r\n\r\n\r\nend'], 'menu.msg'), { layer });
   await settle(project);
@@ -61,11 +48,6 @@ const DOWN = { '2,2': { text: '@FileNoun@' }, '11,2': { text: '^AP' } };
 const seen = (project, row, col = 0, to = 12) => {
   const cells = project.callersView(project.cells).slice(row * project.cols + col, row * project.cols + to);
   return [cells.map(({ char }) => char).join(''), cells[2 - col]?.fg?.hex ?? cells[2 - col]?.fg];
-};
-const ctrlA = async (project) => {
-  const sent = [];
-  await project.exportFile(solverRef(SYNCHRONET, 'ctrl-a'), { filename: 'menu', deliver: (blob) => sent.push(blob) });
-  return String.fromCharCode(...new Uint8Array(await sent[0].arrayBuffer())).split('\x1a')[0].replaceAll('\x01', '^A');
 };
 // Each step undone, redone and undone again, the codes as before and after it each time.
 const undoRedo = (project, before, after) => {
@@ -295,7 +277,7 @@ test('with frames a move, cut or Delete of a selection holding a code is refused
 // A code no layer holds, on an empty canvas with a dab of the Brush's paint on Layer 1: a selection around it has no
 // characters, so it rotates and resizes, and a flip of it changes something.
 async function bare() {
-  const { project } = await app();
+  const { project } = await synchronetApp();
   await project.setBlankCanvas({ withLayer: true, cols: 12, rows: 6 });
   await settle(project);
   project.paintStroke([{ x: 0, y: 0, alpha: 1 }], '#00ff00');
@@ -352,7 +334,7 @@ test('a floating block is judged by the codes it lifted: after a flip hands the 
   for (const [why, refuse] of [['codes.framesSelection', onFirstFrame], ['codes.hostOnly', (project) => project.continueAsArtist({ send: () => {}, me: 'me' })]]) {
     // Half-block's ▄ on Layer 1 over the base's b at 2,1, and a code there: Layer 1's, so a selection of Layer 1 lifts
     // it. The ▄ is paint, so the block rotates.
-    const { project } = await app();
+    const { project } = await synchronetApp();
     await project.setBlankCanvas({ withLayer: true, cols: 12, rows: 6 });
     await settle(project);
     project.useLayer('base');

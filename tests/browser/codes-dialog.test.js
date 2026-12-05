@@ -3,7 +3,8 @@
 import { test, expect, vi, afterEach } from 'vitest';
 import { createApp, h, nextTick } from 'vue';
 import { i18n } from '@/i18n';
-import { PATIENT, createTestApp, settle } from '../support/app.js';
+import { PATIENT, createTestApp, settle, wait } from '../support/app.js';
+import { textFile, chars, redPixels } from '../support/codes.js';
 import { useDrawingStore } from '@/store/DrawingStore';
 import { usePluginStore } from '@/store/PluginStore';
 import { SYNCHRONET, onSynchronet } from '../support/pluginSolvers.js';
@@ -17,7 +18,6 @@ import CodesDialog from '@/components/CodesDialog.vue';
 import { readArt } from '@/plugins/formats';
 
 const { t } = i18n.global;
-const textFile = (text, name) => new File([Uint8Array.from(text, (c) => c.charCodeAt(0))], name);
 const RED = '#aa0000', GRAY = '#aaaaaa';
 const NEEDS_CGA = t('codes.dialog.needsCga'), OPEN_AGAIN = t('codes.dialog.openAgain'), OPEN_AGAIN_AT = t('codes.dialog.openAgainAt'), NONE = t('codes.dialog.none');
 const KIND = (id) => t(`codes.kinds.${id}`);
@@ -78,18 +78,6 @@ async function toggle(name) {
 async function press(words) {
   [...dialog().querySelectorAll('.actions button')].find((b) => b.textContent.trim() === words).click();
   await nextTick();
-}
-const chars = (project, n) => project.cells.slice(0, n).map((cell) => cell.char).join('');
-
-// How many of the picture's pixels are red (CGA's #aa0000, or a mix of it with black at a glyph's edge).
-function redPixels(image) {
-  const { naturalWidth: w, naturalHeight: h } = image;
-  const ctx = Object.assign(document.createElement('canvas'), { width: w, height: h }).getContext('2d');
-  ctx.drawImage(image, 0, 0);
-  const data = ctx.getImageData(0, 0, w, h).data;
-  let n = 0;
-  for (let i = 0; i < data.length; i += 4) if (data[i] > 100 && data[i + 1] < 30 && data[i + 2] < 30) n++;
-  return n;
 }
 
 test('every kind has a row, the ones found first with their counts and samples', async () => {
@@ -531,7 +519,7 @@ test('closing the dialog while the file is being read again opens nothing when t
     else Object.assign(useDrawingStore(pinia), { artists: ['bob'], connected: ['bob'] }); // others join while it reads
     await nextTick();
     finish({});
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await wait(20);
     expect([close, open.mock.calls.length, workspace.unsavedAsk, project.kinds, chars(project, 5)]).toEqual([close, 0, null, [], '|04Hi']);
     vi.restoreAllMocks();
   }

@@ -6,6 +6,7 @@ import { createApp, nextTick } from 'vue';
 import { i18n } from '@/i18n';
 import EditWorkspace from '@/components/EditWorkspace.vue';
 import { PATIENT, createTestApp, settle } from '../support/app.js';
+import { textFile, chars, redPixels, RULE } from '../support/codes.js';
 import { SYNCHRONET, onSynchronet } from '../support/pluginSolvers.js';
 import { ownDatabase } from '../support/socialDatabase.js';
 import { ownHangMark } from '../support/ownHangMark.js';
@@ -18,9 +19,7 @@ import { writeProject } from '@/document/projectIO.js';
 
 const { t } = i18n.global;
 const LOOKS_LIKE = t('document.codes.looksLike'), REVIEW = t('document.codes.review'), SHOW = t('document.codes.show');
-const textFile = (text, name) => new File([Uint8Array.from(text, (c) => c.charCodeAt(0))], name);
 const read = async (file, options) => readArtFile(new Uint8Array(await file.arrayBuffer()), file.name, undefined, null, options);
-const chars = (project, n) => project.cells.slice(0, n).map((cell) => cell.char).join('');
 
 let synchronetOn = null; // the test's Pinia with Synchronet on: dropped after it, as the registry outlives a Pinia
 afterEach(() => {
@@ -44,17 +43,6 @@ async function open(file, options, { synchronet = false } = {}) {
   const said = { message: toastMessage.value, action: toastAction.value, second: toastSecond.value };
   await settle(project);
   return { project, workspace, pinia, said };
-}
-
-// How many of the picture's pixels are red (CGA's #aa0000, or a mix of it with black at a glyph's edge).
-function redPixels(image) {
-  const { naturalWidth: w, naturalHeight: h } = image;
-  const ctx = Object.assign(document.createElement('canvas'), { width: w, height: h }).getContext('2d');
-  ctx.drawImage(image, 0, 0);
-  const data = ctx.getImageData(0, 0, w, h).data;
-  let n = 0;
-  for (let i = 0; i < data.length; i += 4) if (data[i] > 100 && data[i + 1] < 30 && data[i + 2] < 30) n++;
-  return n;
 }
 
 test('a file that looks like codes opens untouched, says so, and holds the file', async () => {
@@ -251,9 +239,8 @@ test('a file added to a drawing says nothing new', async () => {
   }
 });
 
-// A file too big as it is, only for the room its pipe colors take as text (an 80-cell rule with a color at each cell is
-// 320 characters): its size note says the size it would be read with them, and offers that.
-const RULE = Array.from({ length: 80 }, (_, k) => `|${k % 2 ? '07' : '08'}-`).join('');
+// A file too big as it is, only for the room its pipe colors take as text (RULE): its size note says the size it would
+// be read with them, and offers that.
 const TOO_BIG = t('document.artTooBig', { cols: 301, rows: 1, maxCols: 300, maxLines: '5,000', maxCells: '500,000' });
 const tenSeconds = (timers) => timers.mock.calls.filter(([, ms]) => ms === TOAST_MS).length; // what a toast that goes away sets
 

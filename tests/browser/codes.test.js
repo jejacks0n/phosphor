@@ -4,10 +4,9 @@
 import { test, expect, afterEach, vi } from 'vitest';
 import { createApp, h } from 'vue';
 import AnsiEditor from '@/components/AnsiEditor.vue';
-import { PATIENT, createTestApp, settle } from '../support/app.js';
-import { SYNCHRONET, onSynchronet } from '../support/pluginSolvers.js';
-import { ownDatabase } from '../support/socialDatabase.js';
-import { ownHangMark } from '../support/ownHangMark.js';
+import { PATIENT, settle } from '../support/app.js';
+import { synchronetDrawing, dropSynchronet, type } from '../support/codes.js';
+import { SYNCHRONET } from '../support/pluginSolvers.js';
 import { usePluginStore } from '@/store/PluginStore';
 import { MOST_CODES_JSON, hiddenCells } from '@/lib/codes.js';
 import { caughtUp } from '@/lib/colorCodes.js';
@@ -19,26 +18,12 @@ import { SKIPPED } from '@/dev/skipped.js';
 import { closeToast, toastMessage } from '@/composables/useToast';
 import { i18n, t } from '@/i18n';
 
-let pinia = null; // the test's, with Synchronet on: dropped after it, as the registry outlives a Pinia
 afterEach(() => {
-  if (pinia) usePluginStore(pinia).dropScript(SYNCHRONET);
-  pinia = null;
+  dropSynchronet();
   vi.restoreAllMocks();
 });
 
-async function drawing({ synchronet = true, cols = 12, rows = 6 } = {}) {
-  await ownDatabase('phosphor-plugins', 'codes')(); // before any store is made
-  ownHangMark('codes');
-  const made = await createTestApp();
-  if (synchronet) {
-    ({ pinia } = made);
-    await onSynchronet({ pinia });
-  }
-  const { project, workspace } = made;
-  await project.setBlankCanvas({ withLayer: true, cols, rows }); // 6 grid rows are 3 lines
-  return { project, workspace };
-}
-const type = (project, col, row, text) => { [...text].forEach((char, i) => project.typeAt(col + i, row, char, { fg: '#aaaaaa' })); project.commitEdit(); };
+const drawing = (options) => synchronetDrawing('codes', options);
 
 test('a kind on is one undo step, cleaned, and the next drawing has none', async () => {
   const { project } = await drawing();
@@ -232,7 +217,7 @@ test('a project keeps the kinds and the color list', async () => {
 // Saved from a menu.msg opened before the codes' formats came to plugins (|04Red @FileNoun@ ^A, Bold %UN|07 end), its
 // FileNoun placeholder Disk.
 test('a drawing saved before the codes came to plugins opens as it was saved, with Synchronet on, off or not installed, when a Ctrl-A code typed is refused with the plugin offered', async () => {
-  const { project } = await drawing();
+  const { project, pinia } = await drawing();
   const bytes = await (await fetch('/tests/fixtures/codes/saved-before-landing.pho')).arrayBuffer();
   const saved = () => new File([bytes], 'saved-before-landing.pho');
   const asSaved = () => {
@@ -351,7 +336,7 @@ test('laidCodes covers the cells of an @-code record while at is on, and codeCou
 });
 
 test('the caller\'s view shows placeholders', async () => {
-  const { project, workspace } = await drawing();
+  const { project, workspace, pinia } = await drawing();
   workspace.ansiRenderer = 'dom';
   await project.openArtFile(new File(['A @FileNoun@ menu'], 'menu.msg'), { layer: 'edit' });
   workspace.editorTab = 'output';
