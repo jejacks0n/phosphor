@@ -1,4 +1,4 @@
-// A settings file (Settings > Back up): read back, refused when it's something else, and written.
+// A settings file (Settings > Import/export): read back, refused when it's something else, and written.
 import { test, expect } from 'vitest';
 import { SETTINGS_FORMAT, readSettingsFile, sameValue, settingsFileText } from '../../src/lib/settingsFile.js';
 

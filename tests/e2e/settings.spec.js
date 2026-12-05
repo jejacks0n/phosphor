@@ -1,5 +1,5 @@
 // Settings (SettingsDialog) on the whole page: a key changed there by a real press works after a reload, and a settings
-// file downloaded from General's Back up brings it to a browser that's never seen it.
+// file downloaded from General's Import/export brings it to a browser that's never seen it.
 import { readFile } from 'node:fs/promises';
 import { test, expect, openApp, store, settled } from './support.js';
 
@@ -31,7 +31,7 @@ test('a key changed in Settings works after a reload, and an exported settings f
     await exportOpens(page);
   });
 
-  await test.step('General\'s Back up: Export settings… downloads phosphor-settings.json with the key in it', async () => {
+  await test.step('General\'s Import/export: Export settings… downloads phosphor-settings.json with the key in it', async () => {
     const dialog = await settings(page, 'General');
     const [download] = await Promise.all([page.waitForEvent('download'), dialog.getByRole('button', { name: 'Export settings…' }).click()]);
     expect(download.suggestedFilename()).toBe('phosphor-settings.json');

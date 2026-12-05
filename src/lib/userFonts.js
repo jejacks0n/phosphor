@@ -144,7 +144,7 @@ export async function loadFonts() {
   return usable;
 }
 
-// Every stored font as it's kept, its bytes too (Settings > Back up).
+// Every stored font as it's kept, its bytes too (Settings > Import/export).
 export const storedFonts = () => inStore('readonly', (fonts) => fonts.getAll());
 
 // Load a font file, check it, and store it: { id, name, lineHeight }. Rejects with an Error whose

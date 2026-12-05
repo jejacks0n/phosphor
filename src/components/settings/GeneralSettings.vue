@@ -10,7 +10,7 @@ import { SUPPORTED_LOCALES, locale, setLocale } from '@/i18n';
 import { TOAST_TIMES, toastTime } from '@/composables/useToast';
 
 // Settings > General: the preferences the app already keeps, in one place (the language and the theme are here alone),
-// and how long a toast stays. Each is written where the app keeps it, as it changes. Back up, last, saves them all.
+// and how long a toast stays. Each is written where the app keeps it, as it changes. Import/export, last, saves them all.
 const { t } = useI18n();
 const workspace = useWorkspaceStore();
 const { theme } = storeToRefs(workspace);

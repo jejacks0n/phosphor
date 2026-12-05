@@ -1,4 +1,4 @@
-// A settings file (Settings > Back up, phosphor-settings.json): a person's preferences and keys, to bring to another
+// A settings file (Settings > Import/export, phosphor-settings.json): a person's preferences and keys, to bring to another
 // browser or computer. { phosphor: 'settings', format, settings: { key: value }, keys: { mac, other }, fonts: [record],
 // plugins: [record] }. Read here as a shape only; what each setting, key, font and plugin may hold is preferences.js's
 // to judge.

@@ -7,7 +7,7 @@ import { isKey, keyLabel } from '@/lib/keymap';
 import { exportSettings, importSettings, storesNow } from '@/store/preferences';
 import { useWorkspaceStore } from '@/store/WorkspaceStore';
 
-// Settings > General's Back up: every preference and key in one file (phosphor-settings.json) to take to another browser or
+// Settings > General's Import/export: every preference and key in one file (phosphor-settings.json) to take to another browser or
 // computer, and a file read back, which replaces the settings it names and adds its fonts. What wasn't taken is listed
 // after: a plugin from the Marketplace with a way to find it there.
 const { t } = useI18n();

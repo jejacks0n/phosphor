@@ -1,4 +1,4 @@
-// A person's preferences as one table (Settings > Back up): what a settings file holds, each read from and written to
+// A person's preferences as one table (Settings > Import/export): what a settings file holds, each read from and written to
 // where the app keeps it (a store's field, never storage: index.html reads phosphor.theme raw, and each field keeps its
 // own serializer), with what it may hold now. Your fonts and the names of your plugins go with it (exportSettings).
 // Drawings, the drawing's settings, a plugin's code, SOCIAL's pass and consent, panel widths and folds and the moment's

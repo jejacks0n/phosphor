@@ -2500,7 +2500,7 @@
       "touch": "Touch screens",
       "touchButton": "Show the Commands button over the art",
       "touchButtonHint": "In Edit Mode it holds the typing keys.",
-      "backup": "Back up"
+      "backup": "Import/export"
     }
   },
   "plugins": {
