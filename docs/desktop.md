@@ -50,7 +50,7 @@ The app's own menus, in the language Phosphor shows:
   under the logo of a beta or an alpha; see [What the app connects to](#what-the-app-connects-to)). Troubleshooting has the developer tools,
   for when someone helping you asks what they say, and Reload with Plugins Off, for a plugin's theme that makes the
   window hard to read ([Plugins](plugins.md#starting-with-plugins-off)).
-- **Plugins…** (in the Phosphor menu on macOS, in Help elsewhere, after Check for Updates…) opens the Plugins dialog
+- **Plugins…** (in the Phosphor menu on macOS, in Help elsewhere, after Check for Updates…) opens Settings on Plugins
   ([Plugins](plugins.md)).
 
 ## Windows
@@ -284,7 +284,7 @@ computer.
 
 ## The Marketplace's list
 
-The Plugins dialog's Marketplace reads `https://phosphor.work/plugins.json`, and so does a beta (`1.2.3-beta`,
+The Marketplace (Settings > Plugins) reads `https://phosphor.work/plugins.json`, and so does a beta (`1.2.3-beta`,
 `1.2.3-beta.2`), whose tag publishes phosphor.work with the list built for its commit. An alpha version of the app
 (`1.2.3-alpha`, `1.2.3-alpha.2`) reads `https://next.phosphor.work/plugins.json` instead, as its web side is next, and so
 does any version started with `PHOSPHOR_SITE=next` in its environment. The app reads exactly one of the two, never both.

@@ -41,7 +41,7 @@ let onHandle = false; // the press took one of the selection's handles: Vector s
 
 const BUILT_IN = ['rect', 'ellipse', 'polygon'];
 
-// The plugin shapes on offer: those of the plugins that are on, in the Plugins dialog's order and then each plugin's own;
+// The plugin shapes on offer: those of the plugins that are on, in the order in Settings > Plugins and then each plugin's own;
 // none in a room or with plugins off. [{ ref, pluginId, pluginName, hash, def }]
 function pluginShapes() {
   const plugins = usePluginStore();

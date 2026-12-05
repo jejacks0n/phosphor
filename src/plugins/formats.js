@@ -24,8 +24,8 @@ const MOST_NOTES = 4;
 // top-level await) mustn't stop every open, so after this the file opens with the formats that are there.
 export const FORMATS_WAIT_MS = 3000;
 
-// The formats of the plugins that are on (none with plugins off), [[ref, pluginId, def, hash]], in the Plugins dialog's
-// order and then each script's. plugins is the plugin store: its formats slice is read first, so a computed over this
+// The formats of the plugins that are on (none with plugins off), [[ref, pluginId, def, hash]], in the order in
+// Settings > Plugins and then each script's. plugins is the plugin store: its formats slice is read first, so a computed over this
 // runs again when the scripts' parts change.
 export function offeredFormats(plugins) {
   const slice = plugins.formats;

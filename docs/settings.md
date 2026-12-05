@@ -3,10 +3,10 @@
 Settings holds your own preferences: how Phosphor works for you, never part of a drawing. They're kept in your browser
 (in the desktop app, on your computer), so a saved project (`.pho`), autosave and a room never carry them.
 
-Open it with **Settings…** at the foot of the settings panel, above **Plugins…**. **Change keys…** in the keyboard
+Open it with **Settings…** at the foot of the settings panel. **Change keys…** in the keyboard
 shortcuts list (**?**) opens it on **Keyboard**, the command list (Cmd+K, Ctrl+K on Windows and Linux) has it as
 **Settings**, and in the desktop app it's **Preferences…** (in the Phosphor menu on a Mac, with Cmd+,; at the end of the
-Edit menu elsewhere). It has three tabs.
+Edit menu elsewhere). It has four tabs: **Keyboard**, **General**, **Plugins** and **Back up**.
 
 ## Keyboard
 
@@ -50,10 +50,13 @@ the plugin is off or not installed, and works again once it's back.
 - **Chat tone**: a tone for someone else's chat message while you aren't in the chat ([Social](social.md)).
 - **Saving**: whether Save writes a `.pho` laid out so that printed in a terminal it shows its drawing ([.pho](pho.md)),
   as the Save dialog's choice.
-- **Plugins…** opens the Plugins dialog over Settings, which is there again when you close it ([Plugins](plugins.md)).
 
 Your colors, the tool on each tab and the tools' options are kept too, as you leave them in the toolbar
 ([Your Tools and Colors](README.md#your-tools-and-colors)).
+
+## Plugins
+
+The Marketplace and the plugins you have installed ([Plugins](plugins.md#settings--plugins)).
 
 ## Back up
 
@@ -77,7 +80,7 @@ themselves.
 - the file's fonts are added to yours (none of yours is taken away), each checked as a font loaded from your computer
   is; a bitmap font you already have takes the file's setup. One that can't be used is listed;
 - a plugin the file names that isn't installed here is listed, never installed: one from the Marketplace with **Find in
-  the Marketplace**, which opens Plugins there over Settings, searched for it; one loaded from a file, to load again
+  the Marketplace**, which opens the Plugins tab's Marketplace, searched for it; one loaded from a file, to load again
   ([Plugins](plugins.md)).
 
 A file from a newer Phosphor is read the same way, and says so. A file that isn't a settings file changes nothing.

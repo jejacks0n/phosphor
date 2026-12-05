@@ -7,19 +7,19 @@ A plugin with only themes is just the manifest and runs no code. A plugin with a
 you before it's installed ([Installing](#installing-a-plugin)). A plugin is kept in the browser you installed it in (or
 in the desktop app), and nowhere else: another browser or computer doesn't have it until you install it there too.
 
-## The Plugins dialog
+## Settings > Plugins
 
-**Plugins**, under **Settings…** at the bottom of the settings panel (and **Plugins…** in Settings > General), opens the dialog (on the desktop app,
-**Plugins…** in the Phosphor menu on macOS, in Help elsewhere). It has two tabs along its top, **Marketplace** and
-**Installed**, with the close button (**×**) at their right end. It
-opens on Installed when you have any plugins, and on Marketplace when you have none; the tab you used last stays for the
-rest of the visit. The dialog is 860 pixels wide, and on a screen 700 pixels wide or less it fills the window.
+Plugins are a tab of [Settings](settings.md): **Settings…** at the bottom of the settings panel, then **Plugins**. The
+command list's **Plugins** opens Settings there, and so does **Plugins…** in the desktop app (in the Phosphor menu on
+macOS, in Help elsewhere). It has two buttons along its top, **Marketplace** and **Installed**. It opens on Installed
+when you have any plugins, and on Marketplace when you have none; the one you used last stays for the rest of the
+visit. Installing or removing a plugin asks first, over Settings, and Settings is there again after the answer.
 
 **Installed** lists each plugin you have: its name and version, who made it, what it adds ("1 theme", and once its
 script is loaded "1 solver", "1 brush", "1 shape", "1 filter" or "1 format"), its homepage, its description, and a line saying where
 it came from ("From a folder", "From the marketplace"). An Official badge marks Phosphor's own. The plugins are in the
 order of their names, a name in several languages ([Words by language](#words-by-language)) by its first: that order
-is the Plugins dialog's order, which formats are asked in and brushes take their places in, and it doesn't change with
+is the order in Settings > Plugins, which formats are asked in and brushes take their places in, and it doesn't change with
 the language.
 
 - **Install from a file…** asks for a `.zip` or a `phosphor-plugin.json`.
@@ -126,7 +126,7 @@ the cells of a layer above the others, and the first time in a visit a brush is 
 shape gives its outline or a filter runs, Phosphor marks that plugin as running (in your browser's local storage, tied to
 the page that runs it) and takes the mark off when that's done. If a page froze there, the mark stays, and the next visit that finds the mark of a page that's gone starts that
 plugin off and says "Outlines stopped Phosphor responding last time, so it's off." You can switch it on again from the
-Plugins dialog, or remove it. A format's calls are marked every time, not only the first: each file read, each export
+Settings > Plugins, or remove it. A format's calls are marked every time, not only the first: each file read, each export
 written and each `notes` call, and each `claims`. `plugins=off` ([Starting with plugins off](#starting-with-plugins-off)) stays the last
 resort.
 
@@ -140,7 +140,7 @@ shows the theme from the first moment, before the app has started.
 ## Starting with plugins off
 
 If a theme makes Phosphor hard to read, load it with `plugins=off` in its address. Phosphor then starts with its own
-colors (the theme's base, Dark or Light), keeps your choice of theme, and the Plugins dialog says "Plugins are off for
+colors (the theme's base, Dark or Light), keeps your choice of theme, and Settings > Plugins says "Plugins are off for
 this visit." There you can switch the plugin off or remove it; then load Phosphor again without `plugins=off`.
 
 - On the web: `https://phosphor.work/?plugins=off` or, on a tab, `https://phosphor.work/ansi?plugins=off`.
@@ -291,7 +291,7 @@ Every word a plugin shows may be a plain string, or an object of languages, each
 - **Each language's words** keep the field's own rules: plain text (below), the field's length, a preview's three lines.
 - **What's shown:** the words of the language Phosphor is shown in, else those of a language that shares its first part
   (`fr` for `fr-CA`, `fr-CA` for `fr`), else the first given. Phosphor shows them again in the new language when it
-  changes. The Marketplace's cards are sorted again by the names shown; the Plugins dialog's order stays that of the
+  changes. The Marketplace's cards are sorted again by the names shown; the order in Settings > Plugins stays that of the
   first language's names, so which format is asked first, and a brush's place, don't change with the language.
 - **What a drawing keeps:** a name kept with a drawing (a solver's and its plugin's, a filter's, for a drawing opened
   where the plugin isn't) is the one shown when it was kept, one string. The file holds no languages.
@@ -499,8 +499,8 @@ A pass returns `{ char, fg, bg }`. A color is a palette index, or `{ r, g, b }` 
 to 255, and gets the palette's nearest color when there is one. A channel under 0 or over 255 is held to the range, as
 a brush's is. Anything else is black, so a mistake shows: a channel that isn't a finite number (`NaN`, `Infinity`, a
 string) or an index the palette doesn't have. The result is held to the layer's set and the style: a character the layer's set and your
-`chars` don't hold is the first character of the set (a fault: where your JavaScript draws, the plugin's row in the
-Plugins dialog says the solver returned a character it doesn't draw with), Color ASCII's background is black and
+`chars` don't hold is the first character of the set (a fault: where your JavaScript draws, the plugin's row in
+Settings > Plugins says the solver returned a character it doesn't draw with), Color ASCII's background is black and
 Monochrome ASCII is white on black. `refine` may return `null` to keep pass 1's cell, as Outlines does where Clean up
 changes nothing. A pass that throws stands the layer in with By shape, and the row says why.
 
@@ -596,7 +596,7 @@ solver's name and the plugin's, as they were when a layer chose the solver, so i
 ## Writing a brush
 
 A brush is a tool that lays paint, in PIXEL and in ANSI. Brushes show in the toolbar after the built-in tools, past a
-divider, one button each, in the Plugins dialog's order and then each script's (on a narrow screen, what doesn't fit
+divider, one button each, in the order in Settings > Plugins and then each script's (on a narrow screen, what doesn't fit
 goes into ⋯, as the built-in tools do). A brush's tooltip is its name and its plugin's, "Smear (Smear)", with its key.
 Chosen, its options show in the options row: a slider, a checkbox, a choice as a menu and a color as a swatch. The
 example is Smear (`plugins/smear/`), which smudges the colors under it along the way it moves:
@@ -678,7 +678,7 @@ brush that paints whole cells (as `dab` covers them) gets what it would over pai
 a color is paint: `own` reads its color, and a write makes paint of it.
 
 A brush that throws stops its stroke: what the stroke laid is taken back, a toast says "Smear failed: …" with its
-error's message, and the plugin's row in the Plugins dialog says so until you Reload the plugin or the page.
+error's message, and the plugin's row in Settings > Plugins says so until you Reload the plugin or the page.
 
 ### Mirror mode
 
@@ -689,7 +689,7 @@ needn't know the mode is on.
 ### Keys
 
 A brush may ask for one key: a letter, or Shift and a letter (`'J'` or `'shift+j'`, in either case). If a built-in tool
-has that key, or a brush earlier in the Plugins dialog's order asked for it, they keep it and this brush has no key:
+has that key, or a brush earlier in the order in Settings > Plugins asked for it, they keep it and this brush has no key:
 it's picked from the toolbar. The editor's own keys are never given: X (which swaps the colors; Shift+X is free), L
 and N with or without Shift (which play and add a frame with Animate on), and D with or without Shift (which step
 Draw with). A brush installed before the editor took a key it asks for loses that key too. Smear asks for J, as M is Select's. The
@@ -926,7 +926,7 @@ a script runs (with `plugins=off` it asks nothing and fetches nothing, and the f
 3. Otherwise the file can't be opened, adding that the Marketplace couldn't be reached when that's why.
 
 The question shows the plugin's description, where it's from, what it adds and the script warning, the same words as the
-Plugins dialog's install question. **Install and open**, **Update and open** and **Turn on and open** do it, then open
+install question of Settings > Plugins. **Install and open**, **Update and open** and **Turn on and open** do it, then open
 the file as if the plugin had been there; **Not now** and Escape do nothing more. If you choose another file while an
 install is running, the newer file is the one handled and the first is not opened. The extensions the official plugins
 open (read from their manifests when Phosphor is built) are also offered by File > Open, the desktop app's Open With and
@@ -934,7 +934,7 @@ the installed web app's file handlers before the plugin is installed.
 
 ### Claiming a file
 
-When someone opens a file, the formats that list its extension are asked, in the Plugins dialog's order and then each
+When someone opens a file, the formats that list its extension are asked, in the order in Settings > Plugins and then each
 script's. For an extension Phosphor opens itself, a format has to have `claims`, and the first whose `claims` says yes
 reads the file; if none does, Phosphor reads it as it always did. For any other extension, the first format without
 `claims`, or whose `claims` says yes, reads it. While its plugin is on, a format that reads adds its extensions to the
@@ -1094,7 +1094,7 @@ format runs under the same hang mark as a plugin's first call ([When a script st
 so a file that freezes a reader switches the plugin off next time.
 
 A call that throws, or answers with something that isn't one of those, is a failure: a toast in Phosphor's words ("Synchronet Ctrl-A couldn't open
-main.msg: …", with the error's message), and the plugin's row in the Plugins dialog says so until you Reload the plugin or the
+main.msg: …", with the error's message), and the plugin's row in Settings > Plugins says so until you Reload the plugin or the
 page. A file is never half opened: nothing of it appears. An export that fails says so in the Export dialog instead of a
 toast ("Synchronet Ctrl-A couldn't export: …"), and no file is saved; `notes` that fail show no note, and say so on the
 row alone. Words from `claims` are a refusal, not a failure: a toast of the words alone, and nothing on the row. A

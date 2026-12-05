@@ -60,8 +60,8 @@ hash addresses instead, and the desktop app always has them. The end-to-end test
   with `src/document/autosaveRules.js` (when, and what goes) and `src/document/autosaveStore.js` (the
   IndexedDB storage).
 - Settings ([docs/settings.md](docs/settings.md)): a person's own preferences, never a drawing's.
-  `src/components/SettingsDialog.vue` (tabs Keyboard, General, Back up; `workspace.settingsDialog` is the tab showing)
-  with `src/components/settings/` (`KeysSettings.vue`, `GeneralSettings.vue`, `BackupSettings.vue`); the keys a person
+  `src/components/SettingsDialog.vue` (tabs Keyboard, General, Plugins, Back up; `workspace.settingsDialog` is the tab showing)
+  with `src/components/settings/` (`KeysSettings.vue`, `GeneralSettings.vue`, `PluginsSettings.vue`, `BackupSettings.vue`); the keys a person
   changed in `src/lib/keyChanges.js` (`phosphor.keys`, a Mac's apart; `keysOf` is how every key is read: takeKey, the ?
   list, tooltips, the desktop menu, typing's `typingYields` in `src/lib/commands.js`, whose rows that run while typing
   carry `typing`); the rules in `src/lib/remap.js` (what can change, the keys refused, a clash, a swap); the file in
@@ -131,8 +131,8 @@ hash addresses instead, and the desktop app always has them. The end-to-end test
   and formats; `extensions.js`, the extensions a format and a manifest's `opens` may name, and `opensMismatch`, whether
   `opens` is what the script's formats read, checked at install; `official.js`, the official plugins' `opens` read from
   their manifests at build (`virtual:official-opens`) for the open pickers; `offer.js`, which plugin would open a file
-  Phosphor can't read (turn on, update or install), `installWords.js`, the install question's words, shared with the
-  Plugins dialog, and `src/components/PluginOffer.vue`, the question; `icon.js`, a brush's or shape's SVG icon read and
+  Phosphor can't read (turn on, update or install), `installWords.js`, the install question's words, shared with
+  Settings > Plugins, and `src/components/PluginOffer.vue`, the question; `icon.js`, a brush's or shape's SVG icon read and
   rebuilt, so none of a stranger's markup reaches the page; `solvers.js`, the registry of a script's parts (its solvers,
   brushes, shapes, filters and formats by ref), the layer's options and the stand-ins; `filters.js`, a filter's values
   as a drawing keeps them (`filterOptions`) and the settings column's groups; `formats.js`, the formats on offer and the
@@ -158,7 +158,7 @@ hash addresses instead, and the desktop app always has them. The end-to-end test
   CI, in `.github/workflows/deploy.yml` for next and `.github/workflows/desktop.yml` for a release, and refreshed by
   `.github/workflows/plugin-list.yml`), `src/components/PluginMarket.vue` (the Marketplace tab) and the fixture list
   `tests/fixtures/plugin-list.json` (the dev server answers `/plugins.json` with it, and its plugins' files at
-  `/dev-raw/`, in raw GitHub's place, from `vite.config.js`'s `devRawFile`), `src/components/PluginsDialog.vue`,
+  `/dev-raw/`, in raw GitHub's place, from `vite.config.js`'s `devRawFile`), `src/components/settings/PluginsSettings.vue` (Settings > Plugins),
   `src/components/SolverOptions.vue` (a solver's options in the Characters section, and a filter's in its group, which
   `src/components/ControlPanel.vue` draws after Image filters) and `src/composables/useTheme.js` (the theme on `<html>`;
   `index.html`'s inline script paints it before the app starts by the same rules). A plugin's script runs only after the

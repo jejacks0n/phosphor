@@ -30,8 +30,6 @@ const themeOptions = computed(() => THEMES.map((key) => ({ key, label: t(`tabs.t
 const pluginTheme = computed(() => (plugins.themes.some(({ ref }) => ref === theme.value) ? theme.value : ''));
 
 const toastOptions = computed(() => TOAST_TIMES.map((n) => ({ key: String(n), label: n ? t('preferences.general.seconds', { n }) : t('preferences.general.untilClicked') })));
-
-const openPlugins = () => { workspace.pluginsOpen = true; }; // over Settings, which is there again when it closes
 </script>
 
 <template>
@@ -60,8 +58,6 @@ const openPlugins = () => { workspace.pluginsOpen = true; }; // over Settings, w
     <dd><label class="choice"><input v-model="workspace.chatTone" type="checkbox"> {{ t('preferences.general.chatToneLabel') }}</label></dd>
     <dt>{{ t('preferences.general.saving') }}</dt>
     <dd><label class="choice"><input v-model="workspace.saveForTerminal" type="checkbox"> {{ t('save.forTerminal') }}</label></dd>
-    <dt>{{ t('preferences.general.plugins') }}</dt>
-    <dd><button type="button" @click="openPlugins">{{ t('menu.plugins') }}</button></dd>
   </dl>
   <p class="kept">{{ t('preferences.general.kept') }}</p>
 </template>

@@ -2473,6 +2473,7 @@
     "tabs": {
       "keys": "Keyboard",
       "general": "General",
+      "plugins": "Plugins",
       "backup": "Back up"
     },
     "general": {
@@ -2486,14 +2487,12 @@
       "chatTone": "Chat tone",
       "chatToneLabel": "A tone for a message while you’re not in the chat",
       "saving": "Saving",
-      "plugins": "Plugins",
       "kept": "Your colors, the tool on each tab and the tools’ options are kept too, as you leave them in the toolbar."
     }
   },
   "plugins": {
     "brushFailed": "{name} failed: {message}",
     "shapeFailed": "{name} couldn't draw: {message}",
-    "open": "Plugins",
     "title": "Plugins",
     "sub": "Plugins add themes and ways to choose characters to Phosphor. They come as a folder, a .zip or a phosphor-plugin.json, and are kept in this browser.",
     "empty": "No plugins yet.",

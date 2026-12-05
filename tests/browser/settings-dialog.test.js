@@ -39,16 +39,13 @@ async function mount(tab) {
 }
 const button = (words) => [...document.querySelectorAll('dialog button')].find((b) => b.textContent.trim() === words);
 
-test('General: the toast time and Plugins…, which opens the Plugins dialog over Settings', async () => {
-  const { workspace } = await mount('general');
+test('General: the toast time', async () => {
+  await mount('general');
   expect(document.querySelector('[role="tab"][aria-selected="true"]').textContent.trim()).toBe('General');
   button('Until clicked').click();
   expect(toastTime.value).toBe(0);
   button('5 s').click();
   expect(toastTime.value).toBe(5);
-  button('Plugins…').click();
-  expect(workspace.pluginsOpen).toBe(true);
-  expect(workspace.settingsDialog).toBe('general'); // still there when Plugins closes
 });
 
 // Keyboard: a row's chips, + Add, and the key pressed while one listens. Built for the platform the tests run on.
@@ -243,8 +240,7 @@ test('Back up: your plugins are listed in the file, and an import lists those no
   }));
   expect(listed.map((li) => `${li.dataset.reason} ${li.dataset.key}`)).toEqual(['pluginMarket someone.glow', 'pluginFile me.mine']);
   listed[0].querySelector('button').click();
-  expect(workspace.settingsDialog).toBe('backup');
-  expect(workspace.pluginsOpen).toBe(true);
+  expect(workspace.settingsDialog).toBe('plugins');
   expect(plugins.dialogTab).toBe('market');
   expect(plugins.marketView.search).toBe('Glow');
 });

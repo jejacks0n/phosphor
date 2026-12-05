@@ -105,7 +105,7 @@ TOOLS.forEach(guardBegin);
 const BY_ID = new Map(TOOLS.map(tool => [tool.id, tool]));
 const NONE = { id: 'none', kind: 'none', views: [] };
 
-// The plugin brushes on offer as tools: those of the plugins that are on, in the Plugins dialog's order and then each
+// The plugin brushes on offer as tools: those of the plugins that are on, in the order in Settings > Plugins and then each
 // plugin's own, none in a room or with plugins off. The tool objects are kept until something they're made from changes
 // (the scripts' parts, the room, the plugins' order or on/off); the reads of that state below are what make a computed
 // calling this run again.

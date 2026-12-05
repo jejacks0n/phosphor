@@ -6,7 +6,7 @@ import { marketState, swatches } from '@/plugins/listing';
 import { shownWords } from '@/plugins/words';
 import { vMore } from '@/lib/vMore';
 
-// The Plugins dialog's Marketplace tab (docs/plugins.md): the loaded list as cards, Official first, then by name,
+// Settings > Plugins' Marketplace (docs/plugins.md): the loaded list as cards, Official first, then by name,
 // searched and filtered. A plugin's words given in several languages show in the app's (shownWords), the cards sorted by
 // the name shown; the search looks through every language's. Each card's button reads by what's installed with the same id (marketState); taking one is the
 // dialog's (`take`, the entry), which reads its files and asks, the card saying Reading… meanwhile (`reading`, the ids
@@ -96,7 +96,7 @@ const nameId = (entry) => `market-${entry.manifest.id}`;
 
 <style scoped src="./cards.css"></style>
 <style scoped>
-div.market {   /* a column in the dialog's tab panel, the cards taking what's left (PluginsDialog) */
+div.market {   /* a column in the dialog's tab panel, the cards taking what's left (PluginsSettings) */
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;

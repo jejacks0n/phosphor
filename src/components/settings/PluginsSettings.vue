@@ -1,7 +1,6 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, useTemplateRef } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import ModalDialog from '@/components/ModalDialog.vue';
 import ChoiceDialog from '@/components/ChoiceDialog.vue';
 import PluginMarket from '@/components/PluginMarket.vue';
 import { usePluginStore, linksFiles, linksFolders } from '@/store/PluginStore';
@@ -12,13 +11,13 @@ import { adds, installQuestion } from '@/plugins/installWords';
 import { TRASH } from '@/components/icons';
 import { vMore } from '@/lib/vMore';
 
-// The Plugins dialog (docs/plugins.md), two tabs: Marketplace (PluginMarket) and Installed. It opens on Installed when
-// anything is installed, else on Marketplace, and then on the tab last used this visit (the store's dialogTab); it loads
-// the marketplace's list once a visit, on either tab, so Installed can show Update and No longer listed. At 700px wide
-// and below it's the whole window. Installed: what's installed, each switched on or off or removed, and a plugin installed
-// from a folder, a .zip or a lone manifest, picked or dropped: the browser's folder picker can't choose a file nor its
-// file picker a folder, so there's a button for each. Installing and removing ask first, in a ChoiceDialog in this
-// one's place; a plugin with a script is warned about, and nothing of it runs before Install. A manifest's words are the
+// Settings > Plugins (docs/plugins.md), two tabs of its own at its top: Marketplace (PluginMarket) and Installed. It
+// opens on Installed when anything is installed, else on Marketplace, and then on the tab last used this visit (the
+// store's dialogTab); it loads the marketplace's list once a visit, on either tab, so Installed can show Update and No
+// longer listed. Installed: what's installed, each switched on or off or removed, and a plugin installed from a folder,
+// a .zip or a lone manifest, picked or dropped: the browser's folder picker can't choose a file nor its file picker a
+// folder, so there's a button for each. Installing and removing ask first, in a ChoiceDialog over Settings (in the
+// page's body, beside it); a plugin with a script is warned about, and nothing of it runs before Install. A manifest's words are the
 // author's, shown as text. Where the browser can link a page to a file or folder (linksFiles, linksFolders), a plugin
 // is picked with its picker and keeps its file or folder, for Reload and Follow file. A Reload that gives a plugin a
 // script for the first time waits on its row (pendingCode) for Allow or Not now. A listed plugin (a card's button, or a
@@ -26,21 +25,30 @@ import { vMore } from '@/lib/vMore';
 const DOCS = 'https://github.com/jejacks0n/phosphor/blob/main/docs/plugins.md';
 // A desktop window started with plugins off has no address to load again without them: a new window starts with them.
 const STARTED_OFF = import.meta.env.VITE_DESKTOP === '1' ? 'plugins.startedOffDesktop' : 'plugins.startedOff';
-const emit = defineEmits(['close']);
 const { t } = useI18n();
 const plugins = usePluginStore();
 // Another window may have changed them. The tab is chosen once they're read, then kept: an install doesn't move it.
 onMounted(() => plugins.load().then(() => { plugins.dialogTab ??= tab.value; }));
 onMounted(() => plugins.loadMarket());
 const tab = computed(() => plugins.dialogTab ?? (plugins.plugins.length ? 'installed' : 'market'));
-// The dialog's tabs, on its first line in a title's place (ModalDialog draws them and moves between them), each naming
-// the panel below while it's the one shown; Installed says how many.
+// Its two tabs, each naming the panel below while it's the one shown; Installed says how many. Left and Right (wrapping)
+// move to a tab and show it, as Settings' own do.
 const tabs = computed(() => [
   { key: 'market', label: t('plugins.market.tab'), id: 'plugins-tab-market', controls: 'plugins-panel-market' },
   { key: 'installed', label: t('plugins.installedTab'), count: plugins.plugins.length, id: 'plugins-tab-installed', controls: 'plugins-panel-installed' },
 ]);
+const strip = useTemplateRef('strip');
+function onTabKey(event) {
+  const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+  if (!step) return;
+  event.preventDefault();
+  event.stopPropagation(); // not Settings' tabs as well
+  const keys = tabs.value.map(({ key }) => key);
+  plugins.dialogTab = keys[(keys.indexOf(tab.value) + step + keys.length) % keys.length];
+  nextTick(() => strip.value?.querySelector('[aria-selected="true"]')?.focus());
+}
 
-// A file or folder dropped anywhere while the dialog is up is the dialog's (the page behind it is inert): a plugin is
+// A file or folder dropped anywhere while this tab shows is its (the page behind Settings is inert): a plugin is
 // asked about, and nothing dropped sends the tab off to the file. A folder's entries are read before anything awaits.
 const onDragOver = (event) => event.preventDefault();
 function onDrop(event) {
@@ -60,6 +68,17 @@ onBeforeUnmount(() => {
 const fileInput = ref(null), folderInput = ref(null);
 const problem = ref(null);
 const asking = ref(null); // { install: { manifest, script, replaces, handle, listing? } } or { remove: record }
+// The question is over Settings, which stays: answered or not, focus goes back to what asked it (a card's Install, a
+// row's ×), or to the tab showing where that's gone or off.
+// The last control focused in this tab (the question's own are in the body, apart), not what has focus as it's asked: a
+// card's Install is off while its plugin is read, which leaves focus on the page. Given back once the question is out of
+// the page, since Settings is inert till then.
+let asker = null;
+watch(() => !!asking.value, (open) => {
+  if (open) return;
+  const back = asker?.isConnected && !asker.disabled ? asker : strip.value?.querySelector('[aria-selected="true"]');
+  back?.focus();
+}, { flush: 'post' });
 
 const address = (homepage) => homepage.replace(/^https:\/\//, '');
 
@@ -161,41 +180,55 @@ const update = (record) => {
 </script>
 
 <template>
-  <ChoiceDialog
-      v-if="asking"
-      v-bind="asking.install ? installQuestion(asking.install) : removeQuestion(asking.remove)"
-      @choose="answer"
-      @cancel="asking = null"
-  />
-  <ModalDialog v-else :label="t('plugins.title')" :tabs="tabs" :tab="tab" wide tall :focus="false" closable @update:tab="plugins.dialogTab = $event" @cancel="emit('close')">
-    <div class="plugins">
-      <p v-if="plugins.off" class="note">{{ t(STARTED_OFF) }}</p>
-      <p v-if="plugins.unavailable" class="note">{{ t('plugins.unavailable') }}</p>
+  <Teleport to="body">
+    <ChoiceDialog
+        v-if="asking"
+        v-bind="asking.install ? installQuestion(asking.install) : removeQuestion(asking.remove)"
+        @choose="answer"
+        @cancel="asking = null"
+    />
+  </Teleport>
+  <div class="plugins" @focusin="asker = $event.target">
+    <div ref="strip" class="tabs" role="tablist" :aria-label="t('plugins.title')" @keydown="onTabKey">
+      <button
+          v-for="each in tabs"
+          :id="each.id"
+          :key="each.key"
+          type="button"
+          role="tab"
+          :aria-selected="tab === each.key ? 'true' : 'false'"
+          :aria-controls="tab === each.key ? each.controls : undefined"
+          :tabindex="tab === each.key ? 0 : -1"
+          @click="plugins.dialogTab = each.key"
+      >{{ each.label }}<span v-if="each.count !== undefined" class="count">{{ ` ${each.count}` }}</span></button>
+    </div>
+    <p v-if="plugins.off" class="note">{{ t(STARTED_OFF) }}</p>
+    <p v-if="plugins.unavailable" class="note">{{ t('plugins.unavailable') }}</p>
 
-      <div :id="`plugins-panel-${tab}`" role="tabpanel" :aria-labelledby="`plugins-tab-${tab}`">
-        <PluginMarket v-if="tab === 'market'" :reading="reading" @take="takeListed"/>
-        <template v-else>
-          <p class="intro">{{ t('plugins.sub') }}</p>
-          <div v-if="plugins.plugins.length" class="list-frame">
-            <ul v-more ref="list">
-              <li v-for="record in plugins.plugins" :key="record.id" :data-id="record.id">
-                <div class="text">
-                  <div class="head">
-                    <strong class="name">{{ shownWords(record.manifest.name) }}</strong>
-                    <span class="version">{{ record.manifest.version }}</span>
-                    <span v-if="record.listing?.official" class="badge">{{ t('plugins.official') }}</span>
-                    <span v-if="update(record)" class="badge">{{ t('plugins.updateTo', { version: update(record).manifest.version }) }}</span>
-                    <span v-if="plugins.notListed(record.id)" class="badge dim">{{ t('plugins.notListed') }}</span>
-                  </div>
-                  <p class="line">
-                    <span v-if="!record.listing?.official">{{ t('plugins.by', { author: record.manifest.author }) }}</span>
-                    <span v-if="record.manifest.themes.length">{{ adds(record.manifest) }}</span>
-                    <span v-if="record.manifest.themes.length" class="swatches" aria-hidden="true">
-                      <i v-for="(color, i) in swatches(record.manifest)" :key="i" :style="{ background: color }"/>
-                    </span>
-                    <template v-for="kind in ['solvers', 'brushes', 'shapes', 'filters', 'formats']" :key="kind">
-                      <span v-if="plugins.partsOf(record.id)[kind]">{{ t(`plugins.${kind}`, plugins.partsOf(record.id)[kind]) }}</span>
-                    </template>
+    <div :id="`plugins-panel-${tab}`" role="tabpanel" :aria-labelledby="`plugins-tab-${tab}`">
+      <PluginMarket v-if="tab === 'market'" :reading="reading" @take="takeListed"/>
+      <template v-else>
+        <p class="intro">{{ t('plugins.sub') }}</p>
+        <div v-if="plugins.plugins.length" class="list-frame">
+          <ul v-more ref="list">
+            <li v-for="record in plugins.plugins" :key="record.id" :data-id="record.id">
+              <div class="text">
+                <div class="head">
+                  <strong class="name">{{ shownWords(record.manifest.name) }}</strong>
+                  <span class="version">{{ record.manifest.version }}</span>
+                  <span v-if="record.listing?.official" class="badge">{{ t('plugins.official') }}</span>
+                  <span v-if="update(record)" class="badge">{{ t('plugins.updateTo', { version: update(record).manifest.version }) }}</span>
+                  <span v-if="plugins.notListed(record.id)" class="badge dim">{{ t('plugins.notListed') }}</span>
+                </div>
+                <p class="line">
+                  <span v-if="!record.listing?.official">{{ t('plugins.by', { author: record.manifest.author }) }}</span>
+                  <span v-if="record.manifest.themes.length">{{ adds(record.manifest) }}</span>
+                  <span v-if="record.manifest.themes.length" class="swatches" aria-hidden="true">
+                    <i v-for="(color, i) in swatches(record.manifest)" :key="i" :style="{ background: color }"/>
+                  </span>
+                  <template v-for="kind in ['solvers', 'brushes', 'shapes', 'filters', 'formats']" :key="kind">
+                    <span v-if="plugins.partsOf(record.id)[kind]">{{ t(`plugins.${kind}`, plugins.partsOf(record.id)[kind]) }}</span>
+                  </template>
                     <span v-if="record.manifest.script">{{ t('plugins.runsCode') }}</span>
                     <span v-if="record.listing && !record.listing.official">{{ t('plugins.fromMarket') }}</span>
                     <a v-if="record.manifest.homepage" :href="record.manifest.homepage" target="_blank" rel="noopener noreferrer">{{ address(record.manifest.homepage) }}</a>
@@ -271,18 +304,59 @@ const update = (record) => {
 
       <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
     </div>
-  </ModalDialog>
 </template>
 
-<style scoped src="./dialogActions.css"></style>
+<style scoped src="../dialogActions.css"></style>
 <style scoped>
-/* Only the list scrolls: the tabs, the notes and the panel's own words and buttons stay. The dialog's body is a column
-   no taller than the window, so each column down to the list may shrink (min-height: 0) and the list takes the rest. */
+/* Only the list scrolls: the tabs, the notes and the panel's own words and buttons stay. Settings' body is a column no
+   taller than the window, so each column down to the list may shrink (min-height: 0) and the list takes the rest. */
 div.plugins, div[role='tabpanel'] {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
   min-height: 0;
+}
+
+/* Marketplace and Installed: connected, as a row of toggle buttons (ToggleGroup), the one showing lit. */
+div.tabs {
+  display: flex;
+  flex: none;
+  margin-bottom: 14px;
+}
+div.tabs button {
+  width: auto;
+  height: 34px;
+  padding: 4px 14px;
+  border: 1px solid var(--border);
+  border-radius: 0;
+  font-size: var(--ui-12, 12px);
+  color: var(--text-dim);
+}
+div.tabs button:first-child {
+  border-radius: 3px 0 0 3px;
+}
+div.tabs button:last-child {
+  border-radius: 0 3px 3px 0;
+}
+div.tabs button + button {
+  margin-left: -1px;
+}
+div.tabs button:hover,
+div.tabs button:focus-visible {
+  position: relative;
+  z-index: 1;
+  transform: none;
+}
+div.tabs button[aria-selected='true'] {
+  position: relative;
+  z-index: 1;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--text-on-accent);
+}
+div.tabs span.count {
+  margin-left: 2px;
+  opacity: 0.75;
 }
 
 p.intro {

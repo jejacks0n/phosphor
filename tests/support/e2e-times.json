@@ -391,7 +391,7 @@
   "tests/e2e/plugins.spec.js › a plugin installed from a file gives a theme that is there before the app starts after a reload": 2100,
   "tests/e2e/plugins.spec.js › after a reload the dialog opens on Installed, and a higher listed version shows Update": 2300,
   "tests/e2e/plugins.spec.js › on a phone the Plugins dialog fills the window and × closes it": 1000,
-  "tests/e2e/plugins.spec.js › on a phone the Plugins dialog is all on screen and × closes it": 1000,
+  "tests/e2e/plugins.spec.js › on a phone Settings > Plugins is all on screen and × closes it": 1000,
   "tests/e2e/plugins.spec.js › plugins=off loads without the theme, keeps the choice, and the dialog can still remove the plugin": 2900,
   "tests/e2e/plugins.spec.js › the Marketplace: Outlines installed as Official and drawing, then Midnight, and after a reload Installed first with an Update": 6300,
   "tests/e2e/rulers.spec.js › Rulers off hides the guides; Clear guides empties them": 2500,

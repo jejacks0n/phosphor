@@ -39,12 +39,7 @@ const mount = (component = ProjectFooter) => {
 };
 const select = () => page.getByRole('combobox', { name: 'Plugin themes' });
 
-test('with no plugin theme there is no select, and Plugins opens the dialog', async () => {
-  const { workspace } = mount();
-  await nextTick();
-  await page.getByRole('button', { name: 'Plugins' }).click();
-  expect(workspace.pluginsOpen).toBe(true);
-  app.unmount();
+test('with no plugin theme there is no select', async () => {
   mount(GeneralSettings);
   await nextTick();
   expect(select().query()).toBe(null);
@@ -89,5 +84,5 @@ test('on a narrow screen Commands opens the command list and shuts the drawer; a
   await page.viewport(1400, 800);
   onTestFinished(() => page.viewport(414, 896));
   await expect.poll(() => page.getByRole('button', { name: 'Commands' }).query()).toBe(null);
-  expect(page.getByRole('button', { name: 'Plugins' }).query()).not.toBe(null);
+  expect(page.getByRole('button', { name: 'Settings…' }).query()).not.toBe(null);
 });

@@ -127,7 +127,7 @@ test('commands open what they name, and Undo from the menu is the drawing’s ou
   command('export');   // nothing to export yet
   expect([workspace.showAboutModal, workspace.shortcutsOpen, workspace.exportModal]).toEqual([true, true, false]);
   command('plugins');
-  expect(workspace.pluginsOpen).toBe(true);
+  expect(workspace.settingsDialog).toBe('plugins');
   command('reportIssue');   // a pre-release's Help > Report an Issue…: the banner's issue report
   expect(workspace.issueReportOpen).toBe(true);
   const reload = vi.spyOn(reloading, 'withPluginsOff').mockImplementation(() => {});

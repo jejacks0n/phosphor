@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { test, expect, openApp, store, settled, editAt, routeMarket } from './support.js';
+import { test, expect, openApp, store, settled, editAt, routeMarket, openPlugins } from './support.js';
 import { AnsiFile } from '../../src/lib/AnsiFile.js';
 import { readSauce } from '../support/sauce.js';
 import { replay, terminalGrid } from '../support/terminal.js';
@@ -11,11 +11,11 @@ const SYNCHRONET = Object.fromEntries(await Promise.all(['phosphor-plugin.json',
 ])));
 async function installSynchronet(page) {
   await routeMarket(page, LIST, SYNCHRONET);
-  await page.getByRole('button', { name: 'Plugins', exact: true }).click();
+  await openPlugins(page);
   const dialog = page.getByRole('dialog');
   await dialog.getByPlaceholder('Search plugins').fill('synchronet');
   await dialog.getByRole('button', { name: 'Install', exact: true }).click();
-  await dialog.getByRole('button', { name: /^Install Adds a script/ }).click();
+  await dialog.last().getByRole('button', { name: /^Install Adds a script/ }).click(); // the question over Settings
   await expect(dialog.getByRole('button', { name: 'Installed', exact: true })).toBeVisible();
   await dialog.getByRole('button', { name: 'Close' }).click();
 }
@@ -242,6 +242,7 @@ test.describe('on a phone', () => {
     // The Synchronet plugin, from the Marketplace, on CGA, so Synchronet Ctrl-A can be exported: a plugin's row, with
     // its PLUGIN chip, and its extension a menu in the label's place.
     await installSynchronet(page);
+    await page.getByRole('button', { name: 'Toggle settings' }).click(); // Settings… shut the drawer
     await page.getByRole('combobox', { name: 'Color palette' }).selectOption('cga');
     await settled(page);
     // SAUCE with characters CP437 lacks and comments past 255 lines: the ANSI formats' SAUCE notes and list fit too.

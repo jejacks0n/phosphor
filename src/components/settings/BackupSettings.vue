@@ -21,12 +21,12 @@ async function read(event) {
   event.target.value = '';
   if (file) result.value = await importSettings(await file.text(), stores);
 }
-// The Plugins dialog over Settings (the list still here when it closes), on the Marketplace, searched for the plugin.
+// Settings' Plugins tab, on the Marketplace, searched for the plugin (this tab's list kept for coming back: SettingsDialog).
 const workspace = useWorkspaceStore();
 function findInMarket(name) {
   stores.plugins.dialogTab = 'market';
   stores.plugins.marketView.search = name;
-  workspace.pluginsOpen = true;
+  workspace.settingsDialog = 'plugins';
 }
 
 // What a listed item is about: a command's words where it's one, else the setting's name as the file has it.
