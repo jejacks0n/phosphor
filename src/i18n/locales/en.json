@@ -175,8 +175,8 @@
     "groups": {
       "drawing": "Drawing",
       "drawingSub": "all layers",
-      "characters": "Characters · {name}",
-      "picture": "Picture · {name}",
+      "characters": "Chars",
+      "picture": "Picture",
       "transform": "Transforms",
       "adjust": "Adjustments",
       "effects": "Image filters"

@@ -62,7 +62,7 @@ under Unreleased.
 
 ### Changed
 
-- The settings panel's Characters section comes right after Drawing, with no line between them, before Transforms and Adjustments.
+- The settings panel's Characters section, titled Chars with the layer's name beside it as "all layers" is beside Drawing (Picture with Base likewise), comes right after Drawing, with no line between them, before Transforms and Adjustments.
 - On a touch screen, the label that shows a guide's or zero's position while you drag it sits above your finger (or
   pen), not under it.
 - On a phone, opening the settings (☰) shrinks the art a little as it slides aside, into a card with rounded corners at its foot, tilted toward you on its right.

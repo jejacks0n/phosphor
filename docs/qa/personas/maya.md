@@ -73,27 +73,27 @@ script. Every section ends with Free time.
 - Does: on the start screen, chooses `photo.jpg` with Choose a file (or drops it on the box that says "Drop an image, .pho, or ANSI file here").
 - Expects: it opens on ANSI as character art, 80 columns wide with its rows from the photo's shape, the photo filling
   the grid edge to edge (no dark strip of characters along the bottom line); LAYERS shows
-  only Base, picked; the Characters section is titled "Characters · Base", with Picture · Base and Image filters
+  only Base, picked; the Characters section is titled "Chars Base", with Picture (Base) and Image filters
   under it; the address shows the ANSI tab.
   Opening takes under the `file` budget.
 - Probes: `free`: drop the file on the box instead of using the button; `again`: nudge Brightness to 101%, press New
   project and open the same `photo.jpg` a second time, checking New project asks about unsaved changes only if there
   are any, that the start screen and the photo both show Brightness at 100%, and that the start screen's Characters
-  section is "Characters · Base", with no Layer 1 named;
+  section is "Chars Base", with no Layer 1 named;
   `extremes`: open `tall.png` and `rgba.png` and look at where the transparency and the long edge land.
 - Rated: yes, wants Cmd+O
 
 ### 2. Check the picture itself is what she's tuning
 - Does: looks at LAYERS and the side panel before changing anything, since she wants to change how the picture
   converts.
-- Expects: Base is picked (a new drawing picks it), Characters says "Characters · Base", and the Picture · Base and
+- Expects: Base is picked (a new drawing picks it), Chars says "Chars Base", and the Picture (Base) and
   Image filters sections show (they're hidden while another layer is picked); the tabs are PIXEL, ANSI and SAUCE.
 - Probes: `out-of-order`: press Add layer, change Choose characters on the new Layer 1 and see that the picture
   doesn't change (it's Layer 1's paint setting), then look for what told her so, and undo the add; `back-out`: pick
   Base again after the add, then undo it; `interrupt`: switch to PIXEL and back and check Base is still picked;
-  `extremes`: on a blank canvas, check there's no Picture · Base (no picture for Smoothing to scale), then move a
+  `extremes`: on a blank canvas, check there's no Picture (Base) (no picture for Smoothing to scale), then move a
   slider, Bake, and check there's still none, and no Image filters; then paint on Layer 1 and Blend into source image:
-  Image filters show, Picture · Base doesn't; then add a photo as a layer and merge it down onto the base: Picture ·
+  Image filters show, Picture (Base) doesn't; then add a photo as a layer and merge it down onto the base: Picture ·
   Base shows, and Smoothing changes the photo.
 - Rated: yes, wants Alt+] and Alt+[ (Option on a Mac) to step through the layers, as in Photoshop
 
@@ -240,7 +240,7 @@ dithered, and compare the dither at 80 and at 200 columns.
 ### 15. Add a layer to paint on
 - Does: with Base picked, presses Add layer twice.
 - Expects: "Layer 1" appears directly above Base and is picked, then "Layer 2" directly above Layer 1, picked;
-  Characters says "Characters · Layer 2"; each add is one undo step.
+  Chars says "Chars Layer 2"; each add is one undo step.
 - Probes: `again`: add another right away (Layer 3), then delete it from its ⋯ menu; `undo-redo`: undo the last add and
   check the layer goes and Layer 1 is picked again.
 - Rated: yes, wants Shift+Cmd+N (Photoshop's, which the browser keeps); Shift+Alt+N (Shift+Option+N) is Phosphor's
@@ -367,7 +367,7 @@ dithered, and compare the dither at 80 and at 200 columns.
 - Rated: yes, wants B and G (the strokes themselves aren't rated), and Escape to step out
 
 ### 25. Give the vector layer its own dither
-- Does: on CGA with the base's Dither at 0%, picks Vector 1, and in "Characters · Vector 1" sets Dither style to
+- Does: on CGA with the base's Dither at 0%, picks Vector 1, and in "Chars Vector 1" sets Dither style to
   Ordered (Bayer) and Dither to 60%; then drags a shape a little.
 - Expects: only the shapes take the pattern; the picture under them doesn't change; while she drags, the pattern
   outside what she drags holds still, and it settles over the layer when she lets go
@@ -446,7 +446,7 @@ soft edge over what it hid).
 
 ### 29. Press the shapes into the picture
 - Does: picks Vector 1, moves it directly onto the base if it isn't (⋯, Move down), and presses Merge down on VECTOR,
-  choosing Keep crisp cells, then undoes it. Then, in "Characters · Vector 1", sets Dither style and Dither back to the
+  choosing Keep crisp cells, then undoes it. Then, in "Chars Vector 1", sets Dither style and Dither back to the
   base's, and presses Merge down again.
 - Expects: step 25 gave Vector 1 a Dither of its own, and the first press still asks how: Keep crisp cells merges it
   in one step, its cells showing as they did but along the shapes' soft edges, and Blend into source image's choice lists "Vector 1's custom

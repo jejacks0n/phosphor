@@ -176,7 +176,7 @@ The settings on the left come in sections, each following a layer:
   holds nothing more of them. It follows the rules of the Font field's **Manage**: the settings drawer shuts on a phone, from
   SAUCE it shows ANSI first, and with no drawing open it opens over the start screen, so the palette chosen is the one
   the next drawing starts with. It's off while the settings are locked.
-- **Characters · (layer name)**: The selected layer's **Choose characters**, **Characters** set (with presets in
+- **Chars (layer name)**: The selected layer's **Choose characters**, **Characters** set (with presets in
   its menu, a bitmap font's own sets first: [The Font's Sets](characters.md#the-fonts-sets)), **Character seed** (**Generate new seed** shuffles it), **Solids**, **Pattern light**, and for the base
   and a vector layer with a palette, **Dither style** and **Dither**. Inside an [art layer](vector.md#art-layers) it's
   its vector layer's. On the start screen, with no drawing open, it's the base's: the settings the next drawing starts
@@ -192,7 +192,7 @@ The settings on the left come in sections, each following a layer:
 - **Transforms**: **Colorize** (with its color), **Hue shift** and **Invert**.
 - **Adjustments**: **Brightness**, **Contrast**, **Black point**, **White point**, **Midtones**, **Saturation**,
   **Posterize** and **Threshold** (with its **Dark color** and **Light color**).
-- **Picture · Base**: **Smoothing**, how the picture and the base's own pixels are scaled to the grid. Only with the
+- **Picture (Base)**: **Smoothing**, how the picture and the base's own pixels are scaled to the grid. Only with the
   base selected, and only where it changes something: a picture, or a picture merged down onto the base (it lives in
   the base's pixels then, finer than a grid pixel). A blank canvas has none, and still has none after a Bake, after
   paint on the base, or after **Blend into source image** of paint laid a grid pixel at a time: Image filters work on

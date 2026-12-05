@@ -175,8 +175,8 @@
     "groups": {
       "drawing": "Dessin",
       "drawingSub": "tous les calques",
-      "characters": "Caractères · {name}",
-      "picture": "Image · {name}",
+      "characters": "Caractères",
+      "picture": "Image",
       "transform": "Transformations",
       "adjust": "Ajustements",
       "effects": "Filtres d'image"
