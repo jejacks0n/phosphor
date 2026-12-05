@@ -854,7 +854,7 @@
     "fg": "FG",
     "bg": "BG",
     "swap": "Swap",
-    "swapTitle": "Swap foreground and background (X or {key})",
+    "swapTitle": "Swap foreground and background ({x} or {key})",
     "pickFromScreen": "Pick a color from anywhere on the screen",
     "pickFailed": "Could not pick a color.",
     "inThisDrawing": "In this artwork",

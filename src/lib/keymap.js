@@ -20,6 +20,9 @@ export function parseKey(str) {
   return CODE.test(part) ? { ...parsed, code: part } : { ...parsed, key: part };
 }
 
+// A chord: a key with Mod, Ctrl or Alt (a bare key or a Shift-only one types).
+export const isChord = (str) => { const k = parseKey(str); return k.mod || k.ctrl || k.alt; };
+
 export function matches(e, str, { mac = isMac } = {}) {
   const k = parseKey(str);
   if (!!e.altKey !== k.alt) return false;

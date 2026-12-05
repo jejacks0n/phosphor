@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n';
 import { useProjectStore } from '@/store/ProjectStore';
 import { useWorkspaceStore } from '@/store/WorkspaceStore';
 import { bakeWarning, mergeWarning, useDrawingStore } from '@/store/DrawingStore';
-import { PAINT_OFF_TOOLS, getTool, keyLabel, optionValue, setOptionValue, slotFace, toolSlots, toolTitle } from '@/tools';
+import { PAINT_OFF_TOOLS, getTool, keyLabel, optionValue, setOptionValue, slotFace, toolKeys, toolSlots, toolTitle } from '@/tools';
 import { selectedKind } from '@/tools/vshape.js';
 import DropdownMenu from '@/components/DropdownMenu.vue';
 import RangeField from '@/components/RangeField.vue';
@@ -18,6 +18,7 @@ import ToggleGroup from '@/components/ToggleGroup.vue';
 import ChoiceDialog from '@/components/ChoiceDialog.vue';
 import VectorOptions from '@/components/VectorOptions.vue';
 import { shortcut } from '@/lib/keyLabels';
+import { keyOf } from '@/lib/commands';
 import { isUniform } from '@/lib/ImageProcessor';
 import { copySelection as copyToClipboards } from '@/composables/clipboard';
 import { refusedHidden } from '@/store/project/shared.js';
@@ -190,7 +191,7 @@ function chooseFace(id, tool) {
   flyouts[id]?.close();
   workspace.setActiveTool(tool.id);
 }
-const keysOf = (tool) => tool.keys?.map(keyLabel).join(' ');
+const keysOf = (tool) => toolKeys(tool).map(keyLabel).join(' ');
 // A tool's options for the current view (an option may be for one view only).
 const toolOptions = computed(() => (activeTool.value.options ?? []).filter(option =>
   (!option.views || option.views.includes(workspace.editorTab)) && (!option.when || option.when(workspace))));
@@ -543,7 +544,7 @@ const SNAP_ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"
             </template>
             <template #trigger><span class="slot-corner" :class="{ lit: workspace.activeTool === face.id }"></span></template>
             <button v-for="tool in slot.tools" :key="tool.id" class="choice" :class="{ on: workspace.activeTool === tool.id }" v-bind="toolOff(tool)" @click="workspace.setActiveTool(tool.id)">
-              <span class="tool-icon" v-html="tool.icon"></span><span class="slot-name">{{ tool.title }}</span><span v-if="!phoneLayout && tool.keys" class="slot-keys">{{ keysOf(tool) }}</span>
+              <span class="tool-icon" v-html="tool.icon"></span><span class="slot-name">{{ tool.title }}</span><span v-if="!phoneLayout && keysOf(tool)" class="slot-keys">{{ keysOf(tool) }}</span>
             </button>
           </DropdownMenu>
         </template>
@@ -596,12 +597,12 @@ const SNAP_ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"
       <div class="desktop-only actions-container">
         <div class="history-group">
           <button
-              :title="t('toolbar.undoTitle', { key: shortcut('mod', 'Z') })"
+              :title="t('toolbar.undoTitle', { key: keyOf('general.undo') })"
               @click="project.undo"
               :disabled="!project.canUndo && !workspace.vectorPen"
           ><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"><path d="M88 256L232 256C241.7 256 250.5 250.2 254.2 241.2C257.9 232.2 255.9 221.9 249 215L202.3 168.3C277.6 109.7 386.6 115 455.8 184.2C530.8 259.2 530.8 380.7 455.8 455.7C380.8 530.7 259.3 530.7 184.3 455.7C174.1 445.5 165.3 434.4 157.9 422.7C148.4 407.8 128.6 403.4 113.7 412.9C98.8 422.4 94.4 442.2 103.9 457.1C113.7 472.7 125.4 487.5 139 501C239 601 401 601 501 501C601 401 601 239 501 139C406.8 44.7 257.3 39.3 156.7 122.8L105 71C98.1 64.2 87.8 62.1 78.8 65.8C69.8 69.5 64 78.3 64 88L64 232C64 245.3 74.7 256 88 256z"/></svg></button>
           <button
-              :title="t('toolbar.redoTitle', { key: shortcut('shift', 'mod', 'Z') })"
+              :title="t('toolbar.redoTitle', { key: keyOf('general.redo') })"
               @click="project.redo"
               :disabled="!project.canRedo"
           ><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"><path d="M552 256L408 256C398.3 256 389.5 250.2 385.8 241.2C382.1 232.2 384.1 221.9 391 215L437.7 168.3C362.4 109.7 253.4 115 184.2 184.2C109.2 259.2 109.2 380.7 184.2 455.7C259.2 530.7 380.7 530.7 455.7 455.7C463.9 447.5 471.2 438.8 477.6 429.6C487.7 415.1 507.7 411.6 522.2 421.7C536.7 431.8 540.2 451.8 530.1 466.3C521.6 478.5 511.9 490.1 501 501C401 601 238.9 601 139 501C39.1 401 39 239 139 139C233.3 44.7 382.7 39.4 483.3 122.8L535 71C541.9 64.1 552.2 62.1 561.2 65.8C570.2 69.5 576 78.3 576 88L576 232C576 245.3 565.3 256 552 256z"/></svg></button>

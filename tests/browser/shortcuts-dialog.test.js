@@ -1,5 +1,5 @@
 // The shortcut list (?) names each tool key by the tool it picks, as the tool's tooltip and ⋯ entry do.
-import { test, expect, afterEach, vi } from 'vitest';
+import { test, expect, afterEach, vi, onTestFinished } from 'vitest';
 import { createApp, h, nextTick } from 'vue';
 import { getActivePinia } from 'pinia';
 import { i18n } from '@/i18n';
@@ -8,6 +8,7 @@ import { TOOLS, keyLabel } from '@/tools';
 import ShortcutsDialog from '@/components/ShortcutsDialog.vue';
 import { COMMANDS, GROUPS, commandById } from '@/lib/commands';
 import { keysFor, keyLabel as label } from '@/lib/keymap';
+import { resetKeys, setKeys } from '@/lib/keyChanges';
 
 let app = null;
 afterEach(() => {
@@ -73,4 +74,15 @@ test('it has the ×, with focus starting on Done; on a phone it is the whole win
   expect(Math.round(done.getBoundingClientRect().top - list.getBoundingClientRect().bottom)).toBe(16);
   dialog.querySelector(':scope > .head > button.close').click();
   expect(closed).toHaveBeenCalledOnce();
+});
+
+test('a changed key shows in place of the table\'s', async () => {
+  onTestFinished(() => resetKeys('file.export'));
+  await createTestApp();
+  setKeys(commandById('file.export'), ['Alt+Mod+KeyE']);
+  app = createApp({ render: () => h(ShortcutsDialog) }).use(getActivePinia()).use(i18n);
+  app.mount(document.body.appendChild(document.createElement('div')));
+  await nextTick();
+  const lines = new Map([...document.querySelectorAll('dt')].map((dt) => [dt.nextElementSibling.textContent, dt.textContent]));
+  expect(lines.get(commandById('file.export').label())).toBe(label('Alt+Mod+KeyE'));
 });

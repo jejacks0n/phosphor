@@ -4,8 +4,7 @@ import { useProjectStore } from '@/store/ProjectStore';
 import { useWorkspaceStore } from '@/store/WorkspaceStore';
 import { usePaletteStore } from '@/store/PaletteStore';
 import { typeAtCursor } from '@/composables/useTextTool';
-import { commandById } from '@/lib/commands';
-import { keyLabel, keysFor } from '@/lib/keymap';
+import { keyOf } from '@/lib/commands'; // the character set's steps (Ctrl+, and Ctrl+.)
 
 // The Text tool's F-key strip: the active palette's 12 glyphs (tap one to type it, which is how
 // touch screens use F-keys), and the palette controls on the right. No palette name, so the strip
@@ -14,7 +13,6 @@ const { t } = useI18n();
 const project = useProjectStore();
 const workspace = useWorkspaceStore();
 const palettes = usePaletteStore();
-const keyOf = (id) => keyLabel(keysFor(commandById(id).keys)[0]); // the character set's steps (Ctrl+, and Ctrl+.)
 
 const toggle = () => {
   if (!workspace.paletteLayerOpen) workspace.paletteLayerPage = 'palettes';

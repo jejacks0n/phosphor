@@ -4,7 +4,8 @@ import { desktop, fileFrom } from '@/social/desktop';
 import { newerRelease } from '@/lib/semver';
 import { typesIn } from '@/lib/fields';
 import { COMMANDS, commandContext, reloading, runCommand } from '@/lib/commands';
-import { accelerator, keysFor, parseKey } from '@/lib/keymap';
+import { accelerator, isChord } from '@/lib/keymap';
+import { keysOf } from '@/lib/keyChanges';
 import { toast } from '@/composables/useToast';
 import { handedItems, newFromClipboard } from '@/composables/clipboard.js';
 import { ART_EXTENSIONS } from '@/lib/ArtFile';
@@ -59,8 +60,8 @@ const TABLE = {
 export const menuAccelerators = () => ({
   new: 'CmdOrCtrl+N',
   ...Object.fromEntries(COMMANDS.filter((c) => c.menu && c.keys).map((c) => {
-    const keys = keysFor(c.keys);
-    return [c.menu, accelerator(keys.find((key) => { const k = parseKey(key); return k.mod || k.ctrl || k.alt; }) ?? keys[0])];
+    const keys = keysOf(c);
+    return [c.menu, keys.length ? accelerator(keys.find(isChord) ?? keys[0]) : undefined];
   })),
 });
 

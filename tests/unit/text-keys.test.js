@@ -1,7 +1,7 @@
 // The Text tool's keys -> editing actions, cursor clamping, and row shifting for insert mode.
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { colorBoxKey, textKeyAction, moveCursor, typedText, MAC_TYPES_OPTION_U } from '../../src/lib/TextKeys.js';
+import { textKeyAction, moveCursor, typedText } from '../../src/lib/TextKeys.js';
 import { shiftRow } from '../../src/document/editCells.js';
 
 test("The Text tool's keys -> editing actions, cursor clamping, and row shifting for insert mode", async () => {
@@ -78,60 +78,6 @@ test("The Text tool's keys -> editing actions, cursor clamping, and row shifting
   ]);
   assert.deepEqual(typedText('\n\r'), [{ type: 'newline' }, { type: 'newline' }]);
   assert.deepEqual(typedText(''), []);
-});
-
-test('Alt+F / Alt+A open the color box on the foreground, Alt+B on the background; they never type', () => {
-  const key = (code, mods = {}) => ({ code, key: { KeyF: 'ƒ', KeyA: 'å', KeyB: '∫' }[code] ?? code, altKey: true, ...mods });
-  assert.equal(colorBoxKey(key('KeyF')), 'fg');
-  assert.equal(colorBoxKey(key('KeyA')), 'fg');
-  assert.equal(colorBoxKey(key('KeyB')), 'bg');
-  assert.equal(colorBoxKey(key('KeyF', { altKey: false })), null);
-  assert.equal(colorBoxKey(key('KeyF', { ctrlKey: true })), null);   // AltGr (Ctrl+Alt) still types
-  assert.equal(colorBoxKey(key('KeyF', { shiftKey: true })), null);
-  assert.equal(colorBoxKey(key('KeyC')), null);
-  assert.equal(textKeyAction(key('KeyF'), { editable: false }), null);
-  assert.deepEqual(textKeyAction(key('KeyC', { key: 'ç' }), { editable: false }), { type: 'char', char: 'ç' }); // other Alt keys type
-});
-
-test('Alt+? opens the shortcuts list even while typing, and never types; ? types', () => {
-  const ev = (key, code, mods = {}) => ({ key, code, altKey: false, shiftKey: true, ctrlKey: false, metaKey: false, ...mods });
-  assert.equal(textKeyAction(ev('¿', 'Slash', { altKey: true }), { editable: false }), null);
-  assert.deepEqual(textKeyAction(ev('?', 'Slash'), { editable: false }), { type: 'char', char: '?' });
-});
-
-test('Alt+, and Alt+. type while typing, frames or not: a frame step needs Escape first', () => {
-  const ev = (key, code) => ({ key, code, altKey: true, ctrlKey: false, metaKey: false, shiftKey: false });
-  assert.deepEqual(textKeyAction(ev('≥', 'Period'), { editable: false }), { type: 'char', char: '≥' }); // Option+. on a Mac
-  assert.deepEqual(textKeyAction(ev('≤', 'Comma'), { editable: false }), { type: 'char', char: '≤' });
-});
-
-test('Alt+] and Alt+[ never type (the layer above and below, typing too); with Shift, AltGr, and Shift+Alt+N or V they type', () => {
-  const ev = (key, code, mods = {}) => ({ key, code, altKey: true, ctrlKey: false, metaKey: false, shiftKey: false, ...mods });
-  assert.equal(textKeyAction(ev('‘', 'BracketRight'), { editable: false }), null); // Option+] on a Mac
-  assert.equal(textKeyAction(ev('“', 'BracketLeft'), { editable: false }), null);
-  assert.equal(textKeyAction(ev(']', 'BracketRight'), { editable: false }), null); // Alt+] elsewhere
-  assert.deepEqual(textKeyAction(ev('’', 'BracketRight', { shiftKey: true }), { editable: false }), { type: 'char', char: '’' });
-  assert.deepEqual(textKeyAction(ev('[', 'BracketLeft', { ctrlKey: true }), { editable: false }), { type: 'char', char: '[' }); // AltGr
-  assert.deepEqual(textKeyAction(ev('˜', 'KeyN', { shiftKey: true }), { editable: false }), { type: 'char', char: '˜' });
-  assert.deepEqual(textKeyAction(ev('◊', 'KeyV', { shiftKey: true }), { editable: false }), { type: 'char', char: '◊' });
-});
-
-test('Alt+X never types (the cursor cell flipped); Alt+U and Shift+Alt+U take the cell\'s colors off a Mac, and type on one for now', () => {
-  const ev = (key, code, mods = {}) => ({ key, code, altKey: true, ctrlKey: false, metaKey: false, shiftKey: false, ...mods });
-  for (const mac of [true, false]) {
-    const k = (e) => textKeyAction(e, { editable: false, mac });
-    assert.equal(k(ev(mac ? '≈' : 'x', 'KeyX')), null, `Alt+X, mac ${mac}`);
-    assert.deepEqual(k(ev('˛', 'KeyX', { shiftKey: true })), { type: 'char', char: '˛' }); // Shift+Alt+X types
-    assert.deepEqual(k(ev('ú', 'KeyU', { ctrlKey: true })), { type: 'char', char: 'ú' }); // AltGr types
-    assert.deepEqual(k(ev('≈', 'KeyX', { ctrlKey: true })), { type: 'char', char: '≈' });
-  }
-  const off = (e) => textKeyAction(e, { editable: false, mac: false });
-  assert.equal(off(ev('u', 'KeyU')), null);
-  assert.equal(off(ev('U', 'KeyU', { shiftKey: true })), null);
-  // A Mac's Option+U is the umlaut's dead key, and Shift+Option+U types ¨: left to typing (MAC_TYPES_OPTION_U).
-  const mac = (e) => textKeyAction(e, { editable: false, mac: true });
-  assert.equal(mac(ev('Dead', 'KeyU')), null); // the textarea starts ü itself
-  assert.deepEqual(mac(ev('¨', 'KeyU', { shiftKey: true })), MAC_TYPES_OPTION_U ? { type: 'char', char: '¨' } : null);
 });
 
 test('Alt+1–4 type while typing on a Mac and Windows (Option\'s digits: a British Mac\'s Option+3 is #), and on Linux, whose browser switches its tabs on them, type nothing', () => {

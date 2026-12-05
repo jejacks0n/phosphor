@@ -7,7 +7,8 @@ import { getEffectiveColor, paletteChoices } from '@/lib/PixelTransforms';
 import { choicePalette } from '@/lib/colorList';
 import { swatchSections, drawingColors, sharedIndex, recentIndex } from '@/lib/ColorUtils';
 import { nearestInDirection } from '@/lib/spatialFocus';
-import { shortcut } from '@/lib/keyLabels';
+import { keyOf } from '@/lib/commands';
+import { isChord } from '@/lib/keymap';
 import { useVectorStyle } from '@/composables/useVectorStyle.js';
 import { isGradient } from '@/document/shapes.js';
 import { gradientKey, gradientSlot, recolorStop } from '@/tools/gradientHandles.js';
@@ -204,7 +205,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeyDown, true));
       <button :class="{ on: slotName === 'bg' }" @click="emit('update:slotName', 'bg')">{{ vector ? t('vector.stroke') : t('colors.bg') }}</button>
       <span class="spacer"></span>
       <button v-if="canPickFromScreen" class="screen" :title="t('colors.pickFromScreen')" :aria-label="t('colors.pickFromScreen')" @click="pickFromScreen" v-html="picker.icon"></button>
-      <button class="swap" :title="t('colors.swapTitle', { key: shortcut('shift', 'mod', 'X') })" @click="swap">
+      <button class="swap" :title="t('colors.swapTitle', { x: keyOf('colors.swap', (key) => !isChord(key)), key: keyOf('colors.swap', isChord) })" @click="swap">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2 1 5l3 3V6h8V4H4zm8 6v2H4v2h8v2l3-3z"/></svg>
         {{ t('colors.swap') }}
       </button>

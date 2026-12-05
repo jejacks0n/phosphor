@@ -49,6 +49,7 @@ import { toast } from '@/composables/useToast';
 import { showFontSetup } from '@/composables/useFontSetup';
 import { refusedNoCells, sayBaseOnEveryFrame } from '@/store/project/shared.js';
 import { keyLabel as keyName } from '@/lib/keymap';
+import { keysOf } from '@/lib/keyChanges';
 import { EDITOR_KEYS } from '@/lib/TextKeys';
 import { groupOf } from './groups';
 import { t } from '@/i18n/index.js';
@@ -168,10 +169,13 @@ export function slotFace(slot, workspace) {
 // A key as its tool's button shows it: 'G', or '⇧G' (Shift+G elsewhere) for 'Shift+G'.
 export const keyLabel = (key) => keyName(key);
 
+// A tool's keys: the person's (Settings), else its own; its row in the command table is tool.<id> (commands.js).
+export const toolKeys = (tool) => keysOf({ id: `tool.${tool.id}`, keys: tool.keys ?? [] });
+
 // A tool's name with its keys, for its button's tooltip: 'Pencil (1px) · P'.
 export const toolTitle = (tool) => {
   const title = tool.tip ?? tool.title; // a tool's longer tooltip, where it has one
-  if (!tool.keys?.length) return title;
-  const keys = tool.keys.map(keyLabel).reduce((acc, key) => t('tools.keysOr', { a: acc, b: key }));
-  return t('tools.titleWithKeys', { title, keys });
+  const keys = toolKeys(tool).map(keyLabel);
+  if (!keys.length) return title;
+  return t('tools.titleWithKeys', { title, keys: keys.reduce((acc, key) => t('tools.keysOr', { a: acc, b: key })) });
 };

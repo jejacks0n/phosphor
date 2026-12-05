@@ -5,7 +5,7 @@ import { useProjectStore } from '@/store/ProjectStore';
 import { useWorkspaceStore } from '@/store/WorkspaceStore';
 import { getEffectiveColor } from '@/lib/PixelTransforms';
 import { hex2rgb, rgb2gray } from '@/lib/ColorUtils';
-import { shortcut } from '@/lib/keyLabels';
+import { keyOf } from '@/lib/commands';
 import { useVectorStyle } from '@/composables/useVectorStyle.js';
 
 // The foreground/background chips: each shows its color as it displays (after adjustments and the
@@ -39,7 +39,7 @@ const SLOTS = { fg: 'fill', bg: 'stroke' };
 // One chip as it shows: { none, color (a CSS background), title, aria }; a gradient shows its stops.
 const gradientCss = ({ type, stops }) => `${type}-gradient(${type === 'linear' ? '90deg' : 'circle'}, ${stops.map(([o, c]) => `${shown(c)} ${o * 100}%`).join(', ')})`;
 const chip = (slot) => {
-  const key = shortcut('alt', slot === 'fg' ? 'F' : 'B');
+  const key = keyOf(slot === 'fg' ? 'colors.openFg' : 'colors.openBg');
   if (vector.value) {
     const name = SLOTS[slot], hex = style.value(name);
     if (hex && typeof hex === 'object') return { none: false, color: gradientCss(hex), title: t(`vector.${hex.type}${name === 'stroke' ? 'Stroke' : ''}ChipTitle`, { key }), aria: t(`vector.${name}`) };

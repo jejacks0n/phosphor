@@ -1,11 +1,13 @@
 // The command table: every keyboard command's id, keys, words and group, where its key is the app's and what it runs.
 // The keys useKeyboardShortcuts claimed by hand before are rows here, and takeKey claims them.
-import { test, expect, vi } from 'vitest';
+import { test, expect, vi, onTestFinished } from 'vitest';
 import { setLocale, te } from '@/i18n';
 import { createTestApp } from '../support/app.js';
-import { COMMANDS, GROUPS, commandById, commandContext, listedCommands, runCommand, takeKey, toolCommands } from '@/lib/commands';
+import { COMMANDS, GROUPS, commandById, commandContext, listedCommands, runCommand, takeKey, toolCommands, typingYields } from '@/lib/commands';
 import { keysFor, parseKey } from '@/lib/keymap';
 import { toastMessage } from '@/composables/useToast.js';
+import { resetKeys, setKeys } from '@/lib/keyChanges';
+import { MAC_TYPES_OPTION_U, textKeyAction } from '@/lib/TextKeys';
 
 const VIEWS = ['input', 'output', 'vector'];
 const ctxOf = (project, workspace, event) => ({ project, workspace, event, view: workspace.editorTab, typing: false, uncommitted: false });
@@ -254,4 +256,82 @@ test('Alt+M turns mirror mode on and off with a toast, by its code (the Mac\'s O
   workspace.textCursor = { col: 1, row: 1 };
   expect(press()).toBe(false);
   expect(workspace.mirror).toBe(false);
+});
+
+// The person's own keys (Settings > Keyboard, keyChanges.js) take the table's place wherever a key is read.
+test('a changed key is the command\'s: Save on Alt+Cmd+S no longer takes Cmd+S, and a tool\'s changed key picks it', async () => {
+  onTestFinished(() => { resetKeys(undefined, { mac: true }); resetKeys(undefined, { mac: false }); });
+  const { project, workspace } = await createTestApp();
+  await project.setBlankCanvas({ withLayer: true, cols: 8, rows: 8 });
+  workspace.saveFile = vi.fn();
+  setKeys(commandById('file.save'), ['Alt+Mod+KeyS'], { mac: true });
+  const old = keydown({ code: 'KeyS', key: 's', metaKey: true });
+  expect(takeKey(old, ctxOf(project, workspace, old), ['file.save'], { mac: true })).toBe(false);
+  const now = keydown({ code: 'KeyS', key: 'ß', metaKey: true, altKey: true });
+  expect(takeKey(now, ctxOf(project, workspace, now), ['file.save'], { mac: true })).toBe(true);
+  expect(workspace.saveFile).toHaveBeenCalledWith({ as: false });
+
+  workspace.editorTab = 'output';
+  workspace.setActiveTool('pencil');
+  setKeys(toolCommands('output', project).find((c) => c.id === 'tool.brush'), ['Alt+KeyJ'], { mac: true });
+  const brush = keydown({ code: 'KeyJ', key: '∆', altKey: true });
+  expect(takeKey(brush, ctxOf(project, workspace, brush), ['tool.*'], { mac: true })).toBe(true);
+  expect(workspace.activeTool).toBe('brush');
+});
+
+test('typing gives up the current keys of the rows that run while typing: a chord moved off one types again', () => {
+  onTestFinished(() => resetKeys(undefined, { mac: true }));
+  const alt = (key, code) => ({ key, code, altKey: true, ctrlKey: false, metaKey: false, shiftKey: false });
+  const typed = (e) => textKeyAction(e, { editable: false, mac: true, yields: (event) => typingYields(event, { mac: true }) });
+  expect(typed(alt('ƒ', 'KeyF'))).toBe(null);    // the foreground's color box
+  expect(typed(alt('‘', 'BracketRight'))).toBe(null); // the layer above
+  expect(typed(alt('≈', 'KeyX'))).toBe(null);    // the cursor's cell flipped
+  expect(typed(alt('∆', 'KeyJ'))).toEqual({ type: 'char', char: '∆' });
+  setKeys(commandById('colors.openFg'), ['Alt+KeyJ'], { mac: true });
+  setKeys(commandById('layer.above'), ['Alt+KeyL'], { mac: true });
+  expect(typed(alt('ƒ', 'KeyF'))).toEqual({ type: 'char', char: 'ƒ' });
+  expect(typed(alt('å', 'KeyA'))).toEqual({ type: 'char', char: 'å' });
+  expect(typed(alt('∆', 'KeyJ'))).toBe(null);
+  expect(typed(alt('‘', 'BracketRight'))).toEqual({ type: 'char', char: '‘' });
+  expect(typed(alt('¬', 'KeyL'))).toBe(null);
+});
+
+// The table's keys as typing gives them up (textKeyAction with typingYields), each platform's.
+const typedOn = (mac) => (e) => textKeyAction(e, { editable: false, mac, linux: false, yields: (event) => typingYields(event, { mac }) });
+const altEvent = (key, code, mods = {}) => ({ key, code, altKey: true, ctrlKey: false, metaKey: false, shiftKey: false, ...mods });
+
+test('Alt+F / Alt+A / Alt+B and Alt+? never type; other Alt keys, Alt+, and Alt+. do', () => {
+  const typed = typedOn(true);
+  for (const [key, code] of [['ƒ', 'KeyF'], ['å', 'KeyA'], ['∫', 'KeyB']]) expect(typed(altEvent(key, code)), code).toBe(null);
+  expect(typed(altEvent('¿', 'Slash', { shiftKey: true }))).toBe(null);
+  expect(typed({ ...altEvent('?', 'Slash', { shiftKey: true }), altKey: false })).toEqual({ type: 'char', char: '?' });
+  expect(typed(altEvent('ç', 'KeyC'))).toEqual({ type: 'char', char: 'ç' });
+  expect(typed(altEvent('ƒ', 'KeyF', { shiftKey: true }))).toEqual({ type: 'char', char: 'ƒ' });
+  expect(typed(altEvent('≥', 'Period'))).toEqual({ type: 'char', char: '≥' }); // a frame step needs Escape first
+  expect(typed(altEvent('≤', 'Comma'))).toEqual({ type: 'char', char: '≤' });
+});
+
+test('Alt+] and Alt+[ never type; with Shift, AltGr, and Shift+Alt+N or V they type', () => {
+  const typed = typedOn(false), mac = typedOn(true);
+  expect(mac(altEvent('‘', 'BracketRight'))).toBe(null);
+  expect(mac(altEvent('“', 'BracketLeft'))).toBe(null);
+  expect(typed(altEvent(']', 'BracketRight'))).toBe(null);
+  expect(mac(altEvent('’', 'BracketRight', { shiftKey: true }))).toEqual({ type: 'char', char: '’' });
+  expect(typed(altEvent('[', 'BracketLeft', { ctrlKey: true }))).toEqual({ type: 'char', char: '[' }); // AltGr
+  expect(mac(altEvent('˜', 'KeyN', { shiftKey: true }))).toEqual({ type: 'char', char: '˜' });
+  expect(mac(altEvent('◊', 'KeyV', { shiftKey: true }))).toEqual({ type: 'char', char: '◊' });
+});
+
+test('Alt+X never types; Alt+U and Shift+Alt+U take the cell\'s colors off a Mac, and type on one for now', () => {
+  for (const mac of [true, false]) {
+    const typed = typedOn(mac);
+    expect(typed(altEvent(mac ? '≈' : 'x', 'KeyX')), `Alt+X, mac ${mac}`).toBe(null);
+    expect(typed(altEvent('˛', 'KeyX', { shiftKey: true }))).toEqual({ type: 'char', char: '˛' });
+    expect(typed(altEvent('ú', 'KeyU', { ctrlKey: true }))).toEqual({ type: 'char', char: 'ú' }); // AltGr types
+  }
+  expect(typedOn(false)(altEvent('u', 'KeyU'))).toBe(null);
+  expect(typedOn(false)(altEvent('U', 'KeyU', { shiftKey: true }))).toBe(null);
+  // A Mac's Option+U is the umlaut's dead key, and Shift+Option+U types ¨: left to typing (MAC_TYPES_OPTION_U).
+  expect(typedOn(true)(altEvent('Dead', 'KeyU'))).toBe(null); // the textarea starts ü itself
+  expect(typedOn(true)(altEvent('¨', 'KeyU', { shiftKey: true }))).toEqual(MAC_TYPES_OPTION_U ? { type: 'char', char: '¨' } : null);
 });

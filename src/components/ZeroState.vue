@@ -4,8 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { PROJECT_EXTENSION } from '@/document/projectIO';
 import { formatShortDateTime } from '@/i18n/format';
 import { arrowsBetween } from '@/lib/focus';
-import { commandById } from '@/lib/commands';
-import { keyLabel, keysFor } from '@/lib/keymap';
+import { commandById, keyOf, shownKeys } from '@/lib/commands';
 import { useWorkspaceStore } from '@/store/WorkspaceStore';
 import { vMore } from '@/lib/vMore';
 
@@ -29,10 +28,10 @@ watch(() => props.ready, async (ready) => {
 const elsewhere = import.meta.env.VITE_DESKTOP === '1' ? 'openElsewhereWindow' : 'openElsewhere';
 
 // The keys to the rest: the command list and the shortcuts list, each a button that opens it too.
-const keys = [
-  { label: 'zero.keys.commands', key: keyLabel(keysFor(commandById('ui.commandList').keys)[0]), open: 'commandListOpen' },
-  { label: 'zero.keys.shortcuts', key: commandById('general.help').shown[0], open: 'shortcutsOpen' },
-];
+const keys = computed(() => [
+  { label: 'zero.keys.commands', key: keyOf('ui.commandList'), open: 'commandListOpen' },
+  { label: 'zero.keys.shortcuts', key: shownKeys(commandById('general.help'))[0], open: 'shortcutsOpen' },
+]);
 const openList = (open) => { useWorkspaceStore()[open] = true; };
 
 const MAX_RECENT = 5;

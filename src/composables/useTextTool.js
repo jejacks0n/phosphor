@@ -1,5 +1,6 @@
 import { onMounted, onBeforeUnmount, watch } from 'vue';
 import { textKeyAction, moveCursor, typedText } from '@/lib/TextKeys';
+import { typingYields } from '@/lib/commands';
 import { charRowsOf } from '@/lib/Cells';
 import { usePaletteStore } from '@/store/PaletteStore';
 import { toast } from '@/composables/useToast';
@@ -183,7 +184,7 @@ export function useTextTool(project, workspace, textInput) {
       event.preventDefault();
       return textInput?.value?.focus({ preventScroll: true });
     }
-    const action = textKeyAction(event, { editable: editableFocus() });
+    const action = textKeyAction(event, { editable: editableFocus(), yields: (e) => typingYields(e) });
     if (!action) return;
     // Without a cursor only slot choices apply (a slot still sets the character to draw with).
     if (!workspace.textCursor && action.type !== 'slot') return;

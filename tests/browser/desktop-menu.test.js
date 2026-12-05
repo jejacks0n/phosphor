@@ -1,7 +1,7 @@
 // The desktop build's menu bar from the page's side (useDesktopMenu), with a fake desktop bridge for the main process:
 // its words and state sent as they change, its commands, files it's asked to open, Save and Save As through the
 // system's box, and Check for Updates.
-import { test, expect, vi, beforeEach, afterEach } from 'vitest';
+import { test, expect, vi, beforeEach, afterEach, onTestFinished } from 'vitest';
 import { effectScope, nextTick } from 'vue';
 import { setLocale } from '@/i18n';
 import { useFakeDesktop, resetDesktop } from '@/social/desktop';
@@ -10,6 +10,8 @@ import { toastMessage } from '@/composables/useToast';
 import { useRoomStore } from '@/store/RoomStore';
 import { useSocialStore } from '@/store/SocialStore';
 import { createTestApp, loadImage } from '../support/app.js';
+import { commandById } from '@/lib/commands';
+import { resetKeys, setKeys } from '@/lib/keyChanges';
 
 let project, workspace, pinia, desktop, scope, command, opened;
 beforeEach(async () => {
@@ -59,6 +61,13 @@ test('the menu is sent its accelerators from the command table, as Electron writ
     new: 'CmdOrCtrl+N', open: 'CmdOrCtrl+O', save: 'CmdOrCtrl+S', saveAs: 'Shift+CmdOrCtrl+S', export: 'CmdOrCtrl+E',
     undo: 'CmdOrCtrl+Z', redo: 'Shift+CmdOrCtrl+Z', commandList: 'CmdOrCtrl+K',
   });
+});
+
+test('a changed key is sent as the menu\'s accelerator', async () => {
+  onTestFinished(() => resetKeys('file.export'));
+  setKeys(commandById('file.export'), ['Alt+Mod+KeyE']);
+  await nextTick();
+  expect(lastMenu()[3].export).toBe('CmdOrCtrl+Alt+E');
 });
 
 test('the menu says the drawing’s name, for the window’s title, and its project’s file, for which window has it open', async () => {
