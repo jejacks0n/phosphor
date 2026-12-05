@@ -2496,7 +2496,7 @@
       "chatToneLabel": "Play a sound for messages while away",
       "touch": "Touch screens",
       "touchButton": "Show the Commands button over the art",
-      "touchButtonHint": "In Edit Mode it holds the typing keys.",
+      "touchButtonHint": "Shortcut to the command palette, keyboard, and arrow keys",
       "backup": "Import/export"
     }
   },

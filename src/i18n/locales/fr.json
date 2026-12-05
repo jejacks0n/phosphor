@@ -2496,7 +2496,7 @@
       "chatToneLabel": "Jouer un son pour les messages en votre absence",
       "touch": "Écrans tactiles",
       "touchButton": "Afficher le bouton Commandes sur le dessin",
-      "touchButtonHint": "En mode Édition, il porte les touches de saisie.",
+      "touchButtonHint": "Raccourci vers la palette de commandes, le clavier et les flèches",
       "backup": "Importer/exporter"
     }
   },
