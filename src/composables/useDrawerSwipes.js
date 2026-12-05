@@ -17,7 +17,7 @@ import { sidePanelPull, toggleSidePanel } from '@/components/SidePanel.vue';
 // and so are its moves and lift (a finger's touches and pointer events both): no tool starts a stroke, so a finger's
 // stroke can't start at the art's edges. A pen's or a mouse's press on the art with the settings open only shuts them,
 // as before. A wide screen has none of this.
-const EDGE = 16, INNER = 24, SLOP = 8;
+const EDGE = 16, INNER = 24, SLOP = 8;   // INNER: from the settings' card (SETTINGS_SHIFT) or the side panel's left edge
 const SPEED_MS = 100;   // the finger's speed as it lifts: over its last SPEED_MS of moves
 
 // The settings: the art goes as far aside as they're open (SETTINGS_SHIFT, the CSS's 260px in EditWorkspace), shrinking
@@ -47,7 +47,7 @@ export function useDrawerSwipes(workspace, area) {
     const { clientX: x } = finger;
     if (workspace.settingsOpen) {
       if (inArea(target)) return swipe(settingsPull, 1, false, true, finger, () => workspace.toggleSettings());
-      if (x < SETTINGS_SHIFT && x >= SETTINGS_SHIFT - INNER && !target.closest('section.edit-workspace') && noSelection()) return swipe(settingsPull, 1, false, false, finger);
+      if (x >= SETTINGS_SHIFT - INNER && target.closest('aside.control-panel') && noSelection()) return swipe(settingsPull, 1, false, false, finger);
     } else if (workspace.sidePanelOpen) {
       if (target.closest('div.side-panel-scrim')) return swipe(sidePanelPull, -1, false, true, finger, () => toggleSidePanel(workspace, false));
       const panel = target.closest('div.side-panel.overlay');

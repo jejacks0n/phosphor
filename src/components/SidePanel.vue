@@ -61,7 +61,8 @@ const HistoryPanel = defineAsyncComponent(() => import('@/components/dev/History
 // either tab, for the tone for new messages. Width and fold are kept in the browser; going into a room opens it on CHAT, a reload into
 // one shows it as it was (folded or not, on LAYERS or CHAT), and leaving shows the lobby there.
 // On a narrow screen it comes over the art from the right instead, shut until « (or a swipe in from the art's right
-// edge: EditWorkspace) opens it, with a strip of the art left showing: », Escape or a tap on that strip shuts it. No edge to drag there; going into a room shuts it.
+// edge: useDrawerSwipes) opens it, with a strip of the art left showing: », Escape or a tap on that strip shuts it, and
+// a swipe there or by its left edge pushes it back. Its width doesn't drag there; going into a room shuts it.
 
 const DESKTOP = import.meta.env.VITE_DESKTOP === '1';   // no lobby: the desktop's start page (your name, Join, Start a room) in its place
 const workspace = useWorkspaceStore(), room = useRoomStore(), drawing = useDrawingStore(), social = useSocialStore();
@@ -233,8 +234,8 @@ div.side-panel.folded {   /* folded away: no width at all, EditTabs' « brings i
   display: none;
 }
 /* A narrow screen's: over the art from the right, as the settings drawer comes from the left, with a strip of the art
-   left showing; a press on it (the scrim over it) shuts the panel, a swipe as a tap, and nothing under it sees it:
-   its touches canceled, no mouse events or click land on the art once it has gone. */
+   left showing; a tap on it (the scrim over it) shuts the panel, a swipe toward the edge pushes it back (useDrawerSwipes),
+   and nothing under it sees either: its touches canceled, no mouse events or click land on the art once it has gone. */
 div.side-panel.overlay {
   position: fixed;
   z-index: 2001;   /* over the art's own layers (the overlays and cursors are 1001) */
