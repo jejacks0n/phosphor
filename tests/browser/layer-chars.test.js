@@ -134,20 +134,20 @@ test('a long layer name in the Characters legend is cut short on one line, with 
   host.style.width = '280px'; // the panel at its narrowest
   await nextTick();
   const legend = sectionOf(name).querySelector('legend'), fold = legend.querySelector('button.fold'), title = fold.querySelector('.title');
-  expect(title.textContent.trim()).toBe(`Characters · ${name}`);
-  expect(title.title).toBe(`Characters · ${name}`);
+  expect(title.textContent.trim()).toBe(`Chars ${name}`);
+  expect(title.title).toBe(`Chars ${name}`);
   expect(title.scrollWidth).toBeGreaterThan(title.clientWidth); // cut short
   expect(getComputedStyle(title).textOverflow).toBe('ellipsis');
   expect(fold.getBoundingClientRect().height).toBeLessThan(20); // one line
   expect(fold.getBoundingClientRect().right).toBeLessThanOrEqual(legend.getBoundingClientRect().right + 0.5);
 });
 
-test('the Characters legend names the picked layer, and Picture · Base and Image filters show only with Base picked', async () => {
+test('the Characters legend names the picked layer, and Picture Base and Image filters show only with Base picked', async () => {
   const { project, workspace, pinia } = await picture();
   workspace.pickLayer('edit');
   await mountPanel(pinia);
-  expect(sectionOf('Characters · Layer 1')).toBeTruthy();
-  expect(sectionOf('Characters · Layer 1').textContent).toContain('Controls how Layer 1 displays characters.');
+  expect(sectionOf('Chars Layer 1')).toBeTruthy();
+  expect(sectionOf('Chars Layer 1').textContent).toContain('Controls how Layer 1 displays characters.');
   expect(sectionOf('Picture')).toBeUndefined();
   expect(sectionOf('Image filters')).toBeUndefined();
   expect(host.querySelector('#smoothing')).toBeNull();
@@ -155,16 +155,16 @@ test('the Characters legend names the picked layer, and Picture · Base and Imag
   expect(sectionOf('Adjustments')).toBeTruthy(); // the drawing's groups stay
   workspace.pickLayer('base');
   await nextTick();
-  expect(sectionOf('Characters · Base')).toBeTruthy();
-  expect(sectionOf('Characters · Base').textContent).not.toContain('Used where');
-  expect(sectionOf('Picture · Base').disabled).toBe(false);
+  expect(sectionOf('Chars Base')).toBeTruthy();
+  expect(sectionOf('Chars Base').textContent).not.toContain('Used where');
+  expect(sectionOf('Picture Base').disabled).toBe(false);
   expect(sectionOf('Image filters').disabled).toBe(false);
   expect(fieldsets().map((set) => (set.querySelector('legend .title') ?? set.querySelector('legend')).textContent.trim().split(/\s+/)[0]))
-    .toEqual(['Drawing', 'Characters', 'Transforms', 'Adjustments', 'Picture', 'Image']);
+    .toEqual(['Drawing', 'Chars', 'Transforms', 'Adjustments', 'Picture', 'Image']);
   const vector = project.addLayer('vector', 'edit');
   workspace.pickLayer(vector);
   await nextTick();
-  expect(sectionOf('Characters · Vector 1')).toBeTruthy(); // every layer converts something
+  expect(sectionOf('Chars Vector 1')).toBeTruthy(); // every layer converts something
   expect(sectionOf('Picture')).toBeUndefined();
 });
 
@@ -173,21 +173,21 @@ test('the Characters legend names the picked layer, and Picture · Base and Imag
 test('with no drawing open, Characters shows the base\'s, not Layer 1\'s', async () => {
   const { project, workspace, pinia } = await picture();
   await mountPanel(pinia);
-  expect(sectionOf('Characters · Layer 1')).toBeTruthy();
+  expect(sectionOf('Chars Layer 1')).toBeTruthy();
   project.clearImage(); // New project, Start without saving
   workspace.pickLayer('edit');
   await nextTick();
-  expect(sectionOf('Characters · Layer 1')).toBeUndefined();
-  expect(sectionOf('Characters · Base')).toBeTruthy();
+  expect(sectionOf('Chars Layer 1')).toBeUndefined();
+  expect(sectionOf('Chars Base')).toBeTruthy();
   expect(host.textContent).not.toContain('Layer 1');
 });
 
 // A blank canvas has no picture of its own (its black is a stand-in, markUniform), so there's nothing for Smoothing to do.
-test('a blank canvas, new or reopened, shows no Picture · Base (Smoothing) with Base picked', async () => {
+test('a blank canvas, new or reopened, shows no Picture Base (Smoothing) with Base picked', async () => {
   const { project, workspace, pinia } = await blank();
   workspace.pickLayer('base');
   await mountPanel(pinia);
-  expect(sectionOf('Characters · Base')).toBeTruthy();
+  expect(sectionOf('Chars Base')).toBeTruthy();
   expect(sectionOf('Picture')).toBeUndefined();
   expect(host.querySelector('#smoothing')).toBeNull();
   await project.openParts(await readProject(await writeProject({ imageBuffer: project.imageBuffer, ...await project.projectParts() })), { filename: 'blank' });
@@ -199,7 +199,7 @@ test('a blank canvas, new or reopened, shows no Picture · Base (Smoothing) with
 
 // #200: Bake swaps in a new picture of its own making, which was never looked at for one color: a blank canvas baked was
 // still all one color, but Smoothing and Image filters showed until a reload looked again and hid them.
-test('#200: a blank canvas baked is still a blank canvas: no Picture · Base (Smoothing) and no Image filters, before a reload as after', async () => {
+test('#200: a blank canvas baked is still a blank canvas: no Picture Base (Smoothing) and no Image filters, before a reload as after', async () => {
   const { project, workspace, pinia } = await blank();
   workspace.pickLayer('base');
   await mountPanel(pinia);
@@ -210,7 +210,7 @@ test('#200: a blank canvas baked is still a blank canvas: no Picture · Base (Sm
   await settle(project);
   await nextTick();
   expect(project.invert).toBe(0);
-  expect(sectionOf('Characters · Base')).toBeTruthy();
+  expect(sectionOf('Chars Base')).toBeTruthy();
   expect([sectionOf('Picture'), sectionOf('Image filters')]).toEqual([undefined, undefined]);
   expect(host.querySelector('#smoothing')).toBeNull();
   project.undo(); // the picture before the bake is the blank canvas's own, as marked
@@ -222,7 +222,7 @@ test('#200: a blank canvas baked is still a blank canvas: no Picture · Base (Sm
 // #200: Smoothing shows when it changes the drawing, and Image filters when there's a picture for them to work on.
 // Into the image on a blank canvas puts the merged cells into the picture, a flat block for every grid pixel: the filters
 // work on that, but Smoothing has nothing finer than a grid pixel to scale. Before a reload as after.
-test('#200: Into the image on a blank canvas shows Image filters and no Picture · Base (Smoothing), before a reload as after', async () => {
+test('#200: Into the image on a blank canvas shows Image filters and no Picture Base (Smoothing), before a reload as after', async () => {
   const { project, workspace, pinia } = await blank();
   workspace.pickLayer('edit');
   project.paintStroke(Array.from({ length: 6 }, (_, k) => ({ x: 4 + k, y: 6, alpha: 1 })), '#ff5555');
@@ -244,7 +244,7 @@ test('#200: Into the image on a blank canvas shows Image filters and no Picture 
 // #200: Smoothing scales the base's own pixels to the grid as well as the picture. A picture merged down onto a blank
 // canvas's base lives in those pixels, finer than a grid pixel, so Smoothing changes it and shows; paint laid a grid pixel
 // at a time doesn't. Undo takes it away again, redo brings it back, and a reload keeps it.
-test('#200: a picture merged down onto the base shows Picture · Base (Smoothing); paint on the base alone does not', async () => {
+test('#200: a picture merged down onto the base shows Picture Base (Smoothing); paint on the base alone does not', async () => {
   const { project, workspace, pinia } = await blank();
   workspace.pickLayer('base');
   project.paintStroke(Array.from({ length: 6 }, (_, k) => ({ x: 4 + k, y: 6, alpha: 1 })), '#ff5555');
@@ -290,7 +290,7 @@ test('Characters and Picture fold on their titles like the slider groups, and st
   workspace.pickLayer('base');
   await mountPanel(pinia);
   const fold = (words) => sectionOf(words).querySelector('legend button.fold');
-  for (const words of ['Characters', 'Picture']) {
+  for (const words of ['Chars', 'Picture']) {
     expect(fold(words).getAttribute('aria-expanded')).toBe('true');
     fold(words).click();
     await nextTick();
@@ -304,9 +304,9 @@ test('Characters and Picture fold on their titles like the slider groups, and st
   app.unmount();
   host.remove();
   await mountPanel(pinia);
-  expect(fold('Characters').getAttribute('aria-expanded')).toBe('false');
+  expect(fold('Chars').getAttribute('aria-expanded')).toBe('false');
   expect(host.querySelector('#charChoice').checkVisibility()).toBe(false);
-  fold('Characters').click();
+  fold('Chars').click();
   await nextTick();
   expect(host.querySelector('#charChoice').checkVisibility()).toBe(true);
 });
@@ -316,7 +316,7 @@ test('the Characters note says what a vector layer converts', async () => {
   const id = project.addLayer('vector', 'edit');
   workspace.pickLayer(id);
   await mountPanel(pinia);
-  expect(sectionOf('Characters · Vector 1').textContent).toContain('Controls how Vector 1 displays characters.');
+  expect(sectionOf('Chars Vector 1').textContent).toContain('Controls how Vector 1 displays characters.');
 });
 
 test('Choose characters edits the picked layer', async () => {
@@ -435,7 +435,7 @@ test('in a room the Characters section follows the pick, as alone, and the host 
   project.startSharing({ send: () => {}, role: 'host', me: 'mine' });
   try {
     await mountPanel(pinia);
-    expect(sectionOf('Characters · Layer 1')).toBeTruthy();
+    expect(sectionOf('Chars Layer 1')).toBeTruthy();
     const select = host.querySelector('#charChoice');
     select.value = 'best';
     select.dispatchEvent(new Event('change'));
@@ -456,7 +456,7 @@ test('in a room an artist sees the picked layer\'s settings, off, with the reaso
   project.startSharing({ send: () => {}, role: 'artist', me: 'ann' });
   try {
     await mountPanel(pinia);
-    const section = sectionOf('Characters · Layer 1');
+    const section = sectionOf('Chars Layer 1');
     expect(section.disabled).toBe(true);
     expect(section.title).toBe('Only the host changes character settings in a room.');
     expect(host.querySelector('#charChoice').value).toBe('best');
