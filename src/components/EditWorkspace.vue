@@ -68,7 +68,7 @@ watch(() => [project.frame, project.frames, project.renderedCells, project.anima
 const chooser = ref(null);
 const touch = useMediaQuery('(pointer: coarse)');
 
-// On a narrow screen some presses on the art aren't the art's. With the settings drawer open (it slides the art aside, a
+// On a narrow screen some presses on the art (or the start screen, before there's any) aren't the art's. With the settings drawer open (it slides the art aside, a
 // strip of it showing) a press there only shuts the drawer. With nothing open, a finger put down within EDGE px of the
 // art's right or left edge is a swipe in: once it has gone SLOP px in, more across than down, it pulls the side panel
 // (from the right) or the settings (from the left) out under it, and its speed as it lifts carries the drawer on, open
@@ -77,7 +77,7 @@ const touch = useMediaQuery('(pointer: coarse)');
 // wide screen's settings sit beside the art, which paints, and its side panel has no edge swipe.
 const EDGE = 16, SLOP = 8, SPEED_MS = 100;   // the finger's speed as it lifts: over its last SPEED_MS of moves
 const wide = useMediaQuery(desktopQuery);
-const viewport = ref(null);
+const area = ref(null);   // the DropZone: the art, or the start screen
 let taken = null;   // the press taken: true, or a swipe in: { x, y } where it started, its drawer, pulling, and its moves ({ x, t })
 // The settings, pulled by a swipe from the left: the art goes as far aside as the drawer's open (SETTINGS_SHIFT, the
 // CSS's 260px), shrinking and tilting as it goes (--pulled, 0 to 1).
@@ -85,7 +85,7 @@ const SETTINGS_SHIFT = 260;
 const settingsPull = drawerPull(() => SETTINGS_SHIFT, (open) => open && workspace.toggleSettings());
 const settingsPulled = settingsPull.pulled;
 const PRESS = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'touchstart', 'touchmove', 'touchend', 'touchcancel'];
-useEventListener(viewport, PRESS, (e) => {
+useEventListener(() => area.value?.$el, PRESS, (e) => {
   if (e.type === 'pointerdown' && e.pointerType !== 'touch') taken = null; // a pen's or a mouse's lifted off the art
   if (!taken && (e.type === 'pointerdown' || e.type === 'touchstart')) {
     if (wide.value) return;
@@ -94,7 +94,7 @@ useEventListener(viewport, PRESS, (e) => {
       taken = true;
       workspace.toggleSettings();
     } else if (finger && !workspace.sidePanelOpen) {
-      const box = viewport.value.getBoundingClientRect();
+      const box = area.value.$el.getBoundingClientRect();
       const drawer = box.right - finger.clientX <= EDGE ? sidePanelPull : finger.clientX - box.left <= EDGE ? settingsPull : null;
       if (!drawer) return;
       taken = { x: finger.clientX, y: finger.clientY, drawer, pulling: false, moves: [] };
@@ -372,8 +372,8 @@ async function addSvg(file) {
         <CharPaletteLayer v-if="workspace.paletteLayerOpen" @close="workspace.paletteLayerOpen = false"/>
         <ColorLayer v-if="workspace.colorBox"/>
       </div>
-      <DropZone @file-dropped="handleFileSelected">
-        <div ref="viewport" class="edit-viewport viewport" :class="{ editing: workspace.editMode }" v-if="project.image">
+      <DropZone ref="area" @file-dropped="handleFileSelected">
+        <div class="edit-viewport viewport" :class="{ editing: workspace.editMode }" v-if="project.image">
           <InputEditor v-if="workspace.editorTab === 'input'"/>
           <AnsiEditor v-if="workspace.editorTab === 'output' || workspace.editorTab === 'vector'" :view="workspace.editorTab"/>
           <SauceEditor v-if="workspace.editorTab === 'sauce'"/>
