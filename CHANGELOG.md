@@ -16,7 +16,9 @@ under Unreleased.
   Reset to have the command's own back. A key another command has asks whether to swap them; keys that do their own
   work (the arrows, Escape, copy and paste), the browser's own, and a key without Cmd, Ctrl or Alt for a command that
   always had one are refused, with the reason. The ? list, the tooltips, the desktop menu and Edit Mode's typing all
-  follow your keys.
+  follow your keys. Back up saves your settings and keys to phosphor-settings.json, and reads one back in another
+  browser or on another computer: the settings it holds replace yours, and what couldn't be used is listed (a plugin's
+  theme waits for the plugin to be installed).
 - Edit Mode on a phone or tablet opens the screen's own keyboard: tapping the art places the cursor and opens it, as
   a tap in a text field does. A typing pad floats over the view's bottom right: one button that opens into arrows to
   move the cursor, held to repeat, around a button that opens and closes the keyboard, and folds back again.
