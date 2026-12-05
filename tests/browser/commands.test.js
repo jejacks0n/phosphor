@@ -4,7 +4,7 @@ import { test, expect, vi, onTestFinished } from 'vitest';
 import { setLocale, te } from '@/i18n';
 import { createTestApp } from '../support/app.js';
 import { COMMANDS, GROUPS, commandById, commandContext, listedCommands, runCommand, takeKey, toolCommands, typingYields } from '@/lib/commands';
-import { keysFor, parseKey } from '@/lib/keymap';
+import { keysFor, parseKey, sameKey } from '@/lib/keymap';
 import { toastMessage } from '@/composables/useToast.js';
 import { resetKeys, setKeys } from '@/lib/keyChanges';
 import { MAC_TYPES_OPTION_U, textKeyAction } from '@/lib/TextKeys';
@@ -37,14 +37,6 @@ const SHARED = {
   'tab.keptFromBrowser tab.room': 'Alt+4: ROOM, or nothing on Linux where it doesn\'t apply',
 };
 
-// A key as what it is, so 'Alt+KeyF' and 'Alt+F' (or Shift+Mod+Z and Mod+Shift+Z) are one: its modifiers sorted, and a letter's code read as the letter.
-const same = (key) => {
-  const { mod, ctrl, alt, shift, code, key: value } = parseKey(key);
-  const names = { Comma: ',', Period: '.', Slash: '/', BracketLeft: '[', BracketRight: ']' };
-  const part = (code ? names[code] ?? code.replace(/^(Key|Digit)/, '') : value).toUpperCase();
-  return [...[(mod || ctrl) && 'mod', alt && 'alt', shift && 'shift'].filter(Boolean), part].join('+'); // takeKey takes Cmd or Ctrl for Mod
-};
-
 test('no two runnable commands share a key on a platform, but for the pairs whose views or typing keep them apart', async () => {
   const { project } = await createTestApp();
   await project.setBlankCanvas({ withLayer: true, cols: 8, rows: 8 });
@@ -52,7 +44,12 @@ test('no two runnable commands share a key on a platform, but for the pairs whos
   const runnable = [...COMMANDS.filter((c) => c.run), ...tools];
   for (const mac of [true, false]) {
     const byKey = new Map();
-    for (const c of runnable) for (const key of keysFor(c.keys ?? [], { mac }).map(same)) byKey.set(key, [...(byKey.get(key) ?? []), c.id]);
+    for (const c of runnable) {
+      for (const key of keysFor(c.keys ?? [], { mac })) {
+        const at = [...byKey.keys()].find((each) => sameKey(each, key, { loose: true })) ?? key; // takeKey takes Cmd or Ctrl for Mod
+        byKey.set(at, [...(byKey.get(at) ?? []), c.id]);
+      }
+    }
     for (const [key, ids] of byKey) {
       if (ids.length < 2) continue;
       expect(SHARED[ids.sort().join(' ')], `${key} on ${mac ? 'a Mac' : 'Windows and Linux'}: ${ids.join(', ')}`).toBeTruthy();
