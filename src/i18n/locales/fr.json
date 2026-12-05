@@ -2481,7 +2481,7 @@
     "general": {
       "language": "Langue",
       "theme": "Thème",
-      "pluginTheme": "Thème d’un plugin",
+      "installedThemes": "Thèmes installés…",
       "toasts": "Les messages restent",
       "seconds": "{n} s",
       "untilClicked": "Jusqu’au clic",
