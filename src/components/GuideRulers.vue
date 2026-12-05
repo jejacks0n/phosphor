@@ -7,8 +7,7 @@ import { useWorkspaceStore } from '@/store/WorkspaceStore';
 import { charRowsOf } from '@/lib/Cells';
 import { cellCount, guideLabel, rulerMarks, shownZero, snapHalf } from '@/lib/rulers';
 import { CHECK_ICON, MORE_ICON } from '@/lib/icons';
-import { commandById, commandContext, runCommand } from '@/lib/commands';
-import { keyLabel } from '@/lib/keymap';
+import { commandContext, keyOf, runCommand } from '@/lib/commands';
 import DropdownMenu from '@/components/DropdownMenu.vue';
 
 // The character rulers along the view's top and left, and the guides across it, over the view (box) whatever
@@ -150,7 +149,7 @@ const hoverRuler = (axis, { clientX, clientY }) => { overRuler.value = { axis, c
 
 // Mirror mode from the corner's menu, as Alt+M has it (its toast too).
 const toggleMirror = () => runCommand('edit.mirror', commandContext(project, workspace));
-const mirrorKey = keyLabel(commandById('edit.mirror').keys);
+const mirrorKey = computed(() => keyOf('edit.mirror'));
 
 // The press is kept from the view, so the view's focus is taken here, as a press on it would: a toolbar field
 // (the Rulers checkbox) kept would swallow the tool keys.

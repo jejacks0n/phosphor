@@ -3,7 +3,8 @@ import { computed, onUnmounted, ref, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import ModalDialog from '@/components/ModalDialog.vue';
 import { GROUPS, commandById, commandContext, listedCommands, reasonWords, shownKeys } from '@/lib/commands';
-import { keysFor, matches } from '@/lib/keymap';
+import { matches } from '@/lib/keymap';
+import { keysOf } from '@/lib/keyChanges';
 import { searchCommands } from '@/lib/commandSearch';
 import { recentCommands } from '@/lib/recentCommands';
 import { useProjectStore } from '@/store/ProjectStore';
@@ -61,7 +62,7 @@ function onKey(event) {
   } else if (event.key === 'Enter') {
     event.preventDefault();
     choose(listed.value[active.value]);
-  } else if (keysFor(commandById('ui.commandList').keys).some((key) => matches(event, key))) {
+  } else if (keysOf(commandById('ui.commandList')).some((key) => matches(event, key))) {
     event.preventDefault(); // its own key again: not the browser's search box
   }
 }

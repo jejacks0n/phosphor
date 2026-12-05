@@ -3,8 +3,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import ModalDialog from '@/components/ModalDialog.vue';
 import { isMac } from '@/lib/keyLabels';
-import { COMMANDS, GROUPS, toolCommands } from '@/lib/commands';
-import { keyLabel, keysFor } from '@/lib/keymap';
+import { COMMANDS, GROUPS, shownKeys as shown, toolCommands } from '@/lib/commands';
 import { useProjectStore } from '@/store/ProjectStore';
 import { pluginTools } from '@/tools';
 import { vMore } from '@/lib/vMore';
@@ -18,10 +17,6 @@ const emit = defineEmits(['close']);
 const { t } = useI18n();
 const project = useProjectStore();
 
-const shown = (row) => {
-  const words = typeof row.shown === 'function' ? row.shown() : row.shown;
-  return words ?? keysFor(row.keys ?? []).map((key) => keyLabel(key));
-};
 
 // The tools as rows: the art views' (the Tools group, plugin brushes in a group of their own) and then those only
 // VECTOR has.

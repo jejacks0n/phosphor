@@ -20,13 +20,17 @@
 //   hidden     a key taken to keep it from the browser that does nothing: left out of the ? list and the command list
 //   strictMod  Mod is only the platform's own (Cmd on a Mac), not Cmd or Ctrl as for the others
 //   tool       a tool's row (toolCommands): its id, so its key with the tool chosen steps the kind instead (takeKey)
+//   typing     the row runs while Edit Mode is typing, so typing gives up its keys (typingYields): true, or ({ mac }) =>
+//              whether it does on that platform
+// Its keys are read through the person's own (Settings, keyChanges.js's keysOf), never from keys directly.
 // A row with a run and no keys is the command list's alone (New project, Export .ans), and the ? list leaves it out.
 // ctx = { project, workspace, event, view: workspace.editorTab, typing: Edit Mode's typing, uncommitted: focus is in a
 // field holding typing it hasn't committed (its own undo has it), linux: a test's stand-in for the platform (isLinux) }.
 import { markRaw, nextTick } from 'vue';
 import { t, te } from '@/i18n/index.js';
 import { isMac, shortcut } from '@/lib/keyLabels';
-import { keyLabel, keysFor, matches } from '@/lib/keymap';
+import { isChord, keyLabel, matches } from '@/lib/keymap';
+import { isChanged, keysOf } from '@/lib/keyChanges';
 import { ownsKey } from '@/lib/fields';
 import { ADD_FRAME_KEY, DRAW_WITH_KEY, PLAY_KEY, SWAP_COLORS_KEY, keptFromBrowser, typingKeepsAltU } from '@/lib/TextKeys';
 import { getTool, offeredTools, optionValue, setOptionValue } from '@/tools';
@@ -80,7 +84,7 @@ const animating = (ctx) => {
   return project.animate && !!project.image && !project.artInside && !ctx.typing && workspace.editMode && free(ctx)
     && !workspace.isPainting && shut(ctx);
 };
-const frameWords = words('prevNextFrame', () => ({ keys: `${shortcut('alt', ',')} ${shortcut('alt', '.')}` }));
+const frameWords = words('prevNextFrame', () => ({ keys: `${keyOf('animation.prevFrame', isChord)} ${keyOf('animation.nextFrame', isChord)}` }));
 const stepFrame = (by) => ({ project }) => {
   usePlayback().pause();
   project.stepFrame(by);
@@ -92,6 +96,7 @@ const zoom = (by, title) => ({
   run: ({ workspace }) => { workspace.zoomRequest = { by }; },
 });
 const colorBox = (slot) => ({
+  typing: true,
   where: (ctx) => free(ctx) && !!ctx.project.image && ctx.workspace.editMode && !ctx.workspace.paletteLayerOpen,
   run: ({ project, workspace, view }) => {
     // ASCII in the ANSI view has no colors to choose (ColorPair hides itself).
@@ -103,7 +108,7 @@ const colorBox = (slot) => ({
 // bound on a Mac only: elsewhere it's AltGr, which types).
 const colorStep = (slot, delta, arrow) => ({
   title: said(`shortcuts.commands.${slot}${delta < 0 ? 'Prev' : 'Next'}`),
-  keys: { mac: [`Ctrl+Alt+${arrow}`], other: [`Ctrl+${arrow}`] },
+  keys: { mac: [`Ctrl+Alt+${arrow}`], other: [`Ctrl+${arrow}`] }, typing: true,
   where: (ctx) => free(ctx) && !!ctx.project.image && ART.includes(ctx.view) && shut(ctx) && !ctx.workspace.isPainting
     && !(ctx.view === 'output' && ctx.project.renderStyle === 'ascii'),
   run: ({ project, workspace }) => stepColor(project, workspace, slot, delta),
@@ -111,7 +116,7 @@ const colorStep = (slot, delta, arrow) => ({
 // The character set's steps, Moebius's Ctrl+, and Ctrl+.: wherever the F-key set shows (the ANSI view's Edit Mode),
 // typing or not.
 const charSet = (delta) => ({
-  title: said(`palette.strip.${delta < 0 ? 'prev' : 'next'}Aria`),
+  title: said(`palette.strip.${delta < 0 ? 'prev' : 'next'}Aria`), typing: true,
   where: (ctx) => free(ctx) && !!ctx.project.image && ctx.view === 'output' && !!getTool(ctx.workspace.activeTool).palette && shut(ctx),
   run: () => usePaletteStore().flip(delta),
 });
@@ -122,6 +127,7 @@ const charSet = (delta) => ({
 // (TextKeys.js's MAC_TYPES_OPTION_U): the command list has them there.
 const cellToTake = ({ workspace }) => (typingNow(workspace) ? workspace.textCursor : workspace.pointerCell);
 const takeUnder = (withChar) => ({
+  typing: ({ mac }) => !typingKeepsAltU(mac),
   where: (ctx) => art(ctx) && ART.includes(ctx.view) && free(ctx) && shut(ctx) && !ctx.workspace.isPainting
     && !(ctx.typing && typingKeepsAltU()),
   available: (ctx) => (cellToTake(ctx) ? true : 'shortcuts.reasons.noCell'),
@@ -240,6 +246,7 @@ const hiddenPick = (ctx) => !!ctx.project.layerById(picked(ctx))?.hidden;
 // row that's off refuses, and it's the bottom one). While typing, vector layers are passed, so the view stays ANSI and
 // the cursor placed: asked of the workspace, as the command list runs it with no typing.
 const stepLayer = (by) => ({
+  typing: true,
   where: (ctx) => art(ctx) && free(ctx) && shut(ctx) && !ctx.workspace.isPainting,
   run: ({ project, workspace }) => {
     const typing = typingNow(workspace);
@@ -259,7 +266,14 @@ const newLayer = (kind) => ({
   run: ({ workspace }) => workspace.addLayerAbovePick(kind),
 });
 // The keys a row shows: its shown words, or its own keys written the platform's way.
-export const shownKeys = (c) => (typeof c.shown === 'function' ? c.shown() : c.shown) ?? keysFor(c.keys ?? []).map((key) => keyLabel(key));
+// A key the person changed shows as its keys, in place of the shown words.
+const labels = (c) => keysOf(c).map((key) => keyLabel(key));
+export const shownKeys = (c) => (isChanged(c.id) ? null : typeof c.shown === 'function' ? c.shown() : c.shown) ?? labels(c);
+// A command's first key (or the first which picks: isChord) as the platform writes it, for a tooltip: '' with none.
+export const keyOf = (id, which = () => true) => {
+  const key = keysOf(commandById(id)).find(which);
+  return key ? keyLabel(key) : '';
+};
 // VECTOR's buttons for the selected shapes, and the right-click menu's items.
 const chosenShapes = ({ project, workspace }) => workspace.vectorSelected.filter((key) => project.shapes.has(key));
 const onVector = (ctx) => art(ctx) && ctx.view === 'vector';
@@ -351,27 +365,27 @@ const shiftArrows = () => [shortcut('shift', ARROWS)];
 
 export const COMMANDS = [
   // The shortcuts list: ?, or Alt+? while typing (where ? types; by physical key, as Option+? types ¿).
-  { id: 'general.help', group: 'general', keys: ['?', 'Shift+Alt+Slash'], shown: ['?'], label: words('thisList', () => ({ key: shortcut('alt', '?') })),
+  { id: 'general.help', group: 'general', keys: ['?', 'Shift+Alt+Slash'], shown: ['?'], typing: true, label: words('thisList', () => ({ key: shortcut('alt', '?') })),
     title: said('shortcuts.title'),
     where: (ctx) => (!ctx.typing || ctx.event.altKey) && free(ctx) && shut(ctx),
     run: ({ workspace }) => { workspace.shortcutsOpen = true; } },
   // Not on SOCIAL's ROOM view, nor in a field with typing it hasn't committed: it undoes that itself.
-  { id: 'general.undo', group: 'general', keys: 'Mod+Z', menu: 'undo', label: words('undo'),
+  { id: 'general.undo', group: 'general', keys: 'Mod+Z', typing: true, menu: 'undo', label: words('undo'),
     where: (ctx) => !ctx.uncommitted && ctx.view !== 'room', run: ({ project }) => project.undo() },
-  { id: 'general.redo', group: 'general', keys: 'Shift+Mod+Z', menu: 'redo', label: words('redo'),
+  { id: 'general.redo', group: 'general', keys: 'Shift+Mod+Z', typing: true, menu: 'redo', label: words('redo'),
     where: (ctx) => !ctx.uncommitted && ctx.view !== 'room', run: ({ project }) => project.redo() },
-  { id: 'file.save', group: 'general', keys: 'Mod+S', menu: 'save', label: words('saveProject'), available: drawn,
+  { id: 'file.save', group: 'general', keys: 'Mod+S', typing: true, menu: 'save', label: words('saveProject'), available: drawn,
     run: ({ workspace }) => workspace.saveFile({ as: false }) },
-  { id: 'file.saveAs', group: 'general', keys: 'Shift+Mod+S', menu: 'saveAs', label: words('saveProjectAs'), available: drawn,
+  { id: 'file.saveAs', group: 'general', keys: 'Shift+Mod+S', typing: true, menu: 'saveAs', label: words('saveProjectAs'), available: drawn,
     run: ({ workspace }) => workspace.saveFile({ as: true }) },
-  { id: 'file.export', group: 'general', keys: 'Mod+E', menu: 'export', label: words('export'), title: said('actions.export'), available: drawn,
+  { id: 'file.export', group: 'general', keys: 'Mod+E', typing: true, menu: 'export', label: words('export'), title: said('actions.export'), available: drawn,
     run: ({ workspace }) => { workspace.exportModal = true; } },
   // The file chooser (EditWorkspace's, the start screen's too), so the browser's own box stays shut. Not in a field.
-  { id: 'file.open', group: 'general', keys: 'Mod+O', menu: 'open', label: words('openFile'), where: free,
+  { id: 'file.open', group: 'general', keys: 'Mod+O', typing: true, menu: 'open', label: words('openFile'), where: free,
     run: ({ workspace }) => { workspace.openRequest++; } },
   // The command list: everywhere but over a dialog (the color box, the character palette, any modal one), typing and in
   // a field too. Cmd+K on a Mac only: Ctrl+K there is a text field's, deleting to the end of the line.
-  { id: 'ui.commandList', group: 'general', keys: 'Mod+KeyK', strictMod: true, once: true, menu: 'commandList', label: words('commandList'),
+  { id: 'ui.commandList', group: 'general', keys: 'Mod+KeyK', strictMod: true, typing: true, once: true, menu: 'commandList', label: words('commandList'),
     where: overNothing, run: ({ workspace }) => { workspace.commandListOpen = true; } },
   fixed('general.dialogChoices', 'general', words('dialogChoices'), { shown: ['↑ ↓'] }),
 
@@ -405,10 +419,11 @@ export const COMMANDS = [
   // matter). Typing too, and from a drawing tool: the held eyedropper gives way.
   { id: 'colors.openFg', group: 'colors', keys: ['Alt+KeyF', 'Alt+KeyA'], label: words('openFg'), ...colorBox('fg') },
   { id: 'colors.openBg', group: 'colors', keys: 'Alt+KeyB', label: words('openBg'), ...colorBox('bg') },
-  // X while the art is showing, unless the Text tool has it (in Edit Mode, X types); Shift+Cmd/Ctrl+X typing too. On
+  // X while the art is showing, unless the Text tool has it (in Edit Mode, X types); Shift+Cmd/Ctrl+X (a key with Mod,
+  // whichever the person gave it) typing too. On
   // VECTOR the shapes' Fill and Stroke trade places. Run by name (no key: the command list), as X outside typing.
-  { id: 'colors.swap', group: 'colors', keys: [SWAP_COLORS_KEY.toUpperCase(), 'Shift+Mod+KeyX'], label: words('swapColors'),
-    where: (ctx) => free(ctx) && ctx.workspace.editMode && (ctx.event.shiftKey
+  { id: 'colors.swap', group: 'colors', keys: [SWAP_COLORS_KEY.toUpperCase(), 'Shift+Mod+KeyX'], label: words('swapColors'), typing: true,
+    where: (ctx) => free(ctx) && ctx.workspace.editMode && (ctx.event.metaKey || ctx.event.ctrlKey
       ? !!ctx.project.image && !ctx.workspace.paletteLayerOpen
       : !ctx.event.key || ctx.workspace.activeTool !== 'text'),
     run: ({ workspace, view }) => (view === 'vector' ? useVectorStyle().swap() : workspace.swapColors()) },
@@ -438,7 +453,7 @@ export const COMMANDS = [
   lines('edit.insertColumn', 'insertColumn', 'Alt+ArrowRight', 'column', 1),
   lines('edit.deleteColumn', 'deleteColumn', 'Alt+ArrowLeft', 'column', -1),
   // Alt+X: the cursor's cell flipped as the Flip tool flips it (Option+X's ≈ gives way), in the ANSI art style alone.
-  { id: 'edit.flipCell', group: 'editMode', keys: 'Alt+KeyX', label: words('flipCell'), once: true,
+  { id: 'edit.flipCell', group: 'editMode', keys: 'Alt+KeyX', label: words('flipCell'), once: true, typing: true,
     where: (ctx) => art(ctx) && typingNow(ctx.workspace) && free(ctx) && shut(ctx),
     available: ({ project }) => (project.renderStyle === 'ansi' ? true : 'shortcuts.reasons.ansiOnly'),
     run: ({ project, workspace }) => flipAtCursor(project, workspace) },
@@ -708,6 +723,11 @@ export function optionCommands(tool, view) {
 // strictMod row's is the platform's own.
 const keyMatches = (e, key, strict, mac) => (strict ? matches(e, key, { mac }) : matches(e, key, { mac: true }) || matches(e, key, { mac: false }));
 
+// Whether Edit Mode's typing gives the key up: it's the current key of a row that runs while typing (TextKeys.js's
+// textKeyAction asks), so a chord moved onto one is given up and one moved off types again.
+export const typingYields = (event, { mac = isMac } = {}) => COMMANDS.some((c) => c.typing
+  && (c.typing === true || c.typing({ mac })) && keysOf(c, { mac }).some((key) => keyMatches(event, key, c.strictMod, mac)));
+
 // The first of ids (a trailing * takes a prefix: 'tool.*') whose key this is and whose where holds takes the key: its
 // default prevented, then it runs when available (a held key's repeat with once runs nothing). True when taken. An Alt
 // chord that runs lets an Alt-held eyedropper go first, so a chord that changes the view or the layer doesn't hand it back
@@ -717,7 +737,7 @@ export function takeKey(event, ctx, ids, { mac = isMac } = {}) {
   for (const id of ids) {
     const prefix = id.endsWith('*') ? id.slice(0, -1) : null;
     const command = pool.find((c) => c.run && !c.fixed && (prefix ? c.id.startsWith(prefix) : c.id === id)
-      && keysFor(c.keys ?? []).some((key) => keyMatches(event, key, c.strictMod, mac)) && (!c.where || c.where(ctx)));
+      && keysOf(c, { mac }).some((key) => keyMatches(event, key, c.strictMod, mac)) && (!c.where || c.where(ctx)));
     if (!command) continue;
     event.preventDefault();
     if (command.hidden || (event.repeat && command.once) || (command.available?.(ctx) ?? true) !== true) return true;
