@@ -112,7 +112,6 @@ div.name-line {
 div.name-line :deep(button.dropdown-trigger) {
   max-width: 100%;
   height: auto;
-  margin-left: -8px;
   padding: 4px 8px;
   gap: 8px;
   font-size: var(--ui-15, 15px);
@@ -120,8 +119,11 @@ div.name-line :deep(button.dropdown-trigger) {
   background: transparent;
   border-color: transparent;
 }
+/* Pulled left by the trigger's padding, so the name lines up with the fields under it. On the menu, not the trigger:
+   a trigger's own negative margin would come off the width the menu shrinks to, and cut the name short. */
 div.name-line :deep(article.dropdown) {
-  max-width: 100%;
+  max-width: calc(100% + 8px);
+  margin-left: -8px;
 }
 div.name-line :deep(article.dropdown.open button.dropdown-trigger) {
   background: var(--surface-3);
@@ -131,8 +133,12 @@ span.name {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-div.name-line :deep(button.dropdown-trigger svg) {
+/* The caret is this component's, so DropdownMenu's scoped size for its own doesn't reach it. */
+div.name-line svg {
   flex: none;
+  width: 10px;
+  height: 10px;
+  fill: currentColor;
   opacity: 0.7;
 }
 
