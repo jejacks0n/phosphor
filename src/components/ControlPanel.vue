@@ -620,9 +620,11 @@ button.palettes {
   gap: 4px;
 }
 
-:deep(div.row-inputs button) {
+:deep(div.row-inputs button) { /* as tall as the fields beside it, whatever the theme's font makes of its glyph */
   width: 38px;
+  height: 34px;
   padding: 8px;
+  line-height: 1;
   flex-shrink: 0;
 }
 
