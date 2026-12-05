@@ -1,7 +1,7 @@
 // On a phone the settings drawer and the side panel (LAYERS, SOCIAL) open over the art, with a strip of it showing. A
 // touch on that strip only shuts the drawer, or pushes it back under the finger: no tool sees it, so nothing is painted
 // (issue #277). Each comes in under a finger swiped in from the art's edge, and goes back from beside it or its edge.
-import { test, expect, openApp, store, cellPoint, drag } from './support.js';
+import { test, expect, openApp, store, cellPoint, drag, fingers } from './support.js';
 
 test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
 
@@ -83,6 +83,19 @@ test('on a phone a finger pulls the drawers in from the art\'s edges and pushes 
     expect(await untouched(page)).toEqual([false, false]);
     expect(await open()).toBe(false);
     await expect(panel).toBeHidden();
+
+    // A second finger makes it a pinch: the art's, which zooms, opening nothing.
+    const zoom = await store(page, 'workspace', (w) => w.ansiZoom);
+    const touch = await fingers(page);
+    const a = { x: right - 4, y }, b = { x: 200, y: y + 100 };
+    await touch('touchStart', a);
+    await touch('touchStart', a, b);
+    await touch('touchMove', a, { x: 120, y: y + 250 });
+    await touch('touchEnd');
+    await expect.poll(() => store(page, 'workspace', (w) => w.ansiZoom)).toBeGreaterThan(zoom);
+    expect(await open()).toBe(false);
+    expect(await untouched(page)).toEqual([false, false]);
+    await store(page, 'workspace', `(w) => w.setAnsiZoom(${zoom})`);
 
     // Pulled 100 px, it follows; back to 20 and held, lifted, it goes back.
     let f = await finger(page, { x: right - 4, y });
