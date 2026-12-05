@@ -82,10 +82,13 @@ dl.general > dd { /* a row's label and control as tall as each other, so its lin
   display: flex;
   align-items: center;
 }
-dl.general > dd.theme { /* the buttons as tall as the plugins' themes beside them */
+dd.theme {
   flex-wrap: wrap;
-  align-items: stretch;
   gap: 8px;
+}
+/* A row of buttons as tall as a field (34px), the theme's beside Installed themes… and the toasts' alike. */
+dl.general .toggle-group {
+  height: 34px;
 }
 dd.theme select {
   flex: 1 1 12em;
