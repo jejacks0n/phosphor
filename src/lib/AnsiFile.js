@@ -514,11 +514,12 @@ export class AnsiFile {
     const info = { cols, rows, iceColors, sauce: sauce !== false, options, language };
     const writer = new CellWriter({ utf8, colorMode, iceColors, format, info });
     const writes = format ? !!format.code : !!laid; // codes, or an .ans's @-codes
-    const placed = placedCodes(cols, rows, cells, writes ? codes : null, { laid: writes ? laid : null, every: !!format, screen: format?.screen });
+    const written = writes ? laid : null; // a @CRLF@ a file doesn't write is no line break
+    const placed = placedCodes(cols, rows, cells, writes ? codes : null, { laid: written, every: !!format, screen: format?.screen });
     writer.unwritten = placed.unwritten;
     const facts = (y) => {
       const { end = cols, reach = cols, centered = false } = placed.plans.get(y) ?? {};
-      return { reach, centered, broken: crlfBreaks(laid, y, end, reach, cols) };
+      return { reach, centered, broken: crlfBreaks(written, y, end, reach, cols) };
     };
     // Whether an .ans row ends in CR LF: in a narrow or UTF-8 file, or after a laid row short of the width or centered;
     // not where a @CRLF@ is its line break.

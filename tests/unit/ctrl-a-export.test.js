@@ -159,14 +159,15 @@ test('a code the format doesn\'t keep is left out and counted, the art as it was
 // A format's calls at level 4: a row's end, and the end after the last row, are told how far the row reaches and
 // whether a code centers or broke it, and code gets the cells' info with next, the first byte of the character after
 // the code (null at the end), as a plain function. A record at the end of the screen goes after the last row's line
-// end, so end is told the line is broken. Below level 4 a row's end and the end get what they always have.
+// end, so end is told the line is broken. Below level 4 a row's end and the end get what they always have, and a level
+// 4 format that writes no codes is told of no @CRLF@ it didn't write.
 test('a level 4 format\'s calls are told more than a level 3 one\'s', () => {
   const seen = { ends: [], codes: [], last: null };
-  const writeOf = (level) => readScript({ default: { formats: [{
+  const writeOf = (level, codes = level >= 4) => readScript({ default: { formats: [{
     id: 'pip', name: 'Pip', extensions: ['pip'],
     write: {
       colors: 'cga', text: 'cp437', color() {}, lineEnd(out, info) { seen.ends.push(info); }, end(out, info) { seen.last = info; },
-      ...(level >= 4 && { code(text, info) { seen.codes.push([this, text, info]); return null; } }),
+      ...(codes && { code(text, info) { seen.codes.push([this, text, info]); return null; } }),
     },
   }] } }, level).formats[0].write;
   const cells = [cell('a', 7, 0), cell('b', 7, 0), cell('☺', 7, 0), cell('d', 7, 0)];
@@ -180,6 +181,14 @@ test('a level 4 format\'s calls are told more than a level 3 one\'s', () => {
   assert.deepEqual(seen.last, { ...info, row: 1, ...facts, broken: true });
   assert.ok([...seen.ends, seen.last].every(Object.isFrozen));
   assert.deepEqual(seen.codes, [[undefined, '^AP', { ...info, row: 0, next: 0x62 }], [undefined, '^A,', { ...info, row: 1, next: 1 }], [undefined, '^AQ', { ...info, row: 1, next: null }]]);
+  seen.ends.length = 0;
+  const crlf = { '0,1': { text: '@CRLF@' } }; // after a full row, a line break for a format that writes it
+  new AnsiFile(2, 2, cells).toBlob({ format: writeOf(4, false), sauce: false, codes: crlf, laid: laidOut({ codes: crlf, values: {}, cols: 2, lines: 2 }) });
+  assert.deepEqual(seen.ends, [{ ...info, row: 0, ...facts }]);
+  seen.ends.length = 0;
+  const center = { '0,0': { text: '@CENTER@' }, '0,1': { text: '@CENTER@' } }; // each row centered
+  new AnsiFile(2, 2, cells).toBlob({ format: writeOf(4), sauce: false, codes: center, laid: laidOut({ codes: center, values: {}, cols: 2, lines: 2 }) });
+  assert.deepEqual([seen.ends, seen.last], [[{ ...info, row: 0, ...facts, centered: true }], { ...info, row: 1, ...facts, centered: true }]);
 });
 
 // A menu's @-codes, laid out as the store's laidCodes lays them: each record where it was, and the cells its codes
