@@ -79,7 +79,7 @@ under Unreleased.
 - A plugin can give its words in more than one language: its name, description and preview, its themes' names, and the
   names, options and choices of what its script adds. Phosphor shows the words for the language it's shown in, else
   the plugin's first, and changes them when the language changes; the Marketplace sorts by the name shown.
-- With the Synchronet plugin, a Synchronet menu (`.msg`) opens laid out as a board prints it: each @-code takes the room
+- From Synchronet 1.1, a Synchronet menu (`.msg`) opens laid out as a board prints it: each @-code takes the room
   its value takes, `@POS:` pads to its column, `@FILL:` repeats its text to the line's end, `@CENTER@` centers its line,
   and a word code like `@FileNoun@` starts from its own name (`File`). With codes hidden, the ANSI view shows each one
   as a caller sees it, and shown, each is a chip over its cells. A code's box has a Placeholder, the value to show in
@@ -102,8 +102,9 @@ under Unreleased.
   and an `.ans`, `.utf8ans` or `.txt` while @-codes are on) writes each code where it was and leaves its room for the
   board to fill, never a placeholder, and the Export dialog counts only the codes a format leaves out, and for a picture
   says its @-codes show as a caller sees them rather than counting them as left out. Exported as Synchronet Ctrl-A, a
-  row of a drawing wider than 80 columns ends at its last character, and a code at the end of the screen goes after the
-  last row's line break. Open as an image and Add to this drawing bring a `.msg`'s @-codes as text.
+  code at the end of the screen goes after the last row's line break, and through Synchronet 1.2 a row of a drawing
+  wider than 80 columns ends at its last character. Open as an image and Add to this drawing bring a `.msg`'s @-codes
+  as text.
 
 ### Changed
 
