@@ -8,6 +8,10 @@ under Unreleased.
 
 ### Added
 
+- Settings, from the button above Plugins in the settings panel's foot (Preferences… in the desktop app's menu, Cmd+,
+  on a Mac): your own preferences, kept in this browser and never in a drawing. General has the language and theme, how
+  long messages at the bottom of the screen stay (5, 10 or 20 seconds, or until clicked), the chat's tone, whether Save
+  writes a .pho a terminal can show, and Plugins….
 - Edit Mode on a phone or tablet opens the screen's own keyboard: tapping the art places the cursor and opens it, as
   a tap in a text field does. A typing pad floats over the view's bottom right: one button that opens into arrows to
   move the cursor, held to repeat, around a button that opens and closes the keyboard, and folds back again.

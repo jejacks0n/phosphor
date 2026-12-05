@@ -26,7 +26,7 @@ export const MENU_LABELS = [
   'room', 'hostRoom', 'joinRoom', 'copyAddress', 'leaveRoom', 'endRoom',
   'view', 'actualSize', 'zoomIn', 'zoomOut', 'fullScreen', 'window',
   'help', 'commandList', 'shortcuts', 'github', 'releaseNotes', 'reportIssue', 'troubleshooting', 'devTools',
-  'about', 'checkUpdates', 'plugins', 'startPluginsOff', 'services', 'hide', 'hideOthers', 'showAll',
+  'about', 'checkUpdates', 'plugins', 'preferences', 'startPluginsOff', 'services', 'hide', 'hideOthers', 'showAll',
   'openableFiles', 'projectFiles', 'leaveQuit', 'leaveClose', 'leaveDetail', 'leave', 'stay',
 ];
 
@@ -51,7 +51,7 @@ export { reloading };
 // available), so the menu, the keys and the list share one run. Leave Room is a host's End Room.
 const TABLE = {
   new: 'file.new', open: 'file.open', save: 'file.save', saveAs: 'file.saveAs', export: 'file.export', versions: 'file.versions',
-  commandList: 'ui.commandList', plugins: 'panels.plugins', pluginsOff: 'panels.pluginsOff',
+  commandList: 'ui.commandList', plugins: 'panels.plugins', settings: 'panels.settings', pluginsOff: 'panels.pluginsOff',
   hostRoom: 'rooms.start', joinRoom: 'rooms.join', copyAddress: 'rooms.copyAddress', leaveRoom: () => (useRoomStore().role === 'host' ? 'rooms.end' : 'rooms.leave'),
 };
 

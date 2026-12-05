@@ -1545,6 +1545,7 @@
     "notUtf8": "{name} isn't UTF-8, so it was read as CP437, as an .ans file is."
   },
   "shortcuts": {
+    "changeKeys": "Change keys…",
     "pluginTools": "Plugin tools",
     "title": "Keyboard shortcuts",
     "holdKey": "hold {key}",
@@ -2414,6 +2415,7 @@
     "missing": "{name} isn't there anymore.",
     "openFailed": "That file couldn't be opened.",
     "plugins": "Plugins…",
+    "preferences": "Preferences…",
     "startPluginsOff": "Reload with Plugins Off",
     "commandList": "Command List…"
   },
@@ -2422,6 +2424,28 @@
     "failed": "Couldn't check for updates. Check your connection and try again.",
     "upToDate": "Phosphor {version} is the newest version.",
     "available": "Phosphor {version} is out (you have {current}). Open its download page?"
+  },
+  "preferences": {
+    "title": "Settings",
+    "open": "Settings…",
+    "tabs": {
+      "keys": "Keyboard",
+      "general": "General",
+      "backup": "Back up"
+    },
+    "general": {
+      "language": "Language",
+      "theme": "Theme",
+      "pluginTheme": "Theme from a plugin",
+      "toasts": "Toasts stay for",
+      "seconds": "{n} s",
+      "untilClicked": "Until clicked",
+      "chatTone": "Chat tone",
+      "chatToneLabel": "A tone for a message while you’re not in the chat",
+      "saving": "Saving",
+      "plugins": "Plugins",
+      "kept": "Your colors, the tool on each tab and the tools’ options are kept too, as you leave them in the toolbar."
+    }
   },
   "plugins": {
     "brushFailed": "{name} failed: {message}",

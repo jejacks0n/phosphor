@@ -510,6 +510,10 @@ export const COMMANDS = [
     run: ({ workspace }) => { workspace.toggleSidePanel(true); workspace.sidePanelTab = 'layers'; } },
   { id: 'panels.social', group: 'panels', keys: 'Alt+KeyT', once: true, label: words('social'), title: said('sidePanel.social'), ...toChat },
   { id: 'panels.plugins', group: 'panels', label: said('menu.plugins'), run: ({ workspace }) => { workspace.pluginsOpen = true; } },
+  // Settings (SettingsDialog), on General. Cmd+, in the desktop app on a Mac, as its Preferences…; elsewhere Ctrl+, steps
+  // the character set, and on the web Cmd+, is the browser's own.
+  { id: 'panels.settings', group: 'panels', keys: DESKTOP ? { mac: ['Mod+Comma'], other: [] } : undefined, strictMod: true, once: true,
+    menu: 'settings', label: said('preferences.title'), where: overNothing, run: ({ workspace }) => { workspace.settingsDialog = 'general'; } },
   // Each plugin picked from a file or folder read again, as each one's Reload in Plugins.
   { id: 'panels.reloadPlugins', group: 'panels', label: said('shortcuts.commands.reloadPlugins'),
     available: () => (linkedPlugins().length ? true : 'shortcuts.reasons.noLinkedPlugins'),

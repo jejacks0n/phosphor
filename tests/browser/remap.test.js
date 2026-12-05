@@ -22,18 +22,18 @@ test('no remappable command\'s default key clashes with another\'s, on a Mac or 
 
 test('a key is refused when it\'s fixed, the browser\'s or the desktop menu\'s, or bare for a command of chords', () => {
   const save = commandById('file.save'), help = commandById('general.help');
-  expect(refusal(save, 'KeyS')?.path).toBe('settings.keys.refused.needsChord');
-  expect(refusal(save, 'Shift+KeyS')?.path).toBe('settings.keys.refused.needsChord');
+  expect(refusal(save, 'KeyS')?.path).toBe('preferences.keys.refused.needsChord');
+  expect(refusal(save, 'Shift+KeyS')?.path).toBe('preferences.keys.refused.needsChord');
   expect(refusal(save, 'Alt+Mod+KeyS')).toBe(null);
   expect(refusal(help, 'KeyH')).toBe(null);
-  expect(refusal(help, 'Mod+KeyW', { desktop: false })?.path).toBe('settings.keys.refused.browser');
-  expect(refusal(help, 'Mod+KeyH', { desktop: true, mac: true })?.path).toBe('settings.keys.refused.menu');
+  expect(refusal(help, 'Mod+KeyW', { desktop: false })?.path).toBe('preferences.keys.refused.browser');
+  expect(refusal(help, 'Mod+KeyH', { desktop: true, mac: true })?.path).toBe('preferences.keys.refused.menu');
   expect(refusal(help, 'Mod+KeyH', { desktop: false, mac: true })).toBe(null);
   for (const key of ['Mod+KeyC', 'Escape', 'ArrowUp', 'Shift+ArrowLeft', 'Alt+ArrowDown', 'F5', 'Ctrl+Shift+F3', 'Alt+Enter', ' ']) {
-    expect(refusal(help, key, { desktop: true })?.path, key).toBe('settings.keys.refused.fixed');
+    expect(refusal(help, key, { desktop: true })?.path, key).toBe('preferences.keys.refused.fixed');
   }
   expect(refusal(help, 'Ctrl+ArrowUp', { mac: false })).toBe(null); // the color steps' key: only fixed keys exactly
-  expect(refusal(help, 'Mod+ArrowUp', { mac: true })?.path).toBe('settings.keys.refused.fixed');
+  expect(refusal(help, 'Mod+ArrowUp', { mac: true })?.path).toBe('preferences.keys.refused.fixed');
   expect(refusal(help, 'E')).toBe(null); // a fixed row's bare letter (E deletes a selection) is shared by context
 });
 
@@ -50,7 +50,7 @@ test('a key another command has is a clash, settled by a swap; one nobody has is
   const exported = commandById('file.export');
   expect(trySetKey(exported, 'Alt+Mod+KeyE', { mac, project })).toEqual({ done: true });
   expect(keysOf(exported, { mac })).toEqual(['Mod+E', 'Alt+Mod+KeyE']);
-  expect(trySetKey(exported, 'KeyE', { mac, project })).toEqual({ refused: { path: 'settings.keys.refused.needsChord' } });
+  expect(trySetKey(exported, 'KeyE', { mac, project })).toEqual({ refused: { path: 'preferences.keys.refused.needsChord' } });
   // A swap from an Add takes the key from the other command, which keeps the rest.
   swapKey(commandById('colors.openFg'), 'Alt+Mod+KeyE', exported, { mac });
   expect(keysOf(exported, { mac })).toEqual(['Mod+E']);

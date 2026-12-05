@@ -142,3 +142,15 @@ test('the developer tools and a reload with plugins off are under Help > Trouble
   assert.ok(!top(packaged, '<view>').submenu.some((i) => i.role === 'reload'));
   assert.ok(top(menu({ packaged: false }).template, '<view>').submenu.some((i) => i.role === 'reload'));
 });
+
+test('Preferences… opens Settings: after Plugins in the Phosphor menu on macOS, with the accelerator sent; at Edit\'s end elsewhere', () => {
+  const { template, calls } = menu({ accelerators: { ...ACCELERATORS, settings: 'CmdOrCtrl+,' } });
+  assert.deepEqual(top(template, 'Phosphor').submenu.slice(2, 4).map((i) => i.label), ['<plugins>', '<preferences>']);
+  const preferences = item(template, 'Phosphor', '<preferences>');
+  assert.equal(preferences.accelerator, 'CmdOrCtrl+,');
+  preferences.click();
+  assert.deepEqual(calls, [['command', 'settings']]);
+  const edit = top(menu({ mac: false }).template, '<edit>').submenu;
+  assert.equal(edit.at(-1).label, '<preferences>');
+  assert.equal(edit.at(-2).type, 'separator');
+});

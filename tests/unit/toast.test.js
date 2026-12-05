@@ -1,6 +1,6 @@
 // The message at the bottom of the screen: ten seconds, whatever said it, or until it's closed; or one that stays, with a button.
 import { test, expect, vi, afterEach } from 'vitest';
-import { toast, toastMessage, toastAction, toastSecond, closeToast } from '@/composables/useToast';
+import { toast, toastMessage, toastAction, toastSecond, toastTime, closeToast } from '@/composables/useToast';
 
 afterEach(() => { vi.useRealTimers(); toastMessage.value = null; });
 
@@ -69,4 +69,20 @@ test('a second action is carried beside the first, and cleared by closing or by 
   expect(toastAction.value.label).toBe('Undo');
   expect(toastSecond.value).toBe(null);
   closeToast();
+});
+
+test('a message stays as long as Settings says: 5 s, or until it\'s clicked', () => {
+  vi.useFakeTimers();
+  try {
+    toastTime.value = 5;
+    toast('short');
+    vi.advanceTimersByTime(5_000);
+    expect(toastMessage.value).toBe(null);
+    toastTime.value = 0;
+    toast('kept');
+    vi.advanceTimersByTime(60_000);
+    expect(toastMessage.value).toBe('kept');
+  } finally {
+    toastTime.value = 10;
+  }
 });
