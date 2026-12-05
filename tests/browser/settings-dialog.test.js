@@ -139,8 +139,8 @@ test('Keyboard: a key another command has asks to swap; a refused one says why; 
   expect(document.querySelector('.chip.listening')).toBe(null);
 });
 
-// Back up: a file read in replaces the settings it names that are good now, and lists the rest.
-test('Back up: an import applies what\'s good, keeps a plugin\'s theme for later, lists the rest, and its keys replace yours', async () => {
+// Import/export: a file read in replaces the settings it names that are good now, and lists the rest.
+test('Import/export: an import applies what\'s good, keeps a plugin\'s theme for later, lists the rest, and its keys replace yours', async () => {
   const { workspace } = await mount('general');
   const platform = isMac ? 'mac' : 'other';
   setKeys(commandById('file.open'), ['Alt+Mod+KeyO']); // changed before: the file doesn't name it, so it goes back
@@ -185,14 +185,14 @@ async function importKeys(keys) {
   return [...document.querySelectorAll('.import-result li')];
 }
 
-test('Back up: a tool\'s key is taken only from a tool it would clash with, and a key named twice is taken once', async () => {
+test('Import/export: a tool\'s key is taken only from a tool it would clash with, and a key named twice is taken once', async () => {
   const listed = await importKeys({ 'tool.brush': ['P'], 'tool.pencil': ['B'], 'colors.openBg': ['Alt+KeyF', 'Alt+KeyA'] });
   expect(keysOf({ id: 'tool.pen', keys: ['P'] })).toEqual(['P']); // not named, and sharing no view with the Brush: kept
   expect(keysOf(commandById('colors.openFg'))).toEqual([]); // both its keys are the file's Background color's
   expect(listed.filter((li) => li.dataset.reason === 'tookKey').map((li) => li.dataset.key)).toEqual(['colors.openFg', 'colors.openFg']);
 });
 
-test('Back up: a bad key in the file is listed as the text it was', async () => {
+test('Import/export: a bad key in the file is listed as the text it was', async () => {
   const listed = await importKeys({ 'file.export': ['Mod+E', 'a\nb', 42] });
   expect(listed.filter((li) => li.dataset.reason === 'keyBad')).toHaveLength(2);
   expect(keysOf(commandById('file.export'))).toEqual(['Mod+E']);
@@ -211,7 +211,7 @@ async function importText(text) {
   return [...document.querySelectorAll('.import-result li')];
 }
 
-test('Back up: your fonts go in the file and come back, a bitmap font with its own setup; one that can\'t be used is listed', async () => {
+test('Import/export: your fonts go in the file and come back, a bitmap font with its own setup; one that can\'t be used is listed', async () => {
   const { workspace } = await mount('general');
   const outline = await addFont(await fontFile('tall.ttf', 'Tall Mono.ttf'));
   const bitmap = await addBitmapFont(new File([new Uint8Array(256 * 16).fill(5)], 'Mine.F16'));
@@ -236,7 +236,7 @@ test('Back up: your fonts go in the file and come back, a bitmap font with its o
   expect(listed.filter((li) => li.dataset.reason === 'fontBad').map((li) => li.dataset.key)).toEqual(['Wobbly', 'Short']);
 });
 
-test('Back up: your plugins are listed in the file, and an import lists those not here: the Marketplace\'s to find there', async () => {
+test('Import/export: your plugins are listed in the file, and an import lists those not here: the Marketplace\'s to find there', async () => {
   const { workspace, pinia } = await mount('general');
   const plugins = usePluginStore(pinia);
   plugins.plugins = [{ id: 'someone.glow', manifest: { id: 'someone.glow', name: 'Glow', themes: [] }, enabled: true, source: 'marketplace' }];

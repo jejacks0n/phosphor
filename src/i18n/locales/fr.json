@@ -2500,7 +2500,7 @@
       "touch": "Écrans tactiles",
       "touchButton": "Afficher le bouton Commandes sur le dessin",
       "touchButtonHint": "En mode Édition, il porte les touches de saisie.",
-      "backup": "Sauvegarde"
+      "backup": "Importer/exporter"
     }
   },
   "plugins": {

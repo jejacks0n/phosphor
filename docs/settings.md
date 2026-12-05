@@ -19,12 +19,12 @@ Edit menu elsewhere). It has three tabs: **General**, **Plugins** and **Keyboard
   as the Save dialog's choice.
 - **Touch screens**: whether a touch screen shows its round button over the art and the start screen: **Commands**, and in Edit Mode the
   typing pad ([Characters](characters.md)). On to begin with.
-- **Back up**, last: **Export settings…** and **Import settings…** ([Back up](#back-up)).
+- **Import/export**, last: **Export settings…** and **Import settings…** ([Import/export](#importexport)).
 
 Your colors, the tool on each tab and the tools' options are kept too, as you leave them in the toolbar
 ([Your Tools and Colors](README.md#your-tools-and-colors)).
 
-### Back up
+### Import/export
 
 **Export settings…** saves everything Settings keeps, and your keys, to `phosphor-settings.json`: the language, theme,
 toast time and the rest of General, your colors, the tools and their options, the rulers, the ghost's strength and
