@@ -50,6 +50,8 @@ under Unreleased.
 
 ### Changed
 
+- On a touch screen, the label that shows a guide's or zero's position while you drag it sits above your finger (or
+  pen), not under it.
 - On a phone, opening the settings (☰) shrinks the art a little as it slides aside, into a card with rounded corners at its foot, tilted toward you on its right.
 - The Export dialog fits a small window: its list of formats scrolls on its own, and so does what the picked format
   says when that's long, while the title, the file's name and the buttons stay in view. On a phone the list keeps to
