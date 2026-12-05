@@ -44,9 +44,10 @@ const openPlugins = () => { workspace.pluginsOpen = true; }; // over Settings, w
       </select>
     </dd>
     <dt>{{ t('preferences.general.toasts') }}</dt>
-    <dd>
+    <dd class="toasts">
       <ToggleGroup single :model-value="one(TOAST_TIMES.map(String), String(toastTime))" :options="toastOptions" :label="t('preferences.general.toasts')"
           @update:model-value="toastTime = Number(lit($event))"/>
+      <span class="hint">{{ t('preferences.general.toastsHint') }}</span>
     </dd>
     <dt>{{ t('preferences.general.chatTone') }}</dt>
     <dd><label class="choice"><input v-model="workspace.chatTone" type="checkbox"> {{ t('preferences.general.chatToneLabel') }}</label></dd>
@@ -85,6 +86,13 @@ dl.general > dd { /* a row's label and control as tall as each other, so its lin
 dd.theme {
   flex-wrap: wrap;
   gap: 8px;
+}
+dd.toasts {
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+span.hint {
+  color: var(--text-muted);
 }
 /* A row of buttons as tall as a field (34px), the theme's beside Installed themes… and the toasts' alike. */
 dl.general .toggle-group {
