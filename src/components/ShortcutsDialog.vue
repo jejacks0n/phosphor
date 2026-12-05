@@ -7,6 +7,7 @@ import { COMMANDS, GROUPS, toolCommands } from '@/lib/commands';
 import { keyLabel, keysFor } from '@/lib/keymap';
 import { useProjectStore } from '@/store/ProjectStore';
 import { pluginTools } from '@/tools';
+import { vMore } from '@/lib/vMore';
 
 // The keyboard shortcuts, opened with ? (Alt+? while typing in Edit Mode), built from the command table
 // (src/lib/commands.js): a row's own keys, written the platform's way (⌘ and ⌥ on a Mac), or its `shown` words.
@@ -48,7 +49,7 @@ const groups = computed(() => {
 
 <template>
   <ModalDialog :title="t('shortcuts.title')" closable full @cancel="emit('close')">
-    <div class="groups">
+    <div v-more class="groups">
       <section v-for="group in groups" :key="group.title">
         <h4>{{ group.title }}</h4>
         <dl>

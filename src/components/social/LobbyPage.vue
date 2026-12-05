@@ -10,6 +10,7 @@ import ConfirmEmail from './ConfirmEmail.vue';
 import UserName from './UserName.vue';
 import RoomCard from './RoomCard.vue';
 import ReportDialog from './ReportDialog.vue';
+import { vMore } from '@/lib/vMore';
 
 // The lobby, in the side panel's Social tab: you (or Sign in), the public rooms as cards, and who else is here.
 // Showing it connects the lobby, and while it shows, a room of yours whose tab has gone is looked for.
@@ -67,7 +68,7 @@ onBeforeUnmount(() => clearInterval(tick));
 
 <template>
   <!-- Not "social" in a class or id: content blockers hide those, and the lobby goes blank. -->
-  <section class="lobby" :aria-label="t('sidePanel.lobby')" @dragover.prevent @drop.prevent> <!-- a dropped file isn't opened by the browser -->
+  <section v-more class="lobby" :aria-label="t('sidePanel.lobby')" @dragover.prevent @drop.prevent> <!-- a dropped file isn't opened by the browser -->
     <p v-if="social.supported === false" class="unsupported">{{ t(social.unsupportedKey) }}</p>
     <template v-else>
       <p v-if="social.notice && social.page === 'lobby'" class="notice" role="status">

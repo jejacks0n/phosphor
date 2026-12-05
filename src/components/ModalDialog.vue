@@ -3,6 +3,7 @@ import { onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue';
 import { FOCUSABLE, cancelOnBack, firstField, keepTabIn } from '@/lib/focus';
 import { useModal } from '@/composables/useModal';
 import CloseButton from '@/components/CloseButton.vue';
+import { vMore } from '@/lib/vMore';
 
 // The app's one dialog: a box centered over the page, as a confirm box is, for everything from ChoiceDialog and
 // SaveDialog to Export, Plugins, About and the legal pages. Its first line is a title or tabs, with the × at its right
@@ -107,7 +108,7 @@ const onMouseDown = (event) => outside(event) && still() && event.preventDefault
         </div>
         <h2 v-else-if="props.title" id="modal-dialog-title">{{ props.title }}</h2>
       </div>
-      <div ref="body" class="body" :tabindex="props.long || props.wide ? -1 : undefined">
+      <div v-more ref="body" class="body" :tabindex="props.long || props.wide ? -1 : undefined">
         <p v-if="props.sub" class="sub">{{ props.sub }}</p>
         <slot/>
       </div>

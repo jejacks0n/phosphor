@@ -15,6 +15,7 @@ import RangeField from '@/components/RangeField.vue';
 import picker from '@/tools/picker.js';
 import { toast } from '@/composables/useToast';
 import ArrowIcon from '@/components/ArrowIcon.vue';
+import { vMore } from '@/lib/vMore';
 
 // The color layer's Colors page (ColorLayer): the color picker for one slot of the pair. Its middle follows the active
 // palette: swatch grids for CGA, VGA, custom and adaptive palettes; the native picker plus colors already in use for
@@ -197,7 +198,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeyDown, true));
 </script>
 
 <template>
-  <div ref="root" class="color-popover" role="dialog" :aria-label="t('colors.popoverAria')" @keydown="onArrow">
+  <div v-more ref="root" class="color-popover" role="dialog" :aria-label="t('colors.popoverAria')" @keydown="onArrow">
     <div class="head">
       <button :class="{ on: slotName === 'fg' }" @click="emit('update:slotName', 'fg')">{{ vector ? t('vector.fill') : t('colors.fg') }}</button>
       <button :class="{ on: slotName === 'bg' }" @click="emit('update:slotName', 'bg')">{{ vector ? t('vector.stroke') : t('colors.bg') }}</button>
@@ -221,7 +222,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeyDown, true));
     </div>
 
     <!-- the colors to pick from: they scroll by themselves, so the head and the foot stay in reach -->
-    <div class="colors">
+    <div v-more class="colors">
     <div v-for="(section, i) in sections" :key="i" class="swatches" :style="{ gridTemplateColumns: `repeat(${section.columns}, 1fr)` }">
       <button
           v-for="color in section.colors"

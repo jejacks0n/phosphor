@@ -8,6 +8,7 @@ import { downloadBlob, fileStem } from '@/document/projectIO';
 import { MOST_COLORS, firstColors, hexFile, listColors, moved, sameColors, withColor, withCopy, without, writeList } from '@/lib/colorList';
 import ArrowIcon from '@/components/ArrowIcon.vue';
 import { TRASH } from '@/components/icons';
+import { vMore } from '@/lib/vMore';
 
 // The Custom color list's editor, in This drawing's details on the color layer's Palettes page: the list as swatches, one of them picked, and under them the picked
 // color's chip (the system color picker), its hex, arrows to move it and Remove. It writes the setting only when
@@ -213,7 +214,7 @@ const exportList = () => downloadBlob(new Blob([hexFile(colors.value)], { type: 
       <button type="button" class="ghost import" :disabled="disabled" :title="t('colorList.importTitle')" @click="file.click()">{{ t('colorList.import') }}</button>
       <button type="button" class="ghost export" :disabled="disabled || !colors.length" :title="t('colorList.exportTitle')" @click="exportList">{{ t('colorList.export') }}</button>
     </div>
-    <TransitionGroup tag="div" class="swatches" move-class="shifting" :css="false" @dragenter="onDragOver" @dragover="onDragOver" @drop.prevent="onDrop">
+    <TransitionGroup v-more tag="div" class="swatches" move-class="shifting" :css="false" @dragenter="onDragOver" @dragover="onDragOver" @drop.prevent="onDrop">
       <div v-for="{ hex, i, key } in shown" :key="key" class="swatch" :class="{ placeholder: landing !== null && i === dragged }">
         <button
             type="button"

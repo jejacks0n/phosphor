@@ -8,6 +8,7 @@ import ToggleGroup from '@/components/ToggleGroup.vue';
 import FieldCount from '@/components/FieldCount.vue';
 import { MOST_COMMENT_LINES, SAUCE_FONT_NAMES, SAUCE_WIDTHS, charCount, fitField, keptFields, letterSpacingOf, sauceText } from '@/lib/Sauce.js';
 import { formatNumber } from '@/i18n/format.js';
+import { vMore } from '@/lib/vMore';
 
 const project = useProjectStore();
 const drawing = useDrawingStore();
@@ -98,7 +99,7 @@ function fit(event, f) {
 </script>
 
 <template>
-  <article class="sauce-editor">
+  <article v-more class="sauce-editor">
     <div class="editor-container">
       <h3>{{ t('sauce.heading') }}</h3>
       <p>{{ t('sauce.description') }}</p>

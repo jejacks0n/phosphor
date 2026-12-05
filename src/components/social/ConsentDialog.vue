@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { useSocialStore } from '@/store/SocialStore';
 import { useWorkspaceStore } from '@/store/WorkspaceStore';
 import ModalDialog from '@/components/ModalDialog.vue';
+import { vMore } from '@/lib/vMore';
 
 // SOCIAL's first question, the short version of the policies: it comes up once something of SOCIAL is wanted
 // (SocialDialogs), and nothing from SOCIAL runs before that (SocialStore.boot). The legal pages open over it.
@@ -30,7 +31,7 @@ onBeforeUnmount(() => nextTick(() => {
 
 <template>
   <ModalDialog long :title="t('social.consent.title')" :back="false" @cancel="social.declineConsent()">
-    <div class="reading" autofocus tabindex="0" role="region" :aria-label="t('social.consent.regionAria')">
+    <div v-more class="reading" autofocus tabindex="0" role="region" :aria-label="t('social.consent.regionAria')">
       <p>{{ t('social.consent.intro') }}</p>
 
       <h4>{{ t('social.consent.lobbyHeading') }}</h4>

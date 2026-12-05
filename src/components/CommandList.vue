@@ -8,6 +8,7 @@ import { searchCommands } from '@/lib/commandSearch';
 import { recentCommands } from '@/lib/recentCommands';
 import { useProjectStore } from '@/store/ProjectStore';
 import { useWorkspaceStore } from '@/store/WorkspaceStore';
+import { vMore } from '@/lib/vMore';
 
 // The command list, opened with Cmd+K (Ctrl+K off a Mac) or the desktop's Help menu: one field, and under it every
 // command the table can run here (src/lib/commands.js), found by its words' letters in order (commandSearch.js). Each
@@ -86,7 +87,7 @@ function onKey(event) {
         autofocus
         @keydown="onKey"
     >
-    <div id="command-list-rows" ref="list" class="rows" role="listbox" :aria-label="t('shortcuts.list.title')">
+    <div v-more id="command-list-rows" ref="list" class="rows" role="listbox" :aria-label="t('shortcuts.list.title')">
       <div v-for="section in sections" :key="section.title" role="group" :aria-label="section.title || undefined">
         <h4 v-if="section.title" aria-hidden="true">{{ section.title }}</h4>
         <div

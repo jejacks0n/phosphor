@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { usePluginStore } from '@/store/PluginStore';
 import { marketState, swatches } from '@/plugins/listing';
 import { shownWords } from '@/plugins/words';
+import { vMore } from '@/lib/vMore';
 
 // The Plugins dialog's Marketplace tab (docs/plugins.md): the loaded list as cards, Official first, then by name,
 // searched and filtered. A plugin's words given in several languages show in the app's (shownWords), the cards sorted by
@@ -63,7 +64,7 @@ const nameId = (entry) => `market-${entry.manifest.id}`;
     <p v-else-if="plugins.market.status !== 'ready'" class="none">{{ t('plugins.market.loading') }}</p>
     <p v-else-if="!shown.length" class="none">{{ t('plugins.market.none') }}</p>
 
-    <ul v-if="shown.length" ref="cards" class="cards">
+    <ul v-more v-if="shown.length" ref="cards" class="cards">
       <li v-for="entry in shown" :key="entry.manifest.id" class="card">
         <div v-if="entry.manifest.preview" class="art preview" aria-hidden="true">{{ shownWords(entry.manifest.preview) }}</div>
         <div v-else class="art" aria-hidden="true">

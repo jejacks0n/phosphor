@@ -7,6 +7,7 @@ import { arrowsBetween } from '@/lib/focus';
 import { commandById } from '@/lib/commands';
 import { keyLabel, keysFor } from '@/lib/keymap';
 import { useWorkspaceStore } from '@/store/WorkspaceStore';
+import { vMore } from '@/lib/vMore';
 
 const props = defineProps({
   ready: { type: Boolean, default: true }, // nothing until it's known there's nothing to restore, so this doesn't flash
@@ -50,7 +51,7 @@ const rows = computed(() => {
 
 <template>
   <!-- Up and Down move between its buttons, top to bottom: Choose a file, Start blank, each row (the Keyboard box is Tab's). -->
-  <article class="zero-state" @keydown="arrowsBetween($event, $event.currentTarget.querySelectorAll('div.actions button, section.recent button'))">
+  <article v-more class="zero-state" @keydown="arrowsBetween($event, $event.currentTarget.querySelectorAll('div.actions button, section.recent button'))">
     <!-- The dashed line is around the whole canvas, as all of it takes a dropped file (DropZone.vue). With recent work
          the drop part shrinks to a band, and the list sits under it, one column in the middle, the band the list's width. -->
     <div v-if="ready" class="drop-zone" :class="{ listed: rows.length }">

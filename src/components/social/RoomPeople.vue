@@ -8,6 +8,7 @@ import DropdownMenu from '@/components/DropdownMenu.vue';
 import ModalDialog from '@/components/ModalDialog.vue';
 import ReportDialog from './ReportDialog.vue';
 import MakeHostDialog from './MakeHostDialog.vue';
+import { vMore } from '@/lib/vMore';
 
 // Who is here, under the host's chat header: "N here" (those connected), folded or open for as long as
 // the room lasts. The list is every watcher, one still connecting too. A member's ⋯ menu: Make artist (then
@@ -69,7 +70,7 @@ const confirmBlock = async () => {
       {{ t('social.people.hereCount', { count: room.hereNow }) }}
       <svg class="chevron" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512" aria-hidden="true"><path d="M201.4 342.6c12.5 12.5 32.8 12.5 45.3 0l160-160c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L224 274.7 86.6 137.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3l160 160z"/></svg>
     </button>
-    <ul v-if="room.peopleOpen" :aria-label="t('social.people.whoIsHereAria')">
+    <ul v-more v-if="room.peopleOpen" :aria-label="t('social.people.whoIsHereAria')">
       <li v-for="watcher in room.watchers" :key="watcher.peer">
         <UserName class="name" :name="watcher.name" :sub="watcher.sub" />
         <span v-if="watcher.guest" class="tag">{{ t('common.guest') }}</span>
@@ -107,7 +108,7 @@ const confirmBlock = async () => {
     <MakeHostDialog v-if="handing" :name="handing.name" @confirm="confirmMakeHost" @cancel="cancelMakeHost" />
   </section>
   <section v-else-if="room.canFollow" class="people follow">
-    <ul :aria-label="t('social.people.whoToFollowAria')">
+    <ul v-more :aria-label="t('social.people.whoToFollowAria')">
       <li v-for="person in room.followable" :key="person.sub">
         <UserName class="name" :name="person.name" :sub="person.sub" />
         <span v-if="person.host" class="tag">{{ t('common.host') }}</span>

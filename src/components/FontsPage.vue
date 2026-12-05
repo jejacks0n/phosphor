@@ -27,6 +27,7 @@ import { loadLibrary, libraryEntryOf, libraryFile, licenseUrl, searchLibrary, sh
 import ArrowIcon from '@/components/ArrowIcon.vue';
 import GlyphZoom from '@/components/GlyphZoom.vue';
 import { useGlyphZoom } from '@/composables/useGlyphZoom';
+import { vMore } from '@/lib/vMore';
 
 // The palette layer's Fonts page: the font in use, yours and the built-in ones on the left, each sampled in its own glyphs;
 // on the right the chosen one with its actions and its 256 slots (a TrueType font has a sample instead). Choosing a
@@ -453,7 +454,7 @@ const exportPalettes = () => {
         <button v-if="tags.length" class="clear-all" @click="clearTags">{{ t('palette.fonts.clearAll') }}</button>
         <CloseButton class="close-sheet" :label="t('palette.fonts.closeFilters')" @click="closeSheet"/>
       </div>
-      <FontFilters v-model:closed="prefs.closed" class="sheet-body" :groups="tagList" :counts="counts" :picked="tags" @toggle="toggleTag" />
+      <FontFilters v-more v-model:closed="prefs.closed" class="sheet-body" :groups="tagList" :counts="counts" :picked="tags" @toggle="toggleTag" />
       <button class="show" @click="closeSheet">{{ t('palette.fonts.showFonts', { n: matches.length }, matches.length) }}</button>
     </div>
     <!-- the list: choose a font to see it (or with the arrow keys) -->
@@ -472,7 +473,7 @@ const exportPalettes = () => {
         <input ref="file" type="file" :accept="FONT_FILES" hidden @change="onFile">
       </div>
       <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
-      <div class="list">
+      <div v-more class="list">
         <template v-for="g in groups" :key="g.key">
           <div v-if="g.key === 'inUse'" class="group"><span class="label">{{ g.label }}</span></div>
           <div v-else class="group">
@@ -528,7 +529,7 @@ const exportPalettes = () => {
     </div>
 
     <!-- the library's tags, left of the list where there's room (after the search in tab order) -->
-    <aside v-if="showColumn" class="filters-side">
+    <aside v-more v-if="showColumn" class="filters-side">
       <div class="filters-head">
         <span class="title">{{ t('palette.fonts.filters') }}</span>
         <button v-if="tags.length" class="clear-all" @click="clearTags">{{ t('palette.fonts.clearAll') }}</button>
@@ -536,7 +537,7 @@ const exportPalettes = () => {
       <FontFilters v-model:closed="prefs.closed" :groups="tagList" :counts="counts" :picked="tags" @toggle="toggleTag" />
     </aside>
     <!-- the chosen font -->
-    <div v-if="chosen" class="edit-side" :style="tileStyle">
+    <div v-more v-if="chosen" class="edit-side" :style="tileStyle">
       <div class="head">
         <span class="title">{{ chosen.name }}</span>
         <span class="meta">{{ meta }}</span>
@@ -611,7 +612,7 @@ const exportPalettes = () => {
             @change="setPart(section, $event)"
             @removed="removed"
         />
-        <div class="grid sheet" :class="{ picking: picked && !inRoom }" :style="styleOf(chosen)" @mouseleave="hovered = null">
+        <div v-more class="grid sheet" :class="{ picking: picked && !inRoom }" :style="styleOf(chosen)" @mouseleave="hovered = null">
           <span
               v-for="(c, i) in chars"
               :key="i"
@@ -632,7 +633,7 @@ const exportPalettes = () => {
       </template>
       <template v-else>
         <div class="note">{{ t('palette.fonts.trueTypeNote') }}</div>
-        <div class="sample-text" :style="{ fontFamily: familyFor(chosen) }">
+        <div v-more class="sample-text" :style="{ fontFamily: familyFor(chosen) }">
           <div v-for="(line, i) in lines" :key="i">{{ line }}</div>
         </div>
       </template>
@@ -644,7 +645,7 @@ const exportPalettes = () => {
       </dl>
     </div>
     <!-- a library font not in Yours -->
-    <div v-else-if="libEntry" class="edit-side">
+    <div v-more v-else-if="libEntry" class="edit-side">
       <div class="head">
         <span class="title">{{ libEntry.name }}</span>
         <span class="meta">{{ libMeta(libEntry) }}</span>
@@ -663,7 +664,7 @@ const exportPalettes = () => {
         <button v-for="x in tagsOf(libEntry)" :key="x.key" class="chip" :title="tagLabel(x.key)" @click="pickTag(x.key)">{{ tagLabel(x.key) }}</button>
       </div>
       <template v-if="previewChars">
-        <div class="grid sheet" :style="styleOf({ kind: 'bitmap', height: libEntry.height, family: preview.family })" @mouseleave="hovered = null">
+        <div v-more class="grid sheet" :style="styleOf({ kind: 'bitmap', height: libEntry.height, family: preview.family })" @mouseleave="hovered = null">
           <span
               v-for="(c, i) in previewChars"
               :key="i"
@@ -680,7 +681,7 @@ const exportPalettes = () => {
         <div class="info">{{ hovered === null ? t('palette.fonts.slotHint') : t('palette.fonts.slot', { n: hovered, char: previewChars[hovered] }) }}</div>
       </template>
       <GlyphSample v-else-if="!libEntry.linked && previewFailed === libEntry.id" :sample="libEntry.sample" :height="libEntry.height" :width="libEntry.width" class="big" />
-      <div v-else-if="!libEntry.linked" class="grid sheet"></div>
+      <div v-more v-else-if="!libEntry.linked" class="grid sheet"></div>
       <dl class="origin">
         <template v-for="l in originLines(libEntry)" :key="l.label">
           <dt>{{ l.label }}</dt>

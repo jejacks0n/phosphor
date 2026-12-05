@@ -603,3 +603,14 @@ div.edit-viewport.editing article.ruler-drag div.canvas-container {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* There's more past this edge (v-more, src/lib/vMore.js): the edge fades over --more-fade, as the status bar's strip of
+   buttons does. A mask, so it fades to whatever is behind, in any theme; each edge's --more-<edge> is 0px while there's
+   nothing past it, and the mask is on only while one isn't. */
+[data-more] {
+  --more-fade: 24px;
+  mask-image:
+    linear-gradient(to bottom, transparent, #000 var(--more-top, 0px), #000 calc(100% - var(--more-bottom, 0px)), transparent),
+    linear-gradient(to right, transparent, #000 var(--more-left, 0px), #000 calc(100% - var(--more-right, 0px)), transparent);
+  mask-composite: intersect;
+}

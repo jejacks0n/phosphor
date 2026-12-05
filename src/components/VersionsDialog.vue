@@ -6,6 +6,7 @@ import { useProjectStore } from '@/store/ProjectStore';
 import { arrowsBetween } from '@/lib/focus';
 import { listVersions } from '@/document/autosaveStore';
 import { formatMediumDateTime } from '@/i18n/format';
+import { vMore } from '@/lib/vMore';
 
 // The versions autosave has kept of this document, newest first, to go back to. useAutosave is called
 // once, in App, so it hands over what this needs. Up and Down move between the Restore buttons and Close.
@@ -62,7 +63,7 @@ async function restore(id) {
     :sub="t('versions.sub')"
     @cancel="close"
   >
-    <ul v-if="versions?.length" :aria-label="t('versions.title')" @keydown="arrows">
+    <ul v-more v-if="versions?.length" :aria-label="t('versions.title')" @keydown="arrows">
       <li v-for="version in versions" :key="version.id">
         <span class="when">{{ when(version.savedAt) }}</span>
         <span v-if="version.reason === 'before-restore'" class="reason">{{ t('versions.beforeRestore') }}</span>

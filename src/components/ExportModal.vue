@@ -22,6 +22,7 @@ import { EXPORT_FORMATS as FORMATS, fileStem, timestamped } from '@/document/pro
 import { canExportVideo } from '@/lib/VideoFile';
 import { shownWords } from '@/plugins/words';
 import { locale } from '@/i18n';
+import { vMore } from '@/lib/vMore';
 
 // All export formats in one modal: ANS, UTF-8 ANS, ASCII (plain text), XBin, BinaryText, PNG (Still),
 // GIF, Video (where the browser encodes video), Animated ANS, Animated UTF-8 ANS, Cast (Animated), and after the still
@@ -227,7 +228,7 @@ function cancel() {
     <div class="export-body">
 
       <!-- Up and Down move between the formats; Enter or Space picks the one focused. -->
-      <nav ref="list" class="format-list" aria-label="Export format" @keydown="arrowsBetween($event, $event.currentTarget.querySelectorAll('button'))">
+      <nav v-more ref="list" class="format-list" aria-label="Export format" @keydown="arrowsBetween($event, $event.currentTarget.querySelectorAll('button'))">
         <div class="group-label">{{ t('export.modal.still') }}</div>
         <button
             v-for="f in formats.filter(f => f.group === 'still')"
@@ -257,7 +258,7 @@ function cancel() {
 
       <div class="format-detail">
         <!-- What the format says and asks, scrolling on its own when it's longer than the room; the file's name and the buttons stay under it -->
-        <div class="detail-scroll">
+        <div v-more class="detail-scroll">
           <p class="detail-desc">{{ selected.plugin ? t('export.modal.pluginFormat', { plugin: selected.plugin.name }) : t(`save.formats.${selectedId}.sub`) }}</p>
 
           <!-- PNG: its text hard-edged (picked first) or smooth, whatever the view's Smooth text is -->
@@ -309,7 +310,7 @@ function cancel() {
           <!-- ANS, BinaryText and a plugin's CP437 format: the characters they replace -->
           <template v-if="replacements.length">
             <p class="note">{{ t('save.cp437Note', { count: replacements.length, ext: `.${extension}` }, replacements.length) }}</p>
-            <ul class="replacements" :aria-label="t('save.replacementsAria')" tabindex="0">
+            <ul v-more class="replacements" :aria-label="t('save.replacementsAria')" tabindex="0">
               <li v-for="r in replacements" :key="r.char">
                 <span class="char">{{ r.char }}</span>
                 <span class="arrow" role="img" :aria-label="t('save.becomesAria')"><ArrowIcon shape="arrow" :size="14"/></span>
@@ -330,7 +331,7 @@ function cancel() {
           <p v-if="commentsCut" class="note warn">{{ t('save.sauceCommentsOver', { most: MOST_COMMENT_LINES, line: commentsCut.line, text: quoted(commentsCut.text) }) }}</p>
           <template v-if="sauceReplacements.length">
             <p class="note">{{ t('save.sauceNote', { count: sauceReplacements.length }, sauceReplacements.length) }}</p>
-            <ul class="replacements" :aria-label="t('save.sauceReplacementsAria')" tabindex="0">
+            <ul v-more class="replacements" :aria-label="t('save.sauceReplacementsAria')" tabindex="0">
               <li v-for="r in sauceReplacements" :key="r.char">
                 <span class="char">{{ r.char }}</span>
                 <span class="arrow" role="img" :aria-label="t('save.becomesAria')"><ArrowIcon shape="arrow" :size="14"/></span>
