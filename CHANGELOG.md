@@ -75,6 +75,7 @@ under Unreleased.
 
 ### Fixed
 
+- On a phone, the settings drawer opens where you left it scrolled, rather than back at the top every time.
 - With a theme in a wide font (BBS), a long preset name beside Characters (Blocks & shades) made the settings panel
   scroll sideways. It's cut short now, its whole name in its tooltip. The Character seed's randomize button there is
   as tall as its field again.
