@@ -2493,7 +2493,7 @@
       "seconds": "{n} s",
       "untilClicked": "Until clicked",
       "chatTone": "Chat tone",
-      "chatToneLabel": "A tone for a message while you’re not in the chat",
+      "chatToneLabel": "Play a sound for messages while away",
       "saving": "Saving",
       "touch": "Touch screens",
       "touchButton": "Show the Commands button over the art",

@@ -2493,7 +2493,7 @@
       "seconds": "{n} s",
       "untilClicked": "Jusqu’au clic",
       "chatTone": "Son du chat",
-      "chatToneLabel": "Un son pour un message quand vous n’êtes pas dans le chat",
+      "chatToneLabel": "Jouer un son pour les messages en votre absence",
       "saving": "Enregistrement",
       "touch": "Écrans tactiles",
       "touchButton": "Afficher le bouton Commandes sur le dessin",
