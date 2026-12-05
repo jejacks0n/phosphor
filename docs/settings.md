@@ -15,8 +15,6 @@ Edit menu elsewhere). It has three tabs: **General**, **Plugins** and **Keyboard
 - **Toast messages**: how long a message at the bottom of the screen stays, 5, 10 (to begin with) or 20 seconds, or
   **Until clicked**. A message with a button stays until it's used or closed, whatever this says.
 - **Chat tone**: a tone for someone else's chat message while you aren't in the chat ([Social](social.md)).
-- **Saving**: whether Save writes a `.pho` laid out so that printed in a terminal it shows its drawing ([.pho](pho.md)),
-  as the Save dialog's choice.
 - **Touch screens**: whether a touch screen shows its round button over the art and the start screen: **Commands**, and in Edit Mode the
   typing pad ([Characters](characters.md)). On to begin with.
 - **Import/export**, last: **Export settings…** and **Import settings…** ([Import/export](#importexport)).
