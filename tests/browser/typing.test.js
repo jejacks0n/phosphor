@@ -410,9 +410,42 @@ test('in Edit Mode the pad keeps its keys and adds Commands', async () => {
     pad('open').click();
     await nextTick();
     expect(keys().sort()).toEqual(['commands', 'down', 'fold', 'keyboard', 'left', 'right', 'up']);
+    workspace.softKeyboard = true;
     pad('commands').click();
     expect(workspace.commandListOpen).toBe(true);
     expect(workspace.typingPadOpen).toBe(true); // the pad as it was, under the list
+    await nextTick();
+    workspace.softKeyboard = false; // the list's field took the focus, and the keyboard with it (useTextTool's onFocusOut)
+    workspace.commandListOpen = false;
+    await nextTick();
+    expect(workspace.softKeyboard).toBe(true); // closed: the keyboard's back for typing
+
+    pad('commands').click();
+    await nextTick();
+    workspace.softKeyboard = false;
+    workspace.setActiveTool('hand'); // a command that leaves Edit Mode: no keyboard to give back
+    workspace.commandListOpen = false;
+    await nextTick();
+    expect(workspace.softKeyboard).toBe(false);
+  } finally {
+    gone();
+  }
+});
+
+test('an arrow held as Edit Mode ends stops moving the cursor', async () => {
+  const { workspace, pad, gone } = await overTheArt();
+  try {
+    workspace.editorTab = 'output';
+    workspace.typingPadOpen = true;
+    workspace.setActiveTool('text');
+    workspace.textCursor = { col: 2, row: 1 };
+    await nextTick();
+    pad('right').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
+    workspace.setActiveTool('hand'); // the arrow goes with Edit Mode, never let go
+    await nextTick();
+    const at = workspace.textCursor?.col;
+    await new Promise((resolve) => setTimeout(resolve, 600)); // past the repeat's start
+    expect(workspace.textCursor?.col).toBe(at);
   } finally {
     gone();
   }
