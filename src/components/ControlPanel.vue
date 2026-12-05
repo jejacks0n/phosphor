@@ -224,7 +224,7 @@ function onKeyDown(event) {
 </script>
 
 <template>
-  <aside v-more ref="panel" class="control-panel" @keydown="onKeyDown">
+  <aside v-more.bottom ref="panel" class="control-panel" @keydown="onKeyDown">
     <button class="logo" :aria-label="t('about.label')" :title="t('about.label')" @click="workspace.showAboutModal = true"></button>
     <BetaBanner/>
     <fieldset class="drawing" :disabled="!!locked" :title="locked">
