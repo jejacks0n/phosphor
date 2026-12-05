@@ -302,8 +302,8 @@ function onKeyDown(event) {
     </fieldset>
 
     <template v-for="(group, i) in sections" :key="group.id">
-      <!-- Under a folded group its title's line is the separator. -->
-      <hr v-if="i === 0 || !isFolded(sections[i - 1].id)"/>
+      <!-- Under a folded group its title's line is the separator; Characters, the first, follows Drawing with none. -->
+      <hr v-if="i > 0 && !isFolded(sections[i - 1].id)"/>
 
       <fieldset :class="[group.filter ? 'plugin-filter' : group.id, { folded: isFolded(group.id), dim: dimmed(group) }]" :disabled="!!locked" :title="lockedFor(group)">
         <legend class="folds">
