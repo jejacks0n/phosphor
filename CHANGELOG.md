@@ -11,7 +11,12 @@ under Unreleased.
 - Settings, from the button above Plugins in the settings panel's foot (Preferences… in the desktop app's menu, Cmd+,
   on a Mac): your own preferences, kept in this browser and never in a drawing. General has the language and theme, how
   long messages at the bottom of the screen stay (5, 10 or 20 seconds, or until clicked), the chat's tone, whether Save
-  writes a .pho a terminal can show, and Plugins….
+  writes a .pho a terminal can show, and Plugins…. Keyboard (also from Change keys… in the keyboard shortcuts list)
+  changes a command's keys: click one and press the key to use in its place, or + Add another, × to take one away and
+  Reset to have the command's own back. A key another command has asks whether to swap them; keys that do their own
+  work (the arrows, Escape, copy and paste), the browser's own, and a key without Cmd, Ctrl or Alt for a command that
+  always had one are refused, with the reason. The ? list, the tooltips, the desktop menu and Edit Mode's typing all
+  follow your keys.
 - Edit Mode on a phone or tablet opens the screen's own keyboard: tapping the art places the cursor and opens it, as
   a tap in a text field does. A typing pad floats over the view's bottom right: one button that opens into arrows to
   move the cursor, held to repeat, around a button that opens and closes the keyboard, and folds back again.

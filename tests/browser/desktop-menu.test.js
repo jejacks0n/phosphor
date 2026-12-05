@@ -65,9 +65,12 @@ test('the menu is sent its accelerators from the command table, as Electron writ
   });
 });
 
-test('Preferences… opens Settings on General', () => {
+test('Preferences… opens Settings on General; no menu command runs while Settings listens for a key', () => {
   command('settings');
   expect(workspace.settingsDialog).toBe('general');
+  workspace.listeningForKey = true;
+  command('shortcuts');
+  expect(workspace.shortcutsOpen).toBe(false);
 });
 
 test('a changed key is sent as the menu\'s accelerator', async () => {

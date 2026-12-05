@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import ModalDialog from '@/components/ModalDialog.vue';
 import GeneralSettings from '@/components/settings/GeneralSettings.vue';
+import KeysSettings from '@/components/settings/KeysSettings.vue';
 import { useWorkspaceStore } from '@/store/WorkspaceStore';
 
 // Settings (docs/settings.md): a person's own preferences, never a drawing's. Three tabs: Keyboard (the keys, changed),
@@ -21,7 +22,8 @@ const tabs = computed(() => ['keys', 'general', 'backup'].map((key) => ({
 <template>
   <ModalDialog :label="t('preferences.title')" :tabs="tabs" :tab="tab" wide tall :focus="false" closable @update:tab="workspace.settingsDialog = $event" @cancel="emit('close')">
     <div :id="`settings-panel-${tab}`" class="settings-panel" role="tabpanel" :aria-labelledby="`settings-tab-${tab}`">
-      <GeneralSettings v-if="tab === 'general'"/>
+      <KeysSettings v-if="tab === 'keys'"/>
+      <GeneralSettings v-else-if="tab === 'general'"/>
     </div>
   </ModalDialog>
 </template>

@@ -2426,6 +2426,27 @@
     "available": "Phosphor {version} is out (you have {current}). Open its download page?"
   },
   "preferences": {
+    "keys": {
+      "intro": "Click a key to change it, or + Add for another. Esc stops listening. Changed keys are yours alone, in this browser; a room never sees them.",
+      "search": "Search commands or keys",
+      "resetAll": "Reset all",
+      "reset": "Reset",
+      "add": "+ Add",
+      "press": "Press keys…",
+      "change": "Click, then press the key to use in its place",
+      "remove": "Remove {key}",
+      "locked": "Kept where it is: it can’t be changed",
+      "swap": "Swap",
+      "ok": "OK",
+      "clash": "{key} is {command}’s.",
+      "refused": {
+        "fixed": "{key} has its own work here: it can’t be taken.",
+        "browser": "{key} is the browser’s own: it can’t be taken.",
+        "menu": "{key} is the menu’s own: it can’t be taken.",
+        "needsChord": "This command needs Ctrl or Alt with its key.",
+        "needsChordMac": "This command needs ⌘, ⌃ or ⌥ with its key."
+      }
+    },
     "title": "Settings",
     "open": "Settings…",
     "tabs": {

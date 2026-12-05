@@ -132,6 +132,7 @@ export const useWorkspaceStore = defineStore('workspace', {
     issueReportOpen: false,  // the issue report, from a pre-release build's banner or the desktop Help menu in any version (BetaBanner, useDesktopMenu, IssueReportDialog)
     pluginsOpen: false,      // the Plugins dialog (PluginsDialog)
     settingsDialog: false,   // Settings (SettingsDialog), open on a tab: 'keys', 'general' or 'backup'
+    listeningForKey: false,  // Settings > Keyboard is waiting for a key: the desktop menu runs no command meanwhile
     shortcutsOpen: false,    // the keyboard shortcuts list (ShortcutsDialog)
     commandListOpen: false,  // the command list (CommandList), Cmd+K
     legalPage: null,         // the Terms, Privacy Policy or Community Guidelines while one's open (LegalDialog): 'terms' | 'privacy' | 'guidelines'
