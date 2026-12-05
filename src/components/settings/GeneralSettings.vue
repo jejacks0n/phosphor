@@ -57,8 +57,6 @@ const toastOptions = computed(() => TOAST_TIMES.map((n) => ({ key: String(n), la
     </dd>
     <dt>{{ t('preferences.general.chatTone') }}</dt>
     <dd><label class="choice"><input v-model="workspace.chatTone" type="checkbox"> {{ t('preferences.general.chatToneLabel') }}</label></dd>
-    <dt>{{ t('preferences.general.saving') }}</dt>
-    <dd><label class="choice"><input v-model="workspace.saveForTerminal" type="checkbox"> {{ t('save.forTerminal') }}</label></dd>
     <dt>{{ t('preferences.general.touch') }}</dt>
     <dd class="touch">
       <label class="choice"><input v-model="workspace.touchButton" type="checkbox"> {{ t('preferences.general.touchButton') }}</label>

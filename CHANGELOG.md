@@ -12,8 +12,8 @@ under Unreleased.
   with Keep to make it yours and Revert to put back the one you had. One not kept goes when Settings closes.
 - Settings, from the Settings… button in the settings panel's foot (Preferences… in the desktop app's menu, Cmd+,
   on a Mac): your own preferences, kept in this browser and never in a drawing. General has the language and theme, how
-  long messages at the bottom of the screen stay (5, 10 or 20 seconds, or until clicked), the chat's tone, whether Save
-  writes a .pho a terminal can show, and Import/export last. Plugins, the Marketplace and your installed plugins, is a tab of it now, where it
+  long messages at the bottom of the screen stay (5, 10 or 20 seconds, or until clicked), the chat's tone, the touch
+  screen's button, and Import/export last. Plugins, the Marketplace and your installed plugins, is a tab of it now, where it
   had a dialog and a button of its own (the desktop app's Plugins… and the command list's Plugins open it there).
   Keyboard (also from Change keys… in the keyboard shortcuts list)
   changes a command's keys: click one and press the key to use in its place, or + Add another, × to take one away and
