@@ -218,6 +218,26 @@ test('the drawers on a phone: a swipe in from the right edge pulls out the side 
   });
 });
 
+// The start screen, with no art yet, has the edges too: from the left the settings, from the right the side panel.
+test('on the start screen a swipe in from the left edge opens the settings, and one from the right the side panel', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Choose a file' })).toBeVisible();
+  const { y, width } = await page.locator('.drop-zone').first().evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    return { y: box.top + box.height / 2, width: box.right };
+  });
+  let f = await finger(page, { x: 4, y });
+  await f.to(204);
+  await f.up();
+  await expect.poll(() => store(page, 'workspace', (w) => w.settingsOpen)).toBe(true);
+  await store(page, 'workspace', (w) => w.toggleSettings());
+  await page.waitForTimeout(300); // the start screen slides back
+  f = await finger(page, { x: width - 4, y });
+  await f.to(width - 204);
+  await f.up();
+  await expect.poll(() => store(page, 'workspace', (w) => w.sidePanelOpen)).toBe(true);
+});
+
 test.describe('on a wide screen', () => {
   test.use({ hasTouch: false, isMobile: false, viewport: { width: 1400, height: 900 } });
 
