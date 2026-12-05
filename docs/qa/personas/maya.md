@@ -26,8 +26,8 @@ post, an .ans that opens the same in a terminal, and a .pho file she can reopen 
 
 ## What they lean on
 
-- The left column's settings: Dimensions, Art style, Color palette, Transforms, Adjustments, the Characters section
-  (Choose characters, the Characters set, the seed, Solids, Pattern light, Dither style and Dither) and Image filters
+- The left column's settings: Dimensions, Art style, Color palette, the Characters section (Choose characters, the
+  Characters set, the seed, Solids, Pattern light, Dither style and Dither), Transforms, Adjustments and Image filters
   ([Layers](../../layers.md#the-left-column), [Characters](../../characters.md#how-the-converter-picks-characters)).
 - LAYERS: its header (the count, Add layer, Add vector layer), picking, the eye, Merge down, Bake ([Layers](../../layers.md)).
 - The Brush, Edit Mode, the Paint Bucket and the Gradient beside it ([Layers](../../layers.md#other-tools)), and the
