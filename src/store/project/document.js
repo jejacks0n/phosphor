@@ -391,9 +391,12 @@ export const documentActions = {
       // The file is held with the way it opened, in memory only, until another drawing opens (newDocument).
       this._artFile = markRaw({ file, layer, keptBy: art.keptBy ?? null, found: art.found, guessed: !!art.guessed, reads: art.reads, colorsOver: art.colorsOver });
       // Read for its codes, so they're shown: again from Codes in (kinds), or with its pipe colors by its size note's
-      // button (workspace.askArt), the one first read that takes them. A file a format kept codes of keeps them hidden
-      // then, as its note says they are, with Show codes.
-      if (kinds !== null || (art.reads.pipeColors && !keepsCodes(art))) useWorkspaceStore().codesShown = true;
+      // button (workspace.askArt), the one first read that takes them (as an image it keeps none). A file a format kept
+      // codes of, with codes of its own, keeps them hidden then, as its note says they are, with Show codes (offersShow).
+      const kept = keepsCodes(art);
+      const count = kept && { kept: countAll(art.codes), typed: typedCodesIn(art.cells, art.cols).length };
+      const offersShow = layer !== 'picture' && count && count.kept + count.typed > 0;
+      if (kinds !== null || (art.reads.pipeColors && layer !== 'picture' && !offersShow)) useWorkspaceStore().codesShown = true;
       if (art.xbin && !art.font) useWorkspaceStore().displayFont = 'vga'; // an XBin with no font of its own is drawn in IBM VGA's
       if (layer !== 'picture') {
         const cells = art.cells.map((cell, i) => ({ col: i % art.cols, row: Math.floor(i / art.cols), ...cell }));
@@ -425,10 +428,8 @@ export const documentActions = {
       const on = [...(layer === 'picture' ? [] : settings.codeKinds.split(' ')), ...(art.reads.pipeColors ? ['pipeColors'] : [])];
       const review = Object.entries(art.found).some(([id, { count }]) => count > 0 && !on.includes(id) && (layer !== 'picture' || id === 'pipeColors'))
         && { label: t('document.codes.review'), run: () => { useWorkspaceStore().codesDialog = true; } };
-      const kept = keepsCodes(art);
-      const count = kept && { kept: countAll(art.codes), typed: typedCodesIn(art.cells, art.cols).length };
       const note = kept && codesNote({ ...count, ...art.codesLeft, animates: art.animates }, layer);
-      const show = note && layer !== 'picture' && count.kept + count.typed > 0 && { label: t('document.codes.show'), run: () => { useWorkspaceStore().codesShown = true; } };
+      const show = note && offersShow && { label: t('document.codes.show'), run: () => { useWorkspaceStore().codesShown = true; } };
       const [action, second] = [show, review].filter(Boolean); // a second button stands only beside a first
       const said = (words) => (art.note ? `${art.note} ${words}` : words);
       if (note) toast(said(note), { action, second });

@@ -89,16 +89,18 @@ export function checkedMeasure(answer, at, length) {
 // text (found: { count, samples } a kind), and how it was read (reads: { pipeColors, plain }). A file too big as it is
 // that fits with its pipe colors read as colors (they take no room then) says so on its refusal: pipeColored, the art
 // read that way, for the size note to give its size (workspace.askArt). Only Phosphor's own size refusal is read again
-// (isAppError): whatever a format's code throws is its failure, and the file is read once.
+// (isAppError): whatever a format's code throws is its failure, and the file is read once. And only when a pipe color
+// was met before the refusal (pipes): with none it would be refused at the same place. That second read is Phosphor's
+// idea, not the person's, so whatever it meets, a format's failure among it, leaves the refusal as it was.
 export function readArtFile(bytes, name, knownBlocks, format, options = {}) {
   try {
     return readOnce(bytes, name, knownBlocks, format, options);
   } catch (error) {
-    if (!isAppError(error) || !error.tooBig || options.pipeColors) throw error;
+    if (!isAppError(error) || !error.tooBig || !error.pipes || options.pipeColors) throw error;
     try {
       error.pipeColored = readOnce(bytes, name, knownBlocks, format, { ...options, pipeColors: true });
-    } catch (again) {
-      if (!isAppError(again)) throw again; // refused either way: the refusal stands as it was
+    } catch {
+      // refused either way, or the format failed at what no one asked for: the refusal stands as it was
     }
     throw error;
   }
@@ -121,7 +123,8 @@ function readOnce(bytes, name, knownBlocks, format, { pipeColors = false, plain 
   const end = items.indexOf('\x1a');
   const crOnly = !items.slice(0, end < 0 ? items.length : end).some((item) => item === '\n' || item === '\r\n'); // no LF in the art: a CR ends the line
 
-  const term = new Terminal({ width: fixed, cp437 });
+  const pipesFound = { count: 0, samples: [] }; // every pipe color met, read as one or not
+  const term = new Terminal({ width: fixed, cp437, met: pipesFound });
   let iceCode = null; // the last ESC[?33h (true) or ESC[?33l (false)
   // keep's characters (level 4): from to to, whole numbers in order, inside the code being read, as bytes: a CP437
   // file's own, else each character's code point, which has to be one byte's. null for anything else, which the
@@ -149,7 +152,6 @@ function readOnce(bytes, name, knownBlocks, format, { pipeColors = false, plain 
 
   const single = (item) => (item.length === 1 ? item.charCodeAt(0) : -1);
   const digit = (item) => item?.length === 1 && item >= '0' && item <= '9';
-  const pipesFound = { count: 0, samples: [] }; // every pipe color met, read as one or not
 
   let i = 0;
   for (; i < items.length; i++) {

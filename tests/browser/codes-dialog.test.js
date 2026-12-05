@@ -12,7 +12,7 @@ import { ownHangMark } from '../support/ownHangMark.js';
 import { readManifest } from '@/plugins/manifest';
 import synchronet10Manifest from '../fixtures/plugins/synchronet-1.0/phosphor-plugin.json';
 import synchronet10Script from '../fixtures/plugins/synchronet-1.0/synchronet.js?raw';
-import { closeToast, toastMessage } from '@/composables/useToast';
+import { closeToast, toastAction, toastMessage } from '@/composables/useToast';
 import CodesDialog from '@/components/CodesDialog.vue';
 import { readArt } from '@/plugins/formats';
 
@@ -490,5 +490,5 @@ test('a file opened with its pipe colors because it was too big as text says its
   await press('Read');
   await vi.waitFor(() => expect(toastMessage.value).toBe(t('document.artTooBig', { cols: 301, rows: 1, maxCols: 300, maxLines: '5,000', maxCells: '500,000' })));
   await nextTick();
-  expect([workspace.codesDialog, !!dialog(), project.codeKinds, project.cols, chars(project, 2)]).toEqual([true, true, 'pipeColors', 80, '--']);
+  expect([workspace.codesDialog, !!dialog(), project.codeKinds, project.cols, chars(project, 2), toastAction.value]).toEqual([true, true, 'pipeColors', 80, '--', null]); // no button there
 });

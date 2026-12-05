@@ -449,10 +449,12 @@ All three:
   a drawing says nothing of them. A file over the limits only for the room its pipe colors take as text (a rule 80 cells
   wide with a color at each cell is 320 characters) isn't read with them unasked either: the message that gives its size
   also gives the size it would be with its pipe colors read as colors, with a **Read pipe colors** button, and stays
-  until you press that or close it. Read pipe colors asks how to open the file, as every art file does, and it opens
-  with pipe colors on and its codes shown (a Synchronet file's stay hidden, as its note says). Such a file can't be read
-  as text again: unchecking Pipe colors in Codes in gives its size, and the drawing stays as it is. **New from
-  Clipboard** has no such button.
+  until you press that, close it or another message comes. Read pipe colors asks how to open the file, as every art file
+  does. Opened to edit or to draw on, it has pipe colors on and its codes shown (a Synchronet file with codes of its own
+  keeps them hidden, as its note says); as an image, or added to a drawing, it's its colored cells alone. In the desktop
+  app, a file opened in a new window from that question is read afresh there, so the new window gives the message and
+  its button again. Such a file can't be read as text again: unchecking Pipe colors in Codes in gives its size, and the
+  drawing stays as it is. **New from Clipboard** has no such button.
 - **Animated Files**: An animated `.ans` (one that moves the cursor or clears the screen) opens as its last screen.
 
 An `.svg` file opens on VECTOR as shapes instead ([Importing SVG](vector.md#importing-svg)).

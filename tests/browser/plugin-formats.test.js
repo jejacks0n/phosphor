@@ -134,6 +134,15 @@ test("a format's own error that says it's too big is the plugin's failure, the f
   expect([usePluginStore(pinia).problems[ID], begin.mock.calls.length]).toEqual([words, 1]);
 });
 
+// The retry with the pipe colors read is Phosphor's, which the person didn't ask for: a format that fails only then
+// leaves the refusal as it was. Its code is at the rule's end, which only the retry reaches.
+test("a format that fails only once the file's pipe colors are read leaves Phosphor's own size words, nothing on its row", async () => {
+  const { workspace } = await start(tilde({ code: () => { throw new Error('no pipes for me'); } }));
+  await workspace.askArt(new File([`${RULE}~1`], 'rule.pip'));
+  const tooBig = t('document.artTooBig', { cols: 301, rows: 1, maxCols: 300, maxLines: '5,000', maxCells: '500,000' });
+  expect([workspace.artDrop, toastMessage.value, toastAction.value, usePluginStore(pinia).problems]).toEqual([null, tooBig, null, {}]);
+});
+
 test("a claims' words refuse the file in a toast of their own; with no format taking it, a .pip can't be opened", async () => {
   const { workspace } = await start({ claims: ({ bytes }) => (bytes[0] === 0x6d ? 'A mail program wrote this one.' : false) });
   await workspace.askArt(new File(['mail'], 'boat.pip'));

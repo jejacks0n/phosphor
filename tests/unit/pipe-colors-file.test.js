@@ -153,6 +153,8 @@ test('a file with a width, too tall as its pipe colors wrap, is refused the same
 
 test('a refusal carries nothing when pipe colors wouldn\'t make it fit, or were read already', () => {
   expect(refusal(() => read('x'.repeat(301))).pipeColored).toBe(undefined); // none in it
+  // read a second time only when a pipe color was met: the refusal counts them (pipes), none here, some in the rule
+  expect([refusal(() => read('x'.repeat(301))).pipes, refusal(() => read(RULE)).pipes > 0]).toEqual([0, true]);
   expect(refusal(() => read(`|07${'x'.repeat(301)}`)).pipeColored).toBe(undefined); // too wide either way
   expect(refusal(() => read(RULE.repeat(4), 'a.asc', { pipeColors: true })).pipeColored).toBe(undefined); // 320 cells, read as colors already
   expect(refusal(() => read('', 'a.asc')).pipeColored).toBe(undefined); // refused for something else

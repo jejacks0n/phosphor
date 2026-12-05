@@ -145,7 +145,7 @@ test('opened with kinds given, they\'re on from the start with nothing to undo a
 
 test('as an image a file keeps no kinds and no color list, and pipe colors chosen color the picture', async () => {
   const file = textFile('|04XXXX', 'red.asc');
-  const { project } = await open(file, { layer: 'picture' });
+  const { project, workspace } = await open(file, { layer: 'picture' });
   await settle(project);
   expect([project.codeKinds, project.colorCodes, redPixels(project.image)]).toEqual(['', '', 0]);
   expect([toastMessage.value, toastAction.value.label]).toEqual([LOOKS_LIKE, REVIEW]);
@@ -154,7 +154,7 @@ test('as an image a file keeps no kinds and no color list, and pipe colors chose
   closeToast();
   await project.openArtFile(file, { layer: 'picture', art: await read(file, { pipeColors: true }) });
   await settle(project);
-  expect([project.codeKinds, project.colorCodes, toastMessage.value]).toEqual(['', '', null]);
+  expect([project.codeKinds, project.colorCodes, workspace.codesShown, toastMessage.value]).toEqual(['', '', false, null]);
   expect(redPixels(project.image)).toBeGreaterThan(0);
 
   // a picture has no text: a text kind found says nothing
@@ -263,7 +263,7 @@ test('opened by that button, the color codes past the list\'s most are said; as 
   workspace.codesShown = false;
   await project.openArtFile(dense, { layer: 'picture', art: await button(dense) });
   await settle(project);
-  expect([project.codeKinds, project.colorCodes, toastMessage.value]).toEqual(['', '', null]);
+  expect([project.codeKinds, project.colorCodes, workspace.codesShown, toastMessage.value]).toEqual(['', '', false, null]);
 
   // a Synchronet file read that way keeps its codes hidden, as its note says, with Show codes
   const msg = textFile('|04Hi\x01P', 'menu.msg');
@@ -272,5 +272,12 @@ test('opened by that button, the color codes past the list\'s most are said; as 
   await project.openArtFile(msg, { layer: 'edit', art: await button(msg) });
   await settle(project);
   expect([project.codeKinds, workspace.codesShown]).toEqual(['ctrlA pipeColors at', false]);
-  expect([!!toastMessage.value, toastMessage.value === LOOKS_LIKE, toastAction.value.label]).toEqual([true, false, SHOW]); // the codes' note
+  expect([toastMessage.value, toastAction.value.label]).toEqual([t('document.codes.has', { count: 1 }, 1), SHOW]);
+
+  // one with no code to show has no such note, so its color chips are shown as any other file's
+  const colors = textFile('|04Hi\x01r!', 'colors.msg');
+  closeToast();
+  await project.openArtFile(colors, { layer: 'edit', art: await button(colors) });
+  await settle(project);
+  expect([project.codeKinds, workspace.codesShown, toastMessage.value]).toEqual(['ctrlA pipeColors at', true, null]);
 });

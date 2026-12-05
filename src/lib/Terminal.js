@@ -17,7 +17,7 @@ import { FormatError } from './FormatError.js';
 export { FormatError };
 
 // An error the reader or terminal raised with its own words (too big, empty), and more fields when given (a size
-// refusal's tooBig). Kept here, so a stranger's code can't make one.
+// refusal's tooBig and pipes). Kept here, so a stranger's code can't make one.
 const APP_ERRORS = new WeakSet();
 export const fail = (userMessage, more) => {
   const error = Object.assign(new Error(userMessage), { userMessage }, more);
@@ -45,10 +45,12 @@ const placeOf = (col, row, cols, rows) => {
 const need = (ok) => { if (!ok) throw new FormatError('terminal'); };
 
 export class Terminal {
-  // width: the fixed width, or 0 for no wrapping. cp437: the characters are bytes, each one column wide.
-  constructor({ width = 0, cp437 = false } = {}) {
+  // width: the fixed width, or 0 for no wrapping. cp437: the characters are bytes, each one column wide. met: the
+  // reader's count of the pipe colors it has met, read as colors or not ({ count }), which a size refusal says (pipes).
+  constructor({ width = 0, cp437 = false, met = { count: 0 } } = {}) {
     this.fixed = width;
     this.cp437 = cp437;
+    this.met = met;
     this.lines = new Map(); // row -> sparse array of cells
     this.widest = 0; // the widest line reached, used when there's no fixed width
     this.maxRow = -1; // the last line a character or erase reached
@@ -83,7 +85,7 @@ export class Terminal {
   failTooBig() {
     fail(t('document.artTooBig', {
       cols: this.colsNow(), rows: this.maxRow + 1, maxCols: MAX_COLS, maxLines: formatNumber(MAX_LINES), maxCells: formatNumber(MAX_CELLS),
-    }), { tooBig: true });
+    }), { tooBig: true, pipes: this.met.count });
   }
 
   // A file with no width stops at the first limit it passes. One with a width is read to the end for its true size, but stops keeping cells.
