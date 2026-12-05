@@ -345,7 +345,7 @@ function onKeyDown(event) {
             <div class="field">
               <div class="label-row">
                 <div class="label-group"><label for="chars">{{ t('panel.chars.label') }}</label><HelpInfo :name="t('panel.chars.label')" :text="help('chars')" /></div>
-                <span class="value">{{ charsetName }}</span>
+                <span class="value" :title="charsetName">{{ charsetName }}</span>
               </div>
               <CharsetField v-if="store.renderStyle === 'ansi'" id="chars" v-model="own.chars" :presets="ansiPresets" :font="store.drawingFont"/>
               <CharsetField v-else id="chars" v-model="own.charsAscii" :presets="asciiPresets" :font="store.drawingFont"/>
@@ -604,6 +604,7 @@ legend button.fold span.on {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
+  gap: 8px;
 }
 
 /* Palettes keeps to one line, and a long label (French's Palette de couleurs) wraps beside it instead. */
@@ -647,7 +648,10 @@ button.palettes {
   gap: 6px;
 }
 
-:deep(span.value) {
+:deep(span.value) { /* a long one (a preset's name in a theme's wide font) is cut short, never wider than the panel */
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-family: var(--ui-mono-font-family, "JetBrains Mono", monospace);
   font-size: var(--ui-11, 11px);
   color: var(--text-muted);
