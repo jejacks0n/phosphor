@@ -364,7 +364,7 @@ test('a browser that will not keep plugins asks nothing about a dropped file, an
 test('Tab goes from the last row on to Install from a file…, past the hidden file input', async () => {
   await mount();
   await installed();
-  page.getByRole('button', { name: 'Preview Midnight' }).element().focus(); // the row's last control
+  page.getByRole('button', { name: 'Remove Midnight' }).element().focus(); // the row's last control
   await userEvent.tab();
   expect(document.activeElement.textContent).toBe('Install from a file…');
 });
