@@ -399,6 +399,29 @@ test('the button over the art opens the command list outside Edit Mode, with any
   }
 });
 
+test('the start screen has the button too: Commands, whatever tool is kept, and none with the setting off', async () => {
+  const { project, workspace, pinia } = await createTestApp();
+  const host = document.body.appendChild(document.createElement('div'));
+  const app = createApp(EditWorkspace).use(pinia).use(i18n);
+  app.mount(host);
+  try {
+    workspace.editorTab = 'output';
+    workspace.setActiveTool('text'); // kept for ANSI, but there's no drawing to type in
+    await nextTick();
+    expect(project.image).toBeFalsy();
+    const keys = () => [...host.querySelectorAll('[data-pad]')].map((el) => el.dataset.pad);
+    expect(keys()).toEqual(['commands']);
+    host.querySelector('[data-pad="commands"]').click();
+    expect(workspace.commandListOpen).toBe(true);
+    workspace.touchButton = false;
+    await nextTick();
+    expect(keys()).toEqual([]);
+  } finally {
+    app.unmount();
+    host.remove();
+  }
+});
+
 test('in Edit Mode the pad keeps its keys and adds Commands', async () => {
   const { workspace, pad, keys, gone } = await overTheArt();
   try {

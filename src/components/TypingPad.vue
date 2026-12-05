@@ -6,9 +6,9 @@ import { useWorkspaceStore } from '@/store/WorkspaceStore';
 import { moveTextCursor, toggleKeyboard } from '@/composables/useTextTool';
 import ArrowIcon from '@/components/ArrowIcon.vue';
 
-// A touch screen's button over the art's bottom right, on every art view (PIXEL, ANSI, VECTOR) whatever the tool, unless
-// Settings turned it off (workspace.touchButton; its parents mount it). Outside Edit Mode it's Commands: a tap opens the
-// command list. In Edit Mode (ANSI with Text) it's the typing pad, what a phone's own keyboard lacks. Folded, one
+// A touch screen's button over the art's bottom right, on every art view (PIXEL, ANSI, VECTOR) whatever the tool, and
+// over the start screen's, unless Settings turned it off (workspace.touchButton; its parents mount it). Outside Edit Mode
+// it's Commands: a tap opens the command list. In Edit Mode (ANSI with Text) it's the typing pad, what a phone's own keyboard lacks. Folded, one
 // button; open, the arrows that move the cursor around the button that opens and shuts the keyboard (useTextTool's
 // toggleKeyboard), the fold where the folded button was, and Commands in the corner across from it. An arrow held
 // repeats, as a key does. Presses take no focus (pointerdown and mousedown prevented), so the keyboard stays up until
@@ -40,7 +40,7 @@ const press = ({ dc, dr }) => {
 };
 onBeforeUnmount(stop);
 
-const typing = computed(() => workspace.editorTab === 'output' && workspace.activeTool === 'text');
+const typing = computed(() => !!project.image && workspace.editorTab === 'output' && workspace.activeTool === 'text');
 watch(typing, (on) => { if (!on) stop(); }); // an arrow held as Edit Mode ends goes with it, never let go
 
 // The list's filter takes the focus and the keyboard with it (useTextTool's onFocusOut); the focus comes back as the

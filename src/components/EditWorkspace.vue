@@ -330,6 +330,8 @@ async function addSvg(file) {
         </div>
 
         <ZeroState v-else :ready="ready" :recent="recent" :open-recent="openRecent" @browse="browse" @start-blank="startBlank"/>
+        <!-- The start screen's touch screen button (Commands) in the same corner, over the list as it scrolls. -->
+        <TypingPad v-if="!project.image && workspace.touchButton"/>
       </DropZone>
       <ChoiceDialog
           v-if="workspace.artDrop"

@@ -17,7 +17,7 @@ Edit menu elsewhere). It has three tabs: **General**, **Plugins** and **Keyboard
 - **Chat tone**: a tone for someone else's chat message while you aren't in the chat ([Social](social.md)).
 - **Saving**: whether Save writes a `.pho` laid out so that printed in a terminal it shows its drawing ([.pho](pho.md)),
   as the Save dialog's choice.
-- **Touch screens**: whether a touch screen shows its round button over the art: **Commands**, and in Edit Mode the
+- **Touch screens**: whether a touch screen shows its round button over the art and the start screen: **Commands**, and in Edit Mode the
   typing pad ([Characters](characters.md)). On to begin with.
 - **Back up**, last: **Export settings…** and **Import settings…** ([Back up](#back-up)).
 
