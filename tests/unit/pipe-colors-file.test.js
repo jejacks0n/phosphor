@@ -1,6 +1,7 @@
 // Reading pipe colors (|07, |16) in a text-art file: found and counted always, read as colors only when asked; and a file
 // a format claimed on one of Phosphor's own extensions, read plain when asked (readArt).
 import { afterEach, expect, test } from 'vitest';
+import { t } from '@/i18n';
 import { readArtFile } from '../../src/lib/ArtFile.js';
 import { PALETTES } from '../../src/lib/ColorUtils.js';
 import { scanKinds } from '../../src/lib/codes.js';
@@ -122,4 +123,37 @@ test('text that only looks like codes opens as it did', () => {
   const art = read(text);
   expect([chars(art), art.colorCodes]).toEqual([text, '']);
   expect(art.cells.every((c) => c.fg === CGA[7] && c.bg === CGA[0])).toBe(true);
+});
+
+// A file too big as it is, only for the room its pipe colors take as text: its refusal carries the art as it reads with
+// them, for the size note to offer.
+const refusal = (run) => {
+  try { run(); } catch (error) { return error; }
+  throw new Error('it opened');
+};
+const RULE = Array.from({ length: 80 }, (_, k) => `|${k % 2 ? '07' : '08'}-`).join(''); // 80 cells in 320 characters
+const tooBig = (cols, rows) => t('document.artTooBig', { cols, rows, maxCols: 300, maxLines: '5,000', maxCells: '500,000' });
+
+test('a file too wide only for its pipe colors is refused, with the art as it reads with them', () => {
+  const error = refusal(() => read(`${RULE}\r\n|04Hi`));
+  expect(error.userMessage).toBe(tooBig(301, 1));
+  const art = error.pipeColored;
+  expect([art.cols, art.rows, art.reads, art.found.pipeColors.count]).toEqual([80, 2, { pipeColors: true, plain: false }, 81]);
+  expect(chars(art).slice(0, 82)).toBe(`${'-'.repeat(80)}Hi`);
+  expect(art.colorCodes.startsWith('0,0|08 1,0|07 2,0|08')).toBe(true);
+  expect(art.cells[80].fg).toBe(CGA[1]); // |04, red in DOS order
+});
+
+test('a file with a width, too tall as its pipe colors wrap, is refused the same way', () => {
+  const line = `${'|07'.repeat(27)}x`; // 82 characters: two rows of an .ans as text, one cell read as colors
+  const error = refusal(() => read(`${line}\r\n`.repeat(2600), 'a.ans'));
+  expect(error.userMessage).toBe(tooBig(80, 5200));
+  expect([error.pipeColored.cols, error.pipeColored.rows]).toEqual([80, 2600]);
+});
+
+test('a refusal carries nothing when pipe colors wouldn\'t make it fit, or were read already', () => {
+  expect(refusal(() => read('x'.repeat(301))).pipeColored).toBe(undefined); // none in it
+  expect(refusal(() => read(`|07${'x'.repeat(301)}`)).pipeColored).toBe(undefined); // too wide either way
+  expect(refusal(() => read(RULE.repeat(4), 'a.asc', { pipeColors: true })).pipeColored).toBe(undefined); // 320 cells, read as colors already
+  expect(refusal(() => read('', 'a.asc')).pipeColored).toBe(undefined); // refused for something else
 });

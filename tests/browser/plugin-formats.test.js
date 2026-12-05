@@ -19,7 +19,7 @@ import { usePluginStore } from '@/store/PluginStore';
 import { useRoomStore } from '@/store/RoomStore';
 import { PALETTES } from '@/lib/ColorUtils';
 import { writeXBin } from '@/lib/XBinFile';
-import { closeToast, toastMessage } from '@/composables/useToast';
+import { closeToast, toastAction, toastMessage } from '@/composables/useToast';
 
 const ID = 'jane.pipes';
 const cga = (i) => PALETTES.cga[i].hex.toLowerCase();
@@ -106,6 +106,32 @@ test.each([
   expect(workspace.artDrop).toBe(null);
   expect(toastMessage.value).toMatch(/^This file is \d+ × 1\. Phosphor opens at most 300 columns/);
   expect(usePluginStore(pinia).problems).toEqual({});
+});
+
+// A format whose codes start at ~, so the file's pipe colors are Phosphor's to read: an 80-cell rule with a color at each
+// cell is 320 characters as text.
+const RULE = Array.from({ length: 80 }, (_, k) => `|${k % 2 ? '07' : '08'}-`).join('');
+const tilde = (read = {}) => ({ read: { starts: [0x7e], ...read } });
+
+test("a file a format reads, too big only for its pipe colors: Phosphor's own words with the offer, and the button reads it through the format", async () => {
+  const { workspace } = await start(tilde());
+  await workspace.askArt(new File([RULE], 'rule.pip'));
+  const tooBig = t('document.artTooBig', { cols: 301, rows: 1, maxCols: 300, maxLines: '5,000', maxCells: '500,000' });
+  expect([workspace.artDrop, toastMessage.value]).toEqual([null, `${tooBig} ${t('document.codes.fitsColored', { cols: 80, rows: 1 })}`]);
+  expect([toastAction.value.label, usePluginStore(pinia).problems]).toEqual([t('document.codes.readColors'), {}]);
+  await toastAction.value.run();
+  expect([workspace.artDrop.art.cols, workspace.artDrop.art.reads.pipeColors, toastMessage.value]).toEqual([80, true, 'Read with pipes.']);
+});
+
+// What the format's code throws is its failure, whatever it carries: the file isn't read again with its pipe colors.
+test("a format's own error that says it's too big is the plugin's failure, the file read once", async () => {
+  const begin = vi.fn();
+  const mine = Object.assign(new Error('too big, it says'), { userMessage: 'too big, it says', tooBig: true, pipes: 80 });
+  const { workspace } = await start(tilde({ begin, code: () => { throw mine; } }));
+  await workspace.askArt(new File([`~1${RULE}`], 'rule.pip'));
+  const words = t('plugins.errors.formatRead', { name: 'Pipes', file: 'rule.pip', message: 'too big, it says' });
+  expect([workspace.artDrop, toastMessage.value, toastAction.value]).toEqual([null, words, null]);
+  expect([usePluginStore(pinia).problems[ID], begin.mock.calls.length]).toEqual([words, 1]);
 });
 
 test("a claims' words refuse the file in a toast of their own; with no format taking it, a .pip can't be opened", async () => {

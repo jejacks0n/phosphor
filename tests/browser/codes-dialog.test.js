@@ -14,6 +14,7 @@ import synchronet10Manifest from '../fixtures/plugins/synchronet-1.0/phosphor-pl
 import synchronet10Script from '../fixtures/plugins/synchronet-1.0/synchronet.js?raw';
 import { closeToast, toastMessage } from '@/composables/useToast';
 import CodesDialog from '@/components/CodesDialog.vue';
+import { readArt } from '@/plugins/formats';
 
 const { t } = i18n.global;
 const textFile = (text, name) => new File([Uint8Array.from(text, (c) => c.charCodeAt(0))], name);
@@ -471,4 +472,23 @@ test('Leave as text changes nothing, nor does Escape', async () => {
   dialog().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
   await nextTick();
   expect([workspace.codesDialog, project.kinds]).toEqual([false, []]);
+});
+
+// A file too big as text, opened by its size note's button with its pipe colors read: it can't be read plain again.
+test('a file opened with its pipe colors because it was too big as text says its size when they\'re unchecked, and stays', async () => {
+  const rule = Array.from({ length: 80 }, (_, k) => `|${k % 2 ? '07' : '08'}-`).join(''); // 80 cells in 320 characters
+  const file = textFile(`${rule}\r\n|04Hi`, 'menu.asc');
+  const stores = await createTestApp();
+  const { project, workspace, pinia } = stores;
+  await project.openArtFile(file, { layer: 'edit', art: await readArt(file, undefined, usePluginStore(pinia), { pipeColors: true }) }); // as its button reads it
+  await expect(readArt(file, undefined, usePluginStore(pinia))).rejects.toMatchObject({ pipeColored: { cols: 80 } }); // too big as text
+  await settle(project);
+  closeToast();
+  await show(stores);
+  expect(box('Pipe colors').checked).toBe(true);
+  await toggle('Pipe colors');
+  await press('Read');
+  await vi.waitFor(() => expect(toastMessage.value).toBe(t('document.artTooBig', { cols: 301, rows: 1, maxCols: 300, maxLines: '5,000', maxCells: '500,000' })));
+  await nextTick();
+  expect([workspace.codesDialog, !!dialog(), project.codeKinds, project.cols, chars(project, 2)]).toEqual([true, true, 'pipeColors', 80, '--']);
 });

@@ -425,7 +425,9 @@ All three:
   read as UTF-8 when they're valid UTF-8 with characters beyond plain ASCII, and as CP437 otherwise.
 - **Limits**: A file over 300 columns, 5,000 lines or 500,000 cells doesn't open. A message gives the file's size and
   the limits, and what you had open stays open. A file with no art in it doesn't open either. Either way the message
-  comes first: Phosphor reads the file before it asks how to open it, or whether to leave unsaved work.
+  comes first: Phosphor reads the file before it asks how to open it, or whether to leave unsaved work. A file over the
+  limits only for the room its pipe colors take as text can be read with them instead (Text That Looks Like Codes,
+  below).
 - **XBin Files**: An `.xb` opens with its cells, its font and its palette. A palette that's exactly the 16 classic colors opens as CGA, and any other opens as a **Custom** color list. A file whose header says its backgrounds are bright opens with iCE colors on; one that doesn't keeps that bit as a bright background and opens with iCE colors off, so it blinks. A file with no font opens with no bitmap font of its own. Added to a drawing with no bitmap font, a cell in the font's first slot (`␀`) comes in as a space, as classic CP437 shows it. A file that uses 512 characters is refused, with a message saying so, and so is one that's cut short or isn't XBin. Drawing with it, and saving one back, are in [Bitmap Fonts](characters.md#bitmap-fonts) and [Saving .xb](characters.md#saving-xb).
 - **BinaryText Files**: A `.bin` is a character and its colors for each cell, with no escape codes, in CP437 and the 16
   classic colors, so it opens on CGA, in the font a `.ans` would open in. Its width comes from its SAUCE record,
@@ -444,7 +446,13 @@ All three:
   own note on the file is said again before it. A Synchronet file with nothing to say of its own gets the note that its
   text looks like codes instead, when its text holds some. Open as an image counts only pipe colors, since a picture has
   no text: a Synchronet file opened that way has **Review** as its note's only button when it has some. A file added to
-  a drawing says nothing of them.
+  a drawing says nothing of them. A file over the limits only for the room its pipe colors take as text (a rule 80 cells
+  wide with a color at each cell is 320 characters) isn't read with them unasked either: the message that gives its size
+  also gives the size it would be with its pipe colors read as colors, with a **Read pipe colors** button, and stays
+  until you press that or close it. Read pipe colors asks how to open the file, as every art file does, and it opens
+  with pipe colors on and its codes shown (a Synchronet file's stay hidden, as its note says). Such a file can't be read
+  as text again: unchecking Pipe colors in Codes in gives its size, and the drawing stays as it is. **New from
+  Clipboard** has no such button.
 - **Animated Files**: An animated `.ans` (one that moves the cursor or clears the screen) opens as its last screen.
 
 An `.svg` file opens on VECTOR as shapes instead ([Importing SVG](vector.md#importing-svg)).

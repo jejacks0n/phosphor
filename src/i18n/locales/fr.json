@@ -1559,7 +1559,9 @@
       "show": "Afficher les codes",
       "looksLike": "Une partie du texte de ce fichier ressemble à des codes.",
       "review": "Examiner",
-      "colorsOver": "{count} autre code de couleur est déduit du dessin. | {count} autres codes de couleur sont déduits du dessin."
+      "colorsOver": "{count} autre code de couleur est déduit du dessin. | {count} autres codes de couleur sont déduits du dessin.",
+      "fitsColored": "Avec ses couleurs pipe lues comme des couleurs, il fait {cols} × {rows}.",
+      "readColors": "Lire les couleurs pipe"
     }
   },
   "shortcuts": {

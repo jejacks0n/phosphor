@@ -12,7 +12,8 @@ import { ownHangMark } from '../support/ownHangMark.js';
 import { usePluginStore } from '@/store/PluginStore';
 import { readScript } from '@/plugins/script';
 import { readArtFile } from '@/lib/ArtFile';
-import { closeToast, toastAction, toastMessage, toastSecond } from '@/composables/useToast';
+import { readArt } from '@/plugins/formats';
+import { closeToast, toastAction, toastMessage, toastSecond, TOAST_MS } from '@/composables/useToast';
 import { writeProject } from '@/document/projectIO.js';
 
 const { t } = i18n.global;
@@ -196,4 +197,80 @@ test('a file added to a drawing says nothing new', async () => {
     app.unmount();
     host.remove();
   }
+});
+
+// A file too big as it is, only for the room its pipe colors take as text (an 80-cell rule with a color at each cell is
+// 320 characters): its size note says the size it would be read with them, and offers that.
+const RULE = Array.from({ length: 80 }, (_, k) => `|${k % 2 ? '07' : '08'}-`).join('');
+const TOO_BIG = t('document.artTooBig', { cols: 301, rows: 1, maxCols: 300, maxLines: '5,000', maxCells: '500,000' });
+const tenSeconds = (timers) => timers.mock.calls.filter(([, ms]) => ms === TOAST_MS).length; // what a toast that goes away sets
+
+test('a file too big only for its pipe colors says the size it would be, and Read pipe colors opens it with them', async () => {
+  const { project, workspace, pinia } = await createTestApp();
+  const host = document.body.appendChild(document.createElement('div'));
+  const app = createApp(EditWorkspace).use(pinia).use(i18n);
+  app.mount(host);
+  const timers = vi.spyOn(window, 'setTimeout');
+  try {
+    closeToast();
+    const file = textFile(`${RULE}\r\n|04Hi %UN`, 'menu.asc');
+    await workspace.askArt(file);
+    expect(workspace.artDrop).toBe(null);
+    expect(toastMessage.value).toBe(`${TOO_BIG} ${t('document.codes.fitsColored', { cols: 80, rows: 2 })}`);
+    expect([toastAction.value.label, toastSecond.value, tenSeconds(timers)]).toEqual([t('document.codes.readColors'), null, 0]); // it stays until it's pressed or closed
+
+    await toastAction.value.run(); // the question every art file asks, with the art read again with its colors
+    await nextTick();
+    expect([workspace.artDrop.file, workspace.artDrop.art.cols, workspace.artDrop.art.rows]).toEqual([file, 80, 2]);
+    [...document.querySelectorAll('button.choice')].find((b) => b.textContent.includes('Edit artwork')).click();
+    await vi.waitFor(() => expect(project._artFile?.file).toBe(file));
+    await settle(project);
+    expect([project.cols, project.codeKinds, workspace.codesShown, project._artFile.reads.pipeColors]).toEqual([80, 'pipeColors', true, true]);
+    expect(project.colorCodes.startsWith('0,0|08 1,0|07 2,0|08')).toBe(true);
+    expect(project.cells.slice(80, 86).map((cell) => cell.char).join('')).toBe('Hi %UN');
+    expect(project.cells[80].fg.hex.toLowerCase()).toBe('#aa0000');
+    // its percent code is still text, so the note that offers Review comes as on any first open
+    expect([toastMessage.value, toastAction.value.label, toastSecond.value]).toEqual([LOOKS_LIKE, REVIEW, null]);
+  } finally {
+    timers.mockRestore();
+    app.unmount();
+    host.remove();
+  }
+});
+
+test('a file too big either way is refused as it was, with nothing to press', async () => {
+  const { workspace } = await createTestApp();
+  const timers = vi.spyOn(window, 'setTimeout');
+  try {
+    closeToast();
+    await workspace.askArt(textFile(`|07${'x'.repeat(301)}`, 'wide.asc'));
+    expect([workspace.artDrop, toastMessage.value, toastAction.value, tenSeconds(timers)]).toEqual([null, TOO_BIG, null, 1]);
+  } finally {
+    timers.mockRestore();
+  }
+});
+
+test('opened by that button, the color codes past the list\'s most are said; as an image nothing is', async () => {
+  const dense = textFile(`${RULE}\r\n`.repeat(26), 'dense.asc'); // 2,080 pipe colors
+  const refused = await read(dense).catch((error) => error);
+  expect([refused.userMessage, refused.pipeColored.cols]).toEqual([TOO_BIG, 80]);
+  const { project, workspace, pinia } = await open(dense, { layer: 'edit', art: await read(dense, { pipeColors: true }) }, { synchronet: true }); // as its button reads it
+  const button = (file) => readArt(file, undefined, usePluginStore(pinia), { pipeColors: true });
+  expect([project.cols, project.codeKinds, workspace.codesShown]).toEqual([80, 'pipeColors', true]);
+  expect([toastMessage.value, toastAction.value]).toEqual([t('document.codes.colorsOver', { count: 80 }, 80), null]);
+
+  closeToast();
+  workspace.codesShown = false;
+  await project.openArtFile(dense, { layer: 'picture', art: await button(dense) });
+  await settle(project);
+  expect([project.codeKinds, project.colorCodes, toastMessage.value]).toEqual(['', '', null]);
+
+  // a Synchronet file read that way keeps its codes hidden, as its note says, with Show codes
+  const msg = textFile('|04Hi\x01P', 'menu.msg');
+  await project.setBlankCanvas({ cols: 4, rows: 4 });
+  closeToast();
+  await project.openArtFile(msg, { layer: 'edit', art: await button(msg) });
+  await settle(project);
+  expect([project.codeKinds, workspace.codesShown]).toEqual(['ctrlA pipeColors at', false]);
+  expect([!!toastMessage.value, toastMessage.value === LOOKS_LIKE, toastAction.value.label]).toEqual([true, false, SHOW]); // the codes' note
 });

@@ -28,7 +28,9 @@ under Unreleased.
   and hiding, Add a code, and a command that turns codes off for the drawing.
 - A file whose text looks like a board's codes (pipe colors like `|07`, @-codes, percent codes, Mystic's or ENiGMA½'s)
   opens as it is, its codes left as text, and a note says so with a Review button. A Synchronet file's note carries
-  Review too when its text holds codes of another kind.
+  Review too when its text holds codes of another kind. A file too big to open only for the room its pipe colors take as
+  text says the size it would be with them read as colors, and its message has a Read pipe colors button that opens it
+  that way.
 - Codes in, a dialog, lists every kind of code (Synchronet Ctrl-A, pipe colors, @-codes, percent codes, Mystic's and
   ENiGMA½'s) with how many the drawing has and a few of them, and Read turns on the kinds checked, the rest staying
   text, as one undo step. Review opens it, as do the Codes button on a drawing with none and a new command, Choose which

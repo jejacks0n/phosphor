@@ -138,5 +138,13 @@ describe('isAppError', () => {
     expect(isAppError(empty)).toBe(true);
     expect(isAppError(new Error('x'))).toBe(false);
     expect(isAppError(Object.assign(new Error('x'), { userMessage: 'x' }))).toBe(false);
+    expect(isAppError(Object.assign(new Error('x'), { userMessage: 'x', tooBig: true }))).toBe(false);
+  });
+
+  it('is true for a size refusal, which says it\'s one (tooBig) where an empty file\'s doesn\'t', () => {
+    const refused = (run) => { try { run(); } catch (e) { return e; } return null; };
+    const wide = refused(() => readArtFile(bytes('x'.repeat(301)), 'a.txt'));
+    expect([isAppError(wide), wide.tooBig]).toEqual([true, true]);
+    expect(refused(() => new Terminal({ width: 0 }).finish()).tooBig).toBe(undefined);
   });
 });

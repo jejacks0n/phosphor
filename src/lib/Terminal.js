@@ -16,10 +16,11 @@ import { FormatError } from './FormatError.js';
 // A format's call that was wrong (a bad argument), as opposed to Phosphor's own words below.
 export { FormatError };
 
-// An error the reader or terminal raised with its own words (too big, empty). Kept here, so a stranger's code can't make one.
+// An error the reader or terminal raised with its own words (too big, empty), and more fields when given (a size
+// refusal's tooBig). Kept here, so a stranger's code can't make one.
 const APP_ERRORS = new WeakSet();
-export const fail = (userMessage) => {
-  const error = Object.assign(new Error(userMessage), { userMessage });
+export const fail = (userMessage, more) => {
+  const error = Object.assign(new Error(userMessage), { userMessage }, more);
   APP_ERRORS.add(error);
   throw error;
 };
@@ -82,7 +83,7 @@ export class Terminal {
   failTooBig() {
     fail(t('document.artTooBig', {
       cols: this.colsNow(), rows: this.maxRow + 1, maxCols: MAX_COLS, maxLines: formatNumber(MAX_LINES), maxCells: formatNumber(MAX_CELLS),
-    }));
+    }), { tooBig: true });
   }
 
   // A file with no width stops at the first limit it passes. One with a width is read to the end for its true size, but stops keeping cells.

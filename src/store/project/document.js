@@ -390,7 +390,10 @@ export const documentActions = {
       if (!opened) return;
       // The file is held with the way it opened, in memory only, until another drawing opens (newDocument).
       this._artFile = markRaw({ file, layer, keptBy: art.keptBy ?? null, found: art.found, guessed: !!art.guessed, reads: art.reads, colorsOver: art.colorsOver });
-      if (kinds !== null) useWorkspaceStore().codesShown = true; // read again for its codes: they're shown
+      // Read for its codes, so they're shown: again from Codes in (kinds), or with its pipe colors by its size note's
+      // button (workspace.askArt), the one first read that takes them. A file a format kept codes of keeps them hidden
+      // then, as its note says they are, with Show codes.
+      if (kinds !== null || (art.reads.pipeColors && !keepsCodes(art))) useWorkspaceStore().codesShown = true;
       if (art.xbin && !art.font) useWorkspaceStore().displayFont = 'vga'; // an XBin with no font of its own is drawn in IBM VGA's
       if (layer !== 'picture') {
         const cells = art.cells.map((cell, i) => ({ col: i % art.cols, row: Math.floor(i / art.cols), ...cell }));
@@ -410,11 +413,13 @@ export const documentActions = {
       else if (art.font) sayMissingBlocks(this.drawingFont); // an XBin's own font, missing blocks besides its lower half
       // What it says about codes, last so it's the toast that shows, unless the font's width is being asked. Read again:
       // only the color codes past the list's most. Else the note on the codes a format kept (keepsCodes), and Review
-      // when a kind that isn't on was found (as an image, only pipe colors: a picture has no text). A format's own note,
-      // said as the file was read, is said again before either, so neither takes its place.
+      // when a kind that isn't on was found (as an image, only pipe colors: a picture has no text), and with neither, the
+      // color codes past the most of a drawing that keeps the list. A format's own note, said as the file was read, is
+      // said again before either, so neither takes its place.
       if (ask) return;
+      const sayOver = () => toast(t('document.codes.colorsOver', { count: formatNumber(art.colorsOver) }, art.colorsOver));
       if (kinds !== null) {
-        if (art.colorsOver > 0) toast(t('document.codes.colorsOver', { count: formatNumber(art.colorsOver) }, art.colorsOver));
+        if (art.colorsOver > 0) sayOver();
         return;
       }
       const on = [...(layer === 'picture' ? [] : settings.codeKinds.split(' ')), ...(art.reads.pipeColors ? ['pipeColors'] : [])];
@@ -428,6 +433,7 @@ export const documentActions = {
       const said = (words) => (art.note ? `${art.note} ${words}` : words);
       if (note) toast(said(note), { action, second });
       else if (review) toast(said(t('document.codes.looksLike')), { action: review });
+      else if (settings.colorCodes && art.colorsOver > 0) sayOver();
     });
   },
 

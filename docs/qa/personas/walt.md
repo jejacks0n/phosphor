@@ -428,6 +428,20 @@ long file (time the reload), and press Back from a fresh start screen.
   `again`: try the same file twice.
 - Rated: yes, wants Cmd+O
 
+### 26a. A file over the limits only for its pipe colors
+- Does: writes `rule.asc` in the snippet, a row of 80 dashes with a pipe color before each (`|08-|07-`, 320 characters)
+  and a second row with `|04` and a word, and drops it on the start screen. Presses Read pipe colors on the message,
+  then Edit artwork. Opens Codes in (Cmd+K, `kinds`), unchecks Pipe colors and presses Read.
+- Expects: the file doesn't open and nothing is asked; the message gives its size and the limits, then the size it would
+  be with its pipe colors read as colors (80 × 2), with a Read pipe colors button, and stays until it's pressed or
+  closed. Read pipe colors asks how to open the file; Edit artwork opens it 80 columns wide in its colors, no `|` in the
+  cells, with pipe colors on and the color chips shown. Unchecking Pipe colors and Read gives the file's size again,
+  with no button, and the drawing stays as it is with Codes in still open.
+- Probes: `back-out`: close the message without pressing its button and check nothing opened; `extremes`: a row of `|07`
+  and 301 `x` (too wide either way) is refused with the usual message and no button; `again`: drop the file a second
+  time and press the button again.
+- Rated: yes, wants Cmd+O
+
 ### 27. Grow the grid to its limit
 - Does: on the long file, sets Dimensions' lines to 1,700 (3,400 pixel rows), then 1,666; then turns Lock aspect ratio
   off and does it again.

@@ -1559,7 +1559,9 @@
       "show": "Show codes",
       "looksLike": "Some of this file's text looks like codes.",
       "review": "Review",
-      "colorsOver": "{count} more color code is worked out from the art. | {count} more color codes are worked out from the art."
+      "colorsOver": "{count} more color code is worked out from the art. | {count} more color codes are worked out from the art.",
+      "fitsColored": "With its pipe colors read as colors, it's {cols} × {rows}.",
+      "readColors": "Read pipe colors"
     }
   },
   "shortcuts": {

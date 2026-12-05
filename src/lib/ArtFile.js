@@ -9,7 +9,7 @@ import { CP437 } from './Cp437.js';
 import { cellWidth, graphemes } from './CharWidth.js';
 import { scanKinds } from './codes.js';
 import { artEndOf, readSauce } from './Sauce.js';
-import { FormatError, Terminal } from './Terminal.js';
+import { FormatError, Terminal, isAppError } from './Terminal.js';
 import { isXBin, readBinaryText, readXBin } from './XBinFile.js';
 import { locale, t } from '@/i18n';
 import { CODES_LEVEL, plainText } from '@/plugins/manifest.js';
@@ -86,8 +86,25 @@ export function checkedMeasure(answer, at, length) {
 // answer has the codes a format kept (codes, a record a place), codesLeft (codes a clear took, and codes past the limits
 // or with no caret text), animates (the format said the file waits, and a character landed on a cell one was put on),
 // the color list (colorCodes) and the pipe colors past its most (colorsOver), what the file holds of each kind found in
-// text (found: { count, samples } a kind), and how it was read (reads: { pipeColors, plain }).
-export function readArtFile(bytes, name, knownBlocks, format, { pipeColors = false, plain = false } = {}) {
+// text (found: { count, samples } a kind), and how it was read (reads: { pipeColors, plain }). A file too big as it is
+// that fits with its pipe colors read as colors (they take no room then) says so on its refusal: pipeColored, the art
+// read that way, for the size note to give its size (workspace.askArt). Only Phosphor's own size refusal is read again
+// (isAppError): whatever a format's code throws is its failure, and the file is read once.
+export function readArtFile(bytes, name, knownBlocks, format, options = {}) {
+  try {
+    return readOnce(bytes, name, knownBlocks, format, options);
+  } catch (error) {
+    if (!isAppError(error) || !error.tooBig || options.pipeColors) throw error;
+    try {
+      error.pipeColored = readOnce(bytes, name, knownBlocks, format, { ...options, pipeColors: true });
+    } catch (again) {
+      if (!isAppError(again)) throw again; // refused either way: the refusal stands as it was
+    }
+    throw error;
+  }
+}
+
+function readOnce(bytes, name, knownBlocks, format, { pipeColors = false, plain = false } = {}) {
   const none = { // what an XBin or BinaryText says and keeps: nothing
     note: '', codes: {}, codesLeft: { cleared: 0, over: 0 }, animates: false,
     colorCodes: '', colorsOver: 0, found: {}, reads: { pipeColors: false, plain: false },
