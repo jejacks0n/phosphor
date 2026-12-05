@@ -5,23 +5,27 @@ import { createApp, nextTick } from 'vue';
 import { getActivePinia } from 'pinia';
 import { createTestApp } from '../support/app.js';
 import { i18n } from '@/i18n';
-import ProjectActions from '@/components/ProjectActions.vue';
+import ProjectMenu from '@/components/ProjectMenu.vue';
 
 let mounted = null, host = null;
 afterEach(() => { mounted?.unmount(); host?.remove(); mounted = host = null; });
 
-test('New and Versions, off in a room, are marked so a tap says why', async () => {
+test('the project menu\'s All versions… and Close project, off in a room, are marked so a tap says why; Save and Export… are not', async () => {
   const { project } = await createTestApp();
   const pinia = getActivePinia();
   await project.setBlankCanvas({ cols: 10, rows: 10 });
   host = document.body.appendChild(document.createElement('div'));
-  mounted = createApp(ProjectActions).use(pinia).use(i18n);
+  mounted = createApp(ProjectMenu).use(pinia).use(i18n);
   mounted.mount(host);
-  const off = () => [...host.querySelectorAll('button[data-off-reason]')].map((b) => b.title);
-  expect(off()).toEqual([]);
+  const off = () => [...document.querySelectorAll('button[data-off-reason]')].map((b) => [b.textContent, b.title, b.disabled]);
   project._sharing = { role: 'artist' };
   await nextTick();
-  expect(off()).toEqual(["Only the room's host can change this.", "Only the room's host can change this."]);
-  for (const button of host.querySelectorAll('button[data-off-reason]')) expect(button.disabled).toBe(true);
+  host.querySelector('.dropdown-trigger').click();
+  await nextTick();
+  const why = "Only the room's host can change this.";
+  expect(off()).toEqual([['All versions…', why, true], ['Close project', why, true]]);
+  expect([...host.querySelectorAll('div.actions button')].map((b) => b.disabled)).toEqual([false, false]);
   project._sharing = null;
+  await nextTick();
+  expect(off()).toEqual([]);
 });

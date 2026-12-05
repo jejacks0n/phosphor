@@ -285,7 +285,7 @@ test('Back to the start screen over unsaved work asks first: staying keeps the a
   await settled();
   const again = workspace.unsavedAsk;
   workspace.unsavedAsk = null;
-  again.go();   // Start without saving
+  again.go();   // Close without saving
   await settled();
   expect(path()).toBe('/');
   expect(project.image).toBe(null);

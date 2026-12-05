@@ -123,7 +123,7 @@ async function mountPanel(pinia) {
   await nextTick();
 }
 const fieldsets = () => [...host.querySelectorAll('aside > fieldset')];
-const sectionOf = (words) => fieldsets().find((set) => set.querySelector('legend').textContent.includes(words));
+const sectionOf = (words) => fieldsets().find((set) => set.querySelector('legend')?.textContent.includes(words)); // Drawing's has none
 
 test('a long layer name in the Characters legend is cut short on one line, with the whole name on hover', async () => {
   const { project, workspace, pinia } = await blank();
@@ -151,7 +151,6 @@ test('the Characters legend names the picked layer, and Picture Base and Image f
   expect(sectionOf('Picture')).toBeUndefined();
   expect(sectionOf('Image filters')).toBeUndefined();
   expect(host.querySelector('#smoothing')).toBeNull();
-  expect(sectionOf('Drawing').textContent).toContain('all layers');
   expect(sectionOf('Adjustments')).toBeTruthy(); // the drawing's groups stay
   workspace.pickLayer('base');
   await nextTick();
@@ -159,7 +158,7 @@ test('the Characters legend names the picked layer, and Picture Base and Image f
   expect(sectionOf('Chars Base').textContent).not.toContain('Used where');
   expect(sectionOf('Picture Base').disabled).toBe(false);
   expect(sectionOf('Image filters').disabled).toBe(false);
-  expect(fieldsets().map((set) => (set.querySelector('legend .title') ?? set.querySelector('legend')).textContent.trim().split(/\s+/)[0]))
+  expect(fieldsets().map((set) => (set.querySelector('legend .title') ?? set.querySelector('legend'))?.textContent.trim().split(/\s+/)[0] ?? set.ariaLabel))
     .toEqual(['Drawing', 'Chars', 'Picture', 'Transforms', 'Adjustments', 'Image']);
   const vector = project.addLayer('vector', 'edit');
   workspace.pickLayer(vector);
@@ -174,7 +173,7 @@ test('with no drawing open, Characters shows the base\'s, not Layer 1\'s', async
   const { project, workspace, pinia } = await picture();
   await mountPanel(pinia);
   expect(sectionOf('Chars Layer 1')).toBeTruthy();
-  project.clearImage(); // New project, Start without saving
+  project.clearImage(); // Close project, Close without saving
   workspace.pickLayer('edit');
   await nextTick();
   expect(sectionOf('Chars Layer 1')).toBeUndefined();

@@ -520,8 +520,9 @@ export const COMMANDS = [
     run: () => Promise.all(linkedPlugins().map(({ id }) => usePluginStore().reload(id))) },
   { id: 'panels.pluginsOff', group: 'panels', label: said('menu.startPluginsOff'), run: () => reloading.withPluginsOff() },
 
-  // The File menu's (ProjectActions' buttons): New and Versions are off while drawing with others, as their buttons are.
-  { id: 'file.new', group: 'file', label: said('actions.newProject'), available: alone, run: ({ workspace }) => workspace.newProject() },
+  // The File menu's (the panel's project menu, ProjectMenu): Close project (file.new) and Versions are off while drawing with
+  // others, as the menu's are.
+  { id: 'file.new', group: 'file', label: said('actions.closeProject'), available: alone, run: ({ workspace }) => workspace.newProject() },
   // A new drawing the size of what the clipboard holds (clipboard.js): from the start screen too, so with no drawing it's on.
   { id: 'file.newFromClipboard', group: 'file', label: said('actions.newFromClipboard'), available: (ctx) => (ctx.project.image ? alone(ctx) : true),
     run: ({ project, workspace }) => newFromClipboard(project, workspace) },

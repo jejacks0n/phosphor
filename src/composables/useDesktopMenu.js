@@ -21,7 +21,7 @@ import { useRoomStore } from '@/store/RoomStore';
 // changes, and its commands run here. Files the app is asked to open (double-clicked, Open
 // Recent) go to EditWorkspace as if chosen there. App.vue calls it on the desktop build only.
 export const MENU_LABELS = [
-  'file', 'new', 'newWindow', 'newFromClipboard', 'open', 'openRecent', 'clearRecent', 'noRecent', 'save', 'saveAs', 'export', 'versions', 'closeWindow', 'quit',
+  'file', 'newWindow', 'newFromClipboard', 'open', 'openRecent', 'clearRecent', 'noRecent', 'save', 'saveAs', 'export', 'versions', 'closeProject', 'closeWindow', 'quit',
   'edit', 'undo', 'redo', 'cut', 'copy', 'paste', 'selectAll',
   'room', 'hostRoom', 'joinRoom', 'copyAddress', 'leaveRoom', 'endRoom',
   'view', 'actualSize', 'zoomIn', 'zoomOut', 'fullScreen', 'window',
@@ -56,14 +56,12 @@ const TABLE = {
 };
 
 // The menu's accelerators: each menu command's key from the command table (the first with Cmd, Ctrl or Alt, since a bare key
-// types; Keyboard Shortcuts has none, as a menu key would stop ¿ typing on a Mac), as Electron writes it. New is the menu's own: Cmd+N is the browser's, so the page has no row for it.
+// types; Keyboard Shortcuts has none, as a menu key would stop ¿ typing on a Mac), as Electron writes it. Close Project
+// (the command new) has none: Cmd+N would say new.
 const menuKey = (c) => { const keys = keysOf(c); return keys.find(isChord) ?? keys[0]; };
-export const menuAccelerators = () => ({
-  new: 'CmdOrCtrl+N',
-  ...Object.fromEntries(COMMANDS.filter((c) => c.menu && c.keys).map((c) => [c.menu, menuKey(c) && accelerator(menuKey(c))])),
-});
+export const menuAccelerators = () => Object.fromEntries(COMMANDS.filter((c) => c.menu && c.keys).map((c) => [c.menu, menuKey(c) && accelerator(menuKey(c))]));
 // The key a menu item's accelerator is, in the table's grammar: what Settings > Keyboard hears when the menu took it.
-const acceleratorKey = (name) => (name === 'new' ? 'Mod+KeyN' : menuKey(COMMANDS.find((c) => c.menu === name && c.keys) ?? { keys: [] }));
+const acceleratorKey = (name) => menuKey(COMMANDS.find((c) => c.menu === name && c.keys) ?? { keys: [] });
 
 export function useDesktopMenu() {
   const plugins = usePluginStore();

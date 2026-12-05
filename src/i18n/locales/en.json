@@ -40,7 +40,7 @@
     "artist": "artist",
     "invited": "invited",
     "muted": "muted",
-    "untitled": "untitled",
+    "untitled": "Untitled",
     "off": "Off"
   },
   "legal": {
@@ -171,7 +171,6 @@
   "panel": {
     "groups": {
       "drawing": "Drawing",
-      "drawingSub": "all layers",
       "characters": "Chars",
       "picture": "Picture",
       "transform": "Transforms",
@@ -1277,7 +1276,7 @@
     "saveProject": "Save project (.pho)",
     "export": "Export…",
     "versions": "Versions",
-    "newProject": "New project",
+    "closeProject": "Close project",
     "newFromClipboard": "New from clipboard",
     "artDropTitle": "Add {name}?",
     "artDropSub": "Add it to this artwork, or open it as a new project.",
@@ -1341,13 +1340,13 @@
   },
   "unsaved": {
     "openTitle": "Open {name}?",
-    "newTitle": "Start a new project?",
+    "newTitle": "Close this project?",
     "sub": "This drawing has changes you haven't saved.",
     "saveFirst": "Save project first",
     "saveFirstOpen": "Save this drawing as a .pho file, then open {name}.",
-    "saveFirstNew": "Save this drawing as a .pho file, then start the new project.",
+    "saveFirstNew": "Save this drawing as a .pho file, then close it.",
     "openWithout": "Open without saving",
-    "newWithout": "Start without saving",
+    "newWithout": "Close without saving",
     "withoutText": "This drawing stays in this browser, under Pick up where you left off.",
     "withoutTextDesktop": "This drawing stays in Phosphor, under Pick up where you left off."
   },
@@ -1496,6 +1495,13 @@
       "formatPaletteVga": "{name} holds the 256 VGA colors at most: pick VGA or CGA as the Color palette."
     }
   },
+  "project": {
+    "newProject": "New project",
+    "menu": "Project menu",
+    "goBackTo": "Go back to",
+    "allVersions": "All versions…",
+    "save": "Save"
+  },
   "versions": {
     "title": "Versions",
     "sub": "Phosphor automatically saves up to 20 versions in your browser (about every 5 minutes). Clearing browser data deletes them. Save a .pho file to keep your work permanently.",
@@ -1505,7 +1511,11 @@
     "readError": "Could not load saved versions.",
     "restoreError": "Could not restore this version.",
     "kb": "{n} KB",
-    "mb": "{n} MB"
+    "mb": "{n} MB",
+    "agoSecs": "{n} sec ago | {n} secs ago",
+    "agoMins": "{n} min ago | {n} mins ago",
+    "agoHrs": "{n} hr ago | {n} hrs ago",
+    "agoDays": "{n} day ago | {n} days ago"
   },
   "autosave": {
     "failing": "Autosave is not supported in this browser. Please save a .pho file to protect your work.",
@@ -2356,7 +2366,6 @@
   },
   "menu": {
     "file": "File",
-    "new": "New",
     "newWindow": "New Window",
     "newFromClipboard": "New from Clipboard",
     "open": "Open…",
@@ -2367,6 +2376,7 @@
     "saveAs": "Save As…",
     "export": "Export…",
     "versions": "Versions…",
+    "closeProject": "Close Project",
     "closeWindow": "Close Window",
     "quit": "Quit Phosphor",
     "edit": "Edit",

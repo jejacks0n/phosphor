@@ -36,7 +36,7 @@ const banner = () => host.querySelector('p.stage');
 test('a released build has no banner', async () => {
   await panel(null);
   expect(banner()).toBe(null);
-  expect(host.querySelector('button.logo').nextElementSibling.matches('fieldset.drawing')).toBe(true);
+  expect(host.querySelector('button.logo').nextElementSibling.matches('.project-menu')).toBe(true);
 });
 
 test('a beta shows a small screen under the logo: BETA lit between shade blocks, and Report an issue under it, which opens the report', async () => {
@@ -62,7 +62,7 @@ test('a beta shows a small screen under the logo: BETA lit between shade blocks,
 
   // Right under the logo, before the settings: where Tab goes from the logo.
   expect(host.querySelector('button.logo').nextElementSibling).toBe(banner());
-  expect(banner().nextElementSibling.matches('fieldset.drawing')).toBe(true);
+  expect(banner().nextElementSibling.matches('.project-menu')).toBe(true);
   expect(banner().querySelectorAll('button')).toHaveLength(1); // the link, and nothing to dismiss it with
 
   expect(workspace.issueReportOpen).toBe(false);

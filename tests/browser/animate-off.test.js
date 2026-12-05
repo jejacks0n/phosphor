@@ -5,7 +5,7 @@ import { createApp, h, nextTick } from 'vue';
 import { i18n } from '@/i18n';
 import { createTestApp, loadImage } from '../support/app.js';
 import { makeShape, rectShape } from '@/document/shapes.js';
-import ProjectActions from '@/components/ProjectActions.vue';
+import ProjectMenu from '@/components/ProjectMenu.vue';
 import ShortcutsDialog from '@/components/ShortcutsDialog.vue';
 import VectorOverlay from '@/components/VectorOverlay.vue';
 import KeysPanel from '@/components/KeysPanel.vue';
@@ -39,7 +39,7 @@ async function mount(component, props = {}) {
 
 test('the Export… button is always present; animated formats are inside the modal', async () => {
   const { project } = await framesKept();
-  const host = await mount(ProjectActions);
+  const host = await mount(ProjectMenu);
   const labels = () => [...host.querySelectorAll('button')].map((b) => b.textContent.trim());
   expect(project.hasFrames).toBe(true);
   expect(labels()).toContain('Export…');

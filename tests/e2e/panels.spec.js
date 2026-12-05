@@ -1,9 +1,9 @@
 import { test, expect } from './support.js';
 import { execSync } from 'node:child_process';
-import { openApp, store } from './support.js';
+import { openApp, store, projectMenu } from './support.js';
 
 // The smaller pieces of the interface: About, the help tooltips, the dropdown menus, the status
-// bar, and starting a new project.
+// bar, and closing the project.
 test('About says which build it is and lists the build\'s packages, each opening to its license', async ({ page }) => {
   await openApp(page);
   await page.getByRole('button', { name: 'About Phosphor' }).click();
@@ -128,17 +128,17 @@ test('on a phone the status bar\'s readout groups and its buttons are whole, and
 
 // The question answered by keys: Down and Up move between its choices and Cancel, and Enter presses the one with focus.
 // On the start screen they move between its buttons, and go no further: no tab is chosen.
-test('New project asks when there are changes, then clears the document; Up and Down move between the question\'s choices, and the start screen\'s buttons', async ({ page }) => {
+test('Close project asks when there are changes, then clears the document; Up and Down move between the question\'s choices, and the start screen\'s buttons', async ({ page }) => {
   await openApp(page);
   await page.getByRole('combobox', { name: 'Color palette' }).selectOption('cga'); // a change
-  await page.getByRole('button', { name: 'New project' }).click();
-  const question = page.getByRole('dialog', { name: 'Start a new project?' });
+  await projectMenu(page, 'Close project');
+  const question = page.getByRole('dialog', { name: 'Close this project?' });
   await expect(question.getByRole('button', { name: /Save project first/ })).toBeFocused();
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
   await expect(question.getByRole('button', { name: 'Cancel' })).toBeFocused();
   await page.keyboard.press('ArrowUp');
-  await expect(question.getByRole('button', { name: /Start without saving/ })).toBeFocused();
+  await expect(question.getByRole('button', { name: /Close without saving/ })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect.poll(() => store(page, 'project', (p) => p.image)).toBe(null);
   const noTab = () => expect(page.locator('.tab-list').getByRole('tab', { selected: true })).toHaveCount(0); // the start screen, no tab

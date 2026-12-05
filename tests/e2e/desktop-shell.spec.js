@@ -228,8 +228,8 @@ test('File > New from Clipboard opens what was copied, read by the app at the cl
     const block = JSON.stringify({ columns: 4, rows: 1, data: [...'Moeb'].map((char) => ({ code: char.charCodeAt(0), fg: 7, bg: 1 })) });
     await app.evaluate(({ clipboard, ClipboardItem }, html) => clipboard.write([new ClipboardItem({ 'text/html': html, 'text/plain': 'Moeb' })]), block);
     await clickMenu(app, 'File', 'New from Clipboard');
-    const asked = page.getByRole('dialog', { name: 'Start a new project?' });
-    await asked.getByRole('button', { name: /^Start without saving/ }).click();
+    const asked = page.getByRole('dialog', { name: 'Close this project?' });
+    await asked.getByRole('button', { name: /^Close without saving/ }).click();
     await expect.poll(() => store(page, 'project', (p) => [p.cols, p.rows])).toEqual([4, 2]);
     await expect.poll(() => store(page, 'project', (p) => p.cells.map((cell) => cell.char).join(''))).toBe('Moeb'); // once the paste is drawn: the canvas is its size a moment before
   } finally {

@@ -158,14 +158,14 @@ look at the status bar, and take `qa.memory` again.
 - Rated: no (a check, outside the app)
 
 ### 9. Phosphor opens its own export unchanged
-- Does: notes the cells on screen, starts a New project, opens the exported .ans with Edit artwork, and compares.
+- Does: notes the cells on screen, closes the project, opens the exported .ans with Edit artwork, and compares.
 - Expects: `diffCells` empty: every character and color where it was, the fixes included; the SAUCE fields the same.
 - Probes: `interrupt`: open it in a second tab instead and compare there; `undo-redo`: Cmd+Z after opening does nothing.
 - Rated: yes, wants Cmd+O
 
 ### 10. The project reopens unchanged
 - Does: opens the .pho saved in step 6 and compares its cells with the export's.
-- Expects: New project shows the start screen (on a phone, the settings drawer closes); the same cells, the same
+- Expects: Close project shows the start screen (on a phone, the settings drawer closes); the same cells, the same
   SAUCE, the same size; opening takes under the `file` budget.
 - Probes: `again`: open it twice in a row from the start screen's recent list, and check the rows can be told apart:
   each whole name with its extension (`.pho`, `.ans`), the seconds when two share a minute, and Unchanged,
@@ -215,7 +215,7 @@ bytes of the original and the export outside the art.
 - Rated: yes, wants Tab to Comments
 
 ### 15. SAUCE survives the round trip
-- Does: exports .ans, reopens it in a New project, and reads the SAUCE tab.
+- Does: exports .ans, closes the project, reopens it, and reads the SAUCE tab.
 - Expects: Title, Author, Group, Date, Comments, Font name and Letter spacing as they were exported (with stand-ins
   for what CP437 lacks); long.ans's date (20261113) and font name (IBM VGA) show and come back unchanged.
 - Probes: `interrupt`: save the project instead, reload, reopen it from the start screen, and check SAUCE there too.
@@ -270,14 +270,17 @@ SAUCE in a .utf8ans export with what its Export dialog lists, and check SAUCE's 
 - Rated: yes, wants Tab to the entry, then Enter
 
 ### 19. Go back to an earlier version
-- Does: opens Versions right after opening his file (none yet); fixes a cell and opens it again; then keeps fixing
-  cells, a snippet at a time, until more than five minutes of work have passed and Versions lists another snapshot (or
-  waits, with an edit every minute); then restores the oldest, "As opened", and opens Versions again.
-- Expects: Versions with none yet says "No snapshots saved yet."; after his first fix it lists "As opened" (the file as
+- Does: opens the project's menu (his file's name at the top of the settings panel) and All versions… right after
+  opening his file (none yet); fixes a cell and opens the menu again; then keeps fixing cells, a snippet at a time,
+  until more than five minutes of work have passed and the menu lists another version (or waits, with an edit every
+  minute); then restores the oldest, "As opened", from All versions…, and opens the menu again.
+- Expects: the menu with none yet has only All versions… and Close project, and Versions says "No snapshots saved
+  yet."; after his first fix the menu's Go back to lists "As opened" and a version by how long ago ("1 min ago"), the
+  newest first, five at most; Versions lists "As opened" (the file as
   he opened it) and a snapshot with the fix; then snapshots every 5 minutes while he works (the last 20, "As opened"
   among them); restoring "As opened" brings back the file as it opened, and keeps what he had in the list as "Before
   restoring".
-- Probes: `back-out`: open Versions and press Escape; `undo-redo`: after restoring, Cmd+Z, and see what it does.
+- Probes: `back-out`: open the menu, then Versions, and press Escape at each; `undo-redo`: after restoring, Cmd+Z, and see what it does.
 - Rated: yes, wants a key for Versions
 
 ### 20. Back and Forward between tabs

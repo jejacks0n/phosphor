@@ -157,6 +157,17 @@ export async function routeMarket(page, list, files) {
   });
 }
 
+// The settings panel's project menu (its trigger is the project's name), opened, and `item` picked in it when given.
+export const projectMenuTrigger = (page) => page.locator('aside.control-panel .project-menu .dropdown-trigger');
+// The name is scrolled to first, and the scroll heard, as a person's would be: the scroll a click brings the trigger
+// into view with arrives a frame after the menu opens, and closes it.
+export async function projectMenu(page, item) {
+  await projectMenuTrigger(page).scrollIntoViewIfNeeded();
+  await frames(page);
+  await projectMenuTrigger(page).click();
+  if (item) await page.locator('.project-menu .dropdown-content').getByRole('button', { name: item, exact: true }).click();
+}
+
 // An editor tab: PIXEL, ANSI, SAUCE or SOCIAL.
 // Settings > Plugins, opened from the settings panel's foot.
 export async function openPlugins(page) {

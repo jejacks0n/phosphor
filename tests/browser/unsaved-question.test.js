@@ -1,5 +1,5 @@
 // Leaving unsaved changes asks Phosphor's own question, not the browser's. A file whose question already offers to
-// open it in this drawing's place (an art file, a picture) warns on those choices instead of asking again; New project
+// open it in this drawing's place (an art file, a picture) warns on those choices instead of asking again; Close project
 // and a project file ask Save project first / … without saving / Cancel (UnsavedDialog).
 import { test, expect, afterEach, vi } from 'vitest';
 import { createApp, h } from 'vue';
@@ -113,19 +113,19 @@ test('Save project first opens the save dialog; canceled it stays, saved it goes
   await vi.waitFor(() => expect(project.filename).toBe('night'), PATIENT);
 });
 
-test('New project asks Start a new project?, and Start without saving goes to the start screen', async () => {
+test('Close project asks Close this project?, and Close without saving goes to the start screen', async () => {
   confirmSpy();
   const { project, workspace } = await drawing();
   workspace.newProject();
   await settle();
-  expect(dialog().textContent).toContain('Start a new project?');
-  expect(choices().map(([title]) => title)).toEqual(['Save project first', 'Start without saving']);
+  expect(dialog().textContent).toContain('Close this project?');
+  expect(choices().map(([title]) => title)).toEqual(['Save project first', 'Close without saving']);
   expect(dialog().textContent).toContain('This drawing stays in this browser, under Pick up where you left off.');
-  await choose('Start without saving');
+  await choose('Close without saving');
   expect(project.image).toBe(null);
 });
 
-test('New project tells whoever asked whether the drawing closed: Cancel keeps it, Start without saving closes it', async () => {
+test('Close project tells whoever asked whether the drawing closed: Cancel keeps it, Close without saving closes it', async () => {
   confirmSpy();
   const { project, workspace } = await drawing();
   const image = project.image;
@@ -137,7 +137,7 @@ test('New project tells whoever asked whether the drawing closed: Cancel keeps i
 
   const closed = workspace.newProject();
   await settle();
-  await choose('Start without saving');
+  await choose('Close without saving');
   expect(await closed).toBe(true);
   expect(project.image).toBe(null);
 });

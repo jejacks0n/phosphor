@@ -15,6 +15,7 @@ import {
 import {
   formatNumber,
   formatClock,
+  formatAgo,
 } from '@/i18n/format.js';
 
 describe('i18n subsystem', () => {
@@ -31,7 +32,7 @@ describe('i18n subsystem', () => {
   test('defaults to en and translates common keys', () => {
     expect(locale.value).toBe('en');
     expect(t('common.cancel')).toBe('Cancel');
-    expect(t('common.untitled')).toBe('untitled');
+    expect(t('common.untitled')).toBe('Untitled');
   });
 
   test('matchLocale matches exact and prefix codes', () => {
@@ -78,7 +79,7 @@ describe('i18n subsystem', () => {
     });
     locale.value = 'es-test';
     expect(t('common.cancel')).toBe('Cancelar');
-    expect(t('common.untitled')).toBe('untitled');
+    expect(t('common.untitled')).toBe('Untitled');
   });
 
   test('setLocale persists to localStorage when persist is true', async () => {
@@ -125,6 +126,13 @@ describe('i18n subsystem', () => {
       globalThis.document = origDoc;
       SUPPORTED_LOCALES.splice(SUPPORTED_LOCALES.indexOf(entry), 1);
     }
+  });
+
+  // The project menu's versions: short, by the largest whole unit.
+  test('how long ago is short: secs, mins, hrs and days, one each singular', () => {
+    const now = 10 * 86400e3, ago = (ms) => formatAgo(now - ms, now);
+    expect([ago(40e3), ago(1e3), ago(0), ago(18 * 60e3), ago(3600e3), ago(3 * 3600e3), ago(2 * 86400e3), ago(86400e3)])
+      .toEqual(['40 secs ago', '1 sec ago', '1 sec ago', '18 mins ago', '1 hr ago', '3 hrs ago', '2 days ago', '1 day ago']);
   });
 
   test('reactive Intl formatters adapt to active locale', async () => {

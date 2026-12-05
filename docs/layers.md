@@ -169,7 +169,9 @@ The Transforms, Adjustments and Image filters in the sidebar change the picture 
 
 The settings on the left come in sections, each following a layer:
 
-- **Drawing** (all layers): **Dimensions**, **Art style** (ANSI, Color ASCII, Monochrome ASCII), **Font**, and
+- **The project** (at the top): its name, a menu of versions and Close project, then **Save** and **Export…**
+  ([Saving and Exporting](characters.md#saving-and-exporting)).
+- **Drawing** (all layers, with no heading of its own): **Dimensions**, **Art style** (ANSI, Color ASCII, Monochrome ASCII), **Font**, and
   **Color palette** with its **Color count** (Limited count) and a **Manage** link beside the label, shown whatever the palette is set to. These belong to the whole
   drawing, whichever layer is selected. **Palettes** opens the color layer on its **Palettes** page (see
   [The Color Layer](#the-color-layer)), where the Custom color list is edited and the palettes are browsed; the column
@@ -268,7 +270,7 @@ Moving a slider in Transforms, Adjustments or Image filters is an undo step, lik
   **Reset**, **Reset all sliders** (the command list's, which puts every slider back at once), and picking the Colorize, Threshold or Edges colors. Undo goes back through slider moves
   and drawing in the order you made them.
 - **A New Drawing**: Starts with every slider back at its default, whatever the drawing before had them at: a picture,
-  an SVG or a blank canvas, and the start screen after **New project**.
+  an SVG or a blank canvas, and the start screen after **Close project**.
 - **Characters Steps**: The Characters section's settings are undo steps the same way, on the layer they belong to: a
   choice picked (Choose characters, a preset from the menu, Dither style), a Characters set or seed typed, **Generate new
   seed**, and a Solids, Pattern light or Dither drag or run of nudges.
@@ -1589,7 +1591,7 @@ list, and opens either when clicked; it shows only with a mouse or trackpad, whe
   opens it on its own, and focus goes back where it was, Edit Mode's cursor too.
 - **What's in it**: Every command the app has a key for, each with its key at the right so you can learn it, and the
   ones that have none, each doing what its button does (and asking what its button asks):
-  - **File and panels**: **New project**, **New from clipboard** (a new drawing the size of what you copied:
+  - **File and panels**: **Close project**, **New from clipboard** (a new drawing the size of what you copied:
     [Saving and Exporting](characters.md#saving-and-exporting)), **Versions**, **Export…** and each format on its own (**Export .ans**,
     **Export .png**, **Export .gif**…, which open Export on that format), **Layers**, **Social**, **Plugins…**,
     **Reload plugins** (each plugin you picked from a file or folder, read again) and **Reload with Plugins Off**.

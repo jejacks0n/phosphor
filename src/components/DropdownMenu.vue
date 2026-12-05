@@ -12,7 +12,7 @@ const props = defineProps({
   up: { type: Boolean, default: false }, // opens above the trigger, for a trigger at the bottom of the window
 });
 
-const emit = defineEmits(['close']); // shut, by any way: a choice, Escape, a press outside, a scroll
+const emit = defineEmits(['open', 'close']); // open: as it opens; close: shut, by any way: a choice, Escape, a press outside, a scroll
 const isOpen = ref(false);
 const position = ref(null);
 const root = useTemplateRef('root');
@@ -34,6 +34,7 @@ async function toggle() {
   if (props.disabled) return;
   if (isOpen.value) return close();
   isOpen.value = true;
+  emit('open');
   if (anchored) return;
   const rect = root.value.getBoundingClientRect();
   const edge = props.up ? { bottom: `${document.documentElement.clientHeight - rect.top + 4}px` } : { top: `${rect.bottom + 4}px` };

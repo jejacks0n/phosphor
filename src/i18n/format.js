@@ -1,6 +1,6 @@
 // Locale-reactive Intl formatters: reading `locale.value` inside each call means Vue computed properties
 // and templates re-run automatically whenever `setLocale()` switches the active language.
-import { locale } from './index.js';
+import { locale, t } from './index.js';
 
 const formatters = new Map();
 
@@ -63,3 +63,12 @@ export function formatShortDateTime(ms, { seconds = false } = {}) {
 
 // Names as one list in the language in use ("Base, Layer 1 and Vector 1").
 export const formatList = (items) => cached(Intl.ListFormat, locale.value, 'list:conjunction', { type: 'conjunction' }).format(items);
+
+// How long ago, short ("40 secs ago", "3 hrs ago"): by the largest whole unit, a second at the least. The project menu's
+// versions.
+const UNITS = [['versions.agoDays', 86400e3], ['versions.agoHrs', 3600e3], ['versions.agoMins', 60e3]];
+export function formatAgo(ms, now = Date.now()) {
+  const gone = now - ms;
+  const [key, size] = UNITS.find(([, unit]) => gone >= unit) ?? ['versions.agoSecs', 1e3];
+  return t(key, Math.max(1, Math.floor(gone / size)));
+}

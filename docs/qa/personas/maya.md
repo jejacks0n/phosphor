@@ -76,8 +76,8 @@ script. Every section ends with Free time.
   only Base, picked; the Characters section is titled "Chars Base", with Picture (Base) and Image filters
   under it; the address shows the ANSI tab.
   Opening takes under the `file` budget.
-- Probes: `free`: drop the file on the box instead of using the button; `again`: nudge Brightness to 101%, press New
-  project and open the same `photo.jpg` a second time, checking New project asks about unsaved changes only if there
+- Probes: `free`: drop the file on the box instead of using the button; `again`: nudge Brightness to 101%, press Close
+  project and open the same `photo.jpg` a second time, checking Close project asks about unsaved changes only if there
   are any, that the start screen and the photo both show Brightness at 100%, and that the start screen's Characters
   section is "Chars Base", with no Layer 1 named;
   `extremes`: open `tall.png` and `rgba.png` and look at where the transparency and the long edge land.
@@ -591,7 +591,7 @@ back, hide the base under it all, and export the .ans after each merge to see it
 - Rated: yes, wants Cmd+K, then `exp ans` and Enter
 
 ### 39. Save the project and reopen it
-- Does: presses Cmd+S, saves; starts a New project; opens the saved .pho with Choose a file.
+- Does: presses Cmd+S, saves; closes the project; opens the saved .pho with Choose a file.
 - Expects: everything comes back: the picture and its sliders, the palette and Dither, each layer with its name, its
   eye, its paint and its own character settings, the vector layer's shapes with their gradients, the art layer, the
   SAUCE fields, Font name and Letter spacing among them; the display font doesn't (it's this browser's, not the

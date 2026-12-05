@@ -129,7 +129,7 @@ script. Every section ends with Free time.
   canvas) or Layer 1 over Base (the .ans); with only Base she presses Add layer, since an artist can't draw on the
   base, and Layer 1 lands over Base, picked; the side panel shows LAYERS and Social (marked Beta). Opening takes under the `file` budget.
 - Probes: `back-out`: for an .ans, press Cancel at the question first; `again`: open the same art a second time, and
-  check New project asks about unsaved changes only if there are any.
+  check Close project asks about unsaved changes only if there are any.
 - Rated: yes, wants Cmd+O (Cmd+N for a blank canvas)
 
 ### 2. Come into SOCIAL as myself
@@ -166,7 +166,7 @@ script. Every section ends with Free time.
 - Rated: yes, wants Cmd+K, then `start room` and Enter
 
 **Free time:** she'd open Edit account and look at her name's cell and glyph, try Start a room with nothing open
-(New project first, then put her art back from "Pick up where you left off"), read the filter menu over the empty
+(Close project first, then put her art back from "Pick up where you left off"), read the filter menu over the empty
 lobby, and look at Who's here.
 
 ## Setting up the room
@@ -342,7 +342,7 @@ change, ask in the chat whether people can see her box, and have a watcher Exit 
 - Rated: yes, wants Cmd+Z
 
 ### 16. What I can't do while they draw
-- Does: tries Open, New project, the blank canvas, a version from Versions and Clear; then Merge down on Layer 1,
+- Does: tries Open, Close project, the blank canvas, a version from Versions and Clear; then Merge down on Layer 1,
   Bake, and Dimensions' first number typed as 100 with Enter, canceling each warning.
 - Expects: Open, new art, restoring and Clear are off and say "Unavailable while co-artists are drawing."; Merge down
   warns first ("Merging down cannot be undone in shared rooms.") and Bake too ("Baking cannot be undone in shared rooms."), each with a way to back out ([Drawing together](../../social.md#drawing-together)); Dimensions asks before the size changes ("Changing the dimensions cannot be undone in shared rooms, and it clears your undo history."), and Cancel puts the field back to the size it was.
@@ -473,7 +473,7 @@ comes back to her (a hand-over isn't a reconnect), undo a stroke she drew before
 
 ### 27. Save the night's art
 - Measured: save-art
-- Does: presses Cmd+S and saves; opens the .pho in a New project.
+- Does: presses Cmd+S and saves; closes the project and opens the .pho.
 - Expects: the art as the room ended it, everyone's strokes in it; no names in the file; layers and settings as they
   were; nothing of the room left open. Takes `qa.memory`.
 - Probes: `again`: save twice and check the names differ; `interrupt`: reload before reopening and check "Pick up where

@@ -109,7 +109,7 @@ script. Every section ends with Free time.
   pulled halfway and back before she lets go, it slides away again; the toolbar shows the color pair, the Pencil, Brush, Eraser, Paint Bucket, Shapes, a ⋯ for the rest,
   and Actions; the status bar says "Base"; LAYERS has only Base. Opening takes under the `file` budget.
 - Probes: `out-of-order`: first pick `fonts/wide.ttf` by mistake (it says "Couldn't open … Make sure it's a supported
-  image or .pho file."); `again`: press New project and open `p3.png`, then `photo.webp`, then `rgba.png`, then
+  image or .pho file."); `again`: press Close project and open `p3.png`, then `photo.webp`, then `rgba.png`, then
   `tiny.gif`, and come back to `photo.jpg`; `extremes`: look at where `rgba.png`'s transparency lands.
 - Rated: no (touch only: no keyboard shows here)
 
@@ -133,7 +133,7 @@ script. Every section ends with Free time.
 - Rated: no (touch only: no keyboard shows here)
 
 **Free time:** she'd tap the PIXEL and SAUCE tabs to see what they are, pinch the PIXEL view too, tap DOM and Smooth
-in the status bar to see what they do, and try "Start with a blank canvas" from New project.
+in the status bar to see what they do, and try "Start with a blank canvas" after Close project.
 
 ## Poking the settings
 
@@ -325,18 +325,18 @@ frames, and pinch while it plays.
 - Rated: yes, wants Go on the phone's keyboard
 
 ### 21. Keep my work for later
-- Does: taps Save project, keeps the name and presses Go; then reloads the page.
+- Does: taps Save, keeps the name and presses Go; then reloads the page.
 - Expects: a .pho downloads; after the reload she's back where she was (autosave brought it back, with its
   frames, layers and settings), with the tool, colors and tool options she had (kept in the browser, not the drawing);
-  New project afterwards asks about unsaved changes only if there are any, and keeps her tool and colors.
+  Close project afterwards asks about unsaved changes only if there are any, and keeps her tool and colors.
 - Probes: `interrupt`: reload a second and a half after an edit without saving and check it came back; `back-out`:
-  press New project with unsaved changes and Cancel Phosphor's "Start a new project?" question (Save project first,
-  Start without saving or Cancel); `again`: start without saving, pick the drawing back up from "Pick up where you left
-  off" (it says Changed), and press New project at once: nothing asks, and the list still says Changed.
+  press Close project with unsaved changes and Cancel Phosphor's "Close this project?" question (Save project first,
+  Close without saving or Cancel); `again`: close without saving, pick the drawing back up from "Pick up where you left
+  off" (it says Changed), and press Close project at once: nothing asks, and the list still says Changed.
 - Rated: yes, wants Go on the phone's keyboard
 
 ### 22. Come back to it
-- Does: presses New project (choosing Start without saving if it asks, as in step 21), then looks at the start
+- Does: presses Close project (choosing Close without saving if it asks, as in step 21), then looks at the start
   screen.
 - Expects: "Pick up where you left off" lists her work under Choose a file and Start with a blank canvas, with its time, whether
   it's Unchanged, Changed or Saved, and "Resume"; tapping the row brings it back; the list fits at 390 wide, every
@@ -554,7 +554,7 @@ and sideways.
 
 ### 34. Set Aberration, save, and come back to it
 - Does: picks Base in Layers, opens the settings and scrolls past Image filters to Aberration; drags Distance to 3 and
-  picks a new Left color from its swatch; folds the group; then taps Save project, keeps the name and presses Go, and
+  picks a new Left color from its swatch; folds the group; then taps Save, keeps the name and presses Go, and
   reloads the page.
 - Expects: Aberration's group is after Image filters, titled Aberration with a PLUGIN chip and its own Reset, with
   Distance and the two colors (the colors beside the Distance slider), fitting the column's width; at Distance 3 the

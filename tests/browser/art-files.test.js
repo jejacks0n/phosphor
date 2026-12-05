@@ -494,7 +494,7 @@ for (const [name, start] of [
   ['a picture', async (project) => loadImage(project, '/tests/fixtures/images/gradient.png', { cols: 20, rows: 20 })],
   ['an SVG', (project) => project.openSvgFile(new File([SVG], 'box.svg', { type: 'image/svg+xml' }))],
   ['a blank canvas', (project) => project.setBlankCanvas({ cols: 20, rows: 20 })],
-  ['New project', (project) => project.clearImage()],
+  ['Close project', (project) => project.clearImage()],
 ]) {
   test(`${name} starts with every slider at its default`, async () => {
     const { project } = await afterAnotherDocument();

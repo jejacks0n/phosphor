@@ -122,11 +122,11 @@ test.describe('New from clipboard', () => {
     await page.keyboard.type('new from clip');
     await expect(list(page).getByRole('option').first()).toContainText('New from clipboard');
     await page.keyboard.press('Enter');
-    // The drawing has the typing unsaved: asked first, as New project asks, and nothing opens until the answer.
-    const asked = page.getByRole('dialog', { name: 'Start a new project?' });
+    // The drawing has the typing unsaved: asked first, as Close project asks, and nothing opens until the answer.
+    const asked = page.getByRole('dialog', { name: 'Close this project?' });
     await expect(asked).toBeVisible();
     expect(await store(page, 'project', (p) => [p.cols, p.rows])).toEqual([80, 80]);
-    await asked.getByRole('button', { name: /^Start without saving/ }).click();
+    await asked.getByRole('button', { name: /^Close without saving/ }).click();
     await expect.poll(() => store(page, 'project', (p) => [p.cols, p.rows])).toEqual([10, 10]);
     await expect.poll(() => chars(page, 1, 1, 2)).toBe('Hi');
     expect(await store(page, 'project', (p) => p.layers.map((layer) => layer.id))).toEqual(['base', 'edit']);

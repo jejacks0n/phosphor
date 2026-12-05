@@ -3,7 +3,7 @@
 // back after a reload and with its saved file.
 import { readFile } from 'node:fs/promises';
 import { test, expect } from './support.js';
-import { openApp, store, ws, settled, cellPoint, drag, ctrlWheel, scroller, saveAs, autosaved, imageInput, zeroState, tab, pickLayer } from './support.js';
+import { openApp, store, ws, settled, cellPoint, drag, ctrlWheel, scroller, saveAs, autosaved, imageInput, zeroState, tab, pickLayer, projectMenu } from './support.js';
 
 test.use({ displayFont: 'jetbrains' }); // the view's scrolling and sizes here were measured in its cells
 
@@ -155,7 +155,7 @@ test('guides and the rulers\' zero: a large Eraser on the rulers, a guide kept o
 
     const path = await (await saveAs(page, 'Save project (.pho)')).path();
     page.on('dialog', (d) => d.accept());
-    await page.getByRole('button', { name: 'New project' }).click();
+    await projectMenu(page, 'Close project');
     await expect(zeroState(page)).toBeAttached();
     expect(await shown(page)).toEqual({ guides: [], zero: { x: 0, y: 0 } });
     await imageInput(page).setInputFiles({ name: 'gradient.pho', mimeType: 'image/png', buffer: await readFile(path) });

@@ -40,7 +40,7 @@
     "artist": "artiste",
     "invited": "invité",
     "muted": "masqué",
-    "untitled": "sans titre",
+    "untitled": "Sans titre",
     "off": "Désactivé"
   },
   "legal": {
@@ -171,7 +171,6 @@
   "panel": {
     "groups": {
       "drawing": "Dessin",
-      "drawingSub": "tous les calques",
       "characters": "Caractères",
       "picture": "Image",
       "transform": "Transformations",
@@ -1277,7 +1276,7 @@
     "saveProject": "Enregistrer le projet (.pho)",
     "export": "Exporter…",
     "versions": "Versions",
-    "newProject": "Nouveau projet",
+    "closeProject": "Fermer le projet",
     "newFromClipboard": "Nouveau depuis le presse-papiers",
     "artDropTitle": "Ajouter {name} ?",
     "artDropSub": "L'ajouter à ce dessin ou l'ouvrir comme nouveau projet.",
@@ -1341,13 +1340,13 @@
   },
   "unsaved": {
     "openTitle": "Ouvrir {name} ?",
-    "newTitle": "Commencer un nouveau projet ?",
+    "newTitle": "Fermer ce projet ?",
     "sub": "Ce dessin a des modifications que vous n'avez pas enregistrées.",
     "saveFirst": "Enregistrer le projet d'abord",
     "saveFirstOpen": "Enregistrer ce dessin dans un fichier .pho, puis ouvrir {name}.",
-    "saveFirstNew": "Enregistrer ce dessin dans un fichier .pho, puis commencer le nouveau projet.",
+    "saveFirstNew": "Enregistrer ce dessin dans un fichier .pho, puis le fermer.",
     "openWithout": "Ouvrir sans enregistrer",
-    "newWithout": "Commencer sans enregistrer",
+    "newWithout": "Fermer sans enregistrer",
     "withoutText": "Ce dessin reste dans ce navigateur, sous Reprenez là où vous vous étiez arrêté.",
     "withoutTextDesktop": "Ce dessin reste dans Phosphor, sous Reprenez là où vous vous étiez arrêté."
   },
@@ -1496,6 +1495,13 @@
       "formatPaletteVga": "{name} contient au plus les 256 couleurs VGA : choisissez VGA ou CGA comme Palette de couleurs."
     }
   },
+  "project": {
+    "newProject": "Nouveau projet",
+    "menu": "Menu du projet",
+    "goBackTo": "Revenir à",
+    "allVersions": "Toutes les versions…",
+    "save": "Enregistrer"
+  },
   "versions": {
     "title": "Versions",
     "sub": "Phosphor enregistre automatiquement jusqu'à 20 versions dans votre navigateur (environ toutes les 5 minutes). Effacer les données de navigation les supprime. Enregistrez un fichier .pho pour conserver votre travail de façon permanente.",
@@ -1505,7 +1511,11 @@
     "readError": "Impossible de charger les versions enregistrées.",
     "restoreError": "Impossible de restaurer cette version.",
     "kb": "{n} Ko",
-    "mb": "{n} Mo"
+    "mb": "{n} Mo",
+    "agoSecs": "il y a {n} s",
+    "agoMins": "il y a {n} min",
+    "agoHrs": "il y a {n} h",
+    "agoDays": "il y a {n} jour | il y a {n} jours"
   },
   "autosave": {
     "failing": "La sauvegarde automatique n'est pas prise en charge dans ce navigateur. Veuillez enregistrer un fichier .pho pour protéger votre travail.",
@@ -2356,7 +2366,6 @@
   },
   "menu": {
     "file": "Fichier",
-    "new": "Nouveau",
     "newWindow": "Nouvelle fenêtre",
     "newFromClipboard": "Nouveau depuis le presse-papiers",
     "open": "Ouvrir…",
@@ -2367,6 +2376,7 @@
     "saveAs": "Enregistrer sous…",
     "export": "Exporter…",
     "versions": "Versions…",
+    "closeProject": "Fermer le projet",
     "closeWindow": "Fermer la fenêtre",
     "quit": "Quitter Phosphor",
     "edit": "Édition",
