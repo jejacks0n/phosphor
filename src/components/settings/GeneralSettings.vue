@@ -24,7 +24,7 @@ const pluginTheme = computed(() => (plugins.themes.some(({ ref }) => ref === the
 
 const toastOptions = computed(() => TOAST_TIMES.map((n) => ({ key: String(n), label: n ? t('preferences.general.seconds', { n }) : t('preferences.general.untilClicked') })));
 
-const openPlugins = () => Object.assign(workspace, { settingsDialog: false, pluginsOpen: true });
+const openPlugins = () => { workspace.pluginsOpen = true; }; // over Settings, which is there again when it closes
 </script>
 
 <template>
@@ -88,10 +88,6 @@ dl.general > dd {
 }
 dl.general select {
   width: 100%;
-}
-dl.general button {
-  width: auto;
-  padding: 6px 12px;
 }
 label.choice {
   display: flex;

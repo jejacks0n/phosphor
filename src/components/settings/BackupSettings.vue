@@ -21,12 +21,11 @@ async function read(event) {
   event.target.value = '';
   if (file) result.value = await importSettings(await file.text(), stores);
 }
-// The Plugins dialog in Settings' place, on the Marketplace, searched for the plugin.
+// The Plugins dialog over Settings (the list still here when it closes), on the Marketplace, searched for the plugin.
 const workspace = useWorkspaceStore();
 function findInMarket(name) {
   stores.plugins.dialogTab = 'market';
   stores.plugins.marketView.search = name;
-  workspace.settingsDialog = false;
   workspace.pluginsOpen = true;
 }
 
@@ -76,10 +75,6 @@ div.actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-}
-div.actions button {
-  width: auto;
-  padding: 6px 12px;
 }
 div.import-result {
   margin-top: 16px;

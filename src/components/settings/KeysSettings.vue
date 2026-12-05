@@ -174,10 +174,6 @@ div.search {
 div.search input {
   flex: 1;
 }
-div.search button {
-  width: auto;
-  padding: 6px 12px;
-}
 h4 {
   margin: 16px 0 4px;
   font-size: var(--ui-11, 11px);
@@ -265,9 +261,5 @@ div.key-note.clash {
 span.note-actions {
   display: flex;
   gap: 8px;
-}
-span.note-actions button {
-  width: auto;
-  padding: 4px 12px;
 }
 </style>
