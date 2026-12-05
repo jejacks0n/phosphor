@@ -705,7 +705,7 @@
   "tests/e2e/theme.spec.js › each choice is an icon, named for screen readers and on hover, in one row with the language as wide as the buttons above, a half each, as tall as it": 990,
   "tests/e2e/theme.spec.js › the browser's own control parts are drawn for the theme": 681,
   "tests/e2e/theme.spec.js › the picker is one stop for Tab, and the arrow keys move the choice": 1100,
-  "tests/e2e/theme.spec.js › the settings panel's foot: the theme picked by click and by key, kept, and the language switched and kept": 1900,
+  "tests/e2e/theme.spec.js › Settings > General: the theme picked and kept, and the language switched and kept": 1900,
   "tests/e2e/tool-keys.spec.js › choosing tools: the letters, and the tool each art tab keeps": 4600,
   "tests/e2e/tool-keys.spec.js › in Edit Mode letters type; Escape puts the cursor away and they choose tools again; a text field keeps its keys: letters, Alt+F, ? and Space": 3000,
   "tests/e2e/tool-keys.spec.js › letters choose the tools the view offers, and the buttons say which": 2600,

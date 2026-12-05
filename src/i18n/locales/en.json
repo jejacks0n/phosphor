@@ -53,7 +53,6 @@
   },
   "footer": {
     "commands": "Commands",
-    "language": "Language",
     "copyright": "© {year} Phosphor Project"
   },
   "about": {
@@ -162,12 +161,10 @@
     "animateInRoom": "Shared rooms do not support animation yet.",
     "animateTooLargeTitle": "Canvas is too large to animate (maximum {max} cells).",
     "animateTooLargeToast": "This canvas has {cells} cells. Animation supports up to {max} cells. Reduce canvas dimensions to animate.",
-    "themeAria": "Theme",
     "themes": {
       "dark": "Dark",
       "light": "Light",
-      "system": "System",
-      "more": "Themes (from plugins)…"
+      "system": "System"
     },
     "pluginThemesAria": "Plugin themes"
   },

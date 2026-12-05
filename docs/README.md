@@ -24,12 +24,12 @@ theme, how long messages stay, and a file to back them up and bring them to anot
 Your foreground and background colors, what the Color Picker picks, the tool on each tab (PIXEL, ANSI and VECTOR) and each tool's options (sizes, matching, the shape, the vector style, and the rest) are kept in your browser as you change them. A reload or a crash brings them back as you left them, and **New project** or opening a file leaves them as they are. They're yours, not the drawing's, so a saved project (`.pho`) and autosave don't keep them. With Phosphor open in two tabs, the one you changed last is what the next reload brings back. A plugin brush whose plugin is off or gone is the Brush until it's back.
 
 ### Color Theme
-You can choose a color theme using the theme selector at the bottom of the settings panel (a moon, a sun, and a computer display, next to the language option):
+You can choose a color theme in **Settings…** > **General**, under the language (each with its moon, sun or computer display):
 - **Dark** (default): Uses dark backgrounds.
 - **Light**: Uses light backgrounds.
 - **System**: Matches your computer's theme setting, and changes when it does.
 
-Your theme choice is saved in your browser. Plugins can add themes of their own, picked in a select under the icons ([Plugins](plugins.md#picking-a-plugins-theme)).
+Your theme choice is saved in your browser. Plugins can add themes of their own, picked in **Installed themes…** beside them ([Plugins](plugins.md#picking-a-plugins-theme)).
 
 ### Betas and Reporting an Issue
 A beta or an alpha version of Phosphor says so on a small screen under the logo at the top of the settings panel: **BETA** (or **ALPHA**) lit between shade blocks, with **Report an issue** under it. The screen's scanlines are still; its flicker and the bar rolling down it stop if your system asks for reduced motion. A version is one when its number ends in `-beta` or `-alpha` (About, opened from the logo, shows the number), and next.phosphor.work, where each change lands before it's released, is always a beta. A released version shows nothing there.

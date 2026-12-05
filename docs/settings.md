@@ -43,8 +43,8 @@ the plugin is off or not installed, and works again once it's back.
 
 ## General
 
-- **Language** and **Theme**, as at the foot of the settings panel: Dark, Light or System, and with a plugin's theme
-  installed, **Installed themes…** beside them.
+- **Language** and **Theme**: Dark, Light or System, each with its moon, sun or computer display, and with a plugin's
+  theme installed, **Installed themes…** beside them. They're here alone: the settings panel's foot has neither.
 - **Toast messages**: how long a message at the bottom of the screen stays, 5, 10 (to begin with) or 20 seconds, or
   **Until clicked**. A message with a button stays until it's used or closed, whatever this says.
 - **Chat tone**: a tone for someone else's chat message while you aren't in the chat ([Social](social.md)).

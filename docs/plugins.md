@@ -9,7 +9,7 @@ in the desktop app), and nowhere else: another browser or computer doesn't have 
 
 ## The Plugins dialog
 
-**Plugins**, under the language and theme at the bottom of the settings panel, opens the dialog (on the desktop app,
+**Plugins**, under **Settings…** at the bottom of the settings panel (and **Plugins…** in Settings > General), opens the dialog (on the desktop app,
 **Plugins…** in the Phosphor menu on macOS, in Help elsewhere). It has two tabs along its top, **Marketplace** and
 **Installed**, with the close button (**×**) at their right end. It
 opens on Installed when you have any plugins, and on Marketplace when you have none; the tab you used last stays for the
@@ -132,9 +132,9 @@ resort.
 
 ## Picking a plugin's theme
 
-Once a plugin with a theme is on, a select appears under the language and the Dark, Light and System icons at the
-bottom of the settings panel. It reads **Themes (from plugins)…** until you pick one of the plugins' themes from it; while one is in use, none of the
-icons is checked. Pick an icon to go back to Phosphor's own themes. Your choice is saved in your browser, and a reload
+Once a plugin with a theme is on, a select appears beside the Dark, Light and System buttons in **Settings…** >
+**General**. It reads **Installed themes…** until you pick one of the plugins' themes from it; while one is in use, none
+of the buttons is lit. Pick one to go back to Phosphor's own themes. Your choice is saved in your browser, and a reload
 shows the theme from the first moment, before the app has started.
 
 ## Starting with plugins off

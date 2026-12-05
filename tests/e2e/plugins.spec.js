@@ -12,7 +12,11 @@ const OUTLINES = fileURLToPath(new URL('../../plugins/outlines', import.meta.url
 const OUTLINES_ZIP = fileURLToPath(new URL('../fixtures/plugins/outlines.zip', import.meta.url));
 const MIDNIGHT = 'plugin:phosphor.midnight/midnight';
 const background = (page) => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-const pluginThemes = (page) => page.getByRole('combobox', { name: 'Plugin themes' });
+// Settings > General's select of the themes plugins add, the dialog opened for it.
+async function pluginThemes(page) {
+  if (!(await page.locator('dialog[open]').count())) await page.getByRole('button', { name: 'Settings…' }).click();
+  return page.locator('dialog[open]').getByRole('combobox', { name: 'Plugin themes' });
+}
 const dialog = (page) => page.getByRole('dialog');
 const installedTab = (page) => dialog(page).getByRole('tab', { name: /^Installed/ }).click(); // the file buttons live there
 
@@ -35,7 +39,7 @@ test('Midnight installed from a file: its theme there before the app starts, the
 
   await test.step('a plugin installed from a file gives a theme that is there before the app starts after a reload', async () => {
     await installMidnight(page);
-    await pluginThemes(page).selectOption({ label: 'Midnight' });
+    await (await pluginThemes(page)).selectOption({ label: 'Midnight' });
     expect(await theme(page)).toBe('dark');
     await expect.poll(() => background(page)).toBe('rgb(16, 22, 43)');
 
@@ -43,11 +47,11 @@ test('Midnight installed from a file: its theme there before the app starts, the
     await page.reload();
     expect(await theme(page)).toBe('dark');
     expect(await background(page)).toBe('rgb(16, 22, 43)');
-    await expect(page.getByRole('radiogroup', { name: 'Theme' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Settings…' })).toHaveCount(0);
 
     await page.unroute('**/assets/*.js');
     await page.reload();
-    await expect(pluginThemes(page)).toHaveValue(MIDNIGHT);
+    await expect(await pluginThemes(page)).toHaveValue(MIDNIGHT);
   });
 
   await test.step('plugins=off loads without the theme, keeps the choice, and the dialog can still remove the plugin', async () => {
@@ -65,8 +69,9 @@ test('Midnight installed from a file: its theme there before the app starts, the
     await expect(dialog(page).locator('p.none')).toBeVisible();   // the list empty
 
     await page.goto('/');
-    await expect(page.getByRole('radiogroup', { name: 'Theme' }).getByRole('radio', { name: 'Dark' })).toBeChecked();
-    await expect(pluginThemes(page)).toHaveCount(0);
+    const themes = await pluginThemes(page);
+    await expect(page.locator('dialog[open]').getByRole('group', { name: 'Theme' }).getByRole('button', { name: 'Dark' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(themes).toHaveCount(0);
   });
 });
 
