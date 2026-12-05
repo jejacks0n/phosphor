@@ -42,6 +42,8 @@ hash addresses instead, and the desktop app always has them. The end-to-end test
   - `layers.js`: the layers' names, eyes and own character settings (`setLayerChars`), layers added, moved, deleted and duplicated, and the cells layer in use (`useLayer`)
   - `sliders.js`: slider moves as undo steps, and iCE colors as one (`setIceColors`)
   - `font.js`: the drawing's bitmap font (`setDrawingFont`), the width it's drawn at (`setDrawingFontWidth`) and its character set (`setDrawingFontCharset`)
+  - `codes.js`: the drawing's codes: which board's it has (`setCodeKind`), a record set, changed or removed (`setCode`,
+    a code typed asked of its format first), and moved onto another place (`moveCode`)
   - `history.js`: recording edits, undo and redo
   - `animation.js`: frames: moving between them, adding, deleting, reordering, timing, a whole movie's palette
   - `sharing.js`: the document shared with a room: slices of an edit going out, changes heard, undo asking the host
@@ -69,6 +71,23 @@ hash addresses instead, and the desktop app always has them. The end-to-end test
   group actions in `src/store/project/vector.js` and `src/components/VectorContextMenu.vue` (VECTOR's right-click menu).
   Its tests are `tests/unit/groups.test.js`, and `vector-groups.test.js`, `vector-context-menu.test.js` and
   `social-drawing-groups.test.js` in `tests/browser`.
+- Codes ([docs/layers.md](docs/layers.md), Codes): a Synchronet drawing's codes that a drawing can't hold as cells, kept
+  in one map on the drawing (`codes`, a place `'col,row'` to its record `{ text }`), and those typed in the art, like
+  `@ALIAS@`. What a code means is its format's (the official Synchronet plugin's, through plugin API level 4: `keep`,
+  `read.measure` and `write.code`); Phosphor keeps the records, their places, joins and limits, and counts them.
+  `src/lib/codes.js` (caret notation, a map's places and size, typed codes found and hidden, and the map after a shift:
+  `rowShifted`, `linesMoved`, `cropped`), `src/lib/codeCheck.js` (the one check on a record's text, its shape alone with
+  no plugin, and `cleanCodes`, a map from outside as a drawing may hold it), `typedCodeOk` and `codeFormat` in
+  `src/plugins/formats.js` (a code a person types, asked of the format whose `measure` reads it), the reader
+  (`readArtFile` in `src/lib/ArtFile.js`, the records kept by `src/lib/Terminal.js`) and the writer (`src/lib/AnsiFile.js`,
+  with `unwrittenCodes`, the Export dialog's count, asked through `codesLeftOut`), the actions in
+  `src/store/project/codes.js`, a shift followed by `followCodes` (`src/store/project/shared.js`) inside its undo step
+  (`src/store/project/history.js`), and `src/components/CodeChips.vue` (the chips over the ANSI view, mounted by
+  `AnsiEditor.vue`: a kept chip's box, its drag and a new one placed, and the plugin offered for a typed code no format
+  on offer keeps, `findCodeOffer` in `src/plugins/offer.js`), with the Codes button in `AnsiStatusBar.vue`. Its tests
+  are `codes.test.js`, `code-check.test.js`, `ctrl-a-file.test.js`, `ctrl-a-export.test.js` and
+  `art-file-round-trip.test.js` in `tests/unit`, `codes.test.js`, `codes-shift.test.js`, `code-chips.test.js` and
+  `ctrl-a-export.test.js` in `tests/browser`, and `codes.spec.js` in `tests/e2e`.
 - `src/document/`: the document's data (layers, cells, history, files); `projectIO.js` holds the project's file forms and the `.pho` wrapper, a PNG with the project in a chunk of its own, and `phoTerminal.js` the form of it a terminal shows when it's printed, its picture compressed by `src/lib/Deflate.js` when the browser's compression won't do ([docs/pho.md](docs/pho.md); the picture is `cellsPng` in `src/lib/PngFile.js`); `src/lib/`: the libraries
   (cells, colors, the image pipeline, exports); `src/tools/`: one file per tool.
 - What a cells layer holds (paint, paint blocks, characters of someone's own) and what paint, Merge down, Retouch,
