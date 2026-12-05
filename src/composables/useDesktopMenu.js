@@ -87,7 +87,8 @@ export function useDesktopMenu() {
     reportIssue: () => { workspace.issueReportOpen = true; },   // Help > Report an Issue…, in every version (the banner's link is a pre-release's)   // always, as before: not the ? key's where (the color box open)
     checkUpdates: checkForUpdates,
   };
-  desktop.onMenu((name, data) => commands[name]?.(data));
+  // Not while Settings > Keyboard listens: the key pressed is the one being recorded (a menu accelerator could fire first).
+  desktop.onMenu((name, data) => (workspace.listeningForKey ? undefined : commands[name]?.(data)));
 
   watchEffect(() => {
     void locale.value;   // a language picked in the footer: its words

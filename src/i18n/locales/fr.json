@@ -2426,6 +2426,27 @@
     "available": "Phosphor {version} est disponible (vous avez {current}). Ouvrir sa page de téléchargement ?"
   },
   "preferences": {
+    "keys": {
+      "intro": "Cliquez une touche pour la changer, ou + Ajouter pour une autre. Échap arrête l’écoute. Les touches changées ne sont qu’à vous, dans ce navigateur ; un salon ne les voit jamais.",
+      "search": "Chercher des commandes ou des touches",
+      "resetAll": "Tout rétablir",
+      "reset": "Rétablir",
+      "add": "+ Ajouter",
+      "press": "Appuyez…",
+      "change": "Cliquez, puis appuyez sur la touche à utiliser à sa place",
+      "remove": "Retirer {key}",
+      "locked": "Gardée à sa place : elle ne peut pas changer",
+      "swap": "Échanger",
+      "ok": "OK",
+      "clash": "{key} est à {command}.",
+      "refused": {
+        "fixed": "{key} a déjà son rôle ici : elle ne peut pas être prise.",
+        "browser": "{key} appartient au navigateur : elle ne peut pas être prise.",
+        "menu": "{key} appartient au menu : elle ne peut pas être prise.",
+        "needsChord": "Cette commande demande Ctrl ou Alt avec sa touche.",
+        "needsChordMac": "Cette commande demande ⌘, ⌃ ou ⌥ avec sa touche."
+      }
+    },
     "title": "Réglages",
     "open": "Réglages…",
     "tabs": {
