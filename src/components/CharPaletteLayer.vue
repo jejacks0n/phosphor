@@ -746,7 +746,7 @@ div.pane-frame {
   display: flex;
   flex-direction: column;
   flex: 1;
-  min-height: 96px; /* as tall as the layer lets it be */
+  min-height: 108px; /* the pane's 96px and its padding; as tall as the layer lets it be */
   overflow: hidden;
   border: 1px solid var(--surface-3);
   border-radius: 4px;
