@@ -177,7 +177,7 @@ const openOutside = (url) => {
 };
 
 // A command from the menu goes to the focused window's page (data: what it brings). With no window (macOS), one opens to
-// take it, and New is that window. New from Clipboard takes what the clipboard holds with it, read here at the click
+// take it. New from Clipboard takes what the clipboard holds with it, read here at the click
 // (clipboard.js); a clipboard that can't be read is an empty one, which the page says.
 function command(name, data) {
   if (name === 'newFromClipboard' && !data) {
@@ -185,8 +185,7 @@ function command(name, data) {
   }
   const entry = focusedEntry();
   if (entry) return send(entry, 'phosphor:menu', name, data);
-  const opened = openWindow();
-  if (name !== 'new') opened.pending.push({ command: name, data });
+  openWindow().pending.push({ command: name, data });
 }
 
 // The menu for the focused window: its state, or nothing open's.

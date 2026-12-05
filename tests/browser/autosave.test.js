@@ -1863,8 +1863,10 @@ async function projectMenu({ kept = SEVEN, restoreVersion = vi.fn() } = {}) {
   const host = document.body.appendChild(document.createElement('div'));
   menu.mount(host);
   const open = async () => {
+    await nextTick(); // a menu shut by a pick is gone from the page
     host.querySelector('.dropdown-trigger').click();
-    await vi.waitUntil(() => document.querySelector('.dropdown-content button') && vi.mocked(listVersions).mock.calls.length, { interval: 5 });
+    await nextTick(); // its items wait for the versions
+    await vi.waitUntil(() => document.querySelector('.dropdown-content button'), { interval: 5 });
     await nextTick();
   };
   await open();
@@ -1887,6 +1889,7 @@ test('a version picked in the project\'s menu is restored; All versions… opens
   const { project, workspace, item, open, restoreVersion, unmount } = await projectMenu();
   try {
     item('18 mins ago').click();
+    await vi.waitUntil(() => restoreVersion.mock.calls.length, { interval: 5 });
     expect(restoreVersion).toHaveBeenCalledWith(101);
     await open();
     item('All versions…').click();
@@ -1908,6 +1911,54 @@ test('a restore from the project\'s menu that fails says so', async () => {
     await vi.waitUntil(() => toastMessage.value, { interval: 5 });
     expect(toastMessage.value).toBe('Could not restore this version.');
     expect(project.image).toBe(image);
+  } finally {
+    unmount();
+  }
+});
+
+// A restore reads, keeps what's open and only then swaps: what's drawn meanwhile would be lost when it lands, so the
+// page is busy (a press starts nothing) and the menu's versions and Close project are off until it has.
+test('a restore from the project\'s menu holds the page until it lands', async () => {
+  let land;
+  const restoreVersion = vi.fn(() => new Promise((resolve) => { land = resolve; }));
+  const { item, open, unmount } = await projectMenu({ restoreVersion });
+  try {
+    item('2 mins ago').click();
+    await vi.waitUntil(() => restoreVersion.mock.calls.length, { interval: 5 });
+    expect(busyMessage.value).toBe('Restoring…');
+    await open();
+    expect([item('18 mins ago').disabled, item('Close project').disabled]).toEqual([true, true]);
+    land();
+    await vi.waitUntil(() => !busyMessage.value, { interval: 5 });
+    await nextTick();
+    expect([item('18 mins ago').disabled, item('Close project').disabled]).toEqual([false, false]);
+  } finally {
+    unmount();
+  }
+});
+
+// The items wait for the list, so none moves under the pointer as the versions come in; a list read for the drawing
+// that was open before isn't shown in another's menu.
+test('the project\'s menu shows its items once the versions are read, and only for the drawing open', async () => {
+  const { project, host, rows, open, unmount } = await projectMenu();
+  try {
+    host.querySelector('.dropdown-trigger').click(); // shut
+    await nextTick();
+    let read;
+    vi.mocked(listVersions).mockImplementationOnce(() => new Promise((resolve) => { read = resolve; }));
+    host.querySelector('.dropdown-trigger').click();
+    await vi.waitUntil(() => read, { interval: 5 });
+    await nextTick();
+    expect(rows()).toEqual([]);
+    const id = project.documentId;
+    project.documentId = 'another';
+    read([{ id: 1, reason: 'timed', savedAt: Date.now() - MIN, bytes: 1 }]);
+    for (let i = 0; i < 5; i++) await nextTick(); // the read lands
+    expect(rows()).toEqual([]);
+    project.documentId = id;
+    host.querySelector('.dropdown-trigger').click(); // shut
+    await open();
+    expect(rows()[0]).toBe('Go back to');
   } finally {
     unmount();
   }

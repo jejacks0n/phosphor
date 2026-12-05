@@ -1528,7 +1528,8 @@
     "filling": "Remplissage…",
     "merging": "Fusion…",
     "deleting": "Suppression…",
-    "pasting": "Collage…"
+    "pasting": "Collage…",
+    "restoring": "Restauration…"
   },
   "document": {
     "opening": "Ouverture de {name}…",

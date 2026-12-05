@@ -115,7 +115,7 @@ export function followAddress(router) {
     const noStep = path === '/social/name' || (path === '/social/two-factor' && current.meta.page === 'sign-in');
     // Art you open from the start screen (a file, Start blank, a row of Pick up) is a step, and the start screen's entry
     // is marked, so Back to it closes the art again (askBeforeClosing). Art arriving any other way (a restore, a room's)
-    // or closing (New project) moves between an art tab and / with no step, and the lobby's own address is no step
+    // or closing (Close project) moves between an art tab and / with no step, and the lobby's own address is no step
     // either (it opens in the side panel). A page opening over the start screen is a step, and so is a join from it.
     const fromStart = opened && !current.meta.tab && !current.meta.page;
     const start = current.meta.lobby || (!fromStart && !current.meta.tab && !current.meta.page && workspace.editorTab !== 'room' && !(workspace.documentSettled && social.page !== 'lobby'));   // or a landing at / (or an unknown path); ROOM's entry is a step
@@ -144,7 +144,7 @@ export function followAddress(router) {
     return true;
   }
 
-  // Back onto the start screen you opened the art from closes it, as New project does (asked first over unsaved work;
+  // Back onto the start screen you opened the art from closes it, as Close project does (asked first over unsaved work;
   // staying puts the address back). Only your own art, outside a room, and only on the marked entry: a / pasted in
   // with the art open is no way out of it.
   function askBeforeClosing(to, from) {

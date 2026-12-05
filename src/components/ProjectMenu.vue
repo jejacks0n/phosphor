@@ -9,6 +9,7 @@ import { useDrawingStore } from '@/store/DrawingStore';
 import { listVersions } from '@/document/autosaveStore';
 import { formatAgo } from '@/i18n/format';
 import { toast } from '@/composables/useToast';
+import { busyMessage, busyWhile } from '@/composables/useBusy';
 
 // The top of the settings panel: the project's name, a menu of the versions autosave kept (the five newest, the rest in
 // the Versions dialog) and Close project, then Save and Export. Before a drawing, a heading alone. It sits above the
@@ -22,22 +23,31 @@ const workspace = useWorkspaceStore();
 const drawing = useDrawingStore();
 const autosave = inject('autosave', null);
 
-const versions = ref(null); // read as the menu opens, so it's what autosave holds now
+// Read as the menu opens, so it's what autosave holds now. The items wait for it, so none moves under the pointer as the
+// versions come in, and a list that lands for a drawing no longer open, or after a later read, isn't shown.
+const versions = ref(null);
+let reads = 0;
 async function readVersions() {
+  const read = ++reads;
   versions.value = null;
+  let list = [], id;
   try {
-    await autosave?.flush();
-    versions.value = (await listVersions(project.documentId)).slice(0, SHOWN);
+    await autosave?.flush(); // which may give a new drawing its id
+    id = project.documentId;
+    list = (await listVersions(id)).slice(0, SHOWN);
   } catch (error) {
     console.warn('Autosave could not list versions', error);
-    versions.value = [];
   }
+  if (read === reads && (id === undefined || id === project.documentId)) versions.value = list;
 }
 const named = { opened: 'versions.asOpened', 'before-restore': 'versions.beforeRestore' };
 
+// The menu shuts as a version is picked, but the restore reads, keeps what's open and only then swaps: anything drawn
+// meanwhile would be lost when it lands, so the page is busy until it has (a press starts nothing), as the Versions
+// dialog stays up for it, and the versions and Close project are off while it, or other busy work, runs.
 async function restore(id) {
   try {
-    await autosave.restoreVersion(id);
+    await busyWhile(t('busy.restoring'), () => autosave.restoreVersion(id));
   } catch (error) {
     console.warn('Autosave could not restore the version', error);
     toast(t('versions.restoreError'));
@@ -54,20 +64,22 @@ async function restore(id) {
           <span class="name">{{ project.filename || t('common.untitled') }}</span>
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512" aria-hidden="true"><path d="M137.4 374.6c12.5 12.5 32.8 12.5 45.3 0l128-128c9.2-9.2 11.9-22.9 6.9-34.9s-16.6-19.8-29.6-19.8L32 192c-12.9 0-24.6 7.8-29.6 19.8s-2.2 25.7 6.9 34.9l128 128z"/></svg>
         </template>
-        <template v-if="versions?.length">
-          <p class="heading">{{ t('project.goBackTo') }}</p>
-          <button
-              v-for="version in versions" :key="version.id" type="button"
-              :disabled="!autosave || !!drawing.offWithOthers" :title="drawing.offWithOthers" :data-off-reason="drawing.offWithOthers ? '' : undefined"
-              @click="restore(version.id)"
-          >
-            <template v-if="named[version.reason]"><span>{{ t(named[version.reason]) }}</span><span class="ago">{{ formatAgo(version.savedAt) }}</span></template>
-            <span v-else>{{ formatAgo(version.savedAt) }}</span>
-          </button>
+        <template v-if="versions">
+          <template v-if="versions.length">
+            <p class="heading">{{ t('project.goBackTo') }}</p>
+            <button
+                v-for="version in versions" :key="version.id" type="button"
+                :disabled="!autosave || !!busyMessage || !!drawing.offWithOthers" :title="drawing.offWithOthers" :data-off-reason="drawing.offWithOthers ? '' : undefined"
+                @click="restore(version.id)"
+            >
+              <template v-if="named[version.reason]"><span>{{ t(named[version.reason]) }}</span><span class="ago">{{ formatAgo(version.savedAt) }}</span></template>
+              <span v-else>{{ formatAgo(version.savedAt) }}</span>
+            </button>
+          </template>
+          <button type="button" :disabled="!!drawing.offWithOthers" :title="drawing.offWithOthers" :data-off-reason="drawing.offWithOthers ? '' : undefined" @click="workspace.versionsOpen = true">{{ t('project.allVersions') }}</button>
+          <hr/>
+          <button type="button" :disabled="!!busyMessage || !!drawing.offWithOthers" :title="drawing.offWithOthers" :data-off-reason="drawing.offWithOthers ? '' : undefined" @click="workspace.newProject()">{{ t('actions.closeProject') }}</button>
         </template>
-        <button type="button" :disabled="!!drawing.offWithOthers" :title="drawing.offWithOthers" :data-off-reason="drawing.offWithOthers ? '' : undefined" @click="workspace.versionsOpen = true">{{ t('project.allVersions') }}</button>
-        <hr/>
-        <button type="button" :disabled="!!drawing.offWithOthers" :title="drawing.offWithOthers" :data-off-reason="drawing.offWithOthers ? '' : undefined" @click="workspace.newProject()">{{ t('actions.closeProject') }}</button>
       </DropdownMenu>
     </div>
     <div class="actions">
