@@ -1,16 +1,19 @@
 <script setup>
-import { onBeforeUnmount } from 'vue';
+import { computed, onBeforeUnmount } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useProjectStore } from '@/store/ProjectStore';
 import { useWorkspaceStore } from '@/store/WorkspaceStore';
 import { moveTextCursor, toggleKeyboard } from '@/composables/useTextTool';
 import ArrowIcon from '@/components/ArrowIcon.vue';
 
-// A touch screen's typing pad, over the ANSI view's bottom right while Edit Mode is in hand (AnsiEditor): what a
-// phone's own keyboard lacks. Folded, one button; open, the arrows that move the cursor around the button that opens
-// and shuts the keyboard (useTextTool's toggleKeyboard), with the fold where the folded button was. An arrow held
-// repeats, as a key does. Presses take no focus (pointerdown and mousedown prevented), so the keyboard stays up. Shown
-// on a touch screen only (its style); whether it's open is kept in this browser (workspace.typingPadOpen).
+// A touch screen's button over the art's bottom right, on every art view (PIXEL, ANSI, VECTOR) whatever the tool, unless
+// Settings turned it off (workspace.touchButton; its parents mount it). Outside Edit Mode it's Commands: a tap opens the
+// command list. In Edit Mode (ANSI with Text) it's the typing pad, what a phone's own keyboard lacks. Folded, one
+// button; open, the arrows that move the cursor around the button that opens and shuts the keyboard (useTextTool's
+// toggleKeyboard), the fold where the folded button was, and Commands in the corner across from it. An arrow held
+// repeats, as a key does. Presses take no focus (pointerdown and mousedown prevented), so the keyboard stays up until
+// Commands takes it for the list's filter (useTextTool gives it back as the list closes). Shown on a touch screen only
+// (its style); whether the pad is open is kept in this browser (workspace.typingPadOpen).
 const { t } = useI18n();
 const project = useProjectStore();
 const workspace = useWorkspaceStore();
@@ -37,12 +40,23 @@ const press = ({ dc, dr }) => {
 };
 onBeforeUnmount(stop);
 
+const typing = computed(() => workspace.editorTab === 'output' && workspace.activeTool === 'text');
+const commands = () => { workspace.commandListOpen = true; };
+
 const KEYBOARD = 'M2 3h12a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm1 2v2h2V5Zm3 0v2h2V5Zm3 0v2h2V5Zm3 0v2h2V5ZM3 8v2h2V8Zm3 0v2h2V8Zm3 0v2h2V8Zm3 0v2h2V8Zm-7 3v1h6v-1Z';
+// A terminal's prompt in a rounded screen: commands to run, the same on any phone. Stroked.
+const PROMPT = 'M3 2.5h10a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2ZM4.5 6l2 2-2 2M8.5 10.5h3';
 </script>
 
 <template>
-  <div class="typing-pad" :class="{ open: workspace.typingPadOpen }" @pointerdown.prevent @mousedown.prevent>
-    <template v-if="workspace.typingPadOpen">
+  <div class="typing-pad" :class="{ open: typing && workspace.typingPadOpen }" @pointerdown.prevent @mousedown.prevent>
+    <button v-if="!typing" type="button" class="unfold" :aria-label="t('tools.text.pad.commands')" data-pad="commands" @click="commands">
+      <svg class="stroked" viewBox="0 0 16 16" aria-hidden="true"><path :d="PROMPT"/></svg>
+    </button>
+    <template v-else-if="workspace.typingPadOpen">
+      <button type="button" class="commands" :aria-label="t('tools.text.pad.commands')" data-pad="commands" @click="commands">
+        <svg class="stroked" viewBox="0 0 16 16" aria-hidden="true"><path :d="PROMPT"/></svg>
+      </button>
       <button
           v-for="arrow in ARROWS"
           :key="arrow.id"
@@ -123,6 +137,15 @@ button svg {
   fill: currentColor;
 }
 
+button svg.stroked {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+button.commands { grid-area: 1 / 1; }
 button.up { grid-area: 1 / 2; }
 button.left { grid-area: 2 / 1; }
 button.keyboard { grid-area: 2 / 2; }

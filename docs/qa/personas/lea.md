@@ -28,7 +28,8 @@ confused, and the work still there if she comes back to the tab later.
   for growing `d`, between a `touchStart` with both points and a `touchEnd` with none. Turning the phone sideways is
   `page.setViewportSize({ width: 844, height: 390 })`, and back upright `{ width: 390, height: 844 }`.
 - Her keyboard is the phone's own, which shows only while a text field has focus, or in Edit Mode once she taps the
-  art (or the keyboard button in the typing pad at the view's bottom right). It has
+  art (or the keyboard button in the typing pad at the view's bottom right, the round button there that's Commands
+  outside Edit Mode). It has
   letters, numbers, Backspace and the key that says return, Go or Done (Enter); it has no Escape, Tab, arrows or Cmd.
   Type on it with `page.keyboard` once the field has focus (`pressSequentially` or `page.keyboard.type`, then
   `page.keyboard.press('Enter')`).
@@ -236,7 +237,9 @@ change, switch the theme there, and open About.
   keyboard button again or another tool (Escape isn't on her keyboard), which closes the keyboard.
 - Probes: `extremes`: type an emoji, a few letters with accents and the digits 1 to 4 (they type: the tabs' keys,
   Alt+1 to 4, need an Alt her keyboard hasn't); `interrupt`: halfway through typing, switch to PIXEL and back, and keep
-  typing; `back-out`: tap the art away from the cursor.
+  typing; `back-out`: tap the art away from the cursor; `again`: with the keyboard up, tap the pad's Commands (top
+  left), close the list with its ×, and keep typing at the cursor; then pick the Hand and tap the round Commands button
+  over the art, which opens the same list.
 - Rated: yes, wants the phone keyboard's Done to put the cursor away
 
 ### 14. Add a layer and name it

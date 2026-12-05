@@ -11,6 +11,7 @@ import ProjectFooter from '@/components/ProjectFooter.vue';
 import GeneralSettings from '@/components/settings/GeneralSettings.vue';
 import { usePluginStore } from '@/store/PluginStore';
 import { useWorkspaceStore } from '@/store/WorkspaceStore';
+import { useProjectStore } from '@/store/ProjectStore';
 import { ownDatabase } from '../support/socialDatabase.js';
 import '@/assets/global.css';
 
@@ -85,4 +86,22 @@ test('on a narrow screen Commands opens the command list and shuts the drawer; a
   onTestFinished(() => page.viewport(414, 896));
   await expect.poll(() => page.getByRole('button', { name: 'Commands' }).query()).toBe(null);
   expect(page.getByRole('button', { name: 'Settings…' }).query()).not.toBe(null);
+});
+
+// A touch screen with a drawing open has its button over the art for the command list, so the drawer's Commands goes;
+// it's back where that button isn't: no drawing (the start screen), or the button turned off in Settings.
+test('on a touch screen the button over the art takes Commands\' place, which is back with no drawing or the button off', async () => {
+  const media = window.matchMedia.bind(window);
+  vi.spyOn(window, 'matchMedia').mockImplementation((query) => (query === '(pointer: coarse)'
+    ? { matches: true, media: query, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }
+    : media(query)));
+  const { workspace } = mount();
+  const project = useProjectStore();
+  const commands = () => page.getByRole('button', { name: 'Commands' }).query();
+  await expect.poll(commands).not.toBe(null); // the start screen
+  project.image = { width: 8, height: 8 };
+  workspace.editorTab = 'output';
+  await expect.poll(commands).toBe(null);
+  workspace.touchButton = false;
+  await expect.poll(commands).not.toBe(null);
 });

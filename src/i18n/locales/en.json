@@ -639,6 +639,7 @@
       "canvasInputAria": "Type into the canvas",
       "pad": {
         "open": "Typing keys",
+        "commands": "Commands",
         "fold": "Fold the typing keys",
         "keyboard": "Keyboard",
         "up": "Cursor up",
@@ -2497,6 +2498,9 @@
       "chatTone": "Chat tone",
       "chatToneLabel": "A tone for a message while you’re not in the chat",
       "saving": "Saving",
+      "touch": "Touch screens",
+      "touchButton": "Show the Commands button over the art",
+      "touchButtonHint": "In Edit Mode it holds the typing keys.",
       "backup": "Back up"
     }
   },

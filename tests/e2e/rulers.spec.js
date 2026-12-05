@@ -172,7 +172,7 @@ test.describe('on a phone', () => {
 
   test('the rulers stay over the view when it was measured mid-slide', async ({ page }) => {
     await openApp(page);
-    await ws(page, (w) => { w.rulers = true; });
+    await ws(page, (w) => { w.rulers = true; w.touchButton = false; }); // the drawer's Commands: no button over the art
     await expect(page.locator('.guide-rulers')).toBeVisible();
     await page.getByRole('button', { name: 'Toggle settings' }).tap();
     await page.getByRole('button', { name: 'Commands' }).tap();

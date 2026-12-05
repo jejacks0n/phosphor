@@ -6,6 +6,7 @@ import { setActivePinia } from 'pinia';
 import { i18n } from '@/i18n';
 import { createTestApp, loadImage, settle, frames } from '../support/app.js';
 import AnsiEditor from '@/components/AnsiEditor.vue';
+import EditWorkspace from '@/components/EditWorkspace.vue';
 import ControlPanel from '@/components/ControlPanel.vue';
 import SidePanel, { sidePanelPull } from '@/components/SidePanel.vue';
 import { settingsPull } from '@/composables/useDrawerSwipes';
@@ -364,5 +365,73 @@ test('the typing pad: its arrows move the cursor, one held repeats until let go;
   } finally {
     app.unmount();
     host.remove();
+  }
+});
+
+// A touch screen's button over the art, on every art view whatever the tool: outside Edit Mode it opens the command list,
+// and in Edit Mode it's the typing pad, with Commands among its keys. The setting off takes it away.
+async function overTheArt() {
+  const { project, workspace, pinia } = await blank();
+  const host = document.body.appendChild(document.createElement('div'));
+  const app = createApp(EditWorkspace).use(pinia).use(i18n);
+  app.mount(host);
+  await settle(project);
+  const pad = (id) => host.querySelector(`[data-pad="${id}"]`);
+  const keys = () => [...host.querySelectorAll('[data-pad]')].map((el) => el.dataset.pad);
+  return { workspace, host, pad, keys, gone: () => { app.unmount(); host.remove(); } };
+}
+
+test('the button over the art opens the command list outside Edit Mode, with any tool, on PIXEL, ANSI and VECTOR', async () => {
+  const { workspace, pad, keys, gone } = await overTheArt();
+  try {
+    for (const tab of ['input', 'output', 'vector']) {
+      workspace.editorTab = tab;
+      workspace.setActiveTool(tab === 'vector' ? 'vselect' : 'hand');
+      await nextTick();
+      expect(keys(), tab).toEqual(['commands']);
+      expect(pad('commands').getAttribute('aria-label')).toBe('Commands');
+      pad('commands').click();
+      expect(workspace.commandListOpen, tab).toBe(true);
+      workspace.commandListOpen = false;
+    }
+  } finally {
+    gone();
+  }
+});
+
+test('in Edit Mode the pad keeps its keys and adds Commands', async () => {
+  const { workspace, pad, keys, gone } = await overTheArt();
+  try {
+    workspace.editorTab = 'output';
+    workspace.typingPadOpen = false;
+    workspace.setActiveTool('text');
+    await nextTick();
+    expect(keys()).toEqual(['open']);
+    pad('open').click();
+    await nextTick();
+    expect(keys().sort()).toEqual(['commands', 'down', 'fold', 'keyboard', 'left', 'right', 'up']);
+    pad('commands').click();
+    expect(workspace.commandListOpen).toBe(true);
+    expect(workspace.typingPadOpen).toBe(true); // the pad as it was, under the list
+  } finally {
+    gone();
+  }
+});
+
+test('the setting off takes the button over the art away', async () => {
+  const { workspace, keys, gone } = await overTheArt();
+  try {
+    workspace.touchButton = false;
+    for (const tab of ['input', 'output', 'vector']) {
+      workspace.editorTab = tab;
+      await nextTick();
+      expect(keys(), tab).toEqual([]);
+    }
+    workspace.editorTab = 'output';
+    workspace.setActiveTool('text');
+    await nextTick();
+    expect(keys()).toEqual([]);
+  } finally {
+    gone();
   }
 });

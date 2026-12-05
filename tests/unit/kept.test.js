@@ -19,6 +19,7 @@ test('good values come back as they were kept', () => {
     .toEqual({ fill: null, stroke: '#ff0000', width: 3, cap: 'butt', join: 'bevel', miter: 2, align: 'inside' });
   expect(read('slotFaces', { fill: 'gradient', retouch: 'burn' })).toEqual({ fill: 'gradient', retouch: 'burn' });
   expect(read('saveForTerminal', false)).toBe(false);
+  expect(read('touchButton', false)).toBe(false);
 });
 
 test('a plugin brush or shape is kept, though its plugin loads after', () => {
@@ -33,6 +34,7 @@ test('nothing kept is the default', () => {
   expect(keptValue(entry('editFgIndex'), null)).toBeUndefined();
   expect(keptValue(entry('wandMatch'), null)).toEqual({ fg: true, bg: false, char: true });
   expect(keptValue(entry('saveForTerminal'), null)).toBe(true); // Save lays the .pho out for a terminal
+  expect(keptValue(entry('touchButton'), null)).toBe(true); // a touch screen shows its button over the art
 });
 
 test('a value that is not good now is the default', () => {
@@ -51,6 +53,7 @@ test('a value that is not good now is the default', () => {
   expect(read('activeChar', 'ab')).toBe('█');
   expect(read('activeChar', '')).toBe('█');
   expect(read('wandMatch', [true, false])).toEqual({ fg: true, bg: false, char: true });
+  expect(read('touchButton', 'off')).toBe(true);
 });
 
 test('what storage holds that is not JSON is the default', () => {
