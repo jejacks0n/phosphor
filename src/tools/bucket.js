@@ -1,7 +1,8 @@
 import { floodFill, colorDistance } from '@/lib/FloodFill';
 import { selectMatching, unitsOf } from '@/lib/MagicWand';
 import { cellKey, parseKey, ownEntry } from '@/document/editCells';
-import { cellIndex, charRowsOf, isSolidGlyph, showsChar } from '@/lib/Cells';
+import { cellIndex, charRowsOf, isSolidGlyph, showsChar, mix } from '@/lib/Cells';
+import { coverageOf } from '@/lib/GlyphCoverage';
 import { selectionClip } from '@/lib/selectionClip';
 import { placedShapes } from '@/document/followers';
 import { isArt } from '@/document/artLayers';
@@ -52,12 +53,26 @@ function artPixels(project) {
 // All layers off (workspace.editFillAllLayers), a fill reads the layer in use alone, not what every shown layer shows
 // together; it fills the layer in use either way. The Gradient's too: it fills the Paint Bucket's area.
 //
-// The layer's own pixels, a grid pixel each: a drawing layer's paint, clear where it has none (null with no paint at all:
-// all clear), or the base's picture with its own pixels over it, as it shows with nothing above: its characters as they
-// look (docs/model.md R11).
+// The layer's own pixels, a grid pixel each: a drawing layer's paint over its own characters as they look, clear where
+// it has neither, or the base's picture with its own pixels over it, as it shows with nothing above: its characters as
+// they look (docs/model.md R11). A character's look counts because a █ or a colored space is no wall (wallsOf): read as
+// clear, a box of them would let the fill out (#355).
 function ownPixels(project) {
   if (onBottom(project)) return project.pixelsAsSeen({ baseOnly: true }); // its pins as they look (docs/model.md R11)
-  return project.paintLayer?.hasPaint ? project.paintLayer.gridPixels() : new ImageData(project.cols, project.rows);
+  const { cols, rows, renderStyle } = project;
+  const image = project.paintLayer?.hasPaint ? project.paintLayer.gridPixels() : new ImageData(cols, rows), { data } = image;
+  for (const [key, entry] of project.editCells) {
+    if (!entry.char || !ownEntry(entry, renderStyle)) continue; // a paint block or a frozen cell is its paint (docs/model.md R1)
+    const { col, row } = parseKey(key), fg = entry.fg && hex2rgb(entry.fg), bg = entry.bg && hex2rgb(entry.bg);
+    if (col >= cols) continue;
+    coverageOf(entry.char).forEach((ink, half) => {
+      const y = 2 * row + half, o = 4 * (y * cols + col);
+      const color = ink === 1 ? fg : ink === 0 ? bg : fg && bg && mix(bg, fg, ink); // halfColors, with a color it may not have
+      if (!color || y >= rows || data[o + 3]) return; // its paint is over it
+      data.set([color.r, color.g, color.b, 255], o);
+    });
+  }
+  return image;
 }
 
 // The layer's own cell at index i, as { char, fg, bg } (colors as { r, g, b }), each null where the layer has none: a

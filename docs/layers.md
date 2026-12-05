@@ -1253,11 +1253,12 @@ the cursor, as one undo step, without leaving Edit Mode.
     the filled edge.
   - **Selections**: With a selection, the fill stays inside it, and a click outside it fills nothing.
   - **All Layers**: On, as it starts, the fill goes by what you see: every layer that shows, together. Off, it goes by
-    the selected layer alone, and where that layer has nothing is a color of its own. So inside an outline you painted
-    on a layer, a click fills the clear inside the outline, whatever the picture under it looks like, and a click on
-    the layer's paint fills that paint and not the same color elsewhere in the picture. With the base selected, off
-    goes by the picture alone, as if nothing were drawn over it. Either way the fill lands on the selected layer. It's
-    the Paint Bucket's and the Gradient's own setting, apart from the Select tool's **All layers**.
+    the selected layer alone (its paint, and its characters as they look), and where that layer has nothing is a color
+    of its own. So inside an outline you painted or typed on a layer (in `█` or colored spaces too), a click fills the
+    clear inside the outline, whatever the picture under it looks like, and a click on the layer's paint fills that
+    paint and not the same color elsewhere in the picture. With the base selected, off goes by the picture alone, as if
+    nothing were drawn over it. Either way the fill lands on the selected layer. It's the Paint Bucket's and the
+    Gradient's own setting, apart from the Select tool's **All layers**.
   - **Cells**: In the ANSI view its **Fill** menu offers **Colors only** (to start) and **Cells**: whole cells instead of
     the color you see. **Match** chooses what a cell must share with the one you click (its **FG**, **BG** and/or
     character, **Char**; all three to start, so cells that look the same), with the colors within the Tolerance, and

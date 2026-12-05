@@ -412,7 +412,9 @@ show. The Paint Bucket, the Gradient (through the Bucket's area) and the Magic W
 (`pixelsAsSeen`), with the characters of the layers above as the Overlay draws them (R6), at full strength whatever the
 Overlay's opacity: a fill covers a cell of spaces whose two colors differ whole, stays inside a block of `░`, and stops
 at text typed on a layer above. With All layers off, a fill on the base reads the base's own look (its pixels, its pins
-as they look: `baseLook`). What a fill writes is still paint.
+as they look: `baseLook`), and one on a cells layer that layer's paint over its own characters as they look, so a `█`
+or a colored space it holds, which isn't a wall, is its color there and not clear (`ownPixels`, `src/tools/bucket.js`).
+What a fill writes is still paint.
 
 A pin an eraser leaves black is a black space. When the PIXEL view's Eraser or the Soft Eraser (in either view, both
 through `eraseBasePixels`, as the Wand's Delete in PIXEL is) leaves both of a pinned cell's pixels black, the pin
@@ -469,7 +471,8 @@ reading one.
   a palette with Best match; art layers above and in the lower group; a built frame; the ghost; the Overlay; a redraw
   that asks no cell), and `tests/browser/look-read.test.js › R11: …` (spaces of two colors filled whole in both views,
   as in 022.xb; a `░`, a letter and a `█` filled whole with no leak; a `▀` by its top halves; the base's own look with
-  All layers off; a fill on the base stopped by characters typed on a layer above with the Overlay at 0, and running
+  All layers off; a layer's own `█`, `▓` and colored spaces holding a fill with All layers off; a fill on the base
+  stopped by characters typed on a layer above with the Overlay at 0, and running
   under them with All layers off; the Wand selecting what the fill fills). Timed by `tests/performance/pixel-view.bench.js`.
   A pin erased black: `tests/browser/eraser.test.js › R11: a pin left partly colored keeps its character …` and
   `› R11: the Soft Eraser on the base …`, with `› R11: on the base a laid line's pin …` (the PIXEL Eraser, and the
