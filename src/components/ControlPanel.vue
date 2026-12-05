@@ -311,7 +311,7 @@ function onKeyDown(event) {
         <legend class="folds">
           <button class="fold" :aria-expanded="!isFolded(group.id)" :aria-controls="`group-${group.id}`" @click="toggleFold(group.id)">
             <svg class="chevron" viewBox="0 0 448 512" aria-hidden="true"><path d="M201.4 342.6c12.5 12.5 32.8 12.5 45.3 0l160-160c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L224 274.7 86.6 137.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3l160 160z"/></svg>
-            <span class="title" :title="group.sub ? `${group.title} ${group.sub}` : group.title">{{ group.title }} <span v-if="group.sub" class="sub">{{ group.sub }}</span></span>
+            <span class="title" :title="group.sub ? `${group.title} ${group.sub}` : group.title">{{ group.title }}<span v-if="group.sub" class="sub">{{ ` ${group.sub}` }}</span></span>
             <span v-if="isFolded(group.id) && onCount(group)" class="on">{{ t('panel.onCount', onCount(group)) }}</span>
             <span v-if="group.filter" class="chip">{{ t('panel.pluginChip') }}</span>
           </button>
