@@ -2494,7 +2494,7 @@
       "untilClicked": "Jusqu’au clic",
       "chatTone": "Son du chat",
       "chatToneLabel": "Jouer un son pour les messages en votre absence",
-      "chatToneHint": "Un son bref quand quelqu’un d’autre écrit dans le chat d’un salon et que vous n’y êtes pas. Le haut-parleur à côté des onglets du panneau latéral l’active et le coupe aussi.",
+      "chatToneHint": "Une alerte pour un message de chat dans un salon qui n’est pas visible.",
       "touch": "Écrans tactiles",
       "touchButton": "Afficher le bouton Commandes sur le dessin",
       "touchButtonHint": "Raccourci vers la palette de commandes, le clavier et les flèches",
