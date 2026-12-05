@@ -226,11 +226,13 @@ column to see the words change, switch the theme, and open About.
 - Does: opens ⋯ and picks Edit Mode, taps where the caption goes, types "me :)" on the phone's keyboard, presses
   return and types a second line; then tries to put the cursor away.
   Opens the typing pad at the view's bottom right and moves the cursor back a word with its arrows, holding one.
+  With the keyboard up, swipes the settings out from the art's left edge and back, then LAYERS from its right edge.
 - Expects: the tap shows the cursor without moving the view and brings up the phone's keyboard, the pad's keyboard
   button lit while it's up; the art and the cursor stay in sight above it, and nothing of the settings shows through
   or under it; the letters land at the cursor in her colors; return goes to the next line and delete takes back a
   letter; a tap on the art moves the cursor and the keyboard stays; the pad's arrows move the cursor a cell a press,
-  and on while held, with the keyboard still up; a run of typing is one undo step. To stop typing she taps the pad's
+  and on while held, with the keyboard still up; the drawers come and go with the keyboard still up, her next letters
+  landing at the cursor; a run of typing is one undo step. To stop typing she taps the pad's
   keyboard button again or another tool (Escape isn't on her keyboard), which closes the keyboard.
 - Probes: `extremes`: type an emoji, a few letters with accents and the digits 1 to 4 (they type: the tabs' keys,
   Alt+1 to 4, need an Alt her keyboard hasn't); `interrupt`: halfway through typing, switch to PIXEL and back, and keep

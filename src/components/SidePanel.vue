@@ -5,11 +5,12 @@ const STRIP = 72;   // on a narrow screen, the art left showing beside it at the
 const clamp = (px) => Math.round(Math.min(SIDE_PANEL.max, Math.max(SIDE_PANEL.min, px)));
 
 // Fold or open it (on a narrow screen, over the art or not). The button that did it goes with it (» there, « in
-// EditTabs), so focus follows to the one that's left.
+// EditTabs), so focus follows to the one that's left, unless typing has it (Edit Mode's field): the screen's keyboard
+// stays up, for a swipe too, which settles after the finger is up.
 export async function toggleSidePanel(workspace, open) {
   workspace.toggleSidePanel(open);
   await nextTick();
-  document.querySelector('button.panel')?.focus();
+  if (!document.activeElement?.matches('[data-text-input]')) document.querySelector('button.panel')?.focus();
 }
 
 // Whether it shows: a wide screen's unless it's folded, a narrow screen's while it's open over the art.

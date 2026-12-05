@@ -1,10 +1,14 @@
 // Typing at the Text tool's cursor (useTextTool's typeAtCursor and typeText): what fits on the grid,
 // and how runs of typing and pastes become undo steps.
-import { test, expect } from 'vitest';
+import { test, expect, vi, onTestFinished } from 'vitest';
 import { createApp, h, nextTick } from 'vue';
+import { setActivePinia } from 'pinia';
 import { i18n } from '@/i18n';
 import { createTestApp, loadImage, settle, frames } from '../support/app.js';
 import AnsiEditor from '@/components/AnsiEditor.vue';
+import ControlPanel from '@/components/ControlPanel.vue';
+import SidePanel, { sidePanelPull } from '@/components/SidePanel.vue';
+import { settingsPull } from '@/composables/useDrawerSwipes';
 import { typeText, typeAtCursor } from '@/composables/useTextTool';
 import text from '@/tools/text';
 import { cellIndex } from '@/lib/Cells';
@@ -195,16 +199,16 @@ test('undo puts the cursor back where the undone typing started', async () => {
 // A touch screen's own keyboard: the typing pad's Keyboard button focuses the ANSI view's textarea in its own click
 // (a phone opens the keyboard for nothing later), and that keyboard's Backspace and Enter, which may come as edits of the
 // field with no key to read, do the keys' work. A press on the art keeps it; another tool shuts it.
-async function typingView() {
+async function typingView(...more) {
   const { project, workspace, pinia } = await blank();
   workspace.editorTab = 'output';
   const host = Object.assign(document.createElement('div'), { style: 'position: fixed; left: 0; top: 0; width: 400px; height: 400px; display: flex; flex-direction: column' });
   document.body.append(host);
-  const app = createApp({ setup: () => () => h(AnsiEditor) }).use(pinia).use(i18n);
+  const app = createApp({ setup: () => () => [h(AnsiEditor), ...more.map((c) => h(c))] }).use(pinia).use(i18n);
   app.mount(host);
   await settle(project);
   await frames(2);
-  return { project, workspace, host, app };
+  return { project, workspace, host, app, pinia };
 }
 
 test('the typing pad\'s Keyboard button opens a touch screen\'s keyboard on the cursor; its Backspace and Enter type, a press on the art keeps it', async () => {
@@ -253,6 +257,42 @@ test('the typing pad\'s Keyboard button opens a touch screen\'s keyboard on the 
     expect(workspace.softKeyboard).toBe(false);
   } finally {
     if (app._instance) app.unmount();
+    host.remove();
+  }
+});
+
+// A phone's drawer swiped open or shut settles after the finger is up, with no press under way: it doesn't take the focus
+// from typing (the settings' first control, the side panel's »), so the keyboard stays up, as with ☰ or « tapped. With
+// reduced motion a swipe settles as it's let go, here while this test's Pinia is the active one (the drawers find the
+// store as they settle, and an earlier test's leftover work can make its own active over a settle's 400 ms).
+test('a drawer swiped open or shut with the keyboard up leaves it up', async () => {
+  const { workspace, host, app, pinia } = await typingView(ControlPanel, SidePanel);
+  const media = window.matchMedia.bind(window);
+  vi.spyOn(window, 'matchMedia').mockImplementation((query) => (query === '(prefers-reduced-motion: reduce)' ? { matches: true } : media(query)));
+  onTestFinished(() => vi.restoreAllMocks());
+  try {
+    workspace.typingPadOpen = true;
+    workspace.setActiveTool('text');
+    workspace.textCursor = { col: 2, row: 1 };
+    await nextTick();
+    const field = host.querySelector('[data-text-input]');
+    host.querySelector('[data-pad="keyboard"]').click();
+    expect(workspace.softKeyboard).toBe(true);
+    const swipe = async (drawer, open, shown) => {
+      setActivePinia(pinia);
+      drawer.pull(open ? drawer.size() * 0.75 : drawer.size() * 0.25);
+      drawer.release(0);
+      expect(shown()).toBe(open);
+      await new Promise((resolve) => setTimeout(resolve, 10)); // past typing's watch and a focus handed on
+      expect(document.activeElement).toBe(field);
+      expect(workspace.softKeyboard).toBe(true);
+    };
+    await swipe(settingsPull, true, () => workspace.settingsOpen);
+    await swipe(settingsPull, false, () => workspace.settingsOpen);
+    await swipe(sidePanelPull, true, () => workspace.sidePanelOpen);
+    await swipe(sidePanelPull, false, () => workspace.sidePanelOpen);
+  } finally {
+    app.unmount();
     host.remove();
   }
 });
