@@ -13,6 +13,8 @@ import { MOST_CODES_JSON, hiddenCells } from '@/lib/codes.js';
 import { caughtUp } from '@/lib/colorCodes.js';
 import { commandById, commandContext, runCommand } from '@/lib/commands';
 import { readProject, writeProject } from '@/document/projectIO.js';
+import { findCodeOffer } from '@/plugins/offer';
+import { serveMarket } from '../support/servedMarket.js';
 import { SKIPPED } from '@/dev/skipped.js';
 import { closeToast, toastMessage } from '@/composables/useToast';
 import { i18n, t } from '@/i18n';
@@ -225,6 +227,40 @@ test('a project keeps the kinds and the color list', async () => {
   await project.loadProject(file);
   await settle(project);
   expect([project.codeKinds, project.colorCodes]).toEqual(['ctrlA pipeColors', '0,0|07 5,1|16|15']);
+});
+
+// Saved from a menu.msg opened before the codes' formats came to plugins (|04Red @FileNoun@ ^A, Bold %UN|07 end), its
+// FileNoun placeholder Disk.
+test('a drawing saved before the codes came to plugins opens as it was saved, with Synchronet on, off or not installed, when a Ctrl-A code typed is refused with the plugin offered', async () => {
+  const { project } = await drawing();
+  const bytes = await (await fetch('/tests/fixtures/codes/saved-before-landing.pho')).arrayBuffer();
+  const saved = () => new File([bytes], 'saved-before-landing.pho');
+  const asSaved = () => {
+    const row = Array.from({ length: project.cols }, (_, col) => project.cells[col]?.char ?? ' ').join('').trimEnd();
+    return [project.codes, project.codeKinds, project.colorCodes, project.codeValues, row, project.typedCodeList.map(({ text }) => text)];
+  };
+  const SAVED = [{ '4,0': { text: '@FileNoun@' }, '9,0': { text: '^A,' } }, 'ctrlA pipeColors at percent', '0,0|04 18,0|07', { FileNoun: 'Disk' }, 'Red       Bold %UN end', ['%UN']];
+  await project.loadProject(saved());
+  await settle(project);
+  expect(asSaved()).toEqual(SAVED);
+
+  const plugins = usePluginStore(pinia);
+  const reopened = async () => {
+    await project.setBlankCanvas({ withLayer: true, cols: 4, rows: 4 });
+    await project.loadProject(saved());
+    await settle(project);
+    expect(asSaved()).toEqual(SAVED);
+    expect(project.setCode(2, 0, '^AP')).toBe('noFormat');
+    expect(project.codes).toEqual(SAVED[0]);
+    return findCodeOffer(plugins);
+  };
+  await plugins.setEnabled(SYNCHRONET, false);
+  const off = await reopened(); // installed and off: turned on
+  expect([off.kind, off.record?.id]).toEqual(['enable', SYNCHRONET]);
+  await plugins.uninstall(SYNCHRONET);
+  serveMarket();
+  const missing = await reopened(); // not installed: installed from the Marketplace
+  expect([missing.kind, missing.entries?.map(({ manifest }) => manifest.id)]).toEqual(['install', [SYNCHRONET]]);
 });
 
 test('a record off the grid is kept and counts for nothing', async () => {
