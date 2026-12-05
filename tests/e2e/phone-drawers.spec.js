@@ -1,5 +1,6 @@
 // On a phone the settings drawer and the side panel (LAYERS, SOCIAL) open over the art, with a strip of it showing. A
-// touch on that strip only shuts the drawer: no tool sees it, so nothing is painted (issue #277).
+// touch on that strip only shuts the drawer, or pushes it back under the finger: no tool sees it, so nothing is painted
+// (issue #277). Each comes in under a finger swiped in from the art's edge, and goes back from beside it or its edge.
 import { test, expect, openApp, store, cellPoint, drag } from './support.js';
 
 test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
@@ -14,17 +15,21 @@ async function swipe(page, from, to = from) {
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
 }
 
-// A finger held down at `from`, moved (in steps) and lifted when asked: for a pull that stops and goes back.
+// A finger held down at `from`, moved (in steps, `every` ms apart), held still and lifted when asked: for a pull that
+// stops and goes back. Its touches carry the times of a clock of its own, so the speed a drawer reads from them as it
+// lifts is the same however busy the machine is: a hold moves that clock on and waits for nothing.
 async function finger(page, from) {
   const cdp = await page.context().newCDPSession(page);
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] });
-  let at = from;
+  let at = from, time = Date.now() / 1000;
+  const send = (type, touchPoints, ms = 16) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints, timestamp: (time += ms / 1000) });
+  await send('touchStart', [from]);
   return {
-    async to(x, steps = 8) {
-      for (let i = 1; i <= steps; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: at.x + ((x - at.x) * i) / steps, y: at.y }] });
+    async to(x, steps = 8, every = 16) {
+      for (let i = 1; i <= steps; i++) await send('touchMove', [{ x: at.x + ((x - at.x) * i) / steps, y: at.y }], every);
       at = { x, y: at.y };
     },
-    up: () => cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }),
+    hold: (ms) => { time += ms / 1000; },
+    up: () => send('touchEnd', []),
   };
 }
 
@@ -56,11 +61,9 @@ async function openSettings(page) {
   await page.waitForTimeout(300); // the art slides aside
 }
 
-// The touches that must paint nothing go first, while the art is untouched: the swipe and the tap beside the side panel,
-// then the tap with the settings drawer open, each shutting what it touched beside. The settings drawer's touch then
-// paints once it's shut, and the drawer opens again for the two controls inside it, the Characters ▾ and a held
-// slider, which leave it open.
-test('the drawers on a phone: a swipe in from the right edge pulls out the side panel and one from the left the settings, a touch on the art beside the side panel or the settings shuts it, each painting nothing, and the ▾ and a held slider inside the settings work', async ({ page }) => {
+// The drawers follow a finger: in from the art's edges, and back from the strip beside them or their inner edge. None of
+// it paints.
+test('on a phone a finger pulls the drawers in from the art\'s edges and pushes them back, painting nothing', async ({ page }) => {
   await pencilOnArt(page);
 
   // The side panel is 280 px wide here: a pull lifted still past 140 px of it opens it, short of that shuts it, unless
@@ -87,7 +90,7 @@ test('the drawers on a phone: a swipe in from the right edge pulls out the side 
     expect((await panel.boundingBox()).x).toBeCloseTo(right - 100, 0);
     await f.to(right - 24);
     expect((await panel.boundingBox()).x).toBeCloseTo(right - 20, 0);
-    await page.waitForTimeout(200);
+    f.hold(200);
     await f.up();
     await expect(panel).toBeHidden();
     expect(await open()).toBe(false);
@@ -95,15 +98,17 @@ test('the drawers on a phone: a swipe in from the right edge pulls out the side 
     // Pulled past half and held, lifted, it opens.
     f = await finger(page, { x: right - 4, y });
     await f.to(right - 204);
-    await page.waitForTimeout(200);
+    f.hold(200);
     await f.up();
     await expect.poll(open).toBe(true);
     expect((await panel.boundingBox()).x).toBe(right - 280);
     await shut();
 
-    // A flick of 60 px (two moves a frame apart: about 900 px a second) carries it open; a slow drag of 60 px (eight
-    // moves) goes back; past half, going back as it lifts, it goes back.
-    await swipe(page, { x: right - 4, y }, { x: right - 64, y });
+    // A flick of 60 px (two moves 16 ms apart: about 1900 px a second) carries it open; a slow drag of 60 px (eight
+    // moves 40 ms apart: about 190) goes back; past half, going back as it lifts, it goes back.
+    f = await finger(page, { x: right - 4, y });
+    await f.to(right - 64, 8, 40);
+    await f.up();
     await expect(panel).toBeHidden();
     f = await finger(page, { x: right - 4, y });
     await f.to(right - 64, 2);
@@ -134,14 +139,14 @@ test('the drawers on a phone: a swipe in from the right edge pulls out the side 
     expect(Math.abs(await artAt() - 100)).toBeLessThan(1);
     await f.to(left + 24);
     expect(Math.abs(await artAt() - 20)).toBeLessThan(1);
-    await page.waitForTimeout(200);
+    f.hold(200);
     await f.up();
     await expect.poll(artAt).toBe(0);
     expect(await open()).toBe(false);
 
     f = await finger(page, { x: left + 4, y });
     await f.to(left + 164);
-    await page.waitForTimeout(200);
+    f.hold(200);
     await f.up();
     await expect.poll(open).toBe(true);
     expect(Math.abs(await artAt() - 260)).toBeLessThan(1);
@@ -167,7 +172,7 @@ test('the drawers on a phone: a swipe in from the right edge pulls out the side 
     const held = async (from, to) => {
       const f = await finger(page, { x: from, y });
       await f.to(to);
-      await page.waitForTimeout(200);
+      f.hold(200);
       await f.up();
     };
 
@@ -176,7 +181,7 @@ test('the drawers on a phone: a swipe in from the right edge pulls out the side 
     let f = await finger(page, { x: 50, y });
     await f.to(150);
     expect(Math.abs((await panel.boundingBox()).x - 210)).toBeLessThan(1);
-    await page.waitForTimeout(200);
+    f.hold(200);
     await f.up();
     await expect.poll(async () => (await panel.boundingBox())?.x).toBe(110); // 180 of 280 still out: it opens again
     expect(await ws('sidePanelOpen')).toBe(true);
@@ -189,13 +194,31 @@ test('the drawers on a phone: a swipe in from the right edge pulls out the side 
     await expect.poll(async () => (await panel.boundingBox())?.x).toBe(110);
     await held(120, 320); // by its edge
     await expect(panel).toBeHidden();
+    // A 60 px flick toward the edge carries it shut; pulled most of the way shut and stopped, a flick back carries it open.
+    await page.getByRole('button', { name: 'Expand panel' }).click();
+    await expect.poll(async () => (await panel.boundingBox())?.x).toBe(110);
+    f = await finger(page, { x: 50, y });
+    await f.to(110, 2);
+    await f.up();
+    await expect(panel).toBeHidden();
+    await page.getByRole('button', { name: 'Expand panel' }).click();
+    await expect.poll(async () => (await panel.boundingBox())?.x).toBe(110);
+    f = await finger(page, { x: 50, y });
+    await f.to(250);
+    f.hold(100); // a turn: the speed is the last 100 ms of moves
+    await f.to(190, 2);
+    await f.up();
+    await expect.poll(async () => (await panel.boundingBox())?.x).toBe(110);
+    expect(await ws('sidePanelOpen')).toBe(true);
+    await page.getByRole('button', { name: 'Collapse panel' }).click();
+    await expect(panel).toBeHidden();
 
     await store(page, 'workspace', (w) => w.toggleSettings());
     await expect.poll(async () => Math.round((await art.boundingBox()).x)).toBe(260);
     f = await finger(page, { x: 320, y });
     await f.to(120);
     expect(Math.abs((await art.boundingBox()).x - 60)).toBeLessThan(1);
-    await page.waitForTimeout(200);
+    f.hold(200);
     await f.up();
     await expect.poll(async () => (await art.boundingBox()).x).toBe(0);
     expect(await ws('settingsOpen')).toBe(false);
@@ -208,6 +231,14 @@ test('the drawers on a phone: a swipe in from the right edge pulls out the side 
     expect(await ws('settingsOpen')).toBe(false);
     expect(await untouched(page)).toEqual([false, false]);
   });
+});
+
+// The touches that must paint nothing go first, while the art is untouched: the swipe and the tap beside the side panel,
+// then the tap with the settings drawer open, each shutting what it touched beside. The settings drawer's touch then
+// paints once it's shut, and the drawer opens again for the two controls inside it, the Characters ▾ and a held
+// slider, which leave it open.
+test('the drawers on a phone: a touch on the art beside the side panel or the settings shuts it, each painting nothing, and the ▾ and a held slider inside the settings work', async ({ page }) => {
+  await pencilOnArt(page);
 
   for (const tap of [false, true]) {
     await test.step(`a ${tap ? 'tap' : 'swipe'} on the art beside the side panel shuts it and paints nothing`, async () => {

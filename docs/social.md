@@ -387,7 +387,7 @@ The side panel stays open as you move between tabs, so you can work on your own 
   a touch on the strip of art shuts it (and draws nothing), and a swipe toward the edge pushes it back under your finger,
   on that strip or within a finger's width of the panel's left edge (further in, a swipe is the panel's own, for
   scrolling or selecting text). Opening it closes the settings (☰), and opening those shuts it. Its edge doesn't
-  drag. Going into a room shuts it, so you see the art, and the unfold button counts what's said.
+  drag to resize it. Going into a room shuts it, so you see the art, and the unfold button counts what's said.
 
 ---
 
