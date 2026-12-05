@@ -386,6 +386,9 @@ input[type=range]:hover::-webkit-slider-thumb,
 input[type=range]:focus::-webkit-slider-thumb { background: var(--text-on-accent); }
 input[type=range]:hover::-moz-range-thumb,
 input[type=range]:focus::-moz-range-thumb { background: var(--surface-light); }
+/* Focused, clicked or reached with Tab, a ring hover doesn't give: its arrows are what move it now. */
+input[type=range]:focus::-webkit-slider-thumb { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 60%, transparent); }
+input[type=range]:focus::-moz-range-thumb { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 60%, transparent); }
 input[type=range]:active::-webkit-slider-thumb {
   transform: scale(1.4);
   background: var(--accent-hot);

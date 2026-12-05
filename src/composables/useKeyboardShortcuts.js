@@ -9,7 +9,7 @@ import { readClipboardHtml } from '@/lib/clipboardBlocks';
 import { bytesAsCells } from '@/lib/BitmapFont.js';
 import { typeText, typingNow } from '@/composables/useTextTool';
 import { takeKey } from '@/lib/commands';
-import { ownsKey, typesIn } from '@/lib/fields';
+import { isFormField, ownsKey, typesIn } from '@/lib/fields';
 import { usePlayback } from '@/composables/usePlayback';
 import { copyShapes, cutShapes, pasteShapes } from '@/composables/vectorClipboard.js';
 import { reachable } from '@/tools/vselect.js';
@@ -135,7 +135,7 @@ export function useKeyboardShortcuts(projectStore, workspaceStore) {
       if ((e.key === 'Escape' || (selecting && e.key === 'Enter')) && sel) {
         projectStore.changeSelection((w) => { w.selection = null; });
         if (workspaceStore.activeTool === 'select' && workspaceStore.selectFromText) workspaceStore.setActiveTool('text'); // back to typing, at the cursor
-      } else if (e.key === 'Escape' && _typing()) [workspaceStore.lastTextCursor, workspaceStore.textCursor] = [workspaceStore.textCursor, null];
+      } else if (e.key === 'Escape' && _typing() && !isFormField(e.target)) [workspaceStore.lastTextCursor, workspaceStore.textCursor] = [workspaceStore.textCursor, null]; // from a setting (a slider), typing takes it back (useTextTool)
       else if (selecting && (e.key === 'Delete' || e.key === 'Backspace' || key === 'e')) deleting(sel, layers);
       else if (selecting && (key === 'c' || key === 's') && !e.repeat) workspaceStore.selection = projectStore.stampSelection(sel, layers) ?? sel;
       else if (selecting && ARROWS[e.key]) {

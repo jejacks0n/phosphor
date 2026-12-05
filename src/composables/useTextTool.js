@@ -258,13 +258,13 @@ export function useTextTool(project, workspace, textInput) {
     });
   };
 
-  // A setting that doesn't type (a menu, a checkbox, a slider), changed with the pointer, hands the keyboard back as a
-  // pressed button does: left there, letters would go to the Font menu while the cursor blinks. One changed with the
-  // keyboard (Tab to it, the arrows) keeps it until Escape; so does a field that types. (Not :focus-visible, which a
-  // menu matches after a click too.)
+  // A setting that doesn't type (a menu, a checkbox), changed with the pointer, hands the keyboard back as a pressed
+  // button does: left there, letters would go to the Font menu while the cursor blinks. One changed with the keyboard
+  // (Tab to it, the arrows) keeps it until Escape; so does a field that types, and a slider, clicked to be nudged by its
+  // arrows. (Not :focus-visible, which a menu matches after a click too.)
   const onAnyKey = () => { byPointer = false; };
   const onChange = ({ target }) => {
-    if (!byPointer || !inUse() || !isFormField(target) || typesIn(target) || inDialog(target)) return;
+    if (!byPointer || !inUse() || !isFormField(target) || typesIn(target) || target.type === 'range' || inDialog(target)) return;
     textInput?.value?.focus({ preventScroll: true });
   };
 

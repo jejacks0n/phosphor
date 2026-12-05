@@ -223,8 +223,8 @@ test('Edit Mode keeps the keyboard: selections hand it back, and so do the color
   // The report (bug bash 2): in Edit Mode, changing the font left the keyboard in the Font menu with the cursor still
   // blinking: letters went to the menu (and chose fonts), and only a click on the canvas, which moves the cursor, brought
   // typing back. A setting that doesn't type hands the keyboard back once the pointer has changed it, as a button does;
-  // a field that types keeps it until Escape.
-  await test.step('a setting changed with the pointer gives the keyboard back to typing, and Escape does from a field typed in', async () => {
+  // a field that types keeps it until Escape, and so does a slider, whose arrows move it.
+  await test.step('a setting changed with the pointer gives the keyboard back to typing, and Escape does from a field typed in or a slider', async () => {
     await editAt(page, 2, 26);
     await page.keyboard.type('a');
     const font = page.locator('#displayFont');
@@ -246,5 +246,17 @@ test('Edit Mode keeps the keyboard: selections hand it back, and so do the color
     expect(await store(page, 'workspace', (w) => w.textCursor)).toEqual({ col: 4, row: 26 });
     await page.keyboard.type('b');
     await expect.poll(() => chars(page, 26, 2, 4)).toBe('avb');
+
+    const contrast = page.getByRole('slider', { name: 'Contrast' });
+    await contrast.click();
+    await expect(contrast).toBeFocused(); // kept: its arrows move it, not the cursor
+    const clicked = await contrast.inputValue();
+    await page.keyboard.press('ArrowRight');
+    await expect(contrast).toHaveValue(String(Number(clicked) + 1));
+    expect(await store(page, 'workspace', (w) => w.textCursor)).toEqual({ col: 5, row: 26 });
+    await page.keyboard.press('Escape');
+    await expect.poll(() => typingFocused(page)).toBe(true);
+    await page.keyboard.type('c');
+    await expect.poll(() => chars(page, 26, 2, 5)).toBe('avbc');
   });
 });
