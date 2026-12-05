@@ -474,6 +474,7 @@ div.viewport {
     box-shadow: 0 0 40px color-mix(in srgb, var(--shadow) calc(50% * var(--pulled)), transparent);
   }
   section.edit-workspace.settings-pulled {
+    --pull-transition: none;   /* what moves with it inside (EditTabs' ☰) follows the finger too */
     transition: none;
   }
 }

@@ -22,7 +22,6 @@ const { t } = useI18n();
 const { image, renderStyle } = storeToRefs(useProjectStore());
 const workspace = useWorkspaceStore();
 const room = useRoomStore();
-const { settingsOpen } = storeToRefs(workspace);
 
 const toggleSettings = () => workspace.toggleSettings();
 
@@ -100,7 +99,7 @@ watch(tabs, () => nextTick(updateIndicator), { deep: true });
 
 <template>
   <nav class="workspace-tabs">
-    <button class="menu-btn" :class="{ open: settingsOpen }" :title="t('tabs.toggleSettings')" @click.stop="toggleSettings">
+    <button class="menu-btn" :title="t('tabs.toggleSettings')" @click.stop="toggleSettings">
       <span></span>
       <span></span>
       <span></span>
@@ -167,26 +166,29 @@ button.menu-btn:hover {
   opacity: 1;
 }
 
+/* ☰ turns to ✕ as the settings open, as far as they are: --pulled, from the workspace around it (EditWorkspace), 1 open
+   and as far as a swipe has pulled them while it does, when its moves follow the finger (--pull-transition). */
 button.menu-btn span {
+  --p: var(--pulled, 0);
   width: 100%;
   height: 2px;
   border-radius: 2px;
-  transition: transform 0.2s ease, opacity 0.2s ease;
+  transition: var(--pull-transition, transform 0.2s ease, opacity 0.2s ease);
   transform-origin: center;
   background-color: var(--text);
 }
 
-button.menu-btn.open span:nth-child(1) {
-  transform: translateY(6px) rotate(45deg);
+button.menu-btn span:nth-child(1) {
+  transform: translateY(calc(6px * var(--p))) rotate(calc(45deg * var(--p)));
 }
 
-button.menu-btn.open span:nth-child(2) {
-  opacity: 0;
-  transform: scaleX(0);
+button.menu-btn span:nth-child(2) {
+  opacity: calc(1 - var(--p));
+  transform: scaleX(calc(1 - var(--p)));
 }
 
-button.menu-btn.open span:nth-child(3) {
-  transform: translateY(-6px) rotate(-45deg);
+button.menu-btn span:nth-child(3) {
+  transform: translateY(calc(-6px * var(--p))) rotate(calc(-45deg * var(--p)));
 }
 
 div.tab-list {
