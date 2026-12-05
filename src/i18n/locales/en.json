@@ -2428,13 +2428,14 @@
   "preferences": {
     "backup": {
       "intro": "Save your settings and keys to a file to bring them to another browser or computer. Reading one in replaces the settings it holds.",
-      "holds": "It holds your language, theme, toast time and the rest of General, your colors, the tools and their options, your character palettes and color favorites, and your keys.",
-      "leaves": "It leaves out your drawings, a drawing’s own settings, the plugins installed, your SOCIAL account and fonts loaded from your computer.",
+      "holds": "It holds your language, theme, toast time and the rest of General, your colors, the tools and their options, your character palettes and color favorites, your keys, your fonts, and the names of your plugins.",
+      "leaves": "It leaves out your drawings, a drawing’s own settings and your SOCIAL account. A plugin isn’t installed by reading the file in: it’s listed, to install yourself.",
       "export": "Export settings…",
       "import": "Import settings…",
       "notSettings": "That file isn’t a Phosphor settings file: nothing changed.",
       "applied": "No settings applied. | One setting applied. | {n} settings applied.",
       "newer": "The file comes from a newer Phosphor: what this one doesn’t know is left out.",
+      "findInMarket": "Find in the Marketplace",
       "reasons": {
         "unknown": "{about}: not a setting this Phosphor has, left out.",
         "bad": "{about}: a value this Phosphor can’t use, left as it was.",
@@ -2442,7 +2443,10 @@
         "keyGone": "{about}: no such command here, its keys left out.",
         "keyBad": "{about}: “{key}” isn’t a key, left out.",
         "keyRefused": "{about}: {key} can’t be taken, left out.",
-        "tookKey": "{about}: {key} went to the command the file gives it."
+        "tookKey": "{about}: {key} went to the command the file gives it.",
+        "fontBad": "{about}: a font this Phosphor can’t use, left out.",
+        "pluginMarket": "{name}: a plugin from the Marketplace, not installed here.",
+        "pluginFile": "{name}: a plugin loaded from a file, not installed here. Load it again from Plugins…."
       }
     },
     "keys": {

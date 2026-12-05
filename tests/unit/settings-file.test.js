@@ -12,9 +12,17 @@ test('a settings file reads back its settings and keys, and says when a newer Ph
   const keys = { mac: { 'file.export': ['Mod+E', 'Alt+Mod+KeyE'] }, other: {} };
   const text = settingsFileText({ settings: { toastTime: 5, theme: 'light' }, keys });
   expect(JSON.parse(text)).toMatchObject({ phosphor: 'settings', format: SETTINGS_FORMAT });
-  expect(readSettingsFile(text)).toEqual({ format: 1, newer: false, settings: { toastTime: 5, theme: 'light' }, keys });
+  expect(readSettingsFile(text)).toEqual({ format: 1, newer: false, settings: { toastTime: 5, theme: 'light' }, keys, fonts: [], plugins: [] });
   const newer = readSettingsFile(JSON.stringify({ phosphor: 'settings', format: 2, settings: 'x', keys: { mac: { a: 'Mod+J' }, other: [] } }));
-  expect(newer).toEqual({ format: 2, newer: true, settings: {}, keys: { mac: {}, other: {} } });
+  expect(newer).toEqual({ format: 2, newer: true, settings: {}, keys: { mac: {}, other: {} }, fonts: [], plugins: [] });
+});
+
+test('a settings file carries your fonts and plugins as lists of records, anything else left out', () => {
+  const fonts = [{ kind: 'bitmap', name: 'L', data: 'AAAA' }], plugins = [{ id: 'a.b', name: 'B', source: 'marketplace' }];
+  const text = settingsFileText({ settings: {}, keys: { mac: {}, other: {} }, fonts, plugins });
+  expect(readSettingsFile(text)).toMatchObject({ fonts, plugins });
+  const odd = JSON.stringify({ phosphor: 'settings', format: 1, fonts: [1, null, [], { name: 'x' }], plugins: 'nope' });
+  expect(readSettingsFile(odd)).toMatchObject({ fonts: [{ name: 'x' }], plugins: [] });
 });
 
 test('sameValue compares by value, whatever the order of an object\'s keys', () => {

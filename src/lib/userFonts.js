@@ -144,11 +144,14 @@ export async function loadFonts() {
   return usable;
 }
 
+// Every stored font as it's kept, its bytes too (Settings > Back up).
+export const storedFonts = () => inStore('readonly', (fonts) => fonts.getAll());
+
 // Load a font file, check it, and store it: { id, name, lineHeight }. Rejects with an Error whose
-// message says why it can't be used (it isn't a font the browser can read, or isn't monospaced).
-export async function addFont(file) {
+// message says why it can't be used (it isn't a font the browser can read, or isn't monospaced). id: the one it had,
+// for a font coming back from a settings file.
+export async function addFont(file, { id = `user-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}` } = {}) {
   const name = file.name.replace(/\.(ttf|otf|woff2?)$/i, '');
-  const id = `user-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
   const data = await file.arrayBuffer();
   try {
     await register(id, data);

@@ -2428,13 +2428,14 @@
   "preferences": {
     "backup": {
       "intro": "Enregistrez vos réglages et vos touches dans un fichier pour les retrouver dans un autre navigateur ou sur un autre ordinateur. En lire un remplace les réglages qu’il contient.",
-      "holds": "Il contient votre langue, votre thème, la durée des messages et le reste de Général, vos couleurs, les outils et leurs options, vos palettes de caractères et couleurs favorites, et vos touches.",
-      "leaves": "Il laisse de côté vos dessins, les réglages propres à un dessin, les plugins installés, votre compte SOCIAL et les polices chargées depuis votre ordinateur.",
+      "holds": "Il contient votre langue, votre thème, la durée des messages et le reste de Général, vos couleurs, les outils et leurs options, vos palettes de caractères et couleurs favorites, vos touches, vos polices et le nom de vos plugins.",
+      "leaves": "Il laisse de côté vos dessins, les réglages propres à un dessin et votre compte SOCIAL. Lire le fichier n’installe aucun plugin : il est listé, à installer vous-même.",
       "export": "Exporter les réglages…",
       "import": "Importer des réglages…",
       "notSettings": "Ce fichier n’est pas un fichier de réglages Phosphor : rien n’a changé.",
       "applied": "Aucun réglage appliqué. | Un réglage appliqué. | {n} réglages appliqués.",
       "newer": "Le fichier vient d’un Phosphor plus récent : ce que celui-ci ne connaît pas est laissé de côté.",
+      "findInMarket": "Trouver dans la place de marché",
       "reasons": {
         "unknown": "{about} : pas un réglage de ce Phosphor, laissé de côté.",
         "bad": "{about} : une valeur que ce Phosphor ne peut pas utiliser, laissé tel quel.",
@@ -2442,7 +2443,10 @@
         "keyGone": "{about} : pas de telle commande ici, ses touches laissées de côté.",
         "keyBad": "{about} : « {key} » n’est pas une touche, laissée de côté.",
         "keyRefused": "{about} : {key} ne peut pas être prise, laissée de côté.",
-        "tookKey": "{about} : {key} est allée à la commande que le fichier lui donne."
+        "tookKey": "{about} : {key} est allée à la commande que le fichier lui donne.",
+        "fontBad": "{about} : une police que ce Phosphor ne peut pas utiliser, laissée de côté.",
+        "pluginMarket": "{name} : un plugin de la place de marché, non installé ici.",
+        "pluginFile": "{name} : un plugin chargé depuis un fichier, non installé ici. Chargez-le de nouveau depuis Plugins…."
       }
     },
     "keys": {
