@@ -57,13 +57,13 @@ const TABLE = {
 
 // The menu's accelerators: each menu command's key from the command table (the first with Cmd, Ctrl or Alt, since a bare key
 // types; Keyboard Shortcuts has none, as a menu key would stop ¿ typing on a Mac), as Electron writes it. New is the menu's own: Cmd+N is the browser's, so the page has no row for it.
+const menuKey = (c) => { const keys = keysOf(c); return keys.find(isChord) ?? keys[0]; };
 export const menuAccelerators = () => ({
   new: 'CmdOrCtrl+N',
-  ...Object.fromEntries(COMMANDS.filter((c) => c.menu && c.keys).map((c) => {
-    const keys = keysOf(c);
-    return [c.menu, keys.length ? accelerator(keys.find(isChord) ?? keys[0]) : undefined];
-  })),
+  ...Object.fromEntries(COMMANDS.filter((c) => c.menu && c.keys).map((c) => [c.menu, menuKey(c) && accelerator(menuKey(c))])),
 });
+// The key a menu item's accelerator is, in the table's grammar: what Settings > Keyboard hears when the menu took it.
+const acceleratorKey = (name) => (name === 'new' ? 'Mod+KeyN' : menuKey(COMMANDS.find((c) => c.menu === name && c.keys) ?? { keys: [] }));
 
 export function useDesktopMenu() {
   const plugins = usePluginStore();
@@ -87,8 +87,14 @@ export function useDesktopMenu() {
     reportIssue: () => { workspace.issueReportOpen = true; },   // Help > Report an Issue…, in every version (the banner's link is a pre-release's)   // always, as before: not the ? key's where (the color box open)
     checkUpdates: checkForUpdates,
   };
-  // Not while Settings > Keyboard listens: the key pressed is the one being recorded (a menu accelerator could fire first).
-  desktop.onMenu((name, data) => (workspace.listeningForKey ? undefined : commands[name]?.(data)));
+  // Not while Settings > Keyboard listens: the key pressed is the one being recorded, and a menu accelerator can take it
+  // before the page hears it, so it's handed to Settings as the key.
+  desktop.onMenu((name, data) => {
+    if (!workspace.listeningForKey) return commands[name]?.(data);
+    const key = acceleratorKey(name);
+    if (key) window.dispatchEvent(new CustomEvent('phosphor:menu-key', { detail: key }));
+    return undefined;
+  });
 
   watchEffect(() => {
     void locale.value;   // a language picked in the footer: its words

@@ -2457,13 +2457,14 @@
       "locked": "Gardée à sa place : elle ne peut pas changer",
       "swap": "Échanger",
       "ok": "OK",
-      "clash": "{key} est à {command}.",
+      "clash": "{key} est déjà pris par {command}.",
       "refused": {
         "fixed": "{key} a déjà son rôle ici : elle ne peut pas être prise.",
         "browser": "{key} appartient au navigateur : elle ne peut pas être prise.",
         "menu": "{key} appartient au menu : elle ne peut pas être prise.",
         "needsChord": "Cette commande demande Ctrl ou Alt avec sa touche.",
-        "needsChordMac": "Cette commande demande ⌘, ⌃ ou ⌥ avec sa touche."
+        "needsChordMac": "Cette commande demande ⌘, ⌃ ou ⌥ avec sa touche.",
+        "altGr": "Ctrl+Alt est AltGr, qui tape des caractères sur bien des claviers : elle ne peut pas être prise."
       }
     },
     "title": "Réglages",

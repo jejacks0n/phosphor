@@ -2457,13 +2457,14 @@
       "locked": "Kept where it is: it can’t be changed",
       "swap": "Swap",
       "ok": "OK",
-      "clash": "{key} is {command}’s.",
+      "clash": "{key} is taken by {command}.",
       "refused": {
         "fixed": "{key} has its own work here: it can’t be taken.",
         "browser": "{key} is the browser’s own: it can’t be taken.",
         "menu": "{key} is the menu’s own: it can’t be taken.",
         "needsChord": "This command needs Ctrl or Alt with its key.",
-        "needsChordMac": "This command needs ⌘, ⌃ or ⌥ with its key."
+        "needsChordMac": "This command needs ⌘, ⌃ or ⌥ with its key.",
+        "altGr": "Ctrl+Alt is AltGr, which types characters on many keyboards: it can’t be taken."
       }
     },
     "title": "Settings",

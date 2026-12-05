@@ -3,7 +3,7 @@ import { ref, useTemplateRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { downloadBlob } from '@/document/projectIO';
 import { commandById } from '@/lib/commands';
-import { keyLabel } from '@/lib/keymap';
+import { isKey, keyLabel } from '@/lib/keymap';
 import { exportSettings, importSettings, storesNow } from '@/store/preferences';
 
 // Settings > Back up: every preference and key in one file (phosphor-settings.json) to take to another browser or
@@ -22,7 +22,7 @@ async function read(event) {
 
 // What a listed item is about: a command's words where it's one, else the setting's name as the file has it.
 const about = ({ key }) => commandById(key)?.label() ?? key;
-const values = (item) => ({ ...item.values, key: item.values?.key ? keyLabel(item.values.key) : undefined, about: about(item) });
+const values = (item) => ({ ...item.values, key: isKey(item.values?.key) ? keyLabel(item.values.key) : item.values?.key, about: about(item) }); // a bad key as the text it was
 </script>
 
 <template>
