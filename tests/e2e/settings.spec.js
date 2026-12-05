@@ -3,7 +3,7 @@
 import { readFile } from 'node:fs/promises';
 import { test, expect, openApp, store, settled } from './support.js';
 
-const KEY = 'Alt+ControlOrMeta+KeyE'; // Export's second key: Alt+Cmd+E on a Mac, Alt+Ctrl+E elsewhere
+const KEY = 'Shift+ControlOrMeta+KeyE'; // Export's second key: Shift+Cmd+E on a Mac, Shift+Ctrl+E elsewhere
 
 async function settings(page, tabName) {
   await page.getByRole('button', { name: 'Settings…' }).click();

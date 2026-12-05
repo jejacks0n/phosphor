@@ -59,13 +59,32 @@ test('Keyboard: + Add listens, and the key pressed is added to the command, whic
   [...rowOf(words).querySelectorAll('button')].find((b) => b.textContent.includes('Add')).click();
   await nextTick();
   expect(workspace.listeningForKey).toBe(true);
-  press({ key: '€', code: 'KeyE', altKey: true, ...MOD });
+  press({ key: 'E', code: 'KeyE', shiftKey: true, ...MOD });
   await nextTick();
   expect(workspace.exportModal).toBe(false);
-  expect(chips(rowOf(words))).toEqual([keyLabel('Mod+E'), keyLabel('Alt+Mod+KeyE')]);
-  expect(keysOf(exported).map((key) => keyLabel(key))).toEqual([keyLabel('Mod+E'), keyLabel('Alt+Mod+KeyE')]);
-  expect(workspace.listeningForKey).toBe(false);
+  expect(chips(rowOf(words))).toEqual([keyLabel('Mod+E'), keyLabel('Shift+Mod+KeyE')]);
+  expect(keysOf(exported).map((key) => keyLabel(key))).toEqual([keyLabel('Mod+E'), keyLabel('Shift+Mod+KeyE')]);
+  await expect.poll(() => workspace.listeningForKey).toBe(false);
   expect(rowOf(words).querySelector('button.reset')).toBeTruthy();
+});
+
+test('Keyboard: listening stops on a click anywhere but its chip, and takes a key the desktop menu took first', async () => {
+  const { workspace } = await mount('keys');
+  const words = commandById('file.export').title();
+  const add = () => [...rowOf(words).querySelectorAll('button')].find((b) => b.textContent.includes('Add')).click();
+  add();
+  await nextTick();
+  document.querySelector('dialog input[type="search"]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+  await nextTick();
+  expect(document.querySelector('.chip.listening')).toBe(null);
+  await expect.poll(() => workspace.listeningForKey).toBe(false);
+
+  add();
+  await nextTick();
+  window.dispatchEvent(new CustomEvent('phosphor:menu-key', { detail: 'Shift+Mod+KeyE' }));
+  await nextTick();
+  expect(keysOf(commandById('file.export'))).toEqual(['Mod+E', 'Shift+Mod+KeyE']);
+  expect(document.querySelector('.chip.listening')).toBe(null);
 });
 
 test('Keyboard: a key another command has asks to swap; a refused one says why; Escape changes nothing', async () => {
@@ -80,7 +99,17 @@ test('Keyboard: a key another command has asks to swap; a refused one says why; 
   button('Swap').click();
   await nextTick();
   expect(chips(rowOf('Brush'))).toEqual([keyLabel('Alt+KeyB')]);
-  expect(keysOf(commandById('colors.openBg'))).toEqual(['B']);
+  expect(keysOf(commandById('colors.openBg'))).toEqual([]); // a bare B is refused it
+
+  // Its Reset would give it Alt+B back, the Brush's now: asked, as a key pressed would be.
+  rowOf(commandById('colors.openBg').label()).querySelector('button.reset').click();
+  await nextTick();
+  expect(document.querySelector('.key-note').textContent).toContain('Brush');
+  expect(keysOf(commandById('colors.openBg'))).toEqual([]);
+  button('Swap').click();
+  await nextTick();
+  expect(keysOf(commandById('colors.openBg'))).toEqual(['Alt+KeyB']);
+  expect(chips(rowOf('Brush'))).toEqual([]);
 
   const undo = rowOf(commandById('general.undo').label());
   undo.querySelector('.chip .key').click();
@@ -108,7 +137,7 @@ test('Back up: an import applies what\'s good, keeps a plugin\'s theme for later
   const file = new File([JSON.stringify({
     phosphor: 'settings', format: 1,
     settings: { wandTolerance: 140, madeUp: 1, theme: 'plugin:nope/dark', toastTime: 5, wandContiguous: false },
-    keys: { [platform]: { 'file.export': ['Mod+E', 'Alt+Mod+KeyE'], 'nope.gone': ['Mod+KeyJ'], 'file.save': ['KeyS'], 'tool.plugin:later/brush': ['Alt+KeyJ'],
+    keys: { [platform]: { 'file.export': ['Mod+E', 'Shift+Mod+KeyE'], 'nope.gone': ['Mod+KeyJ'], 'file.save': ['KeyS'], 'tool.plugin:later/brush': ['Alt+KeyJ'],
       'colors.openFg': ['Alt+KeyF', 'Alt+KeyB'] } },
   })], 'phosphor-settings.json', { type: 'application/json' });
   const input = document.querySelector('dialog input[type="file"]');
@@ -122,7 +151,7 @@ test('Back up: an import applies what\'s good, keeps a plugin\'s theme for later
   expect(workspace.theme).toBe('plugin:nope/dark');
   expect(workspace.wandContiguous).toBe(false);
   expect(workspace.wandTolerance).toBe(10);
-  expect(keysOf(commandById('file.export'))).toEqual(['Mod+E', 'Alt+Mod+KeyE']);
+  expect(keysOf(commandById('file.export'))).toEqual(['Mod+E', 'Shift+Mod+KeyE']);
   expect(keysOf(commandById('file.save'))).toEqual(['Mod+S']);
   expect(keysOf(commandById('file.open'))).toEqual(['Mod+O']);
   expect(keysOf({ id: 'tool.plugin:later/brush', keys: [] })).toEqual(['Alt+KeyJ']); // a plugin brush's, kept for when it's there
@@ -130,4 +159,31 @@ test('Back up: an import applies what\'s good, keeps a plugin\'s theme for later
   const listed = [...document.querySelectorAll('.import-result li')].map((li) => li.dataset.reason + ' ' + li.dataset.key);
   expect(listed).toEqual(expect.arrayContaining(['bad wandTolerance', 'unknown madeUp', 'waits theme', 'keyGone nope.gone', 'keyRefused file.save', 'tookKey colors.openBg']));
   workspace.theme = 'dark';
+});
+
+// A file's keys taken from the commands it doesn't name, as Swap takes them: only where they'd clash, every key it
+// names counted, and a bad key's value shown as text.
+async function importKeys(keys) {
+  await mount('backup');
+  const file = new File([JSON.stringify({ phosphor: 'settings', format: 1, settings: {}, keys: { [isMac ? 'mac' : 'other']: keys } })], 'phosphor-settings.json');
+  const input = document.querySelector('dialog input[type="file"]');
+  const files = new DataTransfer();
+  files.items.add(file);
+  input.files = files.files;
+  input.dispatchEvent(new Event('change'));
+  await expect.poll(() => document.querySelector('.import-result')).toBeTruthy();
+  return [...document.querySelectorAll('.import-result li')];
+}
+
+test('Back up: a tool\'s key is taken only from a tool it would clash with, and a key named twice is taken once', async () => {
+  const listed = await importKeys({ 'tool.brush': ['P'], 'tool.pencil': ['B'], 'colors.openBg': ['Alt+KeyF', 'Alt+KeyA'] });
+  expect(keysOf({ id: 'tool.pen', keys: ['P'] })).toEqual(['P']); // not named, and sharing no view with the Brush: kept
+  expect(keysOf(commandById('colors.openFg'))).toEqual([]); // both its keys are the file's Background color's
+  expect(listed.filter((li) => li.dataset.reason === 'tookKey').map((li) => li.dataset.key)).toEqual(['colors.openFg', 'colors.openFg']);
+});
+
+test('Back up: a bad key in the file is listed as the text it was', async () => {
+  const listed = await importKeys({ 'file.export': ['Mod+E', 'a\nb', 42] });
+  expect(listed.filter((li) => li.dataset.reason === 'keyBad')).toHaveLength(2);
+  expect(keysOf(commandById('file.export'))).toEqual(['Mod+E']);
 });

@@ -14,21 +14,25 @@ Every command's keys, in the groups the shortcuts list has. Each key is a chip:
 
 - **Click a key** to change it: the chip says **Press keys…**, and the next key you press (with any of Cmd, Ctrl, Alt and
   Shift) takes its place. Letters, digits and punctuation are read by where they are on the keyboard, so Option's
-  characters on a Mac don't matter. **Esc** stops listening and changes nothing; Cmd, Ctrl, Alt or Shift alone waits for
-  the rest.
+  characters on a Mac don't matter. **Esc** stops listening and changes nothing, as does a click anywhere else; Cmd,
+  Ctrl, Alt or Shift alone waits for the rest.
 - **+ Add** gives the command another key the same way, and **×** takes one away.
-- **Reset** on a changed command gives it its own keys back; **Reset all** does that for every command.
+- **Reset** on a changed command gives it its own keys back (asking first, as below, when one is another command's
+  now); **Reset all** does that for every command.
 - **Search** finds a command by its words or by a key.
 
-A key another command has says whose it is, with **Swap** (that command takes the key you replaced, or loses it if you
-were adding one) and **Cancel**. Some keys are refused, and the row says why:
+A key other commands have says whose it is, with **Swap** (they lose it, and take the key you replaced, unless they
+couldn't have it: Save is never given a bare letter) and **Cancel**. Some keys are refused, and the row says why:
 
 - keys that do their own work: the arrows (alone, with Shift or with Alt), Escape, Enter, Tab, Space, Backspace,
   Delete, Insert, Home, End, Page Up and Page Down, the F-keys and Ctrl+Shift with them, Cmd+A, Cmd+C, Cmd+X and Cmd+V
   (Ctrl elsewhere), and on a Mac Cmd+↑ and Cmd+↓;
 - the browser's own, such as Cmd+W, Cmd+T, Cmd+N, Cmd+L and Cmd+R, or in the desktop app its menu's own (New Window,
   Close, Quit, Hide, Minimize, Reload, full screen);
-- a key without Cmd, Ctrl or Alt for a command that always has one (Save, Undo, Export): those work while you type.
+- a key without Cmd, Ctrl or Alt for a command that always has one (Save, Undo, Export): those work while you type;
+- Ctrl+Alt with a key, except on a Mac: it's AltGr, which types characters such as @ or € on many keyboards.
+
+Preferences' own key (Cmd+, in the desktop app on a Mac) can change only where it has one.
 
 Keys shown with a lock (the arrows that nudge, the held keys, a tool's amount on 0–9) stay where they are.
 
@@ -65,6 +69,7 @@ drawings, a drawing's own settings, the plugins installed, your SOCIAL account a
   plugin is installed;
 - the file's keys replace your changed keys, on a Mac and elsewhere: a command you changed that the file doesn't name
   has its own keys again. A key the file can't use (a command that isn't here, a refused key) is left out and listed,
-  and a key the file gives one command that another command has by default is taken from that one, as Swap would.
+  and a key the file gives one command that a command it doesn't name has by default is taken from that one, as Swap
+  would.
 
 A file from a newer Phosphor is read the same way, and says so. A file that isn't a settings file changes nothing.

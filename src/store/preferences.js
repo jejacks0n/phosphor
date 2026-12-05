@@ -15,7 +15,7 @@ import { pluginOfSolver } from '@/plugins/solvers';
 import { MIN_FONT_SIZE, MAX_FONT_SIZE } from '@/lib/displayFonts';
 import { isKey, keysFor, sameKey } from '@/lib/keymap';
 import { keyChanges, setKeys } from '@/lib/keyChanges';
-import { refusal, remappableRows } from '@/lib/remap';
+import { refusal, remappableRows, sameSpot } from '@/lib/remap';
 import { readSettingsFile, sameValue, settingsFileText } from '@/lib/settingsFile';
 
 const bool = (v) => typeof v === 'boolean';
@@ -66,8 +66,8 @@ export const exportSettings = (stores) => settingsFileText({
 });
 
 // One platform's keys from a file: each command's good keys, the rest listed. A command that isn't here is left out,
-// but a tool's (a plugin brush's, which comes with its plugin) is kept. A key the file gives one command that is the
-// default of a command the file doesn't name is taken from it, as Swap would.
+// but a tool's is kept (a plugin brush's, which comes with its plugin). A key the file gives one command is taken from
+// each command the file doesn't name that would clash with it there, as Swap would.
 function readHalf(half, { mac, rows, listed }) {
   const byId = new Map(rows.map((row) => [row.id, row]));
   const out = new Map();
@@ -82,10 +82,11 @@ function readHalf(half, { mac, rows, listed }) {
     if (keys.length && !good.length) continue; // none of its keys taken: it keeps its own (an empty list is a choice)
     out.set(row, good);
   }
+  const named = new Set([...out.keys()].map(({ id }) => id));
   for (const [row, keys] of [...out]) {
     for (const key of keys) {
-      for (const other of rows.filter((each) => each.id !== row.id && ![...out.keys()].some((named) => named.id === each.id))) {
-        const own = keysFor(other.keys ?? [], { mac }), loose = !mac || (!row.strictMod && !other.strictMod); // as takeKey matches
+      for (const other of rows.filter((each) => !named.has(each.id) && sameSpot(row, each))) {
+        const own = out.get(other) ?? keysFor(other.keys ?? [], { mac }), loose = !mac || (!row.strictMod && !other.strictMod); // as takeKey matches
         if (!own.some((each) => sameKey(each, key, { loose }))) continue;
         out.set(other, own.filter((each) => !sameKey(each, key, { loose })));
         listed.push({ key: other.id, reason: 'tookKey', values: { key } });
@@ -112,8 +113,7 @@ export function importSettings(text, stores) {
     const plugin = entry.plugin?.(value);
     if (plugin && !stores.plugins.plugins.some(({ id }) => id === plugin)) listed.push({ key, reason: 'waits', values: { plugin } });
   }
-  const rows = remappableRows(stores.project);
-  const halves = [true, false].map((mac) => [mac, readHalf(file.keys[mac ? 'mac' : 'other'], { mac, rows, listed })]);
+  const halves = [true, false].map((mac) => [mac, readHalf(file.keys[mac ? 'mac' : 'other'], { mac, rows: remappableRows(stores.project, { mac }), listed })]);
   keyChanges.value = { mac: {}, other: {} };
   for (const [mac, half] of halves) for (const [row, keys] of half) setKeys(row, keys, { mac });
   return { applied, newer: file.newer, listed };

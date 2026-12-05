@@ -13,6 +13,7 @@ import { createTestApp, loadImage } from '../support/app.js';
 import { commandById } from '@/lib/commands';
 import { isMac } from '@/lib/keyLabels';
 import { resetKeys, setKeys } from '@/lib/keyChanges';
+import { remappableRows } from '@/lib/remap';
 
 let project, workspace, pinia, desktop, scope, command, opened;
 beforeEach(async () => {
@@ -71,6 +72,23 @@ test('Preferences… opens Settings on General; no menu command runs while Setti
   workspace.listeningForKey = true;
   command('shortcuts');
   expect(workspace.shortcutsOpen).toBe(false);
+});
+
+test('a menu key pressed while Settings listens is handed to it as the key, the command not run', () => {
+  const heard = [];
+  const hear = (e) => heard.push(e.detail);
+  window.addEventListener('phosphor:menu-key', hear);
+  onTestFinished(() => window.removeEventListener('phosphor:menu-key', hear));
+  workspace.listeningForKey = true;
+  command('export');
+  command('new');
+  expect(heard).toEqual(['Mod+E', 'Mod+KeyN']);
+  expect(workspace.exportModal).toBe(false);
+});
+
+test('Preferences\' key can change only where it has one (Cmd+, on a Mac; Ctrl+, is the character set\'s elsewhere)', async () => {
+  expect(remappableRows(project, { mac: true }).some(({ id }) => id === 'panels.settings')).toBe(true);
+  expect(remappableRows(project, { mac: false }).some(({ id }) => id === 'panels.settings')).toBe(false);
 });
 
 test('a changed key is sent as the menu\'s accelerator', async () => {

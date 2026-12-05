@@ -14,8 +14,8 @@ under Unreleased.
   writes a .pho a terminal can show, and Plugins…. Keyboard (also from Change keys… in the keyboard shortcuts list)
   changes a command's keys: click one and press the key to use in its place, or + Add another, × to take one away and
   Reset to have the command's own back. A key another command has asks whether to swap them; keys that do their own
-  work (the arrows, Escape, copy and paste), the browser's own, and a key without Cmd, Ctrl or Alt for a command that
-  always had one are refused, with the reason. The ? list, the tooltips, the desktop menu and Edit Mode's typing all
+  work (the arrows, Escape, copy and paste), the browser's own, Ctrl+Alt off a Mac (AltGr, which types), and a key
+  without Cmd, Ctrl or Alt for a command that always had one are refused, with the reason. The ? list, the tooltips, the desktop menu and Edit Mode's typing all
   follow your keys. Back up saves your settings and keys to phosphor-settings.json, and reads one back in another
   browser or on another computer: the settings it holds replace yours, and what couldn't be used is listed (a plugin's
   theme waits for the plugin to be installed).
