@@ -1,5 +1,5 @@
 // The address, and the browser's Back, Forward and reload; with them, the editor's tabs and the keys that move them.
-import { test, expect, openApp, tab, store, imageInput, fixture, startScreen, autosaved, cellPoint, drag } from './support.js';
+import { test, expect, openApp, tab, store, imageInput, fixture, startScreen, autosaved, cellPoint, drag, projectMenu } from './support.js';
 import { fakeServer, shown, openLobby, addressIs, selected } from './social-support.js';
 
 const editorTabs = (page) => page.locator('.tab-list');
@@ -10,7 +10,7 @@ const stepsSinceLoad = (page) => page.evaluate(() => history.length - window.his
 
 // With nothing open, each its own load: / and /ansi are the start screen with no step of their own; then a file opened
 // is a step, and Back from it the start screen again, where the tabs are off until a blank canvas opens on ANSI, and
-// New project goes back.
+// Close project goes back.
 test('with nothing open: the start screen\'s address, a file opened as a step, and the tabs off until something opens', async ({ page }) => {
   await noteHistoryAtLoad(page);
 
@@ -50,7 +50,7 @@ test('with nothing open: the start screen\'s address, a file opened as a step, a
     await startScreen(page);
   });
 
-  await test.step('with nothing open no tab is selected; whatever opens lands on ANSI, and New project goes back', async () => {
+  await test.step('with nothing open no tab is selected; whatever opens lands on ANSI, and Close project goes back', async () => {
     await expect(page.getByRole('button', { name: 'Start with a blank canvas' })).toBeVisible();
     for (const name of ['PIXEL', 'ANSI', 'SAUCE']) await expect(tab(page, name)).toBeDisabled();
     await expect(editorTabs(page).getByRole('tab', { selected: true })).toHaveCount(0);
@@ -62,7 +62,7 @@ test('with nothing open: the start screen\'s address, a file opened as a step, a
     await expect(tab(page, 'PIXEL')).toBeEnabled();
     await expect.poll(() => new URL(page.url()).pathname).toBe('/ansi');
 
-    await page.getByRole('button', { name: 'New project' }).click(); // nothing drawn: no question
+    await projectMenu(page, 'Close project'); // nothing drawn: no question
     await expect(page.getByRole('button', { name: 'Start with a blank canvas' })).toBeVisible();
     await expect(editorTabs(page).getByRole('tab', { selected: true })).toHaveCount(0);
     await expect.poll(() => new URL(page.url()).pathname).toBe('/');

@@ -3,7 +3,6 @@ import { computed, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useProjectStore } from '@/store/ProjectStore';
 import { useDrawingStore } from '@/store/DrawingStore';
-import ProjectActions from '@/components/ProjectActions.vue';
 import ToggleGroup from '@/components/ToggleGroup.vue';
 import FieldCount from '@/components/FieldCount.vue';
 import { MOST_COMMENT_LINES, SAUCE_FONT_NAMES, SAUCE_WIDTHS, charCount, fitField, keptFields, letterSpacingOf, sauceText } from '@/lib/Sauce.js';
@@ -156,10 +155,6 @@ function fit(event, f) {
           <p id="sauce-ice-help" class="lines">{{ project.sixteenColors ? t('sauce.iceHelp') : t('sauce.iceOnly16') }}</p>
         </div>
       </fieldset>
-
-      <hr/>
-
-      <ProjectActions/>
     </div>
   </article>
 </template>

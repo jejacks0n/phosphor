@@ -54,7 +54,7 @@ test('an item has the accelerator the page sent for its command, and none when t
 test('each app action sends its command, with the shortcuts the page also answers', () => {
   const { template, calls } = menu({ state: { hasImage: true, canChange: true, inRoom: false, hosting: false } });
   const expected = [
-    ['<file>', '<new>', 'new', 'CmdOrCtrl+N'], ['<file>', '<open>', 'open', 'CmdOrCtrl+O'], ['<file>', '<save>', 'save', 'CmdOrCtrl+S'],
+    ['<file>', '<closeProject>', 'new', 'CmdOrCtrl+N'], ['<file>', '<open>', 'open', 'CmdOrCtrl+O'], ['<file>', '<save>', 'save', 'CmdOrCtrl+S'],
     ['<file>', '<saveAs>', 'saveAs', 'Shift+CmdOrCtrl+S'], ['<file>', '<export>', 'export', 'CmdOrCtrl+E'], ['<file>', '<versions>', 'versions', undefined],
     ['<edit>', '<undo>', 'undo', 'CmdOrCtrl+Z'], ['<edit>', '<redo>', 'redo', 'Shift+CmdOrCtrl+Z'],
     ['<room>', '<hostRoom>', 'hostRoom', undefined], ['<room>', '<joinRoom>', 'joinRoom', undefined],
@@ -71,9 +71,18 @@ test('each app action sends its command, with the shortcuts the page also answer
   assert.deepEqual(top(template, '<edit>').submenu.filter((i) => i.role).map((i) => i.role), ['cut', 'copy', 'paste', 'selectAll']);
 });
 
-test('File > New Window comes second, with its shortcut, on even with no drawing, and opens a window', () => {
+// The panel's Close project (the command new): with the drawing's own items, beside Close Window, not with the ways to
+// start one.
+test('File starts with New Window and New from Clipboard and ends with Close Project, above Close Window', () => {
+  const file = (mac) => top(menu({ mac }).template, '<file>').submenu.map((i) => i.label ?? i.type);
+  const items = ['<newWindow>', '<newFromClipboard>', '<open>', '<openRecent>', 'separator', '<save>', '<saveAs>', '<export>', '<versions>', 'separator', '<closeProject>', '<closeWindow>'];
+  assert.deepEqual(file(true), items);
+  assert.deepEqual(file(false), [...items, '<quit>']);
+});
+
+test('File > New Window comes first, with its shortcut, on even with no drawing, and opens a window', () => {
   const { template, calls } = menu();
-  const newWindow = top(template, '<file>').submenu[1];
+  const newWindow = top(template, '<file>').submenu[0];
   assert.equal(newWindow.label, '<newWindow>');
   assert.equal(newWindow.accelerator, 'CmdOrCtrl+Shift+N');
   assert.notEqual(newWindow.enabled, false);
@@ -81,9 +90,9 @@ test('File > New Window comes second, with its shortcut, on even with no drawing
   assert.deepEqual(calls, [['newWindow']]);
 });
 
-test('File > New from Clipboard comes third, with no shortcut, on with no drawing, off while the document can\'t be replaced, and sends its command', () => {
+test('File > New from Clipboard comes second, with no shortcut, on with no drawing, off while the document can\'t be replaced, and sends its command', () => {
   const { template, calls } = menu();
-  const fromClipboard = top(template, '<file>').submenu[2];
+  const fromClipboard = top(template, '<file>').submenu[1];
   assert.equal(fromClipboard.label, '<newFromClipboard>');
   assert.equal(fromClipboard.accelerator, undefined);
   assert.notEqual(fromClipboard.enabled, false); // nothing open: it opens one
@@ -96,12 +105,12 @@ test('File > New from Clipboard comes third, with no shortcut, on with no drawin
 test('what needs a drawing, a free document or a room is off without one', () => {
   const off = (template, menuLabel, label) => item(template, menuLabel, label).enabled === false;
   let { template } = menu();
-  for (const label of ['<new>', '<save>', '<saveAs>', '<export>', '<versions>']) assert.ok(off(template, '<file>', label), label);
+  for (const label of ['<closeProject>', '<save>', '<saveAs>', '<export>', '<versions>']) assert.ok(off(template, '<file>', label), label);
   assert.ok(!off(template, '<file>', '<open>'));
   assert.ok(off(template, '<room>', '<copyAddress>') && off(template, '<room>', '<leaveRoom>'));
 
   ({ template } = menu({ state: { hasImage: true, canChange: false, inRoom: true, hosting: false } }));   // drawing in someone's room
-  assert.ok(off(template, '<file>', '<new>') && off(template, '<file>', '<versions>') && !off(template, '<file>', '<save>'));
+  assert.ok(off(template, '<file>', '<closeProject>') && off(template, '<file>', '<versions>') && !off(template, '<file>', '<save>'));
   assert.ok(off(template, '<room>', '<hostRoom>') && off(template, '<room>', '<joinRoom>') && off(template, '<room>', '<copyAddress>'));
   assert.ok(!off(template, '<room>', '<leaveRoom>'));
 

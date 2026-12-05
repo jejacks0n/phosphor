@@ -27,8 +27,8 @@ import { vMore } from '@/lib/vMore';
 // All export formats in one modal: ANS, UTF-8 ANS, ASCII (plain text), XBin, BinaryText, PNG (Still),
 // GIF, Video (where the browser encodes video), Animated ANS, Animated UTF-8 ANS, Cast (Animated), and after the still
 // ones each plugin format on offer that writes (plugins/formats.js), with a PLUGIN chip. Opened by Cmd/Ctrl+E or the
-// Export button in ProjectActions, or from the command list with a format chosen (the workspace's exportModal is its id
-// then, a plugin format's ref).
+// Export… button at the top of the settings panel (ProjectMenu), or from the command list with a format chosen (the
+// workspace's exportModal is its id then, a plugin format's ref).
 
 const emit = defineEmits(['close']);
 const { t } = useI18n();

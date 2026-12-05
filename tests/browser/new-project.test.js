@@ -1,4 +1,4 @@
-// New project (workspace.newProject): asked first with unsaved work, then the start screen, with a phone's settings
+// Close project (workspace.newProject): asked first with unsaved work, then the start screen, with a phone's settings
 // drawer closed so the start screen shows.
 import { test, expect, vi, afterEach } from 'vitest';
 import { createTestApp } from '../support/app.js';

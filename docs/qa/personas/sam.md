@@ -72,7 +72,7 @@ script. Every section ends with Free time.
 - Does: on the start screen, presses "Start with a blank canvas".
 - Expects: it opens on ANSI at 80 columns by 25 lines (Dimensions 80 and 50), black, with only Base in LAYERS,
   picked; nothing to undo.
-- Probes: `again`: start a New project and a blank canvas again; `back-out`: press New project with unsaved changes and
+- Probes: `again`: close the project and start a blank canvas again; `back-out`: press Close project with unsaved changes and
   cancel the question.
 - Rated: yes, wants Cmd+N, or Tab to the button then Enter
 
@@ -295,7 +295,7 @@ Animate off and check the .cast export goes away, and save the project and reope
 - Rated: yes, wants a key for each export
 
 ### 25. Save and reopen the project
-- Does: Cmd+S, saves; New project; opens the .pho.
+- Does: Cmd+S, saves; Close project; opens the .pho.
 - Expects: the frames, holds, frames per second, cells that stay, the SAUCE fields and the size all come back; the
   font is this browser's.
 - Probes: `interrupt`: reload instead and check autosave brought it back; `undo-redo`: Cmd+Z after reopening does

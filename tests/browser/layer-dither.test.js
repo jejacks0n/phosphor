@@ -310,7 +310,7 @@ async function mountPanel(pinia) {
   app.mount(host);
   await nextTick();
 }
-const sectionOf = (words) => [...host.querySelectorAll('aside > fieldset')].find((set) => set.querySelector('legend').textContent.includes(words));
+const sectionOf = (words) => [...host.querySelectorAll('aside > fieldset')].find((set) => set.querySelector('legend')?.textContent.includes(words)); // Drawing's has none
 
 test('Dither shows in Characters for Base and a vector layer, not a cells layer, and only with a palette', async () => {
   const { project, workspace, pinia } = await createTestApp();
@@ -319,7 +319,7 @@ test('Dither shows in Characters for Base and a vector layer, not a cells layer,
   const vector = project.addLayer('vector', 'edit');
   workspace.pickLayer('base');
   await mountPanel(pinia);
-  expect(sectionOf('Drawing').querySelector('#dither')).toBeNull();
+  expect(host.querySelector('fieldset.drawing #dither')).toBeNull();
   expect(sectionOf('Chars Base').querySelector('#dither')).toBeTruthy();
   expect(sectionOf('Chars Base').querySelector('#ditherStyle')).toBeTruthy();
   workspace.pickLayer('edit');

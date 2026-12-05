@@ -11,6 +11,7 @@ import { TOAST_MS, toastMessage } from '@/composables/useToast';
 import { busyMessage } from '@/composables/useBusy';
 import ZeroState from '@/components/ZeroState.vue';
 import VersionsDialog from '@/components/VersionsDialog.vue';
+import ProjectMenu from '@/components/ProjectMenu.vue';
 import SaveDialog from '@/components/SaveDialog.vue';
 import { writeLatest, addVersion, evict, readLatest, readVersion, listDocuments, listVersions } from '@/document/autosaveStore';
 import { SAVE_AFTER_MS, SAVE_AT_LEAST_EVERY_MS, VERSION_EVERY_MS, MAX_TOTAL_BYTES, READY_WAIT_MS } from '@/document/autosaveRules';
@@ -223,7 +224,7 @@ test('a document is written once when it opens, with no version', async () => {
 
   expect(writeLatest).toHaveBeenCalledTimes(1);
   const row = (await readLatest(project.documentId)).record;
-  expect(row).toMatchObject({ filename: 'untitled', savedToFile: false, dirty: false, editedAt: opened }); // at once, not a second later
+  expect(row).toMatchObject({ filename: 'Untitled', savedToFile: false, dirty: false, editedAt: opened }); // at once, not a second later
   expect(addVersion).not.toHaveBeenCalled();
   expect(evict).toHaveBeenCalledWith(new Set([project.documentId]));
   expect(autosave.current.value).toBe(true);
@@ -1224,7 +1225,7 @@ test('a document already open isn\'t restored over', async () => {
   });
   const back = await mounted();
   expect(back.project.documentId).not.toBe(id);
-  expect(back.project.filename).toBe('untitled');
+  expect(back.project.filename).toBe('Untitled');
   expect(back.workspace.editorTab).toBe('input');
   expect(sessionStorage.getItem(KEPT_ID)).toBe(back.project.documentId);
 });
@@ -1430,7 +1431,7 @@ test('a record that fails to restore leaves alone a file opened while it was bei
   });
   await autosave.openRecent('junk');
   expect(project.image).not.toBe(null);
-  expect(project.filename).toBe('untitled');
+  expect(project.filename).toBe('Untitled');
 });
 
 test('a restore that fails partway leaves the zero state, not half a document to write', async () => {
@@ -1847,6 +1848,91 @@ test('Up and Down move between the versions\' Restore buttons and Close', async 
     expect(document.activeElement).toBe(restores.at(-1));
   } finally {
     unmount();
+  }
+});
+
+// The panel's project menu over a drawing named gradient, with these versions kept (newest first, as listVersions gives
+// them): the five newest by how long ago, All versions… and Close project.
+const MIN = 60e3;
+const SEVEN = [['timed', 2], ['timed', 18], ['timed', 180], ['before-restore', 240], ['opened', 2880], ['timed', 5000], ['timed', 6000]];
+async function projectMenu({ kept = SEVEN, restoreVersion = vi.fn() } = {}) {
+  const { project, workspace, pinia } = await opened();
+  const now = Date.now();
+  vi.mocked(listVersions).mockResolvedValue(kept.map(([reason, mins], i) => ({ id: 100 + i, reason, savedAt: now - mins * MIN, bytes: 1 })));
+  const menu = createApp(ProjectMenu).use(pinia).use(i18n).provide('autosave', { flush: autosave.flush, restoreVersion });
+  const host = document.body.appendChild(document.createElement('div'));
+  menu.mount(host);
+  const open = async () => {
+    host.querySelector('.dropdown-trigger').click();
+    await vi.waitUntil(() => document.querySelector('.dropdown-content button') && vi.mocked(listVersions).mock.calls.length, { interval: 5 });
+    await nextTick();
+  };
+  await open();
+  const rows = () => [...document.querySelectorAll('.dropdown-content > *')].map((el) => (el.tagName === 'HR' ? '—' : [...el.children].map((c) => c.textContent).join(' · ') || el.textContent));
+  const item = (text) => [...document.querySelectorAll('.dropdown-content button')].find((b) => b.textContent.startsWith(text));
+  return { project, workspace, host, rows, item, open, restoreVersion, unmount: () => { menu.unmount(); host.remove(); vi.mocked(listVersions).mockReset(); } };
+}
+
+test('the project\'s menu lists the five newest versions by how long ago, then All versions… and Close project', async () => {
+  const { host, rows, unmount } = await projectMenu();
+  try {
+    expect(host.querySelector('.dropdown-trigger').textContent).toBe('gradient');
+    expect(rows()).toEqual(['Go back to', '2 mins ago', '18 mins ago', '3 hrs ago', 'Before restore · 4 hrs ago', 'As opened · 2 days ago', 'All versions…', '—', 'Close project']);
+  } finally {
+    unmount();
+  }
+});
+
+test('a version picked in the project\'s menu is restored; All versions… opens the dialog; Close project closes the drawing', async () => {
+  const { project, workspace, item, open, restoreVersion, unmount } = await projectMenu();
+  try {
+    item('18 mins ago').click();
+    expect(restoreVersion).toHaveBeenCalledWith(101);
+    await open();
+    item('All versions…').click();
+    expect(workspace.versionsOpen).toBe(true);
+    await open();
+    item('Close project').click();
+    await vi.waitUntil(() => !project.image && autosave.recent.value.length, { interval: 5 }); // the start screen's list read, so nothing's left open
+  } finally {
+    unmount();
+  }
+});
+
+test('a restore from the project\'s menu that fails says so', async () => {
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const { project, item, unmount } = await projectMenu({ restoreVersion: vi.fn().mockRejectedValue(new Error('partway')) });
+  const image = project.image;
+  try {
+    item('2 mins ago').click();
+    await vi.waitUntil(() => toastMessage.value, { interval: 5 });
+    expect(toastMessage.value).toBe('Could not restore this version.');
+    expect(project.image).toBe(image);
+  } finally {
+    unmount();
+  }
+});
+
+test('with no versions yet the project\'s menu has All versions… and Close project only', async () => {
+  const { rows, unmount } = await projectMenu({ kept: [] });
+  try {
+    expect(rows()).toEqual(['All versions…', '—', 'Close project']);
+  } finally {
+    unmount();
+  }
+});
+
+test('before a drawing the project\'s section says New project, with no menu and no buttons', async () => {
+  const { pinia } = await mounted();
+  const host = document.body.appendChild(document.createElement('div'));
+  const menu = createApp(ProjectMenu).use(pinia).use(i18n);
+  menu.mount(host);
+  try {
+    expect(host.textContent).toBe('New project');
+    expect(host.querySelectorAll('button')).toHaveLength(0);
+  } finally {
+    menu.unmount();
+    host.remove();
   }
 });
 

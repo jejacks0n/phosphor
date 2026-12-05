@@ -437,8 +437,8 @@ Alt+`,` while typing in Edit Mode (it types; Escape first), and Bake with the sl
 - Rated: yes, wants a key for Export .cast
 
 ### 30. Save it and reopen it
-- Does: presses Cmd+S and saves; starts a New project (if it asks about unsaved changes, that's Phosphor's "Start a
-  new project?": Start without saving); opens the .pho with Choose a file.
+- Does: presses Cmd+S and saves; closes the project (if it asks about unsaved changes, that's Phosphor's "Close
+  this project?": Close without saving); opens the .pho with Choose a file.
 - Expects: everything comes back: 24 frames, their holds, 12 frames per second, the frame she was on, every shape and
   art layer with its keys per part, easings, motions, Start and End, every follower's path and Along, the Guide, Face
   the path; Animate is on, since it has more than one frame ([Saving](../../animation.md#saving),

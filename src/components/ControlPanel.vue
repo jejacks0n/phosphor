@@ -12,7 +12,7 @@ import { useLayerName } from '@/composables/useLayerName';
 import { useStandIn, solverName } from '@/composables/useStandIn';
 import { useSettingsLock } from '@/composables/useSettingsLock';
 
-import ProjectActions from '@/components/ProjectActions.vue';
+import ProjectMenu from '@/components/ProjectMenu.vue';
 import ProjectFooter from '@/components/ProjectFooter.vue';
 import BetaBanner from '@/components/BetaBanner.vue';
 import HelpInfo from '@/components/HelpInfo.vue';
@@ -233,8 +233,8 @@ function onKeyDown(event) {
   <aside v-more.bottom ref="panel" class="control-panel" @keydown="onKeyDown">
     <button class="logo" :aria-label="t('about.label')" :title="t('about.label')" @click="workspace.showAboutModal = true"></button>
     <BetaBanner/>
-    <fieldset class="drawing" :disabled="!!locked" :title="locked">
-      <legend>{{ t('panel.groups.drawing') }} <span class="sub">{{ t('panel.groups.drawingSub') }}</span></legend>
+    <ProjectMenu/><!-- before the lock: an artist in a room still saves and exports -->
+    <fieldset class="drawing" :disabled="!!locked" :title="locked" :aria-label="t('panel.groups.drawing')">
 
       <div class="field">
         <div class="label-row">
@@ -426,9 +426,6 @@ function onKeyDown(event) {
 
     <p v-if="workspace.pickedLayer === 'base' && !hasRealImage" class="note effects-note">{{ t('panel.effectsNoImage') }}</p>
 
-    <hr/>
-
-    <ProjectActions/>
     <ProjectFooter/>
     <ChoiceDialog
         v-if="sizing"

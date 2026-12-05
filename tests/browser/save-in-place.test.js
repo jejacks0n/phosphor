@@ -38,7 +38,7 @@ test('Save asks where once, writes the project there, and after that writes over
   await workspace.saveFile();
   expect(workspace.saveDialog).toBe(null);
   expect(picker).toHaveBeenCalledTimes(1);
-  expect(picker.mock.calls[0][0]).toMatchObject({ suggestedName: 'untitled.pho', types: [{ accept: { 'image/x-phosphor': ['.pho'] } }] });
+  expect(picker.mock.calls[0][0]).toMatchObject({ suggestedName: 'Untitled.pho', types: [{ accept: { 'image/x-phosphor': ['.pho'] } }] });
   expect(picker.mock.calls[0][0]).not.toHaveProperty('startIn'); // no file yet: the picker's own folder (null it refuses)
   const first = await privateFile('first.pho');
   expect((await readProject(await first.getFile())).editCells.size).toBe(1);

@@ -32,7 +32,6 @@ export function menuTemplate({ labels: l, accelerators = {}, state, recent, act,
     {
       label: l.file,
       submenu: [
-        command(l.new, 'new', { enabled: state.hasImage && state.canChange }),
         { label: l.newWindow, accelerator: 'CmdOrCtrl+Shift+N', click: act.newWindow },
         command(l.newFromClipboard, 'newFromClipboard', { enabled: state.canChange }), // with no drawing too: it opens one
         command(l.open, 'open'),
@@ -43,6 +42,7 @@ export function menuTemplate({ labels: l, accelerators = {}, state, recent, act,
         command(l.export, 'export', { enabled: state.hasImage }),
         command(l.versions, 'versions', { enabled: state.hasImage && state.canChange }),
         sep,
+        command(l.closeProject, 'new', { enabled: state.hasImage && state.canChange }), // the panel's Close project: to the start screen
         { role: 'close', label: l.closeWindow },
         ...(mac ? [] : [{ role: 'quit', label: l.quit }]),
       ],

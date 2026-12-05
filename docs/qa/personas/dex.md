@@ -335,7 +335,7 @@ look at what covers what, and check what Merge down's tooltip says.
 - Rated: no (a check, outside the app)
 
 ### 23. Phosphor opens it the same
-- Does: notes the cells on screen, starts a New project, opens the export with Edit artwork, and compares cells.
+- Does: notes the cells on screen, closes the project, opens the export with Edit artwork, and compares cells.
 - Expects: `diffCells` empty, apart from the characters the export replaced; the SAUCE fields come back as he typed
   them (substituted where CP437 lacks a character), and the export's date, font name (IBM VGA) and 8px letter spacing
   show on the SAUCE tab.
@@ -349,7 +349,7 @@ the terminal, try opening a `.xb`, and time the export of the 200-line piece.
 ## Drawing on top, and Flatten
 
 ### 24. Open my scene to draw on top
-- Does: starts a New project (it asks if there are unsaved changes), opens `scene.ans` and picks Draw on top.
+- Does: closes the project (it asks if there are unsaved changes), opens `scene.ans` and picks Draw on top.
 - Expects: the art is the base, every character pinned; Layer 1 is empty above it; in PIXEL each character shows as it
   looks (a `█` solid, a `▒` a mix of its two colors) with All cells off, as it's left, and the same with it turned on
   or the Overlay at 0%; the sliders and the palette work on it as on a picture. At each question ↓ and ↑ move between

@@ -1,5 +1,5 @@
 import { test, expect } from './support.js';
-import { openApp, store, chars, editAt, settled, cellPoint, drag, typingFocused, tool } from './support.js';
+import { openApp, store, chars, editAt, settled, cellPoint, drag, typingFocused, tool, projectMenu } from './support.js';
 
 test.use({ displayFont: 'jetbrains' }); // the view's scrolling and sizes here were measured in its cells
 
@@ -156,7 +156,7 @@ test('Edit Mode keeps the keyboard: selections hand it back, and so do the color
   await test.step('after Versions is canceled with Escape, the text input has focus and Space types a space', async () => {
     await editAt(page, 2, 18);
     await page.keyboard.type('a');
-    await page.getByRole('button', { name: 'Versions', exact: true }).click();
+    await projectMenu(page, 'All versions…');
     await expect(page.getByRole('dialog', { name: 'Versions' })).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog', { name: 'Versions' })).toBeHidden();

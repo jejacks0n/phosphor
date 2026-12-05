@@ -1,0 +1,158 @@
+<script setup>
+import { inject, ref } from 'vue';
+import { storeToRefs } from 'pinia';
+import { useI18n } from 'vue-i18n';
+import DropdownMenu from '@/components/DropdownMenu.vue';
+import { useProjectStore } from '@/store/ProjectStore';
+import { useWorkspaceStore } from '@/store/WorkspaceStore';
+import { useDrawingStore } from '@/store/DrawingStore';
+import { listVersions } from '@/document/autosaveStore';
+import { formatAgo } from '@/i18n/format';
+import { toast } from '@/composables/useToast';
+
+// The top of the settings panel: the project's name, a menu of the versions autosave kept (the five newest, the rest in
+// the Versions dialog) and Close project, then Save and Export. Before a drawing, a heading alone. It sits above the
+// Drawing settings, out of their lock, so an artist in a room can still save and export. App provides the autosave
+// (flush, restoreVersion), as it hands them to the Versions dialog.
+const SHOWN = 5;
+const { t } = useI18n();
+const project = useProjectStore();
+const { image } = storeToRefs(project);
+const workspace = useWorkspaceStore();
+const drawing = useDrawingStore();
+const autosave = inject('autosave', null);
+
+const versions = ref(null); // read as the menu opens, so it's what autosave holds now
+async function readVersions() {
+  versions.value = null;
+  try {
+    await autosave?.flush();
+    versions.value = (await listVersions(project.documentId)).slice(0, SHOWN);
+  } catch (error) {
+    console.warn('Autosave could not list versions', error);
+    versions.value = [];
+  }
+}
+const named = { opened: 'versions.asOpened', 'before-restore': 'versions.beforeRestore' };
+
+async function restore(id) {
+  try {
+    await autosave.restoreVersion(id);
+  } catch (error) {
+    console.warn('Autosave could not restore the version', error);
+    toast(t('versions.restoreError'));
+  }
+}
+</script>
+
+<template>
+  <h2 v-if="!image" class="project-menu new">{{ t('project.newProject') }}</h2>
+  <div v-else class="project-menu">
+    <div class="name-line">
+      <DropdownMenu :label="t('project.menu')" align="left" @open="readVersions">
+        <template #trigger>
+          <span class="name">{{ project.filename || t('common.untitled') }}</span>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512" aria-hidden="true"><path d="M137.4 374.6c12.5 12.5 32.8 12.5 45.3 0l128-128c9.2-9.2 11.9-22.9 6.9-34.9s-16.6-19.8-29.6-19.8L32 192c-12.9 0-24.6 7.8-29.6 19.8s-2.2 25.7 6.9 34.9l128 128z"/></svg>
+        </template>
+        <template v-if="versions?.length">
+          <p class="heading">{{ t('project.goBackTo') }}</p>
+          <button
+              v-for="version in versions" :key="version.id" type="button"
+              :disabled="!autosave || !!drawing.offWithOthers" :title="drawing.offWithOthers" :data-off-reason="drawing.offWithOthers ? '' : undefined"
+              @click="restore(version.id)"
+          >
+            <template v-if="named[version.reason]"><span>{{ t(named[version.reason]) }}</span><span class="ago">{{ formatAgo(version.savedAt) }}</span></template>
+            <span v-else>{{ formatAgo(version.savedAt) }}</span>
+          </button>
+        </template>
+        <button type="button" :disabled="!!drawing.offWithOthers" :title="drawing.offWithOthers" :data-off-reason="drawing.offWithOthers ? '' : undefined" @click="workspace.versionsOpen = true">{{ t('project.allVersions') }}</button>
+        <hr/>
+        <button type="button" :disabled="!!drawing.offWithOthers" :title="drawing.offWithOthers" :data-off-reason="drawing.offWithOthers ? '' : undefined" @click="workspace.newProject()">{{ t('actions.closeProject') }}</button>
+      </DropdownMenu>
+    </div>
+    <div class="actions">
+      <button type="button" class="primary" :aria-label="t('actions.saveProject')" :title="t('actions.saveProject')" @click="workspace.saveFile()">{{ t('project.save') }}</button>
+      <button type="button" class="secondary" @click="workspace.exportModal = true">{{ t('actions.export') }}</button>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+h2.new {
+  margin: 10px 0 15px;
+  padding: 4px 0 6px;
+  font-size: var(--ui-15, 15px);
+  font-weight: 600;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+div.project-menu {
+  margin: 10px 0 0;
+}
+
+div.name-line {
+  padding: 0 0 6px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+/* The name is the trigger: a heading's size, no box until it's pointed at or open. */
+div.name-line :deep(button.dropdown-trigger) {
+  max-width: 100%;
+  height: auto;
+  margin-left: -8px;
+  padding: 4px 8px;
+  gap: 8px;
+  font-size: var(--ui-15, 15px);
+  color: var(--text);
+  background: transparent;
+  border-color: transparent;
+}
+div.name-line :deep(article.dropdown) {
+  max-width: 100%;
+}
+div.name-line :deep(article.dropdown.open button.dropdown-trigger) {
+  background: var(--surface-3);
+}
+span.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+div.name-line :deep(button.dropdown-trigger svg) {
+  flex: none;
+  opacity: 0.7;
+}
+
+p.heading {
+  margin: 0;
+  padding: 6px 10px 4px;
+  font-size: var(--ui-10, 10px);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+span.ago {
+  margin-left: auto;
+  padding-left: 16px;
+  color: var(--text-faint);
+  font-variant-numeric: tabular-nums;
+}
+hr {
+  width: calc(100% - 12px);
+  margin: 4px 6px;
+  border: 0;
+  border-top: 1px solid var(--border-subtle);
+}
+
+div.actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 10px 0 0;
+}
+div.actions button {
+  min-width: 0;
+}
+</style>

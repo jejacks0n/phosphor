@@ -1,7 +1,7 @@
 // Drawing together: a host and an artist, each a real page in one fake Room, joined by real WebRTC. Art never
 // passes through the server, so all of this is between the two pages; the room's socket only carries signals.
 import { readFile } from 'node:fs/promises';
-import { test, expect, tab, store, chars, cells, editAt, typeAt, cellPoint, ctrlWheel, settled, saveAs, openApp, imageInput, otherBrowser, pickLayer, autosaved } from './support.js';
+import { test, expect, tab, store, chars, cells, editAt, typeAt, cellPoint, ctrlWheel, settled, saveAs, openApp, imageInput, otherBrowser, pickLayer, autosaved, projectMenu } from './support.js';
 import { fakeRoom, member, ROOM_ID, goLive, shown, chat, addressIs, selected, ARTIST, rowOf, invitation, mayDraw, fromMenu, invitedPage, artistPage, watcherPage, joinFromCard, followLink, here, say, hostAway, edits } from './social-support.js';
 
 test.use({ displayFont: 'jetbrains' }); // the view's scrolling and sizes here were measured in its cells
@@ -144,7 +144,7 @@ test('an invitation over art of your own: it warns while that art is unsaved, an
     await chat(person).getByRole('button', { name: 'Exit' }).click();
     person.on('dialog', (dialog) => dialog.accept());
     await tab(person, 'PIXEL').click();
-    await person.getByRole('button', { name: 'New project' }).click();
+    await projectMenu(person, 'Close project');
     await person.getByRole('button', { name: 'Resume photo' }).click();
     await settled(person);
     expect(await store(person, 'project', (p) => p.documentId)).toBe(own);
@@ -252,7 +252,9 @@ test('drawing together, the controls: reporting works for an artist, the host-on
     const actions = artist.locator('.edit-toolbar .desktop-only button.primary');
     await expect(actions).toHaveCount(4);   // Bake, Flatten, Merge, Clear
     for (const button of await actions.all()) await expect(button).toBeDisabled();
-    for (const name of ['New project', 'Versions']) await expect(panel.getByRole('button', { name })).toBeDisabled();
+    await projectMenu(artist);
+    for (const name of ['Close project', 'All versions…']) await expect(panel.getByRole('button', { name, exact: true })).toBeDisabled();
+    await artist.keyboard.press('Escape');
 
     // The Select tool's Merge down is the host's too.
     await artist.keyboard.press('Escape');
@@ -288,7 +290,9 @@ test('drawing together, the controls: reporting works for an artist, the host-on
     await expect(undone).toBeEnabled();   // Merge isn't: it warns instead
 
     const panel = host.locator('aside.control-panel');
-    for (const name of ['New project', 'Versions']) await expect(panel.getByRole('button', { name })).toBeDisabled();
+    await projectMenu(host);
+    for (const name of ['Close project', 'All versions…']) await expect(panel.getByRole('button', { name, exact: true })).toBeDisabled();
+    await host.keyboard.press('Escape');
 
     // Dropping a file opens nothing, and says why.
     const id = await store(host, 'project', (p) => p.documentId);
@@ -377,7 +381,9 @@ test('an artist put back and the room ended: back to watching in the open chat, 
     await expect(dialog.getByText(await said(host, MERGE_WARNING))).toHaveCount(0);
     await dialog.getByRole('button', { name: /Keep crisp cells/ }).click();
     await expect(undoButton(host)).toBeEnabled();   // undoable again, as alone
-    await expect(host.locator('aside.control-panel').getByRole('button', { name: 'Versions' })).toBeEnabled();
+    await projectMenu(host);
+    await expect(host.locator('aside.control-panel').getByRole('button', { name: 'All versions…' })).toBeEnabled();
+    await host.keyboard.press('Escape');
   });
   await test.step('End room asks, ends it for artists too, and the art stays open to save', async () => {
     // The merge undone, so there's a layer for the artist again, and they're asked back, with the chat open again.
@@ -416,7 +422,7 @@ test('an artist who dropped out holds nothing up: the host\'s controls come back
   const clear = host.locator('.edit-toolbar .desktop-only button.primary').nth(3);
   await expect(clear).not.toHaveAttribute('data-off-reason');   // off now only because the layer is empty
   host.on('dialog', (dialog) => dialog.accept());
-  await host.locator('aside.control-panel').getByRole('button', { name: 'New project' }).click();
+  await projectMenu(host, 'Close project');
   await expect.poll(() => store(host, 'drawing', (d) => d.artists)).toEqual([]);
 });
 

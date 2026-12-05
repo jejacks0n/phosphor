@@ -43,7 +43,7 @@ test('the menu gets every label in the language showing, and what can be done, a
   const [labels, state] = lastMenu();
   expect(Object.keys(labels)).toEqual(MENU_LABELS);
   expect(Object.values(labels).every((label) => typeof label === 'string' && label && !label.startsWith('menu.'))).toBe(true);
-  expect([labels.file, labels.saveAs, labels.checkUpdates]).toEqual(['File', 'Save As…', 'Check for Updates…']);
+  expect([labels.file, labels.saveAs, labels.closeProject, labels.checkUpdates]).toEqual(['File', 'Save As…', 'Close Project', 'Check for Updates…']);
   expect(state).toEqual({ hasImage: false, canChange: true, inRoom: false, hosting: false });
 
   await loadImage(project, '/tests/fixtures/images/gradient.png', { cols: 8, rows: 8 });
@@ -60,7 +60,7 @@ test('the menu gets every label in the language showing, and what can be done, a
 
 test('the menu is sent its accelerators from the command table, as Electron writes them, none for Keyboard Shortcuts', () => {
   expect(lastMenu()[3]).toEqual({
-    new: 'CmdOrCtrl+N', open: 'CmdOrCtrl+O', save: 'CmdOrCtrl+S', saveAs: 'Shift+CmdOrCtrl+S', export: 'CmdOrCtrl+E',
+    open: 'CmdOrCtrl+O', save: 'CmdOrCtrl+S', saveAs: 'Shift+CmdOrCtrl+S', export: 'CmdOrCtrl+E',
     undo: 'CmdOrCtrl+Z', redo: 'Shift+CmdOrCtrl+Z', commandList: 'CmdOrCtrl+K',
     settings: isMac ? 'CmdOrCtrl+,' : undefined, // Preferences…: Cmd+, on a Mac; elsewhere Ctrl+, steps the character set
   });
@@ -81,8 +81,8 @@ test('a menu key pressed while Settings listens is handed to it as the key, the 
   onTestFinished(() => window.removeEventListener('phosphor:menu-key', hear));
   workspace.listeningForKey = true;
   command('export');
-  command('new');
-  expect(heard).toEqual(['Mod+E', 'Mod+KeyN']);
+  command('new'); // Close Project: no key of its own
+  expect(heard).toEqual(['Mod+E']);
   expect(workspace.exportModal).toBe(false);
 });
 
@@ -183,13 +183,13 @@ test('the Room menu starts, joins, copies the address of and leaves or ends a ro
   room.role = null;
 });
 
-test('New asks first when there are unsaved changes (UnsavedDialog), and goes on once told to', async () => {
+test('Close Project asks first when there are unsaved changes (UnsavedDialog), and goes on once told to', async () => {
   await loadImage(project, '/tests/fixtures/images/gradient.png', { cols: 8, rows: 8 });
   project.cols = 9;
   command('new');
   expect(project.image).not.toBe(null);
   expect(workspace.unsavedAsk?.name).toBe(null);
-  workspace.unsavedAsk.go(); // Start without saving
+  workspace.unsavedAsk.go(); // Close without saving
   expect(project.image).toBe(null);
 });
 

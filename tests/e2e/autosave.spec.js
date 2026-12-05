@@ -1,4 +1,4 @@
-import { test, expect, openApp, editAt, saveAs, settled, store, chars, imageInput, zeroState, tab, cellPoint, drag, fixture, autosaveRecord } from './support.js';
+import { test, expect, openApp, editAt, saveAs, settled, store, chars, imageInput, zeroState, tab, cellPoint, drag, fixture, autosaveRecord, projectMenu, projectMenuTrigger } from './support.js';
 
 // Whether leaving would ask right now: beforeunload's answer, without leaving.
 const leavingAsks = (page) => page.evaluate(() => {
@@ -129,16 +129,16 @@ test('a duplicated tab is its own copy', async ({ page, context }) => {
   expect(await chars(copy, 5, 3, 6)).not.toBe('mine');
 });
 
-// Work kept, then the start screen it's offered on: New project and a refresh leave it in the list, the refreshed start
+// Work kept, then the start screen it's offered on: Close project and a refresh leave it in the list, the refreshed start
 // screen's keys reach it and open it, and a new tab then finds it open in this one. That tab closes this one, so it's
 // last.
-test('recent work on the start screen: kept through New project and a refresh, reached by keys, and marked while another tab has it', async ({ page, context }) => {
+test('recent work on the start screen: kept through Close project and a refresh, reached by keys, and marked while another tab has it', async ({ page, context }) => {
   await openApp(page);
   await typeAndWrite(page, 3, 3, 'kept');
 
-  await test.step('New project keeps the old work in the list, and a refresh stays at the zero state', async () => {
-    await page.getByRole('button', { name: 'New project' }).click();
-    await page.getByRole('dialog', { name: 'Start a new project?' }).getByRole('button', { name: /Start without saving/ }).click();
+  await test.step('Close project keeps the old work in the list, and a refresh stays at the zero state', async () => {
+    await projectMenu(page, 'Close project');
+    await page.getByRole('dialog', { name: 'Close this project?' }).getByRole('button', { name: /Close without saving/ }).click();
     await expect(zeroState(page)).toBeAttached();
     const button = recentList(page).getByRole('listitem').getByRole('button');
     await expect(recentList(page)).toContainText('gradient');
@@ -184,7 +184,6 @@ test('recent work on the start screen: kept through New project and a refresh, r
   });
 });
 
-const versionsButton = (page) => page.getByRole('button', { name: 'Versions', exact: true });
 const versionsDialog = (page) => page.getByRole('dialog', { name: 'Versions' });
 const versionRows = (page) => versionsDialog(page).getByRole('listitem');
 
@@ -231,7 +230,7 @@ test('a version appears after 5 minutes of changes; the dialog focuses, and Esca
   await typeMore(page, 3, 7, 'third'); // too soon for a version of its own
   const second = await store(page, 'project', (p) => JSON.stringify(p.cells));
   expect(second).not.toBe(first);
-  await versionsButton(page).click();
+  await projectMenu(page, 'All versions…');
   await expect(versionRows(page)).toHaveCount(3);
   await expect(versionsDialog(page).locator(':focus')).toHaveCount(1);
   await page.keyboard.press('Escape');
@@ -239,14 +238,14 @@ test('a version appears after 5 minutes of changes; the dialog focuses, and Esca
   expect(await store(page, 'project', (p) => JSON.stringify(p.cells))).toBe(second);
   expect(await versionCount(page)).toBe(3);
 
-  await versionsButton(page).click();
+  await projectMenu(page, 'All versions…');
   await versionRows(page).nth(1).getByRole('button', { name: 'Restore' }).click();
   await expect(versionsDialog(page)).toHaveCount(0);
   await settled(page);
   expect(await store(page, 'project', (p) => JSON.stringify(p.cells))).toBe(first);
   await expect(undoButton(page)).toBeDisabled();
 
-  await versionsButton(page).click();
+  await projectMenu(page, 'All versions…');
   const kept = versionRows(page).filter({ hasText: 'Before restore' });
   await expect(kept).toHaveCount(1);
   await kept.getByRole('button', { name: 'Restore' }).click();
@@ -256,15 +255,15 @@ test('a version appears after 5 minutes of changes; the dialog focuses, and Esca
   expect(await chars(page, 5, 3, 8)).toBe('second');
 });
 
-test('no versions says so, and the button waits for an image', async ({ page }) => {
+test('no versions says so, and the project menu waits for an image', async ({ page }) => {
   await page.goto('/');
   await expect(zeroState(page)).toBeAttached();
-  await expect(versionsButton(page)).toBeDisabled();
+  await expect(projectMenuTrigger(page)).toHaveCount(0);
 
   await imageInput(page).setInputFiles(fixture('images/gradient.png'));
   await tab(page, 'ANSI').click();
   await settled(page);
-  await versionsButton(page).click();
+  await projectMenu(page, 'All versions…');
   await expect(versionsDialog(page).locator('p.none')).toBeVisible();
   await expect(versionRows(page)).toHaveCount(0);
 });

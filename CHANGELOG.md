@@ -66,7 +66,13 @@ under Unreleased.
 
 ### Changed
 
-- The settings panel's Characters section, titled Chars with the layer's name beside it as "all layers" is beside Drawing (Picture with Base likewise), comes right after Drawing, with no line between them, and Picture (Smoothing) right after it, before Transforms and Adjustments.
+- The top of the settings panel is the project's: its name (Untitled for a blank canvas not yet saved), with Save and
+  Export… under it, where the panel's foot had Save project, Export…, Versions and New project (the SAUCE page no longer
+  repeats them). The name is a menu: Go back to the five newest versions, each named by how long ago it was kept ("18
+  mins ago"), All versions… for the rest, and Close project, which is New project renamed and goes back to the start
+  screen. The start screen's panel reads New project. The command list's New project is Close project too, and the
+  desktop app's File menu has Close Project above Close Window in place of New at its top.
+- The settings panel's Characters section, titled Chars with the layer's name beside it (Picture with Base likewise), comes right after the drawing's settings, with no line between them, and Picture (Smoothing) right after it, before Transforms and Adjustments.
 - The language and theme are in Settings > General alone, no longer at the foot of the settings panel; the theme's Dark, Light and System buttons there show their moon, sun and computer display, and a plugin's themes are in Installed themes… beside them.
 - The settings panel's Reset all button is gone: **Reset all sliders** in the command list puts every slider back at once, off as the settings are in a room or inside an art layer.
 - On a touch screen, the label that shows a guide's or zero's position while you drag it sits above your finger (or

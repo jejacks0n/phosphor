@@ -1,5 +1,5 @@
 <script setup>
-import { watch, onMounted, onBeforeUnmount } from 'vue';
+import { watch, provide, onMounted, onBeforeUnmount } from 'vue';
 import { useMediaQuery } from '@vueuse/core';
 import { storeToRefs } from 'pinia';
 import { useAutosave } from '@/composables/useAutosave';
@@ -53,6 +53,7 @@ useTheme();
 watch(() => project.fileId, (id) => workspace.showGuidesFor(id), { immediate: true }); // each drawing has its own guides
 
 const autosave = useAutosave();
+provide('autosave', autosave); // the panel's project menu: its versions, as the Versions dialog has them
 useScreenAwake();
 useDisabledReason();
 useFontSetup(); // a drawing whose font has no lower half says so until it's fixed
