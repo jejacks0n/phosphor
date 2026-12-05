@@ -59,6 +59,16 @@ hash addresses instead, and the desktop app always has them. The end-to-end test
 - `src/composables/useAutosave.js`: writes the document to the browser as you work and brings it back,
   with `src/document/autosaveRules.js` (when, and what goes) and `src/document/autosaveStore.js` (the
   IndexedDB storage).
+- Settings ([docs/settings.md](docs/settings.md)): a person's own preferences, never a drawing's.
+  `src/components/SettingsDialog.vue` (tabs Keyboard, General, Back up; `workspace.settingsDialog` is the tab showing)
+  with `src/components/settings/` (`KeysSettings.vue`, `GeneralSettings.vue`, `BackupSettings.vue`); the keys a person
+  changed in `src/lib/keyChanges.js` (`phosphor.keys`, a Mac's apart; `keysOf` is how every key is read: takeKey, the ?
+  list, tooltips, the desktop menu, typing's `typingYields` in `src/lib/commands.js`, whose rows that run while typing
+  carry `typing`); the rules in `src/lib/remap.js` (what can change, the keys refused, a clash, a swap); the file in
+  `src/lib/settingsFile.js` and what it holds in `src/store/preferences.js` (a new preference goes there too); the toast
+  time in `src/composables/useToast.js`. Its tests are `keymap.test.js`, `settings-file.test.js` and `toast.test.js` in
+  `tests/unit`, `remap.test.js`, `settings-dialog.test.js` and `commands.test.js` in `tests/browser`, and
+  `tests/e2e/settings.spec.js`.
 - `src/router.js` and `src/lib/addresses.js`: the address (which tab, SOCIAL page and room) and Back,
   Forward and reload. The stores are the truth; the router follows them, and `reconcile` is the one
   place that navigates. `addresses.js` is the table of paths, where an address may land, and the path an old hash

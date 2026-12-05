@@ -469,6 +469,20 @@ the terminal, try opening a `.xb`, and time the export of the 200-line piece.
   zero goes back to the corner and mirror mode's line to the middle).
 - Rated: yes, wants a key for Crop (none: the command list has it)
 
+### 34. Make Export his own key, and take it to his laptop
+- Does: opens **Settings…** from the panel's foot, **Keyboard**, clicks Export's ⌘E chip and presses Alt+Cmd+E
+  (Alt+Ctrl+E), then gives the Brush Alt+B and swaps when asked; closes Settings, presses Alt+Cmd+E, opens **?**; then
+  **Back up**, **Export settings…**, and in a private window **Import settings…** with that file
+  ([Settings](../../settings.md)).
+- Expects: the chip listens and takes the key pressed without opening anything; Alt+B says it's Background color's and
+  Swap gives Background color B; Alt+Cmd+E opens Export and Cmd+E no longer does; the ? list and Export's tooltip in
+  the command list show the new key; the private window's import lists nothing it couldn't use, and Alt+Cmd+E opens
+  Export there.
+- Probes: `out-of-order`: press S for Undo (refused: it needs Cmd, Ctrl or Alt), Cmd+W (the browser's), Escape while
+  it listens (nothing changes, Settings stays open); `again`: Reset on Export, then Reset all;
+  `extremes`: import a file that isn't a settings file (nothing changes, and it says so).
+- Rated: yes, wants the keys he uses in other editors
+
 **Free time:** he'd try Flatten's Draw on top, open `past-the-edge.ans` with Draw on top and fix its second row,
 try the `.xb`, `.bin` and `.tnd` files from the packs, and check his keyboard path for everything he did today in the shortcut
 list.

@@ -68,7 +68,7 @@ A plugin adds color themes, a script, or both. Scripts can add new ways to pick 
 
 ### More features
 
-- Press **?** for keyboard shortcuts, and press **Cmd+K** (Ctrl+K on Windows and Linux) to search for any command by name.
+- Press **?** for keyboard shortcuts (change any of them in **Settings**), and press **Cmd+K** (Ctrl+K on Windows and Linux) to search for any command by name.
 - [Rulers and guides](docs/rulers.md) measure your art in columns and rows.
 - Switch between dark, light, and system themes, in English or French.
 - Phosphor works on a phone, where the settings and side panel slide in from the sides.
