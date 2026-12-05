@@ -2473,8 +2473,7 @@
     "tabs": {
       "keys": "Keyboard",
       "general": "General",
-      "plugins": "Plugins",
-      "backup": "Back up"
+      "plugins": "Plugins"
     },
     "general": {
       "language": "Language",
@@ -2486,7 +2485,8 @@
       "untilClicked": "Until clicked",
       "chatTone": "Chat tone",
       "chatToneLabel": "A tone for a message while you’re not in the chat",
-      "saving": "Saving"
+      "saving": "Saving",
+      "backup": "Back up"
     }
   },
   "plugins": {

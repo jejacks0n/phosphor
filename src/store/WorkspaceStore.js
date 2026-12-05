@@ -130,7 +130,7 @@ export const useWorkspaceStore = defineStore('workspace', {
     settingsOpen: false,
     showAboutModal: false,
     issueReportOpen: false,  // the issue report, from a pre-release build's banner or the desktop Help menu in any version (BetaBanner, useDesktopMenu, IssueReportDialog)
-    settingsDialog: false,   // Settings (SettingsDialog), open on a tab: 'keys', 'general', 'plugins' or 'backup'
+    settingsDialog: false,   // Settings (SettingsDialog), open on a tab: 'general', 'plugins' or 'keys'
     listeningForKey: false,  // Settings > Keyboard is waiting for a key: the desktop menu runs no command meanwhile
     shortcutsOpen: false,    // the keyboard shortcuts list (ShortcutsDialog)
     commandListOpen: false,  // the command list (CommandList), Cmd+K

@@ -42,6 +42,7 @@ const button = (words) => [...document.querySelectorAll('dialog button')].find((
 test('General: the toast time', async () => {
   await mount('general');
   expect(document.querySelector('[role="tab"][aria-selected="true"]').textContent.trim()).toBe('General');
+  expect([...document.querySelectorAll('[role="tab"]')].map((tab) => tab.textContent.trim())).toEqual(['General', 'Plugins', 'Keyboard']);
   button('Until clicked').click();
   expect(toastTime.value).toBe(0);
   button('5 s').click();
@@ -132,7 +133,7 @@ test('Keyboard: a key another command has asks to swap; a refused one says why; 
 
 // Back up: a file read in replaces the settings it names that are good now, and lists the rest.
 test('Back up: an import applies what\'s good, keeps a plugin\'s theme for later, lists the rest, and its keys replace yours', async () => {
-  const { workspace } = await mount('backup');
+  const { workspace } = await mount('general');
   const platform = isMac ? 'mac' : 'other';
   setKeys(commandById('file.open'), ['Alt+Mod+KeyO']); // changed before: the file doesn't name it, so it goes back
   const file = new File([JSON.stringify({
@@ -165,7 +166,7 @@ test('Back up: an import applies what\'s good, keeps a plugin\'s theme for later
 // A file's keys taken from the commands it doesn't name, as Swap takes them: only where they'd clash, every key it
 // names counted, and a bad key's value shown as text.
 async function importKeys(keys) {
-  await mount('backup');
+  await mount('general');
   const file = new File([JSON.stringify({ phosphor: 'settings', format: 1, settings: {}, keys: { [isMac ? 'mac' : 'other']: keys } })], 'phosphor-settings.json');
   const input = document.querySelector('dialog input[type="file"]');
   const files = new DataTransfer();
@@ -203,7 +204,7 @@ async function importText(text) {
 }
 
 test('Back up: your fonts go in the file and come back, a bitmap font with its own setup; one that can\'t be used is listed', async () => {
-  const { workspace } = await mount('backup');
+  const { workspace } = await mount('general');
   const outline = await addFont(await fontFile('tall.ttf', 'Tall Mono.ttf'));
   const bitmap = await addBitmapFont(new File([new Uint8Array(256 * 16).fill(5)], 'Mine.F16'));
   const LINES = { hide: [], styles: [{ id: 'l1', name: 'H', slots: Array(11).fill(219) }] };
@@ -228,9 +229,9 @@ test('Back up: your fonts go in the file and come back, a bitmap font with its o
 });
 
 test('Back up: your plugins are listed in the file, and an import lists those not here: the Marketplace\'s to find there', async () => {
-  const { workspace, pinia } = await mount('backup');
+  const { workspace, pinia } = await mount('general');
   const plugins = usePluginStore(pinia);
-  plugins.plugins = [{ id: 'someone.glow', manifest: { id: 'someone.glow', name: 'Glow' }, enabled: true, source: 'marketplace' }];
+  plugins.plugins = [{ id: 'someone.glow', manifest: { id: 'someone.glow', name: 'Glow', themes: [] }, enabled: true, source: 'marketplace' }];
   expect(JSON.parse(await exportSettings(storesNow())).plugins).toEqual([{ id: 'someone.glow', name: 'Glow', source: 'marketplace' }]);
   plugins.plugins = [];
 
@@ -243,4 +244,7 @@ test('Back up: your plugins are listed in the file, and an import lists those no
   expect(workspace.settingsDialog).toBe('plugins');
   expect(plugins.dialogTab).toBe('market');
   expect(plugins.marketView.search).toBe('Glow');
+  workspace.settingsDialog = 'general';   // back on General, the list is still there
+  await nextTick();
+  expect([...document.querySelectorAll('.import-result li')].map((li) => li.dataset.key)).toEqual(['someone.glow', 'me.mine']);
 });

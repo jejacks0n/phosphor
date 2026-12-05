@@ -11,14 +11,14 @@ under Unreleased.
 - Settings, from the Settings… button in the settings panel's foot (Preferences… in the desktop app's menu, Cmd+,
   on a Mac): your own preferences, kept in this browser and never in a drawing. General has the language and theme, how
   long messages at the bottom of the screen stay (5, 10 or 20 seconds, or until clicked), the chat's tone, whether Save
-  writes a .pho a terminal can show. Plugins, the Marketplace and your installed plugins, is a tab of it now, where it
+  writes a .pho a terminal can show, and Back up last. Plugins, the Marketplace and your installed plugins, is a tab of it now, where it
   had a dialog and a button of its own (the desktop app's Plugins… and the command list's Plugins open it there).
   Keyboard (also from Change keys… in the keyboard shortcuts list)
   changes a command's keys: click one and press the key to use in its place, or + Add another, × to take one away and
   Reset to have the command's own back. A key another command has asks whether to swap them; keys that do their own
   work (the arrows, Escape, copy and paste), the browser's own, Ctrl+Alt off a Mac (AltGr, which types), and a key
   without Cmd, Ctrl or Alt for a command that always had one are refused, with the reason. The ? list, the tooltips, the desktop menu and Edit Mode's typing all
-  follow your keys. Back up saves your settings and keys to phosphor-settings.json, and reads one back in another
+  follow your keys. General's Back up saves your settings and keys to phosphor-settings.json, and reads one back in another
   browser or on another computer: the settings it holds replace yours, your fonts come along, and what couldn't be
   used is listed (a plugin's theme waits for the plugin to be installed, and a plugin you had is named, with a way to
   find it in the Marketplace).
