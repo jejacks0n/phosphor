@@ -9,6 +9,8 @@ import { marketState, swatches } from '@/plugins/listing';
 import { shownWords } from '@/plugins/words';
 import { adds, installQuestion } from '@/plugins/installWords';
 import { TRASH } from '@/components/icons';
+import { themeRef } from '@/plugins/themes';
+import { useWorkspaceStore } from '@/store/WorkspaceStore';
 import { vMore } from '@/lib/vMore';
 
 // Settings > Plugins (docs/plugins.md), two tabs of its own at its top: Marketplace (PluginMarket) and Installed. It
@@ -23,6 +25,14 @@ import { vMore } from '@/lib/vMore';
 // script for the first time waits on its row (pendingCode) for Allow or Not now. A listed plugin (a card's button, or a
 // row's Update) is read from its files, checked against the list, and asked about as any other, naming where it's from.
 const DOCS = 'https://github.com/jejacks0n/phosphor/blob/main/docs/plugins.md';
+// A theme plugin's row: Preview for each of its themes, shown over the theme kept (workspace.themePreview, useTheme)
+// until Keep makes it the theme or Revert drops it. Closing Settings drops it too (SettingsDialog).
+const workspace = useWorkspaceStore();
+const themesOf = (record) => (record.enabled && !plugins.off ? record.manifest.themes.map((theme) => ({ ref: themeRef(record.id, theme.id), name: shownWords(theme.name) })) : []);
+function keepPreview() {
+  workspace.theme = workspace.themePreview;
+  workspace.themePreview = null;
+}
 // A desktop window started with plugins off has no address to load again without them: a new window starts with them.
 const STARTED_OFF = import.meta.env.VITE_DESKTOP === '1' ? 'plugins.startedOffDesktop' : 'plugins.startedOff';
 const { t } = useI18n();
@@ -261,6 +271,16 @@ const update = (record) => {
                       v-html="TRASH"
                   />
                 </div>
+                <div v-if="themesOf(record).length" class="file preview">
+                  <template v-for="theme in themesOf(record)" :key="theme.ref">
+                    <span v-if="workspace.theme === theme.ref && !workspace.themePreview" class="in-use">{{ t('plugins.inUse', { name: theme.name }) }}</span>
+                    <template v-else-if="workspace.themePreview === theme.ref">
+                      <button type="button" class="primary" :aria-label="t('plugins.keepNamed', { name: theme.name })" @click="keepPreview">{{ t('plugins.keep') }}</button>
+                      <button type="button" :aria-label="t('plugins.revertNamed', { name: theme.name })" @click="workspace.themePreview = null">{{ t('plugins.revert') }}</button>
+                    </template>
+                    <button v-else-if="workspace.theme !== theme.ref" type="button" @click="workspace.themePreview = theme.ref">{{ t('plugins.previewNamed', { name: theme.name }) }}</button>
+                  </template>
+                </div>
                 <div v-if="record.handle" class="file">
                   <button
                       type="button"
@@ -458,8 +478,13 @@ span.swatches i {
 }
 div.file {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
   margin-top: 8px;
+}
+span.in-use {
+  color: var(--text-muted);
 }
 button.remove {
   display: inline-flex;

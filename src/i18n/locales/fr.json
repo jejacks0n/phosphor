@@ -2490,6 +2490,12 @@
     }
   },
   "plugins": {
+    "previewNamed": "Essayer {name}",
+    "keep": "Garder",
+    "keepNamed": "Garder {name}",
+    "revert": "Revenir",
+    "revertNamed": "Revenir avant {name}",
+    "inUse": "{name} utilisé",
     "brushFailed": "{name} a échoué : {message}",
     "shapeFailed": "Impossible de dessiner {name} : {message}",
     "title": "Plugins",

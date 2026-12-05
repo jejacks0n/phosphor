@@ -132,6 +132,11 @@ resort.
 
 ## Picking a plugin's theme
 
+A plugin's row in **Settings > Plugins > Installed** has **Preview** for each of its themes. Preview shows the theme at
+once, Settings and the app behind it, and puts **Keep** and **Revert** in its place: Keep makes it your theme, and
+Revert puts back the one you had. A theme you don't keep goes when you close Settings, turn the plugin off or remove
+it, or reload. The theme you use says "in use" there.
+
 Once a plugin with a theme is on, a select appears beside the Dark, Light and System buttons in **Settings…** >
 **General**. It reads **Installed themes…** until you pick one of the plugins' themes from it; while one is in use, none
 of the buttons is lit. Pick one to go back to Phosphor's own themes. Your choice is saved in your browser, and a reload

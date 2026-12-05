@@ -2490,6 +2490,12 @@
     }
   },
   "plugins": {
+    "previewNamed": "Preview {name}",
+    "keep": "Keep",
+    "keepNamed": "Keep {name}",
+    "revert": "Revert",
+    "revertNamed": "Revert {name}",
+    "inUse": "{name} in use",
     "brushFailed": "{name} failed: {message}",
     "shapeFailed": "{name} couldn't draw: {message}",
     "title": "Plugins",

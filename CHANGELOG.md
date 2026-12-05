@@ -8,6 +8,8 @@ under Unreleased.
 
 ### Added
 
+- A theme plugin's row in Settings > Plugins > Installed has Preview for each of its themes: the theme shows at once,
+  with Keep to make it yours and Revert to put back the one you had. One not kept goes when Settings closes.
 - Settings, from the Settings… button in the settings panel's foot (Preferences… in the desktop app's menu, Cmd+,
   on a Mac): your own preferences, kept in this browser and never in a drawing. General has the language and theme, how
   long messages at the bottom of the screen stay (5, 10 or 20 seconds, or until clicked), the chat's tone, whether Save

@@ -390,13 +390,16 @@ and sideways.
 
 ### 26. Add a theme from a file
 - Does: opens the settings, taps Settings… and its Plugins tab (it opens on Marketplace, as she has no plugins), taps Installed, taps Install from a file… and picks `plugins/midnight/phosphor-plugin.json`;
-  reads the question and taps Install; taps the General tab and picks Midnight in Installed themes… beside the theme buttons.
+  reads the question and taps Install; taps Preview Midnight on its row, then Revert, then Preview again and Keep; taps
+  the General tab, picks Dark, and picks Midnight in Installed themes… beside the theme buttons.
 - Expects: the question says "Install Midnight 1.2.0?", "by Phosphor" and "Adds 1 theme. Runs no code."; the row shows
   Midnight, 1.2.0, by Phosphor, 1 theme and its homepage; with Midnight picked the whole app turns deep blue (the panels,
   borders and words, the glow behind the art, the buttons, with Install and Export a bright cyan) and no theme button is
-  lit; the select fits beside the buttons, or under them where the dialog is narrow ([Plugins](../../plugins.md)).
+  lit; Preview shows it at once with Keep and Revert beside, Revert puts Dark back, Keep leaves the row saying "Midnight
+  in use"; the select fits beside the buttons, or under them where the dialog is narrow ([Plugins](../../plugins.md)).
 - Probes: `out-of-order`: first pick `images/photo.jpg` (it says "That file isn't a plugin's manifest."); `again`:
-  install the same file twice (the second asks "Replace Midnight 1.2.0 with 1.2.0?").
+  install the same file twice (the second asks "Replace Midnight 1.2.0 with 1.2.0?"); `back-out`: Preview Midnight and
+  close Settings with × (Dark comes back), and Preview it, then reload (Dark again).
 - Rated: no (touch only: no keyboard shows here)
 
 ### 27. Reload, switch it off, remove it

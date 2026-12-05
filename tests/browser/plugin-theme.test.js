@@ -61,6 +61,24 @@ test('a plugin theme puts its base and its colors on the page, and Dark takes th
   expect(localStorage.getItem(THEME_CACHE_KEY)).toBe(null);
 });
 
+// Settings > Plugins' Preview: shown over the theme kept, never kept itself (a reload comes back in the kept one).
+test('a previewed theme shows over the kept one, is never kept for the first paint, and goes when its plugin does', async () => {
+  const { pinia, plugins, workspace } = stores();
+  mount(pinia);
+  await plugins.install(JSON.parse(midnight));
+  workspace.theme = 'dark';
+  workspace.themePreview = MIDNIGHT;
+  await nextTick();
+  expect(property('--surface-0')).toBe('#10162b');
+  expect(localStorage.getItem('phosphor.theme')).toBe('dark');
+  expect(localStorage.getItem(THEME_CACHE_KEY)).toBe(null);
+
+  await plugins.setEnabled('phosphor.midnight', false);
+  await nextTick();
+  expect(workspace.themePreview).toBe(null);
+  expect(property('--surface-0')).toBe('');
+});
+
 // A theme's fonts (level 2): the interface's faces and its sizes, scaled and snapped, as global.css's tokens; the art's
 // font stays the drawing's.
 const VGA = { ui: ['IBM VGA 8x16', 'monospace'], mono: ['IBM VGA 8x16', 'monospace'], scale: 1.25, snap: 8 };
