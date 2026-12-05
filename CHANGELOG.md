@@ -64,6 +64,9 @@ under Unreleased.
 
 - A picture opened while the last drawing was still being converted (a slow By shape, say) could show the last
   drawing's characters until the next change. It now shows its own.
+- With the Paint Bucket's **All layers** off, a fill ran out of a box of `█` or of colored spaces typed on the
+  layer and covered everything around it, as if they weren't there; the Gradient's did too. They hold it now, as a box
+  of lines or letters did.
 - About spells Phosphor's name right: its last paragraph said "Phosphore".
 - About in French says its link to the Moebius fork in French; it read "fork of the Moebius ANSI editor" in the
   middle of a French sentence.

@@ -284,7 +284,8 @@ dithered, and compare the dither at 80 and at 200 columns.
 - Probes: `extremes`: Tolerance at 0 and at its most; `undo-redo`: undo the fill, redo it; `scope`: with the Brush,
   paint a closed outline on Layer 2 over the photo, turn the Paint Bucket's All layers off and click inside it (the
   fill floods the inside of the outline and stops at it, whatever the photo looks like under it; on, it follows the
-  photo's colors), then with it still off drag a Gradient inside the outline (the same area).
+  photo's colors), then with it still off drag a Gradient inside the outline (the same area), and type a box of `█` on
+  Layer 2 and click inside it (the fill stays inside the box too).
 - Rated: yes, wants G
 
 ### 19. Fill with a gradient

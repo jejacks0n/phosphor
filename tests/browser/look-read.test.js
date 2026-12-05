@@ -79,6 +79,24 @@ test('R11: on the base with All layers off, a fill reads the base\'s own look', 
   expect(cyan).toBe(96);
 });
 
+// #355: a layer's own █ and spaces aren't walls (their colors are what's read), so with All layers off they have to be
+// in what the fill reads, or a box of them is clear and the fill runs out of it.
+test('R11: on a layer with All layers off, a fill reads the layer\'s own characters as they look: a box of █, ▓ or colored spaces holds it', async () => {
+  const counts = {};
+  for (const [char, fg, bg] of [['█', '#0000ff', '#000000'], ['▓', '#0000ff', '#000000'], [' ', '#000000', '#0000ff']]) {
+    const { project, workspace } = await block(' ', '#000000', '#000000'); // nothing to see on the base
+    for (let row = 3; row <= 8; row++) for (let col = 4; col <= 11; col++) {
+      if (row === 3 || row === 8 || col === 4 || col === 11) project.typeAt(col, row, char, { fg, bg }); // on Layer 1
+    }
+    project.commitEdit();
+    await settle(project);
+    workspace.editFillAllLayers = false;
+    await fill({ project, workspace }, 'input');
+    counts[char] = painted(project);
+  }
+  expect(counts).toEqual({ '█': 48, '▓': 48, ' ': 48 }); // the box's inside: 6 columns by 4 lines
+});
+
 test('R11: with All layers on a fill on the base stops at characters typed on a layer above, even with the Overlay at 0; off, it runs under them', async () => {
   for (const [all, under] of [[true, null], [false, [0, 255, 255]]]) { // null: the base has nothing of its own there
     const { project, workspace } = await block(' ', '#000000', '#000000'); // a black block on the black canvas
