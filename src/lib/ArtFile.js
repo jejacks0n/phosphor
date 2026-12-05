@@ -190,7 +190,7 @@ export function readArtFile(bytes, name, knownBlocks, format, { pipeColors = fal
   return {
     cols, rows, cells, sauce, palette: ['cga', 'vga', 'none'][depth], notUtf8, iceColors,
     text: !cp437, // read as UTF-8, so its characters are text (BitmapFont.fromText), not bytes
-    note: answer.note ?? '', codes, codesLeft: term.codesLeft, animates: answer.waits === true && term.wroteOver,
+    note: answer.note ?? '', codes, codesLeft: { ...term.codesLeft }, animates: answer.waits === true && term.wroteOver,
     colorCodes, colorsOver, found, reads: { pipeColors, plain },
   };
 }
