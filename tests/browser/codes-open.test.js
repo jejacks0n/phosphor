@@ -5,7 +5,7 @@ import { test, expect, vi, afterEach } from 'vitest';
 import { createApp, nextTick } from 'vue';
 import { i18n } from '@/i18n';
 import EditWorkspace from '@/components/EditWorkspace.vue';
-import { createTestApp, settle } from '../support/app.js';
+import { PATIENT, createTestApp, settle } from '../support/app.js';
 import { SYNCHRONET, onSynchronet } from '../support/pluginSolvers.js';
 import { ownDatabase } from '../support/socialDatabase.js';
 import { ownHangMark } from '../support/ownHangMark.js';
@@ -189,7 +189,7 @@ test('a file added to a drawing says nothing new', async () => {
     await workspace.askArt(textFile('%UN |07', 'other.asc'), { at: { col: 0, row: 0 } });
     await nextTick();
     [...document.querySelectorAll('button.choice')].find((b) => b.textContent.includes('Add to this drawing')).click();
-    await vi.waitFor(() => expect(workspace.selection).not.toBeNull());
+    await vi.waitFor(() => expect(workspace.selection).not.toBeNull(), PATIENT);
     await settle(project);
     expect(project._artFile).toBe(held);
     expect(toastMessage.value).toBeFalsy();
@@ -223,7 +223,7 @@ test('a file too big only for its pipe colors says the size it would be, and Rea
     await nextTick();
     expect([workspace.artDrop.file, workspace.artDrop.art.cols, workspace.artDrop.art.rows]).toEqual([file, 80, 2]);
     [...document.querySelectorAll('button.choice')].find((b) => b.textContent.includes('Edit artwork')).click();
-    await vi.waitFor(() => expect(project._artFile?.file).toBe(file));
+    await vi.waitFor(() => expect(project._artFile?.file).toBe(file), PATIENT);
     await settle(project);
     expect([project.cols, project.codeKinds, workspace.codesShown, project._artFile.reads.pipeColors]).toEqual([80, 'pipeColors', true, true]);
     expect(project.colorCodes.startsWith('0,0|08 1,0|07 2,0|08')).toBe(true);

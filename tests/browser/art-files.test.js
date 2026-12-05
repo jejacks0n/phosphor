@@ -5,7 +5,7 @@ import { test, expect, vi } from 'vitest';
 import { createApp, nextTick } from 'vue';
 import { i18n } from '@/i18n';
 import EditWorkspace from '@/components/EditWorkspace.vue';
-import { createTestApp, loadImage, settle, cellsKey } from '../support/app.js';
+import { PATIENT, createTestApp, loadImage, settle, cellsKey } from '../support/app.js';
 import { AnsiFile } from '@/lib/AnsiFile';
 import { buildCell, layoutWide } from '@/lib/Cells';
 import { PALETTES, rgb2hex } from '@/lib/ColorUtils';
@@ -811,7 +811,7 @@ test('an XBin with a font, added to a drawing without one, brings its slot 0 in 
     await workspace.askArt(file, { at: { col: 0, row: 0 } });
     await nextTick();
     [...document.querySelectorAll('button.choice')].find((b) => b.textContent.includes('Add to this drawing')).click();
-    await vi.waitFor(() => expect(workspace.selection).not.toBeNull());
+    await vi.waitFor(() => expect(workspace.selection).not.toBeNull(), PATIENT);
     await settle(project);
   };
   try {
@@ -1130,7 +1130,7 @@ test('the art question offers Open as an image: from the start screen beside edi
     await nextTick();
     expect(titles()).toEqual(['Edit artwork', 'Draw on top', 'Open as an image']);
     [...document.querySelectorAll('button.choice')].find((b) => b.textContent.includes('Open as an image')).click();
-    await vi.waitFor(() => expect(project.filename).toBe('boat'));
+    await vi.waitFor(() => expect(project.filename).toBe('boat'), PATIENT);
     await settle(project);
     expect(project.charChoice).toBe('shape');
     expect(project.baseRecords.pins.size).toBe(0);

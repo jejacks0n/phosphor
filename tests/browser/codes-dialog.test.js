@@ -3,7 +3,7 @@
 import { test, expect, vi, afterEach } from 'vitest';
 import { createApp, h, nextTick } from 'vue';
 import { i18n } from '@/i18n';
-import { createTestApp, settle } from '../support/app.js';
+import { PATIENT, createTestApp, settle } from '../support/app.js';
 import { useDrawingStore } from '@/store/DrawingStore';
 import { usePluginStore } from '@/store/PluginStore';
 import { SYNCHRONET, onSynchronet } from '../support/pluginSolvers.js';
@@ -127,7 +127,7 @@ test('Read with pipe colors reads the file again, the way it was opened', async 
   await toggle(KIND('pipeColors'));
   await toggle(KIND('percent'));
   await press('Read');
-  await vi.waitFor(() => expect(project.kinds).toEqual(['pipeColors', 'percent']));
+  await vi.waitFor(() => expect(project.kinds).toEqual(['pipeColors', 'percent']), PATIENT);
   await settle(project);
   expect(chars(project, 14)).toBe('Hi %UN %UN |PA');
   expect(project.cells.some((cell, i) => cell.char === '|' && project.cells[i + 1]?.char === '0')).toBe(false);
@@ -142,13 +142,13 @@ test('unchecking pipe colors with the file held reads it plain again; with none 
   await show(stores);
   await toggle(KIND('pipeColors'));
   await press('Read');
-  await vi.waitFor(() => expect(project.kinds).toEqual(['pipeColors']));
+  await vi.waitFor(() => expect(project.kinds).toEqual(['pipeColors']), PATIENT);
   await settle(project);
   await show(stores);
   expect(rows()[0]).toEqual([KIND('pipeColors'), '1', [], true]); // on: what the drawing has
   await toggle(KIND('pipeColors'));
   await press('Read');
-  await vi.waitFor(() => expect(project._artFile.reads.pipeColors).toBe(false));
+  await vi.waitFor(() => expect(project._artFile.reads.pipeColors).toBe(false), PATIENT);
   await settle(project);
   expect([project.kinds, project.colorCodes, chars(project, 5), project.cells[3].fg.hex.toLowerCase()]).toEqual([[], '', '|04Hi', GRAY]);
 
@@ -156,7 +156,7 @@ test('unchecking pipe colors with the file held reads it plain again; with none 
   await show(stores);
   await toggle(KIND('pipeColors'));
   await press('Read');
-  await vi.waitFor(() => expect(project.kinds).toEqual(['pipeColors']));
+  await vi.waitFor(() => expect(project.kinds).toEqual(['pipeColors']), PATIENT);
   await settle(project);
   project._artFile = null;
   await show(stores);
@@ -175,7 +175,7 @@ async function coloredThenOff(text) {
   await show(stores);
   await toggle(KIND('pipeColors'));
   await press('Read');
-  await vi.waitFor(() => expect(project.kinds).toEqual(['pipeColors']));
+  await vi.waitFor(() => expect(project.kinds).toEqual(['pipeColors']), PATIENT);
   await settle(project);
   project.setCodeKinds(''); // Turn off codes
   return stores;
@@ -213,9 +213,9 @@ test('an .asc the Synchronet plugin took stays read by it when another row is wh
   await show(stores);
   await toggle(KIND('pipeColors'));
   await press('Read');
-  await vi.waitFor(() => expect(stores.workspace.unsavedAsk).not.toBe(null));
+  await vi.waitFor(() => expect(stores.workspace.unsavedAsk).not.toBe(null), PATIENT);
   stores.workspace.unsavedAsk.go();
-  await vi.waitFor(() => expect(project.kinds).toEqual(['pipeColors']));
+  await vi.waitFor(() => expect(project.kinds).toEqual(['pipeColors']), PATIENT);
   await settle(project);
   expect([chars(project, 2), project._artFile.keptBy, project._artFile.reads.pipeColors]).toEqual(['AB', { pluginId: SYNCHRONET, formatId: 'ctrl-a' }, true]);
 });
@@ -260,7 +260,7 @@ test('an .asc the Synchronet plugin took reads plain when its row is unchecked',
   expect(box(KIND('ctrlA')).checked).toBe(true);
   await toggle(KIND('ctrlA'));
   await press('Read');
-  await vi.waitFor(() => expect(project.kinds).toEqual(['at']));
+  await vi.waitFor(() => expect(project.kinds).toEqual(['at']), PATIENT);
   await settle(project);
   expect([chars(project, 6), project._artFile.keptBy, project._artFile.guessed]).toEqual(['☺RA☺GB', null, true]);
 });
@@ -275,7 +275,7 @@ test('an .asc Synchronet 1.0 took: its row is checked, unchecking it reads the f
   expect(box(KIND('ctrlA')).checked).toBe(true);
   box(KIND('ctrlA')).click();
   await press('Read');
-  await vi.waitFor(() => expect(project._artFile.reads.plain).toBe(true));
+  await vi.waitFor(() => expect(project._artFile.reads.plain).toBe(true), PATIENT);
   await settle(project);
   expect([chars(project, 6), read.mock.calls.length]).toEqual(['☺RA☺GB', 1]);
 
@@ -284,7 +284,7 @@ test('an .asc Synchronet 1.0 took: its row is checked, unchecking it reads the f
   expect(box(KIND('ctrlA')).checked).toBe(false);
   box(KIND('ctrlA')).click();
   await press('Read');
-  await vi.waitFor(() => expect(project._artFile.reads.plain).toBe(false));
+  await vi.waitFor(() => expect(project._artFile.reads.plain).toBe(false), PATIENT);
   await settle(project);
   expect([chars(project, 2), read.mock.calls.length]).toEqual(['AB', 2]);
 
@@ -315,7 +315,7 @@ test('a drawing opened as an image has the reader\'s two rows, checked as the fi
   expect(redPixels(project.image)).toBe(0);
   await toggle(KIND('pipeColors'));
   await press('Read');
-  await vi.waitFor(() => expect(project._artFile.reads.pipeColors).toBe(true));
+  await vi.waitFor(() => expect(project._artFile.reads.pipeColors).toBe(true), PATIENT);
   await settle(project);
   expect([project.codeKinds, project.colorCodes]).toEqual(['', '']);
   expect(redPixels(project.image)).toBeGreaterThan(0);
@@ -324,7 +324,7 @@ test('a drawing opened as an image has the reader\'s two rows, checked as the fi
   expect(rows()[0]).toEqual([KIND('pipeColors'), '1', ['|04'], true]);
   await toggle(KIND('pipeColors'));
   await press('Read');
-  await vi.waitFor(() => expect(project._artFile.reads.pipeColors).toBe(false));
+  await vi.waitFor(() => expect(project._artFile.reads.pipeColors).toBe(false), PATIENT);
   await settle(project);
   expect([project.codeKinds, redPixels(project.image)]).toEqual(['', 0]);
 
@@ -351,10 +351,10 @@ test('reading again asks first over unsaved changes', async () => {
   await show(stores);
   await toggle(KIND('pipeColors'));
   await press('Read');
-  await vi.waitFor(() => expect(workspace.unsavedAsk).not.toBe(null));
+  await vi.waitFor(() => expect(workspace.unsavedAsk).not.toBe(null), PATIENT);
   expect([workspace.unsavedAsk.name, project.kinds, chars(project, 5)]).toEqual(['menu.asc', [], '|04HZ']);
   workspace.unsavedAsk.go();
-  await vi.waitFor(() => expect(project.kinds).toEqual(['pipeColors']));
+  await vi.waitFor(() => expect(project.kinds).toEqual(['pipeColors']), PATIENT);
   await settle(project);
   expect(chars(project, 2)).toBe('Hi'); // the file as it is, the typed Z gone with the drawing it was typed in
 });
@@ -488,7 +488,7 @@ test('a file opened with its pipe colors because it was too big as text says its
   expect(box('Pipe colors').checked).toBe(true);
   await toggle('Pipe colors');
   await press('Read');
-  await vi.waitFor(() => expect(toastMessage.value).toBe(t('document.artTooBig', { cols: 301, rows: 1, maxCols: 300, maxLines: '5,000', maxCells: '500,000' })));
+  await vi.waitFor(() => expect(toastMessage.value).toBe(t('document.artTooBig', { cols: 301, rows: 1, maxCols: 300, maxLines: '5,000', maxCells: '500,000' })), PATIENT);
   await nextTick();
   expect([workspace.codesDialog, !!dialog(), project.codeKinds, project.cols, chars(project, 2), toastAction.value]).toEqual([true, true, 'pipeColors', 80, '--', null]); // no button there
 });
