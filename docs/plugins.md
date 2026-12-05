@@ -1160,9 +1160,10 @@ so a file that freezes a reader switches the plugin off next time.
 A call that throws, or answers with something that isn't one of those, is a failure: a toast in Phosphor's words ("Synchronet Ctrl-A couldn't open
 main.msg: …", with the error's message), and the plugin's row in the Plugins dialog says so until you Reload the plugin or the
 page. A file is never half opened: nothing of it appears. An export that fails says so in the Export dialog instead of a
-toast ("Synchronet Ctrl-A couldn't export: …"), and no file is saved; `notes` that fail show no note, and say so on the
-row alone, as a `measure` that fails does, the typed code not taken. Words from `claims` are a refusal, not a failure: a
-toast of the words alone, and nothing on the row. A format refuses a file from `claims`, never by throwing.
+toast ("Synchronet Ctrl-A couldn't export: …"), and no file is saved; `notes` that fail show no note, and a `code` that
+fails while the dialog counts the codes the format leaves out shows no count, each saying so on the row alone, as a
+`measure` that fails does, the typed code not taken. Words from `claims` are a refusal, not a failure: a toast of the
+words alone, and nothing on the row. A format refuses a file from `claims`, never by throwing.
 
 ## In a room
 

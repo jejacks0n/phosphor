@@ -13,8 +13,9 @@ under Unreleased.
   (plugin API level 4) keeps their pauses, delays, access codes and the rest with the drawing, hidden when it opens, and
   a note says how many, with a button that shows them. Open as an image and Add to this drawing bring none, and the note
   says so. Export has Synchronet Ctrl-A, a drawing in the 16 CGA colors written as a Synchronet board's own screens
-  are, as a `.msg` or an `.asc`, picked where the Export dialog shows the extension, with SAUCE if wanted. Its words
-  are in English and French.
+  are, as a `.msg` or an `.asc`, picked where the Export dialog shows the extension, with SAUCE if wanted. It writes a
+  drawing's kept codes back; every other format leaves them out, and the Export dialog says how many. Its words are in
+  English and French.
 - A Codes button in the ANSI tab's status bar turns a drawing's codes on, then hides them, so the art shows as a caller
   sees it, or shows them. Shown, each code is a chip holding its own text: a click edits its text in place, and a drag
   moves it to another cell. A code typed with no plugin on to keep it asks to install the one that does. Add a code

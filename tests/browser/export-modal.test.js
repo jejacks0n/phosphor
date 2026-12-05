@@ -1,7 +1,7 @@
 import { test, expect, vi, afterEach } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { createApp, nextTick } from 'vue';
-import { i18n } from '@/i18n';
+import { i18n, t } from '@/i18n';
 import { createTestApp, settle, PATIENT } from '../support/app.js';
 import { SYNCHRONET, onSynchronet } from '../support/pluginSolvers.js';
 import { ownDatabase } from '../support/socialDatabase.js';
@@ -851,6 +851,53 @@ test('bright backgrounds with iCE colors on get a note about older boards; witho
     expect(modal.querySelector('.note.format-note')).toBeNull();
   } finally {
     again.unmount();
+  }
+});
+
+// A drawing's kept codes: Synchronet Ctrl-A writes them, leaving out only those it can't write where they are; every
+// other format leaves them all out, and so does every format once the plugin is off.
+test('a format that leaves kept codes out says how many, Synchronet Ctrl-A only those it can\'t write, and with it off every format all of them', async () => {
+  const { project, pinia } = await ctrlaDrawing();
+  project.setCodeKind('synchronet');
+  project.setCode(1, 0, '^A,^A,');
+  project.setCode(3, 1, '^AP');
+  await settle(project);
+  const { unmount } = mountModal();
+  try {
+    const modal = document.querySelector('.modal-dialog'), note = () => modal.querySelector('.note.codes-left')?.textContent ?? null;
+    const left = (count) => t('export.modal.codesLeft', { count }, count);
+    await pick(modal, 'ANS');
+    expect(note()).toBe(left(3));
+    await pick(modal, 'Synchronet Ctrl-A');
+    expect(note()).toBeNull();
+    project.codes = { ...project.codes, '0,2': Object.freeze({ text: '^A`' }) }; // a back-quote at the end of the screen
+    await nextTick();
+    expect(note()).toBe(t('export.modal.codesUnwritten', { count: 1 }, 1));
+    await usePluginStore(pinia).setEnabled(SYNCHRONET, false);
+    await nextTick();
+    const rows = [...modal.querySelectorAll('.format-btn:not(:disabled)')];
+    expect(rows.map((row) => row.querySelector('.format-name').textContent.trim())).not.toContain('Synchronet Ctrl-A');
+    for (const row of rows) {
+      row.click();
+      await nextTick();
+      expect(note(), row.textContent).toBe(left(4));
+    }
+  } finally {
+    unmount();
+  }
+});
+
+test('a drawing with no kept codes shows no note about them in any format', async () => {
+  await ctrlaDrawing();
+  const { unmount } = mountModal();
+  try {
+    const modal = document.querySelector('.modal-dialog');
+    for (const name of ['ANS', 'Synchronet Ctrl-A']) {
+      await pick(modal, name);
+      expect(modal.querySelector('.note.codes-left')).toBeNull();
+    }
+  } finally {
+    unmount();
   }
 });
 

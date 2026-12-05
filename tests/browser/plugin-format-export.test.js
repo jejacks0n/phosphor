@@ -34,11 +34,12 @@ const pipe = ({ write = {}, ...over } = {}) => ({
 });
 
 let pinia = null, app = null;
-// A CGA drawing of one character row, A and B in red on black, with the format on (manifest: fields over the plugin's).
+// A CGA drawing of one character row, A and B in red on black, with the format on (manifest: fields over the plugin's,
+// its script read at the level it names, 3 by default).
 async function drawing(over, manifest) {
   const made = await createTestApp();
   ({ pinia } = made);
-  await onPlugin(readScript({ default: { formats: [pipe(over)] } }, 3), { pluginId: ID, pinia, manifest });
+  await onPlugin(readScript({ default: { formats: [pipe(over)] } }, manifest?.phosphor ?? 3), { pluginId: ID, pinia, manifest });
   await made.project.setBlankCanvas({ withLayer: true, cols: 2, rows: 2 });
   made.project.quantize = 'cga';
   made.project.typeAt(0, 0, 'A', { fg: '#aa0000', bg: '#000000' });
@@ -354,6 +355,24 @@ test("a writer that writes 300 as a byte fails: said in the dialog, nothing deli
   expect(modal.querySelector('.note.problem').textContent).toBe(words);
   expect(sent).toEqual([]);
   expect(usePluginStore(pinia).problems[ID]).toBe(words);
+  expect(localStorage.getItem(HANG_KEY)).toBe(null);
+});
+
+// A format that writes codes (level 4): the dialog counts those it leaves out by writing the file, under the hang mark.
+test("a code that throws as the dialog counts the codes left out says no count and is kept on its plugin's row; one that throws as it exports saves nothing", async () => {
+  const marks = [];
+  const { project } = await drawing({ write: { code: () => { marks.push(marked()); throw new Error('no ink'); } } }, { phosphor: 4 });
+  project.codes = { '1,0': Object.freeze({ text: '^A,' }) };
+  const sent = delivering(project);
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const plugins = usePluginStore(pinia), words = t('plugins.errors.formatWrite', { name: 'Pipes', message: 'no ink' });
+  const modal = mountModal();
+  await pick(modal, 'Pipes');
+  expect([modal.querySelector('.note.codes-left'), plugins.problems[ID], marks, warn.mock.calls]).toEqual([null, words, [ID], []]);
+  expect(localStorage.getItem(HANG_KEY)).toBe(null);
+  delete plugins.problems[ID];
+  await submit(modal, project);
+  expect([modal.querySelector('.note.problem').textContent, sent, plugins.problems[ID], marks]).toEqual([words, [], words, [ID, ID]]);
   expect(localStorage.getItem(HANG_KEY)).toBe(null);
 });
 
