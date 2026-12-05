@@ -59,3 +59,27 @@ test('the settings drawer takes focus when opened from the keys, and Escape shut
   expect(workspace.settingsOpen).toBe(false);
   expect(document.activeElement).toBe(menu);
 });
+
+// Its first control is at the top: focused there, it would scroll the drawer back up on every open.
+test('the settings drawer opens where it was left scrolled', async () => {
+  await page.viewport(414, 896);
+  const { project, pinia } = await createTestApp();
+  await loadImage(project, '/tests/fixtures/images/gradient.png', { cols: 40, rows: 40 });
+  host = document.createElement('div');
+  document.body.append(host);
+  app = createApp({ render: () => [h(ControlPanel), h(EditTabs, { modelValue: 'input' })] }).use(pinia).use(i18n);
+  app.mount(host);
+  await nextTick();
+
+  const menu = host.querySelector('button.menu-btn'), panel = host.querySelector('aside.control-panel');
+  menu.click();
+  await nextTick();
+  panel.scrollTop = 400;
+  expect(panel.scrollTop).toBe(400); // there's that much to scroll
+  menu.focus(); // as a tap on it does
+  menu.click();
+  await nextTick();
+  menu.click();
+  await expect.element(page.getByRole('button', { name: 'About Phosphor', exact: true })).toHaveFocus();
+  expect(panel.scrollTop).toBe(400);
+});

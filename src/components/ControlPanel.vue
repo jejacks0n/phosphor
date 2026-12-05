@@ -200,13 +200,14 @@ const charsetName = computed(() => {
 
 // On a narrow screen the settings are a drawer, opened by the menu button (EditTabs). Opened, focus goes to its first
 // control, so Tab goes on through the settings, unless typing has it (Edit Mode's field): the screen's keyboard stays up,
-// for a drawer swiped open too, which settles after the finger is up. Escape shuts it, and focus goes back to the menu
+// for a drawer swiped open too, which settles after the finger is up. It opens where it was left scrolled: the first
+// control is at the top, and focusing it mustn't scroll back there. Escape shuts it, and focus goes back to the menu
 // button. Escape in a field you type in is the field's (it puts back what was typed), and a tip or a menu open in the
 // drawer takes it first.
 const panel = useTemplateRef('panel');
 const wide = useMediaQuery(desktopQuery);
 watch(() => workspace.settingsOpen, (open) => {
-  if (open && !wide.value && !document.activeElement?.matches('[data-text-input]')) panel.value?.querySelector(FOCUSABLE)?.focus();
+  if (open && !wide.value && !document.activeElement?.matches('[data-text-input]')) panel.value?.querySelector(FOCUSABLE)?.focus({ preventScroll: true });
 }, { flush: 'post' }); // once App has taken the drawer's inert off
 // The command list's canvas size: the cursor in Dimensions, its number picked to type over (on a narrow screen, in the
 // drawer, opened first).
