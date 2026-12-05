@@ -7,7 +7,7 @@ import { isKey, keyLabel } from '@/lib/keymap';
 import { exportSettings, importSettings, storesNow } from '@/store/preferences';
 import { useWorkspaceStore } from '@/store/WorkspaceStore';
 
-// Settings > Back up: every preference and key in one file (phosphor-settings.json) to take to another browser or
+// Settings > General's Back up: every preference and key in one file (phosphor-settings.json) to take to another browser or
 // computer, and a file read back, which replaces the settings it names and adds its fonts. What wasn't taken is listed
 // after: a plugin from the Marketplace with a way to find it there.
 const { t } = useI18n();
@@ -21,7 +21,8 @@ async function read(event) {
   event.target.value = '';
   if (file) result.value = await importSettings(await file.text(), stores);
 }
-// Settings' Plugins tab, on the Marketplace, searched for the plugin (this tab's list kept for coming back: SettingsDialog).
+// Settings' Plugins tab, on the Marketplace, searched for the plugin (General, with this list, kept for coming back:
+// SettingsDialog).
 const workspace = useWorkspaceStore();
 function findInMarket(name) {
   stores.plugins.dialogTab = 'market';
@@ -36,16 +37,16 @@ const values = (item) => ({ ...item.values, key: isKey(item.values?.key) ? keyLa
 
 <template>
   <div class="backup">
-    <p>{{ t('preferences.backup.intro') }}</p>
-    <ul class="holds">
-      <li>{{ t('preferences.backup.holds') }}</li>
-      <li>{{ t('preferences.backup.leaves') }}</li>
-    </ul>
     <div class="actions">
       <button type="button" @click="save">{{ t('preferences.backup.export') }}</button>
       <button type="button" @click="picker.click()">{{ t('preferences.backup.import') }}</button>
       <input ref="picker" type="file" accept=".json,application/json" hidden @change="read">
     </div>
+    <p class="hint">{{ t('preferences.backup.intro') }}</p>
+    <ul class="holds">
+      <li>{{ t('preferences.backup.holds') }}</li>
+      <li>{{ t('preferences.backup.leaves') }}</li>
+    </ul>
     <div v-if="result" class="import-result" role="status">
       <p v-if="result.error">{{ t('preferences.backup.notSettings') }}</p>
       <template v-else>
@@ -63,11 +64,12 @@ const values = (item) => ({ ...item.values, key: isKey(item.values?.key) ? keyLa
 </template>
 
 <style scoped>
-div.backup p {
-  margin: 0 0 12px;
+p.hint {
+  margin: 10px 0 6px;
+  color: var(--text-muted);
 }
 ul.holds {
-  margin: 0 0 16px;
+  margin: 0;
   padding-left: 18px;
   color: var(--text-muted);
 }
@@ -81,6 +83,9 @@ div.import-result {
   padding: 10px 12px;
   border: 1px solid var(--border);
   border-radius: 6px;
+}
+div.import-result p {
+  margin: 0 0 8px;
 }
 div.import-result p:last-child,
 div.import-result ul {

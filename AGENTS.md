@@ -60,8 +60,8 @@ hash addresses instead, and the desktop app always has them. The end-to-end test
   with `src/document/autosaveRules.js` (when, and what goes) and `src/document/autosaveStore.js` (the
   IndexedDB storage).
 - Settings ([docs/settings.md](docs/settings.md)): a person's own preferences, never a drawing's.
-  `src/components/SettingsDialog.vue` (tabs Keyboard, General, Plugins, Back up; `workspace.settingsDialog` is the tab showing)
-  with `src/components/settings/` (`KeysSettings.vue`, `GeneralSettings.vue`, `PluginsSettings.vue`, `BackupSettings.vue`); the keys a person
+  `src/components/SettingsDialog.vue` (tabs General, Plugins, Keyboard, General ending with Back up; `workspace.settingsDialog` is the tab showing)
+  with `src/components/settings/` (`GeneralSettings.vue`, with `BackupSettings.vue` as its last row, `PluginsSettings.vue`, `KeysSettings.vue`); the keys a person
   changed in `src/lib/keyChanges.js` (`phosphor.keys`, a Mac's apart; `keysOf` is how every key is read: takeKey, the ?
   list, tooltips, the desktop menu, typing's `typingYields` in `src/lib/commands.js`, whose rows that run while typing
   carry `typing`); the rules in `src/lib/remap.js` (what can change, the keys refused, a clash, a swap); the file in

@@ -472,7 +472,7 @@ the terminal, try opening a `.xb`, and time the export of the 200-line piece.
 ### 34. Make Export his own key, and take it to his laptop
 - Does: opens **Settings…** from the panel's foot, **Keyboard**, clicks Export's ⌘E chip and presses Shift+Cmd+E
   (Shift+Ctrl+E), then gives the Brush Alt+B and swaps when asked; closes Settings, presses Shift+Cmd+E, opens **?**; then
-  **Back up**, **Export settings…**, and in a private window **Import settings…** with that file
+  **General**'s Back up, **Export settings…**, and in a private window **Import settings…** with that file
   ([Settings](../../settings.md)).
 - Expects: the chip listens and takes the key pressed without opening anything; Alt+B says it's Background color's and
   Swap leaves Background color with no key (a bare B would type); Shift+Cmd+E opens Export and Cmd+E no longer does;

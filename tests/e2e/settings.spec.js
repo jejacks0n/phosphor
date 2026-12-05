@@ -1,5 +1,5 @@
 // Settings (SettingsDialog) on the whole page: a key changed there by a real press works after a reload, and a settings
-// file downloaded from Back up brings it to a browser that's never seen it.
+// file downloaded from General's Back up brings it to a browser that's never seen it.
 import { readFile } from 'node:fs/promises';
 import { test, expect, openApp, store, settled } from './support.js';
 
@@ -31,8 +31,8 @@ test('a key changed in Settings works after a reload, and an exported settings f
     await exportOpens(page);
   });
 
-  await test.step('Back up\'s Export settings… downloads phosphor-settings.json with the key in it', async () => {
-    const dialog = await settings(page, 'Back up');
+  await test.step('General\'s Back up: Export settings… downloads phosphor-settings.json with the key in it', async () => {
+    const dialog = await settings(page, 'General');
     const [download] = await Promise.all([page.waitForEvent('download'), dialog.getByRole('button', { name: 'Export settings…' }).click()]);
     expect(download.suggestedFilename()).toBe('phosphor-settings.json');
     file = await readFile(await download.path(), 'utf8');
@@ -44,7 +44,7 @@ test('a key changed in Settings works after a reload, and an exported settings f
     const other = await context.newPage();
     try {
       await openApp(other);
-      const dialog = await settings(other, 'Back up');
+      const dialog = await settings(other, 'General');
       await dialog.locator('input[type="file"]').setInputFiles({ name: 'phosphor-settings.json', mimeType: 'application/json', buffer: Buffer.from(file) });
       await expect(dialog.locator('.import-result')).toBeVisible();
       await dialog.getByRole('button', { name: 'Close' }).click();
