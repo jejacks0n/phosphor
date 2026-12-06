@@ -65,7 +65,7 @@ test('a link followed joins, on the room\'s own address; a watcher\'s reload is 
 });
 
 // A room link from outside, as a watcher with nothing open: Not now leaves it unjoined; then the old /social and #/
-// forms of the link ask as the path address does, and Back never lands on a #/ address.
+// forms of the link ask as the path address does, Back closes the question, and Back never lands on a #/ address.
 test('a room link from outside: Not now leaves a clean address, and an old #/ link asks as its path does', async ({ context }) => {
   const room = fakeRoom();
   const watcher = await watcherPage(context, room);
@@ -90,6 +90,9 @@ test('a room link from outside: Not now leaves a clean address, and an old #/ li
     await at(watcher, '/social/sign-in');
     await watcher.goto(`/#/social?room=${ROOM_ID}`);
     await expect(asked(watcher)).toBeVisible();
+    await at(watcher, '/');
+    await watcher.goBack();   // the question first, as a dialog's own entry
+    await expect(asked(watcher)).toHaveCount(0);
     await at(watcher, '/');
     await watcher.goBack();
     await at(watcher, '/social/sign-in');

@@ -24,7 +24,7 @@ const tabs = computed(() => ['general', 'plugins', 'keys'].map((key) => ({
 </script>
 
 <template>
-  <ModalDialog :label="t('preferences.title')" :tabs="tabs" :tab="tab" wide tall :focus="false" closable @update:tab="workspace.settingsDialog = $event" @cancel="emit('close')">
+  <ModalDialog :label="t('preferences.title')" :tabs="tabs" :tab="tab" wide tall :focus="false" closable :back="false" @update:tab="workspace.settingsDialog = $event" @cancel="emit('close')">
     <div :id="`settings-panel-${tab}`" class="settings-panel" role="tabpanel" :aria-labelledby="`settings-tab-${tab}`">
       <KeepAlive include="GeneralSettings">
         <KeysSettings v-if="tab === 'keys'"/>

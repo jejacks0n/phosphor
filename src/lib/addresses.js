@@ -17,6 +17,29 @@ export const PLACES = [
   ['/social/name', { page: 'onboarding' }],
 ];
 
+// The dialogs an address can show, by its ?dialog=, over any tab or page: the WorkspaceStore field that shows each and
+// its value there. The first one open is the one named, so a legal page is named over About or Settings it's read from.
+export const DIALOGS = [
+  ['terms', 'legalPage', 'terms'],
+  ['privacy', 'legalPage', 'privacy'],
+  ['guidelines', 'legalPage', 'guidelines'],
+  ['shortcuts', 'shortcutsOpen', true],
+  ['settings', 'settingsDialog', 'general'],
+  ['settings-plugins', 'settingsDialog', 'plugins'],
+  ['settings-keyboard', 'settingsDialog', 'keys'],
+  ['about', 'showAboutModal', true],
+];
+
+export const dialogOf = (workspace) => DIALOGS.find(([, field, value]) => workspace[field] === value)?.[0] ?? null;
+
+// What an address's ?dialog= shows: that dialog, and none of the others, but for a legal page, read over whatever's
+// there. None, or one it doesn't know, closes them all.
+export function showDialog(workspace, name) {
+  const [, field, value] = DIALOGS.find(([each]) => each === name) ?? [];
+  if (field !== 'legalPage') Object.assign(workspace, { legalPage: null, shortcutsOpen: false, settingsDialog: false, showAboutModal: false });
+  if (field) workspace[field] = value;
+}
+
 // A SOCIAL page open over the tab is its address; with none it's the tab's. With nothing open the art tabs are
 // the start screen, which is /. The lobby (/social) is no place of its own: landing there opens it in the side
 // panel, and the tab's address takes its place.

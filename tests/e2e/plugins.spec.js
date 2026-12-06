@@ -234,8 +234,7 @@ test('the Marketplace: Outlines installed as Official and drawing, then Midnight
     await page.unroute(`${RAW}**`);
     await routeMarket(page, newer, { ...FILES, [`jejacks0n/phosphor/${SHA}/plugins/midnight/phosphor-plugin.json`]: manifest });
 
-    await page.reload();
-    await openPlugins(page);
+    await page.reload();   // Settings > Plugins is in the address, so it's open again
     await expect(dialog(page).getByRole('tab', { name: 'Marketplace' })).toHaveAttribute('aria-selected', 'true');
     await installedTab(page);
     await dialog(page).getByRole('button', { name: 'Update Midnight' }).click();

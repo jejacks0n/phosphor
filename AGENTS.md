@@ -69,10 +69,13 @@ hash addresses instead, and the desktop app always has them. The end-to-end test
   time in `src/composables/useToast.js`. Its tests are `keymap.test.js`, `settings-file.test.js` and `toast.test.js` in
   `tests/unit`, `remap.test.js`, `settings-dialog.test.js` and `commands.test.js` in `tests/browser`, and
   `tests/e2e/settings.spec.js`.
-- `src/router.js` and `src/lib/addresses.js`: the address (which tab, SOCIAL page and room) and Back,
+- `src/router.js` and `src/lib/addresses.js`: the address (which tab, SOCIAL page, room and dialog) and Back,
   Forward and reload. The stores are the truth; the router follows them, and `reconcile` is the one
-  place that navigates. `addresses.js` is the table of paths, where an address may land, and the path an old hash
-  address (`/#/social`) means.
+  place that navigates. `addresses.js` is the table of paths, the dialogs `?dialog=` names (`DIALOGS`: Settings and its
+  tabs, About, the shortcuts, the legal pages), where an address may land, and the path an old hash address
+  (`/#/social`) means. Every other ModalDialog (`back` true) gets an entry of its own at the same address, counted in
+  `src/lib/focus.js` (`dialogsOver`), so Back closes it; a new dialog a link should open goes in `DIALOGS`, with
+  `:back="false"`.
 - `src/document/frames.js` (a frame as data, what it resolves to) and `src/document/FrameBuilder.js` (a frame's cells, made the way a still's are), with `src/composables/usePlayback.js` (playing) and `src/lib/CastFile.js` and `src/lib/GifFile.js` (exports; a GIF's palette and file are made off the page in `src/lib/gifWorker.js`, with `src/lib/GifEncoder.js`): animation.
 - Vector groups ([docs/vector.md](docs/vector.md), Groups): `src/document/groups.js` (a group's record, the tree its
   records' `in` makes, and `resolveGroups`, which gives what draws and hits shapes their places in grid pixels), the

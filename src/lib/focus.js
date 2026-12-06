@@ -1,3 +1,5 @@
+import { shallowReactive } from 'vue';
+
 // What Tab can stop on in a dialog, and Tab kept to the dialog handling the key (its first control after its last).
 export const FOCUSABLE = 'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex="0"]';
 
@@ -30,9 +32,10 @@ export function arrowsBetween(event, buttons) {
   list[at]?.focus();
 }
 
-// The dialogs over the page that Back cancels, as Escape does (ModalDialog's), the last opened on top: the router asks
-// before a Back or Forward moves the page under one.
-const backCancels = [];
+// The dialogs over the page that Back cancels, as Escape does (ModalDialog's), the last opened on top: the router gives
+// each its own entry, so Back takes it off, and asks before a Back or Forward moves the page under one.
+const backCancels = shallowReactive([]);
+export const dialogsOver = () => backCancels.length;
 export function cancelOnBack(cancel) {
   backCancels.push(cancel);
   return () => backCancels.includes(cancel) && backCancels.splice(backCancels.indexOf(cancel), 1);

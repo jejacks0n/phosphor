@@ -51,6 +51,12 @@ The browser address bar updates to reflect your current workspace tab and, on SO
 - **Tabs**: The top tabs follow the layer picked in LAYERS: a drawing layer or the base shows **PIXEL** and **ANSI** (labeled **ASCII** in the ASCII styles), a vector layer shows **VECTOR**, and **SAUCE** is always there ([Layers](layers.md#the-layers-list)).
 - **Back to the start screen**: While you watch a room on the **ROOM** tab with nothing of your own open, any art tab takes you back to the start screen.
 - **Narrow windows**: The side panel (LAYERS and SOCIAL) comes in over the art from the right, opened by the unfold button at the right end of the tab bar.
+- **Dialogs**: A dialog over the page is a step: Back, or a phone's swipe back, closes it, and the page stays. One
+  closed with × or Escape leaves no step behind, so the next Back goes to where you were before it opened.
+- **Links to a dialog**: Settings, About, the keyboard shortcuts and the legal pages are in the address as `?dialog=`
+  over the tab they're open on, so a reload keeps them open and a link opens one: `?dialog=settings`
+  (`settings-plugins`, `settings-keyboard` for its other tabs), `?dialog=about`, `?dialog=shortcuts`, and
+  `?dialog=terms`, `privacy` or `guidelines`. On phosphor.work, `https://phosphor.work/?dialog=settings` opens Settings.
 - For details on room URLs, see [Social](social.md).
 
 ---

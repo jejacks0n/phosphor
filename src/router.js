@@ -2,8 +2,8 @@
 // address follows them (reconcile), and they follow it on a landing, Back or Forward (applyPlace).
 import { nextTick, watch } from 'vue';
 import { NavigationFailureType, START_LOCATION, createRouter, createWebHashHistory, createWebHistory, isNavigationFailure } from 'vue-router';
-import { PLACES, arrivalPage, pathOf } from '@/lib/addresses';
-import { cancelTopDialog } from '@/lib/focus';
+import { PLACES, arrivalPage, dialogOf, pathOf, showDialog } from '@/lib/addresses';
+import { cancelTopDialog, dialogsOver } from '@/lib/focus';
 import { useProjectStore } from '@/store/ProjectStore';
 import { hasLeftRoom, useRoomStore } from '@/store/RoomStore';
 import { ERROR_PARAMS, RETURN_PARAMS, useSocialStore } from '@/store/SocialStore';
@@ -67,6 +67,7 @@ export function followAddress(router) {
     // / is the start screen: the art tabs with nothing open, on the art tab you're on. A landing there leaves the tab
     // to autosave, unless it's your own room's entry (a reload in it).
     const { tab, page, lobby } = to.meta, start = !tab && !page && !lobby;
+    showDialog(workspace, to.query.dialog);
     if (start && from === START_LOCATION && !router.options.history.state.inRoom) return;
     if (landing && tab) workspace.tabAddressed = true;
     enterRoomOf(to, from);
@@ -97,16 +98,28 @@ export function followAddress(router) {
   // The one place that navigates.
   function reconcile() {
     if (pending) return;
+    const { history: entries } = router.options;
+    // A dialog that closed by itself (Escape, its ×, its answer) takes its own entry with it, as Back would have, before
+    // anything else moves.
+    const over = dialogsOver(), depth = entries.state.dialogs ?? 0;
+    if (over < depth) return goBack(over - depth);
     const current = router.currentRoute.value, was = current.query.room ?? null, going = room.id ?? social.roomGoingTo;
+    const dialog = dialogOf(workspace), wasDialog = current.query.dialog ?? null;
     // Nothing open, the start screen. Till autosave has answered that isn't known, so an address with no tab
     // stays as it is (a document coming back moves it once, to its tab).
     const empty = workspace.documentSettled ? !project.image : !current.meta.tab;
     const path = pathOf({ tab: workspace.editorTab, page: social.page, empty });
     const wanted = going ?? null;
-    if (path === current.path && wanted === was) {
+    if (path === current.path && wanted === was && dialog === wasDialog) {
       replaceNext = opened = false;
+      // A dialog that asks (Export, a question, the command list) is an entry of its own at the same address.
+      if (over > depth) navigate({ path, query: current.query, state: { inRoom: entries.state.inRoom, dialogs: over }, force: true }, false);
       return;
     }
+    // An addressed dialog (Settings, About, ...) opening is a step, and one in another's place (a tab of Settings, the
+    // Terms from About) takes its entry. Closed, its entry goes, as Back would have, unless it came in with the page.
+    const onlyDialog = path === current.path && wanted === was;
+    if (onlyDialog && !dialog && entries.state.dialogStep) return goBack(-1);
     // Exit, End, removal, the room ending, a spent entry or a link that asks. (Back past a join never gets here: its address is right.)
     const lost = was !== null && wanted === null;
     // A page you can no longer arrive at (signed in, say) would bounce a Back that lands on it. So would the
@@ -120,16 +133,28 @@ export function followAddress(router) {
     const fromStart = opened && !current.meta.tab && !current.meta.page;
     const start = current.meta.lobby || (!fromStart && !current.meta.tab && !current.meta.page && workspace.editorTab !== 'room' && !(workspace.documentSettled && social.page !== 'lobby'));   // or a landing at / (or an unknown path); ROOM's entry is a step
     const closed = path === '/' && !current.meta.page && current.meta.tab !== 'room';   // leaving ROOM for it is a step
-    const replace = (landing && !room.role) || replaceNext || lost || spentPage || noStep || start || closed;
+    const replace = (landing && !room.role) || replaceNext || (onlyDialog ? !!wasDialog : lost || spentPage || noStep || start || closed);
     replaceNext = opened = false;
-    const { history: entries } = router.options;
     if (fromStart && !replace) entries.replace(entries.location, { inRoom: entries.state.inRoom, startScreen: true });
+    // A dialog's own entry is taken over, never left under the next: the address moves on a dialog's answer before the
+    // dialog has gone.
+    navigate({
+      path, query: { ...withoutReturn(current.query), room: wanted ?? undefined, dialog: dialog ?? undefined },
+      state: { inRoom: going ? room.role ?? 'watch' : null, dialogStep: (onlyDialog && dialog && (wasDialog ? entries.state.dialogStep : !replace)) || undefined },
+    }, replace || depth > 0);
+  }
+
+  function navigate(to, replace) {
     ours = true;
     pending = true;   // beforeEach is a few promises off, and a second call before it would navigate again
-    router[replace ? 'replace' : 'push']({
-      path, query: { ...withoutReturn(current.query), room: wanted ?? undefined },
-      state: { inRoom: going ? room.role ?? 'watch' : null },
-    });
+    router[replace ? 'replace' : 'push'](to);
+  }
+
+  // Back over entries of ours whose page is the same (a closed dialog's), the stores untouched.
+  function goBack(delta) {
+    ours = true;
+    pending = true;
+    router.go(delta);
   }
 
   // Back past going live asks. Our own navigations carry the room, so this is only Back and Forward. While it
@@ -168,8 +193,14 @@ export function followAddress(router) {
   }
 
   const stops = [
-    // Back or Forward with a dialog over the page closes the dialog, as a phone's Back does, and the page stays.
-    router.beforeEach((to, from) => ours || from === START_LOCATION || !cancelTopDialog()),
+    // Back or Forward with a dialog over the page closes the dialog, as a phone's Back does, and the page stays. Back off
+    // the dialog's own entry takes the entry with it.
+    router.beforeEach((to, from) => {
+      if (ours || from === START_LOCATION || !dialogsOver()) return true;
+      const off = to.fullPath === from.fullPath && (router.options.history.state.dialogs ?? 0) < dialogsOver();
+      cancelTopDialog();
+      return off;
+    }),
     router.beforeEach(() => { pending = true; }),
     router.beforeEach(askBeforeLeavingHost),   // after the one above: pending stays true while it asks
     router.beforeEach(askBeforeClosing),
@@ -210,7 +241,7 @@ export function followAddress(router) {
     }),
     // default flush: changes in one tick are one step. The art opening or closing moves between the start
     // screen and the tab chosen underneath it (a room's art that comes after an artist's reload, say).
-    watch(() => [workspace.editorTab, social.page, room.role, room.id, social.roomGoingTo, workspace.documentSettled, !!project.image], reconcile),
+    watch(() => [workspace.editorTab, social.page, room.role, room.id, social.roomGoingTo, workspace.documentSettled, !!project.image, dialogOf(workspace), dialogsOver()], reconcile),
     watch(() => workspace.documentSettled, () => { landing = false; }),
   ];
   return () => stops.forEach((stop) => stop());
