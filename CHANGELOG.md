@@ -77,7 +77,7 @@ under Unreleased.
   mins ago"), All versions… for the rest, and Close project, which is New project renamed and goes back to the start
   screen. The start screen's panel reads New project. The command list's New project is Close project too, and the
   desktop app's File menu has Close Project above Close Window in place of New at its top.
-- The settings panel's Characters section, titled Chars with the layer's name beside it (Picture with Base likewise), comes right after the drawing's settings, with no line between them, and Picture (Smoothing) right after it, before Transforms and Adjustments.
+- The settings panel's Characters and Picture sections are one, titled Layer with the picked layer's name beside it, so it's clear they're the layer's own: its character settings, and with Base picked the picture's Smoothing at its end. It comes right after the drawing's settings, with no line between them, before Transforms and Adjustments.
 - The language and theme are in Settings > General alone, no longer at the foot of the settings panel; the theme's Dark, Light and System buttons there show their moon, sun and computer display, and a plugin's themes are in Installed themes… beside them.
 - The settings panel's Reset all button is gone: **Reset all sliders** in the command list puts every slider back at once, off as the settings are in a room or inside an art layer.
 - On a touch screen, the label that shows a guide's or zero's position while you drag it sits above your finger (or

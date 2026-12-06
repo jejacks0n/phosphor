@@ -170,8 +170,7 @@
   "panel": {
     "groups": {
       "drawing": "Dessin",
-      "characters": "Caractères",
-      "picture": "Image",
+      "layer": "Calque",
       "transform": "Transformations",
       "adjust": "Ajustements",
       "effects": "Filtres d'image"

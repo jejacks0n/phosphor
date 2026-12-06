@@ -484,7 +484,7 @@ then says **invited**, with **Withdraw invitation** in the menu.
   drawing has only the base, so an artist presses **Add layer** before drawing; a stroke before then says "Add a drawing
   layer before drawing."
 - **Character settings**: Each layer keeps its own, and they go to everyone, but only the host changes them. An
-  artist's Characters section is off and says "Only the host changes character settings in a room."
+  artist's Layer section is off and says "Only the host changes character settings in a room."
 
 ### What Only the Host Does
 

@@ -26,7 +26,7 @@ post, an .ans that opens the same in a terminal, and a .pho file she can reopen 
 
 ## What they lean on
 
-- The left column's settings: Dimensions, Art style, Color palette, the Characters section (Choose characters, the
+- The left column's settings: Dimensions, Art style, Color palette, the Layer section (Choose characters, the
   Characters set, the seed, Solids, Pattern light, Dither style and Dither), Picture (Smoothing), Transforms, Adjustments and Image filters
   ([Layers](../../layers.md#the-left-column), [Characters](../../characters.md#how-the-converter-picks-characters)).
 - LAYERS: its header (the count, Add layer, Add vector layer), picking, the eye, Merge down, Bake ([Layers](../../layers.md)).
@@ -73,28 +73,28 @@ script. Every section ends with Free time.
 - Does: on the start screen, chooses `photo.jpg` with Choose a file (or drops it on the box that says "Drop an image, .pho, or ANSI file here").
 - Expects: it opens on ANSI as character art, 80 columns wide with its rows from the photo's shape, the photo filling
   the grid edge to edge (no dark strip of characters along the bottom line); LAYERS shows
-  only Base, picked; the Characters section is titled "Chars Base", with Picture (Base) and Image filters
+  only Base, picked; the Layer section is titled "Layer Base", with Smoothing at its end, and Image filters
   under it; the address shows the ANSI tab.
   Opening takes under the `file` budget.
 - Probes: `free`: drop the file on the box instead of using the button; `again`: nudge Brightness to 101%, press Close
   project and open the same `photo.jpg` a second time, checking Close project asks about unsaved changes only if there
-  are any, that the start screen and the photo both show Brightness at 100%, and that the start screen's Characters
-  section is "Chars Base", with no Layer 1 named;
+  are any, that the start screen and the photo both show Brightness at 100%, and that the start screen's Layer
+  section is "Layer Base", with no Layer 1 named;
   `extremes`: open `tall.png` and `rgba.png` and look at where the transparency and the long edge land.
 - Rated: yes, wants Cmd+O
 
 ### 2. Check the picture itself is what she's tuning
 - Does: looks at LAYERS and the side panel before changing anything, since she wants to change how the picture
   converts.
-- Expects: Base is picked (a new drawing picks it), Chars says "Chars Base", and the Picture (Base) and
-  Image filters sections show (they're hidden while another layer is picked); the tabs are PIXEL, ANSI and SAUCE.
+- Expects: Base is picked (a new drawing picks it), the Layer section says "Layer Base", with Smoothing in it, and the
+  Image filters section shows (they're hidden while another layer is picked); the tabs are PIXEL, ANSI and SAUCE.
 - Probes: `out-of-order`: press Add layer, change Choose characters on the new Layer 1 and see that the picture
   doesn't change (it's Layer 1's paint setting), then look for what told her so, and undo the add; `back-out`: pick
   Base again after the add, then undo it; `interrupt`: switch to PIXEL and back and check Base is still picked;
-  `extremes`: on a blank canvas, check there's no Picture (Base) (no picture for Smoothing to scale), then move a
+  `extremes`: on a blank canvas, check there's no Smoothing (no picture for it to scale), then move a
   slider, Bake, and check there's still none, and no Image filters; then paint on Layer 1 and Blend into source image:
-  Image filters show, Picture (Base) doesn't; then add a photo as a layer and merge it down onto the base: Picture ·
-  Base shows, and Smoothing changes the photo.
+  Image filters show, Smoothing doesn't; then add a photo as a layer and merge it down onto the base: Smoothing
+  shows, and changes the photo.
 - Rated: yes, wants Alt+] and Alt+[ (Option on a Mac) to step through the layers, as in Photoshop
 
 ### 3. Try every art style
@@ -115,7 +115,7 @@ script. Every section ends with Free time.
 - Expects: each one recolors the picture to its colors; Limited count shows a Color count slider; Custom color list
   the color layer's Palettes page shows This drawing as swatches to edit, one Tab stop where the arrow keys pick the next swatch (and Home and End
   the first and last), a swatch dragged shows a dashed outline where it will land and lands there picked, and Escape in the hex field puts back the color in use; Dither style and Dither appear in the
-  Characters section once there's a palette. On the Palettes page the search narrows the
+  Layer section once there's a palette. On the Palettes page the search narrows the
   list as she types; Use this palette recolors the picture behind it to that palette, its button says In use and the layer stays;
   Put back returns her to CGA and its line goes away.
 - Probes: `extremes`: set Color count to its least and its most; `undo-redo`: undo back to Full color and check the
@@ -407,7 +407,7 @@ soft edge over what it hid).
   `scope`: in Color ASCII, brush white over a shape and again on a layer above it, then go to the PIXEL view with
   the Overlay at 100%: each stroke blends with what's under it, as with the Overlay at 0%; a typed letter still shows
   as its cell.
-  `scope`: give Layer 2 a character set of its own (its Characters section), paint on it, and Merge down: a
+  `scope`: give Layer 2 a character set of its own (its Layer section), paint on it, and Merge down: a
   question says Layer 1 uses different character settings, so some characters in Layer 2 may change; Cancel merges nothing,
   Merge into Layer 1 merges; with the same settings again, it merges without asking.
 - Rated: yes, wants Cmd+E

@@ -73,7 +73,7 @@ Best match and By shape ignore repeated characters in your set.
 
 ### Dither
 
-**Dither style** and **Dither** appear in the Characters section when a color palette is selected, for the base and vector layers (paint is never dithered):
+**Dither style** and **Dither** appear in the Layer section when a color palette is selected, for the base and vector layers (paint is never dithered):
 
 - With **Random**, **By intensity**, and **By brightness**, Dither works on the picture's pixels, as described in [Layers](layers.md).
 - With **Best match** or **By shape**, **Floyd–Steinberg** carries each cell's error on to the cells after it, and **Ordered (Bayer)** nudges each cell by its place in the grid. Floyd–Steinberg can lag on very large documents. While you edit the base layer, the cells under the edit settle when you let go.
@@ -111,7 +111,7 @@ which layer: choose a built-in solver for it, or Flatten the drawing first.
 
 ### Each Layer's Own Character Settings
 
-Each layer has its own **Choose characters**, **Characters** set, **Character seed**, **Solids**, **Pattern light**, and (for the base and vector layers, with a palette) **Dither style** and **Dither**. A change in the Characters section changes only how the picked layer's paint, picture, or shapes become characters. The **Art style** and the **Color palette** belong to the whole drawing ([Layers](layers.md#the-left-column)).
+Each layer has its own **Choose characters**, **Characters** set, **Character seed**, **Solids**, **Pattern light**, and (for the base and vector layers, with a palette) **Dither style** and **Dither**. A change in the Layer section changes only how the picked layer's paint, picture, or shapes become characters. The **Art style** and the **Color palette** belong to the whole drawing ([Layers](layers.md#the-left-column)).
 
 - **New layers** start with the picked layer's settings. A drawing saved before layers had their own settings gives every layer the settings it had, so it looks the same.
 - **Seams**: Where a layer's settings differ from the base's, a seam can show where its cells meet the ones under it.
