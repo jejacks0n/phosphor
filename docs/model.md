@@ -87,7 +87,11 @@ over a cell (R7). In the ASCII styles a tinted character shows one ink, its two 
 a layer above tints those halves, not the ink on black: the cell `coverCell` makes carries them, before the palette's
 snap, and the next `coverCell` over it starts from them. Tinting the ink on black took its black for the top half, so
 a soft stroke under a pinned letter lit by white below showed it #aaaaaa on the white's layer and #555555 one layer up
-(Maya's F10). A letter tinted into its own background color (solid black over it) still has its ink to tint: it carries
+(Maya's F10). In Color ASCII a letter on black is all ink, so paint tints the ink in both halves: tinting black for
+the top half, a 5% white stroke took a light gray letter (#aaaaaa) near dark gray (#5c5c5c), where now it lightens it a
+step. A letter with a background of its own keeps it under paint, the top half tinting its background and the bottom its
+ink, as a pin whose two pixels differ shows them (`pinnedCell`, R8); folded into one ink, it lost its background. A
+letter tinted into its own background color (solid black over it) still has its ink to tint: it carries
 its halves, so the paint above doesn't take it for a cell that shows nothing (`opensToPaintAbove`, where `opensToPaint`
 did), which converted the paint into dots. Only the renderer's paint over a cell asks that: Ink only and Colors only
 still read a letter that shows nothing as having no ink. A layer's own letter its own paint hid is the exception
@@ -106,7 +110,8 @@ be the next color).
   tell which of the layer's own cells become paint blocks.
 - Checked by: `tests/browser/layer-stack.test.js › R2: …` (a typed space and a letter under paint, on the layer and on
   one above, in both ASCII styles); `tests/browser/incremental-cells.test.js › composeAll lays every kind of entry …`
-  (the one-by-one reference converts open cells); `tests/unit/compose.test.js` (coverCell's tint in ANSI);
+  (the one-by-one reference converts open cells); `tests/unit/compose.test.js` (coverCell's tint in ANSI, and
+in Color ASCII a letter's ink on black by as much as the paint, and a letter's background kept);
   `tests/browser/block-chars.test.js › R2: the report: paint on a layer with its own Random …` (a flattened drawing under
   a layer of its own Random, the Brush in ANSI), `› R2: paint on a layer that shares the base's Random …` (an opened
   file's spaces under the base's Random, then Merge down), `› R2: a layer's paint over pinned solid blocks …` (a █ and
@@ -390,8 +395,8 @@ where they differ (`pinnedCell`), and Keep crisp cells writes a cell that shows 
 it) as its two colors, so the look survives the merge. Two pixels of one color show as that color's ink on black: what a
 converted cell is, what Merge down wrote before pins kept a background, and what Set FG on the base writes (the base
 can't easily be given a background by hand; a merge gives it one). A cell on black stays on black: the paint over it
-is folded into its ink (the average of its two tinted halves, as it showed) rather than laid over each pixel, which would
-make them differ. The one cost: a cell whose character is its own background's color (a plain colored box) merges as
+is folded into its ink (the ink tinted in each half, averaged, as it showed) rather than laid over each pixel, which would
+make them differ. A pin whose top pixel is black is on black too: black is no background in Color ASCII (`coverCell`). The one cost: a cell whose character is its own background's color (a plain colored box) merges as
 that color's ink on black. Under a palette (CGA, VGA, a Custom color list, Limited count) a cell's ink, the average of
 its two halves, is snapped to the palette's nearest color, rounded first as a mixed color is and a tie going to the
 first, as the base's own pixels snap: averaged and left as it was, white over light gray showed #d5d5d5 on CGA while the
@@ -403,7 +408,7 @@ comes back as ink on black.
 - Lives in: `pinnedCell` in `src/lib/Cells.js`, used by `Renderer.#onBase`; the ink's snap in `buildCell` there, handed
   the palette by every caller (`coverCell`, `buildCells`, the Renderer's); `baseLook` (`src/store/project/reading.js`)
   completes an entry against such a pin with its background; `mergeCellOf` (`src/store/project/merging.js`) writes the
-  pixels.
+  pixels, a pin's under paint on black too (`onBase`).
 - Checked by: `tests/unit/compose.test.js › R8: …`; `tests/browser/merge.test.js › R8: …` (the report's file, and a
   typed cell with and without a background, and Set FG's two equal pixels); `tests/unit/cells.test.js › Cell model …`
   (the ink's snap, its rounding and a tie); `tests/browser/art-files.test.js › R8: Color ASCII on CGA shows a palette ink

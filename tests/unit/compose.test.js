@@ -101,3 +101,23 @@ test('a recent color stands for its palette index: its own kept index, else the 
   ].map((c) => recentIndex(c, PALETTES.vga)), [16, 0, 63, 63, 63]);
   assert.equal(recentIndex({ hex: '#5050ff' }, PALETTES.cga), 12);
 });
+
+// docs/model.md R2: in Color ASCII a letter's ink on black is the letter's one color, so paint over either half tints that
+// ink, a faint touch a little and more as it grows; the black isn't a half of it to mix in. A letter with a background of
+// its own keeps it: paint tints the background (top) and the ink (bottom), as in ANSI.
+test('R2: in Color ASCII paint tints an ink-on-black letter\'s ink by as much as the paint, and a letter with a background keeps it', () => {
+  const C = (hex) => ({ ...hex2rgb(hex), hex });
+  const letter = { char: 'A', fg: C('#aaaaaa'), bg: C('#000000') };
+  const white = (a) => ({ r: 255, g: 255, b: 255, a });
+  const inkOf = (top, bottom) => coverCell(letter, top && white(top), bottom && white(bottom), { renderStyle: 'colorAscii', palette: null });
+  assert.deepEqual([inkOf(0.05, 0).fg.hex, inkOf(0, 0.05).fg.hex, inkOf(0.05, 0.05).fg.hex], ['#acacac', '#acacac', '#aeaeae']); // a touch: a touch lighter
+  const steps = [0.05, 0.3, 0.6, 1].map((a) => parseInt(inkOf(a, a).fg.hex.slice(1, 3), 16));
+  assert.deepEqual(steps, [...steps].sort((a, b) => a - b)); // lighter as the white grows, never darker than unpainted
+  assert.ok(steps[0] >= 0xaa);
+  assert.equal(inkOf(1, 1).fg.hex, '#ffffff');
+  assert.equal(inkOf(1, 1).bg.hex, '#000000');
+  const backed = coverCell({ char: 'A', fg: C('#ffff55'), bg: C('#0000aa') }, white(0.05), null, { renderStyle: 'colorAscii', palette: null });
+  assert.deepEqual([backed.char, backed.bg.hex, backed.fg.hex], ['A', '#0d0dae', '#ffff55']);
+  const snapped = coverCell({ char: 'A', fg: C('#ffff55'), bg: C('#0000aa') }, white(0.05), white(0.05), { renderStyle: 'colorAscii', palette: PALETTES.cga });
+  assert.deepEqual([snapped.bg.hex, snapped.fg.hex], ['#0000aa', '#ffff55']); // on CGA, still its two colors
+});

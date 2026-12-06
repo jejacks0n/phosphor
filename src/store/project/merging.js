@@ -15,7 +15,7 @@ import { ancestorsOf, isGroup } from '@/document/groups.js';
 import { cellKey, parseKey, bakeEditCells, bakeEntry, mergeEntry, mergeKind, isPaintBlock, isFrozen, isLaid, ownEntry, shownEntry } from '@/document/editCells.js';
 import { loadImage } from '@/document/projectIO.js';
 import { ctx2d, canvasPng } from '@/lib/Canvas.js';
-import { cellIndex, charRowsOf, halfColors, isWideChar, mix, opensToPaint } from '@/lib/Cells.js';
+import { ASCII_BG, cellIndex, charRowsOf, coverCell, halfColors, isWideChar, opensToPaint } from '@/lib/Cells.js';
 import { drawGlyphCell } from '@/lib/glyphPicture.js';
 import { coverageOf, loadReferenceFont } from '@/lib/GlyphCoverage.js';
 import { rgb2hex, hex2rgb, sharedIndex } from '@/lib/ColorUtils.js';
@@ -126,9 +126,15 @@ function onBase(project, id, rect) {
     else if (shownEntry(entry, project.renderStyle)) merged.push({ ...reads.mergeCellOf(col, row, entry, shownChar(col, row), paint), glyph: entry.char === '▄' && !isPaintBlock(entry) && !isFrozen(entry) }); // a paint block outside ANSI is its paint, which comes down as pixels
   }
   if (rect && !merged.length && !paint?.hasPaintIn(rect)) return false; // nothing drawn inside: no empty undo step
-  const paintedPins = [...project.baseRecords.pins.keys()].map(parseKey)
-    .filter(({ col, row }) => inRect(col, row) && !cells.has(cellKey(col, row)) && painted(col, row))
-    .map(({ col, row }) => ({ col, row, char: shownChar(col, row) ?? '▄' }));
+  const paintedPins = [];
+  for (const { col, row } of [...project.baseRecords.pins.keys()].map(parseKey)) {
+    if (!inRect(col, row) || cells.has(cellKey(col, row)) || !painted(col, row)) continue;
+    // A Color ASCII pin on black takes the paint into its ink, as an entry on black does (mergeCellOf): pixel by pixel,
+    // its black top would take the paint's top half where the screen tints the ink in both (coverCell, R2).
+    const pin = project.renderStyle === 'colorAscii' && reads.mergeCellOf(col, row, null, shownChar(col, row), paint);
+    if (pin?.folded) merged.push(pin);
+    else paintedPins.push({ col, row, char: shownChar(col, row) ?? '▄' });
+  }
 
   // Every cell the merge writes in, as it shows now, for unlike.
   const { cols } = project, written = new Set(merged.map(({ col, row }) => row * cols + col));
@@ -641,12 +647,14 @@ export const mergingActions = {
     const char = shown ?? cell.char;
     // Color ASCII: a cell that shows a background (its own, or a pin's under it whose two pixels differ) goes in as its
     // two colors, which a pin keeps showing (Cells.js pinnedCell, docs/model.md R8). One on black shows one ink, the
-    // average of its two halves with the paint over them (coverCell, then buildCell), and goes in as that ink twice.
+    // average of its two halves, each the ink with the paint over it (coverCell, then buildCell), and goes in as that ink
+    // twice.
     const ascii = this.renderStyle === 'colorAscii';
-    const showsBg = ascii && (!!entry?.bg || (this.renderer.pinAt(col, row) !== undefined && this.baseColorAt(col, 2 * row).toLowerCase() !== this.baseColorAt(col, 2 * row + 1).toLowerCase()));
+    const pinTop = this.baseColorAt(col, 2 * row).toLowerCase(); // a pin's black top is no background (coverCell's backed)
+    const showsBg = ascii && (!!entry?.bg || (this.renderer.pinAt(col, row) !== undefined && pinTop !== ASCII_BG.hex.toLowerCase() && pinTop !== this.baseColorAt(col, 2 * row + 1).toLowerCase()));
     if (ascii && !showsBg) {
       const fg = hex2rgb(cell.fg), pTop = paint?.pixelAt(col, 2 * row), pBottom = paint?.pixelAt(col, 2 * row + 1);
-      const ink = pTop || pBottom ? mix(pTop ? over({ r: 0, g: 0, b: 0 }, pTop) : { r: 0, g: 0, b: 0 }, pBottom ? over(fg, pBottom) : fg, 0.5) : fg;
+      const ink = pTop || pBottom ? coverCell({ char, fg: { ...fg, hex: cell.fg }, bg: ASCII_BG }, pTop, pBottom, { renderStyle: 'colorAscii', palette: this.renderer.palette }).fg : fg;
       return { col, row, top: ink, bottom: { ...ink }, char, folded: !!(pTop || pBottom) };
     }
     const [top, bottom] = ascii ? [hex2rgb(cell.bg), hex2rgb(cell.fg)]

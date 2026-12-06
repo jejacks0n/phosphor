@@ -315,16 +315,20 @@ export const opensToPaint = (cell, renderStyle) => !showsChar(cell) || (renderSt
 // background color still has its ink to tint, as it has under the same paint on its own layer (R2).
 export const opensToPaintAbove = (cell, renderStyle) => (cell[TINTED] ? coverageOf(cell.char).every((c) => c === 0) : opensToPaint(cell, renderStyle));
 
-// The two halves, tinted and not yet snapped, that coverCell folded into an ASCII style's ink on black: a cell it made
-// carries them (not enumerable, so a copy or a comparison of cells leaves them out), and paint on a layer above tints
-// them in turn, not the ink on black, whose black would be taken for the top half. So paint shows the same on any
-// layer (docs/model.md R2): the paint of two layers over a letter is the paint of one with both strokes in it.
+// What coverCell tinted, kept on the cell it made in the ASCII styles (not enumerable, so a copy or a comparison of cells
+// leaves it out): { halves: the two, tinted and not yet snapped, backed: whether the letter keeps a background }. Paint on
+// a layer above tints them in turn, not the cell's snapped colors (whose black, in Color ASCII, would be taken for a
+// half). So paint shows the same on any layer (docs/model.md R2): two layers' paint over a letter is one's with both
+// strokes in it.
 const TINTED = Symbol('tinted halves');
 
 // Paint over a cell: a textured character stays, the paint tinting the background (top half) and
 // foreground (bottom half), the way image cells are built (buildCell); a solid or empty one, or one
 // that doesn't show (drawn in its own background color), becomes ▄, each half the glyph's own color
-// under the paint. Unpainted cells are returned as is.
+// under the paint. Unpainted cells are returned as is. In Color ASCII a letter's ink on black is its one color: both
+// halves are the ink, so paint on either tints it, a faint touch a little (the black mixed in made it half as bright at
+// once); a letter with a background of its own (backed) keeps it, the paint tinting it and the ink as in ANSI, while the
+// two differ: brought to one color, it's that color's ink on black, as a pin of one color shows (pinnedCell, R8).
 // A layer's own letter its own paint hid (it shows nothing) carries no halves up: a stroke on its layer would make it
 // that layer's paint (R2), so paint on a layer above converts over it as well, as it would there. A copy drops them.
 export const ownCovered = (cell) => (cell?.[TINTED] && !showsChar(cell) ? { ...cell } : cell);
@@ -332,12 +336,14 @@ export const ownCovered = (cell) => (cell?.[TINTED] && !showsChar(cell) ? { ...c
 export function coverCell(cell, paintTop, paintBottom, { renderStyle, palette }) {
   const aTop = paintTop?.a ?? 0, aBottom = paintBottom?.a ?? 0;
   if (!aTop && !aBottom) return cell;
-  const solid = isSolidGlyph(cell.char) || !showsChar(cell);
-  const [ht, hb] = cell[TINTED] ?? (solid ? halfColors(cell) : [cell.bg, cell.fg]);
+  const solid = isSolidGlyph(cell.char) || !showsChar(cell), carried = cell[TINTED], color = renderStyle === 'colorAscii';
+  const backed = carried ? carried.backed : color && !solid && cell.bg.hex.toLowerCase() !== ASCII_BG.hex;
+  const [ht, hb] = carried?.halves ?? (solid ? halfColors(cell) : color && !backed ? [cell.fg, cell.fg] : [cell.bg, cell.fg]);
   const snap = (p) => (palette && palette.length ? nearestColor(p, palette) : p);
   const t = aTop ? mix(ht, paintTop, aTop) : ht, b = aBottom ? mix(hb, paintBottom, aBottom) : hb;
-  const covered = buildCell(snap(t), snap(b), solid && renderStyle === 'ansi' ? '▄' : cell.char, renderStyle, colorOf, palette);
-  return renderStyle === 'ansi' ? covered : Object.defineProperty(covered, TINTED, { value: [t, b] });
+  const covered = backed ? pinnedCell(snap(t), snap(b), cell.char, renderStyle, colorOf, palette)
+    : buildCell(snap(t), snap(b), solid && renderStyle === 'ansi' ? '▄' : cell.char, renderStyle, colorOf, palette);
+  return renderStyle === 'ansi' ? covered : Object.defineProperty(covered, TINTED, { value: { halves: [t, b], backed } });
 }
 
 // One cell's two half-colors (top, bottom) into an RGBA buffer of grid pixels cols wide, at alpha 255, or nothing
