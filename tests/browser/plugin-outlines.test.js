@@ -161,7 +161,7 @@ describe.skipIf(!ShapeMatcher.available())('with WebGL2', () => {
       expect([...lined].length, name).toBeGreaterThanOrEqual(4); // lines were drawn, so the check isn't empty
     }
     expect(differ).toBeLessThanOrEqual(total / 100);
-  });
+  }, 60_000); // 96 resolves on the GPU, each read back: 2 s alone, but the GPU is one for every file running at once, and in a full run they wait their turn (16 to 22 s)
 
   test('the renderer\'s own check keeps the shaders on, and they draw the drawing', async () => {
     const { project, pinia } = await createTestApp();
