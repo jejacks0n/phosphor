@@ -499,7 +499,10 @@ engineering rules behind these steps are docs/model.md (R1–R8); a finding here
   shows through as much); in Color ASCII, soft paint over white comes out near-white, never a darker character, and
   the word under the white takes the stroke the same on either layer; a layer dragged below another with
   nothing between them looks as it did.
-- Probes: `scope`: the Overlay at 100% and at 0% show the same strokes; `again`: by intensity instead of By shape.
+- Probes: `scope`: the Overlay at 100% and at 0% show the same strokes; `again`: by intensity instead of By shape, and
+  on Random in ANSI; `extremes`: on the CGA palette, with the patch at Opacity 50 and again solid black, the word keeps
+  its letters and colors under the stroke on either layer, and the stroke over the patch's soft edge comes out the same
+  characters on either.
 - Rated: no (drawing)
 
 ### 32. Merging changes nothing, and merged paint stays paint

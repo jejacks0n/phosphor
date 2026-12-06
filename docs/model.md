@@ -87,7 +87,10 @@ over a cell (R7). In the ASCII styles a tinted character shows one ink, its two 
 a layer above tints those halves, not the ink on black: the cell `coverCell` makes carries them, before the palette's
 snap, and the next `coverCell` over it starts from them. Tinting the ink on black took its black for the top half, so
 a soft stroke under a pinned letter lit by white below showed it #aaaaaa on the white's layer and #555555 one layer up
-(Maya's F10). In Color ASCII a letter on black is all ink, so paint tints the ink in both halves: tinting black for
+(Maya's F10). ANSI's letters carry theirs too (not a ▄ the paint made of a solid or empty cell, which is the layer's
+paint): under a palette the layer above tinted the halves as the palette snapped them, so they were snapped twice, a
+step off, and a letter the first snap brought to one color was taken for one with nothing to tint and converted. In
+Color ASCII a letter on black is all ink, so paint tints the ink in both halves: tinting black for
 the top half, a 5% white stroke took a light gray letter (#aaaaaa) near dark gray (#5c5c5c), where now it lightens it a
 step. A letter with a background of its own keeps it under paint, the top half tinting its background and the bottom its
 ink, as a pin whose two pixels differ shows them (`pinnedCell`, R8); folded into one ink, it lost its background. A
@@ -110,7 +113,8 @@ be the next color).
   tell which of the layer's own cells become paint blocks.
 - Checked by: `tests/browser/layer-stack.test.js › R2: …` (a typed space and a letter under paint, on the layer and on
   one above, in both ASCII styles); `tests/browser/incremental-cells.test.js › composeAll lays every kind of entry …`
-  (the one-by-one reference converts open cells); `tests/unit/compose.test.js` (coverCell's tint in ANSI, and
+  (the one-by-one reference converts open cells); `tests/browser/layer-stack.test.js › R2: in ANSI on CGA, paint over pinned letters …` (a sweep of letters
+under paint split over two layers); `tests/unit/compose.test.js` (coverCell's tint in ANSI, and
 in Color ASCII a letter's ink on black by as much as the paint, and a letter's background kept);
   `tests/browser/block-chars.test.js › R2: the report: paint on a layer with its own Random …` (a flattened drawing under
   a layer of its own Random, the Brush in ANSI), `› R2: paint on a layer that shares the base's Random …` (an opened
@@ -119,7 +123,7 @@ in Color ASCII a letter's ink on black by as much as the paint, and a letter's b
   its own), `› R2: in a font drawn at its own width of 7 …` (its █ measured over 7 columns, solid, so it opens to paint);
   `tests/browser/animation-build.test.js › built frames equal the still with a layer of its own characters …`;
   `tests/browser/brush.test.js › R2: in Color ASCII By shape a soft stroke over letters under 50% white …`, `…
-  under solid black …` and the same By intensity, where the paint's layer is in the lower group (letters pinned and typed on the paint's layer, with and without a
+  under solid black …` and the same By intensity, in ANSI on Random and in ANSI By shape, where the paint's layer is in the lower group (letters pinned and typed on the paint's layer, with and without a
   background; Maya's F10: the stroke on the first paint's layer and on the one above, what a copy of the letters keeps
   (`storedLookAt`), the PIXEL view's look, a whole render, undo and redo, saved and
   opened, and Merge down of the one above into the white's).

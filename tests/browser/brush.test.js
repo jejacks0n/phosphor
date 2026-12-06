@@ -104,18 +104,24 @@ for (const hardness of [100, 10]) {
 // strength, which leaves each letter in its own background color: the layer above took it for a cell with no ink to tint
 // and converted the paint over it, where on Layer 1 the letters stayed.
 // By intensity, Layer 1 shares the base's settings and joins its lower group; By shape it's a layer above.
-for (const charChoiceAscii of ['shape', 'weight']) for (const [under, first] of [['50% white', { editFgColor: '#ffffff', editBrushHardness: 10, editBrushOpacity: 50 }], ['solid black', { editFgColor: '#000000', editBrushHardness: 100, editBrushOpacity: 100 }]]) test(`R2: in Color ASCII ${charChoiceAscii === 'shape' ? 'By shape' : 'By intensity'} a soft stroke over letters under ${under} shows the same on that paint's own layer as on the layer above`, async () => {
-  // By intensity, the letters alone: there paint over the picture converts a little otherwise in the lower group than on
-  // a layer above (a step of a palette color in a few cells, before this fix too), which isn't what this holds.
-  const cellsOf = (project) => project.cells.map(({ char, fg, bg }) => `${char} ${fg.hex.toLowerCase()} ${bg.hex.toLowerCase()}`)
-    .slice(...(charChoiceAscii === 'weight' ? [6 * 48 + 14, 6 * 48 + 32] : []));
+// In ANSI the same: there a palette snapped each tinted half, and the layer above tinted the snapped colors, a palette step
+// off, and took a letter the snap brought to one color for one with nothing to tint.
+const F10 = [['colorAscii', 'shape', 'Color ASCII By shape'], ['colorAscii', 'weight', 'Color ASCII By intensity'], ['ansi', 'random', 'ANSI on Random'], ['ansi', 'shape', 'ANSI By shape']];
+for (const [renderStyle, choice, label] of F10) for (const [under, first] of [['50% white', { editFgColor: '#ffffff', editBrushHardness: 10, editBrushOpacity: 50 }], ['solid black', { editFgColor: '#000000', editBrushHardness: 100, editBrushOpacity: 100 }]]) test(`R2: in ${label} a soft stroke over letters under ${under} shows the same on that paint's own layer as on the layer above`, async () => {
+  // In the lower group, the letters alone: there paint over the picture converts a channel's rounding otherwise than on a
+  // layer above (R7), which near a palette's boundary is a step, and isn't what this holds.
+  // In ANSI under solid black the layer's own letters are its paint (R2): a ▄ with both strokes on their layer, converted
+  // with Layer 2's characters under its stroke, as paint over another layer's paint is; left out.
+  const lower = choice === 'weight' || choice === 'random', ownPaint = renderStyle === 'ansi' && under === 'solid black';
+  const cellsOf = (project) => project.cells.map(({ char, fg, bg }, i) => (ownPaint && [14, 15, 16, 29, 30, 31].includes(i - 6 * 48) ? 'paint' : `${char} ${fg.hex.toLowerCase()} ${bg.hex.toLowerCase()}`))
+    .slice(...(lower ? [6 * 48 + 14, 6 * 48 + 32] : []));
   const looksOf = (project) => [...ctx2d(project.renderer.looksCanvas(project.processParams)).getImageData(16, 12, 16, 2).data].join(); // the PIXEL view's, over DARK
   const drawn = async (above) => {
     const { project, workspace } = await createTestApp();
     await loadImage(project, '/tests/fixtures/images/photo.jpg', { cols: 48, rows: 30 });
-    Object.assign(project, { quantize: 'cga', renderStyle: 'colorAscii', charChoiceAscii });
+    Object.assign(project, { quantize: 'cga', renderStyle, ...(renderStyle === 'ansi' ? { charChoice: choice } : { charChoiceAscii: choice }) });
     await settle(project);
-    expect(project.lowerGroup.cells).toBe(charChoiceAscii === 'weight' ? 'edit' : null);
+    expect(project.lowerGroup.cells).toBe(lower ? 'edit' : null);
     workspace.pickLayer('base');
     [...'DARK'].forEach((ch, i) => project.typeAt(20 + i, 6, ch, { fg: '#aaaaaa', bg: '#000000' }));
     [...'SEA'].forEach((ch, i) => project.typeAt(25 + i, 6, ch, { fg: '#55ffff', bg: '#0000aa' })); // pinned with a background
@@ -144,14 +150,19 @@ for (const charChoiceAscii of ['shape', 'weight']) for (const [under, first] of 
   const storedOf = (project) => [14, 15, 16, 20, 21, 22, 23, 25, 26, 27, 29, 30, 31].map((col) => project.storedLookAt(col, 6)); // what a copy of the letters keeps
   const own = (await drawn(false)).project, onOwnLayer = cellsOf(own), looks = looksOf(own), stored = storedOf(own);
   // Under solid black the layer's own letters show nothing, and the stroke made them its paint (R2), in either drawing.
-  expect(storedOf(own).map((cell) => cell.char).join('')).toMatch(under === 'solid black' ? /^\.{3}DARKSEA\.{3}$/ : /^SKYDARKSEAink$/);
+  expect(storedOf(own).map((cell) => cell.char).join('')).toMatch(under === 'solid black' ? renderStyle === 'ansi' ? /^▄{3}DARKSEA▄{3}$/ : /^\.{3}DARKSEA\.{3}$/ : /^SKYDARKSEAink$/);
   const { project, layer2 } = await drawn(true);
   expect(cellsOf(project)).toEqual(onOwnLayer); // the stroke's own update
   expect(looksOf(project)).toBe(looks);
   // The letters' stored look (a converted cell's is kept as two halves in the lower group and one ink above it, both
-  // showing the same, which isn't what this holds).
+  // showing the same, which isn't what this holds); in ANSI, whose looks keep both halves, to within a channel's rounding
+  // of laying the paint in two passes.
   const letters = (looks) => looks.filter((look, k) => /[A-Za-z]/.test(stored[k].char));
-  expect(letters(storedOf(project))).toEqual(letters(stored));
+  const near = (a, b) => (a === b || (renderStyle === 'ansi' && a && b && [1, 3, 5].every((k) => Math.abs(parseInt(a.slice(k, k + 2), 16) - parseInt(b.slice(k, k + 2), 16)) <= 1)));
+  letters(storedOf(project)).forEach((look, k) => {
+    const was = letters(stored)[k];
+    expect([look.char, near(look.fg, was.fg), near(look.bg, was.bg)]).toEqual([was.char, true, true]);
+  });
   project.render();
   await settle(project);
   expect(cellsOf(project)).toEqual(onOwnLayer); // a whole render
