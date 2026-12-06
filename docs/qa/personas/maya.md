@@ -532,7 +532,9 @@ engineering rules behind these steps are docs/model.md (R1–R8); a finding here
 - Probes: `again`: over an opened .ans file's spaces (Draw on top) in Color ASCII; `scope`: with a flat-filled shape
   on a vector layer between the picture and her layer, one Colors only stroke from the picture across the shape (the
   same characters of her layer's on both, no ▄ over the shape), and while she drags a new shape across most of the
-  canvas on a vector layer above Layer 1, Layer 1's strokes stay.
+  canvas on a vector layer above Layer 1, Layer 1's strokes stay; `extremes`: in Color ASCII, a 5% white Brush stroke
+  over a light gray letter on black barely lightens it, never darkens it, and over a letter typed with a background of
+  its own the background stays.
 - Rated: no (drawing)
 
 ### 35. Color ASCII keeps my backgrounds

@@ -391,41 +391,49 @@ export const readingActions = {
     // The look with paint pixels (or shape pixels) top and bottom over base's two halves, as the ASCII styles show it:
     // averaged, no BG. The base: a character's own background and foreground where the paint tints it (coverCell), else
     // the pixels under (#paintOver's convert path).
-    // halves: the two a character's tint left, which paint on the next layer up tints in turn, not the ink on black, as
-    // coverCell does (R2); null where nothing's tinted them yet, or a layer since drew its own.
-    let halves = null;
-    const asciiOver = (top, bottom, base = under) => {
-      const [t, b] = base.map((half, k) => { const px = k ? bottom : top; return px ? over(half, px) : half; });
-      if (base !== under) halves = [t, b];
-      return { char: look.char, fg: rgb2hex(mix(t, b, 0.5)) };
+    // carried: what a character's tint left, as coverCell keeps it (R2): { halves, the two paint on the next layer up tints
+    // in turn, backed: whether the letter keeps a background }; null where nothing's tinted it yet, or a layer since drew
+    // its own. letter(): the halves paint tints: those carried, else in Color ASCII the ink in both (a letter's ink on
+    // black is its one color), or its background over its ink where it has one; in Monochrome ASCII black over the ink.
+    let carried = null;
+    const letter = () => {
+      if (carried) return carried;
+      const black = storedBlack(this.processParams), backed = this.renderStyle === 'colorAscii' && !!look.bg && look.bg.toLowerCase() !== black.toLowerCase();
+      return { halves: [hex2rgb(backed ? look.bg : this.renderStyle === 'colorAscii' ? look.fg : black), hex2rgb(look.fg)], backed };
+    };
+    const asciiOver = (top, bottom, base = null) => { // base: letter()'s, or plain halves (an array), or the pixels under
+      const [t, b] = (Array.isArray(base) ? base : base?.halves ?? under).map((half, k) => { const px = k ? bottom : top; return px ? over(half, px) : half; });
+      if (!base || Array.isArray(base)) return { char: look.char, fg: rgb2hex(mix(t, b, 0.5)) };
+      carried = { halves: [t, b], backed: base.backed };
+      return base.backed && rgb2hex(t) !== rgb2hex(b) ? { char: look.char, bg: rgb2hex(t), fg: rgb2hex(b) } : { char: look.char, fg: rgb2hex(mix(t, b, 0.5)) };
     };
     // A layer's own letter its own paint hid carries nothing up, as coverCell's ownCovered has it (R2). ponytail: hidden in
     // stored colors, where the renderer asks the shown ones; a near-black the palette shows as black still carries.
-    const hidden = () => look.fg.toLowerCase() === storedBlack(this.processParams).toLowerCase();
-    const tinted = () => exact && !isSolidGlyph(look.char ?? ' ') && (!!halves || !opensToPaint({ char: look.char ?? ' ', fg: { hex: look.fg }, bg: { hex: storedBlack(this.processParams) } }, this.renderStyle));
+    const hidden = () => (carried?.backed ? look.bg === look.fg : look.fg.toLowerCase() === storedBlack(this.processParams).toLowerCase());
+    const tinted = () => exact && !isSolidGlyph(look.char ?? ' ') && (!!carried || !opensToPaint({ char: look.char ?? ' ', fg: { hex: look.fg }, bg: { hex: storedBlack(this.processParams) } }, this.renderStyle));
     // The lower group's paint in the ASCII styles: over a character it tints, its two halves folded into one ink, as the
     // renderer's lower group shows it (coverCell), and carried to the layers above; else over each half, as in ANSI.
     const lowerPaint = cells && !isFrozen(this.cellsOf(cells).get(key)) && this.paintOf(cells);
     const [lowTop, lowBottom] = lowerPaint ? [lowerPaint.pixelAt(col, 2 * row), lowerPaint.pixelAt(col, 2 * row + 1)] : [];
-    if (ascii && (lowTop || lowBottom)) look = tinted() ? asciiOver(lowTop, lowBottom, [hex2rgb(storedBlack(this.processParams)), hex2rgb(look.fg)]) : paintOver(this, cells, col, row, look);
-    if (halves && !pinned && hidden()) halves = null;
+    if (ascii && (lowTop || lowBottom)) look = tinted() ? asciiOver(lowTop, lowBottom, letter()) : paintOver(this, cells, col, row, look);
+    if (carried && !pinned && hidden()) carried = null;
     for (const id of through ? upper.slice(0, upper.indexOf(through) + 1) : upper) {
       if (this.layerById(id).kind === 'cells') {
         const paint = this.paintOf(id), top = paint?.pixelAt(col, 2 * row), bottom = paint?.pixelAt(col, 2 * row + 1);
         const own = this.cellsOf(id).get(key);
         look = layerOver(this, id, col, row, look, !ascii, exact);
-        if (shownEntry(own, this.renderStyle)) [exact, halves] = [!isFrozen(own), null]; // as #upperCell: a frozen cell is paint to what's over it
+        if (shownEntry(own, this.renderStyle)) [exact, carried] = [!isFrozen(own), null]; // as #upperCell: a frozen cell is paint to what's over it
         if (!ascii) { lay(top, bottom); continue; }
         if (isFrozen(own)) { lay(top, bottom); continue; } // and its own paint under it is what it stands for
-        if (top || bottom) look = asciiOver(top, bottom, tinted() ? halves ?? [hex2rgb(storedBlack(this.processParams)), hex2rgb(look.fg)] : under);
-        if (halves && shownEntry(own, this.renderStyle) && hidden()) halves = null;
+        if (top || bottom) look = asciiOver(top, bottom, tinted() ? letter() : null);
+        if (carried && shownEntry(own, this.renderStyle) && hidden()) carried = null;
         lay(top, bottom);
         continue;
       }
       const shapes = this._upperShapes.get(id), char = shapes?.charAt(col, row);
       if (char === undefined) continue;
       const top = this.renderer.upperStoredAt(shapes, col, 2 * row), bottom = this.renderer.upperStoredAt(shapes, col, 2 * row + 1);
-      [exact, halves] = [char !== null, null];
+      [exact, carried] = [char !== null, null];
       const was = [under[0], under[1]];
       lay(top, bottom);
       const own = this.layerParams.get(id);
@@ -447,7 +455,7 @@ export const readingActions = {
     // sliders (the pipeline adjusts pixels before it averages them into a cell). Monochrome ASCII's colors don't show.
     const colored = shown && this.renderStyle !== 'ascii', memo = batch && (batch.asked ??= new Map());
     const fg = colored ? shownAs(this, look.fg, shown.fg.hex, { reach: true, memo }) : look.fg;
-    const bg = colored && !ascii && look.bg !== undefined ? shownAs(this, look.bg, shown.bg.hex, { reach: true, memo }) : look.bg;
+    const bg = colored && (!ascii || carried?.backed) && look.bg !== undefined ? shownAs(this, look.bg, shown.bg.hex, { reach: true, memo }) : look.bg;
     return { char: !shown || shown.wide === 'trail' ? ' ' : shown.char, fg, bg };
   },
 
