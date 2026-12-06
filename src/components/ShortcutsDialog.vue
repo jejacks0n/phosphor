@@ -47,7 +47,7 @@ const groups = computed(() => {
 </script>
 
 <template>
-  <ModalDialog :title="t('shortcuts.title')" closable full @cancel="emit('close')">
+  <ModalDialog :title="t('shortcuts.title')" closable full :back="false" @cancel="emit('close')">
     <div v-more class="groups">
       <section v-for="group in groups" :key="group.title">
         <h4>{{ group.title }}</h4>

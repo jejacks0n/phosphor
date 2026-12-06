@@ -29,9 +29,9 @@ test('Settings > General: the theme picked and kept, and the language switched a
     await lit(dialog, 'Light');
     expect(await theme(page)).toBe('light');
 
-    await page.reload();   // kept, and set before the app starts
+    await page.reload();   // kept, and set before the app starts; Settings is in the address, so it's open again
     expect(await theme(page)).toBe('light');
-    dialog = await general(page);
+    dialog = page.locator('dialog[open]');
     await lit(dialog, 'Light');
 
     await page.emulateMedia({ colorScheme: 'light' });
@@ -48,9 +48,9 @@ test('Settings > General: the theme picked and kept, and the language switched a
     await langSelect.selectOption('fr');
     await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
 
-    await page.reload();   // kept from localStorage
+    await page.reload();   // kept from localStorage, with Settings open again
     await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
-    const french = (await general(page)).getByRole('combobox', { name: 'Langue' });
+    const french = page.locator('dialog[open]').getByRole('combobox', { name: 'Langue' });
     await expect(french).toHaveValue('fr');
 
     await french.selectOption('en');

@@ -402,7 +402,9 @@ and sideways.
   in use"; the select fits beside the buttons, or under them where the dialog is narrow ([Plugins](../../plugins.md)).
 - Probes: `out-of-order`: first pick `images/photo.jpg` (it says "That file isn't a plugin's manifest."); `again`:
   install the same file twice (the second asks "Replace Midnight 1.2.0 with 1.2.0?"); `back-out`: Preview Midnight and
-  close Settings with × (Dark comes back), and Preview it, then reload (Dark again).
+  close Settings with × (Dark comes back), and Preview it, then reload (Dark again, and Settings open on Plugins: it's in
+  the address); swipe back with Settings open (it closes, the drawing stays, and the next swipe back goes to where she
+  was before).
 - Rated: no (touch only: no keyboard shows here)
 
 ### 27. Reload, switch it off, remove it

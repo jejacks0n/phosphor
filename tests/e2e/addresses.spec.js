@@ -170,3 +170,49 @@ test('the editor\'s tabs over a drawing: Back and Forward, Alt and a digit, the 
     await addressIs(page, '/pixel');
   });
 });
+
+// A dialog over the drawing is an entry: Back (a phone's swipe) closes it and stays in Phosphor. Settings, About, the
+// keyboard shortcuts and the legal pages are in the address (?dialog=), so a link opens one.
+test('dialogs over a drawing: Back closes them inside Phosphor, and a link opens one', async ({ page }) => {
+  await openApp(page);
+  const dialog = page.locator('dialog[open]');
+
+  await test.step('Settings is a step in the address, and Back closes it', async () => {
+    await page.getByRole('button', { name: 'Settings…' }).click();
+    await expect(dialog).toBeVisible();
+    await addressIs(page, '/ansi?dialog=settings');
+    await page.goBack();
+    await expect(dialog).toHaveCount(0);
+    await addressIs(page, '/ansi');
+    expect(await store(page, 'project', (p) => !!p.image)).toBe(true);   // the same page all along
+  });
+
+  await test.step('closed by Escape, it leaves nothing behind for Back: the step before it is next', async () => {
+    await tab(page, 'SAUCE').click();
+    await page.getByRole('button', { name: 'Settings…' }).click();
+    await addressIs(page, '/sauce?dialog=settings');
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await addressIs(page, '/sauce');
+    await page.goBack();
+    await selected(page, 'ANSI');
+    await addressIs(page, '/ansi');
+  });
+
+  await test.step('a dialog that asks (Export) is an entry at the same address, and Back closes it', async () => {
+    await store(page, 'workspace', (w) => { w.exportModal = true; });
+    await expect(dialog).toBeVisible();
+    await expect.poll(() => page.evaluate(() => history.state.dialogs)).toBe(1);
+    await page.goBack();
+    await expect(dialog).toHaveCount(0);
+    await addressIs(page, '/ansi');
+    await selected(page, 'ANSI');
+  });
+
+  await test.step('a link to About opens it over the tab it names', async () => {
+    await autosaved(page);
+    await page.goto('/sauce?dialog=about');
+    await expect(page.getByRole('dialog', { name: 'About Phosphor' })).toBeVisible();
+    await selected(page, 'SAUCE');
+  });
+});

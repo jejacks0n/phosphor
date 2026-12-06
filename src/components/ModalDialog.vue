@@ -21,9 +21,10 @@ import { vMore } from '@/lib/vMore';
 // layer's (tabStrip.css), with `tab` (v-model:tab) the chosen one's key: Left and Right move round them, and the body
 // starts from its top on each. A tab's `id` and `controls` are for whoever shows a tab panel.
 // `closable` adds the close button (CloseButton, the layer's thin ×) inside the top right corner, on the title's line when
-// there is one, which cancels as Escape does. The browser's Back cancels it too, and the page stays, unless `back` is
-// false: a dialog the address itself shows or asks about (SOCIAL's pages, its question, ending a room), or one read over
-// another (About, the legal pages), which Back moves past.
+// there is one, which cancels as Escape does. The browser's Back cancels it too, and the page stays: it's an entry of its
+// own at the same address (the router's), unless `back` is false: a dialog the address itself shows or asks about
+// (SOCIAL's pages, its question, ending a room, and the dialogs ?dialog= names: Settings, About, the shortcuts, the legal
+// pages), which Back moves past.
 // At 700px wide and below a big one (long, wide or reading, or `full`: Keyboard shortcuts) is the whole window, and a
 // small one keeps its margin. `tall` gives it one height whatever it holds, so it doesn't change size as a list in it
 // is searched; a shorter window still shortens it. The <dialog> itself is useModal's.

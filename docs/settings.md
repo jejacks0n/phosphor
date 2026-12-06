@@ -6,7 +6,8 @@ Settings holds your own preferences: how Phosphor works for you, never part of a
 Open it with **Settings…** at the foot of the settings panel. **Change keys…** in the keyboard
 shortcuts list (**?**) opens it on **Keyboard**, the command list (Cmd+K, Ctrl+K on Windows and Linux) has it as
 **Settings**, and in the desktop app it's **Preferences…** (in the Phosphor menu on a Mac, with Cmd+,; at the end of the
-Edit menu elsewhere). It has three tabs: **General**, **Plugins** and **Keyboard**.
+Edit menu elsewhere). It has three tabs: **General**, **Plugins** and **Keyboard**. A link opens it on one: `?dialog=settings`,
+`?dialog=settings-plugins` or `?dialog=settings-keyboard` after the address ([Navigation and URLs](README.md#navigation-and-urls)).
 
 ## General
 

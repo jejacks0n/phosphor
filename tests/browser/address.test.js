@@ -86,14 +86,25 @@ test('a tab change is one step, and Back undoes it', async () => {
   expect(workspace.editorTab).toBe('sauce');
 });
 
-test('Back with a dialog over the page closes the dialog, and the page stays; the next Back goes back', async () => {
+// A dialog that asks (Export, say: ModalDialog), canceled as Back or its own button would.
+function askDialog() {
+  let stopBack;
+  const cancel = vi.fn(() => stopBack());
+  stopBack = cancelOnBack(cancel);
+  return { cancel, close: () => stopBack() };
+}
+
+test('a dialog that asks is an entry of its own: Back closes it and the page stays; the next Back goes back', async () => {
   await landed();
   workspace.editorTab = 'sauce';
   await settled();
-  const cancel = vi.fn(), stopBack = cancelOnBack(cancel);   // Export, say (ModalDialog)
+  const { cancel } = askDialog();
+  await settled();
+  expect(push).toHaveBeenCalledTimes(2);
+  expect(path()).toBe('/sauce');
+
   router.back();
   await settled();
-  stopBack();   // canceled: it closes
   expect(cancel).toHaveBeenCalledTimes(1);
   expect([workspace.editorTab, path()]).toEqual(['sauce', '/sauce']);
 
@@ -101,6 +112,123 @@ test('Back with a dialog over the page closes the dialog, and the page stays; th
   await settled();
   expect([workspace.editorTab, path()]).toEqual(['input', '/pixel']);
   expect(cancel).toHaveBeenCalledTimes(1);
+});
+
+test('a dialog that asks, closed by itself, takes its entry with it', async () => {
+  await landed();
+  workspace.editorTab = 'sauce';
+  await settled();
+  const { cancel, close } = askDialog();
+  await settled();
+  close();
+  await settled();
+  expect(path()).toBe('/sauce');
+
+  router.back();   // past nothing left over
+  await settled();
+  expect([workspace.editorTab, path()]).toEqual(['input', '/pixel']);
+  expect(cancel).not.toHaveBeenCalled();
+});
+
+test('a dialog whose answer moves the address gives its entry to the new place, leaving nothing under it', async () => {
+  await landed('/pixel');
+  const { cancel, close } = askDialog();   // the room link's question, say: Join
+  await settled();
+  workspace.editorTab = 'sauce';   // the address moves before the dialog has gone
+  await settled();
+  close();
+  await settled();
+  expect(path()).toBe('/sauce');
+
+  router.back();
+  await settled();
+  expect([workspace.editorTab, path()]).toEqual(['input', '/pixel']);
+  expect(cancel).not.toHaveBeenCalled();
+});
+
+test('Settings is in the address: opening it is a step, Back closes it, Forward opens it again', async () => {
+  await landed('/ansi');
+  workspace.settingsDialog = 'general';
+  await settled();
+  expect(address()).toBe('/ansi?dialog=settings');
+  expect(push).toHaveBeenCalledTimes(1);
+
+  workspace.settingsDialog = 'plugins';   // a tab of it takes its entry
+  await settled();
+  expect(address()).toBe('/ansi?dialog=settings-plugins');
+  expect(push).toHaveBeenCalledTimes(1);
+
+  router.back();
+  await settled();
+  expect([workspace.settingsDialog, address()]).toEqual([false, '/ansi']);
+  router.forward();
+  await settled();
+  expect(workspace.settingsDialog).toBe('plugins');
+});
+
+test('a dialog closed by its × goes back to where it opened, leaving nothing for Back to open again', async () => {
+  await landed('/pixel');
+  workspace.editorTab = 'sauce';
+  await settled();
+  workspace.showAboutModal = true;
+  await settled();
+  expect(address()).toBe('/sauce?dialog=about');
+  workspace.legalPage = 'privacy';   // read over About: its entry
+  await settled();
+  expect(address()).toBe('/sauce?dialog=privacy');
+  workspace.legalPage = null;
+  await settled();
+  expect(address()).toBe('/sauce?dialog=about');
+  workspace.showAboutModal = false;
+  await settled();
+  expect(address()).toBe('/sauce');
+  expect(push).toHaveBeenCalledTimes(2);
+
+  router.back();
+  await settled();
+  expect([workspace.showAboutModal, address()]).toEqual([false, '/pixel']);
+});
+
+test('a link to a dialog lands on it, over the tab it names or the start screen, and closing it replaces', async () => {
+  await landed('/ansi?dialog=settings-keyboard');
+  expect([workspace.editorTab, workspace.settingsDialog]).toEqual(['output', 'keys']);
+  workspace.settingsDialog = false;
+  await settled();
+  expect(address()).toBe('/ansi');
+  expect(push).not.toHaveBeenCalled();
+
+  stop();
+  await landed('/sauce?dialog=nothing');   // one it doesn't know goes
+  expect(address()).toBe('/sauce');
+
+  stop();
+  project.clearImage();
+  await landed('/?dialog=about');
+  expect([workspace.showAboutModal, address()]).toEqual([true, '/?dialog=about']);
+});
+
+test('a dialog over the start screen is a step, and Back leaves the start screen', async () => {
+  project.clearImage();
+  await landed();
+  workspace.shortcutsOpen = true;
+  await settled();
+  expect(address()).toBe('/?dialog=shortcuts');
+  expect(push).toHaveBeenCalledTimes(1);
+  router.back();
+  await settled();
+  expect([workspace.shortcutsOpen, address()]).toEqual([false, '/']);
+});
+
+test('a legal page read over a SOCIAL page is named over it, and Back closes the legal page alone', async () => {
+  await landed();
+  social.page = 'create';
+  await settled();
+  workspace.legalPage = 'terms';
+  await settled();
+  expect(address()).toBe('/social/create?dialog=terms');
+  router.back();
+  await settled();
+  expect([social.page, workspace.legalPage, address()]).toEqual(['create', null, '/social/create']);
 });
 
 test('a page opening over a tab is one step, and Back closes it', async () => {
