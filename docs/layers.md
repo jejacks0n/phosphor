@@ -511,7 +511,9 @@ under it, and the last edit to a cell wins.
 ### Paint and Characters
 
 - **Paint Shows Through**: Paint covers half-cells, so it shows through a cell's character: paint on the top half
-  colors the cell's background, paint on the bottom half its foreground.
+  colors the cell's background, paint on the bottom half its foreground. Color ASCII shows the two as one ink on black,
+  and paint on a layer above tints the same two halves, so a letter under paint on two layers looks as it would with
+  both strokes on one, even a letter painted solid black below.
 - **Paint Over Paint**: Where there's no character of your own under it, paint converts over what the PIXEL view
   shows under it (the picture, the paint and shapes of the layers below), on whichever layer it sits, so a soft stroke
   over white looks the same one layer up as it does on the same layer, in every art style.

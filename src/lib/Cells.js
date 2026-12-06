@@ -311,19 +311,33 @@ export const isSolidGlyph = (char) => coverageOf(char).every(c => c === 0 || c =
 // all (a space), which the paint is converted over as it is over a cell with no character of anyone's.
 export const opensToPaint = (cell, renderStyle) => !showsChar(cell) || (renderStyle === 'ansi' ? isSolidGlyph(cell.char) : coverageOf(cell.char).every((c) => c === 0));
 
+// The same for paint on a layer above a cell coverCell tinted (TINTED): a letter paint below tinted into its own
+// background color still has its ink to tint, as it has under the same paint on its own layer (R2).
+export const opensToPaintAbove = (cell, renderStyle) => (cell[TINTED] ? coverageOf(cell.char).every((c) => c === 0) : opensToPaint(cell, renderStyle));
+
+// The two halves, tinted and not yet snapped, that coverCell folded into an ASCII style's ink on black: a cell it made
+// carries them (not enumerable, so a copy or a comparison of cells leaves them out), and paint on a layer above tints
+// them in turn, not the ink on black, whose black would be taken for the top half. So paint shows the same on any
+// layer (docs/model.md R2): the paint of two layers over a letter is the paint of one with both strokes in it.
+const TINTED = Symbol('tinted halves');
+
 // Paint over a cell: a textured character stays, the paint tinting the background (top half) and
 // foreground (bottom half), the way image cells are built (buildCell); a solid or empty one, or one
 // that doesn't show (drawn in its own background color), becomes ▄, each half the glyph's own color
 // under the paint. Unpainted cells are returned as is.
+// A layer's own letter its own paint hid (it shows nothing) carries no halves up: a stroke on its layer would make it
+// that layer's paint (R2), so paint on a layer above converts over it as well, as it would there. A copy drops them.
+export const ownCovered = (cell) => (cell?.[TINTED] && !showsChar(cell) ? { ...cell } : cell);
+
 export function coverCell(cell, paintTop, paintBottom, { renderStyle, palette }) {
   const aTop = paintTop?.a ?? 0, aBottom = paintBottom?.a ?? 0;
   if (!aTop && !aBottom) return cell;
   const solid = isSolidGlyph(cell.char) || !showsChar(cell);
-  const [ht, hb] = solid ? halfColors(cell) : [cell.bg, cell.fg];
+  const [ht, hb] = cell[TINTED] ?? (solid ? halfColors(cell) : [cell.bg, cell.fg]);
   const snap = (p) => (palette && palette.length ? nearestColor(p, palette) : p);
-  const top = snap(aTop ? mix(ht, paintTop, aTop) : ht);
-  const bottom = snap(aBottom ? mix(hb, paintBottom, aBottom) : hb);
-  return buildCell(top, bottom, solid && renderStyle === 'ansi' ? '▄' : cell.char, renderStyle, colorOf, palette);
+  const t = aTop ? mix(ht, paintTop, aTop) : ht, b = aBottom ? mix(hb, paintBottom, aBottom) : hb;
+  const covered = buildCell(snap(t), snap(b), solid && renderStyle === 'ansi' ? '▄' : cell.char, renderStyle, colorOf, palette);
+  return renderStyle === 'ansi' ? covered : Object.defineProperty(covered, TINTED, { value: [t, b] });
 }
 
 // One cell's two half-colors (top, bottom) into an RGBA buffer of grid pixels cols wide, at alpha 255, or nothing

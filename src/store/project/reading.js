@@ -379,9 +379,10 @@ export const readingActions = {
   // level is composed once for them all (levelAt). Its colors show as shown's, or as near as stored colors can.
   storedLookAt(col, row, { through = null, shown = this.cells[cellIndex(col, row, this.cols)], batch = null } = {}) {
     const { cells, upper } = this.lowerGroup, ascii = this.renderStyle === 'colorAscii' || this.renderStyle === 'ascii', key = cellKey(col, row);
+    const pinned = this.renderer.pinAt(col, row) !== undefined;
     let look = baseLook(this, col, row);
-    if (cells) look = layerOver(this, cells, col, row, look, true, this.renderer.pinAt(col, row) !== undefined);
-    let exact = !!(cells && tintedEntry(this.cellsOf(cells).get(key), this.renderStyle)) || this.renderer.pinAt(col, row) !== undefined; // as the renderer's upper walk (#exactUnder)
+    if (cells) look = layerOver(this, cells, col, row, look, !ascii, pinned); // the ASCII styles' paint is laid below
+    let exact = !!(cells && tintedEntry(this.cellsOf(cells).get(key), this.renderStyle)) || pinned; // as the renderer's upper walk (#exactUnder)
     // The stored pixels under the upper layers, as the PIXEL view shows them (Renderer.#pixelsUnder): the picture's with
     // the lower group's paint, then each upper layer's paint or shapes over them. What paint and shapes convert over.
     const under = [hex2rgb(this.baseColorAt(col, 2 * row)), hex2rgb(this.baseColorAt(col, 2 * row + 1))];
@@ -390,27 +391,41 @@ export const readingActions = {
     // The look with paint pixels (or shape pixels) top and bottom over base's two halves, as the ASCII styles show it:
     // averaged, no BG. The base: a character's own background and foreground where the paint tints it (coverCell), else
     // the pixels under (#paintOver's convert path).
+    // halves: the two a character's tint left, which paint on the next layer up tints in turn, not the ink on black, as
+    // coverCell does (R2); null where nothing's tinted them yet, or a layer since drew its own.
+    let halves = null;
     const asciiOver = (top, bottom, base = under) => {
       const [t, b] = base.map((half, k) => { const px = k ? bottom : top; return px ? over(half, px) : half; });
+      if (base !== under) halves = [t, b];
       return { char: look.char, fg: rgb2hex(mix(t, b, 0.5)) };
     };
-    const tinted = () => exact && !isSolidGlyph(look.char ?? ' ') && !opensToPaint({ char: look.char ?? ' ', fg: { hex: look.fg }, bg: { hex: storedBlack(this.processParams) } }, this.renderStyle);
+    // A layer's own letter its own paint hid carries nothing up, as coverCell's ownCovered has it (R2). ponytail: hidden in
+    // stored colors, where the renderer asks the shown ones; a near-black the palette shows as black still carries.
+    const hidden = () => look.fg.toLowerCase() === storedBlack(this.processParams).toLowerCase();
+    const tinted = () => exact && !isSolidGlyph(look.char ?? ' ') && (!!halves || !opensToPaint({ char: look.char ?? ' ', fg: { hex: look.fg }, bg: { hex: storedBlack(this.processParams) } }, this.renderStyle));
+    // The lower group's paint in the ASCII styles: over a character it tints, its two halves folded into one ink, as the
+    // renderer's lower group shows it (coverCell), and carried to the layers above; else over each half, as in ANSI.
+    const lowerPaint = cells && !isFrozen(this.cellsOf(cells).get(key)) && this.paintOf(cells);
+    const [lowTop, lowBottom] = lowerPaint ? [lowerPaint.pixelAt(col, 2 * row), lowerPaint.pixelAt(col, 2 * row + 1)] : [];
+    if (ascii && (lowTop || lowBottom)) look = tinted() ? asciiOver(lowTop, lowBottom, [hex2rgb(storedBlack(this.processParams)), hex2rgb(look.fg)]) : paintOver(this, cells, col, row, look);
+    if (halves && !pinned && hidden()) halves = null;
     for (const id of through ? upper.slice(0, upper.indexOf(through) + 1) : upper) {
       if (this.layerById(id).kind === 'cells') {
         const paint = this.paintOf(id), top = paint?.pixelAt(col, 2 * row), bottom = paint?.pixelAt(col, 2 * row + 1);
         const own = this.cellsOf(id).get(key);
         look = layerOver(this, id, col, row, look, !ascii, exact);
-        if (shownEntry(own, this.renderStyle)) exact = !isFrozen(own); // as #upperCell: a frozen cell is paint to what's over it
+        if (shownEntry(own, this.renderStyle)) [exact, halves] = [!isFrozen(own), null]; // as #upperCell: a frozen cell is paint to what's over it
         if (!ascii) { lay(top, bottom); continue; }
         if (isFrozen(own)) { lay(top, bottom); continue; } // and its own paint under it is what it stands for
-        if (top || bottom) look = asciiOver(top, bottom, tinted() ? [hex2rgb(storedBlack(this.processParams)), hex2rgb(look.fg)] : under);
+        if (top || bottom) look = asciiOver(top, bottom, tinted() ? halves ?? [hex2rgb(storedBlack(this.processParams)), hex2rgb(look.fg)] : under);
+        if (halves && shownEntry(own, this.renderStyle) && hidden()) halves = null;
         lay(top, bottom);
         continue;
       }
       const shapes = this._upperShapes.get(id), char = shapes?.charAt(col, row);
       if (char === undefined) continue;
       const top = this.renderer.upperStoredAt(shapes, col, 2 * row), bottom = this.renderer.upperStoredAt(shapes, col, 2 * row + 1);
-      exact = char !== null;
+      [exact, halves] = [char !== null, null];
       const was = [under[0], under[1]];
       lay(top, bottom);
       const own = this.layerParams.get(id);

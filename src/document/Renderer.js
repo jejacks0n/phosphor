@@ -31,7 +31,7 @@ import { applyTransforms, transformsOn } from '../lib/PixelTransforms.js';
 import { nearestColor, paletteIndex, withIndex } from '../lib/ColorUtils.js';
 import { effectiveColor } from '../lib/PixelTransforms.js';
 import Canvas, { ctx2d, fitRect } from '../lib/Canvas.js';
-import { blockOver, buildCellsFromBytes, buildCell, keepsSeed, seededChar, weightedChar, cellIndex, cellOfPixel, charRowsOf, colorOf, composeCell, coverCell, glyphsOf, halfColors, mix, opensToPaint, pinnedCell } from '../lib/Cells.js';
+import { blockOver, buildCellsFromBytes, buildCell, keepsSeed, seededChar, weightedChar, cellIndex, cellOfPixel, charRowsOf, colorOf, composeCell, coverCell, glyphsOf, halfColors, mix, opensToPaint, opensToPaintAbove, ownCovered, pinnedCell } from '../lib/Cells.js';
 import { cellKey, parseKey, shownEntry, isFrozen, isPaintBlock, tintedEntry, ownEntry } from './editCells.js';
 import { EMPTY_BASE } from './baseRecords.js';
 import { bayerNudge, ditherPixels, nudgeSpread } from '../lib/Dither.js';
@@ -1335,6 +1335,7 @@ export default class Renderer {
       // characters, not a ▄ in the base's look. Over the layer's own cells, a Half-block ▄ among them, it tints (R2).
       const open = renderStyle === 'ansi' && exact && !entry && opensToPaint(cell, renderStyle), shown = cell;
       cell = this.#paintOver(cell, open ? () => halfColors(shown) : () => this.#pixelsUnder(shown, col, row, reads, at), top, bottom, exact && !open, col, row, params, palette, open ? null : () => this.#fineUnder(col, row, reads, at, [top, bottom], params), u.paint);
+      if (entry) cell = ownCovered(cell); // the layer's own letter, hidden by its own paint
     }
     this.#exact = exact;
     return cell;
@@ -1416,7 +1417,7 @@ export default class Renderer {
   #paintOver(cell, under, top, bottom, exact, col, row, params, palette, fine = null, layer = null) {
     if (!top && !bottom) return cell;
     const { renderStyle } = params;
-    if (exact && (renderStyle === 'ansi' || !opensToPaint(cell, renderStyle))) return coverCell(cell, top, bottom, { renderStyle, palette });
+    if (exact && (renderStyle === 'ansi' || !opensToPaintAbove(cell, renderStyle))) return coverCell(cell, top, bottom, { renderStyle, palette });
     const snap = (c) => (palette?.length ? nearestColor(c, palette) : c);
     const halves = under(), [ht, hb] = halves, painted = (h, p) => (p ? mix(h, p, p.a) : h);
     // Paint isn't dithered: under Best match each half snaps to its nearest palette color before the character is
@@ -1752,7 +1753,7 @@ export default class Renderer {
   #lookPainted(cell, top, bottom, renderStyle, block, convert) {
     if (!top && !bottom) return cell;
     const under = realCell(cell);
-    if (opensToPaint(under, renderStyle) && (renderStyle !== 'ansi' || !block)) return convert(under);
+    if (opensToPaintAbove(under, renderStyle) && (renderStyle !== 'ansi' || !block)) return convert(under);
     return coverCell(under, top, bottom, { renderStyle, palette: this.#heldData ? null : this.palette });
   }
 
@@ -1899,7 +1900,7 @@ export default class Renderer {
     const cell = isPaintBlock(entry) && this.pinAt(col, row) !== undefined ? blockOver(under) : composeCell(under, entry, params.renderStyle, (hex, index) => this.effective(hex, params, index));
     if (this.#noPaint || isFrozen(entry)) return cell; // a frozen cell's paint under it is what it stands for (docs/model.md R3)
     const top = this.paintAt(col, 2 * row), bottom = this.paintAt(col, 2 * row + 1);
-    return this.#paintOver(cell, () => this.pictureUnder(cell, col, row, params), top, bottom, true, col, row, params, this.palette, () => this.#fineUnder(col, row, null, 0, null, params));
+    return ownCovered(this.#paintOver(cell, () => this.pictureUnder(cell, col, row, params), top, bottom, true, col, row, params, this.palette, () => this.#fineUnder(col, row, null, 0, null, params)));
   }
 }
 
