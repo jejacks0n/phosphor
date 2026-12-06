@@ -69,6 +69,7 @@ under Unreleased.
 
 ### Fixed
 
+- In Safari, a slider you click takes the keyboard, so the arrow keys move it; they used to move the view.
 - A picture opened while the last drawing was still being converted (a slow By shape, say) could show the last
   drawing's characters until the next change. It now shows its own.
 - With the Paint Bucket's **All layers** off, a fill ran out of a box of `█` or of colored spaces typed on the
