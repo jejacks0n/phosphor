@@ -1334,7 +1334,7 @@ export default class Renderer {
       // In ANSI a layer's paint over someone else's open character (opensToPaint: a pin, a lower layer's) converts with
       // the layer's characters over the character's own halves, as the ASCII styles convert it: its paint is its
       // characters, not a ▄ in the base's look. Over the layer's own cells, a Half-block ▄ among them, it tints (R2).
-      const open = renderStyle === 'ansi' && exact && !entry && opensToPaint(cell, renderStyle), shown = cell;
+      const open = renderStyle === 'ansi' && exact && !entry && opensToPaintAbove(cell, renderStyle), shown = cell;
       cell = this.#paintOver(cell, open ? () => halfColors(shown) : () => this.#pixelsUnder(shown, col, row, reads, at), top, bottom, exact && !open, col, row, params, palette, open ? null : () => this.#fineUnder(col, row, reads, at, [top, bottom], params), u.paint);
       if (entry) cell = ownCovered(cell); // the layer's own letter, hidden by its own paint
     }

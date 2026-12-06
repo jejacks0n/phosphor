@@ -253,6 +253,44 @@ for (const [renderStyle, where] of [['colorAscii', 'own layer'], ['colorAscii', 
   });
 }
 
+// docs/model.md R2: in ANSI under a palette, paint on two layers over pinned letters shows as the same paint on one. The
+// layer above tinted the palette's snap of the halves the first paint left, so the palette snapped them twice, a step
+// off, and a letter the first snap brought to one color it took for one with nothing to tint, and converted the paint over
+// it. A sweep: letters of six colors on black and on red, under soft paint of four colors in either half or both, laid
+// on Layer 1 and then on Layer 1 again or on Layer 2.
+test('R2: in ANSI on CGA, paint over pinned letters shows the same split over two layers as on one', async () => {
+  const drawn = async (above) => {
+    const { project, workspace } = await createTestApp();
+    await loadImage(project, '/tests/fixtures/images/photo.jpg', { cols: 40, rows: 12 });
+    Object.assign(project, { quantize: 'cga', renderStyle: 'ansi', charChoice: 'random' });
+    await settle(project);
+    const fgs = ['#aaaaaa', '#5555ff', '#ffff55', '#ff55ff', '#00aa00', '#ffffff'], paints = [[255, 255, 255], [255, 85, 85], [85, 255, 255], [0, 0, 0]];
+    workspace.pickLayer('base');
+    for (let col = 0; col < 40; col++) for (const row of [1, 3, 5]) project.typeAt(col, row, 'A', { fg: fgs[col % 6], bg: row === 5 ? '#aa0000' : '#000000' });
+    project.commitEdit();
+    const lay = (shift) => {
+      const pixels = [];
+      for (let col = 0; col < 40; col++) for (const row of [1, 3, 5]) {
+        const alpha = ((col * 7 + row * 3 + shift) % 10) / 10 + 0.05, half = (col + row + shift) % 3, [r, g, b] = paints[(col + row + shift) % 4];
+        if (half !== 1) pixels.push({ x: col, y: 2 * row, r, g, b, alpha });
+        if (half !== 0) pixels.push({ x: col, y: 2 * row + 1, r, g, b, alpha: Math.min(1, alpha * 1.3) });
+      }
+      project.paintEditPixels(pixels, 100, true);
+      project.commitEdit();
+    };
+    workspace.pickLayer('edit');
+    lay(0);
+    const layer2 = project.addLayer('cells', 'edit');
+    if (above) workspace.pickLayer(layer2);
+    lay(5);
+    await settle(project);
+    return cellsKey(project).filter((_, i) => [1, 3, 5].includes(Math.floor(i / 40)));
+  };
+  const one = await drawn(false), two = await drawn(true);
+  expect(one.filter((cell) => cell[0] !== 'A')).toEqual([]);
+  expect(two).toEqual(one);
+});
+
 // docs/model.md R7: an upper layer converts its paint and shapes over the pixels the PIXEL view shows under it, not over
 // the shown character's halves. Faint red over white paint on the layer below is near-white, as it is in the PIXEL view.
 for (const [renderStyle, charChoiceAscii] of [['colorAscii', 'intensity'], ['colorAscii', 'shape'], ['ansi', null]]) {
