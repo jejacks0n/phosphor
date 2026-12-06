@@ -265,7 +265,7 @@ function composedOneByOne(project, params, base) {
     if (renderStyle !== 'ansi' && (top || bottom) && opensToPaint(composed, renderStyle)) {
       const snap = (c) => (r.palette?.length ? nearestColor(c, r.palette) : c), [ht, hb] = r.pictureUnder(composed, col, row, params);
       const t = snap(top ? mix(ht, top, top.a) : ht), b = snap(bottom ? mix(hb, bottom, bottom.a) : hb);
-      cells[i] = buildCell(t, b, weightedChar(t, b, params.chars, params.charMode), renderStyle);
+      cells[i] = buildCell(t, b, weightedChar(t, b, params.chars, params.charMode), renderStyle, undefined, r.palette);
     } else cells[i] = coverCell(composed, top, bottom, { renderStyle, palette: r.palette });
   }
   return cells;

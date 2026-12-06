@@ -56,6 +56,10 @@ Each **Art style** offers its own modes:
 
 ANSI and the ASCII styles keep separate character sets.
 
+Color ASCII draws each character on black in one ink, the average of the cell's two pixels. With a **Color palette**
+(CGA, VGA, a Custom color list, Limited count) the ink is the palette's color nearest that average, so the art shows only
+the palette's colors and an export writes each cell as it shows. On Full color it's the average itself.
+
 - **Random** (ANSI): Picks characters from your set at random, using the **Character seed**. The same seed produces the same pattern, and the dice button generates a new one. Repeating a character in your set makes it appear more often. The seed shows only with Random, and only when your set has more than one character.
 - **By intensity** (Color ASCII) and **By brightness** (Monochrome ASCII): Picks characters by how bright or strong each cell is. Darker cells get characters from the start of your set, and brighter cells get characters from the end.
 - **Best match** (ANSI): For each cell, finds the character and the foreground and background colors that come closest to the picture, with both colors taken from the palette. Each character counts by how much ink it has in its top half and its bottom half, so `▄` shows one color above and another below, and `░`, `▒`, and `▓` show one flat mix of their two colors. With **Blocks & shades** (`▄░▒▓█`) and the CGA or VGA palette, it draws gradients with shades of the palette's colors. Without a palette (Full color), it mostly gives `▄` or solid cells, since it has no colors to mix.

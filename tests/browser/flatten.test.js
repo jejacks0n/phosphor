@@ -124,7 +124,7 @@ test('ASCII styles become ANSI as they showed', async () => {
     project.render();
     await settle(project);
     expect(project.renderStyle).toBe('ansi');
-    expect(project.quantize).toBe(renderStyle === 'colorAscii' ? 'none' : 'cga'); // Color ASCII's in-between colors aren't CGA's
+    expect(project.quantize).toBe('cga'); // Color ASCII's inks are CGA's, as Monochrome ASCII's white is
     expect(shown(project), renderStyle).toEqual(before);
   }
 });

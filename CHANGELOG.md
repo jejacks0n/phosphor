@@ -59,6 +59,11 @@ under Unreleased.
 
 ### Changed
 
+- In Color ASCII with a Color palette (CGA, VGA, a Custom color list, Limited count), each character's color is the
+  palette's color nearest the average of its cell's two pixels, so the art shows only the palette's colors. It used to
+  show the average itself, colors the palette doesn't have (white over light gray as #d5d5d5 on CGA), while an `.ans`,
+  `.xb` or `.bin` export wrote another color for the cell: what you exported wasn't what you saw. Flattening a Color
+  ASCII drawing now keeps its palette.
 - The settings panel is reorganized around Settings: the project's name, Save and Export… are at its top, with its
   versions and Close project in the name's menu; Characters and Picture are one Layer section for the picked layer; and
   the language, the theme and Plugins have moved into Settings.

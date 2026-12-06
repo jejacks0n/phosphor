@@ -573,7 +573,7 @@ export const mergingActions = {
         fg: workspace.editFgColor, bg: workspace.editBgColor, clipboard: clip,
       };
       // The palette stays while it has every color the cells show (a Number palette as its colors, so it isn't picked
-      // again from the black); a color off it (Color ASCII's averages, Monochrome ASCII's white) and it'd snap: full color.
+      // again from the black); a color off it (Monochrome ASCII's white, on a palette without it) and it'd snap: full color.
       const palette = this.renderer.palette ?? [], inPalette = new Set(palette.map((p) => p.hex.toLowerCase()));
       const offPalette = palette.length > 0 && grid.some(({ fg, bg }) => !inPalette.has(fg.toLowerCase()) || !inPalette.has(bg.toLowerCase()));
       const counted = this.quantize === 'count' && palette.length > 0;

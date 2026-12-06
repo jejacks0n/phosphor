@@ -24,6 +24,7 @@ import { mixChannel } from '@/lib/CharResolver';
 import { SYNCHRONET, onSynchronet } from '../support/pluginSolvers.js';
 import { ownDatabase } from '../support/socialDatabase.js';
 import { ownHangMark } from '../support/ownHangMark.js';
+import { rectShape } from '@/document/shapes.js';
 import { usePluginStore } from '@/store/PluginStore';
 import { isOpenableArt } from '@/plugins/formats';
 
@@ -257,6 +258,49 @@ test('exported without SAUCE, a still or an animated ANSI file ends with its art
     expect(bytes.includes(0x1a)).toBe(false);
   }
   expect(readSauce(await download(() => project.exportAnimation('utf8ansimation'))).title).toBe('Boat'); // with it, as before
+});
+
+// docs/model.md R8: Color ASCII under a palette shows a palette color as every cell's ink, and its index is the one exported: the
+// converter's cells, a pin, a letter tinted by paint on its own layer and on one above, and a vector layer of its own
+// characters. A cell's ink was its two halves' average, off the palette (white over light gray showed #d5d5d5), while the
+// .ans wrote the bottom half's index.
+test('R8: Color ASCII on CGA shows a palette ink in every cell, and the .ans writes each cell as it shows', async () => {
+  for (const charChoiceAscii of ['weight', 'shape']) {
+    const { project, workspace } = await createTestApp();
+    await loadImage(project, '/tests/fixtures/images/photo.jpg', { cols: 24, rows: 16 });
+    Object.assign(project, { quantize: 'cga', renderStyle: 'colorAscii', charChoiceAscii });
+    await settle(project);
+    const soft = (cols, y, rgb, alpha) => project.paintEditPixels(cols.flatMap((x) => [y, y + 1].map((yy) => ({ x, y: yy, ...rgb, alpha }))));
+    workspace.pickLayer('base');
+    ['A', 'B'].forEach((ch, i) => project.typeAt(2 + i, 2, ch, { fg: '#aaaaaa', bg: '#000000' }));
+    project.typeAt(4, 2, 'C', { fg: '#ff55ff' });
+    project.commitEdit();
+    workspace.pickLayer('edit');
+    ['X', 'Y'].forEach((ch, i) => project.typeAt(6 + i, 2, ch, { fg: '#ffffff' }));
+    project.commitEdit();
+    soft([2, 3, 4, 6, 7], 4, { r: 255, g: 255, b: 255 }, 0.5);
+    project.commitEdit();
+    workspace.pickLayer(project.addLayer('cells', 'edit'));
+    soft([3, 4, 7, 9], 4, { r: 255, g: 85, b: 85 }, 0.4);
+    project.commitEdit();
+    const vector = project.addLayer('vector', workspace.pickedLayer);
+    project.setLayerChars(vector, { charChoiceAscii: charChoiceAscii === 'shape' ? 'weight' : 'shape' });
+    project.commitLayerChars();
+    workspace.pickLayer(vector);
+    project.addShape(rectShape(10.5, 5.5, 18.3, 11.7, { fill: '#ff8800' }));
+    project.commitEdit();
+    await settle(project);
+    const cells = project.cells, cga = PALETTES.cga;
+    cells.forEach((cell, i) => {
+      expect(cga[cell.fg.c]?.hex.toLowerCase(), `${charChoiceAscii}: cell ${i}'s ink`).toBe(cell.fg.hex.toLowerCase());
+      expect(cell.bg.hex.toLowerCase()).toBe('#000000');
+    });
+    let blob;
+    await project.exportFile('ans', { deliver: (b) => { blob = b; } });
+    const file = readArtFile(new Uint8Array(await blob.arrayBuffer()), 'x.ans');
+    const shows = (cell) => (cell.fg.hex.toLowerCase() === cell.bg.hex.toLowerCase() ? ' ' : `${cell.char} ${cell.fg.hex.toLowerCase()}`);
+    expect(file.cells.map((cell) => shows({ char: cell.char, fg: { hex: cell.fg.hex ?? cell.fg }, bg: { hex: cell.bg.hex ?? cell.bg } }))).toEqual(cells.map(shows));
+  }
 });
 
 test('a SAUCE field the person changes is the only one that changes, and a resize changes the size', async () => {

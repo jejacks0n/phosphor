@@ -3,6 +3,7 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { CellWriter } from '../../src/lib/AnsiFile.js';
+import { PALETTES } from '../../src/lib/ColorUtils.js';
 import { buildCells, buildCell, weightedChar, charRowsOf, cellIndex, cellOfPixel, cellAt, layoutWide, layoutWideRows, selectionText, shadeStep } from '../../src/lib/Cells.js';
 
 test('Cell model: one { char, fg, bg } per character cell, built exactly as the pipeline always has (export bytes depend on it)', async () => {
@@ -21,7 +22,14 @@ test('Cell model: one { char, fg, bg } per character cell, built exactly as the 
   assert.deepEqual(ascii.fg, { r: 255, g: 255, b: 255, hex: '#FFFFFF', c: 7 });
   const colorAscii = buildCell(px(0, 0, 0), px(100, 200, 50), 'x', 'colorAscii');
   assert.deepEqual(colorAscii.fg, { r: 50, g: 100, b: 25, hex: '#326419', c: [50, 100, 25] });
-  assert.equal(buildCell(px(0, 0, 0), px(0, 0, 0, 3), 'x', 'colorAscii').fg.c, 3); // palette index kept for CGA/VGA export
+  // Under a palette Color ASCII's ink is the pair's average snapped to the palette, rounded first as every mixed color is
+  // and a tie going to the first, so the screen shows a palette color and its index is the one exported.
+  const ink = (top, bottom) => { const { hex, c } = buildCell(top, bottom, 'x', 'colorAscii', undefined, PALETTES.cga).fg; return [hex.toLowerCase(), c]; };
+  const cga = (i) => ({ ...PALETTES.cga[i] });
+  assert.deepEqual(ink(cga(15), cga(7)), ['#ffffff', 15]); // white over light gray: 212.5, 213 rounded, nearer white
+  assert.deepEqual(ink(cga(5), cga(8)), ['#aa00aa', 5]); // magenta over dark gray: #802b80 off the palette
+  assert.deepEqual(ink(cga(5), cga(7)), ['#aa00aa', 5]); // #aa55aa: as near magenta as light gray, the first
+  assert.deepEqual(ink(cga(9), cga(9)), ['#ff5555', 9]);
   assert.equal(buildCell(px(1, 2, 3, 5), px(0, 0, 0), 'x', 'ansi').bg.c, 5);
 
   assert.equal(buildCells(pixels, 2, 3, opts).length, 2); // odd final pixel row dropped

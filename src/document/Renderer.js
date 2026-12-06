@@ -217,7 +217,7 @@ export default class Renderer {
       return resolved.cells.map((cell, i) => {
         const col = i % cols, row = (i - col) / cols;
         if (!checks || this.pinAt(col, row) === undefined) return this.#shown(cell, col, row, params);
-        return buildCell(this.#pictureAt(col, 2 * row), this.#pictureAt(col, 2 * row + 1), cell.char, params.renderStyle);
+        return buildCell(this.#pictureAt(col, 2 * row), this.#pictureAt(col, 2 * row + 1), cell.char, params.renderStyle, colorOf, this.palette);
       });
     }
     const { data, indexes } = this.#snapped ?? snapToPalette(this.outputCanvas, this.palette);
@@ -817,23 +817,25 @@ export default class Renderer {
           next[i] = this.#shown(resolved.cells[i], col, row, params);
           continue;
         }
-        const half = (y) => this.#held(col, y, cols) ?? this.#pictureAt(col, y);
-        next[i] = this.#onBase(col, row, buildCell(half(2 * row), half(2 * row + 1), resolved.cells[i].char, renderStyle), params, [half(2 * row), half(2 * row + 1)]);
+        const held = (y) => this.#held(col, y, cols), half = (y) => held(y) ?? this.#pictureAt(col, y);
+        next[i] = this.#onBase(col, row, buildCell(half(2 * row), half(2 * row + 1), resolved.cells[i].char, renderStyle, colorOf, held(2 * row) || held(2 * row + 1) ? null : this.palette), params, [half(2 * row), half(2 * row + 1)]);
         continue;
       }
 
       let top = pixelAt(col, 2 * row);
       if (!top) continue; // output canvas from an older grid size
-      let bottom = pixelAt(col, 2 * row + 1) || top;
+      let bottom = pixelAt(col, 2 * row + 1) || top, inks = null; // the palette Color ASCII's ink snaps to: none for held paint
       // Quantize only the touched pixels instead of the entire canvas (held paint keeps its colors)
       if (this.palette) {
-        top = this.#held(col, 2 * row, cols) ?? nearestColor(top, this.palette);
-        bottom = this.#held(col, 2 * row + 1, cols) ?? nearestColor(bottom, this.palette);
+        const heldTop = this.#held(col, 2 * row, cols), heldBottom = this.#held(col, 2 * row + 1, cols);
+        top = heldTop ?? nearestColor(top, this.palette);
+        bottom = heldBottom ?? nearestColor(bottom, this.palette);
+        if (!heldTop && !heldBottom) inks = this.palette;
       }
 
       // Random mode keeps the cell's rendered character
       const char = keepsSeed(charMode) ? (baseCells[i] ?? next[i]).char : weightedChar(top, bottom, charset, charMode);
-      next[i] = this.#onBase(col, row, buildCell(top, bottom, char, renderStyle), params, [top, bottom]);
+      next[i] = this.#onBase(col, row, buildCell(top, bottom, char, renderStyle, colorOf, inks), params, [top, bottom]);
     }
     if (rebuilt.x1 >= 0) {
       const area = { x: rebuilt.x0, y: 2 * rebuilt.r0, w: rebuilt.x1 - rebuilt.x0 + 1, h: 2 * (rebuilt.r1 - rebuilt.r0 + 1) };
@@ -1150,12 +1152,12 @@ export default class Renderer {
       }
       for (const { k, i, col, char, halves, sides } of line) {
         const [top, bottom] = sides.map((side, h) => side ?? halves[h]);
-        if (char !== null) out[i] = buildCell(snap(top), snap(bottom), char, params.renderStyle);
-        else if (!resolver) out[i] = this.#upperChar(halves, top, bottom, col, row, params, u.layer, snap);
+        if (char !== null) out[i] = buildCell(snap(top), snap(bottom), char, params.renderStyle, colorOf, palette);
+        else if (!resolver) out[i] = this.#upperChar(halves, top, bottom, col, row, params, u.layer, palette);
         else {
           const pixel = (h) => { const o = ((2 * row + h) * width + col) * 4; return data[o + 3] ? { r: data[o], g: data[o + 1], b: data[o + 2], a: data[o + 3] / 255 } : null; };
           const cell = carry.cell(col);
-          out[i] = this.#upperChar(halves, top, bottom, col, row, params, u.layer, snap, 0, () => this.#fineUnder(col, row, reads, at, [pixel(0), pixel(1)], params), cell);
+          out[i] = this.#upperChar(halves, top, bottom, col, row, params, u.layer, palette, 0, () => this.#fineUnder(col, row, reads, at, [pixel(0), pixel(1)], params), cell);
           carry.pass(col, cell);
         }
         exact[k] = char !== null ? 1 : 0;
@@ -1316,7 +1318,7 @@ export default class Renderer {
           return palette[paletteIndex(byte(c.r + v), byte(c.g + v), byte(c.b + v), palette)];
         });
         const pixel = (k) => { const o = ((2 * row + k) * width + col) * 4; return data[o + 3] ? { r: data[o], g: data[o + 1], b: data[o + 2], a: data[o + 3] / 255 } : null; };
-        cell = char === null ? this.#upperChar(halves, top, bottom, col, row, params, u.layer, snap, ordered ? 0 : bayerNudge(col, row, size, 1), () => this.#fineUnder(col, row, reads, at, [pixel(0), pixel(1)], params)) : buildCell(snap(top), snap(bottom), char, renderStyle);
+        cell = char === null ? this.#upperChar(halves, top, bottom, col, row, params, u.layer, palette, ordered ? 0 : bayerNudge(col, row, size, 1), () => this.#fineUnder(col, row, reads, at, [pixel(0), pixel(1)], params)) : buildCell(snap(top), snap(bottom), char, renderStyle, colorOf, palette);
         exact = char !== null;
         continue;
       }
@@ -1421,7 +1423,7 @@ export default class Renderer {
     // picked, so flat paint shows as that color, solid, and not as two colors in a shade (docs/model.md R7).
     const snaps = params.charMode === 'best' && palette?.length;
     const t = painted(ht, top), b = painted(hb, bottom);
-    return this.#upperChar(halves, snaps ? snap(t) : t, snaps ? snap(b) : b, col, row, params, layer, snap, 0, fine);
+    return this.#upperChar(halves, snaps ? snap(t) : t, snaps ? snap(b) : b, col, row, params, layer, palette, 0, fine);
   }
 
   // The cell's two pixels of the picture (the lower group's, before its paint and the palette), as underCell builds a
@@ -1445,7 +1447,7 @@ export default class Renderer {
   // that gives null, and the halves stand in. carried: Floyd–Steinberg's error come to the cell's samples under Best match
   // or By shape (#cellCarry), added to them; on return each sample's own, what it was less what the cell shows (none from
   // a plugin solver's cell, which doesn't say).
-  #upperChar(under, top, bottom, col, row, params, layer, snap, nudge = 0, fine = null, carried = null) {
+  #upperChar(under, top, bottom, col, row, params, layer, palette, nudge = 0, fine = null, carried = null) {
     if (resolves(params) && this.#fontReady) {
       let m = this.#matchers.get(params);
       if (m?.palette !== this.palette) {
@@ -1492,8 +1494,8 @@ export default class Renderer {
       if (carried) for (let j = 0; j < s.length; j++) carried[j] = s[j] - r.shown[j];
       return { char: r.char, fg: r.fg, bg: r.bg };
     }
-    const t = snap(top), b = snap(bottom);
-    return buildCell(t, b, keepsSeed(params.charMode) ? seededChar(params.chars, params.seed, col, row) : weightedChar(t, b, params.chars, params.charMode), params.renderStyle);
+    const snap = (c) => (palette?.length ? nearestColor(c, palette) : c), t = snap(top), b = snap(bottom);
+    return buildCell(t, b, keepsSeed(params.charMode) ? seededChar(params.chars, params.seed, col, row) : weightedChar(t, b, params.chars, params.charMode), params.renderStyle, colorOf, palette);
   }
 
   // A plugin solver's cell (m: #upperChar's matcher) from one cell's samples (RGB each, the nudge in them), alone: reach 0
@@ -1727,7 +1729,7 @@ export default class Renderer {
       if (overBelow) bottom = mix(bottom, overBelow, overBelow.a);
       if (u.kind === 'vector') {
         if (char === null && cell) pixels = true;
-        cell = char === null ? null : buildCell(nearestColor(top, palette), nearestColor(bottom, palette), char, renderStyle);
+        cell = char === null ? null : buildCell(nearestColor(top, palette), nearestColor(bottom, palette), char, renderStyle, colorOf, palette);
         continue;
       }
       if (!cell) continue;
@@ -1814,7 +1816,7 @@ export default class Renderer {
     };
     const top = pixelAt(2 * row), bottom = pixelAt(2 * row + 1);
     const char = keepsSeed(charMode) ? baseCells[cellIndex(col, row, cols)]?.char ?? ' ' : weightedChar(top, bottom, charset || '▄', charMode);
-    return this.#onBase(col, row, buildCell(top, bottom, char, renderStyle), params, [top, bottom]);
+    return this.#onBase(col, row, buildCell(top, bottom, char, renderStyle, colorOf, this.palette), params, [top, bottom]);
   }
 
   // The pixels underCell builds a cell from, or null between a grid resize and the render it queues (they're the old size).
