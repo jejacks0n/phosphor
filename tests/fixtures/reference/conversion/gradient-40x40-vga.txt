@@ -4,7 +4,7 @@
 ■#0000ff#0000ff
 ■#0000ff#0000ff
 ▓#0000ff#0000ff
-▄#0000ff#0000ff
+▄#0000d7#0000d7
 ▄#5f00d7#5f00d7
 ▄#5f00d7#5f00d7
 ▄#5f00d7#5f00d7
@@ -26,7 +26,7 @@
 ▄#aa00aa#aa00aa
 ░#aa00aa#aa00aa
 ■#aa00aa#aa00aa
-▄#aa00aa#af00af
+▄#aa00aa#aa00aa
 ▄#af00af#af00af
 ▄#af00af#af00af
 ▄#d70087#d70087
@@ -44,7 +44,7 @@
 ░#0000ff#0000ff
 ▄#0000ff#0000ff
 ▄#0000ff#0000ff
-▄#0000ff#0000ff
+▄#0000d7#0000d7
 ▄#5f00d7#5f00d7
 ▓#5f00d7#5f00d7
 ■#5f00d7#5f00d7
@@ -84,7 +84,7 @@
 ▄#0000ff#0000ff
 ░#0000ff#0000ff
 ▄#0000ff#0000ff
-▄#0000ff#0000ff
+▄#0000d7#0000d7
 ▄#5f00d7#5f00d7
 ■#5f00d7#5f00d7
 ▄#5f00d7#5f00d7
@@ -124,7 +124,7 @@
 ▄#005fff#0000ff
 ▄#005fff#0000ff
 ▄#005fff#0000ff
-■#5555ff#0000ff
+■#5555ff#0000d7
 ■#5555ff#5555ff
 ■#5555ff#5f00d7
 ▄#5555ff#5f00d7
@@ -244,7 +244,7 @@
 ▄#005fff#005fff
 ■#005fff#005fff
 ■#005fff#005fff
-░#005fff#005fff
+░#005fd7#005fd7
 ■#5555ff#5555ff
 ■#5555ff#5555ff
 ▒#5f5fd7#5555ff
@@ -284,7 +284,7 @@
 ■#005fff#005fff
 ■#005fff#005fff
 ▄#005fff#005fff
-▄#005fff#005fff
+▄#005fd7#005fd7
 ■#5555ff#5555ff
 ▄#5555ff#5555ff
 ■#5f5fd7#5f5fd7
@@ -324,7 +324,7 @@
 ■#005fff#005fff
 ▄#005fff#005fff
 :#005fff#005fff
-■#005fff#005fff
+■#005fd7#005fd7
 ▄#5555ff#5555ff
 ░#5f5fd7#5555ff
 ▄#5f5fd7#5f5fd7
@@ -364,7 +364,7 @@
 *#0087ff#0087ff
 ▄#0087ff#0087ff
 ■#0087ff#0087ff
-▄#0087ff#0087ff
+▄#0087d7#0087d7
 ▒#5f87d7#5f87d7
 *#5f87d7#5f87d7
 ▓#5f87d7#5f87d7
@@ -404,7 +404,7 @@
 ▓#0087ff#0087ff
 ▓#0087ff#0087ff
 ▄#0087ff#0087ff
-%#0087ff#0087ff
+%#0087d7#0087d7
 ■#5f87d7#5f87d7
 ■#5f87d7#5f87d7
 ■#5f87d7#5f87d7
@@ -444,7 +444,7 @@
 ▄#0087ff#0087ff
 ▒#0087ff#0087ff
 ▓#0087ff#0087ff
-▄#0087ff#0087ff
+▄#0087d7#0087d7
 ■#5f87d7#5f87d7
 ■#5f87d7#5f87d7
 ▓#5f87d7#5f87d7
@@ -484,7 +484,7 @@
 ■#00afff#00afff
 ■#00afff#00afff
 ░#00afff#00afff
-▄#00afff#00afff
+▄#00afd7#00afd7
 ■#5fafd7#5fafd7
 ■#5fafd7#5fafd7
 ■#5fafd7#5fafd7
@@ -524,7 +524,7 @@
 ▓#00afff#00afff
 ■#00afff#00afff
 ░#00afff#00afff
-▄#00afff#00afff
+▄#00afd7#00afd7
 ▒#5fafd7#5fafd7
 ■#5fafd7#5fafd7
 ■#5fafd7#5fafd7
@@ -564,7 +564,7 @@
 ▄#00afff#00afff
 .#00afff#00afff
 ▄#00afff#00afff
-■#00afff#00afff
+■#00afd7#00afd7
 ■#5fafd7#5fafd7
 ▄#5fafd7#5fafd7
 ░#5fafd7#5fafd7
@@ -604,7 +604,7 @@
 ▄#00d7ff#00afff
 ▓#00d7ff#00afff
 ▄#00d7ff#00afff
-■#00d7ff#00afff
+■#00d7d7#00afd7
 ░#5fd7d7#5fafd7
 ■#5fd7d7#5fafd7
 ▄#5fd7d7#5fafd7
@@ -644,7 +644,7 @@
 ▓#00d7ff#00d7ff
 .#00d7ff#00d7ff
 ▄#00d7ff#00d7ff
-▄#00d7ff#00d7ff
+▄#00d7d7#00d7d7
 ▄#5fd7d7#5fd7d7
 ■#5fd7d7#5fd7d7
 ▄#5fd7d7#5fd7d7
@@ -684,7 +684,7 @@
 ▄#00d7ff#00d7ff
 ■#00d7ff#00d7ff
 ■#00d7ff#00d7ff
-▒#00d7ff#00d7ff
+▒#00d7d7#00d7d7
 ▓#5fd7d7#5fd7d7
 ▄#5fd7d7#5fd7d7
 ▄#5fd7d7#5fd7d7
@@ -724,7 +724,7 @@
 ▄#00ffff#00d7ff
 %#00ffff#00d7ff
 ▄#00ffff#00d7ff
-▄#00ffff#00d7ff
+▄#00ffd7#00d7d7
 ░#55ffff#55ffff
 ■#55ffff#55ffff
 ▓#5fffd7#5fd7d7
@@ -764,7 +764,7 @@
 ▄#00ffff#00ffff
 ▄#00ffff#00ffff
 *#00ffff#00ffff
-▄#00ffff#00ffff
+▄#00ffd7#00ffd7
 ■#55ffff#55ffff
 ▄#55ffff#55ffff
 ▄#5fffd7#5fffd7

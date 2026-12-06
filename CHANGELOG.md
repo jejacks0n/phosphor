@@ -85,7 +85,9 @@ under Unreleased.
   away settles it first. Best match is as before.
 
 ### Fixed
-
+- Under a Color palette, a color exactly halfway between two of the palette's colors shows as the first of them
+  everywhere. The picture could snap it to the other one, so a cell merged onto the base or written as it showed could
+  come out a palette step off.
 - Pressing a diamond in the Keys panel while the movie plays pauses it at once. It used to go on playing until the
   pointer moved, so the lanes could page on under it and the key land well past where you let go of it.
 - In Edit Mode, undoing typing after Escape put the cursor back, so the next letter typed on the art instead of choosing

@@ -273,7 +273,10 @@ const FRAGMENT_SHADER = `
             for (int i = 0; i < 256; i++) {
                 if (float(i) >= uPaletteSize) break;
                 vec3 pColor = texture2D(uPalette, vec2((float(i) + 0.5) / uPaletteSize, 0.5)).rgb;
-                float d = distance(color, pColor);
+                // In whole steps squared, as nearestColor measures: a float distance's rounding broke a tie either way,
+                // where nearestColor gives it to the first.
+                vec3 step = floor((color - pColor) * 255.0 + 0.5);
+                float d = dot(step, step);
                 if (d < minDist) {
                     minDist = d;
                     bestColor = pColor;
