@@ -92,8 +92,9 @@ under Unreleased.
 
 ### Fixed
 
-- A slider clicked in Edit Mode keeps the keyboard, so the arrow keys move it, until Escape returns you to typing; it
-  used to hand the keyboard straight back to the canvas. A slider that has the keyboard shows a ring around its handle.
+- A slider you click takes the keyboard, so the arrow keys move it: in Safari a click left the keyboard with the page,
+  and the arrows moved the view. In Edit Mode it keeps the keyboard until Escape returns you to typing; it used to hand
+  the keyboard straight back to the canvas. A slider that has the keyboard shows a ring around its handle.
 - On a phone, the settings drawer opens where you left it scrolled, rather than back at the top every time.
 - With a theme in a wide font (BBS), a long preset name beside Characters (Blocks & shades) made the settings panel
   scroll sideways. It's cut short now, its whole name in its tooltip. The Character seed's randomize button there is
