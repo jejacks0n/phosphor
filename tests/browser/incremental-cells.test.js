@@ -1,7 +1,8 @@
 // An edit rebuilds only the cells it touched, lays out only their rows again (wide characters), and
 // recomposites only its area of the output (and of the base layer's grid): whatever the edits, the
 // cells and the output come out as a full rebuild would make them.
-import { test, expect } from 'vitest';
+import { test, expect, vi } from 'vitest';
+import ShapeMatcher from '@/lib/ShapeMatcher.js';
 import { createTestApp, loadImage, settle } from '../support/app.js';
 import { outputKey } from '../support/scenes.js';
 import { buildCell, cellIndex, composeCell, coverCell, layoutWide, mix, opensToPaint, weightedChar } from '@/lib/Cells';
@@ -125,7 +126,8 @@ for (const [quantize, smoothing, brightness, dithering = { dither: 0 }] of [
 }
 
 // Floyd–Steinberg under Best match and By shape: while a base stroke is open each move resolves only
-// its cells, and its end carries the change on to every cell after it.
+// its cells (By shape's on the GPU, as with no Dither: no error comes into them), and its end carries
+// the change on to every cell after it.
 for (const charChoice of ['best', 'shape']) {
   test(`a base stroke of several moves under Floyd–Steinberg comes out as a full render when it ends (${charChoice})`, async () => {
     const { project } = await createTestApp();
@@ -134,8 +136,12 @@ for (const charChoice of ['best', 'shape']) {
     project.render();
     await settle(project);
 
+    const gpu = vi.spyOn(ShapeMatcher.prototype, 'resolve');
     project.beginEdit();
     for (const [col, row] of [[4, 3], [5, 3], [6, 4], [12, 8], [20, 2]]) project.eraseBase([{ col, row }]);
+    const matched = gpu.mock.results.filter((r) => r.value).length;
+    gpu.mockRestore();
+    expect(matched > 0, 'the open stroke matched on the GPU').toBe(charChoice === 'shape');
     project.commitEdit();
     expect(key(project.cells)).toEqual(key(fullRebuild(project)));
     const partial = { output: outputKey(project), cells: key(project.cells) };
