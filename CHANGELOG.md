@@ -98,6 +98,9 @@ under Unreleased.
   character (中) takes two cells, as it does with no font, so it can't go in the last column. While the font is on,
   the character shows and exports as its nearest classic stand-in when the font has one, and blank when it has none,
   where it was `?`. In a Latin-1 font a character with no lookalike (€) goes in as a space.
+- With a Color palette, paint on a layer above paint on the layer below converts as the two would on one layer. It
+  converted over the palette's colors the paint below showed as, so a faint stroke over a soft one came out other
+  characters, or a palette color off.
 - In Color ASCII, a faint stroke over a letter on black tints it faintly: the paint took the black behind the letter for
   half of it, so 5% white turned a light gray letter nearly dark gray. A letter with a background of its own keeps it
   under paint, tinted as in ANSI, and Merge down keeps it too.

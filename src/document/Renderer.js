@@ -101,7 +101,7 @@ export default class Renderer {
   #exact = false;       // whether the cell #upperCell made last holds a character that's someone's own
   #fineSamples = null;  // #fineUnder's one cell of samples, reused
   #lowerPaint = null;   // the lower group's paint layer, from the last composite() (#fineUnder samples it finely)
-  #lowerPx = null;      // the output's pixels under the cells a composeUpper walks (#pixelsUnder)
+  #lowerPx = null;      // the lower group's pixels under the cells a composeUpper walks, before the palette (#pixelsUnder)
   settled = null;       // the cells the last composeUpper laid over again with indexes, past them too, as a Floyd–Steinberg layer was worked out again (#settled), or null
 
   // Forget the previous image's canvases so nothing paints against them before the next render.
@@ -1015,17 +1015,18 @@ export default class Renderer {
     // PIXEL view shows it, its look (R11), not the two stored under it: a pinned █ is its color in both halves, not its
     // background over its foreground, which a soft shape's edge mixed into by turns, a stripe a row (docs/model.md R7).
     // Not in the ASCII styles, whose looks are ink on black.
-    // Where the output shows Best match's or By shape's cells (#showResolved) it holds each as it looks, a shade one color
-    // in both halves; what's under a converted character is the picture, with the lower group's paint over it, as the
-    // lower group's own paint converts over (#shown), so a layer's paint converts the same in the group and above it.
+    // Under a converted character it's the picture, with the lower group's paint over it, as the lower group's own paint
+    // converts over (#shown), so a layer's paint converts the same in the group and above it: not the output, which holds
+    // the palette's snap of the two (a faint stroke over a soft one below came out a palette color off), or where it
+    // shows Best match's or By shape's cells (#showResolved), each as it looks, a shade one color in both halves.
     const read = n ? this.#outputReader(px0, 2 * pr0, px1, 2 * pr1 + 1) : null, ansi = this.#lowerStyle === 'ansi';
-    const picture = ansi && this.#lowerParams && this.#showsResolved(this.#lowerParams) && this.#underData(this.#lowerParams);
+    const picture = this.#lowerParams && this.#underData(this.#lowerParams);
     const unconverted = !picture ? read : (x, y) => {
       if (y >= picture.height) return read(x, y);
       const o = (y * picture.width + x) * 4, p = { r: picture.data[o], g: picture.data[o + 1], b: picture.data[o + 2] }, paint = this.#noPaint ? null : this.paintAt(x, y);
       return paint ? mix(p, paint, paint.a) : p;
     };
-    this.#lowerPx = read && !ansi ? read : read && ((x, y) => {
+    this.#lowerPx = read && !ansi ? unconverted : read && ((x, y) => {
       const row = y >> 1, cell = lower[row * cols + x];
       return cell && this.#exactUnder(x, row) ? halfColors(cell)[y & 1] : unconverted(x, y);
     });
