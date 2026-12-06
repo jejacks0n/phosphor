@@ -98,6 +98,7 @@ function settleOwed(project) {
       const changed = base.step(SETTLE_SLICE);
       if (changed === undefined) return void (project._settleTimer = setTimeout(slice, 0));
       if (changed) layBase(project, changed);
+      clearTimeout(project._settleTimer); // its laying may have owed an upper layer's (overLower), worked out now
       settleOwed(project); // the upper layers' now, or the base's again after what came between
     };
     return slice();
@@ -535,12 +536,18 @@ export const renderingActions = {
   // picture as done: Save and the exports, a merge, Bake, Flatten, a copy, an art layer entered. Nothing when nothing's
   // owed; an upper layer's stays owed while a render is on its way (it walks every cell).
   settle() {
-    const base = this.renderer.settleBase();
-    if (base) layBase(this, base.step(Infinity));
+    this.settleBase();
     if (this.renderer.owed.size) this.recomposeUpper();
     if (this.renderer.baseOwed || this.renderer.owed.size) return;
     clearTimeout(this._settleTimer);
     this._settling = false;
+  },
+
+  // The base's settling still owed worked out at once: for settle, and as an edit begins (beginEdit), which may keep the
+  // looks it reads (a character painted over, a typed one's colors, Retouch's).
+  settleBase() {
+    const base = this.renderer.settleBase();
+    if (base) layBase(this, base.step(Infinity));
   },
 
   // The base's settling owed after an edit (commitEdit) worked out once edits pause (settleLater).

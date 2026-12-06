@@ -71,7 +71,7 @@ under Unreleased.
   changed, not every cell under it. A gradient, which a drag stretches under every cell, is as before.
 - Drawing on the base layer under By shape with Floyd–Steinberg Dither is quicker, while you drag and when you let go:
   the cells under the stroke are worked out as with no Dither, and the whole drawing settles a moment after you stop,
-  a little at a time, so drawing again right away doesn't wait for it. Saving, exporting, copying or merging right
+  a little at a time, or as you start the next edit if that comes first. Saving, exporting, copying or merging right
   away settles it first. Best match is as before.
 
 ### Fixed

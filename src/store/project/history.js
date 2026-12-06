@@ -24,6 +24,7 @@ export const historyActions = {
   beginEdit() {
     if (this._stroke?.typing && !this._typingNow) this.commitEdit(); // another edit ends a typing run
     if (this._stroke || !this.paintLayer) return;
+    this.settleBase(); // what the edit reads of the picture as it looks settled, as it may keep it
     // Raw, so commitEdit's identity checks see the same objects. keys: the cells it's sent. A stroke begun
     // for a float's move is held for an artist (sharing.js). startFrame: the frame showing as it began, for undo to put
     // its keys back (shapesBefore), only when it's noted up to now: an edit before it not noted yet isn't in it.

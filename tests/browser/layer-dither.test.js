@@ -221,33 +221,77 @@ test('what reads the picture as done takes it settled, though an edit a moment a
   expect(cellsKey(project)).toEqual(cellsKey(late.project));
 });
 
-// The base's own By shape and Floyd–Steinberg holds still through an edit the same way, and settles once edits pause.
-test('the base\'s By shape Floyd–Steinberg settles after an edit as a full render does, and Save\'s cells take it settled at once', async () => {
-  const base = async () => {
-    const { project } = await createTestApp();
-    await loadImage(project, GRADIENT, { cols: 60, rows: 60 });
-    project.quantize = 'cga';
-    project.setLayerChars('base', { charChoice: 'shape', solids: 0, dither: 100, ditherStyle: 'floyd' });
-    project.commitLayerChars();
-    await settle(project);
-    project.beginEdit();
-    project.eraseBase([{ col: 10, row: 5 }, { col: 30, row: 12 }]);
-    project.commitEdit();
-    return project;
-  };
-  const late = await base();
+// The base's own By shape and Floyd–Steinberg holds still through an edit the same way, and settles once edits pause, or
+// as the next edit begins: it may keep what it reads of the picture. A gradient under CGA with paint on Layer 1, then a
+// base edit just made: the project.
+async function baseByShapeFloyd({ cols = 60, rows = 60 } = {}) {
+  const { project } = await createTestApp();
+  await loadImage(project, GRADIENT, { cols, rows });
+  project.quantize = 'cga';
+  project.setLayerChars('base', { charChoice: 'shape', solids: 0, dither: 100, ditherStyle: 'floyd' });
+  project.commitLayerChars();
+  project.paintStroke(Array.from({ length: 12 }, (_, k) => ({ x: 3 + k, y: 7 + (k % 3), alpha: 1 })), '#ff3300');
+  project.commitEdit();
+  await settle(project);
+  project.beginEdit();
+  project.eraseBase([{ col: 10, row: 5 }, { col: 30, row: 12 }]);
+  project.commitEdit();
+  return project;
+}
+const fullRender = async (project) => {
+  project.renderer.reset();
+  project.render();
+  await settle(project);
+  return cellsKey(project);
+};
+
+test('the base\'s By shape Floyd–Steinberg settles after an edit as a full render does; Save, a merge and the next edit take it settled at once', async () => {
+  const late = await baseByShapeFloyd();
   await settle(late);
   const settled = cellsKey(late);
-  late.renderer.reset();
-  late.render();
+  expect(await fullRender(late)).toEqual(settled);
+  late.mergeDown('edit');
   await settle(late);
-  expect(cellsKey(late)).toEqual(settled);
 
-  const project = await base();
+  const project = await baseByShapeFloyd();
   expect(project._settling).toBe(true);
   expect(cellsKey(project)).not.toEqual(settled); // held: the pattern waits
   expect(project.artDrawingCells().map((c) => `${c.char}${c.fg.hex}${c.bg.hex}`)).toEqual(settled); // what Save writes
   expect(cellsKey(project)).toEqual(settled);
+
+  const merged = await baseByShapeFloyd();
+  merged.mergeDown('edit'); // at once
+  await settle(merged);
+  expect(cellsKey(merged)).toEqual(cellsKey(late));
+
+  const next = await baseByShapeFloyd();
+  next.beginEdit();
+  expect(next.renderer.baseOwed).toBe(false);
+  expect(cellsKey(next)).toEqual(settled); // what a stroke reads (a character painted over keeps it)
+  next.commitEdit();
+});
+
+// The base's settling runs a slice at a time too; an edit between slices holds the grid again, and the walk begun on the
+// one before is dropped and begun again, ending as a full render does.
+test('an edit between the base\'s settling slices starts it again, and it ends as a full render does', async () => {
+  const project = await baseByShapeFloyd({ cols: 160, rows: 160 });
+  const settleBase = project.renderer.settleBase.bind(project.renderer);
+  let steps = 0, began = 0;
+  project.renderer.settleBase = () => {
+    const walk = settleBase();
+    if (walk) began++;
+    return walk && { step: (ms) => { steps++; return walk.step(ms); } };
+  };
+  await expect.poll(() => steps, { timeout: 3000, interval: 1 }).toBeGreaterThan(0);
+  expect(project._settling).toBe(true); // more slices to come
+  project.beginEdit(); // settles it at once, then holds it again
+  project.eraseBase([{ col: 100, row: 60 }]);
+  project.commitEdit();
+  expect(project.renderer.baseOwed).toBe(true);
+  await settle(project);
+  expect(began).toBeGreaterThan(2); // the sliced walk, the one the edit took at once, and one after it
+  const ended = cellsKey(project);
+  expect(await fullRender(project)).toEqual(ended);
 });
 
 // The settling runs a slice at a time; an edit between slices drops it and puts back what it owed, and it comes out as a

@@ -76,7 +76,7 @@ Best match and By shape ignore repeated characters in your set.
 **Dither style** and **Dither** appear in the Layer section when a color palette is selected, for the base and vector layers (paint is never dithered):
 
 - With **Random**, **By intensity**, and **By brightness**, Dither works on the picture's pixels, as described in [Layers](layers.md).
-- With **Best match** or **By shape**, **Floyd–Steinberg** carries each cell's error on to the cells after it, and **Ordered (Bayer)** nudges each cell by its place in the grid. Floyd–Steinberg can lag on very large documents. While you edit the base layer, the cells under the edit lose their dither; under Best match they settle when you let go, and under By shape a moment after you stop, so drawing again soon after doesn't wait for it. Saving, exporting, copying or merging right away settles it first.
+- With **Best match** or **By shape**, **Floyd–Steinberg** carries each cell's error on to the cells after it, and **Ordered (Bayer)** nudges each cell by its place in the grid. Floyd–Steinberg can lag on very large documents. While you edit the base layer, the cells under the edit lose their dither; under Best match they settle when you let go, and under By shape a moment after you stop (or as you start the next edit, if that comes first). Saving, exporting, copying or merging right away settles it first.
 
 ### Plugin solvers
 
@@ -91,8 +91,8 @@ large one takes a moment ("Working out the characters…" shows while it does).
 Over the picture, a plugin solver may look at the cells around a cell (as far as its own reach). Where paint is drawn
 over the picture, and on layers above, it sees only that cell, and what it draws there is what the drawing shows once
 those layers are merged down ([Cells and paint](model.md), R12). With **Floyd–Steinberg** dither, the cells
-within reach of a stroke you're drawing lose their dither until you let go, as By shape's edited cells do, over a wider
-area.
+within reach of a stroke you're drawing lose their dither until you let go, over a wider area than By shape's edited
+cells do.
 
 **When the solver isn't there**, the layer shows By shape in its place, with a note under **Choose characters**, and a ⚠
 beside the layer's name in LAYERS. The note says why:
