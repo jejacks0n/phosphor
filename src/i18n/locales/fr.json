@@ -2,7 +2,8 @@
   "app": {
     "meta": {
       "title": "Phosphor — Éditeur d'art ANSI & ASCII moderne"
-    }
+    },
+    "partFailed": "Une partie de Phosphor n'a pas pu se charger, peut-être après une mise à jour. Rechargez la page, puis réessayez."
   },
   "common": {
     "countAria": "{count} caractères sur {most}",

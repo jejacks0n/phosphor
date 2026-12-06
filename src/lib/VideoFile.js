@@ -4,6 +4,7 @@
 // encode the doubled size. mediabunny writes the file, loaded only when a video's made.
 import { ctx2d } from './Canvas.js';
 import { drawnCells } from './GifFile.js';
+import { loadPart } from './loadPart.js';
 
 export const canExportVideo = () => typeof globalThis.VideoEncoder === 'function';
 
@@ -12,7 +13,7 @@ const even = (n) => n + (n & 1); // what 4:2:0 color asks of a size
 
 // The codec, scale and size the browser will encode a width × height drawing at, or null when none.
 export async function videoSettings(width, height) {
-  const { getFirstEncodableVideoCodec, QUALITY_VERY_HIGH } = await import('mediabunny');
+  const { getFirstEncodableVideoCodec, QUALITY_VERY_HIGH } = await loadPart(() => import('mediabunny'));
   for (const scale of [2, 1]) {
     const size = { width: even(width * scale), height: even(height * scale) };
     const codec = await getFirstEncodableVideoCodec(CODECS, { ...size, quality: QUALITY_VERY_HIGH });
@@ -28,7 +29,7 @@ export function videoFile(frames, cols, lines, durations, { smooth, unencodable,
   return drawnCells(cols, lines, { smooth }, async ({ width, height, draw }) => {
     const settings = await videoSettings(width, height);
     if (!settings) unencodable();
-    const { BufferTarget, CanvasSource, Mp4OutputFormat, Output, QUALITY_VERY_HIGH } = await import('mediabunny');
+    const { BufferTarget, CanvasSource, Mp4OutputFormat, Output, QUALITY_VERY_HIGH } = await loadPart(() => import('mediabunny'));
     const canvas = document.createElement('canvas');
     canvas.width = settings.width;
     canvas.height = settings.height;
