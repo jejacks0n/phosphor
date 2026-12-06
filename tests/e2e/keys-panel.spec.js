@@ -667,6 +667,7 @@ test.describe('on a phone', () => {
           await page.keyboard.press('Escape');
           await expect(page.getByRole('dialog')).toHaveCount(0);
           await expect(page.locator('html')).toHaveAttribute('lang', language);
+          await page.getByRole('button', { name: /^(Toggle settings|Afficher\/masquer les paramètres)$/ }).tap(); // the drawer Settings opened over
           const keys = page.locator('section.keys-panel');
           const right = async () => { const box = await keys.locator('button.delete').boundingBox(); return box ? box.x + box.width : NaN; };
           await expect.poll(right, { message: `${width} ${language}` }).toBeLessThanOrEqual(width); // once the drawer has slid shut

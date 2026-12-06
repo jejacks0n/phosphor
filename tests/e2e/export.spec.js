@@ -241,8 +241,7 @@ test.describe('on a phone', () => {
     await page.getByRole('button', { name: 'Toggle settings' }).click();
     // The Synchronet plugin, from the Marketplace, on CGA, so Synchronet Ctrl-A can be exported: a plugin's row, with
     // its PLUGIN chip, and its extension a menu in the label's place.
-    await installSynchronet(page);
-    await page.getByRole('button', { name: 'Toggle settings' }).click(); // Settings… shut the drawer
+    await installSynchronet(page); // Settings opens over the drawer, which is still open after it
     await page.getByRole('combobox', { name: 'Color palette' }).selectOption('cga');
     await settled(page);
     // SAUCE with characters CP437 lacks and comments past 255 lines: the ANSI formats' SAUCE notes and list fit too.
