@@ -22,8 +22,8 @@ describe('slots', () => {
   it('fits what the font lacks to its nearest CP437 character', () => {
     expect(fitFont('•')).toBe('•'); // slot 7 stays: XBin holds it
     expect(fitFont('▙')).toBe('▄');
-    expect(fitFont('😀')).toBe('?');
-    expect(fontChars('▙▄█😀')).toBe('▄█?');
+    expect(fitFont('😀')).toBe(' '); // no lookalike: blank, never a "?"
+    expect(fontChars('▙▄█😀')).toBe('▄█ ');
   });
   it('fitCells swaps what the font lacks', () => {
     const cells = [{ char: 'A' }, { char: '▙', fg: 1 }];
@@ -137,6 +137,8 @@ describe('blocks', () => {
   it('draws a character with no slot in the font blank', () => {
     expect(fitFont('▄', noLowerHalf)).toBe(' ');
     expect(fitFont('é', null)).toBe('é');
+    expect(fitFont('ő', cp437Font)).toBe(' ');
+    expect(fitFont('?', cp437Font)).toBe('?');
   });
   it('keys a font by its bytes, and by its blocks once they differ from CP437', () => {
     expect(fontKey(cp437Font)).toBe(fontId(cp437Font));

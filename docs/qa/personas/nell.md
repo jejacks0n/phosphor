@@ -97,7 +97,8 @@ built-in one, and check what the Font field says while the drawing has its own.
 ### 4. Type a character my font lacks
 - Does: in Edit Mode, types a letter with an accent and a character from another script, then chooses a built-in font in the Font dropdown.
 - Expects: each shows as its nearest classic stand-in while the font is on, and the status bar's code is the font's
-  slot or nothing; a character with no stand-in in her font shows blank; after the font is taken off the characters she typed are back as she typed them.
+  slot or nothing, and **Char** shows the character she typed; a character with no stand-in in her font shows blank,
+  never `?`; after the font is taken off the characters she typed are back as she typed them.
 - Probes: `undo-redo`: undo the typing with the font on and off; `again`: type the same character in ten cells.
 - Rated: yes, wants T, then typing
 

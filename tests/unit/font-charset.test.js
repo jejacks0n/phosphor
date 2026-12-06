@@ -59,7 +59,8 @@ describe('text going in and out', () => {
     expect(fromText('░', topaz)).toBe(' ');
     expect(fromText('▄', topaz)).toBe(' '); // Topaz draws no blocks
     expect(fromText('→', topaz)).toBe('>');
-    expect(fromText('😀', topaz)).toBe('?');
+    expect(fromText('😀', topaz)).toBe(' ');
+    expect(fromText('€', topaz)).toBe(' ');
   });
   it('a Latin-1 font gives each slot back as text that comes back to the same slot', () => {
     const chars = slotChars(topaz);

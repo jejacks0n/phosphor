@@ -237,14 +237,26 @@ it('Random chooses among the fitted characters', async () => {
   expect(project.lowerCells.every((c) => fitted.includes(c.char))).toBe(true); // as converted, before the screen's fit
 });
 
-it('typing fits to the font', async () => {
+// docs/characters.md, Bitmap Fonts: a character the font has no slot for shows as its stand-in or blank, and the
+// character typed is kept, so another font shows it again.
+it('typing keeps a character the font lacks, which the font draws and exports blank', async () => {
   const { project } = await createTestApp();
   await project.setBlankCanvas({ cols: 10, rows: 10, withLayer: true });
-  project.setDrawingFont(font());
+  project.quantize = 'cga';
+  project.setDrawingFont(cp437Font);
   await settle(project);
-  project.typeAt(0, 0, '—', {});
+  const attrs = { fg: '#ffffff', bg: '#000000' };
+  [...'éőЖ'].forEach((c, i) => project.typeAt(i, 0, c, attrs));
+  expect(project.typeAt(3, 0, '中', attrs)).toBe(true); // two cells, as with no font
+  project.typeAt(5, 0, String.fromCodePoint(0xE000 + 220), attrs); // a slot by number goes in as the font names that slot
   project.commitPending();
-  expect(project.editCellAt(0, 0).char).toBe('?');
+  expect(project.editCellAt(5, 0).char).toBe('▄');
+  expect([0, 1, 2, 3].map((c) => project.editCellAt(c, 0).char)).toEqual(['é', 'ő', 'Ж', '中']);
+  await settle(project);
+  const { cells } = await exported(project);
+  expect(cells.slice(0, 5).map((c) => c.char)).toEqual(['é', ' ', ' ', ' ', ' ']);
+  project.setDrawingFont(null);
+  expect([0, 1, 2, 3].map((c) => project.editCellAt(c, 0).char)).toEqual(['é', 'ő', 'Ж', '中']);
 });
 
 const cellKeys = (cells) => cells.map((c) => `${c.char}${c.fg.hex}${c.bg.hex}`).join();

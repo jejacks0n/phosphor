@@ -88,14 +88,23 @@ const HOMES = new Map(BLOCKS.map((b) => [b.char, b.slot]));
 
 // What a cell's character shows as in font: itself when the font has a slot for it. Another font's slot by number goes
 // to the same slot here, and in a Latin-1 font a block it doesn't draw to its CP437 home, so a cell keeps its byte from
-// font to font (Ü, Ý and ß sit where CP437 has ▄, ▌ and ▀). Else the nearest CP437 character it has, or a space.
+// font to font (Ü, Ý and ß sit where CP437 has ▄, ▌ and ▀). Else the nearest CP437 character it has, or a space
+// (cp437Substitute's "?" is an export's mark for a character it can't write, no lookalike of it).
 export const fitFont = (char, font = null) => {
+  const held = slotIn(char, font);
+  if (held !== null) return held;
+  const near = lookalike(char);
+  return near && slotOf(near, font) !== null ? near : ' ';
+};
+// fitFont's first half: char as the font names the slot it's drawn from (itself, another font's slot by number, a
+// Latin-1 font's block), or null when the font has no slot for it. Typing keeps a character with none as typed.
+export const slotIn = (char, font = null) => {
   if (slotOf(char, font) !== null) return char;
   const slot = slotByNumber(char) ?? (charsetOf(font) === 'latin1' ? HOMES.get(char) : undefined);
-  if (slot !== undefined && slot !== null) return slotChars(font)[slot];
-  const near = cp437Substitute(char);
-  return slotOf(near, font) !== null ? near : ' ';
+  return slot !== undefined && slot !== null ? slotChars(font)[slot] : null;
 };
+// The CP437 character cp437Substitute gives char, or null for its "?".
+const lookalike = (char) => { const near = cp437Substitute(char); return near === '?' && char !== '?' ? null : near; };
 
 // A bitmap font's character set: 'latin1' (ISO 8859-1, as the Amiga's fonts are) or 'cp437'. Its own when it has one
 // (the Fonts page's switch), else guessed from its name (guessCharset, in BitmapGlyphs.js for the library's script). No
@@ -118,8 +127,8 @@ export function fromText(char, font = null) {
   const slot = slotByNumber(c) ?? (code >= 0 && code < 256 && latinSlot(code) ? code : null);
   if (slot !== null) return slotChars(font)[slot];
   if (HOMES.has(c) && slotOf(c, font) !== null) return c;
-  const near = cp437Substitute(c), n = near.charCodeAt(0);
-  return near.length === 1 && n >= 0x20 && n < 0x7F ? near : ' ';
+  const near = lookalike(c), n = near?.charCodeAt(0);
+  return near?.length === 1 && n >= 0x20 && n < 0x7F ? near : ' ';
 }
 
 // Cells a CP437 file or a Moebius block was read into (each byte as CP437's character), as a Latin-1 font holds those

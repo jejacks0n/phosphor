@@ -10,8 +10,8 @@ import { isShapeKey } from '@/document/shapes.js';
 import { keyLayer } from '@/document/layerInfo.js';
 import { ctx2d } from '@/lib/Canvas.js';
 import { bakedEntry, blockOver, cellIndex, cellsOfPixels, isSolidGlyph, opensToPaint, shadeStep, showsChar } from '@/lib/Cells.js';
+import { slotIn } from '@/lib/BitmapFont.js';
 import { cellWidth } from '@/lib/CharWidth.js';
-import { fitFont } from '@/lib/BitmapFont.js';
 import { hex2rgb, rgb2hex } from '@/lib/ColorUtils.js';
 import { useWorkspaceStore } from '@/store/WorkspaceStore.js';
 import { TYPING_PAUSE_MS, bytesHeld, forgetPastEdge, lineMoves, onBottom, over, ownHalves, pastEdge, readsOf, refusedHidden, refusedNoCells, takePins, ownColored } from '@/store/project/shared.js';
@@ -232,9 +232,11 @@ export const editLayerActions = {
   // Typing: one undo entry per keystroke. Typed cells sit above paint (the last edit wins). A
   // two-column character takes the cell to its right too, so there's no room for one in the last
   // column: false, and nothing is typed. mode (workspace.typingMode): 'overwrite' replaces the cell; 'insert' pushes
-  // the rest of the row right first, its characters and its paint; 'partial' its characters alone (shiftCells).
+  // the rest of the row right first, its characters and its paint; 'partial' its characters alone (shiftCells). In a
+  // drawing's font a character goes in as the font names its slot (BitmapFont.slotIn), and one it has no slot for as
+  // typed, drawn as its stand-in (fitFont), so it comes back in a font that has it.
   typeAt(col, row, char, attrs, { mode = 'overwrite' } = {}) {
-    if (this.drawingFont) char = fitFont(char, this.drawingFont); // only what the drawing's font holds
+    if (this.drawingFont) char = slotIn(char, this.drawingFont) ?? char;
     const width = cellWidth(char);
     if (refusedNoCells(this, { toast: false })) return null; // no cells layer to type on (typeLines says so)
     if (width === 2 && col === this.cols - 1) return false;
