@@ -370,7 +370,7 @@ dithered, and compare the dither at 80 and at 200 columns.
 - Does: on CGA with the base's Dither at 0%, picks Vector 1, and in "Chars Vector 1" sets Dither style to
   Ordered (Bayer) and Dither to 60%; then drags a shape a little.
 - Expects: only the shapes take the pattern; the picture under them doesn't change; while she drags, the pattern
-  outside what she drags holds still, and it settles over the layer when she lets go
+  outside what she drags holds still, and it settles over the layer a moment after she lets go
   ([Layers](../../layers.md#the-edit-layer)); the change is an undo step on Vector 1.
 - Probes: `undo-redo`: undo the Dither change and check the shapes go back to the base's; `interrupt`: pick Base and
   back, and check Vector 1 kept its own Dither; `again`: with Vector 1's Choose characters on Best match, then By

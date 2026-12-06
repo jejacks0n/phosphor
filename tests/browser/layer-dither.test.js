@@ -142,7 +142,7 @@ for (const [name, settings] of [['Random', {}], ['Best match', { charChoice: 'be
 
 // Best match and By shape included: their cells carry the error as the lower group's resolver does, which an upper
 // layer's own Floyd–Steinberg once left out, so a vector layer given a Dither of its own dithered nothing there.
-for (const [name, settings] of [['Random', {}], ['Best match', { charChoice: 'best', chars: '▄░▒▓█', solids: 0 }], ['By shape', { charChoice: 'shape', solids: 0 }]]) test(`under ${name} Floyd–Steinberg on an upper vector layer dithers, holds outside a drag until it ends, then shows what a full render does`, async () => {
+for (const [name, settings] of [['Random', {}], ['Best match', { charChoice: 'best', chars: '▄░▒▓█', solids: 0 }], ['By shape', { charChoice: 'shape', solids: 0 }]]) test(`under ${name} Floyd–Steinberg on an upper vector layer dithers, holds outside a drag and a moment after, then shows what a full render does`, async () => {
   const { project, workspace } = await createTestApp();
   await loadImage(project, GRADIENT, { cols: 40, rows: 40 });
   project.quantize = 'cga';
@@ -171,6 +171,8 @@ for (const [name, settings] of [['Random', {}], ['Best match', { charChoice: 'be
   }
   const held = cellsKey(project);
   project.commitEdit();
+  expect(cellsKey(project).filter((c, i) => c !== held[i] && !inArea(i))).toEqual([]); // still held as the edit ends: it settles once edits pause
+  expect(project._settling).toBe(true);
   await settle(project);
   const ended = cellsKey(project);
   expect(ended.filter((c, i) => c !== held[i] && !inArea(i)).length).toBeGreaterThan(0); // its error reaches past the area
