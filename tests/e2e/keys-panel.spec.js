@@ -661,15 +661,15 @@ test.describe('on a phone', () => {
       for (const width of [390, 360]) {
         await page.setViewportSize({ width, height: 844 });
         for (const language of ['en', 'fr']) {
-          await page.evaluate((code) => {
-            const select = document.querySelector('select:has(option[value="fr"])');
-            select.value = code;
-            select.dispatchEvent(new Event('change', { bubbles: true }));
-          }, language);
+          await page.getByRole('button', { name: /^(Toggle settings|Afficher\/masquer les paramètres)$/ }).tap();
+          await page.getByRole('button', { name: /^(Settings|Réglages)…$/ }).tap(); // Settings > General's language
+          await page.locator('#settings-language').selectOption(language);
+          await page.keyboard.press('Escape');
+          await expect(page.getByRole('dialog')).toHaveCount(0);
           await expect(page.locator('html')).toHaveAttribute('lang', language);
           const keys = page.locator('section.keys-panel');
-          const delete_ = await keys.locator('button.delete').boundingBox();
-          expect(delete_.x + delete_.width).toBeLessThanOrEqual(width);
+          const right = async () => { const box = await keys.locator('button.delete').boundingBox(); return box ? box.x + box.width : NaN; };
+          await expect.poll(right, { message: `${width} ${language}` }).toBeLessThanOrEqual(width); // once the drawer has slid shut
           for (const name of await keys.locator('.row .name').all()) expect(await name.evaluate((el) => el.scrollWidth <= el.clientWidth), `${width} ${language}`).toBe(true);
         }
       }
