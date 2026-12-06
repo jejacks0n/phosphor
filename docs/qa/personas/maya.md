@@ -373,7 +373,9 @@ dithered, and compare the dither at 80 and at 200 columns.
   outside what she drags holds still, and it settles over the layer when she lets go
   ([Layers](../../layers.md#the-edit-layer)); the change is an undo step on Vector 1.
 - Probes: `undo-redo`: undo the Dither change and check the shapes go back to the base's; `interrupt`: pick Base and
-  back, and check Vector 1 kept its own Dither.
+  back, and check Vector 1 kept its own Dither; `again`: with Vector 1's Choose characters on Best match, then By
+  shape, set its Dither style to Floyd–Steinberg and drag Dither, and check a gradient-filled shape keeps a grain at
+  every value but 0%.
 - Rated: yes, wants Tab to Dither then the arrows
 
 **Free time:** she'd drag Layer 2 above Vector 1 in LAYERS, rename a layer to a long name with emoji, duplicate the

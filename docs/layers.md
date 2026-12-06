@@ -648,7 +648,8 @@ where the picture falls between them, so a gradient comes out smooth instead of 
   a vector layer for its shapes. A vector layer whose Dither is the base's converts with the picture, and dithers with
   it. One with its own dithers its shapes the same way: Ordered nudges each half its shapes cover by its place in the
   grid, so a shape shows the pattern it would on the base; Floyd–Steinberg carries the error between the pixels its
-  shapes cover (not into what's under them). While you drag one of its shapes, the pattern outside what you drag holds
+  shapes cover (not into what's under them), or under Best match and By shape between the cells they reach, as the
+  base does. While you drag one of its shapes, the pattern outside what you drag holds
   still, and it settles over the whole layer when you let go.
 - **Older Drawings**: A drawing from before layers had their own Dither gives every layer the one it had, so it looks
   the same.

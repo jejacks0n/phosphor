@@ -70,6 +70,10 @@ under Unreleased.
 ### Fixed
 
 - In Safari, a slider you click takes the keyboard, so the arrow keys move it; they used to move the view.
+- A vector layer with its own Floyd–Steinberg Dither under Best match or By shape didn't dither its shapes at all:
+  while its Dither matched the base's, it dithered with the picture, but moving its Dither slider gave it one of its
+  own and the grain went, a gradient fill showing as flat bands. Its shapes now carry the error from cell to cell as
+  the base's do.
 - A picture opened while the last drawing was still being converted (a slow By shape, say) could show the last
   drawing's characters until the next change. It now shows its own.
 - With the Paint Bucket's **All layers** off, a fill ran out of a box of `█` or of colored spaces typed on the
