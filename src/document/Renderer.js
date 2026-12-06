@@ -415,7 +415,8 @@ export default class Renderer {
 
   // By shape: each cell's samples (#shapeSamples), resolved again where they changed. Nothing of
   // Floyd–Steinberg's error is kept (12 bytes a sample): while an edit is open the changed cells are
-  // resolved with no error coming in, and the grid is left stale, so the edit's end resolves it whole.
+  // resolved with no error coming in, so on the GPU as with no Dither (held), and the grid is left stale, so the edit's
+  // end resolves it whole: a grid of the JavaScript's with the GPU's cells in it only till then.
   // Then the cells under paint (#resolvePainted). A plugin solver (plugin: solverOf's) the same way (resolvePluginBy): its
   // pass 1's cells (first) kept with the grid's, and a change resolving the cells within reach of it (twice reach with a
   // pass 2). In a run (inRun) the hang mark is set for its first resolve this visit, and its cells under paint. A SolverError goes on to the caller.
@@ -433,10 +434,11 @@ export default class Renderer {
     const resolve = plugin
       ? (o, gpu) => resolvePluginBy(plugin, params.solver, gpu, carries, samples.data.data, w, lines, matcher, o)
       : (o, gpu) => resolveBy(gpu, carries, () => resolveShapes(samples.data.data, w, lines, matcher, o), samples.data.data, w, lines, matcher, o);
+    const held = carries && open && !plugin; // an area takes no error (walkCells), so Floyd's strength changes nothing
     let again = false;
     if (whole || changed || (r.stale && carries && !open)) {
       if (plugin) marks(plugin, 'whole');
-      if (whole || (carries && !open) || !resolve({ ...opts, area: changed, cells: r.cells, first: r.first }, r.gpu)) {
+      if (whole || (carries && !open) || !(held ? resolveBy(undefined, false, () => resolveShapes(samples.data.data, w, lines, matcher, { ...opts, area: changed, cells: r.cells }), samples.data.data, w, lines, matcher, { ...opts, strength: 0, area: changed, cells: r.cells }) : resolve({ ...opts, area: changed, cells: r.cells, first: r.first }, r.gpu))) {
         const { out: { cells, first = null }, gpu } = resolve(opts);
         this.#resolved = { key, palette: this.palette, cells, first, stale: false, gpu };
         again = true;
