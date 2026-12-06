@@ -73,6 +73,9 @@ under Unreleased.
 ### Fixed
 
 - In Safari, a slider you click takes the keyboard, so the arrow keys move it; they used to move the view.
+- Add and Subtract did nothing, without a word, when the page was older than the site (left open across an update) and
+  their math couldn't load. They now say to reload the page, as a video export does in the Export dialog. And they
+  combine the shapes selected when you chose them, though the selection changes while the math loads.
 - Reloading the page could bring the drawing back as a separate copy, without its versions, as if it were open in
   another tab, when the page was slow to start. It now comes back as itself unless another tab really has it open.
 - A vector layer with its own Floyd–Steinberg Dither under Best match or By shape didn't dither its shapes at all:

@@ -295,14 +295,20 @@ const grouping = (id, key, keys, label, off, act) => ({
     act(ctx.project, chosenShapes(ctx), ctx.workspace.groupPath);
   },
 });
-// Join, Add and Subtract: what they made is the selection.
+// Join, Add and Subtract: what they made is the selection. The math that won't load (loadPart) says so.
 const combine = (op) => ({
   id: `vector.${op}`, group: 'vector', label: said('shortcuts.commands.shapes', () => ({ action: t(`vector.${op}`) })), name: () => t(`vector.${op}`),
   where: onVector, available: (ctx) => ok(combineOff(ctx.project, chosenShapes(ctx), op)),
   run: async (ctx) => {
-    const { project, workspace } = ctx;
-    if (op !== 'join') await loadBooleans(); // the math loads the first time
-    const key = op === 'join' ? project.joinShapes(chosenShapes(ctx)) : project.combineShapes(chosenShapes(ctx), op);
+    const { project, workspace } = ctx, keys = chosenShapes(ctx); // as selected now: a tap while the math loads changes nothing
+    if (op !== 'join') {
+      try {
+        await loadBooleans(); // the math loads the first time
+      } catch (error) {
+        return void toast(error.userMessage ?? t('app.partFailed'));
+      }
+    }
+    const key = op === 'join' ? project.joinShapes(keys) : project.combineShapes(keys, op);
     if (key) workspace.vectorSelected = [key];
   },
 });

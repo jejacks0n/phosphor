@@ -3,12 +3,13 @@
 // one less the rest taken, and the outlines that come back made points again, curves kept (paper leaves no point
 // where edges met exactly).
 import { invert, outlinesIn, strokeOf, withOutlines, withShape } from '@/document/shapes.js';
+import { loadPart } from '@/lib/loadPart.js';
 
 let scope = null;
 
 export async function loadBooleans() {
   if (scope) return;
-  const { default: paper } = await import('paper/dist/paper-core.js');
+  const { default: paper } = await loadPart(() => import('paper/dist/paper-core.js'));
   const next = new paper.PaperScope();
   next.setup(new next.Size(1, 1));
   scope = next;

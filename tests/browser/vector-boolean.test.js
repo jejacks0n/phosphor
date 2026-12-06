@@ -1,11 +1,17 @@
 // VECTOR's Add and Subtract: the selected shapes made one (their union), or the ones above cut out of the bottom
 // one; the result is the bottom one (its key, style, place in the stacking order and transform), curves kept, one
 // undo step. Edges shared exactly (Snap to's) leave no seam and no extra points.
-import { test, expect, beforeAll } from 'vitest';
+import { test, expect, beforeAll, vi } from 'vitest';
 import { createTestApp } from '../support/app.js';
+import { commandContext, runCommand } from '@/lib/commands';
+import { toast } from '@/composables/useToast';
+import { t } from '@/i18n';
 import { ellipseShape, outlines, withShape, rectShape, rotation, transformed, translation, worldPoints } from '@/document/shapes';
 import { shapeAt } from '@/lib/shapeHits.js';
 import { loadBooleans } from '@/lib/shapeBooleans.js';
+
+vi.mock('@/lib/shapeBooleans.js', { spy: true });
+vi.mock('@/composables/useToast', { spy: true });
 
 const RED = { fill: '#ff0000' }, BLUE = { fill: '#0000ff', stroke: '#ffffff', width: 2 };
 
@@ -102,4 +108,28 @@ test('Subtract that leaves nothing deletes the bottom shape too; an open path or
   expect(project.shapes).toEqual(shapes);
   expect(project.history.version).toBe(at);
   expect(at).toBeGreaterThan(version);
+});
+
+// The math loads the first time Add or Subtract runs. One that won't load (a page older than the site after an update)
+// says to reload, and nothing changes. And what's combined is what was selected when it ran, though the selection
+// changes while the math loads.
+test('Subtract whose math won\'t load says to reload; it combines the shapes selected when it ran', async () => {
+  const { project, workspace } = await app();
+  workspace.editorTab = 'vector';
+  const outer = project.addShape(rectShape(10, 10, 40, 30, RED)), inner = project.addShape(rectShape(20, 16, 30, 24, BLUE));
+  workspace.vectorSelected = [outer, inner];
+  const before = project.shapes;
+  vi.mocked(loadBooleans).mockRejectedValueOnce(Object.assign(new TypeError('Failed to fetch'), { userMessage: t('app.partFailed') }));
+  await runCommand('vector.subtract', commandContext(project, workspace));
+  expect(toast).toHaveBeenCalledWith(t('app.partFailed'));
+  expect(project.shapes).toBe(before);
+
+  let loaded;
+  vi.mocked(loadBooleans).mockImplementationOnce(() => new Promise((done) => { loaded = done; }));
+  const running = runCommand('vector.subtract', commandContext(project, workspace));
+  workspace.vectorSelected = []; // a tap elsewhere while it loads
+  loaded();
+  await running;
+  expect([...project.shapes.keys()]).toEqual([outer]);
+  expect(outlines(project.shapes.get(outer))).toHaveLength(2);
 });
