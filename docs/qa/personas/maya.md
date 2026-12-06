@@ -541,7 +541,8 @@ engineering rules behind these steps are docs/model.md (R1–R8); a finding here
   picked, Set FG on a few cells. Last, still on Base, tints the portrait's characters with the Brush's Ink only, Size 4,
   across the face and over the merged text.
 - Expects: the text keeps its light background after Keep crisp cells, and after Blend into source image too (it stays
-  pinned as it showed); no cell anywhere gets a background it didn't show; the Colors only stroke goes into the picture as paint; Set FG on the base writes ink on black.
+  pinned as it showed); Keep crisp cells changes no cell on the canvas, letters tinted by soft paint (pinned on the
+  base or typed on Layer 1) keeping the colors they showed; no cell anywhere gets a background it didn't show; the Colors only stroke goes into the picture as paint; Set FG on the base writes ink on black.
   Ink only turns each character it crosses her color, ink on black, and the merged text keeps its light background;
   the cells it recolored are pinned, so moving Contrast or picking another Choose characters afterward leaves them as
   they are while the rest of the portrait changes.

@@ -391,7 +391,9 @@ comes back as ink on black.
   typed cell with and without a background, and Set FG's two equal pixels); `tests/unit/cells.test.js › Cell model …`
   (the ink's snap, its rounding and a tie); `tests/browser/art-files.test.js › R8: Color ASCII on CGA shows a palette ink
   …` (By intensity and By shape, a pin, a letter tinted on its own layer and on one above, a vector layer of its own
-  characters, and the `.ans` written cell for cell as it shows).
+  characters, and the `.ans` written cell for cell as it shows); `tests/browser/merge.test.js › R8: the report: Keep crisp
+  cells in Color ASCII on CGA keeps letters tinted by soft paint …` (Maya's F13) and `› R8: Keep crisp cells in Color
+  ASCII keeps letters under soft paint of every strength …` (CGA and VGA, By shape and By intensity).
 
 ### R6. The PIXEL view's Overlay draws only what the pixels can't show.
 

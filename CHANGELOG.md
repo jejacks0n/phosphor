@@ -96,6 +96,9 @@ under Unreleased.
   character (中) takes two cells, as it does with no font, so it can't go in the last column. While the font is on,
   the character shows and exports as its nearest classic stand-in when the font has one, and blank when it has none,
   where it was `?`. In a Latin-1 font a character with no lookalike (€) goes in as a space.
+- In Color ASCII with a Color palette, merging a layer onto the base with Keep crisp cells keeps letters tinted by soft
+  paint as they showed. They used to lose their tint (a light gray letter under 50% white came out white, one under a
+  magenta stroke plain magenta).
 - In Safari, a slider you click takes the keyboard, so the arrow keys move it; they used to move the view.
 - Add and Subtract did nothing, without a word, when the page was older than the site (left open across an update) and
   their math couldn't load. They now say to reload the page, as a video export does in the Export dialog. And they
