@@ -48,7 +48,7 @@ With a shape selected, its tweens show too: a band from key frame to key frame, 
 
 ### Playing
 
-- **Pausing to draw**: Any other key pauses first, and so does starting to draw, so what you do lands on the frame showing.
+- **Pausing to draw**: Any other key pauses first, and so does starting to draw, so what you do lands on the frame showing. Pressing a diamond or a frame number in the Keys panel pauses too, before it's a click or a drag.
 - **Changing settings while playing**: Moving a slider or changing the art style keeps playing with the change, from the frame showing, after a moment to build the frames again.
 - **Inside an art layer**: The bar's frame controls and the Animation keys are off. Exit the art layer to change frames.
 - **The screen stays on** while it plays, where the browser allows it, and can sleep again once it's paused.
@@ -204,7 +204,7 @@ A [group](vector.md#groups) has only two parts, Transform and Stack: keying them
 
 **Dragging keys**:
 
-- **Moving**: Drag a diamond along its row to move the key, a frame at a time. Selected keys move together, keeping their spacing, and dragging a frame number moves every key on that frame. A finger drags them too.
+- **Moving**: Drag a diamond along its row to move the key, a frame at a time. Selected keys move together, keeping their spacing, and dragging a frame number moves every key on that frame. A finger drags them too. While the movie plays, pressing the diamond pauses it, so the lanes stay as they were and the key goes where you let go of it.
 - **What follows**: The easing goes with the key, the tweens on either side stretch or shrink, and the canvas follows as you drag.
 - **Passing and replacing**: A key can pass the part's other keys, and dropped on one, it replaces it.
 - **Limits**: Keys stay within the shape's life, and a Duplicate's don't move.

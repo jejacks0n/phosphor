@@ -390,10 +390,12 @@ ghost shows while playing (it doesn't).
 
 ### 26. Play it while retiming
 - Does: presses L to play; while it plays, drags one of the ball's Transform keys a frame earlier in the Keys panel,
-  timing the drag with `qa.frames`; then presses a tool key, and presses L again.
-- Expects: playback loops at 12 frames a second with frame 24 held half a second; starting to drag or any other key
-  pauses first, so the change lands on the frame showing; frames stay in the `frame` budget and frame swaps under 60
-  ms (the README's Budgets) ([The bar](../../animation.md#the-bar)).
+  pressing its diamond as the playhead nears the end of the panel's page and timing the drag with `qa.frames`; then
+  presses a tool key, and presses L again.
+- Expects: playback loops at 12 frames a second with frame 24 held half a second; pressing the diamond pauses at once,
+  before it moves, so the lanes don't page on under it and the key lands a frame earlier; any other key pauses first,
+  so the change lands on the frame showing; frames stay in the `frame` budget and frame swaps under 60 ms (the
+  README's Budgets) ([The bar](../../animation.md#the-bar)).
 - Probes: `speed`: press L ten times quickly; `interrupt`: open the shortcut list (`?`) while it plays.
 - Rated: yes, wants L
 
