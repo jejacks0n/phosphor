@@ -153,7 +153,11 @@ export const historyActions = {
         else withModes(frame).set(id, mode);
       }
       if (pastEdge) this._pastEdge = pastEdge[side];
-      if (side === 'before' && cursor) useWorkspaceStore().textCursor = cursor; // typing undone: the cursor goes back to where it started
+      if (side === 'before' && cursor) { // typing undone: the cursor goes back to where it started, or, typing left (Escape), where T brings it back
+        const workspace = useWorkspaceStore();
+        if (workspace.textCursor) workspace.textCursor = cursor;
+        else workspace.lastTextCursor = cursor;
+      }
       if (side === 'before' && chosen) useWorkspaceStore().vectorSelected = chosen; // a shapes edit undone: its selection back
       if (this._sharing?.role === 'artist') { // the host says what happens; an artist has no base edits to put back
         if (sent) this.askForStroke(side === 'before' ? 'undo' : 'redo', id); // or it changed nothing: nothing to ask

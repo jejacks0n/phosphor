@@ -275,7 +275,8 @@ dithered, and compare the dither at 80 and at 200 columns.
 - Expects: the click places the cursor without moving the view; the letters land in her colors at the cursor; a run
   of typing is one undo step; Escape puts the cursor away so letters choose tools again.
 - Probes: `extremes`: type a word in Japanese and an emoji; `interrupt`: halfway through typing, switch to PIXEL and
-  back, then go on typing.
+  back, then go on typing; `undo-redo`: after Escape, press Cmd+Z, then B (the caption goes, the cursor stays away and B
+  picks the Brush).
 - Rated: yes, wants T
 
 ### 18. Fill an area with the Paint Bucket

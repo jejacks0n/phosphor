@@ -195,13 +195,15 @@ test('Edit Mode keeps the keyboard: selections hand it back, and so do the color
     await expect.poll(() => chars(page, 22, 2, 4)).toBe('a b');
   });
 
-  await test.step('in Edit Mode letters type; Escape puts the cursor away and they choose tools again; a text field keeps its keys: letters, Alt+F, ? and Space', async () => {
+  await test.step('in Edit Mode letters type; Escape puts the cursor away and they choose tools again, an undo after it too; a text field keeps its keys: letters, Alt+F, ? and Space', async () => {
     await editAt(page, 2, 24);
     await page.keyboard.type('pb');
     await expect.poll(() => chars(page, 24, 2, 3)).toBe('pb');
     expect(await tool(page)).toBe('text');
     await page.keyboard.press('Escape');
     expect(await store(page, 'workspace', (w) => w.textCursor)).toBe(null);
+    await page.keyboard.press('ControlOrMeta+z'); // the typing undone doesn't bring its cursor back (Maya's F14)
+    await expect.poll(() => chars(page, 24, 2, 3)).not.toBe('pb');
     await page.keyboard.press('p');
     expect(await tool(page)).toBe('pencil');
 

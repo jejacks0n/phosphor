@@ -83,6 +83,8 @@ under Unreleased.
 
 - Pressing a diamond in the Keys panel while the movie plays pauses it at once. It used to go on playing until the
   pointer moved, so the lanes could page on under it and the key land well past where you let go of it.
+- In Edit Mode, undoing typing after Escape put the cursor back, so the next letter typed on the art instead of choosing
+  a tool. The cursor now stays away, and T brings it back where the typing started.
 - In Safari, a slider you click takes the keyboard, so the arrow keys move it; they used to move the view.
 - Add and Subtract did nothing, without a word, when the page was older than the site (left open across an update) and
   their math couldn't load. They now say to reload the page, as a video export does in the Export dialog. And they

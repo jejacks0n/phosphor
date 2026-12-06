@@ -195,6 +195,16 @@ test('undo puts the cursor back where the undone typing started', async () => {
   project.undo();
   expect(edited(project, 1).slice(2, 7)).toBe('.....');
   expect(workspace.textCursor).toEqual({ col: 2, row: 1 });
+  // Left typing (Escape), undo doesn't bring the cursor back, nor the keys to typing; T comes back where it started.
+  project.redo();
+  [workspace.lastTextCursor, workspace.textCursor] = [workspace.textCursor, null];
+  project.undo();
+  expect(edited(project, 1).slice(2, 7)).toBe('.....');
+  expect(workspace.textCursor).toBeNull();
+  expect(workspace.lastTextCursor).toEqual({ col: 2, row: 1 });
+  project.redo();
+  expect(edited(project, 1).slice(2, 7)).toBe('Hello');
+  expect(workspace.textCursor).toBeNull();
 });
 
 // A touch screen's own keyboard: the typing pad's Keyboard button focuses the ANSI view's textarea in its own click
