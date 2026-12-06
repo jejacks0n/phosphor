@@ -187,12 +187,12 @@ test('the menu saves a project where the box says and then over it, and it opens
     await expect.poll(() => store(page, 'project', (p) => p.isDirty)).toBe(false);
     expect(await app.evaluate(() => globalThis.boxes)).toBe(1);
 
-    await clickMenu(app, 'File', 'New');
+    await clickMenu(app, 'File', 'Close Project');
     await expect.poll(() => store(page, 'project', (p) => !!p.image)).toBe(false);
     await clickMenu(app, 'File', 'Open Recent', 'night.pho');
     await expect.poll(() => store(page, 'project', (p) => [p.filename, p.filePath, p.cols])).toEqual(['night', file, 60]);
 
-    await clickMenu(app, 'File', 'New');
+    await clickMenu(app, 'File', 'Close Project');
     // Open decides in main whether the file opens here, by what the page last told it: until it hears the drawing went
     // (Save off), the file would go to a new window.
     await expect.poll(() => menuEnabled(app, 'File', 'Save')).toBe(false);
