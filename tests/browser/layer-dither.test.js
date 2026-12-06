@@ -140,21 +140,28 @@ for (const [name, settings] of [['Random', {}], ['Best match', { charChoice: 'be
   });
 }
 
-test('Floyd–Steinberg on an upper vector layer holds outside a drag until it ends, then shows what a full render does', async () => {
+// Best match and By shape included: their cells carry the error as the lower group's resolver does, which an upper
+// layer's own Floyd–Steinberg once left out, so a vector layer given a Dither of its own dithered nothing there.
+for (const [name, settings] of [['Random', {}], ['Best match', { charChoice: 'best', chars: '▄░▒▓█', solids: 0 }], ['By shape', { charChoice: 'shape', solids: 0 }]]) test(`under ${name} Floyd–Steinberg on an upper vector layer dithers, holds outside a drag until it ends, then shows what a full render does`, async () => {
   const { project, workspace } = await createTestApp();
   await loadImage(project, GRADIENT, { cols: 40, rows: 40 });
   project.quantize = 'cga';
   await settle(project);
   const vector = project.addLayer('vector', 'edit');
-  project.setLayerChars(vector, { dither: 100, ditherStyle: 'floyd' });
+  project.setLayerChars(vector, { ...settings, dither: 0, ditherStyle: 'floyd' });
   project.commitLayerChars();
   workspace.pickLayer(vector);
   project.addShape(ellipseShape(0.5, 0.5, 39.5, 39.5, MAUVE));
   const shape = project.addShape(rectShape(4, 4, 10, 10, { fill: '#ff0000' }));
   project.commitEdit();
   await settle(project);
+  const flat = cellsKey(project);
+  project.setLayerChars(vector, { dither: 100 });
+  project.commitLayerChars();
+  await settle(project);
   expect(project.lowerGroup.upper).toEqual([vector]);
   const before = cellsKey(project);
+  expect(before.filter((c, i) => c !== flat[i]).length).toBeGreaterThan(20); // the mauve, between CGA's colors, dithered
   const inArea = (i) => i % 40 >= 3 && i % 40 <= 19 && Math.floor(i / 40) >= 1 && Math.floor(i / 40) <= 8;
   project.beginEdit();
   const start = project.shapes.get(shape);

@@ -899,7 +899,7 @@ export default class Renderer {
   //   Random's or a weighted character, or Best match's or By shape's cell, By shape's from samples inside the cell),
   //   or the art layer's character over the halves snapped where one shows. Its own Dither: Ordered nudges each half it
   //   covers by its place (a cell by its own under Best match and By shape), and Floyd–Steinberg (#ditherLayer) carries
-  //   error between the pixels it covers;
+  //   error between the pixels it covers (between the samples of the cells it reaches under Best match and By shape);
   // - a cells layer's entry composes over the cell as the lower group's do (#composeOne), and its paint covers an exact
   //   character (coverCell) or, over converted pixels, is mixed into the halves and converted with its settings. Paint
   //   isn't dithered.
@@ -914,7 +914,7 @@ export default class Renderer {
     const out = (indexes && composed?.length === lower.length ? composed : lower).slice();
     const cols = this.upper[0]?.params.cols ?? 1;
     const reads = this.#upperReads();
-    const settles = this.upper.map((u, at) => u.kind === 'vector' && !!reads[at] && this.holdsDither(u.params));
+    const settles = this.upper.map((u, at) => u.kind === 'vector' && !!reads[at] && this.#layerFloyd(u.params));
     // Every cell: only those some upper layer touches, as the rest come out as they went in.
     let visited = indexes ?? this.#touched(reads, cols, lower.length);
     if (settles.includes(true)) visited = indexes && !open ? this.#settled(indexes, settles, lower.length) : Int32Array.from(visited).sort();
@@ -972,8 +972,9 @@ export default class Renderer {
 
   // indexes (into n cells) and, for each Floyd–Steinberg layer (settles) that reaches any of them, every cell it reaches,
   // in order: again until no layer adds any, as a higher layer's cells can reach a lower one's.
-  // ponytail: the whole layer again from its top at an edit's end (35 ms for 300 x 200); start at the first row the
-  // edit reached if that's too slow (docs/investigations/layer-stack-performance.md, area 12).
+  // ponytail: the whole layer again from its top at an edit's end (35 ms for 300 x 200, 240 under By shape, whose lower
+  // group takes 210 the same way); start at the first row the edit reached if that's too slow
+  // (docs/investigations/layer-stack-performance.md, area 12).
   #settled(indexes, settles, n) {
     const flags = new Uint8Array(n);
     for (const i of indexes) if (i < n) flags[i] = 1;
@@ -1014,40 +1015,46 @@ export default class Renderer {
           exact[k] = this.#exact ? 1 : 0;
         }
       }
-      if (at < last) this.#ditherLayer(out, lower, visited, exact, at, reads[at].data, palette, cols);
+      if (at < last) this.#ditherLayer(out, lower, visited, exact, at, reads, palette, cols);
       from = at + 1;
     }
   }
 
-  // The upper vector layer at `at` over the visited cells (in order) with its own Floyd–Steinberg (holdsDither): each half
+  // The upper vector layer at `at` over the visited cells (in order) with its own Floyd–Steinberg (#layerFloyd): each half
   // its shapes cover is their color over the cell's half, with the error that came to it, snapped to the palette; its
   // error goes on to the pixels right of it and below as ditherPixels passes it, among the pixels the layer covers (one
-  // it doesn't keeps the color under it and takes none). Only visited ones: an open edit's area starts with no error
-  // coming in. An art layer's character takes its halves snapped, as ever.
+  // it doesn't keeps the color under it and takes none). Under Best match and By shape each cell it reaches is matched
+  // with the error that came to its samples (two halves, or By shape's SAMPLES) and passes on what it misses by to the
+  // same samples of the cells right of it and below, as walkCells does for the lower group, among the cells it reaches.
+  // Only visited ones: an open edit's area starts with no error coming in. An art layer's character takes its halves
+  // snapped, as ever.
   // ponytail: an error buffer the size of the grid per such layer per compose (5 MB at the limit); keep two rows of it
   // if that shows.
-  #ditherLayer(out, lower, visited, exact, at, data, palette, cols) {
-    const u = this.upper[at], { params } = u, width = this.outputCanvas.width, height = this.outputCanvas.height;
-    const strength = params.dither / 100, err = new Float32Array(width * height * 3), n = visited.length;
+  #ditherLayer(out, lower, visited, exact, at, reads, palette, cols) {
+    const u = this.upper[at], { params } = u, data = reads[at].data, width = this.outputCanvas.width, height = this.outputCanvas.height;
+    const strength = params.dither / 100, n = visited.length, resolver = resolves(params);
+    const err = resolver ? null : new Float32Array(width * height * 3);
     const snap = (c) => nearestColor(c, palette);
     const pass = (x, y, er, eg, eb, f) => {
       if (x < 0 || x >= width || y >= height) return;
       const q = (y * width + x) * 3;
       err[q] += er * f; err[q + 1] += eg * f; err[q + 2] += eb * f;
     };
+    const carry = resolver ? this.#cellCarry(params, cols, Math.ceil(lower.length / cols), strength) : null;
     for (let k0 = 0, k1; k0 < n; k0 = k1) {
       const row = Math.floor(visited[k0] / cols), line = [];
+      carry?.row(row);
       for (k1 = k0; k1 < n && Math.floor(visited[k1] / cols) === row; k1++) {
         const i = visited[k1], col = i - row * cols, char = lower[i] ? u.layer.charAt(col, row) : undefined;
         if (char === undefined) continue;
-        const halves = halfColors(out[i]);
+        const halves = resolver && char === null ? this.#pixelsUnder(out[i], col, row, reads, at) : halfColors(out[i]);
         const sides = halves.map((half, h) => {
           const o = ((2 * row + h) * width + col) * 4;
           return data[o + 3] ? mix(half, { r: data[o], g: data[o + 1], b: data[o + 2] }, data[o + 3] / 255) : null;
         });
         line.push({ k: k1, i, col, char, halves, sides });
       }
-      for (let h = 0; h < 2; h++) {
+      for (let h = 0; h < 2 && !resolver; h++) {
         const y = 2 * row + h;
         for (const cell of line) {
           const c = cell.sides[h];
@@ -1062,16 +1069,69 @@ export default class Renderer {
       }
       for (const { k, i, col, char, halves, sides } of line) {
         const [top, bottom] = sides.map((side, h) => side ?? halves[h]);
-        out[i] = char === null ? this.#upperChar(halves, top, bottom, col, row, params, u.layer, snap) : buildCell(snap(top), snap(bottom), char, params.renderStyle);
+        if (char !== null) out[i] = buildCell(snap(top), snap(bottom), char, params.renderStyle);
+        else if (!resolver) out[i] = this.#upperChar(halves, top, bottom, col, row, params, u.layer, snap);
+        else {
+          const pixel = (h) => { const o = ((2 * row + h) * width + col) * 4; return data[o + 3] ? { r: data[o], g: data[o + 1], b: data[o + 2], a: data[o + 3] / 255 } : null; };
+          const cell = carry.cell(col);
+          out[i] = this.#upperChar(halves, top, bottom, col, row, params, u.layer, snap, 0, () => this.#fineUnder(col, row, reads, at, [pixel(0), pixel(1)], params), cell);
+          carry.pass(col, cell);
+        }
         exact[k] = char !== null ? 1 : 0;
       }
     }
   }
 
+  // Floyd–Steinberg's error between the cells of a line and the next under Best match (two samples a cell, its halves) or
+  // By shape (SAMPLES), for #ditherLayer: row(r) moves to line r (the next line's error kept when it follows the last,
+  // none otherwise), cell(col) is the error come to col's samples (3 a sample, row-major), which #upperChar turns into
+  // what each misses by, and pass(col, missed) hands that x strength to the same samples of the cells right (7/16),
+  // below-left (3/16), below (5/16) and below-right (1/16), as walkCells does.
+  #cellCarry(params, cols, lines, strength) {
+    const [sw, sh] = params.charMode === 'shape' ? [SAMPLES.w, SAMPLES.h] : [1, 2], size = sw * sh * 3, width = cols * sw * 3;
+    let now = new Float64Array(width * sh), next = new Float64Array(width * sh), line = -2;
+    const cell = new Float64Array(size);
+    const add = (into, col, y, x, k, e) => { into[y * width + col * sw * 3 + x * 3 + k] += e; };
+    return {
+      row(r) {
+        if (r === line + 1) [now, next] = [next, now];
+        else now.fill(0);
+        next.fill(0);
+        line = r;
+      },
+      cell(col) {
+        for (let y = 0, j = 0; y < sh; y++) for (let x = 0; x < sw; x++, j += 3) for (let k = 0; k < 3; k++) cell[j + k] = now[y * width + col * sw * 3 + x * 3 + k];
+        return cell;
+      },
+      pass(col, missed) {
+        const right = col + 1 < cols, left = col > 0, below = line + 1 < lines;
+        for (let y = 0, j = 0; y < sh; y++) {
+          for (let x = 0; x < sw; x++, j += 3) {
+            for (let k = 0; k < 3; k++) {
+              const e = missed[j + k] * strength;
+              if (right) add(now, col + 1, y, x, k, e * (7 / 16));
+              if (!below) continue;
+              if (left) add(next, col - 1, y, x, k, e * (3 / 16));
+              add(next, col, y, x, k, e * (5 / 16));
+              if (right) add(next, col + 1, y, x, k, e * (1 / 16));
+            }
+          }
+        }
+      },
+    };
+  }
+
   // Whether the upper layers' Floyd–Steinberg holds still through an open edit (composeUpper): the edit's end lays them
   // over again (commitEdit).
   get upperHoldsDither() {
-    return this.upper.some((u) => u.kind === 'vector' && u.layer?.drawsShapes && this.holdsDither(u.params));
+    return this.upper.some((u) => u.kind === 'vector' && u.layer?.drawsShapes && this.#layerFloyd(u.params));
+  }
+
+  // Whether an upper layer's own Dither is Floyd–Steinberg (#ditherLayer): under Best match and By shape too, whose
+  // cells carry the error there as the lower group's resolver does (holdsDither leaves those to it). Not a plugin
+  // solver's, which sees only its own cell on an upper layer (docs/model.md R12) and says nothing to carry.
+  #layerFloyd(params) {
+    return params.dither > 0 && params.ditherStyle !== 'bayer' && !!this.palette?.length && !params.solver;
   }
 
   // A layer's own Ordered dither (Bayer): its nudge's size (bayerNudge's spread x strength), or 0 with none or no palette.
@@ -1294,14 +1354,16 @@ export default class Renderer {
 
   // The cell an upper layer's settings (params, its own) make of a converted cell at col, row: under, its two half colors
   // under the layer; top and bottom, them with the layer's pixels over them (grid resolution, before the palette snap).
-  // Best match's or By shape's cell for the one cell with no error coming in (as #resolvePainted), By shape's sampled
-  // as the lower group's are: the layer's own samples in the cell (#samplesAt) over the halves under it. Else the halves
+  // Best match's or By shape's cell for the one cell, no error coming in but carried's (as #resolvePainted), By shape's
+  // sampled as the lower group's are: the layer's own samples in the cell (#samplesAt) over the halves under it. Else the halves
   // snapped with Random's seed character (its own seed's in its own set) or one by weight (weightedChar). nudge: Ordered
   // dither's for the cell (bayerNudge), added to every sample Best match or By shape matches, as walkCells adds it.
   // fine: for By shape, a thunk for the finer samples under the layer with its own pixel at each half (#fineUnder), so
   // paint and shapes above a detailed picture match as they would on the lower group (docs/model.md R7); null, or one
-  // that gives null, and the halves stand in.
-  #upperChar(under, top, bottom, col, row, params, layer, snap, nudge = 0, fine = null) {
+  // that gives null, and the halves stand in. carried: Floyd–Steinberg's error come to the cell's samples under Best match
+  // or By shape (#cellCarry), added to them; on return each sample's own, what it was less what the cell shows (none from
+  // a plugin solver's cell, which doesn't say).
+  #upperChar(under, top, bottom, col, row, params, layer, snap, nudge = 0, fine = null, carried = null) {
     if (resolves(params) && this.#fontReady) {
       let m = this.#matchers.get(params);
       if (m?.palette !== this.palette) {
@@ -1311,8 +1373,11 @@ export default class Renderer {
         this.#matchers.set(params, m = { palette: this.palette, matcher, plugin });
       }
       const { matcher } = m;
+      const e = (j) => (carried ? carried[j] : 0);
       if (params.charMode !== 'shape') {
-        const r = matcher.match([clamp(top.r + nudge), clamp(top.g + nudge), clamp(top.b + nudge)], [clamp(bottom.r + nudge), clamp(bottom.g + nudge), clamp(bottom.b + nudge)]);
+        const t = [clamp(top.r + nudge + e(0)), clamp(top.g + nudge + e(1)), clamp(top.b + nudge + e(2))], b = [clamp(bottom.r + nudge + e(3)), clamp(bottom.g + nudge + e(4)), clamp(bottom.b + nudge + e(5))];
+        const r = matcher.match(t, b);
+        if (carried) for (let j = 0; j < 6; j++) carried[j] = (j < 3 ? t[j] : b[j - 3]) - r.shown[j];
         return { char: r.char, fg: r.fg, bg: r.bg };
       }
       const s = (this.#cellSamples ??= new Float64Array(SAMPLES.w * SAMPLES.h * 3)), own = this.#samplesAt(layer, params, col, row), finer = fine?.();
@@ -1322,15 +1387,16 @@ export default class Renderer {
           const u = finer ? { r: finer.data[j], g: finer.data[j + 1], b: finer.data[j + 2] } : under[half]; // under this sample
           if (own) {
             const o = ((own.y + sy) * own.width + own.x + sx) * 4, a = own.data[o + 3] / 255;
-            s[j] = clamp(Math.round(own.data[o] * a + u.r * (1 - a)) + nudge); s[j + 1] = clamp(Math.round(own.data[o + 1] * a + u.g * (1 - a)) + nudge); s[j + 2] = clamp(Math.round(own.data[o + 2] * a + u.b * (1 - a)) + nudge);
+            s[j] = clamp(Math.round(own.data[o] * a + u.r * (1 - a)) + nudge + e(j)); s[j + 1] = clamp(Math.round(own.data[o + 1] * a + u.g * (1 - a)) + nudge + e(j + 1)); s[j + 2] = clamp(Math.round(own.data[o + 2] * a + u.b * (1 - a)) + nudge + e(j + 2));
             continue;
           }
-          if (!finer) { s[j] = clamp(c.r + nudge); s[j + 1] = clamp(c.g + nudge); s[j + 2] = clamp(c.b + nudge); continue; }
+          if (!finer) { s[j] = clamp(c.r + nudge + e(j)); s[j + 1] = clamp(c.g + nudge + e(j + 1)); s[j + 2] = clamp(c.b + nudge + e(j + 2)); continue; }
           const p = finer.paint?.[half], m = p ? mix(u, p, p.a) : u; // the layer's own pixel over the sample
-          s[j] = clamp(m.r + nudge); s[j + 1] = clamp(m.g + nudge); s[j + 2] = clamp(m.b + nudge);
+          s[j] = clamp(m.r + nudge + e(j)); s[j + 1] = clamp(m.g + nudge + e(j + 1)); s[j + 2] = clamp(m.b + nudge + e(j + 2));
         }
       }
       if (matcher.kind === 'plugin') {
+        carried?.fill(0); // ponytail: a plugin solver's cell doesn't say what it shows, so it passes no error on
         try {
           return this.#pluginCell(m, s, col, row);
         } catch (error) {
@@ -1341,6 +1407,7 @@ export default class Renderer {
         }
       }
       const r = m.matcher.match(s);
+      if (carried) for (let j = 0; j < s.length; j++) carried[j] = s[j] - r.shown[j];
       return { char: r.char, fg: r.fg, bg: r.bg };
     }
     const t = snap(top), b = snap(bottom);
