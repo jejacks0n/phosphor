@@ -491,13 +491,14 @@ afternoon. Each step she does twice: in ANSI, and in Color ASCII with Choose cha
 engineering rules behind these steps are docs/model.md (R1–R8); a finding here names the step and the view.
 
 ### 31. Paint blends the same on any layer
-- Does: on Layer 1 paints a white patch; on Layer 2, above it, a soft red stroke (Opacity 40 with 4, Hardness low
+- Does: on Layer 1 paints a white patch, over a word she typed on Base too; on Layer 2, above it, a soft red stroke (Opacity 40 with 4, Hardness low
   with Shift+[) across the patch's edge; then the same stroke on Layer 1 beside it. Drags Layer 2 below Layer 1 in
   LAYERS, then back.
 - Expects: the stroke on Layer 2 looks like the one on Layer 1, the same characters and colors over the white and over
   the photo, in the ANSI and PIXEL views alike, over the white's soft edge and over white at Opacity 50 too (the photo
-  shows through as much); in Color ASCII, soft paint over white comes out near-white, never a darker character; a
-  layer dragged below another with nothing between them looks as it did.
+  shows through as much); in Color ASCII, soft paint over white comes out near-white, never a darker character, and
+  the word under the white takes the stroke the same on either layer; a layer dragged below another with
+  nothing between them looks as it did.
 - Probes: `scope`: the Overlay at 100% and at 0% show the same strokes; `again`: by intensity instead of By shape.
 - Rated: no (drawing)
 

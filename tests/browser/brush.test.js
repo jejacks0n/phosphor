@@ -1,8 +1,10 @@
 // The soft Brush's Flow slider: each stamp lays the slider's value squared (never less than the paint
 // layer's smallest step), so its low end builds up gently and 100% is as it always was.
 import { describe, test, expect } from 'vitest';
-import { createTestApp, settle } from '../support/app.js';
+import { createTestApp, loadImage, settle } from '../support/app.js';
 import brush from '@/tools/brush';
+import { ctx2d } from '@/lib/Canvas.js';
+import { readProject, writeProject } from '@/document/projectIO.js';
 
 async function paint(moves, { size = 5, flow, hardness = 50 }) {
   const { project, workspace } = await createTestApp();
@@ -94,6 +96,76 @@ for (const hardness of [100, 10]) {
     onOwnLayer.forEach((v, i) => expect(Math.abs(v - onLayerAbove[i])).toBeLessThanOrEqual(3));
   });
 }
+
+// docs/model.md R2: the same over a pinned letter in Color ASCII, which folds a tinted letter's two halves into one ink
+// on black. Maya's QA run of 2026-12-06 (F10): "DARK" pinned on the base under 50% white on Layer 1, on CGA under By
+// shape; a soft red stroke under the letters showed them #aaaaaa drawn on Layer 1 and #555555 drawn on Layer 2. Layer 2
+// tinted the ink on black, its black a half, where Layer 1 tinted the letter's own two halves. And under black at full
+// strength, which leaves each letter in its own background color: the layer above took it for a cell with no ink to tint
+// and converted the paint over it, where on Layer 1 the letters stayed.
+// By intensity, Layer 1 shares the base's settings and joins its lower group; By shape it's a layer above.
+for (const charChoiceAscii of ['shape', 'weight']) for (const [under, first] of [['50% white', { editFgColor: '#ffffff', editBrushHardness: 10, editBrushOpacity: 50 }], ['solid black', { editFgColor: '#000000', editBrushHardness: 100, editBrushOpacity: 100 }]]) test(`R2: in Color ASCII ${charChoiceAscii === 'shape' ? 'By shape' : 'By intensity'} a soft stroke over letters under ${under} shows the same on that paint's own layer as on the layer above`, async () => {
+  // By intensity, the letters alone: there paint over the picture converts a little otherwise in the lower group than on
+  // a layer above (a step of a palette color in a few cells, before this fix too), which isn't what this holds.
+  const cellsOf = (project) => project.cells.map(({ char, fg, bg }) => `${char} ${fg.hex.toLowerCase()} ${bg.hex.toLowerCase()}`)
+    .slice(...(charChoiceAscii === 'weight' ? [6 * 48 + 14, 6 * 48 + 32] : []));
+  const looksOf = (project) => [...ctx2d(project.renderer.looksCanvas(project.processParams)).getImageData(16, 12, 16, 2).data].join(); // the PIXEL view's, over DARK
+  const drawn = async (above) => {
+    const { project, workspace } = await createTestApp();
+    await loadImage(project, '/tests/fixtures/images/photo.jpg', { cols: 48, rows: 30 });
+    Object.assign(project, { quantize: 'cga', renderStyle: 'colorAscii', charChoiceAscii });
+    await settle(project);
+    expect(project.lowerGroup.cells).toBe(charChoiceAscii === 'weight' ? 'edit' : null);
+    workspace.pickLayer('base');
+    [...'DARK'].forEach((ch, i) => project.typeAt(20 + i, 6, ch, { fg: '#aaaaaa', bg: '#000000' }));
+    [...'SEA'].forEach((ch, i) => project.typeAt(25 + i, 6, ch, { fg: '#55ffff', bg: '#0000aa' })); // pinned with a background
+    project.commitEdit();
+    workspace.pickLayer('edit');
+    [...'SKY'].forEach((ch, i) => project.typeAt(14 + i, 6, ch, { fg: '#ffff55', bg: '#aa0000' })); // typed with a background
+    [...'ink'].forEach((ch, i) => project.typeAt(29 + i, 6, ch, { fg: '#ff55ff' })); // typed ink on black
+    project.commitEdit();
+    workspace.editorTab = 'input';
+    const ctx = { project, workspace, view: 'input' };
+    const stroke = (from, to) => {
+      brush.begin(ctx, from, {});
+      brush.move(ctx, from, to);
+      brush.end(ctx);
+      project.commitEdit();
+    };
+    Object.assign(workspace, { editBrushSize: 8, editBrushFlow: 100, editBrushStack: true, ...first });
+    stroke({ x: 16, y: 13 }, { x: 28, y: 13 });
+    const layer2 = project.addLayer('cells', 'edit');
+    if (above) workspace.pickLayer(layer2);
+    Object.assign(workspace, { editFgColor: '#ff5555', editBrushSize: 4, editBrushHardness: 10, editBrushOpacity: 40 });
+    stroke({ x: 12, y: 15 }, { x: 34, y: 15 });
+    await settle(project);
+    return { project, layer2 };
+  };
+  const storedOf = (project) => [14, 15, 16, 20, 21, 22, 23, 25, 26, 27, 29, 30, 31].map((col) => project.storedLookAt(col, 6)); // what a copy of the letters keeps
+  const own = (await drawn(false)).project, onOwnLayer = cellsOf(own), looks = looksOf(own), stored = storedOf(own);
+  // Under solid black the layer's own letters show nothing, and the stroke made them its paint (R2), in either drawing.
+  expect(storedOf(own).map((cell) => cell.char).join('')).toMatch(under === 'solid black' ? /^\.{3}DARKSEA\.{3}$/ : /^SKYDARKSEAink$/);
+  const { project, layer2 } = await drawn(true);
+  expect(cellsOf(project)).toEqual(onOwnLayer); // the stroke's own update
+  expect(looksOf(project)).toBe(looks);
+  // The letters' stored look (a converted cell's is kept as two halves in the lower group and one ink above it, both
+  // showing the same, which isn't what this holds).
+  const letters = (looks) => looks.filter((look, k) => /[A-Za-z]/.test(stored[k].char));
+  expect(letters(storedOf(project))).toEqual(letters(stored));
+  project.render();
+  await settle(project);
+  expect(cellsOf(project)).toEqual(onOwnLayer); // a whole render
+  project.undo();
+  project.redo();
+  await settle(project);
+  expect(cellsOf(project)).toEqual(onOwnLayer);
+  await project.openParts(await readProject(await writeProject({ imageBuffer: project.imageBuffer, ...await project.projectParts() })), { filename: 'again' });
+  await settle(project);
+  expect(cellsOf(project)).toEqual(onOwnLayer); // saved and opened again
+  expect(project.mergeDown(layer2)).toBe(true); // Layer 2's paint into Layer 1's (R3)
+  await settle(project);
+  expect(cellsOf(project)).toEqual(onOwnLayer);
+});
 
 // docs/model.md R13: Monochrome ASCII shows a pin as its character in white on black, so paint on the base can't recolor
 // it: the paint takes the pin of every cell it lands in, and the cell converts again. The report

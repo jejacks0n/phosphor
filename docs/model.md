@@ -83,14 +83,26 @@ picture's pixels, as paint over a cell with no character is. A ▄ there would s
 layer's, so a layer on Random painted half-blocks over a flattened drawing or an opened file, every cell of which is a
 pin. In ANSI the paint over the layer's own open cells, a Half-block ▄ (a paint block, R5) among them, is a ▄ with the
 paint in each half it covers; the ASCII styles convert those too. The base's own strokes are its pixels, not paint
-over a cell (R7).
+over a cell (R7). In the ASCII styles a tinted character shows one ink, its two tinted halves folded (R8), and paint on
+a layer above tints those halves, not the ink on black: the cell `coverCell` makes carries them, before the palette's
+snap, and the next `coverCell` over it starts from them. Tinting the ink on black took its black for the top half, so
+a soft stroke under a pinned letter lit by white below showed it #aaaaaa on the white's layer and #555555 one layer up
+(Maya's F10). A letter tinted into its own background color (solid black over it) still has its ink to tint: it carries
+its halves, so the paint above doesn't take it for a cell that shows nothing (`opensToPaintAbove`, where `opensToPaint`
+did), which converted the paint into dots. Only the renderer's paint over a cell asks that: Ink only and Colors only
+still read a letter that shows nothing as having no ink. A layer's own letter its own paint hid is the exception
+(`ownCovered`): a stroke on that layer would make it the layer's paint, so paint on a layer above converts over it too.
+So the paint of two layers over a letter shows as the paint of one with both strokes in it, the letter kept, to
+within the rounding of laying the paint in two passes, not one (a channel's step, which near a palette's boundary can
+be the next color).
 
 - Lives in: `Renderer.#paintOver` (`src/document/Renderer.js`), which every paint-over-cell path goes through: the lower
   group's `#composeOne` (the layer's own cells), a base pin under paint (`#paintedPin`) and the upper walk
   (`#upperCell`), and a Best match cell under the lower group's paint (`#shown`). In ANSI the last two hand an open character with no entry of the layer's own to the convert path over
   its halves (`halfColors`), and `#lookAt` follows them (R11). The predicate is `opensToPaint` in `src/lib/Cells.js`;
   `coverCell` there is the tint. `storedLookAt` (`src/store/project/reading.js`)
-  mirrors it in stored colors, and Colors only (`paintStroke` in `src/store/project/editLayer.js`) uses the predicate to
+  mirrors it in stored colors (its `halves` the tinted halves `coverCell` carries, the lower group's paint folded into
+  one ink in the ASCII styles as the renderer shows it), and Colors only (`paintStroke` in `src/store/project/editLayer.js`) uses the predicate to
   tell which of the layer's own cells become paint blocks.
 - Checked by: `tests/browser/layer-stack.test.js › R2: …` (a typed space and a letter under paint, on the layer and on
   one above, in both ASCII styles); `tests/browser/incremental-cells.test.js › composeAll lays every kind of entry …`
@@ -100,7 +112,12 @@ over a cell (R7).
   file's spaces under the base's Random, then Merge down), `› R2: a layer's paint over pinned solid blocks …` (a █ and
   a ▄ keep their colors under a layer of its own Random) and `› R5: random: …` (a pinned space under the base's seed and
   its own), `› R2: in a font drawn at its own width of 7 …` (its █ measured over 7 columns, solid, so it opens to paint);
-  `tests/browser/animation-build.test.js › built frames equal the still with a layer of its own characters …`.
+  `tests/browser/animation-build.test.js › built frames equal the still with a layer of its own characters …`;
+  `tests/browser/brush.test.js › R2: in Color ASCII By shape a soft stroke over letters under 50% white …`, `…
+  under solid black …` and the same By intensity, where the paint's layer is in the lower group (letters pinned and typed on the paint's layer, with and without a
+  background; Maya's F10: the stroke on the first paint's layer and on the one above, what a copy of the letters keeps
+  (`storedLookAt`), the PIXEL view's look, a whole render, undo and redo, saved and
+  opened, and Merge down of the one above into the white's).
 
 ### R3. Merge down moves each kind as itself, and nothing on the canvas changes but a soft edge, which stays paint.
 

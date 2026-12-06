@@ -96,6 +96,9 @@ under Unreleased.
   character (中) takes two cells, as it does with no font, so it can't go in the last column. While the font is on,
   the character shows and exports as its nearest classic stand-in when the font has one, and blank when it has none,
   where it was `?`. In a Latin-1 font a character with no lookalike (€) goes in as a space.
+- In Color ASCII, paint over a letter on a layer above tints it as the same paint does on the layer below. A soft
+  stroke under letters already lit by white paint on the layer below turned them dark gray; on the white's own layer it
+  left them light. Letters painted solid black on the layer below no longer turn to dots under paint on the layer above. A copy of such letters keeps the colors it keeps with both strokes on one layer.
 - In Color ASCII with a Color palette, merging a layer onto the base with Keep crisp cells keeps letters tinted by soft
   paint as they showed. They used to lose their tint (a light gray letter under 50% white came out white, one under a
   magenta stroke plain magenta).
