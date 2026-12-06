@@ -120,6 +120,9 @@ export function followAddress(router) {
     // Terms from About) takes its entry. Closed, its entry goes, as Back would have, unless it came in with the page.
     const onlyDialog = path === current.path && wanted === was;
     if (onlyDialog && !dialog && entries.state.dialogStep) return goBack(-1);
+    // A dialog that asks has gone, or the address moves on its answer before it has: its entry is gone back over first,
+    // and the next reconcile moves the address from the entry under it.
+    if (!onlyDialog && depth > 0) return goBack(-depth);
     // Exit, End, removal, the room ending, a spent entry or a link that asks. (Back past a join never gets here: its address is right.)
     const lost = was !== null && wanted === null;
     // A page you can no longer arrive at (signed in, say) would bounce a Back that lands on it. So would the
@@ -136,12 +139,16 @@ export function followAddress(router) {
     const replace = (landing && !room.role) || replaceNext || (onlyDialog ? !!wasDialog : lost || spentPage || noStep || start || closed);
     replaceNext = opened = false;
     if (fromStart && !replace) entries.replace(entries.location, { inRoom: entries.state.inRoom, startScreen: true });
-    // A dialog's own entry is taken over, never left under the next: the address moves on a dialog's answer before the
-    // dialog has gone.
+    // (A replace keeps what the entry's state doesn't name, in a browser: each mark is named.) An addressed dialog over
+    // one that asks (the Guidelines from Report) keeps the count of those under it.
     navigate({
       path, query: { ...withoutReturn(current.query), room: wanted ?? undefined, dialog: dialog ?? undefined },
-      state: { inRoom: going ? room.role ?? 'watch' : null, dialogStep: (onlyDialog && dialog && (wasDialog ? entries.state.dialogStep : !replace)) || undefined },
-    }, replace || depth > 0);
+      state: {
+        inRoom: going ? room.role ?? 'watch' : null,
+        dialogs: depth || undefined,
+        dialogStep: (onlyDialog && dialog && (wasDialog ? entries.state.dialogStep : !replace)) || undefined,
+      },
+    }, replace);
   }
 
   function navigate(to, replace) {
@@ -197,6 +204,7 @@ export function followAddress(router) {
     // the dialog's own entry takes the entry with it.
     router.beforeEach((to, from) => {
       if (ours || from === START_LOCATION || !dialogsOver()) return true;
+      if (to.path === from.path && to.query.room === from.query.room && to.query.dialog !== from.query.dialog) return true;   // an addressed one, over it
       const off = to.fullPath === from.fullPath && (router.options.history.state.dialogs ?? 0) < dialogsOver();
       cancelTopDialog();
       return off;

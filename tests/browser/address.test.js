@@ -146,6 +146,24 @@ test('a dialog whose answer moves the address gives its entry to the new place, 
   expect(cancel).not.toHaveBeenCalled();
 });
 
+test('a legal page read over a dialog that asks is closed by Back first, then the dialog under it', async () => {
+  await landed('/sauce');
+  const { cancel } = askDialog();   // Report, whose Guidelines link opens the legal page over it
+  await settled();
+  workspace.legalPage = 'guidelines';
+  await settled();
+  expect(address()).toBe('/sauce?dialog=guidelines');
+
+  router.back();
+  await settled();
+  expect([workspace.legalPage, address()]).toEqual([null, '/sauce']);
+  expect(cancel).not.toHaveBeenCalled();
+  router.back();
+  await settled();
+  expect(cancel).toHaveBeenCalledTimes(1);
+  expect(address()).toBe('/sauce');
+});
+
 test('Settings is in the address: opening it is a step, Back closes it, Forward opens it again', async () => {
   await landed('/ansi');
   workspace.settingsDialog = 'general';
@@ -390,6 +408,24 @@ test('art opened from the start screen is a step, and Back to the start screen c
   expect(path()).toBe('/');
   expect(project.image).toBe(null);   // the start screen, with Pick up where you left off
   expect(push).toHaveBeenCalledTimes(2);
+});
+
+test('art opened from the start screen through a dialog that asks is still a step Back closes', async () => {
+  project.clearImage();
+  await landed();
+  workspace.documentAnswered = true;
+  const { close } = askDialog();   // a file's question, say
+  await settled();
+  workspace.editorTab = 'output';
+  await loadImage(project, GRADIENT);   // answered: the art opens before the question has gone
+  close();
+  await settled();
+  expect(path()).toBe('/ansi');
+
+  router.back();
+  await settled();
+  expect(path()).toBe('/');
+  expect(project.image).toBe(null);
 });
 
 test('Back to the start screen over unsaved work asks first: staying keeps the art and its address', async () => {
