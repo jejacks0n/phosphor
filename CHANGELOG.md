@@ -70,6 +70,8 @@ under Unreleased.
 ### Fixed
 
 - In Safari, a slider you click takes the keyboard, so the arrow keys move it; they used to move the view.
+- Reloading the page could bring the drawing back as a separate copy, without its versions, as if it were open in
+  another tab, when the page was slow to start. It now comes back as itself unless another tab really has it open.
 - A vector layer with its own Floyd–Steinberg Dither under Best match or By shape didn't dither its shapes at all:
   while its Dither matched the base's, it dithered with the picture, but moving its Dither slider gave it one of its
   own and the grain went, a gradient fill showing as flat bands. Its shapes now carry the error from cell to cell as

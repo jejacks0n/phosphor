@@ -329,10 +329,12 @@ export function useAutosave() {
     project.savedEditVersion = project.editVersion - 1;
   }
 
-  // A held lock is a duplicated tab (a copy from here on, its own document) once the wait is over.
+  // A held lock is a duplicated tab (a copy from here on, its own document) once the wait is over. A free one is taken
+  // first, with no wait: a page busy past the wait as it starts would otherwise hear the wait's end and the lock's answer
+  // at once, and could take the end first.
   async function comeBack(id) {
     try {
-      const free = await holdLock(id, { signal: AbortSignal.timeout(RELOAD_WAIT_MS) });
+      const free = await holdLock(id) || await holdLock(id, { signal: AbortSignal.timeout(RELOAD_WAIT_MS) });
       const saved = await readLatest(id);
       if (project.image) return false; // something else is open already
       if (!saved) throw new Error(`No record for ${id}`);

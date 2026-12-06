@@ -1134,6 +1134,22 @@ test('a held lock that is let go within the wait is a reload: the document keeps
   expect(back.project.documentId).toBe(id);
 });
 
+// A page starting up can be busy past the wait before it hears back about a lock that was free all along: the lock's
+// answer and the wait's end are both due then, and the wait's could come first.
+test('a reload whose page is busy past the wait, its lock free, keeps the document\'s id: no copy', async () => {
+  const { project } = await opened();
+  const id = project.documentId;
+  await leave();
+  await vi.waitUntil(async () => !(await heldNames()).includes(`phosphor-autosave:${id}`), { interval: 5 });
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+  const { project: back, pinia } = await createTestApp();
+  app = createApp({ setup() { autosave = useAutosave(); return () => null; } }).use(pinia);
+  app.mount(document.createElement('div'));
+  for (const until = performance.now() + 700; performance.now() < until;); // busy past the wait (half a second)
+  await vi.waitUntil(() => autosave.ready.value, { timeout: 3000, interval: 5 });
+  expect(back.documentId).toBe(id);
+});
+
 test('a lock still held after the wait is a duplicated tab: a copy with its own id and no versions', async () => {
   const { project } = await opened();
   const id = project.documentId;
