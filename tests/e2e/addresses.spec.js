@@ -209,6 +209,17 @@ test('dialogs over a drawing: Back closes them inside Phosphor, and a link opens
     await selected(page, 'ANSI');
   });
 
+  await test.step('a dialog whose answer moves the address leaves no entry of its own under the new place', async () => {
+    await store(page, 'workspace', (w) => { w.exportModal = true; });
+    await expect.poll(() => page.evaluate(() => history.state.dialogs)).toBe(1);
+    await store(page, 'workspace', (w) => { w.editorTab = 'sauce'; w.exportModal = false; });
+    await addressIs(page, '/sauce');
+    expect(await page.evaluate(() => history.state.dialogs ?? 0)).toBe(0);
+    await page.goBack();
+    await selected(page, 'ANSI');
+    await addressIs(page, '/ansi');
+  });
+
   await test.step('a link to About opens it over the tab it names', async () => {
     await autosaved(page);
     await page.goto('/sauce?dialog=about');
