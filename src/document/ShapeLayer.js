@@ -59,6 +59,7 @@ export default class ShapeLayer {
   #pins = null;         // () => the base's pins while a shape over one mixes with its look (ANSI), else null (lookUnder)
   #pinsSeen = null;     // the pins map the looks were drawn from
   #looked = new Map();  // each cell the shapes take, as row * cols + col -> the pin its look was drawn from (or undefined)
+  #touched = new Set(); // alone: each cell (row * cols + col) a draw changed since takeTouched, or null for every cell
 
   // Whether a shape over a pinned character mixes with the character's look, as the ANSI view shows it, or with the two
   // pixels the base stores under it, its background over its foreground (docs/model.md R7). pins: () => the base's pins
@@ -167,6 +168,7 @@ export default class ShapeLayer {
       this.#scratch = null;
       this.#pending = [];
       this.#seen = base.version;
+      this.#touched = null;
       this.#draw({ x: 0, y: 0, w: width, h: height });
       this.#changed(null);
       return;
@@ -186,6 +188,16 @@ export default class ShapeLayer {
       this.#draw(clipped);
       this.#changed(clipped);
     }
+  }
+
+  // Alone: the cells (row * cols + col) whose pixels or character a draw changed since the last take, the shapes set since
+  // drawn first; null for every cell (drawn whole, or no shapes left to draw). What a change lays again (redrawRects): a
+  // shape grown by a drag changes the cells along its edges, not every cell under it.
+  takeTouched() {
+    this.sync();
+    const touched = this.drawsShapes ? this.#touched : null;
+    this.#touched = new Set();
+    return touched;
   }
 
   // Cell (col, row)'s character, worked out bottom up: undefined where nothing sets one (the base's pin, if any,
@@ -386,6 +398,7 @@ export default class ShapeLayer {
 
     const cols = this.#base.cols, rows = charRowsOf(this.#base.rows);
     const c0 = x / k, r0 = y / (2 * k), c1 = Math.min(cols, c0 + w / k), r1 = Math.min(rows, r0 + h / (2 * k));
+    const ctx = ctx2d(this.canvas), was = this.#alone && this.#touched ? { bytes: ctx.getImageData(x, y, w, h).data, chars: this.#chars.slice(r0 * cols, r1 * cols) } : null;
     for (let row = r0; row < r1; row++) this.#chars.fill(undefined, row * cols + c0, row * cols + c1);
     if (drawn.some(isArt)) this.#artChars(drawn, rect, c0, r0, c1, r1);
     else this.#reach(own, rect);
@@ -395,7 +408,6 @@ export default class ShapeLayer {
     // and the shapes over it would then come out a shade apart. Alone, over nothing: the rect of the shapes'
     // own, so what's read (a whole re-read too) never has a shape's edge drawn twice past an earlier rect. Under the cells
     // the shapes take (charAt null), a pinned character's look (#looks).
-    const ctx = ctx2d(this.canvas);
     if (this.#alone || this.#hideBase) ctx.clearRect(x, y, w, h);
     else {
       const bytes = ctx2d(this.#base.canvas).getImageData(x, y, w, h);
@@ -403,6 +415,12 @@ export default class ShapeLayer {
       ctx.putImageData(bytes, x, y);
     }
     ctx.drawImage(drawing, x, y, w, h, x, y, w, h);
+    if (!was) return;
+    const before = new Uint32Array(was.bytes.buffer), after = new Uint32Array(ctx.getImageData(x, y, w, h).data.buffer);
+    for (let p = 0; p < before.length; p++) {
+      if (before[p] !== after[p]) this.#touched.add(Math.floor((y + Math.floor(p / w)) / (2 * k)) * cols + Math.floor((x + (p % w)) / k));
+    }
+    for (let row = r0; row < r1; row++) for (let i = row * cols + c0; i < row * cols + c1; i++) if (was.chars[i - r0 * cols] !== this.#chars[i]) this.#touched.add(i);
   }
 
   // The art layers' characters among drawn in rect's cells (c0 … c1, r0 … r1), with the bands of shapes between them

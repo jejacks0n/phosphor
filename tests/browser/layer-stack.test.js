@@ -3,7 +3,7 @@
 import { test, expect, vi } from 'vitest';
 import { createTestApp, loadImage, settle, cellsKey } from '../support/app.js';
 import { drawnDocument } from '../support/scenes.js';
-import { makeShape, rectShape, transformed, translation } from '@/document/shapes.js';
+import { makeShape, rectShape, transformed, translation, withShape } from '@/document/shapes.js';
 import { readProject, writeProject } from '@/document/projectIO.js';
 import { MOST_LAYERS } from '@/document/layerInfo.js';
 import { toastMessage } from '@/composables/useToast.js';
@@ -423,6 +423,30 @@ test('an edit on an upper layer doesn\'t run the lower group', async () => {
   expect(composite).not.toHaveBeenCalled();
   expect(upper).toHaveBeenCalled();
   expect(upper.mock.calls.at(-1)[1]).toEqual([3 * 20 + 4]);
+});
+
+// A drag that grows a shape: each move lays again only the cells whose pixels or character it changed, not every cell
+// under the shape, and the cells come out as a whole compose's.
+test('a shape grown on an upper vector layer lays again only the cells it changed', async () => {
+  const { project, workspace } = await createTestApp();
+  await loadImage(project, '/tests/fixtures/images/gradient.png', { cols: 40, rows: 40 });
+  const top = project.addLayer('vector', 'edit');
+  project.setLayerChars(top, { charChoice: 'shape', solids: 0 });
+  project.commitLayerChars();
+  workspace.pickLayer(top);
+  await settle(project);
+  const upper = vi.spyOn(project.renderer, 'composeUpper');
+  project.beginEdit();
+  const key = project.addShape(rectShape(2, 2, 12, 12, { fill: '#ff0000' }));
+  const { z, layer } = project.shapes.get(key);
+  for (const right of [14, 16, 18]) project.updateShapes([[key, withShape(rectShape(2, 2, right, 12, { fill: '#ff0000' }), { z, layer })]]);
+  const laid = upper.mock.calls.at(-1)[1];
+  expect(laid.length).toBeGreaterThan(0);
+  expect(laid.length).toBeLessThan(5 * 6); // the right edge's cells, not the 16 x 5 under the shape
+  const moved = cellsKey(project);
+  project.recomposeUpper();
+  expect(moved).toEqual(cellsKey(project));
+  project.commitEdit();
 });
 
 test('a hidden layer between two leaves the group', async () => {

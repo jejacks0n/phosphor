@@ -1227,8 +1227,22 @@ function redrawRects(project, { lower, upper }) {
   }
   if (low) project.refreshCells(pixelsOf(low));
   if (!up) return;
-  if (up.w * up.h > quarter) project.recomposeUpper();
-  else project.recomposeUpper(pixelsOf(up));
+  const touched = touchedPixels(project);
+  if (touched && !touched.length) return; // drawn again just as it was
+  if ((touched ? 2 * touched.length : up.w * up.h) > quarter) project.recomposeUpper();
+  else project.recomposeUpper(touched ?? pixelsOf(up));
+}
+
+// The cells the upper vector layers' shapes changed (ShapeLayer.takeTouched), a grid pixel each; null when one was
+// drawn whole.
+function touchedPixels(project) {
+  const pixels = [], { cols } = project;
+  for (const layer of project._upperShapes.values()) {
+    const touched = layer.takeTouched();
+    if (!touched) return null;
+    for (const i of touched) pixels.push({ x: i % cols, y: 2 * Math.floor(i / cols) });
+  }
+  return pixels;
 }
 
 // Whether a change opens an edit of its own, committed with it: none's open, or a typing run is, which the
