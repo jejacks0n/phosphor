@@ -54,10 +54,10 @@ export async function frames(n) {
 }
 export const wait = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 
-// Wait until no render is queued or running and no busy work (a fill waiting for its frame: useBusy) is up, then a frame
-// more (views redraw on the next one).
+// Wait until no render is queued or running, no upper layer's Floyd–Steinberg is owed its settling, and no busy work (a
+// fill waiting for its frame: useBusy) is up, then a frame more (views redraw on the next one).
 export async function settle(project) {
-  const busy = () => project._renderQueued || project._rendering || busyMessage.value;
+  const busy = () => project._renderQueued || project._rendering || project._settling || busyMessage.value;
   await frame();
   for (let i = 0; i < 600 && busy(); i++) await frame();
   if (busy()) throw new Error('render never settled');

@@ -649,8 +649,8 @@ where the picture falls between them, so a gradient comes out smooth instead of 
   it. One with its own dithers its shapes the same way: Ordered nudges each half its shapes cover by its place in the
   grid, so a shape shows the pattern it would on the base; Floyd–Steinberg carries the error between the pixels its
   shapes cover (not into what's under them), or under Best match and By shape between the cells they reach, as the
-  base does. While you drag one of its shapes, the pattern outside what you drag holds
-  still, and it settles over the whole layer when you let go.
+  base does. While you drag one of its shapes, or after any change that reaches it, the pattern outside what changed
+  holds still, and it settles over the whole layer a moment after you stop.
 - **Older Drawings**: A drawing from before layers had their own Dither gives every layer the one it had, so it looks
   the same.
 

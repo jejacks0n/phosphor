@@ -79,6 +79,31 @@ function settledRows(project, rows) {
   return rows;
 }
 
+// An upper layer's own Floyd–Steinberg owed its settling after an edit (Renderer.owed): worked out again over every cell
+// it reaches once edits pause for SETTLE_PAUSE, a slice of SETTLE_SLICE ms at a time so the page keeps answering, and
+// laid when it's done. Another walk coming between drops it, and the pause starts again. _settling says one is still to
+// come (tests wait on it, as on a render).
+const SETTLE_PAUSE = 250, SETTLE_SLICE = 8;
+function settleLater(project) {
+  clearTimeout(project._settleTimer);
+  project._settling = true;
+  project._settleTimer = setTimeout(() => settleOwed(project), SETTLE_PAUSE);
+}
+function settleOwed(project) {
+  const { renderer } = project, lower = project.lowerCells, composed = project.composedCells;
+  if (project._stroke) return settleLater(project); // an edit's open: its end composes, and owes again
+  const steps = lower.length && lower.length === composed.length && renderer.settleOwed(lower, renderer.palette, composed);
+  if (!steps) return void (project._settling = false);
+  const slice = () => {
+    const cells = project.lowerCells === lower && project.composedCells === composed ? steps.step(SETTLE_SLICE) : steps.cancel();
+    if (cells === undefined) return void (project._settleTimer = setTimeout(slice, 0));
+    if (cells) project.setCells(cells, settledRows(project, new Set()));
+    if (renderer.owed.size) settleLater(project);
+    else project._settling = false;
+  };
+  slice();
+}
+
 // Settings changes render again (EditWorkspace.vue, and the tests' app): the drawing's params, or a layer's own character
 // settings (a layer added or gone draws itself, and a rename keeps its params). Not to params the same as those the render
 // on its way, or the last, used (_rendered): its ensureLayer can move the base's scale (a first render, a restore, a resize
@@ -487,13 +512,15 @@ export const renderingActions = {
   },
 
   // lowerCells with the upper layers over it (Renderer.composeUpper), the cells at indexes again (every cell with null)
-  // and the rest as last composed; lowerCells itself while there's no upper layer, as before layers. While an edit is
-  // open, an upper layer's own Floyd–Steinberg holds still (commitEdit catches it up).
+  // and the rest as last composed; lowerCells itself while there's no upper layer, as before layers. An upper layer's own
+  // Floyd–Steinberg holds still through an edit and settles once edits pause (settleLater).
   overLower(indexes = null) {
     this.renderer.upper = upperOf(this);
     if (!this.renderer.upper.length) return this.lowerCells;
     if (this.renderer.needsFont) this.render(); // a layer added, shown or moved without one, with its own Best match or By shape
-    return this.renderer.composeUpper(this.lowerCells, indexes, this.renderer.palette, this.composedCells, { open: !!this._stroke });
+    const cells = this.renderer.composeUpper(this.lowerCells, indexes, this.renderer.palette, this.composedCells, { open: !!this._stroke });
+    if (this.renderer.owed.size && !this._stroke) settleLater(this);
+    return cells;
   },
 
   // The edit layer's fields changed under pixels: drawn again the way their layer is, through the pipeline for the

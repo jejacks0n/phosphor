@@ -94,6 +94,9 @@ export default class Renderer {
   #tileBytes = 0;       // what #tiles hold
   sampleBudget = 32 * 1024 * 1024; // the most bytes of By shape samples upper layers keep, together
   #cellSamples = null;  // one cell's samples, for By shape on an upper layer (#upperChar)
+  owed = new Set();     // cells an edit laid with no error coming in while an upper layer's Floyd–Steinberg is owed its settling (composeUpper, settleOwed)
+  #composes = 0;        // composeUpper's walks begun, so a settling sliced over time knows another came between (settleOwed)
+  #wholeAt = 0;         // the last of them over every cell: it settled whatever was owed before it
   #cellRaw = null;      // them as RGBA, for a plugin solver on an upper layer (#pluginCell)
   #exact = false;       // whether the cell #upperCell made last holds a character that's someone's own
   #fineSamples = null;  // #fineUnder's one cell of samples, reused
@@ -109,6 +112,7 @@ export default class Renderer {
     this.#pipelineData = this.#baseData = this.#paintData = this.#source = this.#processed = this.#baseDrawn = this.#baseStored = this.#baseParams = this.#snapped = this.#dithered = this.#resolved = this.#baseSnapped = this.#picture = this.#samples = this.#painted = null;
     this.#lowerEdits = this.#shownOver = this.#looks = null;
     this.#noPaint = true;
+    this.owed.clear();
     this.#matchers = new WeakMap();
     this.#upperSamples = new WeakMap();
     this.#tiles = new Map();
@@ -904,21 +908,58 @@ export default class Renderer {
   //   character (coverCell) or, over converted pixels, is mixed into the halves and converted with its settings. Paint
   //   isn't dithered.
   // Only a Floyd–Steinberg layer carries anything between cells, so otherwise a cell costs only its own layers. Such a
-  // layer holds still while an edit is open (open): the cells at indexes are worked out with no error coming in, the
-  // rest stay. Not open, cells at indexes it reaches work it out again over every cell it reaches (#settled), as its
-  // pattern after a change can move anywhere after it.
+  // layer holds still through an edit: the cells at indexes are worked out with no error coming in, the rest stay, and
+  // they're owed (this.owed) till settleOwed works it out again over every cell it reaches (#settled), as its pattern
+  // after a change can move anywhere after it: a whole walk at the end of every shape moved or brush dab took 200 ms
+  // under By shape at 300 x 200. A walk over every cell (indexes null) settles them all.
   composeUpper(...args) {
-    return inRun(() => this.#composeUpper(...args), 'upper'); // one run: a plugin solver's first walk under the hang mark throughout
+    return inRun(() => drain(this.#composeUpper(...args)), 'upper'); // one run: a plugin solver's first walk under the hang mark throughout
   }
-  #composeUpper(lower, indexes, palette, composed = null, { open = false } = {}) {
+  // The owed cells settled, a slice of the walk at a time, for the store to lay in its own time: step(ms) works for about
+  // ms and gives undefined while there's more, the cells (composeUpper's, this.settled their rows) once done, or null
+  // when another walk came between; cancel() gives it up. Either way what it owed is put back, unless a walk over every
+  // cell came since. Nothing owed: null.
+  settleOwed(lower, palette, composed) {
+    if (!this.owed.size) return null;
+    const indexes = [...this.owed], walk = this.#composeUpper(lower, indexes, palette, composed, { settle: true });
+    this.owed.clear();
+    let begun = 0;
+    const stale = () => {
+      if (this.#wholeAt < begun) for (const i of indexes) this.owed.add(i);
+      return null;
+    };
+    return {
+      cancel: stale,
+      step: (ms) => inRun(() => {
+        if (begun && begun !== this.#composes) return stale();
+        const until = performance.now() + ms;
+        for (;;) {
+          const { done, value } = walk.next();
+          begun ||= this.#composes;
+          if (done) return value;
+          if (performance.now() >= until) return undefined;
+        }
+      }, 'upper'),
+    };
+  }
+  *#composeUpper(lower, indexes, palette, composed = null, { open = false, settle = false } = {}) {
+    const run = ++this.#composes;
     const out = (indexes && composed?.length === lower.length ? composed : lower).slice();
     const cols = this.upper[0]?.params.cols ?? 1;
     const reads = this.#upperReads();
     const settles = this.upper.map((u, at) => u.kind === 'vector' && !!reads[at] && this.#layerFloyd(u.params));
     // Every cell: only those some upper layer touches, as the rest come out as they went in.
     let visited = indexes ?? this.#touched(reads, cols, lower.length);
-    if (settles.includes(true)) visited = indexes && !open ? this.#settled(indexes, settles, lower.length) : Int32Array.from(visited).sort();
-    this.settled = indexes && visited !== indexes && !open && settles.includes(true) ? visited : null;
+    if (settles.includes(true)) {
+      if (!indexes) [this.#wholeAt, visited] = [run, Int32Array.from(visited).sort()];
+      else if (settle) visited = this.#settled(indexes, settles, lower.length);
+      else {
+        visited = Int32Array.from(visited).sort();
+        if (!open) for (const i of visited) this.owed.add(i);
+      }
+    }
+    if (!indexes) this.owed.clear();
+    this.settled = settle && visited !== indexes ? visited : null;
     const n = visited.length;
     // The visited cells' box: the lower group's pixels under it are read once for the walk (#pixelsUnder), and it's
     // what the shown canvas catches up on after (#shownDirty).
@@ -948,7 +989,7 @@ export default class Renderer {
       const row = y >> 1, cell = lower[row * cols + x];
       return cell && this.#exactUnder(x, row) ? halfColors(cell)[y & 1] : unconverted(x, y);
     });
-    if (settles.includes(true)) this.#composeSettling(out, lower, visited, palette, reads, settles, cols);
+    if (settles.includes(true)) yield* this.#composeSettling(out, lower, visited, palette, reads, settles, cols);
     else {
       for (let k = 0; k < n; k++) {
         const i = visited[k], col = i % cols, row = (i - col) / cols;
@@ -972,9 +1013,9 @@ export default class Renderer {
 
   // indexes (into n cells) and, for each Floyd–Steinberg layer (settles) that reaches any of them, every cell it reaches,
   // in order: again until no layer adds any, as a higher layer's cells can reach a lower one's.
-  // ponytail: the whole layer again from its top at an edit's end (35 ms for 300 x 200, 240 under By shape, whose lower
-  // group takes 210 the same way); start at the first row the edit reached if that's too slow
-  // (docs/investigations/layer-stack-performance.md, area 12).
+  // ponytail: the whole layer again from its top once edits pause (35 ms for 300 x 200, 240 under By shape, sliced:
+  // settleOwed); start at the first row the edit reached if the wait shows (docs/investigations/layer-stack-performance.md,
+  // area 12).
   #settled(indexes, settles, n) {
     const flags = new Uint8Array(n);
     for (const i of indexes) if (i < n) flags[i] = 1;
@@ -996,7 +1037,7 @@ export default class Renderer {
 
   // composeUpper's walk with a Floyd–Steinberg layer in it (settles): the layers between two such are laid cell by cell
   // as ever (#upperCell), and each such layer over every visited cell (in order) at once (#ditherLayer).
-  #composeSettling(out, lower, visited, palette, reads, settles, cols) {
+  *#composeSettling(out, lower, visited, palette, reads, settles, cols) {
     const n = visited.length, last = this.upper.length, exact = new Uint8Array(n);
     for (let k = 0; k < n; k++) {
       const i = visited[k], col = i % cols;
@@ -1015,7 +1056,7 @@ export default class Renderer {
           exact[k] = this.#exact ? 1 : 0;
         }
       }
-      if (at < last) this.#ditherLayer(out, lower, visited, exact, at, reads, palette, cols);
+      if (at < last) yield* this.#ditherLayer(out, lower, visited, exact, at, reads, palette, cols);
       from = at + 1;
     }
   }
@@ -1030,7 +1071,8 @@ export default class Renderer {
   // snapped, as ever.
   // ponytail: an error buffer the size of the grid per such layer per compose (5 MB at the limit); keep two rows of it
   // if that shows.
-  #ditherLayer(out, lower, visited, exact, at, reads, palette, cols) {
+  // A generator: it yields after each line, so settleOwed can slice it.
+  *#ditherLayer(out, lower, visited, exact, at, reads, palette, cols) {
     const u = this.upper[at], { params } = u, data = reads[at].data, width = this.outputCanvas.width, height = this.outputCanvas.height;
     const strength = params.dither / 100, n = visited.length, resolver = resolves(params);
     const err = resolver ? null : new Float32Array(width * height * 3);
@@ -1079,6 +1121,7 @@ export default class Renderer {
         }
         exact[k] = char !== null ? 1 : 0;
       }
+      yield;
     }
   }
 
@@ -1121,8 +1164,8 @@ export default class Renderer {
     };
   }
 
-  // Whether the upper layers' Floyd–Steinberg holds still through an open edit (composeUpper): the edit's end lays them
-  // over again (commitEdit).
+  // Whether an upper layer's Floyd–Steinberg holds still through an edit (composeUpper): the stroke's end lays the cells
+  // it reached over again (commitEdit), and the rest settle once edits pause (settleOwed).
   get upperHoldsDither() {
     return this.upper.some((u) => u.kind === 'vector' && u.layer?.drawsShapes && this.#layerFloyd(u.params));
   }
@@ -1951,6 +1994,14 @@ const solverOf = (params) => (params.charMode === 'shape' && params.solver && !f
 // blames it; the earlier is found by the hang after. A mark per plugin if that's ever seen.
 const ran = new Set(); // what, plugin id and script hash
 let run = null; // the run going on: { cell, marks (beginRun's, for endRun), faults: ref -> script hash }
+// A generator run to its end: what it returns.
+function drain(walk) {
+  for (;;) {
+    const { done, value } = walk.next();
+    if (done) return value;
+  }
+}
+
 function inRun(work, cell = 'cell') {
   if (run) return work();
   const own = (run = { cell, marks: [], faults: new Map() });
