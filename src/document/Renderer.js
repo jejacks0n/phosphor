@@ -97,7 +97,6 @@ export default class Renderer {
   owed = new Set();     // cells an edit laid with no error coming in while an upper layer's Floyd–Steinberg is owed its settling (composeUpper, settleOwed)
   #composes = 0;        // composeUpper's walks begun, so a settling sliced over time knows another came between (settleOwed)
   #wholeAt = 0;         // the last of them over every cell: it settled whatever was owed before it
-  #composites = 0;      // composite's runs, so the base's settling sliced over time knows one came between (settleBase)
   #cellRaw = null;      // them as RGBA, for a plugin solver on an upper layer (#pluginCell)
   #exact = false;       // whether the cell #upperCell made last holds a character that's someone's own
   #fineSamples = null;  // #fineUnder's one cell of samples, reused
@@ -262,7 +261,6 @@ export default class Renderer {
   // waits for it to end to carry a change to the base on to every cell after it: #resolveUnder).
   composite(paintLayer, params, { hold = false, rect = null, open = false } = {}) {
     if (!this.outputCanvas || !this.pipelineCanvas) return false;
-    this.#composites++;
     this.#pinStyle = params.renderStyle;
     // In ANSI a shape on the bottom over a pinned character mixes with the character's look (docs/model.md R7).
     this.shapes?.lookUnder(params.renderStyle === 'ansi' ? () => (this.hideBase ? null : this.baseRecords.pins) : null);
@@ -448,7 +446,7 @@ export default class Renderer {
         again = true;
       } else {
         r.stale ||= carries;
-        if (held) r.held = { data: samples.data.data, w, lines, matcher, opts, before };
+        if (held) r.held = { data: samples.data.data, w, lines, matcher, opts, before }; // anew each time: a walk begun on the last is stale
         const reach = plugin ? plugin.def.reach * (plugin.def.refine ? 2 : 1) : 0; // the cells a change reaches
         again = !inside(grownArea(changed, reach, w, lines), area); // a change to the samples past the composite's area (all of them, as the base's last pixels go)
       }
@@ -928,16 +926,16 @@ export default class Renderer {
   }
   // The base's settling, its whole grid walked again with the error carried, a line at a time, for the store to lay in its
   // own time: step(ms) works for about ms and gives undefined while there's more, the indexes of the cells that came out
-  // otherwise once done (the grid's cells now, no longer stale), or null when a composite came between (it resolved the
-  // grid whole, or held it again). Nothing owed: null. Otherwise than held or than before the hold: a first edit on a base
+  // otherwise once done (the grid's cells now, no longer stale), or null when it isn't what's owed any more (the grid
+  // resolved whole, held again or settled since). Nothing owed: null. Otherwise than held or than before the hold: a first edit on a base
   // with no paint composites whole, and every cell is held then while only the edit's are rebuilt (updateCells).
   settleBase() {
     const r = this.#resolved;
     if (!r?.held) return null;
-    const { data, w, lines, matcher, opts, before } = r.held, cells = new Array(r.cells.length), band = { from: 0, to: 0, carry: null }, begun = this.#composites;
+    const held = r.held, { data, w, lines, matcher, opts, before } = held, cells = new Array(r.cells.length), band = { from: 0, to: 0, carry: null };
     return {
       step: (ms) => {
-        if (this.#resolved !== r || this.#composites !== begun) return null;
+        if (this.#resolved !== r || r.held !== held) return null;
         const until = performance.now() + ms;
         while (band.to < lines) {
           [band.from, band.to] = [band.to, band.to + 1];
