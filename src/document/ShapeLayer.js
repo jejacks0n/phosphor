@@ -417,10 +417,15 @@ export default class ShapeLayer {
     ctx.drawImage(drawing, x, y, w, h, x, y, w, h);
     if (!was) return;
     const before = new Uint32Array(was.bytes.buffer), after = new Uint32Array(ctx.getImageData(x, y, w, h).data.buffer);
-    for (let p = 0; p < before.length; p++) {
-      if (before[p] !== after[p]) this.#touched.add(Math.floor((y + Math.floor(p / w)) / (2 * k)) * cols + Math.floor((x + (p % w)) / k));
+    const differs = (px, py) => { // the cell at (px, py) in the rect, k by 2k pixels (fewer at an odd last row)
+      for (let yy = py; yy < Math.min(h, py + 2 * k); yy++) for (let p = yy * w + px, end = p + k; p < end; p++) if (before[p] !== after[p]) return true;
+      return false;
+    };
+    for (let row = r0; row < r1; row++) {
+      for (let col = c0, i = row * cols + c0; col < c1; col++, i++) {
+        if (was.chars[i - r0 * cols] !== this.#chars[i] || differs((col - c0) * k, (row - r0) * 2 * k)) this.#touched.add(i);
+      }
     }
-    for (let row = r0; row < r1; row++) for (let i = row * cols + c0; i < row * cols + c1; i++) if (was.chars[i - r0 * cols] !== this.#chars[i]) this.#touched.add(i);
   }
 
   // The art layers' characters among drawn in rect's cells (c0 … c1, r0 … r1), with the bands of shapes between them
