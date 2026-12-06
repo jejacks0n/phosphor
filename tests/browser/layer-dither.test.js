@@ -221,6 +221,35 @@ test('what reads the picture as done takes it settled, though an edit a moment a
   expect(cellsKey(project)).toEqual(cellsKey(late.project));
 });
 
+// The base's own By shape and Floyd–Steinberg holds still through an edit the same way, and settles once edits pause.
+test('the base\'s By shape Floyd–Steinberg settles after an edit as a full render does, and Save\'s cells take it settled at once', async () => {
+  const base = async () => {
+    const { project } = await createTestApp();
+    await loadImage(project, GRADIENT, { cols: 60, rows: 60 });
+    project.quantize = 'cga';
+    project.setLayerChars('base', { charChoice: 'shape', solids: 0, dither: 100, ditherStyle: 'floyd' });
+    project.commitLayerChars();
+    await settle(project);
+    project.beginEdit();
+    project.eraseBase([{ col: 10, row: 5 }, { col: 30, row: 12 }]);
+    project.commitEdit();
+    return project;
+  };
+  const late = await base();
+  await settle(late);
+  const settled = cellsKey(late);
+  late.renderer.reset();
+  late.render();
+  await settle(late);
+  expect(cellsKey(late)).toEqual(settled);
+
+  const project = await base();
+  expect(project._settling).toBe(true);
+  expect(cellsKey(project)).not.toEqual(settled); // held: the pattern waits
+  expect(project.artDrawingCells().map((c) => `${c.char}${c.fg.hex}${c.bg.hex}`)).toEqual(settled); // what Save writes
+  expect(cellsKey(project)).toEqual(settled);
+});
+
 // The settling runs a slice at a time; an edit between slices drops it and puts back what it owed, and it comes out as a
 // full render's still. A By shape layer of its own settings under the Floyd–Steinberg one is laid in the same walk.
 test('an edit between a settling\'s slices starts it again after the pause, and it ends as a full render does', async () => {

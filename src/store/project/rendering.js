@@ -79,10 +79,10 @@ function settledRows(project, rows) {
   return rows;
 }
 
-// An upper layer's own Floyd–Steinberg owed its settling after an edit (Renderer.owed): worked out again over every cell
-// it reaches once edits pause for SETTLE_PAUSE, a slice of SETTLE_SLICE ms at a time so the page keeps answering, and
-// laid when it's done. Another walk coming between drops it, and the pause starts again. _settling says one is still to
-// come (tests wait on it, as on a render).
+// Floyd–Steinberg owed its settling after an edit: the base's under By shape (Renderer.settleBase), then an upper layer's
+// own (Renderer.owed), each worked out again over every cell it reaches once edits pause for SETTLE_PAUSE, a slice of
+// SETTLE_SLICE ms at a time so the page keeps answering, and laid when it's done. Another walk or composite coming between
+// drops it, and the pause starts again. _settling says one is still to come (tests wait on it, as on a render).
 const SETTLE_PAUSE = 250, SETTLE_SLICE = 8;
 function settleLater(project) {
   clearTimeout(project._settleTimer);
@@ -92,6 +92,16 @@ function settleLater(project) {
 function settleOwed(project) {
   const { renderer } = project, lower = project.lowerCells, composed = project.composedCells;
   if (project._stroke) return settleLater(project); // an edit's open: its end composes, and owes again
+  const base = renderer.settleBase();
+  if (base) {
+    const slice = () => {
+      const changed = base.step(SETTLE_SLICE);
+      if (changed === undefined) return void (project._settleTimer = setTimeout(slice, 0));
+      if (changed) layBase(project, changed);
+      settleOwed(project); // the upper layers' now, or the base's again after what came between
+    };
+    return slice();
+  }
   const steps = lower.length && lower.length === composed.length && renderer.settleOwed(lower, renderer.palette, composed);
   if (!steps) return void (project._settling = false);
   const slice = () => {
@@ -102,6 +112,12 @@ function settleOwed(project) {
     else project._settling = false;
   };
   slice();
+}
+
+// The base's settled cells (Renderer.settleBase) laid: those that came out otherwise, with what's over them.
+function layBase(project, changed) {
+  const { cols } = project;
+  if (changed.length) project.recompose(changed.map((i) => ({ x: i % cols, y: 2 * Math.floor(i / cols) })));
 }
 
 // Settings changes render again (EditWorkspace.vue, and the tests' app): the drawing's params, or a layer's own character
@@ -515,14 +531,21 @@ export const renderingActions = {
     this.setCells(this.overLower(under), settledRows(this, rows));
   },
 
-  // An upper layer's settling still owed (settleLater) worked out at once, for what reads the picture as done: Save and
-  // the exports, a merge, Bake, Flatten, a copy, an art layer entered. Nothing when nothing's owed or a render is on its
-  // way (it walks every cell).
-  settleUpper() {
-    if (!this.renderer.owed.size) return;
+  // The settling still owed (settleLater), the base's and then an upper layer's, worked out at once, for what reads the
+  // picture as done: Save and the exports, a merge, Bake, Flatten, a copy, an art layer entered. Nothing when nothing's
+  // owed; an upper layer's stays owed while a render is on its way (it walks every cell).
+  settle() {
+    const base = this.renderer.settleBase();
+    if (base) layBase(this, base.step(Infinity));
+    if (this.renderer.owed.size) this.recomposeUpper();
+    if (this.renderer.baseOwed || this.renderer.owed.size) return;
     clearTimeout(this._settleTimer);
     this._settling = false;
-    this.recomposeUpper();
+  },
+
+  // The base's settling owed after an edit (commitEdit) worked out once edits pause (settleLater).
+  settleSoon() {
+    settleLater(this);
   },
 
   // lowerCells with the upper layers over it (Renderer.composeUpper), the cells at indexes again (every cell with null)

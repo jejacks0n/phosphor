@@ -76,7 +76,7 @@ Best match and By shape ignore repeated characters in your set.
 **Dither style** and **Dither** appear in the Layer section when a color palette is selected, for the base and vector layers (paint is never dithered):
 
 - With **Random**, **By intensity**, and **By brightness**, Dither works on the picture's pixels, as described in [Layers](layers.md).
-- With **Best match** or **By shape**, **Floyd–Steinberg** carries each cell's error on to the cells after it, and **Ordered (Bayer)** nudges each cell by its place in the grid. Floyd–Steinberg can lag on very large documents. While you edit the base layer, the cells under the edit settle when you let go.
+- With **Best match** or **By shape**, **Floyd–Steinberg** carries each cell's error on to the cells after it, and **Ordered (Bayer)** nudges each cell by its place in the grid. Floyd–Steinberg can lag on very large documents. While you edit the base layer, the cells under the edit lose their dither; under Best match they settle when you let go, and under By shape a moment after you stop, so drawing again soon after doesn't wait for it. Saving, exporting, copying or merging right away settles it first.
 
 ### Plugin solvers
 

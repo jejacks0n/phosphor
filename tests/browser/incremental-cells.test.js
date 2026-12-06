@@ -52,6 +52,7 @@ for (const [quantize, dithering] of [['none', DITHERS[0]], ['vga', DITHERS[1]], 
     project.commitEdit();
     project.paintStroke(Array.from({ length: 20 }, (_, k) => ({ x: 2 + k, y: 8, alpha: 0.5 })), '#33ff66');
     project.commitEdit();
+    await settle(project); // By shape's Floyd–Steinberg settles once edits pause
 
     expect(key(project.cells)).toEqual(key(fullRebuild(project)));
   });
@@ -127,7 +128,8 @@ for (const [quantize, smoothing, brightness, dithering = { dither: 0 }] of [
 
 // Floyd–Steinberg under Best match and By shape: while a base stroke is open each move resolves only
 // its cells (By shape's on the GPU, as with no Dither: no error comes into them), and its end carries
-// the change on to every cell after it.
+// the change on to every cell after it, By shape's once edits pause (settle) or at once for what reads
+// the picture (project.settle).
 for (const charChoice of ['best', 'shape']) {
   test(`a base stroke of several moves under Floyd–Steinberg comes out as a full render when it ends (${charChoice})`, async () => {
     const { project } = await createTestApp();
@@ -143,6 +145,9 @@ for (const charChoice of ['best', 'shape']) {
     gpu.mockRestore();
     expect(matched > 0, 'the open stroke matched on the GPU').toBe(charChoice === 'shape');
     project.commitEdit();
+    expect(project.renderer.baseOwed, 'owed its settling').toBe(charChoice === 'shape');
+    project.settle();
+    expect(project.renderer.baseOwed).toBe(false);
     expect(key(project.cells)).toEqual(key(fullRebuild(project)));
     const partial = { output: outputKey(project), cells: key(project.cells) };
 
