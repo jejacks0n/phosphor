@@ -273,6 +273,74 @@ describe('exactly', () => {
     }
   });
 
+  // docs/model.md R3 and R8: Maya's QA run of 2026-12-06 (F13). Color ASCII on CGA under By shape, letters pinned on the
+  // base, Layer 1 with a soft 50% white patch over one word, a typed word under a magenta stroke and black text on a
+  // white patch: Keep crisp cells changed 18 cells, the tinted letters losing their tint (#d5d5d5 to white, #802b80 to
+  // magenta). The screen showed the halves' average off the palette, and the base snapped it.
+  test('R8: the report: Keep crisp cells in Color ASCII on CGA keeps letters tinted by soft paint as they showed', async () => {
+    const { project, workspace } = await createTestApp();
+    await loadImage(project, '/tests/fixtures/images/photo.jpg', { cols: 48, rows: 30 });
+    Object.assign(project, { quantize: 'cga', renderStyle: 'colorAscii', charChoiceAscii: 'shape' });
+    await settle(project);
+    const type = (col, row, text, attrs) => { [...text].forEach((ch, i) => project.typeAt(col + i, row, ch, attrs)); project.commitEdit(); };
+    const stroke = (opts, from, to, tool = getTool('brush')) => {
+      Object.assign(workspace, { editBrushFlow: 100, editBrushStack: true, editorTab: 'input', ...opts });
+      const ctx = { project, workspace, view: 'input', unit: { x: 1, y: 1 } };
+      tool.begin(ctx, from, new MouseEvent('pointerdown'));
+      tool.move(ctx, from, to);
+      tool.end(ctx);
+      project.commitEdit();
+    };
+    workspace.pickLayer('base');
+    type(36, 2, 'ROSE', { fg: '#5555ff', bg: '#000000' });
+    type(20, 6, 'DARK', { fg: '#aaaaaa', bg: '#000000' });
+    type(4, 12, 'MAYA', { fg: '#ffff55', bg: '#000000' });
+    workspace.pickLayer('edit');
+    stroke({ editFgColor: '#ffffff', editBrushSize: 8, editBrushHardness: 10, editBrushOpacity: 50 }, { x: 16, y: 13 }, { x: 28, y: 13 });
+    type(4, 9, 'SUNSET GLOW', { fg: '#aaaaaa' });
+    stroke({ editFgColor: '#ff55ff', pencilDrawWith: 'normal', pencilOpacity: 100 }, { x: 4, y: 19 }, { x: 15, y: 19 }, getTool('pencil'));
+    stroke({ editFgColor: '#ffffff', editBrushSize: 6, editBrushHardness: 100, editBrushOpacity: 100 }, { x: 33, y: 23 }, { x: 40, y: 23 });
+    type(34, 11, 'NOTE', { fg: '#000000', bg: '#ffffff' });
+    await settle(project);
+    const before = cellsKey(project), tinted = project.cells[6 * 48 + 20];
+    expect([tinted.char, tinted.fg.hex.toLowerCase()]).not.toEqual(['D', '#aaaaaa']); // DARK's D tinted by the white
+    expect(project.mergeDown('edit')).toBe(true);
+    await settle(project);
+    expect(cellsKey(project)).toEqual(before);
+    project.undo();
+    await settle(project);
+    expect(cellsKey(project)).toEqual(before);
+  });
+
+  // The same over letters with and without a background, pinned and on Layer 1, under paint of every strength in either
+  // half or both: before the inks snapped, about 200 of these cells changed.
+  for (const quantize of ['cga', 'vga']) for (const charChoiceAscii of ['shape', 'weight']) test(`R8: Keep crisp cells in Color ASCII keeps letters under soft paint of every strength, on ${quantize.toUpperCase()} ${charChoiceAscii === 'shape' ? 'By shape' : 'By intensity'}`, async () => {
+    const { project, workspace } = await createTestApp();
+    await loadImage(project, '/tests/fixtures/images/photo.jpg', { cols: 40, rows: 40 });
+    Object.assign(project, { quantize, renderStyle: 'colorAscii', charChoiceAscii });
+    await settle(project);
+    const fgs = ['#aaaaaa', '#5555ff', '#ffff55', '#ff55ff', '#00aa00', '#ffffff'], paints = ['#ffffff', '#ff5555', '#55ffff', '#000000'];
+    workspace.pickLayer('base');
+    for (let col = 0; col < 40; col++) for (const row of [1, 3, 5]) project.typeAt(col, row, 'A', { fg: fgs[col % 6], bg: row === 5 ? '#aa0000' : '#000000' });
+    project.commitEdit();
+    workspace.pickLayer('edit');
+    for (let col = 0; col < 40; col++) for (const row of [7, 9, 11]) project.typeAt(col, row, 'B', { fg: fgs[col % 6], ...(row === 11 && { bg: '#0000aa' }) });
+    project.commitEdit();
+    const pixels = [];
+    for (let col = 0; col < 40; col++) for (const row of [1, 3, 5, 7, 9, 11, 13]) {
+      const alpha = ((col * 7 + row * 3) % 10) / 10 + 0.05, half = (col + row) % 3, { r, g, b } = hex2rgb(paints[(col + row) % 4]);
+      if (half !== 1) pixels.push({ x: col, y: 2 * row, r, g, b, alpha });
+      if (half !== 0) pixels.push({ x: col, y: 2 * row + 1, r, g, b, alpha: Math.min(1, alpha * 1.3) });
+    }
+    project.paintEditPixels(pixels);
+    project.commitEdit();
+    await settle(project);
+    const before = cellsKey(project);
+    expect(project.mergeDown('edit')).toBe(true);
+    await settle(project);
+    expect(cellsKey(project)).toEqual(before);
+  });
+
   test('R8: in Color ASCII a typed cell with a background merges onto the base as its two colors, one without as ink on black, and a pin of one color shows on black', async () => {
     const { project, workspace } = await createTestApp();
     await project.setBlankCanvas({ withLayer: true, cols: 20, rows: 20 });
