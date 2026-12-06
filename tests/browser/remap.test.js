@@ -26,7 +26,7 @@ test('a key is refused when it\'s fixed, the browser\'s or the desktop menu\'s, 
   const save = commandById('file.save'), help = commandById('general.help');
   expect(refusal(save, 'KeyS')?.path).toBe('preferences.keys.refused.needsChord');
   expect(refusal(save, 'Shift+KeyS')?.path).toBe('preferences.keys.refused.needsChord');
-  expect(refusal(save, 'Alt+Mod+KeyS')).toBe(null);
+  expect(refusal(save, 'Alt+Mod+KeyS', { mac: true })).toBe(null); // off a Mac, Ctrl+Alt is AltGr (below)
   expect(refusal(help, 'KeyH')).toBe(null);
   expect(refusal(help, 'Mod+KeyW', { desktop: false })?.path).toBe('preferences.keys.refused.browser');
   expect(refusal(help, 'Mod+KeyH', { desktop: true, mac: true })?.path).toBe('preferences.keys.refused.menu');
