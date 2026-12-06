@@ -85,6 +85,11 @@ under Unreleased.
   pointer moved, so the lanes could page on under it and the key land well past where you let go of it.
 - In Edit Mode, undoing typing after Escape put the cursor back, so the next letter typed on the art instead of choosing
   a tool. The cursor now stays away, and T brings it back where the typing started.
+- In a drawing with a bitmap font, a character you type that the font has no slot for (ő, Ж) is kept as you typed it,
+  as the docs say, so it comes back when you choose a font that has it. It used to be stored as `?`. A two-column
+  character (中) takes two cells, as it does with no font, so it can't go in the last column. It shows as its
+  nearest classic stand-in when the font has one, and blank when it has none, where it showed `?`; an XBin export
+  writes it blank too, and in a Latin-1 font a character with no lookalike (€) goes in as a space.
 - In Safari, a slider you click takes the keyboard, so the arrow keys move it; they used to move the view.
 - Add and Subtract did nothing, without a word, when the page was older than the site (left open across an update) and
   their math couldn't load. They now say to reload the page, as a video export does in the Export dialog. And they
