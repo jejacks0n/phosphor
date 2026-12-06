@@ -12,6 +12,8 @@ const props = defineProps({
   compact: { type: Boolean, default: false }, // toolbar style: just label + slider (tooltip shows the value; setting.readout: beside it too)
 });
 const emit = defineEmits(['update:modelValue', 'commit']); // commit({ nudge }): a drag ended, or a key nudged it (undo steps)
+// A click focuses it, so its arrows move it afterwards: Safari's mousedown takes a slider's focus away, and the arrows
+// went on to the art. (On the click, after the mousedown.)
 
 // On touch layouts, dragging only updates the readout; the value commits on release.
 const commitOnRelease = useMediaQuery('(max-width: 768px)');
@@ -55,7 +57,8 @@ function commit(event) {
           :value="value"
           @input="onInput"
           @change="commit"
-            @pointerdown="pointing = true"
+          @pointerdown="pointing = true"
+          @click="$event.currentTarget.focus({ preventScroll: true })"
       >
       <span class="value-tooltip">{{ formatted }}</span>
     </div>
@@ -84,6 +87,7 @@ function commit(event) {
             @input="onInput"
             @change="commit"
             @pointerdown="pointing = true"
+            @click="$event.currentTarget.focus({ preventScroll: true })"
         >
         <span class="value-tooltip">{{ formatted }}</span>
       </div>

@@ -26,3 +26,18 @@ test('the Dimensions height and the seed button have names', async () => {
   await expect.element(page.getByRole('spinbutton', { name: 'Pixel rows', exact: true })).toHaveValue(40);
   await expect.element(page.getByRole('button', { name: 'Generate new seed', exact: true })).toBeInTheDocument();
 });
+
+// A slider clicked takes the keyboard, so its arrows move it, not the view: Safari gives a click on one no focus, and the
+// arrows went on to the art. (A click dispatched here focuses nothing on its own, as Safari's doesn't.)
+test('a slider clicked takes the keyboard', async () => {
+  const { project, pinia } = await createTestApp();
+  await loadImage(project, '/tests/fixtures/images/gradient.png', { cols: 40, rows: 40 });
+  host = document.createElement('div');
+  document.body.append(host);
+  app = createApp(ControlPanel).use(pinia).use(i18n);
+  app.mount(host);
+  await nextTick();
+  const slider = host.querySelector('#brightness');
+  slider.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+  expect(document.activeElement).toBe(slider);
+});
