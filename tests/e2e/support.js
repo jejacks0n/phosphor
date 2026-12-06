@@ -247,11 +247,11 @@ export const ws = (page, read) => store(page, 'workspace', read);
 // The tool in hand, by its id.
 export const tool = (page) => store(page, 'workspace', (w) => w.activeTool);
 
-// No render queued or running.
+// No render queued or running, nor an upper layer's Floyd–Steinberg waiting to settle (settleLater).
 export async function settled(page) {
   await page.waitForFunction(() => {
     const p = document.querySelector('#phosphor').__vue_app__.config.globalProperties.$pinia._s.get('project');
-    return p.image && p.cells.length && !p._renderQueued && !p._rendering;
+    return p.image && p.cells.length && !p._renderQueued && !p._rendering && !p._settling;
   });
 }
 
