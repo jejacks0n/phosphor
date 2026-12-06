@@ -435,6 +435,7 @@ test('a shape grown on an upper vector layer lays again only the cells it change
   project.commitLayerChars();
   workspace.pickLayer(top);
   await settle(project);
+  const bare = cellsKey(project);
   const upper = vi.spyOn(project.renderer, 'composeUpper');
   project.beginEdit();
   const key = project.addShape(rectShape(2, 2, 12, 12, { fill: '#ff0000' }));
@@ -443,10 +444,22 @@ test('a shape grown on an upper vector layer lays again only the cells it change
   const laid = upper.mock.calls.at(-1)[1];
   expect(laid.length).toBeGreaterThan(0);
   expect(laid.length).toBeLessThan(5 * 6); // the right edge's cells, not the 16 x 5 under the shape
-  const moved = cellsKey(project);
-  project.recomposeUpper();
-  expect(moved).toEqual(cellsKey(project));
+  const asWhole = () => {
+    const shown = cellsKey(project);
+    project.recomposeUpper();
+    expect(shown).toEqual(cellsKey(project));
+  };
+  asWhole();
+  project.updateShapes([[key, withShape(rectShape(2, 2, 8, 9, { fill: '#ff0000' }), { z, layer })]]); // shrunk
+  asWhole();
+  project.updateShapes([[key, transformed(project.shapes.get(key), translation(5, 4))]]); // moved
+  asWhole();
   project.commitEdit();
+  const other = project.addShape(rectShape(20, 20, 30, 26, { fill: '#00ff00' }));
+  project.deleteShapes([key]); // one of two
+  asWhole();
+  project.deleteShapes([other]); // the last
+  expect(cellsKey(project)).toEqual(bare); // nothing of either left
 });
 
 test('a hidden layer between two leaves the group', async () => {

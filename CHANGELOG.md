@@ -66,9 +66,9 @@ under Unreleased.
 - A list, panel or dialog that scrolls fades at an edge while there's more past it, as the status bar's row of buttons
   does, so one cut off between two rows doesn't look like all there is where scrollbars are hidden: the settings, the
   side panel, the chat, the dialogs, the color layer's and character palette's lists and the lobby among them.
-- Dragging out or reshaping a shape on a vector layer with its own character settings is quicker, most of all under By
-  shape and on a phone: each move works out again only the cells the shape changed, along its edges, not every cell
-  under it, so a big shape keeps up with your finger as a small one does.
+- Dragging out or reshaping a shape filled with one color on a vector layer with its own character settings is quicker,
+  most of all under By shape and on a phone: each move works out again only the cells along the shape's edges, where it
+  changed, not every cell under it. A gradient, which a drag stretches under every cell, is as before.
 
 ### Fixed
 
