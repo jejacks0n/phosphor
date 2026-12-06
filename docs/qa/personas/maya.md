@@ -229,7 +229,9 @@ gives her a painterly look, look for a way to reorder the filters, and check the
 - Expects: Dither now works on the cells instead of the pixels: Floyd–Steinberg carries each cell's error on to the next
   cells, Ordered nudges each cell by its place ([Characters](../../characters.md#how-the-converter-picks-characters)).
 - Probes: `extremes`: Dither at 100% with Solids at 100%; `interrupt`: switch to PIXEL and check what the Pixel tab
-  shows for Best match's cells (each half its two colors blended).
+  shows for Best match's cells (each half its two colors blended); `again`: under By shape with Floyd–Steinberg, drag
+  a shape across the base and check the drag keeps up, the cells it crosses lose their grain while she drags, and the
+  grain settles over the drawing a moment after she lets go, then Save at once and check the file has it settled.
 - Rated: yes, wants Tab to Choose characters then the arrows
 
 **Free time:** she'd try Limited count with 4 colors and each dither, paint a stroke on a layer she adds to see paint isn't

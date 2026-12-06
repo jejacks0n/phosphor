@@ -260,14 +260,17 @@ export function cellRange(area, cols, lines) {
 //   below-left (3/16), below (5/16) and below-right (1/16).
 // - 'bayer': every sample nudged by the cell's place in the 4x4 pattern x spread x strength.
 // With area (grid pixels), only the cells over it, with the error that arrived (carried, or none),
-// and nothing passed on: an open edit.
-export function walkCells(raw, cols, lines, { sw = 1, sh = 2, strength = 0, style = 'floyd', area = null, carried = null, spread = 0, keep = true }, visit) {
+// and nothing passed on: an open edit. With band ({ from, to, carry }) only lines from to to (end
+// excluded), the error going on in band.carry (made on the first), so a whole walk can be made a
+// band at a time, the bands in order.
+export function walkCells(raw, cols, lines, { sw = 1, sh = 2, strength = 0, style = 'floyd', area = null, carried = null, spread = 0, keep = true, band = null }, visit) {
   const floyd = strength > 0 && style !== 'bayer';
   const bayer = strength > 0 && style === 'bayer';
   const width = cols * sw, n = sw * sh;
-  const carry = floyd ? (area ? carried : new Float32Array(width * (keep ? lines : 2) * sh * 3)) : null;
+  const made = () => new Float32Array(width * (keep ? lines : 2) * sh * 3);
+  const carry = floyd ? (area ? carried : band ? (band.carry ??= made()) : made()) : null;
   const pass = floyd && !area;
-  const { c0, c1, l0, l1 } = cellRange(area, cols, lines);
+  const { c0, c1, l0, l1 } = band ? { c0: 0, c1: cols, l0: band.from, l1: band.to } : cellRange(area, cols, lines);
   const s = new Float64Array(n * 3);
   const across = sw * 3; // to the same sample of the next cell right
   // Where a line's samples are in carry: their own place, or (keep off) one of two lines in turn.
@@ -513,10 +516,11 @@ function makeShapeMatcher(palette, glyphs, light, style) {
 // cols x SAMPLES.w wide, at least lines x SAMPLES.h tall), Dither's error carried from each sample to
 // the same sample of the cells after it or nudged by the cell's place (walkCells), the nudge sized to
 // palette. area and cells as resolveGrid's. The error isn't kept (carried is null): an area is
-// resolved with none coming in (an open edit), and the whole grid catches up when it ends.
-export function resolveShapes(samples, cols, lines, matcher, { strength = 0, style = 'floyd', area = null, palette = matcher.palette, cells = new Array(cols * lines) } = {}) {
+// resolved with none coming in (an open edit), and the whole grid catches up when it ends. band as
+// walkCells': only its lines.
+export function resolveShapes(samples, cols, lines, matcher, { strength = 0, style = 'floyd', area = null, band = null, palette = matcher.palette, cells = new Array(cols * lines) } = {}) {
   const spread = nudgeSpread(palette);
-  walkCells(samples, cols, lines, { sw: SAMPLES.w, sh: SAMPLES.h, strength, style, area, spread, keep: false }, (i, col, line, s) => {
+  walkCells(samples, cols, lines, { sw: SAMPLES.w, sh: SAMPLES.h, strength, style, area, band, spread, keep: false }, (i, col, line, s) => {
     const r = matcher.match(s);
     cells[i] = { char: r.char, fg: r.fg, bg: r.bg };
     return r.shown;

@@ -66,6 +66,7 @@ for (const charChoice of ['best', 'shape']) test(`the PIXEL view shows the cells
     p.beginEdit(); // an edit's area, and the cells after it Floyd–Steinberg carries the change to
     p.eraseBasePixels([{ x: 4, y: 6 }, { x: 5, y: 7 }]);
     p.commitEdit();
+    await settle(p); // By shape's Floyd–Steinberg settles once edits pause
     expect(outputHalves(p), ditherStyle).toEqual(halvesOf(p));
   }
 });

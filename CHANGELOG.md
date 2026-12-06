@@ -69,8 +69,10 @@ under Unreleased.
 - Dragging out or reshaping a shape filled with one color on a vector layer with its own character settings is quicker,
   most of all under By shape and on a phone: each move works out again only the cells along the shape's edges, where it
   changed, not every cell under it. A gradient, which a drag stretches under every cell, is as before.
-- Drawing on the base layer under By shape with Floyd–Steinberg Dither is quicker while you drag: the cells under the
-  stroke are worked out as with no Dither until you let go, when the whole drawing settles as before.
+- Drawing on the base layer under By shape with Floyd–Steinberg Dither is quicker, while you drag and when you let go:
+  the cells under the stroke are worked out as with no Dither, and the whole drawing settles a moment after you stop,
+  a little at a time, so drawing again right away doesn't wait for it. Saving, exporting, copying or merging right
+  away settles it first. Best match is as before.
 
 ### Fixed
 

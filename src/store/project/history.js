@@ -103,8 +103,12 @@ export const historyActions = {
     // cell was rebuilt; when not, only the stroke's cells (shown in its own colors) need catching up.
     // An upper layer's own Floyd–Steinberg, held still too, is laid over again where the stroke reached it, and works
     // it out over every cell it reaches once edits pause (Renderer.composeUpper, rendering.js settleLater).
+    // By shape's Floyd–Steinberg, held through the edit too (Renderer.settleBase), isn't worked out now: it settles once
+    // edits pause, as an upper layer's does.
     const strokePixels = () => changedPixels(this.cols, this.rows, [[patch, this.paintLayer], ...others, [basePatch, this.baseLayer]], [[stroke.baseRecords.pins, this.baseRecords.pins]], stroke.keys, stroke.shapeRect);
-    if (stroke && (this.quantize === 'count' || carriesError(this.processParams) || this.renderer.holdsDither(this.processParams)) && !this.composite()) {
+    const settles = !!stroke && this.renderer.baseOwed && this.quantize !== 'count';
+    if (settles) this.settleSoon();
+    if (stroke && !settles && (this.quantize === 'count' || carriesError(this.processParams) || this.renderer.holdsDither(this.processParams)) && !this.composite()) {
       const pixels = strokePixels();
       if (pixels) this.recompose(pixels);
       else this.rebuildCells();

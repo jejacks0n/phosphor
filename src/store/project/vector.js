@@ -325,7 +325,7 @@ export const vectorActions = {
     this.ensureLayer();
     if (!isArt(this.shapes.get(key)) || !this.paintLayer) return false;
     this.commitPending();
-    this.settleUpper(); // the drawing it dims around, as a full walk shows it
+    this.settle(); // the drawing it dims around, as a full walk shows it
     this.noteFrame(); // the frame's drawing as it is, before it's put aside
     this._float = null;
     const workspace = useWorkspaceStore();
@@ -369,7 +369,7 @@ export const vectorActions = {
   // steady: as an export writes them (steadyCells: without iCE colors, paint as the ANSI view shows it).
   // ponytail: two whole redraws; draw only the layer's box if a large grid lags on Save inside an art layer.
   artDrawingCells({ steady = false } = {}) {
-    this.settleUpper(); // what a save writes is the picture as a full walk shows it
+    this.settle(); // what a save writes is the picture as a full walk shows it
     const inside = this._artInside;
     if (!inside) return steady ? this.steadyCells() : this.cells;
     this.commitPending();

@@ -97,6 +97,7 @@ export default class Renderer {
   owed = new Set();     // cells an edit laid with no error coming in while an upper layer's Floyd–Steinberg is owed its settling (composeUpper, settleOwed)
   #composes = 0;        // composeUpper's walks begun, so a settling sliced over time knows another came between (settleOwed)
   #wholeAt = 0;         // the last of them over every cell: it settled whatever was owed before it
+  #composites = 0;      // composite's runs, so the base's settling sliced over time knows one came between (settleBase)
   #cellRaw = null;      // them as RGBA, for a plugin solver on an upper layer (#pluginCell)
   #exact = false;       // whether the cell #upperCell made last holds a character that's someone's own
   #fineSamples = null;  // #fineUnder's one cell of samples, reused
@@ -261,6 +262,7 @@ export default class Renderer {
   // waits for it to end to carry a change to the base on to every cell after it: #resolveUnder).
   composite(paintLayer, params, { hold = false, rect = null, open = false } = {}) {
     if (!this.outputCanvas || !this.pipelineCanvas) return false;
+    this.#composites++;
     this.#pinStyle = params.renderStyle;
     // In ANSI a shape on the bottom over a pinned character mixes with the character's look (docs/model.md R7).
     this.shapes?.lookUnder(params.renderStyle === 'ansi' ? () => (this.hideBase ? null : this.baseRecords.pins) : null);
@@ -415,8 +417,9 @@ export default class Renderer {
 
   // By shape: each cell's samples (#shapeSamples), resolved again where they changed. Nothing of
   // Floyd–Steinberg's error is kept (12 bytes a sample): while an edit is open the changed cells are
-  // resolved with no error coming in, so on the GPU as with no Dither (held), and the grid is left stale, so the edit's
-  // end resolves it whole: a grid of the JavaScript's with the GPU's cells in it only till then.
+  // resolved with no error coming in, so on the GPU as with no Dither (held), and the grid is left stale: owed its
+  // settling (held kept on it: what the walk takes), which the store has worked out once edits pause (settleBase), and a
+  // closed composite before then resolves it whole. A grid of the JavaScript's with the GPU's cells in it only till then.
   // Then the cells under paint (#resolvePainted). A plugin solver (plugin: solverOf's) the same way (resolvePluginBy): its
   // pass 1's cells (first) kept with the grid's, and a change resolving the cells within reach of it (twice reach with a
   // pass 2). In a run (inRun) the hang mark is set for its first resolve this visit, and its cells under paint. A SolverError goes on to the caller.
@@ -435,6 +438,7 @@ export default class Renderer {
       ? (o, gpu) => resolvePluginBy(plugin, params.solver, gpu, carries, samples.data.data, w, lines, matcher, o)
       : (o, gpu) => resolveBy(gpu, carries, () => resolveShapes(samples.data.data, w, lines, matcher, o), samples.data.data, w, lines, matcher, o);
     const held = carries && open && !plugin; // an area takes no error (walkCells), so Floyd's strength changes nothing
+    const before = held && r && !r.held ? r.cells.slice() : r?.held?.before; // the cells as the hold found them (settleBase)
     let again = false;
     if (whole || changed || (r.stale && carries && !open)) {
       if (plugin) marks(plugin, 'whole');
@@ -444,6 +448,7 @@ export default class Renderer {
         again = true;
       } else {
         r.stale ||= carries;
+        if (held) r.held = { data: samples.data.data, w, lines, matcher, opts, before };
         const reach = plugin ? plugin.def.reach * (plugin.def.refine ? 2 : 1) : 0; // the cells a change reaches
         again = !inside(grownArea(changed, reach, w, lines), area); // a change to the samples past the composite's area (all of them, as the base's last pixels go)
       }
@@ -916,6 +921,39 @@ export default class Renderer {
   // under By shape at 300 x 200. A walk over every cell (indexes null) settles them all.
   composeUpper(...args) {
     return inRun(() => drain(this.#composeUpper(...args)), 'upper'); // one run: a plugin solver's first walk under the hang mark throughout
+  }
+  // Whether the base's By shape owes its Floyd–Steinberg settling (#resolveShapes: held).
+  get baseOwed() {
+    return !!this.#resolved?.held;
+  }
+  // The base's settling, its whole grid walked again with the error carried, a line at a time, for the store to lay in its
+  // own time: step(ms) works for about ms and gives undefined while there's more, the indexes of the cells that came out
+  // otherwise once done (the grid's cells now, no longer stale), or null when a composite came between (it resolved the
+  // grid whole, or held it again). Nothing owed: null. Otherwise than held or than before the hold: a first edit on a base
+  // with no paint composites whole, and every cell is held then while only the edit's are rebuilt (updateCells).
+  settleBase() {
+    const r = this.#resolved;
+    if (!r?.held) return null;
+    const { data, w, lines, matcher, opts, before } = r.held, cells = new Array(r.cells.length), band = { from: 0, to: 0, carry: null }, begun = this.#composites;
+    return {
+      step: (ms) => {
+        if (this.#resolved !== r || this.#composites !== begun) return null;
+        const until = performance.now() + ms;
+        while (band.to < lines) {
+          [band.from, band.to] = [band.to, band.to + 1];
+          resolveShapes(data, w, lines, matcher, { ...opts, cells, band });
+          if (band.to < lines && performance.now() >= until) return undefined;
+        }
+        const was = r.cells, changed = [];
+        const same = (a, b) => a.hex === b.hex && a.c === b.c;
+        for (let i = 0; i < cells.length; i++) {
+          const c = cells[i], differs = (o) => c.char !== o.char || !same(c.fg, o.fg) || !same(c.bg, o.bg);
+          if (differs(was[i]) || differs(before[i])) changed.push(i);
+        }
+        Object.assign(r, { cells, stale: false, gpu: false, held: null }); // the same grid: the cells under paint (#painted) are its still, as no error comes into them
+        return changed;
+      },
+    };
   }
   // The owed cells settled, a slice of the walk at a time, for the store to lay in its own time: step(ms) works for about
   // ms and gives undefined while there's more, the cells (composeUpper's, this.settled their rows) once done, or null
