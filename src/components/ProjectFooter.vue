@@ -4,8 +4,8 @@ import { useWorkspaceStore } from '@/store/WorkspaceStore';
 
 const { t } = useI18n();
 const workspace = useWorkspaceStore();
-// Where the settings are a drawer (a phone), it shuts as the Settings dialog opens.
-const openSettings = () => Object.assign(workspace, { settingsOpen: false, settingsDialog: 'general' });
+// Where the settings are a drawer (a phone), Settings opens over it, so Back or its × finds the drawer still open.
+const openSettings = () => { workspace.settingsDialog = 'general'; };
 const year = new Date().getFullYear();
 </script>
 

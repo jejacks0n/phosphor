@@ -227,3 +227,23 @@ test('dialogs over a drawing: Back closes them inside Phosphor, and a link opens
     await selected(page, 'SAUCE');
   });
 });
+
+// On a phone, a dialog opened from the settings drawer opens over it: Back, or its ×, finds the drawer still open.
+test('on a phone, Settings opened from the drawer goes back to the drawer', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Toggle settings' }).click();
+  await expect.poll(() => store(page, 'workspace', (w) => w.settingsOpen)).toBe(true);
+
+  await page.getByRole('button', { name: 'Settings…' }).click();
+  await addressIs(page, '/?dialog=settings');
+  await page.goBack();
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
+  await addressIs(page, '/');
+  expect(await store(page, 'workspace', (w) => w.settingsOpen)).toBe(true);
+
+  await page.getByRole('button', { name: 'Settings…' }).click();
+  await page.locator('dialog[open]').getByRole('button', { name: 'Close' }).click();
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
+  expect(await store(page, 'workspace', (w) => w.settingsOpen)).toBe(true);
+});

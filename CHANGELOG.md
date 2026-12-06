@@ -11,7 +11,8 @@ under Unreleased.
 - A dialog over the page is a step in the browser's history: Back, or a phone's swipe back, closes it and stays in
   Phosphor, even on a page you've only just opened. Settings (and its Plugins and Keyboard tabs), About, the keyboard
   shortcuts and the Terms, Privacy Policy and Community Guidelines are in the address (`?dialog=settings`, say), so a
-  reload keeps them open and a link opens one.
+  reload keeps them open and a link opens one. On a phone, Settings opens over the settings drawer instead of shutting
+  it, so closing Settings finds the drawer still open.
 - Settings, from Settings… at the foot of the settings panel (Preferences… in the desktop app, Cmd+, on a Mac): your
   own preferences, kept in this browser and never in a drawing. General has the language, the theme, how long messages
   stay, the chat's sound, the touch screen's button, and Import/export to bring your settings to another browser or
