@@ -249,8 +249,9 @@ const pickFrame = paused((i) => {
   project.showFrame(i);
 });
 
-// A press on a diamond or a frame number (frame i) that goes half a frame along is a drag of its keys (refs, selected
-// as it begins), snapping to the frame under the pointer; less is a click. Escape, or the browser taking the pointer
+// A press on a diamond or a frame number (frame i) pauses playing at once, so the lanes stay as they were under it, and
+// one that goes half a frame along is a drag of its keys (refs, selected as it begins), snapping to the frame under
+// the pointer; less is a click. Escape, or the browser taking the pointer
 // (or the window losing focus), puts them back; a move with no button down is a drop whose pointerup went astray. A
 // second press (another finger) while one's held does nothing. Held near either end of a scrolled window, the drag
 // scrolls it (edgeSpeed), and the keys go on following the pointer to the frames that come into view.
@@ -259,6 +260,7 @@ function pressKeys(event, i, refs) {
   if (press) return;
   dragged = false;
   if (event.button !== 0 || !keys.value || !half.value) return;
+  playback.pause();
   press = { off: laneX(event.clientX) - x(i), at: i, pointer: event.pointerId, shape: shapeKey.value, refs, by: 0, drag: null };
   window.addEventListener('pointermove', dragKeys);
   window.addEventListener('pointerup', dropKeys);
@@ -283,7 +285,7 @@ function followPointer() {
   const by = Math.min(Math.max(frameAt(press.x - press.off, layout.value), first), last) - press.at;
   if (by === press.by) return;
   if (!press.drag) {
-    playback.pause();
+    playback.pause(); // and again, for playing begun (L) while the diamond was held still
     press.drag = {};
     root.value.setPointerCapture(press.pointer);
   }
