@@ -296,6 +296,42 @@ for (const [renderStyle, charChoiceAscii] of [['colorAscii', 'intensity'], ['col
   });
 }
 
+// docs/model.md R7: a layer above converts over the lower group's paint as mixed into the picture, before the palette:
+// over the output, the palette's snap of the two, a faint stroke over a soft one below came out a palette color off, and
+// other characters, where the same paint on one layer didn't. Each cell is what the two strokes' composite, painted solid
+// on the lower group, makes.
+for (const [renderStyle, quantize, dither = 0] of [['colorAscii', 'cga'], ['colorAscii', 'vga'], ['colorAscii', 'vga', 3], ['ascii', 'cga'], ['colorAscii', 'none'], ['ansi', 'cga']]) {
+  test(`R7: ${renderStyle} on ${quantize}${dither ? `, Dither ${dither}` : ''}: paint above the lower group's soft paint converts over the two mixed, not their palette snap`, async () => {
+    const drawing = async () => {
+      const { project } = await createTestApp();
+      await loadImage(project, '/tests/fixtures/images/photo.jpg', { cols: 24, rows: 24 });
+      Object.assign(project, { renderStyle, quantize, dither, charChoice: 'random', charChoiceAscii: 'weight' });
+      await settle(project);
+      return project;
+    };
+    const area = (color) => Array.from({ length: 24 * 24 }, (_, k) => ({ x: k % 24, y: Math.floor(k / 24), ...color(k) }));
+    const project = await drawing();
+    project.paintEditPixels(area((k) => ({ r: 255, g: 255, b: 255, alpha: 0.15 + (k % 7) / 10 })));
+    project.commitEdit();
+    const top = project.addLayer('cells', 'edit');
+    project.useLayer(top);
+    project.paintEditPixels(area((k) => ({ r: 255, g: 64, b: 0, alpha: 0.1 + (k % 5) / 10 })));
+    project.commitEdit();
+    await settle(project);
+    expect(project.lowerGroup.cells).toBe('edit');
+    const composite = area(() => ({})).map(({ x, y }) => {
+      const picture = project.renderer.pictureUnder(null, x, y >> 1, project.processParams)[y & 1];
+      const below = project.paintOf('edit').pixelAt(x, y), above = project.paintOf(top).pixelAt(x, y);
+      return { x, y, ...mix(mix(picture, below, below.a), above, above.a), alpha: 1 };
+    });
+    const one = await drawing();
+    one.paintEditPixels(composite);
+    one.commitEdit();
+    await settle(one);
+    expect(cellsKey(project)).toEqual(cellsKey(one));
+  });
+}
+
 // docs/model.md R7: the lower group's paint lies over the picture as mix() lays an upper layer's (#paintOver), worked out
 // in the page, not by the canvas: a canvas holds a see-through pixel premultiplied and blends it in its own rounding, which
 // differs by CPU, so a color halfway between two palette colors snapped one way on a Mac and the other on Linux (CI).

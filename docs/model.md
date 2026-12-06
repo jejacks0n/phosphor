@@ -317,7 +317,9 @@ layer every cell is someone's own, and a blank one still takes a ▄ (`showsNoCh
 
 Paint and shapes on an upper layer, where they don't tint a character of someone's own (R2), convert over the two
 grid pixels under that layer: the lower group's picture with its paint, before the palette, with each upper layer below
-laid over by its alpha. Where the PIXEL view shows Best match's or By shape's cells as they look (a shade one color in
+laid over by its alpha. Not the output's pixels, which are the palette's snap of the picture and its paint: over them a
+faint stroke above a soft one on the lower group came out a palette color off, and other characters, where the two on
+one layer didn't. Where the PIXEL view shows Best match's or By shape's cells as they look (a shade one color in
 both halves, R11), what's under is still the picture, not that look: over the look, a layer's paint moved above a vector
 layer of its own characters mixed into other colors than it had in the lower group, and its cells changed with the
 order. In the ASCII styles never over the shown character's
@@ -369,7 +371,8 @@ halfway between two palette colors snapped to one on a Mac and to the other on L
   alone (`#pinsChanged`), and `writeBaseCells` composites again after its pins; `storedLookAt` (`src/store/project/reading.js`)
   tracks the stored pixels under the same way.
 - Checked by: `tests/browser/layer-stack.test.js › R7: …` (faint red over white, in Color ASCII by intensity and By
-  shape and in ANSI; the report's file; a soft edge over pinned blocks, on a layer above or on the base, then Merge
+  shape and in ANSI; a faint stroke over a soft one on the lower group, the same as their composite painted on it, in
+  both ASCII styles and ANSI on Random, on CGA and VGA, Dither 0 and 3; the report's file; a soft edge over pinned blocks, on a layer above or on the base, then Merge
   down; a pin changed alone under a shape, and its undo; the report `projects/vector-edge-over-pins.phosphor`; the report
   `projects/vector-strokes-ascii.phosphor`, a cells layer hidden under a vector layer); `tests/browser/paint-scale.test.js ›
   R7: moving a cells layer under a vector layer …` (one scale for a new drawing's layers, and the rule's cases);
