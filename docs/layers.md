@@ -257,7 +257,8 @@ generating a new seed or changing the character set doesn't change them.
   makes it that character; recoloring it keeps it a `▄`.
 - **Everything Else**: Any other character belongs to its cell's position. The converter picks it there, whatever
   colors are underneath.
-- **In Color ASCII**: The converter's cells are ink on black, but a pinned character whose two pixels differ shows them
+- **In Color ASCII**: The converter's cells are ink on black (with a Color palette, in the palette's color nearest the
+  cell's two pixels' average), but a pinned character whose two pixels differ shows them
   as its background and ink, as ANSI does, so a typed cell with a background keeps it when it's merged onto the base
   with **Keep crisp cells**. A pin whose two pixels are one color shows that color's ink on black (what **Set FG** on
   the base writes, and what older merges left).
@@ -340,8 +341,8 @@ Afterward:
   Dither is off and Choose characters is back to its default. The **Image filters** section no longer shows, since
   there's no image. Transforms and Adjustments still work, tinting what you draw.
 - **The Palette Stays**: A Limited count palette is kept as the colors it had, so it isn't picked again. If the cells
-  show a color the palette doesn't have (Color ASCII's in-between colors, or ASCII's white with a palette without
-  it), it switches to full color, so nothing snaps. Changing the palette later can't bring back colors that are gone.
+  show a color the palette doesn't have (ASCII's white with a palette without it), it switches to full color, so
+  nothing snaps. Color ASCII's inks are the palette's colors, so its palette stays. Changing the palette later can't bring back colors that are gone.
 - **Undo**: Brings the image, the sliders and your layers back.
 
 Unlike Bake, which keeps an image for the sliders to keep working on, Flatten ends the picture. It's off in an
@@ -1180,7 +1181,8 @@ nothing until you select cells. With the wand they come at the end of its row, o
 - **On the Base**: It goes into the picture's own colors (a cell's background is its top pixel, its foreground its
   bottom one), with the cell's character pinned, so the converter doesn't pick another for the new colors.
 - **How It Shows**: Your color shows as the palette and the color sliders make it, as anything you draw does.
-- **ASCII Styles**: They show each character on black in its two pixels' average, so there's no Set BG, and Set FG on
+- **ASCII Styles**: They show each character on black in its two pixels' average (with a Color palette, the palette's
+  color nearest it), so there's no Set BG, and Set FG on
   the base recolors both pixels.
 - **In the PIXEL View**: It's **Fill**: every selected pixel takes your foreground color, the picture's pixel on the
   base and paint on each drawing layer.

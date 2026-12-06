@@ -93,14 +93,17 @@ export function weightedChar(top, bottom, charset, charMode) {
 }
 
 // color: makes a Color from a pixel (buildCells passes one that shares a Color between the cells of
-// that color).
-export function buildCell(top, bottom, char, renderStyle, color = colorOf) {
+// that color). palette: the drawing's, when its colors are snapped to one; Color ASCII's ink, the pair's average, is
+// snapped to it too, rounded first as a mixed color is (mix) and a tie going to the first, so the cell shows a palette
+// color and its index (c) is the one an export writes.
+export function buildCell(top, bottom, char, renderStyle, color = colorOf, palette = null) {
   if (renderStyle !== 'colorAscii' && renderStyle !== 'ascii') {
     return { char, bg: color(top), fg: color(bottom) };
   }
 
   // ASCII styles: characters on black; the foreground is the pair's average (or white when monochrome)
   const mono = renderStyle === 'ascii';
+  if (!mono && palette?.length) return { char, bg: { ...ASCII_BG }, fg: color(nearestColor(mix(top, bottom, 0.5), palette)) };
   const r = mono ? 255 : (top.r + bottom.r) / 2;
   const g = mono ? 255 : (top.g + bottom.g) / 2;
   const b = mono ? 255 : (top.b + bottom.b) / 2;
@@ -128,6 +131,7 @@ export function seededChar(charset, seed, col, row) {
   return chars[cellRandom(seedHash(seed), col, row) % chars.length];
 }
 
+// opts.palette: the one the pixels are snapped to, if any (buildCell's).
 export function buildCells(pixels, cols, rows, opts) {
   return buildCellsWith((i) => pixels[i], cols, rows, opts);
 }
@@ -143,13 +147,13 @@ export function buildCellsFromBytes(data, cols, rows, opts, quantized = null) {
     p.r = data[o]; p.g = data[o + 1]; p.b = data[o + 2];
     p.c = quantized ? quantized.palette[quantized.indexes[i]].c : undefined;
     return p;
-  }, cols, rows, opts);
+  }, cols, rows, { ...opts, palette: quantized?.palette });
 }
 
 // pixelAt(index, slot): the pixel at index (slot 0 for a cell's top, 1 its bottom), or undefined.
 // One Color per color, shared by every cell showing it: a grid has far fewer colors than cells,
 // and a Color is never changed in place.
-function buildCellsWith(pixelAt, cols, rows, { charset, charMode, renderStyle, seed }) {
+function buildCellsWith(pixelAt, cols, rows, { charset, charMode, renderStyle, seed, palette = null }) {
   const chars = glyphsOf(charset);
   const h = seedHash(seed);
   const cells = new Array(cols * charRowsOf(rows));
@@ -169,7 +173,7 @@ function buildCellsWith(pixelAt, cols, rows, { charset, charMode, renderStyle, s
       const top = pixelAt(2 * row * cols + col, 0);
       const bottom = pixelAt((2 * row + 1) * cols + col, 1) || top;
       const char = keepsSeed(charMode) ? chars[cellRandom(h, col, row) % chars.length] : weightedChar(top, bottom, charset, charMode);
-      cells[cellIndex(col, row, cols)] = buildCell(top, bottom, char, renderStyle, color);
+      cells[cellIndex(col, row, cols)] = buildCell(top, bottom, char, renderStyle, color, palette);
     }
   }
   return cells;
@@ -319,7 +323,7 @@ export function coverCell(cell, paintTop, paintBottom, { renderStyle, palette })
   const snap = (p) => (palette && palette.length ? nearestColor(p, palette) : p);
   const top = snap(aTop ? mix(ht, paintTop, aTop) : ht);
   const bottom = snap(aBottom ? mix(hb, paintBottom, aBottom) : hb);
-  return buildCell(top, bottom, solid && renderStyle === 'ansi' ? '▄' : cell.char, renderStyle);
+  return buildCell(top, bottom, solid && renderStyle === 'ansi' ? '▄' : cell.char, renderStyle, colorOf, palette);
 }
 
 // One cell's two half-colors (top, bottom) into an RGBA buffer of grid pixels cols wide, at alpha 255, or nothing
@@ -344,9 +348,9 @@ export function putCellPixels(data, cols, i, cell) {
 // show as the top on the bottom, as ANSI shows them (a typed cell's background and ink merged onto the base keep
 // showing), and two that are one color as that color's ink on black (what Merge down wrote before pins kept a
 // background there, and still writes for a cell with none).
-export function pinnedCell(top, bottom, char, renderStyle, color = colorOf) {
+export function pinnedCell(top, bottom, char, renderStyle, color = colorOf, palette = null) {
   if (renderStyle === 'colorAscii' && (top.r !== bottom.r || top.g !== bottom.g || top.b !== bottom.b)) return { char, bg: color(top), fg: color(bottom) };
-  return buildCell(top, bottom, char, renderStyle, color);
+  return buildCell(top, bottom, char, renderStyle, color, palette);
 }
 
 // A base cell as an entry (the base's look in stored colors, a ▄ written on the base), from its underlying colors

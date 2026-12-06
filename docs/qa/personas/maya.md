@@ -99,7 +99,7 @@ script. Every section ends with Free time.
 
 ### 3. Try every art style
 - Does: sets Art style to Color ASCII, then Monochrome ASCII, then back to ANSI, looking at each.
-- Expects: Color ASCII draws colored characters on black; Monochrome ASCII white on black; Choose characters offers
+- Expects: Color ASCII draws colored characters on black, on a palette only in its colors; Monochrome ASCII white on black; Choose characters offers
   Random, Best match and By shape in ANSI, By intensity and By shape in Color ASCII, By brightness and By shape in
   Monochrome ASCII ([Characters](../../characters.md#how-the-converter-picks-characters)); each change lands within
   the `setting` budget.
@@ -583,7 +583,7 @@ back, hide the base under it all, and export the .ans after each merge to see it
   screen (the README's Files).
 - Expects: the dialog offers "photo-" with the date and time; any character CP437 lacks is listed with what it becomes
   and how many cells use it; the download saves within the `file` budget; the terminal shows every cell as the screen
-  does, with hidden layers left out.
+  does, with hidden layers left out, and in Color ASCII on CGA or VGA too, tinted letters included.
 - Probes: `again`: export twice in a row and check the two names differ; `back-out`: change the name, press Escape,
   reopen and check the offered name; `extremes`: name the file with emoji and slashes, then make the window short with
   Export open: the list of formats scrolls by itself, and the title, the file name and the Export button stay in view;

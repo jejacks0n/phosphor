@@ -375,15 +375,23 @@ converted cell is, what Merge down wrote before pins kept a background, and what
 can't easily be given a background by hand; a merge gives it one). A cell on black stays on black: the paint over it
 is folded into its ink (the average of its two tinted halves, as it showed) rather than laid over each pixel, which would
 make them differ. The one cost: a cell whose character is its own background's color (a plain colored box) merges as
-that color's ink on black. Blend into source image is the exception: it draws a typed cell into the picture as its
+that color's ink on black. Under a palette (CGA, VGA, a Custom color list, Limited count) a cell's ink, the average of
+its two halves, is snapped to the palette's nearest color, rounded first as a mixed color is and a tie going to the
+first, as the base's own pixels snap: averaged and left as it was, white over light gray showed #d5d5d5 on CGA while the
+cell kept its bottom half's index, and the `.ans` wrote light gray. So a cell shows a palette color and its index is the
+one an export writes, the converter's, a pin's and a tinted one's alike (Flatten keeps the palette). Blend into source image is the exception: it draws a typed cell into the picture as its
 glyph (R3), and the converter's cells are ink on black, so the background goes into the picture's pixels and the cell
 comes back as ink on black.
 
-- Lives in: `pinnedCell` in `src/lib/Cells.js`, used by `Renderer.#onBase`; `baseLook` (`src/store/project/reading.js`)
+- Lives in: `pinnedCell` in `src/lib/Cells.js`, used by `Renderer.#onBase`; the ink's snap in `buildCell` there, handed
+  the palette by every caller (`coverCell`, `buildCells`, the Renderer's); `baseLook` (`src/store/project/reading.js`)
   completes an entry against such a pin with its background; `mergeCellOf` (`src/store/project/merging.js`) writes the
   pixels.
 - Checked by: `tests/unit/compose.test.js › R8: …`; `tests/browser/merge.test.js › R8: …` (the report's file, and a
-  typed cell with and without a background, and Set FG's two equal pixels).
+  typed cell with and without a background, and Set FG's two equal pixels); `tests/unit/cells.test.js › Cell model …`
+  (the ink's snap, its rounding and a tie); `tests/browser/art-files.test.js › R8: Color ASCII on CGA shows a palette ink
+  …` (By intensity and By shape, a pin, a letter tinted on its own layer and on one above, a vector layer of its own
+  characters, and the `.ans` written cell for cell as it shows).
 
 ### R6. The PIXEL view's Overlay draws only what the pixels can't show.
 
