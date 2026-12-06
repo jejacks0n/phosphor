@@ -113,9 +113,11 @@ and what's right.
 The run's only output is its folder. Don't change any file in the repo outside `qa-runs/`, and don't commit. If a
 script step looks wrong about the app, say so with `qa.note` on that step and walk it as the app is; don't edit the
 script (the owner decides, and the next change to it is someone's work). Keep a short log of your own in the run folder
-(`agent-log.md`): what you did at each step and anything odd, so the reviewer can follow you. If you're running out of
-room to work (an agent's context, say), stop where you are and send `--end`: a run cut short with its report beats one
-with none. Look at your screenshots as images (open the PNG), not only at the DOM.
+(`agent-log.md`): what you did at each step and anything odd, so the reviewer can follow you. Write in it after every
+step, too, what you'd need to carry on: the session's folder, port and seed, the drawing's state, and the next step.
+Context is never a reason to end a run, skip a step or walk one lean: an agent's conversation compacts on its own when
+it fills, and the session keeps running through it, so after a compaction reread `agent-log.md` and carry on. Look at
+your screenshots as images (open the PNG), not only at the DOM.
 
 Keep your snippet files in `qa-runs/snippets/` (or anywhere outside the tracked tree); `qa:send` copies each one into
 the inbox under a new name, so you can send the same file again.
