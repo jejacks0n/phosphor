@@ -98,6 +98,16 @@ test('a changed key is sent as the menu\'s accelerator', async () => {
   expect(lastMenu()[3].export).toBe('CmdOrCtrl+Alt+E');
 });
 
+// The main process refuses accelerators that aren't all strings, and keeps no menu of the app's own then.
+test('a menu command with no key (Export\'s taken away, Preferences off a Mac) sends no accelerator', async () => {
+  onTestFinished(() => resetKeys('file.export'));
+  setKeys(commandById('file.export'), []);
+  await nextTick();
+  const keys = lastMenu()[3];
+  expect('export' in keys).toBe(false);
+  expect(Object.values(keys).every((key) => typeof key === 'string')).toBe(true);
+});
+
 test('the menu says the drawing’s name, for the window’s title, and its project’s file, for which window has it open', async () => {
   expect(lastMenu()[2]).toEqual({ title: 'Phosphor', file: null });
   await loadImage(project, '/tests/fixtures/images/gradient.png', { cols: 8, rows: 8 });

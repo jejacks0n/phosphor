@@ -59,7 +59,8 @@ const TABLE = {
 // types; Keyboard Shortcuts has none, as a menu key would stop ¿ typing on a Mac), as Electron writes it. Close Project
 // (the command new) has none: Cmd+N would say new.
 const menuKey = (c) => { const keys = keysOf(c); return keys.find(isChord) ?? keys[0]; };
-export const menuAccelerators = () => Object.fromEntries(COMMANDS.filter((c) => c.menu && c.keys).map((c) => [c.menu, menuKey(c) && accelerator(menuKey(c))]));
+// A command with no key here (Preferences off a Mac, or every key taken away) sends none: the main process takes strings only.
+export const menuAccelerators = () => Object.fromEntries(COMMANDS.filter((c) => c.menu && c.keys && menuKey(c)).map((c) => [c.menu, accelerator(menuKey(c))]));
 // The key a menu item's accelerator is, in the table's grammar: what Settings > Keyboard hears when the menu took it.
 const acceleratorKey = (name) => menuKey(COMMANDS.find((c) => c.menu === name && c.keys) ?? { keys: [] });
 
