@@ -90,5 +90,4 @@ Send `npm run qa:send -- {persona} --end` and check `{runDir}/report.md` was wri
 any file outside `{runDir}` (and `{runDir}-2` and on, for a split run) but `{doneFile}`.
 
 Then write `{doneFile}` as JSON: `{ "ok": true }` when the run finished with its report, or
-`{ "ok": false, "error": "<what went wrong>" }` when it didn't. A run you ended early with `--end` (out of room to
-work, say) has its report, so it's `"ok": true`, with where it stopped in your log. Write it last, in one write.
+`{ "ok": false, "error": "<what went wrong>" }` when it didn't. Write it last, in one write.
