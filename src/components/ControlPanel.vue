@@ -112,24 +112,22 @@ const charsNote = computed(() => {
   if (picked.value === 'base') return null;
   return t('panel.charsNote', { name: layerName(picked.value) });
 });
-// The sections under Drawing, in order: the picked layer's Characters (every layer converts something: the base its
-// picture, a cells layer its paint, a vector layer its shapes), with the base picked the picture's own Smoothing, the
-// drawing's slider groups, and with the base picked Image filters (only with a real image: not a blank canvas's or a
+// The sections under Drawing, in order: the picked layer's, Layer and its name (every layer converts something: the base
+// its picture, a cells layer its paint, a vector layer its shapes: its character settings, and with the base picked the
+// picture's own Smoothing, where it changes something), the drawing's slider groups, and with the base picked Image filters (only with a real image: not a blank canvas's or a
 // flattened drawing's stand-in; a working copy, after Bake or Blend into source image, is one the filters work on).
 // Every slider back at once (Reset all) is the command list's (drawing.resetSliders).
 const hasRealImage = computed(() => !!store.image && !isUniform(store.image));
 const sections = computed(() => {
   const [transform, adjust, effects] = sliderGroups.value;
-  // Its layer's name beside the title, as Drawing's "all layers" is.
-  const characters = { id: 'characters', title: t('panel.groups.characters'), sub: layerName(picked.value) };
-  const picture = { id: 'picture', title: t('panel.groups.picture'), sub: layerName('base') };
-  // Picture (Smoothing, how the picture and the base's own pixels are scaled to the grid) only where it changes something.
-  const scaled = store.smoothingMatters ? [picture] : [];
+  const base = workspace.pickedLayer === 'base';
+  // Its layer's name beside the title. Smoothing (how the picture and the base's own pixels are scaled to the grid) is
+  // the base's, shown only where it changes something. (Its id is the old Characters section's, so a fold kept holds.)
+  const layer = { id: 'characters', title: t('panel.groups.layer'), sub: layerName(picked.value), smoothing: base && store.smoothingMatters };
   // After Image filters, and only where they show, a group per plugin filter (store.filterGroups), titled with its name;
   // none in a room, where none applies.
   const filters = room.inRoom ? [] : store.filterGroups.map((filter) => ({ id: filter.ref, title: filter.name, filter }));
-  const base = workspace.pickedLayer === 'base';
-  return [characters, ...(base ? scaled : []), transform, adjust, ...(base && hasRealImage.value ? [effects, ...filters] : [])];
+  return [layer, transform, adjust, ...(base && hasRealImage.value ? [effects, ...filters] : [])];
 });
 
 const help = (key) => getSetting(key).help;
@@ -376,10 +374,8 @@ function onKeyDown(event) {
               </div>
               <RangeField :setting="getSetting('dither')" v-model="own.dither" @commit="store.commitLayerChars($event)"/>
             </template>
-          </template>
 
-          <template v-else-if="group.id === 'picture'">
-            <div class="field">
+            <div v-if="group.smoothing" class="field">
               <div class="label-group"><label for="smoothing">{{ t('panel.smoothing.label') }}</label><HelpInfo :name="t('panel.smoothing.label')" :text="help('smoothing')" /></div>
               <select id="smoothing" v-model="store.smoothing">
                 <option value="low">{{ t('panel.smoothing.low') }}</option>

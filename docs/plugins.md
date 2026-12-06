@@ -464,7 +464,7 @@ export default {
 | `solve`, `refine` | The passes. | `solve` is required. |
 | `shader` | The passes for the graphics card, and `helpers` for both ([The shader](#the-shader)). | Optional; each string 64 KB at most. |
 
-**Options** ([Options](#options)) show under the Characters section when the solver is chosen, and are kept for each
+**Options** ([Options](#options)) show under the Layer section when the solver is chosen, and are kept for each
 layer and saved with the drawing. A new drawing (a picture or a blank canvas) keeps them as it keeps the choice of
 solver; a project opened brings its own.
 

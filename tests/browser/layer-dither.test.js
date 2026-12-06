@@ -320,15 +320,15 @@ test('Dither shows in Characters for Base and a vector layer, not a cells layer,
   workspace.pickLayer('base');
   await mountPanel(pinia);
   expect(host.querySelector('fieldset.drawing #dither')).toBeNull();
-  expect(sectionOf('Chars Base').querySelector('#dither')).toBeTruthy();
-  expect(sectionOf('Chars Base').querySelector('#ditherStyle')).toBeTruthy();
+  expect(sectionOf('Layer Base').querySelector('#dither')).toBeTruthy();
+  expect(sectionOf('Layer Base').querySelector('#ditherStyle')).toBeTruthy();
   workspace.pickLayer('edit');
   await nextTick();
   expect(host.querySelector('#dither')).toBeNull();
   expect(host.querySelector('#ditherStyle')).toBeNull();
   workspace.pickLayer(vector);
   await nextTick();
-  const style = sectionOf('Chars Vector 1').querySelector('#ditherStyle');
+  const style = sectionOf('Layer Vector 1').querySelector('#ditherStyle');
   const version = project.history.version;
   style.value = 'bayer';
   style.dispatchEvent(new Event('change'));

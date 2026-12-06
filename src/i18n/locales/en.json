@@ -170,8 +170,7 @@
   "panel": {
     "groups": {
       "drawing": "Drawing",
-      "characters": "Chars",
-      "picture": "Picture",
+      "layer": "Layer",
       "transform": "Transforms",
       "adjust": "Adjustments",
       "effects": "Image filters"

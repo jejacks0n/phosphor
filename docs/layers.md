@@ -178,7 +178,7 @@ The settings on the left come in sections, each following a layer:
   holds nothing more of them. It follows the rules of the Font field's **Manage**: the settings drawer shuts on a phone, from
   SAUCE it shows ANSI first, and with no drawing open it opens over the start screen, so the palette chosen is the one
   the next drawing starts with. It's off while the settings are locked.
-- **Chars (layer name)**: The selected layer's **Choose characters**, **Characters** set (with presets in
+- **Layer (layer name)**: The selected layer's own settings: its **Choose characters**, **Characters** set (with presets in
   its menu, a bitmap font's own sets first: [The Font's Sets](characters.md#the-fonts-sets)), **Character seed** (**Generate new seed** shuffles it), **Solids**, **Pattern light**, and for the base
   and a vector layer with a palette, **Dither style** and **Dither**. Inside an [art layer](vector.md#art-layers) it's
   its vector layer's. On the start screen, with no drawing open, it's the base's: the settings the next drawing starts
@@ -191,13 +191,13 @@ The settings on the left come in sections, each following a layer:
   - Every layer converts something (the base its picture, a drawing layer its paint, a vector layer its shapes), so
     the section is always there. A new drawing selects the base, so the picture's own settings show first: select a
     drawing layer to change how its paint becomes characters.
-- **Picture (Base)**: **Smoothing**, how the picture and the base's own pixels are scaled to the grid. Only with the
-  base selected, and only where it changes something: a picture, or a picture merged down onto the base (it lives in
-  the base's pixels then, finer than a grid pixel). A blank canvas has none, and still has none after a Bake, after
-  paint on the base, or after **Blend into source image** of paint laid a grid pixel at a time: Image filters work on
-  that picture, but Smoothing has nothing finer to scale. Paint finer than that (a merged shape's edge, a thin stroke)
-  goes into the picture at its own detail, and characters blended in are drawn as their glyphs, both finer than a grid
-  pixel where the picture has more than one pixel a grid pixel, so Smoothing shows then.
+  - **Smoothing**, last, how the picture and the base's own pixels are scaled to the grid. Only with the
+    base selected, and only where it changes something: a picture, or a picture merged down onto the base (it lives in
+    the base's pixels then, finer than a grid pixel). A blank canvas has none, and still has none after a Bake, after
+    paint on the base, or after **Blend into source image** of paint laid a grid pixel at a time: Image filters work on
+    that picture, but Smoothing has nothing finer to scale. Paint finer than that (a merged shape's edge, a thin stroke)
+    goes into the picture at its own detail, and characters blended in are drawn as their glyphs, both finer than a grid
+    pixel where the picture has more than one pixel a grid pixel, so Smoothing shows then.
 - **Transforms**: **Colorize** (with its color), **Hue shift** and **Invert**.
 - **Adjustments**: **Brightness**, **Contrast**, **Black point**, **White point**, **Midtones**, **Saturation**,
   **Posterize** and **Threshold** (with its **Dark color** and **Light color**).
@@ -271,13 +271,13 @@ Moving a slider in Transforms, Adjustments or Image filters is an undo step, lik
   and drawing in the order you made them.
 - **A New Drawing**: Starts with every slider back at its default, whatever the drawing before had them at: a picture,
   an SVG or a blank canvas, and the start screen after **Close project**.
-- **Characters Steps**: The Characters section's settings are undo steps the same way, on the layer they belong to: a
+- **Characters Steps**: The Layer section's settings are undo steps the same way, on the layer they belong to: a
   choice picked (Choose characters, a preset from the menu, Dither style), a Characters set or seed typed, **Generate new
   seed**, and a Solids, Pattern light or Dither drag or run of nudges.
 - **Typing in a Field**: While you're typing in the Characters or seed field, **Cmd+Z** (**Ctrl+Z**) undoes your
   typing there, as in any text field. Once you've pressed **Enter** or left the field, it undoes the step.
 - **In a Room**: Each layer keeps its own character settings, and they go to everyone. Only the host changes them: for
-  an artist the Characters section shows the selected layer's settings, turned off, with "Only the host changes
+  an artist the Layer section shows the selected layer's settings, turned off, with "Only the host changes
   character settings in a room." A change to a layer's isn't an undo step in a room; a change to the base's is the
   host's undo step, as the sliders are.
 - **Not Undo Steps**: The Art style, the Color palette, the Color count, frames per second and a frame's hold.
@@ -631,7 +631,7 @@ before: [Tool Keys](#tool-keys)):
 
 ### Dither
 
-**Dither** (in the Characters section once there's a palette, off at 0%) mixes the palette's colors in a fine pattern
+**Dither** (in the Layer section once there's a palette, off at 0%) mixes the palette's colors in a fine pattern
 where the picture falls between them, so a gradient comes out smooth instead of in flat bands
 ([Dither](characters.md#dither)):
 
