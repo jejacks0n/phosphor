@@ -703,6 +703,7 @@ export const documentActions = {
       const lines = charRowsOf(this.rows), blink = format === 'gif' && !(this.hasFrames && this.animate) && this.blinkingBackgrounds;
       if (blink && this._artInside) this.leaveArt();
       if (blink) this.commitPending();
+      if (blink) this.settleUpper(); // the picture as a full walk shows it
       const still = blink && this.steadyCells();
       const frames = blink ? [true, false].map((lit) => still.map((cell) => blinkCell(cell, blink, lit))) : await this.animationCells();
       const as = (kind) => frames.map((frame) => cellsAs(frame, this.drawingFont, kind)); // a Latin-1 font's text and bytes (BitmapFont.cellsAs)
@@ -793,6 +794,7 @@ export const documentActions = {
     const lines = charRowsOf(this.rows);
     if (id === 'xb' && !this.xbinPalette) throw Object.assign(new Error('XBin holds 16 colors'), { userMessage: t('export.errors.xbinPalette') });
     if (id === 'bin' && this.quantize !== 'cga') throw Object.assign(new Error('BinaryText holds CGA\'s 16'), { userMessage: t('export.errors.binPalette') });
+    this.settleUpper(); // the picture as a full walk shows it
     const blob = await busyWhile(saving(`${filename}.${extension}`), async () => {
       const cells = this.steadyCells(); // without iCE colors, as the ANSI view shows them
       if (format) {

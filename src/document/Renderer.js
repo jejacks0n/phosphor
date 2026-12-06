@@ -1048,6 +1048,7 @@ export default class Renderer {
       if (at < last && !settles[at]) continue;
       for (let k = 0; k < n; k++) {
         const i = visited[k], col = i % cols, row = (i - col) / cols;
+        if (k && from !== at && row !== Math.floor(visited[k - 1] / cols)) yield; // a line at a time for settleOwed's slices, as #ditherLayer
         if (!lower[i]) continue;
         const cell = from ? out[i] : lower[i];
         if (from === at) out[i] = cell;

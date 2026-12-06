@@ -447,6 +447,7 @@ export const mergingActions = {
     try {
       this.ensureLayer();
       this.commitPending();
+      this.settleUpper(); // the picture it reads as a full walk shows it
       this.noteFrame();
       const workspace = useWorkspaceStore();
       const params = this.processParams;
@@ -537,6 +538,7 @@ export const mergingActions = {
     try {
       this.ensureLayer();
       this.commitPending();
+      this.settleUpper(); // the picture it reads as a full walk shows it
       const workspace = useWorkspaceStore();
       const params = this.processParams;
       const doc = this._document, version = this.history.version, image = this.image;
@@ -685,6 +687,7 @@ export const mergingActions = {
     try {
       this.ensureLayer();
       this.commitPending();
+      this.settleUpper(); // the picture it reads as a full walk shows it
       const params = this.processParams;
       const doc = this._document, version = this.history.version;
       const neutral = { ...params, ...Object.assign({}, ...RESET_GROUPS.map(groupDefaults)), pluginFilters: [] }; // the picture as it is: the sliders and filters stay, and apply to what it becomes
@@ -826,6 +829,7 @@ export const mergingActions = {
       // What's merged was read before encoding: a change since (or an edit still open) means it's stale.
       if (this._document !== doc) return;
       this.commitPending();
+      this.settleUpper(); // the picture it reads as a full walk shows it
       if (this.image !== params.image || this.history.version !== version || this._sharing !== sharing || this.editId !== id) {
         again = true;
         return;
@@ -889,6 +893,7 @@ export const mergingActions = {
     if (this._artInside) this.leaveArt(); // a whole-layer step: on the drawing, not the art layer you're in
     this.ensureLayer();
     this.commitPending();
+    this.settleUpper(); // the picture it reads as a full walk shows it
     const start = { stack: stackState(this), shapes: this.shapes }, last = this.history.last;
     const back = () => {
       putState(this, start);
@@ -961,6 +966,7 @@ export const mergingActions = {
     if (this._artInside) this.leaveArt(); // a whole-layer step: on the drawing, not the art layer you're in
     this.ensureLayer();
     this.commitPending();
+    this.settleUpper(); // the picture it reads as a full walk shows it
     if (ontoVector) return shapesOnVector(this, id, below.id, keys);
     if (ownOntoBase) return throughCells(this, id);
     if (layer.kind === 'vector') return below.id === 'base' ? pressLayer(this, id, rect, keys) : shapesOnCells(this, id, below.id);
