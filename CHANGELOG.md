@@ -8,23 +8,10 @@ under Unreleased.
 
 ### Added
 
-- A theme plugin's row in Settings > Plugins > Installed has Preview for each of its themes: the theme shows at once,
-  with Keep to make it yours and Revert to put back the one you had. One not kept goes when Settings closes.
-- Settings, from the Settings… button in the settings panel's foot (Preferences… in the desktop app's menu, Cmd+,
-  on a Mac): your own preferences, kept in this browser and never in a drawing. General has the language and theme, how
-  long messages at the bottom of the screen stay (5, 10 or 20 seconds, or until clicked), the chat's tone, the touch
-  screen's button, and Import/export last. Plugins, the Marketplace and your installed plugins, is a tab of it now, where it
-  had a dialog and a button of its own (the desktop app's Plugins… and the command list's Plugins open it there), and it
-  opens on the Marketplace.
-  Keyboard (also from Change keys… in the keyboard shortcuts list)
-  changes a command's keys: click one and press the key to use in its place, or + Add another, × to take one away and
-  Reset to have the command's own back. A key another command has asks whether to swap them; keys that do their own
-  work (the arrows, Escape, copy and paste), the browser's own, Ctrl+Alt off a Mac (AltGr, which types), and a key
-  without Cmd, Ctrl or Alt for a command that always had one are refused, with the reason. The ? list, the tooltips, the desktop menu and Edit Mode's typing all
-  follow your keys. General's Import/export saves your settings and keys to phosphor-settings.json, and reads one back in another
-  browser or on another computer: the settings it holds replace yours, your fonts come along, and what couldn't be
-  used is listed (a plugin's theme waits for the plugin to be installed, and a plugin you had is named, with a way to
-  find it in the Marketplace).
+- Settings, from Settings… at the foot of the settings panel (Preferences… in the desktop app, Cmd+, on a Mac): your
+  own preferences, kept in this browser and never in a drawing. General has the language, the theme, how long messages
+  stay, the chat's sound, the touch screen's button, and Import/export to bring your settings to another browser or
+  computer. Plugins has the Marketplace and your installed plugins, and Keyboard changes any command's keys.
 - Edit Mode on a phone or tablet opens the screen's own keyboard: tapping the art places the cursor and opens it, as
   a tap in a text field does. A typing pad floats over the view's bottom right: one button that opens into arrows to
   move the cursor, held to repeat, around a button that opens and closes the keyboard, and folds back again.
@@ -67,19 +54,9 @@ under Unreleased.
 
 ### Changed
 
-- On a phone or tablet, the round button over the art's bottom right is there with any tool, on PIXEL, ANSI and VECTOR, and on
-  the start screen too: outside Edit Mode it's Commands, which opens the command list, and in Edit Mode it's the typing pad as before, with
-  Commands in its top-left corner. Settings > General's Touch screens turns it off. The settings drawer's foot no
-  longer has a Commands button.
-- The top of the settings panel is the project's: its name (Untitled for a blank canvas not yet saved), with Save and
-  Export… under it, where the panel's foot had Save project, Export…, Versions and New project (the SAUCE page no longer
-  repeats them). The name is a menu: Go back to the five newest versions, each named by how long ago it was kept ("18
-  mins ago"), All versions… for the rest, and Close project, which is New project renamed and goes back to the start
-  screen. The start screen's panel reads New project. The command list's New project is Close project too, and the
-  desktop app's File menu has Close Project above Close Window in place of New at its top.
-- The settings panel's Characters and Picture sections are one, titled Layer with the picked layer's name beside it, so it's clear they're the layer's own: its character settings, and with Base picked the picture's Smoothing at its end. It comes right after the drawing's settings, with no line between them, before Transforms and Adjustments.
-- The language and theme are in Settings > General alone, no longer at the foot of the settings panel; the theme's Dark, Light and System buttons there show their moon, sun and computer display, and a plugin's themes are in Installed themes… beside them.
-- The settings panel's Reset all button is gone: **Reset all sliders** in the command list puts every slider back at once, off as the settings are in a room or inside an art layer.
+- The settings panel is reorganized around Settings: the project's name, Save and Export… are at its top, with its
+  versions and Close project in the name's menu; Characters and Picture are one Layer section for the picked layer; and
+  the language, the theme and Plugins have moved into Settings.
 - On a touch screen, the label that shows a guide's or zero's position while you drag it sits above your finger (or
   pen), not under it.
 - On a phone, opening the settings (☰) shrinks the art a little as it slides aside, into a card with rounded corners at its foot, tilted toward you on its right.
@@ -92,13 +69,6 @@ under Unreleased.
 
 ### Fixed
 
-- A slider you click takes the keyboard, so the arrow keys move it: in Safari a click left the keyboard with the page,
-  and the arrows moved the view. In Edit Mode it keeps the keyboard until Escape returns you to typing; it used to hand
-  the keyboard straight back to the canvas. A slider that has the keyboard shows a ring around its handle.
-- On a phone, the settings drawer opens where you left it scrolled, rather than back at the top every time.
-- With a theme in a wide font (BBS), a long preset name beside Characters (Blocks & shades) made the settings panel
-  scroll sideways. It's cut short now, its whole name in its tooltip. The Character seed's randomize button there is
-  as tall as its field again.
 - A picture opened while the last drawing was still being converted (a slow By shape, say) could show the last
   drawing's characters until the next change. It now shows its own.
 - With the Paint Bucket's **All layers** off, a fill ran out of a box of `█` or of colored spaces typed on the
