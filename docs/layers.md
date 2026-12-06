@@ -1229,8 +1229,10 @@ the cursor, as one undo step, without leaving Edit Mode.
     half-block whichever half of the cell the edge falls in; paint alone would fill the whole cell from one half and
     only recolor the character from the other.
   - **Character**: the shape is the character in the foreground color, and the cells' backgrounds are left alone.
-    **Fill** fills the inside with the character too. It's always offered. Its field shows the character drawn: type
-    one, or open the picker for the F-key palette's characters and every character the drawing's font has.
+    **Fill** fills the inside with the character too. It's always offered. Its field shows the character: type one, or
+    open the picker for the F-key palette's characters and every character the drawing's font has. In a drawing with a
+    bitmap font, one typed that the font has no slot for is kept as typed and drawn as its stand-in or blank, as typed
+    text is ([Bitmap Fonts](characters.md#bitmap-fonts)).
 - **Line**: Draws a straight line from where you start dragging to where you let go, in the foreground color: one pixel
   thick in the PIXEL view and in Half-block, or whole cells in Full-block or Character. Single and Double lines run
   straight across or down, whichever your drag is closer to, and with Connect join the lines they cross (╫) or end on

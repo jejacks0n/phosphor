@@ -8,7 +8,7 @@ import { i18n } from '@/i18n';
 import EditToolbar from '@/components/EditToolbar.vue';
 import { useKeyboardShortcuts } from '@/composables/useKeyboardShortcuts';
 import { usePaletteStore } from '@/store/PaletteStore';
-import { fitFont, slotChars } from '@/lib/BitmapFont.js';
+import { slotChars, slotIn } from '@/lib/BitmapFont.js';
 
 let mounted = null, host = null, shortcuts = null;
 beforeAll(() => page.viewport(1280, 720));
@@ -82,13 +82,18 @@ test('with no drawing font a typed character stays as typed', async () => {
   expect(workspace.activeChar).toBe('▘');
 });
 
-test('in a bitmap font a character it lacks is its stand-in; a wide one is refused', async () => {
+// docs/characters.md, Bitmap Fonts: the character typed is kept, drawn as its stand-in or blank.
+test('in a bitmap font a character it lacks is kept as typed; a slot by number is the font\'s; a wide one is refused', async () => {
   const { workspace } = await toolOn('shapes', { shapeDrawWith: 'char' }, cp437Font);
+  await setField('ő');
+  expect(workspace.activeChar).toBe('ő');
+  await setField(String.fromCodePoint(0xE000 + 220));
+  expect(workspace.activeChar).toBe('▄');
   await setField('▘');
-  expect(workspace.activeChar).toBe(fitFont('▘', cp437Font));
+  expect(workspace.activeChar).toBe('▘');
   await setField('漢');
-  expect(workspace.activeChar).toBe(fitFont('▘', cp437Font));
-  expect(field().value).toBe(fitFont('▘', cp437Font));
+  expect(workspace.activeChar).toBe('▘');
+  expect(field().value).toBe('▘');
 });
 
 test('the picker holds the palette\'s glyphs and every slot of the font; a click sets the character, closes it and leaves the palette', async () => {
@@ -107,7 +112,7 @@ test('the picker holds the palette\'s glyphs and every slot of the font; a click
   expect(quick.map((b) => b.dataset.char)).toEqual(palette.filter(Boolean));
   quick[0].click();
   await frames(2);
-  expect(workspace.activeChar).toBe(fitFont(quick[0].dataset.char, font8));
+  expect(workspace.activeChar).toBe(slotIn(quick[0].dataset.char, font8) ?? quick[0].dataset.char);
 });
 
 test('slot 0 is the font\'s own glyph in a bitmap font; with no drawing font it\'s a space, as CP437 shows byte 0', async () => {
