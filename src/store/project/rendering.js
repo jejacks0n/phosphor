@@ -129,7 +129,11 @@ export function followParams(project) {
       if (changed.length) render(changed.some(([id, params]) => solving(params, rendered?.get(id))));
     }),
   ];
-  return () => stops.forEach((stop) => stop());
+  return () => {
+    stops.forEach((stop) => stop());
+    clearTimeout(project._settleTimer); // a settling owed goes with the app it was owed in
+    project._settling = false;
+  };
 }
 
 // Every layer a grid change reaches: each cells layer's paint (the one in use's, and those waiting in _layerData) and the base's.
@@ -509,6 +513,16 @@ export const renderingActions = {
     if (!pixels) return layUpper(this);
     const rows = new Set(), under = cellsUnder(pixels, this.cols, rows);
     this.setCells(this.overLower(under), settledRows(this, rows));
+  },
+
+  // An upper layer's settling still owed (settleLater) worked out at once, for what reads the picture as done: Save and
+  // the exports, a merge, Bake, Flatten, a copy, an art layer entered. Nothing when nothing's owed or a render is on its
+  // way (it walks every cell).
+  settleUpper() {
+    if (!this.renderer.owed.size) return;
+    clearTimeout(this._settleTimer);
+    this._settling = false;
+    this.recomposeUpper();
   },
 
   // lowerCells with the upper layers over it (Renderer.composeUpper), the cells at indexes again (every cell with null)

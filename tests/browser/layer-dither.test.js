@@ -182,6 +182,77 @@ for (const [name, settings] of [['Random', {}], ['Best match', { charChoice: 'be
   expect(cellsKey(project)).toEqual(ended);
 });
 
+// A gradient under CGA with a By shape vector layer above Layer 1, its own Floyd–Steinberg at 100, holding an ellipse over
+// the grid and a small rect: { project, workspace, vector, rect }.
+async function byShapeFloyd({ cols = 60, rows = 60 } = {}) {
+  const { project, workspace } = await createTestApp();
+  await loadImage(project, GRADIENT, { cols, rows });
+  project.quantize = 'cga';
+  await settle(project);
+  const vector = project.addLayer('vector', 'edit');
+  project.setLayerChars(vector, { charChoice: 'shape', solids: 0, dither: 100, ditherStyle: 'floyd' });
+  project.commitLayerChars();
+  workspace.pickLayer(vector);
+  project.addShape(ellipseShape(0.5, 0.5, cols - 0.5, rows - 0.5, MAUVE));
+  const rect = project.addShape(rectShape(4, 4, 10, 10, { fill: '#ff0000' }));
+  project.commitEdit();
+  await settle(project);
+  return { project, workspace, vector, rect };
+}
+const nudged = (project, key) => project.updateShapes([[key, transformed(project.shapes.get(key), translation(1, 1))]]);
+
+test('what reads the picture as done takes it settled, though an edit a moment ago still owes it: a merge, a save\'s cells', async () => {
+  const late = await byShapeFloyd();
+  nudged(late.project, late.rect);
+  await settle(late.project);
+  const settled = cellsKey(late.project);
+  late.project.mergeDown(late.vector);
+  await settle(late.project);
+
+  const { project, vector, rect } = await byShapeFloyd();
+  nudged(project, rect);
+  expect(project._settling).toBe(true);
+  expect(cellsKey(project)).not.toEqual(settled); // held: the pattern past the rect waits
+  expect(project.artDrawingCells().map((c) => `${c.char}${c.fg.hex}${c.bg.hex}`)).toEqual(settled); // what Save writes
+  nudged(project, rect);
+  project.updateShapes([[rect, transformed(project.shapes.get(rect), translation(-1, -1))]]); // back where the first nudge left it
+  project.mergeDown(vector); // at once
+  await settle(project);
+  expect(cellsKey(project)).toEqual(cellsKey(late.project));
+});
+
+// The settling runs a slice at a time; an edit between slices drops it and puts back what it owed, and it comes out as a
+// full render's still. A By shape layer of its own settings under the Floyd–Steinberg one is laid in the same walk.
+test('an edit between a settling\'s slices starts it again after the pause, and it ends as a full render does', async () => {
+  const { project, workspace, vector, rect } = await byShapeFloyd({ cols: 160, rows: 160 });
+  const under = project.addLayer('vector', 'edit');
+  project.setLayerChars(under, { charChoice: 'shape', solids: 0, dither: 0 });
+  project.commitLayerChars();
+  workspace.pickLayer(under);
+  const far = project.addShape(rectShape(120, 200, 150, 260, { fill: '#00aa00' }));
+  project.commitEdit();
+  await settle(project);
+  expect(project.lowerGroup.upper).toEqual([under, vector]);
+  const settleOwed = project.renderer.settleOwed.bind(project.renderer);
+  let steps = 0, began = 0;
+  project.renderer.settleOwed = (...args) => {
+    began++;
+    const walk = settleOwed(...args);
+    return walk && { ...walk, step: (ms) => { steps++; return walk.step(ms); } };
+  };
+  nudged(project, rect);
+  await expect.poll(() => steps, { timeout: 3000, interval: 1 }).toBeGreaterThan(0);
+  expect(project._settling).toBe(true); // more slices to come
+  nudged(project, far); // a change the Floyd–Steinberg layer doesn't reach
+  await settle(project);
+  expect(began).toBeGreaterThan(1); // the first was dropped and begun again
+  const ended = cellsKey(project);
+  project.renderer.reset();
+  project.render();
+  await settle(project);
+  expect(cellsKey(project)).toEqual(ended);
+});
+
 test('two Floyd–Steinberg layers, one over the other: an edit that reaches only the higher one settles both', async () => {
   const { project, workspace } = await createTestApp();
   await loadImage(project, GRADIENT, { cols: 40, rows: 40 });

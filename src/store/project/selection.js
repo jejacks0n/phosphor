@@ -64,6 +64,7 @@ export const selectionActions = {
   // part lands only in the mask: pasteOnBase, asCells).
   copySelection(rect, ids, { shapes = true } = {}) {
     this.ensureLayer();
+    this.settleUpper(); // the looks it copies, as a full walk shows them
     const block = { w: rect.c1 - rect.c0 + 1, h: rect.r1 - rect.r0 + 1, parts: [] };
     const cells = rectCells(rect), bits = cellBits(rect);
     const inside = bits ? (list) => list.map((v, i) => (bits[i] ? v : null)) : (list) => list;
