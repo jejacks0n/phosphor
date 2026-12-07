@@ -17,7 +17,7 @@ test("PaintLayer's pure math: integer paint scale, grid-resize remapping, and wh
   // Current saves store the grid-sized layer: stretch it over the whole layer.
   assert.deepEqual(savedPaintRect({ width: 400, height: 500 }, { width: 378, height: 790 }, { dx: 16, dy: 0, dw: 48, dh: 100 }, 5, 400, 500),
     { x: 0, y: 0, w: 400, h: 500 });
-  // Older saves (examples/*.phosphor) store paint at the image's size: place it where the image sits.
+  // Older saves (tests/fixtures/projects/aeonflux*.phosphor) store paint at the image's size: place it where the image sits.
   assert.deepEqual(savedPaintRect({ width: 378, height: 790 }, { width: 378, height: 790 }, { dx: 16, dy: 0, dw: 48, dh: 100 }, 5, 400, 500),
     { x: 80, y: 0, w: 240, h: 500 });
 });

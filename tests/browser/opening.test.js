@@ -5,9 +5,9 @@ import { createTestApp, loadImage, settle, cellsKey } from '../support/app.js';
 const fileFrom = async (url) => new File([await (await fetch(url)).blob()], url.slice(url.lastIndexOf('/') + 1));
 afterEach(() => vi.restoreAllMocks());
 
-// examples/aeonflux.phosphor and colortest.phosphor (files from an older version) have no
+// tests/fixtures/projects/aeonflux.phosphor and colortest.phosphor (files from an older version) have no
 // renderStyle / charsAscii / colorize keys; the erased-cells fixture has no slider keys at all.
-for (const url of ['/examples/aeonflux.phosphor', '/tests/fixtures/projects/erased-cells.phosphor']) {
+for (const url of ['/tests/fixtures/projects/aeonflux.phosphor', '/tests/fixtures/projects/erased-cells.phosphor']) {
   test(`${url}: opens the same whatever the previous document's settings were`, async () => {
     const { project } = await createTestApp();
     await project.loadProject(await fileFrom(url));

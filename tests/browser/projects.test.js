@@ -1,4 +1,4 @@
-// .pho and .phosphor projects in and out: every fixture (real older files in examples/, the older layouts the
+// .pho and .phosphor projects in and out: every fixture (real older files, aeonflux*.phosphor and colortest.phosphor; the older layouts the
 // loader migrates, one saved by the live site) loads to the same cells as its reference; save then
 // load gives back the same document; a broken file is reported and leaves the open one alone.
 import { describe, test, expect, afterEach, onTestFinished, vi } from 'vitest';
@@ -12,11 +12,9 @@ import { t } from '@/i18n';
 const fileFrom = async (url) => new File([await (await fetch(url)).blob()], url.slice(url.lastIndexOf('/') + 1));
 
 const FIXTURES = [
-  '/examples/aeonflux.phosphor', '/examples/aeonflux1.phosphor', '/examples/aeonflux3.phosphor', '/examples/colortest.phosphor',
-  '/tests/fixtures/projects/pre-cell-layer.phosphor', '/tests/fixtures/projects/no-haspaint.phosphor',
-  '/tests/fixtures/projects/erased-cells.phosphor', '/tests/fixtures/projects/charmode.phosphor',
-  '/tests/fixtures/projects/live-main.phosphor',
-];
+  'aeonflux.phosphor', 'aeonflux1.phosphor', 'aeonflux3.phosphor', 'colortest.phosphor',
+  'pre-cell-layer.phosphor', 'no-haspaint.phosphor', 'erased-cells.phosphor', 'charmode.phosphor', 'live-main.phosphor',
+].map((name) => `/tests/fixtures/projects/${name}`);
 
 describe('every project fixture loads', () => {
   for (const url of FIXTURES) {
