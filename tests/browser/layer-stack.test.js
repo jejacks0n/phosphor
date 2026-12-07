@@ -8,6 +8,7 @@ import { readProject, writeProject } from '@/document/projectIO.js';
 import { MOST_LAYERS } from '@/document/layerInfo.js';
 import { toastMessage } from '@/composables/useToast.js';
 import { cellIndex, coverCell, mix } from '@/lib/Cells.js';
+import { ctx2d } from '@/lib/Canvas.js';
 import { typeText } from '@/composables/useTextTool.js';
 import { createApp } from 'vue';
 import ColorsPage from '@/components/ColorsPage.vue';
@@ -334,7 +335,8 @@ for (const [renderStyle, charChoiceAscii] of [['colorAscii', 'intensity'], ['col
   });
 }
 
-// docs/model.md R7: a layer above converts over the lower group's paint as mixed into the picture, before the palette:
+// docs/model.md R7: a layer above converts over the lower group's paint as mixed into the picture, before the palette, and
+// the PIXEL view shows it so:
 // over the output, the palette's snap of the two, a faint stroke over a soft one below came out a palette color off, and
 // other characters, where the same paint on one layer didn't. Each cell is what the two strokes' composite, painted solid
 // on the lower group, makes.
@@ -367,6 +369,9 @@ for (const [renderStyle, quantize, dither = 0] of [['colorAscii', 'cga'], ['colo
     one.commitEdit();
     await settle(one);
     expect(cellsKey(project)).toEqual(cellsKey(one));
+    // And the PIXEL view (shownCanvas) the same: the two strokes mixed, then snapped once, not over the paint below's snap.
+    const shown = (p) => [...ctx2d(p.renderer.shownCanvas()).getImageData(0, 0, 24, 24).data];
+    expect(shown(project)).toEqual(shown(one));
   });
 }
 

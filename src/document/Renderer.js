@@ -1606,6 +1606,27 @@ export default class Renderer {
     ctx.clearRect(x, y, w, h);
     ctx.drawImage(this.outputCanvas, x, y, w, h, x, y, w, h);
     const palette = this.palette?.length ? this.palette : null, covered = palette && new Uint8Array(w * h); // area pixels an upper layer draws on
+    // Under a palette the upper layers lie over the lower group's picture and paint mixed, before the snap, as their
+    // cells convert over them (#lowerPx, docs/model.md R7), and are snapped once: over the output, the palette's snap of
+    // the two, a faint stroke over a soft one below showed a palette color off from the same paint on one layer. Not
+    // where the output shows a character's look: ANSI's Best match or By shape cells (R11), or a character of someone's
+    // own under them in ANSI.
+    const output = palette && ctx.getImageData(x, y, w, h);
+    const ansi = this.#lowerStyle === 'ansi', picture = palette && this.#lowerParams && !this.#showsResolved(this.#lowerParams) && this.#underData(this.#lowerParams);
+    if (picture) {
+      const mixed = new ImageData(new Uint8ClampedArray(output.data), w, h), d = mixed.data;
+      for (let row = 0, o = 0; row < h; row++) {
+        const py = y + row;
+        for (let col = 0; col < w; col++, o += 4) {
+          const px = x + col;
+          if (py >= picture.height || px >= picture.width || (ansi && this.#exactUnder(px, py >> 1))) continue;
+          const i = (py * picture.width + px) * 4, paint = this.#noPaint ? null : this.paintAt(px, py);
+          const c = { r: picture.data[i], g: picture.data[i + 1], b: picture.data[i + 2] }, m = paint ? mix(c, paint, paint.a) : c;
+          d[o] = m.r; d[o + 1] = m.g; d[o + 2] = m.b;
+        }
+      }
+      ctx.putImageData(mixed, x, y);
+    }
     for (const u of this.upper) {
       if (u.kind === 'cells') {
         if (!u.paint?.hasPaint) continue;
@@ -1619,10 +1640,13 @@ export default class Renderer {
       layOver(ctx, grid.data, area);
       if (covered) for (let i = 0; i < covered.length; i++) covered[i] ||= grid.data.data[4 * ((y + Math.floor(i / w)) * width + x + (i % w)) + 3];
     }
-    if (covered?.some(Boolean)) {
+    if (covered?.some(Boolean) || picture) {
       const image = ctx.getImageData(x, y, w, h), d = image.data;
       for (let i = 0, o = 0; i < covered.length; i++, o += 4) {
-        if (!covered[i]) continue;
+        if (!covered[i]) { // the output's own, where nothing lies over it
+          if (picture) { d[o] = output.data[o]; d[o + 1] = output.data[o + 1]; d[o + 2] = output.data[o + 2]; }
+          continue;
+        }
         const k = paletteIndex(d[o], d[o + 1], d[o + 2], palette);
         d[o] = palette[k].r; d[o + 1] = palette[k].g; d[o + 2] = palette[k].b;
       }

@@ -101,9 +101,9 @@ under Unreleased.
 - In ANSI, paint over a letter on a layer above tints it as the same paint does on the layer below. A letter the paint
   below brought to one color (solid black over it, say) turned into other characters, and with a Color palette a letter
   could come out a palette color off.
-- With a Color palette, paint on a layer above paint on the layer below converts as the two would on one layer. It
-  converted over the palette's colors the paint below showed as, so a faint stroke over a soft one came out other
-  characters, or a palette color off.
+- With a Color palette, paint on a layer above paint on the layer below converts as the two would on one layer, and
+  the PIXEL view shows it as it would on one. It converted over the palette's colors the paint below showed as, so a
+  faint stroke over a soft one came out other characters, or a palette color off.
 - In Color ASCII, a faint stroke over a letter on black tints it faintly: the paint took the black behind the letter for
   half of it, so 5% white turned a light gray letter nearly dark gray. A letter with a background of its own keeps it
   under paint, tinted as in ANSI, and Merge down keeps it too.
