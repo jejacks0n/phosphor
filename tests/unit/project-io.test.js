@@ -1,4 +1,4 @@
-// Project read/write (the .phosphor form, and the .pho PNG around it): round-trips, and reads older files (examples/) the same way the app always has.
+// Project read/write (the .phosphor form, and the .pho PNG around it): round-trips, and reads older files (tests/fixtures/projects/) the same way the app always has.
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -7,7 +7,7 @@ import { EMPTY_BASE, withPins } from '../../src/document/baseRecords.js';
 import { indexedPng } from '../../src/lib/PngFile.js';
 import { MAX_COLS, maxRowsBeside } from '../../src/lib/Cells.js';
 
-test('project read/write: round-trips, and reads older files (examples/) the same way the app always has', async () => {
+test('project read/write: round-trips, and reads older files (tests/fixtures/projects/) the same way the app always has', async () => {
   assert.equal(PROJECT_EXTENSION, '.pho');
 
   const bytes = (n, seed) => Uint8Array.from({ length: n }, (_, i) => (i * 31 + seed) & 255).buffer;
@@ -47,7 +47,7 @@ test('project read/write: round-trips, and reads older files (examples/) the sam
   assert.equal(noPaint.paintBuffer, null);
 
   // Older files: aeonflux1 has paint (no hasPaint key -> section presence decides); aeonflux3 says hasPaint:false.
-  const example = async (name) => readProject(new Blob([await readFile(new URL(`../../examples/${name}`, import.meta.url))]));
+  const example = async (name) => readProject(new Blob([await readFile(new URL(`../fixtures/projects/${name}`, import.meta.url))]));
   const a1 = await example('aeonflux1.phosphor');
   assert.ok(a1.paintBuffer && a1.paintBuffer.byteLength > 0);
   assert.equal(a1.settings.cols, 80);
