@@ -1,5 +1,5 @@
 // The Settings dialog (SettingsDialog): its tabs, and General's preferences, each written where the app keeps it.
-import { test, expect, afterEach, onTestFinished } from 'vitest';
+import { test, expect, afterEach, onTestFinished, vi } from 'vitest';
 import { createApp, h, nextTick } from 'vue';
 import { i18n } from '@/i18n';
 import { createTestApp } from '../support/app.js';
@@ -69,12 +69,19 @@ test('Keyboard: + Add listens, and the key pressed is added to the command, whic
   [...rowOf(words).querySelectorAll('button')].find((b) => b.textContent.includes('Add')).click();
   await nextTick();
   expect(workspace.listeningForKey).toBe(true);
+  // The desktop menu's quiet after listening, on the test's clock: on the page's, a loaded run's timer came later than a
+  // poll waits.
+  vi.useFakeTimers();
+  onTestFinished(() => vi.useRealTimers());
   press({ key: 'E', code: 'KeyE', shiftKey: true, ...MOD });
   await nextTick();
   expect(workspace.exportModal).toBe(false);
   expect(chips(rowOf(words))).toEqual([keyLabel('Mod+E'), keyLabel('Shift+Mod+KeyE')]);
   expect(keysOf(exported).map((key) => keyLabel(key))).toEqual([keyLabel('Mod+E'), keyLabel('Shift+Mod+KeyE')]);
-  await expect.poll(() => workspace.listeningForKey).toBe(false);
+  expect(workspace.listeningForKey).toBe(true); // a moment more, for the menu's own copy of the key
+  vi.advanceTimersByTime(250);
+  expect(workspace.listeningForKey).toBe(false);
+  vi.useRealTimers();
   expect(rowOf(words).querySelector('button.reset')).toBeTruthy();
 });
 
@@ -84,10 +91,14 @@ test('Keyboard: listening stops on a click anywhere but its chip, and takes a ke
   const add = () => [...rowOf(words).querySelectorAll('button')].find((b) => b.textContent.includes('Add')).click();
   add();
   await nextTick();
+  vi.useFakeTimers(); // the menu's quiet on the test's clock, as above
+  onTestFinished(() => vi.useRealTimers());
   document.querySelector('dialog input[type="search"]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
   await nextTick();
   expect(document.querySelector('.chip.listening')).toBe(null);
-  await expect.poll(() => workspace.listeningForKey).toBe(false);
+  vi.advanceTimersByTime(250);
+  expect(workspace.listeningForKey).toBe(false);
+  vi.useRealTimers();
 
   add();
   await nextTick();

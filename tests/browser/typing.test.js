@@ -360,13 +360,17 @@ test('the typing pad: its arrows move the cursor, one held repeats until let go;
     up('left');
     expect(workspace.textCursor).toEqual({ col: 1, row: 2 });
 
+    // The repeat on the test's clock: on the page's, a loaded run's timers fire late, and a hold of 600 ms saw no repeat.
+    vi.useFakeTimers();
+    onTestFinished(() => vi.useRealTimers());
     down('right');
-    await new Promise((resolve) => setTimeout(resolve, 600)); // past the repeat's start: a few more steps
+    vi.advanceTimersByTime(600); // past the repeat's start (400 ms), a step each 80 ms after it
     up('right');
     const held = workspace.textCursor.col;
-    expect(held).toBeGreaterThan(3);
-    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(held).toBe(4); // from 1: the press, then the repeats at 480 and 560 ms
+    vi.advanceTimersByTime(200);
     expect(workspace.textCursor.col).toBe(held); // let go: no more
+    vi.useRealTimers();
 
     pad('fold').click();
     await nextTick();
