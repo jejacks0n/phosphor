@@ -5,7 +5,7 @@ import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { appendFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { buildIndex, storedPath } from './fontLibraryIndex.mjs';
+import { buildIndex, storedPath } from './font-library-index.mjs';
 import { LINKED_FONTS } from '../src/lib/linkedFonts.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', 'public', 'fonts', 'library');
