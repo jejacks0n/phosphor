@@ -4,7 +4,7 @@
 // one moved as tests were added. So the locations are dealt by time, as the browser shards' files are (sequencer.js's
 // deal): the longest first, each to the shard with the least so far. A location's time is its tests' in
 // tests/support/e2e-times.json, each test's median over main's last runs by its file and titles (node
-// scripts/e2e-times.mjs writes it); a test it doesn't have counts as the median of those it does.
+// scripts/shard-times.mjs e2e writes it); a test it doesn't have counts as the median of those it does.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';

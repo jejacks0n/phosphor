@@ -112,9 +112,9 @@ and a half, measured, and the files share one software WebGL):
 CI runs the browser tests in six shards, each file dealt to one by how long it took in main's last runs, the longest
 first to the shard with the least so far (`tests/support/sequencer.js`). The times are `tests/support/browser-times.json`,
 and a file it doesn't have counts as the median: after a file is added, split or grows and has been through main,
-`node scripts/browser-times.mjs` reads main's last five runs with `gh` and writes it again, to commit. Each time is a
+`node scripts/shard-times.mjs browser` reads main's last five runs with `gh` and writes it again, to commit. Each time is a
 median, so until three of the five runs are after a change, the times before it win: pass fewer runs then
-(`node scripts/browser-times.mjs 1`). No deal makes a
+(`node scripts/shard-times.mjs browser 1`). No deal makes a
 shard shorter than its longest file, so a file that runs for minutes is split, its harness shared from `tests/support/`
 (`social-drawing.test.js` and `social-drawing-handover.test.js` share their room, `drawingRoom.js`; `undo.test.js` and
 `undo-layers.test.js` their fuzz, `undoFuzz.js`).
@@ -122,7 +122,7 @@ shard shorter than its longest file, so a file that runs for minutes is split, i
 The end-to-end tests' six shards are dealt the same way (`tests/support/shard.mjs`), by test location (a file's line,
 which runs every test a loop makes there). A location's time is its tests' in `tests/support/e2e-times.json`, each
 test's median over main's last five runs, kept by its file and titles so it holds while the lines around it move; a
-test it doesn't have counts as the median. `node scripts/e2e-times.mjs` writes it again from main's runs with `gh`,
+test it doesn't have counts as the median. `node scripts/shard-times.mjs e2e` writes it again from main's runs with `gh`,
 when the shards drift apart.
 
 ### End-to-end

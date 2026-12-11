@@ -1,6 +1,6 @@
 // CI's browser shards (--shard=i/n) dealt by how long each file took there, not by a hash of its path as Vitest's own
 // are: the longest file first, each to the shard with the least time so far. The times are tests/support/browser-times.json,
-// each file's median over main's last runs (node scripts/browser-times.mjs writes it); a file it doesn't have counts as
+// each file's median over main's last runs (node scripts/shard-times.mjs browser writes it); a file it doesn't have counts as
 // the median of those it does. Without --shard, files run in Vitest's own order.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';

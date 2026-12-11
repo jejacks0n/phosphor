@@ -34,7 +34,7 @@ jobs:
 
   # The browser tests were four of the test job's five minutes, so they run in shards beside it: six, of one and a half
   # to three minutes, as the end-to-end shards take. Each file is dealt to a shard by its time in main's last runs
-  # (tests/support/sequencer.js, refreshed by scripts/browser-times.mjs): Vitest's own --shard deals by a hash of their
+  # (tests/support/sequencer.js, refreshed by scripts/shard-times.mjs browser): Vitest's own --shard deals by a hash of their
   # paths, and three shards ran in three and a half minutes, five and six. On the runner and not in Playwright's image,
   # whose fallback fonts draw some characters wider than their cells.
   browser:
