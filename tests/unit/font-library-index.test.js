@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildIndex, charsOf, machineOf, storedPath } from '../../scripts/fontLibraryIndex.mjs';
+import { buildIndex, charsOf, machineOf, storedPath } from '../../scripts/font-library-index.mjs';
 import { LINKED_FONTS, linkedFontOf } from '../../src/lib/linkedFonts.js';
 import { SAMPLE_CHARS } from '../../src/lib/BitmapGlyphs.js';
 

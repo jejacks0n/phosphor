@@ -93,7 +93,7 @@ export function narrowWidthOf(font) {
 // The character set a font's name says it's in: Latin-1 for the Amiga's Topaz, MicroKnight, P0T-NOoDLE and mOsOul, and
 // for ISO 8859-1 and its code pages (CP819; Windows' CP1252, Latin-1 from A0 up), CP437 for the rest. Topaz remapped to
 // CP437 (TOPAZ_437) and the Polish and Czech Topazes aren't Latin-1. BitmapFont.charsetOf takes a font's own over it, and
-// the library tags a font Latin-1 by it (fontLibraryIndex.charsOf), so the tag and the Fonts page's switch agree.
+// the library tags a font Latin-1 by it (font-library-index.mjs's charsOf), so the tag and the Fonts page's switch agree.
 const LATIN1_NAMES = /^(topaz(plus)?([12](plus)?|a500|a1200|kickstartv\d+)?|microknight(plus)?|p0tnoodle|mosoul|iso0?1t?|iso88591|cp819|cp1252)(doubled|2x)?$/;
 export const guessCharset = (name = '') => (LATIN1_NAMES.test(name.toLowerCase().replace(/\+/g, 'plus').replace(/[^a-z0-9]/g, '')) ? 'latin1' : 'cp437');
 
