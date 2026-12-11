@@ -32,7 +32,7 @@ const SOURCES = [
 ];
 
 // The names a SAUCE font field can hold, and the mirrored file each one means. IBM VGA is left to the built-in font.
-export const SAUCE_NAMES = {
+const SAUCE_NAMES = {
   'IBM EGA': 'moebius/ibm/CP437.F14',
   'IBM EGA43': 'moebius/ibm/CP437.F08',
   'IBM VGA50': 'moebius/ibm/CP437.F08',
