@@ -274,7 +274,7 @@ SAUCE in a .utf8ans export with what its Export dialog lists, and check SAUCE's 
   opening his file (none yet); fixes a cell and opens the menu again; then keeps fixing cells, a snippet at a time,
   until more than five minutes of work have passed and the menu lists another version (or waits, with an edit every
   minute); then restores the oldest, "As opened", from All versions…, and opens the menu again.
-- Expects: the menu with none yet has only All versions… and Close project, and Versions says "No snapshots saved
+- Expects: the menu with none yet has only All versions…, with × (Close project) beside the name and not in it, and Versions says "No snapshots saved
   yet."; after his first fix the menu's Go back to lists "As opened" and a version by how long ago ("1 min ago"), the
   newest first, five at most; Versions lists "As opened" (the file as
   he opened it) and a snapshot with the fix; then snapshots every 5 minutes while he works (the last 20, "As opened"

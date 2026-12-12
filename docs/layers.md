@@ -169,7 +169,7 @@ The Transforms, Adjustments and Image filters in the sidebar change the picture 
 
 The settings on the left come in sections, each following a layer:
 
-- **The project** (at the top): its name, a menu of versions and Close project, then **Save** and **Export…**
+- **The project** (at the top): its name, a menu of versions, × (Close project) beside it, then **Save** and **Export…**
   ([Saving and Exporting](characters.md#saving-and-exporting)).
 - **Drawing** (all layers, with no heading of its own): **Dimensions**, **Art style** (ANSI, Color ASCII, Monochrome ASCII), **Font**, and
   **Color palette** with its **Color count** (Limited count) and a **Manage** link beside the label, shown whatever the palette is set to. These belong to the whole

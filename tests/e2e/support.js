@@ -168,6 +168,13 @@ export async function projectMenu(page, item) {
   if (item) await page.locator('.project-menu .dropdown-content').getByRole('button', { name: item, exact: true }).click();
 }
 
+// The × beside the project's name: Close project.
+export async function closeProject(page) {
+  const close = page.locator('aside.control-panel .project-menu').getByRole('button', { name: 'Close project', exact: true });
+  await close.scrollIntoViewIfNeeded();
+  await close.click();
+}
+
 // An editor tab: PIXEL, ANSI, SAUCE or SOCIAL.
 // Settings > Plugins, opened from the settings panel's foot.
 export async function openPlugins(page) {

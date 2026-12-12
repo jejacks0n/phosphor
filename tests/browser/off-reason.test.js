@@ -10,20 +10,21 @@ import ProjectMenu from '@/components/ProjectMenu.vue';
 let mounted = null, host = null;
 afterEach(() => { mounted?.unmount(); host?.remove(); mounted = host = null; });
 
-test('the project menu\'s All versions… and Close project, off in a room, are marked so a tap says why; Save and Export… are not', async () => {
+test('the project menu\'s All versions… and its × (Close project), off in a room, are marked so a tap says why; Save and Export… are not', async () => {
   const { project } = await createTestApp();
   const pinia = getActivePinia();
   await project.setBlankCanvas({ cols: 10, rows: 10 });
   host = document.body.appendChild(document.createElement('div'));
   mounted = createApp(ProjectMenu).use(pinia).use(i18n);
   mounted.mount(host);
-  const off = () => [...document.querySelectorAll('button[data-off-reason]')].map((b) => [b.textContent, b.title, b.disabled]);
+  const off = () => [...document.querySelectorAll('button[data-off-reason]')].map((b) => [b.textContent || b.getAttribute('aria-label'), b.title, b.disabled]);
   project._sharing = { role: 'artist' };
   await nextTick();
   host.querySelector('.dropdown-trigger').click();
   await vi.waitUntil(() => document.querySelector('.dropdown-content button'), { interval: 5 }); // once the versions are read
   const why = "Only the room's host can change this.";
-  expect(off()).toEqual([['All versions…', why, true], ['Close project', why, true]]);
+  expect(off()).toEqual(expect.arrayContaining([['All versions…', why, true], ['Close project', why, true]]));
+  expect(off()).toHaveLength(2);
   expect([...host.querySelectorAll('div.actions button')].map((b) => b.disabled)).toEqual([false, false]);
   project._sharing = null;
   await nextTick();

@@ -66,6 +66,8 @@ under Unreleased.
 
 ### Changed
 
+- Close project is the × at the end of the project's name in the settings panel, beside the name's menu (▾), instead of
+  the last item in that menu. It's off in someone's room and while a version is being restored, as before.
 - In Color ASCII with a Color palette (CGA, VGA, a Custom color list, Limited count), each character's color is the
   palette's color nearest the average of its cell's two pixels, so the art shows only the palette's colors. It used to
   show the average itself, colors the palette doesn't have (white over light gray as #d5d5d5 on CGA), while an `.ans`,

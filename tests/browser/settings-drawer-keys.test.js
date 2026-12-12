@@ -31,9 +31,9 @@ test('the settings drawer takes focus when opened from the keys, and Escape shut
   await userEvent.keyboard('{Enter}');
   expect(workspace.settingsOpen).toBe(true);
   await expect.element(page.getByRole('button', { name: 'About Phosphor', exact: true })).toHaveFocus();
-  // Tab goes on through the settings: the project's menu, Save and Export…, Dimensions' help, then Dimensions. An open
-  // tip takes the Escape: it shuts, the drawer stays.
-  for (const name of ['gradient', 'Save project (.pho)', 'Export…']) {
+  // Tab goes on through the settings: the project's menu, Close project, Save and Export…, Dimensions' help, then
+  // Dimensions. An open tip takes the Escape: it shuts, the drawer stays.
+  for (const name of ['gradient', 'Close project', 'Save project (.pho)', 'Export…']) {
     await userEvent.keyboard('{Tab}');
     await expect.element(page.getByRole('button', { name, exact: true })).toHaveFocus();
   }

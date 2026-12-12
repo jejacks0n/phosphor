@@ -3,6 +3,7 @@ import { inject, ref } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useI18n } from 'vue-i18n';
 import DropdownMenu from '@/components/DropdownMenu.vue';
+import CloseButton from '@/components/CloseButton.vue';
 import { useProjectStore } from '@/store/ProjectStore';
 import { useWorkspaceStore } from '@/store/WorkspaceStore';
 import { useDrawingStore } from '@/store/DrawingStore';
@@ -12,7 +13,7 @@ import { toast } from '@/composables/useToast';
 import { busyMessage, busyWhile } from '@/composables/useBusy';
 
 // The top of the settings panel: the project's name, a menu of the versions autosave kept (the five newest, the rest in
-// the Versions dialog) and Close project, then Save and Export. Before a drawing, a heading alone. It sits above the
+// the Versions dialog), and at the line's end × (Close project), then Save and Export. Before a drawing, a heading alone. It sits above the
 // Drawing settings, out of their lock, so an artist in a room can still save and export. App provides the autosave
 // (flush, restoreVersion), as it hands them to the Versions dialog.
 const SHOWN = 5;
@@ -44,7 +45,7 @@ const named = { opened: 'versions.asOpened', 'before-restore': 'versions.beforeR
 
 // The menu shuts as a version is picked, but the restore reads, keeps what's open and only then swaps: anything drawn
 // meanwhile would be lost when it lands, so the page is busy until it has (a press starts nothing), as the Versions
-// dialog stays up for it, and the versions and Close project are off while it, or other busy work, runs.
+// dialog stays up for it, and the versions and × are off while it, or other busy work, runs.
 async function restore(id) {
   try {
     await busyWhile(t('busy.restoring'), () => autosave.restoreVersion(id));
@@ -77,10 +78,15 @@ async function restore(id) {
             </button>
           </template>
           <button type="button" :disabled="!!drawing.offWithOthers" :title="drawing.offWithOthers" :data-off-reason="drawing.offWithOthers ? '' : undefined" @click="workspace.versionsOpen = true">{{ t('project.allVersions') }}</button>
-          <hr/>
-          <button type="button" :disabled="!!busyMessage || !!drawing.offWithOthers" :title="drawing.offWithOthers" :data-off-reason="drawing.offWithOthers ? '' : undefined" @click="workspace.newProject()">{{ t('actions.closeProject') }}</button>
         </template>
       </DropdownMenu>
+      <CloseButton
+          :label="t('actions.closeProject')"
+          :disabled="!!busyMessage || !!drawing.offWithOthers"
+          :title="drawing.offWithOthers || t('actions.closeProject')"
+          :data-off-reason="drawing.offWithOthers ? '' : undefined"
+          @click="workspace.newProject()"
+      />
     </div>
     <div class="actions">
       <button type="button" class="primary" :aria-label="t('actions.saveProject')" :title="t('actions.saveProject')" @click="workspace.saveFile()">{{ t('project.save') }}</button>
@@ -103,7 +109,11 @@ div.project-menu {
   margin: 10px 0 0;
 }
 
-div.name-line {
+div.name-line {   /* the name's menu, and × at the line's end */
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
   padding: 0 0 6px;
   border-bottom: 1px solid var(--border-subtle);
 }
@@ -122,6 +132,7 @@ div.name-line :deep(button.dropdown-trigger) {
 /* Pulled left by the trigger's padding, so the name lines up with the fields under it. On the menu, not the trigger:
    a trigger's own negative margin would come off the width the menu shrinks to, and cut the name short. */
 div.name-line :deep(article.dropdown) {
+  min-width: 0;
   max-width: calc(100% + 8px);
   margin-left: -8px;
 }
@@ -156,12 +167,6 @@ span.ago {
   padding-left: 16px;
   color: var(--text-faint);
   font-variant-numeric: tabular-nums;
-}
-hr {
-  width: calc(100% - 12px);
-  margin: 4px 6px;
-  border: 0;
-  border-top: 1px solid var(--border-subtle);
 }
 
 div.actions {

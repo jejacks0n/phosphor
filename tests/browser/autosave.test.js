@@ -1868,7 +1868,7 @@ test('Up and Down move between the versions\' Restore buttons and Close', async 
 });
 
 // The panel's project menu over a drawing named gradient, with these versions kept (newest first, as listVersions gives
-// them): the five newest by how long ago, All versions… and Close project.
+// them): the five newest by how long ago and All versions…; beside the name, × closes the project.
 const MIN = 60e3;
 const SEVEN = [['timed', 2], ['timed', 18], ['timed', 180], ['before-restore', 240], ['opened', 2880], ['timed', 5000], ['timed', 6000]];
 async function projectMenu({ kept = SEVEN, restoreVersion = vi.fn() } = {}) {
@@ -1889,21 +1889,23 @@ async function projectMenu({ kept = SEVEN, restoreVersion = vi.fn() } = {}) {
   await open();
   const rows = () => [...document.querySelectorAll('.dropdown-content > *')].map((el) => (el.tagName === 'HR' ? '—' : [...el.children].map((c) => c.textContent).join(' · ') || el.textContent));
   const item = (text) => [...document.querySelectorAll('.dropdown-content button')].find((b) => b.textContent.startsWith(text));
-  return { project, workspace, host, rows, item, open, restoreVersion, unmount: () => { menu.unmount(); host.remove(); vi.mocked(listVersions).mockReset(); } };
+  const close = () => host.querySelector('div.name-line button.close');
+  return { project, workspace, host, rows, item, close, open, restoreVersion, unmount: () => { menu.unmount(); host.remove(); vi.mocked(listVersions).mockReset(); } };
 }
 
-test('the project\'s menu lists the five newest versions by how long ago, then All versions… and Close project', async () => {
-  const { host, rows, unmount } = await projectMenu();
+test('the project\'s menu lists the five newest versions by how long ago, then All versions…; × beside it is Close project', async () => {
+  const { host, rows, close, unmount } = await projectMenu();
   try {
     expect(host.querySelector('.dropdown-trigger').textContent).toBe('gradient');
-    expect(rows()).toEqual(['Go back to', '2 mins ago', '18 mins ago', '3 hrs ago', 'Before restore · 4 hrs ago', 'As opened · 2 days ago', 'All versions…', '—', 'Close project']);
+    expect(rows()).toEqual(['Go back to', '2 mins ago', '18 mins ago', '3 hrs ago', 'Before restore · 4 hrs ago', 'As opened · 2 days ago', 'All versions…']);
+    expect(close().getAttribute('aria-label')).toBe('Close project');
   } finally {
     unmount();
   }
 });
 
-test('a version picked in the project\'s menu is restored; All versions… opens the dialog; Close project closes the drawing', async () => {
-  const { project, workspace, item, open, restoreVersion, unmount } = await projectMenu();
+test('a version picked in the project\'s menu is restored; All versions… opens the dialog; × closes the drawing', async () => {
+  const { project, workspace, item, close, open, restoreVersion, unmount } = await projectMenu();
   try {
     item('18 mins ago').click();
     await vi.waitUntil(() => restoreVersion.mock.calls.length, { interval: 5 });
@@ -1911,8 +1913,7 @@ test('a version picked in the project\'s menu is restored; All versions… opens
     await open();
     item('All versions…').click();
     expect(workspace.versionsOpen).toBe(true);
-    await open();
-    item('Close project').click();
+    close().click();
     await vi.waitUntil(() => !project.image && autosave.recent.value.length, { interval: 5 }); // the start screen's list read, so nothing's left open
   } finally {
     unmount();
@@ -1934,21 +1935,21 @@ test('a restore from the project\'s menu that fails says so', async () => {
 });
 
 // A restore reads, keeps what's open and only then swaps: what's drawn meanwhile would be lost when it lands, so the
-// page is busy (a press starts nothing) and the menu's versions and Close project are off until it has.
+// page is busy (a press starts nothing) and the menu's versions and × are off until it has.
 test('a restore from the project\'s menu holds the page until it lands', async () => {
   let land;
   const restoreVersion = vi.fn(() => new Promise((resolve) => { land = resolve; }));
-  const { item, open, unmount } = await projectMenu({ restoreVersion });
+  const { item, close, open, unmount } = await projectMenu({ restoreVersion });
   try {
     item('2 mins ago').click();
     await vi.waitUntil(() => restoreVersion.mock.calls.length, { interval: 5 });
     expect(busyMessage.value).toBe('Restoring…');
     await open();
-    expect([item('18 mins ago').disabled, item('Close project').disabled]).toEqual([true, true]);
+    expect([item('18 mins ago').disabled, close().disabled]).toEqual([true, true]);
     land();
     await vi.waitUntil(() => !busyMessage.value, { interval: 5 });
     await nextTick();
-    expect([item('18 mins ago').disabled, item('Close project').disabled]).toEqual([false, false]);
+    expect([item('18 mins ago').disabled, close().disabled]).toEqual([false, false]);
   } finally {
     unmount();
   }
@@ -1999,20 +2000,20 @@ test('drawing in someone\'s room, the project\'s menu versions are off, saying w
 });
 
 // Versions that can't be read leave the menu's other ways out: All versions… says what went wrong.
-test('versions that can\'t be read leave the project\'s menu with All versions… and Close project', async () => {
+test('versions that can\'t be read leave the project\'s menu with All versions…', async () => {
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   const { rows, unmount } = await projectMenu({ kept: null });
   try {
-    expect(rows()).toEqual(['All versions…', '—', 'Close project']);
+    expect(rows()).toEqual(['All versions…']);
   } finally {
     unmount();
   }
 });
 
-test('with no versions yet the project\'s menu has All versions… and Close project only', async () => {
+test('with no versions yet the project\'s menu has All versions… only', async () => {
   const { rows, unmount } = await projectMenu({ kept: [] });
   try {
-    expect(rows()).toEqual(['All versions…', '—', 'Close project']);
+    expect(rows()).toEqual(['All versions…']);
   } finally {
     unmount();
   }

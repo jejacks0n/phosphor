@@ -1,5 +1,5 @@
 // The address, and the browser's Back, Forward and reload; with them, the editor's tabs and the keys that move them.
-import { test, expect, openApp, tab, store, imageInput, fixture, startScreen, autosaved, cellPoint, drag, projectMenu } from './support.js';
+import { test, expect, openApp, tab, store, imageInput, fixture, startScreen, autosaved, cellPoint, drag, closeProject } from './support.js';
 import { fakeServer, shown, openLobby, addressIs, selected } from './social-support.js';
 
 const editorTabs = (page) => page.locator('.tab-list');
@@ -62,7 +62,7 @@ test('with nothing open: the start screen\'s address, a file opened as a step, a
     await expect(tab(page, 'PIXEL')).toBeEnabled();
     await expect.poll(() => new URL(page.url()).pathname).toBe('/ansi');
 
-    await projectMenu(page, 'Close project'); // nothing drawn: no question
+    await closeProject(page); // nothing drawn: no question
     await expect(page.getByRole('button', { name: 'Start with a blank canvas' })).toBeVisible();
     await expect(editorTabs(page).getByRole('tab', { selected: true })).toHaveCount(0);
     await expect.poll(() => new URL(page.url()).pathname).toBe('/');

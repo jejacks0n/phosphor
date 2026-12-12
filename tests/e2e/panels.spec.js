@@ -1,6 +1,6 @@
-import { test, expect } from './support.js';
+import { test, expect, closeProject } from './support.js';
 import { execSync } from 'node:child_process';
-import { openApp, store, projectMenu } from './support.js';
+import { openApp, store } from './support.js';
 
 // The smaller pieces of the interface: About, the help tooltips, the dropdown menus, the status
 // bar, and closing the project.
@@ -25,7 +25,7 @@ test('About says which build it is and lists the build\'s packages, each opening
   await expect(vue.locator('summary')).toHaveText(/^vue \d+\.\d+\.\d+ \(MIT\)$/);
   await vue.locator('summary').click();
   await expect(vue.locator('pre')).toContainText('Permission is hereby granted');
-  await page.getByTitle('Close').click();
+  await page.getByTitle('Close', { exact: true }).click();
   await expect(page.locator('dialog.modal-dialog.reading')).toBeHidden();
 });
 
@@ -131,7 +131,7 @@ test('on a phone the status bar\'s readout groups and its buttons are whole, and
 test('Close project asks when there are changes, then clears the document; Up and Down move between the question\'s choices, and the start screen\'s buttons', async ({ page }) => {
   await openApp(page);
   await page.getByRole('combobox', { name: 'Color palette' }).selectOption('cga'); // a change
-  await projectMenu(page, 'Close project');
+  await closeProject(page);
   const question = page.getByRole('dialog', { name: 'Close this project?' });
   await expect(question.getByRole('button', { name: /Save project first/ })).toBeFocused();
   await page.keyboard.press('ArrowDown');
