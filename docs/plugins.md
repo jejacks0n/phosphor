@@ -501,7 +501,8 @@ while you work on them, and never in an export.
 - `values` is the record, frozen: its fields as [options](#options) give them (a color as `{ r, g, b }`, 0 to 255; a
   value that no longer fits as the field's default), and its other values as they're stored.
 - `box` is the record's cell, `{ x, y, width, height }` in `ctx`'s units. What's drawn outside it is cut off.
-- `look` is the cell as the view shows it, frozen: `{ char, fg, bg }`, its character and two colors, each `{ r, g, b }`.
+- `look` is the cell as the view shows it, frozen: `{ char, fg, bg }`, its character as text and its two colors, each
+  `{ r, g, b }`. A wide character's second column has `''` for its character: the first column carries it.
 
 `draw` paints with `ctx` alone: it isn't handed `window` or `document`. The context is saved before each call and
 restored after it, so a call can change its state freely. The first call of a visit runs as a brush's first call does,
@@ -520,7 +521,8 @@ nothing for it to save.
 - `cols` and `rows`: the grid's size, in columns and lines.
 - `frames`: how many frames it has, 1 for a still.
 - `cells(i)`: a promise of frame `i`'s cells (from 0), frozen, row by row: `{ char, fg, bg }` each, its character as
-  text and its two colors `{ r, g, b }`, as `draw`'s `look` gives them. A frame past the last has none (`[]`).
+  text and its two colors `{ r, g, b }`, as `draw`'s `look` gives them, so a wide character's second column has `''`
+  for its character. A frame past the last has none (`[]`).
 - `data`: the records, `{ [kind id]: { 'col,row': record } }`, for the kinds the script declares now. Each record is
   frozen: its fields held to the declaration (a value that no longer fits is the field's default; a color is its
   stored `'#rrggbb'`), and its other values as stored. Every record is there, those past the grid's edge too (a grid

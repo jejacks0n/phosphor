@@ -21,9 +21,11 @@ export function chunkPayload(id, version, bytes) {
   return out;
 }
 
-// A cell as a plugin sees it, as draw's look is (CellDataOverlay): copies, so nothing a plugin does reaches the drawing's.
+// A cell as a plugin sees it, in save's cells and as draw's look (CellDataOverlay), its character as text (cellsAs'
+// 'text'): copies, so nothing a plugin does reaches the drawing's. A wide character's second column has no character of
+// its own: its first carries it.
 const rgb = ({ r, g, b }) => Object.freeze({ r, g, b });
-const lookOf = (cell) => Object.freeze({ char: cell.char, fg: rgb(cell.fg), bg: rgb(cell.bg) });
+export const lookOf = (cell) => Object.freeze({ char: cell.wide === 'trail' ? '' : cell.char, fg: rgb(cell.fg), bg: rgb(cell.bg) });
 const BLANK = lookOf({ char: ' ', fg: { r: 0, g: 0, b: 0 }, bg: { r: 0, g: 0, b: 0 } }); // a cell not made yet
 
 // What a save answered as bytes, null for nothing; anything else throws.
