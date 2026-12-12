@@ -7,10 +7,10 @@ import { swatches } from '@/plugins/listing';
 import { shownWords } from '@/plugins/words';
 import { vMore } from '@/lib/vMore';
 
-// A plugin's detail view (docs/plugins.md), in Settings > Plugins' tab in place of its cards or rows: Back, then what a
-// card says with the license and the homepage, then the plugin's about (about.js), which scroll together, and with a
-// state (a Marketplace entry's marketState) a foot with its button, where the Marketplace installs a plugin with a
-// script (`take`). Every word is the author's, shown as text. Escape goes Back rather than closing Settings.
+// A plugin's detail view (docs/plugins.md), in Settings > Plugins' tab in place of its cards or rows: its art with Back
+// over it, what a card says with the license and the homepage, then the plugin's about (about.js), the one part that
+// scrolls, and with a state (a Marketplace entry's marketState) a foot with its button, where the Marketplace installs a
+// plugin with a script (`take`). Every word is the author's, shown as text. Escape goes Back rather than closing Settings.
 const props = defineProps({
   manifest: { type: Object, required: true },
   official: { type: Boolean, default: false },
@@ -51,11 +51,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey, true));
 
 <template>
   <div ref="root" class="detail">
-    <button ref="back" type="button" class="back link" @click="emit('back')"><ArrowIcon :turn="180" :size="12"/>{{ t('plugins.detail.back') }}</button>
-    <div v-more class="scroll">
-      <div v-if="manifest.preview" class="art preview" aria-hidden="true">{{ shownWords(manifest.preview) }}</div>
-      <div v-else class="art" aria-hidden="true">
-        <i v-for="(color, i) in swatches(manifest)" :key="i" :style="{ background: color }"/>
+    <div class="frame">
+      <div class="band">
+        <div v-if="manifest.preview" class="art preview" aria-hidden="true">{{ shownWords(manifest.preview) }}</div>
+        <div v-else class="art" aria-hidden="true">
+          <i v-for="(color, i) in swatches(manifest)" :key="i" :style="{ background: color }"/>
+        </div>
+        <button ref="back" type="button" class="back" @click="emit('back')"><ArrowIcon :turn="180" :size="12"/>{{ t('plugins.detail.back') }}</button>
       </div>
       <div class="head">
         <h3 class="name">
@@ -72,7 +74,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey, true));
         <span v-if="manifest.license">{{ t('plugins.detail.license', { license: manifest.license }) }}</span>
         <a v-if="manifest.homepage" :href="manifest.homepage" target="_blank" rel="noopener noreferrer">{{ address(manifest.homepage) }}</a>
       </p>
-      <div v-if="blocks.length" class="about">
+      <div v-if="blocks.length" v-more class="about">
         <template v-for="(block, i) in blocks" :key="i">
           <h4 v-if="block.kind === 'heading'">{{ block.text }}</h4>
           <ul v-else-if="block.kind === 'list'">
@@ -96,7 +98,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey, true));
 
 <style scoped src="./cards.css"></style>
 <style scoped>
-div.detail {   /* a column in the tab panel: Back and the foot stay, the rest scrolls between them */
+div.detail {   /* a column in the tab panel: the art, the words over the about and the foot stay; the about scrolls */
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
@@ -104,26 +106,34 @@ div.detail {   /* a column in the tab panel: Back and the foot stay, the rest sc
   font-size: var(--ui-13, 13px);
 }
 
-button.back {
-  display: inline-flex;
-  align-self: flex-start;
-  align-items: center;
-  gap: 4px;
-  margin: 0 0 10px;
-}
-
-div.scroll {
+div.frame {
+  display: flex;
+  flex-direction: column;
   min-height: 0;
-  overflow: auto;
+  overflow: hidden;
   border: 1px solid var(--border-subtle);
   border-radius: 8px;
   background: var(--surface-1);
 }
-div.scroll > :not(div.art) {
+div.frame > * {
+  flex: none;
+}
+div.frame > :not(div.band) {
   margin-inline: 14px;
 }
-div.art {
-  border-radius: 8px 8px 0 0;
+
+div.band {   /* the art, with Back over its left end */
+  position: relative;
+}
+button.back {
+  position: absolute;
+  top: 50%;
+  left: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px 4px 6px;
+  translate: 0 -50%;
 }
 div.head {
   margin-top: 12px;
@@ -162,7 +172,10 @@ p.meta a {
   overflow-wrap: anywhere;
 }
 
-div.about {
+div.about {   /* the one part that scrolls, its words in from the frame's edges as the rest's */
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: auto;
   margin-top: 6px;
   padding: 8px 0 14px;
   border-top: 1px solid var(--border-subtle);
@@ -187,7 +200,7 @@ div.about h4 {
   text-transform: uppercase;
   color: var(--text-muted);
 }
-div.scroll > p.meta:last-child {
+div.frame > p.meta:last-child {
   margin-bottom: 14px;
 }
 

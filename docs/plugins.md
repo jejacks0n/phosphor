@@ -48,10 +48,10 @@ the script but not what's in it, so it can't tell a solver from a brush.
 
 A theme's card has its button. A card for a plugin with a script says **Read more** instead, and the Marketplace
 installs that plugin from its detail view, so you read what it does first (an Update on Installed, and the offer to
-install a plugin that opens a file, still ask straight away). The detail view takes the cards' place in the tab: **Back**
-at the top, then what the card says with nothing cut short, the license and the homepage, and under them the plugin's
-[`about`](#writing-a-plugin), which says what it does, where to find it and how to use it. Everything but Back and the
-foot scrolls. The foot says it runs its author's code and has the button below. After the install question you're back on
+install a plugin that opens a file, still ask straight away). The detail view takes the cards' place in the tab: the plugin's
+art with **Back** on it, then what the card says with nothing cut short, the license and the homepage, and under them
+the plugin's [`about`](#writing-a-plugin), which says what it does, where to find it and how to use it. Only the about
+scrolls. The foot says it runs its author's code and has the button below. After the install question you're back on
 the detail view, which now says Installed. Back, or Escape, goes back to the cards where you left them; Escape doesn't
 close Settings from there. Closing Settings closes the detail view, so Settings opens again on the cards.
 
