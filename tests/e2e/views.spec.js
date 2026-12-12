@@ -1,6 +1,5 @@
 import { test, expect } from './support.js';
-import { openApp, store, editAt, tab } from './support.js';
-import { openLobby } from './social-support.js';
+import { openApp, store, editAt } from './support.js';
 
 // The typing first, on rows of its own (row 1, then rows 2 and 3), in the canvas view and then the DOM view, which the
 // second step leaves showing; Escape ends the typing before the Pencil's click, at the far right of row 3.
@@ -66,23 +65,9 @@ test('the DOM view: its text is the cells\' characters, each in its column, and 
   });
 });
 
-// The tab first, at the starting size, ending on ANSI. Then each view at a size its art runs past both ways: the ANSI
-// view at 1000 x 600, then the PIXEL view at 800 x 500 and 16x, which the last step redraws without moving.
-test('the view a room is sent: the art tab last shown, and the whole cells each view has on screen', async ({ page }) => {
+// The ANSI view at 1000 x 600, a size its art runs past both ways.
+test('the view a room is sent: the whole cells the ANSI view has on screen', async ({ page }) => {
   await openApp(page);
-  await test.step('the art tab last shown is the view a room is sent: SAUCE and the lobby keep it', async () => {
-    const viewTab = () => store(page, 'workspace', (w) => w.viewTab);
-    expect(await viewTab()).toBe('output');
-    await tab(page, 'PIXEL').click();
-    await expect.poll(viewTab).toBe('input');
-    await tab(page, 'SAUCE').click();
-    expect(await viewTab()).toBe('input');
-    await openLobby(page);
-    expect(await viewTab()).toBe('input');
-    await tab(page, 'ANSI').click();
-    await expect.poll(viewTab).toBe('output');
-  });
-
   await test.step('the ANSI view publishes the whole cells on screen: the first, and how many across and down', async () => {
     await page.setViewportSize({ width: 1000, height: 600 });   // the art runs past the view both ways
     await page.evaluate(() => document.querySelector('.ansi-editor .display').closest('article').scrollTo(37, 53));
@@ -102,44 +87,5 @@ test('the view a room is sent: the art tab last shown, and the whole cells each 
     expect(onScreen.origin.col).toBeGreaterThan(0);
     expect(onScreen.size.cols).toBeLessThan(await store(page, 'project', (p) => p.cols));
     await expect.poll(() => store(page, 'workspace', (w) => ({ origin: w.ansiViewOrigin, size: w.ansiViewSize }))).toEqual(onScreen);
-  });
-
-  await test.step('the PIXEL view publishes the whole cells on screen: a grid pixel is a column wide and half a line tall', async () => {
-    await page.setViewportSize({ width: 800, height: 500 });
-    await tab(page, 'PIXEL').click();
-    await store(page, 'workspace', (w) => { w.setEditZoom(16); });
-    await expect.poll(() => page.evaluate(() => {
-      const display = document.querySelector('.display');
-      return display.clientWidth - display.closest('article').clientWidth;   // the art runs past the view both ways
-    })).toBeGreaterThan(150);
-    await page.evaluate(() => document.querySelector('.display').closest('article').scrollTo(1e4, 1e4));
-    const onScreen = await page.evaluate(([cols, lines, zoom]) => {
-      const display = document.querySelector('.display');
-      const view = display.closest('article');
-      const d = display.getBoundingClientRect(), v = view.getBoundingClientRect();
-      const left = d.left + display.clientLeft, top = d.top + display.clientTop;
-      const whole = (count, size, start, from, to) => Array.from({ length: count }, (_, i) => i)
-        .filter((i) => start + i * size >= from - 1 && start + (i + 1) * size <= to + 1);
-      const across = whole(cols, zoom, left, v.left, v.left + view.clientWidth);
-      const down = whole(lines, 2 * zoom, top, v.top, v.top + view.clientHeight);
-      return { col: across[0], row: down[0], cols: across.length, rows: down.length };
-    }, await store(page, 'project', (p) => [p.cols, Math.floor(p.rows / 2), 16]));
-    expect(onScreen.col).toBeGreaterThan(0);
-    expect(onScreen.row).toBeGreaterThan(0);
-    await expect.poll(() => store(page, 'workspace', (w) => w.inputView)).toEqual({ ...onScreen, zoom: 16 });   // and the zoom they're at
-  });
-
-  await test.step('a redraw with the same cells in view keeps inputView as it was (a room\'s view isn\'t worked out again)', async () => {
-    await expect.poll(() => store(page, 'workspace', (w) => w.inputView.cols)).toBeGreaterThan(0);
-    const same = await page.evaluate(async () => {
-      const workspace = document.querySelector('#phosphor').__vue_app__.config.globalProperties.$pinia._s.get('workspace');
-      const frame = () => new Promise((done) => requestAnimationFrame(done));
-      const view = workspace.inputView;
-      workspace.ansiOverlay = 50;   // redraws, nothing moved
-      await frame();
-      await frame();
-      return workspace.inputView === view;
-    });
-    expect(same).toBe(true);
   });
 });

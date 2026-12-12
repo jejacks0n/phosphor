@@ -292,8 +292,8 @@ test('R2: in ANSI on CGA, paint over pinned letters shows the same split over tw
   expect(two).toEqual(one);
 });
 
-// docs/model.md R7: an upper layer converts its paint and shapes over the pixels the PIXEL view shows under it, not over
-// the shown character's halves. Faint red over white paint on the layer below is near-white, as it is in the PIXEL view.
+// docs/model.md R7: an upper layer converts its paint and shapes over the pixels the Preview shows under it, not over
+// the shown character's halves. Faint red over white paint on the layer below is near-white, as it is in the Preview.
 for (const [renderStyle, charChoiceAscii] of [['colorAscii', 'intensity'], ['colorAscii', 'shape'], ['ansi', null]]) {
   test(`R7: ${renderStyle}${charChoiceAscii ? ` by ${charChoiceAscii}` : ''}: faint paint on a layer above converts over the pixels under it`, async () => {
     const { project } = await blank();
@@ -336,7 +336,7 @@ for (const [renderStyle, charChoiceAscii] of [['colorAscii', 'intensity'], ['col
 }
 
 // docs/model.md R7: a layer above converts over the lower group's paint as mixed into the picture, before the palette, and
-// the PIXEL view shows it so:
+// the Preview shows it so:
 // over the output, the palette's snap of the two, a faint stroke over a soft one below came out a palette color off, and
 // other characters, where the same paint on one layer didn't. Each cell is what the two strokes' composite, painted solid
 // on the lower group, makes.
@@ -369,7 +369,7 @@ for (const [renderStyle, quantize, dither = 0] of [['colorAscii', 'cga'], ['colo
     one.commitEdit();
     await settle(one);
     expect(cellsKey(project)).toEqual(cellsKey(one));
-    // And the PIXEL view (shownCanvas) the same: the two strokes mixed, then snapped once, not over the paint below's snap.
+    // And the Preview's picture (shownCanvas) the same: the two strokes mixed, then snapped once, not over the paint below's snap.
     const shown = (p) => [...ctx2d(p.renderer.shownCanvas()).getImageData(0, 0, 24, 24).data];
     expect(shown(project)).toEqual(shown(one));
   });
@@ -398,8 +398,8 @@ test('R7: the lower group\'s soft paint lies over the picture as mix() lays it, 
 });
 
 // The report (projects/blur-merged-upper.phosphor): a shape merged into Layer 3 and blurred, its soft edge over Layer 1's
-// white stroke, came out as dark '#' and '=' cells in Color ASCII while the PIXEL view showed near-white.
-test('R7: the report: a blurred shape\'s soft edge over the white stroke under it is light, as the PIXEL view shows it', async () => {
+// white stroke, came out as dark '#' and '=' cells in Color ASCII while the grid pixels' picture showed near-white.
+test('R7: the report: a blurred shape\'s soft edge over the white stroke under it is light, as the Preview shows it', async () => {
   const { project } = await createTestApp();
   await project.loadProject(new File([await (await fetch('/tests/fixtures/projects/blur-merged-upper.phosphor')).arrayBuffer()], 'x.phosphor'));
   await settle(project);
@@ -661,7 +661,7 @@ test('a shape drawn with Vector 2 picked lands on it, draws in its place in the 
   expect(project.shapes.get(onOne).layer).toBeUndefined();
 });
 
-test('after an edit on an upper layer, the PIXEL canvas is redrawn only where the edit was', async () => {
+test('after an edit on an upper layer, the shown canvas is redrawn only where the edit was', async () => {
   const { project } = await createTestApp();
   await project.setBlankCanvas({ withLayer: true, cols: 60, rows: 60 });
   await settle(project);
@@ -1182,7 +1182,7 @@ test('a save after a one-cell edit encodes one layer\'s PNG, not every layer\'s'
 });
 
 // docs/model.md R7: under a character of someone's own (a pin here) the pixels an upper layer converts over are the
-// character as the PIXEL view shows it (its look, R11), not the two the base stores under it, its background over its
+// character as the Preview shows it (its look, R11), not the two the base stores under it, its background over its
 // foreground: a soft shape's edge over a red █ mixed into black on every top half and red on every bottom one, stripes.
 for (const where of ['above', 'on the base']) test(`R7: a vector layer's soft edge over pinned blocks converts over the blocks' color, the same in both halves (${where})`, async () => {
   const { project, workspace } = await createTestApp();
@@ -1219,7 +1219,7 @@ test('R7: the report: a vector circle\'s edge over a file\'s pinned blocks shows
   await project.loadProject(new File([await (await fetch('/tests/fixtures/projects/vector-edge-over-pins.phosphor')).arrayBuffer()], 'x.phosphor'));
   await settle(project);
   const r = project.renderer, W = r.outputCanvas.width, H = r.outputCanvas.height;
-  const view = Object.assign(document.createElement('canvas'), { width: W, height: H }), g = view.getContext('2d'); // as the PIXEL view lays them
+  const view = Object.assign(document.createElement('canvas'), { width: W, height: H }), g = view.getContext('2d'); // as the Preview lays them
   g.drawImage(r.shownCanvas(), 0, 0);
   g.drawImage(r.looksCanvas(project.processParams), 0, 0);
   const shown = g.getImageData(0, 0, W, H).data;
@@ -1299,7 +1299,7 @@ const shownKey = (project) => project.cells.map(({ char, fg, bg }) => {
 test('R7: the report: moving a vector layer with characters of its own under a cells layer leaves the cells layer\'s paint as it was', async () => {
   const { project, vector } = await paintedUnderVector();
   expect(project.lowerGroup.upper).toEqual([vector]);
-  const shown = shownKey(project), pixels = project.pixelsAsSeen().data; // the PIXEL view, which the Paint Bucket and Magic Wand read too
+  const shown = shownKey(project), pixels = project.pixelsAsSeen().data; // the grid pixels as seen, which the Preview shows and the Paint Bucket and Magic Wand read
   project.moveLayer(vector, 1);
   await settle(project);
   expect(project.lowerGroup.upper).toEqual([vector, 'edit']);

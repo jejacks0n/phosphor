@@ -1,4 +1,4 @@
-// The picked layer (workspace.pickedLayer) decides the editor tabs: the base and the edit layer show PIXEL and ANSI, the
+// The picked layer (workspace.pickedLayer) decides the editor tabs: the base and the edit layer show ANSI, the
 // vector layer VECTOR (and SAUCE), an art layer stepped into VECTOR and ANSI. followLayerPick keeps the pick in step with
 // editorTab, so what sets the tab today still works.
 import { test, expect, afterEach } from 'vitest';
@@ -49,7 +49,7 @@ function artLayer(project, workspace) {
 test('picking the vector layer shows VECTOR and SAUCE', async () => {
   const { project, workspace } = await blank();
   const names = await tabsOf(workspace);
-  expect(await names()).toEqual(['PIXEL', 'ANSI', 'SAUCE']);
+  expect(await names()).toEqual(['ANSI', 'SAUCE']);
   project.addLayer('vector', 'base');
   workspace.pickLayer('vector');
   expect(workspace.pickedLayer).toBe('vector');
@@ -57,11 +57,10 @@ test('picking the vector layer shows VECTOR and SAUCE', async () => {
   expect(await names()).toEqual(['VECTOR', 'SAUCE']);
 });
 
-test('picking the edit layer from VECTOR goes back to the art tab last shown', async () => {
+test('picking the edit layer from VECTOR goes back to ANSI', async () => {
   const { project, workspace } = await blank();
   project.addLayer('vector', 'base');
   workspace.editorTab = 'output';
-  workspace.viewTab = 'output';
   workspace.pickLayer('vector');
   workspace.pickLayer('edit');
   expect(workspace.pickedLayer).toBe('edit');
@@ -72,7 +71,7 @@ test('the tab chosen decides the pick: VECTOR picks the vector layer, any other 
   const { workspace } = await blank();
   workspace.editorTab = 'vector';
   expect(workspace.pickedLayer).toBe('vector');
-  workspace.editorTab = 'input';
+  workspace.editorTab = 'output';
   expect(workspace.pickedLayer).toBe('edit');
   workspace.pickLayer('base');
   workspace.editorTab = 'sauce';
@@ -100,7 +99,7 @@ test('inside an art layer: VECTOR, ANSI and SAUCE, the vector row picked', async
   workspace.pickLayer('edit');
   expect(project.artInside).toBeFalsy();
   expect(workspace.shownPick).toBe('edit');
-  expect(await names()).toEqual(['PIXEL', 'ANSI', 'SAUCE']);
+  expect(await names()).toEqual(['ANSI', 'SAUCE']);
 });
 
 test('a vector layer above the first picked shows VECTOR and SAUCE, and inside an art layer on it VECTOR, ANSI and SAUCE', async () => {
@@ -125,7 +124,6 @@ test('the vector layer stays when its last shape goes', async () => {
   const key = project.addShape(rectShape(10, 10, 16, 20, { fill: RED }));
   expect(project.hasVectorLayer).toBe(true); // its first shape adds it
   workspace.editorTab = 'output';
-  workspace.viewTab = 'output';
   workspace.pickLayer('vector');
   expect(workspace.pickedLayer).toBe('vector');
   project.deleteShapes([key]);
@@ -160,10 +158,9 @@ test('the art tabs go back to the cells layer last picked, or the topmost while 
   const id = project.addLayer('cells', 'edit');
   project.addLayer('vector', 'base');
   workspace.editorTab = 'output';
-  workspace.viewTab = 'output';
   workspace.pickLayer('base');
   workspace.pickLayer('vector');
-  workspace.editorTab = 'input';
+  workspace.editorTab = 'output';
   expect(workspace.pickedLayer).toBe('base');
   workspace.pickLayer('edit');
   workspace.pickLayer('vector');
@@ -279,10 +276,10 @@ test('the Pencil on the base writes the cell as it shows', async () => {
 
 test('the Brush on the base paints base pixels', async () => {
   const { project, workspace } = await blank();
-  workspace.editorTab = 'input';
+  workspace.editorTab = 'output';
   workspace.pickLayer('base');
   Object.assign(workspace, { editFgColor: RED, editBrushSize: 1, editBrushOpacity: 100, editBrushHardness: 100, editBrushFlow: 100 });
-  const ctx = { project, workspace, view: 'input' };
+  const ctx = { project, workspace, view: 'output' };
   brush.begin(ctx, { x: 5.5, y: 5.5 });
   brush.end(ctx);
   await settle(project);
@@ -378,7 +375,7 @@ test('Partial on the base pushes the pinned characters with their colors and lea
   expect(own(4)).toMatchObject(BLUE_PAINT);
 });
 
-test('a space typed on the base puts no foreground color in the cell: its lower pixel stays as it was, in the PIXEL view too', async () => {
+test('a space typed on the base puts no foreground color in the cell: its lower pixel stays as it was, in the Preview too', async () => {
   const { project, own } = await baseRow();
   project.typeAt(8, 1, ' ', { fg: RED, bg: '#000000' });
   project.typeAt(9, 1, ' ', { fg: RED }); // BG None
@@ -416,8 +413,8 @@ test('the eraser on the base erases the base, on the edit layer the edit layer',
   expect(project.baseRecords.pins.get('3,3')).toBe('P');
 });
 
-// Each view has its own Eraser size: the ANSI view's in cells (starting at 1), the PIXEL view's in pixels (5).
-test('the eraser in the ANSI view starts at one cell: a click on the base pins one space, whatever the PIXEL view\'s size', async () => {
+// The Eraser has two sizes: in cells (starting at 1), and in pixels (5) for Grid's Pixel.
+test('the eraser in the ANSI view starts at one cell: a click on the base pins one space, whatever its size in pixels', async () => {
   const { project, workspace } = await blank();
   expect([workspace.editEraserCells, workspace.editEraserSize]).toEqual([1, 5]);
   const ctx = { project, workspace, view: 'output' };

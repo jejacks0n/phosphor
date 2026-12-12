@@ -58,7 +58,7 @@ const { style: indicatorStyle, update: updateIndicator } = useTabIndicator(tabLi
 const { shown: sidePanelShown } = useSidePanelShown(workspace);
 
 // The tabs the picked layer and the room give (workspace.shownTabs: Alt+1–4 read them too), in their words.
-const LABELS = { input: 'tabs.pixel', vector: 'tabs.vector', sauce: 'tabs.sauce', room: 'tabs.room' };
+const LABELS = { vector: 'tabs.vector', sauce: 'tabs.sauce', room: 'tabs.room' };
 const tabs = computed(() => workspace.shownTabs(project, room).map((tab) => ({
   ...tab, label: t(tab.id === 'output' ? (renderStyle.value === 'ansi' ? 'tabs.ansi' : 'tabs.ascii') : LABELS[tab.id]),
 })));

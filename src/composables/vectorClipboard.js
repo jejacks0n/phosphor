@@ -5,7 +5,7 @@
 // puts copies on top, selected, as one step, where they were copied from (on another frame, after a cut); where the
 // frame has copies of them there already, 2 grid pixels right and down from those, so they're seen to land, and each
 // paste again past the last. A follower pasted with its path follows the pasted path; pasted alone, the path it was
-// copied from, if it can follow that here (addShapes). Pasted on PIXEL or ANSI, where a cells layer is picked, they get
+// copied from, if it can follow that here (addShapes). Pasted on ANSI, where a cells layer is picked, they get
 // a vector layer of their own directly above it, picked, so VECTOR shows them selected (pasteShapes' above). A group
 // selected goes with everything in it, and comes in with it (only the group moves for the offset); a member copied on its
 // own pastes where it showed. Into the group you're in, a paste goes in it (addShapes). Where a copy would

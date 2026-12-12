@@ -29,8 +29,8 @@ async function openPeople(host) {
 test('the chat panel for the host and a watcher: messages, Delete, the room\'s gear, who is here, the box and Block', async ({ page: host, context }) => {
   const { room, watcher, server } = await inRoom(host, context, { welcome: 'be kind, draw big', me: wren });
   await test.step('the panel is beside every tab for the host and the watcher, with the welcome pinned, and its box says who you are, each person their own', async () => {
-    // (the watcher has no art of its own: from ROOM, PIXEL is the start screen)
-    for (const [page, tabs] of [[host, ['ANSI', 'PIXEL']], [watcher, ['ROOM', 'PIXEL']]]) {
+    // (the watcher has no art of its own: from ROOM, ANSI is the start screen)
+    for (const [page, tabs] of [[host, ['ANSI', 'SAUCE']], [watcher, ['ROOM', 'ANSI']]]) {
       for (const name of tabs) {
         await tab(page, name).click();
         await expect(chat(page).getByRole('heading', { name: 'neon harbor', level: 2 })).toBeVisible();

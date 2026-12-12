@@ -10,7 +10,7 @@ A new drawing starts with only the base, so what you draw on it shows on every f
 
 ## Turning It On
 
-- **Turn on**: Toggle the **Animate** switch on the tab bar, to the right of the tabs. The animation bar appears under the canvas on the PIXEL, ANSI, and VECTOR tabs.
+- **Turn on**: Toggle the **Animate** switch on the tab bar, to the right of the tabs. The animation bar appears under the canvas on the ANSI and VECTOR tabs.
 - **Turn off**: Toggle the switch off. Your frames are kept and the canvas stays on the frame it was on, but everything of animation is hidden until you turn Animate back on: the bar, the Keys panel, the ghost, the animated exports, the Animation keys and their group in the shortcuts list (`?`), and VECTOR's dimmed outlines of the shapes a Blank frame carries.
 - **Opening a movie**: A document opened with more than one frame has Animate on. Animate follows the drawing: a new project, a new canvas or picture, or a drawing opened with a single frame starts with it off, whatever the switch was before.
 - **When it's off limits**: The switch is unavailable without an image or canvas, in a room, and on a canvas over 40,000 cells. Clicking or tapping it says why. A document with more than one frame can't start a room.
@@ -266,7 +266,7 @@ An [art layer](vector.md#art-layers) has only two parts, Transform and Stack (an
 
 Onion skinning shows nearby frames dimmed so you can use them as drawing references:
 
-- **Where it shows**: On a Blank frame, on the PIXEL and ANSI tabs: pictures of the frames near it, dimmed, wherever this frame shows nothing. On VECTOR, the shapes a Blank frame carries show dimmed outlines (whether or not the ghost is on).
+- **Where it shows**: On a Blank frame, on the ANSI tab and in the Preview: pictures of the frames near it, dimmed, wherever this frame shows nothing. On VECTOR, the shapes a Blank frame carries show dimmed outlines (whether or not the ghost is on).
 - **What a frame inherits isn't a ghost**: A Blank frame's cells from the frames before are its own. They play and export, so they show solid, exactly as the frame before shows them.
 - **Staying cells**: Cells the frame before drew to stay ([Cells That Stay on Their Frame](#cells-that-stay-on-their-frame)) aren't inherited, so they show as a picture of that frame instead, dimmed over this one wherever this frame shows nothing. It's only on screen: this frame's cells are its own.
 - **More frames before**: With **Frames before** above 1, the staying cells of more frames before show the same way, each fainter the further back it is: with 3 at 35%, the frame before shows at 35%, the one before that at 23%, and the third at 12%. Where two of them drew the same cell, the nearer one shows. They stop at a Wipe: the Wipe frame shows, the frames before it don't.

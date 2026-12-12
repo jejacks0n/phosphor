@@ -110,19 +110,19 @@ test('paint written mid-stroke by someone else stays under the stroke, over see-
 
 // #304: Opacity and Build up are the Brush's. The Pencil, Shapes, the Paint Bucket and the Gradient each paint at an
 // opacity of their own (a kept key with no slider shown yet), 100 unless it's set, and always build up.
-const pixelCtx = (project, workspace) => ({ project, workspace, view: 'input' });
+const ansiCtx = (project, workspace) => { workspace.editorTab = 'output'; return { project, workspace, view: 'output' }; };
 const OWN = {
   pencil: ['pencilOpacity', async (ctx) => { const { default: pencil } = await import('@/tools/pencil'); pencil.begin(ctx, { x: 5.5, y: 5.5 }, {}); pencil.end(ctx); }],
   shapes: ['shapeOpacity', async (ctx) => {
     const { default: shapes } = await import('@/tools/shapes');
-    Object.assign(ctx.workspace, { shapeKind: 'rect', editBgNone: false, editBgColor: '#ff0000' });
+    Object.assign(ctx.workspace, { shapeKind: 'rect', shapeDrawWith: 'half', shapeBlockChars: false, editBgNone: false, editBgColor: '#ff0000' });
     shapes.begin(ctx, { x: 2.5, y: 2.5 });
     shapes.move(ctx, { x: 2.5, y: 2.5 }, { x: 9.5, y: 9.5 });
     shapes.end(ctx);
   }],
   'shapes outline': ['shapeOpacity', async (ctx) => { // a line has no inside: paintStroke alone
     const { default: shapes } = await import('@/tools/shapes');
-    ctx.workspace.shapeKind = 'line';
+    Object.assign(ctx.workspace, { shapeKind: 'line', shapeDrawWith: 'half', shapeBlockChars: false });
     shapes.begin(ctx, { x: 1.5, y: 5.5 });
     shapes.move(ctx, { x: 1.5, y: 5.5 }, { x: 12.5, y: 5.5 });
     shapes.end(ctx);
@@ -153,7 +153,7 @@ const alphaAt = (project) => Math.round(project.paintLayer.pixelAt(5, 5).a * 255
 test.each(Object.keys(OWN))('#304: the %s paints solid with the Brush at half opacity and Build up off', async (tool) => {
   const { project, workspace } = await canvas();
   Object.assign(workspace, { editFgColor: '#ff0000', editBrushStack: false });
-  await OWN[tool][1](pixelCtx(project, workspace));
+  await OWN[tool][1](ansiCtx(project, workspace));
   await settle(project);
   expect(alphaAt(project)).toBe(255);
 });
@@ -161,7 +161,7 @@ test.each(Object.keys(OWN))('#304: the %s paints solid with the Brush at half op
 test.each(Object.keys(OWN))('#304: the %s paints at its own opacity', async (tool) => {
   const { project, workspace } = await canvas();
   Object.assign(workspace, { editFgColor: '#ff0000', editBrushOpacity: 100, [OWN[tool][0]]: 50 });
-  await OWN[tool][1](pixelCtx(project, workspace));
+  await OWN[tool][1](ansiCtx(project, workspace));
   await settle(project);
   expect(alphaAt(project)).toBe(128);
 });
@@ -181,7 +181,7 @@ let mounted = null;
 afterEach(() => { mounted?.unmount(); mounted = null; });
 test.each(['brush', ...Object.keys(OWN)])('#304: the %s shows an Opacity only if it is the Brush', async (tool) => {
   const { workspace } = await canvas();
-  workspace.editorTab = 'input';
+  workspace.editorTab = 'output';
   workspace.setActiveTool(tool);
   const host = document.createElement('div');
   mounted = createApp(EditToolbar).use(i18n);

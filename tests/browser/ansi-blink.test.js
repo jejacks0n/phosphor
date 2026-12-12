@@ -1,5 +1,5 @@
 // Blink in the ANSI view: without iCE colors, a CGA drawing's bright background is drawn dark with its letter coming and
-// going; with them, or in the PIXEL view and the cells everything else reads, it stays bright. (Read from the DOM view's
+// going; with them, or in the Preview and the cells everything else reads, it stays bright. (Read from the DOM view's
 // spans: a WebGL canvas's pixels are gone by the time a test could read them.)
 import { test, expect, afterEach, vi } from 'vitest';
 import { createApp, h, nextTick } from 'vue';
@@ -51,7 +51,7 @@ test('without iCE colors a bright background is drawn dark, its letter blinking;
   await expect.poll(() => [first()?.style.backgroundColor, first()?.style.color], PATIENT).toEqual([css(cga[4].hex), css(cga[15].hex)]);
   await expect.poll(() => first()?.style.color, PATIENT).toBe(css(cga[4].hex)); // unlit: the letter is the background's color
   await expect.poll(() => first()?.style.color, PATIENT).toBe(css(cga[15].hex)); // and back
-  expect(project.cells[0].bg.hex).toBe(cga[12].hex); // the cells keep it bright: PIXEL, merges and exports read these
+  expect(project.cells[0].bg.hex).toBe(cga[12].hex); // the cells keep it bright: the Preview, merges and exports read these
 
   project.sauceIceColors = true;
   await expect.poll(() => first()?.style.backgroundColor, PATIENT).toBe(css(cga[12].hex));

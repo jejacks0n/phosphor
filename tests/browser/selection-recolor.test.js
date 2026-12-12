@@ -1,6 +1,5 @@
-// Recoloring a selection: in the ANSI view Set FG and Set BG give every cell in it your foreground or
-// background color, on the layers lit (on Base, BG is a cell's top pixel and FG its bottom one); in
-// the pixel view Fill paints every pixel in it your foreground color. One undo step.
+// Recoloring a selection: Set FG and Set BG give every cell in it your foreground or background color,
+// on the layers lit (on Base, BG is a cell's top pixel and FG its bottom one). One undo step.
 import { test, expect } from 'vitest';
 import { markRaw } from 'vue';
 import { createTestApp, loadImage, settle } from '../support/app.js';
@@ -13,7 +12,7 @@ async function scene() {
   const { project, workspace } = await createTestApp();
   await loadImage(project, '/tests/fixtures/images/gradient.png', { cols: 20, rows: 20 });
   workspace.editorTab = 'output';
-  // A selection whose mask is these units (cells in the ANSI view, pixels in the pixel view).
+  // A selection whose mask is these units (cells for 'output', grid pixels for 'input', as the Magic Wand's Grid makes them).
   const wandOf = (view, units) => {
     const width = project.cols, height = view === 'output' ? 10 : project.rows;
     const mask = new Uint8Array(width * height);
@@ -52,7 +51,7 @@ test('on Edit, the cells in the selection take the color as edit cells, keeping 
 });
 
 // docs/model.md R1: a color written over a cell Merge down froze is someone's own: the mark goes with the paint under it,
-// so the PIXEL view shows the recolored character (the Overlay skips frozen cells), not a hole.
+// so the Preview shows the recolored character (the Overlay skips frozen cells), not a hole.
 test('on Edit, Set FG over a frozen cell makes it a character of its own, unmarked', async () => {
   const { project, wandOf } = await scene();
   project.paintEditPixels([{ x: 2, y: 4, r: 255, g: 0, b: 0, alpha: 1 }, { x: 2, y: 5, r: 255, g: 0, b: 0, alpha: 1 }]);
@@ -73,19 +72,11 @@ test('a Select rectangle works the same: every cell in it', async () => {
   expect(halves(4, 1)).toEqual(outside);
 });
 
-test('in the pixel view, Fill paints each pixel in the selection: the picture on Base, paint on Edit', async () => {
-  const { project, workspace, wandOf } = await scene();
-  workspace.editorTab = 'input';
-  const wand = wandOf('input', [[3, 3], [4, 7]]);
-  const beside = project.baseColorAt(3, 4);
-  project.recolorSelection(wand, 'input', ['base'], { fg: PINK });
-  expect([project.baseColorAt(3, 3), project.baseColorAt(4, 7), project.baseColorAt(3, 4)]).toEqual([PINK, PINK, beside]);
-  expect(project.hasPaint).toBe(false);
-  project.recolorSelection(wand, 'input', ['edit'], { fg: TEAL });
-  expect([project.rawColorAt(3, 3), project.rawColorAt(4, 7), project.baseColorAt(3, 3)]).toEqual([TEAL, TEAL, PINK]);
-  // A rectangle in the pixel view is its cells' pixels.
-  project.recolorSelection({ c0: 8, r0: 1, c1: 8, r1: 1 }, 'input', ['base'], { fg: PINK });
-  expect([project.baseColorAt(8, 2), project.baseColorAt(8, 3), project.baseColorAt(8, 4)].map((c) => c === PINK)).toEqual([true, true, false]);
+test('a selection in grid pixels (the Magic Wand on Grid\'s Pixel) recolors every cell it touches', async () => {
+  const { project, wandOf, halves } = await scene();
+  const tops = [halves(3, 1)[0], halves(4, 3)[0]];
+  project.recolorSelection(wandOf('input', [[3, 3], [4, 6]]), 'output', ['base'], { fg: PINK }); // a bottom pixel, a top one
+  expect([halves(3, 1), halves(4, 3)]).toEqual([[tops[0], PINK], [tops[1], PINK]]); // Set FG: each cell's bottom pixel
 });
 
 test('in the ASCII styles, where a cell shows its pixels’ average on black, Set FG gives both of its pixels your color', async () => {

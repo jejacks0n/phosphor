@@ -1,5 +1,5 @@
-// The cell's colors by key: Alt+U takes the colors of the cell at Edit Mode's cursor, or elsewhere in PIXEL and ANSI the
-// cell under the pointer (workspace.pointerCell), as the Picker reads them; Shift+Alt+U its character too; Alt+X flips
+// The cell's colors by key: Alt+U takes the colors of the cell at Edit Mode's cursor, or elsewhere in ANSI the cell
+// under the pointer (workspace.pointerCell), as the Picker reads them; Shift+Alt+U its character too; Alt+X flips
 // the cursor's cell as the Flip tool does, one undo step. On a Mac, Option+U is the umlaut's dead key, so while typing
 // Alt+U and Shift+Alt+U are left to typing for now (TextKeys.js's MAC_TYPES_OPTION_U) and the command list has them. The
 // events are built from the table's keys for the platform the tests run on (a Mac here, Linux on CI), with the code the
@@ -115,25 +115,6 @@ test('outside Edit Mode Alt+U takes the cell under the pointer, a wide character
   expect(press('colors.takeUnder').defaultPrevented).toBe(true);
   expect(pair(workspace)).toEqual(['#ffffff', RED]);
   expect(commandById('colors.takeUnder').available(commandContext(project, workspace))).toBe('shortcuts.reasons.noCell');
-});
-
-test('in PIXEL Alt+U takes the pixel under the pointer as the foreground, Shift+Alt+U as the background', async () => {
-  const { project, workspace } = await mount();
-  project.paintStroke([{ x: 3, y: 6, alpha: 1 }], GREEN); // cell 3,3: green over yellow
-  project.paintStroke([{ x: 3, y: 7, alpha: 1 }], YELLOW);
-  project.commitEdit();
-  await settle(project);
-  workspace.editorTab = 'input';
-  workspace.setActiveTool('brush');
-  pointAt(workspace, 3, 3, 0); // the top half
-  press('colors.takeUnder');
-  expect(workspace.editFgColor).toBe(GREEN);
-  expect(workspace.editBgColor).toBe('#000000');
-  pointAt(workspace, 3, 3, 1); // the bottom half
-  press('colors.takeUnderWithChar');
-  expect(workspace.editBgColor).toBe(YELLOW);
-  expect(workspace.editFgColor).toBe(GREEN);
-  expect(workspace.activeChar).toBe('█'); // a pixel has no character
 });
 
 test('on VECTOR the keys do nothing', async () => {

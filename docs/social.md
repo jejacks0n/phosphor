@@ -38,7 +38,7 @@ Guidelines**. Each of those opens over the question, and closing it brings you b
 - **Accept** goes on to where you were going: the lobby, a page of Social, a room's link (which then asks whether to
   join), or a link from one of Phosphor's emails.
 - **Not now** (or Escape) closes it and goes back to LAYERS, forgetting a link's room and page. Arriving straight from
-  a link, you land on PIXEL (or the start screen, with nothing open) at a plain address. A link from an email still
+  a link, you land on ANSI (or the start screen, with nothing open) at a plain address. A link from an email still
   works when you open it again, until it expires.
 - **Remembered**: The answer stays in this browser. It's asked again if the policies change in a way that matters, or
   after you clear the site's data.
@@ -215,7 +215,7 @@ What you've typed stays while you visit another tab. **Go live** shares the art 
 - **Animation**: A drawing with frames can't go live: "Shared rooms do not support animation yet."
 
 Once you're live you keep drawing as usual, and watchers see each change as you make it, with a box in your name color
-for where your view is (the view of PIXEL or ANSI, whichever you looked at last, at your zoom). Open other art while
+for where your view is (the ANSI view's, at your zoom). Open other art while
 you're live and watchers see that instead.
 
 ---
@@ -244,7 +244,7 @@ it, as it does for a video. It can sleep again once you've left the room.
   - **Removed**: people you removed or blocked, each once.
 - **Lobby picture** (public rooms): a small frame of what your card shows, about twice as wide as it is tall and never
   more than 80 columns, with the rest of the art scrolling inside it. It follows your view, centered on the middle of
-  the PIXEL or ANSI view you looked at last. Scroll it to look around, and check **Use this exact position** to have
+  the ANSI view. Scroll it to look around, and check **Use this exact position** to have
   the card show just what the frame shows. Scrolling while it's checked moves it; unchecking follows your view again.
   The choice lasts as long as the room.
 - **Room settings**: **Welcome message**, **Allow guests**, **Max watchers** and, for a public room, **Signal**, with
@@ -315,7 +315,7 @@ tab becomes its **CHAT**. An unlisted room with a password asks for it first, on
   arrow pointing to it.
 - **Zoom**: from 25% to 100%, with **−** and **+** in the art's corner, Ctrl+wheel or a pinch. Zooming is looking
   around too.
-- **Your own art**: You can go back to PIXEL or ANSI while you watch. The room keeps running on ROOM and the chat stays
+- **Your own art**: You can go back to ANSI while you watch. The room keeps running on ROOM and the chat stays
   beside your work. Watching never changes your own art.
 
 ### Following an Artist

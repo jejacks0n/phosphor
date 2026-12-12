@@ -1,5 +1,5 @@
 import { test, expect } from './support.js';
-import { openApp, store, tab, cellPoint, screenPixel, settled, scroller } from './support.js';
+import { openApp, store, cellPoint, screenPixel, scroller } from './support.js';
 
 test.use({ displayFont: 'jetbrains' }); // the view's scrolling and sizes here were measured in its cells
 
@@ -18,27 +18,6 @@ async function paintCell(page, col, row) {
     await page.mouse.click(at.x, at.y);
   }
 }
-
-// Every painted frame (a task after its frame) until stopRecording: how much of the PIXEL view's
-// viewport its canvas covers, and the scroll. The ANSI view's frames don't count: it starts at the art's top, its
-// edge in view.
-const recordFrames = (page) => page.evaluate(() => {
-  window.__frames = [];
-  window.__framesDone = false;
-  const frame = () => setTimeout(() => {
-    const el = document.querySelector('article[tabindex="0"]:not(.ansi-editor > article)'), canvas = el?.querySelector('.display canvas');
-    if (canvas) {
-      const rect = canvas.getBoundingClientRect(), top = el.getBoundingClientRect().top + el.clientTop, bottom = top + el.clientHeight;
-      window.__frames.push({ scrollTop: el.scrollTop, covered: Math.max(0, Math.min(rect.bottom, bottom) - Math.max(rect.top, top)), view: el.clientHeight });
-    }
-    if (!window.__framesDone) requestAnimationFrame(frame);
-  });
-  requestAnimationFrame(frame);
-});
-const stopRecording = (page) => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => {
-  window.__framesDone = true;
-  done(window.__frames);
-}))));
 
 // What the screen shows at a cell's center: a frame after a scroll, the redraw lands. Each look is a
 // screenshot, which takes seconds when the machine is busy (one run's looks took 1.5 s alone and up to
@@ -187,132 +166,5 @@ test('the preview on a long piece: a box where the view is, pinned to its scroll
     await expect.poll(height).toBeCloseTo(kept, 0);
     await grip.dblclick();
     await expect.poll(height).toBeCloseTo(was, -1);
-  });
-});
-
-// Whether the PIXEL view's canvas covers its viewport.
-const covers = (view) => view.evaluate((el) => {
-  const canvas = el.querySelector('canvas').getBoundingClientRect(), top = el.getBoundingClientRect().top + el.clientTop;
-  return canvas.top <= top && canvas.bottom >= top + el.clientHeight;
-});
-
-// One long picture in the PIXEL view at 16x. The end, drawn, is the scroll the tab round trip then remembers. The
-// overlay's stroke comes before the new grid size, so its undo has only the stroke to take back.
-test('the PIXEL view at 16x on a long picture: its end drawn, a remembered scroll, a new grid size and the overlay all keep the art in view', async ({ page }) => {
-  await openApp(page, 'images/tall.png');
-  await tab(page, 'PIXEL').click();
-  const view = page.locator('article[tabindex="0"]'); // the viewport
-  const viewBox = await view.boundingBox();
-  await page.mouse.move(viewBox.x + viewBox.width / 2, viewBox.y + viewBox.height / 2);
-  await page.keyboard.down('Control');
-  while (await store(page, 'workspace', (w) => w.editZoom) < 16) await page.mouse.wheel(0, -100);
-  await page.keyboard.up('Control');
-
-  await test.step('the PIXEL view at 16x draws the end of a long picture with a canvas the size of the view', async () => {
-    // The zoom's own redraws land first (a frame for the layout, one for its redraw), so only the
-    // scroll can move the window to the end.
-    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(done)))));
-    await view.evaluate((el) => {
-      el.scrollTop = el.scrollHeight;
-      el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2;
-    });
-
-    // The canvas covers the view and its margins, not the whole grid at 16x.
-    const canvasArea = () => view.locator('canvas').evaluate((c) => c.width * c.height);
-    const { width, height } = await view.evaluate((el) => ({ width: el.clientWidth, height: el.clientHeight }));
-    await expect.poll(canvasArea).toBeLessThan((width + 2 * 160 + 32) * (height + 2 * 160 + 32));
-
-    // The canvas is where the view is: the scroll moved the window. (The picture ends in a stripe the
-    // color of the surface behind the canvas, so the pixel below can't tell.)
-    await expect.poll(() => covers(view)).toBe(true);
-
-    // A grid pixel near the end, on screen, is the output canvas's pixel. Given longer than the usual
-    // poll: software raster paints the sizer's dashed outline, 38400px long, in about half a second a
-    // frame, and a screenshot waits for a frame, so with the other tests running beside this one a
-    // single screenshot can take over 5s.
-    const rows = await store(page, 'project', (p) => p.rows);
-    const expected = await store(page, 'project', `(p) => Array.from(p.renderer.outputCanvas.getContext('2d').getImageData(20, ${rows - 3}, 1, 1).data.slice(0, 3))`);
-    await expect.poll(async () => {
-      const box = await view.locator('.display').boundingBox();
-      return screenPixel(page, box.x + 20.5 * 16, box.y + (rows - 3 + 0.5) * 16);
-    }, { timeout: 15_000 }).toEqual(expected);
-  });
-
-  await test.step('returning to the PIXEL tab with a remembered scroll never paints a frame without the art', async () => {
-    // Every frame from the other tab on, while the PIXEL view is mounted.
-    await tab(page, 'ANSI').click();
-    await recordFrames(page);
-    await tab(page, 'PIXEL').click();
-    await page.waitForFunction(() => window.__frames.some((f) => f.scrollTop > 0)); // the restore landed
-    const frames = await stopRecording(page);
-    expect(frames.length).toBeGreaterThan(0);
-    expect(frames.filter((f) => f.covered < f.view)).toEqual([]);
-  });
-
-  await test.step('with All cells on, the PIXEL view\'s overlay follows a stroke and its undo, as a whole repaint of it shows', async () => {
-    await store(page, 'workspace', (w) => { w.ansiOverlayAll = true; w.ansiOverlay = 100; });
-    const box = await view.boundingBox();
-    const at = { x: Math.floor(box.x + box.width / 2) + 0.5, y: Math.floor(box.y + box.height / 2) + 0.5 }; // a grid pixel mid-view
-    await page.keyboard.press('p');
-    await page.mouse.click(at.x, at.y);
-    // The same pixel after the overlay is painted whole (All cells off and on again).
-    const repainted = async () => {
-      await store(page, 'workspace', (w) => { w.ansiOverlayAll = false; });
-      await store(page, 'workspace', (w) => { w.ansiOverlayAll = true; });
-      return screenPixel(page, at.x, at.y);
-    };
-    const painted = await screenPixel(page, at.x, at.y);
-    await expect.poll(() => screenPixel(page, at.x, at.y)).toEqual(painted);
-    expect(await repainted()).toEqual(painted);
-    await page.keyboard.press('ControlOrMeta+z');
-    await expect.poll(() => screenPixel(page, at.x, at.y)).not.toEqual(painted);
-    const undone = await screenPixel(page, at.x, at.y);
-    expect(await repainted()).toEqual(undone);
-  });
-
-  await test.step('a new grid size in the PIXEL view re-centers it, and no frame shows the canvas where the old scroll had it', async () => {
-    await view.evaluate((el) => { el.scrollTop = el.scrollHeight / 4; }); // well away from where re-centering lands
-    await expect.poll(() => covers(view)).toBe(true);
-
-    await recordFrames(page);
-    const before = await view.evaluate((el) => el.scrollTop);
-    await page.getByLabel('Dimensions', { exact: true }).fill('40'); // a new size: the output's size changes and the view re-centers
-    await page.getByLabel('Dimensions', { exact: true }).press('Enter'); // a typed size waits for Enter
-    await page.waitForFunction((before) => window.__frames.some((f) => Math.abs(f.scrollTop - before) > 100), before);
-    const frames = await stopRecording(page);
-    expect(frames.filter((f) => f.covered < f.view)).toEqual([]);
-  });
-});
-
-// The edit cell's place after a resize is read at the zoom the view opened on, so it comes before the zoom step.
-test('the PIXEL view through a grid resize and a zoom step: the edit cell where it is, and the canvas never out of line', async ({ page }) => {
-  await openApp(page);
-
-  await test.step('the PIXEL view shows an edit cell where it is after the grid changes size', async () => {
-    await store(page, 'project', (p) => { p.typeAt(5, 5, ' ', { fg: '#ff00ff', bg: '#ff00ff' }); p.commitEdit(); }); // both halves magenta
-    await tab(page, 'PIXEL').click(); // its overlay drawn, then the grid changes under it
-    await settled(page);
-    await page.getByLabel('Dimensions', { exact: true }).fill('100'); // a canvas resize: with an edit, the grid gains columns
-    await page.getByLabel('Dimensions', { exact: true }).press('Enter');
-    await expect.poll(() => store(page, 'project', (p) => p.cols)).toBe(100);
-    await settled(page);
-    const zoom = await store(page, 'workspace', (w) => w.editZoom);
-    await expect.poll(async () => { // the view re-centers on the new size a frame or two later: measured each time
-      const box = await page.locator('article[tabindex="0"] .display').boundingBox();
-      return screenPixel(page, box.x + 5.5 * zoom, box.y + 10.5 * zoom);
-    }).toEqual([255, 0, 255]); // its top half, grid pixel (5, 10)
-  });
-
-  await test.step('a zoom step scales the PIXEL view\'s canvas at once, before its redraw, so no frame shows it out of line', async () => {
-    const zoom = await store(page, 'workspace', (w) => w.editZoom);
-    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(done))))); // the view's own redraws done
-    // A frame's first callback (queued before the zoom, so before the view's redraw): how the canvas
-    // stands then, as a frame painted before the redraw would show it.
-    const ratio = await page.evaluate((zoom) => new Promise((done) => {
-      const canvas = document.querySelector('article[tabindex="0"] .display canvas');
-      requestAnimationFrame(() => done(canvas.getBoundingClientRect().width / canvas.width));
-      document.querySelector('#phosphor').__vue_app__.config.globalProperties.$pinia._s.get('workspace').setEditZoom(zoom * 1.6);
-    }), zoom);
-    expect(ratio).toBeCloseTo(1.6, 1); // the backing is still the old zoom's; its CSS size is the new one's
   });
 });

@@ -44,7 +44,7 @@ const standIn = useStandIn();
 // Why the settings are off, if they are (useSettingsLock).
 const locked = useSettingsLock();
 // The color layer on its Palettes page, whatever the Color palette choice, by Manage fonts' rules (FontField): from
-// SAUCE or the room tab the art shows first (the color pair is only on PIXEL, ANSI and VECTOR), with no drawing it opens
+// SAUCE or the room tab the art shows first (the color pair is only on ANSI and VECTOR), with no drawing it opens
 // over the start screen (EditWorkspace), and a phone's settings drawer, where the link is, shuts so the page shows whole.
 const openPalettes = () => {
   if (store.image && !workspace.editMode) workspace.editorTab = 'output';

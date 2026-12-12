@@ -119,7 +119,7 @@ test('a CGA .ans opens as a document: its cells, size, palette and SAUCE, nothin
   });
   expect(project.history.canUndo).toBe(false);
   expect(project.isDirty).toBe(false);
-  expect(workspace.ansiOverlayAll).toBe(false); // the PIXEL tab shows each character as it looks without it (docs/model.md R11)
+  expect(workspace.ansiOverlayAll).toBe(false); // the Preview shows each character as it looks without it (docs/model.md R11)
 });
 
 test('a 24-bit .utf8ans opens in full color, wide characters and all', async () => {

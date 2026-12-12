@@ -1108,13 +1108,13 @@ test('a restore stays on the tab the address named, and settles the document', a
   await leave();
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
   const { workspace, project: back } = await createTestApp();
-  workspace.tabAddressed = true; // the router placed you on PIXEL before this ran
+  workspace.editorTab = 'sauce'; // the router placed you on SAUCE before this ran
   app = createApp({ setup() { autosave = useAutosave(); return () => null; } });
   app.mount(document.createElement('div'));
   expect(workspace.documentSettled).toBe(false);
   await vi.waitUntil(() => autosave.ready.value, { timeout: 3000, interval: 5 });
   expect(back.documentId).toBe(project.documentId);
-  expect(workspace.editorTab).toBe('input');
+  expect(workspace.editorTab).toBe('sauce');
   expect(workspace.documentSettled).toBe(true);
   expect(workspace.documentAnswered).toBe(true);
 });
@@ -1193,7 +1193,7 @@ test.each([
   expect(warn).toHaveBeenCalled();
   expect(sessionStorage.getItem(KEPT_ID)).toBe(null);
   expect(project.image).toBe(null);
-  expect(workspace.editorTab).toBe('input');
+  expect(workspace.editorTab).toBe('output');
   expect(autosave.ready.value).toBe(true);
   expect(autosave.recent.value.map((row) => row.id)).toEqual((await listDocuments()).map((d) => d.id));
   expect(await heldNames()).not.toContain('phosphor-autosave:gone');
@@ -1242,7 +1242,7 @@ test('a document already open isn\'t restored over', async () => {
   const back = await mounted();
   expect(back.project.documentId).not.toBe(id);
   expect(back.project.filename).toBe('Untitled');
-  expect(back.workspace.editorTab).toBe('input');
+  expect(back.workspace.editorTab).toBe('output');
   expect(sessionStorage.getItem(KEPT_ID)).toBe(back.project.documentId);
 });
 

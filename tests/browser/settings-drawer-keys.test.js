@@ -22,7 +22,7 @@ test('the settings drawer takes focus when opened from the keys, and Escape shut
   await loadImage(project, '/tests/fixtures/images/gradient.png', { cols: 40, rows: 40 });
   host = document.createElement('div');
   document.body.append(host);
-  app = createApp({ render: () => [h(ControlPanel), h(EditTabs, { modelValue: 'input' })] }).use(pinia).use(i18n);
+  app = createApp({ render: () => [h(ControlPanel), h(EditTabs, { modelValue: 'output' })] }).use(pinia).use(i18n);
   app.mount(host);
   await nextTick();
 
@@ -72,7 +72,7 @@ test('the settings drawer opens where it was left scrolled', async () => {
   openSections(); // enough to scroll
   host = document.createElement('div');
   document.body.append(host);
-  app = createApp({ render: () => [h(ControlPanel), h(EditTabs, { modelValue: 'input' })] }).use(pinia).use(i18n);
+  app = createApp({ render: () => [h(ControlPanel), h(EditTabs, { modelValue: 'output' })] }).use(pinia).use(i18n);
   app.mount(host);
   await nextTick();
 

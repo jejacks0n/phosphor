@@ -284,8 +284,8 @@ describe('exactly', () => {
     await settle(project);
     const type = (col, row, text, attrs) => { [...text].forEach((ch, i) => project.typeAt(col + i, row, ch, attrs)); project.commitEdit(); };
     const stroke = (opts, from, to, tool = getTool('brush')) => {
-      Object.assign(workspace, { editBrushFlow: 100, editBrushStack: true, editorTab: 'input', ...opts });
-      const ctx = { project, workspace, view: 'input', unit: { x: 1, y: 1 } };
+      Object.assign(workspace, { editBrushFlow: 100, editBrushStack: true, editorTab: 'output', ...opts });
+      const ctx = { project, workspace, view: 'output', unit: { x: 1, y: 1 } };
       tool.begin(ctx, from, new MouseEvent('pointerdown'));
       tool.move(ctx, from, to);
       tool.end(ctx);
@@ -961,61 +961,60 @@ describe('down between layers', () => {
   // The report: a shape merged down into a drawing layer couldn't be blurred. It went in as frozen cells, and Blur on a
   // drawing layer changes its paint (in the ANSI view its cells too, but only with its other cells, so a one-color shape
   // stayed one color). It goes in as paint now, where that shows the same, and so does a drawing layer's paint.
-  const blurredEdge = async (project, workspace, view) => {
-    workspace.editorTab = view;
+  const blurredEdge = async (project, workspace) => {
+    workspace.editorTab = 'output';
     workspace.pickLayer('edit');
     Object.assign(workspace, { retouchSize: 6, retouchStrength: 100, retouchHardness: 100 });
-    const ctx = { project, workspace, view }, at = { x: 10, y: 10.5 };
+    const ctx = { project, workspace, view: 'output' }, at = { x: 10, y: 10.5 };
     getTool('blur').begin(ctx, at, {});
     blur.move(ctx, at, at);
     blur.end(ctx);
     await settle(project);
     return project.paintLayer.pixelAt(9, 10)?.a ?? 0;
   };
-  for (const view of ['input', 'output']) {
-    test(`a shape merged down into a drawing layer goes in as paint, nothing on the canvas changing, and Blur fades its edge (${view === 'input' ? 'PIXEL' : 'ANSI'} view)`, async () => {
-      const { project, workspace } = await createTestApp();
-      await project.setBlankCanvas({ withLayer: true, cols: 20, rows: 20 });
-      await settle(project);
-      const vector = project.addLayer('vector', 'edit');
-      workspace.pickLayer(vector);
-      project.addShape(rectShape(0, 0, 10, 20, { fill: '#ff0000' }));
-      project.commitEdit();
-      await settle(project);
-      const before = cellsKey(project);
-      expect(project.mergeDown(vector)).toBe(true);
-      await settle(project);
-      expect(ids(project)).toEqual(['base', 'edit']);
-      expect(cellsKey(project)).toEqual(before);
-      expect(project.cellsOf('edit').size).toBe(0);
-      expect(project.paintOf('edit').pixelAt(5, 5)).toEqual({ r: 255, g: 0, b: 0, a: 1 });
-      const alpha = await blurredEdge(project, workspace, view);
-      expect(alpha).toBeGreaterThan(0.5);
-      expect(alpha).toBeLessThan(1);
-    });
 
-    test(`a drawing layer's paint merged down into another stays paint, and Blur fades its edge (${view === 'input' ? 'PIXEL' : 'ANSI'} view)`, async () => {
-      const { project, workspace } = await createTestApp();
-      await project.setBlankCanvas({ withLayer: true, cols: 20, rows: 20 });
-      await settle(project);
-      const top = project.addLayer('cells', 'edit');
-      workspace.pickLayer(top);
-      const red = [];
-      for (let y = 0; y < 20; y++) for (let x = 0; x < 10; x++) red.push({ x, y, alpha: 1 });
-      project.paintStroke(red, '#ff0000');
-      project.commitEdit();
-      await settle(project);
-      const before = cellsKey(project);
-      expect(project.mergeDown(top)).toBe(true);
-      await settle(project);
-      expect(cellsKey(project)).toEqual(before);
-      expect(project.cellsOf('edit').size).toBe(0);
-      expect(project.paintOf('edit').pixelAt(5, 5)).toEqual({ r: 255, g: 0, b: 0, a: 1 });
-      const alpha = await blurredEdge(project, workspace, view);
-      expect(alpha).toBeGreaterThan(0.5);
-      expect(alpha).toBeLessThan(1);
-    });
-  }
+  test('a shape merged down into a drawing layer goes in as paint, nothing on the canvas changing, and Blur fades its edge', async () => {
+    const { project, workspace } = await createTestApp();
+    await project.setBlankCanvas({ withLayer: true, cols: 20, rows: 20 });
+    await settle(project);
+    const vector = project.addLayer('vector', 'edit');
+    workspace.pickLayer(vector);
+    project.addShape(rectShape(0, 0, 10, 20, { fill: '#ff0000' }));
+    project.commitEdit();
+    await settle(project);
+    const before = cellsKey(project);
+    expect(project.mergeDown(vector)).toBe(true);
+    await settle(project);
+    expect(ids(project)).toEqual(['base', 'edit']);
+    expect(cellsKey(project)).toEqual(before);
+    expect(project.cellsOf('edit').size).toBe(0);
+    expect(project.paintOf('edit').pixelAt(5, 5)).toEqual({ r: 255, g: 0, b: 0, a: 1 });
+    const alpha = await blurredEdge(project, workspace);
+    expect(alpha).toBeGreaterThan(0.5);
+    expect(alpha).toBeLessThan(1);
+  });
+
+  test('a drawing layer\'s paint merged down into another stays paint, and Blur fades its edge', async () => {
+    const { project, workspace } = await createTestApp();
+    await project.setBlankCanvas({ withLayer: true, cols: 20, rows: 20 });
+    await settle(project);
+    const top = project.addLayer('cells', 'edit');
+    workspace.pickLayer(top);
+    const red = [];
+    for (let y = 0; y < 20; y++) for (let x = 0; x < 10; x++) red.push({ x, y, alpha: 1 });
+    project.paintStroke(red, '#ff0000');
+    project.commitEdit();
+    await settle(project);
+    const before = cellsKey(project);
+    expect(project.mergeDown(top)).toBe(true);
+    await settle(project);
+    expect(cellsKey(project)).toEqual(before);
+    expect(project.cellsOf('edit').size).toBe(0);
+    expect(project.paintOf('edit').pixelAt(5, 5)).toEqual({ r: 255, g: 0, b: 0, a: 1 });
+    const alpha = await blurredEdge(project, workspace);
+    expect(alpha).toBeGreaterThan(0.5);
+    expect(alpha).toBeLessThan(1);
+  });
 
   // Over a picture a shape's soft edge doesn't show the same as paint, so its cells there are written exactly: Blur keeps
   // their characters, as it keeps every cell's, and spreads their colors into the clear beside them.
@@ -1062,13 +1061,13 @@ describe('down between layers', () => {
     expect(hidden.toggled).toEqual(visible.shown); // merged with it hidden, then shown: no black one
   });
 
-  // docs/model.md R3: the report (projects/merge-dark-edge.phosphor): the PIXEL view showed dark lines along a merged
+  // docs/model.md R3: the report (projects/merge-dark-edge.phosphor): the PIXEL view (now the Preview) showed dark lines along a merged
   // shape's edge, where the frozen cells had lost their paint and the Overlay drew their characters' ink instead. A
-  // frozen cell keeps its paint under it, so the PIXEL view shows it as before the merge. As saved, the shape goes into
+  // frozen cell keeps its paint under it, so the Preview shows it as before the merge. As saved, the shape goes into
   // L2 (an upper layer under By shape) at its own detail and L2 samples its paint as finely (R7), so nothing is frozen;
   // with the vector layer's own characters its edge converts otherwise on L2, and the frozen cells are the report's.
   for (const [kind, own] of [['as saved', null], ['with the shape\'s own characters', { charsAscii: '#' }]]) {
-    test(`R3: the report (${kind}): a shape merged into the layer under it looks the same in the PIXEL view, any frozen cells over their paint`, async () => {
+    test(`R3: the report (${kind}): a shape merged into the layer under it looks the same in the Preview, any frozen cells over their paint`, async () => {
       const { project } = await createTestApp();
       await project.loadProject(new File([await (await fetch('/tests/fixtures/projects/merge-dark-edge.phosphor')).arrayBuffer()], 'x.phosphor'));
       if (own) project.setLayerChars('vector', own);
@@ -1140,9 +1139,9 @@ describe('down between layers', () => {
     expect(edge).toBeDefined(); // the top, written frozen
     const col = Number(edge.split(',')[0]);
     expect(isFrozen(project.cellsOf('edit').get(edge))).toBe(true);
-    workspace.editorTab = 'input';
+    workspace.editorTab = 'output';
     Object.assign(workspace, { retouchSize: 4, retouchStrength: 100, retouchHardness: 100 });
-    const ctx = { project, workspace, view: 'input' }, at = { x: col + 0.5, y: 4.5 };
+    const ctx = { project, workspace, view: 'output' }, at = { x: col + 0.5, y: 4.5 };
     getTool('blur').begin(ctx, at, {});
     blur.end(ctx);
     await settle(project);

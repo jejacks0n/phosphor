@@ -29,7 +29,6 @@ import DropZone from '@/components/DropZone.vue';
 import AnimationBar from '@/components/AnimationBar.vue';
 import KeysPanel from '@/components/KeysPanel.vue';
 import AnsiEditor from '@/components/AnsiEditor.vue';
-import InputEditor from '@/components/InputEditor.vue';
 import TypingPad from '@/components/TypingPad.vue';
 import EditToolbar from '@/components/EditToolbar.vue';
 import CharPaletteLayer from '@/components/CharPaletteLayer.vue';
@@ -272,9 +271,9 @@ async function chooseArt(choice) {
   if (playback.playing) playback.pause(); // it lands on the frame showing
   if (isSvgFile(file.name)) return addSvg(file);
   if (project._paused) return; // refused, as a paste is
-  // Dropped beside the drawing (or on the SAUCE tab): the top-left of the art view last shown, which comes back.
-  workspace.editorTab = workspace.viewTab;
-  const { col, row } = at ?? (workspace.viewTab === 'output' ? workspace.ansiViewOrigin : workspace.pixelViewOrigin);
+  // Dropped beside the drawing (or on the SAUCE tab): the top-left of the ANSI view, which comes back.
+  workspace.editorTab = 'output';
+  const { col, row } = at ?? workspace.ansiViewOrigin;
   // A font's slot 0 (␀) is that font's own glyph; a drawing with no font has none, and CP437 shows byte 0 as a space.
   const cells = project.drawingFont ? art.cells : art.cells.map((cell) => (cell.char === SLOT_CHARS[0] ? { ...cell, char: ' ' } : cell));
   return busyWhile(t('busy.pasting'), () => {
@@ -321,10 +320,6 @@ async function addSvg(file) {
       </div>
       <DropZone ref="area" @file-dropped="handleFileSelected">
         <div class="edit-viewport viewport" :class="{ editing: workspace.editMode }" v-if="project.image">
-          <InputEditor v-if="workspace.editorTab === 'input'"/>
-          <!-- PIXEL's touch screen button (TypingPad: Commands) over its bottom right, from an anchor with no width at the
-               row's end; ANSI and VECTOR place theirs over their status bar (AnsiEditor). -->
-          <div v-if="workspace.editorTab === 'input' && workspace.touchButton" class="pad-anchor"><TypingPad/></div>
           <AnsiEditor v-if="workspace.editorTab === 'output' || workspace.editorTab === 'vector'" :view="workspace.editorTab"/>
           <SauceEditor v-if="workspace.editorTab === 'sauce'"/>
         </div>
@@ -387,12 +382,6 @@ div.under-keyboard {
 div.layer-anchor {
   position: relative;
   height: 0;
-}
-
-div.pad-anchor {
-  position: relative;
-  flex: none;
-  width: 0;
 }
 
 div.viewport {

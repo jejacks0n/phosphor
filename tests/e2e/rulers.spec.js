@@ -3,7 +3,7 @@
 // back after a reload and with its saved file.
 import { readFile } from 'node:fs/promises';
 import { test, expect, closeProject } from './support.js';
-import { openApp, store, ws, settled, cellPoint, drag, ctrlWheel, scroller, saveAs, autosaved, imageInput, zeroState, tab, pickLayer } from './support.js';
+import { openApp, store, ws, settled, cellPoint, drag, ctrlWheel, scroller, saveAs, autosaved, imageInput, zeroState, pickLayer } from './support.js';
 
 test.use({ displayFont: 'jetbrains' }); // the view's scrolling and sizes here were measured in its cells
 
@@ -61,17 +61,6 @@ test('the art scrolls clear of the rulers, and its zero triangles at the top lef
   await drag(page, { x: await edgeX(page, 0), y: top.y + 4 }, { x: await edgeX(page, 5), y: middle3 });
   await drag(page, { x: left.x + 4, y: art.y + 1 }, { x: await edgeX(page, 2), y: edge3 });
   expect(await ws(page, (w) => w.rulerZero)).toEqual({ x: 5, y: 3 });
-
-  // PIXEL pads the art by less than a ruler once the art is three times the view.
-  await store(page, 'project', (p) => p.updateCols(300));
-  await tab(page, 'PIXEL').click();
-  await store(page, 'workspace', (w) => w.setEditZoom(16));
-  const pixelView = page.locator('.pixel-display');
-  await expect.poll(async () => (await pixelView.boundingBox())?.width ?? NaN).toBe(300 * 16);
-  await page.locator('article[tabindex="0"]:has(.pixel-display)').evaluate((el) => { el.scrollLeft = 0; el.scrollTop = 0; });
-  const pixels = await pixelView.boundingBox();
-  expect(pixels.x).toBeGreaterThanOrEqual(left.x + left.width);
-  expect(pixels.y).toBeGreaterThanOrEqual(top.y + top.height);
 });
 
 // The large Eraser first, which places no guide and leaves nothing to undo; the guide that follows the view's scroll and

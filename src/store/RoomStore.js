@@ -494,9 +494,10 @@ export const useRoomStore = defineStore('room', {
       if (!ROOM_ID.test(record?.id) || !record.sub || !record.room || !Array.isArray(record.session?.people)) return;
       const { id, link, room, hasPassword, session, lobbyPin, peopleOpen, muted, view } = record;
       try {
-        const { col, row } = !view ? {} : view.viewTab === 'input' ? view.inputView : view.ansiViewOrigin;
+        const { col, row } = view ? view.ansiViewOrigin : {};   // a view with no place throws; one kept on PIXEL, which is gone, comes back to ANSI's place
         this.hostRoom({ id, link, room, hasPassword, session, lobbyPin, peopleOpen, muted, status: 'reconnecting', _hostedBy: record.sub, _resuming: true, _resumeBegan: Date.now(), _throttled: 0 }, { ...record.host, muted });
-        if (view) Object.assign(useWorkspaceStore(), view, { viewToRestore: { tab: view.viewTab, col, row } });   // here, so watchers are shown it whichever tab this lands on
+        const { ansiZoom, ansiViewOrigin, ansiViewSize, ansiViewZoom } = view ?? {};
+        if (view) Object.assign(useWorkspaceStore(), { ansiZoom, ansiViewOrigin, ansiViewSize, ansiViewZoom, viewToRestore: { tab: 'output', col, row } });   // here, so watchers are shown it whichever tab this lands on
       } catch {
         forgetHostingRecord();
         forgetHostCopy(record.id).catch(() => {});
@@ -565,8 +566,8 @@ export const useRoomStore = defineStore('room', {
     keepRecord() {
       if (this.role !== 'host') return;
       const { id, link, room, hasPassword, session, lobbyPin, peopleOpen, muted } = this;
-      const { viewTab, ansiZoom, editZoom, ansiViewOrigin, ansiViewSize, ansiViewZoom, inputView } = useWorkspaceStore();
-      const view = { viewTab, ansiZoom, editZoom, ansiViewOrigin, ansiViewSize, ansiViewZoom, inputView };
+      const { ansiZoom, ansiViewOrigin, ansiViewSize, ansiViewZoom } = useWorkspaceStore();
+      const view = { ansiZoom, ansiViewOrigin, ansiViewSize, ansiViewZoom };
       const { artists, invited } = useDrawingStore();
       this._hostedBy ??= useSocialStore().claims?.sub ?? null;   // a room can be made before the pass is back
       const record = { sub: this._hostedBy, documentId: useProjectStore().documentId, id, link, room, hasPassword, session, lobbyPin, peopleOpen, muted, artists, invited, host: this._host.kept(), view };
@@ -694,7 +695,7 @@ export const useRoomStore = defineStore('room', {
       addEventListener('pagehide', pagehide);
       this._stops = [
         watch([() => project.cells, () => project.cols, () => project.rows, () => workspace.displayFontSpec], () => { schedule(); changed(); }),
-        watch(() => workspace.displayFontLoaded && workspace.sharedView, (v) => { if (v) view.push(v); }, { immediate: true }),   // PIXEL's zoom is against the font's width: not before it's in
+        watch(() => workspace.displayFontLoaded && workspace.sharedView, (v) => { if (v) view.push(v); }, { immediate: true }),   // not before the font's in
         watch(() => JSON.stringify(this.lobbyPlace), changed, { immediate: true }),
         watch(() => this.hereNow, (here) => sessionSaw(this.session, here), { immediate: true }),
         watch(() => project.documentId, () => {

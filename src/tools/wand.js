@@ -1,10 +1,10 @@
-// The Magic Wand (both views): a click selects what matches the unit clicked, a cell in the ANSI view
-// (its FG, BG and/or character: workspace.wandMatch) or a grid pixel in the pixel view (its color),
+// The Magic Wand: a click selects what matches the unit clicked, a cell on Grid's Cell
+// (its FG, BG and/or character: workspace.wandMatch) or a grid pixel on Grid's Pixel (its color),
 // connected to it (Contiguous) or anywhere; Shift-click adds to the selection, Alt-click (Option) takes away from it,
 // Shift+Alt keeps only what it shares (selectOp, as the Select tool's drags). Colors match within the
 // Tolerance, characters exactly. A Select rectangle, when there is one, keeps the wand inside it (in
-// the pixel view, its cells' pixels), and the wand's selection takes its place. The selection (workspace.selection, its
-// mask: selectionMask.js), made in either view, shows in both, and both views' painting tools keep to it (selectionClip).
+// pixels, its cells' pixels), and the wand's selection takes its place. The selection (workspace.selection, its
+// mask: selectionMask.js), made in either unit, and the painting tools keep to it (selectionClip).
 import { markRaw } from 'vue';
 import { selectMatching } from '@/lib/MagicWand';
 import { combine, maskIn, masked } from '@/lib/selectionMask';
@@ -14,7 +14,7 @@ import { charRowsOf } from '@/lib/Cells';
 import { gridOption } from '@/tools/grid';
 import { t } from '@/i18n/index.js';
 
-// The units it works in: the ANSI view's cells, or grid pixels in the Pixel view and on Grid's Pixel.
+// The units it works in: cells, or on Grid's Pixel grid pixels ('input', as the tools name that unit).
 const unitsOf = (workspace, view) => (view === 'output' && workspace.wandGrid.pixel ? 'input' : view);
 
 // The units and whether unit i matches unit `seed`.
@@ -42,7 +42,7 @@ export default {
   get title() { return t('tools.wand.title'); },
   keys: ['W'],
   icon: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"><path d="M496 64L512 112L560 128L512 144L496 192L480 144L432 128L480 112ZM272 80L284 116L320 128L284 140L272 176L260 140L224 128L260 116ZM528 304L540 340L576 352L540 364L528 400L516 364L480 352L516 340ZM400 192L448 240L144 544C130.7 557.3 109.3 557.3 96 544C82.7 530.7 82.7 509.3 96 496ZM376 216L320 272L368 320L424 264Z"/></svg>`,
-  views: ['input', 'output'],
+  views: ['output'],
   kind: 'paint',
   section: 'select',
   options: [

@@ -1,5 +1,5 @@
 // The view's keys: Cmd/Ctrl+= and Cmd/Ctrl+- double and halve a view's zoom about its middle and Cmd/Ctrl+0 takes it back
-// (100% in ANSI, the zoom it opens at in PIXEL), in place of the browser's page zoom; and the keys that scroll a view
+// (to 100%), in place of the browser's page zoom; and the keys that scroll a view
 // scroll it with nothing focused, as after a file opens, not only once it's been clicked.
 import { test, expect, afterEach, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
@@ -7,9 +7,7 @@ import { createApp, h, nextTick } from 'vue';
 import { i18n } from '@/i18n';
 import { createTestApp, settle, PATIENT, frames } from '../support/app.js';
 import { useKeyboardShortcuts } from '@/composables/useKeyboardShortcuts';
-import InputEditor from '@/components/InputEditor.vue';
 import AnsiEditor from '@/components/AnsiEditor.vue';
-import { PIXEL_ZOOM_START } from '@/lib/zoom';
 import { cellIndex } from '@/lib/Cells';
 
 let app = null, host = null;
@@ -30,7 +28,7 @@ async function mount(tab) {
   app = createApp({
     setup() {
       useKeyboardShortcuts(project, workspace);
-      return () => (tab === 'input' ? h(InputEditor) : h(AnsiEditor, { view: tab }));
+      return () => h(AnsiEditor, { view: tab });
     },
   }).use(pinia).use(i18n);
   app.mount(host);
@@ -73,16 +71,6 @@ test('ANSI: Cmd+= doubles the zoom and Cmd+- halves it, about the middle of the 
   await frames(3);
   expect(workspace.ansiZoom).toBe(1);
   expect(middle().y).toBeCloseTo(was.y, 2);
-});
-
-test('PIXEL: the keys zoom it too, and Cmd+0 goes back to the zoom it opens at', async () => {
-  const { workspace } = await mount('input');
-  press('+');
-  await frames(3);
-  expect(workspace.editZoom).toBe(PIXEL_ZOOM_START * 2);
-  press('0');
-  await frames(3);
-  expect(workspace.editZoom).toBe(PIXEL_ZOOM_START);
 });
 
 test('the zoom keys are the browser\'s in a field, with Alt, and off the art views', async () => {

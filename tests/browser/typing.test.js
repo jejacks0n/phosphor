@@ -395,10 +395,10 @@ async function overTheArt() {
   return { workspace, host, pad, keys, gone: () => { app.unmount(); host.remove(); } };
 }
 
-test('the button over the art opens the command list outside Edit Mode, with any tool, on PIXEL, ANSI and VECTOR', async () => {
+test('the button over the art opens the command list outside Edit Mode, with any tool, on ANSI and VECTOR', async () => {
   const { workspace, pad, keys, gone } = await overTheArt();
   try {
-    for (const tab of ['input', 'output', 'vector']) {
+    for (const tab of ['output', 'vector']) {
       workspace.editorTab = tab;
       workspace.setActiveTool(tab === 'vector' ? 'vselect' : 'hand');
       await nextTick();
@@ -498,7 +498,7 @@ test('the setting off takes the button over the art away', async () => {
   const { workspace, keys, gone } = await overTheArt();
   try {
     workspace.touchButton = false;
-    for (const tab of ['input', 'output', 'vector']) {
+    for (const tab of ['output', 'vector']) {
       workspace.editorTab = tab;
       await nextTick();
       expect(keys(), tab).toEqual([]);

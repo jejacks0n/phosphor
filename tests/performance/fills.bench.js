@@ -125,21 +125,20 @@ const MIDDLE = { x: COLS / 2 + 0.5, y: LINES + 0.5 };
 const DEFAULTS = { editFgColor: '#ff0000', editFillAllLayers: true, editFillContiguous: true, bucketFillWith: 'normal', selection: null, wand: null };
 const SCENARIOS = [
   // [document, name, layer ('lower', 'upper', 'base'), view, workspace settings]
-  [picture, 'PIXEL, Layer 1', 'lower', 'input', {}],
-  [picture, 'PIXEL, Layer 1 alone', 'lower', 'input', { editFillAllLayers: false }],
-  [picture, 'PIXEL, Layer 1, not contiguous', 'lower', 'input', { editFillContiguous: false }],
-  [picture, 'PIXEL, Layer 1, in a selection', 'lower', 'input', { selection: { c0: 1, r0: 1, c1: COLS - 2, r1: LINES - 2 } }],
-  [picture, 'PIXEL, Layer 2 (upper)', 'upper', 'input', {}],
-  [picture, 'PIXEL, base', 'base', 'input', {}],
   [picture, 'ANSI Normal, Layer 1', 'lower', 'output', {}],
+  [picture, 'ANSI Normal, Layer 1 alone', 'lower', 'output', { editFillAllLayers: false }],
+  [picture, 'ANSI Normal, Layer 1, not contiguous', 'lower', 'output', { editFillContiguous: false }],
+  [picture, 'ANSI Normal, Layer 1, in a selection', 'lower', 'output', { selection: { c0: 1, r0: 1, c1: COLS - 2, r1: LINES - 2 } }],
+  [picture, 'ANSI Normal, Layer 2 (upper)', 'upper', 'output', {}],
+  [picture, 'ANSI Normal, base', 'base', 'output', {}],
   [picture, 'ANSI Cells, Layer 1', 'lower', 'output', { bucketFillWith: 'cells' }],
   [picture, 'ANSI Cells, Layer 1 alone', 'lower', 'output', { bucketFillWith: 'cells', editFillAllLayers: false }],
   [picture, 'ANSI Cells, Layer 2 alone', 'upper', 'output', { bucketFillWith: 'cells', editFillAllLayers: false }],
   [picture, 'ANSI Cells, base', 'base', 'output', { bucketFillWith: 'cells' }],
-  [ansEdit, '.ans Edit it: PIXEL, Layer 1', 'lower', 'input', {}],
+  [ansEdit, '.ans Edit it: ANSI Normal, Layer 1', 'lower', 'output', {}],
   [ansEdit, '.ans Edit it: ANSI Cells, Layer 1', 'lower', 'output', { bucketFillWith: 'cells' }],
-  [ansBase, '.ans Draw on top: PIXEL, Layer 1', 'lower', 'input', {}],
-  [ansBase, '.ans Draw on top: PIXEL, base', 'base', 'input', {}],
+  [ansBase, '.ans Draw on top: ANSI Normal, Layer 1', 'lower', 'output', {}],
+  [ansBase, '.ans Draw on top: ANSI Normal, base', 'base', 'output', {}],
   [ansBase, '.ans Draw on top: ANSI Cells, base', 'base', 'output', { bucketFillWith: 'cells' }],
 ];
 
@@ -164,7 +163,7 @@ test(`fills at ${COLS} cols x ${LINES} lines`, async () => {
 // settled again (the fastest of 3), then undone. Asserts nothing: it prints a table.
 test(`other edits at ${COLS} cols x ${LINES} lines`, async () => {
   const { project, workspace, lower, upper } = await picture();
-  Object.assign(workspace, DEFAULTS, { editorTab: 'input' });
+  Object.assign(workspace, DEFAULTS, { editorTab: 'output' });
   for (const [id, color] of [[upper, '#00ff00'], [lower, '#ff0000']]) { // Layer 1 picked after
     workspace.pickLayer(id);
     workspace.editFgColor = color;
@@ -185,8 +184,8 @@ test(`other edits at ${COLS} cols x ${LINES} lines`, async () => {
       project.pasteSelection(block, 0, 0);
       project.commitPending();
     }],
-    ['Wand, PIXEL, all', () => { workspace.editorTab = 'input'; wand.begin({ project, workspace, view: 'input' }, MIDDLE, {}); }],
-    ['Wand, ANSI, all', () => { workspace.editorTab = 'output'; wand.begin({ project, workspace, view: 'output' }, MIDDLE, {}); }],
+    ['Wand, Grid Pixel, all', () => { workspace.wandGrid = { cell: false, pixel: true }; wand.begin({ project, workspace, view: 'output' }, MIDDLE, {}); }],
+    ['Wand, Grid Cell, all', () => { workspace.wandGrid = { cell: true, pixel: false }; wand.begin({ project, workspace, view: 'output' }, MIDDLE, {}); }],
     ['Character set', () => { project.chars = project.chars === ' ░▒▓█' ? ' .:-=+*#%@' : ' ░▒▓█'; }],
     ['Art style', () => { project.renderStyle = project.renderStyle === 'ansi' ? 'colorAscii' : 'ansi'; }],
     ['Font, as tall', () => project.setDrawingFont({ name: 'Bench', height: 16, bytes: new Uint8Array(256 * 16).fill(0x18) })],

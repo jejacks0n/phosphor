@@ -2478,7 +2478,7 @@ test('a watcher is told the names of the artists, and follows one: their view re
 
   setActivePinia(ann.pinia);
   const workspace = useWorkspaceStore();
-  Object.assign(workspace, { viewTab: 'output', ansiViewOrigin: { col: 7, row: 8 }, ansiViewSize: { cols: 5, rows: 4 } });
+  Object.assign(workspace, { ansiViewOrigin: { col: 7, row: 8 }, ansiViewSize: { cols: 5, rows: 4 } });
   ann.drawing.viewMoved();   // what the viewport does when the view moves
   await expect.poll(() => heard.at(-1), PATIENT).toEqual([{ col: 7, row: 8, cols: 5, rows: 4, zoom: 1 }, 'ann']);
   ann.drawing.pointAt({ col: 3, row: 3 });

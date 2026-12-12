@@ -91,9 +91,9 @@ script. Every section ends with Free time.
   sideways to column 300 with Space held and a drag.
 - Expects: the view keeps up with no long pauses: `qa.frames` keeps frames in the `frame` budget, with few over
   `longFrame`; the last line and column are reachable and drawn; Page Down, End and Home scroll it without a click
-  first, after a click on a tab (PIXEL, then ANSI) too, and the shortcut list (?) names them under View.
-- Probes: `speed`: scroll as fast as the wheel goes for three seconds; `interrupt`: switch to PIXEL and back mid-scroll
-  and check where the view is.
+  first, after a click on a tab (SAUCE, then ANSI) too, and the shortcut list (?) names them under View.
+- Probes: `speed`: scroll as fast as the wheel goes for three seconds; `interrupt`: switch to SAUCE and back mid-scroll
+  and check where the view is, and the Preview's box with it.
 - Rated: yes, wants Page Down and Home and End (or Cmd+arrows) to scroll the view, without clicking it first
 
 ### 3. See the whole file
@@ -146,7 +146,7 @@ script. Every section ends with Free time.
   exporting and check the export still lands whole.
 - Rated: yes, wants Cmd+E, then Enter
 
-**Free time:** he'd hide Layer 1 and look at the black base, check the PIXEL tab at this size, select all with Cmd+A and
+**Free time:** he'd hide Layer 1 and look at the black base, drag the Preview's box down the whole drawing at this size, select all with Cmd+A and
 look at the status bar, and take `qa.memory` again.
 
 ## Exact round trips
@@ -227,7 +227,7 @@ bytes of the original and the export outside the art.
   with `blink.ans` byte for byte outside the fixed cell's run. Then adds a layer, brushes bright red across the empty
   row, and exports again. Last, exports GIF.
 - Expects: "BLINK" and the star line show on dark red and dark blue, their letters blinking; the steady row doesn't;
-  PIXEL shows them bright and steady. SAUCE's iCE colors checkbox is off, and its line says "On: bright backgrounds.
+  the Preview shows them bright and steady. SAUCE's iCE colors checkbox is off, and its line says "On: bright backgrounds.
   Off: they blink, as on DOS."; on the Colors page's BG side the bright swatches have a small spark (they blink). The
   export's record has flags 2, as it was; there's no `ESC[?33h`; the blink cells (SGR 5) are byte for byte the same.
   The brushed row shows bright red and never blinks, in the ANSI view and in the second export (no SGR 5 on that row:
@@ -284,8 +284,9 @@ SAUCE in a .utf8ans export with what its Export dialog lists, and check SAUCE's 
 - Rated: yes, wants a key for Versions
 
 ### 20. Back and Forward between tabs
-- Does: from ANSI goes to PIXEL, then SAUCE; presses the browser's Back twice, Forward once; reloads on SAUCE.
-- Expects: the address names each tab; Back and Forward move between them; the reload comes back to SAUCE; Back with a
+- Does: from ANSI goes to SAUCE, then back to ANSI by its tab; presses the browser's Back twice, Forward once; reloads
+  on SAUCE. Then opens an old `/pixel` address.
+- Expects: the address names each tab; Back and Forward move between them; the reload comes back to SAUCE; `/pixel` lands on ANSI with the address `/ansi`; Back with a
   dialog open (Export) closes the dialog and the tab stays. Back past the first tab, after a file opened from the start
   screen, is the start screen again, with the file under Pick up where you left off (asked first with unsaved changes:
   Cancel stays on the tab) ([Navigation and URLs](../../README.md#navigation-and-urls)).

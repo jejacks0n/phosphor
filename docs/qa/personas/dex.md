@@ -105,8 +105,8 @@ script. Every section ends with Free time.
   the steps before it), then redo both; `interrupt`: shrink to 3 lines, then back to 200, and check the cut-off lines came back.
 - Rated: yes, wants Tab to Dimensions
 
-**Free time:** he'd press `?` and read the shortcut list, open the SAUCE tab to check the fields, try the PIXEL tab to
-see what his art looks like there, and zoom to 200% and back by the status bar.
+**Free time:** he'd press `?` and read the shortcut list, open the SAUCE tab to check the fields, open the Preview under
+LAYERS to see what his art looks like as pixels, and zoom to 200% and back by the status bar.
 
 ## Drawing character by character
 
@@ -350,12 +350,12 @@ the terminal, try opening a `.xb`, and time the export of the 200-line piece.
 
 ### 24. Open my scene to draw on top
 - Does: closes the project (it asks if there are unsaved changes), opens `scene.ans` and picks Draw on top.
-- Expects: the art is the base, every character pinned; Layer 1 is empty above it; in PIXEL each character shows as it
-  looks (a `█` solid, a `▒` a mix of its two colors) with All cells off, as it's left, and the same with it turned on
+- Expects: the art is the base, every character pinned; Layer 1 is empty above it; in the Preview each character shows as
+  it looks (a `█` solid, a `▒` a mix of its two colors) with All cells off, as it's left, and the same with it turned on
   or the Overlay at 0%; the sliders and the palette work on it as on a picture. At each question ↓ and ↑ move between
   the choices and Cancel, stopping at the ends, and Enter presses the one with focus.
-- Probes: `back-out`: at the unsaved-changes question, cancel and check nothing changed; `interrupt`: look at PIXEL
-  and back.
+- Probes: `back-out`: at the unsaved-changes question, cancel and check nothing changed; `interrupt`: fold the
+  Preview and open it again.
 - Rated: yes, wants Cmd+O, then ↓ and Enter for Draw on top
 
 ### 25. Fix the base and draw over it
@@ -363,7 +363,7 @@ the terminal, try opening a `.xb`, and time the export of the 200-line piece.
   black with a pinned space, its neighbors stay), types over a cell in Edit Mode (it overwrites), then picks Layer 1 and
   types on top.
 - Expects: on the base, the Pencil and text write each cell as it shows, pinned; on Layer 1 his typing covers the base.
-  In PIXEL with the Overlay at 0%, a `█` he drew on the base is a whole solid cell, not half of one, and a line of
+  In the Preview with the Overlay at 0%, a `█` he drew on the base is a whole solid cell, not half of one, and a line of
   `░ ▒ ▓` is shades, not dashes; a soft Brush stroke on Layer 1 across them tints them as the ANSI view shows, and
   looks the same with All cells on.
 - Probes: `out-of-order`: press Insert on the base and type into the middle of a line with a Brush stroke after it (the
@@ -371,9 +371,9 @@ the terminal, try opening a `.xb`, and time the export of the 200-line piece.
   stays), then Delete in each (the row comes back the same way; in Insert the cell at the row's end is black);
   `undo-redo`: undo the base edit and the typing in order; `scope`: on the base in Monochrome ASCII, a white Brush
   stroke across his characters and across the black shows wherever it goes as ASCII characters (the characters under
-  it give way, a `▄` among them converting as it did), and in PIXEL a soft stroke's edge over the black is soft, with
-  no dashes or bands, and a second soft stroke over the white the first one left stays white, with no dark rim; Undo brings the characters back, and in ANSI the same stroke tints the characters and keeps them. `again`: in PIXEL, the Eraser over both halves of a `█` on
-  the base leaves a pinned black space, which the ANSI view shows as a space.
+  it give way, a `▄` among them converting as it did), and in the Preview a soft stroke's edge over the black is soft, with
+  no dashes or bands, and a second soft stroke over the white the first one left stays white, with no dark rim; Undo brings the characters back, and in ANSI the same stroke tints the characters and keeps them. `again`: the Eraser on Grid's Pixel over both halves of a
+  `█` on the base leaves a pinned black space, which the ANSI view shows as a space.
 - Rated: yes, wants Cmd+K, then `pick base` and Enter
 
 ### 26. Merge my layer into the base

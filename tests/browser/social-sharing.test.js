@@ -992,8 +992,10 @@ test('an artist\'s eraser removes drawing and leaves the picture', async () => {
   // Base picked: it's still the drawing that goes.
   project.editCell(5, 5, { char: 'B' });
   project.commitEdit();
-  eraser.begin({ ...ctx, view: 'input' }, { x: 5.5, y: 10.5 });
+  workspace.eraserGrid = { cell: false, pixel: true };
+  eraser.begin(ctx, { x: 5.5, y: 10.5 });
   eraser.end(ctx);
+  workspace.eraserGrid = { cell: true, pixel: false };
   eraser.begin(ctx, { x: 5.5, y: 10.5 });
   eraser.end(ctx);
   expect(char(project, 5, 5)).toBe(undefined);
@@ -1270,8 +1272,8 @@ test('Fill, Connect and the picker read another\'s work like your own', async ()
 
   // Fill: their wall stops it.
   await settle(project);
-  Object.assign(workspace, { editFillTolerance: 0, editFillContiguous: true, editFillFeather: 0, editorTab: 'input', editBrushOpacity: 100, editFgColor: '#00ff00' });
-  bucket.begin({ project, workspace, view: 'input' }, { x: 5, y: 5 }, { stopPropagation() {} });
+  Object.assign(workspace, { editFillTolerance: 0, editFillContiguous: true, editFillFeather: 0, editorTab: 'output', bucketFillWith: 'normal', editBrushOpacity: 100, editFgColor: '#00ff00' });
+  bucket.begin({ project, workspace, view: 'output' }, { x: 5, y: 5 }, { stopPropagation() {} });
   await settle(project);
   expect(project.rawColorAt(5, 5)).toBe('#00ff00');
   expect(project.rawColorAt(15, 5)).not.toBe('#00ff00');

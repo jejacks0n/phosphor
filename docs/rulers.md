@@ -1,6 +1,6 @@
 # Rulers and Guides
 
-Rulers measure characters along the top and left edges of the PIXEL, ANSI, and VECTOR workspaces. Guides are reference lines you drag from the rulers to align your artwork. Guides and rulers help you measure and align art, but they are never part of it or included in exported files.
+Rulers measure characters along the top and left edges of the ANSI and VECTOR workspaces. Guides are reference lines you drag from the rulers to align your artwork. Guides and rulers help you measure and align art, but they are never part of it or included in exported files.
 
 ## Turning Rulers On and Off
 
@@ -59,8 +59,8 @@ instead. Mirror mode is off each time the app loads.
 - **Top to bottom**: Only when you've moved the left ruler's zero, and then at that zero. Strokes are then drawn four
   ways: the stroke, its left-right mirror, its top-bottom mirror and both. With the left ruler's zero at the top edge,
   nothing is mirrored down.
-- **The rulers needn't be showing.** The zeros count even with **Rulers** off. While mirror mode is on, the PIXEL and
-  ANSI views draw each axis as a thin dashed line over the art. Like guides, the lines are never part of the art or
+- **The rulers needn't be showing.** The zeros count even with **Rulers** off. While mirror mode is on, the ANSI
+  view draws each axis as a thin dashed line over the art. Like guides, the lines are never part of the art or
   exported.
 
 For a symmetrical emblem, drag the top ruler's zero onto the center character (see the 41-character example above),

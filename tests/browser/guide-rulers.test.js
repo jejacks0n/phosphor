@@ -7,7 +7,7 @@ import { createApp, h, nextTick, reactive } from 'vue';
 import { i18n } from '@/i18n';
 import { createTestApp } from '../support/app.js';
 import GuideRulers from '@/components/GuideRulers.vue';
-import InputEditor from '@/components/InputEditor.vue';
+import AnsiEditor from '@/components/AnsiEditor.vue';
 
 let app = null, root = null;
 afterEach(() => {
@@ -341,11 +341,13 @@ test('in a real view the Brush and Eraser circle draws over the rulers, which st
   const { project, workspace, pinia } = await createTestApp();
   await project.setBlankCanvas({ withLayer: true, cols: 20, rows: 20 });
   workspace.rulers = true;
+  workspace.setActiveTool('brush');
   root = Object.assign(document.createElement('div'), { style: 'position: fixed; left: 0; top: 0; width: 400px; height: 300px' });
   document.body.append(root);
-  app = createApp({ render: () => h(InputEditor) }).use(pinia).use(i18n);
+  app = createApp({ render: () => h(AnsiEditor, { view: 'output' }) }).use(pinia).use(i18n);
   app.mount(root);
   await nextTick();
+  await new Promise(requestAnimationFrame);
   const z = (selector) => Number(getComputedStyle(root.querySelector(selector)).zIndex);
   expect(z('.tool-preview')).toBeGreaterThan(z('.guide-rulers'));
   expect(z('.guide-rulers')).toBeLessThan(150);   // the room's layer (others' cursors, the pause) is 150
@@ -360,11 +362,11 @@ test('in a real view a tool\'s outline hides over the rulers and while one is dr
   workspace.setActiveTool('brush');
   root = Object.assign(document.createElement('div'), { style: 'position: fixed; left: 0; top: 0; width: 400px; height: 300px; display: flex' });
   document.body.append(root);
-  app = createApp({ render: () => h(InputEditor) }).use(pinia).use(i18n);
+  app = createApp({ render: () => h(AnsiEditor, { view: 'output' }) }).use(pinia).use(i18n);
   app.mount(root);
   await nextTick();
   await new Promise(requestAnimationFrame);
-  const view = root.querySelector('article[data-art]'), art = root.querySelector('.pixel-display').getBoundingClientRect();
+  const view = root.querySelector('article[data-art]'), art = root.querySelector('.display').getBoundingClientRect();
   const x = art.left + art.width / 2, y = art.top + art.height / 2;
   const shown = async () => {
     await nextTick();

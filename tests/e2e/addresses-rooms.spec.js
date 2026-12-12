@@ -8,7 +8,7 @@ const status = (page) => store(page, 'room', (r) => r.status);
 test('a watcher reloading on the start screen is back in the room, unasked, still there', async ({ page: host, context }) => {
   const room = fakeRoom();
   const watcher = await watching(host, context, room);
-  await tab(watcher, 'PIXEL').click();   // nothing of the watcher's own open: the start screen
+  await tab(watcher, 'ANSI').click();   // nothing of the watcher's own open: the start screen
   await addressIs(watcher, `/?room=${ROOM_ID}`);
 
   await watcher.reload();
@@ -19,10 +19,10 @@ test('a watcher reloading on the start screen is back in the room, unasked, stil
   expect(joins(room)).toBe(2);
 });
 
-test('a pasted /pixel?room=<id> asks first, with the lobby open; Not now leaves no ?room= and no socket', async ({ context }) => {
+test('a pasted /ansi?room=<id> asks first, with the lobby open; Not now leaves no ?room= and no socket', async ({ context }) => {
   const room = fakeRoom();
   const watcher = await watcherPage(context, room);
-  await watcher.goto(`/pixel?room=${ROOM_ID}`);
+  await watcher.goto(`/ansi?room=${ROOM_ID}`);
   await expect(asked(watcher)).toBeVisible();
   await expect(shown(watcher, 'lobby')).toBeVisible();
   expect(room.received).toEqual([]);
@@ -60,7 +60,7 @@ test('a followed link: Join, then Back leaves the room and lands on the start sc
 test('exit, reload, Back onto the room\'s entry: not rejoined, ?room= gone', async ({ page: host, context }) => {
   const room = fakeRoom();
   const watcher = await watching(host, context, room);
-  await tab(watcher, 'PIXEL').click();
+  await tab(watcher, 'ANSI').click();
   await addressIs(watcher, `/?room=${ROOM_ID}`);
   await chat(watcher).getByRole('button', { name: 'Exit' }).click();
   await addressIs(watcher, '/');
@@ -79,7 +79,7 @@ test('exit, reload, Back onto the room\'s entry: not rejoined, ?room= gone', asy
 test('Forward onto a room that ended shows a notice in the lobby, and the entry loses ?room=', async ({ page: host, context }) => {
   const room = fakeRoom();
   const watcher = await watching(host, context, room);
-  await tab(watcher, 'PIXEL').click();
+  await tab(watcher, 'ANSI').click();
   await addressIs(watcher, `/?room=${ROOM_ID}`);
   await watcher.goBack();
   await watcher.goBack();
@@ -98,14 +98,14 @@ test('with no record, a host\'s reload lands where it was without ?room= and nev
   const room = fakeRoom();
   await goLive(host, room);
   await addressIs(host, `/ansi?room=${ROOM_ID}`);
-  await tab(host, 'PIXEL').click();
-  await addressIs(host, `/pixel?room=${ROOM_ID}`);
+  await tab(host, 'SAUCE').click();
+  await addressIs(host, `/sauce?room=${ROOM_ID}`);
   host.on('dialog', (dialog) => dialog.accept());   // the page-closing prompt
   await host.addInitScript(() => sessionStorage.removeItem('phosphor-hosting'));   // nothing kept to come back to
 
   await host.reload();
-  await addressIs(host, '/pixel');
-  await selected(host, 'PIXEL');
+  await addressIs(host, '/sauce');
+  await selected(host, 'SAUCE');
   await expect(asked(host)).toHaveCount(0);
   await outOfRoom(host);
   expect(room.received.filter((r) => r.msg.type === 'join')).toEqual([]);
@@ -115,7 +115,7 @@ for (const typed of ['garbage', 'a&room=b']) {
   test(`a typed ?room=${typed}: no socket, a notice, a clean address`, async ({ context }) => {
     const room = fakeRoom();
     const watcher = await watcherPage(context, room);
-    await watcher.goto(`/pixel?room=${typed}`);
+    await watcher.goto(`/ansi?room=${typed}`);
     await expect(shown(watcher, 'lobby').locator('p.notice')).toBeVisible();
     await expect(asked(watcher)).toHaveCount(0);
     await addressIs(watcher, '/');
@@ -129,7 +129,7 @@ test('a link to a room you already left asks, by its address or an old #/ one', 
   await chat(watcher).getByRole('button', { name: 'Exit' }).click();
   await addressIs(watcher, '/');
 
-  await watcher.goto(`/pixel?room=${ROOM_ID}`);
+  await watcher.goto(`/ansi?room=${ROOM_ID}`);
   await expect(asked(watcher)).toBeVisible();
   await asked(watcher).getByRole('button', { name: 'Not now' }).click();
 
@@ -169,36 +169,36 @@ const noteNavigations = (page) => page.evaluate(() => {
 });
 const navigated = (page) => page.evaluate(() => window.navigated);
 
-// One room live, the host on PIXEL: Back past going live asks over PIXEL, then Back past several entries at once,
+// One room live, the host on SAUCE: Back past going live asks over SAUCE, then Back past several entries at once,
 // whose End room comes last, as it ends the room (the step before's question answered Cancel first).
-test('Back past going live from PIXEL: asked over PIXEL, and past several entries at once', async ({ page: host }) => {
+test('Back past going live from SAUCE: asked over SAUCE, and past several entries at once', async ({ page: host }) => {
   await goLive(host, fakeRoom());
   await addressIs(host, LIVE);
-  await tab(host, 'PIXEL').click();
-  await addressIs(host, `/pixel?room=${ROOM_ID}`);
-  await test.step('going live is a step; Back past it from PIXEL asks over PIXEL', async () => {
-    await host.goBack();   // from PIXEL to ANSI, still in the room: past nothing
+  await tab(host, 'SAUCE').click();
+  await addressIs(host, `/sauce?room=${ROOM_ID}`);
+  await test.step('going live is a step; Back past it from SAUCE asks over SAUCE', async () => {
+    await host.goBack();   // from SAUCE to ANSI, still in the room: past nothing
     await addressIs(host, LIVE);
     await expect(endRoom(host)).toHaveCount(0);
     await host.goForward();
-    await addressIs(host, `/pixel?room=${ROOM_ID}`);
+    await addressIs(host, `/sauce?room=${ROOM_ID}`);
 
     await host.evaluate(() => history.go(-2));
     await expect(endRoom(host)).toBeVisible();
-    await selected(host, 'PIXEL');
+    await selected(host, 'SAUCE');
   });
   await test.step('Back past several entries at once asks once: Cancel puts them all back, End lands where it was going', async () => {
     await endRoom(host).getByRole('button', { name: 'Cancel' }).click();   // the step before left it asking
-    await addressIs(host, `/pixel?room=${ROOM_ID}`);
+    await addressIs(host, `/sauce?room=${ROOM_ID}`);
     const before = await entry(host);
 
-    await host.evaluate(() => history.go(-3));   // PIXEL, ANSI live, Set up your room: the drawing before
+    await host.evaluate(() => history.go(-3));   // SAUCE, ANSI live, Set up your room: the drawing before
     await expect(endRoom(host)).toBeVisible();
     await addressIs(host, '/ansi');
     await endRoom(host).getByRole('button', { name: 'Cancel' }).click();
-    await addressIs(host, `/pixel?room=${ROOM_ID}`);
+    await addressIs(host, `/sauce?room=${ROOM_ID}`);
     await expect.poll(() => entry(host)).toEqual(before);
-    await selected(host, 'PIXEL');
+    await selected(host, 'SAUCE');
     expect(await status(host)).toBe('live');
 
     await host.evaluate(() => history.go(-3));
@@ -299,8 +299,8 @@ for (const presses of [1, 3]) {
 test('after End, Forward and Back on the room\'s entries don\'t rejoin', async ({ page: host }) => {
   const room = fakeRoom();
   await goLive(host, room);
-  await tab(host, 'PIXEL').click();
-  await addressIs(host, `/pixel?room=${ROOM_ID}`);
+  await tab(host, 'SAUCE').click();
+  await addressIs(host, `/sauce?room=${ROOM_ID}`);
   await host.evaluate(() => history.go(-2));
   await endRoom(host).getByRole('button', { name: 'End room' }).click();
   await addressIs(host, '/social/start');
@@ -310,8 +310,8 @@ test('after End, Forward and Back on the room\'s entries don\'t rejoin', async (
   await addressIs(host, '/ansi');
   await selected(host, 'ANSI');
   await host.goForward();
-  await addressIs(host, '/pixel');
-  await selected(host, 'PIXEL');
+  await addressIs(host, '/sauce');
+  await selected(host, 'SAUCE');
   await host.goBack();
   await addressIs(host, '/ansi');
   await selected(host, 'ANSI');

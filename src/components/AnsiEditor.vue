@@ -30,7 +30,7 @@ const props = defineProps({ view: { type: String, default: 'output' } });
 const { t } = useI18n();
 const projectStore = useProjectStore();
 const workspaceStore = useWorkspaceStore();
-// A selection's mask (the Magic Wand's, or one Shift and Alt made), made in either view, in this view's units; offset
+// A selection's mask (the Magic Wand's, or one Shift and Alt made), made in cells or grid pixels, kept in this view's units; offset
 // while its outline is dragged.
 const wand = computed(() => maskShown(workspaceStore, projectStore, 'output'));
 const textInputRef = useTemplateRef('textInput');
@@ -413,7 +413,6 @@ watch(sizerRef, (sizer, old) => {
 });
 
 onMounted(() => {
-  workspaceStore.viewTab = 'output'; // the view a room's watchers are shown
   viewportEl = displayRef.value?.closest('article') ?? null;
   viewportEl?.addEventListener('scroll', publishOrigin, { passive: true });
   viewportEl?.addEventListener('scroll', drawInView, { passive: true });

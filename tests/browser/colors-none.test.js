@@ -34,26 +34,24 @@ function shape(ctx, from, to) {
 }
 const hex = (p) => p && `#${[p.r, p.g, p.b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
 
-test('with the foreground None the Brush, the Pencil and the Paint Bucket paint nothing and say why, in both views', async () => {
-  for (const view of ['input', 'output']) {
-    const { project, ctx } = await drawing(view);
-    for (const id of ['brush', 'pencil', 'bucket']) {
-      closeToast();
-      expect(press(ctx, id), `${view} ${id}`).toBe(false);
-      expect(toastMessage.value, `${view} ${id}`).toBe(FG_NONE);
-    }
-    expect([project.hasPaint, project.editCells.size], view).toEqual([false, 0]);
-    // With a color, the same press paints.
-    ctx.workspace.editFgNone = false;
+test('with the foreground None the Brush, the Pencil and the Paint Bucket paint nothing and say why', async () => {
+  const { project, ctx } = await drawing('output');
+  for (const id of ['brush', 'pencil', 'bucket']) {
     closeToast();
-    expect(press(ctx, 'brush'), view).toBe(true);
-    project.commitEdit();
-    expect([project.hasPaint, toastMessage.value], view).toEqual([true, null]);
+    expect(press(ctx, id), id).toBe(false);
+    expect(toastMessage.value, id).toBe(FG_NONE);
   }
+  expect([project.hasPaint, project.editCells.size]).toEqual([false, 0]);
+  // With a color, the same press paints.
+  ctx.workspace.editFgNone = false;
+  closeToast();
+  expect(press(ctx, 'brush')).toBe(true);
+  project.commitEdit();
+  expect([project.hasPaint, toastMessage.value]).toEqual([true, null]);
 });
 
 test('X on a new drawing makes the foreground None (the background starts None), and the Brush then says why it paints nothing', async () => {
-  const { workspace, ctx } = await drawing('input', { editFgNone: false, editBgNone: true });
+  const { workspace, ctx } = await drawing('output', { editFgNone: false, editBgNone: true });
   workspace.swapColors();
   expect([workspace.editFgNone, workspace.editBgNone]).toEqual([true, false]);
   expect(press(ctx, 'brush')).toBe(false);
@@ -63,7 +61,6 @@ test('X on a new drawing makes the foreground None (the background starts None),
 // Each way the Shape tool paints: an outline in the foreground and the inside in the background. A rectangle from grid
 // pixel (4, 4) to (12, 12) has its edge at x 4 and its inside at x 8; in cells, columns 4 and 8 of line 4.
 const PAINTED = [
-  ['input', {}],
   ['output', { shapeDrawWith: 'half' }],
   ['output', { shapeDrawWith: 'half', shapeBlockChars: true }],
   ['output', { shapeDrawWith: 'full' }],
@@ -78,7 +75,7 @@ const CELLS = [
 // drawings in one test ran past 20 s.
 const CASE_KEYS = ['shapeKind', 'editFgNone', 'editBgNone', ...new Set([...PAINTED, ...CELLS].flatMap(([, s]) => Object.keys(s)))];
 async function caseDrawing() {
-  const { project, workspace, ctx } = await drawing('input');
+  const { project, workspace, ctx } = await drawing('output');
   const first = Object.fromEntries(CASE_KEYS.map((key) => [key, workspace[key]]));
   const take = (view, settings) => {
     expect([project.hasPaint, project.editCells.size], 'the case before left nothing').toEqual([false, 0]);

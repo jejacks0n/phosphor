@@ -105,11 +105,10 @@ test('D with the Pencil in ANSI steps Draw with to Single, Shift+D back, wrappin
   expect(workspace.shapeDrawWith).toBe('single');
 });
 
-test('D does nothing with a tool that has no Draw with, nor in PIXEL', async () => {
-  const { workspace } = await setup('input');
-  workspace.setActiveTool('pencil');
+test('D does nothing with a tool that has no Draw with', async () => {
+  const { workspace } = await setup();
+  workspace.setActiveTool('eraser');
   expect(pressCommand('tool.drawWithNext').defaultPrevented).toBe(false);
-  expect(workspace.pencilDrawWith).toBe('normal');
 });
 
 test('a digit sets the Brush\'s opacity in tens, two within a second exactly; 0 alone is 100', async () => {

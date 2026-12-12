@@ -88,10 +88,10 @@ script. Every section ends with Free time.
 - Does: looks at LAYERS and the side panel before changing anything, since she wants to change how the picture
   converts.
 - Expects: Base is picked (a new drawing picks it), the Layer section says "Layer Base", with Smoothing in it, and the
-  Image filters section shows (they're hidden while another layer is picked); the tabs are PIXEL, ANSI and SAUCE.
+  Image filters section shows (they're hidden while another layer is picked); the tabs are ANSI and SAUCE.
 - Probes: `out-of-order`: press Add layer, change Choose characters on the new Layer 1 and see that the picture
   doesn't change (it's Layer 1's paint setting), then look for what told her so, and undo the add; `back-out`: pick
-  Base again after the add, then undo it; `interrupt`: switch to PIXEL and back and check Base is still picked;
+  Base again after the add, then undo it; `interrupt`: switch to SAUCE and back and check Base is still picked;
   `extremes`: on a blank canvas, check there's no Smoothing (no picture for it to scale), then move a
   slider, Bake, and check there's still none, and no Image filters; then paint on Layer 1 and Blend into source image:
   Image filters show, Smoothing doesn't; then add a photo as a layer and merge it down onto the base: Smoothing
@@ -145,7 +145,7 @@ script. Every section ends with Free time.
 - Expects: edges inside cells come out as quadrants, `▐ ▌` and rising blocks; changing the font changes how the cells
   look, not which characters they hold ("The characters are measured in IBM VGA").
 - Probes: `speed`: drag Pattern light back and forth for two seconds with `qa.frames` and check frames stay in the
-  `frame` budget; `interrupt`: switch to PIXEL while it's redrawing and come back; `out-of-order`: with Base picked,
+  `frame` budget; `interrupt`: switch to SAUCE while it's redrawing and come back; `out-of-order`: with Base picked,
   stroke Blur (R) over an edge in the ANSI view, then switch Choose characters to Best match and back, and check the
   blurred cells get Best match's characters and then By shape's again, not the ones they had when she blurred; the same
   with the Brush (Colors only) over a flat part, whose cells are matched to the paint, never left as a ▄; `scope`:
@@ -229,7 +229,7 @@ gives her a painterly look, look for a way to reorder the filters, and check the
 - Does: with Dither on, switches Choose characters to Best match, then By shape, and tries both dither styles.
 - Expects: Dither now works on the cells instead of the pixels: Floyd–Steinberg carries each cell's error on to the next
   cells, Ordered nudges each cell by its place ([Characters](../../characters.md#how-the-converter-picks-characters)).
-- Probes: `extremes`: Dither at 100% with Solids at 100%; `interrupt`: switch to PIXEL and check what the Pixel tab
+- Probes: `extremes`: Dither at 100% with Solids at 100%; `interrupt`: open the Preview and check what it
   shows for Best match's cells (each half its two colors blended); `again`: under By shape with Floyd–Steinberg, drag
   a shape across the base and check the drag keeps up, the cells it crosses lose their grain while she drags, and the
   grain settles over the drawing a moment after she lets go, then Save at once and check the file has it settled.
@@ -255,27 +255,27 @@ dithered, and compare the dither at 80 and at 200 columns.
 - Expects: paint covers half cells and shows through each cell's character (Colors only); with Choose characters on
   Random, as the base's is, a cell that shows none (one flat color) takes it in Random's characters (solid where the
   paint covers it whole), never a row of `▄`, and on Best match or By shape it's matched to the paint (on Best match a flat stroke shows as its nearest palette color, solid, not a shade); with Build up on, two strokes at 50% make it 75%, as two layers at 50% do;
-  the color adjustments tint the paint too. A stroke painted in the PIXEL view comes out the same in ANSI; in Color ASCII the strokes become
+  the color adjustments tint the paint too. in Color ASCII the strokes become
   ASCII characters, never `▄`, and their ANSI characters show again back in ANSI. Half-block draws `▄`. The Pencil's
   line, the rectangle and the fill are solid: the Brush's Opacity is its own, and the other tools show none.
-- Probes: `interrupt`: switch to PIXEL, paint a stroke on a flat part, and back in ANSI check it shows the characters an
-  ANSI stroke there does, then set Art style to Color ASCII and back (no stripes, then the same characters again); `scope`: with the
+- Probes: `interrupt`: switch to SAUCE and back, paint a stroke on a flat part, and check it shows the characters a
+  stroke before the switch did, then set Art style to Color ASCII and back (no stripes, then the same characters again); `scope`: with the
   base on Best match, set Layer 2's Choose characters to Random, roll its seed, and paint over a flat part: every cell
   the stroke reaches gets Random's characters, never a row of `▄`, and they change with each roll; then, Layer 2 back on Best match, add a vector layer with its own By shape and drag it between the base and Layer 2: the strokes look as they did; `out-of-order`: hide Layer 2 with its eye and try to paint ("Make the layer visible to draw on it"); `undo-redo`:
-  undo one stroke, redo it, then paint and check redo is off; `again`: in PIXEL, pick the Eraser, set it to Soft and
+  undo one stroke, redo it, then paint and check redo is off; `again`: pick the Eraser, set it to Soft and
   rub a stroke's end at a low Flow (its outline is a circle, the paint fades a little with each pass and a few passes
   clear it), then set it back to Hard (a square, cleared at once), and move the pointer off the canvas's edge with each
-  (the outline follows it), then try Soft in ANSI (the same circle and Flow, Size in px, and it fades the paint but
+  (the outline follows it), then try Grid's Pixel on Hard (a square of pixels, half a cell tall, at Size · px: it clears the paint at once but
   leaves her caption's letters); `speed`: draw fast scribbles with `qa.frames`;
-  `extremes`: with a Color list and Saturation at 0, paint on Layer 2 with a swatch that isn't gray and check the Pixel
-  view shows the stroke in the swatch's color, as the ANSI view does.
+  `extremes`: with a Color list and Saturation at 0, paint on Layer 2 with a swatch that isn't gray and check the Preview
+  shows the stroke in the swatch's color, as the ANSI view does.
 - Rated: yes, wants B (the strokes themselves aren't rated), and ] or [ for the brush size
 
 ### 17. Type a caption over it
 - Does: chooses Edit Mode, clicks where the caption goes, types a short caption, presses Escape.
 - Expects: the click places the cursor without moving the view; the letters land in her colors at the cursor; a run
   of typing is one undo step; Escape puts the cursor away so letters choose tools again.
-- Probes: `extremes`: type a word in Japanese and an emoji; `interrupt`: halfway through typing, switch to PIXEL and
+- Probes: `extremes`: type a word in Japanese and an emoji; `interrupt`: halfway through typing, switch to SAUCE and
   back, then go on typing; `undo-redo`: after Escape, press Cmd+Z, then B (the caption goes, the cursor stays away and B
   picks the Brush).
 - Rated: yes, wants T
@@ -313,12 +313,11 @@ dithered, and compare the dither at 80 and at 200 columns.
   letters stay under all three: Dodge and Burn lighten or darken their colors, and Blur evens them with the letters
   beside them and spreads them as a soft glow into the clear around the caption; each stroke is one undo step; a
   palette shows the result in its own colors; a blurred edge on a layer above white paint on the layer under it looks
-  as light on the ANSI view as on the PIXEL view (in Color ASCII too, By shape or by intensity).
+  as light on the ANSI view as in the Preview (in Color ASCII too, By shape or by intensity).
 - Probes: `out-of-order`: stroke all three over a part of the layer with nothing on it (nothing changes, the picture
-  under it included), hide the layer with its eye and stroke ("Make the layer visible to draw on it"), all three over
-  the caption in the PIXEL view too (the same as on the ANSI view), Dodge with Size at 1 on the ANSI view (one half of a
-  cell lightens, the other stays, as the Brush paints), and with Base picked type a letter and Dodge over it in the PIXEL
-  view (the letter stays, its colors lighten), and in Color ASCII type a few spaces into the caption and brush white
+  under it included), hide the layer with its eye and stroke ("Make the layer visible to draw on it"), Dodge with Size at 1 on the ANSI view (one half of a
+  cell lightens, the other stays, as the Brush paints), and with Base picked type a letter and Dodge over it (the letter
+  stays, its colors lighten), and in Color ASCII type a few spaces into the caption and brush white
   over them (the paint shows as characters there, as over empty cells; the letters beside them are tinted and stay);
   `undo-redo`: undo a stroke, redo it, and undo a Blur
   over the caption (its colors and the glow go back); `extremes`: Strength at 1% and at 100%.
@@ -404,14 +403,14 @@ soft edge over what it hid).
   its edge with the Brush in Color ASCII: the paint shows as ASCII characters, never as half-blocks; then, on a layer
   above, brush white with Colors only over blank cells and Merge down: nothing changes, and no ▄ appears; `scope`:
   with a shape over paint on Layer 1 and a white stroke on a layer above crossing its edge, Merge down the shape
-  into Layer 1: nothing on the canvas changes, the stroke above included, and the PIXEL view shows the shape's edge
+  into Layer 1: nothing on the canvas changes, the stroke above included, and the Preview shows the shape's edge
   as before (no dark line where its cells were written as characters), with the Overlay at 100% too; then hide the
   base: no gray border of the picture's colors stays round the shape (and merged with the base hidden, no black one
   once it shows again).
   `again`: on a detailed photo with By shape, draw a soft-edged shape on a vector layer over Layer 1 and Merge down:
   nothing changes but a character or a color step along the soft edge, and Blur across the edge afterward fades all of it (nothing was written as characters).
-  `scope`: in Color ASCII, brush white over a shape and again on a layer above it, then go to the PIXEL view with
-  the Overlay at 100%: each stroke blends with what's under it, as with the Overlay at 0%; a typed letter still shows
+  `scope`: in Color ASCII, brush white over a shape and again on a layer above it, then look at the Preview with
+  its Overlay at 100%: each stroke blends with what's under it, as with the Overlay at 0%; a typed letter still shows
   as its cell.
   `scope`: give Layer 2 a character set of its own (its Layer section), paint on it, and Merge down: a
   question says Layer 1 uses different character settings, so some characters in Layer 2 may change; Cancel merges nothing,
@@ -496,21 +495,21 @@ engineering rules behind these steps are docs/model.md (R1–R8); a finding here
   with Shift+[) across the patch's edge; then the same stroke on Layer 1 beside it. Drags Layer 2 below Layer 1 in
   LAYERS, then back.
 - Expects: the stroke on Layer 2 looks like the one on Layer 1, the same characters and colors over the white and over
-  the photo, in the ANSI and PIXEL views alike, over the white's soft edge and over white at Opacity 50 too (the photo
+  the photo, in the ANSI view and the Preview alike, over the white's soft edge and over white at Opacity 50 too (the photo
   shows through as much); in Color ASCII, soft paint over white comes out near-white, never a darker character, and
   the word under the white takes the stroke the same on either layer; a layer dragged below another with
   nothing between them looks as it did.
 - Probes: `scope`: the Overlay at 100% and at 0% show the same strokes; `again`: by intensity instead of By shape, and
   on Random in ANSI; `extremes`: on the CGA palette, with the patch at Opacity 50 and again solid black, the word keeps
   its letters and colors under the stroke on either layer, and the stroke over the patch's soft edge comes out the same
-  characters on either, and the same colors in the PIXEL view.
+  characters on either, and the same colors in the Preview.
 - Rated: no (drawing)
 
 ### 32. Merging changes nothing, and merged paint stays paint
 - Does: merges Layer 2 down into Layer 1; then draws a soft-edged shape on a vector layer over Layer 1 (a gradient
   fill too) and merges it down; then, with a white stroke on a layer above crossing the shape's edge, merges the
   shape's layer down under it.
-- Expects: each merge leaves the canvas as it was, the ANSI and PIXEL views alike and the stroke above included; the
+- Expects: each merge leaves the canvas as it was, the ANSI view and the Preview alike and the stroke above included; the
   merged shape and paint are paint afterward (Blur fades them, the Eraser erases them, the Paint Bucket flows across
   them); nothing along the shape's edge is written as characters, or only a cell or two in ANSI, and those still
   look as they did.
@@ -557,20 +556,20 @@ engineering rules behind these steps are docs/model.md (R1–R8); a finding here
   Ink only leaves the portrait's `▀ ▄ █` alone there).
 - Rated: yes, wants Cmd+E
 
-### 36. The PIXEL view tells the truth
-- Does: after each of the steps above, compares the PIXEL view with the Overlay at 100%, 50% and 0% against the ANSI
-  view.
-- Expects: paint in the PIXEL view is the paint itself, blended with what's under it, never ASCII characters drawn
+### 36. The Preview tells the truth
+- Does: after each of the steps above, compares the Preview at the foot of LAYERS with its Overlay at 100%, 50% and 0%
+  against the ANSI view, and finds her way around a zoomed-in portrait with it.
+- Expects: paint in the Preview is the paint itself, blended with what's under it, never ASCII characters drawn
   over it (but see the Base's characters below); a typed letter shows in the Overlay; a merged shape's edge has no holes, dark lines or half-blocks that
   the ANSI view doesn't have; a character on the Base (typed there, or left by Keep crisp cells) shows as it looks at
   that scale with the Overlay at 0% too, a `█` solid and never a stripe of its background over its foreground. The one
   exception: paint over an open character on the Base shows as the cell the ANSI view makes of it, never as stripes:
   in an ASCII style, over a space or a character in its own background color; in ANSI, over such a character under a
   layer with characters of its own.
-- Probes: `scope`: a stroke in the PIXEL view over a merged edge and over the caption, then the same stroke in
-  ANSI (the same result); `again`: the Preview at the foot of LAYERS with its Overlay at 100%, 50% and 0% shows what the
-  PIXEL view does; zoomed in on the ANSI view, its box sits where the view is, a click on the caption in the Preview
-  brings the caption to the middle of the view, and dragging the box scrolls the view with it; `extremes`: drag the
+  Zoomed in on the ANSI view, its box sits where the view is, a click on the caption in the Preview
+  brings the caption to the middle of the view, and dragging the box scrolls the view with it.
+- Probes: `scope`: a stroke over a merged edge and over the caption, then the Preview at 0% and 100% (the same paint);
+  `extremes`: on a drawing taller than the Preview, scroll the Preview away from the box and press Your view; drag the
   Preview's top edge as high as it goes (the layer list keeps a row or two) and down again, reload (its height kept),
   and double-click the edge (back to fit).
 - Rated: no (looking)
@@ -665,8 +664,8 @@ from it.
   the pointer turns to a resize arrow over one; with Shift the sticker keeps its shape; it lands as ▄ half-blocks in its
   colors, and what it covered comes back as it moves; the one undo takes back the resize and the move together.
 - Probes: `extremes`: drag a handle past the opposite edge (the selection stops at one cell); `back-out`: drag it back
-  to the size it had and check the sticker is exactly as before; `scope`: in the PIXEL view, drag the bottom handle down
-  by one pixel row.
+  to the size it had and check the sticker is exactly as before; `scope`: drag the bottom handle down by less than a
+  cell (it keeps to whole cells).
 - Rated: yes, wants a typed size (none: handles only)
 
 **Free time:** she'd take `qa.memory`, try `tall.png` at 80 columns and scroll to its bottom, bake at 200 columns and

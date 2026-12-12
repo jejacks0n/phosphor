@@ -155,9 +155,6 @@ test('R16: the Brush shows Darker and Lighter in place of Opacity, Flow, Hardnes
   expect(shown()).toEqual(['editBrushSize', 'brushDrawWith', 'shadeLighter']);
   workspace.brushDrawWith = 'half';
   expect(shown()).toEqual(['editBrushSize', 'editBrushOpacity', 'editBrushFlow', 'editBrushHardness', 'editBrushStack', 'brushDrawWith']);
-  workspace.brushDrawWith = 'shade';
-  workspace.editorTab = 'input'; // the PIXEL view has no Draw with: the Brush paints
-  expect(shown()).toEqual(['editBrushSize', 'editBrushOpacity', 'editBrushFlow', 'editBrushHardness', 'editBrushStack']);
 });
 
 test('R16: Color ASCII and Monochrome ASCII offer Shade too, the ramp the same: on black, or a █\'s color in Color ASCII', async () => {

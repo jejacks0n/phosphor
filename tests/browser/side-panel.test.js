@@ -30,7 +30,7 @@ async function mount(before = () => {}) {
   host = document.createElement('div');
   host.style.cssText = 'display:flex;height:600px';
   document.body.append(host);
-  app = createApp({ render: () => [h(EditTabs, { modelValue: 'input' }), h(SidePanel)] }).use(pinia).use(i18n);
+  app = createApp({ render: () => [h(EditTabs, { modelValue: 'output' }), h(SidePanel)] }).use(pinia).use(i18n);
   app.mount(host);
   await nextTick();
   return { room, workspace, social };

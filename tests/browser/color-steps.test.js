@@ -1,6 +1,6 @@
 // The color steps and the character set's steps, moved off Alt+arrows for Moebius's lines and columns: Ctrl+↑/↓ step the
 // foreground through the palette and Ctrl+←/→ the background (Ctrl+Option+arrows on a Mac, which keeps Ctrl+arrows), in
-// PIXEL and ANSI, typing or not; Ctrl+, and Ctrl+. step the character set. Alt+←/→ outside Edit mode are taken and do
+// ANSI, typing or not; Ctrl+, and Ctrl+. step the character set. Alt+←/→ outside Edit mode are taken and do
 // nothing, so the browser doesn't go Back; Alt+, and Alt+. type while typing, frames or not. The events are built from
 // the table's keys for the platform the tests run on (a Mac here, Linux on CI).
 import { test, expect, afterEach } from 'vitest';

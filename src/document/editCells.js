@@ -26,7 +26,7 @@ export const isPaintBlock = (entry) => entry?.char === '▄' && entry.fg === und
 export const isFrozen = (entry) => entry?.frozen === true;
 
 // A cell a drawing tool laid as a block (the Shapes tool's Half-column detail), marked laid: a character of someone's
-// own to everything but the Soft Eraser and the PIXEL view's Eraser, which take it as they take a paint block
+// own to everything but the Soft Eraser and the Eraser in pixels, which take it as they take a paint block
 // (docs/model.md, R1).
 export const isLaid = (entry) => entry?.laid === true;
 
@@ -54,7 +54,7 @@ export const ownEntry = (entry, renderStyle) => {
 export const cellKey = (col, row) => `${col},${row}`;
 
 // The grid indexes (row * cols + col) of the cells in maps that are someone's own (ownEntry), inside cols × the grid's
-// lines: the cells the PIXEL view's Overlay draws, and that fills and the Wand read as they look (docs/model.md R6, R11).
+// lines: the cells the Preview's Overlay draws, and that fills and the Wand read as they look (docs/model.md R6, R11).
 export function ownIndexes(maps, cols, rows, renderStyle) {
   const indexes = new Set();
   for (const map of maps) {

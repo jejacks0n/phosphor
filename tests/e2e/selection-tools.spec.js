@@ -1,20 +1,16 @@
 // The Select tool's block: moved, stamped, erased and set down with Moebius's keys, flipped and rotated; a drag inside a
-// kept selection in Edit Mode; and in the PIXEL view, a rectangle of whole cells (two grid pixels tall each) that moves,
-// copies and pastes as it does in the ANSI view. Flip and flop turn a block's characters with it; Rotate turns pixels,
-// so it's off while the selection has characters.
-import { test, expect, openApp, store, tab, settled, cellPoint, pixelPoint, drag, editAt, chars, tool } from './support.js';
+// kept selection in Edit Mode. Flip and flop turn a block's characters with it; Rotate turns pixels, so it's off while
+// the selection has characters.
+import { test, expect, openApp, store, cellPoint, drag, editAt, chars, tool } from './support.js';
 
 test.use({ permissions: ['clipboard-read', 'clipboard-write'] });
 
 const selection = (page) => store(page, 'workspace', (w) => w.selection);
-// What a cell shows on its top half (a moved block of the picture lands as edit cells looking as it did).
-const shownBg = (page, col, row) => store(page, 'project', `(p) => p.cells[${row} * p.cols + ${col}].bg.hex.toLowerCase()`);
 
-// Each step works on rows of its own (4 to 7, 5 and 6, 10, 12, 14 to 16, then 20 to 22 in the PIXEL view, last since it
-// leaves that tab showing), and Escape or Enter sets down what a step leaves selected before the next. A move floats until
-// it's deselected: two drags in a row, and a pasted block's undo and redo, are tests/browser/nudge.test.js's and
-// selection-undo.test.js's.
-test('the Select tool\'s block: moved, stamped, erased, turned, a drag in Edit Mode, and whole cells in the PIXEL view', async ({ page }) => {
+// Each step works on rows of its own (4 to 7, 5 and 6, 10, 12, 14 to 16), and Escape or Enter sets down what a step
+// leaves selected before the next. A move floats until it's deselected: two drags in a row, and a pasted block's undo
+// and redo, are tests/browser/nudge.test.js's and selection-undo.test.js's.
+test('the Select tool\'s block: moved, stamped, erased, turned, and a drag in Edit Mode', async ({ page }) => {
   await openApp(page);
   await test.step('the block follows the pointer while it is dragged, and the drag is one undo step', async () => {
     await editAt(page, 4, 4);
@@ -97,34 +93,6 @@ test('the Select tool\'s block: moved, stamped, erased, turned, a drag in Edit M
     await page.keyboard.press('t');
     await drag(page, await cellPoint(page, 6, 15), await cellPoint(page, 12, 15));
     expect(await selection(page)).toEqual({ c0: 6, r0: 15, c1: 12, r1: 15 });
-  });
-
-  await page.keyboard.press('Escape');
-  await test.step('M in the PIXEL view selects whole cells; a drag inside moves them; copy, paste and Escape work', async () => {
-    await tab(page, 'PIXEL').click();
-    await settled(page);
-    await page.keyboard.press('m');
-    expect(await store(page, 'workspace', (w) => w.activeTool)).toBe('select');
-    await drag(page, await pixelPoint(page, 5, 40), await pixelPoint(page, 9, 45));
-    expect(await selection(page)).toEqual({ c0: 5, r0: 20, c1: 9, r1: 22 });
-    await expect(page.locator('.pixel-marquee')).toBeVisible();
-
-    await page.getByRole('button', { name: 'More options' }).click(); // the options row's end, Crop's neighbors, folds into ⋯ at this width
-    await page.getByRole('menuitemcheckbox', { name: 'All layers' }).click(); // the picture's cells move too, not only the picked layer's
-    await expect.poll(() => store(page, 'workspace', (w) => w.selectAllLayers)).toBe(true);
-    await expect(page.getByRole('menuitemcheckbox', { name: 'All layers' })).toBeHidden();
-    const before = await shownBg(page, 6, 21);
-    await drag(page, await pixelPoint(page, 6, 42), await pixelPoint(page, 16, 42));
-    expect(await selection(page)).toEqual({ c0: 15, r0: 20, c1: 19, r1: 22 });
-    await expect.poll(() => shownBg(page, 16, 21)).toBe(before);
-
-    await page.keyboard.press('ControlOrMeta+c');
-    await page.keyboard.press('Escape');
-    expect(await selection(page)).toBe(null);
-    await page.keyboard.press('ControlOrMeta+v');
-    await expect.poll(() => selection(page)).toMatchObject({ c1: expect.any(Number) });
-    const pasted = await selection(page);
-    expect([pasted.c1 - pasted.c0, pasted.r1 - pasted.r0]).toEqual([4, 2]);
   });
 });
 

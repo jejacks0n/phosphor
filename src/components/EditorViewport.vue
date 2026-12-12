@@ -34,9 +34,9 @@ const props = defineProps({
   display: { type: Object, default: null },                 // the sizer (or the DOM view's pre) that coordinates are measured against
   coordsAt: { type: Function, required: true },             // (event) => { x, y } in fractional grid pixels, or null
   zoom: { type: Object, default: null },                    // { get, set, clamp, start, drag? } for the view's zoom (start: Cmd/Ctrl+0's); null: not zoomable
-  scrollKey: { type: String, required: true },              // 'input' | 'ansi': where scroll position is remembered
+  scrollKey: { type: String, required: true },              // 'ansi': where scroll position is remembered
   contentSize: { type: Object, default: null },             // { width, height } -> padded layout that keeps its center on resize
-  view: { type: String, required: true },                   // 'input' (PIXEL) | 'output' (ANSI) | 'vector' (VECTOR), passed to tools
+  view: { type: String, required: true },                   // 'output' (ANSI) | 'vector' (VECTOR), passed to tools
   unit: { type: Object, default: null },                    // { x, y }: CSS px per grid pixel, for tool previews
   startTop: { type: Boolean, default: false },              // starts at the art's top-left where it doesn't fit (placeStart)
 });
@@ -108,14 +108,14 @@ const {
   },
 });
 
-// The eyedropper: the pixel view picks the paint color, into the foreground or the background (its FG or BG;
-// Shift: the other), and so does the ANSI view picking From Pixel; else the ANSI view picks the cell's underlying colors (the [FG][BG] toggles; Shift: foreground
+// The eyedropper: From Pixel picks the paint color, into the foreground or the background (its FG or BG;
+// Shift: the other); else it picks the cell's underlying colors (the [FG][BG] toggles; Shift: foreground
 // only, Alt: background only). Picks repeat while
 // dragging; the recent colors get the old and new colors when the pick ends (workspace.endPick).
 function pickAt(pos, event) {
   if (projectStore._paused) return; // the layer takes the press
   if (pos.x < 0 || pos.y < 0 || pos.x >= projectStore.cols || pos.y >= projectStore.rows) return; // off the grid
-  const pixel = props.view === 'input' || (props.view === 'output' && workspaceStore.pickFrom.pixel);
+  const pixel = props.view === 'output' && workspaceStore.pickFrom.pixel;
   const mode = pickMode({
     view: pixel ? 'input' : props.view,
     shiftKey: !!event?.shiftKey,
@@ -136,7 +136,7 @@ function pickAt(pos, event) {
     }
     return;
   }
-  // The pixel view picks exactly the half under the pointer. A picker held with Alt in the ANSI view reads
+  // From Pixel picks exactly the half under the pointer. A picker held with Alt reads
   // the cell like the Eyedropper does (below), into the foreground, or with Alt+Shift the background.
   if (pixel) {
     workspaceStore.pickColor(mode === 'bg' ? 'bg' : 'fg', projectStore.rawColorAt(pos.x, pos.y));
@@ -173,8 +173,8 @@ const previewStyle = computed(() => {
   const size = preview.size(workspaceStore, props.view);
   const round = preview.shape !== 'square' || !!preview.soft?.(workspaceStore, props.view);
   const ansi = preview.cells ? preview.cells(workspaceStore, props.view) : props.view === 'output'; // whole cells, or grid pixels
-  // The hard eraser outlines exactly what it covers: whole cells in the ANSI view (its size counts cells), pixels in the
-  // pixel view. Off the canvas it covers nothing, and its outline follows the pointer at its size as the Brush's circle
+  // The hard eraser outlines exactly what it covers: whole cells on Grid's Cell (its size counts cells), pixels on
+  // Grid's Pixel. Off the canvas it covers nothing, and its outline follows the pointer at its size as the Brush's circle
   // does: the pointer itself is hidden for both (global.css), so with no outline there'd be nothing to see.
   if (preview.snap && !round) {
     const { cols, rows } = projectStore;
@@ -308,7 +308,7 @@ const overArt = computed(() => {
 });
 watch(() => drawingStore.paused, (paused) => { if (paused) commitPaint(); }, { flush: 'sync' });
 watch(hoverCell, (cell) => { if (projectStore._sharing) drawingStore.pointAt(cell); });
-// The cell a mouse or pen is over, for Alt+U (commands.js), with the grid pixel row the PIXEL view reads; null off the art.
+// The cell a mouse or pen is over, for Alt+U (commands.js), with the grid pixel row under it; null off the art.
 // Kept as hoverCell is, so a scroll or zoom under a still pointer moves it too, and a finger sets none.
 watch(() => hoverCell.value && { ...hoverCell.value, y: Math.floor(gridAt(mousePos.value, props.unit).y) }, (cell) => {
   workspaceStore.pointerCell = cell;

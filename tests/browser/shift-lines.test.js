@@ -11,8 +11,8 @@ async function canvas() {
   project.rows = 40;
   await project.setBlankCanvas({ withLayer: true });
   await settle(project);
-  Object.assign(workspace, { editorTab: 'input', editFgColor: '#ff0000' });
-  const ctx = { project, workspace, view: 'input' };
+  Object.assign(workspace, { editorTab: 'output', editFgColor: '#ff0000' });
+  const ctx = { project, workspace, view: 'output' };
   const stroke = (tool, points, shiftKey = false) => {
     tool.begin(ctx, points[0], { shiftKey });
     for (let i = 1; i < points.length; i++) tool.move(ctx, points[i - 1], points[i]);

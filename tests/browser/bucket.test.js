@@ -170,7 +170,7 @@ const ringPixels = (x0, y0, x1, y1) => {
 };
 
 // A 20 x 20 canvas whose base is white on the left half and black on the right, with a blue outline painted on Layer 1
-// (pixels 4 to 15 each way) and Layer 1 picked, in the PIXEL view.
+// (pixels 4 to 15 each way) and Layer 1 picked, the Paint Bucket on Normal.
 async function outlined() {
   const { project, workspace } = await blank(20, 20);
   workspace.pickLayer('base');
@@ -182,10 +182,10 @@ async function outlined() {
   project.commitEdit();
   project.render();
   await settle(project);
-  workspace.editorTab = 'input';
+  workspace.editorTab = 'output';
   Object.assign(workspace, { editFgColor: '#ff0000', editFgNone: false, editFillTolerance: 10, editFillContiguous: true, editFillFeather: 0 });
   const paint = (x, y) => { const p = project.paintLayer.pixelAt(x, y); return p ? [p.r, p.g, p.b] : null; };
-  return { project, workspace, ctx: { project, workspace, view: 'input' }, paint };
+  return { project, workspace, ctx: { project, workspace, view: 'output' }, paint };
 }
 const RED_PAINT = [255, 0, 0], BLUE_RGB = [0, 0, 255];
 
@@ -237,9 +237,9 @@ test('with All layers off and the base picked, a fill reads the picture alone: p
   workspace.pickLayer('base');
   project.render();
   await settle(project);
-  workspace.editorTab = 'input';
+  workspace.editorTab = 'output';
   Object.assign(workspace, { editFgColor: '#00ff00', editFgNone: false, editFillTolerance: 10, editFillContiguous: true, editFillFeather: 0 });
-  const ctx = { project, workspace, view: 'input' };
+  const ctx = { project, workspace, view: 'output' };
   bucket.begin(ctx, { x: 5.5, y: 5.5 }, ev);
   await settle(project);
   expect([project.baseColorAt(5, 5), project.baseColorAt(5, 15)]).toEqual(['#00ff00', '#000000']); // on: the line that shows stops it

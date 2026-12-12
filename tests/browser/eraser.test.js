@@ -1,6 +1,6 @@
-// The Eraser's Hard and Soft: Hard is a square that clears what it covers at once (pixels in the PIXEL view, whole cells
-// with their characters in the ANSI view); Soft is round and feathered and takes paint away a little at a time, by its
-// Flow, as the Brush lays it, the same in both views. On the base, where erasing is black, Soft lays the black that way.
+// The Eraser's Hard and Soft: Hard is a square that clears what it covers at once (grid pixels on Grid's Pixel, whole
+// cells with their characters on Grid's Cell); Soft is round and feathered and takes paint away a little at a time, by
+// its Flow, as the Brush lays it, in grid pixels. On the base, where erasing is black, Soft lays the black that way.
 import { test, expect, vi } from 'vitest';
 import { createTestApp, settle } from '../support/app.js';
 import eraser from '@/tools/eraser';
@@ -9,18 +9,18 @@ import { isLaid, parseKey } from '@/document/editCells';
 
 const RED = { r: 255, g: 0, b: 0 };
 
-// A 20 x 20 canvas with Layer 1 picked and painted solid red, in the PIXEL view.
+// A 20 x 20 canvas with Layer 1 picked and painted solid red, the Eraser on Grid's Pixel.
 async function painted() {
   const { project, workspace } = await createTestApp();
   await project.setBlankCanvas({ withLayer: true, cols: 20, rows: 20 });
   await settle(project);
-  workspace.editorTab = 'input';
+  Object.assign(workspace, { editorTab: 'output', eraserGrid: { cell: false, pixel: true } });
   workspace.pickLayer('edit');
   const all = [];
   for (let y = 0; y < 20; y++) for (let x = 0; x < 20; x++) all.push({ x, y, ...RED, alpha: 1 });
   project.paintEditPixels(all);
   project.commitEdit();
-  const ctx = { project, workspace, view: 'input' };
+  const ctx = { project, workspace, view: 'output' };
   const click = (x, y, c = ctx) => { eraser.begin(c, { x, y }); eraser.end(c); };
   const alpha = (x, y) => project.paintOf('edit').pixelAt(x, y)?.a ?? 0;
   return { project, workspace, ctx, click, alpha };
@@ -90,44 +90,37 @@ test('Soft on the base lays black a little at a time; Hard turns it black at onc
   expect(project.baseColorAt(7, 7)).toBe('#000000');
 });
 
-test('Hard in the ANSI view erases whole cells, characters with them', async () => {
+test('Hard on Grid\'s Cell erases whole cells, characters with them', async () => {
   const { project, workspace, ctx, alpha } = await painted();
   project.typeAt(10, 5, 'A', { fg: '#ffffff' });
   project.commitEdit();
-  workspace.editEraserCells = 1;
-  const ansi = { ...ctx, view: 'output' };
-  eraser.begin(ansi, { x: 10.5, y: 10.5 });   // cell (10, 5): grid pixels (10, 10) and (10, 11)
-  eraser.end(ansi);
+  Object.assign(workspace, { editEraserCells: 1, eraserGrid: { cell: true, pixel: false } });
+  eraser.begin(ctx, { x: 10.5, y: 10.5 });   // cell (10, 5): grid pixels (10, 10) and (10, 11)
+  eraser.end(ctx);
   expect([alpha(10, 10), alpha(10, 11)]).toEqual([0, 0]);
   expect([alpha(9, 10), alpha(11, 10), alpha(10, 9), alpha(10, 12)]).toEqual([1, 1, 1, 1]);
   expect(project.editCellAt(10, 5)).toBeUndefined();
 });
 
-test('Hard on Grid\'s Pixel in the ANSI view erases grid pixels at the PIXEL Size, as the Eraser in PIXEL does, and leaves a typed character', async () => {
-  const { project, workspace, ctx, alpha } = await painted();
+test('Hard on Grid\'s Pixel erases grid pixels at its Size, and leaves a typed character', async () => {
+  const { project, workspace, click, alpha } = await painted();
   project.typeAt(15, 5, 'A', { fg: '#ffffff' });
   project.commitEdit();
-  Object.assign(workspace, { editEraserSize: 1, editEraserCells: 1, eraserGrid: { cell: false, pixel: true } });
-  const ansi = { ...ctx, view: 'output' };
-  eraser.begin(ansi, { x: 10.5, y: 10.5 });   // the upper pixel of cell (10, 5) alone
-  eraser.end(ansi);
+  Object.assign(workspace, { editEraserSize: 1, editEraserCells: 1 });
+  click(10.5, 10.5);   // the upper pixel of cell (10, 5) alone
   expect([alpha(10, 10), alpha(10, 11)]).toEqual([0, 1]);
-  eraser.begin(ansi, { x: 15.5, y: 11.5 });
-  eraser.end(ansi);
+  click(15.5, 11.5);
   expect(project.editCellAt(15, 5)?.char).toBe('A');
   expect(eraser.preview.cells(workspace, 'output')).toBe(false);   // its outline is in grid pixels
 });
 
-// Soft is the same eraser in both views, as the Brush is the same brush: round, in grid pixels at the PIXEL view's Size,
-// taking paint away by its Flow. It works on paint, so a character someone typed stays, as it does under the Eraser in
-// the PIXEL view; Hard is what takes characters.
-test('Soft in the ANSI view takes paint away as it does in PIXEL, and leaves typed characters where they are', async () => {
-  const { project, workspace, ctx, alpha } = await painted();
+// Soft is round, in grid pixels at its Size whatever the Grid, taking paint away by its Flow. It works on paint, so a
+// character someone typed stays, as it does under Grid's Pixel; Hard on Grid's Cell is what takes characters.
+test('Soft on Grid\'s Cell still takes paint away in grid pixels, and leaves typed characters where they are', async () => {
+  const { project, workspace, click, alpha } = await painted();
   project.typeAt(3, 2, 'A', { fg: '#ffffff' });   // typing clears the paint in its cell: the next cell along still has it
   project.commitEdit();
-  Object.assign(workspace, { editEraserSize: 6, editEraserCells: 1, editEraserSoft: true, editEraserFlow: 50 });
-  const ansi = { ...ctx, view: 'output' };
-  const click = (x, y) => { eraser.begin(ansi, { x, y }); eraser.end(ansi); };
+  Object.assign(workspace, { editEraserSize: 6, editEraserCells: 1, editEraserSoft: true, editEraserFlow: 50, eraserGrid: { cell: true, pixel: false } });
   click(10, 10);
   const once = alpha(10, 10);
   expect(once).toBeGreaterThan(0.5);
@@ -141,25 +134,17 @@ test('Soft in the ANSI view takes paint away as it does in PIXEL, and leaves typ
   expect(alpha(4, 5)).toBeLessThan(1);
 });
 
-test('the options row: Hard or Soft in both views; Soft brings Flow and the PIXEL Size to the ANSI view, and its outline is a circle', async () => {
+test('the options row: Hard on Grid\'s Cell or Pixel, each with its Size; Soft brings Flow and the pixel Size, and its outline is a circle', async () => {
   const { workspace } = await painted();
-  const offered = (view) => {
-    workspace.editorTab = view;
-    return eraser.options.filter((o) => (!o.views || o.views.includes(view)) && (!o.when || o.when(workspace))).map((o) => o.key);
-  };
-  expect(offered('input')).toEqual(['editEraserSize', 'editEraserSoft']);
-  expect(offered('output')).toEqual(['eraserGrid', 'editEraserCells', 'editEraserSoft']);
-  workspace.eraserGrid = { cell: false, pixel: true };   // Hard on Grid's Pixel: the PIXEL Size
-  expect(offered('output')).toEqual(['eraserGrid', 'editEraserSize', 'editEraserSoft']);
+  const offered = () => eraser.options.filter((o) => (!o.views || o.views.includes('output')) && (!o.when || o.when(workspace))).map((o) => o.key);
+  expect(offered()).toEqual(['eraserGrid', 'editEraserSize', 'editEraserSoft']);   // Hard on Grid's Pixel: the pixel Size
   expect(eraser.preview.size(workspace, 'output')).toBe(5);
   workspace.eraserGrid = { cell: true, pixel: false };
-  expect([eraser.preview.soft(workspace, 'input'), eraser.preview.soft(workspace, 'output')]).toEqual([false, false]);
-  expect([eraser.preview.size(workspace, 'input'), eraser.preview.size(workspace, 'output')]).toEqual([5, 1]);
+  expect(offered()).toEqual(['eraserGrid', 'editEraserCells', 'editEraserSoft']);
+  expect([eraser.preview.soft(workspace, 'output'), eraser.preview.size(workspace, 'output')]).toEqual([false, 1]);
   workspace.editEraserSoft = true;
-  expect(offered('input')).toEqual(['editEraserSize', 'editEraserSoft', 'editEraserFlow']);
-  expect(offered('output')).toEqual(['editEraserSize', 'editEraserSoft', 'editEraserFlow']);   // Soft is in pixels already: no Grid
-  expect([eraser.preview.soft(workspace, 'input'), eraser.preview.soft(workspace, 'output')]).toEqual([true, true]);
-  expect([eraser.preview.size(workspace, 'input'), eraser.preview.size(workspace, 'output')]).toEqual([5, 5]);   // grid pixels in both
+  expect(offered()).toEqual(['editEraserSize', 'editEraserSoft', 'editEraserFlow']);   // Soft is in pixels already: no Grid
+  expect([eraser.preview.soft(workspace, 'output'), eraser.preview.size(workspace, 'output')]).toEqual([true, 5]);
 });
 
 // A 20 x 20 blank canvas with `on` picked ('edit' or 'base'): a steep Half-block line with Half-column detail drawn in the
@@ -182,19 +167,19 @@ async function lined(on) {
   return { project, workspace, drawn };
 }
 
-test('R1: the Soft Eraser in the ANSI view and the Eraser in the PIXEL view take a laid line on a layer; typed characters stay', async () => {
-  for (const [view, soft] of [['output', true], ['input', false], ['input', true]]) {
+test('R1: the Soft Eraser and the Eraser on Grid\'s Pixel take a laid line on a layer; typed characters stay', async () => {
+  for (const soft of [true, false]) {
     const { project, workspace, drawn } = await lined('edit');
     expect(drawn.every(({ col, row }) => isLaid(project.editCellAt(col, row)))).toBe(true);
-    Object.assign(workspace, { editEraserSoft: soft, editEraserSize: 1, editEraserFlow: 10 });
+    Object.assign(workspace, { editEraserSoft: soft, editEraserSize: 1, editEraserFlow: 10, eraserGrid: { cell: false, pixel: true } });
     const { col, row } = drawn[3];
-    const ctx = { project, workspace, view };
-    eraser.begin(ctx, { x: col + 0.5, y: 2 * row + 0.5 }); eraser.end(ctx); // the top half alone (grid pixels in both views)
-    expect(project.editCellAt(col, row), `${view} ${soft}`).toBeFalsy();
+    const ctx = { project, workspace, view: 'output' };
+    eraser.begin(ctx, { x: col + 0.5, y: 2 * row + 0.5 }); eraser.end(ctx); // the top half alone (grid pixels in both)
+    expect(project.editCellAt(col, row), `soft ${soft}`).toBeFalsy();
     project.undo();
     expect(isLaid(project.editCellAt(col, row))).toBe(true); // undo brings back the cell and its mark
     eraser.begin(ctx, { x: 12.5, y: 2 * row + 0.5 }); eraser.end(ctx);
-    expect(project.editCellAt(12, row)?.char, `${view} ${soft}`).toBe(drawn[3].char); // typed by hand: stays
+    expect(project.editCellAt(12, row)?.char, `soft ${soft}`).toBe(drawn[3].char); // typed by hand: stays
   }
 });
 
@@ -256,31 +241,32 @@ test('R1: a laid cell tinted by Colors only, or painted over, is someone\'s own:
   }
 });
 
-test('R11: on the base a laid line\'s pin the PIXEL Eraser, or the Soft Eraser in the ANSI view, leaves black is a black space', async () => {
-  for (const [view, soft] of [['input', false], ['output', true]]) {
+test('R11: on the base a laid line\'s pin the Eraser on Grid\'s Pixel, or the Soft Eraser, leaves black is a black space', async () => {
+  for (const soft of [false, true]) {
     const { project, workspace, drawn } = await lined('base');
     const { col, row, char } = drawn[3], pin = () => project.baseRecords.pins.get(`${col},${row}`);
     expect(pin()).toBe(char);
-    const ctx = { project, workspace, view };
-    Object.assign(workspace, { editEraserSoft: soft, editEraserSize: 1, editEraserFlow: 100 });
+    const ctx = { project, workspace, view: 'output' };
+    Object.assign(workspace, { editEraserSoft: soft, editEraserSize: 1, editEraserFlow: 100, eraserGrid: { cell: false, pixel: true } });
     // Its red foreground; a line has no background but the canvas's black. Soft lays the black a pass at a time.
     for (let i = 0; i < 20 && pin() === char; i++) { eraser.begin(ctx, { x: col + 0.5, y: 2 * row + 1.5 }); eraser.end(ctx); }
-    expect(pin(), `${view} ${soft}`).toBe(' ');
+    expect(pin(), `soft ${soft}`).toBe(' ');
     project.undo();
     if (soft) for (let i = 0; i < 20 && pin() === ' '; i++) project.undo(); // each pass is its own step
     expect(pin(), 'undo brings the pin back within 20 steps').toBe(char);
   }
 });
 
-// A pin red on blue, its indexes kept beside it (a file's 256 colors), the base picked, in the PIXEL view.
+// A pin red on blue, its indexes kept beside it (a file's 256 colors), the base picked, the Eraser on Grid's Pixel.
 async function bluePin() {
   const { project, workspace } = await createTestApp();
   await project.setBlankCanvas({ withLayer: true, cols: 20, rows: 20 });
   await settle(project);
   workspace.pickLayer('base');
+  workspace.eraserGrid = { cell: false, pixel: true };
   project.writeBaseCells([{ col: 3, row: 3, char: '▌', fg: '#ff0000', bg: '#0000ff', fgIndex: 196, bgIndex: 21 }]);
   project.commitEdit();
-  const ctx = { project, workspace, view: 'input' };
+  const ctx = { project, workspace, view: 'output' };
   const click = (x, y) => { eraser.begin(ctx, { x, y }); eraser.end(ctx); };
   return { project, workspace, click, pin: () => project.baseRecords.pins.get('3,3'), indexes: () => project.baseRecords.indexes.get('3,3') };
 }

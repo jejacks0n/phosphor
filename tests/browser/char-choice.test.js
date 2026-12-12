@@ -50,7 +50,7 @@ test('Best match with Blocks & shades on CGA: only its characters, only CGA colo
   for (let o = 0; o < base.length; o += 4) expect(cga.has(hexAt(base, o))).toBe(true);
 });
 
-// The output (the PIXEL view, and what the Paint Bucket and Magic Wand read there) as each cell's two half colors.
+// The output (the Preview's picture, and what the Paint Bucket and Magic Wand read in grid pixels) as each cell's two half colors.
 const halvesOf = (p) => p.cells.flatMap((cell) => halfColors(cell).map(({ r, g, b }) => [r, g, b].join()));
 function outputHalves(p) {
   const { data } = p.renderer.outputCanvas.getContext('2d').getImageData(0, 0, p.cols, p.rows);
@@ -59,7 +59,7 @@ function outputHalves(p) {
     return [data[o], data[o + 1], data[o + 2]].join();
   }));
 }
-for (const charChoice of ['best', 'shape']) test(`the PIXEL view shows the cells chosen, each its two half colors (${charChoice}, CGA, Dither)`, async () => {
+for (const charChoice of ['best', 'shape']) test(`the output's grid pixels show the cells chosen, each its two half colors (${charChoice}, CGA, Dither)`, async () => {
   for (const ditherStyle of ['floyd', 'bayer']) {
     const p = await gradient({ quantize: 'cga', charChoice, chars: SHADES, solids: 0, dither: 60, ditherStyle });
     expect(outputHalves(p), ditherStyle).toEqual(halvesOf(p));

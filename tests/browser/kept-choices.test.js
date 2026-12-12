@@ -41,7 +41,6 @@ test('the colors, the tool on each tab and the tools\' options come back on a ne
   expect(again.outputActiveTool).toBe('wand');
   expect(again.slotFaces.select).toBe('wand');
   expect(again.vectorActiveTool).toBe('pen');
-  expect(again.inputActiveTool).toBe('brush');
   expect(again.editBrushSize).toBe(9);
   expect(again.bucketMatch).toEqual({ fg: true, bg: true, char: false });
   expect(again.pickLayers).toEqual({ fg: false, bg: true });
@@ -52,12 +51,12 @@ test('the colors, the tool on each tab and the tools\' options come back on a ne
 test('the moment\'s state starts over', async () => {
   const { workspace } = await setup();
   workspace.selection = { c0: 0, r0: 0, c1: 2, r1: 2 };
-  workspace.inputScrollX = 40;
+  workspace.ansiScrollX = 40;
   workspace.colorBox = 'fg';
   await nextTick();
   const again = reloaded();
   expect(again.selection).toBeNull();
-  expect(again.inputScrollX).toBeNull();
+  expect(again.ansiScrollX).toBeNull();
   expect(again.colorBox).toBeNull();
 });
 
@@ -67,12 +66,12 @@ test('a tool held with a key is not kept as the tab\'s tool', async () => {
   await nextTick();
   workspace.holdTool('picker', 'alt');
   await nextTick();
-  expect(workspace.inputActiveTool).toBe('picker');
-  expect(reloaded().inputActiveTool).toBe('bucket'); // a crash with Alt down
+  expect(workspace.outputActiveTool).toBe('picker');
+  expect(reloaded().outputActiveTool).toBe('bucket'); // a crash with Alt down
   setActivePinia(workspace.$pinia);   // a tool chosen while one's held is chosen
   workspace.setActiveTool('eraser');
   await nextTick();
-  expect(reloaded().inputActiveTool).toBe('eraser');
+  expect(reloaded().outputActiveTool).toBe('eraser');
 });
 
 test('they stay as they are for New project and a drawing opened', async () => {
@@ -82,22 +81,22 @@ test('they stay as they are for New project and a drawing opened', async () => {
   workspace.wandTolerance = 40;
   expect(await workspace.newProject()).toBe(true);
   expect(workspace.editFgColor).toBe('#abcdef');
-  expect(workspace.inputActiveTool).toBe('pencil');
+  expect(workspace.outputActiveTool).toBe('pencil');
   expect(workspace.wandTolerance).toBe(40);
   await project.setBlankCanvas({ withLayer: true, cols: 10, rows: 10 });
   await settle(project);
   expect(workspace.editFgColor).toBe('#abcdef');
-  expect(workspace.inputActiveTool).toBe('pencil');
+  expect(workspace.outputActiveTool).toBe('pencil');
 });
 
 test('what this browser holds that is not good now starts at the default', async () => {
   await setup();
-  localStorage.setItem('phosphor.inputActiveTool', '"lasso"');
+  localStorage.setItem('phosphor.outputActiveTool', '"lasso"');
   localStorage.setItem('phosphor.editBrushSize', '99');
   localStorage.setItem('phosphor.editFgColor', 'not json');
   localStorage.setItem('phosphor.wandMatch', '{"fg":false,"bg":"yes"}');
   const again = reloaded();
-  expect(again.inputActiveTool).toBe('brush');
+  expect(again.outputActiveTool).toBe('hand');
   expect(again.editBrushSize).toBe(2.5);
   expect(again.editFgColor).toBe('#ffffff');
   expect(again.wandMatch).toEqual({ fg: false, bg: false, char: true });
@@ -105,9 +104,9 @@ test('what this browser holds that is not good now starts at the default', async
 
 test('a plugin brush that is not installed is the Brush, until it is', async () => {
   await setup();
-  localStorage.setItem('phosphor.inputActiveTool', '"plugin:phosphor.smear/smear"');
+  localStorage.setItem('phosphor.outputActiveTool', '"plugin:phosphor.smear/smear"');
   const again = reloaded();
-  expect(again.inputActiveTool).toBe('plugin:phosphor.smear/smear');
+  expect(again.outputActiveTool).toBe('plugin:phosphor.smear/smear');
   expect(again.activeTool).toBe('brush');
 });
 
@@ -128,7 +127,7 @@ test('a browser that keeps nothing gives the defaults', async () => {
 
 // The kept tool lists and options are written out in kept.js, which can't import the tools: they must agree with them.
 test('each tab\'s tools are the ones kept.js knows', () => {
-  for (const tab of ['input', 'output', 'vector']) {
+  for (const tab of ['output', 'vector']) {
     expect([...TAB_TOOLS[tab]].sort()).toEqual(TOOLS.filter((tool) => tool.views.includes(tab)).map((tool) => tool.id).sort());
   }
 });
