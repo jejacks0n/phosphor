@@ -1,6 +1,7 @@
 // The Cell data tool (src/tools/cellData.js): it paints, erases and moves the records a plugin keeps on grid cells, each
 // gesture one undo step, offered only while a plugin that's on declares a kind, out of a room.
 import { test, expect, afterEach } from 'vitest';
+import { createApp, h, nextTick } from 'vue';
 import { createTestApp, settle } from '../support/app.js';
 import { onPlugin } from '../support/pluginSolvers.js';
 import { readScript } from '@/plugins/script';
@@ -10,6 +11,8 @@ import { useRoomStore } from '@/store/RoomStore';
 import { getTool, offeredTools } from '@/tools';
 import { toastMessage } from '@/composables/useToast';
 import { t } from '@/i18n/index.js';
+import { i18n } from '@/i18n';
+import EditToolbar from '@/components/EditToolbar.vue';
 
 const PLUGIN = 'jane.marks', MARK = `plugin:${PLUGIN}/mark`;
 const [KIND] = readScript({ default: { cellData: [{
@@ -20,7 +23,13 @@ const [KIND] = readScript({ default: { cellData: [{
   ],
 }] } }, 5).cellData;
 
-afterEach(() => unregisterScript(PLUGIN));
+let mounted = null;
+afterEach(() => {
+  mounted?.app.unmount();
+  mounted?.host.remove();
+  mounted = null;
+  unregisterScript(PLUGIN);
+});
 
 async function drawing({ cols = 20, rows = 20, plugin = true } = {}) {
   const app = await createTestApp();
@@ -68,6 +77,7 @@ test('offered only with a declared kind, out of a room, plugins on', async () =>
 
 test('a drag paints the row\'s values on every cell crossed, one step', async () => {
   const app = await drawing();
+  app.project.setLayerHidden(app.workspace.pickedLayer, true); // records aren't the art: a hidden layer doesn't refuse them
   field('h').set(app.workspace, 7);
   const version = app.project.history.version;
   expect(drag(app, [1, 1], [4, 1])).toBe(true);
@@ -89,6 +99,8 @@ test('a click on a record opens its box and changes nothing', async () => {
   expect(app.workspace.cellDataBox).toEqual({ col: 2, row: 3 });
   expect(app.project.history.version).toBe(version);
   expect(app.project.cellData).toBe(before);
+  drag(app, [5, 5]); // a press elsewhere closes it
+  expect(app.workspace.cellDataBox).toBe(null);
 });
 
 test('erase removes under a drag', async () => {
@@ -149,6 +161,23 @@ test('a field set with a region sets it on every record there, and shows blank w
   field('note').set(app.workspace, 'hi');
   expect(marks(app.project)['1,1']).toEqual({ h: 9, note: 'hi' });
   expect(field('note')).toMatchObject({ type: 'text', most: 200 });
+  // A value that no longer fits the field (a plugin's update narrowed it) reads as its default.
+  app.project.cellData = { [PLUGIN]: { mark: { '1,1': { h: 500, note: '' }, '2,1': { h: 1, note: '' } } } };
+  expect(field('h').get(app.workspace)).toBe(1);
+});
+
+test('the toolbar shows a text field, at its most length, and keeps what\'s typed', async () => {
+  const app = await drawing();
+  const host = document.body.appendChild(document.createElement('div'));
+  mounted = { host, app: createApp({ render: () => h(EditToolbar) }).use(app.pinia).use(i18n) };
+  mounted.app.mount(host);
+  await nextTick();
+  const input = host.querySelector('input[type=text][aria-label="Note"]');
+  expect(input.maxLength).toBe(200);
+  input.value = 'hi';
+  input.dispatchEvent(new Event('change'));
+  expect(app.workspace.pluginTools[`celldata:${MARK}`].note).toBe('hi');
+  expect([...host.querySelectorAll('.segmented button')].map((b) => b.textContent.trim())).toEqual(['Paint', 'Erase', 'Select']);
 });
 
 test('either half of a wide character marks both columns', async () => {
