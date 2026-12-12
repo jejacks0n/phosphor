@@ -98,6 +98,7 @@ export default class Renderer {
   #composes = 0;        // composeUpper's walks begun, so a settling sliced over time knows another came between (settleOwed)
   #wholeAt = 0;         // the last of them over every cell: it settled whatever was owed before it
   #cellRaw = null;      // them as RGBA, for a plugin solver on an upper layer (#pluginCell)
+  #solvedUpper = new Map(); // an upper vector layer -> its plugin solver's cells over a box, worked out whole for the walk going on (#solveUpper)
   #exact = false;       // whether the cell #upperCell made last holds a character that's someone's own
   #fineSamples = null;  // #fineUnder's one cell of samples, reused
   #lowerPaint = null;   // the lower group's paint layer, from the last composite() (#fineUnder samples it finely)
@@ -989,7 +990,7 @@ export default class Renderer {
     const reads = this.#upperReads();
     const settles = this.upper.map((u, at) => u.kind === 'vector' && !!reads[at] && this.#layerFloyd(u.params));
     // Every cell: only those some upper layer touches, as the rest come out as they went in.
-    let visited = indexes ?? this.#touched(reads, cols, lower.length);
+    let visited = indexes ? this.#withinReach(indexes, reads, cols, lower.length) : this.#touched(reads, cols, lower.length);
     if (settles.includes(true)) {
       if (!indexes) [this.#wholeAt, visited] = [run, Int32Array.from(visited).sort()];
       else if (settle) visited = this.#settled(indexes, settles, lower.length);
@@ -1030,6 +1031,7 @@ export default class Renderer {
       const row = y >> 1, cell = lower[row * cols + x];
       return cell && this.#exactUnder(x, row) ? halfColors(cell)[y & 1] : unconverted(x, y);
     });
+    this.#solveUpper(lower, visited, reads, cols);
     if (settles.includes(true)) yield* this.#composeSettling(out, lower, visited, palette, reads, settles, cols);
     else {
       for (let k = 0; k < n; k++) {
@@ -1039,6 +1041,81 @@ export default class Renderer {
     }
     this.#shownDirty(indexes ? { x: px0, y: 2 * pr0, w: n ? px1 - px0 + 1 : 0, h: n ? 2 * (pr1 - pr0 + 1) : 0 } : null);
     return out;
+  }
+
+  // indexes (into n cells, cols wide) and every cell as far from one as an upper vector layer's plugin solver reads (its
+  // reach, twice that with a pass 2: #solveUpper), in order: a cell's answer there can change with what changed beside
+  // it, as the lower group's area grows (grownArea). indexes themselves with no such layer.
+  #withinReach(indexes, reads, cols, n) {
+    let grow = 0;
+    for (let at = 0; at < this.upper.length; at++) {
+      const u = this.upper[at];
+      if (u.kind !== 'vector' || !reads[at] || !resolves(u.params) || !this.#fontReady) continue;
+      const { matcher } = this.#matcherOf(u.params);
+      if (matcher.kind === 'plugin') grow = Math.max(grow, matcher.def.reach * (matcher.def.refine ? 2 : 1));
+    }
+    if (!grow) return indexes;
+    const flags = new Uint8Array(n), lines = Math.ceil(n / cols);
+    for (const i of indexes) {
+      const col = i % cols, row = (i - col) / cols;
+      for (let y = Math.max(0, row - grow); y <= Math.min(lines - 1, row + grow); y++) {
+        for (let x = Math.max(0, col - grow); x <= Math.min(cols - 1, col + grow); x++) if (y * cols + x < n) flags[y * cols + x] = 1;
+      }
+    }
+    const cells = [];
+    for (let i = 0; i < n; i++) if (flags[i]) cells.push(i);
+    return cells;
+  }
+
+  // docs/model.md R12: each upper vector layer on a plugin solver that reads past its own cell (reach, or a pass 2)
+  // solved whole for the walk (#solvedUpper, which #upperChar's cells take theirs from), as the lower group's is: over the
+  // box of the visited cells it converts, grown by what the solver reads (reach, twice that with a pass 2), each cell's
+  // samples made as #upperCell makes them (#fillSamples), so a cell's answer is the one a whole walk gives. A solver that
+  // throws stands the layer in with By shape (failSolver), and its cells are matched one at a time.
+  // ponytail: the box's every cell is sampled, so two shapes far apart on one layer sample the grid between them; solve
+  // each reach's island apart if that shows in profiles.
+  #solveUpper(lower, visited, reads, cols) {
+    this.#solvedUpper.clear();
+    if (!this.#fontReady) return;
+    const lines = Math.ceil(lower.length / cols), width = this.outputCanvas.width;
+    for (let at = 0; at < this.upper.length; at++) {
+      const u = this.upper[at], { params } = u;
+      if (u.kind !== 'vector' || !reads[at] || !resolves(params)) continue;
+      const m = this.#matcherOf(params), def = m.matcher.kind === 'plugin' ? m.matcher.def : null;
+      if (!def || (!def.reach && !def.refine)) continue;
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+      for (const i of visited) {
+        const col = i % cols, row = (i - col) / cols;
+        if (!lower[i] || u.layer.charAt(col, row) !== null) continue;
+        x0 = Math.min(x0, col); x1 = Math.max(x1, col); y0 = Math.min(y0, row); y1 = Math.max(y1, row);
+      }
+      if (x0 > x1) continue;
+      const grow = def.reach * (def.refine ? 2 : 1);
+      [x0, y0, x1, y1] = [Math.max(0, x0 - grow), Math.max(0, y0 - grow), Math.min(cols - 1, x1 + grow), Math.min(lines - 1, y1 + grow)];
+      const w = x1 - x0 + 1, h = y1 - y0 + 1, sw = w * SAMPLES.w, data = reads[at].data, size = this.#bayerOf(params);
+      const raw = new Float64Array(sw * h * SAMPLES.h * 4), s = this.#cellSamples ??= new Float64Array(SAMPLES.w * SAMPLES.h * 3);
+      for (let row = y0; row <= y1; row++) {
+        for (let col = x0; col <= x1; col++) {
+          const pixel = (k) => { const o = ((2 * row + k) * width + col) * 4; return data[o + 3] ? { r: data[o], g: data[o + 1], b: data[o + 2], a: data[o + 3] / 255 } : null; };
+          const halves = this.#pixelsUnder(lower[row * cols + col], col, row, reads, at), [top, bottom] = halves.map((half, k) => { const p = pixel(k); return p ? mix(half, p, p.a) : half; });
+          this.#fillSamples(s, halves, top, bottom, this.#samplesAt(u.layer, params, col, row), this.#fineUnder(col, row, reads, at, [pixel(0), pixel(1)], params), bayerNudge(col, row, size, 1));
+          for (let j = 0; j < s.length; j += 3) {
+            const sx = (j / 3) % SAMPLES.w, sy = (j / 3 - sx) / SAMPLES.w, o = (((row - y0) * SAMPLES.h + sy) * sw + (col - x0) * SAMPLES.w + sx) * 4;
+            raw[o] = s[j]; raw[o + 1] = s[j + 1]; raw[o + 2] = s[j + 2]; raw[o + 3] = 255;
+          }
+        }
+      }
+      try {
+        marks(m.plugin, run?.cell ?? 'upper');
+        const { cells, faults } = resolvePlugin(raw, w, h, m.matcher, { origin: { col: x0, line: y0 } });
+        tally(m.matcher.ref, m.plugin.hash, faults);
+        this.#solvedUpper.set(u.layer, { x: x0, y: y0, w, h, cells });
+      } catch (error) {
+        if (!(error instanceof SolverError)) throw error;
+        failSolver(error.ref, error.message, m.plugin.hash);
+        m.matcher = shapeMatcher({ palette: this.palette, glyphs: this.#glyphsOf(params), solids: params.solids / 100, light: params.patternLight / 100, renderStyle: params.renderStyle });
+      }
+    }
   }
 
   // Each upper layer's pixels at grid resolution, read once for a walk over them (composeUpper, looksCanvas): a cells
@@ -1214,7 +1291,7 @@ export default class Renderer {
 
   // Whether an upper layer's own Dither is Floyd–Steinberg (#ditherLayer): under Best match and By shape too, whose
   // cells carry the error there as the lower group's resolver does (holdsDither leaves those to it). Not a plugin
-  // solver's, which sees only its own cell on an upper layer (docs/model.md R12) and says nothing to carry.
+  // solver's, whose cell says nothing to carry (docs/model.md R12).
   #layerFloyd(params) {
     return params.dither > 0 && params.ditherStyle !== 'bayer' && !!this.palette?.length && !params.solver;
   }
@@ -1451,14 +1528,7 @@ export default class Renderer {
   // a plugin solver's cell, which doesn't say).
   #upperChar(under, top, bottom, col, row, params, layer, palette, nudge = 0, fine = null, carried = null) {
     if (resolves(params) && this.#fontReady) {
-      let m = this.#matchers.get(params);
-      if (m?.palette !== this.palette) {
-        const plugin = solverOf(params), glyphs = this.#glyphsOf(params, plugin?.def.chars), solids = params.solids / 100, light = params.patternLight / 100;
-        const matcher = plugin ? pluginMatcher({ def: plugin.def, ref: params.solver, palette: this.palette, glyphs, solids, light, renderStyle: params.renderStyle, options: params.solverOptions })
-          : params.charMode === 'shape' ? shapeMatcher({ palette: this.palette, glyphs, solids, light, renderStyle: params.renderStyle }) : bestMatcher({ palette: this.palette, glyphs, solids, light });
-        this.#matchers.set(params, m = { palette: this.palette, matcher, plugin });
-      }
-      const { matcher } = m;
+      const m = this.#matcherOf(params), { matcher } = m;
       const e = (j) => (carried ? carried[j] : 0);
       if (params.charMode !== 'shape') {
         const t = [clamp(top.r + nudge + e(0)), clamp(top.g + nudge + e(1)), clamp(top.b + nudge + e(2))], b = [clamp(bottom.r + nudge + e(3)), clamp(bottom.g + nudge + e(4)), clamp(bottom.b + nudge + e(5))];
@@ -1466,21 +1536,11 @@ export default class Renderer {
         if (carried) for (let j = 0; j < 6; j++) carried[j] = (j < 3 ? t[j] : b[j - 3]) - r.shown[j];
         return { char: r.char, fg: r.fg, bg: r.bg };
       }
-      const s = (this.#cellSamples ??= new Float64Array(SAMPLES.w * SAMPLES.h * 3)), own = this.#samplesAt(layer, params, col, row), finer = fine?.();
-      for (let sy = 0, j = 0; sy < SAMPLES.h; sy++) {
-        const half = sy < SAMPLES.h / 2 ? 0 : 1, c = half ? bottom : top;
-        for (let sx = 0; sx < SAMPLES.w; sx++, j += 3) {
-          const u = finer ? { r: finer.data[j], g: finer.data[j + 1], b: finer.data[j + 2] } : under[half]; // under this sample
-          if (own) {
-            const o = ((own.y + sy) * own.width + own.x + sx) * 4, a = own.data[o + 3] / 255;
-            s[j] = clamp(Math.round(own.data[o] * a + u.r * (1 - a)) + nudge + e(j)); s[j + 1] = clamp(Math.round(own.data[o + 1] * a + u.g * (1 - a)) + nudge + e(j + 1)); s[j + 2] = clamp(Math.round(own.data[o + 2] * a + u.b * (1 - a)) + nudge + e(j + 2));
-            continue;
-          }
-          if (!finer) { s[j] = clamp(c.r + nudge + e(j)); s[j + 1] = clamp(c.g + nudge + e(j + 1)); s[j + 2] = clamp(c.b + nudge + e(j + 2)); continue; }
-          const p = finer.paint?.[half], m = p ? mix(u, p, p.a) : u; // the layer's own pixel over the sample
-          s[j] = clamp(m.r + nudge + e(j)); s[j + 1] = clamp(m.g + nudge + e(j + 1)); s[j + 2] = clamp(m.b + nudge + e(j + 2));
-        }
+      if (matcher.kind === 'plugin') {
+        const solved = this.#solvedUpper.get(layer); // the layer solved whole for this walk, neighbors and all (#solveUpper)
+        if (solved && col >= solved.x && col < solved.x + solved.w && row >= solved.y && row < solved.y + solved.h) return solved.cells[(row - solved.y) * solved.w + col - solved.x];
       }
+      const s = this.#fillSamples(this.#cellSamples ??= new Float64Array(SAMPLES.w * SAMPLES.h * 3), under, top, bottom, this.#samplesAt(layer, params, col, row), fine?.(), nudge, e);
       if (matcher.kind === 'plugin') {
         carried?.fill(0); // ponytail: a plugin solver's cell doesn't say what it shows, so it passes no error on
         try {
@@ -1500,8 +1560,43 @@ export default class Renderer {
     return buildCell(t, b, keepsSeed(params.charMode) ? seededChar(params.chars, params.seed, col, row) : weightedChar(t, b, params.chars, params.charMode), params.renderStyle, colorOf, palette);
   }
 
+  // An upper layer's matcher for its params (#upperChar's): Best match's, By shape's or its plugin solver's, as
+  // { palette, matcher, plugin }, kept while the palette stays.
+  #matcherOf(params) {
+    let m = this.#matchers.get(params);
+    if (m?.palette !== this.palette) {
+      const plugin = solverOf(params), glyphs = this.#glyphsOf(params, plugin?.def.chars), solids = params.solids / 100, light = params.patternLight / 100;
+      const matcher = plugin ? pluginMatcher({ def: plugin.def, ref: params.solver, palette: this.palette, glyphs, solids, light, renderStyle: params.renderStyle, options: params.solverOptions })
+        : params.charMode === 'shape' ? shapeMatcher({ palette: this.palette, glyphs, solids, light, renderStyle: params.renderStyle }) : bestMatcher({ palette: this.palette, glyphs, solids, light });
+      this.#matchers.set(params, m = { palette: this.palette, matcher, plugin });
+    }
+    return m;
+  }
+
+  // One cell's By shape samples on an upper layer into s (RGB each, SAMPLES a cell), and s: its own (#samplesAt's, alpha
+  // their coverage) over what's under each sample (finer: #fineUnder's, else under, its two halves), or its two halves
+  // top and bottom where it has neither; nudge (Bayer's) and e(j) (Floyd–Steinberg's error come to sample j) added.
+  #fillSamples(s, under, top, bottom, own, finer, nudge = 0, e = () => 0) {
+    for (let sy = 0, j = 0; sy < SAMPLES.h; sy++) {
+      const half = sy < SAMPLES.h / 2 ? 0 : 1, c = half ? bottom : top;
+      for (let sx = 0; sx < SAMPLES.w; sx++, j += 3) {
+        const u = finer ? { r: finer.data[j], g: finer.data[j + 1], b: finer.data[j + 2] } : under[half]; // under this sample
+        if (own) {
+          const o = ((own.y + sy) * own.width + own.x + sx) * 4, a = own.data[o + 3] / 255;
+          s[j] = clamp(Math.round(own.data[o] * a + u.r * (1 - a)) + nudge + e(j)); s[j + 1] = clamp(Math.round(own.data[o + 1] * a + u.g * (1 - a)) + nudge + e(j + 1)); s[j + 2] = clamp(Math.round(own.data[o + 2] * a + u.b * (1 - a)) + nudge + e(j + 2));
+          continue;
+        }
+        if (!finer) { s[j] = clamp(c.r + nudge + e(j)); s[j + 1] = clamp(c.g + nudge + e(j + 1)); s[j + 2] = clamp(c.b + nudge + e(j + 2)); continue; }
+        const p = finer.paint?.[half], m = p ? mix(u, p, p.a) : u; // the layer's own pixel over the sample
+        s[j] = clamp(m.r + nudge + e(j)); s[j + 1] = clamp(m.g + nudge + e(j + 1)); s[j + 2] = clamp(m.b + nudge + e(j + 2));
+      }
+    }
+    return s;
+  }
+
   // A plugin solver's cell (m: #upperChar's matcher) from one cell's samples (RGB each, the nudge in them), alone: reach 0
-  // and no pass 2, on a grid of that one cell, the solver told it's at col, row. In the run of the walk it's part of
+  // and no pass 2, on a grid of that one cell (an upper cells layer's paint, or a solver that reads only its own cell:
+  // a vector layer's that reads more is #solveUpper's), the solver told it's at col, row. In the run of the walk it's part of
   // (composeUpper, composeAll, updateCells), else a run of its own: under the hang mark from the first such cell this visit
   // to the run's end.
   #pluginCell(m, s, col, row) {

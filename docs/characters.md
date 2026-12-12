@@ -92,9 +92,10 @@ sliders, checkboxes, choices and colors. Each option change is one undo step, an
 for each layer and saved with the drawing. Choosing one, or changing an option, works out the whole drawing again, which for a
 large one takes a moment ("Working out the characters…" shows while it does).
 
-Over the picture, a plugin solver may look at the cells around a cell (as far as its own reach). Where paint is drawn
-over the picture, and on layers above, it sees only that cell, and what it draws there is what the drawing shows once
-those layers are merged down ([Cells and paint](model.md), R12). With **Floyd–Steinberg** dither, the cells
+Over the picture, and on a vector layer, a plugin solver may look at the cells around a cell (as far as its own reach),
+so Outlines traces a shape's edges on its own vector layer as it does on the base. Where paint is drawn, over the picture
+or on a layer above, it sees only that cell, and what it draws there is what the drawing shows once those layers are
+merged down ([Cells and paint](model.md), R12). With **Floyd–Steinberg** dither, the cells
 within reach of a stroke you're drawing lose their dither until you let go, over a wider area than By shape's edited
 cells do.
 
@@ -120,7 +121,7 @@ Each layer has its own **Choose characters**, **Characters** set, **Character se
 - **New layers** start with the picked layer's settings. A drawing saved before layers had their own settings gives every layer the settings it had, so it looks the same.
 - **Seams**: Where a layer's settings differ from the base's, a seam can show where its cells meet the ones under it.
 - **Merging down** a layer with paint or shapes into a layer with other settings asks first, since some of its characters may change to match that layer ([Merge Down](layers.md#merge-down)).
-- **Best match, By shape and plugin solvers on other layers** pick the way they do on the base (a plugin solver sees only its own cell there, [Plugin solvers](#plugin-solvers)). By shape samples a vector layer's shapes inside each cell over what's under them, so a circle's edge gets the same characters on its own layer as on the base. Best match mixes a vector layer's colors before the palette, so a soft edge can get a shade; a layer's paint snaps to its nearest palette color first, so it shows the same on any cells layer (the base's own strokes are its pixels, matched with the picture, so half-opacity paint there can still give a shade). By shape samples a drawing layer's paint inside each cell too: brush strokes cover whole half cells, but a picture added to the layer (dropped on the drawing, then **Add to this drawing**) gets the characters its edges would get on the base.
+- **Best match, By shape and plugin solvers on other layers** pick the way they do on the base (a plugin solver sees only its own cell in a layer's paint, and the cells around it on a vector layer: [Plugin solvers](#plugin-solvers)). By shape samples a vector layer's shapes inside each cell over what's under them, so a circle's edge gets the same characters on its own layer as on the base. Best match mixes a vector layer's colors before the palette, so a soft edge can get a shade; a layer's paint snaps to its nearest palette color first, so it shows the same on any cells layer (the base's own strokes are its pixels, matched with the picture, so half-opacity paint there can still give a shade). By shape samples a drawing layer's paint inside each cell too: brush strokes cover whole half cells, but a picture added to the layer (dropped on the drawing, then **Add to this drawing**) gets the characters its edges would get on the base.
 - **Dither on other layers**: On a layer using Best match or By shape, its own **Ordered (Bayer)** dither nudges each cell by its place, as on the base. Its own **Floyd–Steinberg** does nothing there, because those cells are matched one at a time over what's under them.
 
 ### Typed Cells, Pinned Characters, and Paint

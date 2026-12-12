@@ -566,31 +566,42 @@ vector layer lets go of the selection, and one brought back on another layer (an
   `tests/browser/merge.test.js › Merge down of a vector layer into the vector layer under it …`;
   `tests/browser/vector-merge.test.js › R10: a vector layer merged into another moves its groups whole …`.
 
-### R12. A plugin solver is a kind of By shape: it sees the picture's neighbors, and paint and upper layers only its own cell.
+### R12. A plugin solver is a kind of By shape: it sees the neighbors in the picture and on an upper vector layer, and over paint only its own cell.
 
 A layer whose Choose characters is a plugin's solver ([plugins.md](plugins.md#writing-a-solver)) is sampled as By shape is:
 the same 32 samples a cell, the same Bayer nudge, the same finer samples under an upper layer (R7), the same set, palette
 and style holding its answer. So every rule here that says By shape covers it ("By shape (and plugin solvers, R12)").
 What differs is what it may read. Over the picture, on the lower group, a solver reads the samples of the cells within its
-`reach` (pass 1) and pass 1's characters within it (pass 2, the `refine`). Over paint, and on every layer above the lower
-group, where a cell is matched one at a time over what's under it, it gets its own cell alone: reach 0, no pass 2
-(`alone`). Neighbors through paint aren't read at all, so a cell's answer there doesn't depend on a neighbor's paint, and a
-stroke's redraw needs no area grown by reach. Floyd–Steinberg's error is carried by pass 1's walk only; pass 2 has none.
+`reach` (pass 1) and pass 1's characters within it (pass 2, the `refine`). On a vector layer above the lower group it
+reads the same: the layer is solved whole for each walk over it, over the box of the cells it converts grown by reach
+(twice that with a pass 2), each cell's samples its shapes over what's under them as R7 has them, so an outline drawn on
+its own layer is traced as it is on the lower group, and a change there redraws the cells within that distance of it, as
+the lower group's area grows. Only the cells its shapes reach take its answer; a cell beside them stays what the layers
+under it made, as with any layer. Over paint (the lower group's, and a cells layer's above it), where a cell is matched
+one at a time over what's under it, it gets its own cell alone: reach 0, no pass 2 (`alone`). Neighbors through paint
+aren't read at all, so a cell's answer there doesn't depend on a neighbor's paint, and a stroke's redraw needs no area
+grown by reach. Floyd–Steinberg's error is carried by pass 1's walk only; pass 2 has none, and an upper layer on a solver
+carries none (`#layerFloyd`).
 
 The consequence is R3's. Paint merged onto the base is the base's pixels, which a solver reads with their neighbors, so
 a cell of it can convert otherwise than it did over the picture: the solver saw that cell alone, and now sees what's beside it.
+A vector layer's shapes merged down convert nearly as they did, the solver having read their neighbors already, but a
+cell beside them now sees them too.
 Merge down pins exactly those cells (`unlike`, `freezeUnlike`, R3) so the canvas stays as it showed, as it does for By
 shape's finer samples. A solver that throws, or whose plugin is gone, off or doesn't do the style, is By shape for the
 layer (a stand-in), and so the same rules.
 
 - Lives in: `resolvePlugin` and `pluginMatcher` in `src/lib/PluginSolve.js` (`alone` is the own-cell case, and `origin`
   tells the solver the cell's place in the drawing); in the Renderer, `#resolveShapes` (the lower group: reach, pass 2,
-  `resolvePluginBy`), `#resolvePainted` (paint over the picture: `alone`) and `#upperChar` / `#pluginCell` (an upper
-  layer's cell, alone).
+  `resolvePluginBy`), `#resolvePainted` (paint over the picture: `alone`), `#solveUpper` and `#withinReach` (an upper
+  vector layer solved whole for a walk, and a partial walk grown by what it reads) and `#upperChar` / `#pluginCell` (an
+  upper cells layer's paint, a cell alone).
 - Checked by: `tests/browser/plugin-render.test.js › R12: Merge down under a plugin solver freezes what it showed` (a
   white rect on Layer 1, merged onto the base: the cells that would convert otherwise are pinned and the canvas is the
-  same; unlike R3's tests it merges the paint onto the base and checks the pins), and in the same file `› over paint
-  and on an upper layer the solver sees only its own cell`, `› a stroke recomputes only the grown area, and the result
+  same; unlike R3's tests it merges the paint onto the base and checks the pins), and in the same file `› over paint,
+  on the lower group or an upper cells layer, the solver sees only its own cell`, `› R12: on an upper vector layer the solver reads its
+  neighbors and pass 1's characters, as in the lower group`, `› R12: a shape moved on an upper vector layer redraws the
+  cells within reach of it, as a whole walk would`, `› a stroke recomputes only the grown area, and the result
   equals a whole resolve` and `› a solver keyed on the cell's col and line draws an upper layer as it draws the lower
   group`.
 

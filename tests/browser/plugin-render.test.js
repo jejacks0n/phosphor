@@ -1,6 +1,6 @@
 // The renderer with a plugin solver (docs/plugins.md): a layer on one is drawn by its passes in JavaScript, an edit
-// recomputes only the cells within reach of it, over paint and on upper layers it sees its own cell alone, and a
-// solver that throws stands in with By shape.
+// recomputes only the cells within reach of it, over paint it sees its own cell alone (on an upper vector layer its
+// neighbors, as on the lower group), and a solver that throws stands in with By shape.
 import { test, expect, afterEach, vi } from 'vitest';
 import { nextTick } from 'vue';
 import { createTestApp, settle, cellsKey } from '../support/app.js';
@@ -8,6 +8,7 @@ import { onSolver as onSolverIn } from '../support/pluginSolvers.js';
 import { readScript } from '@/plugins/script';
 import { readManifest } from '@/plugins/manifest';
 import { failureOf, unregisterScript } from '@/plugins/solvers';
+import { rectShape } from '@/document/shapes';
 import { HANG_KEY } from '@/plugins/hangMark.js';
 import { usePluginStore } from '@/store/PluginStore';
 import { busyMessage } from '@/composables/useBusy';
@@ -117,7 +118,7 @@ test('a stroke recomputes only the grown area, and the result equals a whole res
   expect(cellsKey(project)).toEqual(afterStroke);
 });
 
-test('over paint and on an upper layer the solver sees only its own cell', async () => {
+test('over paint, on the lower group or an upper cells layer, the solver sees only its own cell', async () => {
   const { project, workspace } = await stripes();
   const seen = []; // the offsets whose samples differed from the cell's own
   let calls = 0;
@@ -143,6 +144,53 @@ test('over paint and on an upper layer the solver sees only its own cell', async
   await settle(project);
   expect(project.lowerGroup.upper).toEqual(['edit']);
   await over();
+});
+
+// R12: shapes on a vector layer (white, with black ones given) over the stripes, the layer in the lower group or above it
+// with settings of its own, under a reach-1 solver with a pass 2: pass 1 puts '/' in a white cell with a black one to its
+// right, pass 2 a red '/' in a cell with a '/' to its right. key: the first shape's, to move.
+async function vectorEdges(upper, black = []) {
+  const app = await stripes({ cols: 30, rows: 12 }), { project, workspace } = app;
+  const ref = await onSolver(solver({
+    solve: (cell, look) => (mean(cell, 0, 0) > 128 && mean(cell, 1, 0) < 128 ? SLASH : look.byShape()),
+    refine: (cell, look) => (cell.char(0, 0) === '/' ? SLASH : cell.char(1, 0) === '/' ? RED_SLASH : look.byShape()),
+  }));
+  const id = project.addLayer('vector', 'base');
+  await choose(project, ref, ['base', 'edit', id]);
+  if (upper) project.setLayerChars(id, { seed: 'its own' }); // its own settings, the same but for a seed it doesn't use
+  workspace.pickLayer(id);
+  const key = project.addShape(rectShape(4, 4, 18, 16, { fill: '#ffffff' })); // cols 4 to 17, lines 2 to 7
+  for (const [x0, x1] of black) project.addShape(rectShape(x0, 4, x1, 16, { fill: '#000000' }));
+  await settle(project);
+  expect(project.lowerGroup.upper).toEqual(upper ? [id, 'edit'] : []);
+  return { ...app, ref, key };
+}
+
+// The cells the square covers, which the layer converts wherever it is (a lower group's cell beside it is the picture's).
+const square = (cells) => cells.filter((_, i) => i % 30 >= 4 && i % 30 < 18 && Math.floor(i / 30) >= 2 && Math.floor(i / 30) < 8);
+
+test('R12: on an upper vector layer the solver reads its neighbors and pass 1\'s characters, as in the lower group', async () => {
+  const lower = cellsKey((await vectorEdges(false)).project);
+  usePluginStore(pinia).dropScript('phosphor.outlines');
+  const upper = cellsKey((await vectorEdges(true)).project);
+  expect(lower[3 * 30 + 17][0]).toBe('/'); // the square's last column, black to its right
+  expect(lower[3 * 30 + 16]).toMatch(/^\/#ff0000/); // pass 2's, left of it
+  expect(square(upper)).toEqual(square(lower));
+});
+
+test('R12: a shape moved on an upper vector layer redraws the cells within reach of it, as a whole walk would', async () => {
+  const { project, key } = await vectorEdges(true, [[10, 12]]); // a black bar in the square, at cols 10 and 11
+  const bar = [...project.shapes.keys()].find((k) => k !== key);
+  expect(cellsKey(project)[3 * 30 + 9][0]).toBe('/'); // white, the bar to its right
+  project.setShapes(new Map(project.shapes).set(bar, rectShape(12, 4, 14, 16, { fill: '#000000', z: project.shapes.get(bar).z })));
+  project.commitEdit();
+  await settle(project);
+  const moved = cellsKey(project);
+  project.renderer.reset();
+  project.render();
+  await settle(project);
+  expect(moved).toEqual(cellsKey(project));
+  expect(moved[3 * 30 + 9][0]).not.toBe('/');
 });
 
 test('a solver that throws stands the layer in with By shape and reports the failure', async () => {
