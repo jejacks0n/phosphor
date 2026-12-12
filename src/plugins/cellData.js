@@ -34,20 +34,16 @@ function bytesOf(answer) {
   throw new Error(t('plugins.saveAnswer'));
 }
 
-// Every chunk Save writes, in the plugins' order. The drawing's cells are made once a call, and only when a save asks.
-export async function pluginChunks(project, plugins) {
+const NO_CELLS = Object.freeze([]);
+
+// Every chunk Save writes, in the plugins' order. moment: the drawing as the file holds it (projectFile's), its records
+// (cellData) and, for a still, its cells as the picture's (still), so an edit made while a save runs reaches neither
+// the file nor a chunk; by default the drawing's now. Who's asked, and their records, are read before the first await,
+// and a movie's frames are started building then, once, when anyone is.
+export async function pluginChunks(project, plugins, { cellData = project.cellData, still = null } = {}) {
   if (project._sharing || plugins.off) return [];
-  const { cols, cellData, hasFrames: movie } = project, rows = charRowsOf(project.rows), frames = movie ? project.frames.length : 1;
-  let built = null;
-  const shown = [];
-  const cells = async (i) => {
-    // As Save's picture shows them: a still's inside an art layer is the whole drawing, a movie's every frame.
-    built ??= movie ? project.animationCells() : Promise.resolve([project.artDrawingCells({ steady: true })]);
-    const all = await built;
-    if (!all[i]) return undefined;
-    return (shown[i] ??= Object.freeze(cellsAs(all[i], project.charFont, 'text').map((cell) => (cell ? lookOf(cell) : BLANK))));
-  };
-  const out = [];
+  const { cols, hasFrames: movie } = project, rows = charRowsOf(project.rows), frames = movie ? project.frames.length : 1;
+  const asked = [];
   for (const { id: pluginId, enabled, manifest } of plugins.plugins) {
     const saver = enabled && saverFor(pluginId);
     if (!saver) continue;
@@ -56,8 +52,21 @@ export async function pluginChunks(project, plugins) {
       const def = kind.pluginId === pluginId && cellKindFor(ref)?.def, records = def && kindRecords(cellData, pluginId, def.id);
       if (records && Object.keys(records).length) data[def.id] = Object.freeze(Object.fromEntries(Object.entries(records).map(([key, record]) => [key, Object.freeze(recordValues(def, record))])));
     }
-    if (!Object.keys(data).length) continue;
-    const drawing = Object.freeze({ cols, rows, frames, cells, data: Object.freeze(data) });
+    if (Object.keys(data).length) asked.push({ pluginId, manifest, saver, data: Object.freeze(data) });
+  }
+  if (!asked.length) return [];
+  // As Save's picture shows them: a still's inside an art layer is the whole drawing, a movie's every frame.
+  const built = movie ? project.animationCells() : Promise.resolve([still ?? project.artDrawingCells({ steady: true })]);
+  built.catch(() => {}); // a frame that can't be built is told to the save that asks for it, not the page
+  const shown = [];
+  const cells = async (i) => {
+    const all = await built;
+    if (!all[i]) return NO_CELLS;
+    return (shown[i] ??= Object.freeze(cellsAs(all[i], project.charFont, 'text').map((cell) => (cell ? lookOf(cell) : BLANK))));
+  };
+  const out = [];
+  for (const { pluginId, manifest, saver, data } of asked) {
+    const drawing = Object.freeze({ cols, rows, frames, cells, data });
     let timer;
     try {
       const answer = await Promise.race([
@@ -67,7 +76,7 @@ export async function pluginChunks(project, plugins) {
       const bytes = bytesOf(answer);
       if (bytes) out.push(chunkPayload(pluginId, manifest.version, bytes));
     } catch (error) {
-      sayFailed('plugins.saveFailed', shownWords(manifest.name), pluginId, error);
+      sayFailed('plugins.saveFailed', shownWords(manifest.name), pluginId, error, plugins);
     } finally {
       clearTimeout(timer);
     }

@@ -69,9 +69,10 @@ export function failedWords(key, name, error, more = {}) {
   return t(key, { ...more, name, message });
 }
 
-// A plugin's brush or shape failed: its words (failedWords') in a toast and in its plugin's row until a Reload.
-export function sayFailed(key, name, pluginId, error) {
+// A plugin's brush or shape failed: its words (failedWords') in a toast and in its plugin's row until a Reload. plugins:
+// the store in hand, for a caller that's past an await (the active one may be another app's then).
+export function sayFailed(key, name, pluginId, error, plugins = usePluginStore()) {
   const words = failedWords(key, name, error);
   toast(words);
-  usePluginStore().problems[pluginId] = words;
+  plugins.problems[pluginId] = words;
 }

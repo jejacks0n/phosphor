@@ -74,6 +74,36 @@ test('Save writes the plugin\'s chunk with its records and cells', async () => {
   expect(frozen).toBe(true);
 });
 
+test('an edit made while a save is pending reaches neither the chunk nor the file: all three are the moment Save began', async () => {
+  const { project } = await drawing();
+  project.typeAt(0, 0, 'Q', { fg: '#ff0000', bg: '#0000ff' });
+  project.commitPending();
+  project.putCellData(MARK, { '2,1': { h: 5 } });
+  answer = async (drawing) => {
+    project.putCellData(MARK, { '5,0': { h: 9 } });
+    project.typeAt(0, 0, 'Z', { fg: '#ff0000', bg: '#0000ff' });
+    project.commitPending();
+    return JSON.stringify({ data: drawing.data, first: (await drawing.cells(0))[0].char });
+  };
+  const file = await saved(project);
+  const { data, first } = JSON.parse(new TextDecoder().decode(pluginChunksOf(file)[0].bytes));
+  expect(data).toEqual({ mark: { '2,1': { h: 5 } } });
+  expect(first).toBe('Q');
+  expect((await readProject(new Blob([file]))).settings.cellData).toEqual({ [PLUGIN]: { mark: { '2,1': { h: 5 } } } });
+  expect(project.cellData[PLUGIN].mark['5,0']).toEqual({ h: 9 }); // the drawing has it, for the next Save
+});
+
+test('a string is written as UTF-8, and a frame past the last has no cells', async () => {
+  const { project } = await drawing();
+  project.putCellData(MARK, { '1,1': { h: 2 } });
+  let past;
+  answer = async (drawing) => { past = await drawing.cells(1); return 'é✓'; };
+  const [chunk] = pluginChunksOf(await saved(project));
+  expect([...chunk.bytes]).toEqual([...new TextEncoder().encode('é✓')]);
+  expect(past).toEqual([]);
+  expect(Object.isFrozen(past)).toBe(true);
+});
+
 test('save is handed records past the edge, and the grid\'s size', async () => {
   const { project } = await drawing();
   project.putCellData(MARK, { '15,0': { h: 3 } });
