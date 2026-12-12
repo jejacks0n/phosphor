@@ -147,6 +147,7 @@ const pick = (char) => { if (char && fits(char)) emit('pick', char); };
 
 <style scoped>
 div.sources {
+  container-type: inline-size; /* the find field takes a line of its own when it's narrow (a phone) */
   display: flex;
   flex-direction: column;
   flex: 1;
@@ -157,8 +158,9 @@ div.sources {
 /* The tabs as the Fonts page's Blocks | Lines | Sets: small capitals, the one open underlined, a rule under them. */
 div.sources div.tabs {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 6px 10px;
 }
 
 div.sources div.tab-row {
@@ -206,6 +208,7 @@ div.sources div.tabs button.on {
 }
 
 div.sources div.tabs input {
+  box-sizing: border-box;
   width: 240px;
   padding: 3px 8px;
   border: 1px solid var(--border);
@@ -214,6 +217,12 @@ div.sources div.tabs input {
   color: var(--text);
   font: inherit;
   font-size: var(--ui-11, 11px);
+}
+
+@container (max-width: 600px) {
+  div.sources div.tabs input {
+    width: 100%;
+  }
 }
 
 /* The pane's frame, apart from the pane so its fade (v-more) leaves the border and background whole. */
