@@ -118,6 +118,78 @@ test('the ANSI view on a long piece: its end drawn, what scrolling brings back, 
   });
 });
 
+// The preview at the foot of LAYERS on a long piece: its box where the ANSI view is, its own scroll pinned to the view's
+// and let go when it's scrolled itself, Your view, a click that moves the view and a box that drags it.
+test('the preview on a long piece: a box where the view is, pinned to its scroll, and a click and a drag that move the view', async ({ page }) => {
+  await openApp(page, 'images/tall.png');
+  const preview = page.locator('section.preview .scroll'), box = page.locator('section.preview .box');
+  const along = (el) => el.scrollTop / (el.scrollHeight - el.clientHeight);   // how far down its scroll, 0 to 1
+  const boxTop = () => box.evaluate((el) => parseFloat(el.style.top) / 100);
+  await expect(box).toBeVisible();
+
+  await test.step('the box, and the scroll of the preview, follow the view down the piece', async () => {
+    await scrollTo(page, 'end');
+    await scroller(page).evaluate((el) => { el.scrollTop = el.scrollHeight / 2; });
+    const view = await scroller(page).evaluate(along);
+    await expect.poll(() => preview.evaluate(along)).toBeCloseTo(view, 1);
+    await expect.poll(boxTop).toBeGreaterThan(0.4);
+    await expect(box).toBeInViewport();
+  });
+
+  await test.step('scrolled on its own, it stays put until the view moves; Your view brings the box back', async () => {
+    await preview.evaluate((el) => { el.scrollTop = 0; });
+    const back = page.getByRole('button', { name: 'Your view' });
+    await expect(back).toBeVisible();
+    await back.click();
+    await expect(back).toBeHidden();
+    await expect(box).toBeInViewport();
+
+    await preview.evaluate((el) => { el.scrollTop = 0; });
+    await expect(back).toBeVisible();
+    await scroller(page).evaluate((el) => { el.scrollTop -= 200; });
+    await expect(back).toBeHidden();
+    await expect(box).toBeInViewport();
+  });
+
+  await test.step('a click centers the view on that point, and the preview stays where it is', async () => {
+    await preview.evaluate((el) => { el.scrollTop = 0; });
+    const area = await preview.boundingBox(), picture = await preview.locator('canvas').boundingBox();
+    await page.mouse.click(area.x + area.width / 2, area.y + area.height * 0.75);
+    const clicked = (area.y + area.height * 0.75 - picture.y) / picture.height;
+    await expect.poll(async () => (await boxTop()) + (await box.evaluate((el) => parseFloat(el.style.height) / 100)) / 2).toBeCloseTo(clicked, 2);
+    expect(await preview.evaluate((el) => el.scrollTop)).toBe(0);
+  });
+
+  await test.step('the box drags the view with it', async () => {
+    const before = await scroller(page).evaluate((el) => el.scrollTop);
+    const b = await box.boundingBox();
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2 + 30, { steps: 5 });
+    await page.mouse.up();
+    await expect.poll(() => scroller(page).evaluate((el) => el.scrollTop)).toBeGreaterThan(before);
+    await expect.poll(async () => (await box.boundingBox()).y).toBeCloseTo(b.y + 30, -1);
+  });
+
+  await test.step('its top edge drags its height, kept through a reload; a double-click fits it again', async () => {
+    const section = page.locator('section.preview'), grip = page.getByRole('separator', { name: 'Preview height' });
+    const height = async () => (await section.boundingBox()).height;
+    const was = await height(), g = await grip.boundingBox();
+    await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2 + 100, { steps: 5 });   // down: shorter
+    await page.mouse.up();
+    await expect.poll(height).toBeCloseTo(was - 100, -1);
+    const kept = await height();
+
+    await page.reload();
+    await expect(section).toBeVisible();
+    await expect.poll(height).toBeCloseTo(kept, 0);
+    await grip.dblclick();
+    await expect.poll(height).toBeCloseTo(was, -1);
+  });
+});
+
 // Whether the PIXEL view's canvas covers its viewport.
 const covers = (view) => view.evaluate((el) => {
   const canvas = el.querySelector('canvas').getBoundingClientRect(), top = el.getBoundingClientRect().top + el.clientTop;

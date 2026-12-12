@@ -2655,5 +2655,15 @@
       "notAllowed": "The browser isn't letting Phosphor read that file.",
       "notKept": "This browser didn't keep the plugin."
     }
+  },
+  "preview": {
+    "title": "Preview",
+    "aria": "The whole drawing, with a box where you are",
+    "overlay": "Overlay",
+    "overlayTitle": "Your cells' opacity over the picture",
+    "allCells": "All cells",
+    "allCellsTitle": "Show converted base characters as well as your edits",
+    "resizeAria": "Preview height",
+    "yourView": "Your view"
   }
 }

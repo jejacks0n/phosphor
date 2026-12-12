@@ -364,6 +364,16 @@ const restoreView = (display, m) => {
   return true;
 };
 
+// The view as fractions of the grid's width and height, cut to the grid.
+const boxOf = (view, width, height) => {
+  const part = (at, size, whole) => {
+    const from = Math.min(Math.max(at / whole, 0), 1), to = Math.min(Math.max((at + size) / whole, 0), 1);
+    return [from, to - from];
+  };
+  const [x, w] = part(view.x, view.width, width), [y, h] = part(view.y, view.height, height);
+  return { x, y, w, h };
+};
+
 // The first whole cell on screen (top-left), where a paste goes with no selection or text cursor.
 let originFrame = 0;
 let viewportEl = null;
@@ -373,13 +383,24 @@ const publishOrigin = () => {
   originFrame = requestAnimationFrame(() => {
     const display = displayRef.value, m = ensureMetrics();
     if (!display || !m || !viewportEl || !restoreView(display, m)) return;
-    const { col, row, cols, rows } = wholeCellsIn(viewIn(display, viewportEl), m, projectStore.cols, charRowsOf(projectStore.rows));
+    const view = viewIn(display, viewportEl), lines = charRowsOf(projectStore.rows);
+    const { col, row, cols, rows } = wholeCellsIn(view, m, projectStore.cols, lines);
+    workspaceStore.ansiViewBox = boxOf(view, projectStore.cols * m.cellWidth, lines * m.lineHeight);
     workspaceStore.ansiViewOrigin = { col, row };
     workspaceStore.ansiViewSize = { cols, rows };
     workspaceStore.ansiViewZoom = workspaceStore.ansiZoom;   // the zoom these cells are at, for a room's watchers
   });
 };
 watch([metrics, () => projectStore.cols, () => projectStore.rows], publishOrigin);
+// The preview asking for a point of the grid in the middle of the view: scrolled there, as far as the view scrolls.
+watch(() => workspaceStore.ansiCenterOn, (to) => {
+  const display = displayRef.value, m = ensureMetrics();
+  if (!to || !display || !m || !viewportEl) return;
+  const view = viewIn(display, viewportEl);
+  viewportEl.scrollLeft += to.x * projectStore.cols * m.cellWidth - view.width / 2 - view.x;
+  viewportEl.scrollTop += to.y * charRowsOf(projectStore.rows) * m.lineHeight - view.height / 2 - view.y;
+  workspaceStore.ansiCenterOn = null;
+});
 
 // The canvas view draws what's in view, so a scroll, or a viewport or sizer of a new size, draws
 // again. Not the DOM view: its render rebuilds every cell, too much for every scroll frame.

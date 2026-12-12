@@ -2655,5 +2655,15 @@
       "notAllowed": "Le navigateur ne laisse pas Phosphor lire ce fichier.",
       "notKept": "Ce navigateur n'a pas gardé le plugin."
     }
+  },
+  "preview": {
+    "title": "Aperçu",
+    "aria": "Le dessin entier, avec un cadre là où vous êtes",
+    "overlay": "Incrustation",
+    "overlayTitle": "Opacité de vos cellules sur l'image",
+    "allCells": "Toutes les cellules",
+    "allCellsTitle": "Afficher les caractères convertis de la base ainsi que vos modifications",
+    "resizeAria": "Hauteur de l'aperçu",
+    "yourView": "Votre vue"
   }
 }

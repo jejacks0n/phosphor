@@ -29,7 +29,8 @@ post, an .ans that opens the same in a terminal, and a .pho file she can reopen 
 - The left column's settings: Dimensions, Art style, Color palette, the Layer section (Choose characters, the
   Characters set, the seed, Solids, Pattern light, Dither style and Dither), Picture (Smoothing), Transforms, Adjustments and Image filters
   ([Layers](../../layers.md#the-left-column), [Characters](../../characters.md#how-the-converter-picks-characters)).
-- LAYERS: its header (the count, Add layer, Add vector layer), picking, the eye, Merge down, Bake ([Layers](../../layers.md)).
+- LAYERS: its header (the count, Add layer, Add vector layer), picking, the eye, Merge down, Bake ([Layers](../../layers.md)),
+  and the Preview at its foot for finding her way around a zoomed-in portrait ([The Preview](../../layers.md#the-preview)).
 - The Brush, Edit Mode, the Paint Bucket and the Gradient beside it ([Layers](../../layers.md#other-tools)), and the
   Brush's Ink only for tinting a portrait's characters ([Draw With](../../layers.md#draw-with)).
 - VECTOR's Shape tool, Fill and Stroke, gradients and art layers ([Vector shapes](../../vector.md)).
@@ -567,7 +568,11 @@ engineering rules behind these steps are docs/model.md (R1–R8); a finding here
   in an ASCII style, over a space or a character in its own background color; in ANSI, over such a character under a
   layer with characters of its own.
 - Probes: `scope`: a stroke in the PIXEL view over a merged edge and over the caption, then the same stroke in
-  ANSI (the same result).
+  ANSI (the same result); `again`: the Preview at the foot of LAYERS with its Overlay at 100%, 50% and 0% shows what the
+  PIXEL view does; zoomed in on the ANSI view, its box sits where the view is, a click on the caption in the Preview
+  brings the caption to the middle of the view, and dragging the box scrolls the view with it; `extremes`: drag the
+  Preview's top edge as high as it goes (the layer list keeps a row or two) and down again, reload (its height kept),
+  and double-click the edge (back to fit).
 - Rated: no (looking)
 
 **Free time:** she'd try all of it in Monochrome ASCII, move a layer with a merged shape above a layer of paint and

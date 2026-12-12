@@ -107,6 +107,8 @@ export const useWorkspaceStore = defineStore('workspace', {
     ansiViewOrigin: { col: 0, row: 0 }, // the top-left whole cell on screen in the ANSI view (AnsiEditor)
     ansiViewSize: { cols: 0, rows: 0 }, // how many whole cells from there are on screen (AnsiEditor)
     ansiViewZoom: 1,         // the ansiZoom those cells were measured at (AnsiEditor)
+    ansiViewBox: null,       // what's on screen in the ANSI view as fractions of the grid { x, y, w, h }, for the preview (AnsiEditor)
+    ansiCenterOn: null,      // a point of the grid as fractions { x, y } the ANSI view scrolls to the middle of, once (the preview asks)
     inputView: { col: 0, row: 0, cols: 0, rows: 0, zoom: 5 }, // the whole cells on screen in the PIXEL view, and the editZoom they were measured at (InputEditor)
     viewToRestore: null,     // a resumed room's view { tab: 'input' | 'output', col, row }: that tab's editor scrolls there once, and publishes only after
     pixelViewOrigin: { col: 0, row: 0 }, // the same in the PIXEL view (InputEditor), where a paste lands with no selection
