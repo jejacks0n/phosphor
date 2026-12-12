@@ -3,6 +3,9 @@
 // these read the picture under it, so All layers is on.
 import { test, expect, openApp, store, cellPoint, pixelPoint, drag, tab, settled } from './support.js';
 
+// Wide enough that the Magic Wand's options row (Grid, Match, Tolerance, Contiguous) leaves Set FG and Set BG out of ⋯.
+test.use({ viewport: { width: 1600, height: 900 } });
+
 const base = (page, x, y) => store(page, 'project', `(p) => p.baseColorAt(${x}, ${y})`);
 
 // On the ANSI view, with nothing selected: Select's buttons off and then on; the wand's next, since its Set BG starts off

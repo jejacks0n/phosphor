@@ -103,6 +103,21 @@ test('Hard in the ANSI view erases whole cells, characters with them', async () 
   expect(project.editCellAt(10, 5)).toBeUndefined();
 });
 
+test('Hard on Grid\'s Pixel in the ANSI view erases grid pixels at the PIXEL Size, as the Eraser in PIXEL does, and leaves a typed character', async () => {
+  const { project, workspace, ctx, alpha } = await painted();
+  project.typeAt(15, 5, 'A', { fg: '#ffffff' });
+  project.commitEdit();
+  Object.assign(workspace, { editEraserSize: 1, editEraserCells: 1, eraserGrid: { cell: false, pixel: true } });
+  const ansi = { ...ctx, view: 'output' };
+  eraser.begin(ansi, { x: 10.5, y: 10.5 });   // the upper pixel of cell (10, 5) alone
+  eraser.end(ansi);
+  expect([alpha(10, 10), alpha(10, 11)]).toEqual([0, 1]);
+  eraser.begin(ansi, { x: 15.5, y: 11.5 });
+  eraser.end(ansi);
+  expect(project.editCellAt(15, 5)?.char).toBe('A');
+  expect(eraser.preview.cells(workspace, 'output')).toBe(false);   // its outline is in grid pixels
+});
+
 // Soft is the same eraser in both views, as the Brush is the same brush: round, in grid pixels at the PIXEL view's Size,
 // taking paint away by its Flow. It works on paint, so a character someone typed stays, as it does under the Eraser in
 // the PIXEL view; Hard is what takes characters.
@@ -133,12 +148,16 @@ test('the options row: Hard or Soft in both views; Soft brings Flow and the PIXE
     return eraser.options.filter((o) => (!o.views || o.views.includes(view)) && (!o.when || o.when(workspace))).map((o) => o.key);
   };
   expect(offered('input')).toEqual(['editEraserSize', 'editEraserSoft']);
-  expect(offered('output')).toEqual(['editEraserCells', 'editEraserSoft']);
+  expect(offered('output')).toEqual(['eraserGrid', 'editEraserCells', 'editEraserSoft']);
+  workspace.eraserGrid = { cell: false, pixel: true };   // Hard on Grid's Pixel: the PIXEL Size
+  expect(offered('output')).toEqual(['eraserGrid', 'editEraserSize', 'editEraserSoft']);
+  expect(eraser.preview.size(workspace, 'output')).toBe(5);
+  workspace.eraserGrid = { cell: true, pixel: false };
   expect([eraser.preview.soft(workspace, 'input'), eraser.preview.soft(workspace, 'output')]).toEqual([false, false]);
   expect([eraser.preview.size(workspace, 'input'), eraser.preview.size(workspace, 'output')]).toEqual([5, 1]);
   workspace.editEraserSoft = true;
   expect(offered('input')).toEqual(['editEraserSize', 'editEraserSoft', 'editEraserFlow']);
-  expect(offered('output')).toEqual(['editEraserSize', 'editEraserSoft', 'editEraserFlow']);
+  expect(offered('output')).toEqual(['editEraserSize', 'editEraserSoft', 'editEraserFlow']);   // Soft is in pixels already: no Grid
   expect([eraser.preview.soft(workspace, 'input'), eraser.preview.soft(workspace, 'output')]).toEqual([true, true]);
   expect([eraser.preview.size(workspace, 'input'), eraser.preview.size(workspace, 'output')]).toEqual([5, 5]);   // grid pixels in both
 });
