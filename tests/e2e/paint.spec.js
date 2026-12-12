@@ -126,3 +126,24 @@ test('the Eraser\'s outline follows the pointer off the canvas too, and Soft bri
   await expect.poll(() => store(page, 'workspace', (w) => w.editEraserSoft)).toBe(true);
   await expect(page.getByRole('slider', { name: 'Flow' })).toBeVisible(); // Soft has a Flow
 });
+
+// Grid's Pixel on the ANSI view's Hard Eraser: real presses take the half cell under the pointer, as PIXEL's Eraser did,
+// and its outline is that half, not the cell.
+test('the Hard Eraser on Grid\'s Pixel in the ANSI view erases the half cell under the pointer, and outlines it', async ({ page }) => {
+  await openApp(page);
+  await page.keyboard.press('e');
+  await page.locator('.tool-setting-group').getByRole('group', { name: 'Grid' }).getByRole('button', { name: 'Pixel' }).click();
+  await expect.poll(() => store(page, 'workspace', (w) => w.eraserGrid.pixel)).toBe(true);
+  await page.getByRole('slider', { name: 'Size · px' }).fill('1');
+  const pixel = (x, y) => store(page, 'project', `(p) => p.rawColorAt(${x}, ${y})`);
+  const under = await pixel(10, 6);   // the picture, under Layer 1's paint
+  await store(page, 'project', (p) => { p.paintStroke([{ x: 10, y: 6, alpha: 1 }, { x: 10, y: 7, alpha: 1 }], '#ff0000'); p.commitEdit(); });
+  expect([await pixel(10, 6), await pixel(10, 7)]).toEqual(['#ff0000', '#ff0000']);
+  const top = await cellPoint(page, 10, 3, 0);
+  await page.mouse.move(top.x, top.y);
+  const box = await page.locator('.ansi-editor .tool-preview').boundingBox();
+  const cell = (await cellPoint(page, 10, 3, 1)).y - top.y;   // half a cell, from the upper half's middle to the lower's
+  expect(Math.abs(box.height - cell)).toBeLessThan(1.5);
+  await page.mouse.click(top.x, top.y);
+  expect([await pixel(10, 6), await pixel(10, 7)]).toEqual([under, '#ff0000']);   // the upper pixel's paint alone
+});

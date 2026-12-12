@@ -11,7 +11,11 @@ import { combine, maskIn, masked } from '@/lib/selectionMask';
 import { opCursor, selectOp } from '@/tools/select';
 import { colorDistance } from '@/lib/FloodFill';
 import { charRowsOf } from '@/lib/Cells';
+import { gridOption } from '@/tools/grid';
 import { t } from '@/i18n/index.js';
+
+// The units it works in: the ANSI view's cells, or grid pixels in the Pixel view and on Grid's Pixel.
+const unitsOf = (workspace, view) => (view === 'output' && workspace.wandGrid.pixel ? 'input' : view);
 
 // The units and whether unit i matches unit `seed`.
 function matcher(project, workspace, view) {
@@ -42,8 +46,9 @@ export default {
   kind: 'paint',
   section: 'select',
   options: [
+    gridOption('wandGrid', (workspace) => workspace.editorTab === 'output'),
     {
-      key: 'wandMatch', get label() { return t('tools.wand.match'); }, type: 'toggles', views: ['output'],
+      key: 'wandMatch', get label() { return t('tools.wand.match'); }, type: 'toggles', views: ['output'], when: (workspace) => !workspace.wandGrid.pixel,
       options: [
         { key: 'fg', get label() { return t('tools.matchToggles.fg'); }, get title() { return t('tools.matchToggles.fgTitle'); } },
         { key: 'bg', get label() { return t('tools.matchToggles.bg'); }, get title() { return t('tools.matchToggles.bgTitle'); } },
@@ -54,7 +59,8 @@ export default {
     { key: 'wandContiguous', get label() { return t('tools.wand.contiguous'); }, type: 'checkbox', get title() { return t('tools.wand.contiguousTitle'); } },
   ],
   // One click selects; there's no stroke to continue.
-  begin({ project, workspace, view }, pos, event) {
+  begin({ project, workspace, view: shown }, pos, event) {
+    const view = unitsOf(workspace, shown);
     const m = matcher(project, workspace, view);
     if (!m) return false;
     const start = { x: Math.floor(pos.x), y: view === 'input' ? Math.floor(pos.y) : Math.floor(pos.y / 2) };
