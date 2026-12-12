@@ -13,10 +13,14 @@ import { toastMessage } from '@/composables/useToast';
 import { charRowsOf } from '@/lib/Cells';
 
 const PLUGIN = 'jane.marks', MARK = `plugin:${PLUGIN}/mark`;
+const TINT = { r: 0x10, g: 0x20, b: 0x30 }; // the tint field's default, '#102030', as save is handed a color
 let answer = () => null;
 const save = vi.fn((drawing) => answer(drawing));
 const { cellData: [KIND] } = readScript({ default: {
-  cellData: [{ id: 'mark', name: 'Mark', draw() {}, fields: [{ id: 'h', kind: 'slider', name: 'H', min: 0, max: 100, step: 1, default: 1 }] }],
+  cellData: [{ id: 'mark', name: 'Mark', draw() {}, fields: [
+    { id: 'h', kind: 'slider', name: 'H', min: 0, max: 100, step: 1, default: 1 },
+    { id: 'tint', kind: 'color', name: 'Tint', default: '#102030' },
+  ] }],
   save,
 } }, 5);
 
@@ -63,13 +67,14 @@ test('Save writes the plugin\'s chunk with its records and cells', async () => {
   const { project } = await drawing();
   project.typeAt(0, 0, 'Q', { fg: '#ff0000', bg: '#0000ff' });
   project.commitPending();
-  project.putCellData(MARK, { '2,1': { h: 5, extra: [1, { a: 'b' }] } });
+  project.putCellData(MARK, { '2,1': { h: 5, tint: '#ff8000', extra: [1, { a: 'b' }] }, '3,1': { h: 6, other: '#ff8000' } });
   answer = async (drawing) => JSON.stringify({ data: drawing.data, first: (await drawing.cells(0))[0], frozen: Object.isFrozen(drawing) && Object.isFrozen(drawing.data.mark['2,1']) });
   const [chunk, ...more] = pluginChunksOf(await saved(project));
   expect(more).toEqual([]);
   expect([chunk.id, chunk.version]).toEqual([PLUGIN, '1.2.0']);
   const { data, first, frozen } = JSON.parse(new TextDecoder().decode(chunk.bytes));
-  expect(data).toEqual({ mark: { '2,1': { h: 5, extra: [1, { a: 'b' }] } } });
+  // A declared color as { r, g, b }, as draw's values have it; an undeclared value as stored.
+  expect(data).toEqual({ mark: { '2,1': { h: 5, tint: { r: 255, g: 128, b: 0 }, extra: [1, { a: 'b' }] }, '3,1': { h: 6, tint: TINT, other: '#ff8000' } } });
   expect(first).toEqual({ char: 'Q', fg: { r: 255, g: 0, b: 0 }, bg: { r: 0, g: 0, b: 255 } });
   expect(frozen).toBe(true);
 });
@@ -87,7 +92,7 @@ test('an edit made while a save is pending reaches neither the chunk nor the fil
   };
   const file = await saved(project);
   const { data, first } = JSON.parse(new TextDecoder().decode(pluginChunksOf(file)[0].bytes));
-  expect(data).toEqual({ mark: { '2,1': { h: 5 } } });
+  expect(data).toEqual({ mark: { '2,1': { h: 5, tint: TINT } } });
   expect(first).toBe('Q');
   expect((await readProject(new Blob([file]))).settings.cellData).toEqual({ [PLUGIN]: { mark: { '2,1': { h: 5 } } } });
   expect(project.cellData[PLUGIN].mark['5,0']).toEqual({ h: 9 }); // the drawing has it, for the next Save
@@ -123,7 +128,7 @@ test('save is handed records past the edge, and the grid\'s size', async () => {
   answer = (drawing) => { seen = { cols: drawing.cols, rows: drawing.rows, frames: drawing.frames, data: drawing.data }; return new Uint8Array([7]); };
   const [chunk] = pluginChunksOf(await saved(project));
   expect([...chunk.bytes]).toEqual([7]);
-  expect(seen).toEqual({ cols: 10, rows: charRowsOf(project.rows), frames: 1, data: { mark: { '15,0': { h: 3 } } } });
+  expect(seen).toEqual({ cols: 10, rows: charRowsOf(project.rows), frames: 1, data: { mark: { '15,0': { h: 3, tint: TINT } } } });
 });
 
 test('no records, no save, an off plugin, a room: no chunk', async () => {

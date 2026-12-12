@@ -524,9 +524,9 @@ nothing for it to save.
   text and its two colors `{ r, g, b }`, as `draw`'s `look` gives them, so a wide character's second column has `''`
   for its character. A frame past the last has none (`[]`).
 - `data`: the records, `{ [kind id]: { 'col,row': record } }`, for the kinds the script declares now. Each record is
-  frozen: its fields held to the declaration (a value that no longer fits is the field's default; a color is its
-  stored `'#rrggbb'`), and its other values as stored. Every record is there, those past the grid's edge too (a grid
-  made smaller keeps them), so compare with `cols` and `rows`.
+  frozen, as `draw`'s `values` give it: its fields held to the declaration (a value that no longer fits is the field's
+  default; a color is `{ r, g, b }`, 0 to 255), and its other values as stored. Every record is there, those past the
+  grid's edge too (a grid made smaller keeps them), so compare with `cols` and `rows`.
 
 The records, and a still's cells, are the drawing as the file holds it, as of the moment Save began: an edit made
 while `save` runs is in neither, and the next Save has it. A movie's frames are built for `cells(i)` while `save` runs,

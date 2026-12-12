@@ -4,7 +4,7 @@
 import { cellsAs } from '@/lib/BitmapFont.js';
 import { charRowsOf } from '@/lib/Cells.js';
 import { kindRecords } from '@/document/cellData.js';
-import { cellKindFor, recordValues, saverFor } from '@/plugins/solvers.js';
+import { cellKindFor, recordValues, saverFor, scriptOptions } from '@/plugins/solvers.js';
 import { shownWords } from '@/plugins/words.js';
 import { firstUnderMark, sayFailed } from '@/tools/pluginTool.js';
 import { t } from '@/i18n/index.js';
@@ -52,7 +52,8 @@ export async function pluginChunks(project, plugins, { cellData = project.cellDa
     const data = {};
     for (const [ref, kind] of Object.entries(plugins.cellKinds)) {
       const def = kind.pluginId === pluginId && cellKindFor(ref)?.def, records = def && kindRecords(cellData, pluginId, def.id);
-      if (records && Object.keys(records).length) data[def.id] = Object.freeze(Object.fromEntries(Object.entries(records).map(([key, record]) => [key, Object.freeze(recordValues(def, record))])));
+      // Each record as draw's values have it: its fields held to the kind's, a color as { r, g, b }, the rest as stored.
+      if (records && Object.keys(records).length) data[def.id] = Object.freeze(Object.fromEntries(Object.entries(records).map(([key, record]) => [key, scriptOptions({ options: def.fields }, recordValues(def, record))])));
     }
     if (Object.keys(data).length) asked.push({ pluginId, manifest, saver, data: Object.freeze(data) });
   }
