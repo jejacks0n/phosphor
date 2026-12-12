@@ -422,6 +422,8 @@ export default class CellCanvas {
     if (this.#glyphs.size >= this.#mostGlyphs()) return 0;
     const { cw, ch } = this.#geom;
     const own = this.#fontNow.bitmap; // a bitmap font draws its blocks and shades from its own pixels
+    const given = !own && this.#fontNow.blockChars?.[char]; // an outline font's character for a block (charSetup.js)
+    if (given) return this.#store(char, this.#rasterize(given, 1));
     const block = !own && blockMask(char, cw, ch), shade = !own && SHADES.get(char);
     if (shade) return this.#store(char, shadeTexels(shade, cw, ch));
     return this.#store(char, block ? inkTexels(block) : this.#rasterize(char, 1));

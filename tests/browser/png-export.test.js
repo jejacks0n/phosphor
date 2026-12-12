@@ -126,3 +126,26 @@ test('in a font drawn at its own width of 7 a PNG is 7 pixels a column', async (
     await setDisplayFont('jetbrains');
   }
 });
+
+// An outline font's blocks (src/lib/charSetup.js): a PNG draws a block cell as the character it was given, as the view does.
+test("a PNG draws a block cell as the outline font's character for it", async () => {
+  const { project, workspace } = await drawing();
+  const ink = { fg: '#ffffff', bg: '#000000' };
+  project.typeAt(2, 0, '▄', ink);
+  project.typeAt(3, 0, '#', ink); // not braille: in IBM VGA (Unscii's) ⣤ fills the lower half as ▄ does
+  project.commitEdit();
+  await settle(project);
+  workspace.displayFont = 'vga';
+  workspace.setOutlinePart('vga', 'blocks', [null, '#', null, null, null, null, null, null]);
+  await setDisplayFont(workspace.displayFontSpec);
+  const { width, height, data } = await render(project, false);
+  const cw = width / project.cols, ch = height / charRowsOf(project.rows);
+  const cellPixels = (col) => Array.from({ length: cw * ch }, (_, i) => {
+    const o = ((i / cw | 0) * width + col * cw + (i % cw)) * 4;
+    return data.slice(o, o + 3).join();
+  }).join(' ');
+  expect(cellPixels(2)).toContain('255,255,255'); // inked
+  expect(cellPixels(2)).toBe(cellPixels(3));
+  workspace.displayFontSetups = {};
+  await setDisplayFont('jetbrains');
+});

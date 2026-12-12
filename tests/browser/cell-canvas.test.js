@@ -394,6 +394,21 @@ test('a full atlas draws what doesn\'t fit as blank, however many characters a g
   }
 });
 
+// An outline font's blocks (src/lib/charSetup.js): a block cell is drawn as the character it was given, a font's glyph
+// like any other; a block left as it is stays exact.
+test("a block cell draws an outline font's character in its place", async () => {
+  await createTestApp();
+  const { DISPLAY_FONT } = await import('@/lib/displayFonts');
+  const pixels = (char, blockChars) => {
+    const { width, height, at } = drawAndRead(1, 1, [cell(char, '#ffffff', '#000000')], 1, { font: { ...DISPLAY_FONT, blockChars } });
+    return Array.from({ length: width * height }, (_, i) => at(i % width, Math.floor(i / width)).join()).join(' ');
+  };
+  const braille = pixels('⣤', {});
+  expect(pixels('▄', { '▄': '⣤' })).toBe(braille);
+  expect(pixels('▄', {})).not.toBe(braille);
+  expect(pixels('▀', { '▄': '⣤' })).toBe(pixels('▀', {})); // only the block it was given another for
+});
+
 test('draws █ from a bitmap font, not as a block', async () => {
   await createTestApp();
   const f = { name: 'No block', height: 16, bytes: new Uint8Array(256 * 16).fill(0xff), blocks: [...CP437_BLOCKS] };
