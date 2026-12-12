@@ -146,16 +146,16 @@ function write(record) {
   const { col, row, kind } = opened.value, partner = widePartner(project, col, row);
   project.putCellData(kind, { [placeKey(col, row)]: record, ...(partner !== null && { [placeKey(partner, row)]: record }) });
 }
-const whole = () => recordValues(opened.value.def, opened.value.record);
+// The record as stored, with the fields changed: a value that no longer fits its field stays till that field is changed.
 function commit() {
-  const values = edits.value;
+  const values = edits.value, { def, record } = opened.value, shownNow = fieldValues(def, record);
   edits.value = null;
-  if (values) write({ ...whole(), ...values });
+  if (values) write({ ...record, ...Object.fromEntries(Object.entries(values).filter(([id, value]) => value !== shownNow[id])) });
 }
 // Names are a stranger's text, so a value is put by a computed key and taken out by rest, never set: __proto__ is a name too.
 // The button goes with its row, and focus with it: the box takes it, so Escape still reaches the box.
 async function remove(name) {
-  const { [name]: _gone, ...rest } = whole(); // eslint-disable-line no-unused-vars
+  const { [name]: _gone, ...rest } = opened.value.record; // eslint-disable-line no-unused-vars
   write(rest);
   await nextTick();
   if (boxRef.value && !boxRef.value.contains(document.activeElement)) boxRef.value.focus({ preventScroll: true });
@@ -180,7 +180,7 @@ function readValue(text) {
 }
 function add() {
   if (!canAdd.value) return;
-  write({ ...whole(), [addName.value]: readValue(addValue.value) });
+  write({ ...opened.value.record, [addName.value]: readValue(addValue.value) });
   addName.value = addValue.value = '';
 }
 
