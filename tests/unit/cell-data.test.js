@@ -46,6 +46,34 @@ describe('cell data', () => {
     expect(cleanCellData(one([1, 2]))).toEqual({});
   });
 
+  it('cleanCellData keeps a long list, a deep one, and a value used twice, and copies what it keeps', () => {
+    const long = Array.from({ length: 200_000 }, (_, i) => i);
+    let deep = 'z';
+    for (let i = 0; i < 10_000; i++) deep = [deep];
+    const shared = [1, 2], record = { long, deep, a: shared, b: { c: shared } };
+    Object.defineProperty(record, '__proto__', { value: 7, enumerable: true });
+    const kept = cleanCellData(one(record))['jane.marks'].mark['2,3'];
+    expect(kept.long).toEqual(long);
+    let depth = 0;
+    for (let at = kept.deep; Array.isArray(at); at = at[0]) depth++; // not JSON.stringify: Node's worker stack is smaller than a browser's
+    expect(depth).toBe(10_000);
+    expect(kept.a).toEqual([1, 2]);
+    expect(kept.b.c).toEqual([1, 2]);
+    expect(Object.hasOwn(kept, '__proto__') && kept.__proto__).toBe(7); // a name, not a prototype
+    expect(Object.isFrozen(kept.long)).toBe(true);
+    expect(Object.isFrozen(long)).toBe(false); // the stranger's object isn't touched
+  });
+
+  it('cleanCellData drops a list with a hole and a list inside itself', () => {
+    expect(cleanCellData(one({ v: [1, , 2] }))).toEqual({}); // eslint-disable-line no-sparse-arrays
+    const loop = [1];
+    loop.push(loop);
+    expect(cleanCellData(one({ v: loop }))).toEqual({});
+    const deep = { a: { b: {} } };
+    deep.a.b.up = deep;
+    expect(cleanCellData(one(deep))).toEqual({});
+  });
+
   it('cleanCellData keeps a large map whole', () => {
     const marks = {};
     for (let i = 0; i < 1200; i++) marks[`${i % 300},${Math.floor(i / 300)}`] = { t: 'y'.repeat(250) };

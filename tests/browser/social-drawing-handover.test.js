@@ -13,7 +13,7 @@ import RoomPeople from '@/components/social/RoomPeople.vue';
 import { HELD_FLOAT_MS } from '@/store/project/sharing';
 import { useRoomStore } from '@/store/RoomStore';
 import { useWorkspaceStore } from '@/store/WorkspaceStore';
-import { CHUNK_BYTES, fontOnWire, packValue } from '@/social/wire';
+import { CHUNK_BYTES, MOST_PROJECT_BYTES, fontOnWire, packValue, unpackProject } from '@/social/wire';
 import { CP437_BLOCKS, fontKey } from '@/lib/BitmapFont';
 import { familyOf } from '@/lib/userFonts';
 import { writeProject } from '@/document/projectIO';
@@ -171,6 +171,11 @@ test('after a planned handover, the new host has no cell data and the old host k
     expect(ann.project.cellData).toEqual({});
     room.project.undo();
     expect(room.project.cellData).toEqual(marked);
+    // Asked by a host back from a reload, the old host's project leaves its records out.
+    const answer = await room.project.catchUpFor({ has: null, epoch: null });
+    expect(answer.kind).toBe('project');
+    const parts = await unpackProject(answer.chunks, { mostBytes: MOST_PROJECT_BYTES });
+    expect('cellData' in parts.settings).toBe(false);
   } finally {
     unregisterScript('jane.marks');
   }

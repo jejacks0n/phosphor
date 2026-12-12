@@ -152,7 +152,7 @@ export const optionValues = (def, stored) => Object.fromEntries(def.options.map(
 // field's most, if it has one.
 export const fieldValues = (def, stored) => Object.fromEntries(def.fields.map((field) => {
   const value = stored?.[field.id];
-  const good = field.kind === 'text' ? typeof value === 'string' && plainText(value) && !(value.length > field.most) : valid(field, value);
+  const good = field.kind === 'text' ? typeof value === 'string' && plainText(value) && (field.most === undefined || value.length <= field.most) : valid(field, value);
   return [field.id, good ? value : field.default];
 }));
 // A whole record: its declared fields held as fieldValues holds them, every other value as stored (a record is open).

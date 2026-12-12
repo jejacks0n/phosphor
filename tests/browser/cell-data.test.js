@@ -6,6 +6,7 @@ import { createTestApp, settle } from '../support/app.js';
 import { onPlugin } from '../support/pluginSolvers.js';
 import { readScript } from '@/plugins/script';
 import { unregisterScript } from '@/plugins/solvers';
+import { writeProject } from '@/document/projectIO.js';
 
 const PLUGIN = 'jane.marks', MARK = `plugin:${PLUGIN}/mark`;
 const [KIND] = readScript({ default: { cellData: [{
@@ -131,6 +132,20 @@ test('kept through save and reopen without the plugin', async () => {
   await settle(project);
   expect(project.cellData).toEqual(before);
   expect(project.isDirty).toBe(false);
+});
+
+test('kept in memory, not in localStorage, and brought back by autosave\'s restore', async () => {
+  const { project } = await drawing();
+  project.putCellData(MARK, { '1,1': { h: 2, extra: [1, { a: 'b' }] } });
+  const before = project.cellData;
+  expect(Object.keys(localStorage).some((key) => key.includes('cellData'))).toBe(false);
+  const rest = await (await writeProject({ ...await project.projectParts(), imageBuffer: new ArrayBuffer(0) })).arrayBuffer();
+  const imageBuffer = project.imageBuffer;
+  await project.setBlankCanvas({ withLayer: true, cols: 20, rows: 20 });
+  expect(project.cellData).toEqual({});
+  await project.restoreDocument({ record: { rest, filename: 'back', savedToFile: false, dirty: false }, imageBuffer }, { documentId: 'restored' });
+  await settle(project);
+  expect(project.cellData).toEqual(before);
 });
 
 test('art edits leave records alone: typing in Insert mode, a moved selection, Merge down', async () => {

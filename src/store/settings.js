@@ -1,4 +1,5 @@
 import { useLocalStorage } from '@vueuse/core';
+import { shallowRef } from 'vue';
 import { generateSlug } from 'random-word-slugs';
 import { goodBaseScale, goodFit, goodScale } from '@/document/projectIO.js';
 import { MAX_COLS, maxRowsBeside } from '@/lib/Cells.js';
@@ -94,8 +95,9 @@ export const SETTINGS = [
   { key: 'sauceIceColors', default: true, group: 'sauce', storageKey: 'current_file.sauce.iceColors' },
   // The records plugins keep on grid cells, { plugin id: { kind id: { 'col,row': record } } } (src/document/cellData.js),
   // written by putCellData. In the sauce group so a new drawing starts with none (sauceDefaults). room: false, as it never
-  // goes into a room (ROOM_KEYS): it stays in the host's drawing, and no host's is taken (settingsFromStranger).
-  { key: 'cellData', default: () => ({}), object: true, group: 'sauce', room: false, storageKey: 'current_file.cellData' },
+  // goes into a room (ROOM_KEYS): it stays in the host's drawing, and no host's is taken (settingsFromStranger). local:
+  // false, as it has no limit and localStorage has one: it's in memory alone, and autosave (IndexedDB) brings it back.
+  { key: 'cellData', default: () => ({}), object: true, group: 'sauce', room: false, local: false },
 ];
 
 const BY_KEY = new Map(SETTINGS.map(s => [s.key, s]));
@@ -190,9 +192,12 @@ export function getSetting(key) {
   return BY_KEY.get(key);
 }
 
-// Each tab keeps its own document: another tab's changes reach this one only on reload.
+// Each tab keeps its own document: another tab's changes reach this one only on reload. A setting with local: false
+// isn't kept in localStorage.
 export function settingsState() {
-  return Object.fromEntries(SETTINGS.map(s => [s.key, useLocalStorage(s.storageKey ?? `current_file.${s.key}`, defaultOf(s), { listenToStorageChanges: false, shallow: !!s.object })]));
+  return Object.fromEntries(SETTINGS.map(s => [s.key, s.local === false
+    ? shallowRef(defaultOf(s))
+    : useLocalStorage(s.storageKey ?? `current_file.${s.key}`, defaultOf(s), { listenToStorageChanges: false, shallow: !!s.object })]));
 }
 
 export const settingDefaults = () => Object.fromEntries(SETTINGS.map(s => [s.key, defaultOf(s)]));
