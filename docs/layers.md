@@ -905,9 +905,9 @@ is drawn again on the other side of each axis.
 
 - **Tools that mirror**: **Brush**, **Pencil** (Normal, Half-block, Ink only and Shade, and its line pieces), **Eraser**, **Shapes**,
   **Blur**, **Dodge** and **Burn**, **Paint Bucket**, **Gradient**, **Swap Cell FG/BG** and a plugin's brushes.
-- **Tools that don't**: **Text** (Edit Mode), the **Eyedropper**, **Select**, the **Magic Wand**, **Hand**, **Zoom**
-  and VECTOR's tools. Pasting, moving a selection, **Delete** and undo aren't mirrored either; undo takes a mirrored
-  stroke back as one step.
+- **Tools that don't**: **Text** (Edit Mode), the **Eyedropper**, **Select**, the **Magic Wand**, **Cell data**,
+  **Hand**, **Zoom** and VECTOR's tools. Pasting, moving a selection, **Delete** and undo aren't mirrored either; undo
+  takes a mirrored stroke back as one step.
 - **Characters turn as Flip horizontally and Flip vertically turn a selection**: `┌` becomes `┐` across the left-right
   axis, `▌` becomes `▐`, and `▀` and `▄` swap across the top-bottom one. Letters, digits and shades stay as they are.
   A wide character keeps its lead on the left.

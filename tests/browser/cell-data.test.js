@@ -1,7 +1,7 @@
 // Cell data in the drawing (the cellData setting, src/store/project/cellData.js): records a plugin keeps on grid cells,
 // each change an undo step, kept through a canvas resize, moved by a crop, saved with the drawing whether or not the
 // plugin is there, and left alone by every edit of the art.
-import { test, expect, afterEach } from 'vitest';
+import { test, expect, afterEach, vi } from 'vitest';
 import { createTestApp, settle } from '../support/app.js';
 import { onPlugin } from '../support/pluginSolvers.js';
 import { readScript } from '@/plugins/script';
@@ -76,6 +76,10 @@ test('refused without the kind, at a key that isn\'t a place, and in a room; a l
   expect(JSON.stringify(many).length).toBeGreaterThan(300 * 1024);
   expect(project.putCellData(MARK, many)).toBe(true);
   expect(marks(project)).toEqual(many);
+  const pushed = vi.spyOn(project.history, 'push');
+  expect(project.putCellData(MARK, { '0,0': { h: 3 } })).toBe(true);
+  expect(pushed.mock.calls[0][0].bytes).toBeLessThan(500); // the step holds one record's before and after, not the map
+  project.undo();
   project.undo();
 
   project.startSharing({ send: () => {}, role: 'host', me: 'mine' });

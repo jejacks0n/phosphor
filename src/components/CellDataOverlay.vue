@@ -81,7 +81,7 @@ function draw() {
       } catch (error) {
         failed.add(run);
         canvas.style.display = 'none';
-        sayFailed('tools.cellData.drawFailed', shownWords(def.name), pluginId, error);
+        sayFailed('tools.cellData.drawFailed', shownWords(def.name), pluginId, error, plugins);
         return;
       } finally {
         ctx.restore();

@@ -2,7 +2,7 @@
 // replaced on every change, never changed in place, so a record nothing touched stays the same object. Nothing that
 // edits the art moves or drops a record: only a crop does (rendering.js cropTo). In a room nobody does these: the room
 // never gets the host's records, and no plugin's script runs there; it's in HOST_ONLY_ACTIONS too.
-import { cellDataSize, cleanRecord, isPlace, kindIdOf, kindRecords, withChanges } from '@/document/cellData.js';
+import { cleanRecord, isPlace, kindIdOf, kindRecords, withChanges } from '@/document/cellData.js';
 import { cellKindFor } from '@/plugins/solvers.js';
 
 const sameRecord = (a, b) => !!a && !!b && JSON.stringify(a) === JSON.stringify(b);
@@ -32,7 +32,9 @@ export const cellDataActions = {
     if (after === before) return false;
     this.commitPending();
     this.cellData = after;
-    this.pushEdit({ cellDataOp: true, bytes: cellDataSize(after), undo: () => { this.cellData = before; }, redo: () => { this.cellData = after; } });
+    // What the step holds that nothing else does: the changed records, before and after (the maps share the rest).
+    const bytes = JSON.stringify(made).length + JSON.stringify(Object.keys(made).map((key) => had[key] ?? null)).length;
+    this.pushEdit({ cellDataOp: true, bytes, undo: () => { this.cellData = before; }, redo: () => { this.cellData = after; } });
     return true;
   },
 };

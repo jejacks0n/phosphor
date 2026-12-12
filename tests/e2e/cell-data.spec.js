@@ -82,7 +82,7 @@ test('cell data: marks painted by a drag are one undo step, a click opens a box 
     for (const name of ['a', 'b', 'c']) await box.getByRole('button', { name: `Remove ${name}` }).click();
   });
 
-  await test.step('Escape closes the box and focus is back on the art', async () => {
+  await test.step('Escape closes the box and focus leaves the box', async () => {
     await page.keyboard.press('Escape');
     await expect(box).toHaveCount(0);
     await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest('.ansi-editor') || document.activeElement === document.body)).toBe(true);
