@@ -6,6 +6,7 @@
  */
 import { t } from '@/i18n';
 import { graphemes, usableChar } from './CharWidth.js';
+import { SLOT_CHARS, charsetOf, slotOf } from './BitmapFont.js';
 
 const SLOTS = 12;
 
@@ -69,6 +70,25 @@ export function forkName(name, existingNames) {
 // a Latin-1 font's Û or ß, BitmapFont.fitFont), which any font draws from that slot.
 export function fitsGrid(char) {
   return /^[\uE000-\uE0FF]$/.test(char) || (usableChar(char) && !/\p{Cn}|\p{Co}/u.test(char));
+}
+
+// A bitmap font's slot whose own character a block took (Blocks, on the Fonts page) has a private-use stand-in in a
+// sheet: { n, char, from }, or null. A Latin-1 font's are its letters' (Û at DB), held by number whatever block it draws.
+export function tookFrom(char, font) {
+  const n = char.codePointAt(0) - 0xE000;
+  if (!font || charsetOf(font) === 'latin1' || n < 0 || n > 255) return null;
+  const from = slotOf(SLOT_CHARS[n], font);
+  return from === null ? null : { n, char: SLOT_CHARS[n], from };
+}
+
+// Whether a glyph can go in a cell: one or two columns wide, as a terminal lays it out; with a bitmap font, one it holds,
+// not a slot whose own character a block took.
+export const fitsFont = (char, font) => fitsGrid(char) && (!font || (slotOf(char, font) !== null && !tookFrom(char, font)));
+
+// The glyph a drag from a character pane (GlyphSources) carries, or null.
+export function droppedGlyph(event) {
+  const data = event.dataTransfer?.getData('text/plain') ?? '';
+  return data.startsWith('glyph:') ? data.slice(6) : null;
 }
 
 // The find field: a code point (U+2605), part of a Unicode block's name, or pasted characters.

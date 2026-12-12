@@ -5,10 +5,8 @@ import { useI18n } from 'vue-i18n';
 import { useProjectStore } from '@/store/ProjectStore';
 import { useWorkspaceStore } from '@/store/WorkspaceStore';
 import { usePaletteStore } from '@/store/PaletteStore';
-import { UNICODE_BLOCKS, fitsGrid, parseFind } from '@/lib/charPalettes';
-import { CP437, cp437Byte, isCp437 } from '@/lib/Cp437';
-import { cellWidth } from '@/lib/CharWidth';
-import { SLOT_CHARS, charsetOf, fromText, slotChars, slotOf, toText } from '@/lib/BitmapFont';
+import { fitsFont } from '@/lib/charPalettes';
+import { isCp437 } from '@/lib/Cp437';
 import { ownsKey } from '@/lib/fields';
 import { toast } from '@/composables/useToast';
 import { writePaletteFile, readPaletteFile, paletteFileName } from '@/lib/PaletteFile';
@@ -17,8 +15,7 @@ import FontsPage from '@/components/FontsPage.vue';
 import FloatingPanel from '@/components/FloatingPanel.vue';
 import ArrowIcon from '@/components/ArrowIcon.vue';
 import DropdownMenu from '@/components/DropdownMenu.vue';
-import GlyphZoom from '@/components/GlyphZoom.vue';
-import { useGlyphZoom } from '@/composables/useGlyphZoom';
+import GlyphSources from '@/components/GlyphSources.vue';
 import { vMore } from '@/lib/vMore';
 
 // The character palette layer: one element in two sizes. Compact, it's the list of palettes (each
@@ -39,11 +36,7 @@ const editing = ref(false);
 const currentId = ref(palettes.active.id); // the highlighted row; the palette being edited
 const target = ref(0);                     // the aimed slot
 const filter = ref('');
-const find = ref('');
-const source = ref('cp437');
-const block = ref(0);
 const hint = ref({ text: '', warn: false });
-const hoveredChar = ref(null);
 const tieOpen = ref(false);         // the editor head's tie menu
 const moreOpen = ref(false);        // the editor head's … menu: Duplicate and Export
 const importer = useTemplateRef('importer');
@@ -80,55 +73,8 @@ const reveal = (id) => {
   nextTick(() => root.value?.querySelector('.row.current')?.scrollIntoView({ block: 'nearest' }));
 };
 
-// Whether a glyph can go in a cell: one or two columns wide, as a terminal lays it out; with a drawing font, one it holds.
-// A slot whose own character a block took has none to put in (tookFrom).
-const fits = (char) => fitsGrid(char) && (!project.drawingFont || (slotOf(char, project.drawingFont) !== null && !tookFrom(char)));
-const code = (char) => `U+${char.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')}`;
-// A glyph as text: in a Latin-1 font, the character its slot is (a cell holds é as CP437's Θ: BitmapFont.toText).
-const asText = (char) => toText(char, project.drawingFont);
-const latin1 = computed(() => charsetOf(project.drawingFont) === 'latin1');
-
-// The glyphs the source pane shows, plus a note above them.
-const range = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => String.fromCodePoint(from + i));
-const findResult = computed(() => parseFind(find.value));
-const visibleBlocks = computed(() => {
-  const query = findResult.value?.kind === 'block' ? findResult.value.query.toLowerCase() : '';
-  return UNICODE_BLOCKS.map((b, i) => ({ name: b[0], index: i })).filter(b => !query || b.name.toLowerCase().includes(query));
-});
-// With a drawing font, only its glyphs: CP437 is its 256 slots (slot 0 too), the other panes what it holds of theirs.
-const pane = computed(() => {
-  const shown = allPane.value;
-  if (!project.drawingFont) return shown;
-  if (tab.value === 'cp437' && !findResult.value) return { ...shown, chars: slotChars(project.drawingFont) };
-  // Unicode's characters are text: a Latin-1 font holds é at its own byte (fromText), and has none of what Latin-1 lacks.
-  const held = latin1.value ? [...new Set(shown.chars.flatMap((c) => { const h = fromText(c, project.drawingFont); return h === ' ' && c !== ' ' ? [] : [h]; }))] : shown.chars;
-  return { ...shown, chars: held.filter((c) => slotOf(c, project.drawingFont) !== null) };
-});
-// A font drawing has no Unicode tab: its font tab stands in for it (a block find still shows under it, filtered).
-const tab = computed(() => (font.value && source.value === 'unicode' ? 'cp437' : source.value));
-const allPane = computed(() => {
-  const found = findResult.value;
-  if (found?.kind === 'code') return { note: t('palette.layer.notes.codePoint'), chars: found.chars };
-  if (found?.kind === 'paste') return { note: t('palette.layer.notes.pasted'), chars: found.chars };
-  if (found?.kind === 'block' || tab.value === 'unicode') {
-    const shown = visibleBlocks.value;
-    const index = shown.some(b => b.index === block.value) ? block.value : shown[0]?.index ?? 0;
-    return { blocks: shown, block: index, chars: range(UNICODE_BLOCKS[index][1], UNICODE_BLOCKS[index][2]) };
-  }
-  if (tab.value === 'drawing') return { note: t('palette.layer.notes.inDrawing'), chars: [...new Set(project.cells.map(c => c.char))] };
-  if (tab.value === 'recent') return { note: t('palette.layer.notes.recent'), chars: palettes.recentChars };
-  return { chars: [...CP437].map((c, i) => (i === 0 ? '' : c)) };
-});
-// The glyphs drawn as the Fonts page's sheet draws a font's slots: a bitmap font at its size, twice it when it's too small
-// to read, else 16px; a long press shows one large (a click picks it).
-const paneHeight = computed(() => project.drawingFont?.height ?? 16);
-const paneSize = computed(() => `${paneHeight.value < 12 ? 2 * paneHeight.value : paneHeight.value}px`);
-const { zoom, show, close: closeZoom, press, release, pressedLong } = useGlyphZoom('button.g');
-const pressGlyph = (event, i, char) => press(event, (e) => zoom.value?.n !== i && show(e, i, char, 'var(--display-font-family)', paneHeight.value));
-const zoomLabel = (char) => (project.drawingFont ? t('palette.fonts.slot', { n: slotOf(char, project.drawingFont), char: asText(char) }) : `${code(char)} ${char}`);
-const zoomOut = () => { closeZoom(); keepKeys(); };
-watch(() => pane.value.chars, closeZoom);
-const sourceTab = computed(() => (findResult.value?.kind === 'block' && !font.value ? 'unicode' : tab.value));
+// Whether a glyph can go in a cell (charPalettes.fitsFont): with a drawing font, one it holds.
+const fits = (char) => fitsFont(char, project.drawingFont);
 
 const setHint = (text = '', warn = false) => { hint.value = { text, warn }; };
 const aimHint = () => {
@@ -250,35 +196,6 @@ const onDrop = (event, index) => {
   }
 };
 
-// A font slot whose own character a block took (Blocks, on the Fonts page) has a private-use stand-in in the sheet.
-// A Latin-1 font's are its letters' (Û at DB), held by number whatever block it draws.
-const tookFrom = (char) => {
-  const n = char.codePointAt(0) - 0xE000, font = project.drawingFont;
-  if (!font || latin1.value || n < 0 || n > 255) return null;
-  const from = slotOf(SLOT_CHARS[n], font);
-  return from === null ? null : { n, char: SLOT_CHARS[n], from };
-};
-const info = computed(() => {
-  const char = hoveredChar.value;
-  if (!char) return t('palette.layer.hoverDefault');
-  const took = tookFrom(char);
-  if (took) return [t('palette.fonts.slot', { n: took.n, char }), t('palette.layer.infoBlockTook', took)].join(' · ');
-  const byte = latin1.value ? slotOf(char, project.drawingFont) : cp437Byte(char); // a Latin-1 font's byte is its slot
-  const slot = current.value.glyphs.indexOf(char);
-  const parts = [
-    `${asText(char)}  ${code(asText(char))}`,
-    byte !== null && (latin1.value || isCp437(char)) ? t(latin1.value ? 'palette.layer.infoLatin1' : 'palette.layer.infoCp437', { byte }) : t('palette.layer.infoUtf8Only'),
-  ];
-  if (!fitsGrid(char)) parts.push(t('palette.layer.infoDoesntFit'));
-  else if (!fits(char)) parts.push(t('palette.layer.infoCantUse'));
-  else if (cellWidth(char) === 2) parts.push(t('palette.layer.infoWide'));
-  if (slot >= 0) parts.push(t('palette.layer.infoOnSlot', { slot: slot + 1 }));
-  return parts.join(' · ');
-});
-
-const onGlyphHover = (char) => {
-  if (char) hoveredChar.value = char;
-};
 
 const onKeyDown = (event) => {
   if (ownsKey(event.target, event)) {
@@ -460,46 +377,7 @@ onBeforeUnmount(() => {
         </div>
         <div class="hint" :class="{ warn: hint.warn }">{{ hint.text }}</div>
 
-        <div class="sources">
-          <div class="tabs">
-            <div class="tab-row"><!-- the rule is under the tabs only, not the find field's own border -->
-              <button :class="{ on: sourceTab === 'cp437' }" @click="source = 'cp437'; find = ''">{{ font ? t('palette.layer.fontTab') : t('palette.layer.tabs.cp437') }}</button>
-              <button v-if="!font" :class="{ on: sourceTab === 'unicode' }" @click="source = 'unicode'; find = ''">{{ t('palette.layer.tabs.unicode') }}</button>
-              <button :class="{ on: sourceTab === 'drawing' }" @click="source = 'drawing'; find = ''">{{ t('palette.layer.tabs.inDrawing') }}</button>
-              <button :class="{ on: sourceTab === 'recent' }" @click="source = 'recent'; find = ''">{{ t('palette.layer.tabs.recent') }}</button>
-            </div>
-            <input v-model="find" :placeholder="t('palette.layer.findPlaceholder')" :aria-label="t('palette.layer.findAria')">
-          </div>
-          <div class="pane-frame">
-            <div v-more class="pane">
-              <div v-if="pane.note" class="note">{{ pane.note }}</div>
-              <div v-if="pane.blocks" class="blocks">
-                <button v-for="b in pane.blocks" :key="b.index" :class="{ on: b.index === pane.block }" @click="block = b.index">{{ b.name }}</button>
-              </div>
-              <div class="grid" :style="{ fontSize: paneSize, '--display-font-size': paneSize }">
-                <button
-                    v-for="(char, i) in pane.chars"
-                    :key="i + char"
-                    class="g"
-                    :class="{ inset: char && current.glyphs.includes(char), utf: char && !isCp437(char) && !project.drawingFont, bad: char && !fits(char) }"
-                    :disabled="!char"
-                    :aria-disabled="char && !fits(char) ? 'true' : undefined"
-                    :draggable="!!char && fits(char)"
-                    @mouseenter="onGlyphHover(char)"
-                    @dragstart="onDragStart($event, `glyph:${char}`)"
-                    @pointerdown="char && fits(char) && pressGlyph($event, i, char)"
-                    @pointerup="release"
-                    @pointerleave="release"
-                    @pointercancel="release"
-                    @contextmenu.prevent
-                    @click="pressedLong(i) || pickGlyph(char)"
-                ><span class="glyph-cell">{{ char || ' ' }}</span></button>
-              </div>
-              <GlyphZoom v-if="zoom" :key="zoom.n" :char="zoom.char" :family="zoom.family" :size="zoom.size" :cell="zoom.cell" :label="zoomLabel(zoom.char)" @close="zoomOut"/>
-            </div>
-          </div>
-          <div class="info">{{ info }}</div>
-        </div>
+        <GlyphSources :font="project.drawingFont" :inset="current.glyphs" @pick="pickGlyph" @closed="keepKeys"/>
       </div>
     </div>
   </FloatingPanel>
@@ -671,166 +549,4 @@ div.hint.warn {
   color: var(--accent-hot);
 }
 
-div.sources {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-height: 0;
-  gap: 6px;
-}
-
-/* The sources' tabs as the Fonts page's Blocks | Lines | Sets: small capitals, the one open underlined, a rule under them. */
-div.sources div.tabs {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-div.sources div.tab-row {
-  display: flex;
-  flex: 1;
-  align-self: stretch;
-  border-bottom: 1px solid var(--surface-3);
-}
-
-div.sources div.tabs button {
-  align-self: stretch;
-  padding: 4px 10px 6px 0;
-  margin-right: 10px;
-  border: none;
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-  color: var(--text-muted);
-  font: inherit;
-  font-size: var(--ui-11, 11px);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: color 0.3s ease;
-}
-
-div.sources div.tabs button:hover {
-  transform: none;
-  background: none;
-}
-
-div.sources div.tabs button:not(.on):hover {
-  color: var(--accent);
-}
-
-div.sources div.tabs button:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-}
-
-div.sources div.tabs button.on {
-  color: var(--text);
-  box-shadow: inset 0 -2px var(--accent);
-}
-
-div.sources div.tabs input {
-  width: 240px;
-  padding: 3px 8px;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  background: var(--surface-2);
-  color: var(--text);
-  font: inherit;
-  font-size: var(--ui-11, 11px);
-}
-
-/* The pane's frame, apart from the pane so its fade (v-more) leaves the border and background whole. */
-div.pane-frame {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-height: 108px; /* the pane's 96px and its padding; as tall as the layer lets it be */
-  overflow: hidden;
-  border: 1px solid var(--surface-3);
-  border-radius: 4px;
-  background: var(--surface-0);
-}
-
-div.pane {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-height: 0;
-  overflow: auto; /* across too, on a phone: 16 glyphs to a row */
-  padding: 6px;
-  gap: 6px;
-}
-
-div.blocks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  padding: 2px;
-}
-
-div.blocks button {
-  padding: 2px 6px;
-  border: 1px solid var(--border);
-  border-radius: 3px;
-  background: var(--surface-1);
-  color: var(--text-dim);
-  font: inherit;
-  font-size: var(--ui-11, 11px);
-  cursor: pointer;
-}
-
-div.blocks button.on {
-  background: var(--accent);
-  color: var(--text-on-accent);
-  border-color: var(--accent);
-}
-
-/* 16 to a row, as the Fonts page's sheet: a glyph never narrower than 28px or a little more than itself. */
-div.pane div.grid {
-  grid-template-columns: repeat(16, minmax(max(28px, 1.25em), 1fr));
-  line-height: 1;
-}
-
-button.g {
-  -webkit-touch-callout: none; /* a long press is a closer look, not the phone's menu */
-  user-select: none;
-  display: flex;
-  font-size: inherit; /* the grid's: its glyph is the sheet's size */
-  align-items: center;
-  justify-content: center;
-  aspect-ratio: 1;
-  padding: 0;
-  border: 1px solid transparent;
-  border-radius: 3px;
-  background: var(--surface-1);
-  color: var(--text);
-  cursor: pointer;
-  position: relative;
-}
-
-button.g:hover:not(:disabled) {
-  border-color: var(--accent);
-  background: var(--surface-2);
-}
-
-button.g.inset {
-  box-shadow: inset 0 0 0 1px var(--text-muted);
-}
-
-button.g.utf {
-  border-bottom-color: var(--accent);
-}
-
-button.g.bad {
-  opacity: 0.3;
-  cursor: not-allowed;
-  text-decoration: line-through;
-}
-
-button.g:disabled {
-  opacity: 0.25;
-  cursor: default;
-}
 </style>
