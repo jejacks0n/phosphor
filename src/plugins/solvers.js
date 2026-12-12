@@ -141,7 +141,7 @@ export function standInOf({ ref, renderStyle, inRoom, pluginsOff, pluginState })
 
 const HEX = /^#[0-9a-f]{6}$/;
 const valid = (option, value) => {
-  if (option.kind === 'slider') return typeof value === 'number' && value >= option.min && value <= option.max;
+  if (option.kind === 'slider' || option.kind === 'number') return typeof value === 'number' && value >= option.min && value <= option.max;
   if (option.kind === 'checkbox') return typeof value === 'boolean';
   if (option.kind === 'color') return typeof value === 'string' && HEX.test(value);
   return Number.isInteger(value) && value >= 0 && value < option.choices.length;
@@ -155,6 +155,13 @@ export const fieldValues = (def, stored) => Object.fromEntries(def.fields.map((f
   const good = field.kind === 'text' ? typeof value === 'string' && plainText(value) && (field.most === undefined || value.length <= field.most) : valid(field, value);
   return [field.id, good ? value : field.default];
 }));
+// What's typed in a number field, as its value: held to its range and to its step from min; null for nothing a number.
+export function fieldNumber(field, typed) {
+  const value = typeof typed === 'string' && typed.trim() ? Number(typed) : NaN;
+  if (!Number.isFinite(value)) return null;
+  const stepped = field.min + Math.round((value - field.min) / field.step) * field.step;
+  return Math.min(field.max, Math.max(field.min, Number(stepped.toFixed(10)))); // toFixed: 0.1 steps without 0.30000000000000004
+}
 // A whole record: its declared fields held as fieldValues holds them, every other value as stored (a record is open).
 export const recordValues = (def, stored) => ({ ...stored, ...fieldValues(def, stored) });
 

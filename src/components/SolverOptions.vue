@@ -2,13 +2,14 @@
 import { computed } from 'vue';
 import RangeField from '@/components/RangeField.vue';
 import { asPlainText } from '@/plugins/manifest';
+import { fieldNumber } from '@/plugins/solvers';
 import { shownWords } from '@/plugins/words';
 
 // A plugin solver's options, drawn from what it declares (plugins/solvers.js): a slider, a checkbox, a color or a choice each
-// (and a cell data kind's text field, in a record's box: CellDataOverlay), in the plugin's own words, shown as text, in
+// (and a cell data kind's text and number fields, in a record's box: CellDataOverlay), in the plugin's own words, shown as text, in
 // the app's language where it gave several (shownWords). Each change emits change(values), every option's value with the
-// one changed; commit({ nudge }) ends it, for the undo step: a slider's drag or nudge as RangeField's, a checkbox or a
-// choice at once, a text when it's left. The container (ControlPanel) styles .field and its label.
+// one changed; commit({ nudge }) ends it, for the undo step: a slider's drag or nudge as RangeField's, a checkbox, a
+// choice or a number at once, a text when it's left. The container (ControlPanel) styles .field and its label.
 const props = defineProps({
   options: { type: Array, required: true },
   values: { type: Object, required: true },
@@ -30,6 +31,13 @@ const set = (option, value) => emit('change', { ...props.values, [option.id]: va
 function pick(option, value) {
   set(option, value);
   emit('commit', {});
+}
+// A number field (a cell data kind's): what's typed, held to its range and step, and shown as held; nothing a number
+// keeps the value it had.
+function typed(option, input) {
+  const value = fieldNumber(option, input.value);
+  if (value !== null && value !== props.values[option.id]) pick(option, value);
+  input.value = String(value ?? props.values[option.id]);
 }
 </script>
 
@@ -61,6 +69,13 @@ function pick(option, value) {
         <select :id="idOf(option)" :value="props.values[option.id]" @change="pick(option, Number($event.target.value))">
           <option v-for="(choice, i) in option.choices" :key="i" :value="i">{{ shownWords(choice) }}</option>
         </select>
+      </div>
+      <div v-else-if="option.kind === 'number'" class="field">
+        <label :for="idOf(option)">{{ shownWords(option.name) }}</label>
+        <input
+            :id="idOf(option)" type="number" :min="option.min" :max="option.max" :step="option.step"
+            :value="props.values[option.id]" @change="typed(option, $event.target)"
+        >
       </div>
       <div v-else-if="option.kind === 'text'" class="field">
         <label :for="idOf(option)">{{ shownWords(option.name) }}</label>

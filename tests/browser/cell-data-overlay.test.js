@@ -22,6 +22,7 @@ const [KIND, PIN_KIND] = readScript({ default: { cellData: [
       { id: 'h', kind: 'slider', name: 'H', min: 0, max: 100, step: 1, default: 1 },
       { id: 'shape', kind: 'choice', name: 'Shape', choices: ['Round', 'Square'], default: 0 },
       { id: 'label', kind: 'text', name: 'Label', default: '-' },
+      { id: 'w', kind: 'number', name: 'W', min: 0, max: 100, step: 1, default: 1 },
     ],
   },
   { id: 'pin', name: 'Pin', draw: (...args) => onPin(...args), fields: [] },
@@ -263,6 +264,27 @@ test('a text field takes a pasted tab or other control character as a space, nev
   await change(label, 'a\tb\u0007c', 'input');
   await change(label, 'a\tb\u0007c');
   expect(marks(app.project)['2,1']).toEqual({ h: 3, label: 'a b c' });
+});
+
+test('a number field is typed, and held to its range', async () => {
+  const app = await drawing();
+  app.project.putCellData(MARK, { '2,1': { h: 3 } });
+  app.workspace.cellDataBox = { col: 2, row: 1 };
+  await nextTick();
+  await nextTick();
+  const w = box().querySelector('#cell-data-box-w');
+  expect(w.type).toBe('number');
+  expect([w.min, w.max, w.step, w.value]).toEqual(['0', '100', '1', '1']);
+  await change(w, '42');
+  expect(marks(app.project)['2,1']).toEqual({ h: 3, w: 42 });
+  await change(w, '250');
+  expect(marks(app.project)['2,1']).toEqual({ h: 3, w: 100 });
+  expect(w.value).toBe('100');
+  await change(w, '');
+  expect(marks(app.project)['2,1']).toEqual({ h: 3, w: 100 });
+  expect(w.value).toBe('100');
+  app.project.undo();
+  expect(marks(app.project)['2,1']).toEqual({ h: 3, w: 42 });
 });
 
 test('a field\'s change heard after its record went writes nothing', async () => {
