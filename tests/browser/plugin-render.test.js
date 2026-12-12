@@ -148,22 +148,22 @@ test('over paint, on the lower group or an upper cells layer, the solver sees on
 
 // R12: shapes on a vector layer (white, with black ones given) over the stripes, the layer in the lower group or above it
 // with settings of its own, under a reach-1 solver with a pass 2: pass 1 puts '/' in a white cell with a black one to its
-// right, pass 2 a red '/' in a cell with a '/' to its right. key: the first shape's, to move.
+// right or below it, pass 2 a red '/' in a cell with a '/' to its right or below it. key: the first shape's.
 async function vectorEdges(upper, black = []) {
   const app = await stripes({ cols: 30, rows: 12 }), { project, workspace } = app;
   const ref = await onSolver(solver({
-    solve: (cell, look) => (mean(cell, 0, 0) > 128 && mean(cell, 1, 0) < 128 ? SLASH : look.byShape()),
-    refine: (cell, look) => (cell.char(0, 0) === '/' ? SLASH : cell.char(1, 0) === '/' ? RED_SLASH : look.byShape()),
+    solve: (cell, look) => (mean(cell, 0, 0) > 128 && (mean(cell, 1, 0) < 128 || mean(cell, 0, 1) < 128) ? SLASH : look.byShape()),
+    refine: (cell, look) => (cell.char(0, 0) === '/' ? SLASH : cell.char(1, 0) === '/' || cell.char(0, 1) === '/' ? RED_SLASH : look.byShape()),
   }));
   const id = project.addLayer('vector', 'base');
   await choose(project, ref, ['base', 'edit', id]);
   if (upper) project.setLayerChars(id, { seed: 'its own' }); // its own settings, the same but for a seed it doesn't use
   workspace.pickLayer(id);
   const key = project.addShape(rectShape(4, 4, 18, 16, { fill: '#ffffff' })); // cols 4 to 17, lines 2 to 7
-  for (const [x0, x1] of black) project.addShape(rectShape(x0, 4, x1, 16, { fill: '#000000' }));
+  for (const box of black) project.addShape(rectShape(...box, { fill: '#000000' }));
   await settle(project);
   expect(project.lowerGroup.upper).toEqual(upper ? [id, 'edit'] : []);
-  return { ...app, ref, key };
+  return { ...app, ref, key, id };
 }
 
 // The cells the square covers, which the layer converts wherever it is (a lower group's cell beside it is the picture's).
@@ -179,10 +179,10 @@ test('R12: on an upper vector layer the solver reads its neighbors and pass 1\'s
 });
 
 test('R12: a shape moved on an upper vector layer redraws the cells within reach of it, as a whole walk would', async () => {
-  const { project, key } = await vectorEdges(true, [[10, 12]]); // a black bar in the square, at cols 10 and 11
+  const { project, key } = await vectorEdges(true, [[10, 8, 12, 10]]); // a black bar in the square: cols 10 and 11, line 4
   const bar = [...project.shapes.keys()].find((k) => k !== key);
-  expect(cellsKey(project)[3 * 30 + 9][0]).toBe('/'); // white, the bar to its right
-  project.setShapes(new Map(project.shapes).set(bar, rectShape(12, 4, 14, 16, { fill: '#000000', z: project.shapes.get(bar).z })));
+  expect(cellsKey(project)[2 * 30 + 10]).toMatch(/^\/#ff0000/); // two lines up: a '/' below it, the bar below that
+  project.setShapes(new Map(project.shapes).set(bar, rectShape(14, 8, 16, 10, { fill: '#000000', z: project.shapes.get(bar).z })));
   project.commitEdit();
   await settle(project);
   const moved = cellsKey(project);
@@ -190,7 +190,16 @@ test('R12: a shape moved on an upper vector layer redraws the cells within reach
   project.render();
   await settle(project);
   expect(moved).toEqual(cellsKey(project));
-  expect(moved[3 * 30 + 9][0]).not.toBe('/');
+  expect(moved[2 * 30 + 10]).not.toMatch(/^\//);
+});
+
+test('R12: Merge down of an upper vector layer under a plugin solver keeps what its cells showed, its traced edges too', async () => {
+  const { project, id } = await vectorEdges(true);
+  const before = square(cellsKey(project));
+  expect(cellsKey(project)[3 * 30 + 17][0]).toBe('/');
+  expect(project.mergeDown(id)).toBe(true);
+  await settle(project);
+  expect(square(cellsKey(project))).toEqual(before);
 });
 
 test('a solver that throws stands the layer in with By shape and reports the failure', async () => {

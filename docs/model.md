@@ -585,8 +585,8 @@ carries none (`#layerFloyd`).
 
 The consequence is R3's. Paint merged onto the base is the base's pixels, which a solver reads with their neighbors, so
 a cell of it can convert otherwise than it did over the picture: the solver saw that cell alone, and now sees what's beside it.
-A vector layer's shapes merged down convert nearly as they did, the solver having read their neighbors already, but a
-cell beside them now sees them too.
+A vector layer's shapes merged down are pinned the same way where they'd convert otherwise, so their traced edges stay
+as they showed.
 Merge down pins exactly those cells (`unlike`, `freezeUnlike`, R3) so the canvas stays as it showed, as it does for By
 shape's finer samples. A solver that throws, or whose plugin is gone, off or doesn't do the style, is By shape for the
 layer (a stand-in), and so the same rules.
@@ -601,7 +601,8 @@ layer (a stand-in), and so the same rules.
   same; unlike R3's tests it merges the paint onto the base and checks the pins), and in the same file `› over paint,
   on the lower group or an upper cells layer, the solver sees only its own cell`, `› R12: on an upper vector layer the solver reads its
   neighbors and pass 1's characters, as in the lower group`, `› R12: a shape moved on an upper vector layer redraws the
-  cells within reach of it, as a whole walk would`, `› a stroke recomputes only the grown area, and the result
+  cells within reach of it, as a whole walk would`, `› R12: Merge down of an upper vector layer under a plugin solver
+  keeps what its cells showed, its traced edges too`, `› a stroke recomputes only the grown area, and the result
   equals a whole resolve` and `› a solver keyed on the cell's col and line draws an upper layer as it draws the lower
   group`.
 
