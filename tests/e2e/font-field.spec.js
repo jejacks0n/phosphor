@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { test, expect } from './support.js';
 import { openApp, store, fixture, tab, editAt, settled, screenPixels, fontsPage, loadFont } from './support.js';
 
@@ -115,6 +116,25 @@ test('a bitmap font loaded on the start screen stays through a reload, is the bl
     const data = await screenPixels(page, { x: box.x + 2 + 2 * 8 + 1, y: box.y + 2 + 16 + 2, width: 6, height: 12 }); // inside its edges
     return [...Array(12).keys()].map((y) => data.filter((v, i) => i % 4 === 0 && v > 128 && Math.floor(i / 4 / 6) === y).length);
   }).toEqual([6, 0, 6, 0, 6, 0, 6, 0, 6, 0, 6, 0]); // its rows 2 to 13: the even ones lit
+});
+
+// A built-in font's blocks take any character (src/lib/charSetup.js): picked in the Fonts page's pane, kept through a
+// reload, and written by a .utf8ans where the gradient's half blocks are.
+test('a character picked for a built-in font\'s Lower block is kept and is what a .utf8ans writes for it', async ({ page }) => {
+  await openApp(page);
+  const fonts = await fontsPage(page);
+  await fonts.getByRole('button', { name: /Lower/ }).click();
+  await fonts.getByLabel('Find or paste characters').fill('⣤'); // the character palette's pane, under the tiles
+  await fonts.locator('.sources button.g', { hasText: '⣤' }).click();
+  await expect(fonts.getByRole('button', { name: /Lower/ })).toContainText('⣤');
+  await openApp(page);
+  await page.getByRole('button', { name: 'Export…' }).click();
+  const modal = page.getByRole('dialog');
+  await modal.getByRole('button', { name: /^UTF-8 ANS/ }).click();
+  const [download] = await Promise.all([page.waitForEvent('download'), modal.getByRole('button', { name: /^Export UTF-8 ANS/ }).click()]);
+  const text = (await readFile(await download.path())).toString('utf8');
+  expect(text).toContain('⣤');
+  expect(text).not.toContain('▄');
 });
 
 // In a vector font: a bitmap font at its own size (the default, IBM VGA) can draw no gray edge however it's smoothed.

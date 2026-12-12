@@ -353,6 +353,72 @@ test('a TrueType font shows a sample and Use this font', async () => {
   expect(await actions()).toEqual(['Export palettes', 'Palettes', 'Remove']);
 });
 
+// A font that isn't a bitmap one has Blocks, Lines and Sets too (src/lib/charSetup.js), set up as a bitmap font's are,
+// its characters picked from the character palette's pane (GlyphSources) in place of a sheet of slots, or dragged from it
+// onto a tile; kept with the font in this browser.
+test("an outline font's Blocks, Lines and Sets take characters from the pane, kept with the font in this browser", async () => {
+  const { workspace } = await mount();
+  await press(row('IBM VGA'));
+  const tab = (name) => [...host.querySelectorAll('.sections button')].find((el) => el.textContent.trim().startsWith(name));
+  const blockTile = (name) => [...host.querySelectorAll('.blocks button.tile')].find((el) => el.querySelector('.name').textContent === name);
+  const find = async (text) => {
+    const field = host.querySelector('.edit-side .sources .tabs input');
+    field.value = text;
+    field.dispatchEvent(new Event('input'));
+    await nextTick();
+  };
+  const glyph = (c) => [...host.querySelectorAll('.edit-side .sources button.g')].find((el) => el.textContent === c);
+  const pick = async (c) => { await find(c); await press(glyph(c)); };
+  expect(host.querySelector('.sheet')).toBeNull();
+  expect(host.querySelector('.edit-side .sources')).toBeTruthy();
+  expect(blockTile('Upper').querySelector('.glyph').textContent).toBe('▀'); // its own character, not missing
+  expect(blockTile('Upper').classList.contains('missing')).toBe(false);
+  await press(blockTile('Lower'));
+  expect(host.querySelector('.blocks .note').textContent).toBe('Assigning to Lower — click a character below, or drag one onto any block.');
+  await pick('⣤');
+  expect(workspace.displayFontSetups.vga.blocks[1]).toBe('⣤');
+  expect(blockTile('Lower').querySelector('.glyph').textContent).toBe('⣤');
+  await find('⠿');
+  const dataTransfer = new DataTransfer();
+  glyph('⠿').dispatchEvent(new DragEvent('dragstart', { dataTransfer, bubbles: true }));
+  blockTile('Upper').dispatchEvent(new DragEvent('drop', { dataTransfer, bubbles: true, cancelable: true }));
+  await nextTick();
+  expect(workspace.displayFontSetups.vga.blocks[2]).toBe('⠿');
+
+  await press(tab('Lines'));
+  await press(button('+ New line style'));
+  await find('中');
+  expect(glyph('中').classList.contains('bad')).toBe(true); // a wide one can't be a piece
+  for (const c of '─│╭╮╰╯├┤┬┴┼') await pick(c); // each sets the piece picked, then the next is picked
+  expect(workspace.displayFontSetups.vga.lines.styles[0].chars.join('')).toBe('─│╭╮╰╯├┤┬┴┼');
+  expect(host.querySelector('.lines .tile.picked')).toBeNull(); // all eleven set: nothing picked
+
+  await press(tab('Sets'));
+  await press(button('+ New set'));
+  const chars = host.querySelector('.sets input.chars');
+  chars.dispatchEvent(new Event('focus')); // picks the set: the pane's clicks add to it
+  await nextTick();
+  for (const c of '⠁⠂') await pick(c);
+  chars.value = '⠁⠂中⠄'; // typed or pasted too, as into a bitmap font's set
+  chars.dispatchEvent(new Event('input'));
+  chars.dispatchEvent(new Event('change'));
+  await nextTick();
+  expect(workspace.displayFontSetups.vga.sets.sets[0].chars).toEqual([...'⠁⠂⠄']); // a wide one left out
+  onTestFinished(() => closeToast());
+  await press(host.querySelector('.sets .set button.ghost')); // its Delete: a toast's Undo puts it back, as in a font of yours
+  expect(workspace.displayFontSetups.vga.sets).toBeUndefined();
+  expect(toastMessage.value).toBe('Deleted Set 1.');
+  await toastAction.value.run();
+  expect(workspace.displayFontSetups.vga.sets.sets.map((x) => x.chars.join(''))).toEqual(['⠁⠂⠄']);
+
+  await press(tab('Blocks'));
+  expect(await actions()).toContain('Reset blocks');
+  await more();
+  await press(button('Reset blocks'));
+  expect(workspace.displayFontSetups.vga.blocks).toBeUndefined();
+  workspace.displayFontSetups = {};
+});
+
 test('a built-in font shows a sample and Use this font, and is listed under In use once used', async () => {
   const { project, workspace } = await mount();
   await press(row('IBM VGA'));
