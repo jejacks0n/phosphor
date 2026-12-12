@@ -2515,6 +2515,7 @@
     "shapes": "{n} shape | {n} shapes",
     "filters": "{n} filter | {n} filters",
     "formats": "{n} format | {n} formats",
+    "cellData": "{n} cell data kind | {n} cell data kinds",
     "runsCode": "Runs code",
     "on": "On",
     "off": "Off",

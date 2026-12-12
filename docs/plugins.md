@@ -194,7 +194,7 @@ The fields:
 
 | Field | What it is | Rules |
 |---|---|---|
-| `phosphor` | The plugin API level the plugin needs ([Levels](#levels)). | `1`, `2` for a theme with `fonts`, `3` for words by language, a script's `formats` or `opens`, or `4` for `about`. A level higher than this Phosphor's is refused: "This plugin was made for a newer Phosphor." |
+| `phosphor` | The plugin API level the plugin needs ([Levels](#levels)). | `1`, `2` for a theme with `fonts`, `3` for words by language, a script's `formats` or `opens`, `4` for `about`, or `5` for a script's `cellData` and `save`. A level higher than this Phosphor's is refused: "This plugin was made for a newer Phosphor." |
 | `id` | Who made it and what it is: `author.name`. The same id installed again replaces the plugin. | Lowercase letters, digits and hyphens on each side of one dot, each side beginning and ending with a letter or a digit; 64 characters at most. |
 | `name` | The plugin's name, as the dialog shows it. | Required; 60 characters at most. May be [words by language](#words-by-language). |
 | `version` | Its version, in [semver](https://semver.org) (`1.0.0`, `1.1.0-beta`). | Required, without a `v` and without build metadata (`1.0.0+5` is refused). |
@@ -323,7 +323,7 @@ JavaScript's `Intl.PluralRules` and `Intl.ListFormat` do plurals and lists.
 
 `phosphor` is the level of the plugin API a plugin needs. Everything on this page is level 1 but a theme's `fonts` and the
 `checkerboard` slot, which came in at level 2, a script's `formats`, the manifest's `opens` and [words by
-language](#words-by-language), which came in at level 3, and the manifest's `about`, which came in at level 4. When a later Phosphor adds
+language](#words-by-language), which came in at level 3, the manifest's `about`, which came in at level 4, and a script's `cellData` and `save` and the `text` field, which came in at level 5. When a later Phosphor adds
 something a plugin can use (a field in the manifest, a color slot, a new kind of option, a call a script is handed), the
 level goes up by one, and this page says which level each thing came in at. Name the lowest level that has everything
 your plugin uses:
@@ -333,7 +333,8 @@ your plugin uses:
   of its Marketplace. It never installs part of a plugin.
 - A script that has `formats` and names a level below 3 is refused at `formats`, as any field Phosphor doesn't know is.
   A manifest with `opens` below level 3 is refused at `opens`, and one with `about` below level 4 at `about`.
-  Words by language below level 3 are refused at their field.
+  Words by language below level 3 are refused at their field. A script's `cellData` or `save` below level 5 is refused at
+  that name.
 - A field Phosphor doesn't know refuses the plugin at any level, in the manifest and in the script, naming it. So a
   misspelled field is told, not ignored, and something from a newer level can't be used under an older number.
 
@@ -341,7 +342,7 @@ your plugin uses:
 
 A script is a JavaScript module that imports nothing: everything it needs comes in its calls. It's one file, the one
 the manifest names; a plugin written in several files is bundled into one first. Its default export lists
-what it adds, in five lists. Each is optional, and at least one has something in it:
+what it adds, in six lists. Each is optional, and at least one has something in it:
 
 ```js
 export default {
@@ -350,6 +351,8 @@ export default {
   shapes: [ /* … */ ],
   filters: [ /* … */ ],
   formats: [ /* … */ ],   // level 3
+  cellData: [ /* … */ ],  // level 5
+  save(drawing) { /* … */ }, // level 5, with cellData
 };
 ```
 
@@ -360,8 +363,9 @@ export default {
 | `shapes` | A shape for the Shape tool, drawn from its outline. | The Shape tool's row on VECTOR, after Polygon. | JavaScript ([Writing a shape](#writing-a-shape)). |
 | `filters` | An effect on the picture. | A group of its own in the settings column, after Image filters. | GLSL only ([Writing a filter](#writing-a-filter)). |
 | `formats` | A kind of file to open, to export, or both. | **File > Open** and the open box's list of files, and the Export dialog, after Phosphor's own. | JavaScript ([Writing a format](#writing-a-format)). Level 3. |
+| `cellData` | A kind of record kept on grid cells. | Nowhere by itself: the records are drawn by your `draw` ([Keeping data on cells](#keeping-data-on-cells)). | JavaScript. Level 5. |
 
-A script holds 8 of each kind at most. Each has an `id` (lowercase letters, digits and hyphens, beginning and ending
+A script holds 8 of each kind at most. (`save` is not a list: it's one function, and only with `cellData`.) Each has an `id` (lowercase letters, digits and hyphens, beginning and ending
 with a letter or a digit, 40 characters at most, one of its kind in the script: a brush and a shape may share one) and a
 `name` (plain text, 40 characters at most). Everything is
 read once, when the script is loaded, and anything that isn't the shape refuses the plugin, naming the field ("The
@@ -395,7 +399,7 @@ other id takes hyphens; one of its kind among the item's options), a
   filter's. It shows as a swatch; in the settings column the colors that come right
   after a slider, one after another, sit beside it, as Edges has its color (both of Aberration's sit by Distance).
 
-A format's options are under `write.options`, and only `checkbox` and `choice` (a slider or a color is refused). Where the values are kept depends on the kind: a solver's for each layer, saved with the drawing; a filter's with the
+A format's options are under `write.options`, and only `checkbox` and `choice` (a slider or a color is refused). A cell data kind's are under `fields`, and may be a fifth kind, `text`, which no other has ([Keeping data on cells](#keeping-data-on-cells)). Where the values are kept depends on the kind: a solver's for each layer, saved with the drawing; a filter's with the
 drawing; a brush's and a shape's in this browser, for each brush and each shape, and not in the drawing. A value kept
 that no longer fits (a new version changed a range or the choices) is the option's default; what a new version can
 change without changing people's drawings is in [A new version of a plugin](#a-new-version-of-a-plugin).
@@ -417,6 +421,56 @@ what it read. Anything else refuses the plugin ("The plugin's script has a probl
   export: a `<title>`, `fill-opacity`, `stroke-opacity`, `stroke-miterlimit`.
 
 Draw it in `currentColor`, so it takes the toolbar's colors in every theme.
+
+## Keeping data on cells
+
+Level 5. A plugin can keep a record on any grid cell: a kind of record, declared in the script's `cellData`, up to 8
+of them. Each has an `id` and a `name` like any other part, the `fields` a record holds and a `draw` that paints it:
+
+```js
+export default {
+  cellData: [
+    {
+      id: 'mark',
+      name: 'Mark',
+      fields: [
+        { id: 'strength', kind: 'slider', name: 'Strength', min: 0, max: 100, step: 1, default: 50 },
+        { id: 'note', kind: 'text', name: 'Note', default: '', most: 40 },
+      ],
+      draw(ctx) { /* paint the record on the canvas context */ },
+    },
+  ],
+  save(drawing) { /* bytes for the plugin's chunk in a saved file */ },
+};
+```
+
+`fields` are [options](#options): up to 12, ids unique in the kind, of the four kinds there plus `text`. A record
+holds a number, a true or false, a color or a choice's number for the other four, as an option does, and for `text` a
+single line of plain text. A value that no longer fits its field (a new version changed a range, or a text got shorter
+at `most`) is the field's default.
+
+### The text field
+
+`text` is `{ id, kind: 'text', name, default, most }`: `most` is a whole number from 1 to 256, the most characters the
+field takes, and `default` is a string of plain text, no longer than `most`. It may be empty. Plain text is one line:
+no line break, tab or other control character, and none of the marks that turn text's direction around. `text` is
+only a cell data field; in a solver's, brush's, shape's or filter's options, or a format's `write.options`, it's
+refused as a kind of option Phosphor doesn't know.
+
+### `draw`
+
+`draw` is required, and is a function. It is handed a canvas context, and paints with it alone: it isn't handed `window` or `document`.
+
+### `save`
+
+`save` is the script's one function for what the plugin writes into a saved drawing. It is handed a frozen `drawing`,
+and it relies on that alone. A script with `save` and no `cellData` (or an empty one) is refused at `save`: there's
+nothing for it to save.
+
+### How much a drawing keeps
+
+A drawing keeps up to 256 KB (as JSON) of a plugin's records in all, and a record's fields up to 12, a text at most
+256 characters. Past it, a record is left out, and later ones still tried.
 
 ## Writing a solver
 

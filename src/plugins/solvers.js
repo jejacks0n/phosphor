@@ -1,13 +1,15 @@
 // The solvers, brushes, shapes, filters and formats plugins add, held outside Pinia (functions don't belong in reactive state). The plugin store keeps a small
 // reactive slice over this (PluginStore.useScript); everything that registers or unregisters goes through the store.
+import { plainText } from './manifest.js';
+
 const PREFIX = 'plugin:';
 
 export const solverRef = (pluginId, solverId) => `${PREFIX}${pluginId}/${solverId}`;
 export const isSolverRef = (value) => typeof value === 'string' && value.startsWith(PREFIX) && value.includes('/');
 export const pluginOfSolver = (ref) => (isSolverRef(ref) ? ref.slice(PREFIX.length, ref.lastIndexOf('/')) : null);
 
-const KINDS = ['solvers', 'brushes', 'shapes', 'filters', 'formats'];
-const plugins = new Map();   // pluginId -> { hash, kinds: { solvers: Map(id -> def), brushes, shapes, filters, formats } }
+const KINDS = ['solvers', 'brushes', 'shapes', 'filters', 'formats', 'cellData'];
+const plugins = new Map();   // pluginId -> { hash, save, kinds: { solvers: Map(id -> def), brushes, shapes, filters, formats, cellData } }
 const failures = new Map();  // ref -> message
 const listeners = new Set();
 const filterListeners = new Set();
@@ -24,12 +26,12 @@ export function onScriptDropped(listener) {
 }
 const dropped = (pluginId) => { for (const listener of dropListeners) listener(pluginId); };
 
-// A plugin's script registered: parts has any of { solvers, brushes, shapes, filters, formats } (defs); a missing one is none.
+// A plugin's script registered: parts has any of { solvers, brushes, shapes, filters, formats, cellData } (defs) and save; a missing one is none.
 export function registerScript(pluginId, hash, parts) {
   clearFailures(pluginId);
   if (plugins.has(pluginId)) dropped(pluginId);
   const kinds = Object.fromEntries(KINDS.map((kind) => [kind, new Map((parts[kind] ?? []).map((def) => [def.id, def]))]));
-  plugins.set(pluginId, { hash, kinds });
+  plugins.set(pluginId, { hash, save: parts.save ?? null, kinds });
 }
 
 export function unregisterScript(pluginId) {
@@ -52,6 +54,12 @@ export const brushFor = (ref) => found('brushes', ref);
 export const pluginShapeFor = (ref) => found('shapes', ref);
 export const filterFor = (ref) => found('filters', ref);
 export const formatFor = (ref) => found('formats', ref);
+export const cellKindFor = (ref) => found('cellData', ref);
+// A plugin's save function and the hash of the script it came from, or null when it has none.
+export const saverFor = (pluginId) => {
+  const entry = plugins.get(pluginId);
+  return entry?.save ? { save: entry.save, hash: entry.hash } : null;
+};
 
 // Whether a plugin's brush is on offer as a tool: out of a room (inRoom, the room store's), with plugins on, its plugin
 // on and its brush registered. pluginTools (tools/index.js) lists these, and the workspace's activeTool reads a chosen
@@ -60,6 +68,10 @@ export const formatFor = (ref) => found('formats', ref);
 // the workspace store needn't import the tools (a tool's module imports the stores).
 export const brushOffered = (ref, plugins, inRoom) => !inRoom && !plugins.off && !!plugins.brushes[ref] && !!brushFor(ref)
   && plugins.plugins.some(({ id, enabled }) => enabled && id === pluginOfSolver(ref));
+
+// Whether a plugin's cell data is on offer: out of a room, with plugins on and some kind's plugin on, as brushOffered asks.
+export const cellDataOffered = (plugins, inRoom) => !inRoom && !plugins.off
+  && Object.values(plugins.cellKinds).some(({ pluginId }) => plugins.plugins.some(({ id, enabled }) => enabled && id === pluginId));
 
 // Every registered def of a kind, [[ref, pluginId, def, index]] (index: its place in its plugin's script), for the store's
 // reactive slices.
@@ -136,6 +148,12 @@ const valid = (option, value) => {
 };
 export const optionValues = (def, stored) => Object.fromEntries(def.options.map((option) =>
   [option.id, valid(option, stored?.[option.id]) ? stored[option.id] : option.default]));
+// A cell data kind's values: optionValues over its fields, where a text value is good when it fits its field.
+export const fieldValues = (def, stored) => Object.fromEntries(def.fields.map((field) => {
+  const value = stored?.[field.id];
+  const good = field.kind === 'text' ? typeof value === 'string' && plainText(value) && value.length <= field.most : valid(field, value);
+  return [field.id, good ? value : field.default];
+}));
 
 // A solver's option values as its JavaScript gets them (by id, frozen): a color's '#rrggbb' as { r, g, b } (0..255),
 // every other value as it is. The raw values stay what's stored, compared and sent to a shader.

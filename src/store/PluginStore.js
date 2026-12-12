@@ -185,6 +185,7 @@ export const usePluginStore = defineStore('plugins', {
     following: {},                           // { [id]: true } for files followed; not kept
     problems: {},                            // { [id]: words } for a file that couldn't be taken; not kept
     solvers: {},                             // { [ref]: { pluginId, name, styles, reach, chars, options } }, data only; not kept
+    cellKinds: {},                           // { [ref]: { pluginId, name, index, fields } }, data only; not kept
     brushes: {},                             // { [ref]: { pluginId, name, index, options, icon, key, size } }, data only; not kept
     shapes: {},                              // { [ref]: { pluginId, name, index, options, icon } }, data only; not kept
     filters: {},                             // { [ref]: { pluginId, name, index, options } }, data only; not kept
@@ -208,7 +209,7 @@ export const usePluginStore = defineStore('plugins', {
     // How many of each a plugin's registered script adds.
     partsOf: (state) => (pluginId) => {
       const count = (slice) => Object.values(slice).filter((item) => item.pluginId === pluginId).length;
-      return { solvers: count(state.solvers), brushes: count(state.brushes), shapes: count(state.shapes), filters: count(state.filters), formats: count(state.formats) };
+      return { solvers: count(state.solvers), brushes: count(state.brushes), shapes: count(state.shapes), filters: count(state.filters), formats: count(state.formats), cellData: count(state.cellKinds) };
     },
     // The loaded list's entry with that id, or null.
     marketFor: (state) => (id) => state.market.entries.find(({ manifest }) => manifest.id === id) ?? null,
@@ -253,6 +254,8 @@ export const usePluginStore = defineStore('plugins', {
         [ref, { pluginId, name: shownWords(name), index, options }]));
       this.formats = Object.fromEntries(allOf('formats').map(([ref, pluginId, { name, extensions }, index]) =>
         [ref, { pluginId, name: shownWords(name), index, extensions }]));
+      this.cellKinds = Object.fromEntries(allOf('cellData').map(([ref, pluginId, { name, fields }, index]) =>
+        [ref, { pluginId, name: shownWords(name), index, fields }]));
       for (const ref of Object.keys(this.filterFailures)) if (!this.filters[ref]) delete this.filterFailures[ref];
       this.solverStamp++;
     },
