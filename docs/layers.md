@@ -857,6 +857,21 @@ In the **ANSI** view, you work with text characters, foreground colors, and back
   choose. With **From** set to **Pixel**, it picks the color of the pixel under the pointer, as in the PIXEL view.
 - **Swap cell FG/BG (`F`)**: Swaps a cell's two colors ([Swap Cell FG/BG](#swap-cell-fgbg)).
 
+### The Preview
+
+At the foot of **LAYERS**, **Preview** shows the whole drawing as its pixels, half a cell tall, with a box where the
+ANSI or VECTOR view is and the rest dimmed. Its title folds it away and opens it again. Drag its top edge to make it
+taller or shorter (with its edge focused, the up and down arrows step it), and double-click the edge to fit it to the
+drawing again. It's never taller than the drawing needs, and the layer list always keeps a row or two. This browser
+keeps whether it's open and its height.
+- **Overlay**: The slider draws the cells of your layers (or every cell, with **All cells**) over the pixels, as the
+  ANSI view shows them, the same as the PIXEL view's Overlay.
+- **A Long Drawing**: Taller than the preview, it scrolls there, kept as far down as the view is down the art. Scroll
+  the preview yourself and it stays where you put it until the view moves again; while the box is out of sight,
+  **Your view** brings it back.
+- **Moving Around**: Click or tap the preview to center the view on that point, or drag the box. The preview stays
+  where it is while you do. On SAUCE it shows the drawing with no box.
+
 ### PIXEL View
 
 The **PIXEL** view lets you paint directly onto the grid's half-cell pixels like a traditional digital painting
