@@ -616,7 +616,12 @@
       "kind": "Type",
       "drawFailed": "{name} n'a pas pu dessiner ses données de cellule : {message}",
       "delete": "Supprimer",
-      "close": "Fermer"
+      "close": "Fermer",
+      "add": "Ajouter",
+      "remove": "Retirer",
+      "removeNamed": "Retirer {name}",
+      "name": "Nom",
+      "value": "Valeur"
     },
     "vselect": {
       "title": "Sélection vectorielle"

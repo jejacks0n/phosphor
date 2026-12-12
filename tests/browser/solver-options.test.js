@@ -257,3 +257,19 @@ test('a slider\'s color in its slot is named in the app\'s language', async () =
   expect([color.getAttribute('aria-label'), color.title]).toEqual(['Teinte', 'Teinte']);
   expect(host.textContent).toContain('Quantité');
 });
+
+test('a text field takes up to its most, changes as it is typed and commits when it is left', async () => {
+  const options = [{ id: 'note', kind: 'text', name: 'Note', default: '', most: 5 }], changes = [], commits = [];
+  const host = document.createElement('div');
+  document.body.append(host);
+  const app = createApp(SolverOptions, { options, values: { note: 'ab' }, onChange: (v) => changes.push(v), onCommit: (v) => commits.push(v) }).use(i18n);
+  app.mount(host);
+  apps.push({ app, host });
+  await nextTick();
+  const input = host.querySelector('input[type=text]#solver-note');
+  expect([input.value, input.maxLength, host.querySelector('label[for=solver-note]').textContent]).toEqual(['ab', 5, 'Note']);
+  await change(input, 'abc', 'input');
+  expect([changes, commits]).toEqual([[{ note: 'abc' }], []]);
+  await change(input, 'abc');
+  expect(commits).toHaveLength(1);
+});

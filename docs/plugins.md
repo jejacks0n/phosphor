@@ -437,7 +437,7 @@ export default {
         { id: 'strength', kind: 'slider', name: 'Strength', min: 0, max: 100, step: 1, default: 50 },
         { id: 'note', kind: 'text', name: 'Note', default: '', most: 40 },
       ],
-      draw(ctx) { /* paint the record on the canvas context */ },
+      draw(ctx, values, box, look) { /* paint the record in its cell's box */ },
     },
   ],
   save(drawing) { /* bytes for the plugin's chunk in a saved file */ },
@@ -464,9 +464,47 @@ no line break, tab or other control character, and none of the marks that turn t
 only a cell data field; in a solver's, brush's, shape's or filter's options, or a format's `write.options`, it's
 refused as a kind of option Phosphor doesn't know.
 
+### The Cell data tool
+
+While a plugin that's on declares a kind, the ANSI view's toolbar has the **Cell data** tool, after the Eyedropper. Its
+row has a mode, the kind (when there's more than one) and the kind's fields: the values a new record gets.
+
+- **Paint** puts the row's values on every cell a drag crosses. Over a record, it sets the row's fields and keeps the
+  record's other values. A click on a record opens its box instead.
+- **Erase** takes the records away from every cell a drag crosses.
+- **Select** drags a region over the cells. A drag inside it moves its records by whole cells (those moved off the grid
+  are dropped), **Delete** or **Backspace** clears them, **Escape** drops the region, and a field changed in the row is
+  set on every record in it.
+
+Either half of a two-column character is both columns: a record set, erased or edited on one is on the other too.
+Each drag that sets, erases or moves records is one undo step, as is each change in the row or a box. The records are
+the drawing's, not the art: typing, moving a selection and merging never move them, and a crop moves them with the
+art. A new drawing starts with none.
+
+A record's box opens beside its cell. It has the kind's fields, then the record's other values, one row each with its
+name, its value as JSON and **Remove**. **Add** puts a value under a name that isn't empty or one of the fields': what
+you type is read as JSON when it's a value a record may hold (`[1, 2]`, `12`, `true`, `"12"` for the text), and as
+the text you typed otherwise. **Delete** takes the record away, and **Escape** or **Close** closes the box. The box
+closes too when its record goes (an undo, an erase), or with another tool, tab or kind.
+
 ### `draw`
 
-`draw` is required, and is a function. It is handed a canvas context, and paints with it alone: it isn't handed `window` or `document`.
+`draw` is required, and is a function. While the Cell data tool is the tool, `draw(ctx, values, box, look)` is called
+for each record of the kind chosen in its row on a cell in view, and again when the records, the art or the view
+change. It isn't called for other kinds, or with another tool: the records aren't part of the art, so they show only
+while you work on them, and never in an export.
+
+- `ctx` is a canvas's 2D context, over the cells in view. Its units are CSS pixels; it's scaled for the screen.
+- `values` is the record, frozen: its fields as [options](#options) give them (a color as `{ r, g, b }`, 0 to 255; a
+  value that no longer fits as the field's default), and its other values as they're stored.
+- `box` is the record's cell, `{ x, y, width, height }` in `ctx`'s units. What's drawn outside it is cut off.
+- `look` is the cell as the view shows it, frozen: `{ char, fg, bg }`, its character and two colors, each `{ r, g, b }`.
+
+`draw` paints with `ctx` alone: it isn't handed `window` or `document`. The context is saved before each call and
+restored after it, so a call can change its state freely. The first call of a visit runs as a brush's first call does,
+so one that hangs the page turns the plugin off next time. A `draw` that throws stops the kind from drawing until the
+plugin's script changes (a Reload or an update): a toast says "Mark couldn't draw its cell data: …" with why, and the
+plugin's row in Settings > Plugins says so too. Its records are kept.
 
 ### `save`
 

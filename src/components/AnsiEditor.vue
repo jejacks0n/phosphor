@@ -12,6 +12,7 @@ import CellCanvas, { gridYAt } from '@/lib/CellCanvas';
 import { viewWindow, viewIn, wholeCellsIn, scrollToCell } from '@/lib/viewWindow';
 import { maskShown } from '@/lib/selectionMask';
 import WandOverlay from '@/components/WandOverlay.vue';
+import CellDataOverlay from '@/components/CellDataOverlay.vue';
 import { clampViewZoom, dragViewZoom } from '@/lib/zoom';
 import { fitColumns } from '@/lib/DrawnWidth';
 import { BLINK_MS, blinkCell, lessMotion } from '@/lib/blink';
@@ -240,14 +241,16 @@ const unit = computed(() => {
   return m ? { x: m.cellWidth, y: m.lineHeight / 2, ...(m.odd && { lineHeight: m.lineHeight, odd: true, upper: m.upper }) } : null;
 });
 
-// CSS px per cell, for the Magic Wand's overlay.
+// CSS px per cell, for the Magic Wand's overlay, and as { width, height } for cell data's.
 const cellUnit = computed(() => (metrics.value ? { x: metrics.value.cellWidth, y: metrics.value.lineHeight } : null));
+const cellSize = computed(() => (metrics.value ? { width: metrics.value.cellWidth, height: metrics.value.lineHeight } : null));
 
 // A cell's top-left in the overlays, inside the display's border where the cells start.
 const cellOrigin = (m, col, row) => ({
   left: `${col * m.cellWidth + (displayRef.value?.clientLeft ?? 0)}px`,
   top: `${row * m.lineHeight + (displayRef.value?.clientTop ?? 0)}px`,
 });
+const placeCell = (col, row) => cellOrigin(metrics.value, col, row);
 
 // The Text tool's cursor: a blinking outline on its cell.
 const cursorStyle = computed(() => {
@@ -477,6 +480,7 @@ onBeforeUnmount(() => {
           :inputmode="workspaceStore.softKeyboard ? 'text' : touch ? 'none' : null"
           :aria-label="t('tools.text.canvasInputAria')"
       ></textarea>
+      <CellDataOverlay v-if="props.view === 'output'" :cell="cellSize" :place="placeCell"/>
       <WandOverlay v-if="wand && props.view === 'output'" :wand="wand" :unit="cellUnit" :display="displayRef" :tint="workspaceStore.activeTool === 'wand'"/>
       <template v-if="selectionBox && props.view === 'output'">
         <div class="marquee" :style="selectionBox.marquee"></div>

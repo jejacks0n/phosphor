@@ -3,10 +3,11 @@ import { computed } from 'vue';
 import RangeField from '@/components/RangeField.vue';
 import { shownWords } from '@/plugins/words';
 
-// A plugin solver's options, drawn from what it declares (plugins/solvers.js): a slider, a checkbox, a color or a choice each,
-// in the plugin's own words, shown as text, in the app's language where it gave several (shownWords). Each change emits
-// change(values), every option's value with the one changed; commit({ nudge }) ends it, for the undo step: a slider's
-// drag or nudge as RangeField's, a checkbox or a choice at once. The container (ControlPanel) styles .field and its label.
+// A plugin solver's options, drawn from what it declares (plugins/solvers.js): a slider, a checkbox, a color or a choice each
+// (and a cell data kind's text field, in a record's box: CellDataOverlay), in the plugin's own words, shown as text, in
+// the app's language where it gave several (shownWords). Each change emits change(values), every option's value with the
+// one changed; commit({ nudge }) ends it, for the undo step: a slider's drag or nudge as RangeField's, a checkbox or a
+// choice at once, a text when it's left. The container (ControlPanel) styles .field and its label.
 const props = defineProps({
   options: { type: Array, required: true },
   values: { type: Object, required: true },
@@ -59,6 +60,13 @@ function pick(option, value) {
         <select :id="idOf(option)" :value="props.values[option.id]" @change="pick(option, Number($event.target.value))">
           <option v-for="(choice, i) in option.choices" :key="i" :value="i">{{ shownWords(choice) }}</option>
         </select>
+      </div>
+      <div v-else-if="option.kind === 'text'" class="field">
+        <label :for="idOf(option)">{{ shownWords(option.name) }}</label>
+        <input
+            :id="idOf(option)" type="text" :maxlength="option.most" :value="props.values[option.id]"
+            @input="set(option, $event.target.value)" @change="emit('commit', {})"
+        >
       </div>
     </template>
   </div>

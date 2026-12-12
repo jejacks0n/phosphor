@@ -616,7 +616,12 @@
       "kind": "Kind",
       "drawFailed": "{name} couldn't draw its cell data: {message}",
       "delete": "Delete",
-      "close": "Close"
+      "close": "Close",
+      "add": "Add",
+      "remove": "Remove",
+      "removeNamed": "Remove {name}",
+      "name": "Name",
+      "value": "Value"
     },
     "vselect": {
       "title": "Vector select"
