@@ -1,0 +1,10 @@
+{
+  "phosphor": 5,
+  "id": "test.cell-marks",
+  "name": "Cell marks",
+  "version": "1.0.0",
+  "author": "Phosphor tests",
+  "description": "Marks on cells, with a weight and a note, for the end-to-end tests of cell data.",
+  "license": "MIT",
+  "script": "cell-marks.js"
+}
