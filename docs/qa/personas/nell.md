@@ -209,13 +209,13 @@ change one cell on the way.
 
 ### 17. Switch 8×16 ↔ 8×8 with drawn cells
 - Does: in a drawing in her `.F16` font, types a line of text, draws a Brush stroke, then uses Use this font to switch to her `.F08` font, then undoes, redoes, and switches back.
-- Expects: the typed text keeps its column and line, the lines double going to 8×8 and halve going back to 8×16, the columns stay, and one undo puts the drawing back as it was; the same switch in a drawing with frames is refused with a toast that says why.
-- Probes: `out-of-order`: switch with a selection up; `undo-redo`: undo three times in a row and check nothing else was undone; `extremes`: on a photo with text typed over it, widen Columns to 100 (the canvas grows, the photo stays where it was), then switch: the photo stays under the text, as tall again, not grown to fill the wider grid.
+- Expects: nothing moves: the typed text and the stroke keep their cells, side by side, the columns and lines stay (the drawing half as tall in 8×8), and one undo puts the drawing back as it was; in a drawing with frames the switch is the same, every frame keeping its cells.
+- Probes: `out-of-order`: switch with a selection up; `undo-redo`: undo three times in a row and check nothing else was undone; `extremes`: on a photo with text typed over it, widen Columns to 100 (the canvas grows, the photo stays where it was), then switch: the photo stays under the text, squashed with the cells, not grown to fill the wider grid.
 - Rated: yes, wants Cmd+Z
 
-### 18. Shapes and paint follow
+### 18. Shapes and paint stay
 - Does: in 8×16, draws a VECTOR circle and a Brush stroke, switches to 8×8, then draws a new circle with Shift in the VECTOR tab, gives it a thick stroke and clicks just inside the stroke's top edge, draws a stroke with the Brush, and looks at the Brush outline. Then loads an 8×11 font of her own (written in the snippet) and draws a Pencil stroke and a half block.
-- Expects: the old circle and stroke stretch with the picture; the new Shift circle and the Brush outline are round on screen, the circle's stroke is as thick at its top as at its side, and the click on its edge selects it; in the 8×11 font a cell's halves are 5 and 6 rows, with nothing a pixel off at the seam.
+- Expects: the old circle and stroke keep their cells (squashed with them on screen); the new Shift circle and the Brush outline are round on screen, the circle's stroke is as thick at its top as at its side, and the click on its edge selects it; in the 8×11 font a cell's halves are 5 and 6 rows, with nothing a pixel off at the seam.
 - Probes: `again`: switch back to 8×16 and check the circle and stroke return to their shape.
 - Rated: no (drawing)
 
