@@ -57,7 +57,7 @@
   },
   "about": {
     "label": "À propos de Phosphor",
-    "tagline": "Transformez vos images en art ANSI et ASCII, puis continuez à dessiner avec style.",
+    "tagline": "Transformez vos images en art ANSI et ASCII, puis continuez à dessiner.",
     "version": "v{version}",
     "build": "build {sha}",
     "p1": "Phosphor a débuté en 2019 comme une modeste expérience visant à concevoir des outils pour un concept que j'appelais « ANSI Nouveau ». À l'époque, je voulais recréer l'expérience des BBS du milieu des années 90 qui ont bercé ma jeunesse, mais à travers un prisme moderne. Comme bien des projets de passionnés, la vie a suivi son cours et le projet a fini sur une étagère.",
@@ -73,7 +73,7 @@
     "credit16Colors": "lordscarlet (Doug Moore) et Brendan O'Connor pour avoir créé sixteencolors, ainsi que tous ceux qui œuvrent pour maintenir {sixteenColors} en ligne.",
     "creditFonts": "Polices : {ibmVga} du pack Ultimate Oldschool PC Font de VileR ({ccBySa}), {jetbrains} par les auteurs du projet JetBrains Mono ({ofl1}), {unscii} par viznut (domaine public), et {unifont} par Roman Czyborra, Paul Hardy et d'autres ({ofl2})",
     "creditIcons": "Icônes : la plupart des icônes proviennent de {fontAwesome} par Fonticons, Inc. ({ccBy})",
-    "creditPalettes": "Palettes de couleurs : tirées de la Palette List de {lospec}, chacune par l'auteur que nomme sa ligne",
+    "creditPalettes": "Palettes de couleurs : tirées de la Palette List de {lospec}, fournies avec leurs auteurs",
     "vilerName": "Polices VGA en mode texte de VileR",
     "creditVilerFonts": "{viler} (crédits dans {fontsTxt})",
     "moebiusName": "Polices XBin de Mœbius",
@@ -84,9 +84,8 @@
     "licensesLabel": "Licences",
     "licensesIntro": "Phosphor est open source sous {mit}.",
     "assetsIntro": "Les polices et icônes qu'il utilise :",
-    "packagesIntro": "Et les paquets open source avec lesquels il est construit, chacun sous sa propre licence :",
+    "packagesIntro": "Et les paquets open source avec lesquels il est construit :",
     "mitLicense": "licence MIT",
-    "byline": "Proposé par {ishifishi} et {euphio}",
     "motto": "Make Code Not War",
     "policies": "Consultez nos {terms}, notre {privacy} et nos {guidelines}."
   },
