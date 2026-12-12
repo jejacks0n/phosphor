@@ -2202,7 +2202,7 @@
     }
   },
   "room": {
-    "cellDataStays": "This drawing's plugin data on cells stays with you. The room doesn't get it, and a new host won't have it.",
+    "cellDataStays": "This drawing's plugin data on cells stays with you while you host. The room doesn't get it, and it's left behind if you hand the room over.",
     "pluginFilters": "This drawing holds settings for the plugin filter {names}, which rooms don't use. Reset it first. | This drawing holds settings for the plugin filters {names}, which rooms don't use. Reset them first.",
     "pluginSolvers": "{names} is on a plugin solver, which rooms don't use. Choose a built-in solver for it, or Flatten the drawing first. | {names} are on plugin solvers, which rooms don't use. Choose built-in solvers for them, or Flatten the drawing first."
   },

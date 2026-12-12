@@ -1,8 +1,8 @@
 // Cell data: records plugins keep on grid cells, { plugin id: { kind id: { 'col,row': record } } }. A record is a plain
 // object of values under any names: numbers, booleans, text, and lists and objects of those. This is the data alone,
 // checked without any plugin, so a drawing opened with a plugin off or missing keeps what it kept; whether a plugin likes
-// a record is its own question. It has no limits of its own: the project's (MOST_PROJECT_BYTES) hold it. It never goes
-// into a room.
+// a record is its own question. It has no limits of its own, and isn't kept in localStorage (the setting's local: false):
+// autosave, in IndexedDB, brings it back. It never goes into a room.
 import { MAX_COLS, maxRowsBeside } from '../lib/Cells.js';
 import { ID } from '../plugins/script.js';
 import { goodPluginId } from '../plugins/manifest.js';
@@ -26,34 +26,45 @@ const plain = (value) => {
   return proto === Object.prototype || proto === null;
 };
 
-// A value a record may hold: a finite number, a boolean, a string, or a list or plain object of these at any depth. It's
-// walked without recursion, so no depth runs out the stack, and an object met twice (inside itself, say) isn't one.
-export function goodValue(value) {
-  const seen = new Set(), left = [value];
-  while (left.length) {
-    const v = left.pop();
-    if (typeof v === 'number' ? Number.isFinite(v) : typeof v === 'boolean' || typeof v === 'string') continue;
-    if (!(Array.isArray(v) || plain(v)) || seen.has(v)) return false;
-    seen.add(v);
-    left.push(...Object.values(v));
+const leaf = (v) => (typeof v === 'number' ? Number.isFinite(v) : typeof v === 'boolean' || typeof v === 'string');
+// A list or plain object to copy into, with where the walk is in it; null for anything else.
+const opened = (v) => (Array.isArray(v) ? { v, out: new Array(v.length), keys: null, i: 0 } : plain(v) ? { v, out: {}, keys: Object.keys(v), i: 0 } : null);
+
+// A value a record may hold, copied and frozen through, or undefined when it isn't one: a finite number, a boolean, a
+// string, or a list (with no holes) or plain object of these, at any depth. Good means it's the same after a trip
+// through JSON. One walk with a stack of its own checks, copies and freezes, so no depth or length runs out the call
+// stack; a list or object inside itself isn't one, and one used twice is copied twice.
+export function cleanValue(value) {
+  if (leaf(value)) return value;
+  const top = opened(value);
+  if (!top) return undefined;
+  const stack = [top], path = new Set([value]); // the lists and objects the walk is inside
+  while (stack.length) {
+    const frame = stack[stack.length - 1], { v, out, keys } = frame;
+    if (frame.i === (keys ? keys.length : v.length)) {
+      stack.pop();
+      path.delete(v);
+      Object.freeze(out);
+      continue;
+    }
+    const key = keys ? keys[frame.i] : frame.i;
+    frame.i++;
+    if (!keys && !(key in v)) return undefined; // a hole, which JSON makes null
+    const item = v[key], child = leaf(item) || path.has(item) ? null : opened(item);
+    if (!leaf(item) && !child) return undefined;
+    // Defined, not set: a name may be __proto__.
+    Object.defineProperty(out, key, { value: child ? child.out : item, enumerable: true, writable: true, configurable: true });
+    if (!child) continue;
+    stack.push(child);
+    path.add(item);
   }
-  return true;
+  return top.out;
 }
 
-// A record: a plain object of good values, under any names.
-export const goodRecord = (record) => plain(record) && goodValue(record);
+export const goodValue = (value) => cleanValue(value) !== undefined;
 
-// A good value frozen through, each list and object in it; it's already frozen when it came from here.
-export function deepFrozen(value) {
-  const left = [value];
-  while (left.length) {
-    const v = left.pop();
-    if (v === null || typeof v !== 'object' || Object.isFrozen(v)) continue;
-    Object.freeze(v);
-    left.push(...Object.values(v));
-  }
-  return value;
-}
+// A record, a plain object of good values under any names, copied and frozen through; undefined when it isn't one.
+export const cleanRecord = (record) => (plain(record) ? cleanValue(record) : undefined);
 
 // The length of a map's JSON.
 export const cellDataSize = (cellData) => JSON.stringify(cellData).length;
@@ -68,7 +79,8 @@ export function cleanCellData(value) {
     for (const [kindId, places] of Object.entries(kinds)) {
       if (!ID.test(kindId) || !plain(places)) continue;
       for (const [key, record] of Object.entries(places)) {
-        if (isPlace(key) && goodRecord(record)) ((clean[pluginId] ??= {})[kindId] ??= {})[key] = deepFrozen(structuredClone(record));
+        const kept = isPlace(key) ? cleanRecord(record) : undefined;
+        if (kept) ((clean[pluginId] ??= {})[kindId] ??= {})[key] = kept;
       }
     }
   }

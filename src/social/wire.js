@@ -49,7 +49,7 @@
  *                                               packProject's agreed document as of n
  * Host to artist:
  *   { t: 'numbered', n, by, stroke, cells, runs }   a change, by the sub who made it
- *   { t: 'settings', n, values }                the document's saved settings, changed
+ *   { t: 'settings', n, values }                the saved settings a room carries (ROOM_KEYS), changed
  *   { t: 'layers', n, stack, by, made, gone }   the whole stack after any change to it (readLayers): [{ id, kind, name,
  *                                               chars }], bottom first; by, who asked (a sub, the host's too); made, the
  *                                               id of a layer that change added or copied, else null; gone, the ids of the

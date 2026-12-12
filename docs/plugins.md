@@ -451,8 +451,9 @@ longer fits its field (a new version changed a range, or a text got shorter at `
 
 A record is open: besides its fields it may hold other values, under any names, and every change to it keeps them
 (painting over a record sets the row's fields and leaves the rest). A value is a number (not `NaN` or `Infinity`), a
-true or false, a string, or a list or plain object of these, as deep as you like. A record holding anything else (a
-function, a date, `null`, `undefined`) isn't kept.
+true or false, a string, or a list or plain object of these, as deep and as long as you like: what comes back the same
+from JSON. A record holding anything else (a function, a date, `null`, `undefined`, a list with a hole in it, or a list
+inside itself) isn't kept.
 
 ### The text field
 
@@ -475,14 +476,15 @@ nothing for it to save.
 
 ### How much a drawing keeps
 
-Records have no limit of their own: a drawing keeps as many as you put on its cells, as large as they are, within what
-a project can hold in all.
+Records have no limit of their own: a drawing keeps as many as you put on its cells, as large as they are. They're
+kept with the drawing in the browser's autosave and in a saved file, not in the browser's smaller local storage. A
+saved file opens only up to 256 MB unzipped, so a drawing past that saves but won't open from its file.
 
 ### Not in a room
 
-Records never go into a room. A host's stay in the host's drawing, and in what it autosaves and saves, but artists
-don't get them, so a new host after a handover has none. Going live with records, the host is told so. No plugin's
-script runs in a room, so the Cell data tool isn't there either.
+Records never go into a room. While you host, your drawing keeps its records, and autosave and Save keep them, but
+the room doesn't get them: no artist has them, and they're left behind if you hand the room over. Going live with
+records, you're told so. No plugin's script runs in a room, so the Cell data tool isn't there either.
 
 ## Writing a solver
 

@@ -84,7 +84,7 @@ function readOption(raw, field, level, { text = false } = {}) {
   onlyKnown(keys, ['id', 'kind', 'name', 'default', ...(kind === 'text' ? ['most'] : OPTION_FIELDS[kind])], field);
   if (kind === 'text') {
     const { most } = option;
-    if ((most !== undefined && (!Number.isInteger(most) || most < 1)) || typeof value !== 'string' || value.length > most || !plainText(value)) throw shape(field);
+    if ((most !== undefined && (!Number.isInteger(most) || most < 1)) || typeof value !== 'string' || (most !== undefined && value.length > most) || !plainText(value)) throw shape(field);
     return Object.freeze({ id, kind, name, default: value, ...(most !== undefined && { most }) });
   }
   if (kind === 'slider') {
