@@ -11,22 +11,24 @@ import DropdownMenu from '@/components/DropdownMenu.vue';
 import { cellWidth, graphemes, usableChar } from '@/lib/CharWidth';
 import { SLOT_CHARS, fitFont, fromText, slotChars, slotIn } from '@/lib/BitmapFont';
 
-const props = defineProps({ modelValue: String, label: String });
+// font: the font it's for, if not the drawing's (null: none, as the Fonts page's outline fonts take any character).
+const props = defineProps({ modelValue: String, label: String, font: { type: Object, default: undefined } });
 const emit = defineEmits(['update:modelValue']);
 const { t } = useI18n();
 const project = useProjectStore();
 const palettes = usePaletteStore();
 
-const shown = (g) => (project.drawingFont ? fitFont(g, project.drawingFont) : g);
-const held = (g) => (project.drawingFont ? slotIn(g, project.drawingFont) ?? g : g);
+const font = computed(() => (props.font === undefined ? project.drawingFont : props.font));
+const shown = (g) => (font.value ? fitFont(g, font.value) : g);
+const held = (g) => (font.value ? slotIn(g, font.value) ?? g : g);
 const palette = computed(() => palettes.active.glyphs.filter(Boolean));
-const slots = computed(() => slotChars(project.drawingFont));
+const slots = computed(() => slotChars(font.value));
 // A font's slot 0 (␀) is that font's own glyph; a drawing with no font has none, and CP437 shows byte 0 as a space.
-const slotPicked = (c) => emit('update:modelValue', !project.drawingFont && c === SLOT_CHARS[0] ? ' ' : c);
+const slotPicked = (c) => emit('update:modelValue', !font.value && c === SLOT_CHARS[0] ? ' ' : c);
 
 function typed(event) {
   const g = graphemes(event.target.value).at(-1);
-  if (g && usableChar(g) && cellWidth(g) === 1) emit('update:modelValue', held(fromText(g, project.drawingFont))); // typed text: a Latin-1 font's é at its byte
+  if (g && usableChar(g) && cellWidth(g) === 1) emit('update:modelValue', held(fromText(g, font.value))); // typed text: a Latin-1 font's é at its byte
   event.target.value = props.modelValue; // a refused one puts the character back; an accepted one is shown by the prop
 }
 </script>
