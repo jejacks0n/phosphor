@@ -14,6 +14,7 @@ import { toastTime, TOAST_TIMES } from '@/composables/useToast';
 import { isPluginTheme, pluginOfTheme } from '@/plugins/themes';
 import { pluginOfSolver } from '@/plugins/solvers';
 import { MIN_FONT_SIZE, MAX_FONT_SIZE } from '@/lib/displayFonts';
+import { readCharSetup } from '@/lib/charSetup';
 import { isKey, keysFor, sameKey } from '@/lib/keymap';
 import { keyChanges, setKeys } from '@/lib/keyChanges';
 import { refusal, remappableRows, sameSpot } from '@/lib/remap';
@@ -48,6 +49,7 @@ export const PREFERENCES = [
   field('rulerOpacity', between(0, 100)),
   field('displayFont', text),
   field('displayFontSizes', (v) => plain(v) && Object.values(v).every(between(MIN_FONT_SIZE, MAX_FONT_SIZE))),
+  field('displayFontSetups', (v) => plain(v) && Object.values(v).every((setup) => sameValue(readCharSetup(setup), setup))),
   field('ghostStrength', between(0, 100)),
   field('ghostFramesBefore', whole(1, 5)),
   field('ghostFramesAfter', whole(0, 5)),

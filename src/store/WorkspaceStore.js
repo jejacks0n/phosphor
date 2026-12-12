@@ -4,6 +4,7 @@ import { StorageSerializers, useLocalStorage } from '@vueuse/core';
 import { DISPLAY_FONT, DISPLAY_FONTS, DEFAULT_FONT, DEFAULT_FONT_ID } from '@/lib/displayFonts';
 import { familyOf } from '@/lib/userFonts';
 import { fontId, fontKey } from '@/lib/BitmapFont';
+import { blockCharsOf, outlineFontOf, readCharSetup } from '@/lib/charSetup';
 import { clampZoom, clampViewZoom, PIXEL_ZOOM_START } from '@/lib/zoom';
 import { measureAdvance } from '@/lib/CellCanvas';
 import { charRowsOf } from '@/lib/Cells';
@@ -52,6 +53,7 @@ export const useWorkspaceStore = defineStore('workspace', {
     ansiRenderer: useLocalStorage('phosphor.ansiRenderer', 'canvas'), // the ANSI view's renderer (trial): 'canvas' | 'dom'
     displayFont: useLocalStorage('phosphor.displayFont', DEFAULT_FONT_ID), // the font the art is drawn in: an id in displayFonts.js, or a loaded font's
     displayFontSizes: useLocalStorage('phosphor.displayFontSizes', {}), // { font id: px } for the fonts you've resized
+    displayFontSetups: useLocalStorage('phosphor.displayFontSetups', {}), // { font id: setup } an outline font's Blocks, Lines and Sets (charSetup.js)
     userFonts: null,         // the fonts you've loaded ([{ id, name, lineHeight }], userFonts.js), once read from this browser (App.vue)
     roomFont: null,          // while drawing in someone's room, their font (wire.fontFor), in place of the two above; never kept
     displayFontLoaded: null, // displayFontSpec, once it's loaded and measured in (App.vue)
@@ -254,10 +256,33 @@ export const useWorkspaceStore = defineStore('workspace', {
       const font = loaded
         ? { id: loaded.id, name: loaded.name, family: familyOf(loaded.id), size: 16, lineHeight: loaded.lineHeight }
         : DISPLAY_FONTS.find((f) => f.id === state.displayFont) ?? DEFAULT_FONT;
-      return { ...font, size: state.displayFontSizes[font.id] ?? font.size };
+      // blockChars: the characters its setup draws in place of the stock blocks (CellCanvas), { '▄': '⣤' }
+      const blockChars = blockCharsOf(outlineFontOf(font.id, state.displayFontSetups[font.id]));
+      return { ...font, size: state.displayFontSizes[font.id] ?? font.size, blockChars };
+    },
+    // The font in use when it isn't a bitmap one, with this browser's Blocks, Lines and Sets for it, as the helpers that
+    // read a font's take it (charSetup.outlineFontOf); null for a bitmap font. A room's font is drawn as sent, with stock
+    // blocks, so in a room your blocks are left out (your lines and sets for that font stay).
+    outlineFont(state) {
+      const spec = this.displayFontSpec, setup = state.displayFontSetups[spec.id];
+      return spec.bitmap ? null : outlineFontOf(spec.id, state.roomFont ? { ...setup, blocks: undefined } : setup, spec.name);
     },
   },
   actions: {
+    // One part ('blocks', 'lines' or 'sets') of an outline font's setup, kept in this browser. An empty one is forgotten,
+    // and a font with none left.
+    setOutlinePart(id, part, value) {
+      const empty = {
+        blocks: (v) => !v || v.every((c) => c === null),
+        lines: (v) => !v || (!v.hide.length && !v.styles.length),
+        sets: (v) => !v || (!v.hideStock && !v.sets.length),
+      };
+      const setup = readCharSetup({ ...this.displayFontSetups[id], [part]: value });
+      for (const key of Object.keys(setup)) if (empty[key](setup[key])) delete setup[key];
+      const rest = { ...this.displayFontSetups };
+      delete rest[id];
+      this.displayFontSetups = Object.keys(setup).length ? { ...rest, [id]: setup } : rest;
+    },
     // The groups you're in set to path. The level is left, so its selection and points go. Inside one, its layer is the
     // one picked: what's drawn goes into the group, so that's what LAYERS shows.
     stepInside(path) {
