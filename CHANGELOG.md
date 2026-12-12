@@ -8,6 +8,10 @@ under Unreleased.
 
 ### Added
 
+- **Blocks**, **Lines** and **Sets** on the Fonts page for every font, not only bitmap ones. In a TrueType font or a
+  built-in one, each block, line piece and set is any character you type or paste (braille for paint and shades,
+  ╭╮╰╯ for rounded corners), kept with that font in this browser. The art, PNG and GIF exports, `.utf8ans`, `.txt` and
+  copied text draw and write the characters you chose; **Reset blocks** in the **…** menu puts the blocks back.
 - The Eyedropper in the ANSI view has **From**, **Cell** or **Pixel**: with Pixel, it picks as in the PIXEL view, the one color of the half-cell
   pixel under the pointer into the foreground or the background (Shift the other), in place of the cell's two colors.
 - A dialog over the page is a step in the browser's history: Back, or a phone's swipe back, closes it and stays in

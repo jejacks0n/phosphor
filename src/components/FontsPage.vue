@@ -15,7 +15,9 @@ import { downloadBlob } from '@/document/projectIO';
 import { SAMPLE_CHARS } from '@/lib/BitmapGlyphs';
 import { DISPLAY_FONTS } from '@/lib/displayFonts';
 import { toast } from '@/composables/useToast';
-import { nextId } from '@/lib/FontLines';
+import { PIECES, nextId } from '@/lib/FontLines';
+import { outlineFontOf } from '@/lib/charSetup';
+import CharField from '@/components/CharField.vue';
 import FontBlocks from '@/components/FontBlocks.vue';
 import FontLines from '@/components/FontLines.vue';
 import FontSets from '@/components/FontSets.vue';
@@ -30,7 +32,8 @@ import { useGlyphZoom } from '@/composables/useGlyphZoom';
 import { vMore } from '@/lib/vMore';
 
 // The palette layer's Fonts page: the font in use, yours and the built-in ones on the left, each sampled in its own glyphs;
-// on the right the chosen one with its actions and its 256 slots (a TrueType font has a sample instead). Choosing a
+// on the right the chosen one with its actions and its 256 slots (a TrueType font has a sample instead, and its blocks,
+// line pieces and sets are characters typed in, kept with it in this browser: charSetup.js). Choosing a
 // font here only shows it: Use this font applies it, as the Font field's dropdown does.
 // stage: where the layer is, 'float' | 'dialog' (under 1000px) | 'full' (full screen) | 'phone'
 const props = defineProps({ stage: { type: String, default: 'float' } });
@@ -251,6 +254,10 @@ const bitmapOf = (f) => (f.id === drawnId.value ? drawn.value : storedBitmapFont
 // The chosen bitmap font as a drawing holds one, with its blocks: the drawing's own, else the browser's copy.
 const kept = shallowRef(null); // shallow: its parts go back to the browser's store, which can't keep a proxy
 const font = computed(() => (!bitmap.value ? null : isDrawn.value ? drawn.value : kept.value));
+// What Blocks, Lines and Sets edit: that bitmap font, else a TrueType or built-in font's setup (outline: its parts are
+// characters, WorkspaceStore.displayFontSetups).
+const partsFont = computed(() => font.value ?? (chosen.value && !bitmap.value ? outlineFontOf(chosen.value.id, workspace.displayFontSetups[chosen.value.id], chosen.value.name) : null));
+const outline = computed(() => !!partsFont.value?.outline);
 // The Blocks, Lines and Sets tiles draw a glyph in their box's middle, a whole number of times the font's size: a narrow
 // font in a face at its own width, whatever width it's drawn at, so its ink isn't left of the middle at 8; an 8-wide one
 // at its width now, so 9 shows the ninth column. (The sheet draws the slots as the drawing does.)
@@ -334,6 +341,7 @@ watch(() => all.value.filter((f) => f.kind === 'bitmap').map((f) => `${f.id}:${f
 // undo step; the browser's copy of it, when there is one, is kept too: the page's copy at once, so a click before the
 // browser's store is written builds on it, then the store.
 const setPart = (key, value) => run(async () => {
+  if (outline.value) return workspace.setOutlinePart(chosen.value.id, key, value);
   if (isDrawn.value) await project.setDrawingFont({ ...font.value, [key]: value });
   if (isStored.value) await storePart(chosen.value.id, key, value);
 });
@@ -345,16 +353,20 @@ const storePart = async (id, key, value) => {
 // A style or set deleted ({ entry, at }) from a font kept only in this browser, which has no undo: a toast whose Undo
 // puts it back where it was. The drawing's font has its undo step.
 const removed = ({ entry, at }) => {
-  if (isDrawn.value || !isStored.value) return;
+  const isOutline = outline.value;
+  if (!isOutline && (isDrawn.value || !isStored.value)) return;
   const id = chosen.value.id, key = section.value, list = key === 'lines' ? 'styles' : 'sets';
   const putBack = () => run(async () => {
-    const record = toRaw(workspace.userFonts?.find((f) => f.id === id));
+    const record = isOutline
+      ? all.value.some((f) => f.id === id) && (workspace.displayFontSetups[id] ?? {})
+      : toRaw(workspace.userFonts?.find((f) => f.id === id));
     if (!record) return; // the font removed since
     const part = record[key] ?? (key === 'lines' ? { hide: [], styles: [] } : { hideStock: false, sets: [] });
     const taken = part[list].some((e) => e.id === entry.id); // by one made since: it comes back under a new id
     const items = [...part[list]];
     items.splice(Math.min(at, items.length), 0, taken ? { ...entry, id: nextId(part[list], key === 'lines' ? 'l' : 's') } : entry);
-    await storePart(id, key, { ...part, [list]: items });
+    if (isOutline) workspace.setOutlinePart(id, key, { ...part, [list]: items });
+    else await storePart(id, key, { ...part, [list]: items });
   });
   toast(t('palette.fonts.deleted', { name: entry.name }), { action: { label: t('toolbar.undo'), run: putBack } });
 };
@@ -384,13 +396,29 @@ const dragSlot = (event, n) => {
   event.dataTransfer.setData(SLOT_DRAG, String(n));
   closeZoom();
 };
+// An outline font's picked block or line piece: the character it's drawn as, typed or chosen in a field under the tiles.
+const charPick = computed(() => {
+  const f = partsFont.value, pick = picked.value;
+  if (!f?.outline || !pick) return null;
+  if (section.value === 'blocks') {
+    const i = BLOCKS.findIndex((b) => b.key === pick);
+    return { label: t('palette.fonts.charFor', { name: t(`palette.fonts.blockName.${pick}`) }), value: f.blocks[i] ?? BLOCKS[i].char };
+  }
+  const style = section.value === 'lines' && f.lines?.styles.find((s) => s.id === pick.style);
+  return style ? { label: t('palette.fonts.charFor', { name: PIECES[pick.piece] }), value: style.chars[pick.piece] ?? '' } : null;
+});
+const setChar = (c) => {
+  if (section.value !== 'blocks') return part.value?.slot(c);
+  const i = BLOCKS.findIndex((b) => b.key === picked.value);
+  setPart('blocks', partsFont.value.blocks.map((was, j) => (j === i ? (c === BLOCKS[i].char ? null : c) : was)));
+};
 const libFace = computed(() => libEntry.value && preview.value && { kind: 'bitmap', height: libEntry.value.height, family: preview.value.family });
 const zoomOut = () => { closeZoom(); emit('acted'); };
 watch([chosenId, () => libEntry.value?.id, picked, section], closeZoom);
 const sections = computed(() => [
   { key: 'blocks', label: t('palette.fonts.blocks') },
-  { key: 'lines', label: t('palette.fonts.lines'), count: font.value?.lines?.styles.length ?? 0 },
-  { key: 'sets', label: t('palette.fonts.sets'), count: font.value?.sets?.sets.length ?? 0 },
+  { key: 'lines', label: t('palette.fonts.lines'), count: partsFont.value?.lines?.styles.length ?? 0 },
+  { key: 'sets', label: t('palette.fonts.sets'), count: partsFont.value?.sets?.sets.length ?? 0 },
 ]);
 
 // An action, with what went wrong said under the list. acted: done (its button may be gone).
@@ -548,6 +576,7 @@ const exportPalettes = () => {
             <button :disabled="!count" @click="moreOpen = false; exportPalettes()">{{ t('palette.fonts.exportPalettes') }}</button>
             <button v-if="isInUse" @click="moreOpen = false; workspace.paletteLayerPage = 'palettes'">{{ t('palette.fonts.toPalettes') }}</button>
             <button v-if="bitmap && font?.blocks" :disabled="inRoom" :data-off-reason="inRoom ? '' : undefined" :title="inRoom ? t('palette.fonts.blocksInRoom') : t('palette.fonts.findBlocksTitle')" @click="moreOpen = false; setBlocks(undefined)">{{ t('palette.fonts.findBlocks') }}</button>
+            <button v-if="outline && partsFont.blocks.some(Boolean)" :title="t('palette.fonts.resetBlocksTitle')" @click="moreOpen = false; setPart('blocks', undefined)">{{ t('palette.fonts.resetBlocks') }}</button>
             <button v-if="isStored && !held" :title="t('palette.fonts.removeTitle')" @click="moreOpen = false; forget()">{{ t('palette.fonts.remove') }}</button>
           </span>
         </span>
@@ -583,7 +612,8 @@ const exportPalettes = () => {
           />
         </div>
       </div>
-      <template v-if="bitmap && font">
+      <div v-if="outline" class="note">{{ t('palette.fonts.trueTypeNote') }}</div>
+      <template v-if="partsFont">
         <div class="sections" role="tablist" :aria-label="t('palette.fonts.sectionsAria')">
           <button v-for="s in sections" :key="s.key" role="tab" :class="{ on: section === s.key }" :aria-selected="section === s.key" @click="section = s.key">
             {{ s.label }} <span v-if="s.count !== undefined" class="count">{{ s.count }}</span>
@@ -591,8 +621,8 @@ const exportPalettes = () => {
         </div>
         <FontBlocks
             v-if="section === 'blocks'"
-            :font="font"
-            :family="tileFamily || familyFor(chosen)"
+            :font="partsFont"
+            :family="(!outline && tileFamily) || familyFor(chosen)"
             :picked="picked"
             :disabled="inRoom"
             :reason="t('palette.fonts.blocksInRoom')"
@@ -603,8 +633,8 @@ const exportPalettes = () => {
             :is="section === 'lines' ? FontLines : FontSets"
             v-else
             ref="part"
-            :font="font"
-            :family="tileFamily || familyFor(chosen)"
+            :font="partsFont"
+            :family="(!outline && tileFamily) || familyFor(chosen)"
             :picked="picked"
             :disabled="inRoom"
             :reason="t('palette.fonts.blocksInRoom')"
@@ -612,6 +642,16 @@ const exportPalettes = () => {
             @change="setPart(section, $event)"
             @removed="removed"
         />
+        <label v-if="charPick" class="char-row">
+          <span>{{ charPick.label }}</span>
+          <CharField :model-value="charPick.value" :label="charPick.label" :font="null" @update:model-value="setChar"/>
+        </label>
+        <div v-if="outline" class="sample-frame">
+          <div v-more class="sample-text" :style="{ fontFamily: familyFor(chosen) }">
+            <div v-for="(line, i) in lines" :key="i">{{ line }}</div>
+          </div>
+        </div>
+        <template v-else>
         <div class="sheet-frame">
           <div v-more class="grid sheet" :class="{ picking: picked && !inRoom }" :style="styleOf(chosen)" @mouseleave="hovered = null">
             <span
@@ -632,6 +672,7 @@ const exportPalettes = () => {
           </div>
         </div>
         <div class="info">{{ hovered === null ? t('palette.fonts.slotHint') : readout(hovered) }}</div>
+        </template>
       </template>
       <template v-else>
         <div class="note">{{ t('palette.fonts.trueTypeNote') }}</div>
@@ -997,6 +1038,13 @@ div.grid.sheet:not(.picking) span.cell {
 span.cell:hover {
   border-color: var(--accent);
   background: var(--surface-2);
+}
+
+label.char-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--ui-13, 13px);
 }
 
 div.sample-frame {
