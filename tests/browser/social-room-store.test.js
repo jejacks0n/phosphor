@@ -24,6 +24,7 @@ import { passKey } from '@/social/pass';
 import { roomAwayWords, hostReplacedWords, goingBackFailedWords, artNotOpenedWords, refusalWords } from '@/social/messages';
 import { forgetHostingRecord, keepHostingRecord, keptHostingRecord } from '@/social/hostingRecord';
 import { toastMessage } from '@/composables/useToast';
+import { t } from '@/i18n/index.js';
 import { newSession, removedCount } from '@/social/session';
 import { createTestApp, loadImage, settle, PATIENT, wait } from '../support/app.js';
 import { ownSocialDatabase } from '../support/socialDatabase.js';
@@ -177,6 +178,16 @@ test('startRoom POSTs the room with the draft\'s signal and no password; a priva
 
   expect(await room.startRoom({ name: 'Back room', welcome: '', isPublic: false, password: 'sesame', allowGuests: false, max: 3, signal: 'chat' })).toBe(true);
   expect(server.sent('POST', '/api/rooms')[1].body).toEqual({ name: 'Back room', public: false, password: 'sesame', allowGuests: false, max: 3, signal: null });
+});
+
+test('going live with cell data says the room won\'t get it; with none, nothing', async () => {
+  await social.boot();
+  expect(await startPublic()).toBe(true);
+  expect(toastMessage.value).toBe(null);
+  room.leave();
+  project.cellData = { 'jane.marks': { mark: { '2,3': { h: 4 } } } };
+  expect(await startPublic()).toBe(true);
+  expect(toastMessage.value).toBe(t('room.cellDataStays'));
 });
 
 test('The room\'s socket presents the host\'s pass with a proof over room:<id>:<ts>; hosting makes it live', async () => {

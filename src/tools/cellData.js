@@ -7,7 +7,6 @@ import { usePluginStore } from '@/store/PluginStore';
 import { useProjectStore } from '@/store/ProjectStore';
 import { useWorkspaceStore } from '@/store/WorkspaceStore';
 import { useRoomStore } from '@/store/RoomStore';
-import { toast } from '@/composables/useToast';
 import { t } from '@/i18n/index.js';
 import { toolOption, valuesOf } from './pluginTool.js';
 
@@ -43,10 +42,6 @@ const standing = (project, ref) => (cellDataDraft.value?.ref === ref ? cellDataD
 const inRegion = (region, col, row) => col >= region.c0 && col <= region.c1 && row >= region.r0 && row <= region.r1;
 const keysIn = (records, region) => Object.keys(records).filter((key) => inRegion(region, ...placeOf(key)));
 
-function put(project, ref, changes) {
-  if (project.putCellData(ref, changes) === 'full') toast(t('tools.cellData.full'));
-}
-
 // The records with changes made ({ key: values, or null }), for the draft.
 function withDraft(records, changes) {
   const out = { ...records };
@@ -78,7 +73,7 @@ function fieldOption(ref, def, field) {
       const project = useProjectStore(), records = recordsOf(project, ref), keys = regionKeys(workspace, records);
       if (!keys.length) return;
       if (runs) cellDataDraft.value = { ref, records: withDraft(records, changed(records, keys, value)) };
-      else put(project, ref, changed(records, keys, value));
+      else project.putCellData(ref, changed(records, keys, value));
     },
     // The drag ended, or the color was picked: what the draft holds is written.
     commit: () => {
@@ -86,7 +81,7 @@ function fieldOption(ref, def, field) {
       if (draft?.ref !== ref) return;
       cellDataDraft.value = null;
       const workspace = useWorkspaceStore(), project = useProjectStore(), keys = regionKeys(workspace, recordsOf(project, ref));
-      if (keys.length) put(project, ref, Object.fromEntries(keys.map((key) => [key, draft.records[key]])));
+      if (keys.length) project.putCellData(ref, Object.fromEntries(keys.map((key) => [key, draft.records[key]])));
     },
   };
 }
@@ -94,10 +89,13 @@ function fieldOption(ref, def, field) {
 // The gesture going on, one at a time: { ref, mode, ... }.
 let stroke = null;
 
-// Paint or Erase: the values (null to erase) put on a cell and its wide partner.
+// Paint or Erase: the values (null to erase) put on a cell and its wide partner. A record painted over keeps the values
+// the row doesn't set.
 function mark(project, cell) {
   for (const col of [cell.col, widePartner(project, cell.col, cell.row)]) {
-    if (col !== null) stroke.changes[placeKey(col, cell.row)] = stroke.values;
+    if (col === null) continue;
+    const key = placeKey(col, cell.row);
+    stroke.changes[key] = stroke.values && { ...stroke.before[key], ...stroke.values };
   }
   cellDataDraft.value = { ref: stroke.ref, records: withDraft(stroke.before, stroke.changes) };
 }
@@ -197,10 +195,7 @@ export default {
     if (!done || done.mode === 'region') return;
     if (done.mode === 'move') {
       if (!done.dc && !done.dr) return;
-      if (project.putCellData(done.ref, moved(project, done, done.dc, done.dr)) === 'full') {
-        toast(t('tools.cellData.full'));
-        workspace.cellDataRegion = done.region;
-      }
+      project.putCellData(done.ref, moved(project, done, done.dc, done.dr));
       return;
     }
     // A click on a record (Paint) opens its box, and writes nothing.
@@ -209,7 +204,7 @@ export default {
       workspace.cellDataBox = { col, row };
       return;
     }
-    put(project, done.ref, done.changes);
+    project.putCellData(done.ref, done.changes);
   },
   cancel({ workspace }) {
     if (stroke?.mode === 'move' || stroke?.mode === 'region') workspace.cellDataRegion = stroke.region;
@@ -227,7 +222,7 @@ export default {
     if (event.key !== 'Delete' && event.key !== 'Backspace') return false;
     const ref = shownKind(workspace, usePluginStore());
     const keys = ref ? keysIn(recordsOf(project, ref), region) : [];
-    if (keys.length) put(project, ref, Object.fromEntries(keys.map((key) => [key, null])));
+    if (keys.length) project.putCellData(ref, Object.fromEntries(keys.map((key) => [key, null])));
     return true;
   },
 };

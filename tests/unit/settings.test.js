@@ -107,9 +107,9 @@ test('a setting\'s text from a host is as long as a person could have, and no lo
   assert.deepEqual(settingsFromStranger({ sauceLetterSpacing: '9' }), { sauceLetterSpacing: '9' }); // a host's Letter spacing reaches artists
   assert.equal(settingsFromStranger({ sauceLetterSpacing: 'x'.repeat(5) }), null);
   assert.deepEqual(settingsFromStranger({ sauceIceColors: false }), { sauceIceColors: false }); // and iCE colors
-  // and cell data, cleaned as a file's is (cleanCellData): a bad place dropped, the rest kept
-  assert.deepEqual(settingsFromStranger({ cellData: { 'jane.marks': { mark: { '2,3': { h: 4 }, 'x,y': { h: 1 } } } } }), { cellData: { 'jane.marks': { mark: { '2,3': { h: 4 } } } } });
-  assert.equal(settingsFromStranger({ cellData: 'x' }), null);
+  // but never cell data, which no room carries: a host's, good or bad, isn't taken
+  assert.deepEqual(settingsFromStranger({ cellData: { 'jane.marks': { mark: { '2,3': { h: 4 } } } } }), {});
+  assert.deepEqual(settingsFromStranger({ cellData: 'x' }), {});
   assert.equal(settingsFromStranger({ sauceIceColors: 'off' }), null);
   for (const key of ['chars', 'charsAscii', 'palette', 'seed', 'renderStyle', 'quantize', 'smoothing']) assert.equal(settingsFromStranger({ [key]: 'x'.repeat(64 * 1024) }), null, key);
   const everyCp437Weighted = [...CP437].map((char) => char.repeat(40)).join('');

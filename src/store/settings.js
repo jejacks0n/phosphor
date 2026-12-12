@@ -5,7 +5,6 @@ import { MAX_COLS, maxRowsBeside } from '@/lib/Cells.js';
 import { SAUCE_WIDTHS, charCount } from '@/lib/Sauce.js';
 import { t } from '@/i18n/index.js';
 import { cleanFilterOptions, cleanSolverNames, goodPluginRef } from '@/plugins/filters.js';
-import { cleanCellData } from '@/document/cellData.js';
 
 // A list of characters or colors, in characters: every CP437 character 64 times over, or 2000 colors.
 const MOST_LIST = 16 * 1024;
@@ -94,8 +93,9 @@ export const SETTINGS = [
   // for when it's one again. The record's flag (bit 0) and an .ans's ESC[?33h, an XBin's NON_BLINK, follow it.
   { key: 'sauceIceColors', default: true, group: 'sauce', storageKey: 'current_file.sauce.iceColors' },
   // The records plugins keep on grid cells, { plugin id: { kind id: { 'col,row': record } } } (src/document/cellData.js),
-  // written by putCellData. In the sauce group so a new drawing starts with none (sauceDefaults).
-  { key: 'cellData', default: () => ({}), object: true, group: 'sauce', storageKey: 'current_file.cellData', clean: cleanCellData },
+  // written by putCellData. In the sauce group so a new drawing starts with none (sauceDefaults). room: false, as it never
+  // goes into a room (ROOM_KEYS): it stays in the host's drawing, and no host's is taken (settingsFromStranger).
+  { key: 'cellData', default: () => ({}), object: true, group: 'sauce', room: false, storageKey: 'current_file.cellData' },
 ];
 
 const BY_KEY = new Map(SETTINGS.map(s => [s.key, s]));
@@ -156,14 +156,14 @@ function goodSetting({ default: usual, object, min = -Infinity, max = Infinity, 
   return typeof value === 'string' && charCount(value) <= most && (typeof usual !== 'string' || !HEX_COLOR.test(usual) || HEX_COLOR.test(value));
 }
 
-// Settings from another browser, only what a document saves and how its layers sit (null for those of a document
+// Settings from another browser, only what a document saves and a room carries, and how its layers sit (null for those of a document
 // with no layers yet), or null if any of it is bad: a host is a stranger, and these reach the store, the render and
 // local settings. It isn't half applied.
 export function settingsFromStranger(values) {
   if (!values || typeof values !== 'object') return null;
   const taken = {};
   for (const setting of SETTINGS) {
-    if (!(setting.key in values)) continue;
+    if (!(setting.key in values) || setting.room === false) continue;
     if (!goodSetting(setting, values[setting.key])) return null;
     taken[setting.key] = setting.object ? (setting.clean ?? cleanOptions)(values[setting.key]) : values[setting.key];
   }

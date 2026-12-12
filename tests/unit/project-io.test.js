@@ -266,7 +266,7 @@ test('a file id is kept when it is a short plain id, dropped otherwise', async (
 });
 
 test('a file\'s cell data opens cleaned: a bad place or record dropped, the rest kept', async () => {
-  const cellData = { 'jane.marks': { mark: { '2,3': { h: 4 }, 'x,y': { h: 1 }, '1,1': { h: {} } } } };
+  const cellData = { 'jane.marks': { mark: { '2,3': { h: 4 }, 'x,y': { h: 1 }, '1,1': { h: null } } } };
   const { settings } = await readProject(await writeProject({ settings: { cols: 80, cellData }, imageBuffer: new ArrayBuffer(4), editCells: new Map() }));
   assert.deepEqual(settings.cellData, { 'jane.marks': { mark: { '2,3': { h: 4 } } } });
 });
