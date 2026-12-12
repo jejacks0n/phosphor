@@ -3,7 +3,7 @@ import { serializeBase } from '@/document/baseRecords.js';
 import { exactly, pixelRuns, splitChange } from '@/document/changes.js';
 import { keepRoomLedger } from '@/document/autosaveStore.js';
 import { MOST_CHANGE_BYTES, packProject, readChange, readLayerOp } from '@/social/wire.js';
-import { SAVED_KEYS, lockedAmong, randomId, reached, stackOnWire, writeLayerRuns } from '@/store/project/shared.js';
+import { ROOM_KEYS, lockedAmong, roomParts, randomId, reached, stackOnWire, writeLayerRuns } from '@/store/project/shared.js';
 import { boundsOf, flushSoon } from '@/store/project/sharing.js';
 import { MOST_SHAPES, isShapeKey } from '@/document/shapes.js';
 import { onLayer } from '@/document/layerInfo.js';
@@ -104,7 +104,7 @@ export const sharingHostActions = {
     this.flushHeard();
     const { n, epoch } = this._ledger, { imageBuffer } = this;
     const parts = this.projectParts(); // read now, whatever it waits for
-    return { n, epoch, chunks: parts.then((rest) => packProject({ imageBuffer, ...rest })) };
+    return { n, epoch, chunks: parts.then((rest) => packProject({ imageBuffer, ...roomParts(rest) })) };
   },
 
   // A host's change to the base, numbered and kept like any change: what a stroke's patch did, or undoing it
@@ -174,9 +174,9 @@ export const sharingHostActions = {
     }
   },
 
-  // A host's settings to the room, numbered and kept like any change.
+  // A host's settings to the room, numbered and kept like any change: those a room carries (ROOM_KEYS).
   sendSettings() {
-    const message = { t: 'settings', n: this._ledger.note(), values: Object.fromEntries(SAVED_KEYS.map((key) => [key, this[key]])) };
+    const message = { t: 'settings', n: this._ledger.note(), values: Object.fromEntries(ROOM_KEYS.map((key) => [key, this[key]])) };
     this._ledger.tail.add(message);
     this._sharing.send(message);
   },

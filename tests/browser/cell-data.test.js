@@ -6,7 +6,6 @@ import { createTestApp, settle } from '../support/app.js';
 import { onPlugin } from '../support/pluginSolvers.js';
 import { readScript } from '@/plugins/script';
 import { unregisterScript } from '@/plugins/solvers';
-import { MOST_CELL_DATA_JSON } from '@/document/cellData.js';
 
 const PLUGIN = 'jane.marks', MARK = `plugin:${PLUGIN}/mark`;
 const [KIND] = readScript({ default: { cellData: [{
@@ -48,11 +47,15 @@ test('a record set, changed and removed is one undo step each', async () => {
   expect(project.cellData).toEqual({});
 });
 
-test('values are held to the declaration, and the same values again are no step', async () => {
+test('declared values are held to the declaration, others kept, and the same values again are no step', async () => {
   const { project } = await drawing();
-  expect(project.putCellData(MARK, { '2,3': { h: 500, junk: 1 } })).toBe(true);
+  expect(project.putCellData(MARK, { '2,3': { h: 500, junk: [1, 2] } })).toBe(true);
+  expect(marks(project)['2,3']).toEqual({ h: 1, note: '', junk: [1, 2] });
+  expect(Object.isFrozen(marks(project)['2,3'].junk)).toBe(true);
+  expect(project.putCellData(MARK, { '2,3': { h: 1, junk: [1, 2] } })).toBe(false);
+  expect(project.putCellData(MARK, { '2,3': { h: 1 } })).toBe(true); // a value left out is gone
+  expect(project.putCellData(MARK, { '2,3': { h: 1, bad: NaN } })).toBe(false); // nothing written
   expect(marks(project)['2,3']).toEqual({ h: 1, note: '' });
-  expect(Object.isFrozen(marks(project)['2,3'])).toBe(true);
   const version = project.history.version, before = project.cellData;
   expect(project.putCellData(MARK, { '2,3': { h: 1 } })).toBe(false);
   expect(project.putCellData(MARK, { '9,9': null })).toBe(false);
@@ -60,7 +63,7 @@ test('values are held to the declaration, and the same values again are no step'
   expect(project.cellData).toBe(before);
 });
 
-test('refused without the kind, at a key that isn\'t a place, in a room, and past the cap', async () => {
+test('refused without the kind, at a key that isn\'t a place, and in a room; a large change is written', async () => {
   const { project } = await drawing();
   expect(project.putCellData('plugin:nobody.x/mark', { '1,1': { h: 2 } })).toBe(false);
   expect(project.putCellData(`plugin:${PLUGIN}/other`, { '1,1': { h: 2 } })).toBe(false);
@@ -68,10 +71,11 @@ test('refused without the kind, at a key that isn\'t a place, in a room, and pas
   expect(project.cellData).toEqual({});
 
   const note = 'x'.repeat(200), many = {};
-  for (let i = 0; i < 400; i++) many[`${i % 100},${Math.floor(i / 100)}`] = { h: 2, note };
-  expect(project.putCellData(MARK, many)).toBe('full');
-  expect(project.cellData).toEqual({});
-  expect(JSON.stringify(many).length).toBeGreaterThan(MOST_CELL_DATA_JSON);
+  for (let i = 0; i < 1500; i++) many[`${i % 100},${Math.floor(i / 100)}`] = { h: 2, note };
+  expect(JSON.stringify(many).length).toBeGreaterThan(300 * 1024);
+  expect(project.putCellData(MARK, many)).toBe(true);
+  expect(marks(project)).toEqual(many);
+  project.undo();
 
   project.startSharing({ send: () => {}, role: 'host', me: 'mine' });
   try {

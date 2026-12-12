@@ -148,12 +148,15 @@ const valid = (option, value) => {
 };
 export const optionValues = (def, stored) => Object.fromEntries(def.options.map((option) =>
   [option.id, valid(option, stored?.[option.id]) ? stored[option.id] : option.default]));
-// A cell data kind's values: optionValues over its fields, where a text value is good when it fits its field.
+// A cell data kind's values: optionValues over its fields, where a text value is good when it's one line that fits its
+// field's most, if it has one.
 export const fieldValues = (def, stored) => Object.fromEntries(def.fields.map((field) => {
   const value = stored?.[field.id];
-  const good = field.kind === 'text' ? typeof value === 'string' && plainText(value) && value.length <= field.most : valid(field, value);
+  const good = field.kind === 'text' ? typeof value === 'string' && plainText(value) && !(value.length > field.most) : valid(field, value);
   return [field.id, good ? value : field.default];
 }));
+// A whole record: its declared fields held as fieldValues holds them, every other value as stored (a record is open).
+export const recordValues = (def, stored) => ({ ...stored, ...fieldValues(def, stored) });
 
 // A solver's option values as its JavaScript gets them (by id, frozen): a color's '#rrggbb' as { r, g, b } (0..255),
 // every other value as it is. The raw values stay what's stored, compared and sent to a shader.

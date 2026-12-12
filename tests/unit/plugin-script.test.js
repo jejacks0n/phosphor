@@ -1,7 +1,7 @@
 // A script's default export read into checked, frozen solvers.
 import { describe, expect, it } from 'vitest';
 import { readScript, readOutlines } from '@/plugins/script';
-import { fieldValues } from '@/plugins/solvers';
+import { fieldValues, recordValues } from '@/plugins/solvers';
 import { t } from '@/i18n';
 import { readFileSync } from 'node:fs';
 
@@ -409,13 +409,28 @@ describe('cell data', () => {
     ['a kind without draw', () => readScript(cell({ draw: undefined }), 5), 'cellData[0].draw'],
     ['a text field in a brush', () => readScript({ default: { brushes: [{ ...BRUSH, options: [TEXT] }] } }, 5), 'brushes[0].options[0]'],
     ['most 0', () => readScript(cell({ fields: [{ ...TEXT, most: 0 }] }), 5), 'cellData[0].fields[0]'],
-    ['most 257', () => readScript(cell({ fields: [{ ...TEXT, most: 257 }] }), 5), 'cellData[0].fields[0]'],
+    ['most 1.5', () => readScript(cell({ fields: [{ ...TEXT, most: 1.5 }] }), 5), 'cellData[0].fields[0]'],
     ['a default longer than most', () => readScript(cell({ fields: [{ ...TEXT, default: 'abcd', most: 3 }] }), 5), 'cellData[0].fields[0]'],
     ['a default with a line break', () => readScript(cell({ fields: [{ ...TEXT, default: 'a\nb' }] }), 5), 'cellData[0].fields[0]'],
     ['13 fields', () => readScript(cell({ fields: Array.from({ length: 13 }, (_, i) => ({ ...SLIDER, id: `f${i}` })) }), 5), 'cellData[0].fields'],
     ['9 kinds', () => readScript({ default: { cellData: Array.from({ length: 9 }, (_, i) => ({ ...KIND, id: `k${i}` })) } }, 5), 'cellData'],
   ])('refuses %s', (_, run, field) => {
     expect(run).toThrow(shape(field));
+  });
+
+  it('a text field\'s most is optional, any positive whole number', () => {
+    const free = { ...TEXT };
+    delete free.most;
+    expect(readScript(cell({ fields: [free] }), 5).cellData[0].fields[0]).toEqual(free);
+    expect(readScript(cell({ fields: [{ ...TEXT, most: 1000 }] }), 5).cellData[0].fields[0].most).toBe(1000);
+    const def = readScript(cell({ fields: [free] }), 5).cellData[0];
+    expect(fieldValues(def, { note: 'x'.repeat(5000) }).note).toBe('x'.repeat(5000));
+  });
+
+  it('recordValues holds the declared fields and keeps every other value', () => {
+    const def = readScript(cell({ fields: [{ ...SLIDER, max: 10, default: 2 }] }), 5).cellData[0];
+    expect(recordValues(def, { h: 50, note: [1, { a: 2 }], 'Any name': true })).toEqual({ h: 2, note: [1, { a: 2 }], 'Any name': true });
+    expect(recordValues(def, {})).toEqual({ h: 2 });
   });
 
   it('fieldValues keeps what fits and defaults the rest', () => {

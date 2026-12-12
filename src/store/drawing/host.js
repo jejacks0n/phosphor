@@ -7,7 +7,7 @@
 // though only gathering starts it: a project still opening outlives a gather that's stopped. What's left is data, not
 // state: listTag and listAsked (the tag of the list on its way), listHeard, peersOn, undoTold (those told).
 import { nextTick, watch } from 'vue';
-import { settingsJson } from '@/store/project/shared';
+import { roomSettingsJson } from '@/store/project/shared';
 import { readCursor } from '@/social/wire';
 import { undoResetWords } from '@/social/messages';
 
@@ -231,11 +231,11 @@ export function hostSide({ project, me, artist, artists, invited, invitation, pa
 
   function startHostSharing() {
     const theHost = host;
-    let sent = settingsJson(project), grid = `${project.cols},${project.rows}`;
+    let sent = roomSettingsJson(project), grid = `${project.cols},${project.rows}`;
     // The project sent has the settings and grid as they are: the watch below doesn't send them again (a font of another
     // height's step, which shares the project, changes the grid too).
     const sendDocument = () => {
-      sent = settingsJson(project);
+      sent = roomSettingsJson(project);
       grid = `${project.cols},${project.rows}`;
       host.sendProjectToAll();
     };
@@ -247,8 +247,8 @@ export function hostSide({ project, me, artist, artists, invited, invitation, pa
     const keeps = setInterval(() => project.keepLedger(), KEEP_LEDGER_EVERY_MS);
     stops.push(() => clearInterval(keeps));
     // A slider's drag, a characters gesture and a color pick go as one change, when they end.
-    stops.push(watch(() => [settingsJson(project), project._sliderBefore, project._charsBefore, project._colorPick], () => {
-      const now = settingsJson(project), gridNow = `${project.cols},${project.rows}`;
+    stops.push(watch(() => [roomSettingsJson(project), project._sliderBefore, project._charsBefore, project._colorPick], () => {
+      const now = roomSettingsJson(project), gridNow = `${project.cols},${project.rows}`;
       if (project._sliderBefore || project._charsBefore || project._colorPick || now === sent) return;
       sent = now;
       if (gathering()) {   // from a catch-up, and everyone hears it in what they're answered

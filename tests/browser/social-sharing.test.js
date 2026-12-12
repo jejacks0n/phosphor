@@ -5,7 +5,7 @@ import { test, expect, vi, afterEach } from 'vitest';
 import { createTestApp, loadImage, settle } from '../support/app.js';
 import { eachPixel } from '@/document/changes.js';
 import { TILE } from '@/document/History.js';
-import { MOST_CHANGE_BYTES, CHUNK_BYTES } from '@/social/wire.js';
+import { MOST_CHANGE_BYTES, MOST_PROJECT_BYTES, CHUNK_BYTES, unpackProject } from '@/social/wire.js';
 import { cellsFit } from '@/store/project/shared.js';
 import { MAX_CELLS } from '@/lib/Cells.js';
 import { editLayerActions } from '@/store/project/editLayer.js';
@@ -1144,9 +1144,11 @@ test('a host\'s iCE colors goes out with its settings, and an artist\'s drawing 
   expect(artist.sauceIceColors).toBe(false);
 });
 
-// Cell data is a saved setting too: a host's undo of a record step made before the room goes out as its settings.
-test('a host\'s undo of a cell data step reaches an artist with its settings', async () => {
+// Cell data never goes into a room: no plugin's script runs there, and another drawing's records don't belong on the room's
+// grid. The host keeps its own.
+test('an artist never gets the host\'s cell data: not in the project, a settings message or after the host\'s undo', async () => {
   const kind = { id: 'mark', name: 'Mark', fields: [{ id: 'h', kind: 'slider', name: 'H', min: 0, max: 9, step: 1, default: 0 }], draw() {} };
+  const marked = { 'jane.marks': { mark: { '2,3': { h: 4 } } } };
   registerScript('jane.marks', 'h', { cellData: [kind] });
   try {
     const { project: host } = await drawing();
@@ -1154,13 +1156,21 @@ test('a host\'s undo of a cell data step reaches an artist with its settings', a
     const sent = [];
     host.startSharing({ send: (message) => sent.push(message), role: 'host', me: 'mine' });
     open.push(host);
-    const { project: artist } = await drawing('artist');
+    const parts = await unpackProject(await host.projectNow().chunks, { mostBytes: MOST_PROJECT_BYTES });
+    expect('cellData' in parts.settings).toBe(false);
+    const { project: artist } = await drawing();
+    artist.cellData = marked; // the drawing it had open before joining: none of it is the room's
+    expect(await artist.takeProject(parts, { n: 0, filename: 'Night shift', send: () => {}, me: 'ann' })).toBe(true);
+    open.push(artist);
+    expect(artist.cellData).toEqual({});
+    expect(host.cellData).toEqual(marked);
     host.sendSettings();
-    artist.hearDrawing({ ...sent.findLast(({ t }) => t === 'settings'), n: 1 });
+    const message = sent.findLast(({ t }) => t === 'settings');
+    expect('cellData' in message.values).toBe(false);
+    artist.hearDrawing({ ...message, values: { ...message.values, cellData: marked }, n: 1 }); // a host that sends it anyway
     artist.flushHeard();
-    expect(artist.cellData).toEqual({ 'jane.marks': { mark: { '2,3': { h: 4 } } } });
+    expect(artist.cellData).toEqual({});
     host.undo();
-    expect(host.cellData).toEqual({});
     host.sendSettings();
     artist.hearDrawing({ ...sent.findLast(({ t }) => t === 'settings'), n: 2 });
     artist.flushHeard();

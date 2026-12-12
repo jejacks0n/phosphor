@@ -1,14 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { MOST_CELL_DATA_JSON, MOST_FIELD_TEXT, cellDataSize, cleanCellData, croppedCellData, hasCellData, isPlace, kindRecords, placeKey, placeOf, withChanges } from '@/document/cellData.js';
+import { cleanCellData, croppedCellData, hasCellData, isPlace, kindRecords, placeKey, placeOf, withChanges } from '@/document/cellData.js';
 
 const good = { 'jane.marks': { mark: { '2,3': { h: 1, v: 0 } } } };
 const one = (record, key = '2,3', plugin = 'jane.marks', kind = 'mark') => ({ [plugin]: { [kind]: { [key]: record } } });
 
 describe('cell data', () => {
-  it('the cap leaves room for the rest of a room\'s settings message, which a data channel takes at most 256 KB of', () => {
-    expect(MOST_CELL_DATA_JSON).toBe(64 * 1024);
-  });
-
   it('isPlace takes a key only as placeKey writes it', () => {
     expect(isPlace(placeKey(2, 3))).toBe(true);
     for (const key of ['02,3', '-1,0', 'a,b', '1.5,2', '2,3,4', '300,0']) expect(isPlace(key)).toBe(false);
@@ -29,21 +25,32 @@ describe('cell data', () => {
     for (const key of ['02,3', '-1,0', 'a,b', '300,0']) expect(cleanCellData(one({ h: 1 }, key))).toEqual({});
     expect(cleanCellData(one({ h: 1 }, '2,3', 'NoDot'))).toEqual({});
     expect(cleanCellData(one({ h: 1 }, '2,3', 'jane.marks', 'Mark'))).toEqual({});
-    expect(cleanCellData(one(Object.fromEntries(Array.from({ length: 13 }, (_, i) => [`f${i}`, 1]))))).toEqual({});
-    expect(cleanCellData(one({ 'Bad-Id': 1 }))).toEqual({});
-    for (const value of [NaN, {}, 'x'.repeat(MOST_FIELD_TEXT + 1), 'a\nb', 'a b']) expect(cleanCellData(one({ h: value }))).toEqual({});
     for (const value of [null, [], 'x']) expect(cleanCellData(value)).toEqual({});
   });
 
-  it('cleanCellData stops at the cap and still tries later entries', () => {
+  it('cleanCellData keeps a record of any names and values of any depth', () => {
+    const record = { h: 1, tags: ['a', 2, true], at: { x: [1, { y: 'z' }] }, 'Any name': 'line\nbreak' };
+    const out = cleanCellData(one(record));
+    expect(out).toEqual(one(record));
+    expect(Object.isFrozen(out['jane.marks'].mark['2,3'].tags)).toBe(true);
+    expect(Object.isFrozen(out['jane.marks'].mark['2,3'].at.x[1])).toBe(true);
+    expect(cleanCellData(one(Object.assign(Object.create(null), { h: 1 })))).toEqual(one({ h: 1 }));
+  });
+
+  it('cleanCellData drops a record holding a value that isn\'t data, at any depth', () => {
+    for (const bad of [NaN, Infinity, undefined, () => 1, new Date(0), null]) {
+      expect(cleanCellData(one({ h: 1, v: bad }))).toEqual({});
+      expect(cleanCellData(one({ h: 1, v: [1, bad] }))).toEqual({});
+      expect(cleanCellData(one({ h: 1, v: { a: { b: [bad] } } }))).toEqual({});
+    }
+    expect(cleanCellData(one([1, 2]))).toEqual({});
+  });
+
+  it('cleanCellData keeps a large map whole', () => {
     const marks = {};
-    for (let i = 0; i < 1100; i++) marks[`${i % 300},${Math.floor(i / 300)}`] = { t: 'y'.repeat(MOST_FIELD_TEXT) };
-    marks['0,9'] = { h: 1 };
-    const out = cleanCellData({ 'jane.marks': { mark: marks } });
-    expect(cellDataSize(out)).toBeLessThanOrEqual(MOST_CELL_DATA_JSON);
-    expect(cellDataSize(out)).toBeGreaterThan(MOST_CELL_DATA_JSON - 400); // counted as it grew, no more than it need be
-    expect(Object.keys(out['jane.marks'].mark).length).toBeLessThan(1101);
-    expect(out['jane.marks'].mark['0,9']).toEqual({ h: 1 });
+    for (let i = 0; i < 1200; i++) marks[`${i % 300},${Math.floor(i / 300)}`] = { t: 'y'.repeat(250) };
+    expect(JSON.stringify(marks).length).toBeGreaterThan(300 * 1024);
+    expect(cleanCellData({ 'jane.marks': { mark: marks } })['jane.marks'].mark).toEqual(marks);
   });
 
   it('withChanges sets, replaces and removes, and returns the same object for no change', () => {

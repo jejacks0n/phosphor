@@ -16,6 +16,7 @@ import { fontOnWire, fontFor } from '@/social/wire';
 import { thumbnailOf } from '@/social/thumbnail';
 import { newSession, sessionJoined, sessionLeft, sessionRemoved, sessionSaid, sessionSaw } from '@/social/session';
 import { charRowsOf } from '@/lib/Cells';
+import { hasCellData } from '@/document/cellData.js';
 import { clampAnsiZoom } from '@/lib/zoom';
 import { toast } from '@/composables/useToast';
 import { autosaveFailingWords, keepDocument } from '@/composables/useAutosave';
@@ -261,6 +262,11 @@ const noRoom = () => ({
 // side (Host: your art to every watcher) or the watcher's (Watch: the host's art, never your own
 // project). One room at a time; signing in or out closes it (SocialStore.becameSomeoneElse).
 // The start pages keep Start off while a layer is on a plugin solver; called anyway, a start throws with why.
+// A host going live with records plugins keep on cells is told they stay with it (docs/plugins.md).
+function noteCellData() {
+  if (hasCellData(useProjectStore().cellData)) toast(t('room.cellDataStays'));
+}
+
 function refusePluginSolvers(room) {
   const why = room.pluginSolversWhy;
   if (why) throw Object.assign(new Error('pluginSolvers'), { userMessage: why });
@@ -398,6 +404,7 @@ export const useRoomStore = defineStore('room', {
       });
       this.share();
       this.connect({ type: 'host' }, HOST_SOCKET);
+      noteCellData();
       return true;
     },
 
@@ -434,6 +441,7 @@ export const useRoomStore = defineStore('room', {
       });
       this.share();
       this.connect(this.desktopGreeting(password), HOST_SOCKET);
+      noteCellData();
       return true;
     },
 

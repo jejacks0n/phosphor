@@ -1,7 +1,6 @@
 // A plugin's script (docs/plugins.md): hashed, imported from a blob: address, and its default export's solvers, brushes,
 // shapes, filters and formats checked and frozen. A script imports nothing, so one blob is the whole module.
 import { ManifestError, API_LEVEL, CELL_DATA_LEVEL, readWords, WORDS_LEVEL, plainText } from './manifest.js';
-import { MOST_FIELD_TEXT } from '@/document/cellData.js';
 import { isWideChar, MAX_COLS } from '@/lib/Cells';
 import { ART_EXTENSIONS } from '@/lib/ArtFile';
 import { sha256 } from './hash.js';
@@ -85,8 +84,8 @@ function readOption(raw, field, level, { text = false } = {}) {
   onlyKnown(keys, ['id', 'kind', 'name', 'default', ...(kind === 'text' ? ['most'] : OPTION_FIELDS[kind])], field);
   if (kind === 'text') {
     const { most } = option;
-    if (!Number.isInteger(most) || most < 1 || most > MOST_FIELD_TEXT || typeof value !== 'string' || value.length > most || !plainText(value)) throw shape(field);
-    return Object.freeze({ id, kind, name, default: value, most });
+    if ((most !== undefined && (!Number.isInteger(most) || most < 1)) || typeof value !== 'string' || value.length > most || !plainText(value)) throw shape(field);
+    return Object.freeze({ id, kind, name, default: value, ...(most !== undefined && { most }) });
   }
   if (kind === 'slider') {
     if (![min, max, step, value].every(num) || !(min < max) || !(step > 0) || value < min || value > max) throw shape(field);

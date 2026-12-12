@@ -6,7 +6,7 @@ import { keyLayer } from '@/document/layerInfo.js';
 import { Ledger, keptForWire, keptFromWire } from '@/document/ledger.js';
 import { MOST_CHANGE_BYTES, MOST_PROJECT_BYTES, cellsFitAnyGrid, packProject, packValue, readLayers, unpackValue } from '@/social/wire.js';
 import { settingsFromStranger } from '@/store/settings.js';
-import { cellsFit, stackKinds } from '@/store/project/shared.js';
+import { cellsFit, roomParts, stackKinds } from '@/store/project/shared.js';
 import { artistSharing, boundsOf, readsAsHeard, stopAsking } from '@/store/project/sharing.js';
 
 export const handoverActions = {
@@ -133,8 +133,8 @@ export const handoverActions = {
   },
 
   // The former host, on as an artist with the document as it is: its undo stays, and now asks. A slider step can't
-  // come along, as a slider is the host's to send, nor a cell data step (putCellData), which the host sends as a setting
-  // too: undone here, it would change this browser's records alone.
+  // come along, as a slider is the host's to send, nor a cell data step (putCellData): the records stay here, as the
+  // room never had them, but an artist's undo is the room's.
   continueAsArtist({ send, me }) {
     const sharing = this._sharing;
     this.flushHeard();
@@ -160,7 +160,7 @@ export const handoverActions = {
     this.throughPending((pending) => pending.lift());
     const parts = this.projectParts(); // read now, whatever it waits for
     this.throughPending((pending) => pending.reapply());
-    return { n, epoch: sharing.epoch, kind: 'project', chunks: await parts.then((rest) => packProject({ imageBuffer: this.imageBuffer, ...rest })) };
+    return { n, epoch: sharing.epoch, kind: 'project', chunks: await parts.then((rest) => packProject({ imageBuffer: this.imageBuffer, ...roomParts(rest) })) };
   },
 
   // A host gathering takes that answer, from whoever claimed to have numbers up to has: false, with nothing taken,
@@ -205,7 +205,7 @@ export const handoverActions = {
     const settings = settingsFromStranger(parts.settings);
     if (!settings || !cellsFit(parts)) return false;
     await this.openFromHost(
-      { ...parts, settings, erasedCells: [], migrated: false },
+      { ...parts, settings: { ...settings, cellData: this.cellData }, erasedCells: [], migrated: false }, // the records are this drawing's own, never the room's
       { filename: this.filename, fileExt: this.fileExt, documentId: this.documentId, fileId: this.fileId, sameDocument: true },
     );
     this.ensureLayer();

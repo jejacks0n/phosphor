@@ -444,15 +444,21 @@ export default {
 };
 ```
 
-`fields` are [options](#options): up to 12, ids unique in the kind, of the four kinds there plus `text`. A record
-holds a number, a true or false, a color or a choice's number for the other four, as an option does, and for `text` a
-single line of plain text. A value that no longer fits its field (a new version changed a range, or a text got shorter
-at `most`) is the field's default.
+`fields` are [options](#options): up to 12, ids unique in the kind, of the four kinds there plus `text`. They're what
+the Cell data tool's row and a record's box always show. A record holds a number, a true or false, a color or a
+choice's number for the other four, as an option does, and for `text` a single line of plain text. A value that no
+longer fits its field (a new version changed a range, or a text got shorter at `most`) is the field's default.
+
+A record is open: besides its fields it may hold other values, under any names, and every change to it keeps them
+(painting over a record sets the row's fields and leaves the rest). A value is a number (not `NaN` or `Infinity`), a
+true or false, a string, or a list or plain object of these, as deep as you like. A record holding anything else (a
+function, a date, `null`, `undefined`) isn't kept.
 
 ### The text field
 
-`text` is `{ id, kind: 'text', name, default, most }`: `most` is a whole number from 1 to 256, the most characters the
-field takes, and `default` is a string of plain text, no longer than `most`. It may be empty. Plain text is one line:
+`text` is `{ id, kind: 'text', name, default, most }`: `most` is optional, a whole number from 1 up, the most
+characters the field takes, and `default` is a string of plain text, no longer than `most` when there is one. It may
+be empty. Plain text is one line:
 no line break, tab or other control character, and none of the marks that turn text's direction around. `text` is
 only a cell data field; in a solver's, brush's, shape's or filter's options, or a format's `write.options`, it's
 refused as a kind of option Phosphor doesn't know.
@@ -469,8 +475,14 @@ nothing for it to save.
 
 ### How much a drawing keeps
 
-A drawing keeps up to 64 KB (as JSON) of plugins' records in all, and a record's fields up to 12, a text at most
-256 characters. Past it, a record is left out, and later ones still tried.
+Records have no limit of their own: a drawing keeps as many as you put on its cells, as large as they are, within what
+a project can hold in all.
+
+### Not in a room
+
+Records never go into a room. A host's stay in the host's drawing, and in what it autosaves and saves, but artists
+don't get them, so a new host after a handover has none. Going live with records, the host is told so. No plugin's
+script runs in a room, so the Cell data tool isn't there either.
 
 ## Writing a solver
 

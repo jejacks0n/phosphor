@@ -79,11 +79,13 @@ hash addresses instead, and the desktop app always has them. The end-to-end test
   `:back="false"`.
 - `src/document/frames.js` (a frame as data, what it resolves to) and `src/document/FrameBuilder.js` (a frame's cells, made the way a still's are), with `src/composables/usePlayback.js` (playing) and `src/lib/CastFile.js` and `src/lib/GifFile.js` (exports; a GIF's palette and file are made off the page in `src/lib/gifWorker.js`, with `src/lib/GifEncoder.js`): animation.
 - Cell data: records a plugin keeps on grid cells, `{ plugin id: { kind id: { 'col,row': record } } }`, held in the
-  drawing's `cellData` setting (in `src/store/settings.js`, so files, autosave and a host's settings carry it).
+  drawing's `cellData` setting (in `src/store/settings.js`, so files and autosave carry it; never a room: `ROOM_KEYS`
+  and `roomParts` in `src/store/project/shared.js` leave it out of what a host sends, and `settingsFromStranger` never
+  takes it).
   `src/document/cellData.js` is the data alone (cleaned from outside, changed, cropped), read without any plugin, so a
   drawing opened with the plugin off or missing keeps them; `putCellData` in `src/store/project/cellData.js` writes it,
   and a crop (`cropTo`) moves it; nothing that edits the art touches it. A script's kinds are read in
-  `src/plugins/script.js` (level 5) and kept in `src/plugins/solvers.js` (`cellKindFor`, `fieldValues`, `saverFor`);
+  `src/plugins/script.js` (level 5) and kept in `src/plugins/solvers.js` (`cellKindFor`, `fieldValues`, `recordValues`, `saverFor`);
   `src/plugins/cellData.js` is what a plugin's `save` writes into a saved drawing, `src/tools/cellData.js` the Cell data
   tool, and `src/components/CellDataOverlay.vue` the records drawn over the art and the edit box. Its tests are
   `tests/unit/cell-data.test.js`, `cell-data.test.js`, `cell-data-tool.test.js`, `cell-data-overlay.test.js` and

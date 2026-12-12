@@ -89,6 +89,11 @@ export const TYPING_PAUSE_MS = 1000; // a pause this long ends a typing run (one
 export const PIPELINE_KEYS = SETTINGS.filter(s => s.group !== 'sauce' && s.pipeline !== false).map(s => s.key);
 export const SAVED_KEYS = [...SETTING_KEYS, ...SAUCE_KEYS];
 export const settingsJson = (state) => JSON.stringify(SAVED_KEYS.map(key => state[key]));
+// The saved settings a room carries: a host's settings message and the project it sends hold these (never cellData).
+export const ROOM_KEYS = SAVED_KEYS.filter((key) => getSetting(key)?.room !== false);
+export const roomSettingsJson = (state) => JSON.stringify(ROOM_KEYS.map(key => state[key]));
+// A project's parts (projectParts) as a room is sent them, without what it doesn't carry.
+export const roomParts = (parts) => ({ ...parts, settings: Object.fromEntries(Object.entries(parts.settings).filter(([key]) => getSetting(key)?.room !== false)) });
 // What isDirty compares with the last save: the settings and every layer's own character settings, name and eye.
 export const savedJson = (state) => settingsJson(state) + JSON.stringify(state.layers.map((layer) => [layer.chars ?? null, layer.name, layer.hidden]));
 // An image's pixels on a canvas of its own.

@@ -1,21 +1,16 @@
-// Cell data: records plugins keep on grid cells, { plugin id: { kind id: { 'col,row': record } } }. A record is a small
-// plain object of numbers, booleans and short text. This is the data alone, checked without any plugin, so a drawing
-// opened with a plugin off or missing keeps what it kept; whether a plugin likes a record is its own question.
+// Cell data: records plugins keep on grid cells, { plugin id: { kind id: { 'col,row': record } } }. A record is a plain
+// object of values under any names: numbers, booleans, text, and lists and objects of those. This is the data alone,
+// checked without any plugin, so a drawing opened with a plugin off or missing keeps what it kept; whether a plugin likes
+// a record is its own question. It has no limits of its own: the project's (MOST_PROJECT_BYTES) hold it. It never goes
+// into a room.
 import { MAX_COLS, maxRowsBeside } from '../lib/Cells.js';
-import { ID, OPTION_ID } from '../plugins/script.js';
-import { goodPluginId, plainText } from '../plugins/manifest.js';
-
-// The whole map's JSON. It travels whole in a room's settings message (a host's sendSettings), which a data channel caps
-// at 256 KB with every other setting beside it, so it's a quarter of that.
-export const MOST_CELL_DATA_JSON = 64 * 1024;
-export const MOST_FIELD_TEXT = 256;
-const MOST_FIELDS = 12;
+import { ID } from '../plugins/script.js';
+import { goodPluginId } from '../plugins/manifest.js';
 
 export const placeKey = (col, row) => `${col},${row}`;
 export const placeOf = (key) => key.split(',').map(Number);
 
 const EMPTY = Object.freeze({});
-const json = (value) => JSON.stringify(value).length;
 
 // A place as placeKey writes it, so no two keys name one place, inside the largest drawing.
 export function isPlace(key) {
@@ -24,8 +19,6 @@ export function isPlace(key) {
   return placeKey(col, row) === key && col < MAX_COLS && row < maxRowsBeside(1);
 }
 
-const goodValue = (v) => (typeof v === 'number' ? Number.isFinite(v) : typeof v === 'boolean' || (typeof v === 'string' && v.length <= MOST_FIELD_TEXT && plainText(v)));
-
 // An object as a stranger may have made it: plain, or made without a prototype.
 const plain = (value) => {
   if (value === null || typeof value !== 'object') return false;
@@ -33,37 +26,49 @@ const plain = (value) => {
   return proto === Object.prototype || proto === null;
 };
 
-// A record frozen as { id: value }, or null when it isn't one.
-function cleanRecord(record) {
-  if (!plain(record)) return null;
-  const entries = Object.entries(record);
-  if (entries.length > MOST_FIELDS || !entries.every(([id, v]) => OPTION_ID.test(id) && goodValue(v))) return null;
-  return Object.freeze(Object.fromEntries(entries));
+// A value a record may hold: a finite number, a boolean, a string, or a list or plain object of these at any depth. It's
+// walked without recursion, so no depth runs out the stack, and an object met twice (inside itself, say) isn't one.
+export function goodValue(value) {
+  const seen = new Set(), left = [value];
+  while (left.length) {
+    const v = left.pop();
+    if (typeof v === 'number' ? Number.isFinite(v) : typeof v === 'boolean' || typeof v === 'string') continue;
+    if (!(Array.isArray(v) || plain(v)) || seen.has(v)) return false;
+    seen.add(v);
+    left.push(...Object.values(v));
+  }
+  return true;
+}
+
+// A record: a plain object of good values, under any names.
+export const goodRecord = (record) => plain(record) && goodValue(record);
+
+// A good value frozen through, each list and object in it; it's already frozen when it came from here.
+export function deepFrozen(value) {
+  const left = [value];
+  while (left.length) {
+    const v = left.pop();
+    if (v === null || typeof v !== 'object' || Object.isFrozen(v)) continue;
+    Object.freeze(v);
+    left.push(...Object.values(v));
+  }
+  return value;
 }
 
 // The length of a map's JSON.
-export const cellDataSize = (cellData) => json(cellData);
+export const cellDataSize = (cellData) => JSON.stringify(cellData).length;
 
-// A map from outside (a file, a room, the browser's storage) as a drawing may hold it. Entries are taken in order, and
-// one that would take its JSON past MOST_CELL_DATA_JSON is left out, the ones after it still tried. Anything else is {}.
+// A map from outside (a file, the browser's storage) as a drawing may hold it: what isn't a record of a plugin's kind at
+// a place is left out. Anything else is {}.
 export function cleanCellData(value) {
   const clean = {};
   if (!plain(value)) return clean;
-  let size = 2; // the JSON of what's taken so far, counted as it grows
   for (const [pluginId, kinds] of Object.entries(value)) {
     if (!goodPluginId(pluginId) || !plain(kinds)) continue;
     for (const [kindId, places] of Object.entries(kinds)) {
       if (!ID.test(kindId) || !plain(places)) continue;
       for (const [key, record] of Object.entries(places)) {
-        const kept = isPlace(key) ? cleanRecord(record) : null;
-        if (!kept) continue;
-        const kind = clean[pluginId]?.[kindId];
-        const cost = json(key) + 1 + json(kept) + (kind ? 1 : 0)
-          + (kind ? 0 : json(kindId) + 1 + 2 + (clean[pluginId] ? 1 : 0))
-          + (clean[pluginId] ? 0 : json(pluginId) + 1 + 2 + (size > 2 ? 1 : 0));
-        if (size + cost > MOST_CELL_DATA_JSON) continue;
-        size += cost;
-        ((clean[pluginId] ??= {})[kindId] ??= {})[key] = kept;
+        if (isPlace(key) && goodRecord(record)) ((clean[pluginId] ??= {})[kindId] ??= {})[key] = deepFrozen(structuredClone(record));
       }
     }
   }

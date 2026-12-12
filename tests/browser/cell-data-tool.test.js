@@ -9,8 +9,6 @@ import { unregisterScript } from '@/plugins/solvers';
 import { usePluginStore } from '@/store/PluginStore';
 import { useRoomStore } from '@/store/RoomStore';
 import { getTool, offeredTools } from '@/tools';
-import { toastMessage } from '@/composables/useToast';
-import { t } from '@/i18n/index.js';
 import { i18n } from '@/i18n';
 import EditToolbar from '@/components/EditToolbar.vue';
 
@@ -90,6 +88,14 @@ test('a drag paints the row\'s values on every cell crossed, one step', async ()
   expect(tool().begin(ctxOf(app), { x: 25, y: 2 }, {})).toBe(false); // off the grid: nothing
 });
 
+test('painting over a record sets the row\'s fields and keeps its other values', async () => {
+  const app = await drawing();
+  app.project.putCellData(MARK, { '1,1': { h: 1, extra: 'x' } });
+  field('h').set(app.workspace, 4);
+  drag(app, [0, 1], [2, 1]);
+  expect(marks(app.project)).toEqual({ '0,1': { h: 4, note: '' }, '1,1': { h: 4, note: '', extra: 'x' }, '2,1': { h: 4, note: '' } });
+});
+
 test('a click on a record opens its box and changes nothing', async () => {
   const app = await drawing();
   drag(app, [2, 3]); // a click on an empty cell sets a record
@@ -163,6 +169,11 @@ test('a field set with a region sets it on every record there, and shows blank w
   expect(field('h').get(app.workspace)).toBe(9);
   field('note').set(app.workspace, 'hi');
   expect(marks(app.project)['1,1']).toEqual({ h: 9, note: 'hi' });
+  app.project.putCellData(MARK, { '2,1': { h: 9, note: 'hi', extra: [1] } }); // a value the kind doesn't declare stays
+  field('h').set(app.workspace, 2);
+  field('h').commit({ nudge: false });
+  field('note').set(app.workspace, 'yo');
+  expect(marks(app.project)).toMatchObject({ '1,1': { h: 2, note: 'yo' }, '2,1': { h: 2, note: 'yo', extra: [1] } });
   expect(field('note')).toMatchObject({ type: 'text', most: 200 });
   // A value that no longer fits the field (a plugin's update narrowed it) reads as its default.
   app.project.cellData = { [PLUGIN]: { mark: { '1,1': { h: 500, note: '' }, '2,1': { h: 1, note: '' } } } };
@@ -218,17 +229,4 @@ test('either half of a wide character marks both columns', async () => {
   await settle(app.project);
   drag(app, [5, 0]);
   expect(Object.keys(marks(app.project)).sort()).toEqual(['4,0', '5,0']);
-});
-
-test('a stroke past the cap is refused whole with a toast', async () => {
-  const app = await drawing({ cols: 40, rows: 40 });
-  const note = 'x'.repeat(200), many = {};
-  for (let i = 0; i < 270; i++) many[`${i % 40},${Math.floor(i / 40)}`] = { h: 1, note };
-  expect(app.project.putCellData(MARK, many)).toBe(true);
-  field('note').set(app.workspace, note);
-  const before = app.project.cellData, version = app.project.history.version;
-  drag(app, [0, 19], [39, 19]);
-  expect(toastMessage.value).toBe(t('tools.cellData.full'));
-  expect(app.project.cellData).toBe(before);
-  expect(app.project.history.version).toBe(version);
 });

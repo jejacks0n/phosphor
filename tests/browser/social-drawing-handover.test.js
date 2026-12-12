@@ -148,17 +148,27 @@ test('after a planned handover, the old host\'s undo can\'t move the room\'s sli
   expect(room.project.brightness).toBe(140);
 });
 
-// Cell data is a setting the host sends, so an old host's undo can't take a record back either, though the step isn't
-// settingsOnly (it holds the grid as a drawn cell's does).
-test('after a planned handover, the old host\'s undo can\'t take back a record made before the room', async () => {
+// Cell data never goes into a room: an artist has none of the host's records, so a new host after a handover has none,
+// and the old host keeps its own. Its undo of a record sends nothing while it hosts, and can't take one back after (its
+// steps went at the handover).
+test('after a planned handover, the new host has no cell data and the old host keeps its own', async () => {
   const kind = { id: 'mark', name: 'Mark', fields: [{ id: 'h', kind: 'slider', name: 'H', min: 0, max: 9, step: 1, default: 0 }], draw() {} };
   registerScript('jane.marks', 'h', { cellData: [kind] });
   try {
     const marked = { 'jane.marks': { mark: { '2,3': { h: 4 } } } };
     const room = await hostingWithSocket({ before: (project) => expect(project.putCellData('plugin:jane.marks/mark', { '2,3': { h: 4 } })).toBe(true) });
     const ann = await artist(room, 'ann');
-    await expect.poll(() => ann.project.cellData, PATIENT).toEqual(marked);
+    expect(ann.project.cellData).toEqual({});
+    const { n } = room.project._ledger;
+    room.project.undo(); // the host's own, which sends nothing
+    await nextTick();
+    expect(room.project.cellData).toEqual({});
+    expect(room.project._ledger.n).toBe(n);
+    room.project.redo();
+    await nextTick();
+    expect(room.project._ledger.n).toBe(n);
     await plannedHandOver(room, ann);
+    expect(ann.project.cellData).toEqual({});
     room.project.undo();
     expect(room.project.cellData).toEqual(marked);
   } finally {
@@ -1187,14 +1197,16 @@ test('a catch-up answer is taken only if it\'s what was asked for, with nothing 
   expect(char(project, 2, 2)).toBe('z');
 });
 
-test('a returning host taking an artist\'s project keeps its own drawing\'s file id', async () => {
+test('a returning host taking an artist\'s project keeps its own drawing\'s file id and cell data', async () => {
   const room = await hostingWithSocket();
   const { project } = room, { n, epoch } = project._ledger;
-  const id = project.fileId;
+  const id = project.fileId, marked = { 'jane.marks': { mark: { '2,3': { h: 4 } } } };
   expect(id).toBeTruthy();
   const parts = { ...await project.projectParts(), imageBuffer: project.imageBuffer };
+  project.cellData = marked; // its own, which no artist has
   expect(await project.takeCatchUp({ n: n + 1, epoch, kind: 'project', parts }, n + 1)).toBe(true);
   expect(project.fileId).toBe(id);
+  expect(project.cellData).toEqual(marked);
 });
 
 test('the list emptying while a returning host gathers leaves it drawing, and strokes from anyone asked later aren\'t held', async () => {
