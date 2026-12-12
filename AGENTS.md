@@ -42,6 +42,7 @@ hash addresses instead, and the desktop app always has them. The end-to-end test
   - `layers.js`: the layers' names, eyes and own character settings (`setLayerChars`), layers added, moved, deleted and duplicated, and the cells layer in use (`useLayer`)
   - `sliders.js`: slider moves as undo steps, and iCE colors as one (`setIceColors`)
   - `font.js`: the drawing's bitmap font (`setDrawingFont`), the width it's drawn at (`setDrawingFontWidth`) and its character set (`setDrawingFontCharset`)
+  - `cellData.js`: the records plugins keep on grid cells set, changed and removed (`putCellData`), one undo step each
   - `history.js`: recording edits, undo and redo
   - `animation.js`: frames: moving between them, adding, deleting, reordering, timing, a whole movie's palette
   - `sharing.js`: the document shared with a room: slices of an edit going out, changes heard, undo asking the host
@@ -77,6 +78,17 @@ hash addresses instead, and the desktop app always has them. The end-to-end test
   `src/lib/focus.js` (`dialogsOver`), so Back closes it; a new dialog a link should open goes in `DIALOGS`, with
   `:back="false"`.
 - `src/document/frames.js` (a frame as data, what it resolves to) and `src/document/FrameBuilder.js` (a frame's cells, made the way a still's are), with `src/composables/usePlayback.js` (playing) and `src/lib/CastFile.js` and `src/lib/GifFile.js` (exports; a GIF's palette and file are made off the page in `src/lib/gifWorker.js`, with `src/lib/GifEncoder.js`): animation.
+- Cell data: records a plugin keeps on grid cells, `{ plugin id: { kind id: { 'col,row': record } } }`, held in the
+  drawing's `cellData` setting (in `src/store/settings.js`, so files, autosave and a host's settings carry it).
+  `src/document/cellData.js` is the data alone (cleaned from outside, changed, cropped), read without any plugin, so a
+  drawing opened with the plugin off or missing keeps them; `putCellData` in `src/store/project/cellData.js` writes it,
+  and a crop (`cropTo`) moves it; nothing that edits the art touches it. A script's kinds are read in
+  `src/plugins/script.js` (level 5) and kept in `src/plugins/solvers.js` (`cellKindFor`, `fieldValues`, `saverFor`);
+  `src/plugins/cellData.js` is what a plugin's `save` writes into a saved drawing, `src/tools/cellData.js` the Cell data
+  tool, and `src/components/CellDataOverlay.vue` the records drawn over the art and the edit box. Its tests are
+  `tests/unit/cell-data.test.js`, `cell-data.test.js`, `cell-data-tool.test.js`, `cell-data-overlay.test.js` and
+  `cell-data-save.test.js` in `tests/browser`, and `tests/e2e/cell-data.spec.js`, with the test plugin in
+  `tests/fixtures/plugins/cell-marks/`.
 - Vector groups ([docs/vector.md](docs/vector.md), Groups): `src/document/groups.js` (a group's record, the tree its
   records' `in` makes, and `resolveGroups`, which gives what draws and hits shapes their places in grid pixels), the
   group actions in `src/store/project/vector.js` and `src/components/VectorContextMenu.vue` (VECTOR's right-click menu).

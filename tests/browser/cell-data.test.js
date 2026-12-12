@@ -1,0 +1,147 @@
+// Cell data in the drawing (the cellData setting, src/store/project/cellData.js): records a plugin keeps on grid cells,
+// each change an undo step, kept through a canvas resize, moved by a crop, saved with the drawing whether or not the
+// plugin is there, and left alone by every edit of the art.
+import { test, expect, afterEach } from 'vitest';
+import { createTestApp, settle } from '../support/app.js';
+import { onPlugin } from '../support/pluginSolvers.js';
+import { readScript } from '@/plugins/script';
+import { unregisterScript } from '@/plugins/solvers';
+import { MOST_CELL_DATA_JSON } from '@/document/cellData.js';
+
+const PLUGIN = 'jane.marks', MARK = `plugin:${PLUGIN}/mark`;
+const [KIND] = readScript({ default: { cellData: [{
+  id: 'mark', name: 'Mark', draw() {},
+  fields: [
+    { id: 'h', kind: 'slider', name: 'H', min: 0, max: 100, step: 1, default: 1 },
+    { id: 'note', kind: 'text', name: 'Note', default: '', most: 200 },
+  ],
+}] } }, 5).cellData;
+
+afterEach(() => unregisterScript(PLUGIN));
+
+async function drawing() {
+  const app = await createTestApp();
+  await app.project.setBlankCanvas({ withLayer: true, cols: 20, rows: 20 });
+  await settle(app.project);
+  await onPlugin({ cellData: [KIND] }, { pluginId: PLUGIN, pinia: app.pinia, manifest: { phosphor: 5 } });
+  return app;
+}
+
+const marks = (project) => project.cellData[PLUGIN]?.mark ?? {};
+
+test('a record set, changed and removed is one undo step each', async () => {
+  const { project } = await drawing();
+  expect(project.putCellData(MARK, { '2,3': { h: 5 } })).toBe(true);
+  expect(project.putCellData(MARK, { '2,3': { h: 6 } })).toBe(true);
+  expect(project.putCellData(MARK, { '2,3': null })).toBe(true);
+  expect(project.cellData).toEqual({});
+  project.undo();
+  expect(marks(project)).toEqual({ '2,3': { h: 6, note: '' } });
+  project.undo();
+  expect(marks(project)).toEqual({ '2,3': { h: 5, note: '' } });
+  project.undo();
+  expect(project.cellData).toEqual({});
+  project.redo();
+  project.redo();
+  expect(marks(project)).toEqual({ '2,3': { h: 6, note: '' } });
+  project.redo();
+  expect(project.cellData).toEqual({});
+});
+
+test('values are held to the declaration, and the same values again are no step', async () => {
+  const { project } = await drawing();
+  expect(project.putCellData(MARK, { '2,3': { h: 500, junk: 1 } })).toBe(true);
+  expect(marks(project)['2,3']).toEqual({ h: 1, note: '' });
+  expect(Object.isFrozen(marks(project)['2,3'])).toBe(true);
+  const version = project.history.version, before = project.cellData;
+  expect(project.putCellData(MARK, { '2,3': { h: 1 } })).toBe(false);
+  expect(project.putCellData(MARK, { '9,9': null })).toBe(false);
+  expect(project.history.version).toBe(version);
+  expect(project.cellData).toBe(before);
+});
+
+test('refused without the kind, in a room, and past the cap', async () => {
+  const { project } = await drawing();
+  expect(project.putCellData('plugin:nobody.x/mark', { '1,1': { h: 2 } })).toBe(false);
+  expect(project.putCellData(`plugin:${PLUGIN}/other`, { '1,1': { h: 2 } })).toBe(false);
+  expect(project.cellData).toEqual({});
+
+  const note = 'x'.repeat(200), many = {};
+  for (let i = 0; i < 2000; i++) many[`${i % 100},${Math.floor(i / 100)}`] = { h: 2, note };
+  expect(project.putCellData(MARK, many)).toBe('full');
+  expect(project.cellData).toEqual({});
+  expect(JSON.stringify(many).length).toBeGreaterThan(MOST_CELL_DATA_JSON);
+
+  project.startSharing({ send: () => {}, role: 'host', me: 'mine' });
+  try {
+    expect(project.putCellData(MARK, { '1,1': { h: 2 } })).toBe(false);
+    expect(project.cellData).toEqual({});
+  } finally {
+    project.stopSharing();
+  }
+});
+
+test('records make a Dimensions change a canvas resize and are kept past the edge', async () => {
+  const { project } = await drawing();
+  project.putCellData(MARK, { '15,5': { h: 3 } });
+  project.clearHistory(); // as a drawing reopened: nothing to undo holds the grid
+  const kept = project.cellData;
+  expect(project.resizesCanvas).toBe(true);
+  project.aspectLock = false;
+  project.updateCols(10);
+  await settle(project);
+  expect(project.cols).toBe(10);
+  expect(project.cellData).toBe(kept);
+  project.updateCols(20);
+  await settle(project);
+  expect(marks(project)).toEqual({ '15,5': { h: 3, note: '' } });
+});
+
+test('a crop moves records and cuts the rest, and undo brings them back', async () => {
+  const { project } = await drawing();
+  project.putCellData(MARK, { '1,1': { h: 2 }, '5,5': { h: 7 } });
+  const both = project.cellData;
+  project.cropTo({ c0: 4, r0: 4, c1: 9, r1: 9 });
+  expect(marks(project)).toEqual({ '1,1': { h: 7, note: '' } });
+  project.undo();
+  expect(project.cellData).toBe(both);
+  project.redo();
+  expect(marks(project)).toEqual({ '1,1': { h: 7, note: '' } });
+});
+
+test('a new drawing starts with none', async () => {
+  const { project } = await drawing();
+  project.putCellData(MARK, { '1,1': { h: 2 } });
+  await project.setBlankCanvas({ withLayer: true, cols: 20, rows: 20 });
+  expect(project.cellData).toEqual({});
+});
+
+test('kept through save and reopen without the plugin', async () => {
+  const { project } = await drawing();
+  project.putCellData(MARK, { '1,1': { h: 2, note: 'hi' }, '4,0': { h: 9 } });
+  const before = project.cellData;
+  const file = await project.projectFile();
+  unregisterScript(PLUGIN);
+  await project.loadProject(new File([file], 'marks.pho'));
+  await settle(project);
+  expect(project.cellData).toEqual(before);
+  expect(project.isDirty).toBe(false);
+});
+
+test('art edits leave records alone: typing in Insert mode, a moved selection, Merge down', async () => {
+  const { project } = await drawing();
+  project.putCellData(MARK, { '3,0': { h: 4 } });
+  const kept = project.cellData;
+  project.typeAt(4, 0, 'b', { fg: '#ffffff' });
+  project.commitPending();
+  expect(project.typeAt(0, 0, 'a', { fg: '#ffffff' }, { mode: 'insert' })).toBe(true);
+  project.commitPending();
+  expect(project.editCellAt(5, 0)?.char).toBe('b'); // pushed along past the record's cell
+  expect(project.cellData).toBe(kept);
+  expect(project.moveSelection({ c0: 0, r0: 0, c1: 5, r1: 0 }, ['base', 'edit'], 2, 1)).toBeTruthy();
+  project.commitPending();
+  expect(project.editCellAt(7, 1)?.char).toBe('b');
+  expect(project.cellData).toBe(kept);
+  expect(project.mergeDown('edit')).toBe(true);
+  expect(project.cellData).toBe(kept);
+});

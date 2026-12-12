@@ -15,7 +15,7 @@ import { generateSlug } from 'random-word-slugs';
 test("Settings schema: same keys, storage keys and reset defaults as before the schema existed, so users' persisted settings survive", async () => {
   // same 23 keys as the pre-schema SETTING_KEYS; order follows the table
   assert.deepEqual([...SETTING_KEYS].sort(), ['cols', 'rows', 'aspectLock', 'aspectRatio', 'renderStyle', 'chars', 'fontBitmap', 'fontName', 'fontBlocks', 'fontLines', 'fontSets', 'fontWidth', 'fontCharset', 'charsAscii', 'seed', 'charChoice', 'charChoiceAscii', 'solverOptions', 'solids', 'patternLight', 'smoothing', 'quantize', 'palette', 'colorCount', 'ditherStyle', 'dither', 'invert', 'brightness', 'contrast', 'saturation', 'hue', 'colorize', 'colorizeStrength', 'levelsBlack', 'levelsWhite', 'levelsMid', 'posterize', 'threshold', 'thresholdDark', 'thresholdLight', 'blur', 'sharpen', 'flatten', 'edges', 'edgeColor', 'edgeThickness', 'filterOptions', 'solverNames'].sort());
-  assert.deepEqual(SAUCE_KEYS, ['sauceUse9pxFont', 'sauceFontName', 'sauceTitle', 'sauceAuthor', 'sauceGroup', 'sauceDate', 'sauceUserComments', 'sauceRecord', 'sauceLetterSpacing', 'sauceIceColors']);
+  assert.deepEqual(SAUCE_KEYS, ['sauceUse9pxFont', 'sauceFontName', 'sauceTitle', 'sauceAuthor', 'sauceGroup', 'sauceDate', 'sauceUserComments', 'sauceRecord', 'sauceLetterSpacing', 'sauceIceColors', 'cellData']);
   assert.equal(getSetting('brightness').storageKey ?? 'current_file.brightness', 'current_file.brightness');
   assert.equal(getSetting('sauceUse9pxFont').storageKey, 'current_file.sauce.use9pxFont');
   assert.deepEqual(groupDefaults('transform'), { invert: 0, hue: 0, colorizeStrength: 0 });
@@ -107,6 +107,9 @@ test('a setting\'s text from a host is as long as a person could have, and no lo
   assert.deepEqual(settingsFromStranger({ sauceLetterSpacing: '9' }), { sauceLetterSpacing: '9' }); // a host's Letter spacing reaches artists
   assert.equal(settingsFromStranger({ sauceLetterSpacing: 'x'.repeat(5) }), null);
   assert.deepEqual(settingsFromStranger({ sauceIceColors: false }), { sauceIceColors: false }); // and iCE colors
+  // and cell data, cleaned as a file's is (cleanCellData): a bad place dropped, the rest kept
+  assert.deepEqual(settingsFromStranger({ cellData: { 'jane.marks': { mark: { '2,3': { h: 4 }, 'x,y': { h: 1 } } } } }), { cellData: { 'jane.marks': { mark: { '2,3': { h: 4 } } } } });
+  assert.equal(settingsFromStranger({ cellData: 'x' }), null);
   assert.equal(settingsFromStranger({ sauceIceColors: 'off' }), null);
   for (const key of ['chars', 'charsAscii', 'palette', 'seed', 'renderStyle', 'quantize', 'smoothing']) assert.equal(settingsFromStranger({ [key]: 'x'.repeat(64 * 1024) }), null, key);
   const everyCp437Weighted = [...CP437].map((char) => char.repeat(40)).join('');

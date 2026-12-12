@@ -5,6 +5,7 @@ import { MAX_COLS, maxRowsBeside } from '@/lib/Cells.js';
 import { SAUCE_WIDTHS, charCount } from '@/lib/Sauce.js';
 import { t } from '@/i18n/index.js';
 import { cleanFilterOptions, cleanSolverNames, goodPluginRef } from '@/plugins/filters.js';
+import { cleanCellData } from '@/document/cellData.js';
 
 // A list of characters or colors, in characters: every CP437 character 64 times over, or 2000 colors.
 const MOST_LIST = 16 * 1024;
@@ -92,6 +93,9 @@ export const SETTINGS = [
   // draws it on the color 8 below, its letter blinking). Only a 16-color drawing's (sixteenColors); kept in any other,
   // for when it's one again. The record's flag (bit 0) and an .ans's ESC[?33h, an XBin's NON_BLINK, follow it.
   { key: 'sauceIceColors', default: true, group: 'sauce', storageKey: 'current_file.sauce.iceColors' },
+  // The records plugins keep on grid cells, { plugin id: { kind id: { 'col,row': record } } } (src/document/cellData.js),
+  // written by putCellData. In the sauce group so a new drawing starts with none (sauceDefaults).
+  { key: 'cellData', default: () => ({}), object: true, group: 'sauce', storageKey: 'current_file.cellData', clean: cleanCellData },
 ];
 
 const BY_KEY = new Map(SETTINGS.map(s => [s.key, s]));

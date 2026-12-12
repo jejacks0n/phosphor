@@ -1646,6 +1646,10 @@ the grid's size. The stepper arrows and the **↑** and **↓** keys change the 
   still fits. Paint is kept at up to the picture's own resolution, at most 4,000 pixels on a side, so on a large
   picture a grid grown past that resamples the paint. What a shrink cuts off isn't lost: it comes back when you make the grid bigger again, and it's saved with
   the project. **Lock aspect ratio** still works: on, the other number follows to keep the shape.
+- **Plugins' Records**: What a plugin keeps on cells (its cell data) stays on its cells. Any record makes a resize a
+  canvas resize, and one past the edge of a shrink is kept, as cells are, for when the grid grows back. A
+  [Crop](#crop) moves the records with the art and cuts those outside it, and its undo brings them back. Typing,
+  moving a selection, merging and every other edit of the art leave them where they are.
 - **Rescale**: With nothing drawn and no drawing step to undo (slider, settings and selection steps don't count, nor
   adding or reordering layers), resizing rescales: the image is converted again at the new size. Not while the
   picture runs past the grid's edge (after a [Crop](#crop), or a shrink), even once it's saved and opened again: it

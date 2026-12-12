@@ -265,6 +265,12 @@ test('a file id is kept when it is a short plain id, dropped otherwise', async (
   assert.equal(goodFileId(null), false);
 });
 
+test('a file\'s cell data opens cleaned: a bad place or record dropped, the rest kept', async () => {
+  const cellData = { 'jane.marks': { mark: { '2,3': { h: 4 }, 'x,y': { h: 1 }, '1,1': { h: {} } } } };
+  const { settings } = await readProject(await writeProject({ settings: { cols: 80, cellData }, imageBuffer: new ArrayBuffer(4), editCells: new Map() }));
+  assert.deepEqual(settings.cellData, { 'jane.marks': { mark: { '2,3': { h: 4 } } } });
+});
+
 test('a saved file is gzipped, and opening takes it gzipped or not; a broken gzip is no project', async () => {
   const editCells = new Map(Array.from({ length: 2000 }, (_, i) => [`${i % 80},${Math.floor(i / 80)}`, { char: '░', fg: '#aa0000', bg: '#aaaaaa' }]));
   const plain = await writeProject({ settings: { cols: 80, rows: 50 }, imageBuffer: new ArrayBuffer(8), paintBlob: null, editCells });
