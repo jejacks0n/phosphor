@@ -526,7 +526,7 @@ export const documentActions = {
     }
     const [settings, version] = [savedJson(this), this.editVersion];
     // On desktop the note goes before the system's save box comes up.
-    const blob = await busyWhile(saving(`${filename}${PROJECT_EXTENSION}`), async () => this.projectFile({ chunks: await pluginChunks(this, plugins) }));
+    const blob = await busyWhile(saving(`${filename}${PROJECT_EXTENSION}`), () => this.projectFile({ chunks: (moment) => pluginChunks(this, plugins, moment) }));
     if (DESKTOP) {
       const bytes = new Uint8Array(await blob.arrayBuffer());
       const saved = await desktop.saveProject({ bytes, name: `${filename}${PROJECT_EXTENSION}`, path: this.filePath, as });
@@ -559,17 +559,21 @@ export const documentActions = {
   // The file carries the drawing's id (projectParts doesn't: it's what a room is sent too).
   // The file is a PNG of the drawing (inside an art layer, the whole drawing with the layer as it is, never the layer's own view) with the project inside, and the art a terminal shows.
   // Laid out for a terminal unless the person said not to (the Save dialog's choice, kept: saveForTerminal).
-  // Typed as bytes, as .phosphor's were: a browser could rename a download typed image/png to .png. chunks: plugins'
-  // chunks' data (pluginChunks), which only Save asks for.
-  async projectFile({ chunks = [] } = {}) {
+  // Typed as bytes, as .phosphor's were: a browser could rename a download typed image/png to .png. chunks: what gives
+  // plugins' chunks' data (pluginChunks, which only Save asks), handed the drawing as the file holds it.
+  // The picture, the art, the project and the chunks are all the drawing as of the call: its cells and records are read
+  // in the tick projectParts takes its settings in, so an edit made while a plugin's save runs is in none of them.
+  async projectFile({ chunks = null } = {}) {
     if (!this.image || !this.imageBuffer) return null;
-    const parts = await this.projectParts({ forFile: true });
+    const { cols } = this, lines = charRowsOf(this.rows), terminal = useWorkspaceStore().saveForTerminal;
+    const picture = this.artDrawingCells(), steady = (terminal || chunks) && this.artDrawingCells({ steady: true });
+    const made = this.projectParts({ forFile: true }), chunksMade = chunks ? chunks({ cellData: this.cellData, still: steady }) : [];
+    const parts = await made;
     const project = new Uint8Array(await (await gzipped(await writeProject({ imageBuffer: this.imageBuffer, ...parts, settings: { ...parts.settings, fileId: this.fileId } }))).arrayBuffer());
-    const lines = charRowsOf(this.rows);
     // The drawing as its .utf8ans export with no SAUCE, for a terminal the file is printed in (docs/pho.md, In a
     // terminal); made only when the file can be laid out for one.
-    const art = async () => new Uint8Array(await new AnsiFile(this.cols, lines, cellsAs(this.artDrawingCells({ steady: true }), this.charFont, 'text')).toBlob({ utf8: true, colorMode: this.quantize, iceColors: this.sauceIceColors, sauce: false }).arrayBuffer());
-    return new Blob([await phoFile(await cellsPng(this.cols, lines, this.artDrawingCells()), project, useWorkspaceStore().saveForTerminal ? art : null, chunks)], { type: 'application/octet-stream' });
+    const art = async () => new Uint8Array(await new AnsiFile(cols, lines, cellsAs(steady, this.charFont, 'text')).toBlob({ utf8: true, colorMode: this.quantize, iceColors: this.sauceIceColors, sauce: false }).arrayBuffer());
+    return new Blob([await phoFile(await cellsPng(cols, lines, picture), project, terminal ? art : null, await chunksMade)], { type: 'application/octet-stream' });
   },
 
   // What a .pho file holds besides the image, all of it as of the call (a canvas is copied when
