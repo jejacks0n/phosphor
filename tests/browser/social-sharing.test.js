@@ -18,6 +18,7 @@ import { cellIndex } from '@/lib/Cells';
 import { deserializeBase } from '@/document/baseRecords.js';
 import { ctx2d } from '@/lib/Canvas.js';
 import { guarded } from '@/store/project/combineActions.js';
+import { registerScript, unregisterScript } from '@/plugins/solvers.js';
 import { createApp } from 'vue';
 import { useKeyboardShortcuts } from '@/composables/useKeyboardShortcuts';
 import { typeAtCursor } from '@/composables/useTextTool.js';
@@ -1143,6 +1144,32 @@ test('a host\'s iCE colors goes out with its settings, and an artist\'s drawing 
   expect(artist.sauceIceColors).toBe(false);
 });
 
+// Cell data is a saved setting too: a host's undo of a record step made before the room goes out as its settings.
+test('a host\'s undo of a cell data step reaches an artist with its settings', async () => {
+  const kind = { id: 'mark', name: 'Mark', fields: [{ id: 'h', kind: 'slider', name: 'H', min: 0, max: 9, step: 1, default: 0 }], draw() {} };
+  registerScript('jane.marks', 'h', { cellData: [kind] });
+  try {
+    const { project: host } = await drawing();
+    expect(host.putCellData('plugin:jane.marks/mark', { '2,3': { h: 4 } })).toBe(true);
+    const sent = [];
+    host.startSharing({ send: (message) => sent.push(message), role: 'host', me: 'mine' });
+    open.push(host);
+    const { project: artist } = await drawing('artist');
+    host.sendSettings();
+    artist.hearDrawing({ ...sent.findLast(({ t }) => t === 'settings'), n: 1 });
+    artist.flushHeard();
+    expect(artist.cellData).toEqual({ 'jane.marks': { mark: { '2,3': { h: 4 } } } });
+    host.undo();
+    expect(host.cellData).toEqual({});
+    host.sendSettings();
+    artist.hearDrawing({ ...sent.findLast(({ t }) => t === 'settings'), n: 2 });
+    artist.flushHeard();
+    expect(artist.cellData).toEqual({});
+  } finally {
+    unregisterScript('jane.marks');
+  }
+});
+
 test('a settings message with a bad value is refused whole, and what\'s fine goes on', async () => {
   const { project } = await drawing('artist');
   const before = project.brightness;
@@ -1303,7 +1330,7 @@ test('an action added to the edit layer or selection is listed or known to only 
     expect([name, DRAWING_ACTIONS.includes(name) || HOST_ONLY_ACTIONS.includes(name) || ['setShapes', 'refreshShapes', 'syncShapeLayers', 'finishPen', 'leaveArt', 'commitArt', 'loadArt', 'artDrawingCells', 'pressedKeys', 'pressShapes', 'stepIntoGroup', 'stepOutOfGroup'].includes(name)]).toEqual([name, true]);
   }
   expect(HOST_ONLY_ACTIONS).toContain('mergeShapes');
-  for (const name of [...Object.keys(mergingActions), ...Object.keys(baseLayerActions), 'clearEditLayer', 'setSlider', 'commitSliders', 'resetSliders', 'resetGroup', 'updateCols', 'updateRows', 'cropTo', 'setImageFromFile', 'setBlankCanvas', 'loadProject', 'restoreDocument', 'openParts', 'replaceImage', 'newDocument', 'clearImage', 'setDrawingFont', 'setDrawingFontWidth']) {
+  for (const name of [...Object.keys(mergingActions), ...Object.keys(baseLayerActions), 'clearEditLayer', 'setSlider', 'commitSliders', 'resetSliders', 'resetGroup', 'updateCols', 'updateRows', 'cropTo', 'setImageFromFile', 'setBlankCanvas', 'loadProject', 'restoreDocument', 'openParts', 'replaceImage', 'newDocument', 'clearImage', 'setDrawingFont', 'setDrawingFontWidth', 'putCellData']) {
     expect([name, HOST_ONLY_ACTIONS.includes(name)]).toEqual([name, true]);
   }
 });

@@ -8,6 +8,7 @@
 import PaintLayer, { resizeTransform } from '@/document/PaintLayer.js';
 import ShapeLayer from '@/document/ShapeLayer.js';
 import { remapBaseRecords } from '@/document/baseRecords.js';
+import { croppedCellData } from '@/document/cellData.js';
 import { shownShapes } from '@/document/followers.js';
 import { parentOf } from '@/document/groups.js';
 import { lowerGroup } from '@/document/layerInfo.js';
@@ -386,9 +387,10 @@ export const renderingActions = {
 
   // Crop (the Select tool's): the drawing cut to rect's cells (the selection's bounds), them moved up and left to the
   // corner: every layer's cells and paint, the base's pixels and pins, the shapes and art layers on every frame, the
-  // picture (croppedFit), and the rulers' guides and zero. The layers' cells and paint cut off go, what was past the edge
-  // too. One undo step, every frame's, that brings it all back. In a room the host's crop goes to everyone as the whole
-  // document and isn't a step, as a change of Dimensions isn't (the steps before it, which no longer fit, go).
+  // plugins' records (cellData), the picture (croppedFit), and the rulers' guides and zero. The layers' cells and paint
+  // and the records cut off go, what was past the edge too. One undo step, every frame's, that brings it all back. In a
+  // room the host's crop goes to everyone as the whole document and isn't a step, as a change of Dimensions isn't (the
+  // steps before it, which no longer fit, go).
   cropTo(rect) {
     if (!this.image || !rect) return;
     if (this._artInside) this.leaveArt(); // a whole-layer step: on the drawing, not the art layer you're in
@@ -410,6 +412,7 @@ export const renderingActions = {
       grid: gridState(this, { cols: this.cols, rows: this.rows }), stack: { data: stack.data }, shapes: this.shapes,
       frames: this.hasFrames && this.frames.map(({ kind, changes }) => ({ kind, changes })),
       guides: { guides: workspace.guides.map((g) => ({ ...g })), zero: { ...workspace.rulerZero } },
+      cellData: this.cellData,
     };
     const paints = new Map(gridPaints(this).map((paint) => [paint, paint.croppedState(x, y, cols, rows)]));
     const after = {
@@ -419,6 +422,7 @@ export const renderingActions = {
       shapes: croppedShapes(this.shapes, m),
       frames: before.frames && before.frames.map(({ kind, changes }, at) => ({ kind, changes: cells(changes, records(at)) })),
       guides: croppedGuides(workspace, -c0, -r0, cols, newLines),
+      cellData: croppedCellData(this.cellData, -c0, -r0, cols, newLines),
     };
     // Moved, a shape can be one no file keeps (an art layer taken past its bytes by longer numbers), and with it every
     // shape is lost on reopening: nothing's cut then.
@@ -429,6 +433,7 @@ export const renderingActions = {
       putGridState(this, state.grid);
       putStack(this, state.stack);
       this.shapes = state.shapes;
+      this.cellData = state.cellData;
       if (state.frames) this.setAllFrames(state.frames);
       if (JSON.stringify({ guides: workspace.guides, zero: workspace.rulerZero }) === JSON.stringify(from.guides)) {
         workspace.guides = state.guides.guides.map((g) => ({ ...g }));

@@ -33,6 +33,8 @@ import { renderingActions } from '@/store/project/rendering.js';
 import { readingActions } from '@/store/project/reading.js';
 import { baseLayerActions } from '@/store/project/baseLayer.js';
 import { fontActions } from '@/store/project/font.js';
+import { cellDataActions } from '@/store/project/cellData.js';
+import { hasCellData } from '@/document/cellData.js';
 import { sliderActions } from '@/store/project/sliders.js';
 import { historyActions } from '@/store/project/history.js';
 import { sharingActions, DRAWING_ACTIONS, HOST_ONLY_ACTIONS, WHOLE_LAYER_ACTIONS, lockedOut } from '@/store/project/sharing.js';
@@ -344,11 +346,11 @@ export const useProjectStore = defineStore('project', {
       return this.hasEditLayer || this.shapes.size > 0 || [...this._layerData.values()].some((data) => data.editCells.size > 0 || data.hasPaint);
     },
     // A grid change is a canvas resize (rendering.js: ensureLayer): with anything drawn, the base's pinned characters and
-    // own pixels too (a new drawing is drawn on the base), or with a step undo or redo could bring back that's tied to where
+    // own pixels too (a new drawing is drawn on the base), a plugin's records on cells (cellData), or with a step undo or redo could bring back that's tied to where
     // things are, which a rescale would leave pointing at the wrong places. Slider and character settings steps aren't, nor
     // are selection steps, a layer added or moved, or a grid change (rendering.js: ensureLayer), which puts its layers back itself.
     resizesCanvas() {
-      return this.hasEdits || this.baseRecords.pins.size > 0 || !!this.baseLayer?.hasPaint
+      return this.hasEdits || this.baseRecords.pins.size > 0 || !!this.baseLayer?.hasPaint || hasCellData(this.cellData)
         || (this.historyVersion >= 0 && this.history.some((entry) => !entry.settingsOnly && !entry.selectionOnly && !entry.stackOnly && !entry.gridOp));
     },
     // Whether what's selected is pixels alone (no characters on the layers it reaches: hasCharacters), so it can be
@@ -506,6 +508,7 @@ export const useProjectStore = defineStore('project', {
     mergingActions,
     sliderActions,
     fontActions,
+    cellDataActions,
     historyActions,
     sharingActions,
     sharingHostActions,
