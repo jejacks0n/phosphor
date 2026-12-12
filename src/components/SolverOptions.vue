@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import RangeField from '@/components/RangeField.vue';
+import { asPlainText } from '@/plugins/manifest';
 import { shownWords } from '@/plugins/words';
 
 // A plugin solver's options, drawn from what it declares (plugins/solvers.js): a slider, a checkbox, a color or a choice each
@@ -65,7 +66,7 @@ function pick(option, value) {
         <label :for="idOf(option)">{{ shownWords(option.name) }}</label>
         <input
             :id="idOf(option)" type="text" :maxlength="option.most" :value="props.values[option.id]"
-            @input="set(option, $event.target.value)" @change="emit('commit', {})"
+            @input="set(option, asPlainText($event.target.value))" @change="emit('commit', {})"
         >
       </div>
     </template>

@@ -462,7 +462,8 @@ inside itself) isn't kept.
 `text` is `{ id, kind: 'text', name, default, most }`: `most` is optional, a whole number from 1 up, the most
 characters the field takes, and `default` is a string of plain text, no longer than `most` when there is one. It may
 be empty. Plain text is one line:
-no line break, tab or other control character, and none of the marks that turn text's direction around. `text` is
+no line break, tab or other control character, and none of the marks that turn text's direction around. What's typed
+or pasted into the field, in the row or a record's box, is taken as plain text: each of those becomes a space. `text` is
 only a cell data field; in a solver's, brush's, shape's or filter's options, or a format's `write.options`, it's
 refused as a kind of option Phosphor doesn't know.
 
