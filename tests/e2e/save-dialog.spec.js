@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
-import { test, expect } from './support.js';
-import { openApp, store, cellPoint, drag, editAt, settled, saveAs, imageInput, zeroState, cells, projectMenu } from './support.js';
+import { test, expect, closeProject } from './support.js';
+import { openApp, store, cellPoint, drag, editAt, settled, saveAs, imageInput, zeroState, cells } from './support.js';
 
 const dialog = (page) => page.getByRole('dialog');
 const nameField = (page) => dialog(page).getByRole('textbox', { name: 'File name' });
@@ -58,7 +58,7 @@ test('the Save dialog: keys stay inside it, it closes without saving, a saved pr
     expect((await readFile(path)).subarray(1, 4).toString()).toBe('PNG'); // a .pho is a PNG
 
     page.on('dialog', (d) => d.accept());
-    await projectMenu(page, 'Close project');
+    await closeProject(page);
     await expect(zeroState(page)).toBeAttached();
     expect(await store(page, 'project', (p) => p.image)).toBe(null);
     await imageInput(page).setInputFiles({ name: 'gradient.pho', mimeType: 'image/png', buffer: await readFile(path) });

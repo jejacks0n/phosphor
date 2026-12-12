@@ -1,4 +1,4 @@
-import { test, expect, openApp, editAt, saveAs, settled, store, chars, imageInput, zeroState, tab, cellPoint, drag, fixture, autosaveRecord, projectMenu, projectMenuTrigger } from './support.js';
+import { test, expect, openApp, editAt, saveAs, settled, store, chars, imageInput, zeroState, tab, cellPoint, drag, fixture, autosaveRecord, projectMenu, projectMenuTrigger, closeProject } from './support.js';
 
 // Whether leaving would ask right now: beforeunload's answer, without leaving.
 const leavingAsks = (page) => page.evaluate(() => {
@@ -137,7 +137,7 @@ test('recent work on the start screen: kept through Close project and a refresh,
   await typeAndWrite(page, 3, 3, 'kept');
 
   await test.step('Close project keeps the old work in the list, and a refresh stays at the zero state', async () => {
-    await projectMenu(page, 'Close project');
+    await closeProject(page);
     await page.getByRole('dialog', { name: 'Close this project?' }).getByRole('button', { name: /Close without saving/ }).click();
     await expect(zeroState(page)).toBeAttached();
     const button = recentList(page).getByRole('listitem').getByRole('button');

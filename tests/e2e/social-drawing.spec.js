@@ -1,7 +1,7 @@
 // Drawing together: a host and an artist, each a real page in one fake Room, joined by real WebRTC. Art never
 // passes through the server, so all of this is between the two pages; the room's socket only carries signals.
 import { readFile } from 'node:fs/promises';
-import { test, expect, tab, store, chars, cells, editAt, typeAt, cellPoint, ctrlWheel, settled, saveAs, openApp, imageInput, otherBrowser, pickLayer, autosaved, projectMenu } from './support.js';
+import { test, expect, tab, store, chars, cells, editAt, typeAt, cellPoint, ctrlWheel, settled, saveAs, openApp, imageInput, otherBrowser, pickLayer, autosaved, projectMenu, closeProject } from './support.js';
 import { fakeRoom, member, ROOM_ID, goLive, shown, chat, addressIs, selected, ARTIST, rowOf, invitation, mayDraw, fromMenu, invitedPage, artistPage, watcherPage, joinFromCard, followLink, here, say, hostAway, edits } from './social-support.js';
 
 test.use({ displayFont: 'jetbrains' }); // the view's scrolling and sizes here were measured in its cells
@@ -144,7 +144,7 @@ test('an invitation over art of your own: it warns while that art is unsaved, an
     await chat(person).getByRole('button', { name: 'Exit' }).click();
     person.on('dialog', (dialog) => dialog.accept());
     await tab(person, 'PIXEL').click();
-    await projectMenu(person, 'Close project');
+    await closeProject(person);
     await person.getByRole('button', { name: 'Resume photo' }).click();
     await settled(person);
     expect(await store(person, 'project', (p) => p.documentId)).toBe(own);
@@ -422,7 +422,7 @@ test('an artist who dropped out holds nothing up: the host\'s controls come back
   const clear = host.locator('.edit-toolbar .desktop-only button.primary').nth(3);
   await expect(clear).not.toHaveAttribute('data-off-reason');   // off now only because the layer is empty
   host.on('dialog', (dialog) => dialog.accept());
-  await projectMenu(host, 'Close project');
+  await closeProject(host);
   await expect.poll(() => store(host, 'drawing', (d) => d.artists)).toEqual([]);
 });
 

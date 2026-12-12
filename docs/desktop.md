@@ -36,7 +36,7 @@ beside it) or "They're on an older Phosphor. They need to update before you can 
 The app's own menus, in the language Phosphor shows:
 
 - **File**: New Window (Cmd/Ctrl+Shift+N), New from Clipboard, Open… (Cmd/Ctrl+O), Open Recent, Save (Cmd/Ctrl+S), Save As… (Cmd/Ctrl+Shift+S), Export…
-  (Cmd/Ctrl+E) and Versions… (the project menu's All versions…), then Close Project (the project menu's, back to the
+  (Cmd/Ctrl+E) and Versions… (the project menu's All versions…), then Close Project (the × beside the project's name, back to the
   start screen, with no key) and Close Window. **New from Clipboard** makes a drawing the size of
   what you last copied, in this window, in any app or in another Phosphor window: a selection, shapes, text or a picture
   ([Saving and Exporting](characters.md#saving-and-exporting)). It's on with nothing open too, and asks about unsaved
