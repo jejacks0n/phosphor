@@ -215,9 +215,12 @@ test('the box adds and removes other values, and Escape closes it', async () => 
   expect(box().textContent).toContain('[1,2]');
   await frames(2);
   expect(calls.at(-1).tags).toEqual([1, 2]);
-  box().querySelector('button[aria-label="' + t('tools.cellData.removeNamed', { name: 'tags' }) + '"]').click();
+  const removeTags = box().querySelector('button[aria-label="' + t('tools.cellData.removeNamed', { name: 'tags' }) + '"]');
+  removeTags.focus();
+  removeTags.click();
   await nextTick();
   expect(marks(app.project)['2,1']).toEqual({ h: 3, shape: 0, note: 'hello' });
+  expect(box().contains(document.activeElement)).toBe(true); // the button went with its row: focus stays in the box, so Escape still reaches it
   box().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   await nextTick();
   expect(app.workspace.cellDataBox).toBe(null);
