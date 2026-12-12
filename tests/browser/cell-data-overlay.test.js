@@ -1,0 +1,282 @@
+// The records a plugin keeps on grid cells drawn over the ANSI view (CellDataOverlay.vue): each by its kind's draw, on
+// its own cell, while the Cell data tool is the tool; and a record's box, which edits its fields, adds and removes its
+// other values, and deletes it, each one undo step.
+import { test, expect, afterEach } from 'vitest';
+import { createApp, h, nextTick } from 'vue';
+import { createTestApp, frames, settle } from '../support/app.js';
+import { onPlugin } from '../support/pluginSolvers.js';
+import { readScript } from '@/plugins/script';
+import { unregisterScript } from '@/plugins/solvers';
+import { toastMessage } from '@/composables/useToast';
+import { usePluginStore } from '@/store/PluginStore';
+import { i18n, t } from '@/i18n';
+import CellDataOverlay from '@/components/CellDataOverlay.vue';
+
+const PLUGIN = 'jane.marks', MARK = `plugin:${PLUGIN}/mark`, PIN = `plugin:${PLUGIN}/pin`;
+// What each kind's draw does, set by a test.
+let onMark = () => {}, onPin = () => {};
+const [KIND, PIN_KIND] = readScript({ default: { cellData: [
+  {
+    id: 'mark', name: 'Mark', draw: (...args) => onMark(...args),
+    fields: [
+      { id: 'h', kind: 'slider', name: 'H', min: 0, max: 100, step: 1, default: 1 },
+      { id: 'shape', kind: 'choice', name: 'Shape', choices: ['Round', 'Square'], default: 0 },
+    ],
+  },
+  { id: 'pin', name: 'Pin', draw: (...args) => onPin(...args), fields: [] },
+] } }, 5).cellData;
+
+const CELL = { width: 10, height: 20 };
+const place = (col, row) => ({ left: `${col * CELL.width}px`, top: `${row * CELL.height}px` });
+
+let mounted = null, host = null;
+afterEach(() => {
+  mounted?.unmount();
+  host?.remove();
+  mounted = host = null;
+  onMark = onPin = () => {};
+  unregisterScript(PLUGIN);
+});
+
+// A 20 by 20 grid (10 lines) with the Cell data tool on Mark, five cells by three in view, and the overlay mounted.
+async function drawing({ hash = 'h' } = {}) {
+  const app = await createTestApp();
+  await app.project.setBlankCanvas({ withLayer: true, cols: 20, rows: 20 });
+  await settle(app.project);
+  app.workspace.editorTab = 'output';
+  await onPlugin({ cellData: [KIND, PIN_KIND] }, { pluginId: PLUGIN, hash, pinia: app.pinia, manifest: { phosphor: 5 } });
+  app.workspace.setActiveTool('celldata');
+  app.workspace.cellDataKind = MARK;
+  app.workspace.ansiViewOrigin = { col: 0, row: 0 };
+  app.workspace.ansiViewSize = { cols: 5, rows: 3 };
+  await mount(app);
+  return app;
+}
+async function mount(app) {
+  host = document.createElement('div');
+  document.body.append(host);
+  mounted = createApp({ render: () => h(CellDataOverlay, { cell: CELL, place }) }).use(app.pinia).use(i18n);
+  mounted.mount(host);
+  await frames(2);
+}
+function unmount() {
+  mounted.unmount();
+  host.remove();
+  mounted = host = null;
+}
+const marks = (project) => project.cellData[PLUGIN]?.mark ?? {};
+const box = () => host.querySelector('[role="dialog"]');
+async function change(el, value, type = 'change') {
+  el.value = value;
+  el.dispatchEvent(new Event(type, { bubbles: true }));
+  await nextTick();
+}
+
+test('draw is called once per record in view, clipped, with values, box and look', async () => {
+  const calls = [];
+  onMark = (ctx, values, cellBox, look) => {
+    calls.push({ values, box: cellBox, look });
+    ctx.fillStyle = '#ff0000';
+    ctx.fillRect(0, 0, 1000, 1000); // the clip keeps it to the record's cell
+  };
+  const app = await drawing();
+  app.project.typeAt(2, 1, 'A', { fg: '#ffffff', bg: '#000000' });
+  app.project.commitEdit();
+  app.project.putCellData(MARK, { '2,1': { h: 3 }, '12,1': { h: 4 } }); // the second is out of view
+  await settle(app.project);
+  calls.length = 0;
+  app.workspace.ansiViewSize = { cols: 5, rows: 4 }; // drawn again
+  await frames(2);
+  expect(calls).toHaveLength(1);
+  const [{ values, box: cellBox, look }] = calls;
+  expect(values.h).toBe(3);
+  expect(values.shape).toBe(0);
+  expect(Object.isFrozen(values)).toBe(true);
+  expect(cellBox).toEqual({ x: 2 * CELL.width, y: 1 * CELL.height, width: CELL.width, height: CELL.height });
+  expect(look.char).toBe('A');
+  expect(look.fg).toEqual({ r: 255, g: 255, b: 255 });
+  expect(Object.isFrozen(look) && Object.isFrozen(look.fg)).toBe(true);
+  const canvas = host.querySelector('canvas'), dpr = devicePixelRatio, ctx = canvas.getContext('2d');
+  const alphaAt = (col, row) => ctx.getImageData(Math.floor((col + 0.5) * CELL.width * dpr), Math.floor((row + 0.5) * CELL.height * dpr), 1, 1).data[3];
+  expect(alphaAt(2, 1)).toBe(255);
+  expect(alphaAt(1, 1)).toBe(0);
+  expect(alphaAt(2, 0)).toBe(0);
+});
+
+test('a value that no longer fits reaches draw as the default, and other values as stored', async () => {
+  const calls = [];
+  onMark = (ctx, values) => calls.push(values);
+  const app = await drawing();
+  app.project.cellData = { [PLUGIN]: { mark: { '1,1': Object.freeze({ h: 500, tags: Object.freeze([1, 2]) }) } } };
+  await frames(2);
+  expect(calls.at(-1).h).toBe(1);
+  expect(calls.at(-1).tags).toEqual([1, 2]);
+});
+
+test('nothing is drawn while the tool is off, or for another kind', async () => {
+  let marked = 0, pinned = 0;
+  onMark = () => { marked++; };
+  onPin = () => { pinned++; };
+  const app = await drawing();
+  app.project.putCellData(PIN, { '1,1': {} });
+  await frames(2);
+  expect(pinned).toBe(0); // Mark is the kind chosen
+  app.workspace.setActiveTool('brush');
+  app.project.putCellData(MARK, { '2,1': { h: 3 } });
+  await frames(2);
+  expect(marked).toBe(0);
+  expect(host.querySelector('canvas').style.display).toBe('none');
+  app.workspace.setActiveTool('celldata');
+  await frames(2);
+  expect(marked).toBe(1);
+});
+
+test('a draw that throws is said once and the kind stops drawing', async () => {
+  let calls = 0;
+  onMark = () => {
+    calls++;
+    throw new Error('no ink');
+  };
+  const app = await drawing({ hash: 'throws' }); // a hash of its own: a failure is remembered for the visit
+  toastMessage.value = null;
+  app.project.putCellData(MARK, { '1,1': { h: 2 }, '2,1': { h: 3 } });
+  await frames(2);
+  expect(calls).toBe(1);
+  expect(toastMessage.value).toBe(t('tools.cellData.drawFailed', { name: 'Mark', message: 'no ink' }));
+  toastMessage.value = null;
+  app.project.putCellData(MARK, { '3,1': { h: 4 } });
+  await frames(2);
+  expect(calls).toBe(1);
+  expect(toastMessage.value).toBe(null);
+  onMark = () => { calls++; };
+  usePluginStore(app.pinia).useScript(PLUGIN, 'throws-fixed', { cellData: [KIND, PIN_KIND] }); // a Reload, a new script
+  await frames(2);
+  expect(calls).toBeGreaterThan(1);
+});
+
+test('the box edits and deletes, each one step, and a press in it stays in it', async () => {
+  const app = await drawing();
+  app.project.putCellData(MARK, { '2,1': { h: 3, extra: 'x' } });
+  app.workspace.cellDataBox = { col: 2, row: 1 };
+  await nextTick();
+  await nextTick();
+  expect(box().getAttribute('aria-label')).toBe('Mark');
+  expect(document.activeElement).toBe(box().querySelector('input[type="range"]'));
+  let reached = 0;
+  host.addEventListener('pointerdown', () => { reached++; });
+  box().dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+  expect(reached).toBe(0); // the art's viewport would start a stroke
+  const version = app.project.history.version;
+  await change(box().querySelector('select'), '1');
+  expect(marks(app.project)['2,1']).toEqual({ h: 3, shape: 1, extra: 'x' });
+  expect(app.project.history.version).toBe(version + 1);
+  const slider = box().querySelector('input[type="range"]');
+  for (const value of ['10', '20', '30']) await change(slider, value, 'input'); // a drag
+  expect(app.project.history.version).toBe(version + 1);
+  await change(slider, '30'); // let go
+  expect(marks(app.project)['2,1']).toEqual({ h: 30, shape: 1, extra: 'x' });
+  expect(app.project.history.version).toBe(version + 2);
+  [...box().querySelectorAll('button')].find((el) => el.textContent.trim() === t('tools.cellData.delete')).click();
+  await nextTick();
+  expect(marks(app.project)).toEqual({});
+  expect(app.project.history.version).toBe(version + 3);
+  expect(app.workspace.cellDataBox).toBe(null);
+  expect(box()).toBe(null);
+});
+
+test('the box adds and removes other values, and Escape closes it', async () => {
+  const calls = [];
+  onMark = (ctx, values) => calls.push(values);
+  const app = await drawing();
+  app.project.putCellData(MARK, { '2,1': { h: 3 } });
+  app.workspace.cellDataBox = { col: 2, row: 1 };
+  await nextTick();
+  const version = app.project.history.version;
+  const [name, value] = box().querySelectorAll('.add input');
+  const add = box().querySelector('.add button');
+  await change(name, 'h', 'input'); // a declared field's name
+  expect(add.disabled).toBe(true);
+  await change(name, 'tags', 'input');
+  await change(value, '[1, 2]', 'input');
+  add.click();
+  await nextTick();
+  expect(marks(app.project)['2,1']).toEqual({ h: 3, shape: 0, tags: [1, 2] });
+  await change(name, 'note', 'input');
+  await change(value, 'hello', 'input');
+  add.click();
+  await nextTick();
+  expect(marks(app.project)['2,1']).toEqual({ h: 3, shape: 0, tags: [1, 2], note: 'hello' });
+  expect(box().textContent).toContain('[1,2]');
+  await frames(2);
+  expect(calls.at(-1).tags).toEqual([1, 2]);
+  box().querySelector('button[aria-label="' + t('tools.cellData.removeNamed', { name: 'tags' }) + '"]').click();
+  await nextTick();
+  expect(marks(app.project)['2,1']).toEqual({ h: 3, shape: 0, note: 'hello' });
+  expect(app.project.history.version).toBe(version + 3);
+  box().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  await nextTick();
+  expect(app.workspace.cellDataBox).toBe(null);
+});
+
+test('the box closes when its record goes, and a new drawing or a grid size drops the region and the box', async () => {
+  const app = await drawing();
+  app.project.putCellData(MARK, { '2,1': { h: 3 } });
+  app.workspace.cellDataBox = { col: 2, row: 1 };
+  app.project.undo();
+  await nextTick();
+  expect(app.workspace.cellDataBox).toBe(null);
+  app.project.putCellData(MARK, { '2,1': { h: 3 } });
+  app.workspace.cellDataBox = { col: 2, row: 1 };
+  app.workspace.cellDataRegion = { c0: 0, r0: 0, c1: 3, r1: 3 };
+  await nextTick();
+  app.project.aspectLock = false;
+  app.project.updateCols(10);
+  await settle(app.project);
+  expect(app.workspace.cellDataBox).toBe(null);
+  expect(app.workspace.cellDataRegion).toBe(null);
+  app.workspace.cellDataBox = { col: 2, row: 1 };
+  app.workspace.cellDataRegion = { c0: 0, r0: 0, c1: 3, r1: 3 };
+  await app.project.setBlankCanvas({ withLayer: true, cols: 10, rows: 20 });
+  await settle(app.project);
+  expect(app.workspace.cellDataBox).toBe(null);
+  expect(app.workspace.cellDataRegion).toBe(null);
+});
+
+test('the box writes and deletes both columns of a wide character', async () => {
+  const app = await drawing();
+  expect(app.project.typeAt(4, 0, '漢', { fg: '#ffffff', bg: '#000000' })).toBe(true);
+  app.project.commitEdit();
+  await settle(app.project);
+  app.project.putCellData(MARK, { '4,0': { h: 3 }, '5,0': { h: 3 } });
+  app.workspace.cellDataBox = { col: 5, row: 0 };
+  await nextTick();
+  await change(box().querySelector('select'), '1');
+  expect(marks(app.project)).toEqual({ '4,0': { h: 3, shape: 1 }, '5,0': { h: 3, shape: 1 } });
+  [...box().querySelectorAll('button')].find((el) => el.textContent.trim() === t('tools.cellData.delete')).click();
+  await nextTick();
+  expect(marks(app.project)).toEqual({});
+});
+
+test('the box closes with another tool or when the view goes, and a grid changed meanwhile drops the region', async () => {
+  const app = await drawing();
+  app.project.putCellData(MARK, { '2,1': { h: 3 } });
+  app.workspace.cellDataBox = { col: 2, row: 1 };
+  await nextTick();
+  app.workspace.setActiveTool('brush');
+  await nextTick();
+  expect(app.workspace.cellDataBox).toBe(null);
+  app.workspace.setActiveTool('celldata');
+  await nextTick();
+  app.workspace.cellDataBox = { col: 2, row: 1 };
+  app.workspace.cellDataRegion = { c0: 0, r0: 0, c1: 3, r1: 3 };
+  await nextTick();
+  expect(box()).not.toBe(null);
+  unmount(); // another tab
+  expect(app.workspace.cellDataBox).toBe(null);
+  app.project.aspectLock = false;
+  app.project.updateCols(10);
+  await settle(app.project);
+  expect(app.workspace.cellDataRegion).not.toBe(null);
+  await mount(app);
+  expect(app.workspace.cellDataRegion).toBe(null);
+});
