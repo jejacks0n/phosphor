@@ -12,7 +12,8 @@ import { goodExtension } from './extensions.js';
 // know refuses a plugin at any level (unknownField, and the script's readers the same): at a level this copy knows,
 // it's a slip, not something newer.
 // Level 2 added a theme's fonts and the checkerboard slot. Level 3 added a script's formats, words by language, and opens.
-export const API_LEVEL = 3;
+// Level 4 added about.
+export const API_LEVEL = 4;
 export const MOST_MANIFEST_BYTES = 65536;
 export const MOST_SCRIPT_BYTES = 1048576;
 export const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
@@ -109,6 +110,12 @@ const text = (raw, field, most, { required = true, test = null, lines = false, l
   return words;
 };
 
+// about (level 4): the long text of a plugin's detail view (about.js reads it into paragraphs, bullets and headings),
+// lines of plain text, so line breaks and nothing else of NOT_PLAIN; shown as text. Left out, it's left out of what's
+// read, as opens is.
+export const ABOUT_LEVEL = 4;
+const isAbout = (value) => value.split('\n').every(plainText);
+
 // At most 3 lines of at most 24 characters, each plain text; shown as text.
 const isPreview = (value) => {
   const lines = value.split('\n');
@@ -117,7 +124,7 @@ const isPreview = (value) => {
 
 // The fields a manifest and a theme may have. One that isn't among them refuses the manifest, named (cut short: it's
 // a stranger's word, shown).
-const FIELDS = ['phosphor', 'id', 'name', 'version', 'author', 'description', 'homepage', 'license', 'preview', 'themes', 'script', 'opens'];
+const FIELDS = ['phosphor', 'id', 'name', 'version', 'author', 'description', 'about', 'homepage', 'license', 'preview', 'themes', 'script', 'opens'];
 const THEME_FIELDS = ['id', 'name', 'base', 'colors'];
 // opens (level 3): the extensions the script's formats read, so Phosphor knows what a plugin opens before its script runs
 // (checked against the script at install, extensions.js opensMismatch). Left out, it's left out of what's read, so a
@@ -215,6 +222,10 @@ export function readManifest(source) {
     preview: text(raw, 'preview', 74, { required: false, test: isPreview, lines: true, level }),
   };
   if (raw.opens !== undefined) manifest.opens = readOpens(raw.opens, level, manifest.script);
+  if (raw.about !== undefined) {
+    if (level < ABOUT_LEVEL) throw new ManifestError('badField', { field: 'about' });
+    manifest.about = text(raw, 'about', 4000, { test: isAbout, lines: true, level });
+  }
   const themes = raw.themes === undefined ? [] : raw.themes;
   if (!Array.isArray(themes) || themes.length > MOST_THEMES) throw new ManifestError('badField', { field: 'themes' });
   if (!themes.length && !manifest.script) throw new ManifestError('nothing');

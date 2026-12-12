@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, useTemplateRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { usePluginStore } from '@/store/PluginStore';
+import PluginDetail from '@/components/PluginDetail.vue';
 import { marketState, swatches } from '@/plugins/listing';
 import { shownWords } from '@/plugins/words';
 import { vMore } from '@/lib/vMore';
@@ -13,6 +14,9 @@ import { vMore } from '@/lib/vMore';
 // being read). A manifest's words, its preview among them, are the author's, shown as text. Only the cards scroll; the
 // words and the search above them stay. The search, the filter and where the cards were scrolled to are the store's
 // (marketView), so they come back after a question (which takes this tab's place) and on the next visit to the tab.
+// A plugin with a script says Read more in place of Install: its detail view (PluginDetail) takes the cards' place, and
+// is the one place it's installed from. Which plugin's is open is the store's too (marketView.open, its id), so the
+// question comes back to it; Back comes back to the cards where they were, on its Read more.
 const { reading } = defineProps({ reading: { type: Set, default: () => new Set() } });
 const emit = defineEmits(['take']);
 const { t } = useI18n();
@@ -20,8 +24,21 @@ const plugins = usePluginStore();
 
 const view = plugins.marketView;
 const cards = useTemplateRef('cards');
-onMounted(() => nextTick(() => { if (cards.value) cards.value.scrollTop = view.scroll; }));
-onBeforeUnmount(() => { view.scroll = cards.value?.scrollTop ?? 0; });
+const keepScroll = () => { if (cards.value) view.scroll = cards.value.scrollTop; };
+const restoreScroll = () => nextTick(() => { if (cards.value) cards.value.scrollTop = view.scroll; });
+onMounted(restoreScroll);
+onBeforeUnmount(keepScroll);
+const opened = computed(() => plugins.market.entries.find((entry) => entry.manifest.id === view.open) ?? null);
+function readMore(entry) {
+  keepScroll();
+  view.open = entry.manifest.id;
+}
+async function back() {
+  const id = view.open;
+  view.open = null;
+  await restoreScroll();
+  cards.value?.querySelector(`li[data-id="${CSS.escape(id)}"] div.foot button`)?.focus();
+}
 const FILTERS = {
   all: () => true,
   official: (entry) => entry.official,
@@ -48,7 +65,17 @@ const nameId = (entry) => `market-${entry.manifest.id}`;
 </script>
 
 <template>
-  <div class="market">
+  <PluginDetail
+      v-if="opened"
+      :manifest="opened.manifest"
+      :official="opened.official"
+      :page="page(opened)"
+      :state="state(opened)"
+      :reading="reading.has(opened.manifest.id)"
+      @back="back"
+      @take="emit('take', opened)"
+  />
+  <div v-else class="market">
     <p class="intro">{{ t('plugins.market.intro') }}</p>
     <div class="find">
       <input v-model="view.search" type="search" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" :placeholder="t('plugins.market.search')" :aria-label="t('plugins.market.search')">
@@ -65,7 +92,7 @@ const nameId = (entry) => `market-${entry.manifest.id}`;
     <p v-else-if="!shown.length" class="none">{{ t('plugins.market.none') }}</p>
 
     <ul v-more v-if="shown.length" ref="cards" class="cards">
-      <li v-for="entry in shown" :key="entry.manifest.id" class="card">
+      <li v-for="entry in shown" :key="entry.manifest.id" class="card" :data-id="entry.manifest.id">
         <div v-if="entry.manifest.preview" class="art preview" aria-hidden="true">{{ shownWords(entry.manifest.preview) }}</div>
         <div v-else class="art" aria-hidden="true">
           <i v-for="(color, i) in swatches(entry.manifest)" :key="i" :style="{ background: color }"/>
@@ -81,6 +108,13 @@ const nameId = (entry) => `market-${entry.manifest.id}`;
           <div class="foot">
             <span>{{ adds(entry.manifest) }}</span>
             <button
+                v-if="entry.manifest.script"
+                type="button"
+                :aria-describedby="nameId(entry)"
+                @click="readMore(entry)"
+            >{{ t('plugins.market.readMore') }}</button>
+            <button
+                v-else
                 type="button"
                 :class="{ primary: ['install', 'update'].includes(state(entry)) }"
                 :disabled="state(entry) === 'installed' || reading.has(entry.manifest.id)"

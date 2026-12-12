@@ -30,7 +30,7 @@ test('a field Phosphor doesn\'t know refuses the manifest, named, in the manifes
 });
 
 test('the level: a whole number from 1 to this Phosphor\'s own is taken and kept, a higher one is newer whatever else it has', () => {
-  expect(API_LEVEL).toBe(3);
+  expect(API_LEVEL).toBe(4);
   expect(readManifest(JSON.stringify(good())).phosphor).toBe(1);
   for (const level of [API_LEVEL + 1, 7, API_LEVEL + 0.5]) {
     const error = refused((m) => { m.phosphor = level; m.fonts = {}; m.themes[0].fonts = {}; });
@@ -397,4 +397,29 @@ test.each([
 
 test('opens takes 16 extensions', () => {
   expect(readManifest(opensWith((raw) => { raw.opens = Array.from({ length: 16 }, (_, i) => `e${i}`); })).opens).toHaveLength(16);
+});
+
+// about (level 4): the detail view's long text, lines of plain text up to 4,000 characters, a string or words by language.
+// Left out, it's left out of what's read, as opens is.
+const aboutWith = (about, level = 4) => JSON.stringify({ phosphor: level, id: 'jane.pipes', name: 'Pipes', version: '1.0.0', author: 'Jane', script: 'pipes.js', about });
+test('about at level 4 keeps its lines, in one language or several; left out, it isn\'t there', () => {
+  const about = 'Pipes draws pipes.\n\n## Where to find it\n- Characters';
+  expect(readManifest(aboutWith(about)).about).toBe(about);
+  expect(readManifest(aboutWith({ en: about, fr: 'Des tuyaux.' })).about).toEqual({ en: about, fr: 'Des tuyaux.' });
+  expect(readManifest(aboutWith('x'.repeat(4000))).about).toHaveLength(4000);
+  expect(readManifest(aboutWith(undefined))).not.toHaveProperty('about');
+  const once = readManifest(aboutWith(about));
+  expect(readManifest(JSON.stringify(once))).toEqual(once);
+});
+
+test.each([
+  ['at level 3', aboutWith('Pipes.', 3)],
+  ['empty', aboutWith('')],
+  ['too long', aboutWith('x'.repeat(4001))],
+  ['with a tab', aboutWith('Pipes\tdraws.')],
+  ['with a carriage return', aboutWith('Pipes.\r\nMore.')],
+  ['turned around', aboutWith('Pipes‮.')],
+  ['not text', aboutWith(5)],
+])('about %s is badField at about', (_, source) => {
+  expect(() => readManifest(source)).toThrow(expect.objectContaining({ code: 'badField', detail: { field: 'about' } }));
 });

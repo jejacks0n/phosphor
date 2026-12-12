@@ -1,10 +1,11 @@
 {
-  "phosphor": 1,
+  "phosphor": 4,
   "id": "phosphor.aberration",
   "name": "Aberration",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "Phosphor",
   "description": "A filter that splits a picture's colors sideways, red to one side and cyan to the other, as a cheap lens does.",
+  "about": "Aberration is a filter for the picture you're converting. It shifts one color a few pixels to the left and another to the right, so edges pick up colored fringes, like a cheap camera lens or an old TV that's slightly out of alignment.\n\n## Where to find it\nOpen an image and pick the base layer. Aberration gets a group of its own in the settings column, right after Image filters, marked PLUGIN. It starts at a Distance of 0, which leaves the picture alone until you move it.\n\n## Its settings\n- Distance: How many pixels each color shifts. 1 or 2 gives a subtle fringe, and 10 pulls the colors well apart.\n- Left color: The color that shifts to the left. Red to start with.\n- Right color: The color that shifts to the right. Cyan to start with, which pairs with red for the classic split.\n\n## Tips\nTry other pairs, like blue and yellow or magenta and green. The group's Reset puts everything back. Its settings are saved with your drawing, like the other filters'.",
   "homepage": "https://github.com/jejacks0n/phosphor/tree/main/plugins/aberration",
   "license": "MIT",
   "script": "aberration.js",

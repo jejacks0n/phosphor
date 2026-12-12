@@ -364,7 +364,7 @@ long file (time the reload), and press Back from a fresh start screen.
 - Rated: yes, wants Cmd+O
 
 ### 25a. Export a Synchronet Ctrl-A file and open it again
-- Does: has the Synchronet plugin from step 22, or installs it from the Marketplace (Plugins, then Synchronet, Install).
+- Does: has the Synchronet plugin from step 22, or installs it from the Marketplace (Plugins, then Synchronet's Read more, Install).
   Then, on a CGA drawing with a bright background, exports Synchronet Ctrl-A (Export, then Synchronet Ctrl-A) once as
   `.msg`, then again as `.asc` picked from the menu where the extension shows, and opens each again. Then types
   `menu.asc` as the name and looks at the menu, picks `.msg` in it, and switches the Color palette to VGA and looks

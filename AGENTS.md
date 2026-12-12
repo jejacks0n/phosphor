@@ -143,7 +143,9 @@ hash addresses instead, and the desktop app always has them. The end-to-end test
   claims a file, the file read and the drawing written through it, and the Export dialog's palette refusal and notes;
   `hangMark.js`, the mark a script leaves while it runs, so a plugin that froze the page starts off next time;
   `words.js`, a plugin's words by language shown in the app's language (`shownWords`; `readWords`, which reads them, is
-  in `manifest.js` beside `plainText`); `themes.js`, a theme value naming a plugin's theme, what it resolves to, the
+  in `manifest.js` beside `plainText`); `about.js`, a manifest's `about` read into headings, lists and paragraphs for a
+  plugin's detail view, `src/components/PluginDetail.vue` (in the Marketplace's cards' place, where it installs a plugin with
+  a script, and in Installed's list's place); `themes.js`, a theme value naming a plugin's theme, what it resolves to, the
   copy kept for `index.html`'s first paint, `?plugins=off`; `storage.js`, the IndexedDB records),
   `src/lib/PluginSolve.js` (a plugin solver's passes in JavaScript, the reference its shader must agree with; its
   shader's side is in `src/lib/ShapeMatcher.js`, and the agreement check in `src/document/Renderer.js`),

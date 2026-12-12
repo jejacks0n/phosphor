@@ -56,6 +56,13 @@ under Unreleased.
   the plugin's first, and changes them when the language changes; the Marketplace sorts by the name shown.
 - On VECTOR, Alt+arrows (Option+arrows on a Mac) nudge the selected shapes a tenth of a pixel, for placing one finely,
   and step a follower along its path by 0.1%. An art layer in the selection still moves by whole cells.
+- A plugin has a detail view in Settings > Plugins: what it does, where to find it and how to use it, under what its card
+  says with its license and homepage. In the Marketplace a plugin with a script says Read more in place of Install,
+  and is installed from its detail view, so you read what it does first; a theme keeps its Install. Installed has Read
+  more for a plugin that has one. Back or Escape goes back to the list where you left it. The official plugins with a
+  script (Aberration, Outlines, Smear, Superformula and Synchronet) each have one, Synchronet's in English and French,
+  and Outlines' card says more plainly what it does. A plugin gives its detail view's text in its manifest's `about`
+  (plugin API level 4).
 
 ### Changed
 

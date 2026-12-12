@@ -30,6 +30,8 @@ the language.
 - **On and Off**: each plugin has a switch. A plugin that's off keeps its place in the list, but nothing of it is
   offered: its themes, solvers, brushes, shapes, filters and formats.
 - **The trash can** (Remove) asks first ("Remove Midnight?"), then forgets the plugin.
+- **Read more**, on a plugin with an [`about`](#writing-a-plugin), opens its detail view in the list's place, as the
+  Marketplace's does but with nothing to install. Back or Escape goes back to the list.
 
 If the theme you're using belongs to a plugin you switch off or remove, or to a new version that no longer has it,
 Phosphor goes to that theme's base: Dark or Light.
@@ -44,11 +46,20 @@ plugins** to narrow the cards (it finds a plugin by its words in any of its lang
 All, Official, Themes or Scripts. Scripts is every plugin with a script: a card is made from the manifest alone, which names
 the script but not what's in it, so it can't tell a solver from a brush.
 
+A theme's card has its button. A card for a plugin with a script says **Read more** instead, and the Marketplace
+installs that plugin from its detail view, so you read what it does first (an Update on Installed, and the offer to
+install a plugin that opens a file, still ask straight away). The detail view takes the cards' place in the tab: **Back**
+at the top, then what the card says with nothing cut short, the license and the homepage, and under them the plugin's
+[`about`](#writing-a-plugin), which says what it does, where to find it and how to use it. Everything but Back and the
+foot scrolls. The foot says it runs its author's code and has the button below. After the install question you're back on
+the detail view, which now says Installed. Back, or Escape, goes back to the cards where you left them; Escape doesn't
+close Settings from there. Closing Settings closes the detail view, so Settings opens again on the cards.
+
 The list is loaded once a visit, the first time you open the dialog. If it can't be loaded, the tab says so and offers
 **Try again**. A list made for a newer Phosphor than yours says "This marketplace needs a newer Phosphor. Update Phosphor
 to see it."
 
-The button depends on what you have:
+The button (a theme's card's, or a detail view's) depends on what you have:
 
 - **Install** asks the same question as any install ([Installing](#installing-a-plugin)). Its question says who made the plugin and where it comes
   from. Official plugins that run code still warn that they run code. While Phosphor reads the plugin's files to ask, the
@@ -183,12 +194,13 @@ The fields:
 
 | Field | What it is | Rules |
 |---|---|---|
-| `phosphor` | The plugin API level the plugin needs ([Levels](#levels)). | `1`, `2` for a theme with `fonts`, or `3` for words by language, a script's `formats` or `opens`. A level higher than this Phosphor's is refused: "This plugin was made for a newer Phosphor." |
+| `phosphor` | The plugin API level the plugin needs ([Levels](#levels)). | `1`, `2` for a theme with `fonts`, `3` for words by language, a script's `formats` or `opens`, or `4` for `about`. A level higher than this Phosphor's is refused: "This plugin was made for a newer Phosphor." |
 | `id` | Who made it and what it is: `author.name`. The same id installed again replaces the plugin. | Lowercase letters, digits and hyphens on each side of one dot, each side beginning and ending with a letter or a digit; 64 characters at most. |
 | `name` | The plugin's name, as the dialog shows it. | Required; 60 characters at most. May be [words by language](#words-by-language). |
 | `version` | Its version, in [semver](https://semver.org) (`1.0.0`, `1.1.0-beta`). | Required, without a `v` and without build metadata (`1.0.0+5` is refused). |
 | `author` | Who made it. | Required; 60 characters at most. |
 | `description` | A line about it. | Optional; 300 characters at most. May be [words by language](#words-by-language). |
+| `about` | The long text of its detail view: what it does, where to find it and how to use it. | Level 4; optional. 4,000 characters at most. A blank line starts a paragraph, a line starting `- ` is an item in a list, and a line starting `## ` is a small heading; nothing else is markup. Line breaks are the only control characters allowed. Shown as text, never as markup. May be [words by language](#words-by-language). The Marketplace shows it for a plugin with a script, and Installed has **Read more** for any plugin that has it. |
 | `homepage` | Where to read about it, linked from the dialog. | Optional; `https://` only; 200 characters at most. |
 | `license` | Its license, for example `MIT`. | Optional; 40 characters at most. |
 | `preview` | Up to three short lines shown as text on the art band of its Marketplace card. | Optional; 3 lines at most (split on a new line), 24 characters each, each line plain text (below). Shown as text, never as markup. May be [words by language](#words-by-language), each language's within these rules. |
@@ -310,8 +322,8 @@ JavaScript's `Intl.PluralRules` and `Intl.ListFormat` do plurals and lists.
 ### Levels
 
 `phosphor` is the level of the plugin API a plugin needs. Everything on this page is level 1 but a theme's `fonts` and the
-`checkerboard` slot, which came in at level 2, and a script's `formats`, the manifest's `opens` and [words by
-language](#words-by-language), which came in at level 3. When a later Phosphor adds
+`checkerboard` slot, which came in at level 2, a script's `formats`, the manifest's `opens` and [words by
+language](#words-by-language), which came in at level 3, and the manifest's `about`, which came in at level 4. When a later Phosphor adds
 something a plugin can use (a field in the manifest, a color slot, a new kind of option, a call a script is handed), the
 level goes up by one, and this page says which level each thing came in at. Name the lowest level that has everything
 your plugin uses:
@@ -320,7 +332,7 @@ your plugin uses:
 - A Phosphor from before your level refuses the plugin ("This plugin was made for a newer Phosphor.") and leaves it out
   of its Marketplace. It never installs part of a plugin.
 - A script that has `formats` and names a level below 3 is refused at `formats`, as any field Phosphor doesn't know is.
-  A manifest with `opens` below level 3 is refused at `opens`.
+  A manifest with `opens` below level 3 is refused at `opens`, and one with `about` below level 4 at `about`.
   Words by language below level 3 are refused at their field.
 - A field Phosphor doesn't know refuses the plugin at any level, in the manifest and in the script, naming it. So a
   misspelled field is told, not ignored, and something from a newer level can't be used under an older number.

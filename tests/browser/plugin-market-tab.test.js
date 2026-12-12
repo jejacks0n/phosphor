@@ -1,6 +1,6 @@
 // The Plugins dialog's Marketplace tab: the loaded list as cards (art band, name, version, Official or author, what it
-// adds, the description), searched and filtered, each card's button by what's installed, installing through the
-// install question, and a list that couldn't be had. fetch is stubbed with tests/fixtures/plugin-list.json and the
+// adds, the description), searched and filtered, each card's button by what's installed (Read more for a plugin with a
+// script, whose detail view installs it), installing through the install question, and a list that couldn't be had. fetch is stubbed with tests/fixtures/plugin-list.json and the
 // files it lists; real IndexedDB, a database of this file's own.
 import { afterEach, beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
@@ -66,6 +66,13 @@ const heading = () => top().querySelector('h2')?.textContent ?? top().getAttribu
 const dialogText = () => top().textContent;
 const question = () => page.elementLocator(top()); // the question asked over Settings
 const button = (name) => card(name).querySelector('div.foot button');
+// A plugin's detail view, open in the tab in the cards' place, and its button.
+const detail = () => document.querySelector('dialog div.detail');
+const detailButton = () => detail().querySelector('div.foot button');
+const readMore = async (name) => {
+  button(name).click();
+  await vi.waitFor(() => expect(detail()?.querySelector('h3').textContent).toBe(name));
+};
 const amber = listed({ description: 'The warm glow of a 1983 terminal.', script: 'amber.js' });
 
 test('with nothing installed it opens on Marketplace: the line under the tabs and a card per entry, Official first, then by name', async () => {
@@ -76,10 +83,10 @@ test('with nothing installed it opens on Marketplace: the line under the tabs an
   expect(names()).toEqual(['Aberration', 'BBS', 'Midnight', 'OLED', 'Outlines', 'Rain', 'Smear', 'Superformula', 'Synchronet', 'Amber CRT', 'Fog']);
 
   const outlines = card('Outlines');
-  for (const words of ['1.0.2', 'Official', 'Adds a script']) expect(outlines.textContent).toContain(words);
+  for (const words of ['1.0.3', 'Official', 'Adds a script']) expect(outlines.textContent).toContain(words);
   expect(outlines.textContent).not.toContain('by Phosphor');
   const description = outlines.querySelector('p.description');
-  expect(description.textContent).toBe('Draws - | / and \\ along a picture\'s outlines, darker side on lighter, and leaves the rest to By shape.');
+  expect(description.textContent).toBe('Traces the edges in a picture with - | / \\ characters, and leaves everything else to By shape.');
   expect(description.title).toBe(description.textContent);
   const link = outlines.querySelector('a.name');
   expect(link.href).toBe('https://github.com/jejacks0n/phosphor/tree/main/plugins/outlines');
@@ -185,8 +192,12 @@ test('a card\'s button reads Install, Installed, Update or Replace by what is in
   expect(button('Midnight').textContent).toBe('Installed');
   expect(button('Midnight').disabled).toBe(true);
   expect(button('Fog').textContent).toBe('Update');
-  expect(button('Outlines').textContent).toBe('Replace');
-  expect(button('Outlines').disabled).toBe(false);
+  expect(button('Outlines').textContent).toBe('Read more'); // a script: its detail view says what it would do
+  await readMore('Outlines');
+  expect(detailButton().textContent).toBe('Replace');
+  expect(detailButton().disabled).toBe(false);
+  detail().querySelector('button.back').click();
+  await vi.waitFor(() => expect(names()).toHaveLength(10));
 
   await store.uninstall('kim.fog');
   await vi.waitFor(() => expect(button('Fog').textContent).toBe('Install'));
@@ -196,8 +207,9 @@ test('Install asks first, naming Official and warning of code, and the answer in
   const store = await mount();
   await expect.element(page.getByRole('tab', { name: 'Marketplace' })).toHaveAttribute('aria-selected', 'true');
   await vi.waitFor(() => expect(names()).toHaveLength(10));
-  button('Outlines').click();
-  await vi.waitFor(() => expect(heading()).toBe('Install Outlines 1.0.2?'));
+  await readMore('Outlines');
+  detailButton().click();
+  await vi.waitFor(() => expect(heading()).toBe('Install Outlines 1.0.3?'));
   expect(top().querySelector('p.sub').textContent).toBe('Official');
   expect(dialogText()).toContain('Adds a script.');
   expect(dialogText()).toContain(WARNING);
@@ -207,9 +219,13 @@ test('Install asks first, naming Official and warning of code, and the answer in
     id: 'phosphor.outlines', source: 'marketplace',
     listing: { repo: 'jejacks0n/phosphor', path: 'plugins/outlines', commit: COMMIT, official: true },
   });
-  // back on the tab it was asked from
+  // back on the detail view it was asked from, which says so, focus on its Back
   await expect.element(page.getByRole('tab', { name: 'Marketplace' })).toHaveAttribute('aria-selected', 'true');
-  await vi.waitFor(() => expect(button('Outlines').textContent).toBe('Installed'));
+  await vi.waitFor(() => expect(detailButton().textContent).toBe('Installed'));
+  expect(detailButton().disabled).toBe(true);
+  await vi.waitFor(() => expect(document.activeElement).toBe(detail().querySelector('button.back')));
+  detail().querySelector('button.back').click();
+  await vi.waitFor(() => expect(names()).toHaveLength(10));
 
   button('Fog').click();
   await vi.waitFor(() => expect(heading()).toBe('Install Fog 1.2.0?'));
@@ -286,7 +302,10 @@ test('a card read late never takes the place of the question already showing', a
     if (entry.manifest.id === 'phosphor.outlines') await held;
     return real(entry);
   });
-  button('Outlines').click(); // a script, read slowly
+  await readMore('Outlines');
+  detailButton().click(); // a script, read slowly
+  detail().querySelector('button.back').click();
+  await vi.waitFor(() => expect(names()).toHaveLength(10));
   button('Fog').click();
   await vi.waitFor(() => expect(heading()).toBe('Install Fog 1.2.0?'));
   release();
@@ -305,17 +324,17 @@ test('a card being read says Reading… and can\'t be pressed again until its qu
     await new Promise((resolve, reject) => { held[entry.manifest.id] = { resolve, reject }; });
     return real(entry);
   });
-  button('Outlines').click();
-  await vi.waitFor(() => expect(button('Outlines').textContent).toBe('Reading…'));
-  expect(button('Outlines').disabled).toBe(true);
+  button('Midnight').click();
+  await vi.waitFor(() => expect(button('Midnight').textContent).toBe('Reading…'));
+  expect(button('Midnight').disabled).toBe(true);
   expect(button('Fog').textContent).toBe('Install');
   expect(button('Fog').disabled).toBe(false);
-  expect(button('Midnight').disabled).toBe(false);
+  expect(button('Rain').disabled).toBe(false);
 
-  held['phosphor.outlines'].reject(Object.assign(new Error('changed'), { userMessage: CHANGED }));
+  held['phosphor.midnight'].reject(Object.assign(new Error('changed'), { userMessage: CHANGED }));
   await expect.element(page.getByRole('alert')).toHaveTextContent(CHANGED);
-  expect(button('Outlines').textContent).toBe('Install');
-  expect(button('Outlines').disabled).toBe(false);
+  expect(button('Midnight').textContent).toBe('Install');
+  expect(button('Midnight').disabled).toBe(false);
 
   button('Fog').click();
   await vi.waitFor(() => expect(button('Fog').textContent).toBe('Reading…'));
@@ -325,6 +344,82 @@ test('a card being read says Reading… and can\'t be pressed again until its qu
   await vi.waitFor(() => expect(heading()).toBe('Settings'));
   expect(button('Fog').textContent).toBe('Install');
   expect(button('Fog').disabled).toBe(false);
+});
+
+// A plugin with a script is installed only from its detail view: Read more opens it in the cards' place, with what the
+// card says, its license and homepage, and its about as headings, lists and paragraphs. Back, or Escape (not Settings'
+// close), comes back to the cards where they were, on its Read more.
+test('Read more opens a script plugin\'s detail view, and Back or Escape comes back to the cards where they were', async () => {
+  const themed = (i) => listed({ id: `sam.theme${i}`, name: `Theme ${i}`, themes: [
+    { id: 'one', name: 'One', base: 'dark', colors: { background: '#101010', accent: '#808080' } },
+  ] });
+  served['/plugins.json'] = listWith((plugins) => [...plugins, ...Array.from({ length: 12 }, (_, i) => themed(i))]);
+  await mount();
+  await vi.waitFor(() => expect(names()).toHaveLength(22));
+  expect(button('Midnight').textContent).toBe('Install'); // a theme keeps its Install
+  const grid = () => document.querySelector('dialog ul.cards');
+  // scrolled down to a card, as one is to press it
+  const scrolledTo = (name) => { button(name).scrollIntoView({ block: 'center' }); return grid().scrollTop; };
+  let scroll = scrolledTo('Outlines');
+  expect(scroll).toBeGreaterThan(0);
+
+  await readMore('Outlines');
+  expect(grid()).toBe(null);
+  expect(document.activeElement).toBe(detail().querySelector('button.back'));
+  for (const words of ['1.0.3', 'Official', 'Traces the edges in a picture', 'Adds a script', 'MIT license', 'github.com/jejacks0n/phosphor/tree/main/plugins/outlines']) {
+    expect(detail().textContent).toContain(words);
+  }
+  const about = detail().querySelector('div.about');
+  expect([...about.querySelectorAll('h4')].map((h) => h.textContent)).toEqual(['Where to find it', 'Its settings', 'Tips']);
+  expect([...about.querySelectorAll('li')].map((li) => li.textContent.split(':')[0])).toEqual(['Threshold', 'Lines', 'Elsewhere', 'Clean up']);
+  expect(about.querySelector('p').textContent).toMatch(/^Outlines is a new way to choose characters\./);
+  expect(detail().querySelector('div.foot').textContent).toContain('Runs its author’s code.');
+  expect(detailButton().textContent).toBe('Install');
+
+  detail().querySelector('button.back').click();
+  await vi.waitFor(() => expect(grid()?.scrollTop).toBe(scroll));
+  expect(document.activeElement).toBe(button('Outlines'));
+
+  scroll = scrolledTo('Smear');
+  await readMore('Smear');
+  await userEvent.click(detail().querySelector('div.about p')); // reading, focus off the buttons
+  await userEvent.keyboard('{Escape}');
+  await vi.waitFor(() => expect(grid()?.scrollTop).toBe(scroll));
+  expect(heading()).toBe('Settings'); // still open
+  expect(document.activeElement).toBe(button('Smear'));
+
+  // Escape at the question over the detail view is the question's: it's gone, the detail view stays
+  await readMore('Superformula');
+  detailButton().click();
+  await vi.waitFor(() => expect(heading()).toBe('Install Superformula 1.0.4?'));
+  await userEvent.keyboard('{Escape}');
+  await vi.waitFor(() => expect(heading()).toBe('Settings'));
+  expect(detail()?.querySelector('h3').textContent).toBe('Superformula');
+
+  // kept through a question, not past Settings: it opens again on the cards
+  app.unmount();
+  app = null;
+  expect(usePluginStore().marketView.open).toBe(null);
+});
+
+// Installed: a plugin with an about has Read more too, its detail view in the list's place with nothing to install.
+test('an installed plugin with an about has Read more, its detail view with no button', async () => {
+  const about = 'Glows.\n\n## Where to find it\n- Settings, General, Theme';
+  await mount(async (store) => {
+    await store.install({ ...JSON.parse(midnight), phosphor: 4, about });
+    await store.install(JSON.parse(fog));
+    store.dialogTab = 'installed';
+  });
+  const row = (id) => document.querySelector(`dialog li[data-id="${id}"]`);
+  await vi.waitFor(() => expect(row('phosphor.midnight')).toBeTruthy());
+  expect(row('kim.fog').querySelector('button.more')).toBe(null);
+  row('phosphor.midnight').querySelector('button.more').click();
+  await vi.waitFor(() => expect(detail()?.querySelector('h3').textContent).toBe('Midnight'));
+  expect(detail().querySelector('div.about li').textContent).toBe('Settings, General, Theme');
+  expect(detail().querySelector('div.foot')).toBe(null);
+  await userEvent.keyboard('{Escape}');
+  await vi.waitFor(() => expect(document.activeElement).toBe(row('phosphor.midnight')?.querySelector('button.more')));
+  expect(heading()).toBe('Settings');
 });
 
 test('a browser that will not keep plugins asks nothing about a card', async () => {

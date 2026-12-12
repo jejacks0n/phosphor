@@ -421,7 +421,7 @@ and sideways.
 - Does: with her selfie open, opens the settings, taps Settings…, its Plugins tab and Installed, taps Install from a file… and picks
   `tests/fixtures/plugins/outlines.zip` (a phone's file picker gives a .zip, not a folder, so this is how she installs it); reads the question and taps Install; then taps Install from a
   folder… to see what her phone offers.
-- Expects: the question says "Install Outlines 1.0.2?", "by Phosphor" and "Adds a script.", with "⚠ This plugin runs
+- Expects: the question says "Install Outlines 1.0.3?", "by Phosphor" and "Adds a script.", with "⚠ This plugin runs
   code in Phosphor. Install it only if you trust where it came from." under it, all fitting 390 wide with Install and
   Cancel reachable; after Install the row shows Outlines, 1.0.0, by Phosphor and "Runs code", with no Reload or Follow file
   (a phone keeps no link to the file); Cancel leaves nothing in the list. The folder button opens her phone's own picker or
@@ -429,14 +429,14 @@ and sideways.
   end-to-end tests, not here) ([Installing a plugin](../../plugins.md#installing-a-plugin)).
 - Probes: `back-out`: tap Cancel at the question, check the list is unchanged, and start again; `out-of-order`: pick
   `images/photo.jpg` with Install from a file… (it says "That file isn't a plugin's manifest." or that it isn't a
-  readable .zip); `again`: install the zip twice (the second asks "Replace Outlines 1.0.2 with 1.0.2?").
+  readable .zip); `again`: install the zip twice (the second asks "Replace Outlines 1.0.3 with 1.0.3?").
 - Rated: no (touch only: no keyboard shows here)
 
 ### 28b. Browse the Marketplace and install from it
 - Does: with no plugins installed, opens the settings, taps Settings… and its Plugins tab (it opens on Marketplace, Settings filling her phone's window);
   looks at the cards, types "fog" in Search plugins, clears it, picks Themes then Scripts in the Show menu, and picks
   All again; taps Install on Fog, reads the question (over Settings) and taps Install; taps Installed; then back on Marketplace
-  taps Install on Outlines, reads the question and taps Cancel. The app answers `/plugins.json` with the fixture list
+  taps Read more on Outlines, reads its detail view to the bottom, taps Install, reads the question and taps Cancel, then taps Back. The app answers `/plugins.json` with the fixture list
   (`tests/fixtures/plugin-list.json`), and the development server serves the listed plugins' files from the checkout, so
   Install works there.
 - Expects: Settings fills the whole window (no page behind it showing at the sides), its tabs and × on the first line
@@ -444,8 +444,12 @@ and sideways.
   in reach of a thumb, and the cards in one column, each with its art band, name, version, Official or author, a description
   cut to two lines and its button, nothing wider than 390; Fog's button says Reading… (and does nothing when tapped)
   until its question shows; Fog's question names Fog, its author and "from the
-  marketplace" with the repository; Outlines' question says it runs code, with the warning under it; after Install, Fog's
-  card says Installed and its row on Installed says "From the marketplace"; Cancel leaves Outlines as Install; the search
+  marketplace" with the repository; the cards of plugins with a script (Outlines among them) say Read more and the themes'
+  Install; Outlines' detail view fills the tab with Back at the top and Install at the bottom, both staying put while its
+  text scrolls between them, and says what Outlines does, where to find it and what each setting does, in plain words
+  that fit 390 wide; Outlines' question says it runs code, with the warning under it; after Install, Fog's
+  card says Installed and its row on Installed says "From the marketplace"; Cancel leaves Outlines' detail view showing
+  Install, and Back returns to the cards where she left them; the search
   and the Show menu keep their choice after the question closes ([Plugins](../../plugins.md#the-marketplace)).
 - Probes: `back-out`: close the dialog and open it again, and check it opens on Installed with Fog, the tab's last
   choice kept; `out-of-order`: search for something nothing matches ("No plugins match."); `interrupt`: turn the phone
@@ -512,15 +516,17 @@ and sideways.
 - Rated: no (touch only: no keyboard shows here)
 
 ### 31. Install a brush, a shape and a filter
-- Does: opens the settings, taps Settings…, its Plugins tab and Marketplace, picks Scripts in the Show menu; taps Install on Smear,
-  reads the question and taps Install; then the same for Superformula and Aberration; taps the Installed tab.
+- Does: opens the settings, taps Settings…, its Plugins tab and Marketplace, picks Scripts in the Show menu; taps Read more on Smear,
+  reads its detail view, taps Install, reads the question and taps Install, then Back; then the same for Superformula and Aberration; taps the
+  Installed tab and Read more on Smear's row.
 - Expects: Scripts shows the cards of the plugins with a script (Outlines, Smear, Superformula and Aberration), not
-  BBS, Midnight, OLED, Rain or Fog; each question names the plugin ("Install Smear 1.0.4?"), says it's Official and "Adds a script.",
+  BBS, Midnight, OLED, Rain or Fog; each card says Read more; each detail view says where to find what it adds (Smear in the toolbar with J, Superformula
+  in the Shape tool's row on VECTOR, Aberration after Image filters); each question names the plugin ("Install Smear 1.0.5?"), says it's Official and "Adds a script.",
   with "⚠ This plugin runs code in Phosphor. Install it only if you trust where it came from." under it, fitting 390
-  wide; each card then says Installed; on Installed the rows say what each script added: "1 brush", "1 shape" and "1
-  filter", with the Official badge ([The Marketplace](../../plugins.md#the-marketplace)).
-- Probes: `back-out`: tap Cancel at Smear's question and check its card still says Install; `again`: tap Install on
-  Superformula once it says Installed (nothing happens).
+  wide; each detail view then says Installed; on Installed the rows say what each script added: "1 brush", "1 shape" and "1
+  filter", with the Official badge, and Read more opens Smear's detail view with no button at its foot ([The Marketplace](../../plugins.md#the-marketplace)).
+- Probes: `back-out`: tap Cancel at Smear's question and check its detail view still says Install; `again`: tap Install on
+  Superformula's detail view once it says Installed (nothing happens).
 - Rated: no (touch only: no keyboard shows here)
 
 ### 32. Smear her selfie

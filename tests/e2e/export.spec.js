@@ -14,6 +14,7 @@ async function installSynchronet(page) {
   await openPlugins(page);
   const dialog = page.getByRole('dialog');
   await dialog.getByPlaceholder('Search plugins').fill('synchronet');
+  await dialog.getByRole('button', { name: 'Read more', exact: true }).click(); // a script: installed from its detail view
   await dialog.getByRole('button', { name: 'Install', exact: true }).click();
   await dialog.last().getByRole('button', { name: /^Install Adds a script/ }).click(); // the question over Settings
   await expect(dialog.getByRole('button', { name: 'Installed', exact: true })).toBeVisible();

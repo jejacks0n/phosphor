@@ -1,10 +1,11 @@
 {
-  "phosphor": 1,
+  "phosphor": 4,
   "id": "phosphor.smear",
   "name": "Smear",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "author": "Phosphor",
   "description": "A brush that smudges the colors under it along the way it moves, as a finger in wet paint.",
+  "about": "Smear is a brush that pushes color around instead of laying it down. Drag it across your drawing and it picks up the colors under it and carries them along, thinning out as it goes, like a finger through wet paint. It's handy for blending, soft shadows and streaks.\n\n## Where to find it\nIn PIXEL and ANSI, Smear is in the toolbar after the built-in tools, past a divider. Press J to pick it. Its settings show in the options row.\n\n## Its settings\n- Size: How wide the brush is, from 1 to 20.\n- Strength: How far each color gets carried. Low values blend gently, and 100 drags colors the whole way.\n- Reads: All layers smudges what you see, every layer up to this one. This layer smudges only the layer's own paint, so clear spots get dragged into paint and paint into clear spots.\n\n## Tips\nA press without moving does nothing, since there's no direction to smear in. Short strokes give you more control than one long one. Use This layer on a layer of its own to soften paint without touching the picture under it.",
   "homepage": "https://github.com/jejacks0n/phosphor/tree/main/plugins/smear",
   "license": "MIT",
   "script": "smear.js",

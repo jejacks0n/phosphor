@@ -195,7 +195,7 @@ export const usePluginStore = defineStore('plugins', {
     // the marketplace's list: idle, loading, ready or failed, and why it failed (a ListError's code, or unreachable); not kept
     market: { status: 'idle', entries: [], built: null, reason: null },
     dialogTab: null,                         // Settings > Plugins' Marketplace or Installed, 'market' or 'installed', once it's opened this visit; not kept
-    marketView: { search: '', filter: 'all', scroll: 0 }, // the Marketplace tab's search, filter and scroll, for the visit; not kept
+    marketView: { search: '', filter: 'all', scroll: 0, open: null }, // the Marketplace tab's search, filter and scroll, for the visit, and the plugin whose detail view is open (its id) till Settings closes; not kept
   }),
 
   getters: {

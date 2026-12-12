@@ -1,10 +1,11 @@
 {
-  "phosphor": 1,
+  "phosphor": 4,
   "id": "phosphor.superformula",
   "name": "Superformula",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "author": "Phosphor",
   "description": "A shape drawn by Gielis's superformula: stars, flowers and soft polygons, with 1 to 20 points.",
+  "about": "Superformula adds a shape to the Shape tool, drawn by Johan Gielis's superformula: one equation that makes stars, flowers, rounded polygons and everything in between.\n\n## Where to find it\nOn the VECTOR tab, pick the Shape tool and choose Superformula in its row of shapes, after Rectangle, Ellipse and Polygon. Drag to draw it, the same way you'd draw a polygon. Its settings show in the options row.\n\n## Its settings\n- Points: How many points the shape has, from 1 to 20.\n- Pinch: How far the sides pull in between the points. Low values make thin, spiky stars, and 1 gives fuller shapes.\n- Round: How sharp the points are. Low values keep them sharp, and higher ones make them blunt and bulging.\n\n## Tips\n5 points with a low Pinch makes a star. Raise Round from there for a flower. Whatever the settings, the shape stays inside the box you drag.",
   "homepage": "https://github.com/jejacks0n/phosphor/tree/main/plugins/superformula",
   "license": "MIT",
   "script": "superformula.js",
