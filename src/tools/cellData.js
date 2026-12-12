@@ -1,7 +1,7 @@
 import { shallowRef } from 'vue';
-import { cellAt, charRowsOf } from '@/lib/Cells';
+import { cellAt, cellOfPixel, charRowsOf } from '@/lib/Cells';
 import { linePixels } from '@/lib/Brushes';
-import { kindRecords, placeKey, placeOf } from '@/document/cellData.js';
+import { kindIdOf, kindRecords, placeKey, placeOf } from '@/document/cellData.js';
 import { cellDataOffered, cellKindFor, fieldValues, pluginOfSolver } from '@/plugins/solvers.js';
 import { usePluginStore } from '@/store/PluginStore';
 import { useProjectStore } from '@/store/ProjectStore';
@@ -37,12 +37,11 @@ export function widePartner(project, col, row) {
   return wide === 'lead' ? col + 1 : wide === 'trail' ? col - 1 : null;
 }
 
-const recordsOf = (project, ref) => kindRecords(project.cellData, pluginOfSolver(ref), ref.slice(ref.lastIndexOf('/') + 1));
+const recordsOf = (project, ref) => kindRecords(project.cellData, pluginOfSolver(ref), kindIdOf(ref));
 // The records as they stand: the draft's while there's one of this kind.
 const standing = (project, ref) => (cellDataDraft.value?.ref === ref ? cellDataDraft.value.records : recordsOf(project, ref));
 const inRegion = (region, col, row) => col >= region.c0 && col <= region.c1 && row >= region.r0 && row <= region.r1;
 const keysIn = (records, region) => Object.keys(records).filter((key) => inRegion(region, ...placeOf(key)));
-const cellOf = (pos) => ({ col: Math.floor(pos.x), row: Math.floor(pos.y / 2) }); // on the grid or not
 
 function put(project, ref, changes) {
   if (project.putCellData(ref, changes) === 'full') toast(t('tools.cellData.full'));
@@ -60,10 +59,12 @@ function withDraft(records, changes) {
 
 // A field in the row: the values new records get. With a region in Select mode it shows the value its records share
 // (undefined, blank, when they differ), a value that no longer fits the field read as its default, and a change sets
-// it on all of them.
+// it on all of them, one undo step. A slider's drag and a color's picking set it many times before they end (commit):
+// till then the change is the draft's alone.
 function fieldOption(ref, def, field) {
-  const option = toolOption('celldata', ref, def, field);
+  const option = toolOption('celldata', ref, def, field), runs = field.kind === 'slider' || field.kind === 'color';
   const regionKeys = (workspace, records) => (workspace.cellDataMode === 'select' && workspace.cellDataRegion ? keysIn(records, workspace.cellDataRegion) : []);
+  const changed = (records, keys, value) => Object.fromEntries(keys.map((key) => [key, { ...records[key], [field.id]: value }]));
   return {
     ...option,
     get: (workspace) => {
@@ -75,7 +76,17 @@ function fieldOption(ref, def, field) {
     set: (workspace, value) => {
       option.set(workspace, value);
       const project = useProjectStore(), records = recordsOf(project, ref), keys = regionKeys(workspace, records);
-      if (keys.length) put(project, ref, Object.fromEntries(keys.map((key) => [key, { ...records[key], [field.id]: value }])));
+      if (!keys.length) return;
+      if (runs) cellDataDraft.value = { ref, records: withDraft(records, changed(records, keys, value)) };
+      else put(project, ref, changed(records, keys, value));
+    },
+    // The drag ended, or the color was picked: what the draft holds is written.
+    commit: () => {
+      const draft = cellDataDraft.value;
+      if (draft?.ref !== ref) return;
+      cellDataDraft.value = null;
+      const workspace = useWorkspaceStore(), project = useProjectStore(), keys = regionKeys(workspace, recordsOf(project, ref));
+      if (keys.length) put(project, ref, Object.fromEntries(keys.map((key) => [key, draft.records[key]])));
     },
   };
 }
@@ -129,6 +140,11 @@ export default {
       key: 'cellDataKind', label: t('tools.cellData.kind'), title: t('tools.cellData.kind'), type: 'dropdown',
       choices: refs.map((value) => ({ value, label: plugins.cellKinds[value].name })),
       get: (ws) => shownKind(ws, usePluginStore()),
+      set: (ws, value) => {
+        ws.cellDataKind = value;
+        ws.cellDataRegion = null; // a region and a box are of the kind they were made on
+        ws.cellDataBox = null;
+      },
     }] : [];
     return [mode, ...kind, ...found.def.fields.map((field) => fieldOption(ref, found.def, field))];
   },
@@ -154,7 +170,7 @@ export default {
   },
   move({ project, workspace }, from, to) {
     if (!stroke) return;
-    const cell = cellOf(to), lines = charRowsOf(project.rows);
+    const cell = cellOfPixel(Math.floor(to.x), to.y), lines = charRowsOf(project.rows);
     if (stroke.mode === 'region') {
       const col = Math.min(project.cols - 1, Math.max(0, cell.col)), row = Math.min(lines - 1, Math.max(0, cell.row)), { from: f } = stroke;
       workspace.cellDataRegion = { c0: Math.min(f.col, col), r0: Math.min(f.row, row), c1: Math.max(f.col, col), r1: Math.max(f.row, row) };

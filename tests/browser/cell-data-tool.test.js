@@ -15,13 +15,14 @@ import { i18n } from '@/i18n';
 import EditToolbar from '@/components/EditToolbar.vue';
 
 const PLUGIN = 'jane.marks', MARK = `plugin:${PLUGIN}/mark`;
-const [KIND] = readScript({ default: { cellData: [{
+const KIND_DEF = {
   id: 'mark', name: 'Mark', draw() {},
   fields: [
     { id: 'h', kind: 'slider', name: 'H', min: 0, max: 100, step: 1, default: 1 },
     { id: 'note', kind: 'text', name: 'Note', default: '', most: 200 },
   ],
-}] } }, 5).cellData;
+};
+const [KIND] = readScript({ default: { cellData: [KIND_DEF] } }, 5).cellData;
 
 let mounted = null;
 afterEach(() => {
@@ -135,9 +136,10 @@ test('select, drag, delete', async () => {
   app.project.undo();
   expect(Object.keys(marks(app.project)).sort()).toEqual(['3,1', '4,1']);
   app.workspace.cellDataRegion = { c0: 2, r0: 0, c1: 4, r1: 1 };
+  const beforeDelete = app.project.history.version;
   expect(tool().keydown(ctxOf(app), new KeyboardEvent('keydown', { key: 'Delete' }))).toBe(true);
   expect(app.project.cellData).toEqual({});
-  expect(app.project.history.version).toBe(version + 4); // two moves, the second undone, the delete
+  expect(app.project.history.version).toBe(beforeDelete + 1);
   expect(tool().keydown(ctxOf(app), new KeyboardEvent('keydown', { key: 'Escape' }))).toBe(true);
   expect(app.workspace.cellDataRegion).toBe(null);
   expect(tool().keydown(ctxOf(app), new KeyboardEvent('keydown', { key: 'Escape' }))).toBe(false); // nothing to drop: someone else's key
@@ -155,6 +157,7 @@ test('a field set with a region sets it on every record there, and shows blank w
   expect(field('h').get(app.workspace)).toBe(undefined);
   const version = app.project.history.version;
   field('h').set(app.workspace, 9);
+  field('h').commit({ nudge: false });
   expect(marks(app.project)).toEqual({ '1,1': { h: 9, note: '' }, '2,1': { h: 9, note: '' }, '8,8': { h: 5, note: '' } });
   expect(app.project.history.version).toBe(version + 1);
   expect(field('h').get(app.workspace)).toBe(9);
@@ -164,6 +167,34 @@ test('a field set with a region sets it on every record there, and shows blank w
   // A value that no longer fits the field (a plugin's update narrowed it) reads as its default.
   app.project.cellData = { [PLUGIN]: { mark: { '1,1': { h: 500, note: '' }, '2,1': { h: 1, note: '' } } } };
   expect(field('h').get(app.workspace)).toBe(1);
+});
+
+test('a slider dragged with a region is one step, at its last value', async () => {
+  const app = await drawing();
+  drag(app, [1, 1], [2, 1]);
+  app.workspace.cellDataMode = 'select';
+  drag(app, [1, 1], [2, 1]);
+  const before = app.project.cellData, version = app.project.history.version;
+  for (const h of [10, 20, 30]) field('h').set(app.workspace, h); // a drag's ticks: drawn, not written
+  expect(field('h').get(app.workspace)).toBe(30);
+  expect(app.project.cellData).toBe(before);
+  field('h').commit({ nudge: false }); // the drag ends
+  expect(marks(app.project)).toEqual({ '1,1': { h: 30, note: '' }, '2,1': { h: 30, note: '' } });
+  expect(app.project.history.version).toBe(version + 1);
+});
+
+test('changing the kind drops the region and closes the box', async () => {
+  const app = await drawing();
+  const [, tag] = readScript({ default: { cellData: [KIND_DEF, { ...KIND_DEF, id: 'tag', name: 'Tag' }] } }, 5).cellData;
+  await onPlugin({ cellData: [KIND, tag] }, { pluginId: PLUGIN, pinia: app.pinia, manifest: { phosphor: 5 } });
+  const kind = tool().options.find((option) => option.key === 'cellDataKind');
+  expect(kind.choices.map(({ label }) => label)).toEqual(['Mark', 'Tag']);
+  app.workspace.cellDataRegion = { c0: 0, r0: 0, c1: 1, r1: 1 };
+  app.workspace.cellDataBox = { col: 1, row: 1 };
+  kind.set(app.workspace, `plugin:${PLUGIN}/tag`);
+  expect(app.workspace.cellDataKind).toBe(`plugin:${PLUGIN}/tag`);
+  expect(app.workspace.cellDataRegion).toBe(null);
+  expect(app.workspace.cellDataBox).toBe(null);
 });
 
 test('the toolbar shows a text field, at its most length, and keeps what\'s typed', async () => {
