@@ -108,6 +108,8 @@ under Unreleased.
   away settles it first. Best match is as before.
 
 ### Fixed
+- On a phone, the character palette editor's find field takes a line of its own under its tabs, rather than running
+  off the right edge.
 - Under a Color palette, a color exactly halfway between two of the palette's colors shows as the first of them
   everywhere. The picture could snap it to the other one, so a cell merged onto the base or written as it showed could
   come out a palette step off.

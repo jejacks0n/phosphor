@@ -309,7 +309,8 @@ test('a font drawing\'s sources are the font', async () => {
   host.style.setProperty('--surface-3', '#333'); // the rule's color (no global.css here)
   const ruled = [...host.querySelectorAll('.sources .tabs, .sources .tabs *')].filter((el) => getComputedStyle(el).borderBottomStyle === 'solid' && el.tagName !== 'INPUT');
   const find = host.querySelector('.sources .tabs input').getBoundingClientRect();
-  expect(ruled.map((el) => el.getBoundingClientRect().right <= find.left)).toEqual([true]); // the tabs' rule stops short of the find field
+  // the tabs' rule stops short of the find field, or is above it where it takes a line of its own (a narrow layer)
+  expect(ruled.map((el) => el.getBoundingClientRect().right <= find.left || el.getBoundingClientRect().bottom <= find.top)).toEqual([true]);
   app.unmount();
   host.remove();
   await mount({ font: false });
