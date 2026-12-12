@@ -1,8 +1,8 @@
 {
-  "phosphor": 3,
+  "phosphor": 4,
   "id": "phosphor.synchronet",
   "name": { "en": "Synchronet", "fr": "Synchronet" },
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "Phosphor",
   "description": {
     "en": "Synchronet Ctrl-A: opens a Synchronet board's own screens, .msg and .asc, with their colors, and exports the cells in CP437 and the 16 CGA colors, written with the Ctrl-A codes a Synchronet board's screens use, as a .msg or an .asc.",

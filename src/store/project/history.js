@@ -113,7 +113,7 @@ export const historyActions = {
       if (pixels) this.recomposeUpper(pixels);
       else this.recomposeUpper();
     }
-    if (!stroke || (!patch && !basePatch && others.every(([own]) => !own) && !stroke.wroteCells && stroke.baseRecords === this.baseRecords)) {
+    if (!stroke || (!patch && !basePatch && others.every(([own]) => !own) && !stroke.wroteCells && stroke.baseRecords === this.baseRecords && stroke.codes === undefined)) {
       if (stroke) {
         keepDrawn(this.currentFrame, stroke.id); // no step to undo it
         keepMode(this.currentFrame, stroke.id);
@@ -125,6 +125,8 @@ export const historyActions = {
     const { cursor, id, sent, drawn } = stroke, chosen = stroke.startShapes !== this.shapes && stroke.vectorSelected;
     // What typing pushed past a row's edge, or brought back from there (shared.js: pastEdge), goes with the step.
     const pastEdge = stroke.pastEdge === undefined ? null : { before: stroke.pastEdge, after: this._pastEdge };
+    // The kept codes a shift carried along (shared.js: followCodes), as they were and as it left them.
+    const codes = stroke.codes === undefined ? null : { before: stroke.codes, after: this.codes };
     const drawnAsArtist = this._sharing?.role === 'artist';
     // The cells it changed that the frame had of its own, as the edit found them, for undo to hand back (putShapesBack).
     const owned = [...(stroke.cells ?? [])].flatMap((key) => (stroke.startChanges.has(key) ? [[key, stroke.startChanges.get(key)]] : []));
@@ -154,6 +156,7 @@ export const historyActions = {
         if (sent) this.askForStroke(side === 'before' ? 'undo' : 'redo', id); // or it changed nothing: nothing to ask
         return;
       }
+      if (codes) this.codes = codes[side]; // a step kept from hosting (continueAsArtist) leaves the list to the host
       if (drawnAsArtist) { // and now the host: the stroke's in the ledger, and its pins are from another time
         this.ownStroke(side, id);
         return;
@@ -316,6 +319,7 @@ export const historyActions = {
     const pairs = [[this.editCells, stroke.editCells], [this.baseRecords.pins, stroke.baseRecords.pins]];
     this.editCells = stroke.editCells;
     this.shapes = stroke.shapes;
+    if (stroke.codes !== undefined) this.codes = stroke.codes;
     this.setBaseRecords(stroke.baseRecords);
     const brought = stroke._layersBefore && this.layers.find((layer) => layer.kind === 'vector' && !stroke._layersBefore.includes(layer));
     if (brought) {
@@ -475,6 +479,7 @@ function cancelSent(project, stroke) {
   if (basePatch) project.baseLayer.applyPatch(basePatch, 'before');
   const pins = [project.baseRecords.pins, stroke.baseRecords.pins];
   project.setBaseRecords(stroke.baseRecords);
+  if (stroke.codes !== undefined) project.codes = stroke.codes;
   project.applyChange(project._ledger.undo(project._by, stroke.id) ?? NO_CHANGE, { patches: [[basePatch, project.baseLayer]], pins });
   project._ledger.forget(stroke.id);
 }

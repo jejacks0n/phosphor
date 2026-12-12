@@ -1427,3 +1427,20 @@ test('a stack-form project\'s cells are held to one layer\'s limit each, not all
   expect(cellsFit({ editCells: new Map(), layerParts: new Map([['a', layer(each)], ['b', layer(each)]]) })).toBe(true);
   expect(cellsFit({ editCells: new Map(), layerParts: new Map([['a', layer(each)], ['b', layer(MAX_CELLS + 1)]]) })).toBe(false);
 });
+
+test('a host\'s codes go out with its settings, each record checked when an artist hears them, and only the host changes them', async () => {
+  const { project: host, sent } = await drawing('host');
+  host.setCodeKind('synchronet');
+  host.codes = { '1,0': Object.freeze({ text: '^A,' }) }; // as a file opened gives them
+  host.sendSettings();
+  const message = sent.find(({ t }) => t === 'settings');
+  expect(message.values.codeKind).toBe('synchronet');
+  const { project: artist } = await drawing('artist');
+  // A record whose text isn't codes is left out; one that is (^AR) is kept, though Synchronet writes no color code back.
+  message.values.codes = { ...message.values.codes, x: { text: '^A,' }, '2,0': { text: '^A' }, '3,0': { text: '^AR' }, '4,0': { text: '^AP', kind: 'wait' } };
+  artist.hearDrawing({ ...message, n: 1 });
+  artist.flushHeard();
+  expect([artist.codeKind, artist.codes]).toEqual(['synchronet', { '1,0': { text: '^A,' }, '3,0': { text: '^AR' }, '4,0': { text: '^AP' } }]);
+  expect([artist.setCode(2, 0, '^A,'), artist.moveCode({ col: 1, row: 0 }, { col: 2, row: 0 }), artist.setCodeKind('')]).toEqual([undefined, undefined, undefined]);
+  expect(artist.codes['1,0']).toEqual({ text: '^A,' });
+});

@@ -7,9 +7,11 @@ import { useTextTool } from '@/composables/useTextTool';
 import { render as renderText } from '@/lib/TextRenderer';
 import { getContext, calcMetrics } from '@/lib/AnsiRuntime';
 import { charRowsOf } from '@/lib/Cells';
+import { hiddenCells, typedCodesIn } from '@/lib/codes';
 import CellCanvas, { gridYAt } from '@/lib/CellCanvas';
 import { viewWindow, viewIn, wholeCellsIn, scrollToCell } from '@/lib/viewWindow';
 import { maskShown } from '@/lib/selectionMask';
+import CodeChips from '@/components/CodeChips.vue';
 import WandOverlay from '@/components/WandOverlay.vue';
 import { clampViewZoom, dragViewZoom } from '@/lib/zoom';
 import { fitColumns } from '@/lib/DrawnWidth';
@@ -171,7 +173,7 @@ const render = () => {
     rows: charRowsOf(projectStore.rows),
   }, m);
 
-  const look = blinkLook(), cells = look ? steadyShown().map(look) : projectStore.shownCells;
+  const look = blinkLook(), cells = look ? steadyShown().map(look) : drawnCells();
   const buffer = cells.map(({ char, fg, bg, wide }) => ({
     char: wide === 'trail' ? '' : char, // the lead's glyph is the whole wide character
     fit: wide === 'trail' ? 0 : fitColumns(char), // held to its columns, its shape spilling over what follows
@@ -190,8 +192,26 @@ const render = () => {
 const blinkLit = ref(true);
 let blinkTimer = null;
 let steady = { shown: null, under: null, cells: null };
+// The codes typed in the cells being drawn, found there (not in the document's cells: a movie playing, an art layer
+// and a ghosted frame draw others), once for each set of cells shown. Only on the ANSI tab of a drawing with codes.
+let found = { shown: null, typed: null, hidden: null };
+const hasCodes = () => props.view === 'output' && projectStore.hasCodes;
+const codesHidden = () => hasCodes() && !workspaceStore.codesShown;
+const shownTyped = computed(() => {
+  const shown = projectStore.shownCells;
+  if (!hasCodes()) return [];
+  if (found.shown !== shown) found = { shown, typed: typedCodesIn(shown, projectStore.cols), hidden: null };
+  return found.typed;
+});
+// The cells the views draw: the shown ones, a typed code's cells blanked while codes are hidden on the ANSI tab.
+const drawnCells = () => {
+  const shown = projectStore.shownCells;
+  if (!codesHidden()) return shown;
+  const typed = shownTyped.value; // first, so a new set of cells drops the blanked copy
+  return (found.hidden ??= hiddenCells(shown, typed, projectStore.cols));
+};
 const steadyShown = () => {
-  const shown = projectStore.shownCells, under = projectStore.blinkingBackgrounds;
+  const shown = drawnCells(), under = projectStore.blinkingBackgrounds;
   if (!under) return shown;
   if (steady.shown !== shown || steady.under !== under) {
     const played = workspaceStore.playing && workspaceStore.played;
@@ -300,7 +320,7 @@ const selectionBox = computed(() => {
 
 // The first content renders immediately so it's laid out before the viewport restores/centers its
 // scroll on the next frame; later updates (e.g. every paint move) coalesce to one render per frame.
-watch(() => projectStore.shownCells, () => ((useDom.value ? displayRef.value?.childElementCount : cellCanvas) ? queueRender() : render()));
+watch([() => projectStore.shownCells, () => workspaceStore.codesShown, () => projectStore.hasCodes, () => props.view], () => ((useDom.value ? displayRef.value?.childElementCount : cellCanvas) ? queueRender() : render()));
 watch(() => [projectStore.cols, projectStore.rows], () => {
   metrics.value = null;
   queueRender();
@@ -431,6 +451,7 @@ onBeforeUnmount(() => {
           spellcheck="false"
           :aria-label="t('tools.text.canvasInputAria')"
       ></textarea>
+      <CodeChips v-if="metrics" :active="props.view === 'output'" :typed="shownTyped" :cell="{ width: metrics.cellWidth, height: metrics.lineHeight }" :place="(col, row) => cellOrigin(metrics, col, row)" :coords-at="coordsAt"/>
       <WandOverlay v-if="wand && props.view === 'output'" :wand="wand" :unit="cellUnit" :display="displayRef" :tint="workspaceStore.activeTool === 'wand'"/>
       <template v-if="selectionBox && props.view === 'output'">
         <div class="marquee" :style="selectionBox.marquee"></div>

@@ -9,11 +9,22 @@ under Unreleased.
 ### Added
 
 - The official Synchronet plugin, in the Marketplace, opens and exports Synchronet Ctrl-A files, the `.msg` and `.asc`
-  screens of a Synchronet board. They open with their colors, through the same choices an `.ans` gets; codes a drawing
-  can't keep (pauses, delays, dates and times, access codes, hot spots, included files, the board's own colors and any
-  other code) are left out, and a note on opening says how many. Export has Synchronet Ctrl-A, a drawing in the 16 CGA
-  colors written as a Synchronet board's own screens are, as a `.msg` or an `.asc`, picked where the Export dialog
-  shows the extension, with SAUCE if wanted. Its words are in English and French.
+  screens of a Synchronet board. They open with their colors, through the same choices an `.ans` gets. Synchronet 1.1
+  (plugin API level 4) keeps their pauses, delays, access codes and the rest with the drawing, hidden when it opens, and
+  a note says how many, with a button that shows them. Open as an image and Add to this drawing bring none, and the note
+  says so. Export has Synchronet Ctrl-A, a drawing in the 16 CGA colors written as a Synchronet board's own screens
+  are, as a `.msg` or an `.asc`, picked where the Export dialog shows the extension, with SAUCE if wanted. It writes a
+  drawing's kept codes back; every other format leaves them out, and the Export dialog says how many. Its words are in
+  English and French.
+- A Codes button in the ANSI tab's status bar turns a drawing's codes on, then hides them, so the art shows as a caller
+  sees it, or shows them. Shown, each code is a chip holding its own text: a click edits its text in place, and a drag
+  moves it to another cell. A code with no cell of its own stands on a pole at the left edge of the cell it comes
+  before, and pointing at its chip lights that cell. A code typed with no plugin on to keep it asks to install the one
+  that does. Add a code (Alt+K) places a new one of either kind, at the cursor or on the next cell clicked: a Ctrl-A
+  code's character alone, or a code like @ALIAS@, typed into the art from there. A code follows its cell when typing
+  shifts the row, when a line or column is inserted or deleted, and through Crop, on the layer that holds the cell; it
+  doesn't follow a selection moved or pasted, and is dragged to where it belongs. The Command List has showing and
+  hiding, Add a code, and a command that turns codes off for the drawing.
 - A file the official plugins open, a `.msg` for one, is offered by File > Open, the desktop app's Open With and the
   installed web app's file handlers with no plugin installed. Opening a file Phosphor can't read when a plugin can
   asks first: to install the plugin from the Marketplace and open the file (Phosphor's own plugins before anyone

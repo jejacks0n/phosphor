@@ -16,6 +16,8 @@ import { findOffer } from '@/plugins/offer';
 import { shownWords } from '@/plugins/words';
 import { usePluginStore } from '@/store/PluginStore';
 import { isSvgFile, readySvg } from '@/lib/SvgFile.js';
+import { codesNote } from '@/lib/ArtFile';
+import { countAll, typedCodesIn } from '@/lib/codes';
 import { SLOT_CHARS } from '@/lib/BitmapFont';
 import { useKeyboardShortcuts } from '@/composables/useKeyboardShortcuts';
 import { useLayerName } from '@/composables/useLayerName';
@@ -272,6 +274,8 @@ async function chooseArt(choice) {
   return busyWhile(t('busy.pasting'), () => {
     const pasted = project.pasteSelection({ w: art.cols, h: art.rows, cells }, col, row); // a block's h is lines, as the reader's rows are
     if (pasted) workspace.selectAll(pasted); // selected, with the Select tool, to drag into place
+    const note = art.keptBy && codesNote({ kept: countAll(art.codes), typed: typedCodesIn(art.cells, art.cols).length, ...art.codesLeft, animates: art.animates }, 'add');
+    if (note) toast(note);
   });
 }
 

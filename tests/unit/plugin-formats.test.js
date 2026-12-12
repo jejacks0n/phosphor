@@ -1,8 +1,13 @@
 // Which plugin format opens a file (plugins/formats.js): the formats that name its extension, in the Plugins dialog's
 // order and then the script's; claims on Phosphor's own extensions, a refusal's words, and a claims that fails; what a
-// format's notes are handed, and their failures.
+// format's notes are handed, and their failures; a code a person types, asked of the format that measures it; and an
+// export whose code fails.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { FORMATS_WAIT_MS, chooseFormat, formatNotes, formatsReady } from '@/plugins/formats.js';
+import { FORMATS_WAIT_MS, chooseFormat, formatNotes, formatsReady, typedCodeOk, writeArt } from '@/plugins/formats.js';
+import { readScript } from '@/plugins/script.js';
+import { AnsiFile } from '@/lib/AnsiFile.js';
+import { goodCodeText } from '@/lib/codeCheck.js';
+import { buildCell } from '@/lib/Cells.js';
 import { fail } from '@/lib/Terminal.js';
 import { PALETTES } from '@/lib/ColorUtils.js';
 import { allOf, registerScript, solverRef, unregisterScript } from '@/plugins/solvers.js';
@@ -161,5 +166,86 @@ describe('formatsReady', () => {
     finish();
     await vi.advanceTimersByTimeAsync(0);
     expect([file.done, vi.getTimerCount()]).toEqual([true, 0]);
+  });
+});
+
+describe('typedCodeOk', () => {
+  const synchronet = async (path, level) => readScript({ default: (await import(path)).default }, level);
+  const on = async (path = '../../plugins/synchronet/synchronet.js', level = 4) => {
+    plugin('phosphor.synchronet', ...(await synchronet(path, level)).formats);
+    return store(['phosphor.synchronet']);
+  };
+
+  it("asks the Synchronet plugin's measure: a code it keeps is ok, one it doesn't isn't kept", async () => {
+    const plugins = await on();
+    expect(['^AP', '^A,^A`', '^A"tide.msg^A,', '^A1', '^AR^A,'].map((text) => typedCodeOk(text, plugins))).toEqual(['ok', 'ok', 'ok', 'notKept', 'notKept']);
+    expect(plugins.problems).toEqual({});
+  });
+
+  // A typed code is good when it has the shape a drawing keeps and the format keeps every code in it: together, they
+  // take every text the round trip through Ctrl-A's writer and reader took, and refuse every one it refused.
+  it('with goodCodeText, takes what the round trip through Ctrl-A took and refuses what it refused', async () => {
+    const plugins = await on();
+    const typed = (text) => goodCodeText(text) && typedCodeOk(text, plugins) === 'ok';
+    const took = ['^A,', '^AP', '^Ap', '^A^D', '^A~', '^A`', '^A"tide.msg', '^A,^A,^A,', '^A"a b.msg^A,'];
+    const refused = ['', 'hello', '^AR', '^A0', '^AL', '^A<', '^A[', "^A'", '^A`^A,', '^A^Z', '^AZ', '^A', '^A,x', '^AA', '^Az', 'x^A,', '^A,'.repeat(100), 7, null];
+    expect([took.filter(typed), refused.filter(typed)]).toEqual([took, []]);
+  });
+
+  it('with Synchronet off, not installed, or 1.0 (level 3, which has no measure), no format measures a code', async () => {
+    expect(typedCodeOk('^AP', store([]))).toBe('noFormat');
+    const plugins = await on();
+    expect(typedCodeOk('^AP', store(['phosphor.synchronet'], { disabled: ['phosphor.synchronet'] }))).toBe('noFormat');
+    expect(typedCodeOk('^AP', store(['phosphor.synchronet'], { off: true }))).toBe('noFormat');
+    expect(typedCodeOk('^AP', plugins)).toBe('ok');
+    expect(typedCodeOk('^AP', await on('../fixtures/plugins/synchronet-1.0/synchronet.js', 3))).toBe('noFormat');
+  });
+
+  it.each([
+    ['throws', () => { throw new Error('no ruler'); }, 'no ruler'],
+    ['answers {}', () => ({}), 'The plugin\'s script has a problem at “measure”.'],
+    ['answers a last before the code', () => ({ last: -1, moves: false, keeps: true }), 'The plugin\'s script has a problem at “measure”.'],
+  ])('a measure that %s is the plugin\'s failure, kept on its row, and no format measures the code', (_, measure, message) => {
+    plugin('jane.a', format('codes', ['pip'], null, { ...READ, starts: [1], measure }));
+    const plugins = store(['jane.a']);
+    expect(typedCodeOk('^AP', plugins)).toBe('noFormat');
+    expect(plugins.problems).toEqual({ 'jane.a': `Format codes failed while checking ^AP: ${message}` });
+  });
+
+  it('measure gets a frozen file of the code\'s bytes, a character after them, and no terminal, with no this', () => {
+    const seen = [];
+    plugin('jane.a', format('codes', ['pip'], null, { ...READ, starts: [1], measure(file, at) { seen.push([this, file, at]); return { last: at + 1, moves: false, keeps: true }; } }));
+    expect(typedCodeOk('^AP^A,', store(['jane.a']))).toBe('ok');
+    const [[self, file, at], [, again, next]] = seen;
+    expect([self, at, next, again]).toEqual([undefined, 0, 2, file]);
+    expect(Object.isFrozen(file)).toBe(true);
+    expect({ ...file, bytes: [...file.bytes] }).toEqual({ bytes: [1, 0x50, 1, 0x2c, 0x78], chars: ['☺', 'P', '☺', ',', 'x'], name: '', sauce: null, language: 'en', own: {}, terminal: null });
+  });
+});
+
+describe('writeArt', () => {
+  const CELLS = [buildCell(PALETTES.cga[0], PALETTES.cga[7], 'a', 'ansi')];
+  const exported = (code) => {
+    const def = readScript({ default: { formats: [{ id: 'codes', name: 'Codes', extensions: ['pip'], write: { colors: 'cga', text: 'cp437', color() {}, lineEnd() {}, code } }] } }, 4).formats[0];
+    const plugins = { problems: {} };
+    const write = () => writeArt({ pluginId: 'jane.a', def }, 'menu.pip', {}, (writer) => new AnsiFile(1, 1, CELLS).toBlob({ format: writer, codes: { '0,0': { text: '^AP' } } }), plugins);
+    return [write, plugins];
+  };
+
+  it.each([
+    ['throws', () => { throw new Error('no ink'); }, 'no ink'],
+    ['answers {}', () => ({}), 'The plugin\'s script has a problem at “code”.'],
+    ['answers no bytes', () => ({ bytes: [], first: false }), 'The plugin\'s script has a problem at “code”.'],
+    ['answers a byte past 255', () => ({ bytes: [256], first: false }), 'The plugin\'s script has a problem at “code”.'],
+    ['answers first as a word', () => ({ bytes: [1], first: 'yes' }), 'The plugin\'s script has a problem at “code”.'],
+    ['answers 99', () => 99, 'The plugin\'s script has a problem at “code”.'],
+    ['answers a field more', () => ({ bytes: [1], first: false, more: true }), 'The plugin\'s script has a problem at “code”.'],
+    ['answers 4,097 bytes', () => ({ bytes: Array(4097).fill(1), first: false }), 'The plugin\'s script has a problem at “code”.'],
+  ])('a code that %s fails the export, nothing written, the failure kept on its row', (_, code, message) => {
+    const [write, plugins] = exported(code);
+    let thrown = null;
+    try { write(); } catch (error) { thrown = error; }
+    expect(thrown?.userMessage).toBe(`Codes couldn't export: ${message}`);
+    expect(plugins.problems).toEqual({ 'jane.a': `Codes couldn't export: ${message}` });
   });
 });

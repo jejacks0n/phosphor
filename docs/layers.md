@@ -435,7 +435,7 @@ All three:
   a whole number of 160-column lines, the width BinaryText has without one; then a message says it had no SAUCE record
   and was read as BinaryText 160 columns wide (with iCE colors off). Any other `.bin` is refused: "*name* isn't
   a BinaryText file." A `.bin` that's really an XBin opens as one. Exporting one is under [Saving .bin](characters.md#saving-bin).
-- **Synchronet Ctrl-A Files**: These come with the official Synchronet plugin, installed from the Marketplace ([Plugins](plugins.md)); a `.msg` opened without it asks to install it from the Marketplace and opens once it is, and an `.asc` opens as plain text, its byte 1 a ☺. With it, a `.msg` is always read as a Synchronet Ctrl-A file, and an `.asc` is when it holds Ctrl-A codes. It's read as a caller sees it, in CP437 at 80 columns (or its SAUCE width). Colors, cursor moves and screen clears are kept. Pauses, delays, dates and times, access codes, hot spots, included files, the board's own colors and any other code can't be kept in a drawing, so they're left out, with a note saying how many; text behind an access code is shown. @-codes stay as typed text, so a menu that lines itself up with them opens out of line, and the note counts them. A mail program's `.msg` is refused: "*name* is a mail message, not a Synchronet file."
+- **Synchronet Ctrl-A Files**: These come with the official Synchronet plugin, installed from the Marketplace ([Plugins](plugins.md)); a `.msg` opened without it asks to install it from the Marketplace and opens once it is, and an `.asc` opens as plain text, its byte 1 a ☺. With it, a `.msg` is always read as a Synchronet Ctrl-A file, and an `.asc` is when it holds Ctrl-A codes. It's read as a caller sees it, in CP437 at 80 columns (or its SAUCE width). Colors, cursor moves and screen clears are kept as they draw. The other codes (pauses, delays, dates and times, access codes, hot spots, included files, the board's own colors and the rest) are kept too, each before the cell it came before, and hidden when the file opens: a note says how many, with a Show codes button. An @-code stays the text it is, so a menu that lines itself up with them opens out of line, and it counts as a code. A screen clear takes the codes before it. Open as an image keeps none, and a file added to a drawing brings its cells alone; the note says how many were left out. A screen that animates on a board opens as its last frame, and the note says so; text behind an access code is shown. Synchronet 1.0, before it kept codes, leaves them out and says how many. A mail program's `.msg` is refused: "*name* is a mail message, not a Synchronet file."
 - **Animated Files**: An animated `.ans` (one that moves the cursor or clears the screen) opens as its last screen.
 
 An `.svg` file opens on VECTOR as shapes instead ([Importing SVG](vector.md#importing-svg)).
@@ -1323,12 +1323,42 @@ the cursor, as one undo step, without leaving Edit Mode.
   you're on. Then it follows the tool: Edit Mode shows the cell under the cursor, Select the selection's size and place,
   and the Eyedropper its last pick and where each color came from. On the right it shows that Space pans, and while you
   hold Alt (Option on a Mac) or Shift, what that key does with the tool, then its buttons: the zoom (away from 100%),
-  **Overwrite**, **Insert** or **Partial** in Edit Mode, **Canvas** or **DOM**, **iCE** in a 16-color drawing ([iCE colors](characters.md#ice-colors)), and **Smooth**. When the view is too narrow for all
+  **Overwrite**, **Insert** or **Partial** in Edit Mode, **Canvas** or **DOM**, **Codes**, **iCE** in a 16-color drawing ([iCE colors](characters.md#ice-colors)), and **Smooth**. When the view is too narrow for all
   of it, the FG and BG hex codes go first (hover a swatch for its code), so the buttons stay whole; then the readout
   wraps onto another line a part at a time (Col and Row, Char, FG, BG), so nothing in it is cut off, and only the
   buttons scroll sideways, faded at the edge while there are more, with the mouse wheel too. The readout keeps room for its largest
   numbers, so moving the cursor doesn't change how it wraps. A long layer name is cut short; hover it for the whole
   name.
+- **Codes**: The status bar's **Codes** button is for a Synchronet drawing's codes, the ones a board reads (colors
+  aside) that a drawing can't hold as cells: a file opened as Synchronet Ctrl-A keeps them, and a code typed in the art,
+  like `@ALIAS@`, counts as one. On a drawing with none it reads **Codes**; a click turns them on for the drawing, as
+  one undo step, and shows them. Once it has codes it reads **Codes** and how many it holds, and a click hides them or
+  shows them again. **Hidden** is how a drawing opens, and it shows the art as a caller sees it: each code typed in the
+  art is drawn as spaces, on its own background. **Shown**, each code is a chip holding its own text (`^A` standing for the Ctrl-A byte): a code typed in the
+  art lies over its own cells, and any other code sits above the cell it comes before (below, on the top row). A chip
+  for a code with no cell of its own stands on a pole at the left edge of the cell it comes before (the one at the end of
+  the screen on the last cell's right edge), and pointing at the chip lights that cell. Click a
+  chip to edit its text: **Enter** keeps it, **Escape** leaves it as it was, and an empty one removes the code. What you
+  type is read as the code you mean: `P` alone is `^AP`, and `^ap` is `^AP`. A text that isn't a code Phosphor can keep
+  is refused, with a line saying what a code looks like, and the box stays open; a code like `@ALIAS@` is refused here
+  too, since it goes in the art. A code that only a plugin keeps, with none on that does (the Synchronet plugin off,
+  missing or older), asks to install, update or turn on the one that does, and keeps it once it's on. Clicking away
+  keeps a good text. Drag a chip to move its code: it snaps from cell to cell as it goes, and the code moves as many
+  columns and rows as the chip did, so a sideways drag keeps its row and a chip brought back to where it began moves
+  nothing (**Escape** while dragging puts it back). Dropped over another chip, the two are one code, the moved one's
+  after, unless together they aren't one Phosphor can keep. **Add a code** (**Alt+K**, Option+K on a
+  Mac) places a new one: at the cursor while you type, or on the next cell you click (**Escape** calls it off), turning
+  the drawing's codes on and showing them first. Its box takes either kind: a Ctrl-A code's character (or its `^A`
+  form), or a code like `@ALIAS@`, which is typed into the art from that cell, as Edit Mode types it, in one undo
+  step (when the row has no room for it from there, it says so and types nothing). Left empty, it adds nothing. A chip follows its cell, on the layer that holds the cell, when typing
+  shifts its row (Insert mode, **Backspace**, **Delete**), when a line or column is inserted or deleted, and through
+  **Crop**, as part of that edit's undo step; one pushed past a row's end goes to the start of the next row, and the
+  one at the end of the screen stays there. It doesn't follow a selection moved or pasted: drag it to where it belongs.
+  A code typed in the art is text, edited and moved as text is. Hiding
+  changes what the ANSI tab draws and nothing else: not the drawing's cells, an export or another tab. Showing and
+  hiding is each person's own; in a room only the host turns codes on and changes them. The **Command List** has **Show
+  or hide the drawing's codes** and **Turn off codes for this drawing**, which puts the drawing back as one with no
+  codes and keeps what it held, so turning them on again brings them back.
 - **Zoom** (**Z**): The ANSI view zooms from 25% of its cells' size to 800% (100% is the font at its size), with
   Ctrl+wheel (a trackpad pinch), a pinch on a touch screen, or the Zoom tool. With the Zoom tool, a click (a tap) zooms
   in one step around the point clicked and **Alt**-click (**Option**-click on a Mac) zooms out one, the steps being the
@@ -1564,6 +1594,8 @@ About's Licenses tab credits the palettes to Lospec's Palette List and their aut
   layers**, say, Delete and Escape still work on the selection.
 - **Saving and Exporting**: **Cmd+S** (Ctrl+S) saves the project and **Cmd+E** (Ctrl+E) opens Export. In either
   dialog, **Enter** in the file name saves or exports.
+- **Codes**: **Alt+K** (Option+K on a Mac) adds a code on the ANSI tab: at the cursor when typing, or on the next cell
+  clicked ([Other Tools](#other-tools), Codes).
 
 ### The Command List
 
@@ -1587,7 +1619,7 @@ list, and opens either when clicked; it shows only with a mouse or trackpad, whe
     [Saving and Exporting](characters.md#saving-and-exporting)), **Versions**, **Export…** and each format on its own (**Export .ans**,
     **Export .png**, **Export .gif**…, which open Export on that format), **Layers**, **Social**, **Plugins…**,
     **Reload plugins** (each plugin you picked from a file or folder, read again) and **Reload with Plugins Off**.
-  - **The drawing**: **Bake**, **Flatten**, **Merge down** (into the base it asks how, **Blend into source image**
+  - **The drawing**: **Show or hide the drawing's codes**, **Turn off codes for this drawing**, **Add a code**, **Bake**, **Flatten**, **Merge down** (into the base it asks how, **Blend into source image**
     among the choices), **Dimensions** (the cursor in the field, its number picked), **Animate** (on or off) and
     **Manage fonts**.
   - **Layers**, on the picked one: **Layer: Rename**, **Layer: Duplicate**, **Layer: Delete**, **Layer: Hide** or

@@ -13,7 +13,7 @@ import { Sauce, readSauce } from '@/lib/Sauce';
 import { readBinaryText, readXBin, writeXBin } from '@/lib/XBinFile';
 import { readArtFile } from '@/lib/ArtFile';
 import { CP437_BLOCKS, SLOT_CHARS } from '@/lib/BitmapFont';
-import { closeToast, toastMessage } from '@/composables/useToast';
+import { closeToast, toastAction, toastMessage } from '@/composables/useToast';
 import { slidersAtDefaults } from '@/store/settings';
 import { blankScale } from '@/store/project/document';
 import { gpuMaxSide } from '@/lib/ImageProcessor';
@@ -421,23 +421,39 @@ test('a .utf8ans that isn\'t UTF-8 asks as an .ans would, and says it was read a
 });
 
 // Ctrl-A comes with the official Synchronet plugin (plugins/synchronet): without it a .msg isn't art Phosphor opens.
-test('with the Synchronet plugin on, a Ctrl-A file says what it left out when it opens, and a plain one says nothing', async () => {
+test('with the Synchronet plugin on, a Ctrl-A file opens with its codes kept and hidden, and a note with a button that shows them; as an image it keeps none', async () => {
   await ownDatabase('phosphor-plugins', 'art-files')(); // before any store is made: the plugins' own, for this file
   ownHangMark('art-files');
-  const { workspace, pinia } = await afterAnotherDocument();
+  const { project, workspace, pinia } = await afterAnotherDocument();
   const plugins = usePluginStore(pinia);
   try {
     expect(isOpenableArt('logoff.msg', plugins)).toBe(false);
     await onSynchronet({ pinia });
     expect(isOpenableArt('logoff.msg', plugins)).toBe(true);
-    closeToast();
     const bytes = (text) => Uint8Array.from(text, (c) => c.charCodeAt(0));
-    await workspace.askArt(new File([bytes('hi\x01,')], 'logoff.msg'));
-    expect(toastMessage.value).toBe('Left out 1 delay, which a drawing can\'t keep. An export won\'t have it.');
-    expect(workspace.artDrop.art.cells.slice(0, 2).map((cell) => cell.char)).toEqual(['h', 'i']);
+    const file = () => new File([bytes('hi\x01, @BBS@\x01P')], 'logoff.msg');
+    for (const layer of ['edit', 'base']) {
+      closeToast();
+      workspace.codesShown = true; // the last drawing's
+      await project.openArtFile(file(), { layer });
+      await settle(project);
+      expect([layer, project.codeKind, project.codes, project.codeCount]).toEqual([layer, 'synchronet', { '2,0': { text: '^A,' }, '8,0': { text: '^AP' } }, 3]); // and @BBS@
+      expect(workspace.codesShown).toBe(false);
+      expect(toastMessage.value).toBeTruthy();
+      toastAction.value.run();
+      expect(workspace.codesShown).toBe(true);
+    }
     closeToast();
-    await workspace.askArt(new File([bytes('hi')], 'plain.msg'));
+    await project.openArtFile(file(), { layer: 'picture' });
+    expect([project.codeKind, project.codes, workspace.codesShown]).toEqual(['', {}, false]);
+    expect([!!toastMessage.value, toastAction.value]).toEqual([true, null]); // said, with nothing to show
+    closeToast();
+    await project.openArtFile(new File([bytes('hi')], 'plain.msg'), { layer: 'edit' });
+    expect([project.codeKind, project.codes]).toEqual(['synchronet', {}]); // a Synchronet file with none yet
     expect(toastMessage.value).toBeFalsy();
+    await workspace.askArt(file());
+    expect(workspace.artDrop.art.cells.slice(0, 2).map((cell) => cell.char)).toEqual(['h', 'i']);
+    expect(toastMessage.value).toBeFalsy(); // nothing is said before the choice
   } finally {
     plugins.dropScript(SYNCHRONET);
     vi.restoreAllMocks();

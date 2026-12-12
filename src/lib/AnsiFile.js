@@ -5,6 +5,8 @@
 import { Sauce } from './Sauce.js';
 import { ansByte, cp437Substitute } from './Cp437.js';
 import { FormatError } from './FormatError.js';
+import { countAll, countCodes, placeKey } from './codes.js';
+import { CODES_LEVEL } from '@/plugins/manifest.js';
 
 const utf8Encoder = new TextEncoder();
 
@@ -21,10 +23,13 @@ const utf8Of = (char) => {
   return bytes;
 };
 
+const isByte = (n) => Number.isInteger(n) && n >= 0 && n <= 255;
+const MOST_CODE_BYTES = 4096;
+
 // What a format is handed to write with: whole bytes, and text in ASCII (anything else is the format's mistake).
 const outOf = (output) => Object.freeze({
   bytes(...bytes) {
-    if (!bytes.every((n) => Number.isInteger(n) && n >= 0 && n <= 255)) throw new FormatError('out');
+    if (!bytes.every(isByte)) throw new FormatError('out');
     output.pushAll(bytes);
   },
   text(text) {
@@ -78,6 +83,7 @@ export class CellWriter {
   #base;
   #info;
   #out;
+  unwritten = 0; // the kept codes the format's code left out
 
   // format: a format's `write` part, which says the colors, the text and every code in between; info is what it's told
   // (AnsiFile#toBlob's). Without one, the colors are SGR codes.
@@ -116,9 +122,12 @@ export class CellWriter {
     this.#format.start?.call(undefined, this.#out, this.#info);
   }
 
+  // At level 4 a row's end is told how far its written text reaches and whether a code centers it or broke the line:
+  // the whole row, and no, until codes take cells.
   lineEnd(row) {
     this.#atRow(row);
-    this.#format.lineEnd.call(undefined, this.#out, this.#info);
+    const info = this.#format.level >= CODES_LEVEL ? Object.freeze({ ...this.#info, reach: this.#info.cols, centered: false, broken: false }) : this.#info;
+    this.#format.lineEnd.call(undefined, this.#out, info);
     this.#atRow(row + 1);
     this.forgetColors();
   }
@@ -126,6 +135,20 @@ export class CellWriter {
   end(row) {
     this.#atRow(row);
     this.#format.end?.call(undefined, this.#out, this.#info);
+  }
+
+  // A code the drawing kept, as the format's code writes it (level 4), checked: { bytes, first }, or null when it isn't
+  // written, which is counted. It's told the cells' info and next, the first byte of the character after it (null: none).
+  code(text, next) {
+    const answer = this.#format.code.call(undefined, text, Object.freeze({ ...this.#info, next }));
+    if (answer === null) {
+      this.unwritten += countCodes(text);
+      return null;
+    }
+    const { bytes: raw, first } = answer ?? {}, bytes = Array.isArray(raw) ? [...raw] : null; // each field read once
+    if (typeof answer !== 'object' || Object.keys(answer).length !== 2 || typeof first !== 'boolean' || !bytes?.length
+      || bytes.length > MOST_CODE_BYTES || !bytes.every(isByte)) throw new FormatError('code');
+    return { bytes, first };
   }
 
   // After an SGR 0: the next cell says its colors in full.
@@ -151,13 +174,22 @@ export class CellWriter {
   // A wide character's trail: in UTF-8 the terminal has already moved two columns, so it writes
   // nothing, unless its lead went out as a space; in CP437 the lead's stand-in is one column, so
   // the trail is a space (its colors are the lead's: no SGR change).
-  cell(cell) {
+  // text: a code the drawing kept at this cell, written through the format's code after the cell's colors and before
+  // its character, or before the colors when code says first, which are then said in full.
+  cell(cell, text = null) {
     const { fg, bg } = cell, utf8 = this.#utf8;
     const trail = cell.wide === 'trail';
     // In 256 colors, 16 on 0 (or 231 on 15) is a fixed color on a terminal's own: it shows there.
     const hidden = fg.hex === bg.hex && (this.#colorMode !== 'vga' || indexOf(fg) === indexOf(bg));
     const char = trail ? (utf8 && !this.#leadAsSpace ? '' : ' ') : hidden ? ' ' : cell.char;
     this.#leadAsSpace = cell.wide === 'lead' && char === ' ';
+    const bytes = this.#bytesOf(char);
+    const code = text === null ? null : this.code(text, bytes.length ? bytes[0] : null);
+    if (code?.first) {
+      this.output.pushAll(code.bytes);
+      this.sgr(0);
+      this.forgetColors();
+    }
 
     switch (this.#colorMode) {
       case 'cga':
@@ -174,14 +206,18 @@ export class CellWriter {
         break;
     }
 
+    if (code && !code.first) this.output.pushAll(code.bytes);
+    this.output.pushAll(bytes);
+  }
+
+  // A character's bytes: a format's own chars first, then UTF-8, or CP437 (a format's, else .ans's).
+  #bytesOf(char) {
     const chars = this.#format?.chars;
-    if (chars?.[char]) this.output.pushAll(chars[char]);
-    else if (utf8) this.output.pushAll(utf8Of(char));
-    else if (this.#format) {
-      const byteOf = formatByte(this.#format), stand = cp437Substitute(char, byteOf);
-      this.output.pushAll(chars?.[stand] ?? [byteOf(stand)]);
-    }
-    else this.output.push(AnsiFile.unicodeToCP437(char));
+    if (chars?.[char]) return chars[char];
+    if (this.#utf8) return utf8Of(char);
+    if (!this.#format) return [AnsiFile.unicodeToCP437(char)];
+    const byteOf = formatByte(this.#format), stand = cp437Substitute(char, byteOf);
+    return chars?.[stand] ?? [byteOf(stand)];
   }
 
   #addTrueColorBytes(add, fg, bg, active) {
@@ -328,14 +364,35 @@ export class AnsiFile {
   }
 
   toBlob(opts = {}) {
-    return new Blob([this.#asBytes(opts)], { type: 'application/octet-stream' });
+    return new Blob([this.#asBytes(opts).bytes], { type: 'application/octet-stream' });
   }
 
-  #asBytes({ utf8 = false, colorMode = 'none', iceColors = true, sauce = null, format = null, options = {}, language = 'en' } = {}) {
+  // How many of the drawing's kept codes a file written with these options (toBlob's) leaves out: every one, but in a
+  // format that writes codes (its code, level 4), where it's those code answered null for and those at no cell. Counted
+  // by writing the file, so the count and the bytes agree. ponytail: the whole file is written for a count; count from
+  // the records' own cells if a large drawing's count is ever slow.
+  unwrittenCodes(opts = {}) {
+    return opts.format?.code ? this.#asBytes(opts).unwritten : countAll(opts.codes ?? {});
+  }
+
+  // codes: the drawing's kept codes (a place's 'col,row' to its { text }), written by a format that writes codes, each
+  // with the cell at its place (CellWriter.cell), the one at the end of the screen after the last row's cells; one at
+  // no cell isn't written. Returns the bytes, and how many codes were left out.
+  #asBytes({ utf8 = false, colorMode = 'none', iceColors = true, sauce = null, format = null, options = {}, language = 'en', codes = null } = {}) {
     // A viewer that ignores SAUCE wraps at 80 columns, so narrower .ans rows end in CR LF too.
     const lineFeeds = utf8 || this.cols < 80;
     const info = { cols: this.cols, rows: this.rows, iceColors, sauce: sauce !== false, options, language };
     const writer = new CellWriter({ utf8, colorMode, iceColors, format, info });
+    const records = new Map(); // a cell's index -> the text of the record at it
+    let end = null; // the record at the end of the screen
+    if (format?.code) {
+      for (const [key, { text }] of Object.entries(codes ?? {})) {
+        const [col, row] = key.split(',').map(Number), i = row * this.cols + col;
+        if (key === placeKey(0, this.rows)) end = text;
+        else if (/^\d+,\d+$/.test(key) && key === placeKey(col, row) && col < this.cols && row < this.rows && this.cells[i]) records.set(i, text);
+        else writer.unwritten += countCodes(text);
+      }
+    }
     if (format) writer.start();
     else writer.sgr(0);
 
@@ -349,19 +406,21 @@ export class AnsiFile {
             writer.forgetColors();
           }
         }
-        const cell = this.cells[y * this.cols + x];
-        if (cell) writer.cell(cell);
+        const i = y * this.cols + x;
+        if (this.cells[i]) writer.cell(this.cells[i], records.get(i) ?? null);
       }
     }
 
     if (format) {
+      if (end !== null) writer.output.pushAll(writer.code(end, null)?.bytes ?? []);
       writer.end(this.rows - 1);
-      return format.sauce ? this.#appendSauce(writer.output.bytes, sauce, format.sauce === 'ansi' ? 1 : 0) : writer.output.bytes;
+      const bytes = format.sauce ? this.#appendSauce(writer.output.bytes, sauce, format.sauce === 'ansi' ? 1 : 0) : writer.output.bytes;
+      return { bytes, unwritten: writer.unwritten };
     }
     writer.sgr(0);
     if (utf8) writer.output.push(13, 10);
 
-    return this.#appendSauce(writer.output.bytes, sauce, 1);
+    return { bytes: this.#appendSauce(writer.output.bytes, sauce, 1), unwritten: 0 };
   }
 
   // An ANSiMation: a screen cleared once, then each frame as only the cells that differ from the one before, so a

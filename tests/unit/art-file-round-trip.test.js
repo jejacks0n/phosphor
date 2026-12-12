@@ -13,7 +13,7 @@ import { effectiveColor } from '../../src/lib/PixelTransforms.js';
 import { PALETTES, rgb2hex } from '../../src/lib/ColorUtils.js';
 
 // Synchronet Ctrl-A is the official Synchronet plugin's format (plugins/synchronet), read as an install reads it.
-const CTRL_A = readScript({ default: (await import('../../plugins/synchronet/synchronet.js')).default }, 3).formats[0];
+const CTRL_A = readScript({ default: (await import('../../plugins/synchronet/synchronet.js')).default }, 4).formats[0];
 const SAUCE = { title: 'Round trip', author: 'Test Author', group: '', date: '20261102', fontName: 'IBM VGA', use9pxFont: false, comments: [] };
 
 const plain = (hex) => { const n = parseInt(hex.slice(1), 16); const r = n >> 16, g = (n >> 8) & 255, b = n & 255; return { r, g, b, hex: rgb2hex({ r, g, b }), c: [r, g, b] }; };
@@ -72,7 +72,20 @@ describe('an export reads back as it was exported', () => {
       const blob = new AnsiFile(cols, rows, cells).toBlob({ format: CTRL_A.write, sauce: SAUCE });
       const art = readArtFile(new Uint8Array(await blob.arrayBuffer()), 'drawing.msg', undefined, CTRL_A);
       expectCells(art, cells, cols, rows, false);
-      assert.deepEqual([art.palette, art.iceColors, art.note], ['cga', true, '']);
+      assert.deepEqual([art.palette, art.iceColors, art.codes], ['cga', true, {}]);
+    });
+  }
+
+  // A kept code goes before its cell's character, the one at the end of the screen after the last row, and each
+  // reads back at its place, the cells as they were.
+  for (const cols of [8, 80]) {
+    test(`Synchronet Ctrl-A with kept codes, ${cols} columns`, async () => {
+      const rows = 5, cells = build(cols, rows, 'cga', CHARS.ans);
+      const codes = { '3,0': { text: '^A,' }, '0,2': { text: '^A"tide.msg' }, [`0,${rows}`]: { text: '^AP' } };
+      const blob = new AnsiFile(cols, rows, cells).toBlob({ format: CTRL_A.write, sauce: SAUCE, codes });
+      const art = readArtFile(new Uint8Array(await blob.arrayBuffer()), 'drawing.msg', undefined, CTRL_A);
+      expectCells(art, cells, cols, rows, false);
+      assert.deepEqual(art.codes, codes);
     });
   }
 
@@ -82,7 +95,7 @@ describe('an export reads back as it was exported', () => {
     const blob = new AnsiFile(cols, rows, cells).toBlob({ format: CTRL_A.write, iceColors: false, sauce: { ...SAUCE, flags: 2 } });
     const art = readArtFile(new Uint8Array(await blob.arrayBuffer()), 'drawing.msg', undefined, CTRL_A);
     expectCells(art, cells, cols, rows, false);
-    assert.deepEqual([art.iceColors, art.note], [false, '']);
+    assert.deepEqual([art.iceColors, art.codes], [false, {}]);
   });
 
   // With no record the width is 80, as a board's, and each row's ^A/ is taken at the wrap, adding no blank row.
@@ -91,7 +104,7 @@ describe('an export reads back as it was exported', () => {
     const blob = new AnsiFile(cols, rows, cells).toBlob({ format: CTRL_A.write, sauce: false });
     const art = readArtFile(new Uint8Array(await blob.arrayBuffer()), 'drawing.msg', undefined, CTRL_A);
     expectCells(art, cells, cols, rows, false);
-    assert.deepEqual([art.sauce, art.iceColors, art.note], [null, true, '']);
+    assert.deepEqual([art.sauce, art.iceColors, art.codes], [null, true, {}]);
   });
 
   test('an animated export reads as its last frame', () => {

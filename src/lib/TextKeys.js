@@ -40,7 +40,7 @@ const altHelp = (e) => e.altKey && e.shiftKey && e.code === 'Slash' && !e.ctrlKe
 const LINES = { ArrowUp: ['line', 1], ArrowDown: ['line', -1], ArrowRight: ['column', 1], ArrowLeft: ['column', -1] };
 // The layer above and below, by physical key: Option+] and Option+[ type ‘ and “ on a Mac, which typing gives up for them.
 const LAYER_STEPS = new Set(['BracketLeft', 'BracketRight']);
-// Alt+X flips the cursor's cell (Option+X's ≈ gives way); Alt+U and Shift+Alt+U take its colors. A Mac's Option+U is the
+// Alt+X flips the cursor's cell (Option+X's ≈ gives way) and Alt+K adds a code there (Option+K's ˚); Alt+U and Shift+Alt+U take its colors. A Mac's Option+U is the
 // umlaut's dead key (then u types ü), and whether a keydown's preventDefault stops the accent starting in the textarea is
 // the owner's check: until then, typing keeps Option+U and Shift+Option+U (¨) on a Mac, and the command list has the
 // keys' work there. false takes them on a Mac too, here and in the command table's where (commands.js).
@@ -51,7 +51,7 @@ export const typingKeepsAltU = (mac = isMac) => MAC_TYPES_OPTION_U && mac;
 // wherever the tab rows don't, doing nothing (commands.js: tab.keptFromBrowser).
 const TAB_DIGITS = new Set(['Digit1', 'Digit2', 'Digit3', 'Digit4']);
 export const keptFromBrowser = (e, linux = isLinux) => linux && e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && TAB_DIGITS.has(e.code);
-const cellKey = (e, mac) => (e.code === 'KeyX' && !e.shiftKey) || (e.code === 'KeyU' && !typingKeepsAltU(mac));
+const cellKey = (e, mac) => ((e.code === 'KeyX' || e.code === 'KeyK') && !e.shiftKey) || (e.code === 'KeyU' && !typingKeepsAltU(mac));
 
 // The letters the editor's own keys take before any tool's (useKeyboardShortcuts): X swaps the colors (Shift+X is
 // left to the tools), with Animate on L plays and pauses and N adds a frame, and D steps Draw with, the last three with

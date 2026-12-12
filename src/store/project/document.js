@@ -9,6 +9,9 @@ import { frameDuration, serializeFrames } from '@/document/frames.js';
 import { loadImage, readProject, writeProject, phoFile, gzipped, downloadBlob, PROJECT_EXTENSION, OLD_PROJECT_EXTENSION, projectTarget, savesInPlace, writeFileHandle, EXPORT_FORMATS } from '@/document/projectIO.js';
 import { cellsPng } from '@/lib/PngFile.js';
 import { AnsiFile } from '@/lib/AnsiFile.js';
+import { codesNote } from '@/lib/ArtFile.js';
+import { isAppError } from '@/lib/Terminal.js';
+import { countAll, typedCodesIn } from '@/lib/codes.js';
 import { paletteRefusal, readArt, writeArt, writingFormat } from '@/plugins/formats.js';
 import { isSolverRef } from '@/plugins/solvers.js';
 import { usePluginStore } from '@/store/PluginStore.js';
@@ -97,6 +100,14 @@ function exported(filename, ext) {
   if (PROJECT_EXTS.includes(this.fileExt)) return;
   this.rename(filename);
   this.fileExt = ext;
+}
+
+// A plugin's format's file as an export writes it (write: the format's def's write; values: its options' values by id):
+// the drawing's steady cells and size, and what toBlob is told, the drawing's codes among it. The Export dialog counts
+// the codes a format leaves out (codesLeftOut) from the same file.
+function formatFile(project, write, values, sauce) {
+  const file = new AnsiFile(project.cols, charRowsOf(project.rows), cellsAs(project.steadyCells(), project.drawingFont, write.text === 'utf8' ? 'text' : 'bytes'));
+  return [file, { format: write, iceColors: project.sauceIceColors, sauce: sauce && !!write.sauce && project.sauceFields(), options: values, language: locale.value, codes: project.codes }];
 }
 
 // The note shown while it takes a while (useBusy).
@@ -349,6 +360,8 @@ export const documentActions = {
         }),
         sauceRecord: keptRecord(sauce, art.cols, art.rows),
         sauceIceColors: art.iceColors, // an .ans's record (or its code), an XBin's NON_BLINK, a .bin's record
+        codeKind: art.keptBy && layer !== 'picture' ? 'synchronet' : '',
+        codes: layer !== 'picture' ? art.codes : {}, // as an image, none
       };
       // As an image: the cells drawn into the picture in the font the drawing opens in, and the base alone, nothing pinned,
       // with the characters picked again By shape from the file's own (fitted to that font, as processParams fits them).
@@ -385,6 +398,13 @@ export const documentActions = {
       sayBlinkSteady.call(this); // first: a word on the font, when there is one, matters more
       if (ask) askFontWidth(this.drawingFont); // the one toast, before any about blocks
       else if (art.font) sayMissingBlocks(this.drawingFont); // an XBin's own font, missing blocks besides its lower half
+      // The codes a format kept, last so it's the toast that shows, unless the font's width is being asked.
+      if (art.keptBy && !ask) {
+        const count = { kept: countAll(art.codes), typed: typedCodesIn(art.cells, art.cols).length };
+        const note = codesNote({ ...count, ...art.codesLeft, animates: art.animates }, layer);
+        const shown = layer !== 'picture' && count.kept + count.typed > 0;
+        if (note) toast(note, shown ? { action: { label: t('document.codes.show'), run: () => { useWorkspaceStore().codesShown = true; } } } : {});
+      }
     });
   },
 
@@ -486,7 +506,7 @@ export const documentActions = {
   },
 
   // A fresh document: no base records or pixels, no history, and the selection (and the Picker's
-  // last pick) dropped, and the Text tool's caret put away.
+  // last pick) dropped, the Text tool's caret put away, and its codes hidden, none being placed or typed.
   newDocument() {
     this._document = (this._document ?? 0) + 1; // Bake and Merge into the image check they're still in the same one
     this.setBaseRecords(EMPTY_BASE);
@@ -499,6 +519,7 @@ export const documentActions = {
     const workspace = useWorkspaceStore();
     workspace.selection = workspace.selectionOffset = workspace.lastPick = workspace.pointerCell = null;
     workspace.textCursor = workspace.lastTextCursor = null;
+    Object.assign(workspace, { codesShown: false, placingCode: false, codeDraft: null });
     workspace.inputScrollX = workspace.inputScrollY = workspace.ansiScrollX = workspace.ansiScrollY = null; // each view starts afresh (EditorViewport)
   },
 
@@ -771,6 +792,26 @@ export const documentActions = {
     return commentLines(comments, comments.length - typed);
   },
 
+  // How many of the drawing's codes an export as id leaves out (the Export dialog's note): every one, but through a
+  // plugin's format that writes codes (its write.code), those it can't write, counted by writing the file as exportFile
+  // does, under the hang mark. Null when that format refuses the palette, or fails: kept on its plugin's row, as notes are
+  // (Phosphor's own error warned of in the console).
+  codesLeftOut(id, { sauce = true, options = {} } = {}) {
+    const all = countAll(this.codes), plugins = usePluginStore();
+    const format = all && isSolverRef(id) ? writingFormat(id, plugins) : null;
+    if (!format?.def.write.code) return all;
+    if (paletteRefusal(format.def, this.quantize)) return null;
+    try {
+      return writeArt(format, '', options, (write, values) => {
+        const [file, opts] = formatFile(this, write, values, sauce);
+        return file.unwrittenCodes(opts);
+      }, plugins);
+    } catch (error) {
+      if (isAppError(error)) console.warn('Counting the codes a format leaves out ran into Phosphor\'s own error', error);
+      return null;
+    }
+  },
+
   // .ans is CP437: the save dialog lists the characters it can't keep (AnsiFile.unmappable) first. Out of an art layer
   // first: the cells then are the layer's alone, without the drawing.
   // 'png' is the frame showing as the ANSI view draws it, hard-edged unless smooth is asked for (whatever the view's own
@@ -780,8 +821,8 @@ export const documentActions = {
   // so it opens again at its size. 'bin' is BinaryText: CGA's 16 alone, and always a record, the one place it keeps its width.
   // extension is the file's own (a format with more than one picks),
   // the format's first by default. A plugin's format is its ref (plugins/formats.js): written through its hooks under the
-  // hang mark with options (its values by id, each left out at its default), refusing a palette it can't write; a failure
-  // throws with the plugin's words, kept on its row.
+  // hang mark with options (its values by id, each left out at its default), with the drawing's codes for one that writes
+  // them, refusing a palette it can't write; a failure throws with the plugin's words, kept on its row.
   async exportFile(id, { filename = this.filename, smooth = false, deliver = downloadBlob, sauce = true, extension, options = {}, ...opts } = {}) {
     const plugins = usePluginStore(); // before any await: this Pinia's
     const format = isSolverRef(id) ? writingFormat(id, plugins) : null;
@@ -796,8 +837,10 @@ export const documentActions = {
     const blob = await busyWhile(saving(`${filename}.${extension}`), async () => {
       const cells = this.steadyCells(); // without iCE colors, as the ANSI view shows them
       if (format) {
-        return writeArt(format, `${filename}.${extension}`, options, (write, values) => new AnsiFile(this.cols, lines, cellsAs(cells, this.drawingFont, write.text === 'utf8' ? 'text' : 'bytes'))
-          .toBlob({ format: write, iceColors: this.sauceIceColors, sauce: sauce && !!write.sauce && this.sauceFields(), options: values, language: locale.value }), plugins);
+        return writeArt(format, `${filename}.${extension}`, options, (write, values) => {
+          const [file, opts] = formatFile(this, write, values, sauce);
+          return file.toBlob(opts);
+        }, plugins);
       }
       if (id === 'txt') return new Blob([`${selectionText(cellsAs(cells, this.drawingFont, 'text'), this.cols, { c0: 0, r0: 0, c1: this.cols - 1, r1: lines - 1 })}\n`], { type: 'text/plain;charset=utf-8' });
       return (id === 'png'

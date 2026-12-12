@@ -62,6 +62,9 @@ export const useWorkspaceStore = defineStore('workspace', {
     guides: [],              // { axis: 'v' | 'h', pos }: the open drawing's guides, in cells (kept per drawing in this browser, never part of the document)
     rulerZero: { x: 0, y: 0 }, // where the rulers count from
     mirror: false,           // mirror mode: the drawing tools lay what they draw on the other side of the rulers' zero too
+    codesShown: false,       // the codes drawn on ANSI, hidden at every drawing's start (newDocument), never kept
+    placingCode: false,      // Add a code's next press on the art places a code (CodeChips)
+    codeDraft: null,         // { col, row }: the place a code is being typed at, until it's kept or dropped
     guidesFile: null,        // the file id the guides belong to; null: they last until the page closes
     isShiftPressed: false,
     isAltPressed: false,     // Option on a Mac: Vector select scales from the middle
@@ -99,7 +102,7 @@ export const useWorkspaceStore = defineStore('workspace', {
     openRequest: 0,          // counts Cmd/Ctrl+O presses: EditWorkspace opens its file chooser for each
     fileRequest: null,       // a File to open (double-clicked, Open With, the desktop's Open Recent), which EditWorkspace takes as chosen
     zoomRequest: null,       // { by }: a zoom key, for the view showing (EditorViewport): by 2 or 0.5, or 0 for the view's own zoom
-    pluginOffer: null,       // { file, offer }: a file Phosphor can't read that a plugin can, asking to install, update or turn it on (findOffer's offer; PluginOffer)
+    pluginOffer: null,       // { file, offer }: a file Phosphor can't read that a plugin can, asking to install, update or turn it on (findOffer's offer; PluginOffer); or { code, offer }, a code typed that no format on offer keeps (findCodeOffer's)
     artDrop: null,           // { file, at: { col, row } | null, picture?, art? (an art file, as read) }: a picture on an open still drawing, asking to add it as paint or open it; an art file opening from the start screen, asking to edit it, draw on top or open it as an image; or dropped on an open drawing, asking to add it or open it (EditWorkspace)
     ansiViewOrigin: { col: 0, row: 0 }, // the top-left whole cell on screen in the ANSI view (AnsiEditor)
     ansiViewSize: { cols: 0, rows: 0 }, // how many whole cells from there are on screen (AnsiEditor)

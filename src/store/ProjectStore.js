@@ -33,6 +33,7 @@ import { renderingActions } from '@/store/project/rendering.js';
 import { readingActions } from '@/store/project/reading.js';
 import { baseLayerActions } from '@/store/project/baseLayer.js';
 import { fontActions } from '@/store/project/font.js';
+import { codeActions } from '@/store/project/codes.js';
 import { sliderActions } from '@/store/project/sliders.js';
 import { historyActions } from '@/store/project/history.js';
 import { sharingActions, DRAWING_ACTIONS, HOST_ONLY_ACTIONS, WHOLE_LAYER_ACTIONS, lockedOut } from '@/store/project/sharing.js';
@@ -42,6 +43,7 @@ import { handoverActions } from '@/store/project/handover.js';
 import { animationActions } from '@/store/project/animation.js';
 import { vectorActions } from '@/store/project/vector.js';
 import { layerActions } from '@/store/project/layers.js';
+import { countAll, typedCodesIn } from '@/lib/codes.js';
 import { PIPELINE_KEYS, layerName, savedJson, MAX_HISTORY_BYTES, ALONE, newLedger, drawingFontOf, ninePx } from '@/store/project/shared.js';
 
 // Stepped into an art layer: outside its box, and where nothing drawn inside has changed what shows since you stepped
@@ -71,6 +73,7 @@ function insideCells(project, inside, cells) {
 }
 
 const NO_CELLS = new Map(); // a hidden or empty layer's cells, never changed
+const NO_CODES = Object.freeze([]); // no typed codes: one array, so nothing reacts to the drawing having none
 const NO_FILTERS = Object.freeze([]); // no plugin filter runs: one array, so params made again compare the same
 
 // A layer's params: the drawing's (processParams) with its own character settings over them, made once per processParams
@@ -200,6 +203,10 @@ export const useProjectStore = defineStore('project', {
   }),
 
   getters: {
+    // Whether the drawing has a board's codes, the typed ones in its cells (@ALIAS@) and the kept ones (src/lib/codes.js).
+    hasCodes() { return this.codeKind === 'synchronet'; },
+    typedCodeList() { return this.hasCodes ? typedCodesIn(this.cells, this.cols) : NO_CODES; },
+    codeCount() { return countAll(this.codes) + this.typedCodeList.length; },
     // The drawing's bitmap font, or null: decoded once for each fontBitmap.
     // Letter spacing 9px (its own setting, or the SAUCE 9px flag while that's unset): bitmap fonts of 8 draw at 9.
     letterSpacing9() { return ninePx(this); }, // read when asked: Retouch imported first reaches this file before shared.js finishes
@@ -502,6 +509,7 @@ export const useProjectStore = defineStore('project', {
     selectionActions,
     mergingActions,
     sliderActions,
+    codeActions,
     fontActions,
     historyActions,
     sharingActions,

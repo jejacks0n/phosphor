@@ -1116,6 +1116,11 @@
     "smoothOffTitle": "Smooth text is off (sharp pixel edges). Click for anti-aliased characters.",
     "smooth": "Smooth",
     "ice": "iCE",
+    "codes": "Codes",
+    "codesCount": "Codes {count}",
+    "codesNoneTitle": "This drawing has no codes. Click to turn them on: a code typed in the art becomes a chip.",
+    "codesOnTitle": "Codes are shown. Click to hide them.",
+    "codesOffTitle": "Codes are hidden: the art as a caller sees it. Click to show them.",
     "iceOnTitle": "iCE colors is on: bright backgrounds. Click to make them blink, as on DOS.",
     "iceOffTitle": "iCE colors is off: bright backgrounds blink, as on DOS. Click for bright backgrounds.",
     "insertTitle": "Insert mode: typing pushes the rest of the row right, its characters and its paint (Insert key, or {key})",
@@ -1440,6 +1445,8 @@
       "noSauceNote": "Without SAUCE, other viewers don't know the art's title, author, width or font, and some show bright backgrounds blinking.",
       "extension": "File extension",
       "extensionNow": "File extension: {ext}",
+      "codesLeft": "This format leaves out the drawing's {count} code. | This format leaves out the drawing's {count} codes.",
+      "codesUnwritten": "{count} code can't be written where it is, and is left out. | {count} codes can't be written where they are, and are left out.",
       "steadyBlink": "Cells that blink in the ANSI view (iCE colors is off) come out steady here, their backgrounds bright. ANS, XBin and BinaryText keep the blink.",
       "blinkGif": "Two frames, looping: the cells that blink, their letters on and off as in the ANSI view.",
       "textDropsColors": "Plain text keeps the characters only. This drawing's colors aren't in the file: export ANS to keep them.",
@@ -1533,7 +1540,16 @@
     "notBinaryText": "{name} isn't a BinaryText file.",
     "binNoSauce": "{name} has no SAUCE record, so it was read as BinaryText 160 columns wide.",
     "artEmpty": "There's no art in this file.",
-    "notUtf8": "{name} isn't UTF-8, so it was read as CP437, as an .ans file is."
+    "notUtf8": "{name} isn't UTF-8, so it was read as CP437, as an .ans file is.",
+    "codes": {
+      "has": "This screen has {count} code. It's hidden, as a caller sees it. | This screen has {count} codes. They're hidden, as a caller sees it.",
+      "cleared": "{count} more was left out: the screen was cleared after it. | {count} more were left out: the screen was cleared after them.",
+      "over": "{count} more was left out: there were too many. | {count} more were left out: there were too many.",
+      "image": "Its {count} code was left out: an image keeps none. | Its {count} codes were left out: an image keeps none.",
+      "added": "Its {count} code wasn't brought: a file added to a drawing brings its cells alone. | Its {count} codes weren't brought: a file added to a drawing brings its cells alone.",
+      "animates": "It animates on a board: this is its last frame.",
+      "show": "Show codes"
+    }
   },
   "shortcuts": {
     "pluginTools": "Plugin tools",
@@ -1572,6 +1588,7 @@
     "reasons": {
       "noDrawing": "No drawing open",
       "noCursor": "Place the cursor in Edit Mode first",
+      "noCodes": "This drawing has no codes.",
       "noLinkedPlugins": "No plugin was picked from a file or folder",
       "notAnimated": "Turn on Animate, with more than one frame",
       "baseLayer": "Not on the base layer",
@@ -1708,7 +1725,10 @@
       "takeUnderWithChar": "Take the colors and the character of the cell under the pointer, or in Edit Mode the cursor's (PIXEL: the pixel's color, as the background)",
       "takeUnderWithCharMac": "Take the colors and the character of the cell under the pointer, not yet in Edit Mode on a Mac (PIXEL: the pixel's color, as the background)",
       "flipCell": "Swap the cursor cell's colors (ANSI art style)",
-      "mirror": "Mirror mode on or off: draw on both sides of the rulers' zeros"
+      "mirror": "Mirror mode on or off: draw on both sides of the rulers' zeros",
+      "codes": "Show or hide the drawing's codes",
+      "codesOff": "Turn off codes for this drawing",
+      "addCode": "Add a code: at the cursor when typing, or on the next cell clicked"
     }
   },
   "social": {
@@ -2502,7 +2522,15 @@
       "notNow": "Not now",
       "notOfficial": "This plugin isn't one of Phosphor's own.",
       "hung": "{name} opens it, but it's off because it stopped Phosphor responding. Plugins can turn it back on.",
-      "unreachable": "The Marketplace couldn't be reached to look for a plugin that opens it."
+      "unreachable": "The Marketplace couldn't be reached to look for a plugin that opens it.",
+      "code": {
+        "install": "Install {name} to keep {code}?",
+        "update": "Update {name} to keep {code}?",
+        "enable": "{code} is kept with {name}, which is turned off.",
+        "installGo": "Install and keep",
+        "updateGo": "Update and keep",
+        "enableGo": "Turn on and keep"
+      }
     },
     "errors": {
       "scriptLoad": "The plugin's script couldn't be loaded: {message}",
@@ -2547,5 +2575,14 @@
       "notAllowed": "The browser isn't letting Phosphor read that file.",
       "notKept": "This browser didn't keep the plugin."
     }
+  },
+  "codes": {
+    "refused": "A code here is ^A and its character, like ^AP. Phosphor acts on colors, cursor moves and clears, so those aren't kept.",
+    "typedInArt": "A code like {'@'}ALIAS{'@'} goes in the art: add it on a cell with Add a code, or type it in Edit Mode.",
+    "noRoom": "There isn't room for it on this row from here.",
+    "full": "This drawing has all the codes it can hold.",
+    "boxLabel": "The code's text",
+    "noFormat": "No plugin that's on keeps codes like this one.",
+    "boxHint": "^AP, or {'@'}CODE{'@'}"
   }
 }

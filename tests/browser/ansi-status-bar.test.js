@@ -80,7 +80,7 @@ test('the buttons go zoom, Overwrite or Insert, Canvas or DOM, then Smooth', asy
   workspace.setActiveTool('text');
   workspace.setAnsiZoom(0.5);
   await nextTick();
-  expect([...host.querySelectorAll('.strip button')].map((b) => b.textContent.trim())).toEqual(['50%', 'Overwrite', 'DOM', 'Smooth']);
+  expect([...host.querySelectorAll('.strip button')].map((b) => b.textContent.trim())).toEqual(['50%', 'Overwrite', 'DOM', 'Codes', 'Smooth']);
 });
 
 test('the typing mode button goes Overwrite, Insert, Partial and round again, its title saying what the mode moves', async () => {
@@ -241,4 +241,25 @@ test('a 16-color drawing has an iCE button before Smooth, lit while iCE colors i
   project.quantize = 'vga';
   await nextTick();
   expect(ice()).toBeUndefined();
+});
+
+test('Codes turns a drawing\'s codes on in one undo step, then shows and hides them, reading the count; an artist can\'t turn them on', async () => {
+  const { project, workspace } = await mount();
+  const codes = () => [...host.querySelectorAll('.strip button')].find((b) => b.textContent.startsWith('Codes'));
+  expect([codes().textContent, codes().getAttribute('aria-pressed')]).toEqual(['Codes', 'false']);
+  codes().click();
+  await nextTick();
+  expect([project.codeKind, workspace.codesShown, codes().textContent, codes().classList.contains('on')]).toEqual(['synchronet', true, 'Codes 0', true]);
+  project.codes = { '1,0': Object.freeze({ text: '^A,^A,' }) }; // as a file opened gives them
+  await nextTick();
+  expect(codes().textContent).toBe('Codes 2');
+  codes().click();
+  await nextTick();
+  expect([workspace.codesShown, codes().getAttribute('aria-pressed')]).toEqual([false, 'false']);
+  project.undo(); // codes turned on
+  await nextTick();
+  expect([project.codeKind, codes().textContent]).toEqual(['', 'Codes']);
+  project._sharing = { role: 'artist' };
+  await nextTick();
+  expect([codes().disabled, codes().title]).toEqual([true, i18n.global.t('social.drawing.onlyHost')]); // drawing.hostOnly's words
 });

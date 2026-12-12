@@ -163,6 +163,15 @@ const sauceReplacements = computed(() => (carriesSauce.value && includesSauce.va
 const commentsCut = computed(() => (carriesSauce.value && includesSauce.value && project.sauceUserComments ? project.sauceCommentFit().cut : null));
 const quoted = (text) => ([...text].length > 30 ? `${[...text].slice(0, 30).join('')}…` : text);
 
+// The drawing's codes a format leaves out: every one, but in a plugin's format that writes codes (its write.code), those
+// it can't write where they are, counted by writing the file as the export would (codesLeftOut). Counted as a format is
+// picked, and again when what it's written with changes.
+const codesNote = ref(null);
+watch([selectedId, formatOptions, includesSauce, () => project.codes, () => project.quantize], ([id]) => {
+  const count = project.codesLeftOut(id, { sauce: includesSauce.value, options: formatOptions.value });
+  codesNote.value = count > 0 ? { key: selected.value.def?.write.code ? 'codesUnwritten' : 'codesLeft', count } : null;
+}, { immediate: true });
+
 function pickFormat(id) {
   selectedId.value = id;
   extension.value = selected.value.ext;
@@ -303,6 +312,8 @@ function cancel() {
               v-if="selected.plugin && selected.def.options.length" class="format-options"
               :options="selected.def.options" :values="formatOptions" id-prefix="export-option" @change="formatOptions = $event"
           />
+
+          <p v-if="codesNote" class="note codes-left">{{ t(`export.modal.${codesNote.key}`, { count: codesNote.count }, codesNote.count) }}</p>
 
           <p v-if="binPadded" class="note bin-column">{{ t('export.modal.binOddWidth', { cols: project.cols, wider: project.cols + 1 }) }}</p>
 

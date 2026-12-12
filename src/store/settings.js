@@ -4,6 +4,7 @@ import { goodBaseScale, goodFit, goodScale } from '@/document/projectIO.js';
 import { MAX_COLS, maxRowsBeside } from '@/lib/Cells.js';
 import { SAUCE_WIDTHS, charCount } from '@/lib/Sauce.js';
 import { t } from '@/i18n/index.js';
+import { cleanCodes } from '@/lib/codeCheck.js';
 import { cleanFilterOptions, cleanSolverNames, goodPluginRef } from '@/plugins/filters.js';
 
 // A list of characters or colors, in characters: every CP437 character 64 times over, or 2000 colors.
@@ -92,6 +93,10 @@ export const SETTINGS = [
   // draws it on the color 8 below, its letter blinking). Only a 16-color drawing's (sixteenColors); kept in any other,
   // for when it's one again. The record's flag (bit 0) and an .ans's ESC[?33h, an XBin's NON_BLINK, follow it.
   { key: 'sauceIceColors', default: true, group: 'sauce', storageKey: 'current_file.sauce.iceColors' },
+  // Which board's codes the drawing has ('' none, 'synchronet'), and its kept codes: { 'col,row': { text } } (src/lib/codes.js).
+  // In the sauce group so a new drawing starts with neither (sauceDefaults).
+  { key: 'codeKind', default: '', group: 'sauce', storageKey: 'current_file.codes.kind' },
+  { key: 'codes', default: () => ({}), object: true, group: 'sauce', storageKey: 'current_file.codes.list', clean: cleanCodes },
 ];
 
 const BY_KEY = new Map(SETTINGS.map(s => [s.key, s]));

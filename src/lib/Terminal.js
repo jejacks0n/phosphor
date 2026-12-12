@@ -1,11 +1,12 @@
 /**
- * The terminal a text-art file is read onto: a cursor, wrapping at a fixed width, colors, the cells written and the
- * size limits. ArtFile.js's reader drives it from the escape codes (and a plugin format's codes); `face()` is
- * the frozen public one a plugin's format is handed. Nothing here touches the store.
+ * The terminal a text-art file is read onto: a cursor, wrapping at a fixed width, colors, the cells written, the codes a
+ * format kept and the size limits. ArtFile.js's reader drives it from the escape codes (and a plugin format's codes);
+ * `face()` is the frozen public one a plugin's format is handed. Nothing here touches the store.
  */
 import { cellWidth, graphemes } from './CharWidth.js';
 import { PALETTES } from './ColorUtils.js';
 import { MAX_CELLS, MAX_COLS, MAX_LINES } from './Cells.js';
+import { MOST_CODE_TEXT, MOST_CODES_JSON, caretOf, codeEntrySize, codesSize, placeKey } from './codes.js';
 import { t } from '@/i18n';
 import { formatNumber } from '@/i18n/format';
 import { FormatError } from './FormatError.js';
@@ -26,6 +27,10 @@ const CGA = PALETTES.cga.map((c) => c.hex.toLowerCase());
 const VGA = PALETTES.vga.map((c) => c.hex.toLowerCase());
 const hex2 = (n) => Math.max(0, Math.min(255, n | 0)).toString(16).padStart(2, '0');
 const DEFAULT_FG = CGA[7], DEFAULT_BG = CGA[0];
+
+// A back-quote code kept (a hot spot), as caretOf writes it: it marks the character after it, so it goes last in its
+// record.
+const BACK_QUOTE = '^A`';
 
 const whole = (n, least) => Number.isInteger(n) && n >= least;
 const need = (ok) => { if (!ok) throw new FormatError('terminal'); };
@@ -52,6 +57,10 @@ export class Terminal {
     this.bg = { i: 0 };
     this.blinked = false; // whether SGR 5 or 6 came
     this.pen = null; // fg and bg as a cell gets them; cleared when the colors change
+    this.kept = []; // the codes a format kept, each { col, row, text }, in the file's order
+    this.codesLeft = { cleared: 0, over: 0 }; // codes a clear took, and codes past the limits or with no caret text
+    this.drawn = new WeakSet(); // the cells a character was put on (an erase's blanks aren't), gone with them on a clear
+    this.wroteOver = false; // whether a character landed on a cell one was put on
   }
 
   colsNow() { return this.fixed || this.widest; }
@@ -102,13 +111,16 @@ export class Terminal {
     if (!trail && c > 0 && line[c - 1] && cellWidth(line[c - 1].char) === 2) line[c - 1] = { ...line[c - 1], char: ' ' }; // its trail is gone
     line[c] = { char, fg: f, bg: b, ...(fgIndex !== undefined && { fgIndex }), ...(bgIndex !== undefined && { bgIndex }) };
     this.depth = Math.max(this.depth, d);
+    return line[c];
   }
 
   put(char, width) {
     const fixed = this.fixed;
     if (fixed && (this.pending || (this.col + width > fixed && this.col > 0))) { this.col = 0; this.row++; }
     this.pending = false;
-    this.setCell(this.col, char);
+    if (this.drawn.has(this.lines.get(this.row)?.[this.col])) this.wroteOver = true;
+    const cell = this.setCell(this.col, char);
+    if (cell) this.drawn.add(cell);
     if (width === 2 && (!fixed || this.col + 1 < fixed)) this.setCell(this.col + 1, ' ', true); // the trail
     this.wrote = true;
     this.maxRow = Math.max(this.maxRow, this.row);
@@ -185,6 +197,7 @@ export class Terminal {
       case 'u': [this.col, this.row] = this.saved; this.pending = false; break;
       case 'J':
         if (params[0] === 2) {
+          this.codesLeft.cleared += this.kept.length; this.kept.length = 0;
           this.lines.clear(); this.maxRow = -1; this.widest = 0; this.wrote = this.over = false; this.depth = 0; this.col = this.row = 0; this.pending = false;
         }
         break;
@@ -193,12 +206,48 @@ export class Terminal {
     }
   }
 
+  // A code a format kept, as its bytes, at the cursor's place: the next row's start at a pending wrap. Codes kept with
+  // nothing put between them are at one place, so they join one record there. One caretOf can't write, or longer than
+  // MOST_CODE_TEXT, is left out and counted.
+  keep(bytes) {
+    const text = caretOf(bytes);
+    if (text === null || text.length > MOST_CODE_TEXT) this.codesLeft.over++;
+    else this.kept.push(this.pending ? { col: 0, row: this.row + 1, text } : { col: this.col, row: this.row, text });
+  }
+
+  // The kept codes as a drawing holds them, a record a place: one past the last column is the next row's start, and
+  // past the art is the end of the screen. Codes at one place join in the file's order, but for a back-quote, which goes
+  // last, before the character it needs after it, so the record reads back as itself. A second back-quote at a place,
+  // and a code that would take its record past MOST_CODE_TEXT, are left out; then whole records past MOST_CODES_JSON.
+  // Each code left out is counted.
+  codes(cols, rows) {
+    const records = new Map(); // key -> { text, quote, count }: the codes in order, the back-quote, how many
+    for (const { col, row, text } of this.kept) {
+      const [c, r] = col >= cols ? [0, row + 1] : [col, row];
+      const key = r >= rows ? placeKey(0, rows) : placeKey(c, r);
+      const record = records.get(key) ?? { text: '', quote: '', count: 0 }, quote = text === BACK_QUOTE;
+      if ((quote && record.quote) || record.text.length + record.quote.length + text.length > MOST_CODE_TEXT) { this.codesLeft.over++; continue; }
+      if (quote) record.quote = text;
+      else record.text += text;
+      record.count++;
+      records.set(key, record);
+    }
+    const codes = {};
+    let size = codesSize(codes); // the map's JSON, as it grows
+    for (const [key, { text, quote, count }] of records) {
+      const entry = codeEntrySize(key, text + quote);
+      if (size + entry <= MOST_CODES_JSON) { size += entry; codes[key] = Object.freeze({ text: text + quote }); }
+      else this.codesLeft.over += count;
+    }
+    return codes;
+  }
+
   back() { this.col = Math.max(0, this.col - 1); this.pending = false; } // a backspace
   newline() { this.col = 0; this.row++; this.pending = false; }
   carriageReturn() { this.col = 0; this.pending = false; }
   tab() { this.col = this.clampCol((this.col & ~7) + 8); this.pending = false; }
 
-  // The size the cells came to, and the cells: a row at a time, blank where nothing was written.
+  // The size the cells came to, the cells (a row at a time, blank where nothing was written) and the codes kept.
   finish() {
     const cols = this.colsNow(), rows = this.maxRow + 1;
     if (!this.wrote || !cols) fail(t('document.artEmpty'));
@@ -208,18 +257,20 @@ export class Terminal {
       const line = this.lines.get(r);
       for (let c = 0; c < cols; c++) cells[r * cols + c] = line?.[c] ?? { char: ' ', fg: DEFAULT_FG, bg: DEFAULT_BG };
     }
-    return { cols, rows, cells, depth: this.depth };
+    return { cols, rows, cells, depth: this.depth, codes: this.codes(cols, rows) };
   }
 
-  // The public terminal a format is handed: frozen, its arguments checked, each call the escape code it mirrors.
-  face() {
+  // The public terminal a format is handed: frozen, its arguments checked, each call the escape code it mirrors. At
+  // level 4 it has keep(from, to), the reader's codeBytes giving the bytes of characters from to to of the code being
+  // read, or null for anything else; below it there's no keep.
+  face(codeBytes = null) {
     const term = this;
     // A snapshot is a public view: bold, blink, inverse, and each color as its basic number (0 to 7, what bold and blink
     // brighten) or null. What setColors puts back, the colors whole, stays here, keyed by the snapshot it handed out.
     const kept = new WeakMap();
     const basic = (color) => (color.i === undefined ? null : color.i);
     const move = (final) => (n = 1) => { need(whole(n, 1)); term.csi([n], final); };
-    return Object.freeze({
+    const face = {
       get col() { return term.col; },
       get row() { return term.row; },
       get width() { return term.fixed; },
@@ -263,6 +314,14 @@ export class Terminal {
         term.erase(mode);
       },
       clearBelow() { term.clearBelow(); },
-    });
+    };
+    if (codeBytes) {
+      face.keep = (from, to) => {
+        const bytes = codeBytes(from, to);
+        need(bytes);
+        term.keep(bytes);
+      };
+    }
+    return Object.freeze(face);
   }
 }

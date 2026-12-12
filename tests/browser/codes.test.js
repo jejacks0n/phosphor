@@ -1,0 +1,180 @@
+// The drawing's codes as state (store/project/codes.js): which board's it has, its kept records as undo steps, the typed
+// ones counted, and both settings in a project file. A code typed is asked of the official Synchronet plugin's format.
+import { test, expect, afterEach, vi } from 'vitest';
+import { createTestApp, settle } from '../support/app.js';
+import { SYNCHRONET, onSynchronet } from '../support/pluginSolvers.js';
+import { ownDatabase } from '../support/socialDatabase.js';
+import { ownHangMark } from '../support/ownHangMark.js';
+import { usePluginStore } from '@/store/PluginStore';
+import { MOST_CODES_JSON, hiddenCells } from '@/lib/codes.js';
+import { commandById, commandContext, runCommand } from '@/lib/commands';
+import { readProject, writeProject } from '@/document/projectIO.js';
+import { SKIPPED } from '@/dev/skipped.js';
+
+let pinia = null; // the test's, with Synchronet on: dropped after it, as the registry outlives a Pinia
+afterEach(() => {
+  if (pinia) usePluginStore(pinia).dropScript(SYNCHRONET);
+  pinia = null;
+  vi.restoreAllMocks();
+});
+
+async function drawing({ synchronet = true, cols = 12, rows = 6 } = {}) {
+  await ownDatabase('phosphor-plugins', 'codes')(); // before any store is made
+  ownHangMark('codes');
+  const made = await createTestApp();
+  if (synchronet) {
+    ({ pinia } = made);
+    await onSynchronet({ pinia });
+  }
+  const { project, workspace } = made;
+  await project.setBlankCanvas({ withLayer: true, cols, rows }); // 6 grid rows are 3 lines
+  return { project, workspace };
+}
+const type = (project, col, row, text) => { [...text].forEach((char, i) => project.typeAt(col + i, row, char, { fg: '#aaaaaa' })); project.commitEdit(); };
+
+test('turning codes on is one undo step, and the next drawing has none', async () => {
+  const { project } = await drawing();
+  expect([project.codeKind, project.codes, project.hasCodes]).toEqual(['', {}, false]);
+  project.setCodeKind('synchronet');
+  expect(project.hasCodes).toBe(true);
+  project.undo();
+  expect(project.codeKind).toBe('');
+  project.redo();
+  project.setCode(2, 0, '^A,');
+  await project.setBlankCanvas({ withLayer: true, cols: 4, rows: 4 });
+  expect([project.codeKind, project.codes]).toEqual(['', {}]);
+});
+
+test('a code is set, changed, moved and removed, one undo step each; a bad text or place is refused', async () => {
+  const { project } = await drawing();
+  project.setCodeKind('synchronet');
+  expect([project.setCode(2, 0, '^AR'), project.setCode(2, 0, 'hi'), project.setCode(12, 0, '^A,'), project.setCode(0, 3, '^A,'), project.setCode(-1, 0, '^A,')]).toEqual(['refused', 'refused', 'place', 'place', 'place']);
+  expect(project.codes).toEqual({});
+  expect(project.setCode(2, 0, '^A,')).toBe(true);
+  project.setCode(5, 1, '^AP');
+  project.setCode(2, 0, '^A,^A,');
+  expect(project.codes).toEqual({ '2,0': { text: '^A,^A,' }, '5,1': { text: '^AP' } });
+  expect(project.moveCode({ col: 2, row: 0 }, { col: 5, row: 1 })).toBe(true);
+  expect(project.codes).toEqual({ '5,1': { text: '^AP^A,^A,' } });
+  project.undo();
+  expect(project.codes).toEqual({ '2,0': { text: '^A,^A,' }, '5,1': { text: '^AP' } });
+  project.undo();
+  expect(project.codes['2,0']).toEqual({ text: '^A,' });
+  project.redo();
+  project.setCode(5, 1, '');
+  expect(project.codes).toEqual({ '2,0': { text: '^A,^A,' } });
+  project.undo(); // a removal undone and redone
+  expect(project.codes).toEqual({ '2,0': { text: '^A,^A,' }, '5,1': { text: '^AP' } });
+  project.redo();
+  expect(project.codes).toEqual({ '2,0': { text: '^A,^A,' } });
+  expect(project.moveCode({ col: 9, row: 9 }, { col: 0, row: 0 })).toBe(false);
+});
+
+test('the codes fill up at exactly the limit, as their JSON counts it', async () => {
+  const { project } = await drawing({ cols: 80, rows: 24 });
+  project.setCodeKind('synchronet');
+  const codes = {};
+  let i = 0;
+  while (JSON.stringify(codes).length < MOST_CODES_JSON - 60) codes[`${i % 80},${Math.floor(i++ / 80)}`] = Object.freeze({ text: '^A,' });
+  project.codes = codes;
+  const [col, row] = [i % 80, Math.floor(i / 80)];
+  const name = 'n'.repeat(MOST_CODES_JSON - JSON.stringify({ ...codes, [`${col},${row}`]: { text: '^A"' } }).length);
+  expect(project.setCode(col, row, `^A"${name}x`)).toBe('full'); // a character over
+  expect(project.setCode(col, row, `^A"${name}`)).toBe(true);
+  expect(JSON.stringify(project.codes).length).toBe(MOST_CODES_JSON);
+});
+
+test('with no format on to keep it, a typed code is refused; a record set to its own text again, or removed, is taken', async () => {
+  const { project } = await drawing({ synchronet: false });
+  project.setCodeKind('synchronet');
+  expect(project.setCode(2, 0, '^A,')).toBe('noFormat');
+  expect(project.codes).toEqual({});
+  project.codes = { '2,0': Object.freeze({ text: '^A,' }) }; // as a project file opened with Synchronet off holds it
+  expect([project.setCode(2, 0, '^A,'), project.setCode(2, 0, '^AP'), project.setCode(2, 0, '')]).toEqual([true, 'noFormat', true]);
+  expect(project.codes).toEqual({});
+});
+
+test('two chips join only when the joined text is still a good one', async () => {
+  const { project } = await drawing();
+  project.setCodeKind('synchronet');
+  project.setCode(1, 2, '^A`');
+  project.setCode(3, 2, '^A,');
+  expect(project.moveCode({ col: 3, row: 2 }, { col: 1, row: 2 })).toBe(false); // ^A`^A, reads as home, not as these two
+  const long = '^A,'.repeat(66); // 198 characters
+  project.setCode(5, 2, long);
+  project.setCode(7, 2, long);
+  expect(project.moveCode({ col: 5, row: 2 }, { col: 7, row: 2 })).toBe(false); // 396 is over the limit
+  expect(Object.keys(project.codes).sort()).toEqual(['1,2', '3,2', '5,2', '7,2']);
+  expect(project.moveCode({ col: 1, row: 2 }, { col: 3, row: 2 })).toBe(true); // the back-quote last is fine
+  expect(project.codes['3,2']).toEqual({ text: '^A,^A`' });
+});
+
+test('a typed code counts only once the drawing has codes', async () => {
+  const { project } = await drawing();
+  type(project, 1, 0, '@AB@');
+  await settle(project);
+  expect([project.typedCodeList, project.codeCount]).toEqual([[], 0]);
+  project.setCodeKind('synchronet');
+  project.setCode(0, 1, '^A,^A,');
+  expect([project.typedCodeList, project.codeCount]).toEqual([[{ col: 1, row: 0, length: 4, text: '@AB@' }], 3]);
+});
+
+test('a project file\'s codes are cleaned as it is read, and an older file without them leaves a drawing with none', async () => {
+  const { project } = await drawing();
+  const parts = await project.projectParts();
+  const file = async (settings) => new File([await writeProject({ imageBuffer: project.imageBuffer, ...parts, settings })], 'a.pho');
+  const read = await readProject(await file({ ...parts.settings, codeKind: 'pipe', codes: { '1,0': { text: '^A,' }, bad: { text: '^AR' } } }));
+  expect([read.settings.codeKind, read.settings.codes]).toEqual(['', { '1,0': { text: '^A,' } }]);
+  project.setCodeKind('synchronet');
+  project.setCode(1, 0, '^A,');
+  const older = { ...parts.settings };
+  delete older.codeKind;
+  delete older.codes;
+  await project.loadProject(await file(older));
+  await settle(project);
+  expect([project.codeKind, project.codes]).toEqual(['', {}]);
+});
+
+test('a drawing whose codes were never turned on shows @word@ as the text it is, hidden or not', async () => {
+  const { project, workspace } = await drawing();
+  type(project, 1, 0, '@AB@');
+  await settle(project);
+  workspace.codesShown = false;
+  expect(hiddenCells(project.cells, project.typedCodeList, project.cols)).toBe(project.cells);
+  project.setCodeKind('synchronet');
+  expect(hiddenCells(project.cells, project.typedCodeList, project.cols).slice(1, 5).map((c) => c.char).join('')).toBe('    ');
+  expect(project.cells.slice(1, 5).map((c) => c.char).join('')).toBe('@AB@');
+});
+
+test('the two keyless commands: codes.toggle turns codes on and shows, then hides; codes.off is one undo step', async () => {
+  const { project, workspace } = await drawing();
+  const ctx = () => commandContext(project, workspace);
+  expect(commandById('codes.off').available(ctx())).toBe('shortcuts.reasons.noCodes');
+  runCommand('codes.toggle', ctx());
+  expect([project.codeKind, workspace.codesShown]).toEqual(['synchronet', true]);
+  runCommand('codes.toggle', ctx());
+  expect([project.codeKind, workspace.codesShown]).toEqual(['synchronet', false]);
+  project.setCode(2, 0, '^A,');
+  expect(commandById('codes.off').available(ctx())).toBe(true);
+  runCommand('codes.off', ctx());
+  expect([project.codeKind, Object.keys(project.codes)]).toEqual(['', ['2,0']]);
+  project.undo();
+  expect(project.codeKind).toBe('synchronet');
+});
+
+test('a host\'s update of the same drawing leaves an artist\'s codes shown, and another drawing starts them hidden', async () => {
+  const { project, workspace } = await drawing();
+  project.setCodeKind('synchronet');
+  workspace.codesShown = true;
+  const parts = await readProject(new File([await writeProject({ imageBuffer: project.imageBuffer, ...await project.projectParts() })], 'a.pho'));
+  await project.openFromHost(parts, { filename: 'room', sameDocument: true }); // a merge, bake, crop or resize shared whole
+  expect(workspace.codesShown).toBe(true);
+  await project.openFromHost(parts, { filename: 'room' });
+  expect(workspace.codesShown).toBe(false);
+});
+
+test('a chip\'s edit is one step of the session\'s log, with no helper of its own, and the Export dialog\'s count isn\'t one', async () => {
+  const { project } = await drawing();
+  expect(Object.keys(project).filter((key) => key.startsWith('_') && /code/i.test(key))).toEqual([]);
+  expect(SKIPPED.has('codesLeftOut')).toBe(true);
+});

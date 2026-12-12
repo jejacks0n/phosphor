@@ -26,6 +26,12 @@ const project = useProjectStore();
 const workspace = useWorkspaceStore();
 const drawing = useDrawingStore();
 const layerName = useLayerName();
+function clickCodes() {
+  if (!project.hasCodes) {
+    project.setCodeKind('synchronet');
+    workspace.codesShown = project.hasCodes; // an artist's is refused
+  } else workspace.codesShown = !workspace.codesShown;
+}
 const layer = computed(() => layerName(workspace.shownPick));
 const tool = computed(() => workspace.activeTool);
 const sel = computed(() => workspace.selection);
@@ -154,6 +160,14 @@ const backTo100 = () => {
           :title="workspace.ansiRenderer === 'dom' ? t('status.domToCanvasTitle') : t('status.canvasToDomTitle')"
           @click="workspace.ansiRenderer = workspace.ansiRenderer === 'dom' ? 'canvas' : 'dom'"
       >{{ workspace.ansiRenderer === 'dom' ? t('status.canvas') : t('status.dom') }}</button>
+      <!-- Codes: turns a drawing's codes on, then shows or hides them; turning on is the host's, showing is each person's -->
+      <button
+          :class="{ on: project.hasCodes && workspace.codesShown }"
+          :aria-pressed="project.hasCodes && workspace.codesShown"
+          :disabled="!project.hasCodes && !!drawing.hostOnly"
+          :title="!project.hasCodes ? (drawing.hostOnly ?? t('status.codesNoneTitle')) : workspace.codesShown ? t('status.codesOnTitle') : t('status.codesOffTitle')"
+          @click="clickCodes"
+      >{{ project.hasCodes ? t('status.codesCount', { count: project.codeCount }) : t('status.codes') }}</button>
       <!-- iCE colors, the SAUCE tab's checkbox, where the drawing shows: in a 16-color drawing only, the host's in a room -->
       <button
           v-if="project.sixteenColors"

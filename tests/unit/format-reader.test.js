@@ -39,6 +39,14 @@ describe('a format reads through the terminal', () => {
     expect([art.note, art.iceColors]).toEqual(['Hello.', false]);
   });
 
+  it('an end may answer waits at level 4; below it, or with no level, waits is a key it does not know', () => {
+    const waits = (answer, level) => readArtFile(cp('ab'), 'x.pip', undefined, { ...PIPE({ end: () => ({ waits: answer }) }), level });
+    expect(waits(true, 4).animates).toBe(false); // it waits, but nothing was written over
+    expect(waits(false, 4).note).toBe('');
+    for (const level of [3, undefined]) expect(() => waits(true, level), String(level)).toThrow(expect.objectContaining({ field: 'end', constructor: FormatError }));
+    expect(() => waits(1, 4)).toThrow(expect.objectContaining({ field: 'end' }));
+  });
+
   it('end is told where reading stopped', () => {
     const stops = [];
     read('ab\x1acd', { end: (file, at) => { stops.push(at); } });

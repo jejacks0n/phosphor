@@ -314,7 +314,8 @@ long file (time the reload), and press Back from a fresh start screen.
 - Does: opens an .asc from `acid-50a` and a .txt from `impure88`. Then a Synchronet Ctrl-A file made in the snippet (a
   red word, a cursor-right, a delay and an @-code), opened as `screen.msg` and again as `screen.asc`, first on a fresh
   Phosphor without the Synchronet plugin, where opening `screen.msg` asks to install it and he takes **Install and
-  open**, then `screen.asc` with it on; he checks the colors, the gap, and the note's count of one delay and one @-code.
+  open**, then `screen.asc` with it on; he checks the colors, the gap, and the note's count of two codes (its delay and
+  its @-code) with a Show codes button. He opens it as an image too and reads that its one code was left out.
 - Expects: the .asc and the .txt each open at their widest line, read as UTF-8 when they look like it and CP437
   otherwise; box characters show as they should. Without the plugin, `screen.msg` asks to install Synchronet (naming the
   file, the plugin's description and that it's Phosphor's own; Not now leaves nothing installed) and `screen.asc` opens
@@ -372,7 +373,22 @@ long file (time the reload), and press Back from a fresh start screen.
   the file is `menu.msg`; with iCE colors on, the dialog says an older board shows bright backgrounds plain; on VGA the
   Export button is off and the dialog says Synchronet Ctrl-A holds the 16 CGA colors alone.
 - Probes: `extremes`: type `♀` in a cell first, and check the dialog lists it for Synchronet Ctrl-A (a board clears
-  the screen on its byte) and not for ANS.
+  the screen on its byte) and not for ANS; `scope`: open a Ctrl-A file with a delay in it, export it as Synchronet
+  Ctrl-A, open that and count the same codes, then pick ANS and read the dialog's line saying how many codes that format
+  leaves out.
+- Rated: yes, wants Cmd+O
+
+### 25b. Edit a Synchronet Ctrl-A file's codes and export it again
+- Does: opens a Synchronet Ctrl-A file that has codes, clicks Show codes, points at a chip, clicks it, changes its text and presses
+  Enter, tries a text that isn't a code, drags a chip to another cell, adds one of each kind with Add code (Alt+K) on a
+  cell he clicks (a Ctrl-A code's character alone, then an @-code like `@ALIAS@`), hides the codes again, then exports
+  as Synchronet Ctrl-A and opens that.
+- Expects: each chip holds its own code's text, and one with no cell of its own stands on a pole at the left edge of
+  the cell it comes before, which lights while he points at the chip and, dragged, is the cell it will land on; the art doesn't move when the codes are shown or hidden; a text that
+  isn't a code is refused with a line saying what a code looks like; the character alone is kept as its `^A` code, and
+  the @-code is typed into the art from the cell he clicked, a chip over its own cells; the dragged chip lands where he
+  let it go; the exported file opens with the same codes.
+- Probes: `again`: export twice and compare the two files; `back-out`: press Escape in a chip's text box.
 - Rated: yes, wants Cmd+O
 
 ### 26. Files over the limits are refused
