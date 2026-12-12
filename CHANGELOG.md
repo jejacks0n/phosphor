@@ -78,6 +78,10 @@ under Unreleased.
   drawing is as tall as its lines are in the new font. Before, the lines changed to keep the picture's shape and paint
   stretched with them while typed text stayed put. A drawing with frames takes a font of another height now, the same
   way, where it was refused. With nothing drawn, a switch still refits the lines to the picture.
+- A plugin solver on a vector layer of its own (one with its own character settings, or added before you chose the
+  solver) looks at the cells around each cell, as it does on the base: Outlines traces a shape's edges there with
+  `- | / \`, where before every cell got By shape's pick, and a white shape in Monochrome ASCII came out as a block of
+  `@`. A drawing layer's paint is still matched a cell at a time.
 - The settings column's sections (Layer, Transforms, Adjustments, Image filters and a plugin's filters) start folded.
   Open one on its title and it stays open in this browser, as a fold did before.
 - Close project is the × at the end of the project's name in the settings panel, beside the name's menu (▾), instead of
