@@ -148,10 +148,13 @@ function write(record) {
   project.putCellData(kind, { [placeKey(col, row)]: record, ...(partner !== null && { [placeKey(partner, row)]: record }) });
 }
 // The record as stored, with the fields changed: a value that no longer fits its field stays till that field is changed.
+// A change heard after the record went (an undo before the box is drawn again) writes nothing.
 function commit() {
-  const values = edits.value, { def, record } = opened.value, shownNow = fieldValues(def, record);
+  const values = edits.value;
   edits.value = null;
-  if (values) write({ ...record, ...Object.fromEntries(Object.entries(values).filter(([id, value]) => value !== shownNow[id])) });
+  if (!values || !opened.value) return;
+  const { def, record } = opened.value, shownNow = fieldValues(def, record);
+  write({ ...record, ...Object.fromEntries(Object.entries(values).filter(([id, value]) => value !== shownNow[id])) });
 }
 // Names are a stranger's text, so a value is put by a computed key and taken out by rest, never set: __proto__ is a name too.
 // The button goes with its row, and focus with it: the box takes it, so Escape still reaches the box.

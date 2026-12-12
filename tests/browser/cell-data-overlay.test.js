@@ -265,6 +265,21 @@ test('a text field takes a pasted tab or other control character as a space, nev
   expect(marks(app.project)['2,1']).toEqual({ h: 3, label: 'a b c' });
 });
 
+test('a field\'s change heard after its record went writes nothing', async () => {
+  const app = await drawing();
+  app.project.putCellData(MARK, { '2,1': { h: 3 } });
+  app.workspace.cellDataBox = { col: 2, row: 1 };
+  await nextTick();
+  await nextTick();
+  const label = box().querySelector('#cell-data-box-label');
+  await change(label, 'typed', 'input');
+  app.project.undo(); // the record goes before the box is drawn again, and the field's change comes then
+  label.dispatchEvent(new Event('change', { bubbles: true }));
+  await nextTick();
+  expect(app.project.cellData).toEqual({});
+  expect(box()).toBe(null);
+});
+
 test('the box closes when its record goes, and a new drawing or a grid size drops the region and the box', async () => {
   const app = await drawing();
   app.project.putCellData(MARK, { '2,1': { h: 3 } });
