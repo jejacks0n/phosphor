@@ -11,6 +11,7 @@ import { cellsPng } from '@/lib/PngFile.js';
 import { AnsiFile } from '@/lib/AnsiFile.js';
 import { paletteRefusal, readArt, writeArt, writingFormat } from '@/plugins/formats.js';
 import { isSolverRef } from '@/plugins/solvers.js';
+import { pluginChunks } from '@/plugins/cellData.js';
 import { usePluginStore } from '@/store/PluginStore.js';
 import { knownBlocksOf, loadFonts, addBitmapFont, storedBitmapFont } from '@/lib/userFonts.js';
 import { bytesAsCells, cellsAs, charsetOf, decodeBlocks, decodeFont, fontChars, fontId, fromText } from '@/lib/BitmapFont.js';
@@ -514,6 +515,7 @@ export const documentActions = {
   // with its handle (fileHandle) and save picker, which come first: the browser asks only straight after a key or click.
   async saveProject(filename = this.filename, { as = false } = {}) {
     if (!this.image || !this.imageBuffer) return false;
+    const plugins = usePluginStore(); // before any await: this Pinia's
     this.ensureLayer(); // a grid change the render hasn't followed yet is its undo step before the save, not after
     this.commitPending(); // an open typing run counts as saved, not as an edit made after saving
 
@@ -524,7 +526,7 @@ export const documentActions = {
     }
     const [settings, version] = [savedJson(this), this.editVersion];
     // On desktop the note goes before the system's save box comes up.
-    const blob = await busyWhile(saving(`${filename}${PROJECT_EXTENSION}`), () => this.projectFile());
+    const blob = await busyWhile(saving(`${filename}${PROJECT_EXTENSION}`), async () => this.projectFile({ chunks: await pluginChunks(this, plugins) }));
     if (DESKTOP) {
       const bytes = new Uint8Array(await blob.arrayBuffer());
       const saved = await desktop.saveProject({ bytes, name: `${filename}${PROJECT_EXTENSION}`, path: this.filePath, as });
@@ -557,8 +559,9 @@ export const documentActions = {
   // The file carries the drawing's id (projectParts doesn't: it's what a room is sent too).
   // The file is a PNG of the drawing (inside an art layer, the whole drawing with the layer as it is, never the layer's own view) with the project inside, and the art a terminal shows.
   // Laid out for a terminal unless the person said not to (the Save dialog's choice, kept: saveForTerminal).
-  // Typed as bytes, as .phosphor's were: a browser could rename a download typed image/png to .png.
-  async projectFile() {
+  // Typed as bytes, as .phosphor's were: a browser could rename a download typed image/png to .png. chunks: plugins'
+  // chunks' data (pluginChunks), which only Save asks for.
+  async projectFile({ chunks = [] } = {}) {
     if (!this.image || !this.imageBuffer) return null;
     const parts = await this.projectParts({ forFile: true });
     const project = new Uint8Array(await (await gzipped(await writeProject({ imageBuffer: this.imageBuffer, ...parts, settings: { ...parts.settings, fileId: this.fileId } }))).arrayBuffer());
@@ -566,7 +569,7 @@ export const documentActions = {
     // The drawing as its .utf8ans export with no SAUCE, for a terminal the file is printed in (docs/pho.md, In a
     // terminal); made only when the file can be laid out for one.
     const art = async () => new Uint8Array(await new AnsiFile(this.cols, lines, cellsAs(this.artDrawingCells({ steady: true }), this.charFont, 'text')).toBlob({ utf8: true, colorMode: this.quantize, iceColors: this.sauceIceColors, sauce: false }).arrayBuffer());
-    return new Blob([await phoFile(await cellsPng(this.cols, lines, this.artDrawingCells()), project, useWorkspaceStore().saveForTerminal ? art : null)], { type: 'application/octet-stream' });
+    return new Blob([await phoFile(await cellsPng(this.cols, lines, this.artDrawingCells()), project, useWorkspaceStore().saveForTerminal ? art : null, chunks)], { type: 'application/octet-stream' });
   },
 
   // What a .pho file holds besides the image, all of it as of the call (a canvas is copied when

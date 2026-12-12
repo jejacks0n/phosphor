@@ -512,6 +512,27 @@ plugin's row in Settings > Plugins says so too. Its records are kept.
 and it relies on that alone. A script with `save` and no `cellData` (or an empty one) is refused at `save`: there's
 nothing for it to save.
 
+**Save** calls `save(drawing)` when the plugin is on and the drawing holds records of its kinds. `drawing` holds:
+
+- `cols` and `rows`: the grid's size, in columns and lines.
+- `frames`: how many frames it has, 1 for a still.
+- `cells(i)`: a promise of frame `i`'s cells (from 0), frozen, row by row: `{ char, fg, bg }` each, its character as text and
+  its two colors `{ r, g, b }`, as `draw`'s `look` gives them. They're made the first time they're asked for.
+- `data`: the records, `{ [kind id]: { 'col,row': record } }`, for the kinds the script declares now. Each record is
+  frozen: its fields held to the declaration (a value that no longer fits is the field's default; a color is its
+  stored `'#rrggbb'`), and its other values as stored. Every record is there, those past the grid's edge too (a grid
+  made smaller keeps them), so compare with `cols` and `rows`.
+
+What it answers, or a promise of it, is the plugin's chunk in the file ([The .pho file](pho.md#plugins-chunks)): a
+string is written as UTF-8, a `Uint8Array` as it is, and `null` or `undefined` writes nothing. It has 10 seconds to
+answer. Anything else, a `save` that throws, or one that takes longer, writes no chunk: the file is saved without it, a
+toast names the plugin ("Cell marks couldn't save its data: …") with why, and the plugin's row in Settings > Plugins
+says so too. The first call of a visit runs as a brush's first call does, so one that hangs the page turns the plugin
+off next time.
+
+`save` is called only by Save. Autosave, Versions and exports don't call it, nor does a Save in a room, or with
+plugins off.
+
 ### How much a drawing keeps
 
 Records have no limit of their own: a drawing keeps as many as you put on its cells, as large as they are. They're

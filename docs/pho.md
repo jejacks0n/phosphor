@@ -11,6 +11,21 @@ A `.pho` file is what Phosphor's **Save project** writes. It is a PNG: any image
 
 Autosave, Versions and rooms keep the project on its own, with no picture.
 
+## Plugins' chunks
+
+A plugin that keeps data on the drawing's cells ([Plugins](plugins.md#save)) can write a part of the file of its own.
+Each is a chunk named `phPg`, right after the project's chunk (`phPr`, or `phPc` in the form a terminal shows), one a
+plugin, in the order Settings > Plugins lists them. Its data is escaped in both forms as `phPc`'s is: each of the bytes
+0x05, 0x07, 0x18, 0x1A, 0x1B, 0xC2 and 0xFE is written as 0xFE and the byte xor 0x40. Unescaped, it is:
+
+- one byte, the length of the plugin's id, then the id (ASCII);
+- one byte, the length of the plugin's version, then the version (ASCII);
+- then the plugin's own bytes, to the end of the chunk, laid out as the plugin says.
+
+A reader that doesn't know `phPg`, Phosphor's among them, skips it, as PNG says it may. Only **Save** writes them, and
+it writes the whole file each time: a plugin that's off, missing or has nothing to save leaves its chunk out, and one
+from an earlier save isn't kept. Autosave, Versions, exports and rooms have none.
+
 ## In a terminal
 
 Printed in a terminal (`cat drawing.pho`), a `.pho` shows its drawing, in color, under the command, and nothing else: the
@@ -22,7 +37,7 @@ wider than the terminal wraps.
 A terminal shows every byte of a file, the PNG's own and the project's, so Save lays the file out for it:
 
 - `phCs`, the first chunk, erases what the terminal printed of the PNG's first bytes and switches to the alternate screen.
-- The project (`phPc`) and the picture come next, printed on the alternate screen, where none of it reaches the
+- The project (`phPc`), any plugins' chunks (`phPg`) and the picture come next, printed on the alternate screen, where none of it reaches the
   scrollback. The project's bytes a terminal acts on are escaped. When the picture's compressed bytes hold any of the
   sequences that would reach past that screen, Phosphor compresses it again itself, a row at a time, trying the rows that spell one with other
   PNG row filters (the same picture) until none does. That picture's data is bigger, about a third on a big drawing.
