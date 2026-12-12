@@ -47,7 +47,7 @@ it('oneCellChar takes one single-column character', () => {
 
 describe('outlineFontOf and blockCharsOf', () => {
   it('builds the font with its blocks (null: the block\'s own), and its lines and sets or null', () => {
-    expect(outlineFontOf('vga')).toEqual({ outline: true, id: 'vga', blocks: Array(8).fill(null), lines: null, sets: null });
+    expect(outlineFontOf('vga')).toEqual({ outline: true, id: 'vga', name: 'vga', blocks: Array(8).fill(null), lines: null, sets: null });
   });
 
   it('gives the characters drawn in place of the stock blocks', () => {

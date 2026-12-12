@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { charsetPresetsFor } from '@/lib/charsetPresets.js';
 import { cp437Font } from '../support/blockFonts.js';
+import { outlineFontOf } from '@/lib/charSetup.js';
 
 const STOCK = [{ name: 'Shades', chars: '░▒' }, { name: 'Halves', chars: '▀▄' }];
 const withSets = (hideStock, sets) => ({ ...cp437Font, name: 'NELL', sets: { hideStock, sets } });
@@ -25,5 +26,12 @@ describe('charsetPresetsFor', () => {
 
   it('offers the stock sets when it hides them but has none of its own', () => {
     expect(charsetPresetsFor(withSets(true, []), STOCK, 'Stock')).toBe(STOCK);
+  });
+
+  it("puts an outline font's sets first, grouped by the font's name, then the stock sets", () => {
+    const font = outlineFontOf('vga', { sets: { hideStock: false, sets: [{ id: 'set1', name: 'Braille', chars: [...'⠁⠂⠄'] }] } }, 'IBM VGA');
+    expect(charsetPresetsFor(font, STOCK, 'Stock').map((p) => [p.name, p.chars, p.group])).toEqual([
+      ['Braille', '⠁⠂⠄', 'IBM VGA'], ['Shades', '░▒', 'Stock'], ['Halves', '▀▄', 'Stock'],
+    ]);
   });
 });
