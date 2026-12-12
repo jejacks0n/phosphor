@@ -819,6 +819,9 @@ The **Eraser** (**E**) erases the selected layer:
   **Half-column detail**, or a shade one drew with **Write block glyphs**, goes whole, a cell at a time, as soon as the Eraser touches either half of its cell, until it's
   typed over, recolored or painted over. Characters typed by hand stay. On the base, a character
   whose two colors are both erased to black becomes a black space, as the Hard Eraser leaves it in the ANSI view.
+- **Grid** (ANSI view, Hard): **Cell**, as it starts, erases whole cells at **Size · cells**. **Pixel** erases pixels,
+  half a cell tall, at **Size · px**, as the Eraser does in the PIXEL view: paint and base pixels go, characters typed by
+  hand stay.
 - **Hard or Soft**: **Hard**, as it starts, is a square that clears everything under it at once: pixels in the PIXEL
   view, whole cells with their characters in the ANSI view. **Soft** is round with a feathered edge, like the Brush,
   and takes paint away a little with each pass: its **Flow** sets how much, so a low Flow fades paint gently and a few
@@ -1131,6 +1134,8 @@ The **Magic Wand** (**W**, in both views) selects what matches the cell or pixel
 
 - **Match** (ANSI view): Choose what a cell must share with the one you click: its **FG**, **BG** and/or character
   (**Char**). FG and Char to start.
+- **Grid** (ANSI view): **Cell**, as it starts, matches whole cells by **Match**. **Pixel** selects pixels, half a cell
+  tall, by color, as the Wand does in the PIXEL view.
 - **In the PIXEL View**: It selects by color as the view shows it: the picture and paint, an opened file's characters
   as they look, and with **All layers** on the characters typed on the layers above.
 - **Tolerance** (0–100, 10 to start): How far a color may be from the one you clicked and still match. Characters

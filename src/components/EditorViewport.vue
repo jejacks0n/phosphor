@@ -171,7 +171,8 @@ const previewStyle = computed(() => {
   }
 
   const size = preview.size(workspaceStore, props.view);
-  const ansi = props.view === 'output', round = preview.shape !== 'square' || !!preview.soft?.(workspaceStore, props.view);
+  const round = preview.shape !== 'square' || !!preview.soft?.(workspaceStore, props.view);
+  const ansi = preview.cells ? preview.cells(workspaceStore, props.view) : props.view === 'output'; // whole cells, or grid pixels
   // The hard eraser outlines exactly what it covers: whole cells in the ANSI view (its size counts cells), pixels in the
   // pixel view. Off the canvas it covers nothing, and its outline follows the pointer at its size as the Brush's circle
   // does: the pointer itself is hidden for both (global.css), so with no outline there'd be nothing to see.

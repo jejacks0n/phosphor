@@ -540,6 +540,13 @@
       "stack": "Build up",
       "stackTitle": "Build up brush strokes, each laid over the paint as if on a layer above it. For example, two passes at 50% opacity reach 75%. When turned off, overlapping strokes never exceed the set Opacity."
     },
+    "grid": {
+      "label": "Grid",
+      "cell": "Cell",
+      "pixel": "Pixel",
+      "cellTitle": "Work in whole cells",
+      "pixelTitle": "Work in pixels, half a cell tall, as the picture has them"
+    },
     "eraser": {
       "title": "Eraser",
       "sizePixels": "Size · px",

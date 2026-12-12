@@ -540,6 +540,13 @@
       "stack": "Cumuler",
       "stackTitle": "Superposer les traits de pinceau, chacun posé sur la peinture comme sur un calque au-dessus. Par exemple, deux passages à 50 % d'opacité atteignent 75 %. Si désactivé, les traits superposés ne dépassent jamais l'Opacité définie."
     },
+    "grid": {
+      "label": "Grille",
+      "cell": "Cellule",
+      "pixel": "Pixel",
+      "cellTitle": "Travailler par cellules entières",
+      "pixelTitle": "Travailler par pixels, d'une demi-cellule de haut, comme l'image les a"
+    },
     "eraser": {
       "title": "Gomme",
       "sizePixels": "Taille · px",

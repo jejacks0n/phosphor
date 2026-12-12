@@ -119,6 +119,11 @@ test('the pixel view selects pixels by color, within the Tolerance', async () =>
   workspace.wandTolerance = 10;
   click(3, 3, {}, 'input');
   expect(selected()).toBe(4);
+  // In the ANSI view on Grid's Pixel, the same: the pixel under the pointer, by color, Match left aside.
+  Object.assign(workspace, { editorTab: 'output', wandGrid: { cell: false, pixel: true }, wandTolerance: 0 });
+  expect(wand.options.filter((o) => (!o.views || o.views.includes('output')) && (!o.when || o.when(workspace))).map((o) => o.key)).toEqual(['wandGrid', 'wandTolerance', 'wandContiguous']);
+  wand.begin({ project, workspace, view: 'output' }, { x: 3.5, y: 3.5 }, {});   // grid pixel (3, 3): the lower half of cell (3, 1)
+  expect([workspace.selection.mask.view, selected()]).toEqual(['input', 3]);
 });
 
 test('the wand selection stays as you choose another tool', async () => {
@@ -154,6 +159,18 @@ test('Delete or Backspace deletes in the wand selection, but Backspace in Edit M
   await settle(project);
   expect(read(3, 2, 3)).toBe('B');
   expect(read(2, 2, 2)).not.toBe('a');
+
+  // On Grid's Pixel the key deletes in grid pixels: the other half of the cell keeps its paint.
+  project.paintStroke([{ x: 6, y: 6, alpha: 1 }], '#ff00ff');
+  project.paintStroke([{ x: 6, y: 7, alpha: 1 }], '#00ffff');
+  project.commitEdit();
+  await settle(project);
+  workspace.wandGrid = { cell: false, pixel: true };
+  wand.begin({ project, workspace, view: 'output' }, { x: 6.5, y: 6.5 }, {});
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', cancelable: true }));
+  await settle(project);
+  expect(project.rawColorAt(6, 6)).not.toBe('#ff00ff');
+  expect(project.rawColorAt(6, 7)).toBe('#00ffff');
 });
 
 test('with a checkbox focused (All layers, just tapped), Delete takes the wand cells and Escape drops the wand; a text box keeps both', async () => {

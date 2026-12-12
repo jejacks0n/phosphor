@@ -19,7 +19,7 @@ Each cell of it is one of these:
 | **Paint block** `{ char: '▄' }` | Paint with a hint: in ANSI, show my two halves as a ▄ (the drawing font's lower half, drawn from whatever slot the font keeps it in; ▀ the same for its upper half). Not a cell of anyone's; outside ANSI it's nothing (`shownEntry`) | As paint (ANSI shows the ▄) | As paint |
 | **A character of someone's own** | A character someone chose: typed, opened from a file, pasted, pinned on the base, an art layer's | Never | Tints its ink; the character stays (R2), except on the base in Monochrome ASCII, where paint takes the pin (R13) |
 | **Frozen cell** `{ …, frozen: true }` | Paint, still there under it, with Merge down's pinned conversion of it over it: the character and colors it showed, kept because it would convert otherwise in its new place. Paint to everything but the converter, which shows the pin instead of converting the paint | Never again, until paint is written or erased in it: then the pin goes and it's paint | As paint: mixes into its halves, converts (R3) |
-| **Laid block** `{ …, laid: true }` | A block a drawing tool laid: the Shapes tool's Half-column detail (`halfCells`: its ▌ ▐ █ and quadrants, and the BG spaces inside a filled ellipse) and Write block glyphs (Full block's shades, and its BG spaces). A character of someone's own to everything but the Soft Eraser and the PIXEL view's Eraser, which take it whole, as they take a paint block | Never | Tints its ink; the character stays (R2) |
+| **Laid block** `{ …, laid: true }` | A block a drawing tool laid: the Shapes tool's Half-column detail (`halfCells`: its ▌ ▐ █ and quadrants, and the BG spaces inside a filled ellipse) and Write block glyphs (Full block's shades, and its BG spaces). A character of someone's own to everything but the Soft Eraser and the Hard Eraser in pixels (the PIXEL view's, or on Grid's Pixel), which take it whole, as they take a paint block | Never | Tints its ink; the character stays (R2) |
 
 The base is the picture plus pinned characters (`baseRecords.pins`); a pin is a character of someone's own. A frozen
 cell merged onto the base becomes an ordinary pin, and so does a laid one.
@@ -46,9 +46,9 @@ it when a whole entry moves, as Merge down's `completeAt` does), goes when a cha
 room change's hash as any field is.
 
 A laid cell (`isLaid`) is a character of someone's own: `ownEntry` doesn't ask the mark, and only the Eraser does
-(`eraser.move`). The Soft Eraser and the PIXEL view's Eraser clear a laid cell whole when any pixel of a stamp reaches
+(`eraser.move`). The Soft Eraser and the Hard Eraser in pixels (the PIXEL view's, or the ANSI view's on Grid's Pixel) clear a laid cell whole when any pixel of a stamp reaches
 either of its halves, whatever the stamp's alpha, as they clear a paint block whose paint they take; the Hard Eraser in
-the ANSI view clears whole cells anyway. A character typed by hand, the same ▌ or ▐, stays. The mark lives as the frozen
+whole cells (the ANSI view's on Grid's Cell) clears whole cells anyway. A character typed by hand, the same ▌ or ▐, stays. The mark lives as the frozen
 one does: `mergeEntry` keeps it when a whole entry moves (a moved, pasted, flipped or turned selection, the line still a
 laid line; Merge down onto a layer, R3) and drops it when a character or color is written without it (a retype,
 Retouch's recolor, R4, a selection's Set FG and Set BG, the Flip key) or paint is laid over it (Colors only's tint, R5,
@@ -457,9 +457,9 @@ as they look: `baseLook`), and one on a cells layer that layer's paint over its 
 or a colored space it holds, which isn't a wall, is its color there and not clear (`ownPixels`, `src/tools/bucket.js`).
 What a fill writes is still paint.
 
-A pin an eraser leaves black is a black space. When the PIXEL view's Eraser or the Soft Eraser (in either view, both
+A pin an eraser leaves black is a black space. When the Hard Eraser in pixels or the Soft Eraser (in either view, both
 through `eraseBasePixels`, as the Wand's Delete in PIXEL is) leaves both of a pinned cell's pixels black, the pin
-becomes `' '` with no indexes, which is what the Hard Eraser in the ANSI view leaves (`eraseBase`). It looks the same,
+becomes `' '` with no indexes, which is what the Hard Eraser in whole cells leaves (`eraseBase`). It looks the same,
 black on black, and the file no longer keeps a character no one can see: it's saved, and sent to a room, as a space. It
 holds for every pin, a laid line's (R1) among them. A pin left partly colored (a soft stroke's edge, one of its two
 colors erased) keeps its character.

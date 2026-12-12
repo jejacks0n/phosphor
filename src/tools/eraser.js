@@ -5,19 +5,23 @@ import { withLeads } from '@/document/wideChars';
 import { isLaid, isPaintBlock } from '@/document/editCells';
 import { selectionClip } from '@/lib/selectionClip';
 import { eachSide } from '@/lib/mirror';
+import { gridOption } from '@/tools/grid';
 import { t } from '@/i18n/index.js';
 
 // The eraser erases the picked layer: a cells layer's paint and edit cells; the base, black with a pinned space in
 // the ANSI view (eraseBase), black pixels in the Pixel view (eraseBasePixels), as the edit layer's writers route there.
 // It's Hard (a square, cleared at once) or Soft: round and feathered as the Brush is, taking paint away a stamp at a time
 // by its Flow (on the base, laying black that way). Hard has each view's own size: the ANSI view's in whole cells
-// (editEraserCells), which go with their characters, the Pixel view's in grid pixels. Soft is the same in both views, as
+// (editEraserCells), which go with their characters, the Pixel view's in grid pixels, which the ANSI view's has too on
+// Grid's Pixel (eraserGrid). Soft is the same in both views, as
 // the Brush is: in grid pixels at the Pixel view's size, and on paint alone, so in the ANSI view too a character of
 // someone's own stays (the Pixel view's Eraser never took one), but for a laid one (a Shapes line's block), which goes
 // whole as a paint block does, and on the base in Monochrome ASCII, which can't show a pin's colors: there the pins go
 // (docs/model.md R13).
 const soft = (workspace) => workspace.editEraserSoft;
-const inPixels = (workspace, view) => view === 'input' || soft(workspace);
+// Hard on Grid's Pixel erases grid pixels in the ANSI view too, as in the Pixel view, at the Pixel view's size.
+const pixelGrid = (workspace) => !soft(workspace) && workspace.eraserGrid.pixel;
+const inPixels = (workspace, view) => view === 'input' || soft(workspace) || pixelGrid(workspace);
 const sizeIn = (workspace, view) => (inPixels(workspace, view) ? workspace.editEraserSize : workspace.editEraserCells);
 const pixelsOfCells = (cells) => cells.flatMap(({ col, row }) => [{ x: col, y: 2 * row }, { x: col, y: 2 * row + 1 }]);
 const SOFT_HARDNESS = 0.5; // ponytail: the Brush's starting Hardness, fixed; a Hardness slider of its own if that's ever asked for
@@ -31,10 +35,11 @@ const eraser = {
   kind: 'paint',
   mirrors: true,
   pressure: true, // a pen's positions carry its pressure, which scales each of Soft's stamps' flow
-  preview: { shape: 'square', size: sizeIn, snap: true, soft },
+  preview: { shape: 'square', size: sizeIn, snap: true, soft, cells: (workspace, view) => !inPixels(workspace, view) },
   options: [
+    gridOption('eraserGrid', (workspace) => workspace.editorTab === 'output' && !soft(workspace)),
     { key: 'editEraserSize', size: true, get label() { return t('tools.eraser.sizePixels'); }, get title() { return t('tools.eraser.sizePixelsTitle'); }, min: 1, max: 20, step: 1, when: (workspace) => inPixels(workspace, workspace.editorTab) },
-    { key: 'editEraserCells', size: true, get label() { return t('tools.eraser.sizeCells'); }, get title() { return t('tools.eraser.sizeCellsTitle'); }, min: 1, max: 20, step: 1, views: ['output'], when: (workspace) => !soft(workspace) },
+    { key: 'editEraserCells', size: true, get label() { return t('tools.eraser.sizeCells'); }, get title() { return t('tools.eraser.sizeCellsTitle'); }, min: 1, max: 20, step: 1, views: ['output'], when: (workspace) => !inPixels(workspace, 'output') },
     {
       key: 'editEraserSoft', hardness: true, get label() { return t('tools.eraser.edge'); }, type: 'segmented',
       choices: [

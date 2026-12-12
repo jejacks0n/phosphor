@@ -8,6 +8,9 @@ under Unreleased.
 
 ### Added
 
+- **Grid** on the ANSI view's Hard Eraser and Magic Wand: **Cell**, as they start, works in whole cells; **Pixel** works
+  in pixels, half a cell tall, as they do in the PIXEL view. The Eraser then erases a pixel at a time, at its pixel Size,
+  and the Wand selects pixels by color.
 - The Eyedropper in the ANSI view has **From**, **Cell** or **Pixel**: with Pixel, it picks as in the PIXEL view, the one color of the half-cell
   pixel under the pointer into the foreground or the background (Shift the other), in place of the cell's two colors.
 - A dialog over the page is a step in the browser's history: Back, or a phone's swipe back, closes it and stays in
