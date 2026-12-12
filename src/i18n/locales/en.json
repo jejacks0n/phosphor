@@ -57,7 +57,7 @@
   },
   "about": {
     "label": "About Phosphor",
-    "tagline": "Turn images into ANSI and ASCII art, then keep drawing with style.",
+    "tagline": "Turn images into ANSI and ASCII art, then keep drawing.",
     "version": "v{version}",
     "build": "build {sha}",
     "p1": "Phosphor began in 2019 as a small experiment to build tooling for a concept I called “ANSI Nouveau.” At the time, I was interested in the idea of recreating the mid-90s BBS experience I grew up with, but through a modern lens. Like many passion projects, life got in the way and it eventually landed on the shelf.",
@@ -73,7 +73,7 @@
     "credit16Colors": "lordscarlet (Doug Moore) and Brendan O'Connor for creating sixteencolors, and everyone working to keep {sixteenColors} online.",
     "creditFonts": "Fonts: {ibmVga} from VileR's Ultimate Oldschool PC Font Pack ({ccBySa}), {jetbrains} by The JetBrains Mono Project Authors ({ofl1}), {unscii} by viznut (public domain), and {unifont} by Roman Czyborra, Paul Hardy, and others ({ofl2})",
     "creditIcons": "Icons: most icons are from {fontAwesome} by Fonticons, Inc. ({ccBy})",
-    "creditPalettes": "Color palettes: from the {lospec} Palette List, each by the author its row names",
+    "creditPalettes": "Color palettes: from the {lospec} Palette List, provided along with their authors",
     "vilerName": "VileR's VGA text mode fonts",
     "creditVilerFonts": "{viler} (credits in {fontsTxt})",
     "moebiusName": "Mœbius XBin fonts",
@@ -84,9 +84,8 @@
     "licensesLabel": "Licenses",
     "licensesIntro": "Phosphor is open source under the {mit}.",
     "assetsIntro": "The fonts and icons it uses:",
-    "packagesIntro": "And the open-source packages it's built with, each under its own license:",
+    "packagesIntro": "And the open-source packages it's built with:",
     "mitLicense": "MIT License",
-    "byline": "Brought to you by {ishifishi} and {euphio}",
     "motto": "Make Code Not War",
     "policies": "Read our {terms}, {privacy}, and {guidelines}."
   },
