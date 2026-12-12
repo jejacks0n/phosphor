@@ -55,6 +55,7 @@ export const KEPT = [
   // What the picker picks, on ANSI, PIXEL and VECTOR.
   { key: 'pickLayers', default: () => ({ fg: true, bg: true }), clean: flags('fg', 'bg') }, // ANSI view: what a plain picker click picks (both lit: both)
   { key: 'pixelPickSlot', default: () => ({ fg: true, bg: false }), clean: fields({ fg: bool, bg: bool }, { single: true }) }, // pixel view: what a plain picker click picks, one lit (Shift: the other)
+  { key: 'pickFrom', default: () => ({ cell: true, pixel: false }), clean: fields({ cell: bool, pixel: bool }, { single: true }) }, // ANSI view: the picker reads the cell's two colors, or as PIXEL's does the pixel under the pointer, one lit
   { key: 'vectorPickSlot', default: () => ({ fill: true, stroke: false }), clean: fields({ fill: bool, stroke: bool }, { single: true }) }, // VECTOR: what a plain picker click sets, one lit (Shift: the other)
   // The tool on each tab, and the one each toolbar slot shows.
   { key: 'inputActiveTool', default: 'brush', good: toolOf('input') },

@@ -851,7 +851,7 @@ In the **ANSI** view, you work with text characters, foreground colors, and back
 - **Paint Bucket (`G`)**: Fills the color you see, or with **Cells**, whole cells with your colors and character. A fill
   that takes a while says "Filling…" at the bottom, and a click while it does fills nothing more.
 - **Eyedropper (`I`)**: Picks colors from a cell: both colors at first, or the one its **FG** and **BG** toggles
-  choose.
+  choose. With **From** set to **Pixel**, it picks the color of the pixel under the pointer, as in the PIXEL view.
 - **Swap cell FG/BG (`F`)**: Swaps a cell's two colors ([Swap Cell FG/BG](#swap-cell-fgbg)).
 
 ### PIXEL View
@@ -1331,7 +1331,8 @@ the cursor, as one undo step, without leaving Edit Mode.
     colors, as any paint does. With a selection, they stay inside it. A stroke is one undo step.
 - **Eyedropper** (**I**): Its **FG** and **BG** toggles choose what a pick sets.
   - **In the ANSI View**: Both lit (to start) sets both. **Shift**-click picks only the foreground, **Alt**-click only
-    the background.
+    the background. With **From** set to **Pixel** (it starts at **Cell**), it picks as in the PIXEL view instead: the one color of the half-cell pixel under
+    the pointer, into whichever of **FG** and **BG** is lit.
   - **In the PIXEL View**: One is lit at a time, and **Shift** picks into the other one (while you hold it, that one is
     lit).
   - **In Color ASCII**: A cell the picture made is ink on black with no background of its own, so picking its

@@ -8,6 +8,8 @@ under Unreleased.
 
 ### Added
 
+- The Eyedropper in the ANSI view has **From**, **Cell** or **Pixel**: with Pixel, it picks as in the PIXEL view, the one color of the half-cell
+  pixel under the pointer into the foreground or the background (Shift the other), in place of the cell's two colors.
 - A dialog over the page is a step in the browser's history: Back, or a phone's swipe back, closes it and stays in
   Phosphor, even on a page you've only just opened. Settings (and its Plugins and Keyboard tabs), About, the keyboard
   shortcuts and the Terms, Privacy Policy and Community Guidelines are in the address (`?dialog=settings`, say), so a
