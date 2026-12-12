@@ -121,7 +121,7 @@ test('pasted on another frame, shapes land where they were copied from; on top o
   }
 });
 
-// From PIXEL or ANSI (a cells layer picked), a paste of shapes makes its own vector layer.
+// From ANSI (a cells layer picked), a paste of shapes makes its own vector layer.
 for (const frames of [1, 2]) {
   test(`shapes pasted over a cells layer land on a new vector layer directly above it, picked, as one step (${frames} frame${frames > 1 ? 's' : ''})`, async () => {
     const { project, workspace } = await animated();

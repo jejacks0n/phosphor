@@ -38,7 +38,7 @@ test('unitsOf lists the selected units', () => {
   expect(unitsOf(mask, 3)).toEqual([{ x: 1, y: 0 }, { x: 0, y: 1 }]);
 });
 
-test('wandIn shows a selection in the other view: a cell is both its pixels, a pixel selects its cell', () => {
+test('wandIn shows a selection in the other unit: a cell is both its pixels, a pixel selects its cell', () => {
   // 2 columns, 5 grid pixel rows: 2 cell rows; the last pixel row is in no cell.
   const cells = { view: 'output', width: 2, height: 2, mask: Uint8Array.from([1, 0, 0, 1]) };
   expect(wandIn(cells, 'output', 5)).toBe(cells);

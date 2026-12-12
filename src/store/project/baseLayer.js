@@ -31,7 +31,7 @@ export const baseLayerActions = {
     else this.recompose(inGrid);
   },
 
-  // Erase base pixels (the Pixel view, and the Soft Eraser): black. In Monochrome ASCII, where black can't show on a pin,
+  // Erase base pixels (the Eraser in pixels, Hard on Grid's Pixel or Soft): black. In Monochrome ASCII, where black can't show on a pin,
   // the pins go (takePins, docs/model.md R13); otherwise a pin left partly colored keeps its character, and one whose two
   // pixels are both black now is a pinned black space with no indexes, as eraseBase leaves it (R11).
   eraseBasePixels(pixels) {

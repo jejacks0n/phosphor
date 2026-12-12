@@ -103,7 +103,7 @@ test('every generated option row has words, in English and French, and an id of 
   onTestFinished(() => setLocale('en', { persist: false })); // a failure in French doesn't leave the next test in it
   for (const locale of ['en', 'fr']) {
     await setLocale(locale, { persist: false });
-    for (const view of ['input', 'output', 'vector']) {
+    for (const view of ['output', 'vector']) {
       workspace.editorTab = view;
       const rows = offeredTools(view, project).flatMap((tool) => optionCommands(tool, view));
       expect(rows.length, view).toBeGreaterThan(0);

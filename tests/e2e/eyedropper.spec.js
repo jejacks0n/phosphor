@@ -1,10 +1,10 @@
 import { test, expect } from './support.js';
-import { openApp, store, ws, cellPoint, drag, tab, settled, editAt } from './support.js';
+import { openApp, store, ws, cellPoint, drag, editAt } from './support.js';
 
 // The ANSI view's picks first: the wide character typed in Edit Mode (its cursor put away after), the Alt-held pick off
 // the canvas, then Recent, which reads the colors and the Recent row as the steps before left them and ends with the
-// color box open; the PIXEL view's last, since it leaves that tab showing.
-test('the Eyedropper: a wide character, a pick off the canvas, Recent, and the PIXEL view\'s Pick FG or BG', async ({ page }) => {
+// color box open; From Pixel's last, since it leaves From on Pixel.
+test('the Eyedropper: a wide character, a pick off the canvas, Recent, and From Pixel\'s Pick FG or BG', async ({ page }) => {
   await openApp(page);
   await test.step('the picker on the right half of a wide character picks the wide character\'s colors', async () => {
     await editAt(page, 5, 3);
@@ -64,10 +64,9 @@ test('the Eyedropper: a wide character, a pick off the canvas, Recent, and the P
   });
 
   await page.keyboard.press('Escape');
-  await test.step('PIXEL view: Pick FG or BG, one lit, chooses which color a click sets, and Shift the other; a click off the canvas leaves the color alone', async () => {
-    await tab(page, 'PIXEL').click();
-    await settled(page);
+  await test.step('From Pixel: Pick FG or BG, one lit, chooses which color a click sets, and Shift the other; a click off the canvas leaves the color alone', async () => {
     await page.getByRole('button', { name: 'Eyedropper' }).click();
+    await page.locator('.tool-setting-group').getByRole('group', { name: 'From' }).getByRole('button', { name: 'Pixel' }).click();
     const row = page.locator('.tool-setting-group').filter({ has: page.getByRole('button', { name: 'BG', exact: true }) });
     // Shift held: the one it'll pick into is lit.
     await page.keyboard.down('Shift');
@@ -75,7 +74,7 @@ test('the Eyedropper: a wide character, a pick off the canvas, Recent, and the P
     await expect(row.getByRole('button', { name: 'FG', exact: true })).toHaveAttribute('aria-pressed', 'false');
     await page.keyboard.up('Shift');
     await expect(row.getByRole('button', { name: 'FG', exact: true })).toHaveAttribute('aria-pressed', 'true');
-    const box = await page.locator('article .display').first().boundingBox();
+    const box = await page.locator('.ansi-editor .display').boundingBox();
     const at = (fx) => [box.x + box.width * fx, box.y + box.height * 0.5];
     const colors = () => ws(page, (w) => [w.editFgColor, w.editBgColor]);
 

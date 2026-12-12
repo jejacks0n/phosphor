@@ -55,7 +55,7 @@ test('the Magic Wand: a selection by character for the Bucket, undo and the sele
     expect(await wandCount(page)).toBe(count);
     await page.keyboard.press('w');
 
-    await page.getByRole('tab', { name: 'PIXEL' }).click();
+    await page.getByRole('tab', { name: 'SAUCE' }).click();
     expect(await wandCount(page)).toBe(count);
     await page.getByRole('tab', { name: 'ANSI' }).click();
     expect(await wandCount(page)).toBe(count);

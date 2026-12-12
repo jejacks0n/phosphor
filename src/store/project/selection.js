@@ -277,10 +277,10 @@ export const selectionActions = {
     }));
   },
 
-  // Delete in a selection's mask (workspace.selection.mask, the Magic Wand's), in `view` (the ANSI view's cells or the
-  // pixel view's grid pixels), on each of the layers, as the Eraser does: a cells layer's drawing goes
-  // (in the pixel view, a ▄ there only to show paint (Half-block) goes with the last of its paint); the
-  // base turns black (in the ANSI view whole cells, with a pinned space). One undo step.
+  // Delete in a selection's mask (workspace.selection.mask, the Magic Wand's), in `view` (cells, or grid pixels
+  // for 'input'), on each of the layers, as the Eraser does: a cells layer's drawing goes
+  // (in grid pixels, a ▄ there only to show paint (Half-block) goes with the last of its paint); the
+  // base turns black (whole cells in cells, with a pinned space). One undo step.
   deleteInWand(made, view = made.view, ids = [this.editId]) {
     ids = this.layersFor(ids);
     const wand = wandIn(made, view, this.rows);
@@ -308,7 +308,7 @@ export const selectionActions = {
   // of its own there, else the base (else the topmost layer): on a cells layer, as an edit cell (the
   // paint there, which it replaces, giving its halves' colors); on the base, as its two pixels (bg the
   // top, fg the bottom; the ASCII styles show the pair's average, so fg to both) with its character
-  // pinned, so the converter doesn't pick another. In the pixel view, colors.fg goes to every pixel of
+  // pinned, so the converter doesn't pick another. In grid pixels, colors.fg goes to every pixel of
   // each layer: the picture on the base, paint on a cells layer.
   recolorSelection(made, view, ids, { fg, bg, fgIndex, bgIndex }) {
     ids = this.layersFor(ids);

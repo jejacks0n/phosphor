@@ -147,7 +147,7 @@ export function makeBrushTool({ ref, pluginId, pluginName, hash, def, key }) {
     get title() { return t('tools.pluginTitle', { name: shownWords(def.name), plugin: shownWords(pluginName) }); }, // in the app's language as it is
     icon: def.icon,
     keys: key ? [key] : [],
-    views: ['input', 'output'],
+    views: ['output'],
     kind: 'paint',
     mirrors: true,
     section: 'plugin',

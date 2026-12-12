@@ -4,12 +4,13 @@ import { PLACES, pathOf, arrivalPage, fromHashAddress } from '../../src/lib/addr
 
 afterEach(() => vi.unstubAllEnvs());
 
-test('every tab and page round-trips through its path; the lobby has none of its own', () => {
+test('every tab and page round-trips through its path; the lobby has none of its own; the old /pixel is ANSI', () => {
   for (const [path, { tab, page, lobby }] of PLACES) {
     if (lobby) expect(path).toBe('/social');
-    else expect(pathOf(page ? { tab: 'input', page } : { tab })).toBe(path);
+    else if (path === '/pixel') expect(pathOf({ tab })).toBe('/ansi');
+    else expect(pathOf(page ? { tab: 'output', page } : { tab })).toBe(path);
   }
-  expect(pathOf({ tab: 'input', page: 'lobby' })).toBe('/pixel');
+  expect(pathOf({ tab: 'output', page: 'lobby' })).toBe('/ansi');
 });
 test('/vector is the VECTOR tab, between ANSI and SAUCE', () => {
   expect(pathOf({ tab: 'vector' })).toBe('/vector');
@@ -22,9 +23,9 @@ test('a page open is the address, over whichever tab', () => {
   expect(pathOf({ tab: 'room', page: 'sign-in' })).toBe('/social/sign-in');
 });
 test('with nothing open the art tabs are the start screen, at /; ROOM and a page aren\'t', () => {
-  for (const tab of ['input', 'output', 'vector', 'sauce']) expect(pathOf({ tab, empty: true })).toBe('/');
+  for (const tab of ['output', 'vector', 'sauce']) expect(pathOf({ tab, empty: true })).toBe('/');
   expect(pathOf({ tab: 'room', empty: true })).toBe('/room');
-  expect(pathOf({ tab: 'input', page: 'account', empty: true })).toBe('/social/account');
+  expect(pathOf({ tab: 'output', page: 'account', empty: true })).toBe('/social/account');
 });
 const known = { signedIn: false, needsOnboarding: false, resetToken: null, codePending: false, canStart: false };
 test.each([

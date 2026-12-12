@@ -1,4 +1,4 @@
-// selectionClip: whether a tool may change a cell or grid pixel, from the selection (in either view).
+// selectionClip: whether a tool may change a cell or grid pixel, from the selection (in cells or grid pixels).
 import { test, expect } from 'vitest';
 import { selectionClip } from '@/lib/selectionClip';
 import { masked } from '@/lib/selectionMask';
@@ -19,19 +19,19 @@ test('with no selection, nothing limits the tools', () => {
   expect(selectionClip(workspace(null))).toBe(null);
 });
 
-test('a rectangle limits the pixel view too: its cells, two grid pixels each', () => {
+test('a rectangle limits grid pixels too: its cells, two grid pixels each', () => {
   const clip = selectionClip(workspace({ c0: 2, r0: 1, c1: 4, r1: 2 }));
   expect([clip.pixel(3, 2), clip.pixel(3, 5), clip.cell(4, 2)]).toEqual([true, true, true]);
   expect([clip.pixel(3, 1), clip.pixel(5, 3)]).toEqual([false, false]);
 });
 
-test('a wand selection in the ANSI view is a cell mask: a cell and its two grid pixels', () => {
+test('a wand selection on Grid\'s Cell is a cell mask: a cell and its two grid pixels', () => {
   const clip = selectionClip(workspace(null, wandAt('output', 3, 1)));
   expect([clip.cell(3, 1), clip.pixel(3, 2), clip.pixel(3, 3)]).toEqual([true, true, true]);
   expect([clip.cell(2, 1), clip.pixel(3, 4)]).toEqual([false, false]);
 });
 
-test('a wand selection in the pixel view is a pixel mask: a cell is in it when either of its pixels is', () => {
+test('a wand selection on Grid\'s Pixel is a pixel mask: a cell is in it when either of its pixels is', () => {
   const clip = selectionClip(workspace(null, wandAt('input', 3, 3)));
   expect([clip.pixel(3, 3), clip.cell(3, 1)]).toEqual([true, true]);
   expect([clip.pixel(3, 2), clip.cell(3, 0)]).toEqual([false, false]);

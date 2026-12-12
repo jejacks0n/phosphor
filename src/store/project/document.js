@@ -499,7 +499,7 @@ export const documentActions = {
     const workspace = useWorkspaceStore();
     workspace.selection = workspace.selectionOffset = workspace.lastPick = workspace.pointerCell = null;
     workspace.textCursor = workspace.lastTextCursor = null;
-    workspace.inputScrollX = workspace.inputScrollY = workspace.ansiScrollX = workspace.ansiScrollY = null; // each view starts afresh (EditorViewport)
+    workspace.ansiScrollX = workspace.ansiScrollY = null; // the view starts afresh (EditorViewport)
   },
 
   // Save and export take the name typed in the save dialog (fileStem: without the extension); it

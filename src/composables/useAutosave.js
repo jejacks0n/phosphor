@@ -353,7 +353,6 @@ export function useAutosave() {
   async function start() {
     const id = keptDocument();
     const restored = id && await comeBack(id);
-    if (restored && workspace.editorTab === 'input' && !workspace.tabAddressed) workspace.editorTab = 'output'; // not if a return from signing in took you to SOCIAL, or the address named PIXEL
     if (!restored && !project.image) await loadRecent();
     ready.value = true;
     workspace.documentSettled = workspace.documentAnswered = true;

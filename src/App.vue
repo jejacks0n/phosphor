@@ -79,18 +79,6 @@ function onBeforeUnload(e) {
   }
 }
 
-// Select and the Magic Wand go with you: leave the PIXEL or ANSI tab (by way of SAUCE or not) with
-// either in hand, and the other one takes it. Every other tool stays with its own tab.
-let lastEditTab = workspace.editorTab;
-watch(() => workspace.editorTab, (tab) => {
-  if (tab !== 'input' && tab !== 'output') return;
-  const left = lastEditTab;
-  lastEditTab = tab;
-  if (left === tab) return;
-  const tool = left === 'input' ? workspace.inputActiveTool : workspace.outputActiveTool;
-  if (tool === 'select' || tool === 'wand') workspace[tab === 'input' ? 'inputActiveTool' : 'outputActiveTool'] = tool;
-});
-
 // The Pen's shape ends, an open curve, when you choose another tool or tab (one held, like the Hand on Space,
 // leaves it going).
 watch(() => [workspace.activeTool, workspace.editorTab], () => {

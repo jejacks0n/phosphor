@@ -37,8 +37,8 @@ test('with nothing open: the start screen\'s address, a file opened as a step, a
     expect(await stepsSinceLoad(page)).toBe(1);
     await autosaved(page);
 
-    await tab(page, 'PIXEL').click();
-    await addressIs(page, '/pixel');
+    await tab(page, 'SAUCE').click();
+    await addressIs(page, '/sauce');
     await page.goBack();
     await selected(page, 'ANSI');
     await page.goBack();
@@ -52,14 +52,14 @@ test('with nothing open: the start screen\'s address, a file opened as a step, a
 
   await test.step('with nothing open no tab is selected; whatever opens lands on ANSI, and Close project goes back', async () => {
     await expect(page.getByRole('button', { name: 'Start with a blank canvas' })).toBeVisible();
-    for (const name of ['PIXEL', 'ANSI', 'SAUCE']) await expect(tab(page, name)).toBeDisabled();
+    for (const name of ['ANSI', 'SAUCE']) await expect(tab(page, name)).toBeDisabled();
     await expect(editorTabs(page).getByRole('tab', { selected: true })).toHaveCount(0);
     await expect(editorTabs(page).locator('[tabindex="0"]')).toHaveCount(0); // no tab to choose, so no Tab stop
     expect(new URL(page.url()).pathname).toBe('/');
 
     await page.getByRole('button', { name: 'Start with a blank canvas' }).click();
     await expect(tab(page, 'ANSI')).toHaveAttribute('aria-selected', 'true');
-    await expect(tab(page, 'PIXEL')).toBeEnabled();
+    await expect(tab(page, 'SAUCE')).toBeEnabled();
     await expect.poll(() => new URL(page.url()).pathname).toBe('/ansi');
 
     await closeProject(page); // nothing drawn: no question
@@ -70,8 +70,8 @@ test('with nothing open: the start screen\'s address, a file opened as a step, a
 });
 
 // One drawing open: Back and Forward over clicked tabs first, ending on SAUCE; then from ANSI, Alt and a digit; then
-// the tablist's own keys, with a selection the arrows must leave alone; the reload on PIXEL goes last.
-test('the editor\'s tabs over a drawing: Back and Forward, Alt and a digit, the tablist\'s keys, and a reload on PIXEL', async ({ page }) => {
+// the tablist's own keys, with a selection the arrows must leave alone; the reload on SAUCE goes last.
+test('the editor\'s tabs over a drawing: Back and Forward, Alt and a digit, the tablist\'s keys, and a reload on SAUCE', async ({ page }) => {
   await fakeServer(page);
   await openApp(page);
 
@@ -79,15 +79,10 @@ test('the editor\'s tabs over a drawing: Back and Forward, Alt and a digit, the 
     await addressIs(page, '/ansi');
     await tab(page, 'SAUCE').click();
     await addressIs(page, '/sauce');
-    await tab(page, 'PIXEL').click();
-    await addressIs(page, '/pixel');
     await openLobby(page);
     await expect(shown(page, 'lobby')).toBeVisible();
-    await addressIs(page, '/pixel');
-
-    await page.goBack();
-    await selected(page, 'SAUCE');
     await addressIs(page, '/sauce');
+
     await page.goBack();
     await selected(page, 'ANSI');
     await addressIs(page, '/ansi');
@@ -97,9 +92,9 @@ test('the editor\'s tabs over a drawing: Back and Forward, Alt and a digit, the 
     expect(await store(page, 'project', (p) => !!p.image)).toBe(true);   // the same page all along
   });
 
-  // The editor's tabs by key on the page: Alt+1 with the art focused shows PIXEL as a click on its tab does, so the
-  // address follows and Back goes back to ANSI; Alt+3 SAUCE.
-  await test.step('Alt+1 with the art focused shows PIXEL, a step Back undoes, and Alt+3 shows SAUCE', async () => {
+  // The editor's tabs by key on the page: Alt+3 with the art focused shows SAUCE as a click on its tab does, so the
+  // address follows and Back goes back to ANSI; Alt+1 ANSI again (VECTOR with a vector layer picked).
+  await test.step('Alt+3 with the art focused shows SAUCE, a step Back undoes, and Alt+1 shows ANSI', async () => {
     await tab(page, 'ANSI').click();
     await addressIs(page, '/ansi');
     await store(page, 'workspace', (w) => w.setActiveTool('hand')); // a click on the art that draws nothing
@@ -107,17 +102,19 @@ test('the editor\'s tabs over a drawing: Back and Forward, Alt and a digit, the 
     await page.mouse.click(at.x, at.y);
     expect(await page.evaluate(() => document.activeElement?.closest('input, textarea, select, [role=tab]'))).toBe(null);
 
-    await page.keyboard.press('Alt+Digit1');
-    await expect(tab(page, 'PIXEL')).toHaveAttribute('aria-selected', 'true');
-    expect(await store(page, 'workspace', (w) => w.editorTab)).toBe('input');
-    await addressIs(page, '/pixel');
+    await page.keyboard.press('Alt+Digit3');
+    await expect(tab(page, 'SAUCE')).toHaveAttribute('aria-selected', 'true');
+    await addressIs(page, '/sauce');
     await page.goBack();
     await expect(tab(page, 'ANSI')).toHaveAttribute('aria-selected', 'true');
     await addressIs(page, '/ansi');
 
     await page.keyboard.press('Alt+Digit3');
     await expect(tab(page, 'SAUCE')).toHaveAttribute('aria-selected', 'true');
-    await addressIs(page, '/sauce');
+    await page.keyboard.press('Alt+Digit1');
+    await expect(tab(page, 'ANSI')).toHaveAttribute('aria-selected', 'true');
+    expect(await store(page, 'workspace', (w) => w.editorTab)).toBe('output');
+    await addressIs(page, '/ansi');
   });
 
   await test.step('the editor tabs are a tablist: Tab reaches the selected one, arrows move and select', async () => {
@@ -128,46 +125,44 @@ test('the editor\'s tabs over a drawing: Back and Forward, Alt and a digit, the 
     const selection = await store(page, 'workspace', (w) => w.selection);
     expect(selection).toEqual({ c0: 2, r0: 4, c1: 5, r1: 7 }); // room to nudge, if an arrow got through
 
-    await tab(page, 'PIXEL').focus(); // the order: PIXEL, ANSI, SAUCE (VECTOR takes their place when the vector layer is picked)
-    await page.keyboard.press('ArrowRight');
-    await expect(tab(page, 'ANSI')).toBeFocused();
-    await expect(tab(page, 'ANSI')).toHaveAttribute('aria-selected', 'true');
-    expect(await store(page, 'workspace', (w) => w.editorTab)).toBe('output');
+    await tab(page, 'ANSI').focus(); // the order: ANSI, SAUCE (VECTOR takes ANSI's place when the vector layer is picked)
     await page.keyboard.press('ArrowRight');
     await expect(tab(page, 'SAUCE')).toBeFocused();
     await expect(tab(page, 'SAUCE')).toHaveAttribute('aria-selected', 'true');
     expect(await store(page, 'workspace', (w) => w.editorTab)).toBe('sauce');
     await page.keyboard.press('ArrowRight'); // wraps
-    await expect(tab(page, 'PIXEL')).toBeFocused();
+    await expect(tab(page, 'ANSI')).toBeFocused();
+    await expect(tab(page, 'ANSI')).toHaveAttribute('aria-selected', 'true');
+    expect(await store(page, 'workspace', (w) => w.editorTab)).toBe('output');
     await page.keyboard.press('ArrowLeft'); // and back
     await expect(tab(page, 'SAUCE')).toBeFocused();
     await page.keyboard.press('ArrowLeft');
     await expect(tab(page, 'ANSI')).toHaveAttribute('aria-selected', 'true');
     expect(await store(page, 'workspace', (w) => w.selection)).toEqual(selection); // the arrows stayed with the tabs
-    await expect(tab(page, 'PIXEL')).toHaveAttribute('tabindex', '-1');
+    await expect(tab(page, 'SAUCE')).toHaveAttribute('tabindex', '-1');
 
     await page.keyboard.press('Shift+Tab');
     await page.keyboard.press('Tab');
     await expect(tab(page, 'ANSI')).toBeFocused(); // the selected tab is the one Tab stop
 
-    // Home and End aren't a tab's: after a click on PIXEL, then ANSI, End scrolls the art, which takes the focus.
-    await tab(page, 'PIXEL').click();
+    // Home and End aren't a tab's: after a click on SAUCE, then ANSI, End scrolls the art, which takes the focus.
+    await tab(page, 'SAUCE').click();
     await tab(page, 'ANSI').click();
     await page.keyboard.press('End');
     await expect(tab(page, 'ANSI')).toHaveAttribute('aria-selected', 'true');
     await expect(page.locator('article[tabindex="0"]:has(textarea[data-text-input])')).toBeFocused();
   });
 
-  // ANSI and SAUCE land by the same rule as PIXEL.
-  await test.step('reloading on PIXEL stays on it, with the autosaved document back', async () => {
-    await tab(page, 'PIXEL').click();
-    await addressIs(page, '/pixel');
+  // ANSI lands by the same rule as SAUCE.
+  await test.step('reloading on SAUCE stays on it, with the autosaved document back', async () => {
+    await tab(page, 'SAUCE').click();
+    await addressIs(page, '/sauce');
     await autosaved(page);
 
     await page.reload();
     await expect.poll(() => store(page, 'project', (p) => !!p.image)).toBe(true);
-    await selected(page, 'PIXEL');
-    await addressIs(page, '/pixel');
+    await selected(page, 'SAUCE');
+    await addressIs(page, '/sauce');
   });
 });
 

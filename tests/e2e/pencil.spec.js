@@ -3,7 +3,7 @@
 // stroke a second time. A tap that wobbles a little still places the Edit Mode cursor. Its pressure reaches the Brush,
 // and once it has drawn, a finger pans and never draws.
 import { test, expect } from './support.js';
-import { openApp, store, cellPoint, tab, settled, pixelPoint } from './support.js';
+import { openApp, store, cellPoint, settled, pixelPoint, scroller } from './support.js';
 
 test.use({ hasTouch: true });
 
@@ -41,7 +41,7 @@ async function penStroke(p, from, to, steps = 10) {
 
 // Select's drag and the Edit Mode tap first, which paint nothing, each set down with Escape; then the Brush's strokes,
 // each on rows of its own, a row's thickness read in the grid pixels from 2r - 5 to 2r + 6 at column 17: the palms' at
-// rows 8 and 12, the pressure's at 17 and 23, the lifts' at 29 and 35. The finger's pan on the PIXEL view comes last.
+// rows 8 and 12, the pressure's at 17 and 23, the lifts' at 29 and 35. The finger's pan comes last.
 test('the Apple Pencil: Select and Edit Mode, a palm, pressure and the lift on the Brush, and a finger after it', async ({ page }) => {
   await openApp(page);
   await test.step('a Pencil drag with Select selects all it crosses', async () => {
@@ -134,15 +134,16 @@ test('the Apple Pencil: Select and Edit Mode, a palm, pressure and the lift on t
   }
 
   await test.step('once a Pencil has drawn, a finger pans the view and draws nothing', async () => {
-    await tab(page, 'PIXEL').click();
+    await store(page, 'workspace', (w) => w.setAnsiZoom(2)); // the art past the view, so there's somewhere to pan
     await settled(page);
+    await scroller(page).evaluate((el) => { el.scrollLeft = 0; el.scrollTop = 0; }); // the cells below on screen
     await page.keyboard.press('b');
     const p = await pencil(page);
     await penStroke(p, await pixelPoint(page, 4, 4), await pixelPoint(page, 10, 4), 3);
     const painted = () => store(page, 'project', (pr) => { let n = 0; for (let y = 0; y < pr.rows; y++) for (let x = 0; x < pr.cols; x++) if (pr.paintLayer.pixelAt(x, y)) n++; return n; });
     const before = await painted();
     expect(before).toBeGreaterThan(0);
-    const view = () => page.evaluate(() => { const v = document.querySelector('article .display').closest('article'); return { x: v.scrollLeft, y: v.scrollTop }; });
+    const view = () => scroller(page).evaluate((v) => ({ x: v.scrollLeft, y: v.scrollTop }));
     const at = await view();
     const cdp = await page.context().newCDPSession(page);
     const from = await pixelPoint(page, 20, 20);

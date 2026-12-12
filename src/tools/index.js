@@ -1,6 +1,6 @@
 /**
  * Editing tools. A tool is a plain object:
- *   id, title, icon (SVG markup), views ('input' = PIXEL, 'output' = ANSI, 'vector' = VECTOR), kind ('paint' | 'pick' | 'navigate'),
+ *   id, title, icon (SVG markup), views ('output' = ANSI, 'vector' = VECTOR), kind ('paint' | 'pick' | 'navigate'),
  *   keys       the letters that choose it, 'Shift+G' with Shift (useKeyboardShortcuts; shown on its button)
  *   altPicks?  holding Alt switches to the picker (Alt+Shift: picking the background)
  *   available? (project) => boolean: offered in the toolbar only when true (e.g. flip needs the ANSI art style)
@@ -142,9 +142,9 @@ export function setOptionValue(workspace, option, value) {
   else workspace[option.key] = value;
 }
 
-// The tools offered in a view ('input', 'output' or 'vector'), as the toolbar shows them: every one, whichever layer is picked.
+// The tools offered in a view ('output' or 'vector'), as the toolbar shows them: every one, whichever layer is picked.
 export function offeredTools(view, project) {
-  return [...TOOLS, ...(['input', 'output'].includes(view) ? pluginTools() : [])].filter(tool => tool.views.includes(view) && (!tool.available || tool.available(project)));
+  return [...TOOLS, ...(view === 'output' ? pluginTools() : [])].filter(tool => tool.views.includes(view) && (!tool.available || tool.available(project)));
 }
 
 // The toolbar's slots in a view, in order: each offered tool on its own, or a group's offered tools together

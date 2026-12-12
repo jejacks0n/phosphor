@@ -50,7 +50,7 @@ async function halfZoom(page) {
 // One tall picture, at 100% between steps: each step zooms from there and leaves the zoom at 100% again, except the
 // last, whose font size the others would have to undo. The Zoom tool's step leaves that tool picked, which the font
 // size doesn't mind.
-test('the ANSI view\'s zoom on a tall picture: the status bar, PIXEL and back, Ctrl+wheel, the Zoom tool and the font size', async ({ page }) => {
+test('the ANSI view\'s zoom on a tall picture: the status bar, SAUCE and back, Ctrl+wheel, the Zoom tool and the font size', async ({ page }) => {
   await openApp(page, 'images/tall.png');
 
   await test.step('the status bar shows 50% (or 400%), and pressing it goes back to 100%, leaving the focus beside it', async () => {
@@ -77,14 +77,14 @@ test('the ANSI view\'s zoom on a tall picture: the status bar, PIXEL and back, C
     expect(await zoom(page)).toBe(1);
   });
 
-  await test.step('the zoom and the place survive going to PIXEL and back', async () => {
+  await test.step('the zoom and the place survive going to SAUCE and back', async () => {
     await halfZoom(page);
     await scroller(page).evaluate((el) => { el.scrollTop = 3000; });
     await frames(page);
     const origin = await store(page, 'workspace', (w) => w.ansiViewOrigin);
     expect(origin.row).toBeGreaterThan(0);
 
-    await tab(page, 'PIXEL').click();
+    await tab(page, 'SAUCE').click();
     await settled(page);
     await tab(page, 'ANSI').click();
     await settled(page);

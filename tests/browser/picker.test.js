@@ -1,4 +1,4 @@
-// What the eyedropper reads (rawColorAt in the PIXEL view, underlyingAt in the ANSI view): the colors
+// What the eyedropper reads (rawColorAt From Pixel and on VECTOR, underlyingAt From Cell): the colors
 // a pixel or cell shows, as stored (before adjustments).
 import { test, expect } from 'vitest';
 import { createTestApp, settle } from '../support/app.js';
@@ -42,7 +42,7 @@ test('the status bar says a color came from a drawn layer when any shown cells l
   expect(pickedFrom(project, 2, 2)).toEqual({ fgFrom: 'base', bgFrom: 'base', ownBg: false });
 });
 
-test('the PIXEL picker picks a shape on a vector layer above a cells layer, and not once it is hidden', async () => {
+test('the picker From Pixel picks a shape on a vector layer above a cells layer, and not once it is hidden', async () => {
   const { project, workspace } = await createTestApp();
   await project.setBlankCanvas({ withLayer: true, cols: 20, rows: 20 });
   await settle(project);

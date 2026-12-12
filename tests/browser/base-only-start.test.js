@@ -92,7 +92,7 @@ test('characters drawn on the base stay where they are when the grid changes aft
 test('paint on the base makes a grid change a canvas resize after the drawing is reopened', async () => {
   const app = await blank();
   Object.assign(app.workspace, { editFgColor: '#ff0000' });
-  const ctx = { project: app.project, workspace: app.workspace, view: 'input' };
+  const ctx = { project: app.project, workspace: app.workspace, view: 'output' };
   brush.begin(ctx, { x: 4, y: 4 }, {});
   brush.end(ctx);
   await settle(app.project);

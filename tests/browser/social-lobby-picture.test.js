@@ -23,7 +23,7 @@ async function mount(row, cols = 40, width = 400) {
   await loadImage(project, '/tests/fixtures/images/tall.png', { cols, rows: 600 });
   const room = useRoomStore(pinia);
   Object.assign(room, { role: 'host', status: 'live', room: { name: 'neon harbor', public: true } });
-  Object.assign(workspace, { viewTab: 'output', ansiViewOrigin: { col: 0, row }, ansiViewSize: { cols: 40, rows: 30 }, ansiViewZoom: 1 });
+  Object.assign(workspace, { ansiViewOrigin: { col: 0, row }, ansiViewSize: { cols: 40, rows: 30 }, ansiViewZoom: 1 });
   host = document.createElement('div');
   host.style.width = `${width}px`;
   document.body.append(host);

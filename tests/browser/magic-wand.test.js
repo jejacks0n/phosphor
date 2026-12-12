@@ -1,5 +1,5 @@
-// The Magic Wand: a click selects what matches (cells by FG, BG and/or character in the ANSI view,
-// pixels by color in the pixel view; colors within the Tolerance), connected or anywhere, Shift
+// The Magic Wand: a click selects what matches (cells by FG, BG and/or character on Grid's Cell, grid
+// pixels by color on Grid's Pixel; colors within the Tolerance), connected or anywhere, Shift
 // adding; Delete takes the edits in it away.
 import { test, expect, afterEach } from 'vitest';
 import { createApp } from 'vue';
@@ -19,7 +19,8 @@ async function scene() {
     lines.forEach((line, r) => [...line].forEach((ch, c) => project.typeAt(col + c, row + r, ch, ch === ch.toLowerCase() ? RED : BLUE)));
     project.commitEdit();
   };
-  const click = (col, row, event = {}, view = 'output') => wand.begin({ project, workspace, view }, view === 'output' ? { x: col + 0.5, y: 2 * row + 1 } : { x: col + 0.5, y: row + 0.5 }, event);
+  // A click at (col, row) in the Grid's units: a cell, or on Grid's Pixel a grid pixel.
+  const click = (col, row, event = {}) => wand.begin({ project, workspace, view: 'output' }, workspace.wandGrid.pixel ? { x: col + 0.5, y: row + 0.5 } : { x: col + 0.5, y: 2 * row + 1 }, event);
   // The wand's mask over a rect of units, as rows of # and .
   const marks = (c0, r0, c1, r1) => Array.from({ length: r1 - r0 + 1 }, (_, r) =>
     Array.from({ length: c1 - c0 + 1 }, (_, c) => (workspace.selection.mask.mask[(r0 + r) * workspace.selection.mask.width + c0 + c] ? '#' : '.')).join(''));
@@ -104,26 +105,22 @@ test('Tolerance: colors that close match, at 0 only the same one', async () => {
   expect(marks(2, 2, 5, 2)).toEqual(['#..#']);
 });
 
-test('the pixel view selects pixels by color, within the Tolerance', async () => {
+test('on Grid\'s Pixel it selects grid pixels by color, within the Tolerance, Match left aside', async () => {
   const { project, workspace, click } = await scene();
-  workspace.editorTab = 'input';
+  workspace.wandGrid = { cell: false, pixel: true };
   project.paintStroke([{ x: 3, y: 3, alpha: 1 }, { x: 4, y: 3, alpha: 1 }, { x: 9, y: 9, alpha: 1 }], '#ff00ff');
   project.paintStroke([{ x: 12, y: 12, alpha: 1 }], '#fa00fa');
   project.commitEdit();
   await settle(project);
   workspace.wandContiguous = false;
-  click(3, 3, {}, 'input');
-  expect(workspace.selection.mask.view).toBe('input');
+  expect(wand.options.filter((o) => (!o.views || o.views.includes('output')) && (!o.when || o.when(workspace))).map((o) => o.key)).toEqual(['wandGrid', 'wandTolerance', 'wandContiguous']);
+  click(3, 3);   // grid pixel (3, 3): the lower half of cell (3, 1)
+  expect(workspace.selection.mask.view).toBe('input');   // a mask in grid pixels
   const selected = () => [...workspace.selection.mask.mask].filter(Boolean).length;
   expect(selected()).toBe(3);
   workspace.wandTolerance = 10;
-  click(3, 3, {}, 'input');
+  click(3, 3);
   expect(selected()).toBe(4);
-  // In the ANSI view on Grid's Pixel, the same: the pixel under the pointer, by color, Match left aside.
-  Object.assign(workspace, { editorTab: 'output', wandGrid: { cell: false, pixel: true }, wandTolerance: 0 });
-  expect(wand.options.filter((o) => (!o.views || o.views.includes('output')) && (!o.when || o.when(workspace))).map((o) => o.key)).toEqual(['wandGrid', 'wandTolerance', 'wandContiguous']);
-  wand.begin({ project, workspace, view: 'output' }, { x: 3.5, y: 3.5 }, {});   // grid pixel (3, 3): the lower half of cell (3, 1)
-  expect([workspace.selection.mask.view, selected()]).toEqual(['input', 3]);
 });
 
 test('the wand selection stays as you choose another tool', async () => {
@@ -166,7 +163,7 @@ test('Delete or Backspace deletes in the wand selection, but Backspace in Edit M
   project.commitEdit();
   await settle(project);
   workspace.wandGrid = { cell: false, pixel: true };
-  wand.begin({ project, workspace, view: 'output' }, { x: 6.5, y: 6.5 }, {});
+  click(6, 6);
   window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', cancelable: true }));
   await settle(project);
   expect(project.rawColorAt(6, 6)).not.toBe('#ff00ff');
@@ -250,52 +247,48 @@ test('Delete and Backspace leave the wand selection alone with the palette layer
   expect(read(2, 2, 4)).toBe('aBa');
 });
 
-test("Delete in the pixel view takes away a Half-block's ▄ with its paint, as the Eraser does", async () => {
+test("Delete in a grid-pixel selection takes away a Half-block's ▄ with its paint, as the Eraser does", async () => {
   const { project, workspace, click } = await scene();
   project.paintStroke([{ x: 6, y: 6, alpha: 1 }, { x: 6, y: 7, alpha: 1 }], '#ff00ff', { blockChars: true });
   project.commitEdit();
   await settle(project);
   expect(project.editCellAt(6, 3)?.char).toBe('▄');
-  workspace.editorTab = 'input';
+  workspace.wandGrid = { cell: false, pixel: true };
   workspace.wandContiguous = false;
-  click(6, 6, {}, 'input');
-  project.deleteInWand(workspace.selection.mask);
+  click(6, 6);
+  project.deleteInWand(workspace.selection.mask); // in the mask's own units, grid pixels (the store's default)
   await settle(project);
   expect(project.cellHasPaint(6, 3)).toBe(false);
   expect(project.editCellAt(6, 3)).toBe(undefined);
 });
 
-test('in the pixel view a Select rectangle keeps the wand inside it too', async () => {
+test('on Grid\'s Pixel a Select rectangle keeps the wand inside it too', async () => {
   const { project, workspace, click } = await scene();
-  workspace.editorTab = 'input';
+  workspace.wandGrid = { cell: false, pixel: true };
   project.paintStroke([{ x: 3, y: 3, alpha: 1 }, { x: 9, y: 9, alpha: 1 }], '#ff00ff');
   project.commitEdit();
   await settle(project);
   Object.assign(workspace, { wandContiguous: false, selection: { c0: 0, r0: 0, c1: 5, r1: 2 } }); // cells: grid pixels 0-5 across, 0-5 down
-  click(3, 3, {}, 'input');
+  click(3, 3);
   expect(workspace.selection.mask).toBeTruthy();
   expect([workspace.selection.mask.mask[3 * 20 + 3], workspace.selection.mask.mask[9 * 20 + 9]]).toEqual([1, 0]);
 });
 
-test('a selection made in the ANSI view works in the pixel view: Delete takes both pixels of its cells; Shift-click adds pixels', async () => {
+test('a selection made on Grid\'s Cell takes pixels on Grid\'s Pixel: Shift-click adds them to its cells\' two each', async () => {
   const { project, workspace, type, click } = await scene();
   type(2, 2, ['a']);
   click(2, 2); // the cell: grid pixels (2, 4) and (2, 5)
-  project.paintStroke([{ x: 2, y: 4, alpha: 1 }, { x: 2, y: 5, alpha: 1 }, { x: 3, y: 4, alpha: 1 }], '#ff00ff');
+  project.paintStroke([{ x: 3, y: 4, alpha: 1 }], '#ff00ff');
   project.commitEdit();
   await settle(project);
-  workspace.editorTab = 'input';
-  project.deleteInWand(workspace.selection.mask, 'input');
-  await settle(project);
-  expect([project.rawColorAt(2, 4), project.rawColorAt(2, 5), project.rawColorAt(3, 4)].map((c) => c === '#ff00ff')).toEqual([false, false, true]);
-
-  click(3, 4, { shiftKey: true }, 'input');
+  workspace.wandGrid = { cell: false, pixel: true };
+  click(3, 4, { shiftKey: true });
   const at = (x, y) => workspace.selection.mask.mask[y * workspace.selection.mask.width + x];
   expect(workspace.selection.mask.view).toBe('input');
   expect([at(2, 4), at(2, 5), at(3, 4), at(3, 5)]).toEqual([1, 1, 1, 0]);
 });
 
-test('Delete takes away what is on the layers lit: Edit the drawing, Base the picture (black), in either view', async () => {
+test('Delete takes away what is on the layers lit: Edit the drawing, Base the picture (black), on either Grid', async () => {
   const { project, workspace, type, click } = await scene();
   type(2, 2, ['a']);
   const base = [project.baseColorAt(2, 4), project.baseColorAt(2, 5)];
@@ -308,25 +301,25 @@ test('Delete takes away what is on the layers lit: Edit the drawing, Base the pi
   expect(project.editCellAt(2, 2)?.char).toBe('a');
   expect([project.baseColorAt(2, 4), project.baseColorAt(2, 5)]).toEqual(['#000000', '#000000']);
 
-  workspace.editorTab = 'input';
-  click(9, 9, {}, 'input');
+  workspace.wandGrid = { cell: false, pixel: true };
+  click(9, 9);
   const at = (x, y) => workspace.selection.mask.mask[y * workspace.selection.mask.width + x];
   const out = [[9, 8], [9, 10], [8, 9], [10, 9]].find(([x, y]) => !at(x, y)); // a pixel beside it the wand left out
   const kept = project.baseColorAt(...out);
-  project.deleteInWand(workspace.selection.mask, 'input', ['base']);
+  project.deleteInWand(workspace.selection.mask, 'input', ['base']); // in grid pixels, the mask's units
   expect(project.baseColorAt(9, 9)).toBe('#000000');
   expect(project.baseColorAt(...out)).toBe(kept);
 });
 
-test('the pixel view selects by what shows: paint on a layer above the lower group counts', async () => {
+test('on Grid\'s Pixel it selects by what shows: paint on a layer above the lower group counts', async () => {
   const { project, workspace, click } = await scene();
-  workspace.editorTab = 'input';
+  workspace.wandGrid = { cell: false, pixel: true };
   const top = project.addLayer('cells', 'edit');
   workspace.pickLayer(top);
   project.paintStroke([{ x: 3, y: 3, alpha: 1 }, { x: 4, y: 3, alpha: 1 }, { x: 9, y: 9, alpha: 1 }], '#ff00ff');
   project.commitEdit();
   await settle(project);
   workspace.wandContiguous = false;
-  click(3, 3, {}, 'input');
+  click(3, 3);
   expect([...workspace.selection.mask.mask].filter(Boolean).length).toBe(3);
 });

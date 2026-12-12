@@ -1,5 +1,4 @@
-// Selects a rectangle of cells, in either view (in the pixel view a cell is a grid pixel wide and two
-// tall, so the rectangle's edges keep to whole cells there too). Dragging inside the selection moves its contents on
+// Selects a rectangle of whole cells. Dragging inside the selection moves its contents on
 // the picked layer (or all visible layers when All layers is on: workspace.selectionIds, as every action on a selection), the block following the pointer cell by cell (a float:
 // the whole drag is one undo step); dragging its border moves just the outline; dragging elsewhere
 // draws a new one, and a click outside clears it. Its handles (the corners and the middles of its sides) resize what's
@@ -33,11 +32,10 @@ function handleAt({ project, workspace, unit }, pos, event) {
   const near = (d, f, r, side) => Math.abs(d) <= ((f === 0 ? d > 0 : f === 1 ? d < 0 : true) ? Math.min(r, side / 4) : r);
   return HANDLES.find(([, fx, fy]) => near(pos.x - (x0 + fx * (x1 - x0)), fx, rx, x1 - x0) && near(pos.y - (y0 + fy * (y1 - y0)), fy, ry, y1 - y0))?.[0] ?? null;
 }
-// The box a handle dragged to (grid pixels) makes: whole cells across; down, whole cells in the ANSI view and pixel rows
-// in the PIXEL view, its top on a cell's (a block lands at a cell). At least a cell across and a pixel row (a cell in the
-// ANSI view) down, on the grid. Shift (shape) keeps the box's shape, from the corner or side across from the handle.
-function draggedBox({ project, view }, { handle, box }, to, shape) {
-  const step = view === 'input' ? 1 : 2, at = (v, k) => k * Math.round(v / k);
+// The box a handle dragged to (grid pixels) makes: whole cells across and down, at least a cell each way, on the
+// grid. Shift (shape) keeps the box's shape, from the corner or side across from the handle.
+function draggedBox({ project }, { handle, box }, to, shape) {
+  const step = 2, at = (v, k) => k * Math.round(v / k);
   let { x0, x1, y0, y1 } = box;
   if (handle.includes('w')) x0 = Math.max(0, Math.min(at(to.x, 1), x1 - 1));
   if (handle.includes('e')) x1 = Math.min(project.cols, Math.max(at(to.x, 1), x0 + 1));
@@ -86,7 +84,7 @@ export default {
   get title() { return t('tools.select.title'); },
   keys: ['M'],
   icon: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path d="M64 64h80v40h-40v40H64zm120 0h64v40h-64zm104 0h64v40h-64zm104 0h56v80h-40v-40h-16zM64 184h40v64H64zm344 0h40v64h-40zM64 288h40v64H64zm344 0h40v64h-40zM64 392h40v16h40v40H64zm344 0h40v56h-80v-40h40zM184 408h64v40h-64zm104 0h64v40h-64z"/></svg>`,
-  views: ['input', 'output'],
+  views: ['output'],
   kind: 'paint',
   section: 'select',
   autoScroll: true,

@@ -8,7 +8,7 @@ import { createApp, h, nextTick, watch } from 'vue';
 import { i18n } from '@/i18n';
 import { createTestApp, settle, frames } from '../support/app.js';
 import { busyMessage, pressedWhileBusy } from '@/composables/useBusy';
-import InputEditor from '@/components/InputEditor.vue';
+import AnsiEditor from '@/components/AnsiEditor.vue';
 import bucket, { fillSolid } from '@/tools/bucket';
 import gradient from '@/tools/gradient';
 import { useMergeDown } from '@/composables/useMergeDown';
@@ -27,8 +27,8 @@ async function blank() {
   const { project, workspace, pinia } = await createTestApp();
   await project.setBlankCanvas({ withLayer: true, cols: 30, rows: 30 });
   await settle(project);
-  Object.assign(workspace, { editorTab: 'input', editFgColor: '#ff0000' });
-  return { project, workspace, pinia, ctx: { project, workspace, view: 'input' } };
+  Object.assign(workspace, { editorTab: 'output', editFgColor: '#ff0000' });
+  return { project, workspace, pinia, ctx: { project, workspace, view: 'output' } };
 }
 const ev = { stopPropagation() {} };
 
@@ -113,7 +113,7 @@ test('in the view, a press while the note is up starts nothing: no fill, no stro
   const { project, workspace, pinia } = await blank();
   host = Object.assign(document.createElement('div'), { style: 'position: fixed; left: 0; top: 0; width: 400px; height: 400px; display: flex' });
   document.body.append(host);
-  app = createApp({ render: () => h(InputEditor) }).use(pinia).use(i18n);
+  app = createApp({ render: () => h(AnsiEditor, { view: 'output' }) }).use(pinia).use(i18n);
   app.mount(host);
   await nextTick();
   await settle(project);
@@ -137,7 +137,7 @@ test('in the view, a click made while the fill runs, which the page only gets af
   const { project, workspace, pinia } = await blank();
   host = Object.assign(document.createElement('div'), { style: 'position: fixed; left: 0; top: 0; width: 400px; height: 400px; display: flex' });
   document.body.append(host);
-  app = createApp({ render: () => h(InputEditor) }).use(pinia).use(i18n);
+  app = createApp({ render: () => h(AnsiEditor, { view: 'output' }) }).use(pinia).use(i18n);
   app.mount(host);
   await nextTick();
   await settle(project);

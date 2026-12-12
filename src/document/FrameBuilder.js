@@ -9,7 +9,7 @@
  * vector layers, then each upper layer over the group's cells (Renderer.composeUpper), with a scratch paint layer or an
  * alone ShapeLayer of its own. Hidden layers are left out.
  *
- * A built frame is { cells, output, editCells }: the cells a still would show, a copy of what the PIXEL view shows, and
+ * A built frame is { cells, output, editCells }: the cells a still would show, a copy of what the Preview shows, and
  * every layer's cells by position (for the overlay). Cells that match the frame before are the same objects, so a
  * frame costs an array plus what differs, and what draws them can compare identity.
  */
@@ -207,7 +207,7 @@ export default class FrameBuilder {
     output.width = cols;
     output.height = rows;
     ctx2d(output).drawImage(renderer.shownCanvas(), 0, 0);
-    const looks = renderer.looksCanvas(params); // its characters as they look, as the PIXEL view lays them (docs/model.md R11)
+    const looks = renderer.looksCanvas(params); // its characters as they look, as the Preview lays them (docs/model.md R11)
     if (looks) ctx2d(output).drawImage(looks, 0, 0);
     return { cells, output, editCells: every ?? editCells };
   }

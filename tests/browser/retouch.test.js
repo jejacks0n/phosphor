@@ -1,4 +1,4 @@
-// Retouch: Blur, Dodge and Burn change the colors that show, each grid pixel's, in both views. A character stays, its
+// Retouch: Blur, Dodge and Burn change the colors that show, each grid pixel's. A character stays, its
 // colors changed: one pinned on the base, and a drawing layer's own cell with colors of its own. A stroke is one undo
 // step and stays inside a selection.
 import { test, expect } from 'vitest';
@@ -7,7 +7,7 @@ import { blur, dodge, burn } from '@/tools/retouch';
 import { getTool } from '@/tools';
 import { hex2rgb } from '@/lib/ColorUtils.js';
 
-async function blank(view = 'input') {
+async function blank(view = 'output') {
   const { project, workspace } = await createTestApp();
   await project.setBlankCanvas({ withLayer: true, cols: 20, rows: 20 });
   await settle(project);
@@ -28,14 +28,14 @@ function paintGray(project, value = 128, x0 = 0, x1 = 19) {
   project.commitEdit();
 }
 
-test('the toolbar offers them in the pixel and ANSI views, by R, O and Shift+O', () => {
+test('the toolbar offers them in the ANSI view, by R, O and Shift+O', () => {
   expect([blur, dodge, burn].map((tool) => [tool.id, tool.keys, tool.views])).toEqual([
-    ['blur', ['R'], ['input', 'output']], ['dodge', ['O'], ['input', 'output']], ['burn', ['Shift+O'], ['input', 'output']],
+    ['blur', ['R'], ['output']], ['dodge', ['O'], ['output']], ['burn', ['Shift+O'], ['output']],
   ]);
   expect(getTool('dodge')).toBe(dodge);
 });
 
-test('pixel view: Dodge lightens and Burn darkens what shows, each stroke one undo step', async () => {
+test('Dodge lightens and Burn darkens what shows, each stroke one undo step', async () => {
   const { project, ctx } = await blank();
   paintGray(project);
   stroke(dodge, ctx, { x: 10, y: 10 });
@@ -62,7 +62,7 @@ test('going over a spot again in one stroke adds nothing; another stroke does', 
   expect(paintAt(project, 10, 10)[0]).toBeGreaterThan(once);
 });
 
-test('pixel view: Blur softens an edge', async () => {
+test('Blur softens an edge', async () => {
   const { project, ctx } = await blank();
   paintGray(project, 0, 0, 9);
   paintGray(project, 255, 10, 19);
@@ -112,33 +112,31 @@ test('ANSI view: Blur reads both pixels of an own cell as the stroke began, thou
   expect(both).toEqual(alone);
 });
 
-for (const view of ['input', 'output']) {
-  test(`${view === 'input' ? 'pixel' : 'ANSI'} view: on a drawing layer Blur keeps typed characters, evens their colors and spreads them into the clear`, async () => {
-    const { project, ctx } = await blank(view);
-    project.writeEditCells([
-      { col: 5, row: 5, attrs: { char: 'A', fg: '#ff0000', bg: '#000080' } },
-      { col: 6, row: 5, attrs: { char: 'B', fg: '#00ff00', bg: '#000080' } },
-      { col: 12, row: 5, attrs: { char: 'C', fg: '#ff0000' } },
-    ]);
-    project.commitEdit();
-    stroke(blur, ctx, { x: 5.5, y: 11 }, { x: 6.5, y: 11 });
-    const a = project.editCellAt(5, 5), b = project.editCellAt(6, 5);
-    expect([a.char, b.char]).toEqual(['A', 'B']);
-    expect(hex2rgb(a.fg).g).toBeGreaterThan(0); // the green beside it came in
-    expect(hex2rgb(b.fg).r).toBeGreaterThan(0);
-    expect(a.bg).toBe('#000080');                // navy with navy
-    expect(alphaAt(project, 4, 10)).toBeGreaterThan(0); // spread into the clear beside it, as paint
-    expect(alphaAt(project, 4, 10)).toBeLessThan(1);
-    expect(alphaAt(project, 5, 10)).toBe(0);     // nothing laid over the letter
-    expect(project.editCellAt(4, 5)).toBeUndefined();
-    stroke(blur, ctx, { x: 12.5, y: 11 });
-    expect(project.editCellAt(12, 5)).toEqual({ char: 'C', fg: '#ff0000' }); // nothing of its own around: as it was
-    project.undo();
-    project.undo();
-    expect(project.editCellAt(5, 5)).toEqual({ char: 'A', fg: '#ff0000', bg: '#000080' });
-    expect(project.paintLayer.hasPaint).toBe(false);
-  });
-}
+test(`ANSI view: on a drawing layer Blur keeps typed characters, evens their colors and spreads them into the clear`, async () => {
+  const { project, ctx } = await blank();
+  project.writeEditCells([
+    { col: 5, row: 5, attrs: { char: 'A', fg: '#ff0000', bg: '#000080' } },
+    { col: 6, row: 5, attrs: { char: 'B', fg: '#00ff00', bg: '#000080' } },
+    { col: 12, row: 5, attrs: { char: 'C', fg: '#ff0000' } },
+  ]);
+  project.commitEdit();
+  stroke(blur, ctx, { x: 5.5, y: 11 }, { x: 6.5, y: 11 });
+  const a = project.editCellAt(5, 5), b = project.editCellAt(6, 5);
+  expect([a.char, b.char]).toEqual(['A', 'B']);
+  expect(hex2rgb(a.fg).g).toBeGreaterThan(0); // the green beside it came in
+  expect(hex2rgb(b.fg).r).toBeGreaterThan(0);
+  expect(a.bg).toBe('#000080');                // navy with navy
+  expect(alphaAt(project, 4, 10)).toBeGreaterThan(0); // spread into the clear beside it, as paint
+  expect(alphaAt(project, 4, 10)).toBeLessThan(1);
+  expect(alphaAt(project, 5, 10)).toBe(0);     // nothing laid over the letter
+  expect(project.editCellAt(4, 5)).toBeUndefined();
+  stroke(blur, ctx, { x: 12.5, y: 11 });
+  expect(project.editCellAt(12, 5)).toEqual({ char: 'C', fg: '#ff0000' }); // nothing of its own around: as it was
+  project.undo();
+  project.undo();
+  expect(project.editCellAt(5, 5)).toEqual({ char: 'A', fg: '#ff0000', bg: '#000080' });
+  expect(project.paintLayer.hasPaint).toBe(false);
+});
 
 // In the ASCII styles a cell shows its character on black, whatever is under it: Blur spreads it as that, none of the
 // picture under it.
@@ -190,8 +188,8 @@ test('ANSI view: a cell the stroke doesn\'t change is left as it is, its 256-col
 
 // On a drawing layer Retouch works on the layer's own paint alone: nothing where it has none, whatever shows under it, and
 // a clear pixel counts as clear, so Blur fades an edge out into the clear around it.
-async function overGreen(view = 'input') {
-  const app = await blank(view);
+async function overGreen() {
+  const app = await blank();
   app.workspace.pickLayer('base');
   paintGray(app.project, 0); // the base, so there's something under the layer
   const green = [];
@@ -203,37 +201,35 @@ async function overGreen(view = 'input') {
 }
 const alphaAt = (project, x, y) => project.paintLayer?.pixelAt(x, y)?.a ?? 0;
 
-for (const view of ['input', 'output']) {
-  test(`${view === 'input' ? 'pixel' : 'ANSI'} view: on an empty drawing layer Blur, Dodge and Burn change nothing, whatever is under it`, async () => {
-    const { project, ctx } = await overGreen(view);
-    const cells = project.cells.map((cell) => cell && `${cell.char}${cell.fg.hex}${cell.bg.hex}`).join();
-    for (const tool of [blur, dodge, burn]) stroke(tool, ctx, { x: 10, y: 10 });
-    expect(project.paintLayer.hasPaint).toBe(false);
-    expect(project.editCells.size).toBe(0);
-    expect(project.cells.map((cell) => cell && `${cell.char}${cell.fg.hex}${cell.bg.hex}`).join()).toBe(cells);
-  });
+test(`ANSI view: on an empty drawing layer Blur, Dodge and Burn change nothing, whatever is under it`, async () => {
+  const { project, ctx } = await overGreen();
+  const cells = project.cells.map((cell) => cell && `${cell.char}${cell.fg.hex}${cell.bg.hex}`).join();
+  for (const tool of [blur, dodge, burn]) stroke(tool, ctx, { x: 10, y: 10 });
+  expect(project.paintLayer.hasPaint).toBe(false);
+  expect(project.editCells.size).toBe(0);
+  expect(project.cells.map((cell) => cell && `${cell.char}${cell.fg.hex}${cell.bg.hex}`).join()).toBe(cells);
+});
 
-  test(`${view === 'input' ? 'pixel' : 'ANSI'} view: on a drawing layer Blur fades paint's edge into the clear beside it, in its own color, and a solid patch stays solid`, async () => {
-    const { project, workspace, ctx } = await overGreen(view);
-    const red = [];
-    for (let y = 0; y < 20; y++) for (let x = 0; x < 10; x++) red.push({ x, y, r: 255, g: 0, b: 0, alpha: 1 });
-    project.paintEditPixels(red);
-    project.commitEdit();
-    workspace.retouchSize = 6;
-    stroke(blur, ctx, { x: 10, y: 10.5 });
-    expect(alphaAt(project, 9, 10)).toBeLessThan(1);
-    expect(alphaAt(project, 9, 10)).toBeGreaterThan(0.5);
-    expect(alphaAt(project, 10, 10)).toBeGreaterThan(0); // spread a little into the clear
-    expect(alphaAt(project, 10, 10)).toBeLessThan(0.5);
-    expect(alphaAt(project, 12, 10)).toBe(0); // nothing painted within reach
-    expect(paintAt(project, 10, 10)).toEqual([255, 0, 0]); // its own color, none of the green under it
-    expect(paintAt(project, 8, 10)).toEqual([255, 0, 0]);
-    expect(alphaAt(project, 7, 10)).toBe(1); // red all around: still solid
-    project.undo();
-    expect(alphaAt(project, 9, 10)).toBe(1);
-    expect(alphaAt(project, 10, 10)).toBe(0);
-  });
-}
+test(`ANSI view: on a drawing layer Blur fades paint's edge into the clear beside it, in its own color, and a solid patch stays solid`, async () => {
+  const { project, workspace, ctx } = await overGreen();
+  const red = [];
+  for (let y = 0; y < 20; y++) for (let x = 0; x < 10; x++) red.push({ x, y, r: 255, g: 0, b: 0, alpha: 1 });
+  project.paintEditPixels(red);
+  project.commitEdit();
+  workspace.retouchSize = 6;
+  stroke(blur, ctx, { x: 10, y: 10.5 });
+  expect(alphaAt(project, 9, 10)).toBeLessThan(1);
+  expect(alphaAt(project, 9, 10)).toBeGreaterThan(0.5);
+  expect(alphaAt(project, 10, 10)).toBeGreaterThan(0); // spread a little into the clear
+  expect(alphaAt(project, 10, 10)).toBeLessThan(0.5);
+  expect(alphaAt(project, 12, 10)).toBe(0); // nothing painted within reach
+  expect(paintAt(project, 10, 10)).toEqual([255, 0, 0]); // its own color, none of the green under it
+  expect(paintAt(project, 8, 10)).toEqual([255, 0, 0]);
+  expect(alphaAt(project, 7, 10)).toBe(1); // red all around: still solid
+  project.undo();
+  expect(alphaAt(project, 9, 10)).toBe(1);
+  expect(alphaAt(project, 10, 10)).toBe(0);
+});
 
 test('ANSI view: on a drawing layer Retouch works pixel by pixel, as the Brush paints: one half of a cell, the other left', async () => {
   const { project, workspace, ctx } = await blank('output');
@@ -244,7 +240,7 @@ test('ANSI view: on a drawing layer Retouch works pixel by pixel, as the Brush p
   expect(paintAt(project, 5, 11)).toEqual([128, 128, 128]);
 });
 
-test('pixel view: on a drawing layer Dodge lightens its paint and keeps its alpha', async () => {
+test('on a drawing layer Dodge lightens its paint and keeps its alpha', async () => {
   const { project, ctx } = await overGreen();
   const pixels = [];
   for (let y = 0; y < 20; y++) for (let x = 0; x < 20; x++) pixels.push({ x, y, r: 128, g: 128, b: 128, alpha: 1 });
@@ -258,7 +254,7 @@ test('pixel view: on a drawing layer Dodge lightens its paint and keeps its alph
 
 // The report: in Monochrome ASCII, Retouch in the ANSI view did nothing that showed. It changed the base's cells' colors and
 // kept their characters, and Monochrome ASCII shows every cell white on black: a cell's brightness is its character.
-test('ANSI view, Monochrome ASCII: on the base its pixels change, as in the PIXEL view, and the characters follow', async () => {
+test('ANSI view, Monochrome ASCII: on the base its pixels change and the characters follow', async () => {
   const { project, workspace } = await createTestApp();
   await loadImage(project, '/tests/fixtures/images/gradient.png', { cols: 20, rows: 20 });
   project.renderStyle = 'ascii';
@@ -275,28 +271,26 @@ test('ANSI view, Monochrome ASCII: on the base its pixels change, as in the PIXE
 
 // Dodge and Burn change each color on its own: on a drawing layer a cell's colors change, a whole cell at a time, and
 // its character stays, as on the base.
-for (const view of ['input', 'output']) {
-  test(`${view === 'input' ? 'pixel' : 'ANSI'} view: on a drawing layer Dodge and Burn keep a typed letter, its own colors changed`, async () => {
-    const { project, ctx } = await blank(view);
-    project.writeEditCells([{ col: 5, row: 5, attrs: { char: 'A', fg: '#808080', bg: '#000080' } }, { col: 12, row: 5, attrs: { char: 'B', fg: '#808080' } }]);
-    project.commitEdit();
-    stroke(dodge, ctx, { x: 5.5, y: 11 });
-    const lit = project.editCellAt(5, 5);
-    expect(lit.char).toBe('A');
-    expect(hex2rgb(lit.fg).r).toBeGreaterThan(0x80);
-    expect(hex2rgb(lit.bg).b).toBeGreaterThan(0x80);
-    expect(project.paintLayer?.hasPaint ?? false).toBe(false); // nothing became paint
-    stroke(burn, ctx, { x: 12.5, y: 11 });
-    const dark = project.editCellAt(12, 5);
-    expect(dark.char).toBe('B');
-    expect(hex2rgb(dark.fg).r).toBeLessThan(0x80);
-    expect(dark.bg).toBeUndefined(); // a color it doesn't have stays None
-    project.undo();
-    expect(project.editCellAt(12, 5)).toEqual({ char: 'B', fg: '#808080' });
-  });
-}
+test(`ANSI view: on a drawing layer Dodge and Burn keep a typed letter, its own colors changed`, async () => {
+  const { project, ctx } = await blank();
+  project.writeEditCells([{ col: 5, row: 5, attrs: { char: 'A', fg: '#808080', bg: '#000080' } }, { col: 12, row: 5, attrs: { char: 'B', fg: '#808080' } }]);
+  project.commitEdit();
+  stroke(dodge, ctx, { x: 5.5, y: 11 });
+  const lit = project.editCellAt(5, 5);
+  expect(lit.char).toBe('A');
+  expect(hex2rgb(lit.fg).r).toBeGreaterThan(0x80);
+  expect(hex2rgb(lit.bg).b).toBeGreaterThan(0x80);
+  expect(project.paintLayer?.hasPaint ?? false).toBe(false); // nothing became paint
+  stroke(burn, ctx, { x: 12.5, y: 11 });
+  const dark = project.editCellAt(12, 5);
+  expect(dark.char).toBe('B');
+  expect(hex2rgb(dark.fg).r).toBeLessThan(0x80);
+  expect(dark.bg).toBeUndefined(); // a color it doesn't have stays None
+  project.undo();
+  expect(project.editCellAt(12, 5)).toEqual({ char: 'B', fg: '#808080' });
+});
 
-test('pixel view: on the base a pinned character stays, and its two pixels (background over foreground) change', async () => {
+test('on the base a pinned character stays, and its two pixels (background over foreground) change', async () => {
   const { project, workspace, ctx } = await blank();
   workspace.pickLayer('base');
   project.writeBaseCells([{ col: 5, row: 5, char: 'A', fg: '#ffffff', bg: '#000080' }]);
@@ -344,29 +338,27 @@ test('the report: in the ANSI view Blur keeps a merged shape\'s cells from befor
   expect(alphaAt(project, 15, 20)).toBeGreaterThan(beside + 0.1); // its colors spread into the clear beside it
 });
 
-for (const view of ['input', 'output']) {
-  test(`R4: ${view === 'input' ? 'pixel' : 'ANSI'} view: on a drawing layer Blur turns a frozen cell it changes back into paint and leaves one it doesn't, and a typed letter stays`, async () => {
-    const { project, workspace, ctx } = await blank(view);
-    workspace.pickLayer('edit');
-    project.writeEditCells([{ col: 10, row: 5, attrs: { char: 'A', fg: '#ff0000', bg: '#000000' } }]);
-    project.paintEditPixels([4, 14].flatMap((x) => [{ x, y: 10, r: 255, g: 255, b: 255, alpha: 1 }, { x, y: 11, r: 255, g: 0, b: 0, alpha: 1 }])); // a frozen cell keeps its paint under it
-    project.commitEdit();
-    project.setEditCells(new Map([...project.editCells, ['4,5', Object.freeze({ char: '▚', fg: '#ff0000', bg: '#ffffff', frozen: true })], ['14,5', Object.freeze({ char: '▚', fg: '#ff0000', bg: '#ffffff', frozen: true })]]), ['4,5', '14,5']);
-    project.commitEdit();
-    await settle(project);
-    stroke(blur, ctx, { x: 4.5, y: 11 });  // over the frozen cell at 4,5 and the clear around it
-    stroke(blur, ctx, { x: 10.5, y: 11 }); // over the letter
-    await settle(project);
-    expect(project.editCellAt(4, 5)).toBeUndefined(); // paint now, blurred with the clear around it
-    expect(alphaAt(project, 4, 10)).toBeGreaterThan(0);
-    expect(alphaAt(project, 4, 10)).toBeLessThan(1);
-    expect(alphaAt(project, 3, 10)).toBeGreaterThan(0); // spread into the clear beside it
-    expect(project.editCellAt(14, 5)).toEqual({ char: '▚', fg: '#ff0000', bg: '#ffffff', frozen: true }); // out of reach: as it was
-    expect(project.editCellAt(10, 5)?.char).toBe('A'); // a character of someone's own: recolored, kept
-  });
-}
+test(`R4: ANSI view: on a drawing layer Blur turns a frozen cell it changes back into paint and leaves one it doesn't, and a typed letter stays`, async () => {
+  const { project, workspace, ctx } = await blank();
+  workspace.pickLayer('edit');
+  project.writeEditCells([{ col: 10, row: 5, attrs: { char: 'A', fg: '#ff0000', bg: '#000000' } }]);
+  project.paintEditPixels([4, 14].flatMap((x) => [{ x, y: 10, r: 255, g: 255, b: 255, alpha: 1 }, { x, y: 11, r: 255, g: 0, b: 0, alpha: 1 }])); // a frozen cell keeps its paint under it
+  project.commitEdit();
+  project.setEditCells(new Map([...project.editCells, ['4,5', Object.freeze({ char: '▚', fg: '#ff0000', bg: '#ffffff', frozen: true })], ['14,5', Object.freeze({ char: '▚', fg: '#ff0000', bg: '#ffffff', frozen: true })]]), ['4,5', '14,5']);
+  project.commitEdit();
+  await settle(project);
+  stroke(blur, ctx, { x: 4.5, y: 11 });  // over the frozen cell at 4,5 and the clear around it
+  stroke(blur, ctx, { x: 10.5, y: 11 }); // over the letter
+  await settle(project);
+  expect(project.editCellAt(4, 5)).toBeUndefined(); // paint now, blurred with the clear around it
+  expect(alphaAt(project, 4, 10)).toBeGreaterThan(0);
+  expect(alphaAt(project, 4, 10)).toBeLessThan(1);
+  expect(alphaAt(project, 3, 10)).toBeGreaterThan(0); // spread into the clear beside it
+  expect(project.editCellAt(14, 5)).toEqual({ char: '▚', fg: '#ff0000', bg: '#ffffff', frozen: true }); // out of reach: as it was
+  expect(project.editCellAt(10, 5)?.char).toBe('A'); // a character of someone's own: recolored, kept
+});
 
-// ANSI view on the base: the converter's own cells change as in the PIXEL view, their pixels, and the characters follow,
+// ANSI view on the base: the converter's own cells change as blurring their pixels does (the tool in grid pixels), and the characters follow,
 // nothing pinned, however characters are chosen (a pin would outlast a switch of Choose characters); a pinned character
 // stays, its colors changed, foreground with foreground and background with background.
 const HIGH_RES = '▖▗▘▝▚▞▙▛▜▟▐▌▁▂▃▄▅▆▇█';
@@ -385,7 +377,7 @@ async function blurBase(view, charChoice) { // each app done before the next is 
   return { pins: [...project.baseRecords.pins.keys()], pinned: [pinned.char, pinned.bg.hex], others: cellsKey(project).filter((_, i) => i !== 5 * 20 + 10) };
 }
 for (const charChoice of ['random', 'shape']) {
-  test(`ANSI view, ${charChoice}: on the base Blur changes the converter's cells as in the PIXEL view, and keeps a pinned character, recolored`, async () => {
+  test(`ANSI view, ${charChoice}: on the base Blur changes the converter's cells as blurring their pixels does, and keeps a pinned character, recolored`, async () => {
     const ansi = await blurBase('output', charChoice), pixel = await blurBase('input', charChoice);
     expect(ansi.pins).toEqual(['10,5']);
     expect(ansi.others).toEqual(pixel.others);

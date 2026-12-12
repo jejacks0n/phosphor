@@ -1,5 +1,5 @@
 // The Shapes tool's Line: a straight line from where the drag starts to where it ends, in the
-// foreground color. Painted one pixel thick in the Pixel view (and as half-blocks in the ANSI view);
+// foreground color. Painted one grid pixel thick in Half-block;
 // whole cells in Full block or Character; and in Single or Double box lines it runs straight across
 // or down, whichever the drag is closer to, joining the lines it crosses with Connect.
 import { test, expect } from 'vitest';
@@ -30,19 +30,13 @@ const painted = (project) => {
   return out;
 };
 
-test('in the Pixel view a line paints one pixel per step in the foreground color, and nothing else (no fill)', async () => {
-  const { project, draw } = await scene();
-  draw('input', { x: 2.5, y: 3.5 }, { x: 12.5, y: 7.5 });
+test('as Half-block a line paints one grid pixel per step in the foreground color, and nothing else (no fill)', async () => {
+  const { project, draw } = await scene({ shapeDrawWith: 'half', shapeBlockChars: false });
+  draw('output', { x: 2.5, y: 3.5 }, { x: 12.5, y: 7.5 });
   const pixels = painted(project);
   expect(pixels).toHaveLength(11); // one per column, 2..12
   expect(pixels.every(([, , r, g, b, a]) => r === 255 && g === 0 && b === 0 && a === 255)).toBe(true);
   expect(pixels.map(([x, y]) => `${x},${y}`)).toEqual(expect.arrayContaining(['2,3', '12,7']));
-});
-
-test('as Half-block in the ANSI view it paints the same line at grid resolution', async () => {
-  const { project, draw } = await scene({ shapeDrawWith: 'half', shapeBlockChars: false });
-  draw('output', { x: 2.5, y: 3.5 }, { x: 12.5, y: 7.5 });
-  expect(painted(project)).toHaveLength(11);
 });
 
 test('as Single it runs straight across, or down, whichever the drag is closer to', async () => {
@@ -90,9 +84,9 @@ test('as Character or Full block it draws whole cells along the line, diagonals 
   for (let i = 0; i <= 6; i++) expect(full.charAt(2 + i, 1 + i)).toBe('█');
 });
 
-test('Anti-aliased, a line shares its edge between pixels in the Pixel view, and shades cells in Full block', async () => {
-  const { project, draw } = await scene({ shapeAntialias: true });
-  draw('input', { x: 2.5, y: 3.5 }, { x: 22.5, y: 9.5 });
+test('Anti-aliased, a line shares its edge between grid pixels in Half-block, and shades cells in Full block', async () => {
+  const { project, draw } = await scene({ shapeAntialias: true, shapeDrawWith: 'half', shapeBlockChars: false });
+  draw('output', { x: 2.5, y: 3.5 }, { x: 22.5, y: 9.5 });
   const alphas = painted(project).map(([, , , , , a]) => a);
   expect(alphas.some((a) => a > 0 && a < 255)).toBe(true);
 
@@ -138,7 +132,6 @@ test('Anti-aliased and Vertical half blocks are offered for lines and ellipses i
   expect(when('shapeVerticalHalves', { shapeKind: 'line', shapeDrawWith: 'double' })).toBe(false);
   expect(when('shapeVerticalHalves', { shapeKind: 'rect', shapeDrawWith: 'full' })).toBe(false);
   expect(when('shapeAntialias', { shapeKind: 'line', shapeDrawWith: 'single' })).toBe(false);
-  expect(when('shapeAntialias', { shapeKind: 'line', editorTab: 'input', shapeDrawWith: 'single' })).toBe(true); // the Pixel view paints it
 });
 
 test('a filled ellipse with Vertical half blocks is BG inside, and behind a half cell where the rest is inside', async () => {

@@ -559,7 +559,7 @@ test('undoing a merge that took the picked vector layer puts back the cells laye
   expect(before).toEqual([id, 'vector', 'edit', 'edit']);
   expect(project.mergeDown(id)).toBe(true);
   await settle(project);
-  expect(state().slice(0, 3)).toEqual(['base', workspace.viewTab, 'base']); // the layer left: the one under it, and the tools on it
+  expect(state().slice(0, 3)).toEqual(['base', 'output', 'base']); // the layer left: the one under it, and the tools on it
   project.undo();
   await settle(project);
   expect(state()).toEqual(before);
@@ -574,7 +574,7 @@ test('with no cells layer above the base, undoing that merge leaves none in use 
   expect(state()).toEqual([id, 'vector', null]);
   expect(project.mergeDown(id)).toBe(true);
   await settle(project);
-  expect(state()).toEqual(['base', workspace.viewTab, 'base']);
+  expect(state()).toEqual(['base', 'output', 'base']);
   project.undo();
   await settle(project);
   expect(state()).toEqual([id, 'vector', null]);

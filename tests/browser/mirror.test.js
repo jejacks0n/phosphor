@@ -111,8 +111,8 @@ describe('the tools under mirror mode', () => {
     expect(project.editCellAt(77, 0)).toBeFalsy();
   });
 
-  test('the Brush in PIXEL paints the other side too', () => {
-    drag(getTool('brush'), 'input', { x: 5.5, y: 3.5 }, { x: 7.5, y: 3.5 });
+  test('the Brush paints the other side too', () => {
+    drag(getTool('brush'), 'output', { x: 5.5, y: 3.5 }, { x: 7.5, y: 3.5 });
     expect(project.paintLayer.pixelAt(5, 3)).toBeTruthy();
     expect(project.paintLayer.pixelAt(74, 3)).toBeTruthy();
   });
@@ -157,7 +157,7 @@ describe('the tools under mirror mode', () => {
   // A soft Brush's dabs overlap along a move and add up: the other side builds up as much.
   test('a soft Brush comes out as strong on the other side', () => {
     Object.assign(workspace, { editBrushSize: 6, editBrushFlow: 30, editBrushHardness: 0 });
-    drag(getTool('brush'), 'input', { x: 5.5, y: 3.5 }, { x: 15.5, y: 3.5 });
+    drag(getTool('brush'), 'output', { x: 5.5, y: 3.5 }, { x: 15.5, y: 3.5 });
     for (const x of [6, 10, 14]) expect(project.paintLayer.pixelAt(79 - x, 3).a, x).toBe(project.paintLayer.pixelAt(x, 3).a);
   });
 
@@ -203,12 +203,12 @@ describe('the tools under mirror mode', () => {
   });
 
   test('the Paint Bucket\'s fill, written a frame later, is laid on the other side too', async () => {
-    workspace.editorTab = 'input';
+    workspace.editorTab = 'output';
     project.paintStroke(Array.from({ length: 10 }, (_, y) => ({ x: 39, y, alpha: 1 })), '#ffffff'); // a wall down the middle
     project.commitEdit();
     await settle(project);
     workspace.editFgColor = '#00ff00';
-    const ctx = { project, workspace, view: 'input' };
+    const ctx = { project, workspace, view: 'output' };
     await withMirror(project, strokeMirror(workspace, project, getTool('bucket')), () => fillSolid(ctx, { x: 5.5, y: 3.5 }));
     expect(project.paintLayer.pixelAt(5, 3)?.g).toBe(255);
     expect(project.paintLayer.pixelAt(74, 3)?.g).toBe(255);
@@ -216,24 +216,24 @@ describe('the tools under mirror mode', () => {
 
   test('a Bucket fill begun with mirror mode off stays on its side', async () => {
     workspace.mirror = false;
-    workspace.editorTab = 'input';
+    workspace.editorTab = 'output';
     project.paintStroke(Array.from({ length: 10 }, (_, y) => ({ x: 39, y, alpha: 1 })), '#ffffff');
     project.commitEdit();
     await settle(project);
     workspace.editFgColor = '#00ff00';
-    const ctx = { project, workspace, view: 'input' };
+    const ctx = { project, workspace, view: 'output' };
     await withMirror(project, strokeMirror(workspace, project, getTool('bucket')), () => fillSolid(ctx, { x: 5.5, y: 3.5 }));
     expect(project.paintLayer.pixelAt(5, 3)?.g).toBe(255);
     expect(project.paintLayer.pixelAt(74, 3)).toBeFalsy();
   });
 
   test('the Gradient\'s fill, written a frame later, is laid on the other side too', async () => {
-    workspace.editorTab = 'input';
+    workspace.editorTab = 'output';
     project.paintStroke(Array.from({ length: 10 }, (_, y) => ({ x: 39, y, alpha: 1 })), '#ffffff');
     project.commitEdit();
     await settle(project);
     Object.assign(workspace, { editFgColor: '#ff0000', editBgColor: '#0000ff', editFgNone: false, editBgNone: false });
-    drag(getTool('gradient'), 'input', { x: 2.5, y: 3.5 }, { x: 30.5, y: 3.5 });
+    drag(getTool('gradient'), 'output', { x: 2.5, y: 3.5 }, { x: 30.5, y: 3.5 });
     await settle(project);
     const left = project.paintLayer.pixelAt(5, 3);
     expect(left).toBeTruthy();
@@ -242,7 +242,7 @@ describe('the tools under mirror mode', () => {
 
   test('the mirrored copy keeps to the selection', () => {
     workspace.selection = { c0: 0, r0: 0, c1: 39, r1: 4 };
-    drag(getTool('brush'), 'input', { x: 5.5, y: 3.5 });
+    drag(getTool('brush'), 'output', { x: 5.5, y: 3.5 });
     expect(project.paintLayer.pixelAt(5, 3)).toBeTruthy();
     expect(project.paintLayer.pixelAt(74, 3)).toBeFalsy();
   });
