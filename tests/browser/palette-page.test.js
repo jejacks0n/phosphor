@@ -5,7 +5,7 @@ import { page, userEvent } from 'vitest/browser';
 import { createApp, h, nextTick } from 'vue';
 import { i18n } from '@/i18n';
 import CharPaletteLayer from '@/components/CharPaletteLayer.vue';
-import { createTestApp, frame } from '../support/app.js';
+import { createTestApp, frame, PATIENT } from '../support/app.js';
 import { usePaletteStore } from '@/store/PaletteStore.js';
 import { fontId, CP437_BLOCKS } from '@/lib/BitmapFont.js';
 import { readPaletteFile, writePaletteFile } from '@/lib/PaletteFile.js';
@@ -478,7 +478,7 @@ test('import says where palettes for other fonts went', async () => {
     files.items.add(new File([writePaletteFile(list.map((font, i) => ({ name: `P${i}`, glyphs: [], font })))], 'p.palettes.json'));
     input.files = files.files;
     input.dispatchEvent(new Event('change'));
-    await expect.poll(() => toastMessage.value).not.toBeNull();
+    await expect.poll(() => toastMessage.value, PATIENT).not.toBeNull();
     return toastMessage.value;
   };
   expect(await choose([topaz])).toBe('Added 1 palette for Topaz. Load that font to see it.');

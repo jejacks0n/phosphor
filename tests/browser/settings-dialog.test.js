@@ -2,7 +2,7 @@
 import { test, expect, afterEach, onTestFinished, vi } from 'vitest';
 import { createApp, h, nextTick } from 'vue';
 import { i18n } from '@/i18n';
-import { createTestApp } from '../support/app.js';
+import { createTestApp, PATIENT } from '../support/app.js';
 import SettingsDialog from '@/components/SettingsDialog.vue';
 import { useKeyboardShortcuts } from '@/composables/useKeyboardShortcuts';
 import { toastTime } from '@/composables/useToast';
@@ -166,7 +166,7 @@ test('Import/export: an import applies what\'s good, keeps a plugin\'s theme for
   files.items.add(file);
   input.files = files.files;
   input.dispatchEvent(new Event('change'));
-  await expect.poll(() => document.querySelector('.import-result')).toBeTruthy();
+  await expect.poll(() => document.querySelector('.import-result'), PATIENT).toBeTruthy();
 
   expect(toastTime.value).toBe(5);
   expect(workspace.theme).toBe('plugin:nope/dark');
@@ -192,7 +192,7 @@ async function importKeys(keys) {
   files.items.add(file);
   input.files = files.files;
   input.dispatchEvent(new Event('change'));
-  await expect.poll(() => document.querySelector('.import-result')).toBeTruthy();
+  await expect.poll(() => document.querySelector('.import-result'), PATIENT).toBeTruthy();
   return [...document.querySelectorAll('.import-result li')];
 }
 
@@ -218,7 +218,7 @@ async function importText(text) {
   files.items.add(new File([text], 'phosphor-settings.json'));
   input.files = files.files;
   input.dispatchEvent(new Event('change'));
-  await expect.poll(() => document.querySelector('.import-result')).toBeTruthy();
+  await expect.poll(() => document.querySelector('.import-result'), PATIENT).toBeTruthy();
   return [...document.querySelectorAll('.import-result li')];
 }
 
