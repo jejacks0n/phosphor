@@ -107,8 +107,13 @@ test('every generated option row has words, in English and French, and an id of 
       const rows = offeredTools(view, project).flatMap((tool) => optionCommands(tool, view));
       expect(rows.length, view).toBeGreaterThan(0);
       expect(new Set(rows.map(({ id }) => id)).size, view).toBe(rows.length);
-      const said = rows.map(words);
-      expect(said.filter((w, i) => said.indexOf(w) !== i), `${locale} ${view}: two rows read the same`).toEqual([]);
+      // Rows listed at once read apart; an option's when may keep two apart (ANSI's Pick from the cell or the pixel).
+      for (const pixel of [false, true]) {
+        workspace.pickFrom = { cell: !pixel, pixel };
+        const said = rows.filter((row) => row.where(ctxOf(project, workspace))).map(words);
+        expect(said.length, view).toBeGreaterThan(0);
+        expect(said.filter((w, i) => said.indexOf(w) !== i), `${locale} ${view}: two rows read the same`).toEqual([]);
+      }
       for (const row of rows) {
         const said = words(row);
         expect(said, `${view} ${row.id}`).toMatch(/\S ?: \S/); // French puts a space before the colon
