@@ -34,6 +34,22 @@ test('held keys: Alt picks colors from a drawing tool, Space pans with any tool,
     }
   });
 
+  await test.step('the Eyedropper From Pixel picks the pixel under the pointer, as on PIXEL: its FG or BG, Shift the other', async () => {
+    await page.getByRole('button', { name: 'Eyedropper' }).click();
+    const from = page.locator('.tool-setting-group').getByRole('group', { name: 'From' });
+    await from.getByRole('button', { name: 'Pixel' }).click();
+    const pixel = (col, y) => store(page, 'project', `(p) => p.rawColorAt(${col}, ${y})`);
+    const top = await cellPoint(page, 10, 3, 0), bottom = await cellPoint(page, 10, 3, 1);
+    await page.mouse.click(top.x, top.y);
+    expect(await ws(page, (w) => w.editFgColor)).toBe(await pixel(10, 6));
+    await page.keyboard.down('Shift');
+    await page.mouse.click(bottom.x, bottom.y);
+    await page.keyboard.up('Shift');
+    expect(await ws(page, (w) => [w.editFgColor, w.editBgColor])).toEqual([await pixel(10, 6), await pixel(10, 7)]);
+    await from.getByRole('button', { name: 'Cell' }).click();
+    expect(await store(page, 'project', (p) => p.hasEdits)).toBe(false);
+  });
+
   await test.step('letting go of Alt mid-drag doesn\'t turn the pick into a stroke', async () => {
     await page.getByRole('button', { name: 'Pencil' }).click();
     const from = await cellPoint(page, 5, 5), to = await cellPoint(page, 25, 5);

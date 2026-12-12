@@ -598,7 +598,10 @@
       "title": "Pipette",
       "pick": "Prélever",
       "pickFgTitle": "Prélever le premier plan de la cellule",
-      "pickBgTitle": "Prélever l'arrière-plan de la cellule"
+      "pickBgTitle": "Prélever l'arrière-plan de la cellule",
+      "from": "Depuis",
+      "cell": "Cellule",
+      "pixel": "Pixel"
     },
     "vselect": {
       "title": "Sélection vectorielle"

@@ -598,7 +598,10 @@
       "title": "Eyedropper",
       "pick": "Pick",
       "pickFgTitle": "Pick the cell's foreground",
-      "pickBgTitle": "Pick the cell's background"
+      "pickBgTitle": "Pick the cell's background",
+      "from": "From",
+      "cell": "Cell",
+      "pixel": "Pixel"
     },
     "vselect": {
       "title": "Vector select"

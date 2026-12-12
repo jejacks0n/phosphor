@@ -109,18 +109,19 @@ const {
 });
 
 // The eyedropper: the pixel view picks the paint color, into the foreground or the background (its FG or BG;
-// Shift: the other); the ANSI view picks the cell's underlying colors (the [FG][BG] toggles; Shift: foreground
+// Shift: the other), and so does the ANSI view picking From Pixel; else the ANSI view picks the cell's underlying colors (the [FG][BG] toggles; Shift: foreground
 // only, Alt: background only). Picks repeat while
 // dragging; the recent colors get the old and new colors when the pick ends (workspace.endPick).
 function pickAt(pos, event) {
   if (projectStore._paused) return; // the layer takes the press
   if (pos.x < 0 || pos.y < 0 || pos.x >= projectStore.cols || pos.y >= projectStore.rows) return; // off the grid
+  const pixel = props.view === 'input' || (props.view === 'output' && workspaceStore.pickFrom.pixel);
   const mode = pickMode({
-    view: props.view,
+    view: pixel ? 'input' : props.view,
     shiftKey: !!event?.shiftKey,
     altKey: !!event?.altKey,
     swapped: workspaceStore.pickSwapped,
-    target: pickTargetOf(props.view === 'input' ? workspaceStore.pixelPickSlot : workspaceStore.pickLayers),
+    target: pickTargetOf(pixel ? workspaceStore.pixelPickSlot : workspaceStore.pickLayers),
   });
   // VECTOR: the color under the point is the selected shapes' Fill or Stroke (workspace.vectorPickSlot; Shift:
   // the other), one step for the whole drag (the picker's end commits it), or the next shape's.
@@ -137,7 +138,7 @@ function pickAt(pos, event) {
   }
   // The pixel view picks exactly the half under the pointer. A picker held with Alt in the ANSI view reads
   // the cell like the Eyedropper does (below), into the foreground, or with Alt+Shift the background.
-  if (props.view === 'input') {
+  if (pixel) {
     workspaceStore.pickColor(mode === 'bg' ? 'bg' : 'fg', projectStore.rawColorAt(pos.x, pos.y));
     return;
   }

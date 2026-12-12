@@ -15,15 +15,24 @@ export default {
   },
   options: [
     {
-      key: 'pickLayers', get label() { return t('tools.picker.pick'); }, type: 'toggles', views: ['output'],
+      // ANSI: what a click reads, the cell's two colors, or as PIXEL does the one color of the half-cell pixel under the pointer.
+      key: 'pickFrom', get label() { return t('tools.picker.from'); }, type: 'toggles', single: true, views: ['output'],
+      options: [
+        { key: 'cell', get label() { return t('tools.picker.cell'); } },
+        { key: 'pixel', get label() { return t('tools.picker.pixel'); } },
+      ],
+    },
+    {
+      key: 'pickLayers', get label() { return t('tools.picker.pick'); }, type: 'toggles', views: ['output'], when: (ws) => !ws.pickFrom.pixel,
       options: [
         { key: 'fg', get label() { return t('tools.matchToggles.fg'); }, get title() { return t('tools.picker.pickFgTitle'); } },
         { key: 'bg', get label() { return t('tools.matchToggles.bg'); }, get title() { return t('tools.picker.pickBgTitle'); } },
       ],
     },
     {
-      // The pixel view: whether a click picks the foreground or the background color (Shift the other).
-      key: 'pixelPickSlot', get label() { return t('tools.picker.pick'); }, type: 'toggles', single: true, shiftFlips: true, views: ['input'],
+      // The pixel view, and ANSI's picking from the pixel: whether a click picks the foreground or the background color (Shift the other).
+      key: 'pixelPickSlot', get label() { return t('tools.picker.pick'); }, type: 'toggles', single: true, shiftFlips: true, views: ['input', 'output'],
+      when: (ws) => ws.editorTab === 'input' || ws.pickFrom.pixel,
       options: [
         { key: 'fg', get label() { return t('tools.matchToggles.fg'); } },
         { key: 'bg', get label() { return t('tools.matchToggles.bg'); } },
