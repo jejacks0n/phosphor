@@ -445,8 +445,8 @@ and sideways.
   cut to two lines and its button, nothing wider than 390; Fog's button says Reading… (and does nothing when tapped)
   until its question shows; Fog's question names Fog, its author and "from the
   marketplace" with the repository; the cards of plugins with a script (Outlines among them) say Read more and the themes'
-  Install; Outlines' detail view fills the tab with Back at the top and Install at the bottom, both staying put while its
-  text scrolls between them, and says what Outlines does, where to find it and what each setting does, in plain words
+  Install; Outlines' detail view fills the tab with Back on its art and Install at the bottom, everything but the long text
+  staying put while it scrolls, and says what Outlines does, where to find it and what each setting does, in plain words
   that fit 390 wide; Outlines' question says it runs code, with the warning under it; after Install, Fog's
   card says Installed and its row on Installed says "From the marketplace"; Cancel leaves Outlines' detail view showing
   Install, and Back returns to the cards where she left them; the search
