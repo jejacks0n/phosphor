@@ -5,7 +5,7 @@ import { afterEach, expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { createApp, h, nextTick } from 'vue';
 import { i18n } from '@/i18n';
-import { createTestApp, loadImage } from '../support/app.js';
+import { createTestApp, loadImage, openSections } from '../support/app.js';
 import ControlPanel from '@/components/ControlPanel.vue';
 import EditTabs from '@/components/EditTabs.vue';
 
@@ -69,6 +69,7 @@ test('the settings drawer opens where it was left scrolled', async () => {
   await page.viewport(414, 896);
   const { project, pinia } = await createTestApp();
   await loadImage(project, '/tests/fixtures/images/gradient.png', { cols: 40, rows: 40 });
+  openSections(); // enough to scroll
   host = document.createElement('div');
   document.body.append(host);
   app = createApp({ render: () => [h(ControlPanel), h(EditTabs, { modelValue: 'input' })] }).use(pinia).use(i18n);

@@ -66,6 +66,8 @@ under Unreleased.
 
 ### Changed
 
+- The settings column's sections (Layer, Transforms, Adjustments, Image filters and a plugin's filters) start folded.
+  Open one on its title and it stays open in this browser, as a fold did before.
 - Close project is the × at the end of the project's name in the settings panel, beside the name's menu (▾), instead of
   the last item in that menu. It's off in someone's room and while a version is being restored, as before.
 - In Color ASCII with a Color palette (CGA, VGA, a Custom color list, Limited count), each character's color is the

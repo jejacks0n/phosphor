@@ -6,7 +6,7 @@ import { test, expect, afterEach, vi, onTestFinished } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { createApp, nextTick } from 'vue';
 import { i18n, locale } from '@/i18n';
-import { createTestApp, loadImage, settle, cellsKey } from '../support/app.js';
+import { createTestApp, loadImage, settle, cellsKey, openSections } from '../support/app.js';
 import { drawnDocument } from '../support/scenes.js';
 import { rectShape, ellipseShape, makeShape } from '@/document/shapes.js';
 import { readScript } from '@/plugins/script';
@@ -115,7 +115,8 @@ test('a new layer copies the picked layer\'s settings', async () => {
   expect(project.charsOf(vector)).toEqual(topLevel(project));
 });
 
-async function mountPanel(pinia) {
+async function mountPanel(pinia, { sections = undefined } = {}) {
+  if (sections !== null) openSections(sections); // null: as a new browser has them, each folded
   host = document.createElement('div');
   document.body.append(host);
   app = createApp(ControlPanel).use(pinia).use(i18n);
@@ -285,28 +286,30 @@ test('#200: a picture merged down onto the base shows Smoothing; paint on the ba
   expect(smoothing()).toBeTruthy();
 });
 
-test('Layer folds on its title like the slider groups, Smoothing with it, and stays folded when the panel comes back', async () => {
+test('Layer starts folded like the slider groups, opens on its title with Smoothing in it, and stays open when the panel comes back', async () => {
   const { workspace, pinia } = await picture();
   workspace.pickLayer('base');
-  await mountPanel(pinia);
+  await mountPanel(pinia, { sections: null });
   const fold = (words) => sectionOf(words).querySelector('legend button.fold');
-  expect(fold('Layer').getAttribute('aria-expanded')).toBe('true');
-  fold('Layer').click();
-  await nextTick();
-  expect(fold('Layer').getAttribute('aria-expanded')).toBe('false');
+  // each starts folded
+  for (const words of ['Layer', 'Transforms', 'Adjustments', 'Image filters']) expect(fold(words).getAttribute('aria-expanded'), words).toBe('false');
   expect(sectionOf('Layer').classList).toContain('folded');
   expect(host.querySelector('#charChoice').checkVisibility()).toBe(false);
   expect(host.querySelector('#smoothing').checkVisibility()).toBe(false);
-  expect(host.querySelector('#group-adjust').checkVisibility()).toBe(true); // the others stay open
-  expect(JSON.parse(localStorage.getItem('phosphor.panel.folded'))).toEqual(['characters']);
-  app.unmount();
-  host.remove();
-  await mountPanel(pinia);
-  expect(fold('Layer').getAttribute('aria-expanded')).toBe('false');
-  expect(host.querySelector('#charChoice').checkVisibility()).toBe(false);
   fold('Layer').click();
   await nextTick();
+  expect(fold('Layer').getAttribute('aria-expanded')).toBe('true');
   expect(host.querySelector('#charChoice').checkVisibility()).toBe(true);
+  expect(host.querySelector('#smoothing').checkVisibility()).toBe(true);
+  expect(host.querySelector('#group-adjust').checkVisibility()).toBe(false); // the others stay folded
+  expect(JSON.parse(localStorage.getItem('phosphor.panel.open'))).toEqual(['characters']);
+  app.unmount();
+  host.remove();
+  await mountPanel(pinia, { sections: null });
+  expect(fold('Layer').getAttribute('aria-expanded')).toBe('true');
+  fold('Layer').click();
+  await nextTick();
+  expect(host.querySelector('#charChoice').checkVisibility()).toBe(false);
 });
 
 test('the Layer note says what a vector layer converts', async () => {

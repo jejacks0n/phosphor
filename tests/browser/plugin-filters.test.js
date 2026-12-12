@@ -294,24 +294,23 @@ test('a filter\'s group and its options follow the app\'s language, and the draw
   expect(project.filterOptions[tone].name).toBe('Teinte'); // as it was shown then
 });
 
-test('a group folds on its title, each by its own, and stays folded', async () => {
+test('a group starts folded, opens on its title, each by its own, and stays open', async () => {
   await drawing();
   const host = await mount(ControlPanel);
+  expect(groupOf(host, 'Aberration').classList.contains('folded')).toBe(true);
   groupOf(host, 'Aberration').querySelector('legend button.fold').click();
   await nextTick();
-  expect(groupOf(host, 'Aberration').classList.contains('folded')).toBe(true);
-  expect(groupOf(host, 'Same').classList.contains('folded')).toBe(false);
-  expect(JSON.parse(localStorage.getItem('phosphor.panel.folded'))).toContain(ref);
+  expect(groupOf(host, 'Aberration').classList.contains('folded')).toBe(false);
+  expect(groupOf(host, 'Same').classList.contains('folded')).toBe(true);
+  expect(JSON.parse(localStorage.getItem('phosphor.panel.open'))).toContain(ref);
   const again = await mount(ControlPanel);
-  expect(groupOf(again, 'Aberration').classList.contains('folded')).toBe(true);
-  expect(groupOf(again, 'Same').classList.contains('folded')).toBe(false);
+  expect(groupOf(again, 'Aberration').classList.contains('folded')).toBe(false);
+  expect(groupOf(again, 'Same').classList.contains('folded')).toBe(true);
 });
 
 test('a folded group says how many of its options are on, as the other groups do', async () => {
   const { project } = await drawing();
-  const host = await mount(ControlPanel);
-  groupOf(host, 'Aberration').querySelector('legend button.fold').click();
-  await nextTick();
+  const host = await mount(ControlPanel); // folded, as each group starts
   expect(groupOf(host, 'Aberration').querySelector('legend .on')).toBe(null);
   project.setSlider('filterOptions', { [ref]: { name: 'Aberration', values: { distance: 2, tint: '#ff0000' } } });
   project.commitSliders('filterOptions');

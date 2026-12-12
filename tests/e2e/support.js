@@ -33,19 +33,30 @@ export const noFilePickers = (context) => context.addInitScript(() => {
   for (const name of ['showOpenFilePicker', 'showSaveFilePicker']) Object.defineProperty(window, name, { value: undefined, writable: true, configurable: true });
 });
 
+// The settings column's sections start folded; a test of what's in them finds them open, as a person who's opened them
+// before left them (unless the test sets them itself). `openSections: false` is a new browser's, every one folded.
+const SECTIONS = ['characters', 'transform', 'adjust', 'effects', 'plugin:phosphor.aberration/aberration'];
+const openSections = (context) => context.addInitScript((ids) => {
+  try {
+    if (localStorage.getItem('phosphor.panel.open') === null) localStorage.setItem('phosphor.panel.open', JSON.stringify(ids));
+  } catch { /* about:blank has no storage */ }
+}, SECTIONS);
+
 export const test = base.extend({
   consented: [true, { option: true }],
+  openSections: [true, { option: true }],
   // A policy refusal a test expects (framing's), as a regular expression on the console message.
   expectedRefusal: [null, { option: true }],
   // The font the art is drawn in at first (an id in displayFonts.js), for a file whose numbers were measured in another
   // than the app's default, IBM VGA: `test.use({ displayFont: 'jetbrains' })`. A font the test then picks is kept.
   displayFont: [null, { option: true }],
-  context: async ({ context, consented, displayFont }, use, testInfo) => {
+  context: async ({ context, consented, displayFont, openSections: open }, use, testInfo) => {
     coverageSpec(testInfo.file);
     const flushCoverage = watchCoverage(context);
     await noBlur(context);
     await noFilePickers(context);
     if (consented) await seedConsent(context);
+    if (open) await openSections(context);
     if (displayFont) await context.addInitScript((id) => {
       try {
         if (localStorage.getItem('phosphor.displayFont') === null) localStorage.setItem('phosphor.displayFont', id);
