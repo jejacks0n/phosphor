@@ -57,3 +57,21 @@ test('plain text goes out as .asc, .nfo or .diz when asked, the same text under 
     expect(bytes).toEqual(txt.bytes);
   }
 });
+
+// An outline font's blocks (src/lib/charSetup.js): UTF-8 text writes the characters it shows for them; an .ans keeps the
+// block's byte.
+test("a .txt and a .utf8ans write an outline font's block characters; an .ans keeps the block", async () => {
+  const { project, workspace } = await drawing();
+  workspace.displayFont = 'vga';
+  workspace.setOutlinePart('vga', 'blocks', [null, null, null, null, null, '⠡', null, null]); // Light
+  const decoded = async (id) => {
+    let blob = null;
+    await project.exportFile(id, { filename: 'art', deliver: (b) => { blob = b; } });
+    return new Uint8Array(await blob.arrayBuffer());
+  };
+  expect(new TextDecoder().decode(await decoded('txt')).split('\n')[2]).toBe('⠡    #');
+  expect(new TextDecoder().decode(await decoded('utf8ans'))).toContain('⠡');
+  const ans = await decoded('ans');
+  expect([ans.includes(176), new TextDecoder().decode(ans).includes('⠡')]).toEqual([true, false]);
+  workspace.displayFontSetups = {};
+});

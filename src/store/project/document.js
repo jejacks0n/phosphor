@@ -565,7 +565,7 @@ export const documentActions = {
     const lines = charRowsOf(this.rows);
     // The drawing as its .utf8ans export with no SAUCE, for a terminal the file is printed in (docs/pho.md, In a
     // terminal); made only when the file can be laid out for one.
-    const art = async () => new Uint8Array(await new AnsiFile(this.cols, lines, cellsAs(this.artDrawingCells({ steady: true }), this.drawingFont, 'text')).toBlob({ utf8: true, colorMode: this.quantize, iceColors: this.sauceIceColors, sauce: false }).arrayBuffer());
+    const art = async () => new Uint8Array(await new AnsiFile(this.cols, lines, cellsAs(this.artDrawingCells({ steady: true }), this.charFont, 'text')).toBlob({ utf8: true, colorMode: this.quantize, iceColors: this.sauceIceColors, sauce: false }).arrayBuffer());
     return new Blob([await phoFile(await cellsPng(this.cols, lines, this.artDrawingCells()), project, useWorkspaceStore().saveForTerminal ? art : null)], { type: 'application/octet-stream' });
   },
 
@@ -706,7 +706,7 @@ export const documentActions = {
       if (blink) this.settle(); // the picture as a full walk shows it
       const still = blink && this.steadyCells();
       const frames = blink ? [true, false].map((lit) => still.map((cell) => blinkCell(cell, blink, lit))) : await this.animationCells();
-      const as = (kind) => frames.map((frame) => cellsAs(frame, this.drawingFont, kind)); // a Latin-1 font's text and bytes (BitmapFont.cellsAs)
+      const as = (kind) => frames.map((frame) => cellsAs(frame, this.charFont, kind)); // a Latin-1 font's text and bytes (BitmapFont.cellsAs)
       const durations = blink ? [BLINK_MS, BLINK_MS] : this.frames.map((frame) => frameDuration(frame, this.fps));
       if (format === 'ansimation' || format === 'utf8ansimation') {
         const utf8 = format === 'utf8ansimation';
@@ -801,7 +801,7 @@ export const documentActions = {
         return writeArt(format, `${filename}.${extension}`, options, (write, values) => new AnsiFile(this.cols, lines, cellsAs(cells, this.drawingFont, write.text === 'utf8' ? 'text' : 'bytes'))
           .toBlob({ format: write, iceColors: this.sauceIceColors, sauce: sauce && !!write.sauce && this.sauceFields(), options: values, language: locale.value }), plugins);
       }
-      if (id === 'txt') return new Blob([`${selectionText(cellsAs(cells, this.drawingFont, 'text'), this.cols, { c0: 0, r0: 0, c1: this.cols - 1, r1: lines - 1 })}\n`], { type: 'text/plain;charset=utf-8' });
+      if (id === 'txt') return new Blob([`${selectionText(cellsAs(cells, this.charFont, 'text'), this.cols, { c0: 0, r0: 0, c1: this.cols - 1, r1: lines - 1 })}\n`], { type: 'text/plain;charset=utf-8' });
       return (id === 'png'
         ? drawnCells(this.cols, lines, { smooth }, ({ width, height, rgba }) => pngBlob(width, height, rgba(cells)))
         : id === 'xb'
@@ -809,7 +809,7 @@ export const documentActions = {
           ? new Blob([writeXBin({ cols: this.cols, rows: lines, cells, palette: this.xbinPalette, font: this.drawingFont ?? await vgaBitmapFont(), sauce: sauce && this.sauceFields(), iceColors: !this.blinkingBackgrounds })], { type: 'application/octet-stream' })
           : id === 'bin'
             ? new Blob([writeBinaryText({ cols: this.cols, rows: lines, cells: cellsAs(cells, this.drawingFont, 'bytes'), sauce: this.sauceFields() })], { type: 'application/octet-stream' })
-            : new AnsiFile(this.cols, lines, cellsAs(cells, this.drawingFont, id === 'utf8ans' ? 'text' : 'bytes')).toBlob({
+            : new AnsiFile(this.cols, lines, cellsAs(cells, this.charFont, id === 'utf8ans' ? 'text' : 'bytes')).toBlob({
               sauce: sauce && this.sauceFields(),
               colorMode: this.quantize,
               iceColors: this.sauceIceColors,

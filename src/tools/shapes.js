@@ -37,7 +37,7 @@ const SHADES = [[7 / 8, '█'], [5 / 8, '▓'], [3 / 8, '▒'], [1 / 8, '░']];
 // What the ANSI view draws with: an ellipse set to box lines draws half-blocks, and a line style the font doesn't
 // offer the first one it does, or half-blocks when it offers none.
 const drawnWith = ({ shapeKind, shapeDrawWith }) =>
-  (shapeKind === 'ellipse' && isLineValue(shapeDrawWith) ? 'half' : drawnValue(shapeDrawWith, useProjectStore().drawingFont, 'half'));
+  (shapeKind === 'ellipse' && isLineValue(shapeDrawWith) ? 'half' : drawnValue(shapeDrawWith, useProjectStore().charFont, 'half'));
 
 // Whether the ANSI view draws this shape as cells (rather than paint).
 export const drawsCells = (ws) => drawnWith(ws) !== 'half';
@@ -68,7 +68,7 @@ export const snappedEnd = (from, to, aspect = 1) => {
 
 // Where a drag to `to` ends, by what's being drawn and whether Shift is down.
 const dragEnd = ({ project, workspace, view }, to) => {
-  if (boxLine(workspace, view, project.drawingFont)) return lineEnd(start, to);
+  if (boxLine(workspace, view, project.charFont)) return lineEnd(start, to);
   if (!workspace.isShiftPressed) return to;
   return workspace.shapeKind === 'line' ? snappedEnd(start, to, project.pixelAspect) : squareEnd(start, to, project.pixelAspect);
 };
@@ -214,8 +214,8 @@ function apply({ project, workspace, view }, end) {
     }
     return rectCells(rect).filter(inGrid).filter(c => filled || isEdge(c)).map(c => ({ ...c, cover: 1 }));
   };
-  const style = drawnStyle(drawWith, project.drawingFont);
-  const family = style && familyFor(offeredStyles(project.drawingFont), style);
+  const style = drawnStyle(drawWith, project.charFont);
+  const family = style && familyFor(offeredStyles(project.charFont), style);
   const lines = !!style;
   const outline = lines ? null : shapeOf(false);
   const inside = lines || !fill ? [] : insideOf(shapeOf(true), outline, cellKey, 'cover');
@@ -298,7 +298,7 @@ export default {
   },
   writesChars,
   // What Shift does, for the status bar. A box line only runs across or down already.
-  shiftHint: (ws) => (boxLine(ws, 'output', useProjectStore().drawingFont) ? null : {
+  shiftHint: (ws) => (boxLine(ws, 'output', useProjectStore().charFont) ? null : {
     rect: t('tools.shapes.shiftSquare'),
     ellipse: t('tools.shapes.shiftCircle'),
     line: t('tools.shapes.shiftSnap45'),
@@ -314,7 +314,7 @@ export default {
     },
     {
       key: 'shapeDrawWith', drawWith: true, get label() { return t('tools.drawWith.label'); }, type: 'dropdown', views: ['output'],
-      get choices() { return drawWithChoices(useProjectStore().drawingFont); },
+      get choices() { return drawWithChoices(useProjectStore().charFont); },
       drawn: drawnWith,
     },
     {
@@ -326,7 +326,7 @@ export default {
     },
     {
       key: 'shapeConnect', get label() { return t('tools.shapes.connect'); }, type: 'checkbox', views: ['output'],
-      when: (ws) => ws.shapeKind !== 'ellipse' && !!drawnStyle(ws.shapeDrawWith, useProjectStore().drawingFont),
+      when: (ws) => ws.shapeKind !== 'ellipse' && !!drawnStyle(ws.shapeDrawWith, useProjectStore().charFont),
       get title() { return t('tools.shapes.connectTitle'); },
     },
     {
