@@ -2671,7 +2671,7 @@ test('an artist draws with the Pen, a click at a time, and the host keeps every 
   expect(ann.project.shapes.get(key).points.length).toBe(3);
 });
 
-test('a host\'s switch to a font of another height goes to the room as the project once, with nothing drawn and with something', async () => {
+test('a host\'s switch to a font of another height goes to the room as the project with nothing drawn, and as its settings with something', async () => {
   const { font8, font11 } = await import('../support/blockFonts.js');
   const room = await hosting();
   const ann = await artist(room, 'ann');
@@ -2684,9 +2684,10 @@ test('a host\'s switch to a font of another height goes to the room as the proje
   dab(room.project, 4, 4);
   await settle(room.project);
   projects.mockClear();
-  await room.project.setDrawingFont(font11); // something drawn: the whole-layer step sends it
+  await room.project.setDrawingFont(font11); // something drawn: nothing moves, so the settings carry it
   await wait();
-  expect([room.project.cols, room.project.rows]).toEqual([40, 59]);
-  expect(projects).toHaveBeenCalledOnce();
-  await expect.poll(() => ann.project.rows, PATIENT).toBe(59);
+  expect([room.project.cols, room.project.rows]).toEqual([40, 80]);
+  expect(projects).not.toHaveBeenCalled();
+  await expect.poll(() => ann.project.drawingFont?.name, PATIENT).toBe('Eleven');
+  expect([ann.project.cols, ann.project.rows]).toEqual([40, 80]);
 });

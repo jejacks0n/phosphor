@@ -1,8 +1,7 @@
-// A font of another height keeps the columns and changes the rows so the picture keeps its shape (fontGrid): paint and
-// the base's own pixels follow the picture, characters and pins keep their column and line (docs/model.md R1), vector
-// shapes move with the picture and art layers keep their cells. One undo step; a font of the same height is the
-// settings step it always was.
-import { test, expect, vi } from 'vitest';
+// A font of another height: with nothing drawn, the columns stay and the rows change so the picture keeps its shape
+// (fontGrid), the rescale's step; with something drawn (or frames) nothing moves: the grid, the fit, characters, pins,
+// paint, vector shapes and art layers keep their cells (docs/model.md R1), a settings step as a width change is.
+import { test, expect } from 'vitest';
 import { toRaw } from 'vue';
 import { createTestApp, loadImage, settle } from '../support/app.js';
 import { cp437Font, font8, font11 } from '../support/blockFonts.js';
@@ -90,7 +89,7 @@ test('with nothing drawn a switch is the rescale\'s step: a Columns change after
   expect(project.paintLayer.rows).toBe(54);
 });
 
-test('R1: characters and pins keep their column and line; paint and the base\'s own pixels follow the picture', async () => {
+test('R1: with something drawn nothing moves: the grid, the fit, characters, pins, paint and the base\'s pixels keep their cells', async () => {
   const { project, workspace } = await photo();
   project.typeAt(3, 2, 'A');
   project.commitEdit();
@@ -101,27 +100,35 @@ test('R1: characters and pins keep their column and line; paint and the base\'s 
   project.commitEdit();
   workspace.pickLayer('edit');
   await settle(project);
+  const fit = { ...toRaw(project.fit) }, paint = project.paintLayer, base = project.baseLayer;
   await project.setDrawingFont(font8);
   await settle(project);
+  expect(grid(project)).toEqual({ cols: 80, rows: 54 });
+  expect(toRaw(project.fit)).toEqual(fit); // the picture stays under the cells, squashed with them
+  expect(project.paintLayer).toBe(paint);
+  expect(project.baseLayer).toBe(base);
   expect(project.editCellAt(3, 2).char).toBe('A');
-  expect(project.cells[2 * 80 + 3].char).toBe('A');
   expect([...project.baseRecords.pins.keys()]).toEqual(['6,3']);
   const pinned = () => { const { fg, bg } = project.cells[3 * 80 + 6]; return [fg.hex, bg.hex]; };
-  expect(pinned()).toEqual(['#ffffff', '#0000aa']); // its two pixels stay with it
-  expect(project.baseLayer.pixelAt(6, 12)).toBeNull(); // and aren't copied where the picture moved
-  expect(project.baseLayer.pixelAt(6, 13)).toBeNull();
-  expect(project.paintLayer.pixelAt(10, 20)).toMatchObject({ ...RED });
-  expect(project.paintLayer.pixelAt(10, 21)?.a).toBeGreaterThan(0);
-  expect(project.paintLayer.pixelAt(10, 10)).toBeNull();
-  expect(project.baseLayer.pixelAt(12, 8)).toMatchObject(RED);
-  expect(project.baseLayer.pixelAt(12, 4)).not.toMatchObject(RED);
-  project.undo();
+  expect(pinned()).toEqual(['#ffffff', '#0000aa']);
+  expect(project.paintLayer.pixelAt(10, 10)).toMatchObject({ ...RED });
+  expect(project.baseLayer.pixelAt(12, 4)).toMatchObject(RED);
+  await project.setDrawingFont(null); // and back: the stroke still beside the character, as in 8×32 to the VGA's 8×16
   await settle(project);
   expect(grid(project)).toEqual({ cols: 80, rows: 54 });
-  expect(pinned()).toEqual(['#ffffff', '#0000aa']);
+  expect(project.editCellAt(3, 2).char).toBe('A');
+  expect(project.paintLayer.pixelAt(10, 10)).toMatchObject({ ...RED });
+  project.undo();
+  await settle(project);
+  expect(project.drawingFont.name).toBe('Eight');
+  project.undo();
+  await settle(project);
+  expect(project.drawingFont).toBeNull();
+  expect(grid(project)).toEqual({ cols: 80, rows: 54 });
+  expect(project.paintLayer.pixelAt(10, 10)).toMatchObject({ ...RED });
 });
 
-test('vector shapes follow the picture; an art layer keeps its cells', async () => {
+test('with something drawn vector shapes and an art layer keep their places', async () => {
   const { project, workspace } = await blank(40, 40);
   project.typeAt(2, 1, 'H');
   project.commitEdit();
@@ -132,85 +139,10 @@ test('vector shapes follow the picture; an art layer keeps its cells', async () 
   expect(maxY(project.shapes.get(key))).toBe(10);
   await project.setDrawingFont(font8);
   await settle(project);
-  expect(toRaw(project.fit)).toEqual({ dx: 0, dy: 0, dw: 40, dh: 80 });
-  expect(maxY(project.shapes.get(key))).toBe(20);
+  expect(toRaw(project.fit)).toEqual({ dx: 0, dy: 0, dw: 40, dh: 40 });
+  expect(maxY(project.shapes.get(key))).toBe(10);
   expect(isArt(project.shapes.get(art))).toBe(true);
   expect(project.shapes.get(art).m).toEqual(m);
-});
-
-test('after a canvas resize the picture keeps its place: cropped or widened, the switch doubles the lines under the typed characters', async () => {
-  for (const [cols, rows] of [[40, 27], [100, 67]]) {
-    const { project } = await photo();
-    project.typeAt(3, 2, 'A');
-    project.commitEdit();
-    dab(project, 30, 20);
-    project.updateCols(cols); // something drawn: a canvas resize, the lock on, so the fit stays
-    await settle(project);
-    expect(grid(project)).toEqual({ cols, rows });
-    expect(toRaw(project.fit)).toEqual({ dx: 0, dy: 0, dw: 80, dh: 54 });
-    const was = ctx2d(project.renderer.pipelineCanvas).getImageData(0, 0, Math.min(cols, 80), 27).data;
-    await project.setDrawingFont(font8);
-    await settle(project);
-    expect(grid(project)).toEqual({ cols, rows: 2 * rows });
-    expect(toRaw(project.fit)).toEqual({ dx: 0, dy: 0, dw: 80, dh: 108 });
-    expect(project.cells[2 * cols + 3].char).toBe('A');
-    expect(project.paintLayer.pixelAt(30, 40)).toMatchObject(RED);
-    expect(project.paintLayer.pixelAt(30, 41)).toMatchObject(RED);
-    expect(project.paintLayer.pixelAt(30, 20)).toBeNull();
-    // The picture under them: each grid pixel of the top 27 lines is the two under it now, within a resample's blur.
-    const now = ctx2d(project.renderer.pipelineCanvas).getImageData(0, 0, Math.min(cols, 80), 54).data, width = Math.min(cols, 80);
-    let off = 0;
-    for (let y = 0; y < 27; y++) {
-      for (let x = 0; x < width; x++) {
-        for (let c = 0; c < 3; c++) off += Math.abs(was[(y * width + x) * 4 + c] - now[(2 * y * width + x) * 4 + c]);
-      }
-    }
-    expect(off / (27 * width * 3)).toBeLessThan(8);
-  }
-});
-
-test('one undo step: undo brings back the font, grid, fit, layers and shapes; a stroke from before it is still undone; redo', async () => {
-  const { project } = await photo();
-  dab(project, 10, 10);
-  const key = project.addShape(rectShape(0, 0, 10, 10, { fill: '#0000ff' }));
-  const fit = { ...toRaw(project.fit) }, shapes = project.shapes, paint = project.paintLayer;
-  await project.setDrawingFont(font8);
-  await settle(project);
-  expect(grid(project)).toEqual({ cols: 80, rows: 108 });
-  project.undo();
-  await settle(project);
-  expect(grid(project)).toEqual({ cols: 80, rows: 54 });
-  expect(project.drawingFont).toBeNull();
-  expect(toRaw(project.fit)).toEqual(fit);
-  expect(project.shapes).toBe(shapes);
-  expect(project.paintLayer).toBe(paint);
-  expect([project.paintLayer.rows, project.baseLayer.rows]).toEqual([54, 54]); // not extended to the grid undone from
-  expect(project.paintLayer.pixelAt(10, 10)).toMatchObject(RED);
-  project.undo(); // the shape
-  project.undo(); // the stroke
-  await settle(project);
-  expect(project.paintLayer.pixelAt(10, 10)).toBeNull();
-  project.redo();
-  project.redo();
-  project.redo();
-  await settle(project);
-  expect(grid(project)).toEqual({ cols: 80, rows: 108 });
-  expect(project.drawingFont.name).toBe('Eight');
-  expect(project.paintLayer.pixelAt(10, 20)).toMatchObject(RED);
-  expect(maxY(project.shapes.get(key))).toBe(20); // the fit is twice as tall: 54 lines of picture are 108
-});
-
-test('a picture that reached the grid\'s bottom still does after 16 to 11, though the lines round up: 60 lines are 88, its fit 88 tall', async () => {
-  const { project, workspace } = await blank(80, 60);
-  workspace.pickLayer('edit');
-  dab(project, 4, 6);
-  await project.mergeIntoPicture(); // a working copy with content, stretched with the grid
-  await settle(project);
-  expect(toRaw(project.fit)).toEqual({ dx: 0, dy: 0, dw: 80, dh: 60 });
-  await project.setDrawingFont(font11);
-  await settle(project);
-  expect(grid(project)).toEqual({ cols: 80, rows: 88 }); // 60 × 16 / 11 is 87.27, rounded up
-  expect(toRaw(project.fit)).toEqual({ dx: 0, dy: 0, dw: 80, dh: 88 });
 });
 
 test('16 to 11 and back is undone to the grid it was, not a rounded one; on a drawing of only its base too', async () => {
@@ -228,7 +160,7 @@ test('16 to 11 and back is undone to the grid it was, not a rounded one; on a dr
   expect([project.paintLayer.rows, project.baseLayer.rows]).toEqual([60, 60]);
 });
 
-test('a one-color picture and a Bake\'s picture still fill the grid after a switch, and after a Columns change', async () => {
+test('a one-color picture still fills the grid after a switch, and after a Columns change', async () => {
   // A one-color picture fills any grid whatever its fit, so the output is what's checked, not the fit. A red one shows it.
   const { project } = await createTestApp();
   const red = Object.assign(document.createElement('canvas'), { width: 40, height: 40 }), ctx = ctx2d(red);
@@ -247,36 +179,27 @@ test('a one-color picture and a Bake\'s picture still fill the grid after a swit
   const out = project.renderer.pipelineCanvas, px = (x, y) => [...ctx2d(out).getImageData(x, y, 1, 1).data.slice(0, 3)];
   expect([out.width, out.height]).toEqual([60, 120]);
   for (const [x, y] of [[0, 0], [59, 0], [0, 119], [59, 119], [30, 60]]) expect(px(x, y)).toEqual([255, 0, 0]);
-
-  const { project: baked } = await photo();
-  baked.invert = 100;
-  await settle(baked);
-  await baked.bake();
-  await settle(baked);
-  const height = baked.image.naturalHeight;
-  await baked.setDrawingFont(font8);
-  await settle(baked);
-  expect(baked.image.naturalHeight).toBe(2 * height);
-  expect(baked.imageIsWorkingCopy).toBe(true);
-  expect(baked.fitFor(baked.cols, baked.rows)).toEqual(toRaw(baked.fit));
-  expect(toRaw(baked.fit)).toEqual({ dx: 0, dy: 0, dw: 80, dh: 108 });
 });
 
-test('with frames a font of another height is refused with a toast and nothing changes; one of the same height still changes', async () => {
+test('with frames a font of another height is one settings step: the grid and every cell stay', async () => {
   const { project } = await photo();
+  project.typeAt(3, 2, 'A');
+  project.commitEdit();
   project.addFrame('duplicate');
   const version = project.history.version;
   toastMessage.value = null;
   await project.setDrawingFont(font8);
-  expect(toastMessage.value).toBe('A drawing with frames keeps its font\'s height, so it can\'t take Eight (8×8): this drawing\'s font is 8×16.');
+  await settle(project);
+  expect(toastMessage.value).toBeNull();
+  expect(project.drawingFont.name).toBe('Eight');
+  expect(grid(project)).toEqual({ cols: 80, rows: 54 });
+  expect(project.history.version).toBe(version + 1);
+  project.showFrame(0);
+  await settle(project);
+  expect(project.editCellAt(3, 2).char).toBe('A');
+  project.undo();
   expect(project.drawingFont).toBeNull();
-  expect(grid(project)).toEqual({ cols: 80, rows: 54 });
-  expect(project.history.version).toBe(version);
-  await project.setDrawingFont(cp437Font);
-  expect(project.drawingFont.name).toBe('T');
-  expect(grid(project)).toEqual({ cols: 80, rows: 54 });
 });
-
 test('past the limits the columns give way, the picture keeps its shape and a toast says the size', async () => {
   const { project } = await blank(80, 9000);
   toastMessage.value = null;
@@ -296,23 +219,9 @@ test('saved after a switch, the drawing reopens at its grid and fit, not refitte
   await other.openParts(await readProject(file), { filename: 'a' });
   other.render();
   await settle(other);
-  expect(grid(other)).toEqual({ cols: 80, rows: 108 });
+  expect(grid(other)).toEqual({ cols: 80, rows: 54 });
   expect(toRaw(other.fit)).toEqual(toRaw(project.fit));
   expect(other.cells.map((c) => c.char)).toEqual(project.cells.map((c) => c.char));
-});
-
-test('in a room the host\'s switch goes to the room as the whole document', async () => {
-  const { project } = await photo();
-  dab(project, 10, 10); // something drawn: the whole-layer step (with nothing drawn, the grid's change sends it: host.js)
-  const sendDocument = vi.fn();
-  project.startSharing({ send() {}, sendDocument, role: 'host', me: 'h' });
-  try {
-    await project.setDrawingFont(font8);
-    expect(sendDocument).toHaveBeenCalledTimes(1);
-    expect(grid(project)).toEqual({ cols: 80, rows: 108 });
-  } finally {
-    project.stopSharing(); // its slice timer calls a project action, which would make this Pinia the active one in later tests
-  }
 });
 
 test('the picture is processed again when only the cell\'s shape changes (the renderer\'s stored colors follow fitAspect)', async () => {
@@ -324,22 +233,7 @@ test('the picture is processed again when only the cell\'s shape changes (the re
   expect(project.renderer.imageAt(0, 27, 80, 54)).toEqual({ r: 0, g: 0, b: 0 }); // 40 columns wide: letterboxed
 });
 
-test('typed in the same tick as a switch, a character waits for the new grid\'s render, never composed against the old one', async () => {
-  const { project } = await blank(20, 10);
-  project.typeAt(0, 0, 'A');
-  project.typeAt(1, 0, 'A');
-  project.commitEdit();
-  await settle(project);
-  const drawn = project.cells.map((c) => c.char);
-  await project.setDrawingFont(font8);
-  project.typeAt(0, 0, 'B');
-  expect(project.cells.map((c) => c.char)).toEqual(drawn); // as last drawn, until the render
-  await settle(project);
-  expect(project.cells.slice(0, 2).map((c) => c.char)).toEqual(['B', 'A']);
-  expect(project.cells.length).toBe(20 * 10);
-});
-
-test('a reopened Bake, nothing drawn on it, is stretched with the grid: its picture fills 80 x 108, not letterboxed', async () => {
+test('a reopened Bake keeps its grid and picture: its pixels are grid pixels, so nothing moves', async () => {
   const { project } = await photo();
   project.invert = 100;
   await settle(project);
@@ -355,9 +249,9 @@ test('a reopened Bake, nothing drawn on it, is stretched with the grid: its pict
   const height = other.image.naturalHeight;
   await other.setDrawingFont(font8);
   await settle(other);
-  expect(grid(other)).toEqual({ cols: 80, rows: 108 });
-  expect(other.image.naturalHeight).toBe(2 * height);
-  expect(toRaw(other.fit)).toEqual({ dx: 0, dy: 0, dw: 80, dh: 108 });
+  expect(grid(other)).toEqual({ cols: 80, rows: 54 });
+  expect(other.image.naturalHeight).toBe(height);
+  expect(toRaw(other.fit)).toEqual({ dx: 0, dy: 0, dw: 80, dh: 54 });
 });
 
 test('a library font of another height sets its SAUCE font name in the same step, nothing drawn or something drawn', async () => {
@@ -366,14 +260,14 @@ test('a library font of another height sets its SAUCE font name in the same step
     if (drawn) dab(project, 10, 10);
     await project.setDrawingFont(font8, { sauceFontName: 'IBM VGA50' });
     await settle(project);
-    expect(!!project.history.last.gridOp).toBe(!drawn); // regrid's whole-layer step, or the rescale's
-    expect([grid(project), project.drawingFont.name, project.sauceFontName]).toEqual([{ cols: 80, rows: 108 }, 'Eight', 'IBM VGA50']);
+    expect(!!project.history.last.gridOp).toBe(!drawn); // the rescale's step, or a settings step
+    expect([grid(project), project.drawingFont.name, project.sauceFontName]).toEqual([{ cols: 80, rows: drawn ? 54 : 108 }, 'Eight', 'IBM VGA50']);
     project.undo();
     await settle(project);
     expect([grid(project), project.drawingFont, project.sauceFontName]).toEqual([{ cols: 80, rows: 54 }, null, 'IBM VGA']);
     project.redo();
     await settle(project);
-    expect([grid(project), project.drawingFont.name, project.sauceFontName]).toEqual([{ cols: 80, rows: 108 }, 'Eight', 'IBM VGA50']);
+    expect([grid(project), project.drawingFont.name, project.sauceFontName]).toEqual([{ cols: 80, rows: drawn ? 54 : 108 }, 'Eight', 'IBM VGA50']);
   }
 });
 
@@ -497,14 +391,3 @@ test('with frames, a width change keeps the grid and every frame takes it', asyn
   expect(project.editCellAt(4, 2).char).toBe('B');
 });
 
-test('with art, a narrow font of another height regrids by the cell’s shape at its width', async () => {
-  const { project } = await photo();
-  dab(project, 10, 10);
-  await settle(project);
-  await project.setDrawingFont({ ...slim7, width: 7 }); // 7 × 7: a cell as tall for its width as 8 × 8
-  await settle(project);
-  expect(grid(project)).toEqual(fontGrid(80, 54, 16, 8));
-  expect(grid(project)).toEqual({ cols: 80, rows: 108 });
-  expect(project.history.last.wholeLayer).toBe(true);
-  expect(project.paintLayer.pixelAt(10, 20)).toMatchObject(RED); // the paint followed the picture down
-});

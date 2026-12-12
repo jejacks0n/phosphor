@@ -68,6 +68,11 @@ under Unreleased.
 
 ### Changed
 
+- Switching to a font of another height in a drawing with something drawn moves nothing: typed characters, pins,
+  paint, the picture and vector shapes keep their cells, so a stroke stays beside the text typed next to it, and the
+  drawing is as tall as its lines are in the new font. Before, the lines changed to keep the picture's shape and paint
+  stretched with them while typed text stayed put. A drawing with frames takes a font of another height now, the same
+  way, where it was refused. With nothing drawn, a switch still refits the lines to the picture.
 - The settings column's sections (Layer, Transforms, Adjustments, Image filters and a plugin's filters) start folded.
   Open one on its title and it stays open in this browser, as a fold did before.
 - Close project is the × at the end of the project's name in the settings panel, beside the name's menu (▾), instead of

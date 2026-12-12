@@ -12,7 +12,6 @@ import { artFilling, keptByFile } from '../support/records.js';
 import { placedShapes } from '@/document/followers.js';
 import { copyShapes, cutShapes, duplicateShapes, pasteShapes } from '@/composables/vectorClipboard.js';
 import { newFromClipboard } from '@/composables/clipboard.js';
-import { font8 } from '../support/blockFonts.js';
 import { useVectorStyle } from '@/composables/useVectorStyle.js';
 import { toastMessage } from '@/composables/useToast';
 import { worldPoints } from '@/document/shapes.js';
@@ -1230,13 +1229,6 @@ test('Crop moves what\'s in a group once, as it would ungrouped', async () => {
   closeTo(got, want);
 });
 
-test('a font of another height moves what\'s in a group as it would ungrouped, an art layer in one keeping its cells', async () => {
-  const { got, want, was, art } = await bothWays((project) => project.setDrawingFont(font8));
-  expect([...want].filter(([key, m]) => String(m) !== String(was.get(key))).length).toBe(3); // the shapes moved
-  expect(want.get(art)).toEqual(was.get(art));
-  closeTo(got, want);
-});
-
 test('Crop moves what\'s in a group once on every frame, a member keyed on a frame its group isn\'t included', async () => {
   const { project, a, b } = await movie();
   project.showFrame(1);
@@ -1393,18 +1385,6 @@ test.each([['moved', false], ['dragged', true]])('a member\'s key %s where its g
   expect(toastMessage.value).toBe(`A drawing can hold at most ${MOST_SHAPES} shapes.`);
   expect(project.history.version).toBe(version);
   expect(project.frames[1].changes.has(a)).toBe(false);
-  await keptByFile(project);
-});
-
-test('a font of another height leaves a group it would squash past what a file keeps', async () => {
-  const { project, keys: [a] } = await drawing();
-  await project.setDrawingFont(font8);
-  await settle(project);
-  const g = project.groupShapes([a]), height = project.pixelAspect;
-  project.updateShapes([[g, makeGroup({ ...project.shapes.get(g), m: [0.0011, 0, 0, 0.0011, 0, 0] })]]);
-  await project.setDrawingFont(null); // a cell twice as tall: a grid pixel's y shrinks
-  await settle(project);
-  expect(project.pixelAspect).not.toBe(height);
   await keptByFile(project);
 });
 
