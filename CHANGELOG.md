@@ -73,6 +73,7 @@ under Unreleased.
 
 ### Changed
 
+- Flatten keeps the Art style: a drawing in Monochrome or Color ASCII stays in it, where it used to switch to ANSI.
 - Switching to a font of another height in a drawing with something drawn moves nothing: typed characters, pins,
   paint, the picture and vector shapes keep their cells, so a stroke stays beside the text typed next to it, and the
   drawing is as tall as its lines are in the new font. Before, the lines changed to keep the picture's shape and paint
