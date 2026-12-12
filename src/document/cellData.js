@@ -5,7 +5,9 @@ import { MAX_COLS, maxRowsBeside } from '../lib/Cells.js';
 import { ID, OPTION_ID } from '../plugins/script.js';
 import { goodPluginId, plainText } from '../plugins/manifest.js';
 
-export const MOST_CELL_DATA_JSON = 256 * 1024; // the whole map's JSON
+// The whole map's JSON. It travels whole in a room's settings message (a host's sendSettings), which a data channel caps
+// at 256 KB with every other setting beside it, so it's a quarter of that.
+export const MOST_CELL_DATA_JSON = 64 * 1024;
 export const MOST_FIELD_TEXT = 256;
 const MOST_FIELDS = 12;
 
@@ -16,7 +18,7 @@ const EMPTY = Object.freeze({});
 const json = (value) => JSON.stringify(value).length;
 
 // A place as placeKey writes it, so no two keys name one place, inside the largest drawing.
-function isPlace(key) {
+export function isPlace(key) {
   if (!/^\d+,\d+$/.test(key)) return false;
   const [col, row] = placeOf(key);
   return placeKey(col, row) === key && col < MAX_COLS && row < maxRowsBeside(1);
@@ -71,7 +73,7 @@ export function cleanCellData(value) {
 // A kind's map of places, or one frozen empty object.
 export const kindRecords = (cellData, pluginId, kindId) => cellData[pluginId]?.[kindId] ?? EMPTY;
 
-export const hasCellData = (cellData) => Object.keys(cellData).length > 0;
+export const hasCellData = (cellData) => !!cellData && Object.keys(cellData).length > 0;
 
 // The map with changes ({ place key: record, or null to remove }) made to one plugin's kind. Itself when nothing
 // changes; a plugin or kind left with nothing is gone, and the ones not touched keep their objects.

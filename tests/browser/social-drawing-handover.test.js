@@ -20,6 +20,7 @@ import { writeProject } from '@/document/projectIO';
 import { Ledger, keptForWire, keptFromWire } from '@/document/ledger';
 import { forgetRoomLedger, readRoomLedger } from '@/document/autosaveStore';
 import { toastMessage } from '@/composables/useToast';
+import { registerScript, unregisterScript } from '@/plugins/solvers';
 import { config, passKey, passFor, toStop, stopAll, hosting, join, artist, char, painted, dab, quiet, allMatch, workspaceOf, stackOf, seat, shapesOf, sameShapes, withArtLayer } from '../support/drawingRoom.js';
 
 afterEach(() => {
@@ -94,8 +95,8 @@ async function plannedHandOver(room, chosen) {
 const sentHandOver = (room) => room.socket?.find((msg) => msg.type === 'hand-over')?.to;
 
 // A host whose socket's messages are kept.
-async function hostingWithSocket() {
-  const room = await hosting();
+async function hostingWithSocket(options) {
+  const room = await hosting(options);
   room.socket = [];
   const send = room.host.send;
   room.host.send = (msg) => { room.socket.push(msg); return send(msg); };
@@ -145,6 +146,24 @@ test('after a planned handover, the old host\'s undo can\'t move the room\'s sli
   await plannedHandOver(room, ann);
   room.project.undo();
   expect(room.project.brightness).toBe(140);
+});
+
+// Cell data is a setting the host sends, so an old host's undo can't take a record back either, though the step isn't
+// settingsOnly (it holds the grid as a drawn cell's does).
+test('after a planned handover, the old host\'s undo can\'t take back a record made before the room', async () => {
+  const kind = { id: 'mark', name: 'Mark', fields: [{ id: 'h', kind: 'slider', name: 'H', min: 0, max: 9, step: 1, default: 0 }], draw() {} };
+  registerScript('jane.marks', 'h', { cellData: [kind] });
+  try {
+    const marked = { 'jane.marks': { mark: { '2,3': { h: 4 } } } };
+    const room = await hostingWithSocket({ before: (project) => expect(project.putCellData('plugin:jane.marks/mark', { '2,3': { h: 4 } })).toBe(true) });
+    const ann = await artist(room, 'ann');
+    await expect.poll(() => ann.project.cellData, PATIENT).toEqual(marked);
+    await plannedHandOver(room, ann);
+    room.project.undo();
+    expect(room.project.cellData).toEqual(marked);
+  } finally {
+    unregisterScript('jane.marks');
+  }
 });
 
 // base, edit, L2 and L3: a stack whose ids aren't the first ones, as a drawing that lost a layer has.

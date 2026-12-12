@@ -133,7 +133,8 @@ export const handoverActions = {
   },
 
   // The former host, on as an artist with the document as it is: its undo stays, and now asks. A slider step can't
-  // come along, as a slider is the host's to send.
+  // come along, as a slider is the host's to send, nor a cell data step (putCellData), which the host sends as a setting
+  // too: undone here, it would change this browser's records alone.
   continueAsArtist({ send, me }) {
     const sharing = this._sharing;
     this.flushHeard();
@@ -143,7 +144,7 @@ export const handoverActions = {
     this._ledger.reset();
     this._ledger.stopNumbering();
     this._ledger.tail = new Tail();
-    this.history.retain((entry) => !entry.settingsOnly);
+    this.history.retain((entry) => !entry.settingsOnly && !entry.cellDataOp);
     this.historyVersion = this.history.version;
   },
 
