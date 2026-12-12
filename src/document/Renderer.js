@@ -99,6 +99,7 @@ export default class Renderer {
   #wholeAt = 0;         // the last of them over every cell: it settled whatever was owed before it
   #cellRaw = null;      // them as RGBA, for a plugin solver on an upper layer (#pluginCell)
   #solvedUpper = new Map(); // an upper vector layer -> its plugin solver's cells over a box, worked out whole for the walk going on (#solveUpper)
+  #solveRaw = null;     // the box's samples as RGBA for #solveUpper, kept for the next walk (31 MB for a 300 x 200 box)
   #exact = false;       // whether the cell #upperCell made last holds a character that's someone's own
   #fineSamples = null;  // #fineUnder's one cell of samples, reused
   #lowerPaint = null;   // the lower group's paint layer, from the last composite() (#fineUnder samples it finely)
@@ -990,17 +991,19 @@ export default class Renderer {
     const reads = this.#upperReads();
     const settles = this.upper.map((u, at) => u.kind === 'vector' && !!reads[at] && this.#layerFloyd(u.params));
     // Every cell: only those some upper layer touches, as the rest come out as they went in.
-    let visited = indexes ? this.#withinReach(indexes, reads, cols, lower.length) : this.#touched(reads, cols, lower.length);
+    // Every cell as far from one asked for as an upper vector layer's solver reads (#readsPast) may change with it.
+    const past = this.#readsPast(reads), grown = indexes && past ? this.#withinReach(indexes, past, cols, lower.length) : indexes;
+    let visited = grown ?? this.#touched(reads, cols, lower.length);
     if (settles.includes(true)) {
       if (!indexes) [this.#wholeAt, visited] = [run, Int32Array.from(visited).sort()];
-      else if (settle) visited = this.#settled(indexes, settles, lower.length);
+      else if (settle) visited = this.#settled(grown, settles, lower.length);
       else {
         visited = Int32Array.from(visited).sort();
         if (!open) for (const i of visited) this.owed.add(i);
       }
     }
     if (!indexes) this.owed.clear();
-    this.settled = settle && visited !== indexes ? visited : null;
+    this.settled = (settle && visited !== indexes) || grown !== indexes ? visited : null;
     const n = visited.length;
     // The visited cells' box: the lower group's pixels under it are read once for the walk (#pixelsUnder), and it's
     // what the shown canvas catches up on after (#shownDirty).
@@ -1020,7 +1023,7 @@ export default class Renderer {
     // converts over (#shown), so a layer's paint converts the same in the group and above it: not the output, which holds
     // the palette's snap of the two (a faint stroke over a soft one below came out a palette color off), or where it
     // shows Best match's or By shape's cells (#showResolved), each as it looks, a shade one color in both halves.
-    const read = n ? this.#outputReader(px0, 2 * pr0, px1, 2 * pr1 + 1) : null, ansi = this.#lowerStyle === 'ansi';
+    const read = n ? this.#outputReader(px0 - past, 2 * (pr0 - past), px1 + past, 2 * (pr1 + past) + 1) : null, ansi = this.#lowerStyle === 'ansi'; // with what #solveUpper reads beside them
     const picture = this.#lowerParams && this.#underData(this.#lowerParams);
     const unconverted = !picture ? read : (x, y) => {
       if (y >= picture.height) return read(x, y);
@@ -1043,23 +1046,27 @@ export default class Renderer {
     return out;
   }
 
-  // indexes (into n cells, cols wide) and every cell as far from one as an upper vector layer's plugin solver reads (its
-  // reach, twice that with a pass 2: #solveUpper), in order: a cell's answer there can change with what changed beside
-  // it, as the lower group's area grows (grownArea). indexes themselves with no such layer.
-  #withinReach(indexes, reads, cols, n) {
-    let grow = 0;
-    for (let at = 0; at < this.upper.length; at++) {
+  // How far past its own cell an upper vector layer's plugin solver reads, the furthest of them: its reach, twice that
+  // with a pass 2 (#solveUpper), or 0.
+  #readsPast(reads) {
+    let past = 0;
+    for (let at = 0; at < this.upper.length && this.#fontReady; at++) {
       const u = this.upper[at];
-      if (u.kind !== 'vector' || !reads[at] || !resolves(u.params) || !this.#fontReady) continue;
+      if (u.kind !== 'vector' || !reads[at] || !resolves(u.params)) continue;
       const { matcher } = this.#matcherOf(u.params);
-      if (matcher.kind === 'plugin') grow = Math.max(grow, matcher.def.reach * (matcher.def.refine ? 2 : 1));
+      if (matcher.kind === 'plugin') past = Math.max(past, matcher.def.reach * (matcher.def.refine ? 2 : 1));
     }
-    if (!grow) return indexes;
+    return past;
+  }
+
+  // indexes (into n cells, cols wide) and every cell up to past cells from one, in order: a cell's answer there can
+  // change with what changed beside it, as the lower group's area grows (grownArea).
+  #withinReach(indexes, past, cols, n) {
     const flags = new Uint8Array(n), lines = Math.ceil(n / cols);
     for (const i of indexes) {
       const col = i % cols, row = (i - col) / cols;
-      for (let y = Math.max(0, row - grow); y <= Math.min(lines - 1, row + grow); y++) {
-        for (let x = Math.max(0, col - grow); x <= Math.min(cols - 1, col + grow); x++) if (y * cols + x < n) flags[y * cols + x] = 1;
+      for (let y = Math.max(0, row - past); y <= Math.min(lines - 1, row + past); y++) {
+        for (let x = Math.max(0, col - past); x <= Math.min(cols - 1, col + past); x++) if (y * cols + x < n) flags[y * cols + x] = 1;
       }
     }
     const cells = [];
@@ -1093,11 +1100,12 @@ export default class Renderer {
       const grow = def.reach * (def.refine ? 2 : 1);
       [x0, y0, x1, y1] = [Math.max(0, x0 - grow), Math.max(0, y0 - grow), Math.min(cols - 1, x1 + grow), Math.min(lines - 1, y1 + grow)];
       const w = x1 - x0 + 1, h = y1 - y0 + 1, sw = w * SAMPLES.w, data = reads[at].data, size = this.#bayerOf(params);
-      const raw = new Float64Array(sw * h * SAMPLES.h * 4), s = this.#cellSamples ??= new Float64Array(SAMPLES.w * SAMPLES.h * 3);
+      if (!(this.#solveRaw?.length >= sw * h * SAMPLES.h * 4)) this.#solveRaw = new Float32Array(sw * h * SAMPLES.h * 4);
+      const raw = this.#solveRaw, s = this.#cellSamples ??= new Float64Array(SAMPLES.w * SAMPLES.h * 3);
       for (let row = y0; row <= y1; row++) {
         for (let col = x0; col <= x1; col++) {
           const pixel = (k) => { const o = ((2 * row + k) * width + col) * 4; return data[o + 3] ? { r: data[o], g: data[o + 1], b: data[o + 2], a: data[o + 3] / 255 } : null; };
-          const halves = this.#pixelsUnder(lower[row * cols + col], col, row, reads, at), [top, bottom] = halves.map((half, k) => { const p = pixel(k); return p ? mix(half, p, p.a) : half; });
+          const halves = this.#pixelsUnder(lower[row * cols + col] ?? EMPTY_CELL, col, row, reads, at), [top, bottom] = halves.map((half, k) => { const p = pixel(k); return p ? mix(half, p, p.a) : half; });
           this.#fillSamples(s, halves, top, bottom, this.#samplesAt(u.layer, params, col, row), this.#fineUnder(col, row, reads, at, [pixel(0), pixel(1)], params), bayerNudge(col, row, size, 1));
           for (let j = 0; j < s.length; j += 3) {
             const sx = (j / 3) % SAMPLES.w, sy = (j / 3 - sx) / SAMPLES.w, o = (((row - y0) * SAMPLES.h + sy) * sw + (col - x0) * SAMPLES.w + sx) * 4;
@@ -2140,6 +2148,9 @@ function rowsOf(data, width, { x, y, w, h }) {
 // with a plugin solver (solverOf's), its ref, its script and its options too.
 const resolvedKey = (params, cols, rows, plugin = solverOf(params)) => JSON.stringify([params.charMode, params.font, params.chars, params.solids, params.patternLight, params.dither, params.ditherStyle, params.renderStyle, cols, rows,
   plugin ? params.solver : null, plugin?.hash ?? null, plugin ? JSON.stringify(params.solverOptions) : null]);
+
+// A cell beside the ones a walk lays where there's none (#solveUpper's neighbors): black, as the grid is past its edge.
+const EMPTY_CELL = Object.freeze({ char: ' ', fg: { r: 0, g: 0, b: 0 }, bg: { r: 0, g: 0, b: 0 } });
 
 // The plugin solver a By shape layer's params name, as the renderer can use it now: registered, and not failed
 // (failSolver: the render that failed goes on with By shape), as { def, hash, pluginId }; else null, and By shape.
