@@ -2582,7 +2582,14 @@
       "update": "Update",
       "replace": "Replace",
       "reading": "Reading…",
-      "from": "by {author}, from the marketplace, {source}"
+      "from": "by {author}, from the marketplace, {source}",
+      "readMore": "Read more"
+    },
+    "detail": {
+      "back": "Back",
+      "license": "{license} license",
+      "runsCode": "Runs its author’s code. You’ll be asked before it’s installed.",
+      "readMoreNamed": "Read more about {name}"
     },
     "offer": {
       "install": "Install {name} to open {file}?",

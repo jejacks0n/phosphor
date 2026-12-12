@@ -116,7 +116,7 @@ async function installOutlines(page, { from, replaces = false }) {
   const chooser = page.waitForEvent('filechooser');
   await dialog(page).getByRole('button', { name: from === 'folder' ? 'Install from a folder…' : 'Install from a file…' }).click();
   await (await chooser).setFiles(from === 'folder' ? OUTLINES : OUTLINES_ZIP);
-  const title = replaces ? 'Replace Outlines 1.0.2 with 1.0.2?' : 'Install Outlines 1.0.2?';
+  const title = replaces ? 'Replace Outlines 1.0.3 with 1.0.3?' : 'Install Outlines 1.0.3?';
   await expect(dialog(page).getByRole('heading', { name: title })).toBeVisible();
   await dialog(page).getByRole('button', { name: replaces ? /^Replace Adds a script/ : /^Install Adds a script/ }).click();
   await expect(dialog(page).getByRole('switch', { name: 'Outlines' })).toBeVisible();
@@ -204,8 +204,10 @@ test('the Marketplace: Outlines installed as Official and drawing, then Midnight
     await expect(dialog(page).getByRole('tab', { name: 'Marketplace' })).toHaveAttribute('aria-selected', 'true');
     await dialog(page).getByPlaceholder('Search plugins').fill('out');
     await expect(dialog(page).getByRole('link', { name: 'Midnight' })).toHaveCount(0);
+    await dialog(page).getByRole('button', { name: 'Read more', exact: true }).click(); // a script: installed from its detail view
+    await expect(dialog(page).getByRole('heading', { name: 'Where to find it' })).toBeVisible();
     await dialog(page).getByRole('button', { name: 'Install', exact: true }).click();
-    await expect(page.getByRole('heading', { name: 'Install Outlines 1.0.2?' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Install Outlines 1.0.3?' })).toBeVisible();
     await expect(dialog(page).getByText('Official', { exact: true })).toBeVisible(); // the question says where it comes from
     await dialog(page).getByRole('button', { name: /^Install Adds a script/ }).click();
     await installedTab(page);
@@ -263,10 +265,12 @@ test('Smear, Superformula and Aberration install from the Marketplace: Smear pai
   await openPlugins(page);
   for (const name of ['Smear', 'Superformula', 'Aberration']) {
     await dialog(page).getByPlaceholder('Search plugins').fill(name.toLowerCase());
+    await dialog(page).getByRole('button', { name: 'Read more', exact: true }).click();
     await dialog(page).getByRole('button', { name: 'Install', exact: true }).click();
-    await expect(page.getByRole('heading', { name: `Install ${name} ${{ Smear: '1.0.4', Superformula: '1.0.3', Aberration: '1.0.0' }[name]}?` })).toBeVisible();
+    await expect(page.getByRole('heading', { name: `Install ${name} ${{ Smear: '1.0.5', Superformula: '1.0.4', Aberration: '1.0.1' }[name]}?` })).toBeVisible();
     await dialog(page).getByRole('button', { name: /^Install Adds a script/ }).click();
     await expect(dialog(page).getByRole('button', { name: 'Installed', exact: true })).toBeVisible();
+    await dialog(page).getByRole('button', { name: 'Back', exact: true }).click();
   }
   await dialog(page).getByRole('button', { name: 'Close' }).click();
 

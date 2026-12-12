@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, useTempl
 import { useI18n } from 'vue-i18n';
 import ChoiceDialog from '@/components/ChoiceDialog.vue';
 import PluginMarket from '@/components/PluginMarket.vue';
+import PluginDetail from '@/components/PluginDetail.vue';
 import { usePluginStore, linksFiles, linksFolders } from '@/store/PluginStore';
 import { filesOfDrop } from '@/plugins/package';
 import { marketState, swatches } from '@/plugins/listing';
@@ -85,7 +86,8 @@ const asking = ref(null); // { install: { manifest, script, replaces, handle, li
 let asker = null;
 watch(() => !!asking.value, (open) => {
   if (open) return;
-  const back = asker?.isConnected && !asker.disabled ? asker : strip.value?.querySelector('[aria-selected="true"]');
+  // Installed from a detail view, its button is off now: its Back, then.
+  const back = asker?.isConnected && !asker.disabled ? asker : asker?.closest('div.detail')?.querySelector('button.back') ?? strip.value?.querySelector('[aria-selected="true"]');
   back?.focus();
 }, { flush: 'post' });
 
@@ -181,6 +183,18 @@ async function answer() {
   asking.value = null;
 }
 
+// A row's Read more, for a plugin with an about: its detail view in the list's place, with no button (it's installed).
+// Back comes back to the list, on the row's Read more.
+const detailId = ref(null); // the id of the installed plugin whose detail view shows
+const readRecord = computed(() => plugins.plugins.find(({ id }) => id === detailId.value) ?? null);
+async function backToList() {
+  const id = detailId.value;
+  detailId.value = null;
+  await nextTick();
+  list.value?.querySelector(`li[data-id="${CSS.escape(id)}"] button.more`)?.focus();
+}
+const recordPage = (record) => record.manifest.homepage || (record.listing?.repo ? `https://github.com/${record.listing.repo}` : '');
+
 // A row's Update: the loaded list's entry when it's a higher version of the same listing.
 const update = (record) => {
   const entry = plugins.marketFor(record.id);
@@ -216,6 +230,13 @@ const update = (record) => {
 
     <div :id="`plugins-panel-${tab}`" role="tabpanel" :aria-labelledby="`plugins-tab-${tab}`">
       <PluginMarket v-if="tab === 'market'" :reading="reading" @take="takeListed"/>
+      <PluginDetail
+          v-else-if="readRecord"
+          :manifest="readRecord.manifest"
+          :official="!!readRecord.listing?.official"
+          :page="recordPage(readRecord)"
+          @back="backToList"
+      />
       <template v-else>
         <p class="intro">{{ t('plugins.sub') }}</p>
         <div v-if="plugins.plugins.length" class="list-frame">
@@ -246,6 +267,13 @@ const update = (record) => {
                   <p v-if="record.manifest.description" class="description">{{ shownWords(record.manifest.description) }}</p>
                 </div>
                 <div class="act">
+                  <button
+                      v-if="record.manifest.about"
+                      type="button"
+                      class="more"
+                      :aria-label="t('plugins.detail.readMoreNamed', { name: shownWords(record.manifest.name) })"
+                      @click="detailId = record.id"
+                  >{{ t('plugins.market.readMore') }}</button>
                   <template v-for="theme in themesOf(record)" :key="theme.ref">
                     <span v-if="workspace.theme === theme.ref && !workspace.themePreview" class="in-use">{{ t('plugins.inUse', { name: theme.name }) }}</span>
                     <template v-else-if="workspace.themePreview === theme.ref">

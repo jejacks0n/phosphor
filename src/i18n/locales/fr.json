@@ -2582,7 +2582,14 @@
       "update": "Mettre à jour",
       "replace": "Remplacer",
       "reading": "Lecture…",
-      "from": "par {author}, depuis la place de marché, {source}"
+      "from": "par {author}, depuis la place de marché, {source}",
+      "readMore": "En savoir plus"
+    },
+    "detail": {
+      "back": "Retour",
+      "license": "Licence {license}",
+      "runsCode": "Exécute le code de son auteur. La question vous sera posée avant de l’installer.",
+      "readMoreNamed": "En savoir plus sur {name}"
     },
     "offer": {
       "install": "Installer {name} pour ouvrir {file} ?",

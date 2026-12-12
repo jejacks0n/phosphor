@@ -8,19 +8,20 @@
       "path": "plugins/outlines",
       "commit": "0123456789abcdef0123456789abcdef01234567",
       "manifest": {
-        "phosphor": 1,
+        "phosphor": 4,
         "id": "phosphor.outlines",
         "name": "Outlines",
-        "version": "1.0.2",
+        "version": "1.0.3",
         "author": "Phosphor",
-        "description": "Draws - | / and \\ along a picture's outlines, darker side on lighter, and leaves the rest to By shape.",
+        "description": "Traces the edges in a picture with - | / \\ characters, and leaves everything else to By shape.",
         "homepage": "https://github.com/jejacks0n/phosphor/tree/main/plugins/outlines",
         "script": "outlines.js",
         "license": "MIT",
         "preview": " ╱──╲ \n│    │\n ╲──╱ ",
+        "about": "Outlines is a new way to choose characters. Wherever your picture has a clear edge, like the line between a face and the sky behind it, Outlines draws a line character that follows that edge: - along flat edges, | along upright ones, and / or \\ along slopes. Each line takes the darker side's color over the lighter side's, so edges stay sharp. Everywhere else, By shape fills in the picture as usual.\n\n## Where to find it\nOpen an image, then go to the Characters section and pick Outlines from the Choose characters list. It shows up after the built-in choices. A layer with its own character settings can use it, too. It works in ANSI, Color ASCII and Monochrome ASCII.\n\n## Its settings\n- Threshold: How strong an edge has to be before it gets a line. Lower it to catch softer edges, or raise it if lines show up in busy areas like grass or fabric.\n- Lines: ASCII draws - | / \\. Box drawing uses ─ │ ╱ ╲, which join up more smoothly.\n- Elsewhere: By shape fills in the rest of the picture. Blank leaves it empty, so you get just the outlines, which makes a handy sketch to draw over.\n- Clean up: Removes stray lines that don't connect to anything, and evens out a lone slash in a run of dashes.\n\n## Tips\nLine art, logos and photos with a clear subject work best. If edges come out faint, try raising Contrast or Sharpen under Image filters first. Changing a setting works out the whole drawing again, which can take a moment on a big one.",
         "themes": []
       },
-      "manifestHash": "e57b6959f134d4cf28153377af062412d2d58887f622d1398c995ff1edd84419",
+      "manifestHash": "fe302987f378e9132c7618bb950ed15d6e5be57006551fa2c2401b322e5e0093",
       "scriptHash": "497cb473ac0e52ddbdefa8702ae908ccb39180949f14c2ad2c14d2652be3c48c"
     },
     {
@@ -286,19 +287,20 @@
       "path": "plugins/smear",
       "commit": "0123456789abcdef0123456789abcdef01234567",
       "manifest": {
-        "phosphor": 1,
+        "phosphor": 4,
         "id": "phosphor.smear",
         "name": "Smear",
-        "version": "1.0.4",
+        "version": "1.0.5",
         "author": "Phosphor",
         "description": "A brush that smudges the colors under it along the way it moves, as a finger in wet paint.",
         "homepage": "https://github.com/jejacks0n/phosphor/tree/main/plugins/smear",
         "script": "smear.js",
         "license": "MIT",
         "preview": "██▓▓▒▒░░    \n████▓▓▓▒▒░░ \n██▓▓▒▒░░    ",
+        "about": "Smear is a brush that pushes color around instead of laying it down. Drag it across your drawing and it picks up the colors under it and carries them along, thinning out as it goes, like a finger through wet paint. It's handy for blending, soft shadows and streaks.\n\n## Where to find it\nIn PIXEL and ANSI, Smear is in the toolbar after the built-in tools, past a divider. Press J to pick it. Its settings show in the options row.\n\n## Its settings\n- Size: How wide the brush is, from 1 to 20.\n- Strength: How far each color gets carried. Low values blend gently, and 100 drags colors the whole way.\n- Reads: All layers smudges what you see, every layer up to this one. This layer smudges only the layer's own paint, so clear spots get dragged into paint and paint into clear spots.\n\n## Tips\nA press without moving does nothing, since there's no direction to smear in. Short strokes give you more control than one long one. Use This layer on a layer of its own to soften paint without touching the picture under it.",
         "themes": []
       },
-      "manifestHash": "fe1a4ca60d688c11b8a07176d29b2d5ae99677b40a6ed8786d7d0e75aa764e5b",
+      "manifestHash": "770a88f270204ca60a1b2949941b259fc91a8ac8a64071077ee9d8b5920b6e75",
       "scriptHash": "b8f23afb16b8c10fc773712e4cd32328525163ffb4421b54afd8f1c7820109fb"
     },
     {
@@ -307,19 +309,20 @@
       "path": "plugins/superformula",
       "commit": "0123456789abcdef0123456789abcdef01234567",
       "manifest": {
-        "phosphor": 1,
+        "phosphor": 4,
         "id": "phosphor.superformula",
         "name": "Superformula",
-        "version": "1.0.3",
+        "version": "1.0.4",
         "author": "Phosphor",
         "description": "A shape drawn by Gielis's superformula: stars, flowers and soft polygons, with 1 to 20 points.",
         "homepage": "https://github.com/jejacks0n/phosphor/tree/main/plugins/superformula",
         "script": "superformula.js",
         "license": "MIT",
         "preview": "  ▄▄█▄▄  \n ▀▀███▀▀ \n  ▄▀ ▀▄  ",
+        "about": "Superformula adds a shape to the Shape tool, drawn by Johan Gielis's superformula: one equation that makes stars, flowers, rounded polygons and everything in between.\n\n## Where to find it\nOn the VECTOR tab, pick the Shape tool and choose Superformula in its row of shapes, after Rectangle, Ellipse and Polygon. Drag to draw it, the same way you'd draw a polygon. Its settings show in the options row.\n\n## Its settings\n- Points: How many points the shape has, from 1 to 20.\n- Pinch: How far the sides pull in between the points. Low values make thin, spiky stars, and 1 gives fuller shapes.\n- Round: How sharp the points are. Low values keep them sharp, and higher ones make them blunt and bulging.\n\n## Tips\n5 points with a low Pinch makes a star. Raise Round from there for a flower. Whatever the settings, the shape stays inside the box you drag.",
         "themes": []
       },
-      "manifestHash": "cf1e9af6e95bbb44acdbb1a1e029830838b7a55b16300d11616837ac9343ff15",
+      "manifestHash": "30240e576b6a02642be76fc8df041f41f6f753088afacacb9e47823aee8d17be",
       "scriptHash": "1f37f64e2e1d1e67ff8151d16c1aa70c2cc507cee22c1d9b4b28baea980a2bd3"
     },
     {
@@ -328,19 +331,20 @@
       "path": "plugins/aberration",
       "commit": "0123456789abcdef0123456789abcdef01234567",
       "manifest": {
-        "phosphor": 1,
+        "phosphor": 4,
         "id": "phosphor.aberration",
         "name": "Aberration",
-        "version": "1.0.0",
+        "version": "1.0.1",
         "author": "Phosphor",
         "description": "A filter that splits a picture's colors sideways, red to one side and cyan to the other, as a cheap lens does.",
         "homepage": "https://github.com/jejacks0n/phosphor/tree/main/plugins/aberration",
         "script": "aberration.js",
         "license": "MIT",
         "preview": "▐█▌ ▐█▌ ▐█▌",
+        "about": "Aberration is a filter for the picture you're converting. It shifts one color a few pixels to the left and another to the right, so edges pick up colored fringes, like a cheap camera lens or an old TV that's slightly out of alignment.\n\n## Where to find it\nOpen an image and pick the base layer. Aberration gets a group of its own in the settings column, right after Image filters, marked PLUGIN. It starts at a Distance of 0, which leaves the picture alone until you move it.\n\n## Its settings\n- Distance: How many pixels each color shifts. 1 or 2 gives a subtle fringe, and 10 pulls the colors well apart.\n- Left color: The color that shifts to the left. Red to start with.\n- Right color: The color that shifts to the right. Cyan to start with, which pairs with red for the classic split.\n\n## Tips\nTry other pairs, like blue and yellow or magenta and green. The group's Reset puts everything back. Its settings are saved with your drawing, like the other filters'.",
         "themes": []
       },
-      "manifestHash": "2763199cb698a1e86e794a86eecccb93cae2c6a7bf6c0ec8ffbbbb6324c133f5",
+      "manifestHash": "a8bfb3415e15bb3ce4d48c5bb5bc781b50601adea6a6b95bdc289358ea243893",
       "scriptHash": "9341bce4fecf7ba7d299991e21aec6f9fdd37f708f164089ff7f4f6520fe796d"
     },
     {
@@ -349,13 +353,13 @@
       "path": "plugins/synchronet",
       "commit": "0123456789abcdef0123456789abcdef01234567",
       "manifest": {
-        "phosphor": 3,
+        "phosphor": 4,
         "id": "phosphor.synchronet",
         "name": {
           "en": "Synchronet",
           "fr": "Synchronet"
         },
-        "version": "1.0.0",
+        "version": "1.0.1",
         "author": "Phosphor",
         "description": {
           "en": "Synchronet Ctrl-A: opens a Synchronet board's own screens, .msg and .asc, with their colors, and exports the cells in CP437 and the 16 CGA colors, written with the Ctrl-A codes a Synchronet board's screens use, as a .msg or an .asc.",
@@ -369,9 +373,13 @@
           "msg",
           "asc"
         ],
+        "about": {
+          "en": "Synchronet is the software behind many bulletin board systems that are still running today. Its screens, like menus, logon screens and bulletins, are kept as .msg or .asc files that use Ctrl-A codes for color: a Ctrl-A byte followed by a letter, so ^AR means red and ^AH means bright. This plugin lets Phosphor open those files and export drawings as them.\n\n## Opening a file\nOpen a .msg or .asc file the usual way, with File > Open or by dropping it on the page. If you try to open one without the plugin, Phosphor offers to install it. Colors, bright text and backgrounds come in as cells. Codes a drawing can't keep, like pauses and delays, are left out, @-codes are shown as text, and a note tells you which.\n\n## Exporting\nIn the Export dialog, pick Synchronet Ctrl-A, after Phosphor's own formats, and save a .msg or an .asc. It's written in CP437 and the 16 CGA colors, so a character outside CP437 becomes a lookalike or a ?.\n\n## Tips\nAn older Synchronet board ignores the bright background code, and the Export dialog tells you when your drawing has bright backgrounds. A .msg that's really an Outlook email is recognized and left alone.",
+          "fr": "Synchronet est le logiciel de nombreux BBS encore en service aujourd'hui. Ses écrans, comme les menus, les écrans d'accueil et les bulletins, sont des fichiers .msg ou .asc qui donnent leurs couleurs par des codes Ctrl-A : un octet Ctrl-A suivi d'une lettre, ^AR pour le rouge et ^AH pour le clair. Avec ce plugin, Phosphor ouvre ces fichiers et y exporte vos dessins.\n\n## Ouvrir un fichier\nOuvrez un fichier .msg ou .asc comme d'habitude, avec Fichier > Ouvrir ou en le déposant sur la page. Si vous en ouvrez un sans le plugin, Phosphor propose de l'installer. Les couleurs, le texte clair et les fonds arrivent dans les cellules. Les codes qu'un dessin ne peut pas garder, comme les pauses et les délais, sont laissés de côté, les codes @ sont affichés comme du texte, et une note vous dit lesquels.\n\n## Exporter\nDans la fenêtre Exporter, choisissez Synchronet Ctrl-A, après les formats de Phosphor, et enregistrez un .msg ou un .asc. Il est écrit en CP437 et dans les 16 couleurs CGA : un caractère hors de CP437 devient un caractère proche ou un ?.\n\n## Astuces\nUn ancien BBS Synchronet ignore le code de fond clair, et la fenêtre Exporter vous prévient quand votre dessin a des fonds clairs. Un .msg qui est en fait un e-mail Outlook est reconnu et laissé de côté."
+        },
         "themes": []
       },
-      "manifestHash": "0638065c3f6b53f7d2795178bbb69e004d1398f6dd31905f65f5271085be2d05",
+      "manifestHash": "fe18258d8bedde481ee39551e2a5eeab9833dd2eb173864d0e4b3ccd54fa3c31",
       "scriptHash": "074f1e9529b5aadb71accad620cc1be527aff5b87363a985199d14bca404852b"
     },
     {

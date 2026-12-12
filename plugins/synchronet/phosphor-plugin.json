@@ -1,12 +1,16 @@
 {
-  "phosphor": 3,
+  "phosphor": 4,
   "id": "phosphor.synchronet",
   "name": { "en": "Synchronet", "fr": "Synchronet" },
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "Phosphor",
   "description": {
     "en": "Synchronet Ctrl-A: opens a Synchronet board's own screens, .msg and .asc, with their colors, and exports the cells in CP437 and the 16 CGA colors, written with the Ctrl-A codes a Synchronet board's screens use, as a .msg or an .asc.",
     "fr": "Synchronet Ctrl-A : ouvre les écrans d'un BBS Synchronet, .msg et .asc, avec leurs couleurs, et exporte les cellules en CP437 et dans les 16 couleurs CGA, écrites avec les codes Ctrl-A qu'utilisent les écrans d'un BBS Synchronet, en .msg ou en .asc."
+  },
+  "about": {
+    "en": "Synchronet is the software behind many bulletin board systems that are still running today. Its screens, like menus, logon screens and bulletins, are kept as .msg or .asc files that use Ctrl-A codes for color: a Ctrl-A byte followed by a letter, so ^AR means red and ^AH means bright. This plugin lets Phosphor open those files and export drawings as them.\n\n## Opening a file\nOpen a .msg or .asc file the usual way, with File > Open or by dropping it on the page. If you try to open one without the plugin, Phosphor offers to install it. Colors, bright text and backgrounds come in as cells. Codes a drawing can't keep, like pauses and delays, are left out, @-codes are shown as text, and a note tells you which.\n\n## Exporting\nIn the Export dialog, pick Synchronet Ctrl-A, after Phosphor's own formats, and save a .msg or an .asc. It's written in CP437 and the 16 CGA colors, so a character outside CP437 becomes a lookalike or a ?.\n\n## Tips\nAn older Synchronet board ignores the bright background code, and the Export dialog tells you when your drawing has bright backgrounds. A .msg that's really an Outlook email is recognized and left alone.",
+    "fr": "Synchronet est le logiciel de nombreux BBS encore en service aujourd'hui. Ses écrans, comme les menus, les écrans d'accueil et les bulletins, sont des fichiers .msg ou .asc qui donnent leurs couleurs par des codes Ctrl-A : un octet Ctrl-A suivi d'une lettre, ^AR pour le rouge et ^AH pour le clair. Avec ce plugin, Phosphor ouvre ces fichiers et y exporte vos dessins.\n\n## Ouvrir un fichier\nOuvrez un fichier .msg ou .asc comme d'habitude, avec Fichier > Ouvrir ou en le déposant sur la page. Si vous en ouvrez un sans le plugin, Phosphor propose de l'installer. Les couleurs, le texte clair et les fonds arrivent dans les cellules. Les codes qu'un dessin ne peut pas garder, comme les pauses et les délais, sont laissés de côté, les codes @ sont affichés comme du texte, et une note vous dit lesquels.\n\n## Exporter\nDans la fenêtre Exporter, choisissez Synchronet Ctrl-A, après les formats de Phosphor, et enregistrez un .msg ou un .asc. Il est écrit en CP437 et dans les 16 couleurs CGA : un caractère hors de CP437 devient un caractère proche ou un ?.\n\n## Astuces\nUn ancien BBS Synchronet ignore le code de fond clair, et la fenêtre Exporter vous prévient quand votre dessin a des fonds clairs. Un .msg qui est en fait un e-mail Outlook est reconnu et laissé de côté."
   },
   "homepage": "https://github.com/jejacks0n/phosphor/tree/main/plugins/synchronet",
   "license": "MIT",

@@ -27,6 +27,7 @@ const workspace = useWorkspaceStore();
 function findInMarket(name) {
   stores.plugins.dialogTab = 'market';
   stores.plugins.marketView.search = name;
+  stores.plugins.marketView.open = null;
   workspace.settingsDialog = 'plugins';
 }
 
