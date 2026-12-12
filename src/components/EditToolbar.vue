@@ -699,7 +699,7 @@ const SNAP_ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"
             <span>{{ option.label }}</span>
             <input type="color" class="option-color" :value="optionValue(workspace, option)" :aria-label="option.label" @input="setOptionValue(workspace, option, $event.target.value)" @change="option.commit?.()"/>
           </label>
-          <label v-else-if="option.type === 'text'" class="color-wrapper" :title="option.title">
+          <label v-else-if="option.type === 'text'" class="text-wrapper" :title="option.title">
             <span>{{ option.label }}</span>
             <input type="text" class="option-text" :maxlength="option.most" :value="optionValue(workspace, option) ?? ''" :aria-label="option.label" @change="setOptionValue(workspace, option, $event.target.value)"/>
           </label>
@@ -1064,7 +1064,8 @@ div.tool-setting-group :deep(div.range-wrapper) {
 }
 
 label.checkbox-wrapper,
-label.color-wrapper {
+label.color-wrapper,
+label.text-wrapper {
   display: flex;
   align-items: center;
   gap: 6px;

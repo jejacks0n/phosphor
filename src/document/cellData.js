@@ -70,6 +70,9 @@ export function cleanCellData(value) {
   return clean;
 }
 
+// A kind's ref's own id, after its plugin's ('plugin:jane.marks/mark' is 'mark'); its plugin is pluginOfSolver's.
+export const kindIdOf = (ref) => ref.slice(ref.lastIndexOf('/') + 1);
+
 // A kind's map of places, or one frozen empty object.
 export const kindRecords = (cellData, pluginId, kindId) => cellData[pluginId]?.[kindId] ?? EMPTY;
 

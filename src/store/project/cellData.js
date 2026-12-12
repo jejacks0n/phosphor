@@ -2,7 +2,7 @@
 // replaced on every change, never changed in place, so a record nothing touched stays the same object. Nothing that
 // edits the art moves or drops a record: only a crop does (rendering.js cropTo). In a room nobody does these, as no
 // plugin's script runs there; it's in HOST_ONLY_ACTIONS too.
-import { MOST_CELL_DATA_JSON, cellDataSize, isPlace, kindRecords, withChanges } from '@/document/cellData.js';
+import { MOST_CELL_DATA_JSON, cellDataSize, isPlace, kindIdOf, kindRecords, withChanges } from '@/document/cellData.js';
 import { cellKindFor, fieldValues } from '@/plugins/solvers.js';
 
 const sameRecord = (a, b) => !!a && !!b && Object.keys(a).length === Object.keys(b).length && Object.keys(a).every((id) => a[id] === b[id]);
@@ -15,7 +15,7 @@ export const cellDataActions = {
   putCellData(ref, changes) {
     const kind = cellKindFor(ref);
     if (!kind || this._sharing || !Object.keys(changes).every(isPlace)) return false;
-    const kindId = ref.slice(ref.lastIndexOf('/') + 1), before = this.cellData, had = kindRecords(before, kind.pluginId, kindId);
+    const kindId = kindIdOf(ref), before = this.cellData, had = kindRecords(before, kind.pluginId, kindId);
     const made = {};
     for (const [key, values] of Object.entries(changes)) {
       const record = values === null ? null : Object.freeze(fieldValues(kind.def, values));
