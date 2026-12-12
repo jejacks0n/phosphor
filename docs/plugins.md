@@ -523,8 +523,9 @@ nothing for it to save.
   stored `'#rrggbb'`), and its other values as stored. Every record is there, those past the grid's edge too (a grid
   made smaller keeps them), so compare with `cols` and `rows`.
 
-All of it is the drawing as the file holds it, as of the moment Save began: an edit made while `save` runs is in
-neither the file nor what `save` is handed, and the next Save has it.
+The records, and a still's cells, are the drawing as the file holds it, as of the moment Save began: an edit made
+while `save` runs is in neither, and the next Save has it. A movie's frames are built for `cells(i)` while `save` runs,
+so an edit made meanwhile can show in a frame's cells though the file and `data` don't have it.
 
 What it answers, or a promise of it, is the plugin's chunk in the file ([The .pho file](pho.md#plugins-chunks)): a
 string is written as UTF-8, a `Uint8Array` as it is, and `null` or `undefined` writes nothing. It has 10 seconds to

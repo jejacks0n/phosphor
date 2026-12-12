@@ -56,6 +56,8 @@ export async function pluginChunks(project, plugins, { cellData = project.cellDa
   }
   if (!asked.length) return [];
   // As Save's picture shows them: a still's inside an art layer is the whole drawing, a movie's every frame.
+  // ponytail: a movie's frames are built as the save runs, so an edit made meanwhile can reach cells(i) but not the
+  // file; making them one moment would take building the frames from projectParts' serialized snapshot.
   const built = movie ? project.animationCells() : Promise.resolve([still ?? project.artDrawingCells({ steady: true })]);
   built.catch(() => {}); // a frame that can't be built is told to the save that asks for it, not the page
   const shown = [];
