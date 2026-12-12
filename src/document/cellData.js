@@ -66,9 +66,6 @@ export const goodValue = (value) => cleanValue(value) !== undefined;
 // A record, a plain object of good values under any names, copied and frozen through; undefined when it isn't one.
 export const cleanRecord = (record) => (plain(record) ? cleanValue(record) : undefined);
 
-// The length of a map's JSON.
-export const cellDataSize = (cellData) => JSON.stringify(cellData).length;
-
 // A map from outside (a file, the browser's storage) as a drawing may hold it: what isn't a record of a plugin's kind at
 // a place is left out. Anything else is {}.
 export function cleanCellData(value) {

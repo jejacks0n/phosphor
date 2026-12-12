@@ -6,6 +6,7 @@ import { layersFromOld, savedLayers, legacySlots, keyLayer, withChars } from '@/
 import PaintLayer from '@/document/PaintLayer.js';
 import { parseKey, withCellEdit } from '@/document/editCells.js';
 import { frameDuration, serializeFrames } from '@/document/frames.js';
+import { hasCellData } from '@/document/cellData.js';
 import { loadImage, readProject, writeProject, phoFile, gzipped, downloadBlob, PROJECT_EXTENSION, OLD_PROJECT_EXTENSION, projectTarget, savesInPlace, writeFileHandle, EXPORT_FORMATS } from '@/document/projectIO.js';
 import { cellsPng } from '@/lib/PngFile.js';
 import { AnsiFile } from '@/lib/AnsiFile.js';
@@ -566,7 +567,8 @@ export const documentActions = {
   async projectFile({ chunks = null } = {}) {
     if (!this.image || !this.imageBuffer) return null;
     const { cols } = this, lines = charRowsOf(this.rows), terminal = useWorkspaceStore().saveForTerminal;
-    const picture = this.artDrawingCells(), steady = (terminal || chunks) && this.artDrawingCells({ steady: true });
+    // The steady cells for the terminal's art and a still's chunk, made only when one of them is.
+    const picture = this.artDrawingCells(), steady = (terminal || (chunks && hasCellData(this.cellData))) ? this.artDrawingCells({ steady: true }) : null;
     const made = this.projectParts({ forFile: true }), chunksMade = chunks ? chunks({ cellData: this.cellData, still: steady }) : [];
     const parts = await made;
     const project = new Uint8Array(await (await gzipped(await writeProject({ imageBuffer: this.imageBuffer, ...parts, settings: { ...parts.settings, fileId: this.fileId } }))).arrayBuffer());
