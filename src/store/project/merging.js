@@ -28,6 +28,7 @@ import { placedShapes } from '@/document/followers.js';
 import { overlapBounds } from '@/document/clips.js';
 import { CHAR_KEYS, RESET_GROUPS, getSetting, groupDefaults } from '@/store/settings.js';
 import { shallowRef, toRaw } from 'vue';
+import { solverFor } from '@/plugins/solvers.js';
 
 const meets = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
@@ -192,6 +193,13 @@ function pressLayer(project, id, rect, keys) {
   return mergeStep(project, before, after, bytesHeld(before.base, after.base));
 }
 
+// Whether the layer with the id is on a plugin solver that reads past its own cell (reach, or a pass 2): its cells at
+// the shapes' soft edge showed what it traced there, which paint read a cell at a time loses (docs/model.md R12).
+const readsBeside = (project, id) => {
+  const ref = project.layerParams.get(id)?.solver, def = ref && solverFor(ref)?.def;
+  return !!def && (def.reach > 0 || !!def.refine);
+};
+
 // Merge down of the vector layer with the id, with character settings of its own, onto the bottom: its shapes can't be
 // pressed in as they show (the base would convert them in its characters), so it's the two merges a person could make,
 // in one undo step: the shapes as paint onto a cells layer put in its place (shapesOnCells: a cell that paint would show
@@ -204,7 +212,7 @@ function throughCells(project, id) {
     project.render();
   };
   const made = putLayer(project, 'cells', 'base', project.baseChars);
-  if (!shapesOnCells(project, id, made.id, { step: false })) {
+  if (!shapesOnCells(project, id, made.id, { step: false, soft: readsBeside(project, id) })) {
     back();
     return false;
   }
@@ -357,7 +365,7 @@ function onCells(project, id, under, rect) {
 // mark instead of converting it. Only a cell into's paint covers whole: at a soft edge what showed held the colors under
 // the paint (the picture's, or a hidden base's black), which a pin would keep after they changed, so it stays paint.
 // Those at always (an art layer's characters, someone's own) are written unmarked, the paint there erased.
-function freezeUnlike(project, state, under, indexes, was, frozen, next, into, always = []) {
+function freezeUnlike(project, state, under, indexes, was, frozen, next, into, always = [], soft = false) {
   const { cols } = project;
   const write = (i, mark) => {
     const col = i % cols, row = (i - col) / cols, key = cellKey(col, row);
@@ -366,7 +374,7 @@ function freezeUnlike(project, state, under, indexes, was, frozen, next, into, a
   };
   for (const i of always) write(i, false);
   const covered = (i) => { const col = i % cols, row = (i - col) / cols; return halvesOf(col, row).every(({ x, y }) => into.pixelAt(x, y)?.a === 1); };
-  for (const i of unlike(project, state, under, indexes.filter(covered), was)) write(i, true);
+  for (const i of unlike(project, state, under, soft ? indexes : indexes.filter(covered), was)) write(i, true);
   into.recheckPaint();
 }
 
@@ -377,7 +385,7 @@ function freezeUnlike(project, state, under, indexes, was, frozen, next, into, a
 // written there instead, exactly as it showed (frozenCells; freezeUnlike): at the shapes' soft edge it stays paint.
 // step: false puts it in place with no undo step and nothing drawn (mergeShapesIntoPicture's first half, whose step
 // holds it). False, nothing changed, when a guide couldn't come out of its group (afterPress).
-function shapesOnCells(project, id, under, { step = true } = {}) {
+function shapesOnCells(project, id, under, { step = true, soft = false } = {}) {
   project.syncShapeLayers();
   const shapes = project._upperShapes.get(id), { cols } = project, reached = [];
   if (shapes?.drawsShapes) {
@@ -404,7 +412,7 @@ function shapesOnCells(project, id, under, { step = true } = {}) {
     const merged = withData(before.stack, under, { editCells: next, paintLayer: into, hasPaint: into.hasPaint });
     return { stack: guided ? merged : without(merged, id), shapes: kept };
   };
-  freezeUnlike(project, after(), under, painted, was, frozen, next, into, art);
+  freezeUnlike(project, after(), under, painted, was, frozen, next, into, art, soft);
   if (step) return mergeStep(project, before, after(), bytesHeld(into, next));
   putState(project, after());
   return true;

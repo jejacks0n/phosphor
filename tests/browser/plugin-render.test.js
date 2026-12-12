@@ -194,7 +194,7 @@ test('R12: a shape moved on an upper vector layer redraws the cells within reach
   expect(moved[2 * 30 + 10]).not.toMatch(/^\//);
 });
 
-test('R12: Merge down of an upper vector layer under a plugin solver keeps what the cells its shapes cover whole showed, their traced edges too', async () => {
+test('R12: Merge down of an upper vector layer under a plugin solver keeps what its cells showed, their traced edges too', async () => {
   const { project, id } = await vectorEdges(true);
   const before = square(cellsKey(project));
   expect(cellsKey(project)[3 * 30 + 17][0]).toBe('/');
@@ -204,7 +204,7 @@ test('R12: Merge down of an upper vector layer under a plugin solver keeps what 
 });
 
 // The report: a white star on a vector layer of its own over a picture, in Monochrome ASCII, the layer on Outlines.
-test('R12: Outlines traces a star on its own vector layer in Monochrome ASCII, as on the base', async () => {
+test('R12: Outlines traces a star on its own vector layer in Monochrome ASCII, as on the base, and Merge down keeps every cell', async () => {
   const app = await createTestApp(), { project, workspace } = app;
   ({ pinia } = app);
   await loadImage(project, '/tests/fixtures/images/gradient.png', { cols: 40, rows: 20 });
@@ -222,6 +222,11 @@ test('R12: Outlines traces a star on its own vector layer in Monochrome ASCII, a
   expect(project.lowerGroup.upper).toEqual([id, 'edit']);
   const lines = cellsKey(project).filter((cell) => '-|/\\'.includes(cell[0]));
   expect(lines.length).toBeGreaterThan(10); // By shape alone, as it was, drew none
+  const before = cellsKey(project);
+  expect(project.mergeDown(id)).toBe(true);
+  await settle(project);
+  const after = cellsKey(project);
+  expect(after.flatMap((cell, i) => (cell === before[i] ? [] : [[i % 40, Math.floor(i / 40), before[i], cell]]))).toEqual([]);
 });
 
 test('a solver that throws stands the layer in with By shape and reports the failure', async () => {
