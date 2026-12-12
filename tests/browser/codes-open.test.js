@@ -5,7 +5,8 @@ import { test, expect, vi, afterEach } from 'vitest';
 import { createApp, nextTick } from 'vue';
 import { i18n } from '@/i18n';
 import EditWorkspace from '@/components/EditWorkspace.vue';
-import { createTestApp, settle } from '../support/app.js';
+import { PATIENT, createTestApp, settle } from '../support/app.js';
+import { textFile, chars, redPixels, RULE } from '../support/codes.js';
 import { SYNCHRONET, onSynchronet } from '../support/pluginSolvers.js';
 import { ownDatabase } from '../support/socialDatabase.js';
 import { ownHangMark } from '../support/ownHangMark.js';
@@ -18,7 +19,6 @@ import { writeProject } from '@/document/projectIO.js';
 
 const { t } = i18n.global;
 const LOOKS_LIKE = t('document.codes.looksLike'), REVIEW = t('document.codes.review'), SHOW = t('document.codes.show');
-const textFile = (text, name) => new File([Uint8Array.from(text, (c) => c.charCodeAt(0))], name);
 const read = async (file, options) => readArtFile(new Uint8Array(await file.arrayBuffer()), file.name, undefined, null, options);
 
 let synchronetOn = null; // the test's Pinia with Synchronet on: dropped after it, as the registry outlives a Pinia
@@ -38,32 +38,22 @@ async function open(file, options, { synchronet = false } = {}) {
   if (synchronet) await onSynchronet({ pinia: synchronetOn = pinia });
   closeToast();
   await project.openArtFile(file, options);
+  // What the open said, read as it's said: on a busy machine the file's first render has run for 15 s, past the toast's
+  // ten seconds, and the toast was gone by the time it settled.
+  const said = { message: toastMessage.value, action: toastAction.value, second: toastSecond.value };
   await settle(project);
-  return { project, workspace, pinia };
-}
-
-// How many of the picture's pixels are red (CGA's #aa0000, or a mix of it with black at a glyph's edge).
-function redPixels(image) {
-  const { naturalWidth: w, naturalHeight: h } = image;
-  const ctx = Object.assign(document.createElement('canvas'), { width: w, height: h }).getContext('2d');
-  ctx.drawImage(image, 0, 0);
-  const data = ctx.getImageData(0, 0, w, h).data;
-  let n = 0;
-  for (let i = 0; i < data.length; i += 4) if (data[i] > 100 && data[i + 1] < 30 && data[i + 2] < 30) n++;
-  return n;
+  return { project, workspace, pinia, said };
 }
 
 test('a file that looks like codes opens untouched, says so, and holds the file', async () => {
   const file = textFile('|04Hi %UN |__|', 'menu.asc');
-  const { project, workspace } = await open(file, { layer: 'edit' });
+  const { project, workspace, said } = await open(file, { layer: 'edit' });
   expect(project.cells.map((cell) => cell.char).join('')).toBe('|04Hi %UN |__|');
   expect(project.cells.every((cell) => cell.fg.hex.toLowerCase() === '#aaaaaa' && cell.bg.hex.toLowerCase() === '#000000')).toBe(true);
   expect([project.codeKinds, project.colorCodes, project.hasCodes]).toEqual(['', '', false]);
-  expect(toastMessage.value).toBe(LOOKS_LIKE);
-  expect(toastAction.value.label).toBe(REVIEW);
-  expect(toastSecond.value).toBe(null);
+  expect([said.message, said.action.label, said.second]).toEqual([LOOKS_LIKE, REVIEW, null]);
   expect(workspace.codesDialog).toBe(false);
-  toastAction.value.run();
+  said.action.run();
   expect(workspace.codesDialog).toBe(true);
   expect(project._artFile.file).toBe(file);
   expect(project._artFile).toMatchObject({ layer: 'edit', keptBy: null, guessed: false, reads: { pipeColors: false, plain: false }, colorsOver: 0 });
@@ -71,17 +61,17 @@ test('a file that looks like codes opens untouched, says so, and holds the file'
 });
 
 test('a file with nothing that looks like a code says nothing', async () => {
-  const { project } = await open(textFile('Hello', 'hello.txt'), { layer: 'edit' });
-  expect(toastMessage.value).toBeFalsy();
+  const { project, said } = await open(textFile('Hello', 'hello.txt'), { layer: 'edit' });
+  expect(said.message).toBeFalsy();
   expect(project._artFile.file.name).toBe('hello.txt');
 });
 
 test('a Synchronet file still gets its note, with Review beside Show codes when other kinds were found', async () => {
-  const { project, workspace } = await open(textFile('hi\x01, %UN\x01P', 'logoff.msg'), { layer: 'edit' }, { synchronet: true });
+  const { project, workspace, said } = await open(textFile('hi\x01, %UN\x01P', 'logoff.msg'), { layer: 'edit' }, { synchronet: true });
   expect(project.codeKinds).toBe('ctrlA at');
-  expect([!!toastMessage.value, toastMessage.value === LOOKS_LIKE]).toEqual([true, false]); // the codes' note
-  expect([toastAction.value.label, toastSecond.value.label]).toEqual([SHOW, REVIEW]);
-  toastSecond.value.run();
+  expect(said.message).toBe(t('document.codes.has', { count: 2 }, 2));
+  expect([said.action.label, said.second.label]).toEqual([SHOW, REVIEW]);
+  said.second.run();
   expect(workspace.codesDialog).toBe(true);
   expect(project._artFile.keptBy).toEqual({ pluginId: SYNCHRONET, formatId: 'ctrl-a' });
 
@@ -110,20 +100,70 @@ test('a format\'s own note is said again before Review', async () => {
   const file = textFile('hi\x01, %UN', 'old.msg');
   const art = { ...readArtFile(new Uint8Array(await file.arrayBuffer()), file.name, undefined, format10), keptBy: null };
   expect(art.note).toBeTruthy();
-  const { project } = await open(file, { layer: 'edit', art });
+  const { project, said } = await open(file, { layer: 'edit', art });
   expect([project.codeKinds, project.codes]).toEqual(['', {}]);
-  expect([toastMessage.value, toastAction.value.label]).toEqual([`${art.note} ${LOOKS_LIKE}`, REVIEW]);
+  expect([said.message, said.action.label]).toEqual([`${art.note} ${LOOKS_LIKE}`, REVIEW]);
+});
+
+// A menu line with an @-code, in red: a .msg lays it out as a board prints it; an .asc (taken for Synchronet's by its
+// color) keeps it as text until Codes in reads it again; a picture has it as text.
+const MENU = '\x01RA @FileNoun@ menu';
+
+test('a .msg opens with its @-codes laid out, an .asc and a picture with them as text', async () => {
+  const msg = textFile(MENU, 'menu.msg');
+  const { project, pinia } = await open(msg, { layer: 'edit' }, { synchronet: true });
+  expect([project.codeKinds, project.codes, chars(project, 11)]).toEqual(['ctrlA at', { '2,0': { text: '@FileNoun@' } }, 'A      menu']);
+  expect([...project.laidCodes.covered]).toEqual([2, 3, 4, 5]);
+  expect([project._artFile.ats, project._artFile.reads.atCodes]).toEqual([1, true]);
+
+  closeToast();
+  await project.openArtFile(textFile(MENU, 'menu.asc'), { layer: 'edit' });
+  await settle(project);
+  expect([project.codeKinds, project.codes, chars(project, 17)]).toEqual(['ctrlA', {}, 'A @FileNoun@ menu']);
+  expect([toastMessage.value, toastAction.value.label, toastSecond.value]).toEqual([LOOKS_LIKE, REVIEW, null]);
+  expect([project._artFile.ats, project._artFile.reads.atCodes]).toEqual([1, false]);
+
+  // beside a kept code, the note counts that one alone: the @-code is text, which Review offers
+  closeToast();
+  await project.openArtFile(textFile('\x01Rhi\x01, @BBS@', 'logoff.asc'), { layer: 'edit' });
+  expect(toastMessage.value).toBe(t('document.codes.has', { count: 1 }, 1));
+  expect([toastAction.value.label, toastSecond.value.label]).toEqual([SHOW, REVIEW]);
+
+  // as an image, read with its @-codes as text, though the file was read laid out to ask how to open it
+  for (const art of [undefined, await readArt(msg, undefined, usePluginStore(pinia))]) {
+    await project.openArtFile(msg, { layer: 'picture', art });
+    await settle(project);
+    expect([project.codeKinds, project.codes, project.chars.includes('@'), project._artFile.reads.atCodes]).toEqual(['', {}, true, false]);
+  }
+});
+
+test('a .msg added to a drawing brings its @-codes as the text they are', async () => {
+  const { project, workspace, pinia } = await open(textFile('hi', 'plain.msg'), { layer: 'edit' }, { synchronet: true });
+  const host = document.body.appendChild(document.createElement('div'));
+  const app = createApp(EditWorkspace).use(pinia).use(i18n);
+  app.mount(host);
+  try {
+    await workspace.askArt(textFile(MENU, 'menu.msg'), { at: { col: 0, row: 0 } });
+    await nextTick();
+    [...document.querySelectorAll('button.choice')].find((b) => b.textContent.includes('Add to this drawing')).click();
+    await vi.waitFor(() => expect(workspace.selection).not.toBeNull(), PATIENT);
+    await settle(project);
+    expect([chars(project, 17), project.codes]).toEqual(['A @FileNoun@ menu', {}]);
+  } finally {
+    app.unmount();
+    host.remove();
+  }
 });
 
 test('opened with kinds given, they\'re on from the start with nothing to undo and no unsaved change', async () => {
   const file = textFile('|04Hi %UN', 'menu.asc');
   const art = await read(file, { pipeColors: true });
   expect(art.colorCodes).toBe('0,0|04');
-  const { project, workspace } = await open(file, { layer: 'edit', art, kinds: 'percent bogus pipeColors' });
+  const { project, workspace, said } = await open(file, { layer: 'edit', art, kinds: 'percent bogus pipeColors' });
   expect([project.codeKinds, project.colorCodes]).toEqual(['pipeColors percent', '0,0|04']);
   expect(project.cells.map((cell) => cell.char).join('')).toBe('Hi %UN');
   expect([project.canUndo, project.unsavedChanges, workspace.codesShown]).toEqual([false, false, true]);
-  expect(toastMessage.value).not.toBe(LOOKS_LIKE);
+  expect(said.message).not.toBe(LOOKS_LIKE);
   expect(project._artFile.reads.pipeColors).toBe(true);
 
   // every kind unchecked is a re-read too: none on, and still nothing said about codes
@@ -145,10 +185,10 @@ test('opened with kinds given, they\'re on from the start with nothing to undo a
 
 test('as an image a file keeps no kinds and no color list, and pipe colors chosen color the picture', async () => {
   const file = textFile('|04XXXX', 'red.asc');
-  const { project, workspace } = await open(file, { layer: 'picture' });
+  const { project, workspace, said } = await open(file, { layer: 'picture' });
   await settle(project);
   expect([project.codeKinds, project.colorCodes, redPixels(project.image)]).toEqual(['', '', 0]);
-  expect([toastMessage.value, toastAction.value.label]).toEqual([LOOKS_LIKE, REVIEW]);
+  expect([said.message, said.action.label]).toEqual([LOOKS_LIKE, REVIEW]);
   expect(project._artFile.layer).toBe('picture');
 
   closeToast();
@@ -189,7 +229,7 @@ test('a file added to a drawing says nothing new', async () => {
     await workspace.askArt(textFile('%UN |07', 'other.asc'), { at: { col: 0, row: 0 } });
     await nextTick();
     [...document.querySelectorAll('button.choice')].find((b) => b.textContent.includes('Add to this drawing')).click();
-    await vi.waitFor(() => expect(workspace.selection).not.toBeNull());
+    await vi.waitFor(() => expect(workspace.selection).not.toBeNull(), PATIENT);
     await settle(project);
     expect(project._artFile).toBe(held);
     expect(toastMessage.value).toBeFalsy();
@@ -199,9 +239,8 @@ test('a file added to a drawing says nothing new', async () => {
   }
 });
 
-// A file too big as it is, only for the room its pipe colors take as text (an 80-cell rule with a color at each cell is
-// 320 characters): its size note says the size it would be read with them, and offers that.
-const RULE = Array.from({ length: 80 }, (_, k) => `|${k % 2 ? '07' : '08'}-`).join('');
+// A file too big as it is, only for the room its pipe colors take as text (RULE): its size note says the size it would
+// be read with them, and offers that.
 const TOO_BIG = t('document.artTooBig', { cols: 301, rows: 1, maxCols: 300, maxLines: '5,000', maxCells: '500,000' });
 const tenSeconds = (timers) => timers.mock.calls.filter(([, ms]) => ms === TOAST_MS).length; // what a toast that goes away sets
 
@@ -223,7 +262,7 @@ test('a file too big only for its pipe colors says the size it would be, and Rea
     await nextTick();
     expect([workspace.artDrop.file, workspace.artDrop.art.cols, workspace.artDrop.art.rows]).toEqual([file, 80, 2]);
     [...document.querySelectorAll('button.choice')].find((b) => b.textContent.includes('Edit artwork')).click();
-    await vi.waitFor(() => expect(project._artFile?.file).toBe(file));
+    await vi.waitFor(() => expect(project._artFile?.file).toBe(file), PATIENT);
     await settle(project);
     expect([project.cols, project.codeKinds, workspace.codesShown, project._artFile.reads.pipeColors]).toEqual([80, 'pipeColors', true, true]);
     expect(project.colorCodes.startsWith('0,0|08 1,0|07 2,0|08')).toBe(true);
@@ -254,10 +293,10 @@ test('opened by that button, the color codes past the list\'s most are said; as 
   const dense = textFile(`${RULE}\r\n`.repeat(26), 'dense.asc'); // 2,080 pipe colors
   const refused = await read(dense).catch((error) => error);
   expect([refused.userMessage, refused.pipeColored.cols]).toEqual([TOO_BIG, 80]);
-  const { project, workspace, pinia } = await open(dense, { layer: 'edit', art: await read(dense, { pipeColors: true }) }, { synchronet: true }); // as its button reads it
+  const { project, workspace, pinia, said } = await open(dense, { layer: 'edit', art: await read(dense, { pipeColors: true }) }, { synchronet: true }); // as its button reads it
   const button = (file) => readArt(file, undefined, usePluginStore(pinia), { pipeColors: true });
   expect([project.cols, project.codeKinds, workspace.codesShown]).toEqual([80, 'pipeColors', true]);
-  expect([toastMessage.value, toastAction.value]).toEqual([t('document.codes.colorsOver', { count: 80 }, 80), null]);
+  expect([said.message, said.action]).toEqual([t('document.codes.colorsOver', { count: 80 }, 80), null]);
 
   closeToast();
   workspace.codesShown = false;

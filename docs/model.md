@@ -708,17 +708,130 @@ The art layer keeps every cell, so moving the clip or the art shows them again. 
   not, a box against the plain loop over the cells, a box over a two-column character's second column with its middle on
   the clip's right edge, a middle on a straight line clip's end).
 
+### R19. A code's room is the board's: a character written there is a space, its colors kept.
+
+A cell an @-code takes on a row laid out (its room: every cell `laidOut` gives a code, but those a `@CENTER@` passes,
+which are the art's) shows the code's text in the colors of the code's first cell, whatever the layers hold there
+(`callerCells`), and a file for a board leaves it out (`leftOut`): the board prints the code's value there. When a row
+is laid again (`relay`: a placeholder, a code's text, a drag, a centered line), each code's cells move with it, in
+every cells layer and the base (`rowMoves`), so its first cell keeps its colors, each code of a record known by its text
+(a code taken out of the middle of one leaves the next its own cells); the cells it takes that it didn't have
+(a room that grows, a code added or dragged) are given what its first cell held before (`rowCopies`), a new code's being
+the cell it's placed before, a character there a space. A character there would never be seen on a board, so:
+
+- typing a character there (Edit Mode, a wide one reaching it too) is refused, with a toast saying it's a code's room,
+  and nothing changes: in Overwrite anywhere in a code's cells; in Insert and Partial past its first cell, and
+  wherever a character would land in a code's cells as the row is laid after the shift (`takesRoom`, `landsInRoom`): one
+  of the layer's own the shift moves there (into a code that stays: one on another layer's cells, an artist's, or one
+  inside an art layer or in a drawing with frames), or one of any other layer's (every cells layer, hidden ones too, and
+  the base's own characters) that a moving code comes over, a record pushed past the row's end onto the next row's art
+  among them; a space isn't a character here, and one already in a code's cells isn't landing. At a record's first cell
+  (the first cell its codes take; a `@POS:` that begins a record, its first padding cell), Insert and Partial put the
+  character in before the record, which moves along with the shift (below); at the first cell of a code later in its
+  record (the `@POS:` of `@FileNoun@@POS:20@`, say) it's refused, as past a code's first cell. For an artist, inside an
+  art layer, in a drawing with frames or on another layer's cells, the record doesn't move, so typing at its first cell
+  is refused too;
+- **Backspace** or **Delete** (in any typing mode) that would take a cell there, or land a character in one as the row
+  closes up (one of the layer's own pulled into a room that stays, or any layer's that a moving code comes over), is
+  refused the same way, with nothing changed: the room isn't the typist's. A code whose record moves with the shift
+  (below) takes its room along, so closing up the text before it is allowed;
+- an entry written there by `writeEditCells` or `writeBaseCells` (Pencil's characters, Shade, the bucket, shapes,
+  Retouch, a paste: on a layer `pasteAt`, on the base through `writeBaseCells`; a wide one whose second column is
+  there too) keeps its colors and has its character a space. A paint block (Colors only's and Half-block's `▄`, R5) is
+  paint, as is the base's own block (`baseBlock`), and stays, as does a frozen cell pasted (R3);
+- paint (the Brush and the Pencil through `paintStroke`, kept as pixels) is left as it is: the cell still shows the
+  code's text, and the first cell's painted colors are the value's colors;
+- what takes a character away (`takePins`, `unlockCells`, the Eraser) is left as it is;
+- Merge down (`onBase` in `src/store/project/merging.js`) carries what the layer holds into the base as it is, as a
+  shift does (`shiftBaseCells`): a layer can't gain a character in a code's room once its row is laid out
+  (`writeEditCells` and `pasteAt` make it a space), so what a merge carries there was there before the layout.
+
+A code's record goes with the cells it sits on (`codeFollows`), a laid code's by its first cell, a kept code's and a
+color's (the color list's) by theirs. It belongs to the topmost layer that shows and holds that cell (`codeHolder`: a
+cells layer's entry, a character or colors; the base's pin, a space among them, its picture alone holding none), the
+cell you see, whose colors it prints in, a hidden layer only when none that shows holds it; and held by none, to the
+layer in use. Typing's shift (Insert and
+Partial typing, **Backspace**, **Delete**), a column step (a column put in or taken out, Edit Mode's **Alt+→** and
+**Alt+←**) and a line step (a line put in or taken out, **Alt+↑** and **Alt+↓**) take it along when they're its layer's
+and move that cell (or take it out), or put a character in at it (Insert and Partial typing at its first cell, the layer
+holding it by a paint block alone too), and another layer's never do. One held by none goes with any shift or step of
+the layer in use that reaches its cell. A shift or step that stops at a `@POS:` (docs/layers.md, Codes) decides the
+record there the same way, so typing on one layer over another's art leaves it where it is and opens no gap. A line
+taken out takes its records as the layer's own go. In a drawing with frames a laid record follows none of these, as for
+an artist: its other frames' art would have to move with it; a kept Ctrl-A code still follows its own cell. A column or
+line step is refused as **Backspace** and **Delete** are (`stepTakesRoom`): a column put in or taken out at a code's
+cell on a row laid out, or a character of any layer landing in a code's cells (`landsInRoom`, as for typing) as the rows
+are laid after the step, refuses the whole step, said once.
+
+A selection holds the records whose cell it takes (inside its mask, when it has one) and whose layer, as above, is one
+it takes (`codesIn`). Moved, nudged or dragged, or turned or resized (by its top-left corner's move), they go by the
+same offset in its undo step, before its cells land, so `pasteAt` writes a space in their new rooms (`moveCodes`,
+through `linesMoved`): one landing off the grid goes, one on another record's place joins it (`withMoves`). Cut and
+Delete take them out (`deleteWithCodes`); Copy keeps them in the block (`block.codes`), on the system clipboard too,
+where another tab takes only good codes, one to a cell of the block, and none from a list more than a drawing holds
+(`phosphorField` in `src/lib/clipboardBlocks.js`, `goodCodeText`), and a paste or a Stamp sets copies where it lands,
+the kinds of those that land turned on (`pasteCodes`); where they'd be more than a drawing holds, none, said once while
+it shows, and a floating paste keeps them, to set down where it lands with room. A floating block's steps go by the
+codes it lifted, judged as it was lifted (`codesHeld`, the run's `codes`), whatever a flip has done to the cells since.
+For an artist, whose paste brings none, and in a drawing with frames, a move, Cut, Delete, Rotate or resize of a
+selection holding one is refused, with a toast and nothing changed (`codesStay`; a floating block's, by the codes it
+lifted, so a flip, which leaves them, can't be moved or deleted after it either): the toast isn't said again while it
+shows, so a drag says it once, and a refused Cut copies nothing (`deleteStays`, which `cutSelection` in
+`src/composables/clipboard.js` asks first).
+
+- Lives in: `laidOut`'s `room`, `rowMoves` and `rowCopies` (`src/lib/codeLayout.js`), `relay` (its `copyHeld`),
+  `roomOf`, `linesFollowed`, `codeFollows` and `codeHolder` (`src/store/project/shared.js`), `typeAt`, `backspaceAt` and
+  `deleteAt` (`takesRoom`), `lineStep` (`stepTakesRoom`), `landsInRoom`, `shifted` and `writeEditCells`
+  (`src/store/project/editLayer.js`), the record at a stop in `rowShifted` and `linesMoved` (`src/lib/codes.js`),
+  `writeBaseCells` (`src/store/project/baseLayer.js`), and `pasteAt`, `codesIn`, `codesHeld`, `codesStay`,
+  `deleteStays`, `moveCodes`, `deleteWithCodes` and `pasteCodes` (`src/store/project/selection.js`), `cutSelection`
+  (`src/composables/clipboard.js`) and `phosphorField` (`src/lib/clipboardBlocks.js`).
+- Checked by: `tests/browser/codes-shift.test.js › laid-out rows › R19: …` (a character typed there refused, the toast
+  and nothing changed; **Backspace** right after a code's cells and **Delete** on one, or one that pulls a character
+  into a room that stays, refused the same way; a Brush stroke across a code's cells, the value in the painted colors,
+  and Half-block's `▄` kept; Pencil's character on a layer and on the base, and a paste's, a wide one's by its second
+  column too); `› Insert typing at a code's first cell goes in before the code, which moves along: a @POS@'s first
+  padding cell too` (and Insert past the first cell or Overwrite there refused); `› an artist's Insert typing that would
+  push a character into a code's cells is refused` (at the code's first cell too); `› Insert typing that pushes a code
+  past the row's end onto the next row's art is refused`; `› Backspace or Delete before an @-code in Insert mode pulls
+  the code along with the text`, `› Alt+Right and Alt+Left before an @-code carry it with the text, and one at a code's
+  cell is refused`, `› Alt+Up and Alt+Down carry an @-code with its line when it's the layer in use's, and leave it when
+  it's the base's`, `› a code no layer holds is the layer in use's: …`, `› a kept Ctrl-A code no layer holds is the
+  layer in use's: …`, `› a code's cell held by more than one layer is the topmost's: …`, `› a hidden layer holds a
+  code's cell only when no layer that shows does: …`, `› Partial typing at a code's first cell moves the code when the
+  layer in use holds the cell, by a paint block too` and `› typing on Layer 1 over the base's art leaves the @POS@ where
+  it is` (the record follows what moves);
+  `tests/browser/codes-layout.test.js › refused over an art layer's ink, …` (typing inside an art layer at a
+  code's first cell refused too), `› a placeholder keeps every code on the row in its colors, …`, `› two codes in one
+  record each keep their colors …`, `› a code taken out of the middle of a record leaves the next its own colors` and
+  `› a code added, or dragged, takes the colors of the cell it comes before` (a row laid again, on the base and on Layer
+  1, in the caller's view and the Ctrl-A export); `tests/browser/codes-shift.test.js › laid-out rows › R19: a code goes
+  with the cells it sits on, …`, `› R19: a line put in or taken out that would land a character in a code's cells is
+  refused, on Layer 1 and on the base`, `› with frames a laid code doesn't follow typing, …` (nor a column or line step)
+  and `› typing that centers a row again keeps a code on it in its colors, …`; `tests/unit/code-layout.test.js › center
+  after a record` (the room leaves out the cells a `@CENTER@` passes), `› a code's cells move with it, …` and `› a part
+  keeps its own cells by which part it is, …` (rowMoves and rowCopies); `tests/unit/codes.test.js` (rowShifted's until
+  and the cell a shift covers, linesMoved's stop); `tests/browser/codes-selection.test.js` (a selection's records moved,
+  nudged, off the grid, joined, cut, copied, stamped, pasted into another drawing and deleted, a mask's and another
+  layer's left, an artist's and a framed drawing's move, Cut, Delete, Rotate and resize refused, a flipped block's move,
+  Rotate and Delete too, by the codes it lifted when the flip hands their cell to another layer, a pasted block's codes
+  riding a Rotate and a resize at their places from its top-left corner, a refused drag's note said once and a refused
+  Cut copying nothing, a paste's kinds only those landing, and a float's codes past what a drawing holds said once and
+  kept with it); `tests/unit/clipboard-blocks.test.js` (a block's codes from another tab, and none past what a drawing
+  holds); `tests/browser/social-sharing.test.js › a host's selection moved with a code on it reaches an artist with the
+  code moved`.
+
 ## Where the rules are walked and what else they reach
 
 Maya's QA script walks R2–R11 as a person would, in ANSI and in Color ASCII ([How my layers blend](qa/personas/maya.md#how-my-layers-blend));
 Dex's step 26 walks typing, Blur and Colors only on one layer in ANSI, his step 25 the base's characters in the
 PIXEL view (R11), and his step 6 Shade (R16) and Ink only (R17), as Sam's step 23 does with the Brush and the Pencil;
-Maya's step 35 walks Ink only on the base in Color ASCII. [layers.md](layers.md#how-layers-blend) says the
-same in plain words. The rules reach past the stack view: animation frames are built by the same walk with the same
-scales (FrameBuilder: a built frame equals the still, `tests/browser/animation-build.test.js`); a room's artists and
-watchers compose with the same code; exports, Flatten and the thumbnail read the composed cells; copy and paste carry
-entries and paint with their kinds, frozen cells included; a layer moved up or down converts the same (R7,
-`tests/browser/layer-stack.test.js`).
+Maya's step 35 walks Ink only on the base in Color ASCII; Walt's step 25d walks a code's room (R19) on a menu's lines.
+[layers.md](layers.md#how-layers-blend) says the same in plain words. The rules reach past the stack view: animation
+frames are built by the same walk with the same scales (FrameBuilder: a built frame equals the still,
+`tests/browser/animation-build.test.js`); a room's artists and watchers compose with the same code; exports, Flatten and
+the thumbnail read the composed cells; copy and paste carry entries and paint with their kinds, frozen cells included; a
+layer moved up or down converts the same (R7, `tests/browser/layer-stack.test.js`).
 
 ## Known departures
 

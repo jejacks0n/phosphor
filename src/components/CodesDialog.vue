@@ -4,7 +4,8 @@ import { useI18n } from 'vue-i18n';
 import { useProjectStore } from '@/store/ProjectStore';
 import { useWorkspaceStore } from '@/store/WorkspaceStore';
 import { useDrawingStore } from '@/store/DrawingStore';
-import { KIND_IDS, READER_KINDS, cleanKinds, countAll, readThrough, rereads, scanKinds } from '@/lib/codes';
+import { KIND_IDS, READER_KINDS, cleanKinds, readThrough, rereads, scanKinds } from '@/lib/codes';
+import { recordParts } from '@/lib/codeLayout';
 import { countColorCodes } from '@/lib/colorCodes';
 import { toast } from '@/composables/useToast';
 import ModalDialog from '@/components/ModalDialog.vue';
@@ -23,33 +24,45 @@ const held = project._artFile; // the file, until another drawing opens
 const picture = held?.layer === 'picture';
 // A picture keeps no kinds: its two rows are as the held file was read. A drawing's are its kinds, but for a file read
 // through a format that keeps no codes (Synchronet 1.0), whose kinds never said so: its Ctrl-A row is checked.
+const PICTURE_KINDS = READER_KINDS.filter((id) => id !== 'at'); // a picture has no @-codes to read (until Codes in reads them)
 const through = !!held && readThrough(held);
-const on = picture ? READER_KINDS.filter((id) => (id === 'ctrlA' ? through : held.reads.pipeColors))
+const on = picture ? PICTURE_KINDS.filter((id) => (id === 'ctrlA' ? through : held.reads.pipeColors))
   : through && !held.keptBy ? KIND_IDS.filter((id) => id === 'ctrlA' || project.kinds.includes(id)) : project.kinds;
-const file = held && { pipes: held.found.pipeColors?.count ?? 0, guessed: held.guessed, reads: held.reads, keptBy: held.keptBy };
+const file = held && { pipes: held.found.pipeColors?.count ?? 0, ats: held.ats, guessed: held.guessed, reads: held.reads, keptBy: held.keptBy };
 const scan = scanKinds(project.cells, project.cols);
 const NONE = { count: 0, samples: [] };
+// The kept codes of a kind, Ctrl-A's or @-codes (a record can hold both), and the first three different ones.
+function keptParts(kind) {
+  const texts = Object.values(project.codes).flatMap(({ text }) => (recordParts(text) ?? []).filter((part) => part.kind === kind).map((part) => part.text));
+  return { count: texts.length, samples: [...new Set(texts)].slice(0, 3) };
+}
+const keptAts = keptParts('at');
 
-// What the drawing has of a kind: the kept codes for ctrlA; for pipe colors, on, the color list and the codes past its
-// most (a picture holds no list: the file's), off, the held file's, else the art's text; for a text kind, the art's text.
+// What the drawing has of a kind: the kept Ctrl-A codes for ctrlA; for pipe colors, on, the color list and the codes past its
+// most (a picture holds no list: the file's), off, the held file's, else the art's text; for @-codes, on, the kept
+// codes', off, the held file's, else the art's text; for a text kind, the art's text.
 function found(id) {
-  if (id === 'ctrlA') return { count: countAll(project.codes), samples: Object.values(project.codes).slice(0, 3).map(({ text }) => text) };
+  if (id === 'ctrlA') return keptParts('ctrlA');
+  if (id === 'at') return on.includes(id) ? keptAts : held ? held.found.at ?? NONE : scan.at;
   if (id !== 'pipeColors') return scan[id];
   if (picture) return held.found.pipeColors ?? NONE;
   if (on.includes(id)) return { count: countColorCodes(project.colorCodes) + (held?.colorsOver ?? 0), samples: [] };
   return held ? held.found.pipeColors ?? NONE : scan.pipeColors;
 }
-const ids = picture ? READER_KINDS : KIND_IDS;
+const ids = picture ? PICTURE_KINDS : KIND_IDS;
 const rows = ids.map((id) => ({ id, ...found(id) }));
 const listed = [...rows.filter((row) => row.count > 0), ...rows.filter((row) => !row.count)];
 
 const toggled = (id) => (on.includes(id) ? on.filter((each) => each !== id) : [...on, id]);
 // Why a row is off, or null: an artist's are all off; pipe colors need CGA, and can't be turned on over text shaped like
-// them with no file to read again; and a change that would read the file again is refused where opening is.
+// them with no file to read again; @-codes, where checking or unchecking wouldn't read the file again (none held, or one
+// with no @-codes), can't be turned on over text shaped like them, nor off while a kept code holds one; and a change
+// that would read the file again is refused where opening is.
 const reasons = computed(() => Object.fromEntries(ids.map((id) => [id,
   drawing.hostOnly
     ?? (id === 'pipeColors' && project.quantize !== 'cga' ? t('codes.dialog.needsCga') : null)
     ?? (id === 'pipeColors' && !on.includes(id) && !held && scan.pipeColors.count > 0 ? t('codes.dialog.openAgain') : null)
+    ?? (id === 'at' && (!held || rereads({ on, next: toggled(id), held: file }) === null) && (on.includes(id) ? keptAts : scan.at).count > 0 ? t('codes.dialog.openAgainAt') : null)
     ?? (READER_KINDS.includes(id) && rereads({ on, next: toggled(id), held: file }) !== null ? drawing.offWithOthers : null)])));
 
 const checked = ref([...on]);

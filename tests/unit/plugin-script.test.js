@@ -213,12 +213,13 @@ describe('readOutlines', () => {
   ])('refuses %# ', (raw) => expect(() => readOutlines(raw)).toThrow(shape('outline')));
 });
 
-// A format (level 3): Synchronet Ctrl-A, the official Synchronet plugin's, as its script gives it but for its measure
-// and code, which came in at level 4.
+// A format (level 3): Synchronet Ctrl-A, the official Synchronet plugin's, as its script gives it but for its measure,
+// code and screen, which came in at level 4.
 const CTRL_A = (await import('../../plugins/synchronet/synchronet.js')).default.formats[0];
 const FORMAT = { ...CTRL_A, read: { ...CTRL_A.read }, write: { ...CTRL_A.write } };
 delete FORMAT.read.measure;
 delete FORMAT.write.code;
+delete FORMAT.write.screen;
 const formatsOf = (...formats) => readScript({ default: { formats } }, 3).formats;
 const withFormat = (change) => formatsOf({ ...FORMAT, ...change });
 const withRead = (change) => withFormat({ read: { ...FORMAT.read, ...change } });

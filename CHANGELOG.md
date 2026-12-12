@@ -20,12 +20,18 @@ under Unreleased.
   them, so the art shows as a caller sees it, or shows them. Shown, each code is a chip holding its own text: a click
   edits its text in place, and a drag moves it to another cell. A code with no cell of its own stands on a pole at the
   left edge of the cell it comes before, and pointing at its chip lights that cell. A code typed with no plugin on to
-  keep it asks to install the one that does. Add a code (Alt+K) places a new one of any kind, at the cursor or on the
-  next cell clicked, and the code placed turns its own kind on: a Ctrl-A code's character alone, or a code like @ALIAS@
-  or %UN, typed into the art from there. A pipe color is refused, since a color is painted. A code follows its cell when
-  typing shifts the row, when a line or column is inserted or deleted, and through Crop, on the layer that holds the
-  cell; it doesn't follow a selection moved or pasted, and is dragged to where it belongs. The Command List has showing
-  and hiding, Add a code, and a command that turns codes off for the drawing.
+  keep it asks to install, update or turn on the one that does. Add a code (Alt+K) places a new one of any kind, at
+  the cursor or on the
+  next cell clicked, and the code placed turns its own kind on: a Ctrl-A code's character alone, a code like %UN typed
+  into the art from there, or with @-codes on a code like @ALIAS@ laid out there (typed in as text while they're off). A
+  pipe color is refused, since a color is painted. A code follows its cell when typing shifts the row, when a line or
+  column is inserted or deleted, and through Crop, on the layer that holds the cell (the topmost shown if more than one
+  does, the layer in use when none does). A selection moved, nudged or dragged carries the codes on its cells along, Cut
+  and Delete take them out, and a paste or a Stamp puts copies down where it lands, in another drawing or tab too. For
+  an artist in a room, or in a drawing with frames, a selection holding a code isn't moved, cut, deleted, rotated or
+  resized, a note saying why, and a refused Cut copies nothing; an artist's paste brings none. The Command List has
+  showing and hiding, Add a code, and a command that turns codes off for the drawing, which leaves @-codes on while a
+  code holds one, and says so.
 - A file whose text looks like a board's codes (pipe colors like `|07`, @-codes, percent codes, Mystic's or ENiGMA½'s)
   opens as it is, its codes left as text, and a note says so with a Review button. A Synchronet file's note carries
   Review too when its text holds codes of another kind. A file too big to open only for the room its pipe colors take as
@@ -34,10 +40,13 @@ under Unreleased.
 - Codes in, a dialog, lists every kind of code (Synchronet Ctrl-A, pipe colors, @-codes, percent codes, Mystic's and
   ENiGMA½'s) with how many the drawing has and a few of them, and Read turns on the kinds checked, the rest staying
   text, as one undo step. Review opens it, as do the Codes button on a drawing with none and a new command, Choose which
-  kinds of codes the drawing has. Checking or unchecking pipe colors, or Synchronet Ctrl-A for an `.asc` the Synchronet
-  plugin took for one, reads the file again when it was last read the other way, and opens it the way it was opened,
-  asking first over unsaved changes; a row that didn't change keeps how the file was read. With the file no longer
-  held, unchecking pipe colors leaves the colors painted. Pipe colors need the CGA color palette.
+  kinds of codes the drawing has. Checking or unchecking pipe colors, @-codes, or Synchronet Ctrl-A for an `.asc` the
+  Synchronet plugin took for one, reads the file again when it was last read the other way, and opens it the way it was
+  opened, asking first over unsaved changes; a row that didn't change keeps how the file was read. An `.asc`, `.ans` or
+  `.txt` keeps its @-codes as text, and checking @-codes reads it again with them laid out, as a `.msg` opens;
+  unchecking reads them as text again. With no file to read them again (none held, or one with none), @-codes can be
+  turned on while the art has none typed as text and off while no code holds one. With the file no longer held,
+  unchecking pipe colors leaves the colors painted. Pipe colors need the CGA color palette.
 - With pipe colors on, the codes shown include a chip for each change of color, holding its pipe code (`|07`) on a thin
   pole above the cell it comes before. A color chip is small, half a cell high just above its cell, its text squeezed to
   fit when the next one is close, and pointing at it shows it whole. At a kept code's place it stands beside that code's
@@ -70,6 +79,32 @@ under Unreleased.
 - A plugin can give its words in more than one language: its name, description and preview, its themes' names, and the
   names, options and choices of what its script adds. Phosphor shows the words for the language it's shown in, else
   the plugin's first, and changes them when the language changes; the Marketplace sorts by the name shown.
+- From Synchronet 1.1, a Synchronet menu (`.msg`) opens laid out as a board prints it: each @-code takes the room
+  its value takes, `@POS:` pads to its column, `@FILL:` repeats its text to the line's end, `@CENTER@` centers its line,
+  and a word code like `@FileNoun@` starts from its own name (`File`). With codes hidden, the ANSI view shows each one
+  as a caller sees it, and shown, each is a chip over its cells. A code's box has a Placeholder, the value to show in
+  its place for every code of that name, saved with the project. A placeholder longer or shorter than the last, or a
+  code's text that changes its room, moves the rest of its line up to the next `@POS:` or `@FILL:`, which takes up the
+  difference, in every layer and the base, as one undo step, and a centered line centers again; dragging a code closes
+  up its old line and opens its new one. Each code keeps its colors as its line moves, and a code added or dragged takes
+  the colors of the cell it's placed before. That's refused, with a note saying why and nothing changed, when a code, or
+  art on a layer that moves (a hidden one too), would be pushed past the drawing's right edge, in a drawing with frames,
+  or on a line an art layer has art on. On a line laid out, typing (Insert mode, **Backspace**, **Delete**) and Edit
+  Mode's column steps stop at the next `@POS:` too, which takes up the difference, and an @-code goes with the cells it
+  sits on: typing or a column or line step on the layer that holds them (the topmost shown, if more than one does) moves
+  it, another layer's leaves it, and one on cells no layer holds is the layer in use's (in a drawing with frames it
+  stays where it is). A code's cells take colors, not characters: typing there (but for Insert or Partial typing at a
+  code's first cell, which goes in before it), or a **Backspace**, **Delete**, column step or line step that would take
+  one of them or land a character in one (a character of any layer, a hidden one's too), is refused with a note, and a
+  character a tool writes there is a space in its colors. A crop from the left keeps each `@POS:` where its art is, and
+  typing on a centered line centers it again, the cursor moving with the text. PNG, GIF, MP4, `.cast`, `.bin` and XBin
+  exports, and a `.pho`'s picture and its terminal text, show the placeholders; a file a board reads (Synchronet Ctrl-A,
+  and an `.ans`, `.utf8ans` or `.txt` while @-codes are on) writes each code where it was and leaves its room for the
+  board to fill, never a placeholder, and the Export dialog counts only the codes a format leaves out, and for a picture
+  says its @-codes show as a caller sees them rather than counting them as left out. Exported as Synchronet Ctrl-A, a
+  code at the end of the screen goes after the last row's line break, and through Synchronet 1.2 a row of a drawing
+  wider than 80 columns ends at its last character. Open as an image and Add to this drawing bring a `.msg`'s @-codes
+  as text.
 
 ### Changed
 

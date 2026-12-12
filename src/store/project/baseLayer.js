@@ -5,8 +5,7 @@ import { isCharPin, movePins, withPins, withoutPins } from '@/document/baseRecor
 import { BLANK, cellKey, parseKey } from '@/document/editCells.js';
 import { ctx2d } from '@/lib/Canvas.js';
 import { hex2rgb } from '@/lib/ColorUtils.js';
-import { linesMoved } from '@/lib/codes.js';
-import { followCodes, forgetPastEdge, lineMoves, pastEdge, takePins } from '@/store/project/shared.js';
+import { followCodes, forgetPastEdge, lineMoves, linesFollowed, pastEdge, roomOf, takePins } from '@/store/project/shared.js';
 
 export const baseLayerActions = {
   // Erase the base in these cells: black, with a pinned space (and no 256-color index).
@@ -19,10 +18,14 @@ export const baseLayerActions = {
     this.recompose(pixels.filter(({ x, y }) => x < cols && y < rows)); // with their pins (the cells were rebuilt before them)
   },
 
-  // Write whole cells into the base ({ col, row, char, fg, bg, fgIndex?, bgIndex? }), as Merge down does: the
-  // background as the top pixel, the foreground as the bottom one, and every character pinned with its colors' indexes.
+  // Write whole cells into the base ({ col, row, char, fg, bg, fgIndex?, bgIndex? }): the background as the top pixel,
+  // the foreground as the bottom one, and every character pinned with its colors' indexes. A character in a code's room
+  // is a space in its colors, the base's own block (glyph: false, paint) left as it is (docs/model.md R19). Merge down
+  // writes the base its own way (merging.js), carrying what a layer holds as it is (R19 says why).
   writeBaseCells(cells) {
     if (!cells.length) return;
+    const room = roomOf(this);
+    if (room) cells = cells.map((cell) => (cell.char && cell.char !== ' ' && cell.glyph !== false && room(cell.col, cell.row, cell.char) ? { ...cell, char: ' ' } : cell));
     const pixels = cells.flatMap(({ col, row, fg, bg }) => [{ x: col, y: 2 * row, hex: bg }, { x: col, y: 2 * row + 1, hex: fg }]);
     this.writeBase(pixels);
     this.setBaseRecords(withPins(this.baseRecords, cells));
@@ -91,19 +94,20 @@ export const baseLayerActions = {
   // picture's among them, as a moved selection's are), its pin and its indexes, and a cell nothing lands on is erased.
   // Without (Partial), the pinned characters alone, each with its cell's pixels: the base's other pixels stay, a
   // character moved onto them taking their place, and a cell one leaves has no pixels of the base's own and no pin, so
-  // the picture shows there again.
-  shiftBaseCells(row, fromCol, delta, { paint = false } = {}) {
+  // the picture shows there again. until: only the cells before it move, onto the cells from it a right shift covers,
+  // and nothing goes past the edge or comes back (the row's end by default).
+  shiftBaseCells(row, fromCol, delta, { paint = false, until = this.cols } = {}) {
     const { cols } = this, { pins, indexes } = this.baseRecords, c0 = Math.max(0, Math.min(fromCol, fromCol + delta));
     if (!delta || c0 >= cols || (delta < 0 && fromCol < 1)) return;
     const key = (col) => cellKey(col, row), left = [], landed = []; // the cells that move or are covered; [to, from]
-    for (let col = c0; col < cols; col++) {
+    for (let col = c0; col < Math.min(until, cols); col++) {
       if (!paint && !pins.has(key(col))) continue;
       left.push(col);
       if (col >= fromCol && col + delta < cols) landed.push([col + delta, col]);
     }
     // Past the edge (pastEdge): a left shift brings back what a right shift pushed there, to the row's last cells: with
     // paint, each cell as it was; without, the pinned characters alone, each with its cell's pixels.
-    const { was, keep } = pastEdge(this, row);
+    const { was, keep } = until < cols ? { was: [], keep() {} } : pastEdge(this, row, 'base'); // its own, whatever's in use (relay)
     const back = delta < 0 ? was.slice(0, -delta).flatMap((slot, i) => (slot && (paint || slot.pin != null) ? [{ col: cols + delta + i, ...slot }] : [])) : [];
     if (delta < 0 && was.length) keep(was.slice(-delta));
     if (!left.length && !back.length) return;
@@ -183,7 +187,7 @@ function shiftBase(project, moves) {
   project.ensureLayer();
   project.beginEdit();
   forgetPastEdge(project);
-  followCodes(project, (codes, own, good) => linesMoved(codes, moves, own, good));
+  followCodes(project, linesFollowed(project, moves));
   const k = project.baseLayer.scale, pixels = [], left = [];
   for (const { span, from, dx, dy } of moves) {
     const w = span.c1 - span.c0 + 1, h = span.r1 - span.r0 + 1;

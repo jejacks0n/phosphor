@@ -6,6 +6,7 @@ import { SAUCE_WIDTHS, charCount } from '@/lib/Sauce.js';
 import { t } from '@/i18n/index.js';
 import { cleanCodes } from '@/lib/codeCheck.js';
 import { cleanKinds } from '@/lib/codes.js';
+import { cleanCodeValues } from '@/lib/codeLayout.js';
 import { MOST_COLOR_TEXT, cleanColorCodes } from '@/lib/colorCodes.js';
 import { cleanFilterOptions, cleanSolverNames, goodPluginRef } from '@/plugins/filters.js';
 
@@ -101,6 +102,7 @@ export const SETTINGS = [
   { key: 'codeKinds', default: '', group: 'sauce', most: 64, storageKey: 'current_file.codes.kinds', clean: cleanKinds },
   { key: 'colorCodes', default: '', group: 'sauce', most: MOST_COLOR_TEXT, storageKey: 'current_file.codes.colors', clean: cleanColorCodes },
   { key: 'codes', default: () => ({}), object: true, group: 'sauce', storageKey: 'current_file.codes.list', clean: cleanCodes },
+  { key: 'codeValues', default: () => ({}), object: true, group: 'sauce', storageKey: 'current_file.codes.values', clean: cleanCodeValues },
 ];
 
 const BY_KEY = new Map(SETTINGS.map(s => [s.key, s]));

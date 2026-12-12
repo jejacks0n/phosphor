@@ -7,7 +7,7 @@ import { afterEach, beforeEach, expect, onTestFinished, test, vi } from 'vitest'
 import { createApp, nextTick } from 'vue';
 import { i18n, locale, t } from '@/i18n';
 import ExportModal from '@/components/ExportModal.vue';
-import { createTestApp, settle } from '../support/app.js';
+import { createTestApp, settle, wait } from '../support/app.js';
 import { onPlugin } from '../support/pluginSolvers.js';
 import { ownHangMark } from '../support/ownHangMark.js';
 import { ownDatabase } from '../support/socialDatabase.js';
@@ -109,7 +109,7 @@ test('a format with two extensions shows the select, and exports with the one pi
   const modal = mountModal();
   await pick(modal, 'Pipes');
   modal.querySelector('.filename-row .dropdown-trigger').click();
-  await new Promise((resolve) => setTimeout(resolve, 5));
+  await wait(5);
   [...modal.querySelectorAll('.filename-row .dropdown-content button')].find((b) => b.textContent.trim() === '.pipe').click();
   await nextTick();
   modal.querySelector('.filename-input').value = 'boat';

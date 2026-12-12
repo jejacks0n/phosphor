@@ -2,7 +2,9 @@ import { test, expect } from 'vitest';
 import { createTestApp, loadImage, settle } from '../support/app.js';
 import { drawnCells, gifFile } from '@/lib/GifFile.js';
 import { setDisplayFont } from '@/lib/displayFonts.js';
+import { charRowsOf } from '@/lib/Cells.js';
 import { font11 } from '../support/blockFonts.js';
+import { menuWithDisk } from '../support/callersMenu.js';
 
 // Each frame of the file as a browser decodes it.
 async function decodedFrames(bytes, count) {
@@ -93,4 +95,22 @@ test('a still CGA drawing with a blinking cell exports a two-frame GIF: the lett
   expect(at(lit, 1)).toEqual([255, 255, 255]); // the block, lit
   expect(at(dark, 1)).toEqual([0, 0, 170]); // gone: the dark blue under bright blue
   expect(at(lit, 2)).toEqual(at(dark, 2)); // a cell that doesn't blink is the same in both
+});
+
+test('an animation export shows the placeholder, and an ansimation leaves the code out, its cells blank', async () => {
+  const { project, workspace, rowText } = await menuWithDisk();
+  const frames = await project.animationCells();
+  expect(rowText(project.callersView(frames[0]))).toBe('A Disk b      ');
+  let gif, cast, ans;
+  await project.exportAnimation('gif', { deliver: (b) => { gif = b; } });
+  const want = await drawnCells(project.cols, charRowsOf(project.rows), { smooth: workspace.smoothText }, ({ width, height, rgba }) => ({ width, height, data: rgba(project.callersView(frames[0])).slice() }));
+  const [first] = await decodedFrames(new Uint8Array(await gif.arrayBuffer()), 1);
+  let worst = 0;
+  for (let i = 0; i < first.data.length; i += 4) for (let c = 0; c < 3; c++) worst = Math.max(worst, Math.abs(first.data[i + c] - want.data[i + c]));
+  expect(worst).toBeLessThanOrEqual(1);
+  await project.exportAnimation('cast', { deliver: (b) => { cast = b; } });
+  expect(await cast.text()).toContain('A Disk');
+  await project.exportAnimation('ansimation', { deliver: (b) => { ans = b; } });
+  const bytes = new TextDecoder('latin1').decode(await ans.arrayBuffer());
+  expect([bytes.includes('Disk'), bytes.includes('@FileNoun@')]).toEqual([false, false]); // it writes no code, as for every code
 });

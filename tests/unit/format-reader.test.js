@@ -65,6 +65,16 @@ describe('a format reads through the terminal', () => {
     expect(Array.from(input)).toEqual([0x61, 0x62]);
     expect(seen.name).toBe('x.pip');
     expect(seen.own).toEqual({});
+
+    // measure, asked along an @-code's line (a @CENTER@ measures the rest of it), does nothing: a plain function, its
+    // frozen file the same characters with no terminal and an own of its own
+    const measured = [];
+    const measure = function (file, at) { measured.push([this, file, at]); return { last: at + 1, moves: false, keeps: false }; };
+    readArtFile(cp('@CENTER@a|1b'), 'x.pip', undefined, PIPE({ begin: (file) => { seen = file; }, measure }));
+    const [[self, file, at]] = measured;
+    expect([self, at, Object.isFrozen(file), file.terminal, file.own === seen.own, file.own, file.name]).toEqual([undefined, 9, true, null, false, {}, 'x.pip']);
+    expect([...file.bytes]).toEqual([...seen.bytes]);
+    expect(file.chars).toEqual(seen.chars);
   });
 
   it('a code answering before where it was called is a FormatError at code', () => {

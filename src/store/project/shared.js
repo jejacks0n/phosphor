@@ -22,10 +22,13 @@ import { isArt } from '@/document/artLayers.js';
 import { shownShapes } from '@/document/followers.js';
 import { layerChars, layerKey, newLayerId, nextNumber } from '@/document/layerInfo.js';
 import { hashCell, hashPixel, pack } from '@/document/changes.js';
-import { isCharPin, withoutPins } from '@/document/baseRecords.js';
-import { cellKey, isFrozen } from '@/document/editCells.js';
+import { isCharPin, withPins, withoutPins } from '@/document/baseRecords.js';
+import { cellKey, isFrozen, isPaintBlock } from '@/document/editCells.js';
 import { goodCodeText } from '@/lib/codeCheck.js';
 import { colorMap, colorText } from '@/lib/colorCodes.js';
+import { shown } from '@/lib/AnsiFile.js';
+import { hasAtPart, layRow, recordParts, rowAfter, rowCopies, rowMoves, stopOf } from '@/lib/codeLayout.js';
+import { linesMoved, placeKey, rowShifted } from '@/lib/codes.js';
 import { plainActions } from '@/store/project/combineActions.js';
 import { useWorkspaceStore } from '@/store/WorkspaceStore.js';
 import { t } from '@/i18n';
@@ -250,13 +253,13 @@ export function takePins(project, pixels) {
 // saved, never sent to a room (what comes back is an edit like any other). It belongs to the canvas width and frame it
 // was made on (at) and starts over anywhere else, and after anything that replaces a whole layer (pushWholeLayer); each
 // change makes a new one, so an undo step keeps the one before it and the one after (commitEdit). Not inside an art
-// layer, whose drawing isn't the canvas's row. Returns the row's slots on the layer in use, and keep(slots), which
-// remembers them in their place.
-export function pastEdge(project, row) {
+// layer, whose drawing isn't the canvas's row. Returns the row's slots on layer id (the one in use, unless the base is
+// moved with another in use: relay), and keep(slots), which remembers them in their place.
+export function pastEdge(project, row, id = project.editId) {
   if (project._artInside) return { was: [], keep() {} };
   const at = [project.cols, project.currentFrame];
   const kept = project._pastEdge?.at.every((v, i) => v === at[i]) ? project._pastEdge.rows : new Map();
-  const name = `${project.editId}|${row}`, was = kept.get(name) ?? [];
+  const name = `${id}|${row}`, was = kept.get(name) ?? [];
   const keep = (slots) => {
     const next = [...slots];
     while (next.length && !next.at(-1)) next.pop(); // nothing further out: a gap there is no memory
@@ -284,7 +287,7 @@ export function forgetPastEdge(project) {
 // The settings an open edit can change along with its cells: the kept codes and the color list a shift carries
 // (followCodes), and the kinds turned on inside it (keepKindOn). The edit keeps each as it was before its first change
 // (stroke[key], as pastEdge keeps its memory), for its step to put back (commitEdit), and cancelEdit puts it back.
-export const CARRIED = ['codes', 'colorCodes', 'codeKinds'];
+export const CARRIED = ['codes', 'colorCodes', 'codeKinds', 'codeValues'];
 
 // Before key changes inside the open edit (one opened if none is): its value as it was, the first time.
 export function carry(project, key) {
@@ -317,24 +320,237 @@ export function followCodes(project, move, own) {
   }
 }
 
+// The kept codes as nextCodes and the placeholders as nextValues would lay out (docs/layers.md, Codes): each row whose
+// records' texts or widths change (and the row again, laid however its cells are now: a keystroke on a centered row),
+// laid before (layRow, a record new to it with no cells) and after (rowAfter, a record gone from it with no cells), the
+// runs that move (rowMoves: [{ from, until, delta }], until exclusive: the art, and the cells each code keeps), the cells
+// a code takes anew (rowCopies: [{ source, from, until }]), and codes, nextCodes with each of those rows' records keyed
+// where it's laid now (two laid at one cell joined, in order). Rows in order; the end of the screen is in none.
+export function relaid(project, nextCodes, nextValues, again = null) {
+  const { cols } = project, lines = charRowsOf(project.rows), byRow = new Map(), rows = [];
+  for (const key of new Set([...Object.keys(project.codes), ...Object.keys(nextCodes)])) {
+    const [col, row] = key.split(',').map(Number);
+    if (row < lines) byRow.set(row, [...(byRow.get(row) ?? []), [col, key]]);
+  }
+  const text = (codes, key) => codes[key]?.text ?? '', moved = new Map(), texts = new Map(); // place -> key; key -> its texts
+  for (const row of [...byRow.keys()].sort((a, b) => a - b)) {
+    const lay = (map, values) => layRow({ row, records: byRow.get(row).map(([col, key]) => [col, text(map, key)]), values });
+    const before = lay(project.codes, project.codeValues), plain = lay(nextCodes, nextValues);
+    if (row !== again && before.every(({ place, width }, i) => width === plain[i].width && text(project.codes, place) === text(nextCodes, place))) continue;
+    // A @CENTER@'s length reads the row as it shows: a cell that shows nothing (a new canvas's) is a space.
+    const shows = [];
+    for (let col = 0; col < cols; col++) shows[row * cols + col] = { char: project.cells[row * cols + col] ? shown(project.cells[row * cols + col]) : ' ' };
+    const after = rowAfter({ before: before.map((laid) => ({ ...laid, parts: recordParts(text(nextCodes, laid.place)) ?? [] })), values: nextValues, cells: shows, cols });
+    for (const { place, col } of after) {
+      const key = placeKey(col, row);
+      if (!nextCodes[place]) continue;
+      if (key !== place) moved.set(place, key);
+      texts.set(key, [...(texts.get(key) ?? []), nextCodes[place].text]);
+    }
+    rows.push({ row, after, moves: rowMoves(before, after, cols), copies: rowCopies(before, after, cols) });
+  }
+  if (!moved.size) return { codes: nextCodes, rows };
+  // In the map's own order, so a record that stays keeps its place in it (a chip's box open on it stays open).
+  const codes = {};
+  for (const [key, record] of Object.entries(nextCodes)) {
+    const to = moved.get(key) ?? key, all = texts.get(to);
+    if (!codes[to]) codes[to] = all?.length > 1 ? Object.freeze({ text: all.join('') }) : record;
+  }
+  return { codes, rows };
+}
+
+// Why a change relaid lays out can't be made: 'frames', 'art' or 'noRoom', or null, with the row it's refused on in
+// _refusedRow (0-based, null when it isn't). Any row a record would be pushed past the last column on refuses. A row
+// whose art moves refuses too in a movie (its other frames would need moving too), on a row an art layer has anything on
+// (its cells can't shift) or inside one (its drawing isn't the canvas), or with a cell of a layer that moves showing
+// anything pushed past the last column. The layers that move are each cells layer, hidden ones too, and the base, its own
+// cells and paint; a vector shape doesn't move, so it never refuses.
+// Whether a row relaid moves any cell, or gives a code any anew.
+export const movesCells = ({ moves, copies }) => moves.length > 0 || copies.length > 0;
+export function refusal(project, rows) {
+  const moving = rows.filter(movesCells), { cols } = project;
+  const refused = (reason, row) => {
+    project._refusedRow = row;
+    return reason;
+  };
+  project._refusedRow = null;
+  if (moving.length && project.hasFrames) return refused('frames', moving[0].row);
+  const art = new Set();
+  for (const [, shape] of moving.length ? shownShapes(project.shapes, project.pixelAspect) : []) {
+    if (isArt(shape)) for (const [i] of shape.art.cells) art.add(shape.m[5] / 2 + Math.floor(i / shape.art.cols));
+  }
+  // A layer's cell that shows something on black: a character in a foreground of its own, or a background that isn't
+  // black. The base's is its pixels as shiftBaseCells moves them (the picture and its own, basePixelsOf: no shape's) and
+  // its pin: the top half lit, or the bottom with a character pinned that isn't a space, or none.
+  const ink = ({ char, fg, bg }) => (char !== ' ' && !(fg && fg === bg)) || (!!bg && bg.toLowerCase() !== '#000000');
+  const lit = (data, from, to) => data.slice(from, to).some((value, i) => i % 4 < 3 && value);
+  const baseInk = (col, row) => {
+    const k = project.baseLayer.scale, { data } = ctx2d(project.basePixelsOf({ c0: col, r0: row, c1: col, r1: row })).getImageData(0, 0, k, 2 * k);
+    return lit(data, 0, 4 * k * k) || ((project.baseRecords.pins.get(cellKey(col, row)) ?? '') !== ' ' && lit(data, 4 * k * k, 8 * k * k));
+  };
+  const layers = project.layers.filter(({ id, kind }) => kind === 'cells' && id !== 'base');
+  const shows = (col, row) => baseInk(col, row) || layers.some(({ id }) => {
+    const entry = project.cellsOf(id).get(cellKey(col, row)), paint = project.paintOf(id);
+    return (entry && ink(entry)) || !!paint?.pixelAt(col, 2 * row) || !!paint?.pixelAt(col, 2 * row + 1);
+  });
+  for (const each of rows) {
+    const { row, after, moves } = each;
+    if (moving.includes(each) && (project._artInside || art.has(row))) return refused('art', row);
+    const pushed = ({ from, until, delta }) => delta > 0 && until >= cols && Array.from({ length: delta }, (_, i) => cols - delta + i).some((col) => col >= from && shows(col, row));
+    if (moves.some(pushed) || after.some(({ col }) => col >= cols)) return refused('noRoom', row);
+  }
+  return null;
+}
+
+// A change of the kept codes (nextCodes) and the placeholders (nextValues) inside the edit the caller has open (it
+// neither begins nor commits one): each row relaid finds moving has its runs moved, in every cells layer and the base,
+// cells and paint (as Insert typing moves them), the color records on them with them, then the cells a code takes anew
+// given what its first cell held (copyHeld), so a code keeps its colors and a new one takes those of the cell it comes
+// before; and the records keyed where they're laid, the codes and placeholders carried (carry). Its right-moving runs go
+// from the right, then its left-moving ones from the left, so none lands on one that hasn't moved yet; the base's with
+// its own memory of what's past the edge (pastEdge), whatever layer is in use. True, or why not ('frames', 'art', 'noRoom': refusal), with
+// nothing changed, the row it's refused on in _refusedRow. In a room it's the host's (setCodeAndValues). again: a row
+// laid again whatever changes (relaid).
+export function relay(project, nextCodes, nextValues, again = null) {
+  const { codes, rows } = relaid(project, nextCodes, nextValues, again), refused = refusal(project, rows);
+  if (refused) return refused;
+  const colorCodes = project.colorCodes, colorsBefore = colorMap(colorCodes), { cols } = project;
+  let colors = colorsBefore;
+  for (const { row, moves, copies } of rows) {
+    const held = copies.map((copy) => ({ ...copy, held: heldAt(project, copy.source, row) })); // before anything moves
+    for (const { from, until: end, delta } of [...moves.filter((m) => m.delta > 0).reverse(), ...moves.filter((m) => m.delta < 0)]) {
+      const until = Math.min(end, cols);
+      for (const { id, kind } of project.layers) {
+        if (kind === 'cells' && id !== 'base') project.onLayer(id, () => project.shiftCells(row, from, delta, { paint: true, until }));
+      }
+      project.shiftBaseCells(row, from, delta, { paint: true, until });
+      colors = rowShifted(colors, row, from, delta, cols, (col) => col < until);
+    }
+    for (const copy of held) copyHeld(project, row, copy);
+  }
+  // The color list as the runs move it, whatever each layer's shift made of it (followCodes): it follows the cells, all
+  // of them moving; the codes as laid.
+  const after = { codes, codeValues: nextValues, colorCodes: colors === colorsBefore ? colorCodes : colorText(colors) };
+  for (const key of Object.keys(after)) {
+    if (project[key] === after[key]) continue;
+    carry(project, key);
+    project[key] = after[key];
+  }
+  return true;
+}
+
+// What each cells layer (hidden ones too) and the base hold at col, row: a layer's entry and paint, the base's pixels as
+// they show (basePixelsOf, as shiftBaseCells moves them), its pin, the pin's indexes and whether a ▄ pinned is a character.
+function heldAt(project, col, row) {
+  const rect = { c0: col, r0: row, c1: col, r1: row }, key = cellKey(col, row), records = project.baseRecords;
+  const layers = project.layers.filter(({ id, kind }) => kind === 'cells' && id !== 'base').map(({ id }) => {
+    const paint = project.paintOf(id);
+    return { id, entry: project.cellsOf(id).get(key), paint: paint?.hasPaintIn(rect) ? paint.copyCells(rect) : null };
+  });
+  return { layers, base: { pixels: project.basePixelsOf(rect), pin: records.pins.get(key), indexes: records.indexes.get(key), glyph: isCharPin(records, key) } };
+}
+
+// heldAt's colors written again in each of a row's cells from up to until, in every cells layer and the base. A code's
+// cells hold no character (docs/model.md R19): a layer's entry there is a space in its colors (none for one with no colors
+// of its own; a paint block as it is), the base's pin a space (its own block as it is).
+const COLORS = ['fg', 'bg', 'fgIndex', 'bgIndex'];
+function copyHeld(project, row, { from, until, held }) {
+  const cells = Array.from({ length: until - from }, (_, i) => ({ col: from + i, row })), keys = cells.map(({ col }) => cellKey(col, row));
+  const pixels = cells.flatMap(({ col }) => [{ x: col, y: 2 * row }, { x: col, y: 2 * row + 1 }]), span = { c0: from, r0: row, c1: until - 1, r1: row };
+  for (const { id, entry, paint } of held.layers) {
+    project.onLayer(id, () => {
+      const colors = entry && COLORS.filter((key) => entry[key] != null), next = new Map(project.editCells);
+      const written = !entry || isPaintBlock(entry) ? entry : colors.length ? { char: ' ', ...Object.fromEntries(colors.map((key) => [key, entry[key]])) } : null;
+      for (const key of keys) {
+        if (written) next.set(key, written);
+        else next.delete(key);
+      }
+      const painted = !!paint || !!project.paintLayer?.hasPaintIn(span);
+      project.noteDrawn(pixels);
+      if (painted) {
+        project.paintLayer.eraseCells(span);
+        if (paint) for (const { col } of cells) project.paintLayer.pasteCells(paint, col, row, 1, 1);
+        project.hasPaint = project.paintLayer.hasPaint;
+      }
+      project.setEditCells(next, keys);
+      project.recomposeEdit(pixels, { composited: painted });
+    });
+  }
+  const { pixels: block, pin, indexes, glyph } = held.base;
+  project.ensureLayer();
+  project.beginEdit();
+  for (const { col } of cells) project.baseLayer.pasteCells(block, col, row, 1, 1);
+  const char = pin && pin !== ' ' && (pin !== '▄' || glyph) ? ' ' : pin;
+  project.setBaseRecords(pin === undefined ? withoutPins(project.baseRecords, cells) : withPins(project.baseRecords, cells.map((cell) => ({ ...cell, char, glyph, ...indexes }))));
+  project.refreshCells(pixels);
+}
+
 // The moves a line or column step makes on the picked layer, a line (axis 'row') or column ('col') put in at at (delta 1)
-// or taken out there (-1): [{ span, from, dx, dy }], span the cell rect that changes, from the part of it that moves (null:
-// none) by dx, dy; what would move past the grid's edge goes, and the line or column left behind is empty. A column
-// starts a column early on a row where the layer's own character there (an entry, on the base a pin) is wide, so the
-// character moves, or goes, whole. None for a line or column off the grid.
+// or taken out there (-1): [{ span, from, dx, dy, stop }], span the cell rect that changes, from the part of it that
+// moves (null: none) by dx, dy; what would move past the grid's edge goes, and the line or column left behind is empty.
+// A column starts a column early on a row where the layer's own character there (an entry, on the base a pin) is wide,
+// so the character moves, or goes, whole. On a row laid out (laidCodes) it stops at the next @POS:@ with room (stopOf),
+// as typing's shift does: put in, what moves onto the @POS:@'s first cell takes it; taken out, the cell before it is
+// left empty; and the record at the stop goes along. None for a line or column off the grid.
 export function lineMoves(project, axis, at, delta) {
   const { cols } = project, last = charRowsOf(project.rows) - 1, rows = axis === 'row';
-  const move = (span) => ({ span, from: delta > 0 ? span : project.clipRect(rows ? { ...span, r0: span.r0 + 1 } : { ...span, c0: span.c0 + 1 }), dx: rows ? 0 : delta, dy: rows ? delta : 0 });
+  const move = ({ stop, ...span }) => ({ span, from: delta > 0 ? span : project.clipRect(rows ? { ...span, r0: span.r0 + 1 } : { ...span, c0: span.c0 + 1 }), dx: rows ? 0 : delta, dy: rows ? delta : 0, stop });
   if (rows) return at >= 0 && at <= last ? [move({ c0: 0, r0: at, c1: cols - 1, r1: last })] : [];
   if (at < 0 || at >= cols) return [];
   const own = onBottom(project) ? (col, row) => project.baseRecords.pins.get(cellKey(col, row)) : (col, row) => project.editCells.get(cellKey(col, row))?.char;
-  const spans = [];
+  const laid = project.laidCodes.rows, spans = [];
   for (let row = 0; row <= last; row++) {
     const lead = at > 0 && own(at - 1, row), c0 = lead && cellWidth(lead) === 2 ? at - 1 : at, run = spans.at(-1);
-    if (run?.c0 === c0) run.r1 = row;
-    else spans.push({ c0, r0: row, c1: cols - 1, r1: row });
+    const until = laid.has(row) ? stopOf(laid.get(row), delta > 0 ? c0 : c0 + 1, delta, cols) : cols;
+    const c1 = Math.min(cols - 1, delta > 0 ? until : until - 1), stop = until < cols ? until : undefined;
+    if (run?.c0 === c0 && run.c1 === c1 && run.stop === stop) run.r1 = row;
+    else spans.push({ c0, r0: row, c1, r1: row, stop });
   }
   return spans.map(move);
+}
+
+// lineMoves' moves made of the kept codes or the color list (linesMoved, as followCodes moves them): a record goes as
+// codeFollows says, a cell moving when it's in a move's span (or at its stop). A line taken out takes its records as the
+// layer's own go.
+export function linesFollowed(project, moves) {
+  const spans = (col, row) => moves.some(({ span, stop }) => row >= span.r0 && row <= span.r1 && col >= span.c0 && (col <= span.c1 || col === stop));
+  return (codes, own, good) => linesMoved(codes, moves, own, good, codeFollows(project, (col, row) => own(col, row) && spans(col, row), spans));
+}
+
+// docs/model.md R19: a code (a record in project.codes, kept or laid) goes with the cells it sits on, as does a color in
+// the color list. It's the layer's that holds its cell (codeHolder): it goes when that's the layer in use and its shift or
+// step moves the cell (moving: the layer holds it and the shift moves it, or takes it out), or a character is typed in
+// at it (typedAt), never with another layer's. Held by none, it's the layer in use's, and goes with any of its shifts or
+// steps whose span covers its place (covers). In a drawing with frames a laid code stays, as for an artist, since its
+// other frames' art would need moving too. Whether the record at a key of a map (the codes, or the color list) goes. The
+// landing check (takesRoom and stepTakesRoom, in editLayer.js) then refuses a character landing in a code's cells.
+export function codeFollows(project, moving, covers, typedAt = null) {
+  const { codes } = project;
+  return (key) => {
+    if (project.hasFrames && hasAtPart(codes[key]?.text ?? '')) return false;
+    const [col, row] = key.split(',').map(Number), holder = codeHolder(project, col, row);
+    if (holder === null) return covers(col, row);
+    return holder === project.editId && (col === typedAt || moving(col, row));
+  };
+}
+
+// The layer a code at col, row belongs to (docs/model.md R19): the topmost that shows and holds its cell, the cell you
+// see, whose colors it prints in; a hidden one only when none that shows does. A cells layer holds it with an entry
+// there, the base with a pin of its own (a space among them; its picture alone holds none). null when none does: it's
+// the layer in use's.
+export function codeHolder(project, col, row) {
+  const key = cellKey(col, row);
+  const holds = ({ id, kind }) => kind === 'cells' && id !== 'base' && project.cellsOf(id).has(key);
+  return project.shownLayers.findLast(holds)?.id ?? (project.baseRecords.pins.has(key) ? 'base' : project.layers.findLast(holds)?.id ?? null);
+}
+
+// Whether a character written at col, row lands in a code's room (docs/model.md R19: laidCodes.room, where a board
+// prints the code's value), a wide one (char) by its second column too, or null when no code has any: the writers check
+// once for a whole list.
+export function roomOf(project) {
+  const { room } = project.laidCodes, { cols } = project;
+  const has = (col, row) => room.has(row * cols + col);
+  return room.size ? (col, row, char) => has(col, row) || (!!char && col + 1 < cols && cellWidth(char) === 2 && has(col + 1, row)) : null;
 }
 
 // Cells layer id's data (or the bottom's, baseFields) becomes the edit layer's fields (editCells, paintLayer, hasPaint) as

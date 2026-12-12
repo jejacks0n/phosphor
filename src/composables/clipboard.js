@@ -2,7 +2,7 @@ import { MAX_CELLS, MAX_COLS, MAX_LINES, selectionText } from '@/lib/Cells';
 import { bytesAsCells, cellsAs } from '@/lib/BitmapFont.js';
 import { ctx2d } from '@/lib/Canvas';
 import { VERSION, clipboardHtml, moebiusData, readClipboardHtml } from '@/lib/clipboardBlocks';
-import { flatBlock } from '@/store/project/selection.js';
+import { deleteStays, flatBlock } from '@/store/project/selection.js';
 import { shapeBounds, transformed, translation, withShape } from '@/document/shapes.js';
 import { parentOf } from '@/document/groups.js';
 import { overlapBounds } from '@/document/clips.js';
@@ -36,6 +36,14 @@ export function copySelection(project, workspace, rect, ids) {
   else navigator.clipboard?.writeText(text).then(written, () => {});
 }
 
+// Cut: copied, then deleted under the busy note (most of a second over a whole large drawing). Refused as Delete is (a
+// selection holding a code, for an artist or with frames: deleteStays), with nothing copied.
+export function cutSelection(project, workspace, rect, ids) {
+  if (deleteStays(project, rect, ids)) return;
+  copySelection(project, workspace, rect, ids);
+  return busyWhile(t('busy.deleting'), () => project.deleteSelection(rect, ids));
+}
+
 // Both entries (text null: the HTML alone) written through a copy event, in the key press or click that
 // asked (it's refused outside one). Not navigator.clipboard.write: Chrome rewrites its HTML as a whole
 // page, which Moebius can't read. Returns whether it was written.
@@ -59,21 +67,23 @@ export function copyEvent(text, html) {
 }
 
 // A Select block as the clipboard's `phosphor` field: its canvases as PNGs.
-export function encodeBlock({ w, h, cells, paint, base, looks }, id) {
+export function encodeBlock({ w, h, cells, paint, base, looks, codes }, id) {
   return {
     version: VERSION, id, w, h,
     ...(cells && { cells }),
     ...(looks && { looks }),
+    ...(codes && { codes }),
     ...(paint && { paint: paint.toDataURL() }),
     ...(base && { base: { pixels: base.pixels.toDataURL(), scale: base.scale, colors: base.colors.toDataURL(), pins: base.pins, ...(base.chars && { chars: base.chars }) } }),
   };
 }
 
 // A `phosphor` field (readClipboardHtml's, checked) back as a Select block, its PNGs decoded.
-export async function decodeBlock({ w, h, cells, paint, base, looks }) {
+export async function decodeBlock({ w, h, cells, paint, base, looks, codes }) {
   const block = { w, h };
   if (cells) block.cells = cells;
   if (looks) block.looks = looks;
+  if (codes) block.codes = codes;
   if (paint) block.paint = await canvasOf(paint);
   if (base) block.base = { ...base, pixels: await canvasOf(base.pixels), colors: await canvasOf(base.colors) };
   return block;

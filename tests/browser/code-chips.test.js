@@ -2,11 +2,12 @@
 // other code's above the cell it comes before; and the ANSI view (its DOM renderer) showing spaces where a code is
 // while they're hidden, and the chip once shown, with the document's cells never touched. A kept chip opens as a text box,
 // drags to another cell, and a new one is placed.
-import { test, expect, afterEach, vi } from 'vitest';
+import { describe, test, expect, afterEach, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { createApp, h, nextTick } from 'vue';
 import { i18n } from '@/i18n';
-import { createTestApp, settle, PATIENT } from '../support/app.js';
+import { createTestApp, settle, PATIENT, frames } from '../support/app.js';
+import { synchronetDrawing, dropSynchronet, type } from '../support/codes.js';
 import { serveMarket } from '../support/servedMarket.js';
 import CodeChips from '@/components/CodeChips.vue';
 import PluginOffer from '@/components/PluginOffer.vue';
@@ -17,6 +18,7 @@ import { SYNCHRONET, onSynchronet } from '../support/pluginSolvers.js';
 import { ownDatabase } from '../support/socialDatabase.js';
 import { ownHangMark } from '../support/ownHangMark.js';
 import { closeToast, toast, toastMessage } from '@/composables/useToast';
+import { useWorkspaceStore } from '@/store/WorkspaceStore';
 import { readArtFile } from '@/lib/ArtFile';
 import { caughtUp } from '@/lib/colorCodes.js';
 import { commandContext, runCommand } from '@/lib/commands';
@@ -33,6 +35,7 @@ afterEach(() => {
   host?.remove();
   if (workspaceKept) workspaceKept.ansiRenderer = 'canvas'; // kept in this browser's storage, for the tests after
   if (pinia) usePluginStore(pinia).dropScript(SYNCHRONET); // the registry outlives a Pinia
+  dropSynchronet();
   app = host = workspaceKept = pinia = null;
   closeToast();
   vi.restoreAllMocks();
@@ -41,20 +44,9 @@ afterEach(() => {
 const chip = (place) => host.querySelector(`.code-chip[data-place="${place}"]`);
 const box = (el) => [el.style.left, el.style.top, el.style.width, el.style.height];
 const placed = (el) => [el.style.left, el.style.top]; // a kept chip's place; its size is a look
-const type = (project, col, row, text) => { [...text].forEach((char, i) => project.typeAt(col + i, row, char, { fg: '#aaaaaa' })); project.commitEdit(); };
 
 // A drawing with the official Synchronet plugin on, which a code typed in the box is asked of (or off: synchronet false).
-async function drawing({ synchronet = true, cols = 12, rows = 6 } = {}) {
-  await ownDatabase('phosphor-plugins', 'code-chips')(); // before any store is made
-  ownHangMark('code-chips');
-  const stores = await createTestApp();
-  if (synchronet) {
-    ({ pinia } = stores);
-    await onSynchronet({ pinia });
-  }
-  await stores.project.setBlankCanvas({ withLayer: true, cols, rows }); // 6 grid rows are 3 lines
-  return stores;
-}
+const drawing = (options) => synchronetDrawing('code-chips', options);
 const typed = [{ col: 1, row: 1, length: 4, text: '@AB@' }];
 const place = (col, row) => ({ left: `${col * 8}px`, top: `${row * 16}px` });
 
@@ -148,8 +140,8 @@ test('in the ANSI view a typed code is spaces while hidden and a chip once shown
   const { project, workspace, pinia } = stores;
   workspaceKept = workspace;
   workspace.ansiRenderer = 'dom';
-  type(project, 1, 0, '@AB@');
-  project.setCodeKinds('ctrlA at');
+  type(project, 1, 0, '%UN');
+  project.setCodeKinds('ctrlA percent');
   await settle(project);
   workspace.editorTab = 'output';
   workspace.codesShown = false;
@@ -158,16 +150,16 @@ test('in the ANSI view a typed code is spaces while hidden and a chip once shown
   app = createApp({ render: () => h(AnsiEditor, { view: 'output' }) }).use(pinia).use(i18n);
   app.mount(host);
   await nextTick();
-  const cellsText = () => project.cells.slice(1, 5).map((c) => c.char).join('');
-  await expect.poll(() => host.querySelector('pre')?.textContent.length > 0, { timeout: 10_000 }).toBe(true);
-  expect(host.querySelector('pre').textContent).not.toContain('@AB@');
-  expect(host.querySelector('pre').textContent.split('\n')[0].slice(1, 5)).toBe('    ');
+  const cellsText = () => project.cells.slice(1, 4).map((c) => c.char).join('');
+  await expect.poll(() => host.querySelector('pre')?.textContent.length > 0, PATIENT).toBe(true);
+  expect(host.querySelector('pre').textContent).not.toContain('%UN');
+  expect(host.querySelector('pre').textContent.split('\n')[0].slice(1, 4)).toBe('   ');
   expect(host.querySelector('.code-chip')).toBeNull();
-  expect(cellsText()).toBe('@AB@');
+  expect(cellsText()).toBe('%UN');
   workspace.codesShown = true;
-  await expect.poll(() => host.querySelector('pre').textContent.includes('@AB@'), { timeout: 10_000 }).toBe(true);
-  expect(host.querySelector('.code-chip.typed')?.textContent).toBe('@AB@');
-  expect(cellsText()).toBe('@AB@');
+  await expect.poll(() => host.querySelector('pre').textContent.includes('%UN'), PATIENT).toBe(true);
+  expect(host.querySelector('.code-chip.typed')?.textContent).toBe('%UN');
+  expect(cellsText()).toBe('%UN');
 });
 
 test('hidden, a percent code\'s cells are blank at its width, and shown it\'s a chip', async () => {
@@ -184,16 +176,16 @@ test('hidden, a percent code\'s cells are blank at its width, and shown it\'s a 
   app = createApp({ render: () => h(AnsiEditor, { view: 'output' }) }).use(pinia).use(i18n);
   app.mount(host);
   const row0 = () => host.querySelector('pre')?.textContent.split('\n')[0].slice(1, 5);
-  await expect.poll(row0, { timeout: 10_000 }).toBe('   x');
+  await expect.poll(row0, PATIENT).toBe('   x');
   expect(host.querySelector('.code-chip')).toBeNull();
   workspace.codesShown = true;
-  await expect.poll(row0, { timeout: 10_000 }).toBe('%UNx');
+  await expect.poll(row0, PATIENT).toBe('%UNx');
   expect(host.querySelector('.code-chip.typed')?.textContent).toBe('%UN');
   expect(project.cells.slice(1, 5).map((c) => c.char).join('')).toBe('%UNx');
   workspace.codesShown = false;
-  await expect.poll(row0, { timeout: 10_000 }).toBe('   x');
+  await expect.poll(row0, PATIENT).toBe('   x');
   project.codeKinds = 'at'; // the same cells, percent off as an undo or a host's settings leave it: its text again
-  await expect.poll(row0, { timeout: 10_000 }).toBe('%UNx');
+  await expect.poll(row0, PATIENT).toBe('%UNx');
 });
 
 test('with ctrlA off the kept chips aren\'t shown, a typed one is, and a box opened still is', async () => {
@@ -211,8 +203,8 @@ test('hidden changes the ANSI tab alone: on VECTOR a typed code is its text, and
   const { project, workspace, pinia } = await drawing();
   workspaceKept = workspace;
   workspace.ansiRenderer = 'dom';
-  type(project, 1, 0, '@AB@');
-  project.setCodeKinds('ctrlA at');
+  type(project, 1, 0, '%UN');
+  project.setCodeKinds('ctrlA percent');
   await settle(project);
   workspace.editorTab = 'output';
   workspace.codesShown = false;
@@ -220,12 +212,12 @@ test('hidden changes the ANSI tab alone: on VECTOR a typed code is its text, and
   document.body.append(host);
   app = createApp({ render: () => h(AnsiEditor, { view: workspace.editorTab }) }).use(pinia).use(i18n);
   app.mount(host);
-  const row0 = () => host.querySelector('pre')?.textContent.split('\n')[0].slice(1, 5);
-  await expect.poll(row0, { timeout: 10_000 }).toBe('    ');
+  const row0 = () => host.querySelector('pre')?.textContent.split('\n')[0].slice(1, 4);
+  await expect.poll(row0, PATIENT).toBe('   ');
   workspace.editorTab = 'vector';
-  await expect.poll(row0, { timeout: 10_000 }).toBe('@AB@');
+  await expect.poll(row0, PATIENT).toBe('%UN');
   workspace.editorTab = 'output';
-  await expect.poll(row0, { timeout: 10_000 }).toBe('    ');
+  await expect.poll(row0, PATIENT).toBe('   ');
 });
 
 test('placing ends when the chips stop being shown: leaving the ANSI tab', async () => {
@@ -238,7 +230,7 @@ test('placing ends when the chips stop being shown: leaving the ANSI tab', async
   app = createApp({ render: () => h(AnsiEditor, { view: workspace.editorTab }) }).use(pinia).use(i18n);
   app.mount(host);
   workspace.placingCode = true;
-  await expect.poll(() => !!host.querySelector('.code-place'), { timeout: 10_000 }).toBe(true);
+  await expect.poll(() => !!host.querySelector('.code-place'), PATIENT).toBe(true);
   workspace.editorTab = 'vector';
   await nextTick();
   await nextTick();
@@ -627,25 +619,33 @@ test('a new box kept empty adds nothing, closes, and makes no undo step', async 
   expect([input(), stores.workspace.codeDraft, stores.project.codes, stores.project.history.version]).toEqual([null, null, codes, version]);
 });
 
-test('a code like @ALIAS@ in a new box is typed into the art from its place, as one undo step', async () => {
-  const stores = await chipsWithCodes();
+// With @-codes on, an @-code typed in a new box is a record laid out from its place; with them off it's text in the art.
+test('a code like @ALIAS@ in a new box is kept as a record of its own with @-codes on, one undo step; off, it\'s typed in the art and turns no kind on', async () => {
+  const stores = await bareChips();
   const { project } = stores;
-  await settle(project);
-  const before = charsAt(project, 1, 2, 9);
-  await newBox(stores, 1, 2);
-  await typeIn('@TESTING@');
+  project.setCodeKinds('at');
+  const last = project.history.last;
+  await newBox(stores, 2, 1);
+  await typeIn('@ALIAS@');
   await key('Enter');
   await settle(project);
-  expect([charsAt(project, 1, 2, 9), project.codes['1,2'], input()]).toEqual(['@TESTING@', undefined, null]);
-  expect(project.typedCodeList).toContainEqual({ col: 1, row: 2, length: 9, text: '@TESTING@', kind: 'at' });
+  expect([input(), project.codes, project.codeKinds]).toEqual([null, { '2,1': { text: '@ALIAS@' } }, 'at']);
+  expect([host.querySelector('.code-chip.laid')?.textContent, placed(host.querySelector('.code-chip.laid'))]).toEqual(['@ALIAS@', ['16px', '16px']]);
   project.undo();
   await settle(project);
-  expect(charsAt(project, 1, 2, 9)).toBe(before);
+  expect([project.codes, project.history.last]).toEqual([{}, last]);
+  project.setCodeKinds('');
+  await newBox(stores, 2, 1);
+  await typeIn('@ALIAS@');
+  await key('Enter');
+  await settle(project);
+  expect([input(), project.codes, project.codeKinds, charsAt(project, 2, 1, 7)]).toEqual([null, {}, '', '@ALIAS@']);
 });
 
-test('a code like @ALIAS@ with no room on the row from its place types nothing, and says so', async () => {
+test('with @-codes off, a code like @ALIAS@ with no room on the row from its place types nothing, and says so', async () => {
   const stores = await chipsWithCodes();
   const { project } = stores;
+  project.setCodeKinds('ctrlA');
   await settle(project);
   const [before, version] = [charsAt(project, 6, 1, 6), project.history.version];
   await newBox(stores, 6, 1);
@@ -655,8 +655,9 @@ test('a code like @ALIAS@ with no room on the row from its place types nothing, 
   expect([input()?.value, charsAt(project, 6, 1, 6), project.history.version, project.codes['6,1']]).toEqual(['@TESTING@', before, version, undefined]);
 });
 
-test('in a kept chip\'s box a code like @ALIAS@ is refused with a line saying where it goes', async () => {
+test('with @-codes off, in a kept chip\'s box a code like @ALIAS@ is refused with a line saying where it goes', async () => {
   const { project } = await chipsWithCodes();
+  project.setCodeKinds('ctrlA');
   await click('4,1');
   await typeIn('@TESTING@');
   await key('Enter');
@@ -667,6 +668,7 @@ test('in a kept chip\'s box a code like @ALIAS@ is refused with a line saying wh
 test('leaving the box keeps what\'s typed as Enter does', async () => {
   const stores = await chipsWithCodes();
   const { project } = stores;
+  project.setCodeKinds('ctrlA'); // @-codes off: an @-code goes in the art, and a kept chip's box refuses one
   await newBox(stores);
   await typeIn('P');
   input().dispatchEvent(new FocusEvent('blur'));
@@ -869,34 +871,34 @@ const SCREEN = '|04abc|02def\r\nxyz\r\n';
 test('with pipe colors on and codes shown, a color chip stands at each remembered place', async () => {
   const { project, workspace } = await pipedEditor(SCREEN);
   expect([project.colorCodes, project.pipeColorsOn, workspace.codesShown]).toEqual(['0,0|04 3,0|02', true, true]);
-  await expect.poll(colorChips, { timeout: 10_000 }).toEqual([['0,0', '|04'], ['3,0', '|02']]);
+  await expect.poll(colorChips, PATIENT).toEqual([['0,0', '|04'], ['3,0', '|02']]);
   for (const place of ['0,0', '3,0']) expect(host.querySelectorAll(`.code-pole[data-place="${place}"]`).length).toBe(1);
   expect(colorChip('3,0').getAttribute('aria-hidden')).toBe('true'); // not read out, one by one
 });
 
 test('a repainted cell\'s chip says the new color, and undo brings the file\'s back', async () => {
   const { project } = await pipedEditor(SCREEN);
-  await expect.poll(colorChips, { timeout: 10_000 }).toEqual([['0,0', '|04'], ['3,0', '|02']]);
+  await expect.poll(colorChips, PATIENT).toEqual([['0,0', '|04'], ['3,0', '|02']]);
   project.typeAt(3, 0, 'd', { fg: '#ffff55' }); // yellow, |14: the cell after it still needs the green
   project.commitEdit();
-  await expect.poll(colorChips, { timeout: 10_000 }).toEqual([['0,0', '|04'], ['3,0', '|14'], ['4,0', '|02']]);
+  await expect.poll(colorChips, PATIENT).toEqual([['0,0', '|04'], ['3,0', '|14'], ['4,0', '|02']]);
   expect(project.colorCodes).toBe('0,0|04 3,0|02'); // painting never changes the list
   project.undo();
-  await expect.poll(colorChips, { timeout: 10_000 }).toEqual([['0,0', '|04'], ['3,0', '|02']]);
+  await expect.poll(colorChips, PATIENT).toEqual([['0,0', '|04'], ['3,0', '|02']]);
 });
 
 test('a row put in above moves them down a row', async () => {
   const { project } = await pipedEditor(SCREEN);
-  await expect.poll(colorChips, { timeout: 10_000 }).toEqual([['0,0', '|04'], ['3,0', '|02']]);
+  await expect.poll(colorChips, PATIENT).toEqual([['0,0', '|04'], ['3,0', '|02']]);
   project.insertLine(0);
-  await expect.poll(colorChips, { timeout: 10_000 }).toEqual([['0,1', '|04'], ['3,1', '|02']]);
+  await expect.poll(colorChips, PATIENT).toEqual([['0,1', '|04'], ['3,1', '|02']]);
 });
 
 test('the end of the screen\'s color chip stands beside its pole on the last cell\'s right edge', async () => {
   const { project } = await pipedEditor(SCREEN);
   const lines = project.rows / 2;
   project.colorCodes = `0,0|04 3,0|02 0,${lines}|07`; // as a host's settings or a project bring it
-  await expect.poll(colorChips, { timeout: 10_000 }).toEqual([['0,0', '|04'], ['3,0', '|02'], [`0,${lines}`, '|07']]);
+  await expect.poll(colorChips, PATIENT).toEqual([['0,0', '|04'], ['3,0', '|02'], [`0,${lines}`, '|07']]);
   const edges = (el) => [parseFloat(el.style.left), parseFloat(el.style.left) + parseFloat(el.style.width)];
   const poleAt = (place) => parseFloat(host.querySelector(`.code-pole[data-place="${place}"]`).style.left);
   const start = poleAt('0,0'), cell = (poleAt('3,0') - start) / 3, right = start + project.cols * cell;
@@ -907,7 +909,7 @@ test('the end of the screen\'s color chip stands beside its pole on the last cel
 
 test('hidden, or with pipe colors off, or on another palette, there are none', async () => {
   const { project, workspace } = await pipedEditor(SCREEN);
-  await expect.poll(colorChips, { timeout: 10_000 }).toHaveLength(2);
+  await expect.poll(colorChips, PATIENT).toHaveLength(2);
   workspace.codesShown = false;
   await ticks();
   expect(colorChips()).toEqual([]);
@@ -925,7 +927,7 @@ test('hidden, or with pipe colors off, or on another palette, there are none', a
 
 test('a color chip can\'t be opened or dragged, and pointing at it lights its cell', async () => {
   const { project, workspace } = await pipedEditor(SCREEN);
-  await expect.poll(colorChips, { timeout: 10_000 }).toHaveLength(2);
+  await expect.poll(colorChips, PATIENT).toHaveLength(2);
   const list = project.colorCodes, art = vi.fn();
   host.querySelector('article').addEventListener('pointerdown', art);
   await userEvent.click(colorChip('3,0')); // a real pointer, left resting on the chip
@@ -969,7 +971,7 @@ async function boxesAlone(project, ...places) {
 test('a color chip at a kept chip\'s place is a part beside it, on top at rest; a press on it is the art\'s', async () => {
   const { project, workspace } = await pipedEditor(SCREEN, { synchronet: true });
   project.setCode(0, 0, '^AP'); // ctrlA on with it
-  await expect.poll(() => part('0,0')?.textContent, { timeout: 10_000 }).toBe('|04');
+  await expect.poll(() => part('0,0')?.textContent, PATIENT).toBe('|04');
   expect([kept('0,0').textContent, part('0,0').getAttribute('aria-hidden'), colorChip('0,0')]).toEqual(['^AP', 'true', part('0,0')]);
   expect([part('0,0').style.left, part('0,0').style.top]).toEqual([`${parseFloat(kept('0,0').style.left) + parseFloat(kept('0,0').style.width)}px`, kept('0,0').style.top]);
   expect(topAt(part('0,0'))).toBe(part('0,0'));
@@ -997,7 +999,7 @@ test('a color chip at a kept chip\'s place is a part beside it, on top at rest; 
 test('while a kept chip is dragged, the color chip at its place is a small one on its own thin pole', async () => {
   const { project } = await pipedEditor(SCREEN, { synchronet: true });
   project.setCode(0, 0, '^AP');
-  await expect.poll(() => part('0,0')?.textContent, { timeout: 10_000 }).toBe('|04');
+  await expect.poll(() => part('0,0')?.textContent, PATIENT).toBe('|04');
   down(kept('0,0'), START);
   onWindow('pointermove', by(2, 1));
   await nextTick();
@@ -1013,7 +1015,7 @@ test('of two kept chips each is on top in its own box, and pointing at one shows
   const { project } = await pipedEditor(SCREEN, { synchronet: true });
   project.setCode(0, 0, '^AP');
   project.setCode(3, 0, '^A,');
-  await expect.poll(() => [part('0,0')?.textContent, part('3,0')?.textContent], { timeout: 10_000 }).toEqual(['|04', '|02']);
+  await expect.poll(() => [part('0,0')?.textContent, part('3,0')?.textContent], PATIENT).toEqual(['|04', '|02']);
   for (const place of ['0,0', '3,0']) expect(topAt(kept(place))).toBe(kept(place));
   expect([topAt(part('0,0')), topAt(part('3,0'))]).toEqual([kept('3,0'), kept('0,0')]);
   for (const [place, other] of [['0,0', '3,0'], ['3,0', '0,0']]) {
@@ -1040,7 +1042,7 @@ const artEdges = (cols) => {
 test('with a box open its color part stays beside it, inside the art and seen', async () => {
   const { project, workspace } = await pipedEditor(WIDE, { synchronet: true });
   project.setCode(0, 0, '^AP');
-  await expect.poll(() => part('0,0')?.textContent, { timeout: 10_000 }).toBe('|04');
+  await expect.poll(() => part('0,0')?.textContent, PATIENT).toBe('|04');
   const [left, right] = artEdges(project.cols);
   workspace.codeDraft = { col: 0, row: 0 };
   await ticks();
@@ -1054,7 +1056,7 @@ test('with a box open, a kept chip its color part reaches is on top, and a press
   const { project, workspace } = await pipedEditor(WIDE, { synchronet: true });
   project.setCode(0, 0, '^AP');
   project.setCode(7, 0, '^A,');
-  await expect.poll(() => part('0,0')?.textContent, { timeout: 10_000 }).toBe('|04');
+  await expect.poll(() => part('0,0')?.textContent, PATIENT).toBe('|04');
   workspace.codeDraft = { col: 0, row: 0 };
   await ticks();
   await pointerAway();
@@ -1069,7 +1071,7 @@ test('with a box open, a kept chip its color part reaches is on top, and a press
 
 test('the count leaves color chips out', async () => {
   const { project } = await pipedEditor(SCREEN, { synchronet: true });
-  await expect.poll(colorChips, { timeout: 10_000 }).toHaveLength(2);
+  await expect.poll(colorChips, PATIENT).toHaveLength(2);
   const codes = () => [...host.querySelectorAll('.strip button')].find((b) => b.textContent.startsWith('Codes'));
   expect(codes().textContent).toBe('Codes 0');
   project.setCode(5, 1, '^AP');
@@ -1089,7 +1091,7 @@ const MARGIN = 3;
 const colsOn = (row) => colorChips().filter(([place]) => place.endsWith(`,${row}`)).map(([place]) => Number(place.split(',')[0]));
 const from = (first, count) => Array.from({ length: count }, (_, i) => first + i);
 const dense = (options) => pipedEditor('|01x|02x', { art: tiled, ...options });
-const shownAt = async (workspace) => expect.poll(() => viewed(workspace) && colorChips().length > 0, { timeout: 10_000 }).toBe(true);
+const shownAt = async (workspace) => expect.poll(() => viewed(workspace) && colorChips().length > 0, PATIENT).toBe(true);
 
 test('only the chips over the cells in view are in the page', async () => {
   const { project, workspace } = await dense();
@@ -1109,9 +1111,9 @@ test('scrolling right brings a column\'s chips in and takes those left behind ou
   await shownAt(workspace);
   const walks = vi.mocked(caughtUp).mock.calls.length;
   host.querySelector('article').scrollLeft += 100 * 8;
-  await expect.poll(() => workspace.ansiViewOrigin.col, { timeout: 10_000 }).toBeGreaterThan(50);
+  await expect.poll(() => workspace.ansiViewOrigin.col, PATIENT).toBeGreaterThan(50);
   const { col } = workspace.ansiViewOrigin, { cols } = workspace.ansiViewSize;
-  await expect.poll(() => colsOn(1), { timeout: 10_000 }).toEqual(from(col - MARGIN, cols + 2 * MARGIN + 1));
+  await expect.poll(() => colsOn(1), PATIENT).toEqual(from(col - MARGIN, cols + 2 * MARGIN + 1));
   expect(Math.min(...colorChips().map(([place]) => Number(place.split(',')[0])))).toBe(col - MARGIN);
   expect(vi.mocked(caughtUp).mock.calls.length).toBe(walks);
 });
@@ -1126,15 +1128,15 @@ test('the last chip drawn on a row has its neighbor drawn after it, and none pas
 // More than MOST_COLOR_CHIPS (2,000) in view: none drawn, and a note says so as that begins.
 test('with more color chips in view than are drawn, none is, while a kept chip and a typed one still are', async () => {
   const { project, workspace } = await dense({ synchronet: true });
-  project.setCodeKinds('pipeColors at');
+  project.setCodeKinds('pipeColors percent');
   project.setCode(0, 1, '^AP'); // ctrlA on with it
-  type(project, 2, 3, '@AB@');
+  type(project, 2, 3, '%UN');
   const typedChip = () => host.querySelector('.code-chip.typed[data-place="2,3"]');
-  await expect.poll(() => [part('0,1')?.textContent, typedChip()?.textContent], { timeout: 10_000 }).toEqual(['|01', '@AB@']);
+  await expect.poll(() => [part('0,1')?.textContent, typedChip()?.textContent], PATIENT).toEqual(['|01', '%UN']);
   workspace.setAnsiZoom(0.5);
-  await expect.poll(colorChips, { timeout: 10_000 }).toEqual([]);
+  await expect.poll(colorChips, PATIENT).toEqual([]);
   expect([host.querySelectorAll('.code-chip.color').length, host.querySelectorAll('.code-pole.thin').length]).toEqual([0, 0]);
-  expect([kept('0,1')?.textContent, typedChip()?.textContent]).toEqual(['^AP', '@AB@']);
+  expect([kept('0,1')?.textContent, typedChip()?.textContent]).toEqual(['^AP', '%UN']);
   expect(host.querySelectorAll('.code-pole[data-place="0,1"]').length).toBe(1);
 });
 
@@ -1142,7 +1144,7 @@ test('at the least zoom a picture-sized drawing draws no color chip', async () =
   const { workspace } = await dense();
   await shownAt(workspace);
   workspace.setAnsiZoom(0.25);
-  await expect.poll(() => workspace.ansiViewZoom, { timeout: 10_000 }).toBe(0.25);
+  await expect.poll(() => workspace.ansiViewZoom, PATIENT).toBe(0.25);
   await ticks();
   expect([workspace.ansiZoom, colorChips().length, host.querySelectorAll('.code-pole.thin').length]).toEqual([0.25, 0, 0]);
 });
@@ -1153,22 +1155,22 @@ test('the note says so once as that begins, not at a scroll or a cell change, an
   await shownAt(workspace);
   closeToast();
   workspace.setAnsiZoom(0.5);
-  await expect.poll(() => toastMessage.value, { timeout: 10_000 }).toBe(note);
+  await expect.poll(() => toastMessage.value, PATIENT).toBe(note);
   closeToast();
   host.querySelector('article').scrollTop += 400;
-  await expect.poll(() => workspace.ansiViewOrigin.row, { timeout: 10_000 }).toBeGreaterThan(10);
+  await expect.poll(() => workspace.ansiViewOrigin.row, PATIENT).toBeGreaterThan(10);
   project.typeAt(5, 30, 'q', { fg: '#ffff55' });
   project.commitEdit();
   await settle(project);
   workspace.setAnsiZoom(0.25);
-  await expect.poll(() => workspace.ansiViewZoom, { timeout: 10_000 }).toBe(0.25);
+  await expect.poll(() => workspace.ansiViewZoom, PATIENT).toBe(0.25);
   await ticks();
   expect([toastMessage.value, colorChips().length]).toEqual([null, 0]);
   workspace.setAnsiZoom(1);
-  await expect.poll(() => colorChips().length, { timeout: 10_000 }).toBeGreaterThan(0);
+  await expect.poll(() => colorChips().length, PATIENT).toBeGreaterThan(0);
   expect(toastMessage.value).toBeNull();
   workspace.setAnsiZoom(0.5);
-  await expect.poll(() => toastMessage.value, { timeout: 10_000 }).toBe(note);
+  await expect.poll(() => toastMessage.value, PATIENT).toBe(note);
 });
 
 // An ANSI view mounted afresh, as coming from PIXEL mounts it, over the most drawn says the note once; under it, nothing.
@@ -1181,16 +1183,16 @@ test('an ANSI view mounted afresh over the most drawn says the note once, and un
     host.remove();
     vi.mocked(toast).mockClear();
     mountEditor(stores);
-    await expect.poll(() => host.querySelector('.code-chips') !== null, { timeout: 10_000 }).toBe(true);
-    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))); // the view published again
+    await expect.poll(() => host.querySelector('.code-chips') !== null, PATIENT).toBe(true);
+    await frames(2); // the view published again
     await ticks();
   };
   workspace.setAnsiZoom(0.5);
-  await expect.poll(() => toastMessage.value, { timeout: 10_000 }).toBe(note);
+  await expect.poll(() => toastMessage.value, PATIENT).toBe(note);
   await afresh();
   expect([said(), colorChips().length]).toEqual([[note], 0]);
   workspace.setAnsiZoom(1);
-  await expect.poll(() => colorChips().length, { timeout: 10_000 }).toBeGreaterThan(0);
+  await expect.poll(() => colorChips().length, PATIENT).toBeGreaterThan(0);
   await afresh();
   expect(said()).toEqual([]);
   expect(colorChips().length).toBeGreaterThan(0);
@@ -1202,14 +1204,14 @@ test('an ANSI view mounted with a bigger view\'s size kept says no note and draw
   const stores = await dense();
   const { workspace } = stores, note = i18n.global.t('codes.tooManyColors');
   workspace.setAnsiZoom(0.5);
-  await expect.poll(() => toastMessage.value, { timeout: 10_000 }).toBe(note);
+  await expect.poll(() => toastMessage.value, PATIENT).toBe(note);
   app.unmount();
   host.remove();
   workspace.setAnsiZoom(1);
   vi.mocked(toast).mockClear();
   mountEditor(stores);
-  await expect.poll(() => colorChips().length, { timeout: 10_000 }).toBeGreaterThan(0);
-  await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  await expect.poll(() => colorChips().length, PATIENT).toBeGreaterThan(0);
+  await frames(2);
   await ticks();
   const { rows, cols } = workspace.ansiViewSize;
   expect([vi.mocked(toast).mock.calls, colorChips().length]).toEqual([[], (rows + 2) * (cols + MARGIN + 1)]);
@@ -1227,7 +1229,7 @@ for (const [how, leave] of [
     host.querySelector('article').addEventListener('touchmove', heard);
     touch('touchstart');
     leave(workspace);
-    await expect.poll(() => colorChip('1,1'), { timeout: 10_000 }).toBeNull();
+    await expect.poll(() => colorChip('1,1'), PATIENT).toBeNull();
     expect([el.isConnected, el.classList.contains('gone')]).toEqual([true, true]);
     touch('touchmove');
     expect(heard).toHaveBeenCalledTimes(1);
@@ -1240,14 +1242,14 @@ for (const [how, leave] of [
 const rowsOf = () => colorChips().map(([place]) => Number(place.split(',')[1]));
 test('a scroll, or a taller view, brings the chips of the rows now in view, walking nothing again', async () => {
   const { workspace } = await pipedEditor('|01x|02x', { art: sparse });
-  await expect.poll(() => viewed(workspace) && colorChips().length > 0, { timeout: 10_000 }).toBe(true);
+  await expect.poll(() => viewed(workspace) && colorChips().length > 0, PATIENT).toBe(true);
   const walks = vi.mocked(caughtUp).mock.calls.length;
   host.querySelector('article').scrollTop += 40 * 16 * workspace.ansiZoom; // forty lines or so down
-  await expect.poll(() => workspace.ansiViewOrigin.row, { timeout: 10_000 }).toBeGreaterThan(20);
+  await expect.poll(() => workspace.ansiViewOrigin.row, PATIENT).toBeGreaterThan(20);
   const top = workspace.ansiViewOrigin.row, bottom = top + workspace.ansiViewSize.rows;
-  await expect.poll(() => Math.min(...rowsOf()), { timeout: 10_000 }).toBe(top - 1);
+  await expect.poll(() => Math.min(...rowsOf()), PATIENT).toBe(top - 1);
   host.style.height = '600px'; // the view grows with no scroll: a panel shut, say
-  await expect.poll(() => Math.max(...rowsOf()), { timeout: 10_000 }).toBeGreaterThan(bottom + 2);
+  await expect.poll(() => Math.max(...rowsOf()), PATIENT).toBeGreaterThan(bottom + 2);
   expect(vi.mocked(caughtUp).mock.calls.length).toBe(walks);
 });
 
@@ -1261,7 +1263,7 @@ test('catching up doesn\'t run while codes are hidden or pipe colors are off', a
   workspace.codesShown = false;
   vi.mocked(caughtUp).mockClear();
   mountEditor(stores);
-  await expect.poll(() => viewed(workspace), { timeout: 10_000 }).toBe(true);
+  await expect.poll(() => viewed(workspace), PATIENT).toBe(true);
   project.typeAt(4, 1, 'q', { fg: '#ffff55' });
   project.commitEdit();
   await settle(project);
@@ -1279,7 +1281,7 @@ test('catching up doesn\'t run while codes are hidden or pipe colors are off', a
   fresh.workspace.codesShown = true;
   vi.mocked(caughtUp).mockClear();
   mountEditor(fresh);
-  await expect.poll(() => viewed(fresh.workspace), { timeout: 10_000 }).toBe(true);
+  await expect.poll(() => viewed(fresh.workspace), PATIENT).toBe(true);
   fresh.project.typeAt(1, 1, 'q', { fg: '#ffff55' });
   fresh.project.commitEdit();
   await settle(fresh.project);
@@ -1299,7 +1301,7 @@ const share = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom
 
 test('color chips on cells one apart each hold their own code, none over another, nor over the top row\'s', async () => {
   await pipedEditor(MENU);
-  await expect.poll(() => onRow(2).length, { timeout: 10_000 }).toBe(12);
+  await expect.poll(() => onRow(2).length, PATIENT).toBe(12);
   const row = onRow(2).slice(0, 4);
   expect(row.map((el) => [el.dataset.place, el.textContent])).toEqual([['0,2', '|12'], ['1,2', '|15'], ['2,2', '|12'], ['3,2', '|07']]);
   const boxes = onRow(2).map(boxOf);
@@ -1312,7 +1314,7 @@ test('color chips on cells one apart each hold their own code, none over another
 
 test('pointing at a squeezed color chip lights its cell, its whole text taking no press; pointing away puts it back', async () => {
   await pipedEditor(MENU);
-  await expect.poll(() => onRow(2).length, { timeout: 10_000 }).toBe(12);
+  await expect.poll(() => onRow(2).length, PATIENT).toBe(12);
   const el = host.querySelector('.code-chip.color[data-place="1,2"]');
   el.dispatchEvent(new PointerEvent('pointerenter', { buttons: 1 })); // drawing across it: nothing
   await nextTick();
@@ -1333,7 +1335,7 @@ test('a color chip shown whole stays inside the art at its right edge, the end o
   const { project } = await pipedEditor(SCREEN);
   const lines = project.rows / 2;
   project.colorCodes = `0,0|04 3,0|02 5,1|07 0,${lines}|15`;
-  await expect.poll(colorChips, { timeout: 10_000 }).toEqual([['0,0', '|04'], ['3,0', '|02'], ['5,1', '|07'], [`0,${lines}`, '|15']]);
+  await expect.poll(colorChips, PATIENT).toEqual([['0,0', '|04'], ['3,0', '|02'], ['5,1', '|07'], [`0,${lines}`, '|15']]);
   const poleAt = (place) => parseFloat(host.querySelector(`.code-pole[data-place="${place}"]`).style.left);
   const right = poleAt('0,0') + project.cols * ((poleAt('3,0') - poleAt('0,0')) / 3);
   for (const place of ['5,1', `0,${lines}`]) {
@@ -1350,7 +1352,7 @@ test('a color chip shown whole stays inside the art at its right edge, the end o
 // chip a touch began on stays (unseen) until the touch ends, though the stroke or a pan took it away.
 test('a touch that began on a color chip keeps it in the page until the touch ends, so the art hears it out', async () => {
   const { project } = await pipedEditor(SCREEN);
-  await expect.poll(colorChips, { timeout: 10_000 }).toEqual([['0,0', '|04'], ['3,0', '|02']]);
+  await expect.poll(colorChips, PATIENT).toEqual([['0,0', '|04'], ['3,0', '|02']]);
   const el = colorChip('3,0'), heard = vi.fn();
   host.querySelector('article').addEventListener('touchmove', heard);
   const touch = (type) => {
@@ -1360,7 +1362,7 @@ test('a touch that began on a color chip keeps it in the page until the touch en
   touch('touchstart');
   for (const col of [3, 4, 5]) project.typeAt(col, 0, 'def'[col - 3], { fg: '#aa0000' }); // red as before it: no chip needed
   project.commitEdit();
-  await expect.poll(() => colorChips().some(([place]) => place === '3,0'), { timeout: 10_000 }).toBe(false);
+  await expect.poll(() => colorChips().some(([place]) => place === '3,0'), PATIENT).toBe(false);
   expect([el.isConnected, el.classList.contains('gone')]).toEqual([true, true]);
   touch('touchmove');
   expect(heard).toHaveBeenCalledTimes(1);
@@ -1380,13 +1382,13 @@ const textAtPlace = (place) => colorChips().find(([at]) => at === place)?.[1];
 test('a touch where a color chip\'s character is lands on the chip, so the art hears it after the text shortens', async () => {
   const { project } = await pipedEditor(SCREEN);
   project.colorCodes = '0,0|04 3,0|02|16';
-  await expect.poll(() => textAtPlace('3,0'), { timeout: 10_000 }).toBe('|02|16');
+  await expect.poll(() => textAtPlace('3,0'), PATIENT).toBe('|02|16');
   const target = topAt(colorChip('3,0').querySelectorAll('.squeeze span')[4]), heard = vi.fn(), touch = touchOn(target, 1);
   expect(target).toBe(colorChip('3,0'));
   host.querySelector('article').addEventListener('touchmove', heard);
   touch('touchstart');
   project.colorCodes = '0,0|04 3,0|02';
-  await expect.poll(() => textAtPlace('3,0'), { timeout: 10_000 }).toBe('|02');
+  await expect.poll(() => textAtPlace('3,0'), PATIENT).toBe('|02');
   touch('touchmove');
   expect(heard).toHaveBeenCalledTimes(1);
   touch('touchend');
@@ -1394,13 +1396,13 @@ test('a touch where a color chip\'s character is lands on the chip, so the art h
 
 test('two fingers on two color chips are held each on its own: one let go keeps the other\'s chip', async () => {
   const { project } = await pipedEditor(SCREEN);
-  await expect.poll(colorChips, { timeout: 10_000 }).toEqual([['0,0', '|04'], ['3,0', '|02']]);
+  await expect.poll(colorChips, PATIENT).toEqual([['0,0', '|04'], ['3,0', '|02']]);
   const [a, b] = [colorChip('0,0'), colorChip('3,0')], [first, second] = [touchOn(a, 1), touchOn(b, 2)];
   first('touchstart');
   second('touchstart');
   for (const [col, row] of [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [5, 0], [0, 1], [1, 1], [2, 1]]) project.typeAt(col, row, 'abcdefxyz'[row * 6 + col], { fg: '#aaaaaa' });
   project.commitEdit(); // gray on black, as a screen starts: no chip needed
-  await expect.poll(colorChips, { timeout: 10_000 }).toEqual([]);
+  await expect.poll(colorChips, PATIENT).toEqual([]);
   expect([a.isConnected, b.isConnected]).toEqual([true, true]);
   second('touchend');
   await ticks();
@@ -1413,13 +1415,13 @@ test('two fingers on two color chips are held each on its own: one let go keeps 
 test('a touch that began on a color part keeps it in the page until the touch ends, so the art hears it out', async () => {
   const { project } = await pipedEditor(SCREEN, { synchronet: true });
   project.setCode(0, 0, '^AP');
-  await expect.poll(() => part('0,0')?.textContent, { timeout: 10_000 }).toBe('|04');
+  await expect.poll(() => part('0,0')?.textContent, PATIENT).toBe('|04');
   const el = part('0,0'), heard = vi.fn(), touch = touchOn(el, 1);
   host.querySelector('article').addEventListener('touchmove', heard);
   touch('touchstart');
   for (const col of [0, 1, 2]) project.typeAt(col, 0, 'abc'[col], { fg: '#aaaaaa' }); // gray, as a screen starts: no code
   project.commitEdit();
-  await expect.poll(() => colorChips().some(([place]) => place === '0,0'), { timeout: 10_000 }).toBe(false);
+  await expect.poll(() => colorChips().some(([place]) => place === '0,0'), PATIENT).toBe(false);
   expect([el.isConnected, el.classList.contains('gone'), kept('0,0')?.textContent]).toEqual([true, true, '^AP']);
   touch('touchmove');
   expect(heard).toHaveBeenCalledTimes(1);
@@ -1434,4 +1436,265 @@ test('a color chip\'s pole is a thin line, a kept chip\'s is as it was, and a ce
   withCodes(stores);
   await mountChips(stores, { colors: [{ col: 4, row: 1, text: '|02' }, { col: 6, row: 1, text: '|04' }] });
   expect([poles('6,1').length, poles('4,1').length, poles('2,0').length]).toEqual([1, 1, 1]);
+});
+
+// A Synchronet menu's @-codes laid out as a board prints them (codeLayout.js): a code that takes cells is a chip lying on
+// them, its text squeezed into them and shown whole while pointed at, and a record's codes that take none are one chip
+// on its pole. Each chip's box edits its own codes in the record, and a value code's box has its Placeholder.
+describe('laid-out codes', () => {
+  async function menuChips(text) {
+    const stores = await drawing();
+    await stores.project.openArtFile(new File([text], 'menu.msg'));
+    await settle(stores.project);
+    stores.workspace.codesShown = true;
+    await mountChips(stores, { typed: [], coordsAt });
+    return stores;
+  }
+  const laid = () => [...host.querySelectorAll('.code-chip.laid')];
+  const laidChip = (text) => laid().find((el) => el.textContent === text);
+  const valueField = () => host.querySelector('.code-chip .value-field');
+  const info = () => host.querySelector('.code-chip .help-icon'); // the app's (i), HelpInfo.vue
+  const tip = () => document.querySelector('.help-tooltip');
+  async function tap(button) { // as help-info.test.js taps it
+    for (const type of ['pointerenter', 'pointerdown']) button.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType: 'touch' }));
+    button.click();
+    await nextTick();
+  }
+  const INFO = 'Saved with the Phosphor project and shown in exported images. ANSI and text exports keep the code for the board to fill in.';
+  async function pressOn(el) {
+    down(el, at(0, 0));
+    onWindow('pointerup', at(0, 0));
+    await ticks();
+  }
+  async function typeValue(text) {
+    valueField().value = text;
+    valueField().dispatchEvent(new Event('input'));
+    await nextTick();
+  }
+  const keyIn = async (el, name) => { el.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true })); await ticks(); };
+
+  test('a menu row\'s codes are each a chip at their cells, not over one another, and shown whole while pointed at', async () => {
+    await menuChips('@PROTNAME-L15@ and @FileNoun@ menu');
+    expect(laid().map((el) => [el.textContent, placed(el)])).toEqual([['@PROTNAME-L15@', ['0px', '0px']], ['@FileNoun@', ['160px', '0px']]]);
+    const [first, second] = laid().map((el) => box(el).map(parseFloat));
+    expect(first[0] + first[2]).toBeLessThanOrEqual(second[0]);
+    expect([host.querySelectorAll('.code-chip.kept, .code-pole').length, getComputedStyle(laidChip('@FileNoun@')).pointerEvents]).toEqual([0, 'auto']); // no pole
+    laidChip('@FileNoun@').dispatchEvent(new PointerEvent('pointerenter'));
+    await nextTick();
+    expect([host.querySelector('.code-whole')?.textContent, placed(host.querySelector('.code-whole'))]).toEqual(['@FileNoun@', ['160px', '0px']]);
+    laidChip('@FileNoun@').dispatchEvent(new PointerEvent('pointerleave'));
+    await nextTick();
+    expect(host.querySelector('.code-whole')).toBeNull();
+  });
+
+  test('a record of a Ctrl-A code and an @-code is a chip on a pole for the one and a chip over its cells for the other', async () => {
+    await menuChips('\x01P@FileNoun@ menu');
+    expect([kept('0,0')?.textContent, poles('0,0').length, laid().map((el) => [el.textContent, placed(el)])]).toEqual(['^AP', 1, [['@FileNoun@', ['0px', '0px']]]]);
+  });
+
+  test('a @CENTER@ is on its pole, not over the cells it passes', async () => {
+    await menuChips('@CENTER@Main @FileNoun@ menu');
+    expect([kept('33,0')?.textContent, laid().map((el) => el.textContent)]).toEqual(['@CENTER@', ['@FileNoun@']]);
+  });
+
+  test('pressing a value code\'s chip opens a box with its Code and its Placeholder, its starting value the hint, and an (i) saying where it\'s kept', async () => {
+    await menuChips('\x01P@FileNoun@ menu');
+    await pressOn(laidChip('@FileNoun@'));
+    expect([input()?.value, document.activeElement === input(), input().getAttribute('aria-label')]).toEqual(['@FileNoun@', true, 'The code\'s text']);
+    expect([valueField().value, valueField().placeholder, valueField().labels[0].textContent.trim()]).toEqual(['', 'File', 'Placeholder']);
+    expect(info().getAttribute('aria-label')).toBe('Help: Placeholder');
+    await tap(info());
+    expect([tip()?.textContent.trim(), info().getAttribute('aria-describedby') === tip()?.id, !!input()]).toEqual([INFO, true, true]);
+    await keyIn(info(), 'Escape'); // shuts the tip alone
+    expect([tip(), !!input()]).toEqual([null, true]);
+  });
+
+  test('a Placeholder typed and Enter sets the code\'s value and moves its cells, one undo step; Escape leaves both', async () => {
+    const { project } = await menuChips('\x01P@FileNoun@ menu');
+    const before = [project.codes, project.codeValues];
+    await pressOn(laidChip('@FileNoun@'));
+    await typeIn('@DirNoun@');
+    await typeValue('Disks');
+    await keyIn(valueField(), 'Escape');
+    expect([input(), project.codes, project.codeValues]).toEqual([null, ...before]);
+
+    await pressOn(laidChip('@FileNoun@'));
+    input().dispatchEvent(new FocusEvent('blur', { relatedTarget: valueField() })); // to the Placeholder: still open
+    await ticks();
+    expect(input()).not.toBeNull();
+    await typeValue('Files');
+    await keyIn(valueField(), 'Enter');
+    expect([input(), project.codeValues]).toEqual([null, { FileNoun: 'Files' }]);
+    project.undo();
+    expect([project.codes, project.codeValues]).toEqual(before);
+  });
+
+  test('an open box that nothing was typed in follows its placeholder, so an undo isn\'t written back as it closes', async () => {
+    const { project } = await menuChips('\x01P@FileNoun@ menu');
+    project.setCodeAndValues(0, 0, '^AP@FileNoun@', { FileNoun: 'Files' });
+    await ticks();
+    await pressOn(laidChip('@FileNoun@'));
+    expect(valueField().value).toBe('Files');
+    project.undo();
+    await ticks();
+    expect(valueField().value).toBe('');
+    input().dispatchEvent(new FocusEvent('blur'));
+    await ticks();
+    expect([input(), project.codeValues]).toEqual([null, {}]);
+    project.setCode(0, 0, '@FileNoun@^AP');
+    await ticks();
+    await pressOn(laidChip('@FileNoun@'));
+    expect(useWorkspaceStore().codeDraft).toEqual({ col: 0, row: 0, part: 0 });
+    await typeIn('@DirNoun@');
+    project.undo(); // its code's place in the record taken by one that takes no cells: what's typed goes nowhere
+    await ticks();
+    expect([input(), useWorkspaceStore().codeDraft, project.codes]).toEqual([null, null, { '0,0': { text: '^AP@FileNoun@' } }]);
+  });
+
+  test('with a box open, a press on a chip whose code the row\'s move takes elsewhere only keeps what was typed', async () => {
+    const { project, workspace } = await menuChips('P @FileNoun@ scan\x01,|');
+    await pressOn(laidChip('@FileNoun@'));
+    await typeValue('Files');
+    down(kept('11,0'), START);
+    onWindow('pointerup', START);
+    await ticks();
+    expect([input(), workspace.codeDraft, Object.keys(project.codes), project.codeValues]).toEqual([null, null, ['2,0', '12,0'], { FileNoun: 'Files' }]);
+  });
+
+  test('a code renamed in an untouched box leaves the new name\'s placeholder as it was', async () => {
+    const { project } = await menuChips('\x01P@FileNoun@ menu @DirNoun@');
+    expect(project.setCodeAndValues(18, 0, '@DirNoun@', { DirNoun: 'Dirs' })).toBe(true);
+    await ticks();
+    await pressOn(laidChip('@FileNoun@'));
+    await typeIn('@DirNoun@');
+    await key('Enter');
+    expect([input(), project.codes['0,0'], project.codeValues]).toEqual([null, { text: '^AP@DirNoun@' }, { DirNoun: 'Dirs' }]);
+  });
+
+  test('Enter on the (i) opens its tip and leaves the box open, applying nothing', async () => {
+    const { project } = await menuChips('\x01P@FileNoun@ menu');
+    await pressOn(laidChip('@FileNoun@'));
+    await typeValue('Files');
+    info().focus();
+    await userEvent.keyboard('{Enter}');
+    await ticks();
+    expect([!!input(), tip()?.textContent.trim(), project.codeValues]).toEqual([true, INFO, {}]);
+  });
+
+  test('a press on the Placeholder\'s label, the box\'s padding or the (i) keeps the box open', async () => {
+    const { project } = await menuChips('\x01P@FileNoun@ menu');
+    await pressOn(laidChip('@FileNoun@'));
+    await typeIn('@DirNoun@');
+    await userEvent.click(valueField().labels[0], { position: { x: 3, y: 4 } }); // its words, not the field
+    await ticks();
+    expect([!!input(), document.activeElement === valueField(), project.codes['0,0']]).toEqual([true, true, { text: '^AP@FileNoun@' }]);
+    await userEvent.click(host.querySelector('.code-chip .value'), { position: { x: 2, y: 2 } }); // its padding
+    await userEvent.click(info());
+    await ticks();
+    expect([!!input(), document.activeElement === valueField(), project.codes['0,0']]).toEqual([true, true, { text: '^AP@FileNoun@' }]);
+  });
+
+  test('a placeholder with an @ is refused in the box, saying what one can hold', async () => {
+    const { project } = await menuChips('\x01P@FileNoun@ menu');
+    await pressOn(laidChip('@FileNoun@'));
+    await typeValue('Fi@les');
+    await keyIn(valueField(), 'Enter');
+    expect([host.querySelector('.code-chip .refused')?.textContent, project.codeValues, valueField()?.value])
+      .toEqual(['A placeholder is up to 80 characters, with no @ and no control characters.', {}, 'Fi@les']);
+  });
+
+  test('a placeholder that moves art past the edge is refused in the box, saying its line', async () => {
+    const { project } = await menuChips(`Menu\r\n\x01P@FileNoun@${' '.repeat(74)}X`); // on line 2: the box counts from 1
+    await pressOn(laidChip('@FileNoun@'));
+    await typeValue('Folders');
+    await keyIn(valueField(), 'Enter');
+    expect([host.querySelector('.code-chip .refused')?.textContent, project.codeValues, valueField()?.value]).toEqual([i18n.global.t('codes.lineFull', { row: 2 }), {}, 'Folders']);
+  });
+
+  test('each chip\'s box edits its own codes in the record: a value code\'s in its place, the pole\'s in their own places', async () => {
+    const stores = await bareChips();
+    const { project } = stores;
+    expect(project.setCode(0, 1, '^AP@FileNoun@^A,@AB@')).toBe(true);
+    await ticks();
+    expect([kept('0,1')?.textContent, laid().map((el) => el.textContent)]).toEqual(['^AP^A,', ['@FileNoun@', '@AB@']]);
+    await pressOn(laidChip('@AB@'));
+    expect(input().value).toBe('@AB@');
+    await typeIn('@CD@');
+    await key('Enter');
+    expect(project.codes['0,1']).toEqual({ text: '^AP@FileNoun@^A,@CD@' });
+    await pressOn(kept('0,1'));
+    expect(input().value).toBe('^AP^A,');
+    await typeIn('^AP^A,^A,'); // one more: after the last of its own
+    await key('Enter');
+    expect(project.codes['0,1']).toEqual({ text: '^AP@FileNoun@^A,^A,@CD@' });
+    await pressOn(kept('0,1'));
+    await typeIn(','); // fewer: in the first of its own places
+    await key('Enter');
+    expect(project.codes['0,1']).toEqual({ text: '^A,@FileNoun@@CD@' });
+  });
+
+  test('with no plugin on, a code typed in the pole\'s box asks for the plugin with the whole record, its @-codes kept', async () => {
+    serveMarket();
+    const stores = await drawing({ synchronet: false });
+    const { project, workspace } = stores;
+    project.setCodeKinds('ctrlA at');
+    project.codes = { '0,1': { text: '^A,@FileNoun@' } };
+    workspace.codesShown = true;
+    await mountChips(stores, () => ({ coordsAt, typed: [] }));
+    await settle(project);
+    await pressOn(kept('0,1'));
+    await typeIn('^AP');
+    await key('Enter');
+    await vi.waitFor(() => expect(workspace.pluginOffer?.code).toEqual({ col: 0, row: 1, text: '^AP@FileNoun@' }), PATIENT);
+    expect(project.codes).toEqual({ '0,1': { text: '^A,@FileNoun@' } });
+  });
+
+  test('a drag into a code\'s cells is refused: the chip goes back and nothing changes', async () => {
+    const { project } = await menuChips('@PROTNAME-L15@ and @FileNoun@ menu');
+    const [codes, version] = [project.codes, project.history.version];
+    down(laidChip('@FileNoun@'), START);
+    onWindow('pointermove', by(-15, 0));
+    await nextTick();
+    expect(laidChip('@FileNoun@').style.transform).toBe('translate(-120px, 0px)');
+    onWindow('pointerup', by(-15, 0));
+    await ticks();
+    expect([project.codes, project.history.version, laidChip('@FileNoun@').style.transform]).toEqual([codes, version, '']);
+    down(laidChip('@FileNoun@'), START); // past its own cells, before the e of menu: it moves there, its old cells closed up
+    onWindow('pointerup', by(6, 0));
+    await ticks();
+    expect(Object.keys(project.codes)).toEqual(['0,0', '22,0']);
+  });
+
+  test('a drag refused for the art it would move says why, as the box does, and nothing changes', async () => {
+    const { project } = await menuChips(`P @FileNoun@ scan\r\nQ list${' '.repeat(73)}X`);
+    const [codes, version] = [project.codes, project.history.version];
+    toastMessage.value = null;
+    down(laidChip('@FileNoun@'), START); // onto line 2, whose X would go past the edge
+    onWindow('pointerup', by(0, 1));
+    await ticks();
+    expect([project.codes, project.history.version, toastMessage.value]).toEqual([codes, version, i18n.global.t('codes.lineFull', { row: 2 })]);
+    project.addFrame();
+    await nextTick();
+    const framed = project.history.version;
+    toastMessage.value = null;
+    down(laidChip('@FileNoun@'), START); // along its own line, before the c of scan
+    onWindow('pointerup', by(6, 0));
+    await ticks();
+    expect([project.codes, project.history.version, toastMessage.value]).toEqual([codes, framed, i18n.global.t('codes.framesOff')]);
+  });
+
+  test('an artist\'s box is read-only and says why', async () => {
+    const { project } = await menuChips('\x01P@FileNoun@ menu');
+    project._sharing = { role: 'artist' };
+    await nextTick();
+    expect(laidChip('@FileNoun@').title).toBe(useDrawingStore().hostOnly);
+    await pressOn(laidChip('@FileNoun@'));
+    expect([input()?.readOnly, valueField()?.readOnly, host.querySelector('.code-chip .refused')?.textContent]).toEqual([true, true, 'Only the room\'s host can change this.']);
+    await key('Enter');
+    expect([input(), project.codes, project.codeValues]).toEqual([null, { '0,0': { text: '^AP@FileNoun@' } }, {}]);
+    down(laidChip('@FileNoun@'), START);
+    onWindow('pointerup', by(6, 0));
+    await ticks();
+    expect(project.codes).toEqual({ '0,0': { text: '^AP@FileNoun@' } });
+  });
 });

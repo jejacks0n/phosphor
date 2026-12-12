@@ -19,7 +19,7 @@ import ChoiceDialog from '@/components/ChoiceDialog.vue';
 import VectorOptions from '@/components/VectorOptions.vue';
 import { shortcut } from '@/lib/keyLabels';
 import { isUniform } from '@/lib/ImageProcessor';
-import { copySelection as copyToClipboards } from '@/composables/clipboard';
+import { copySelection as copyToClipboards, cutSelection as cutToClipboards } from '@/composables/clipboard';
 import { refusedHidden } from '@/store/project/shared.js';
 import { sameChars } from '@/document/layerInfo.js';
 import { isFrozen, isLaid, mergeKind, ownEntry, parseKey, shownEntry } from '@/document/editCells.js';
@@ -202,10 +202,7 @@ const deleteSelection = () => {
   const { selection, selectionIds } = workspace;
   busyWhile(t('busy.deleting'), () => project.deleteSelection(selection, selectionIds));
 };
-const cutSelection = () => {
-  copySelection();
-  deleteSelection();
-};
+const cutSelection = () => cutToClipboards(project, workspace, workspace.selection, workspace.selectionIds);
 const pasteSelection = () => {
   const sel = workspace.selection, block = workspace.clipboard;
   busyWhile(t('busy.pasting'), () => { workspace.selection = project.pasteSelection(block, sel.c0, sel.r0) ?? sel; });

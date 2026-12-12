@@ -27,3 +27,15 @@ test('a map from outside is cleaned to its good records, at places as placeKey w
   assert.deepEqual(many['0,0'], { text: '^A,' }); // the first are the ones kept
   assert.ok(Object.isFrozen(many['0,0']));
 });
+
+test('a record may hold @-codes, each a whole code of at most 128 characters, among its Ctrl-A ones', () => {
+  for (const text of ['@PROTNAME-L15@', '^AP@FileNoun@', '@[Main_Menu]M@', '^A,^AP@FileNoun@^AQ', '@' + 'A'.repeat(126) + '@']) assert.equal(goodCodeText(text), true, text);
+  // a broken @-code, one past 128 characters, and a Ctrl-A part that wouldn't read back, beside a good @-code
+  for (const text of ['@FILE NOUN@', '@' + 'A'.repeat(127) + '@', '@ALIAS@x', '@ALIAS@^A`^A,', '^A@ALIAS@']) assert.equal(goodCodeText(text), false, text);
+  // an @-code holds only the characters a reader takes in one (! to ~), so a writer never copies a control or a
+  // character past ASCII into a file, whatever form the code has
+  for (const text of ['@A\x1b[2J@', '@A\x1b]0;x\x07@', '@Café@', '@X€@', '@A\x00@', '@A\x7f@', '@~M\x1b~m@', '@`M`m\x01@', '@[M\x07]m@', '^AP@A\x1b@']) {
+    assert.equal(goodCodeText(text), false, JSON.stringify(text));
+  }
+  assert.deepEqual(cleanCodes({ '0,0': { text: '@A\x1b[2J@' }, '1,0': { text: '@ALIAS@' } }), { '1,0': { text: '@ALIAS@' } });
+});

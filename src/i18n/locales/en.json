@@ -1446,6 +1446,7 @@
       "extension": "File extension",
       "extensionNow": "File extension: {ext}",
       "codesLeft": "This format leaves out the drawing's {count} code. | This format leaves out the drawing's {count} codes.",
+      "codesShown": "This picture shows the drawing's {count} {'@'}-code as a caller sees it, with its placeholder, and keeps no codes. | This picture shows the drawing's {count} {'@'}-codes as a caller sees them, with their placeholders, and keeps no codes.",
       "codesUnwritten": "{count} code can't be written where it is, and is left out. | {count} codes can't be written where they are, and are left out.",
       "steadyBlink": "Cells that blink in the ANSI view (iCE colors is off) come out steady here, their backgrounds bright. ANS, XBin and BinaryText keep the blink.",
       "blinkGif": "Two frames, looping: the cells that blink, their letters on and off as in the ANSI view.",
@@ -2595,11 +2596,21 @@
     "typedInArt": "A code like {'@'}ALIAS{'@'} or %UN goes in the art: add it on a new cell with Add a code, or type it in Edit Mode.",
     "color": "A color is painted: paint the cells and its chip follows.",
     "noRoom": "There isn't room for it on this row from here.",
+    "cellTaken": "That's a code's room: the board fills it.",
     "tooManyColors": "Too many color chips to draw here. Zoom in to see them.",
     "full": "This drawing has all the codes it can hold.",
+    "lineFull": "No room on line {row} to move the art over.",
+    "framesOff": "In a drawing with frames, a code or a placeholder can't change a line's width.",
+    "framesSelection": "In a drawing with frames, a selection that holds a code can't be moved, cut, deleted, rotated or resized.",
+    "hostOnly": "Only the room's host can change this: the selection holds a code.",
+    "artLayerOff": "An art layer has art on line {row}, and it can't move.",
+    "atStays": "{'@'}-codes stay laid out: open the file again to read them as text.",
     "boxLabel": "The code's text",
     "noFormat": "No plugin that's on keeps codes like this one.",
     "boxHint": "^AP, {'@'}CODE{'@'} or %UN",
+    "placeholder": "Placeholder",
+    "placeholderInfo": "Saved with the Phosphor project and shown in exported images. ANSI and text exports keep the code for the board to fill in.",
+    "placeholderRefused": "A placeholder is up to 80 characters, with no {'@'} and no control characters.",
     "kinds": {
       "ctrlA": "Synchronet Ctrl-A",
       "pipeColors": "Pipe colors",
@@ -2616,7 +2627,8 @@
       "read": "Read",
       "leave": "Leave as text",
       "needsCga": "Pipe colors need the CGA color palette.",
-      "openAgain": "Open the file again to read these as colors."
+      "openAgain": "Open the file again to read these as colors.",
+      "openAgainAt": "Open the file again to read these as text or laid out."
     }
   }
 }

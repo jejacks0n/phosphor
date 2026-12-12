@@ -1,6 +1,7 @@
 // The edit layer: painting and erasing paint, edit cells, typing (with the terminal's rules for wide
 // characters), flipping a cell's colors, and clearing the layer. Owns _typingNow (a keystroke is
-// being applied) and _typingTimer (the pause that ends a typing run). With the base picked (onBottom)
+// being applied), _typingTimer (the pause that ends a typing run) and _recentered (the columns the last keystroke's
+// text moved as its centered row centered again: recentered). With the base picked (onBottom)
 // it all goes on the base: a cell written as it then shows (completeAt, writeBaseCells), paint as base
 // pixels, and a row pushed along by typing as shiftBaseCells moves it.
 import { cellKey, parseKey, withCellEdit, mergeEntry, withoutCells, shiftRow, moveCells, isFrozen, isLaid, isPaintBlock, ownEntry } from '@/document/editCells.js';
@@ -8,14 +9,17 @@ import { overwritesAll } from '@/document/wideChars.js';
 import { EMPTY_STATE, cutKey } from '@/document/frames.js';
 import { isShapeKey } from '@/document/shapes.js';
 import { keyLayer } from '@/document/layerInfo.js';
+import { isCharPin } from '@/document/baseRecords.js';
 import { ctx2d } from '@/lib/Canvas.js';
-import { bakedEntry, blockOver, cellIndex, cellsOfPixels, isSolidGlyph, opensToPaint, shadeStep, showsChar } from '@/lib/Cells.js';
+import { bakedEntry, blockOver, cellIndex, cellsOfPixels, charRowsOf, isSolidGlyph, opensToPaint, shadeStep, showsChar } from '@/lib/Cells.js';
 import { cellWidth } from '@/lib/CharWidth.js';
 import { fitFont } from '@/lib/BitmapFont.js';
+import { goodCodeText } from '@/lib/codeCheck.js';
 import { hex2rgb, rgb2hex } from '@/lib/ColorUtils.js';
-import { linesMoved, rowShifted } from '@/lib/codes.js';
+import { rowShifted } from '@/lib/codes.js';
+import { CENTER, laidOut, stopOf } from '@/lib/codeLayout.js';
 import { useWorkspaceStore } from '@/store/WorkspaceStore.js';
-import { TYPING_PAUSE_MS, bytesHeld, followCodes, forgetPastEdge, lineMoves, onBottom, over, ownHalves, pastEdge, readsOf, refusedHidden, refusedNoCells, takePins, ownColored } from '@/store/project/shared.js';
+import { TYPING_PAUSE_MS, bytesHeld, codeFollows, followCodes, forgetPastEdge, lineMoves, linesFollowed, onBottom, over, ownHalves, pastEdge, readsOf, refusedHidden, refusedNoCells, relaid, relay, roomOf, takePins, ownColored } from '@/store/project/shared.js';
 import { toast } from '@/composables/useToast';
 import { t } from '@/i18n';
 
@@ -233,15 +237,27 @@ export const editLayerActions = {
   // Typing: one undo entry per keystroke. Typed cells sit above paint (the last edit wins). A
   // two-column character takes the cell to its right too, so there's no room for one in the last
   // column: false, and nothing is typed. mode (workspace.typingMode): 'overwrite' replaces the cell; 'insert' pushes
-  // the rest of the row right first, its characters and its paint; 'partial' its characters alone (shiftCells).
+  // the rest of the row right first, its characters and its paint; 'partial' its characters alone (shiftCells), up to
+  // the next @POS:@ with room on a row laid out (stopOf). A code's room is the board's (docs/model.md R19): Overwrite
+  // there, or a shift that would leave the character or one it pushes in a code's cells (takesRoom), is refused, said,
+  // and null; typed at a code's first cell, Insert and Partial put it in before the code, which moves along. A centered
+  // row centers again (recentered).
   typeAt(col, row, char, attrs, { mode = 'overwrite' } = {}) {
+    this._recentered = 0;
     if (this.drawingFont) char = fitFont(char, this.drawingFont); // only what the drawing's font holds
     const width = cellWidth(char);
     if (refusedNoCells(this, { toast: false })) return null; // no cells layer to type on (typeLines says so)
     if (width === 2 && col === this.cols - 1) return false;
+    const until = mode === 'overwrite' ? null : stopAt(this, row, col, width);
+    if (until === null && roomOf(this)?.(col, row, char)) {
+      toast(t('codes.cellTaken'));
+      return null;
+    }
+    if (until !== null && takesRoom(this, row, col, width, until, mode === 'insert', width)) return null;
     this.typing(() => {
-      if (mode !== 'overwrite') this.shiftCells(row, col, width, { paint: mode === 'insert' });
+      if (mode !== 'overwrite') this.shiftCells(row, col, width, { paint: mode === 'insert', until, typed: true });
       this.writeAt(col, row, typed(char, attrs));
+      this._recentered = recentered(this, row, col);
     });
     return true;
   },
@@ -253,24 +269,33 @@ export const editLayerActions = {
   },
 
   // Backspace over a wide character takes all of it: the columns the cursor moves back (0 at the
-  // row's start). In Overwrite mode it leaves a space; in the others it pulls the rest of the row left, as typing
-  // there pushes it right.
+  // row's start, or refused where it would take a code's room: takesRoom). In Overwrite mode it leaves a space; in the
+  // others it pulls the rest of the row left, as typing there pushes it right.
   backspaceAt(col, row, attrs, { mode = 'overwrite' } = {}) {
+    this._recentered = 0;
     if (col < 1) return 0;
     const target = this.cells[cellIndex(col - 1, row, this.cols)]?.wide === 'trail' ? col - 2 : col - 1;
-    const k = col - target;
+    const k = col - target, until = mode === 'overwrite' ? col : stopAt(this, row, col, -k);
+    if (takesRoom(this, row, col, -k, until, mode === 'insert')) return 0;
     this.typing(() => {
-      if (mode !== 'overwrite') this.shiftCells(row, col, -k, { paint: mode === 'insert' });
+      if (mode !== 'overwrite') this.shiftCells(row, col, -k, { paint: mode === 'insert', until });
       else this.writeAt(target, row, typed(' ', attrs));
+      this._recentered = recentered(this, row, target);
     });
     return k;
   },
 
   // Delete on a wide character takes all of it. It pulls the rest of the row left in every mode: its characters, and
-  // in Insert mode its paint too.
+  // in Insert mode its paint too. True, false where it would take a code's room (takesRoom), undefined while paused.
   deleteAt(col, row, { mode = 'overwrite' } = {}) {
-    const k = this.cells[cellIndex(col, row, this.cols)]?.wide === 'lead' ? 2 : 1;
-    this.typing(() => this.shiftCells(row, col + k, -k, { paint: mode === 'insert' }));
+    this._recentered = 0;
+    const k = this.cells[cellIndex(col, row, this.cols)]?.wide === 'lead' ? 2 : 1, until = stopAt(this, row, col + k, -k);
+    if (takesRoom(this, row, col + k, -k, until, mode === 'insert')) return false;
+    this.typing(() => {
+      this.shiftCells(row, col + k, -k, { paint: mode === 'insert', until });
+      this._recentered = recentered(this, row, col);
+    });
+    return true;
   },
 
   // Lines and columns (Edit mode's Alt+arrows, Moebius's Insert Row and the rest): a line put in at row, pushing the lines
@@ -320,22 +345,22 @@ export const editLayerActions = {
   // Overwrite), its characters of someone's own: paint stays where
   // it is, and so does what's paint to it (a paint block, a frozen cell: docs/model.md R1), a character moved onto it
   // taking its place. With paint (Insert), everything the layer has there: every entry, and the paint. On the base,
-  // shiftBaseCells.
-  shiftCells(row, fromCol, delta, { paint = false } = {}) {
-    // The kept codes on the cells that move go with them: without paint, a layer's characters of someone's own alone.
-    const ownChars = paint || onBottom(this) ? undefined : (col, at) => !!ownEntry(this.editCells.get(cellKey(col, at)), this.renderStyle);
-    followCodes(this, (codes, own, good) => rowShifted(codes, row, fromCol, delta, this.cols, own, good), ownChars);
-    if (onBottom(this)) return this.shiftBaseCells(row, fromCol, delta, { paint });
+  // shiftBaseCells. until: only the cells before it move (shiftRow), and nothing goes past the edge or comes back. typed:
+  // a character goes in at fromCol (typeAt), so a code there moves along (shifted).
+  shiftCells(row, fromCol, delta, { paint = false, until = this.cols, typed = false } = {}) {
+    // The kept codes on the cells that move go with them, and the one at until, and a laid code's (shifted).
+    followCodes(this, (codes, own, good) => shifted(this, codes, row, fromCol, delta, until, own, good, typed ? fromCol : null), shiftOwn(this, paint));
+    if (onBottom(this)) return this.shiftBaseCells(row, fromCol, delta, { paint, until });
     const stays = [];
     for (const [key, entry] of paint ? [] : this.editCells) {
       const at = parseKey(key);
-      if (at.row === row && at.col >= fromCol + Math.min(delta, 0) && !ownEntry(entry, this.renderStyle)) stays.push([key, entry]);
+      if (at.row === row && at.col >= fromCol + Math.min(delta, 0) && at.col < until + Math.max(delta, 0) && !ownEntry(entry, this.renderStyle)) stays.push([key, entry]);
     }
     const from = stays.length ? withoutCells(this.editCells, stays.map(([key]) => parseKey(key))) : this.editCells;
-    let moved = shiftRow(from, row, fromCol, delta, this.cols);
+    let moved = shiftRow(from, row, fromCol, delta, this.cols, until);
     // Past the edge (pastEdge): a right shift's last cells are remembered, each with its paint when the paint moves too,
     // and a left shift brings back as many: with paint, the cell as it was; without, a character of someone's own alone.
-    const { cols } = this, { was, keep } = pastEdge(this, row), back = [], cellAt = (col) => ({ c0: col, r0: row, c1: col, r1: row });
+    const { cols } = this, { was, keep } = until < cols ? { was: [], keep() {} } : pastEdge(this, row), back = [], cellAt = (col) => ({ c0: col, r0: row, c1: col, r1: row });
     if (delta > 0) {
       keep([...Array.from({ length: delta }, (_, i) => {
         const col = cols - delta + i, falls = col >= fromCol, entry = falls ? from.get(cellKey(col, row)) ?? null : null;
@@ -353,7 +378,7 @@ export const editLayerActions = {
       });
       keep(was.slice(-delta));
     }
-    const span = paint && this.clipRect({ c0: Math.min(fromCol, fromCol + delta), r0: row, c1: cols - 1, r1: row });
+    const span = paint && this.clipRect({ c0: Math.min(fromCol, fromCol + delta), r0: row, c1: Math.max(until, until + delta) - 1, r1: row });
     const painted = !!span && !!this.paintLayer?.hasPaintIn(span);
     if (moved === this.editCells && !painted && !back.length) return;
     const pixels = Array.from({ length: cols }, (_, x) => ({ x, y: 2 * row }));
@@ -362,9 +387,9 @@ export const editLayerActions = {
       pixels.push(...pixels.map(({ x, y }) => ({ x, y: y + 1 })));
       this.noteDrawn(pixels);
       if (painted) {
-        const tail = fromCol < cols && this.paintLayer.copyCells({ ...span, c0: fromCol });
+        const tail = fromCol < until && this.paintLayer.copyCells({ ...span, c0: fromCol, c1: until - 1 });
         this.paintLayer.eraseCells(span);
-        if (tail) this.paintLayer.pasteCells(tail, fromCol + delta, row, cols - fromCol, 1, span);
+        if (tail) this.paintLayer.pasteCells(tail, fromCol + delta, row, until - fromCol, 1, span);
       }
       for (const { col, paint: cell } of back) this.paintLayer.pasteCells(cell, col, row, 1, 1);
       this.hasPaint = this.paintLayer.hasPaint;
@@ -388,8 +413,8 @@ export const editLayerActions = {
   // A character written over half of a wide character turns its other half into a space, as a
   // terminal does (that space keeps its colors and paint). clearPaint erases the paint in the cells
   // so what's written shows; a cell written with no background of its own (BG None) keeps the one
-  // the paint gave it, as it keeps the base's or an edit cell's. Part of the current edit; the
-  // caller commits it.
+  // the paint gave it, as it keeps the base's or an edit cell's. A character in a code's room is a space in its colors,
+  // a paint block left as it is (docs/model.md R19). Part of the current edit; the caller commits it.
   writeEditCells(list, { clearPaint = false } = {}) {
     if (!list.length || refusedNoCells(this, { toast: false })) return;
     if (onBottom(this)) return writeOnBottom(this, list);
@@ -397,12 +422,14 @@ export const editLayerActions = {
     this.beginEdit();
     const blanks = overwritesAll(this.cells, this.cols, list.map(({ col, row, attrs }) => ({ col, row, char: attrs.char })));
     const next = new Map(this.editCells);
-    const pixels = [], keys = [], paintAt = clearPaint && paintReader(this.paintLayer, list.filter(({ attrs }) => attrs.bg === undefined));
+    const pixels = [], keys = [], paintAt = clearPaint && paintReader(this.paintLayer, list.filter(({ attrs }) => attrs.bg === undefined)), room = roomOf(this);
     for (const { col, row, attrs } of list) {
       const key = cellKey(col, row);
       keys.push(key);
       const keepPaintBg = paintAt && attrs.bg === undefined && paintAt(col, 2 * row);
-      const entry = mergeEntry(next.get(key), keepPaintBg ? { ...attrs, bg: this.underlyingAt(col, row, { evenHidden: true }).bg } : attrs);
+      const written = keepPaintBg ? { ...attrs, bg: this.underlyingAt(col, row, { evenHidden: true }).bg } : attrs;
+      let entry = mergeEntry(next.get(key), written);
+      if (room?.(col, row, attrs.char) && attrs.char && attrs.char !== ' ' && !isPaintBlock(entry)) entry = mergeEntry(next.get(key), { ...written, char: ' ' });
       if (entry) next.set(key, entry);
       else next.delete(key);
       pixels.push({ x: col, y: 2 * row }, { x: col, y: 2 * row + 1 });
@@ -509,6 +536,122 @@ function paintReader(paint, cells) {
   return paint.pixelsIn(c0, 2 * r0, c1, 2 * r1);
 }
 
+// Where a row's cells moving by delta from fromCol stop: at the next @POS:@ with room on a row laid out, else the row's
+// end (stopOf).
+const stopAt = (project, row, fromCol, delta) => stopOf(project.laidCodes.rows.get(row) ?? [], fromCol, delta, project.cols);
+
+// What a row's shift carries (followCodes' own), asked before the cells move: with paint, or on the base, every entry
+// (a pin); without, a layer's characters of someone's own alone.
+function shiftOwn(project, paint) {
+  if (!paint && !onBottom(project)) return (col, at) => !!ownEntry(project.editCells.get(cellKey(col, at)), project.renderStyle);
+  const cells = onBottom(project) ? project.baseRecords.pins : project.editCells;
+  return (col, at) => cells.has(cellKey(col, at));
+}
+
+// The kept codes (or the color list) after row's cells from fromCol move by delta up to until (rowShifted): a record
+// goes as codeFollows says (docs/model.md R19), the shift covering a cell from its start (a left one's covered cells
+// too) up to until, and moving it when the layer holds it (own) there too, or a character typed in at it (typedAt).
+function shifted(project, codes, row, fromCol, delta, until, own, good, typedAt = null) {
+  const from = fromCol + Math.min(delta, 0), covers = (col, at) => at === row && col >= from && col <= until;
+  return rowShifted(codes, row, fromCol, delta, project.cols, own, good, until, codeFollows(project, (col, at) => covers(col, at) && own(col, at), covers, typedAt));
+}
+
+// Whether the codes don't move with a shift or step at all: an artist's are the host's, and inside an art layer the
+// drawing isn't the canvas (followCodes).
+const codesStay = (project) => project._sharing?.role === 'artist' || !!project._artInside;
+
+// docs/model.md R19: whether row's cells from fromCol up to until moving by delta (paint: Insert's) touch a code's room.
+// A left shift (Backspace, Delete) takes the cells it covers out: refused when one is a code's cell as the row is laid
+// now. Then, as the row and the next are laid after, the records moved as the shift moves them (shifted, codesStay):
+// refused when the character typed (typedWidth columns at fromCol: typeAt's right shift) is in a code's cells, or a
+// character lands in one (landsInRoom: the layer in use's as the shift moves them, any other layer's where it is, a
+// record pushed past the row's end onto the next row's art among them). Said, as a character typed there is.
+function takesRoom(project, row, fromCol, delta, until, paint, typedWidth = 0) {
+  const room = roomOf(project);
+  if (!room) return false;
+  const { codes, cols } = project;
+  let takes = false;
+  for (let col = fromCol + Math.min(delta, 0); col < fromCol && !takes; col++) takes = room(col, row);
+  if (!takes && (typedWidth || fromCol < until)) {
+    const moved = codesStay(project) ? codes : shifted(project, codes, row, fromCol, delta, until, shiftOwn(project, paint), goodCodeText, typedWidth ? fromCol : null);
+    const now = roomsOn(project, moved, new Set([row, row + 1])), [left0, left1] = delta > 0 ? [fromCol, fromCol + delta] : [until + delta, until];
+    for (let col = fromCol; col < fromCol + typedWidth && !takes; col++) takes = now.has(row * cols + col);
+    takes ||= landsInRoom(project, now, (col, at) => {
+      if (at === row && col >= fromCol + delta && col < until + delta) return charOf(project, col - delta, at);
+      return !(at === row && col >= left0 && col < left1) && charOf(project, col, at); // a cell the shift leaves has none
+    });
+  }
+  if (takes) toast(t('codes.cellTaken'));
+  return takes;
+}
+
+// The room (laidOut's) of the records of codes on rows.
+function roomsOn(project, codes, rows) {
+  const near = Object.fromEntries(Object.entries(codes).filter(([key]) => rows.has(+key.split(',')[1])));
+  return laidOut({ codes: near, values: project.codeValues, cols: project.cols, lines: charRowsOf(project.rows) }).room;
+}
+
+// docs/model.md R19: whether a shift or step lands a character in a code's room, now (the cells roomsOn gives, as the
+// records lie after it): a cell of it where a layer has a character of its own that isn't a space (a cells layer's,
+// hidden ones too, or the base's pin, its own block not), as the layer in use's is after it (after: col, row) and the
+// others' are, where it had none in a code's room before (a character already there isn't landing).
+function landsInRoom(project, now, after) {
+  const { cols } = project, was = project.laidCodes.room, bottom = onBottom(project);
+  const others = project.layers.filter(({ id, kind }) => kind === 'cells' && id !== 'base' && id !== project.editId).map(({ id }) => project.cellsOf(id));
+  const held = (col, row) => (!bottom && baseChar(project, col, row)) || others.some((cells) => isChar(ownEntry(cells.get(cellKey(col, row)), project.renderStyle)?.char));
+  for (const i of now) {
+    const col = i % cols, row = (i - col) / cols;
+    if (after(col, row) && !(was.has(i) && charOf(project, col, row))) return true;
+    if (!was.has(i) && held(col, row)) return true;
+  }
+  return false;
+}
+
+const isChar = (char) => !!char && char !== ' ';
+
+// Whether the base has a pinned character that isn't a space at col, row (its own block, a ▄ that isn't a character, not).
+function baseChar(project, col, row) {
+  const key = cellKey(col, row), { baseRecords: records } = project, pin = records.pins.get(key);
+  return isChar(pin) && !(pin === '▄' && !isCharPin(records, key));
+}
+
+// Whether the layer in use has a character of its own at col, row (a pin on the base, the base's own block not).
+function charOf(project, col, row) {
+  return onBottom(project) ? baseChar(project, col, row) : isChar(ownEntry(project.editCells.get(cellKey(col, row)), project.renderStyle)?.char);
+}
+
+// docs/model.md R19, as takesRoom for a line or column step's moves (lineMoves): a column put in or taken out at a code's
+// cell as its row is laid now, or a character landing in a code's cells (landsInRoom) as the rows the step moves are laid
+// after it, its records moved as the step moves them (linesFollowed, codesStay). Said once, and the whole step refused.
+function stepTakesRoom(project, axis, moves) {
+  const room = roomOf(project);
+  if (!room) return false;
+  const inside = (rect, col, row) => !!rect && col >= rect.c0 && col <= rect.c1 && row >= rect.r0 && row <= rect.r1, rows = new Set();
+  for (const { span } of moves) for (let row = span.r0; row <= span.r1; row++) rows.add(row);
+  let takes = axis === 'col' && moves.some(({ span }) => [...project.laidCodes.rows.keys()].some((row) => row >= span.r0 && row <= span.r1 && room(span.c0, row)));
+  if (!takes) {
+    const { codes } = project, moved = codesStay(project) ? codes : linesFollowed(project, moves)(codes, shiftOwn(project, true), goodCodeText);
+    takes = landsInRoom(project, roomsOn(project, moved, rows), (col, row) => {
+      const move = moves.find(({ span }) => inside(span, col, row)), from = move && [col - move.dx, row - move.dy];
+      return move ? inside(move.from, ...from) && charOf(project, ...from) : charOf(project, col, row);
+    });
+  }
+  if (takes) toast(t('codes.cellTaken'));
+  return takes;
+}
+
+// docs/layers.md, Codes: a keystroke at or after a @CENTER@ record's place on its row lays the row again, as a
+// placeholder's change does (relay), in the keystroke's edit, so its undo step: the columns the text at col moved, 0
+// when it didn't, or can't (relay refuses: frames, an art layer's ink on the row, no room), inside an art layer (whose
+// step keeps no codes) and for an artist (the codes are the host's: followCodes).
+function recentered(project, row, col) {
+  if (project._artInside || project._sharing?.role === 'artist') return 0;
+  if (!project.laidCodes.rows.get(row)?.some((laid) => col >= laid.col && laid.parts.some(({ text }) => text === CENTER))) return 0;
+  const { codes, codeValues } = project, { moves } = relaid(project, codes, codeValues, row).rows.find((each) => each.row === row);
+  if (!moves.length || relay(project, codes, codeValues, row) !== true) return 0;
+  return moves.find(({ from, until }) => col >= from && col < until)?.delta ?? 0;
+}
+
 // A line or column step (insertLine and the others): refused as drawing on the layer is, then one step of its own.
 function lineStep(project, axis, at, delta) {
   if (refusedNoCells(project)) return false;
@@ -516,6 +659,7 @@ function lineStep(project, axis, at, delta) {
     toast(t('layers.hiddenToast'));
     return false;
   }
+  if (stepTakesRoom(project, axis, lineMoves(project, axis, at, delta))) return false;
   project.commitPending(); // a run of typing is a step of its own
   if (onBottom(project)) {
     if (!(axis === 'row' ? project.shiftBaseLines(at, delta) : project.shiftBaseColumns(at, delta))) return false;
@@ -524,7 +668,7 @@ function lineStep(project, axis, at, delta) {
     if (!moves.length) return false;
     project.ensureLayer();
     project.beginEdit();
-    followCodes(project, (codes, own, good) => linesMoved(codes, moves, own, good));
+    followCodes(project, linesFollowed(project, moves));
     moveLayer(project, moves);
   }
   project.commitEdit();

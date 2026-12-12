@@ -3,9 +3,9 @@
 // and nothing to undo or save.
 import { test, expect, vi } from 'vitest';
 import { createApp, nextTick } from 'vue';
-import { i18n } from '@/i18n';
+import { i18n, t } from '@/i18n';
 import EditWorkspace from '@/components/EditWorkspace.vue';
-import { createTestApp, loadImage, settle, cellsKey } from '../support/app.js';
+import { PATIENT, createTestApp, loadImage, settle, cellsKey } from '../support/app.js';
 import { AnsiFile } from '@/lib/AnsiFile';
 import { buildCell, layoutWide } from '@/lib/Cells';
 import { PALETTES, rgb2hex } from '@/lib/ColorUtils';
@@ -27,6 +27,7 @@ import { ownHangMark } from '../support/ownHangMark.js';
 import { usePluginStore } from '@/store/PluginStore';
 import { isOpenableArt } from '@/plugins/formats';
 import { readScript } from '@/plugins/script';
+import { menuWithDisk } from '../support/callersMenu.js';
 
 const plain = (hex) => { const n = parseInt(hex.slice(1), 16); const r = n >> 16, g = (n >> 8) & 255, b = n & 255; return { r, g, b, hex: rgb2hex({ r, g, b }), c: [r, g, b] }; };
 const COLORS = {
@@ -438,16 +439,16 @@ test('with the Synchronet plugin on, a Ctrl-A file opens with its codes kept and
       workspace.codesShown = true; // the last drawing's
       await project.openArtFile(file(), { layer });
       await settle(project);
-      expect([layer, project.codeKinds, project.codes, project.codeCount]).toEqual([layer, 'ctrlA at', { '2,0': { text: '^A,' }, '8,0': { text: '^AP' } }, 3]); // and @BBS@
+      expect([layer, project.codeKinds, project.codes, project.codeCount]).toEqual([layer, 'ctrlA at', { '2,0': { text: '^A,' }, '3,0': { text: '@BBS@^AP' } }, 3]); // the @-code laid out, ^AP in its run
       expect(workspace.codesShown).toBe(false);
       expect(toastMessage.value).toBeTruthy();
       toastAction.value.run();
       expect(workspace.codesShown).toBe(true);
     }
     closeToast();
-    await project.openArtFile(file(), { layer: 'picture' });
+    await project.openArtFile(file(), { layer: 'picture' }); // its @-code the text it is, in the picture
     expect([project.codeKinds, project.codes, workspace.codesShown]).toEqual(['', {}, false]);
-    expect([!!toastMessage.value, toastAction.value]).toEqual([true, null]); // said, with nothing to show
+    expect([toastMessage.value, toastAction.value]).toEqual([t('document.codes.image', { count: 2 }, 2), null]); // said, with nothing to show
     closeToast();
     await project.openArtFile(new File([bytes('hi')], 'plain.msg'), { layer: 'edit' });
     expect([project.codeKinds, project.codes]).toEqual(['ctrlA at', {}]); // a Synchronet file with none yet
@@ -461,8 +462,9 @@ test('with the Synchronet plugin on, a Ctrl-A file opens with its codes kept and
   }
 });
 
-// A format that keeps codes with no measure (none is written yet) leaves them kept, and they're never hidden: the kinds
-// turn on, the opening says what it kept, and the Codes button counts them, as for one with measure.
+// A format that keeps codes with no measure (none is written yet) leaves them kept, and they're never hidden: Ctrl-A
+// turns on (its @-codes are text, as an .asc's), the opening says what it kept, and the Codes button counts them, as for
+// one with measure.
 test('codes a format kept with no measure turn the kinds on, are said on opening and counted', async () => {
   const { project } = await afterAnotherDocument();
   const keeps = readScript({ default: { formats: [{ id: 'k', name: 'K', extensions: ['kk'], read: {
@@ -473,7 +475,7 @@ test('codes a format kept with no measure turn the kinds on, are said on opening
   closeToast();
   await project.openArtFile(new File([bytes], 'a.kk'), { layer: 'edit', art });
   await settle(project);
-  expect([project.codeKinds, project.codes, project.codeCount]).toEqual(['ctrlA at', { '2,0': { text: '^A,' } }, 1]);
+  expect([project.codeKinds, project.codes, project.codeCount]).toEqual(['ctrlA', { '2,0': { text: '^A,' } }, 1]);
   expect([!!toastMessage.value, toastAction.value?.label]).toEqual([true, 'Show codes']);
 });
 
@@ -811,7 +813,7 @@ test('an XBin with a font, added to a drawing without one, brings its slot 0 in 
     await workspace.askArt(file, { at: { col: 0, row: 0 } });
     await nextTick();
     [...document.querySelectorAll('button.choice')].find((b) => b.textContent.includes('Add to this drawing')).click();
-    await vi.waitFor(() => expect(workspace.selection).not.toBeNull());
+    await vi.waitFor(() => expect(workspace.selection).not.toBeNull(), PATIENT);
     await settle(project);
   };
   try {
@@ -1130,7 +1132,7 @@ test('the art question offers Open as an image: from the start screen beside edi
     await nextTick();
     expect(titles()).toEqual(['Edit artwork', 'Draw on top', 'Open as an image']);
     [...document.querySelectorAll('button.choice')].find((b) => b.textContent.includes('Open as an image')).click();
-    await vi.waitFor(() => expect(project.filename).toBe('boat'));
+    await vi.waitFor(() => expect(project.filename).toBe('boat'), PATIENT);
     await settle(project);
     expect(project.charChoice).toBe('shape');
     expect(project.baseRecords.pins.size).toBe(0);
@@ -1141,4 +1143,14 @@ test('the art question offers Open as an image: from the start screen beside edi
     app.unmount();
     host.remove();
   }
+});
+
+// A board's own files keep the code, never the placeholder (ctrl-a-export.test.js).
+test('a .bin and an XBin show the placeholder', async () => {
+  const { project, rowText } = await menuWithDisk();
+  let bin, xb;
+  await project.exportFile('bin', { deliver: (b) => { bin = b; } });
+  expect(rowText(readBinaryText(new Uint8Array(await bin.arrayBuffer()), 'x.bin').cells)).toBe('A Disk b      ');
+  await project.exportFile('xb', { deliver: (b) => { xb = b; } });
+  expect(rowText(readXBin(new Uint8Array(await xb.arrayBuffer()), 'x.xb').cells)).toBe('A Disk b      ');
 });

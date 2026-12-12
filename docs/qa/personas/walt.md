@@ -315,13 +315,18 @@ long file (time the reload), and press Back from a fresh start screen.
   red word, a cursor-right, a delay and an @-code), opened as `screen.msg` and again as `screen.asc`, first on a fresh
   Phosphor without the Synchronet plugin, where opening `screen.msg` asks to install it and he takes **Install and
   open**, then `screen.asc` with it on; he checks the colors, the gap, and the note's count of two codes (its delay and
-  its @-code) with a Show codes button. He opens it as an image too and reads that its one code was left out.
+  its @-code) with a Show codes button, and as `screen.asc` one code (its delay) with Review beside Show codes; there he
+  presses Review, checks @-codes in Codes in and presses Read. He opens it as an image too and reads that its one code
+  was left out, its @-code text in the picture.
 - Expects: the .asc and the .txt each open at their widest line, read as UTF-8 when they look like it and CP437
   otherwise; box characters show as they should. A pack file with text shaped like a board's code (a `|` and two
   digits, a `%` and two capitals) opens as it is, with a note that some of its text looks like codes and a Review
   button, which he leaves. Without the plugin, `screen.msg` asks to install Synchronet (naming the file, the plugin's
   description and that it's Phosphor's own; Not now leaves nothing installed) and `screen.asc` opens as plain text, its
-  byte 1 a ☺. With it, the Ctrl-A file opens 80 columns wide in CP437 both times, as a board's caller sees it.
+  byte 1 a ☺. With it, the Ctrl-A file opens 80 columns wide in CP437 both times, as a board's caller sees it. As
+  `screen.msg` its @-code is laid out as a board prints it, taking the room its value takes, the text after it moved
+  along; as `screen.asc` it's text, and Review's Codes in lists it under @-codes, unchecked. Checked and Read, the
+  file opens again with its @-code laid out as `screen.msg`'s is, with nothing to undo.
 - Probes: `out-of-order`: drop one on an open drawing and pick Add to this drawing.
 - Rated: yes, wants Cmd+O
 
@@ -387,8 +392,10 @@ long file (time the reload), and press Back from a fresh start screen.
 - Expects: each chip holds its own code's text, and one with no cell of its own stands on a pole at the left edge of
   the cell it comes before, which lights while he points at the chip and, dragged, is the cell it will land on; the art doesn't move when the codes are shown or hidden; a text that
   isn't a code is refused with a line saying what a code looks like; Add a code's box shows the three forms it takes
-  (`^AP, @CODE@ or %UN`); the character alone is kept as its `^A` code, and the @-code is typed into the art from the
-  cell he clicked, a chip over its own cells; `%UN` is typed in the same way and turns Percent codes on with it (Codes
+  (`^AP, @CODE@ or %UN`); the character alone is kept as its `^A` code, and the @-code is kept as a code at the cell
+  he clicked, laid out from there, a chip over the cells it takes; clicked, its box has the code and a Placeholder whose
+  grayed hint is what shows with none, and an (i) saying it's kept with the project and in exported images, never in a
+  file a board reads; `%UN` is typed into the art from its cell and turns Percent codes on with it (Codes
   in shows the row checked), one undo taking both; `|07` is refused with a line saying a color is painted; the dragged
   chip lands where he let it go; the exported file opens with the same Ctrl-A codes and @-codes, and `%UN` as text
   (a `.msg` opens with Synchronet's kinds alone), its note carrying Review beside Show codes.
@@ -417,6 +424,80 @@ long file (time the reload), and press Back from a fresh start screen.
   step brings the chip back); `extremes`: type `|12` in a cell with Edit Mode and check the Export dialog counts one
   place shaped like a pipe color.
 - Rated: yes, wants Cmd+K, then `kinds` and Enter
+
+### 25d. Type on a menu's laid-out lines
+- Does: writes `menu.msg` in the snippet, a line `P @FileNoun@ scan@POS:20@|` and a line `@CENTER@Main Menu`, and opens
+  it. With Edit Mode on the base in Insert mode, types a letter before `scan`, then **Backspace**, then **Alt+→** and
+  **Alt+←** there, and again with the cursor after `P`, then **Alt+↑** and **Alt+↓** with the cursor on that
+  line; types a letter on `@FileNoun@`'s second cell and presses **Backspace** right after its cells, then types a
+  letter at its first cell and undoes it; paints across them with the Brush and shows and hides the codes; puts the
+  cursor after `Menu` and types `!s`, then **Backspace** twice; undoes the run.
+- Expects: the letter pushes `scan` right but `|` stays at column 20 (the `@POS:`'s padding takes it up), and
+  **Backspace** puts it back; the column steps do the same, and after `P` they carry `@FileNoun@`'s chip and the text
+  after it right and back, and the line steps move the whole line, its chips with it, down one and back; the letter on
+  the code's second cell and the **Backspace** are each refused with a note that it's a code's room, nothing changing,
+  and the letter at its first cell goes in before the code, which moves right one with the text after it; the Brush
+  recolors the value (`File`, with codes hidden) and it still shows; `!` leaves `Main Menu!` where it was, `s` moves
+  the line one left to stay centered, and the cursor stays after the text it typed each time; **Backspace** centers it
+  back; undo takes the typing back, the line where it began.
+- Probes: `undo-redo`: redo the run and check the line and cursor come back as typed; `scope`: add a frame first and
+  check `!s` is typed with the line left where it was and nothing said, and that a letter typed at the start of `P`'s
+  line in Insert mode is refused with the note, nothing moving (with frames a code stays where it is, so the shift would
+  push `scan`'s `n` into the `@POS:`'s padding); `layers`: add a layer and, with Edit Mode on it in Insert mode, type
+  three letters at the start of `P`'s line: `@FileNoun@`'s chip stays where it is, on the base's cells (a chip goes with
+  the cells it sits on), and the third letter is refused with the note, as it would push the first into the code's
+  cells; undo them, type a letter on the layer under `@FileNoun@`'s chip on the line below, and press **Alt+↓** with the
+  cursor on `P`'s line: refused the same way, the letter would land in the code's cells; undo it, draw across
+  `@FileNoun@`'s cells on the layer with the Pencil (spaces in its color there, the cells he sees now the layer's), and
+  type a letter at the start of `P`'s line on the layer: the chip goes right one with those cells, and a letter typed
+  there on the base leaves it where it is.
+- Rated: yes, wants Cmd+O
+
+### 25e. Give a menu's codes placeholders
+- Does: writes `menu.msg` in the snippet in a stock menu's shape, CP437 with each line ending CR LF: a first line
+  `@TRUNCATE@@HOT@@CLEAR@`, a title line `@CENTER@Main Menu`, a box 40 columns wide (`┌`, `─` and `┐` on top) with
+  three rows `│ [F] @FileNoun@ list@POS:40@│`, `│ [P] Protocol: @PROTNAME-L15@@POS:40@│` and
+  `│ [Q] @Quit@ to @Main@@POS:40@│` (a Ctrl-A bright cyan before `@Quit@`, yellow before `@Main@` and the box's own
+  color back before the `│`), and its bottom. Opens it with Edit artwork and looks at it with the codes hidden, then
+  presses Show codes and points at `@FileNoun@`'s chip, then clicks it, reads its box and points at the (i); types
+  `Files` in the Placeholder and presses Enter, and hides the codes again; undoes and redoes. Gives `@Quit@` the
+  Placeholder `Logoff` the same way and hides the codes. Exports PNG, saves the project as a `.pho`, and exports
+  Synchronet Ctrl-A as `.msg`; opens the `.msg`, then the `.pho`.
+- Expects: the menu opens laid out as the board prints it: the first line takes no row (its codes and the title's
+  `@CENTER@` are one chip on a pole at the title's first letter), `Main Menu` is centered on 80 columns, and the box's
+  right border is in column 40 on every row. Hidden, the codes read as a caller sees them: `File`, `Quit to Main`, and
+  `PROTNAME` padded with spaces to 15 cells. Shown, each is a chip over its cells, `@FileNoun@`'s text squeezed into its
+  four and whole while he points at it, and the art doesn't move. The box has the Code `@FileNoun@` and an empty
+  Placeholder with `File` grayed in it, and the (i) says it's saved with the Phosphor project and shown in exported
+  images, ANSI and text exports keeping the code for the board to fill in. Enter closes the box and the focus goes back
+  to the art; hidden, the row reads `Files list`, `list` one column right of where it was, and the border still in
+  column 40 (the `@POS:`'s padding takes up the difference); one undo puts `File` back and `list` with it, and redo
+  takes it again. `Logoff` shows bright cyan, `to` and `Main` two columns right and `Main` still yellow, the border in
+  column 40. The PNG shows `Files` and `Logoff`, in those colors. The Ctrl-A file holds `@FileNoun@` and `@Quit@`, not
+  `Files` or `Logoff`, with `@Quit@` and `@Main@` each after its own color code, and opens laid out as the menu first
+  did, `File` and `Quit` showing (a placeholder is never in a file a board reads); the `.pho` opens with `Files` and
+  `Logoff`.
+- Probes: `back-out`: type a placeholder and press Escape, and check nothing changed; `extremes`: a placeholder of 30
+  characters moves the border on its row right (the `@POS:` has no room left for it), one of 80 is refused in the box
+  with the line it's on and nothing changed, and one with an `@` is refused, the box saying what a placeholder holds.
+- Rated: yes, wants Cmd+O
+
+### 25f. Move a menu's line with a selection
+- Does: opens 25e's `menu.msg` with three blank lines added after the box's bottom, with Edit artwork, and presses Show
+  codes. With the Select tool, selects the `[Q]` row across the box and drags it three rows down, below the box, presses
+  the up arrow once, then clicks outside it and undoes. Selects the `[F]` row, copies it (Cmd+C), pastes it (Cmd+V),
+  which floats over the row, and drags the pasted block down onto a blank line below the box; hides the codes and
+  exports Synchronet Ctrl-A as `.msg`. Then selects the pasted row and presses Delete.
+- Expects: the `@Quit@` and `@Main@` chips ride with their row as it's dragged and nudged, each over its own cells, and
+  hidden, `Quit` is bright cyan and `Main` yellow where the row lands; the row's old place keeps no chip. One undo puts
+  the row and its chips back where they began. The pasted block carries a copy of `@FileNoun@`'s chip as it's dragged,
+  the `[F]` row keeping its own, so hidden, both rows read `File list`, and the exported file holds `@FileNoun@` twice.
+  Delete takes the pasted row's chip with its cells.
+- Probes: `undo-redo`: redo the drag and check the chips land with the row again; `scope`: add a frame and drag the
+  `[Q]` row: it doesn't move, and a note, said once, says a selection that holds a code can't be moved, cut, deleted,
+  rotated or resized in a drawing with frames, and Cmd+X on it puts nothing on the clipboard; `layers`: add a layer and,
+  on it with All layers off, select the `[Q]` row and drag it: the chips stay with Layer 1's cells.
+- Rated: yes, wants Cmd+O
 
 ### 26. Files over the limits are refused
 - Does: makes a 300 by 1,700 file and a 301 by 100 file with `files.makeLongAns`, and with unsaved work drops each on

@@ -63,6 +63,10 @@ test("The Text tool's keys -> editing actions, cursor clamping, and row shifting
   assert.deepEqual([...shiftRow(span, 0, 3, -2, 80)], [['3,0', { char: 'z' }]]);
   assert.equal(shiftRow(row, 0, 79, -1, 80).has('79,0'), false);
   assert.equal(shiftRow(row, 3, 0, 1, 80), row);                                        // nothing on that row: same map
+  // until: only [fromCol, until) moves, onto what a right shift covers from until; from until on stays.
+  const run = new Map([['2,0', { char: 'a' }], ['3,0', { char: 'b' }], ['5,0', { char: 'p' }], ['6,0', { char: 'q' }], ['9,0', { char: '|' }]]);
+  assert.deepEqual([...shiftRow(run, 0, 2, 2, 80, 5)].sort(), [['4,0', { char: 'a' }], ['5,0', { char: 'b' }], ['9,0', { char: '|' }]]); // p, q covered
+  assert.deepEqual([...shiftRow(run, 0, 5, -2, 80, 7)].sort(), [['2,0', { char: 'a' }], ['3,0', { char: 'p' }], ['4,0', { char: 'q' }], ['9,0', { char: '|' }]]); // b covered
   assert.deepEqual(k('@', { ctrlKey: true, altKey: true }), { type: 'char', char: '@' }); // AltGr (Windows/Linux) types
   assert.deepEqual(k('F2', { ctrlKey: true, altKey: true }), null);                        // ...but isn't a grab
   assert.equal(textKeyAction({ key: 'a', isComposing: true }, { editable: false }), null);  // IME composition

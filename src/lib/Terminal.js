@@ -1,6 +1,7 @@
 /**
- * The terminal a text-art file is read onto: a cursor, wrapping at a fixed width, colors, the cells written, the codes a
- * format kept, the pipe colors read as colors, and the size limits. ArtFile.js's reader drives it from the escape codes (and a plugin format's codes);
+ * The terminal a text-art file is read onto: a cursor, wrapping at a fixed width (a line long only for its @-codes at
+ * its own), colors, the cells written, the codes a format kept and the @-codes laid out, the pipe colors read as colors,
+ * and the size limits. ArtFile.js's reader drives it from the escape codes (and a plugin format's codes);
  * `face()` is the frozen public one a plugin's format is handed. Nothing here touches the store.
  */
 import { cellWidth, graphemes } from './CharWidth.js';
@@ -49,6 +50,10 @@ export class Terminal {
   // reader's count of the pipe colors it has met, read as colors or not ({ count }), which a size refusal says (pipes).
   constructor({ width = 0, cp437 = false, met = { count: 0 } } = {}) {
     this.fixed = width;
+    // Where this line wraps: the width, or a line long only for its @-codes. settled: whether that's decided (its first
+    // @-code was met, or it wrapped).
+    this.lineWidth = width;
+    this.settled = false;
     this.cp437 = cp437;
     this.met = met;
     this.lines = new Map(); // row -> sparse array of cells
@@ -68,14 +73,16 @@ export class Terminal {
     this.bg = { i: 0 };
     this.blinked = false; // whether SGR 5 or 6 came
     this.pen = null; // fg and bg as a cell gets them; cleared when the colors change
-    this.kept = []; // the codes a format kept, each { col, row, text }, in the file's order
+    this.kept = []; // the codes kept, each { place: { col, row }, text }, in the file's order
+    this.run = null; // the place the run of codes being read began (keepText), and the cursor where its last code left it
+    this.runEnd = '';
     this.pipes = []; // the pipe colors read as colors, each { col, row, text }, in the file's order
     this.codesLeft = { cleared: 0, over: 0 }; // codes a clear took, and codes past the limits or with no caret text
     this.drawn = new WeakSet(); // the cells a character was put on (an erase's blanks aren't), gone with them on a clear
     this.wroteOver = false; // whether a character landed on a cell one was put on
   }
 
-  colsNow() { return this.fixed || this.widest; }
+  colsNow() { return this.fixed ? Math.max(this.fixed, this.widest) : this.widest; } // a line long only for its @-codes is wider
 
   tooBig() {
     const cols = this.colsNow(), rows = this.maxRow + 1;
@@ -127,19 +134,19 @@ export class Terminal {
   }
 
   put(char, width) {
-    const fixed = this.fixed;
-    if (fixed && (this.pending || (this.col + width > fixed && this.col > 0))) { this.col = 0; this.row++; }
+    const edge = this.lineWidth; // where this line wraps
+    if (edge && (this.pending || (this.col + width > edge && this.col > 0))) { this.col = 0; this.row++; this.settled = true; }
     this.pending = false;
     if (this.drawn.has(this.lines.get(this.row)?.[this.col])) this.wroteOver = true;
     const cell = this.setCell(this.col, char);
     if (cell) this.drawn.add(cell);
-    if (width === 2 && (!fixed || this.col + 1 < fixed)) this.setCell(this.col + 1, ' ', true); // the trail
+    if (width === 2 && (!edge || this.col + 1 < edge)) this.setCell(this.col + 1, ' ', true); // the trail
     this.wrote = true;
     this.maxRow = Math.max(this.maxRow, this.row);
     this.widest = Math.max(this.widest, this.col + width);
     this.checkSize();
     this.col += width;
-    if (fixed && this.col >= fixed) { this.col = fixed - 1; this.pending = true; }
+    if (edge && this.col >= edge) { this.col = edge - 1; this.pending = true; }
   }
 
   // ESC[K: the cursor to the end of the line; ESC[1K: the start through the cursor; ESC[2K: the whole line.
@@ -218,15 +225,48 @@ export class Terminal {
     }
   }
 
-  // A code read now, remembered at the cursor's place: the next row's start at a pending wrap.
-  here(text) { return this.pending ? { col: 0, row: this.row + 1, text } : { col: this.col, row: this.row, text }; }
+  // Where a code read now is remembered: the cursor's place, or the next row's start at a pending wrap.
+  here() { return this.pending ? { col: 0, row: this.row + 1 } : { col: this.col, row: this.row }; }
+  cursor() { return `${this.col},${this.row},${this.pending}`; }
 
-  // A code a format kept, as its bytes, at the cursor's place. Codes kept with nothing put between them are at one
-  // place, so they join one record there. One caretOf can't write, or longer than MOST_CODE_TEXT, is left out and counted.
+  // A code a format kept, as its bytes (keepText). One caretOf can't write, or longer than MOST_CODE_TEXT, is left out
+  // and counted.
   keep(bytes) {
     const text = caretOf(bytes);
     if (text === null || text.length > MOST_CODE_TEXT) this.codesLeft.over++;
-    else this.kept.push(this.here(text));
+    else this.keepText(text);
+  }
+
+  // A code kept in a run: the codes read with nothing put between them, one record at the place the run began. It goes
+  // on while the cursor is where its last code left it (a color code doesn't move it; a character, a line break or a
+  // move does). An @-code's own cells, width spaces in the current colors, are put as a character is, those that fit on
+  // its row: the rest aren't written, and what comes after it starts the next row, as the layout covers no more.
+  keepText(text, width = 0) {
+    if (!this.run || this.runEnd !== this.cursor()) this.run = this.here();
+    this.kept.push({ place: this.run, text });
+    const fits = this.lineWidth ? Math.min(width, this.lineWidth - this.here().col) : width;
+    for (let k = 0; k < fits; k++) this.put(' ', 1);
+    this.runEnd = this.cursor();
+  }
+
+  // A line's first @-code met, the line ahead measured from there as is (full) and with every bare code printing nothing
+  // (bare): a line that fits in the width that way is kept whole, not wrapped, as long as it is (up to the most columns a
+  // drawing has). A wrap pending there is undone, the line going on past it.
+  settle(full, bare) {
+    this.settled = true;
+    if (full.moved || bare.moved || full.end <= this.fixed || full.end > MAX_COLS || bare.end > this.fixed) return;
+    this.lineWidth = full.end;
+    if (this.pending) { this.col = this.fixed; this.pending = false; }
+  }
+
+  // @CENTER@ (text) as a board's center(): the cursor moved to col, writing nothing in the cells it passes, and the code
+  // kept there, with the codes of its run when they took no cells.
+  center(col, text) {
+    const quiet = this.run && this.runEnd === this.cursor() && this.run.col === this.col && this.run.row === this.row;
+    this.col = col;
+    this.pending = false;
+    if (quiet) { Object.assign(this.run, this.here()); this.runEnd = this.cursor(); } else this.run = null;
+    this.keepText(text);
   }
 
   // A pipe color read as one (text: a | and two digits, 0 to 99 in DOS order), remembered at the cursor's place; it takes
@@ -238,7 +278,7 @@ export class Terminal {
     if (n < 16) { this.fg = { i: ANSI_OF_DOS[n & 7] }; this.bold = n > 7; }
     else if (n < 24) { this.bg = { i: ANSI_OF_DOS[n - 16] }; this.blink = false; }
     else if (n < 32) { this.bg = { i: ANSI_OF_DOS[n - 24] }; this.blink = this.blinked = true; }
-    this.pipes.push(this.here(text));
+    this.pipes.push({ ...this.here(), text });
   }
 
   // The kept codes as a drawing holds them, a record a place: one past the last column is the next row's start, and
@@ -248,7 +288,7 @@ export class Terminal {
   // Each code left out is counted.
   codes(cols, rows) {
     const records = new Map(); // key -> { text, quote, count }: the codes in order, the back-quote, how many
-    for (const { col, row, text } of this.kept) {
+    for (const { place: { col, row }, text } of this.kept) {
       const key = placeOf(col, row, cols, rows);
       const record = records.get(key) ?? { text: '', quote: '', count: 0 }, quote = text === BACK_QUOTE;
       if ((quote && record.quote) || record.text.length + record.quote.length + text.length > MOST_CODE_TEXT) { this.codesLeft.over++; continue; }
@@ -282,7 +322,8 @@ export class Terminal {
   }
 
   back() { this.col = Math.max(0, this.col - 1); this.pending = false; } // a backspace
-  newline() { this.col = 0; this.row++; this.pending = false; }
+  lineStarts() { this.lineWidth = this.fixed; this.settled = false; }
+  newline() { this.col = 0; this.row++; this.pending = false; this.lineStarts(); }
   carriageReturn() { this.col = 0; this.pending = false; }
   tab() { this.col = this.clampCol((this.col & ~7) + 8); this.pending = false; }
 

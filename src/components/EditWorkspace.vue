@@ -17,7 +17,7 @@ import { shownWords } from '@/plugins/words';
 import { usePluginStore } from '@/store/PluginStore';
 import { isSvgFile, readySvg } from '@/lib/SvgFile.js';
 import { codesNote } from '@/lib/ArtFile';
-import { countAll, typedCodesIn } from '@/lib/codes';
+import { countAll } from '@/lib/codes';
 import { SLOT_CHARS } from '@/lib/BitmapFont';
 import { useKeyboardShortcuts } from '@/composables/useKeyboardShortcuts';
 import { useLayerName } from '@/composables/useLayerName';
@@ -266,15 +266,24 @@ async function chooseArt(choice) {
   if (playback.playing) playback.pause(); // it lands on the frame showing
   if (isSvgFile(file.name)) return addSvg(file);
   if (project._paused) return; // refused, as a paste is
+  // Added, a file's @-codes are the text they are, as its other cells: one read with them laid out (a .msg) is read again.
+  let added = art;
+  if (art.reads.atCodes) {
+    try {
+      added = await project.readArtAgain({ ...art.reads, atCodes: false }, file);
+    } catch (error) {
+      return void toast(error.userMessage ?? t('menu.openFailed'));
+    }
+  }
   // Dropped beside the drawing (or on the SAUCE tab): the top-left of the art view last shown, which comes back.
   workspace.editorTab = workspace.viewTab;
   const { col, row } = at ?? (workspace.viewTab === 'output' ? workspace.ansiViewOrigin : workspace.pixelViewOrigin);
   // A font's slot 0 (␀) is that font's own glyph; a drawing with no font has none, and CP437 shows byte 0 as a space.
-  const cells = project.drawingFont ? art.cells : art.cells.map((cell) => (cell.char === SLOT_CHARS[0] ? { ...cell, char: ' ' } : cell));
+  const cells = project.drawingFont ? added.cells : added.cells.map((cell) => (cell.char === SLOT_CHARS[0] ? { ...cell, char: ' ' } : cell));
   return busyWhile(t('busy.pasting'), () => {
-    const pasted = project.pasteSelection({ w: art.cols, h: art.rows, cells }, col, row); // a block's h is lines, as the reader's rows are
+    const pasted = project.pasteSelection({ w: added.cols, h: added.rows, cells }, col, row); // a block's h is lines, as the reader's rows are
     if (pasted) workspace.selectAll(pasted); // selected, with the Select tool, to drag into place
-    const note = keepsCodes(art) && codesNote({ kept: countAll(art.codes), typed: typedCodesIn(art.cells, art.cols).length, ...art.codesLeft, animates: art.animates }, 'add');
+    const note = keepsCodes(added) && codesNote({ kept: countAll(added.codes), ...added.codesLeft, animates: added.animates }, 'add');
     if (note) toast(note);
   });
 }

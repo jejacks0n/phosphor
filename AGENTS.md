@@ -29,7 +29,8 @@ hash addresses instead, and the desktop app always has them. The end-to-end test
   `src/store/project/`, one file per area, joined in `ProjectStore.js` by `combineActions` (which
   refuses a name defined twice):
   - `document.js`: new image or canvas, open, save, export, the filename, opening a project's parts
-    (`openParts`), restoring what autosave kept (`restoreDocument`), an art file held and read again (`readArtAgain`)
+    (`openParts`), restoring what autosave kept (`restoreDocument`), an art file held and read again (`readArtAgain`),
+    and the cells as a caller sees them, for the exports that are pictures (`callersView`)
   - `rendering.js`: the grid's size, renders and recomposites, the cells the views show
   - `reading.js`: colors and cells under a point, without changing anything
   - `editLayer.js`: paint, typing, flipping, clearing the edit layer
@@ -43,8 +44,8 @@ hash addresses instead, and the desktop app always has them. The end-to-end test
   - `sliders.js`: slider moves as undo steps, and iCE colors as one (`setIceColors`)
   - `font.js`: the drawing's bitmap font (`setDrawingFont`), the width it's drawn at (`setDrawingFontWidth`) and its character set (`setDrawingFontCharset`)
   - `codes.js`: the drawing's codes: which kinds are on (`setCodeKinds`, and `keepKindOn`, one turned on inside an
-    open edit), a record set, changed or removed (`setCode`, a code typed asked of its format first), and moved onto
-    another place (`moveCode`)
+    open edit), a record set, changed or removed with its placeholders (`setCodeAndValues`, a code typed asked of its
+    format first, and `setCode`, with none), and moved onto another place (`moveCode`), a row laid out moving with it
   - `history.js`: recording edits, undo and redo
   - `animation.js`: frames: moving between them, adding, deleting, reordering, timing, a whole movie's palette
   - `sharing.js`: the document shared with a room: slices of an edit going out, changes heard, undo asking the host
@@ -75,13 +76,20 @@ hash addresses instead, and the desktop app always has them. The end-to-end test
 - Codes ([docs/layers.md](docs/layers.md), Codes): the kinds of a board's codes a drawing may have, each known by its
   shapes alone (Synchronet Ctrl-A, pipe colors, @-codes, percent codes, Mystic's and ENiGMA½'s), the ids of those on
   kept in one setting (`codeKinds`, chosen in Codes in); the Synchronet codes a drawing can't hold as cells, kept in one
-  map on the drawing (`codes`, a place `'col,row'` to its record `{ text }`); the pipe colors a file had, kept in a list
+  map on the drawing (`codes`, a place `'col,row'` to its record `{ text }`), its Ctrl-A codes and its @-codes, which
+  are laid out as a board prints them, each taking the cells its value takes, with the placeholders a drawing gives them
+  (`codeValues`, a code's name to its value) and the store's `laidCodes`; the pipe colors a file had, kept in a list
   beside it (`colorCodes`, a place and its codes, `0,0|07 5,0|16|15`) and caught up to the art each time they're shown
-  or written; and those typed in the art, like `@ALIAS@` or `%UN`. What a kept code means is its format's (the official
-  Synchronet plugin's, through plugin API level 4: `keep`, `read.measure` and `write.code`); Phosphor keeps the records,
-  their places, joins and limits, and counts them. `src/lib/codes.js` (the kinds' table, `KINDS`, and its finder,
-  `typedCodes`, `kindOfCode` and `scanKinds`; `cleanKinds`; `rereads`, whether Codes in reads the held file again; caret
-  notation, a map's places and size, typed codes found and hidden, and the map after a shift: `rowShifted`,
+  or written; and those typed in the art, like `%UN`. What a kept Ctrl-A code means is its format's (the official
+  Synchronet plugin's, through plugin API level 4: `keep`, `read.measure` and `write.code`), and an @-code's room is
+  Phosphor's own; Phosphor keeps the records, their places, joins and limits, and counts them. `src/lib/atCodes.js` (one
+  @-code as a board reads it: its shape, its format, the names that print nothing, a word code's starting value and the
+  cells it takes), `src/lib/codeLayout.js` (a row of records laid out, the one place a width is decided: `layRow`,
+  `laidOut`, the cells a caller sees, `callerCells`, the cells a writer leaves out, `leftOut`, the row laid again after
+  a change, `rowAfter`, and where a shift stops, `stopOf`; `cleanCodeValues`), `src/lib/codes.js` (the kinds' table,
+  `KINDS`, and its finder, `typedCodes`, `kindOfCode` and `scanKinds`; `cleanKinds`; `rereads`, whether Codes in reads
+  the held file again; caret notation, a map's places and size, typed codes found and hidden, and the map after a shift:
+  `rowShifted`,
   `linesMoved`, `cropped`), `src/lib/colorCodes.js` (the color list read, written and cleaned, `cleanColorCodes`, and
   caught up to the art, `caughtUp` and `pipeRows`), `src/lib/codeCheck.js` (the one check on a record's text, its shape
   alone with no plugin, and `cleanCodes`, a map from outside as a drawing may hold it), `typedCodeOk` and `codeFormat`
@@ -92,17 +100,21 @@ hash addresses instead, and the desktop app always has them. The end-to-end test
   count, asked through `codesLeftOut`, and `src/lib/TextFile.js`, plain text in UTF-8 or CP437 with the pipe colors
   written back), the actions in `src/store/project/codes.js` (`setCodeKinds`, `keepKindOn`), the held file
   (`project._artFile`) read again by `readArtAgain` (`src/store/project/document.js`), a shift followed by `followCodes`
-  (`src/store/project/shared.js`, both lists) inside its undo step (`src/store/project/history.js`), with the keys an
-  edit carries (`CARRIED`, `carry`, in `shared.js`), `src/components/CodesDialog.vue` (Codes in, mounted by `App.vue`),
-  and `src/components/CodeChips.vue` (the chips over the ANSI view, mounted by `AnsiEditor.vue`: a kept chip's box, its
-  drag and a new one placed, the plugin offered for a typed code no format on offer keeps, `findCodeOffer` in
+  (`src/store/project/shared.js`, both lists) inside its undo step (`src/store/project/history.js`), a row laid out
+  moved when a code's room changes (`relaid` and `relay`, `shared.js`) and a code's room kept from typing
+  ([docs/model.md](docs/model.md) R19), with the keys an edit carries (`CARRIED`, `carry`, in `shared.js`),
+  `src/components/CodesDialog.vue` (Codes in, mounted by `App.vue`), and `src/components/CodeChips.vue` (the chips over
+  the ANSI view, mounted by `AnsiEditor.vue`: a kept chip's box, its drag and a new one placed, a laid code's chip over
+  its cells and its box's Placeholder, the plugin offered for a typed code no format on offer keeps, `findCodeOffer` in
   `src/plugins/offer.js`, and a color beside a kept chip), with `src/components/ColorChips.vue` (the small color chips),
   `src/composables/useTouchHold.js` (a touch begun on a chip held until it ends) and the Codes button in
-  `AnsiStatusBar.vue`. Its tests are `codes.test.js`, `code-check.test.js`, `color-codes.test.js`,
-  `pipe-colors-file.test.js`, `text-file.test.js`, `ctrl-a-file.test.js`, `ctrl-a-export.test.js` and
-  `art-file-round-trip.test.js` in `tests/unit`, `codes.test.js`, `codes-dialog.test.js`, `codes-open.test.js`,
-  `codes-shift.test.js`, `code-chips.test.js`, `pipe-colors-export.test.js` and `ctrl-a-export.test.js` in
-  `tests/browser`, and `codes.spec.js` in `tests/e2e`.
+  `AnsiStatusBar.vue`. Its tests are `codes.test.js`, `code-check.test.js`, `at-codes.test.js`, `code-layout.test.js`,
+  `at-code-file.test.js`, `color-codes.test.js`, `pipe-colors-file.test.js`, `text-file.test.js`, `ctrl-a-file.test.js`,
+  `ctrl-a-export.test.js` and `art-file-round-trip.test.js` in `tests/unit`, `codes.test.js`, `codes-dialog.test.js`,
+  `codes-open.test.js`, `codes-shift.test.js`, `codes-layout.test.js`, `codes-selection.test.js`, `code-chips.test.js`,
+  `pipe-colors-export.test.js` and `ctrl-a-export.test.js` in `tests/browser` (and the placeholder in a picture's
+  export, with `tests/support/callersMenu.js`, in `png-export.test.js`, `gif-export.test.js`, `art-files.test.js`,
+  `pho-picture.test.js` and `pho-terminal.test.js`), and `codes.spec.js` in `tests/e2e`.
 - `src/document/`: the document's data (layers, cells, history, files); `projectIO.js` holds the project's file forms and the `.pho` wrapper, a PNG with the project in a chunk of its own, and `phoTerminal.js` the form of it a terminal shows when it's printed, its picture compressed by `src/lib/Deflate.js` when the browser's compression won't do ([docs/pho.md](docs/pho.md); the picture is `cellsPng` in `src/lib/PngFile.js`); `src/lib/`: the libraries
   (cells, colors, the image pipeline, exports); `src/tools/`: one file per tool.
 - What a cells layer holds (paint, paint blocks, characters of someone's own) and what paint, Merge down, Retouch,

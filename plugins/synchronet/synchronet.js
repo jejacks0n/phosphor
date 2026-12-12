@@ -180,10 +180,13 @@ function writeCode(text, { next }) {
 // Writing: byte 1 and a letter for each SGR number, N reset, H bright, E bright background (I, blinking, without iCE
 // colors), K R G Y B M C W the foregrounds, 0-7 the backgrounds.
 const letterOf = (code, iceColors) => code === 0 ? 'N' : code === 1 ? 'H' : code === 5 ? (iceColors ? 'E' : 'I') : code < 40 ? 'KRGYBMCW'[code - 30] : String(code - 40);
-// Every row, the last too, ends in a reset and a line end: CR LF, or ^A/ where a board would wrap on its own.
+// Every row, the last too, ends in a reset and a line end: nothing where a code already broke the line (@CRLF@), CR LF
+// where what's written of it ends before column 80 or a code centers it, else ^A/, which breaks the line where a board
+// hasn't wrapped it (at column 0 it does nothing, so a short row needs CR LF).
 function lineEnd(out, info) {
   out.bytes(1, 0x4e);
-  if (info.cols < 80) out.bytes(13, 10);
+  if (info.broken) return;
+  if (info.reach < 80 || info.centered) out.bytes(13, 10);
   else out.bytes(1, 0x2f);
 }
 
@@ -196,6 +199,7 @@ export default {
     read: { text: 'cp437', width: 80, starts: [1], begin, code, end, measure },
     write: {
       colors: 'cga', text: 'cp437', blink: true, sauce: 'ascii',
+      screen: 80, // a board's screen: a wider drawing's rows end at their last character
       chars: { '☺': [1, 0x41] }, // a byte 1 would take the next character as its code
       cannot: '♀', // a board clears the screen on 12
       start: (out) => out.bytes(1, 0x4e),

@@ -43,7 +43,8 @@ import { handoverActions } from '@/store/project/handover.js';
 import { animationActions } from '@/store/project/animation.js';
 import { vectorActions } from '@/store/project/vector.js';
 import { layerActions } from '@/store/project/layers.js';
-import { TEXT_KINDS, countAll, kindsOf, typedCodesIn } from '@/lib/codes.js';
+import { TEXT_KINDS, countCodes, kindsOf, typedCodesIn } from '@/lib/codes.js';
+import { hasAtPart, laidOut } from '@/lib/codeLayout.js';
 import { colorMap } from '@/lib/colorCodes.js';
 import { PIPELINE_KEYS, layerName, savedJson, MAX_HISTORY_BYTES, ALONE, newLedger, drawingFontOf, ninePx } from '@/store/project/shared.js';
 
@@ -74,6 +75,7 @@ function insideCells(project, inside, cells) {
 }
 
 const NO_CELLS = new Map(); // a hidden or empty layer's cells, never changed
+const NO_LAID = Object.freeze({ rows: new Map(), covered: new Set(), room: new Set() }); // no @-codes laid
 const NO_CODES = Object.freeze([]); // no typed codes: one array, so nothing reacts to the drawing having none
 const NO_FILTERS = Object.freeze([]); // no plugin filter runs: one array, so params made again compare the same
 
@@ -192,13 +194,15 @@ export const useProjectStore = defineStore('project', {
     _hosting: false, // a room you host shows this document, with or without anyone drawing in it (RoomStore)
     _colorPick: false, // the Custom color list's system picker is open: a room hears the list once, when it shuts (drawing/host.js)
     _paused: false,
+    _refusedRow: null, // the line a code's change was refused on, 0-based (setCodeAndValues), else null
+    _recentered: 0, // the columns the last keystroke's centered row moved its text (editLayer.js: recentered)
     _mirror: null, // the mark of a mirroring stroke: its edit-layer writes are laid on the other side too (lib/mirror.js)
     _mirroring: false, // a copy is being laid: its writes are plain
     _takingProject: false, // a host's project is being written: the guard below doesn't apply (document.js)
     _sameDocument: false, // and it's this document brought up to date, so undo and the selection stay
     _documentN: null, // the ledger's number the open document was autosaved at, as it came back (useAutosave)
     _layersStarted: 0, // how many times the layers have started over for a document opened (document.js: newLayers)
-    _artFile: null, // { file, layer, keptBy, found, guessed, reads, colorsOver }: the art file the drawing was opened from, held with the way it opened, in memory only, until another drawing opens (markRaw; openArtFile)
+    _artFile: null, // { file, layer, keptBy, found, ats, guessed, reads, colorsOver }: the art file the drawing was opened from, held with the way it opened, in memory only, until another drawing opens (markRaw; openArtFile)
     _artInside: null, // the art layer stepped into, and the drawing kept aside meanwhile (vector.js: enterArt)
     _locks: {}, // in a room, sub -> { key, name }: the art layer they're drawing in, as their cursors say (DrawingStore keeps it)
     _picks: {}, // in a room, sub -> { layer, name }: the layer they've picked, as their cursors say (DrawingStore keeps it)
@@ -214,7 +218,16 @@ export const useProjectStore = defineStore('project', {
     pipeColorsOn() { return this.kinds.includes('pipeColors') && this.quantize === 'cga'; },
     colorCodeMap() { return colorMap(this.colorCodes); },
     typedCodeList() { return this.textKinds.length ? typedCodesIn(this.cells, this.cols, this.textKinds) : NO_CODES; },
-    codeCount() { return (this.kinds.includes('ctrlA') ? countAll(this.codes) : 0) + this.typedCodeList.length; },
+    // The kept records a board would lay out, with the cells their @-codes cover, while at is on.
+    laidCodes() {
+      return this.kinds.includes('at') ? laidOut({ codes: this.codes, values: this.codeValues, cols: this.cols, lines: charRowsOf(this.rows) }) : NO_LAID;
+    },
+    // A kept record counts while ctrlA is on, or while at is on when it has an @-code.
+    codeCount() {
+      const { kinds } = this, ctrlA = kinds.includes('ctrlA'), at = kinds.includes('at');
+      const kept = Object.values(this.codes).reduce((sum, { text }) => sum + (ctrlA || (at && hasAtPart(text)) ? countCodes(text) : 0), 0);
+      return kept + this.typedCodeList.length;
+    },
     // The drawing's bitmap font, or null: decoded once for each fontBitmap.
     // Letter spacing 9px (its own setting, or the SAUCE 9px flag while that's unset): bitmap fonts of 8 draw at 9.
     letterSpacing9() { return ninePx(this); }, // read when asked: Retouch imported first reaches this file before shared.js finishes

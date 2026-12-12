@@ -45,6 +45,7 @@ import { canExportVideo } from '@/lib/VideoFile';
 import { recentCommands } from '@/lib/recentCommands';
 import { addOff, artLayerEmpty, artLayerOff, bakeOff, combineOff, dimensionsOff, flattenOff, clipGroupsAt, groupOff, makeClipOff, pausedOff, reasonWords, releaseClipOff, shapesOff, stepInOff, ungroupOff } from '@/lib/offReasons';
 import { loadBooleans } from '@/lib/shapeBooleans.js';
+import { hasAtPart } from '@/lib/codeLayout.js';
 import { removeStop } from '@/tools/gradientHandles.js';
 import { useMergeDown } from '@/composables/useMergeDown';
 import { duplicateShapes } from '@/composables/vectorClipboard.js';
@@ -469,9 +470,15 @@ export const COMMANDS = [
       if (typingNow(workspace)) workspace.codeDraft = { ...workspace.textCursor };
       else workspace.placingCode = true;
     } },
+  // @-codes laid out stay so while a kept code holds one, and it says so: off, a Ctrl-A export would write their records
+  // and their blank cells too. Codes in reads the file again to bring their text back.
   { id: 'codes.off', group: 'editMode', label: words('codesOff'),
     available: ({ project }) => (!project.hasCodes ? 'shortcuts.reasons.noCodes' : useDrawingStore().mayDraw ? 'social.drawing.onlyHost' : true),
-    run: ({ project }) => { project.setCodeKinds(''); } },
+    run: ({ project }) => {
+      const stays = project.kinds.includes('at') && Object.values(project.codes).some(({ text }) => hasAtPart(text));
+      project.setCodeKinds(stays ? 'at' : '');
+      if (stays) toast(t('codes.atStays'));
+    } },
   // Alt+← and Alt+→ anywhere else the art shows: nothing, so Windows and Linux don't go Back or Forward out of the editor.
   { id: 'edit.altArrowsElsewhere', group: 'editMode', keys: ['Alt+ArrowLeft', 'Alt+ArrowRight'], label: words('altArrowsElsewhere'), hidden: true,
     where: backKept, run: () => {} },

@@ -1446,6 +1446,7 @@
       "extension": "Extension du fichier",
       "extensionNow": "Extension du fichier : {ext}",
       "codesLeft": "Ce format omet {count} code du dessin. | Ce format omet {count} codes du dessin.",
+      "codesShown": "Cette image montre le {count} {'@'}-code du dessin tel qu'un appelant le voit, avec son espace réservé, et ne garde aucun code. | Cette image montre les {count} {'@'}-codes du dessin tels qu'un appelant les voit, avec leurs espaces réservés, et ne garde aucun code.",
       "codesUnwritten": "{count} code ne peut pas être écrit là où il est, et est omis. | {count} codes ne peuvent pas être écrits là où ils sont, et sont omis.",
       "steadyBlink": "Les cellules qui clignotent dans la vue ANSI (couleurs iCE désactivées) sortent fixes ici, avec leur fond clair. ANS, XBin et BinaryText gardent le clignotement.",
       "blinkGif": "Deux images en boucle : les cellules qui clignotent, leurs lettres visibles puis masquées, comme dans la vue ANSI.",
@@ -2595,11 +2596,21 @@
     "typedInArt": "Un code comme {'@'}ALIAS{'@'} ou %UN va dans le dessin : ajoutez-le sur une nouvelle cellule avec Ajouter un code, ou tapez-le en Mode Édition.",
     "color": "Une couleur se peint : peignez les cellules et sa puce suit.",
     "noRoom": "Il n'y a pas la place pour lui sur cette ligne à partir d'ici.",
+    "cellTaken": "C'est la place d'un code : le BBS la remplit.",
     "tooManyColors": "Trop de puces de couleur à dessiner ici. Zoomez pour les voir.",
     "full": "Ce dessin a tous les codes qu'il peut contenir.",
+    "lineFull": "Pas de place sur la ligne {row} pour décaler le dessin.",
+    "framesOff": "Dans un dessin à plusieurs images, un code ou une valeur provisoire ne peut pas changer la largeur d'une ligne.",
+    "framesSelection": "Dans un dessin à plusieurs images, une sélection qui contient un code ne peut pas être déplacée, coupée, supprimée, tournée ni redimensionnée.",
+    "hostOnly": "Seul l'hôte de la salle peut modifier ceci : la sélection contient un code.",
+    "artLayerOff": "Un calque d'art a du dessin sur la ligne {row}, et il ne peut pas bouger.",
+    "atStays": "Les codes {'@'} restent mis en page : rouvrez le fichier pour les lire comme du texte.",
     "boxLabel": "Le texte du code",
     "noFormat": "Aucun plugin activé ne garde de codes comme celui-ci.",
     "boxHint": "^AP, {'@'}CODE{'@'} ou %UN",
+    "placeholder": "Valeur provisoire",
+    "placeholderInfo": "Enregistrée avec le projet Phosphor et montrée dans les images exportées. Les exports ANSI et texte gardent le code, que le BBS remplit.",
+    "placeholderRefused": "Une valeur provisoire tient en 80 caractères au plus, sans {'@'} ni caractère de contrôle.",
     "kinds": {
       "ctrlA": "Synchronet Ctrl-A",
       "pipeColors": "Couleurs pipe",
@@ -2616,7 +2627,8 @@
       "read": "Lire",
       "leave": "Laisser en texte",
       "needsCga": "Les couleurs pipe demandent la palette de couleurs CGA.",
-      "openAgain": "Rouvrez le fichier pour les lire comme des couleurs."
+      "openAgain": "Rouvrez le fichier pour les lire comme des couleurs.",
+      "openAgainAt": "Rouvrez le fichier pour les lire comme du texte ou les mettre en page."
     }
   }
 }

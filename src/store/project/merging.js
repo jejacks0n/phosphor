@@ -584,7 +584,7 @@ export const mergingActions = {
       const layers = [Object.freeze({ ...this.layers[0], hidden: false }), ...(layer === 'edit' ? [Object.freeze({ ...edit, hidden: false, chars: layerChars('cells', chars) })] : [])];
       const editCells = new Map([...(layer === 'edit' ? grid.map(({ col, row, ...entry }) => [cellKey(col, row), entry]) : []), ...bakeEditCells(new Map(past), params)]);
 
-      // The base: black for the edit layer's grid, or the grid's cells as Merge down writes them (writeBaseCells).
+      // The base: black for the edit layer's grid, or the grid's cells in its pixels, each pinned (baseRecords below).
       base = before.base;
       this.baseLayer.restore(null);
       if (layer === 'base') this.baseLayer.paint(grid.flatMap(({ col, row, fg, bg }) => [{ x: col, y: 2 * row, ...hex2rgb(bg), alpha: 1 }, { x: col, y: 2 * row + 1, ...hex2rgb(fg), alpha: 1 }]));

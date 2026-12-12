@@ -4,6 +4,7 @@ import { expect, test } from 'vitest';
 import { readArtFile } from '../../src/lib/ArtFile.js';
 import { PALETTES } from '../../src/lib/ColorUtils.js';
 import { selectionText } from '../../src/lib/Cells.js';
+import { laidOut } from '../../src/lib/codeLayout.js';
 import { colorMap } from '../../src/lib/colorCodes.js';
 import { textFile } from '../../src/lib/TextFile.js';
 
@@ -77,4 +78,28 @@ test('CP437 writes a character it lacks as its stand-in and keeps a wide charact
   const row = [0x3f, 0x5f, 0x3f, 0x20, 0x78, 0x0d, 0x0a]; // ? _ ? (the trail a space) x
   expect(textFile(cells, 5, 1, { encoding: 'cp437' })).toEqual(Uint8Array.from(row));
   expect(textFile(cells, 5, 1, { colors: {}, encoding: 'cp437' })).toEqual(Uint8Array.from(row));
+});
+
+// With @-codes on, a record's codes go before the cell at its place, after a pipe color there, and the cells they cover
+// are left out for the board to fill.
+test('a record is written at its place and its cells left out', () => {
+  const art = readArtFile(new TextEncoder().encode('A |09@FileNoun@ menu\nB@CRLF@C\n@PAUSE@'), 'menu.asc', undefined, null, { pipeColors: true, atCodes: true });
+  expect(art.codes[`0,${art.rows}`]).toEqual({ text: '@PAUSE@' }); // the end of the screen's, after the last line end
+  const laid = laidOut({ codes: art.codes, values: {}, cols: art.cols, lines: art.rows });
+  const options = { laid, codes: art.codes };
+  expect(text(written(art, options))).toBe('A |09@FileNoun@ menu\nB@CRLF@C\n@PAUSE@');
+  expect(text(textFile(drawn(art), art.cols, art.rows, options))).toBe('A @FileNoun@ menu\nB@CRLF@C\n@PAUSE@'); // no color list
+});
+
+// A @CRLF@ after a full row is keyed at the next row's start by a reader; the full row gets no line end of its own. The
+// art before a @CENTER@ that isn't first on its line is written, as a board's cursor passes over it.
+test('a @CRLF@ after a full row adds no row, and art before a @CENTER@ stays', () => {
+  for (const screen of ['AB@CRLF@C\n', 'Hello@CRLF@Wor\nHi\n', 'ab@CENTER@hi\n']) {
+    const art = readArtFile(new TextEncoder().encode(screen), 'menu.txt', undefined, null, { atCodes: true });
+    const laid = laidOut({ codes: art.codes, values: {}, cols: art.cols, lines: art.rows });
+    const bytes = textFile(drawn(art), art.cols, art.rows, { laid, codes: art.codes });
+    expect(text(bytes)).toBe(screen);
+    const again = readArtFile(bytes, 'again.txt', undefined, null, { atCodes: true });
+    expect([again.rows, again.codes, again.cells]).toEqual([art.rows, art.codes, art.cells]);
+  }
 });

@@ -11,6 +11,8 @@ import { writeBinaryText } from '../../src/lib/XBinFile.js';
 import { buildCell, composeCell, layoutWide } from '../../src/lib/Cells.js';
 import { effectiveColor } from '../../src/lib/PixelTransforms.js';
 import { PALETTES, rgb2hex } from '../../src/lib/ColorUtils.js';
+import { CENTER, laidOut, rowAfter } from '../../src/lib/codeLayout.js';
+import { placeKey } from '../../src/lib/codes.js';
 
 // Synchronet Ctrl-A is the official Synchronet plugin's format (plugins/synchronet), read as an install reads it.
 const CTRL_A = readScript({ default: (await import('../../plugins/synchronet/synchronet.js')).default }, 4).formats[0];
@@ -158,4 +160,97 @@ describe('an export reads back as it was exported', () => {
     const artOf = (b) => [...b.subarray(0, b.indexOf(0x1a))];
     assert.deepEqual(new TextDecoder('latin1').decode(new Uint8Array(artOf(bytes))), new TextDecoder('latin1').decode(new Uint8Array(artOf(file))));
   });
+});
+
+// A Synchronet menu written for a board and read again comes back as it was read: its records at their places, the
+// cells their codes cover left out for the reader to fill as before, every row where it was. With placeholders the
+// drawing's rows move where they're laid (rowAfter), but a file holds no placeholder, so it reads back as the menu did.
+// A .msg is read and written through the Synchronet plugin's format; an .ans or .utf8ans is Phosphor's own.
+describe('round trip with @-codes', () => {
+  const MENUS = [
+    // the reader's own (at-code-file.test.js), the second 83 columns wide
+    'Read.@MessagesNoun@.@POS:29@.files.@FILL:.@\r\n@CENTER@\x01h@BBS@.main.menu  \r\n[Q].@Quit@.[@TIME-R8@]\r\n',
+    `${'x'.repeat(76)}@ALIAS@\r\n${'y'.repeat(90)}`,
+    `${'x'.repeat(78)}@ALIAS@${'y'.repeat(10)}`,
+    `${'x'.repeat(80)}@NAME-L5@y`,
+    // a blank line between two menu lines, and a value in colors of its own
+    '\x01H\x01CA @FileNoun@ menu\r\n\r\n\x01N\x014Protocol: \x01H@PROTNAME@\x01N\x014 [P]\x01N\r\n',
+    // a first line of codes, a run with Ctrl-A's and colors in it, a line holding only @PAUSE@, a pad in a color of
+    // its own, a line break by code, and a code at the end of the screen
+    '@CLEAR@\r\n\x01P@FileNoun@\x01Y@Quit@x\r\n@PAUSE@\r\nA\x014@POS:10@B@CRLF@C\r\n@PAUSE@',
+    '@CENTER@\x01h@FileNoun@ menu\r\n',
+    // a code at the end of the screen after a row that ends short
+    'Name: @ALIAS@\r\n@PAUSE@',
+    // a @CRLF@ after a full row, which the reader keys at the next row's start; art before a @CENTER@ not first
+    `A${'x'.repeat(79)}@CRLF@C`,
+    'ab@CENTER@hi',
+  ];
+  const CGA = Object.fromEntries(PALETTES.cga.map((color) => [color.hex.toLowerCase(), color]));
+  const BLANK = { char: ' ', fg: PALETTES.cga[7], bg: PALETTES.cga[0] };
+  const read = (bytes, name = 'menu.msg', opts) => readArtFile(typeof bytes === 'string' ? Uint8Array.from(bytes, (c) => c.charCodeAt(0)) : bytes, name, null, name.endsWith('.msg') ? CTRL_A : null, opts);
+  const drawn = (cells) => cells.map((cell) => ({ ...cell, fg: CGA[cell.fg], bg: CGA[cell.bg] })); // a reader's cells as a drawing's
+  const laidOf = (art, codes = art.codes, values = {}) => laidOut({ codes, values, cols: art.cols, lines: art.rows });
+  const write = async (art, { cells = drawn(art.cells), codes = art.codes, values = {} } = {}, opts = { format: CTRL_A.write }) =>
+    new Uint8Array(await new AnsiFile(art.cols, art.rows, cells).toBlob({ sauce: SAUCE, ...opts, codes, laid: laidOf(art, codes, values) }).arrayBuffer());
+  const expectSame = (again, art, menu) => assert.deepEqual([again.cols, again.rows, again.codes, again.cells], [art.cols, art.rows, art.codes, art.cells], menu);
+
+  // The drawing with placeholders: each laid row's art runs moved where rowAfter lays its records, a code's cells blank
+  // in the colors its first cell had, and each record keyed at its new column.
+  const relaid = (art, values) => {
+    const { cols, rows } = art, cells = drawn(art.cells), laid = laidOut({ codes: art.codes, values: {}, cols, lines: rows });
+    const codes = Object.fromEntries(Object.entries(art.codes).filter(([key]) => !laid.rows.has(Number(key.split(',')[1]))));
+    for (const [row, before] of laid.rows) {
+      const after = rowAfter({ before, values, cells: art.cells, cols });
+      const line = cells.slice(row * cols, (row + 1) * cols);
+      const put = (col, cell) => { if (col >= 0 && col < cols) cells[row * cols + col] = cell; };
+      line.forEach((_, col) => put(col, col < before[0].col ? line[col] : BLANK)); // the art before the first record stays
+      before.forEach(({ place, col, width, parts }, k) => {
+        const moved = after[k].col + after[k].width - (col + width);
+        for (let c = col + width; c < (before[k + 1]?.col ?? cols); c++) put(c + moved, line[c]);
+        after[k].parts.forEach(({ text, at, width: w }, j) => {
+          const first = line[parts[j].at] ?? BLANK;
+          if (text !== CENTER) for (let c = at; c < at + w; c++) put(c, { char: ' ', fg: first.fg, bg: first.bg });
+        });
+        codes[placeKey(after[k].col, row)] = art.codes[place];
+      });
+    }
+    return { cells, codes, values };
+  };
+
+  test('a Ctrl-A file', async () => {
+    for (const menu of MENUS) {
+      const art = read(menu);
+      assert.ok(Object.values(art.codes).some(({ text }) => text.includes('@')), menu);
+      const unwritten = new AnsiFile(art.cols, art.rows, drawn(art.cells)).unwrittenCodes({ format: CTRL_A.write, sauce: SAUCE, codes: art.codes, laid: laidOf(art) });
+      assert.equal(unwritten, 0, menu);
+      expectSame(read(await write(art)), art, menu);
+    }
+  });
+
+  test('with placeholders, the rows moved', async () => {
+    const values = { FileNoun: 'Files', PROTNAME: 'Zmodem' };
+    for (const menu of MENUS) {
+      const art = read(menu), moved = relaid(art, values);
+      if (/FileNoun|PROTNAME/.test(menu)) assert.notDeepEqual(moved.cells, drawn(art.cells), menu);
+      expectSame(read(await write(art, moved)), art, menu);
+    }
+  });
+
+  test('a .utf8ans with a @CRLF@ after a full row', async () => {
+    const menu = 'Hello@CRLF@Wor\nHi\n';
+    const art = read(new TextEncoder().encode(menu), 'menu.utf8ans', { atCodes: true });
+    assert.deepEqual([art.cols, art.rows, art.codes], [5, 3, { '0,1': { text: '@CRLF@' } }]);
+    expectSame(read(await write(art, {}, { colorMode: 'cga', utf8: true }), 'again.utf8ans', { atCodes: true }), art, menu);
+  });
+
+  // An .ans or .utf8ans a board shows has its @-codes laid out the same; Ctrl-A's codes aren't written there.
+  for (const kind of ['ans', 'utf8ans']) {
+    test(`.${kind}`, async () => {
+      const menu = 'A @FileNoun@ menu\r\n\x1b[1;44m@PROTNAME@\x1b[0m [P]\r\nB@CRLF@C\r\nD @FileNoun@\r\n@PAUSE@';
+      const art = read(menu, `menu.${kind}`, { atCodes: true });
+      assert.deepEqual(Object.keys(art.codes), ['2,0', '0,1', '1,2', '2,4', `0,${art.rows}`]);
+      const bytes = await write(art, {}, { colorMode: 'cga', utf8: kind === 'utf8ans' });
+      expectSame(read(bytes, `again.${kind}`, { atCodes: true }), art, menu);
+    });
+  }
 });

@@ -1,6 +1,7 @@
 // A Synchronet screen's codes on the ANSI tab, with a real pointer and keyboard: a chip opened, typed in and kept, then
-// typing in the art again; a chip dragged to another cell, and one pressed without moving opened. And a pipe-colored
-// screen, opened as text, read as codes from its note's Review, and exported back as the same bytes.
+// typing in the art again; a chip dragged to another cell, and one pressed without moving opened. A menu's laid-out
+// @-code given a placeholder through its box, its lines moved up to their @POS:@ and the export keeping the code. And a
+// pipe-colored screen, opened as text, read as codes from its note's Review, and exported back as the same bytes.
 import { readFile } from 'node:fs/promises';
 import { test, expect } from './support.js';
 import { imageInput, store, settled, cellPoint, editAt, chars, installSynchronet } from './support.js';
@@ -52,6 +53,42 @@ test('a chip is dragged to another cell with a real pointer, and a press that do
   await page.locator('.code-chip[data-place="6,0"]').click();
   await expect(page.locator('.code-chip input')).toBeVisible();
   await expect(page.locator('.code-chip input')).toHaveValue('^A,');
+});
+
+test('a menu\'s placeholder through the box', async ({ page }) => {
+  // Two lines of a menu, each @FileNoun@ laid out as File (cells 2 to 5) and its | at column 20 by its @POS:@.
+  const menu = Buffer.from('F @FileNoun@ list@POS:20@|\r\nS @FileNoun@ scan@POS:20@|\r\n', 'latin1');
+  await page.goto('/');
+  await installSynchronet(page);
+  await imageInput(page).setInputFiles({ name: 'menu.msg', mimeType: 'application/octet-stream', buffer: menu });
+  await page.getByRole('dialog').getByRole('button', { name: /Edit artwork/ }).click();
+  await settled(page);
+  expect([await chars(page, 0, 6, 10), await chars(page, 0, 19, 19), await chars(page, 1, 6, 10), await chars(page, 1, 19, 19)]).toEqual([' list', '|', ' scan', '|']);
+  await page.locator('.app-toast').getByRole('button', { name: 'Show codes' }).click();
+
+  await page.locator('.code-chip.laid').first().click();
+  await expect(page.locator('.code-chip .code-field')).toBeFocused();
+  await page.keyboard.press('Tab');
+  const placeholder = page.getByRole('textbox', { name: 'Placeholder', exact: true });
+  await expect(placeholder).toBeFocused();
+  await expect(placeholder).toHaveAttribute('placeholder', 'File');
+  await page.keyboard.type('Files');
+  await page.keyboard.press('Enter');
+  await expect(placeholder).toBeHidden();
+  await expect(page.locator('article[tabindex="0"]:has(textarea[data-text-input])')).toBeFocused();
+  expect(await store(page, 'project', (p) => p.codeValues)).toEqual({ FileNoun: 'Files' });
+  // Each line's text after the code moved one along, its | where it was: the @POS:@'s padding took up the difference.
+  await expect.poll(async () => [await chars(page, 0, 7, 11), await chars(page, 0, 19, 19), await chars(page, 1, 7, 11), await chars(page, 1, 19, 19)]).toEqual([' list', '|', ' scan', '|']);
+
+  await page.getByRole('button', { name: 'Export…' }).click();
+  const modal = page.getByRole('dialog');
+  await modal.getByRole('button', { name: /^Synchronet Ctrl-A/ }).click();
+  const exportButton = modal.getByRole('button', { name: /^Export Synchronet Ctrl-A/ });
+  await expect(exportButton).toBeEnabled();
+  const [download] = await Promise.all([page.waitForEvent('download'), exportButton.click()]);
+  expect(download.suggestedFilename()).toMatch(/\.msg$/);
+  const bytes = (await readFile(await download.path())).toString('latin1');
+  expect([bytes.split('@FileNoun@').length - 1, bytes.includes('Files')]).toEqual([2, false]); // the code for the board to fill, never the placeholder
 });
 
 test('a pipe-colored file is read as codes from its note', async ({ page }) => {

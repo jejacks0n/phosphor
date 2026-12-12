@@ -20,15 +20,15 @@ const cp = (text) => Uint8Array.from(text, (c) => c.charCodeAt(0));
 // What its claims says of a file: true, false or words, in the language Phosphor is shown in.
 const claims = (bytes, name) => format.claims({ bytes, name, extension: extensionOf(name), language: locale.value });
 // A file opened as Phosphor opens it with the plugin on: through the format when it claims it, else Phosphor's own way.
-const open = (bytes, name) => {
+const open = (bytes, name, opts) => {
   const answer = claims(bytes, name);
   if (typeof answer === 'string') throw Object.assign(new Error(answer), { userMessage: answer });
-  return readArtFile(bytes, name, undefined, answer ? format : null);
+  return readArtFile(bytes, name, undefined, answer ? format : null, opts);
 };
 const isCtrlA = (bytes, name) => claims(bytes, name) === true;
 // Every record the reader gives passes the check a drawing's records pass, so it's written back and read as itself.
-const read = (text, name = 'a.msg') => {
-  const art = open(cp(text), name);
+const read = (text, name = 'a.msg', opts) => {
+  const art = open(cp(text), name, opts);
   for (const [key, record] of Object.entries(art.codes)) assert.ok(goodCodeText(record.text), `${key}: ${record.text}`);
   return art;
 };
@@ -159,13 +159,17 @@ test('the text after codes a drawing can\'t hold as cells reads on, and the form
 // The @-codes in the cells read, as the drawing counts them (typedCodesIn).
 const typed = (art) => typedCodesIn(art.cells, art.cols).length;
 
-test('@-codes stay as typed text, each one a typed code', () => {
-  const art = read(`@TRUNCATE@${A}cRead @MessagesNoun@ @POS:29@ a@b and @ alone @BBS-L....@`);
-  assert.equal(typed(art), 4);
-  assert.ok(text(art).startsWith('@TRUNCATE@Read @MessagesNoun@ @POS:29@'));
+test('@-codes are records laid out as a board prints them, and typed text when they aren\'t read', () => {
+  const line = `@TRUNCATE@${A}cRead @MessagesNoun@ @POS:29@ a@b and @ alone @BBS-L....@`;
+  assert.deepEqual(read(line).codes, {
+    '0,0': { text: '@TRUNCATE@' }, '5,0': { text: '@MessagesNoun@' }, '14,0': { text: '@POS:29@' }, '45,0': { text: '@BBS-L....@' },
+  });
+  const asText = read(line, 'a.msg', { atCodes: false });
+  assert.equal(typed(asText), 4);
+  assert.ok(text(asText).startsWith('@TRUNCATE@Read @MessagesNoun@ @POS:29@'));
   // A board's own rule: a letter, then anything but white space up to the closing @.
-  for (const code of ['@INCLUDE:%zmenu/head.asc@', '@IFSEC=ars@']) assert.equal(typed(read(`x${code}`)), 1, code);
-  for (const notCode of ['@ alone @', 'a @5@ b']) assert.equal(typed(read(notCode)), 0, notCode);
+  for (const code of ['@INCLUDE:%zmenu/head.asc@', '@IFSEC=ars@']) assert.deepEqual(Object.values(read(`x${code}`).codes), [{ text: code }], code);
+  for (const notCode of ['@ alone @', 'a @5@ b']) assert.deepEqual(read(notCode).codes, {}, notCode);
 });
 
 test('a file cut short mid-code opens with what came before', () => {
@@ -183,24 +187,26 @@ test('codes that do nothing aren\'t kept, and a BinaryText has no codes', () => 
   assert.deepEqual([bin.codes, bin.animates], [{}, false]);
 });
 
-test('Phosphor\'s note on opening is said when there\'s something to say: codes kept or typed, left out, or a screen that animates', () => {
-  const none = { kept: 0, typed: 0, cleared: 0, over: 0, animates: false };
+test('Phosphor\'s note on opening is said when there\'s something to say: codes kept, left out, or a screen that animates', () => {
+  const none = { kept: 0, cleared: 0, over: 0, animates: false };
   assert.equal(codesNote(none, 'edit'), '');
-  assert.equal(codesNote({ ...none, typed: 5 }, 'picture'), ''); // an image's @-codes stay its text
-  for (const [count, choice] of [[{ typed: 1 }, 'base'], [{ cleared: 1 }, 'edit'], [{ over: 1 }, 'edit'], [{ animates: true }, 'edit'], [{ kept: 1 }, 'picture'], [{ cleared: 1 }, 'add']]) {
+  for (const [count, choice] of [[{ kept: 1 }, 'base'], [{ cleared: 1 }, 'edit'], [{ over: 1 }, 'edit'], [{ animates: true }, 'edit'], [{ kept: 1 }, 'picture'], [{ cleared: 1 }, 'add']]) {
     assert.notEqual(codesNote({ ...none, ...count }, choice), '', choice);
   }
-  // The counts it gives: the kept and typed together, each left out apart, and all of them for an image or a file added.
+  // The counts it gives: the kept, each left out apart, and all of them for an image or a file added.
   const says = (count) => new RegExp(`\\b${count}\\b`);
-  assert.match(codesNote({ ...none, kept: 9, typed: 5 }, 'edit'), says(14));
+  assert.match(codesNote({ ...none, kept: 14 }, 'edit'), says(14));
   const left = { ...none, kept: 2, cleared: 4, over: 3 };
   for (const count of [2, 4, 3]) assert.match(codesNote(left, 'edit'), says(count));
   for (const choice of ['picture', 'add']) assert.match(codesNote(left, choice), says(9), choice);
 });
 
 test('a code\'s own characters are never counted as an @-code', () => {
-  assert.equal(typed(read(`x${A}@AB@ y`)), 0);            // an access code, then plain text
-  assert.equal(typed(read(`x${A}"@NOT@\r\ny @USER@`)), 1); // an included file's name isn't shown
+  const access = `x${A}@AB@ y`, include = `x${A}"@NOT@\r\ny @USER@`; // an access code, then plain text; an included file's name isn't shown
+  assert.deepEqual([access, include].map((line) => typed(read(line, 'a.msg', { atCodes: false }))), [0, 1]);
+  // laid out, the same: only @USER@ is met and kept
+  assert.deepEqual([access, include].map((line) => read(line).found.at.count), [0, 1]);
+  assert.deepEqual(read(include).codes, { '1,0': { text: '^A"@NOT@' }, '2,1': { text: '@USER@' } });
 });
 
 // - and _ turn colors off only with something to turn off: blink, a background other than the basic black (one set by
