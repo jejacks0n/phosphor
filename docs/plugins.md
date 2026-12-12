@@ -323,7 +323,7 @@ JavaScript's `Intl.PluralRules` and `Intl.ListFormat` do plurals and lists.
 
 `phosphor` is the level of the plugin API a plugin needs. Everything on this page is level 1 but a theme's `fonts` and the
 `checkerboard` slot, which came in at level 2, a script's `formats`, the manifest's `opens` and [words by
-language](#words-by-language), which came in at level 3, the manifest's `about`, which came in at level 4, and a script's `cellData` and `save` and the `text` field, which came in at level 5. When a later Phosphor adds
+language](#words-by-language), which came in at level 3, the manifest's `about`, which came in at level 4, and a script's `cellData` and `save` and the `text` and `number` fields, which came in at level 5. When a later Phosphor adds
 something a plugin can use (a field in the manifest, a color slot, a new kind of option, a call a script is handed), the
 level goes up by one, and this page says which level each thing came in at. Name the lowest level that has everything
 your plugin uses:
@@ -399,7 +399,7 @@ other id takes hyphens; one of its kind among the item's options), a
   filter's. It shows as a swatch; in the settings column the colors that come right
   after a slider, one after another, sit beside it, as Edges has its color (both of Aberration's sit by Distance).
 
-A format's options are under `write.options`, and only `checkbox` and `choice` (a slider or a color is refused). A cell data kind's are under `fields`, and may be a fifth kind, `text`, which no other has ([Keeping data on cells](#keeping-data-on-cells)). Where the values are kept depends on the kind: a solver's for each layer, saved with the drawing; a filter's with the
+A format's options are under `write.options`, and only `checkbox` and `choice` (a slider or a color is refused). A cell data kind's are under `fields`, and may be two more kinds, `text` and `number`, which no other has ([Keeping data on cells](#keeping-data-on-cells)). Where the values are kept depends on the kind: a solver's for each layer, saved with the drawing; a filter's with the
 drawing; a brush's and a shape's in this browser, for each brush and each shape, and not in the drawing. A value kept
 that no longer fits (a new version changed a range or the choices) is the option's default; what a new version can
 change without changing people's drawings is in [A new version of a plugin](#a-new-version-of-a-plugin).
@@ -444,9 +444,9 @@ export default {
 };
 ```
 
-`fields` are [options](#options): up to 12, ids unique in the kind, of the four kinds there plus `text`. They're what
+`fields` are [options](#options): up to 12, ids unique in the kind, of the four kinds there plus `text` and `number`. They're what
 the Cell data tool's row and a record's box always show. A record holds a number, a true or false, a color or a
-choice's number for the other four, as an option does, and for `text` a single line of plain text. A value that no
+choice's number for the other four, as an option does, a number for `number`, and for `text` a single line of plain text. A value that no
 longer fits its field (a new version changed a range, or a text got shorter at `most`) is read as the field's default:
 the row, the box, `draw` and `save` see the default. The record keeps the value as it's stored until that field is
 changed, so moving the record, or adding or removing its other values, doesn't change it.
@@ -466,6 +466,13 @@ no line break, tab or other control character, and none of the marks that turn t
 or pasted into the field, in the row or a record's box, is taken as plain text: each of those becomes a space. `text` is
 only a cell data field; in a solver's, brush's, shape's or filter's options, or a format's `write.options`, it's
 refused as a kind of option Phosphor doesn't know.
+
+### The number field
+
+`number` is a slider's numbers in a box to type in: `{ id, kind: 'number', name, min, max, step, default }`, each read
+as a slider's is. What's typed is held to the field: below `min` is `min`, above `max` is `max`, and anything between
+goes to the nearest step from `min`; what isn't a number leaves the value as it was. A change is written when it's
+made (Enter, or leaving the box), one undo step. Like `text`, it's only a cell data field.
 
 ### The Cell data tool
 

@@ -1,7 +1,7 @@
 // A script's default export read into checked, frozen solvers.
 import { describe, expect, it } from 'vitest';
 import { readScript, readOutlines } from '@/plugins/script';
-import { fieldValues, recordValues } from '@/plugins/solvers';
+import { fieldNumber, fieldValues, recordValues } from '@/plugins/solvers';
 import { t } from '@/i18n';
 import { readFileSync } from 'node:fs';
 
@@ -425,6 +425,27 @@ describe('cell data', () => {
     expect(readScript(cell({ fields: [{ ...TEXT, most: 1000 }] }), 5).cellData[0].fields[0].most).toBe(1000);
     const def = readScript(cell({ fields: [free] }), 5).cellData[0];
     expect(fieldValues(def, { note: 'x'.repeat(5000) }).note).toBe('x'.repeat(5000));
+  });
+
+  it('a number field is read as a slider is, and a typed number is held to it', () => {
+    const NUMBER = { id: 'w', kind: 'number', name: 'W', min: 0, max: 100, step: 1, default: 1 };
+    const def = readScript(cell({ fields: [NUMBER] }), 5).cellData[0];
+    expect(def.fields[0]).toEqual(NUMBER);
+    expect(fieldValues(def, { w: 500 }).w).toBe(1);
+    expect(fieldValues(def, { w: 40 }).w).toBe(40);
+    const [field] = def.fields;
+    expect(fieldNumber(field, '7')).toBe(7);
+    expect(fieldNumber(field, '150')).toBe(100);
+    expect(fieldNumber(field, '-3')).toBe(0);
+    expect(fieldNumber(field, '2.6')).toBe(3);
+    expect(fieldNumber(field, '')).toBe(null);
+    expect(fieldNumber(field, 'x')).toBe(null);
+    expect(fieldNumber({ ...NUMBER, min: 0.5, max: 2, step: 0.25 }, '1.3')).toBe(1.25);
+    for (const bad of [{ ...NUMBER, min: 5, max: 5 }, { ...NUMBER, default: 101 }, { ...NUMBER, step: 0 }]) {
+      expect(() => readScript(cell({ fields: [bad] }), 5)).toThrow(shape('cellData[0].fields[0]'));
+    }
+    expect(() => readScript(cell({ fields: [{ ...NUMBER, most: 3 }] }), 5)).toThrow(shape('cellData[0].fields[0].most'));
+    expect(() => readScript({ default: { brushes: [{ ...BRUSH, options: [NUMBER] }] } }, 5)).toThrow(shape('brushes[0].options[0]'));
   });
 
   it('recordValues holds the declared fields and keeps every other value', () => {

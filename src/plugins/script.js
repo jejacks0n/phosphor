@@ -72,7 +72,8 @@ const guarded = (field, read) => {
 // The fields each kind of option has; every kind has an id, a kind, a name and a default.
 const OPTION_FIELDS = { slider: ['min', 'max', 'step'], checkbox: [], color: [], choice: ['choices'] };
 
-// text (level 5) is a cell data kind's field alone: in any other list it's no kind of option, refused as one.
+// text and number (level 5) are a cell data kind's fields alone: in any other list they're no kind of option, refused as
+// one. A number is a slider's numbers typed in a box.
 function readOption(raw, field, level, { text = false } = {}) {
   if (!isObject(raw)) throw shape(field);
   const keys = Object.keys(raw);
@@ -80,14 +81,14 @@ function readOption(raw, field, level, { text = false } = {}) {
   if (typeof option.id !== 'string' || !OPTION_ID.test(option.id)) throw shape(field);
   const name = words(option.name, `${field}.name`, level, field);
   const { id, kind, min, max, step, default: value } = option;
-  if (typeof kind !== 'string' || !(Object.hasOwn(OPTION_FIELDS, kind) || (text && kind === 'text'))) throw shape(field); // the text itself: an object that reads as a kind's name isn't one
-  onlyKnown(keys, ['id', 'kind', 'name', 'default', ...(kind === 'text' ? ['most'] : OPTION_FIELDS[kind])], field);
+  if (typeof kind !== 'string' || !(Object.hasOwn(OPTION_FIELDS, kind) || (text && (kind === 'text' || kind === 'number')))) throw shape(field); // the text itself: an object that reads as a kind's name isn't one
+  onlyKnown(keys, ['id', 'kind', 'name', 'default', ...(kind === 'text' ? ['most'] : OPTION_FIELDS[kind === 'number' ? 'slider' : kind])], field);
   if (kind === 'text') {
     const { most } = option;
     if ((most !== undefined && (!Number.isInteger(most) || most < 1)) || typeof value !== 'string' || (most !== undefined && value.length > most) || !plainText(value)) throw shape(field);
     return Object.freeze({ id, kind, name, default: value, ...(most !== undefined && { most }) });
   }
-  if (kind === 'slider') {
+  if (kind === 'slider' || kind === 'number') {
     if (![min, max, step, value].every(num) || !(min < max) || !(step > 0) || value < min || value > max) throw shape(field);
     return Object.freeze({ id, kind, name, min, max, step, default: value });
   }

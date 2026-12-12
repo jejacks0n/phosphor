@@ -18,6 +18,7 @@ const KIND_DEF = {
   fields: [
     { id: 'h', kind: 'slider', name: 'H', min: 0, max: 100, step: 1, default: 1 },
     { id: 'note', kind: 'text', name: 'Note', default: '', most: 200 },
+    { id: 'w', kind: 'number', name: 'W', min: 0, max: 9, step: 1, default: 2 },
   ],
 };
 const [KIND] = readScript({ default: { cellData: [KIND_DEF] } }, 5).cellData;
@@ -81,7 +82,7 @@ test('a drag paints the row\'s values on every cell crossed, one step', async ()
   const version = app.project.history.version;
   expect(drag(app, [1, 1], [4, 1])).toBe(true);
   expect(Object.keys(marks(app.project)).sort()).toEqual(['1,1', '2,1', '3,1', '4,1']);
-  expect(marks(app.project)['3,1']).toEqual({ h: 7, note: '' });
+  expect(marks(app.project)['3,1']).toEqual({ h: 7, note: '', w: 2 });
   expect(app.project.history.version).toBe(version + 1);
   app.project.undo();
   expect(app.project.cellData).toEqual({});
@@ -93,7 +94,7 @@ test('painting over a record sets the row\'s fields and keeps its other values',
   app.project.putCellData(MARK, { '1,1': { h: 1, extra: 'x' } });
   field('h').set(app.workspace, 4);
   drag(app, [0, 1], [2, 1]);
-  expect(marks(app.project)).toEqual({ '0,1': { h: 4, note: '' }, '1,1': { h: 4, note: '', extra: 'x' }, '2,1': { h: 4, note: '' } });
+  expect(marks(app.project)).toEqual({ '0,1': { h: 4, note: '', w: 2 }, '1,1': { h: 4, note: '', w: 2, extra: 'x' }, '2,1': { h: 4, note: '', w: 2 } });
 });
 
 test('a click on a record opens its box and changes nothing', async () => {
@@ -134,11 +135,11 @@ test('select, drag, delete', async () => {
   expect(app.workspace.cellDataRegion).toEqual({ c0: 0, r0: 0, c1: 2, r1: 1 });
   const version = app.project.history.version;
   drag(app, [1, 1], [3, 1]); // inside it: its records move by (2, 0)
-  expect(marks(app.project)).toEqual({ '3,1': { h: 3, note: '' }, '4,1': { h: 5, note: '' } });
+  expect(marks(app.project)).toEqual({ '3,1': { h: 3, note: '', w: 2 }, '4,1': { h: 5, note: '', w: 2 } });
   expect(app.workspace.cellDataRegion).toEqual({ c0: 2, r0: 0, c1: 4, r1: 1 });
   expect(app.project.history.version).toBe(version + 1);
   drag(app, [3, 1], [-1, 1]); // the one moved off the grid is dropped
-  expect(marks(app.project)).toEqual({ '0,1': { h: 5, note: '' } });
+  expect(marks(app.project)).toEqual({ '0,1': { h: 5, note: '', w: 2 } });
   app.project.undo();
   expect(Object.keys(marks(app.project)).sort()).toEqual(['3,1', '4,1']);
   app.workspace.cellDataRegion = { c0: 2, r0: 0, c1: 4, r1: 1 };
@@ -173,11 +174,11 @@ test('a field set with a region sets it on every record there, and shows blank w
   const version = app.project.history.version;
   field('h').set(app.workspace, 9);
   field('h').commit({ nudge: false });
-  expect(marks(app.project)).toEqual({ '1,1': { h: 9, note: '' }, '2,1': { h: 9, note: '' }, '8,8': { h: 5, note: '' } });
+  expect(marks(app.project)).toEqual({ '1,1': { h: 9, note: '', w: 2 }, '2,1': { h: 9, note: '', w: 2 }, '8,8': { h: 5, note: '', w: 2 } });
   expect(app.project.history.version).toBe(version + 1);
   expect(field('h').get(app.workspace)).toBe(9);
   field('note').set(app.workspace, 'hi');
-  expect(marks(app.project)['1,1']).toEqual({ h: 9, note: 'hi' });
+  expect(marks(app.project)['1,1']).toEqual({ h: 9, note: 'hi', w: 2 });
   app.project.putCellData(MARK, { '2,1': { h: 9, note: 'hi', extra: [1] } }); // a value the kind doesn't declare stays
   field('h').set(app.workspace, 2);
   field('h').commit({ nudge: false });
@@ -185,7 +186,7 @@ test('a field set with a region sets it on every record there, and shows blank w
   expect(marks(app.project)).toMatchObject({ '1,1': { h: 2, note: 'yo' }, '2,1': { h: 2, note: 'yo', extra: [1] } });
   expect(field('note')).toMatchObject({ type: 'text', most: 200 });
   // A value that no longer fits the field (a plugin's update narrowed it) reads as its default.
-  app.project.cellData = { [PLUGIN]: { mark: { '1,1': { h: 500, note: '' }, '2,1': { h: 1, note: '' } } } };
+  app.project.cellData = { [PLUGIN]: { mark: { '1,1': { h: 500, note: '', w: 2 }, '2,1': { h: 1, note: '', w: 2 } } } };
   expect(field('h').get(app.workspace)).toBe(1);
 });
 
@@ -199,7 +200,7 @@ test('a slider dragged with a region is one step, at its last value', async () =
   expect(field('h').get(app.workspace)).toBe(30);
   expect(app.project.cellData).toBe(before);
   field('h').commit({ nudge: false }); // the drag ends
-  expect(marks(app.project)).toEqual({ '1,1': { h: 30, note: '' }, '2,1': { h: 30, note: '' } });
+  expect(marks(app.project)).toEqual({ '1,1': { h: 30, note: '', w: 2 }, '2,1': { h: 30, note: '', w: 2 } });
   expect(app.project.history.version).toBe(version + 1);
 });
 
@@ -231,6 +232,16 @@ test('the toolbar shows a text field, at its most length, and keeps what\'s type
   input.value = 'a\tb'; // pasted: a tab is a space, not a value the field reads as its default
   input.dispatchEvent(new Event('change'));
   expect(app.workspace.pluginTools[`celldata:${MARK}`].note).toBe('a b');
+  const w = host.querySelector('input[type=number][aria-label="W"]');
+  expect([w.min, w.max, w.step, w.value]).toEqual(['0', '9', '1', '2']);
+  w.value = '5';
+  w.dispatchEvent(new Event('change'));
+  expect(app.workspace.pluginTools[`celldata:${MARK}`].w).toBe(5);
+  w.value = '30';
+  w.dispatchEvent(new Event('change'));
+  expect(app.workspace.pluginTools[`celldata:${MARK}`].w).toBe(9);
+  await nextTick();
+  expect(w.value).toBe('9');
   expect([...host.querySelectorAll('.segmented button')].map((b) => b.textContent.trim())).toEqual(['Paint', 'Erase', 'Select']);
 });
 

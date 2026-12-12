@@ -36,6 +36,7 @@ export function toolOption(kind, ref, def, option) {
   if (option.kind === 'checkbox') return { ...base, type: 'checkbox' };
   if (option.kind === 'color') return { ...base, type: 'color' };
   if (option.kind === 'text') return { ...base, type: 'text', most: option.most }; // a cell data kind's field
+  if (option.kind === 'number') return { ...base, type: 'number', field: option }; // and so is this
   return { ...base, type: 'dropdown', choices: option.choices.map((label, value) => ({ value, label: shownWords(label) })) };
 }
 

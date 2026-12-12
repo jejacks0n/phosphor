@@ -8,6 +8,7 @@ import { bakeWarning, mergeWarning, useDrawingStore } from '@/store/DrawingStore
 import { PAINT_OFF_TOOLS, getTool, keyLabel, optionValue, setOptionValue, slotFace, toolKeys, toolSlots, toolTitle } from '@/tools';
 import { selectedKind } from '@/tools/vshape.js';
 import { asPlainText } from '@/plugins/manifest.js';
+import { fieldNumber } from '@/plugins/solvers.js';
 import DropdownMenu from '@/components/DropdownMenu.vue';
 import RangeField from '@/components/RangeField.vue';
 import ColorPair from '@/components/ColorPair.vue';
@@ -226,6 +227,13 @@ const turnSelection = (op) => {
 
 // A dropdown's choices on offer right now, and the one it shows: the setting's own choice, or when
 // that isn't on offer, the choice for what the tool draws instead (the option's `drawn`).
+// A cell data kind's number field: what's typed, held to its range and step, and shown as held (nothing a number keeps
+// the value it had).
+function setNumber(option, input) {
+  const value = fieldNumber(option.field, input.value);
+  if (value !== null) setOptionValue(workspace, option, value);
+  input.value = String(optionValue(workspace, option));
+}
 const offered = (option) => option.choices.filter(c => !c.when || c.when(workspace));
 const shownChoice = (option) => {
   const list = offered(option), value = optionValue(workspace, option);
@@ -704,6 +712,10 @@ const SNAP_ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"
             <span>{{ option.label }}</span>
             <input type="text" class="option-text" :maxlength="option.most" :value="optionValue(workspace, option) ?? ''" :aria-label="option.label" @change="setOptionValue(workspace, option, asPlainText($event.target.value))"/>
           </label>
+          <label v-else-if="option.type === 'number'" class="text-wrapper" :title="option.title">
+            <span>{{ option.label }}</span>
+            <input type="number" class="option-number" :min="option.field.min" :max="option.field.max" :step="option.field.step" :value="optionValue(workspace, option)" :aria-label="option.label" @change="setNumber(option, $event.target)"/>
+          </label>
           <div v-else-if="option.type === 'segmented'" class="segmented" role="group" :aria-label="option.label">
             <button
                 v-for="choice in option.choices"
@@ -1081,6 +1093,10 @@ label.text-wrapper {
 /* A text option (a cell data kind's field): one line, narrow enough to sit in the row. */
 input.option-text {
   width: 120px;
+}
+
+input.option-number {
+  width: 64px;
 }
 
 /* A color option's swatch: the page's color field, a little smaller to sit in the row. */
