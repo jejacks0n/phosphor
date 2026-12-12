@@ -1,6 +1,6 @@
 // The status bar under the ANSI and VECTOR views (AnsiStatusBar.vue): it starts with the picked layer's name, so a folded
 // side panel or a phone still says which layer you're on.
-import { test, expect, afterEach } from 'vitest';
+import { test, expect, afterEach, onTestFinished } from 'vitest';
 import { createApp, nextTick } from 'vue';
 import { i18n, setLocale } from '@/i18n';
 import { createTestApp, settle, frames } from '../support/app.js';
@@ -59,12 +59,12 @@ test('picking the vector layer names it', async () => {
 test('in French the label is Calque sélectionné', async () => {
   const { workspace } = await mount();
   await setLocale('fr', { persist: false });
+  onTestFinished(() => setLocale('en', { persist: false }));
   await nextTick();
   expect(layer().getAttribute('aria-label')).toBe('Calque sélectionné : Calque 1');
   workspace.pickLayer('base');
   await nextTick();
   expect(layer().getAttribute('aria-label')).toBe('Calque sélectionné : Base');
-  await setLocale('en', { persist: false });
 });
 
 test('with Shift held, Dodge (no Alt pick of its own) says Shift draws a straight line, as the Brush does', async () => {

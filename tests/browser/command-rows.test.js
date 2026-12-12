@@ -1,6 +1,6 @@
 // The command list's rows that have no key: the drawing's, the layers', VECTOR's, the room's, and each tool option's,
 // each running what its button runs (the same shared function) and, when it can't run, saying the button's reason.
-import { test, expect, vi } from 'vitest';
+import { test, expect, vi, onTestFinished } from 'vitest';
 import { createApp, nextTick } from 'vue';
 import { setLocale, te } from '@/i18n';
 import { createTestApp, loadImage, settle } from '../support/app.js';
@@ -100,6 +100,7 @@ test('a toggle choice keeps one lit, as the toolbar\'s toggles do', async () => 
 
 test('every generated option row has words, in English and French, and an id of its own', async () => {
   const { project, workspace } = await drawing();
+  onTestFinished(() => setLocale('en', { persist: false })); // a failure in French doesn't leave the next test in it
   for (const locale of ['en', 'fr']) {
     await setLocale(locale, { persist: false });
     for (const view of ['input', 'output', 'vector']) {
@@ -121,7 +122,6 @@ test('every generated option row has words, in English and French, and an id of 
       }
     }
   }
-  await setLocale('en', { persist: false });
 });
 
 test('the room rows: End room and Leave room unavailable outside a room, End room for the host', async () => {
@@ -244,6 +244,8 @@ test('every row added here has words in en and fr, and a reason with words in bo
   const { project, workspace } = await drawing();
   const ids = COMMANDS.filter((c) => /^(drawing\.(bake|flatten|mergeDown|canvasSize|resetSliders|animate|font)|layer\.|vector\.(forward|backward|toFront|toBack|duplicate|group|ungroup|stepIn|stepOut|delete|join|add|subtract)|rooms\.)/.test(c.id));
   expect(ids.length).toBeGreaterThan(20);
+  await setLocale('fr', { persist: false }); // loads fr.json for te's 'fr', else only en is there
+  onTestFinished(() => setLocale('en', { persist: false }));
   for (const c of ids) {
     expect(te(c.label.path, 'en') && te(c.label.path, 'fr'), c.id).toBe(true);
     const reason = c.available?.(ctxOf(project, workspace)) ?? true;
