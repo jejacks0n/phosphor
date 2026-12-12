@@ -5,9 +5,10 @@ import { BLOCKS, CP437_BLOCKS, blocksOf, droppedSlot, slotChars } from '@/lib/Bi
 
 // The Fonts page's Blocks row: the slot that draws each of a bitmap font's eight block characters, in the font's own
 // glyphs, and one line on what a click sets. Picking a tile is the page's: the sheet's slots are clicked to set it, or one
-// is dragged onto a tile (place: the block's key and the slot).
+// is dragged onto a tile (place: the block's key and the slot). An outline font's tiles show the character each block is
+// drawn as (charSetup.js), its own where none is set, and none is missing; the page types it in.
 const props = defineProps({
-  font: { type: Object, required: true }, // { name, height, bytes, blocks? }
+  font: { type: Object, required: true }, // { name, height, bytes, blocks? }, or an outline font (charSetup.js)
   family: { type: String, required: true }, // the CSS font family it draws in
   picked: { type: String, default: null }, // the picked block's key
   disabled: { type: Boolean, default: false },
@@ -16,12 +17,15 @@ const props = defineProps({
 const emit = defineEmits(['pick', 'place']);
 const { t } = useI18n();
 
-const blocks = computed(() => blocksOf(props.font));
+const outline = computed(() => !!props.font.outline);
+const blocks = computed(() => (outline.value ? props.font.blocks : blocksOf(props.font)));
 const chars = computed(() => slotChars(props.font));
+const glyph = (b, i) => (outline.value ? blocks.value[i] ?? b.char : blocks.value[i] === null ? '' : chars.value[blocks.value[i]]);
 // What a click on the sheet, or a drag onto a tile, sets, as the palette editor's line says it (none in a room). Where
 // each block was found, or that it's missing, the tiles show.
 const note = computed(() => {
   if (props.disabled) return '';
+  if (outline.value) return props.picked ? '' : t('palette.fonts.pickBlockChar'); // the page's field says the rest
   return props.picked ? t('palette.fonts.assigning', { name: t(`palette.fonts.blockName.${props.picked}`) }) : t('palette.fonts.pickBlock');
 });
 
@@ -39,7 +43,7 @@ const drop = (event, key) => {
         v-for="(b, i) in BLOCKS"
         :key="b.key"
         class="tile"
-        :class="{ moved: blocks[i] !== null && blocks[i] !== CP437_BLOCKS[i], missing: blocks[i] === null, picked: picked === b.key, over: over === b.key }"
+        :class="{ moved: outline ? blocks[i] !== null : blocks[i] !== null && blocks[i] !== CP437_BLOCKS[i], missing: !outline && blocks[i] === null, picked: picked === b.key, over: over === b.key }"
         :aria-pressed="picked === b.key"
         :disabled="disabled"
         :title="disabled ? reason : undefined"
@@ -49,9 +53,9 @@ const drop = (event, key) => {
         @dragleave="over = null"
         @drop.prevent="drop($event, b.key)"
     >
-      <span class="glyph" :style="{ fontFamily: family }">{{ blocks[i] === null ? '' : chars[blocks[i]] }}</span>
+      <span class="glyph" :style="{ fontFamily: family }">{{ glyph(b, i) }}</span>
       <span class="name">{{ t(`palette.fonts.blockName.${b.key}`) }}</span>
-      <span class="slot">{{ blocks[i] === null ? t('palette.fonts.blockNone') : blocks[i] }}</span>
+      <span v-if="!outline" class="slot">{{ blocks[i] === null ? t('palette.fonts.blockNone') : blocks[i] }}</span>
     </button>
     <p v-if="note" class="note">{{ note }}</p>
   </div>

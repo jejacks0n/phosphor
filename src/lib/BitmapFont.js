@@ -2,6 +2,7 @@
 // pixel in the high bit. Each slot is held in a cell as one character (SLOT_CHARS).
 import { CP437, cp437Substitute } from './Cp437.js';
 import { graphemes } from './CharWidth.js';
+import { blockCharsOf } from './charSetup.js';
 import { t } from '@/i18n';
 import { BLOCKS, CP437_BLOCKS, NARROW_WIDTHS, SAMPLE_CHARS, findBlocks, fontId, glyphRows, guessCharset, lit, litDrawn, maskOf, narrowWidthOf, ownWidthOf } from './BitmapGlyphs.js';
 
@@ -43,7 +44,7 @@ export const blocksOf = memo((font) => font.blocks ?? foundBlocks(font));
 // The character each slot is held as: the block characters at their font's slots, and the characters
 // those slots displaced in the slots left over. A slot several blocks share is held as the block whose
 // CP437 home it is, else the first of them in BLOCKS order.
-export const slotChars = (font) => (font ? fontSlotChars(font) : SLOT_CHARS);
+export const slotChars = (font) => (font && !font.outline ? fontSlotChars(font) : SLOT_CHARS); // an outline font (charSetup.js) has CP437's
 // A Latin-1 font's slots go by their bytes, every one: a block it draws (found, or set on the Blocks tab) is another name
 // for its slot (slotsOf), and CP437's block slots, Latin-1's ° ± ² Û Ü Ý Þ ß, are held by number. So no block moves a
 // byte, and a file reads and saves as it is whatever blocks the font keeps where.
@@ -74,9 +75,9 @@ export const slotsOf = memo((font) => {
   return slots;
 });
 
-export const slotOf = (char, font = null) => (font ? slotsOf(font) : SLOTS).get(char.normalize('NFC')) ?? null;
+export const slotOf = (char, font = null) => (font && !font.outline ? slotsOf(font) : SLOTS).get(char.normalize('NFC')) ?? null;
 // Whether the font has a slot for each of the ten quadrant characters (no font, a display font, does).
-export const hasQuadrants = (font = null) => !font || [...'▘▝▖▗▚▞▛▜▙▟'].every((c) => slotOf(c, font) !== null);
+export const hasQuadrants = (font = null) => !font || font.outline || [...'▘▝▖▗▚▞▛▜▙▟'].every((c) => slotOf(c, font) !== null);
 // A slot as a character by its number, U+E000 + slot: what a cell holds for a slot no character is left for (fontSlotChars),
 // and, as text, a slot of a Latin-1 font that Latin-1 gives no character (toText).
 const PRIVATE = 0xE000;
@@ -111,7 +112,7 @@ const lookalike = (char) => { const near = cp437Substitute(char); return near ==
 // font, a display font: CP437.
 export { guessCharset };
 export const CHARSETS = Object.freeze(['cp437', 'latin1']);
-export const charsetOf = (font) => (!font ? 'cp437' : CHARSETS.includes(font.charset) ? font.charset : guessCharset(font.name));
+export const charsetOf = (font) => (!font || font.outline ? 'cp437' : CHARSETS.includes(font.charset) ? font.charset : guessCharset(font.name));
 
 // The bytes Latin-1 gives a character: printable ASCII, and A0 to FF.
 const latinSlot = (slot) => (slot >= 0x20 && slot < 0x7F) || slot >= 0xA0;
@@ -175,8 +176,13 @@ export function toText(char, font = null) {
 
 // Cells as a file or a copy in font's set holds them. 'text' (a UTF-8 file, plain text, a copy): toText's characters.
 // 'bytes' (.ans, .bin): the character CP437 gives each cell's slot, so the file holds the bytes the cells show. A CP437
-// font's (and no font's) cells as they are. A wide character's two cells stay as they are: no bitmap font draws one.
+// font's (and no font's) cells as they are. A wide character's two cells stay as they are: no bitmap font draws one. An
+// outline font's (charSetup.js) text has the characters it was given for the blocks; its bytes are the cells as they are.
 export function cellsAs(cells, font, kind) {
+  if (font?.outline) {
+    const shown = kind === 'text' ? blockCharsOf(font) : {};
+    return Object.keys(shown).length ? cells.map((cell) => (cell && shown[cell.char] ? { ...cell, char: shown[cell.char] } : cell)) : cells;
+  }
   if (charsetOf(font) !== 'latin1') return cells;
   const seen = new Map();
   const as = (char) => {

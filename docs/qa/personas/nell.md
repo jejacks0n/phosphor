@@ -329,5 +329,13 @@ change one cell on the way.
 
 **Free time:** she'd make a second style, draw a spiral with each, and undo the lot.
 
+## A TrueType font's blocks, lines and sets
+
+### 36. Braille paint and rounded corners in IBM VGA
+- Does: in a drawing with no bitmap font, opens the Font field's Manage and chooses IBM VGA. On **Blocks** picks Lower and types ⣤ in the field under the tiles, then Upper and pastes ⠛. Opens **Lines**, clicks **+ New line style** and types ─ │ ╭ ╮ ╰ ╯ ├ ┤ ┬ ┴ ┼ one after another, then on **Sets** clicks **+ New set** and pastes ⠁⠂⠄⡀⠈⠐⠠⢀ into its characters. Presses Use this font, paints a few strokes and draws a box with Shapes in her style, then exports a `.utf8ans` and a `.txt`, and copies a selection as text. Then reloads, and last presses **Reset blocks** in the … menu.
+- Expects: there's no sheet of slots, only the sample, and the note says the blocks, line pieces and sets are characters she types or pastes, kept with the font in this browser; the Lower and Upper tiles show ⣤ and ⠛, the others their own block, none outlined in red; after each line character the next piece is picked, and her style is offered under **Draw with** once the eleventh is in; the set is under the Characters menu, under IBM VGA's name; the paint draws as ⣤ and ⠛ in the art, and the files and the copied text hold ⣤, ⠛ and her rounded corners, while an `.ans` still holds the blocks' CP437 bytes; all of it is back after the reload; **Reset blocks** draws the paint as half blocks again and leaves the lines and the set.
+- Probes: `scope`: choose JetBrains Mono and check its Blocks show their own characters and its Lines none of hers; `extremes`: paste a wide character (中) into the set and check it's left out; `undo-redo`: delete the set and press **Undo** on the "Deleted …" toast.
+- Rated: no (drawing)
+
 ## Known
 

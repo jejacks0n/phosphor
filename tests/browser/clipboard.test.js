@@ -235,3 +235,16 @@ test('copy for other apps takes every shown layer, with All layers on', async ()
   expect(readClipboardHtml(written[1].html).phosphor.cells[1].char).not.toBe('b');
   expect(workspace.clipboard.parts.map((part) => part.id)).toEqual(['edit']);
 });
+
+test("a copy's text has an outline font's block characters", async () => {
+  const { project, workspace } = await createTestApp();
+  await loadImage(project, '/tests/fixtures/images/gradient.png', { cols: COLS, rows: 20 });
+  workspace.displayFont = 'vga';
+  workspace.setOutlinePart('vga', 'blocks', [null, '⣤', null, null, null, null, null, null]);
+  for (const [col, char] of [[0, 'a'], [1, '▄']]) project.typeAt(col, 0, char, ATTRS);
+  project.commitEdit();
+  fakeClipboard();
+  copySelection(project, workspace, { c0: 0, r0: 0, c1: 1, r1: 0 }, ['base', 'edit']);
+  await vi.waitFor(() => expect(workspace.clipboardText).toBe('a⣤'));
+  workspace.displayFontSetups = {};
+});

@@ -175,7 +175,7 @@ Choosing a row shows that font's name and size, **Use this font** when it isn't 
 
 - **The drawing's font**: **Export palettes** and **Palettes** (which opens the Palettes page) in the **…** menu. If the same font is also kept in this browser, **Remove** is there too.
 - **Another bitmap font**: **Use this font**, and **Export palettes** in the **…** menu, with **Remove** for a font you loaded from a file; a library font in Favorites has a lit **★ Favorite** beside **Use this font** instead, and pressing it forgets this browser's copy. **Use this font** gives the drawing that font, as one undo step; it's saved with the drawing.
-- **A TrueType font** (a built-in one too): a sample of text, **Use this font**, **Export palettes**, **Palettes** once it's in use, and **Remove** (not for a built-in one). A TrueType font draws any character, so it has no slots, and it isn't saved in the drawing. **Use this font** takes the drawing's bitmap font away (one undo step) and draws in the TrueType font, for you only: it's kept in your browser, not in the drawing.
+- **A TrueType font** (a built-in one too): a sample of text, **Use this font**, **Export palettes**, **Palettes** once it's in use, and **Remove** (not for a built-in one). A TrueType font draws any character, so it has no slots and no sheet, and it isn't saved in the drawing; its **Blocks**, **Lines** and **Sets** take characters you type or paste instead ([A TrueType Font's Blocks, Lines and Sets](#a-truetype-fonts-blocks-lines-and-sets)). **Use this font** takes the drawing's bitmap font away (one undo step) and draws in the TrueType font, for you only: it's kept in your browser, not in the drawing.
 - **In someone else's room**: **Use this font** is off. Loading, saving, **Remove** and the palettes still work.
 - **Remove**: forgets this browser's copy of the font. A drawing keeps its own font, and the palettes tied to the removed font stay ([For Fonts Not Loaded](#for-fonts-not-loaded)).
 
@@ -262,6 +262,16 @@ A bitmap font can carry character sets of its own, for the characters it draws w
 - **Under Characters**: The **Characters** field's menu lists the font's sets first, under the font's name, then the stock sets under **Stock**. Picking one puts its characters in the field. **Show stock sets for this font (e.g. “Blocks & shades”)** on the Fonts page is one switch for the font: off, the stock sets leave the menu. A font with no sets of its own shows the stock ones whatever it says.
 - **They're kept**: Like lines, with the drawing and with this browser's copy of the font, and go to the artists drawing in a room.
 - **In a room**: Sets can't change in a room. Artists drawing with the host get the font's sets, and watchers see the drawing in the font.
+
+### A TrueType Font's Blocks, Lines and Sets
+
+A TrueType or built-in font has **Blocks**, **Lines** and **Sets** on the Fonts page too, with no sheet under them: what a bitmap font takes from a slot, a TrueType font takes as any character you type or paste, since it draws any character. They're for files that aren't held to CP437 (`.utf8ans`, `.txt`): braille for paint and shades, ╭╮╰╯ for rounded corners, a set of braille dots.
+
+- **Blocks**: Pick a tile, then type the character it's drawn as in the field under the tiles, or choose one from its menu. A tile shows the character, its block's own when it has none, and none is ever missing. A cell still holds `▄`, so a block's character is how it's drawn: in the art, PNG and GIF exports, and `.utf8ans`, `.txt`, Cast, a `.pho`'s terminal picture and text copied. An `.ans`, an XBin and a `.bin` keep the block's CP437 byte. **Reset blocks** in the **…** menu draws each as its own character again.
+- **Lines**: **+ New line style** picks its first piece; type each piece's character and the next is picked, so eleven characters in order fill it. A character another piece of the same style has is refused, with that piece named. Hide, Show, **Draw with** and flips work as a bitmap font's ([The Font's Lines](#the-fonts-lines)).
+- **Sets**: Type or paste the set's characters into its field. Any character one cell wide is kept, and a wide one (中) is left out.
+- **They're kept**: With the font in this browser, not in the drawing, as its size is, and in the settings file. Deleting a style or a set shows "Deleted *name*." with an **Undo** button. Removing one of your own TrueType fonts forgets them.
+- **In a room**: None of it is sent. In someone's room you draw in the host's font: its blocks look as they always do, and your own lines and sets for that font still show under **Draw with** and Characters.
 
 ### What the Font Changes
 

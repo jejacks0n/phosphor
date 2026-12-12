@@ -3,10 +3,12 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { composedIntoCells, slotChars, slotOf, typeIntoCells } from '@/lib/BitmapFont';
 import { nextId } from '@/lib/FontLines';
+import { oneCellChar } from '@/lib/charSetup';
 import { TRASH } from '@/components/icons';
 
 // The Fonts page's Sets section: the font's own character sets, kept as slots, and one switch for the stock sets. A
-// set is picked by focusing its characters; the page passes a click on the sheet to slot(n), which appends it.
+// set is picked by focusing its characters; the page passes a click on the sheet to slot(n), which appends it. An outline
+// font's sets are kept as the characters themselves (charSetup.js): any typed or pasted that take one cell.
 const props = defineProps({
   font: { type: Object, required: true }, // { name, height, bytes, blocks?, sets? }
   family: { type: String, required: true }, // the CSS font family it draws in
@@ -19,11 +21,13 @@ const { t } = useI18n();
 
 const sets = computed(() => props.font.sets ?? { hideStock: false, sets: [] });
 const chars = computed(() => slotChars(props.font));
-const charsOf = (set) => set.slots.map((s) => chars.value[s]).join('');
+const key = computed(() => (props.font.outline ? 'chars' : 'slots')); // what a set keeps
+const shown = (values) => (props.font.outline ? values : values.map((s) => chars.value[s])).join('');
+const charsOf = (set) => shown(set[key.value]);
 const pickedSet = computed(() => sets.value.sets.find((s) => s.id === props.picked));
 
 const change = (list, hideStock = sets.value.hideStock) => emit('change', { hideStock, sets: list });
-const setSlots = (id, slots) => change(sets.value.sets.map((s) => (s.id === id ? { ...s, slots } : s)));
+const setSlots = (id, slots) => change(sets.value.sets.map((s) => (s.id === id ? { ...s, [key.value]: slots } : s)));
 // A name left empty, or only spaces, is the one + New gives (the field shows it too).
 const rename = (id, field) => {
   const name = field.value = field.value.trim() ? field.value : t('palette.fonts.setName', { n: id.slice(1) });
@@ -37,27 +41,30 @@ const remove = (id) => {
 };
 const add = () => {
   const id = nextId(sets.value.sets, 's');
-  change([...sets.value.sets, { id, name: t('palette.fonts.setName', { n: id.slice(1) }), slots: [] }]);
+  change([...sets.value.sets, { id, name: t('palette.fonts.setName', { n: id.slice(1) }), [key.value]: [] }]);
   emit('pick', id);
 };
-// A field's characters as the font's slots, dropping those it has none for.
-const slotsOf = (field) => [...field.value].map((c) => slotOf(c, props.font)).filter((s) => s !== null);
+// A field's characters as the font's slots, dropping those it has none for (an outline font's, those that aren't one cell).
+const slotsOf = (field) => (props.font.outline
+  ? [...field.value].filter(oneCellChar)
+  : [...field.value].map((c) => slotOf(c, props.font)).filter((s) => s !== null));
 // Typing shows only what's kept; the set takes it when the field is done (change, or leaving it: a Backspace's value
 // is set here, which no change follows), as one undo step for the visit.
-const typed = (event) => { event.target.value = slotsOf(event.target).map((s) => chars.value[s]).join(''); };
+const typed = (event) => { event.target.value = shown(slotsOf(event.target)); };
 const done = (set, event) => {
   const slots = slotsOf(event.target);
-  if (slots.length !== set.slots.length || slots.some((s, i) => s !== set.slots[i])) setSlots(set.id, slots);
+  const was = set[key.value];
+  if (slots.length !== was.length || slots.some((s, i) => s !== was[i])) setSlots(set.id, slots);
 };
 // Backspace with nothing selected takes the last slot off, wherever the caret is (clicks add at the end).
 const backspace = (event) => {
   if (event.target.selectionStart !== event.target.selectionEnd) return;
   event.preventDefault();
-  event.target.value = slotsOf(event.target).slice(0, -1).map((s) => chars.value[s]).join('');
+  event.target.value = shown(slotsOf(event.target).slice(0, -1));
 };
 
 const slot = (n) => {
-  if (!props.disabled && pickedSet.value) setSlots(pickedSet.value.id, [...pickedSet.value.slots, n]);
+  if (!props.disabled && pickedSet.value) setSlots(pickedSet.value.id, [...pickedSet.value[key.value], n]);
 };
 defineExpose({ slot });
 </script>

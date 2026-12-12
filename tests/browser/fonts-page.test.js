@@ -353,6 +353,54 @@ test('a TrueType font shows a sample and Use this font', async () => {
   expect(await actions()).toEqual(['Export palettes', 'Palettes', 'Remove']);
 });
 
+// A font that isn't a bitmap one has Blocks, Lines and Sets too (src/lib/charSetup.js): a picked tile takes a typed
+// character, a set any characters, kept with the font in this browser.
+test("an outline font's Blocks, Lines and Sets take characters, kept with the font in this browser", async () => {
+  const { workspace } = await mount();
+  await press(row('IBM VGA'));
+  const field = () => host.querySelector('.edit-side .char-field input');
+  const enter = async (c) => { field().value = c; field().dispatchEvent(new Event('input')); await nextTick(); };
+  const tab = (name) => [...host.querySelectorAll('.sections button')].find((el) => el.textContent.trim().startsWith(name));
+  const blockTile = (name) => [...host.querySelectorAll('.blocks button.tile')].find((el) => el.querySelector('.name').textContent === name);
+  expect(host.querySelector('.sheet')).toBeNull();
+  expect(blockTile('Upper').querySelector('.glyph').textContent).toBe('▀'); // its own character, not missing
+  expect(blockTile('Upper').classList.contains('missing')).toBe(false);
+  expect(field()).toBeNull();
+  await press(blockTile('Lower'));
+  expect(field().getAttribute('aria-label')).toBe('Character for Lower');
+  await enter('⣤');
+  expect(workspace.displayFontSetups.vga.blocks[1]).toBe('⣤');
+  expect(blockTile('Lower').querySelector('.glyph').textContent).toBe('⣤');
+
+  await press(tab('Lines'));
+  await press(button('+ New line style'));
+  for (const c of '─│╭╮╰╯├┤┬┴┼') await enter(c); // each sets the piece picked, then the next is picked
+  expect(workspace.displayFontSetups.vga.lines.styles[0].chars.join('')).toBe('─│╭╮╰╯├┤┬┴┼');
+  expect(field()).toBeNull(); // all eleven set: nothing picked
+
+  await press(tab('Sets'));
+  await press(button('+ New set'));
+  const chars = host.querySelector('.sets input.chars');
+  chars.value = '⠁⠂中⠄';
+  chars.dispatchEvent(new Event('input'));
+  chars.dispatchEvent(new Event('change'));
+  await nextTick();
+  expect(workspace.displayFontSetups.vga.sets.sets[0].chars).toEqual([...'⠁⠂⠄']); // a wide one left out
+  onTestFinished(() => closeToast());
+  await press(host.querySelector('.sets .set button.ghost')); // its Delete: a toast's Undo puts it back, as in a font of yours
+  expect(workspace.displayFontSetups.vga.sets).toBeUndefined();
+  expect(toastMessage.value).toBe('Deleted Set 1.');
+  await toastAction.value.run();
+  expect(workspace.displayFontSetups.vga.sets.sets.map((x) => x.chars.join(''))).toEqual(['⠁⠂⠄']);
+
+  await press(tab('Blocks'));
+  expect(await actions()).toContain('Reset blocks');
+  await more();
+  await press(button('Reset blocks'));
+  expect(workspace.displayFontSetups.vga.blocks).toBeUndefined();
+  workspace.displayFontSetups = {};
+});
+
 test('a built-in font shows a sample and Use this font, and is listed under In use once used', async () => {
   const { project, workspace } = await mount();
   await press(row('IBM VGA'));

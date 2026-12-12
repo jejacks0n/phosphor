@@ -6,6 +6,7 @@ import { CP437 } from '@/lib/Cp437.js';
 import { describe, expect, it } from 'vitest';
 import { SLOT_CHARS, blocksOf, bytesAsCells, cellsAs, charsetOf, fitFont, fromText, guessCharset, parseRawFont, slotChars, slotOf, toText } from '@/lib/BitmapFont.js';
 import { cp437Font } from '../support/blockFonts.js';
+import { outlineFontOf } from '@/lib/charSetup.js';
 
 const amiga = (file) => parseRawFont(new Uint8Array(readFileSync(`public/fonts/library/moebius/amiga/${file}`)), file.replace(/\.F16$/, '').replace(/_/g, ' '));
 const topaz = amiga('Topaz_a500.F16');
@@ -118,3 +119,22 @@ describe('a file in a Latin-1 font, byte for byte', () => {
   });
 });
 
+
+// An outline font (any but a bitmap one, src/lib/charSetup.js) is CP437, and its UTF-8 text shows the characters it was
+// given for the blocks; the bytes stay as the cells hold them.
+describe('an outline font', () => {
+  const braille = outlineFontOf('vga', { blocks: [null, '⣤', null, null, null, null, null, null] });
+
+  it('is CP437, with CP437\'s slots', () => {
+    expect(charsetOf(braille)).toBe('cp437');
+    expect(slotChars(braille)).toBe(SLOT_CHARS);
+    expect(slotOf('▄', braille)).toBe(220);
+    expect(fitFont('é', braille)).toBe('é');
+  });
+
+  it('writes its block characters as text, and the cells as they are as bytes', () => {
+    const cells = [{ char: '▄', fg: 1, bg: 0 }, { char: 'A', fg: 7, bg: 0 }];
+    expect(cellsAs(cells, braille, 'text').map((c) => c.char)).toEqual(['⣤', 'A']);
+    expect(cellsAs(cells, braille, 'bytes').map((c) => c.char)).toEqual(['▄', 'A']);
+  });
+});

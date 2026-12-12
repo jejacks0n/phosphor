@@ -6,7 +6,8 @@ import { TRASH } from '@/components/icons';
 import { PIECES, lineStylesOf, nextId } from '@/lib/FontLines';
 
 // The Fonts page's Lines section: Single and Double with their Hide switches, then the font's own line styles as cards
-// of eleven tiles. A tile is picked here; the page passes a click on the sheet to slot(n), which sets that piece.
+// of eleven tiles. A tile is picked here; the page passes a click on the sheet to slot(n), which sets that piece. An
+// outline font's pieces are characters (charSetup.js), the one the page's field gives passed to slot as n.
 const props = defineProps({
   font: { type: Object, required: true }, // { name, height, bytes, blocks?, lines? }
   family: { type: String, required: true }, // the CSS font family it draws in
@@ -20,6 +21,7 @@ const { t } = useI18n();
 const SAMPLE = '┌─┬─┐ ├─┼─┤ └─┴─┘';
 const lines = computed(() => props.font.lines ?? { hide: [], styles: [] });
 const all = computed(() => lineStylesOf(props.font));
+const key = computed(() => (props.font.outline ? 'chars' : 'slots')); // what a style keeps its pieces as
 const stock = computed(() => all.value.filter((s) => s.stock));
 const own = computed(() => all.value.filter((s) => !s.stock));
 const refused = ref(null); // { n, piece }: a slot last clicked for a piece that another piece of the style has
@@ -31,7 +33,7 @@ const isPicked = (s, piece) => props.picked?.style === s.id && props.picked.piec
 // Only a refused slot says anything under the styles.
 const note = computed(() => {
   const no = refused.value;
-  return no && t('palette.fonts.lineSlotTaken', { n: no.n, piece: PIECES[no.piece] });
+  return no && t(props.font.outline ? 'palette.fonts.lineCharTaken' : 'palette.fonts.lineSlotTaken', { n: no.n, piece: PIECES[no.piece] });
 });
 
 const change = (styles, hide = lines.value.hide) => emit('change', { hide, styles });
@@ -49,7 +51,7 @@ const remove = (id) => {
 };
 const add = () => {
   const id = nextId(lines.value.styles, 'l');
-  change([...lines.value.styles, { id, name: t('palette.fonts.lineName', { n: id.slice(1) }), slots: Array(PIECES.length).fill(null) }]);
+  change([...lines.value.styles, { id, name: t('palette.fonts.lineName', { n: id.slice(1) }), [key.value]: Array(PIECES.length).fill(null) }]);
   emit('pick', { style: id, piece: 0 });
 };
 
@@ -59,10 +61,10 @@ const add = () => {
 const slot = (n, pick = props.picked) => {
   const style = lines.value.styles.find((s) => s.id === pick?.style);
   if (props.disabled || !style) return;
-  const piece = pick.piece, other = style.slots.findIndex((s, i) => s === n && i !== piece);
+  const was = style[key.value], piece = pick.piece, other = was.findIndex((s, i) => s === n && i !== piece);
   if (other >= 0) return void (refused.value = { n, piece: other });
-  const slots = style.slots.map((s, i) => (i === piece ? n : s));
-  if (style.slots[piece] !== n) change(lines.value.styles.map((s) => (s === style ? { ...s, slots } : s)));
+  const slots = was.map((s, i) => (i === piece ? n : s));
+  if (was[piece] !== n) change(lines.value.styles.map((s) => (s === style ? { ...s, [key.value]: slots } : s)));
   if (pick !== props.picked) return;
   const next = [...slots.keys()].map((i) => (piece + 1 + i) % slots.length).find((i) => slots[i] === null);
   emit('pick', next === undefined ? null : { style: style.id, piece: next });
@@ -107,10 +109,10 @@ const drop = (event, style, piece) => {
         >
           <span class="glyph" :style="{ fontFamily: family }">{{ s.chars[i] ?? '' }}</span>
           <span class="name">{{ piece }}</span>
-          <span class="slot">{{ s.slots[i] ?? '—' }}</span>
+          <span v-if="!font.outline" class="slot">{{ s.slots[i] ?? '—' }}</span>
         </button>
       </div>
-      <span v-if="s.problems.length" class="status">{{ t('palette.fonts.lineToGo') }}</span>
+      <span v-if="s.problems.length" class="status">{{ t(font.outline ? 'palette.fonts.lineToGoChar' : 'palette.fonts.lineToGo') }}</span>
     </div>
     <div><button class="ghost" :disabled="disabled" :title="disabled ? reason : undefined" @click="add">{{ t('palette.fonts.newLineStyle') }}</button></div>
     <p v-if="note" class="note warn">{{ note }}</p>

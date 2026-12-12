@@ -27,7 +27,8 @@ Your colors, the tool on each tab and the tools' options are kept too, as you le
 
 **Export settings…** saves everything Settings keeps, and your keys, to `phosphor-settings.json`: the language, theme,
 toast time and the rest of General, your colors, the tools and their options, the rulers, the ghost's strength and
-frames, the font the art is drawn in and its sizes, your character palettes and color favorites, the fonts you loaded
+frames, the font the art is drawn in and its sizes, the blocks, line styles and sets you gave a TrueType or built-in
+font, your character palettes and color favorites, the fonts you loaded
 or kept from the library (each with its own setup: its width, blocks, line styles and character sets), and the names of
 the plugins installed. It leaves out your drawings, a drawing's own settings, your SOCIAL account and the plugins
 themselves.

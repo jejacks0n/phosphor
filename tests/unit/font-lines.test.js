@@ -5,6 +5,7 @@ import {
 } from '@/lib/FontLines.js';
 import { drawnStyle, drawnValue } from '@/tools/lineChoice.js';
 import { cp437Font } from '../support/blockFonts.js';
+import { outlineFontOf } from '@/lib/charSetup.js';
 
 const heavy = { id: 'l1', name: 'Heavy', slots: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] };
 const withLines = (lines, extra = {}) => ({ ...cp437Font, lines, ...extra });
@@ -94,6 +95,25 @@ describe('lineStylesOf', () => {
 
   it('is the same list for the same font', () => {
     expect(lineStylesOf(cp437Font)).toBe(lineStylesOf(cp437Font));
+  });
+});
+
+describe('an outline font', () => {
+  const rounded = { id: 'line1', name: 'Rounded', chars: [...'─│╭╮╰╯├┤┬┴┼'] };
+  const short = { id: 'line2', name: 'Short', chars: [...'─│╭╮╰╯├┤┬┴', null] };
+
+  it('has its styles as characters: Single and Double stock, its own after, one with a piece unset not offered', () => {
+    const styles = lineStylesOf(outlineFontOf('vga', { lines: { hide: ['double'], styles: [rounded, short] } }));
+    expect(styles.map((s) => [s.id, s.offered, s.hidden])).toEqual([['single', true, false], ['double', false, true], ['line1', true, false], ['line2', false, false]]);
+    expect(styles[0].chars.join('')).toBe('─│┌┐└┘├┤┬┴┼');
+    expect(styles[2].chars[2]).toBe('╭');
+    expect(styles[3].problems).toEqual([{ piece: 10, reason: 'missing' }]);
+  });
+
+  it('has its sets as characters, an empty one not offered', () => {
+    const font = outlineFontOf('vga', { sets: { hideStock: false, sets: [{ id: 'set1', name: 'Braille', chars: [...'⠁⠂'] }, { id: 'set2', name: 'Empty', chars: [] }] } });
+    expect(fontSetsOf(font)).toEqual([{ id: 'set1', name: 'Braille', chars: '⠁⠂' }]);
+    expect(showsStockSets(font)).toBe(true);
   });
 });
 
