@@ -76,6 +76,7 @@ export function useFontActions() {
     await removeFont(id, { keepFace: own });
     workspace.userFonts = loaded.value.filter((font) => font.id !== id);
     if (!own) workspace.displayFontSizes = Object.fromEntries(Object.entries(workspace.displayFontSizes).filter(([key]) => key !== id));
+    workspace.displayFontSetups = Object.fromEntries(Object.entries(workspace.displayFontSetups).filter(([key]) => key !== id));
     if (workspace.displayFont === id) workspace.displayFont = DEFAULT_FONT_ID;
   }
 

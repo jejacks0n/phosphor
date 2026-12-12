@@ -3,7 +3,9 @@
 import { test, expect, afterEach } from 'vitest';
 import { createTestApp } from '../support/app.js';
 import { setDisplayFont, DISPLAY_FONT, loadFontFaces, bitmapOf } from '@/lib/displayFonts';
-import { fontFor } from '@/social/wire';
+import { fontFor, fontOnWire } from '@/social/wire';
+import { useFontActions } from '@/composables/useFontActions.js';
+import { cp437Font } from '../support/blockFonts.js';
 import { encodeFont } from '@/lib/BitmapFont';
 import { setGlyphRasterizer, rasterizeCoverage, coverageOf } from '@/lib/GlyphCoverage';
 import { drawnWidth, fitColumns } from '@/lib/DrawnWidth';
@@ -99,4 +101,59 @@ test('bitmap fonts loaded one after another keep only the last few decoded and r
   expect(faceOf(shown)).toBe(true);   // the art is drawn in it
   expect(bitmapOf(sent[11])).toBe(decoded[11]);   // the newest is held
   expect(bitmapOf(sent[7])).not.toBe(decoded[7]);   // the fifth newest was let go, and is decoded again
+});
+
+// An outline font's Blocks, Lines and Sets (src/lib/charSetup.js) are this browser's, per font, as its size is: they
+// follow the Font, change no drawing, and aren't sent to a room.
+const LOWER_BRAILLE = [null, '⣤', null, null, null, null, null, null];
+
+test("an outline font's setup is kept per font and follows the Font, changing no drawing", async () => {
+  const { project, workspace } = await createTestApp();
+  workspace.displayFont = 'vga';
+  const version = project.history.version;
+  workspace.setOutlinePart('vga', 'blocks', LOWER_BRAILLE);
+  expect(project.charFont.outline).toBe(true);
+  expect(project.charFont.blocks[1]).toBe('⣤');
+  expect(workspace.displayFontSpec.blockChars).toEqual({ '▄': '⣤' });
+  workspace.displayFont = 'jetbrains';
+  expect(workspace.displayFontSpec.blockChars).toEqual({});
+  workspace.displayFont = 'vga';
+  expect(workspace.displayFontSpec.blockChars).toEqual({ '▄': '⣤' });
+  expect(project.history.version).toBe(version);
+  expect(fontOnWire(workspace.displayFontSpec)).toEqual({ id: 'vga', size: 16 }); // a room is sent the font, not your setup
+  workspace.setOutlinePart('vga', 'blocks', Array(8).fill(null));
+  expect(workspace.displayFontSetups).toEqual({}); // an empty part, and then the font, are forgotten
+});
+
+// In someone's room the art is drawn in their font as sent, with stock blocks: copies and text files say what's drawn,
+// while your own lines and sets for that font are still yours to draw with.
+test('in a room, charFont keeps your lines for the host\'s font but not your blocks, as the room draws them', async () => {
+  const { project, workspace } = await createTestApp();
+  workspace.setOutlinePart('vga', 'blocks', LOWER_BRAILLE);
+  workspace.setOutlinePart('vga', 'lines', { hide: ['double'], styles: [] });
+  workspace.roomFont = fontFor({ id: 'vga', size: 16 });
+  expect(project.charFont.blocks).toEqual(Array(8).fill(null));
+  expect(project.charFont.lines.hide).toEqual(['double']);
+  workspace.roomFont = null;
+  workspace.displayFontSetups = {};
+});
+
+test('a drawing\'s bitmap font is charFont whatever an outline font keeps', async () => {
+  const { project, workspace } = await createTestApp();
+  workspace.displayFont = 'vga';
+  workspace.setOutlinePart('vga', 'blocks', LOWER_BRAILLE);
+  project.setDrawingFont({ ...cp437Font, name: 'Ok' });
+  expect(project.charFont).toBe(project.drawingFont);
+  expect(workspace.outlineFont).toBeNull();
+  expect(workspace.displayFontSpec.blockChars).toBeUndefined();
+  workspace.displayFontSetups = {};
+});
+
+test('removing a loaded font forgets its setup', async () => {
+  const { workspace } = await createTestApp();
+  workspace.userFonts = [{ id: 'mine', name: 'Mine', lineHeight: 1 }];
+  workspace.displayFontSetups = { mine: { blocks: LOWER_BRAILLE }, vga: { blocks: LOWER_BRAILLE } };
+  await useFontActions().remove('mine');
+  expect(workspace.displayFontSetups).toEqual({ vga: { blocks: LOWER_BRAILLE } });
+  workspace.displayFontSetups = {};
 });

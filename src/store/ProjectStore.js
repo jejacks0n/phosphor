@@ -204,6 +204,9 @@ export const useProjectStore = defineStore('project', {
     // Letter spacing 9px (its own setting, or the SAUCE 9px flag while that's unset): bitmap fonts of 8 draw at 9.
     letterSpacing9() { return ninePx(this); }, // read when asked: Retouch imported first reaches this file before shared.js finishes
     drawingFont() { return drawingFontOf(this); },
+    // The font whose line styles, sets and block characters the drawing's characters follow: its bitmap font, else the
+    // display font's own (an outline font, charSetup.js), kept in this browser.
+    charFont() { return this.drawingFont ?? useWorkspaceStore().outlineFont; },
     // A grid pixel's height over its width in the drawing's font: 1 with none or an 8x16 one, 0.5 in 8x8.
     pixelAspect() { return pixelAspectOf(this.drawingFont); },
     // Why paint is off, or null: paint is stored as pixels and shown as lower half blocks, so a drawing whose font has none can't show it.

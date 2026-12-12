@@ -157,7 +157,7 @@ test('Import/export: an import applies what\'s good, keeps a plugin\'s theme for
   setKeys(commandById('file.open'), ['Alt+Mod+KeyO']); // changed before: the file doesn't name it, so it goes back
   const file = new File([JSON.stringify({
     phosphor: 'settings', format: 1,
-    settings: { wandTolerance: 140, madeUp: 1, theme: 'plugin:nope/dark', toastTime: 5, wandContiguous: false },
+    settings: { wandTolerance: 140, madeUp: 1, theme: 'plugin:nope/dark', toastTime: 5, wandContiguous: false, displayFontSetups: { vga: { blocks: ['ab'] } } },
     keys: { [platform]: { 'file.export': ['Mod+E', 'Shift+Mod+KeyE'], 'nope.gone': ['Mod+KeyJ'], 'file.save': ['KeyS'], 'tool.plugin:later/brush': ['Alt+KeyJ'],
       'colors.openFg': ['Alt+KeyF', 'Alt+KeyB'] } },
   })], 'phosphor-settings.json', { type: 'application/json' });
@@ -178,7 +178,7 @@ test('Import/export: an import applies what\'s good, keeps a plugin\'s theme for
   expect(keysOf({ id: 'tool.plugin:later/brush', keys: [] })).toEqual(['Alt+KeyJ']); // a plugin brush's, kept for when it's there
   expect(keysOf(commandById('colors.openBg'))).toEqual([]); // its Alt+B taken by the file's, as a swap would
   const listed = [...document.querySelectorAll('.import-result li')].map((li) => li.dataset.reason + ' ' + li.dataset.key);
-  expect(listed).toEqual(expect.arrayContaining(['bad wandTolerance', 'unknown madeUp', 'waits theme', 'keyGone nope.gone', 'keyRefused file.save', 'tookKey colors.openBg']));
+  expect(listed).toEqual(expect.arrayContaining(['bad wandTolerance', 'bad displayFontSetups', 'unknown madeUp', 'waits theme', 'keyGone nope.gone', 'keyRefused file.save', 'tookKey colors.openBg']));
   workspace.theme = 'dark';
 });
 
