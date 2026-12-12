@@ -153,9 +153,12 @@ function commit() {
   if (values) write({ ...whole(), ...values });
 }
 // Names are a stranger's text, so a value is put by a computed key and taken out by rest, never set: __proto__ is a name too.
-function remove(name) {
+// The button goes with its row, and focus with it: the box takes it, so Escape still reaches the box.
+async function remove(name) {
   const { [name]: _gone, ...rest } = whole(); // eslint-disable-line no-unused-vars
   write(rest);
+  await nextTick();
+  if (boxRef.value && !boxRef.value.contains(document.activeElement)) boxRef.value.focus({ preventScroll: true });
 }
 function deleteRecord() {
   const { col, row, kind } = opened.value, partner = widePartner(project, col, row);
@@ -215,7 +218,7 @@ watch(() => (opened.value ? others.value.length : null), (rows, was) => { if (ro
   <!-- Inside the art's viewport, whose press starts a stroke and whose wheel scrolls the art: a press, a touch, a wheel
        or Escape here stays here, so the box scrolls itself. -->
   <div
-      v-if="opened && boxStyle" ref="box" v-more class="cell-data-box" role="dialog" :aria-label="shownWords(opened.def.name)" :style="boxStyle"
+      v-if="opened && boxStyle" ref="box" v-more class="cell-data-box" role="dialog" tabindex="-1" :aria-label="shownWords(opened.def.name)" :style="boxStyle"
       @pointerdown.stop @mousedown.stop @touchstart.stop @touchmove.stop @touchend.stop @wheel.stop @keydown.esc.stop="close"
   >
     <SolverOptions
@@ -259,6 +262,7 @@ canvas.cell-data-overlay {
 
 div.cell-data-box {
   position: absolute;
+  outline: none;
   z-index: 1002;
   display: flex;
   flex-direction: column;
