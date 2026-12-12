@@ -52,14 +52,13 @@ test('a masked selection moves only its cells, the cell between stays, and one u
 });
 
 test('Delete with a masked selection takes away only its cells', async () => {
-  const { project, workspace, type, selectionOf, own } = await scene();
+  const { project, type, selectionOf, own } = await scene();
   type(2, 2, 'ABC');
   project.deleteSelection(selectionOf([[2, 2], [4, 2]]), ['edit']);
   expect([own(2, 2), own(3, 2), own(4, 2)]).toEqual([null, 'B', null]);
-  workspace.editorTab = 'input'; // whole cells in the PIXEL view too, as the Select tool's actions always are
   project.paintEditPixels([{ x: 6, y: 4, r: 0, g: 255, b: 0, alpha: 1 }, { x: 7, y: 5, r: 0, g: 255, b: 0, alpha: 1 }]);
   project.commitEdit();
-  project.deleteSelection(selectionOf([[6, 2]]), ['edit']);
+  project.deleteSelection(selectionOf([[6, 2]]), ['edit']); // the cell's paint, both its pixels
   expect([project.paintLayer.pixelAt(6, 4), project.paintLayer.pixelAt(7, 5)?.g]).toEqual([null, 255]);
 });
 

@@ -1,7 +1,7 @@
 // Watching a room: two pages in one fake Room, the host (signed in, art open, live through the UI) and
 // a watcher (a guest unless said otherwise). Joining from a lobby card or a ?room= link, the host's art
 // live with the host's view, Tracking, Leave, refusals, and the watcher's own art left as it was.
-import { test, expect, openApp, tab, store, editAt, cellPoint, screenPixel, settled, pixelBox, ctrlWheel } from './support.js';
+import { test, expect, openApp, tab, store, editAt, cellPoint, screenPixel, settled, ctrlWheel } from './support.js';
 import { fakeRoom, ROOM_ID, shown, tile, goLive, watcherPage, joinFromCard, followLink, openStats, selected, chat, here, people } from './social-support.js';
 
 const watching = (page) => shown(page, 'watch-room');
@@ -223,13 +223,7 @@ test('a watcher\'s own unsaved art is as it was after joining, watching and leav
     return [await screenPixel(watcher, on.x, on.y), await screenPixel(watcher, off.x, off.y)];
   };
   const shownBefore = await pixels();
-  await tab(watcher, 'PIXEL').click();
-  await settled(watcher);
-  const pixelViewPixel = async () => {   // the middle of the picture, once the view has placed itself (pixelBox)
-    const view = await pixelBox(watcher);
-    return screenPixel(watcher, view.x + view.width / 2, view.y + view.height / 2);
-  };
-  const pixelBefore = await pixelViewPixel();
+  await tab(watcher, 'SAUCE').click();
 
   await joinFromCard(watcher);
   await tab(host, 'ANSI').click();
@@ -246,17 +240,15 @@ test('a watcher\'s own unsaved art is as it was after joining, watching and leav
   await tab(watcher, 'ANSI').click();
   await settled(watcher);
   await expect.poll(pixels).toEqual(shownBefore);   // the canvas draws after the tab shows
-  await tab(watcher, 'PIXEL').click();
-  await settled(watcher);
-  await expect.poll(pixelViewPixel).toEqual(pixelBefore);
+  await tab(watcher, 'SAUCE').click();
   expect(await own()).toEqual(before);
   expect(await store(watcher, 'room', (r) => r.status)).toBe('live');   // still watching
 
-  // Exit from ROOM: the tab goes, and the watcher is back on PIXEL, where they were.
+  // Exit from ROOM: the tab goes, and the watcher is back on SAUCE, where they were.
   await tab(watcher, 'ROOM').click();
   await chat(watcher).getByRole('button', { name: 'Exit' }).click();
   await expect(shown(watcher, 'lobby')).toBeVisible();
-  await selected(watcher, 'PIXEL');
+  await selected(watcher, 'SAUCE');
   await expect(tab(watcher, 'ROOM')).toHaveCount(0);
   expect(await own()).toEqual(before);
 });

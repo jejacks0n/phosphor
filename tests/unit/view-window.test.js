@@ -26,7 +26,7 @@ test('at the end of the grid the window stops at the last row, keeping its size'
   );
 });
 
-test('a fractional unit (the PIXEL view at a fractional zoom)', () => {
+test('a fractional unit (a view at a fractional zoom)', () => {
   assert.deepEqual(
     viewWindow({ x: 1000, y: 0, width: 500, height: 400 }, { x: 7.5, y: 7.5 }, 300, 800),
     { col: 112, row: 0, cols: 111, rows: 97 },

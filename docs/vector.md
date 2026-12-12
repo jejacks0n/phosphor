@@ -30,7 +30,7 @@ Vector shapes render at the picture's own detail, finer than the grid. With **By
 - **Clear layer**: Clearing a drawing layer leaves shapes alone.
 - **Canvas size**: A drawing with shapes counts as drawn on when you resize the canvas: it grows or trims on the right and bottom, and shapes keep their place.
 - **Hidden layers**: Shapes on a hidden vector layer can still be selected and edited on VECTOR, with that layer selected.
-- **Several vector layers**: The tools reach the shapes on the vector layer selected in LAYERS, and those alone, as the drawing tools do on drawing layers. A click, a box, the Node tool, the right-click menu, and **Select all** pass over the shapes on other vector layers, even ones lying on top. To edit another layer's shapes, select it in LAYERS first. Selecting another vector layer deselects. Undo that brings back a selection on another layer selects that layer too. A trip to PIXEL or ANSI comes back to the vector layer you were on.
+- **Several vector layers**: The tools reach the shapes on the vector layer selected in LAYERS, and those alone, as the drawing tools do on drawing layers. A click, a box, the Node tool, the right-click menu, and **Select all** pass over the shapes on other vector layers, even ones lying on top. To edit another layer's shapes, select it in LAYERS first. Selecting another vector layer deselects. Undo that brings back a selection on another layer selects that layer too. A trip to ANSI comes back to the vector layer you were on.
 
 ### Groups
 
@@ -130,7 +130,7 @@ Use Vector select to select, move, scale, and rotate shapes:
 
 Pasted shapes land where they were copied from, so a paste onto another frame keeps their place. Where the frame already has copies of them there, they land a little right of and below those, so you see them land. **Cmd/Ctrl+V** also pastes shapes copied on VECTOR in another Phosphor tab; the options row's **Paste** button pastes only what this tab copied.
 
-On PIXEL or ANSI, where a drawing layer is selected, **Cmd/Ctrl+V** with shapes on the clipboard makes a new vector layer directly above that layer and pastes them there. The new layer is selected, so you're on VECTOR with the shapes selected, and one undo takes back the shapes and their layer together. A drawing that already has the most layers says so and pastes nothing. In a room, which keeps its layers, they go on the vector layer VECTOR selects instead, and inside an art layer shapes aren't pasted.
+On ANSI, where a drawing layer is selected, **Cmd/Ctrl+V** with shapes on the clipboard makes a new vector layer directly above that layer and pastes them there. The new layer is selected, so you're on VECTOR with the shapes selected, and one undo takes back the shapes and their layer together. A drawing that already has the most layers says so and pastes nothing. In a room, which keeps its layers, they go on the vector layer VECTOR selects instead, and inside an art layer shapes aren't pasted.
 
 With one shape selected whose fill or outline is a [gradient](#gradients), its gradient's ends and stops show too: drag an end to stretch and turn it, drag a stop to slide or remove it, click a stop to select it, or double-click a stop or an end to open its color. The gradient's line isn't a handle here (a drag inside the box still moves the shape), so stops are added with the Node tool. Where a gradient's end sits on a box handle, the gradient's end comes first; click again in the same place (after a moment) for the box's handle.
 
@@ -215,7 +215,7 @@ In the VECTOR view, the color pair at the start of the tool row holds the shapes
 - Click **None** to make the fill or stroke transparent.
 - Click **Swap** (or press **X**, or **Shift+Cmd+X** / **Shift+Ctrl+X**) to swap each selected shape's fill and stroke, gradients included.
 
-With shapes selected, the chips show the first one's colors, and a color picked goes to every selected shape as one undo step. A shape the Pen or Shape tool just drew is selected, so a change goes to it, and with those tools the next shape gets it too. While the Pen is drawing, or with nothing selected, the chips set what the next shape gets. Until you change them, the next shape is filled with the foreground color and has no outline. ANSI's and PIXEL's colors are left as they were.
+With shapes selected, the chips show the first one's colors, and a color picked goes to every selected shape as one undo step. A shape the Pen or Shape tool just drew is selected, so a change goes to it, and with those tools the next shape gets it too. While the Pen is drawing, or with nothing selected, the chips set what the next shape gets. Until you change them, the next shape is filled with the foreground color and has no outline. ANSI's colors are left as they were.
 
 ### Outline Options (Stroke)
 

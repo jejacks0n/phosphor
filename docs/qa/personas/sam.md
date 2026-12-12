@@ -127,7 +127,7 @@ script. Every section ends with Free time.
 ### 7. Pick a font that looks like my terminal
 - Does: sets Font to IBM VGA, then Unscii, then Unifont, sets the size to 16, then 32; turns Smooth off in the status
   bar.
-- Expects: the font changes how the cells look, not what they hold, in both views; the pixel fonts look sharpest at
+- Expects: the font changes how the cells look, not what they hold; the pixel fonts look sharpest at
   16 or 32; Smooth off makes them pixel-sharp; the font is kept in this browser, not in the project or the exports.
 - Probes: `extremes`: set the size to 1 and to 200; `interrupt`: reload and check the font stayed.
 - Rated: yes, wants Tab to Font then the arrows

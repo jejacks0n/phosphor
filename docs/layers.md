@@ -19,9 +19,8 @@ The **LAYERS** panel in the right sidebar lists all layers in your drawing, star
 shows while your art is showing. With nothing open, or on SAUCE, it says "Layers appear when an artwork is open."
 
 - **Selecting a Layer**: Click any layer in the list to select it. The editor tabs update to match: selecting a
-  drawing or base layer shows the **PIXEL** and **ANSI** views (**ASCII** in the ASCII art styles), while selecting a
-  vector layer shows the **VECTOR** view. Selecting a drawing layer or the base from VECTOR takes you back to the art
-  tab you last had.
+  drawing or base layer shows the **ANSI** view (**ASCII** in the ASCII art styles), while selecting a vector layer
+  shows the **VECTOR** view. Selecting a drawing layer or the base from VECTOR takes you back to ANSI.
   - **From the Keys**: **Alt+]** and **Alt+[** (Option on a Mac, as in Photoshop) select the layer above or below, from
     any tool and wherever the art shows, stopping at the top and the bottom (for an artist in a room, the layer above
     the base). In Edit Mode, while you type, they work too and keep to the drawing layers and the base, passing vector
@@ -246,10 +245,10 @@ generating a new seed or changing the character set doesn't change them.
 - **What Pins**: Writing cells on the base (typing, the Pencil's lines, Shapes, a paste, **Set FG** and **Set
   BG**, the Pencil's and Brush's **Ink only** and **Shade**), Merge down's **Keep crisp cells**, opening a file or flattening with **Draw on top**, and erasing in the ANSI
   view (a pinned space).
-- **What Doesn't**: Paint on the base's pixels, and erasing in the PIXEL view.
+- **What Doesn't**: Paint on the base's pixels, and erasing in pixels (the Hard Eraser on Grid's **Pixel**).
 - **What Unpins**: In **Monochrome ASCII**, which shows every pinned character in white on black whatever its
-  colors, paint on the base (the Brush, the Paint Bucket, Gradient, a Shape's fill, Retouch) and the PIXEL view's or
-  the Soft Eraser take the pin off every cell they touch, so the paint shows as your ASCII characters. A pinned `▄`
+  colors, paint on the base (the Brush, the Paint Bucket, Gradient, a Shape's fill, Retouch) and the Eraser in pixels
+  (Grid's **Pixel**, or Soft) take the pin off every cell they touch, so the paint shows as your ASCII characters. A pinned `▄`
   that's the picture's two halves (Half-block's, Colors only's) stays; one you typed or a shape laid goes like any
   character. In ANSI and Color ASCII the paint recolors a pinned character, and it stays pinned.
 - **A Pinned `▄`**: Half-block's and Colors only's `▄` is the picture's two halves, so the ASCII styles convert its
@@ -407,8 +406,8 @@ with **Choose a file**, and Phosphor asks what you'd like to do with the art, th
 
 - **Every Cell Keeps Its Character and Colors**: So it looks just as the file does. With **Draw on top**, the art is
   the base layer as if you'd used Merge down, and the color sliders, the palette and Bake work on it as they do on any
-  picture. The PIXEL view shows each of its characters as it looks at that scale, paint over them included
-  ([PIXEL View](#pixel-view)), so **All cells** stays as you left it.
+  picture. The Preview shows each of its characters as it looks at that scale, paint over them included
+  ([The Preview](#the-preview)), so **All cells** stays as you left it.
 
 All three:
 
@@ -456,7 +455,8 @@ With the base selected, every tool draws on the base itself, as Merge down's **K
 - **Cells**: The Pencil's lines, Shapes, the Paint Bucket's **Cells**, Edit Mode and a paste write each cell as it
   shows: its two colors go into the base's two pixels (the background the top, the foreground the bottom) and its
   character is pinned, so the converter keeps it. A cell given only a foreground keeps the background it showed. The
-  PIXEL view shows the cell as its character looks there, not as those two pixels ([PIXEL View](#pixel-view)).
+  Preview shows the cell as its character looks there, not as those two pixels
+  ([The Preview](#the-preview)).
 - **Paint**: The Brush and other paint (the Pencil's **Colors only**, the Paint Bucket's **Colors only** fill) paint the
   base's own pixels, which the color sliders, the palette and the image filters then treat as the picture's. A stroke
   builds up there as it does on a layer over the picture: white at full Opacity is as white on the base as on a layer.
@@ -465,8 +465,8 @@ With the base selected, every tool draws on the base itself, as Merge down's **K
   character, as moving a selection there does, and the cell left empty at the row's end by **Delete** or **Backspace**
   is erased (black, with a pinned space). **Partial** pushes the pinned characters alone, each with its two colors,
   and leaves the rest of the base where it is; a cell a character leaves shows the picture again.
-- **Erasing and Swapping**: The Eraser turns cells black with a pinned space (ANSI view) or pixels black (PIXEL
-  view), and **Swap cell FG/BG** swaps a cell's two halves.
+- **Erasing and Swapping**: The Eraser turns cells black with a pinned space, or pixels black on Grid's
+  **Pixel**, and **Swap cell FG/BG** swaps a cell's two halves.
 
 ### Adding a File to the Drawing
 
@@ -517,7 +517,7 @@ under it, and the last edit to a cell wins.
   letter with a background of its own keeps it, the top half tinting it, as in ANSI. Paint on a layer above tints the
   same two halves, so a letter under paint on two layers looks as it would with both strokes on one, even a letter
   painted solid black below.
-- **Paint Over Paint**: Where there's no character of your own under it, paint converts over what the PIXEL view
+- **Paint Over Paint**: Where there's no character of your own under it, paint converts over what the Preview
   shows under it (the picture, the paint and shapes of the layers below), on whichever layer it sits, so a soft stroke
   over white looks the same one layer up as it does on the same layer, in every art style.
 - **Nothing to Show Through**: A cell whose character is solid or empty (a space, █, ▀ or ▄), or doesn't show (drawn
@@ -554,8 +554,8 @@ before: [Tool Keys](#tool-keys)):
   it does over the picture. A cell of the layer's own that shows no character (a space, or a character in its
   background's color) becomes a ▄ as they paint it: its colors become paint first, so the half you don't paint looks as
   it did. So does a cell Merge down froze where a merged shape covered it, whatever its character, whose paint is under
-  it already, and a pinned space on the base. Painting in the PIXEL view does the same, so the view you paint in never
-  changes what you get. In Color ASCII and Monochrome ASCII there are no half-blocks: the paint becomes your ASCII
+  it already, and a pinned space on the base. Painting in pixels does the same, so the way you paint never changes what you
+  get. In Color ASCII and Monochrome ASCII there are no half-blocks: the paint becomes your ASCII
   characters, whichever style you painted it in, and what it showed in ANSI shows again when you switch back. For clean
   half-blocks, use **Half-block**.
 - **Half-block**: Each cell they paint becomes a ▄, and the paint colors its two halves, so you draw clean
@@ -621,7 +621,7 @@ before: [Tool Keys](#tool-keys)):
 - **Adjustments Apply to Drawing Layers**: Moving Brightness or Hue shift changes your edits along with the picture,
   and with Threshold on, your paint splits into its two colors as the picture does.
 - **The Palette Applies to Everything**: The color palette (CGA, VGA, Limited count, Custom color list) applies to
-  every layer, so a `.ans` export always fits it. Paint and shapes show in the palette's colors in the PIXEL view too,
+  every layer, so a `.ans` export always fits it. Paint and shapes show in the palette's colors in the Preview too,
   on every layer, so they show there in the color of the swatch you painted with (characters show there as they look,
   their two colors blended).
 - **Limited Count**: The colors are picked from everything you see (the picture, your base edits, your paint and the
@@ -665,7 +665,7 @@ where the picture falls between them, so a gradient comes out smooth instead of 
 ## How Layers Blend
 
 A few rules hold across every tool, view and art style, so what you see while you draw is what a merge, an export
-and the PIXEL view give you:
+and the Preview give you:
 
 - **Paint is paint on any layer.** A stroke converts over what's under it (the picture, and the paint and shapes of
   the layers below) the same way whichever layer it's on, in ANSI and in the ASCII styles. A layer moved up or down,
@@ -677,14 +677,14 @@ and the PIXEL view give you:
   (in ANSI a ▄ when that's the character's own layer).
 - **Merging changes nothing.** Merge down keeps paint as paint, so the paint tools keep working on it. Where the
   converter would have to pick a cell differently in its new place, the merge pins the cell as it showed, and that
-  pin is paint to everything but the converter: the PIXEL view shows the paint, paint above lays over it as before,
+  pin is paint to everything but the converter: the Preview shows the paint, paint above lays over it as before,
   and painting, erasing, Blur or Colors only there takes the pin off. A soft edge, where the paint only partly covers
   a cell, isn't pinned: it stays paint over whatever is under it, so it can come out a character or a color step
   different.
 - **Color ASCII is ANSI in spirit.** The converter's cells are ink on black, but a cell of yours with a background
   shows it, and keeps it when merged onto the base.
-- **The PIXEL view is the pixels, and the base's characters as they look.** A character on the base is kept as two
-  pixels, its background over its foreground; the PIXEL view shows it as it looks at that scale, tinted by paint from
+- **The Preview is the pixels, and the base's characters as they look.** A character on the base is kept as two
+  pixels, its background over its foreground; the Preview shows it as it looks at that scale, tinted by paint from
   the layers above as the ANSI view shows it. Its Overlay draws only your characters, never the converter's over
   paint.
 
@@ -723,7 +723,7 @@ the canvas changes. Undo brings it back, selected if it was.
   choice can convert it differently once it's on the layer under), by more than the step or two the same color can
   round apart when it's worked out another way, keeps its paint and gets the character and colors it showed pinned
   over it, frozen: a later palette or character setting doesn't convert that cell again, but to everything else it's
-  still paint. The PIXEL view shows the paint, paint on a layer above lays over it as it did, and any paint laid or
+  still paint. The Preview shows the paint, paint on a layer above lays over it as it did, and any paint laid or
   erased in the cell (the Brush, the Paint Bucket, Blur, Dodge, Burn, the Eraser) takes the pin off, so a merged edge
   fades like a painted one. Only a cell the paint covers whole is pinned: a soft edge, which lets what's under it show,
   stays paint, so hiding or changing the base later shows through it as it does through any paint, though the cell can
@@ -809,25 +809,26 @@ The **Eraser** (**E**) erases the selected layer:
 
 - **On a Drawing Layer**: Removes that layer's paint and cells. The layers over and under it stay.
 - **On the Base**: Erases the base layer: the cells go black with a pinned space. Your edits on top stay.
-- **Size**: Each view has its own. In the ANSI view it counts cells (**Size · cells**, starting at 1): one click erases
-  the character under the pointer, and size N erases an N by N square of cells around it (with an even N, the extra
-  column is on the right and the extra row below). In the PIXEL view it counts pixels (**Size · px**, starting at 5),
-  and size 1 is the one pixel under the pointer. Changing one leaves the other as it is.
-- **In the PIXEL View**: The Eraser removes paint (on a drawing layer) and turns base pixels black (on the base),
+- **Size**: In whole cells it counts cells (**Size · cells**, starting at 1): one click erases the character under the
+  pointer, and size N erases an N by N square of cells around it (with an even N, the extra column is on the right and
+  the extra row below). In pixels (Grid's **Pixel**, and Soft) it counts pixels (**Size · px**, starting at 5), and
+  size 1 is the one pixel under the pointer. Changing one leaves the other as it is.
+- **In Pixels**: The Eraser on Grid's **Pixel** removes paint (on a drawing layer) and turns base pixels black (on the base),
   leaving the characters as they are, except a ▄ that Half-block made to show paint (one with no colors of its own):
   when its cell's last paint is erased, the cell gets its own character back. A block a line or ellipse drew with
   **Half-column detail**, or a shade one drew with **Write block glyphs**, goes whole, a cell at a time, as soon as the Eraser touches either half of its cell, until it's
   typed over, recolored or painted over. Characters typed by hand stay. On the base, a character
-  whose two colors are both erased to black becomes a black space, as the Hard Eraser leaves it in the ANSI view.
-- **Hard or Soft**: **Hard**, as it starts, is a square that clears everything under it at once: pixels in the PIXEL
-  view, whole cells with their characters in the ANSI view. **Soft** is round with a feathered edge, like the Brush,
+  whose two colors are both erased to black becomes a black space, as the Hard Eraser leaves it on Grid's **Cell**.
+- **Grid** (Hard): **Cell**, as it starts, erases whole cells with their characters at **Size · cells**. **Pixel**
+  erases pixels, half a cell tall, at **Size · px**: paint and base pixels go, characters typed by hand stay (above).
+- **Hard or Soft**: **Hard**, as it starts, is a square that clears everything under it at once: whole cells with
+  their characters, or pixels on Grid's **Pixel**. **Soft** is round with a feathered edge, like the Brush,
   and takes paint away a little with each pass: its **Flow** sets how much, so a low Flow fades paint gently and a few
   passes clear it. On the base, where erasing is black, Soft lays the black the same way. **Shift+]** makes it Hard
   and **Shift+[** Soft ([Tool Keys](#tool-keys)).
-- **Soft in the ANSI View**: Soft is the same eraser in both views, as the Brush is the same brush: it works in pixels,
-  at the PIXEL view's **Size · px** (which the ANSI view's row shows in place of **Size · cells** while Soft is on).
-  It takes paint, not characters: a character you typed or drew stays where it is, as it does under the Eraser in the
-  PIXEL view, except the blocks of a line or ellipse drawn with **Half-column detail** or **Write block glyphs**, which go whole, a cell at a time, until
+- **Soft in Pixels**: Soft works in pixels, as the Brush does, at **Size · px** (which the row shows in place of
+  **Size · cells** while Soft is on, and Grid is set aside). It takes paint, not characters: a character you typed or
+  drew stays where it is, as it does under Grid's **Pixel**, except the blocks of a line or ellipse drawn with **Half-column detail** or **Write block glyphs**, which go whole, a cell at a time, until
   they're typed over, recolored or painted over. To take other
   characters, use Hard.
 - **Its Outline**: The pointer shows what the Eraser covers: the square of cells or pixels it would clear, or Soft's
@@ -842,33 +843,42 @@ details.
 
 ### ANSI View
 
-In the **ANSI** view, you work with text characters, foreground colors, and background colors:
+In the **ANSI** view, you work with text characters, foreground colors, and background colors, and paint the grid's
+half-cell pixels like a digital painting canvas:
 - **Edit Mode (`T` or `K`)**: Click anywhere on the grid to position the text cursor and type characters, accents, or
   emoji ([Typing Text Directly](characters.md#typing-text-directly)). Press **Insert** or **Alt+Enter** (or the mode's
-  button in the status bar) to go between Overwrite, Insert and Partial modes. Edit Mode is only in the ANSI view.
+  button in the status bar) to go between Overwrite, Insert and Partial modes.
 - **Pencil (`P`)**: Paints the foreground color, or draws box-drawing lines with **Single line** and **Double line**
   ([Draw With](#draw-with)).
-- **Paint Bucket (`G`)**: Fills the color you see, or with **Cells**, whole cells with your colors and character. A fill
-  that takes a while says "Filling…" at the bottom, and a click while it does fills nothing more.
-- **Eyedropper (`I`)**: Picks colors from a cell: both colors at first, or the one its **FG** and **BG** toggles
-  choose. With **From** set to **Pixel**, it picks the color of the pixel under the pointer, as in the PIXEL view.
-- **Swap cell FG/BG (`F`)**: Swaps a cell's two colors ([Swap Cell FG/BG](#swap-cell-fgbg)).
-
-### PIXEL View
-
-The **PIXEL** view lets you paint directly onto the grid's half-cell pixels like a traditional digital painting
-canvas:
 - **Brush (`B`)**: Paints soft round strokes. Adjust **Size**, **Opacity**, **Flow**, **Hardness** and **Build up** in
-  the options bar. It works in the ANSI view too.
-- **Retouch Tools** (both views):
+  the options bar.
+- **Retouch Tools**:
   - **Blur (`R`)**: Evens out colors with their neighbors.
   - **Dodge (`O`)**: Lightens colors in shadows, midtones, or highlights.
   - **Burn (`Shift+O`)**: Darkens colors in shadows, midtones, or highlights.
-- **A Plugin's Brushes** (both views): After the built-in tools, past a divider. They lay paint, as the Brush does,
-  shown in the ANSI view as **Colors only** shows it ([Writing a brush](plugins.md#writing-a-brush)).
-- **Overlay**: The slider in the options bar draws the cells of your layers (or every cell, with **All cells**) over
-  the pixels, as the ANSI view shows them. Paint that the art style turns into characters (Colors only's ▄s, in Color
-  ASCII and Monochrome ASCII) isn't drawn over: you see the paint itself, blended with what's under it.
+- **A Plugin's Brushes**: After the built-in tools, past a divider. They lay paint, as the Brush does, shown as
+  **Colors only** shows it ([Writing a brush](plugins.md#writing-a-brush)).
+- **Paint Bucket (`G`)**: Fills the color you see, or with **Cells**, whole cells with your colors and character. A fill
+  that takes a while says "Filling…" at the bottom, and a click while it does fills nothing more.
+- **Eyedropper (`I`)**: Picks colors from a cell: both colors at first, or the one its **FG** and **BG** toggles
+  choose. With **From** set to **Pixel**, it picks the one color of the pixel (half a cell) under the pointer.
+- **Swap cell FG/BG (`F`)**: Swaps a cell's two colors ([Swap Cell FG/BG](#swap-cell-fgbg)).
+
+### The Preview
+
+At the foot of **LAYERS**, **Preview** shows the whole drawing as its pixels, half a cell tall, with a box where the
+ANSI or VECTOR view is and the rest dimmed. Its title folds it away and opens it again. Drag its top edge to make it
+taller or shorter (with its edge focused, the up and down arrows step it), and double-click the edge to fit it to the
+drawing again. It's never taller than the drawing needs, and the layer list always keeps a row or two. This browser
+keeps whether it's open and its height.
+- **Overlay**: The slider draws the cells of your layers (or every cell, with **All cells**) over the pixels, as the
+  ANSI view shows them. Paint that the art style turns into characters (Colors only's ▄s, in Color ASCII and Monochrome
+  ASCII) isn't drawn over: you see the paint itself, blended with what's under it.
+- **A Long Drawing**: Taller than the preview, it scrolls there, kept as far down as the view is down the art. Scroll
+  the preview yourself and it stays where you put it until the view moves again; while the box is out of sight,
+  **Your view** brings it back.
+- **Moving Around**: Click or tap the preview to center the view on that point, or drag the box. The preview stays
+  where it is while you do. On SAUCE it shows the drawing with no box.
 - **Characters on the Base**: A character drawn, typed or opened on the base (and an art layer's) shows as it looks
   at this scale, whatever the Overlay is set to. Each of the cell's two pixels is its background blended toward its
   foreground by how much of that half the character inks: `█` is solid, `▓`, `▒` and `░` are three quarters, a half
@@ -880,17 +890,18 @@ canvas:
     half) or foreground (its lower half), which shows through the whole cell. So a soft stroke across an opened ANSI
     file looks the same with **All cells** on or off. A shape over the character takes the cell, as it does in the
     ANSI view.
-  - **What the Tools Work On**: The **Paint Bucket**, the **Gradient** and the **Magic Wand** go by what the PIXEL view
-    shows: an opened file's characters as they look, and with **All layers** on the characters typed on the layers
-    above, even with the Overlay at 0%. The **Eyedropper** and the drawing tools work on each cell's two stored colors,
-    its background in the upper pixel and its foreground in the lower one. The Eyedropper on a gray `▒` picks one of
-    those two, and the Brush with the base picked changes the color of the half it touches, which the character may
-    hide (a `█` shows only its foreground). Nothing saved or exported changes.
+  - **What the Tools Work On**: The **Paint Bucket**'s Normal fill, the **Gradient** and the **Magic Wand** on Grid's
+    **Pixel** go by what the Preview shows: an opened file's characters as they look, and with **All layers** on the
+    characters typed on the layers above, even with the Overlay at 0%. The **Eyedropper** on **From Pixel** and the
+    drawing tools work on each cell's two stored colors, its background in the upper pixel and its foreground in the
+    lower one. The Eyedropper on a gray `▒` picks one of those two, and the Brush with the base picked changes the color
+    of the half it touches, which the character may hide (a `█` shows only its foreground). Nothing saved or exported
+    changes.
 
 ### Mirror Mode
 
 With **mirror mode** on (**Alt+M**, **Mirror mode** in the rulers' **⋯** menu, or **Mirror drawing** on the Hand's row; [Rulers and Guides](rulers.md#mirror-mode) says where the axes are), what you draw
-is drawn again on the other side of each axis, in both views.
+is drawn again on the other side of each axis.
 
 - **Tools that mirror**: **Brush**, **Pencil** (Normal, Half-block, Ink only and Shade, and its line pieces), **Eraser**, **Shapes**,
   **Blur**, **Dodge** and **Burn**, **Paint Bucket**, **Gradient**, **Swap Cell FG/BG** and a plugin's brushes.
@@ -931,11 +942,8 @@ With a pen, such as the Apple Pencil on an iPad or a drawing tablet's pen:
 
 ## The Select Tool
 
-The **Select** tool (**M**) selects a rectangle of whole cells, in either view. In the PIXEL view a cell is a pixel wide
-and two tall, so the rectangle's top and bottom keep to every second pixel row there. It's the same selection in both
-views, and it stays when you switch. With nothing selected, a click (a tap) selects the one cell under it, an undo
+The **Select** tool (**M**) selects a rectangle of whole cells. With nothing selected, a click (a tap) selects the one cell under it, an undo
 step as any new rectangle is; with a selection, a click outside it drops it, so the next click selects a cell again.
-Everything below works the same in both.
 
 ### Adding To and Taking Away
 
@@ -1062,9 +1070,7 @@ Drag one to resize what's in it: the paint and the base's pixels.
 
 - **Shift Keeps Its Shape**: Hold **Shift** while you drag and the selection keeps the shape it had, from the corner or
   side across from the handle.
-- **Whole Cells and Pixel Rows**: Across, the selection keeps to whole cells. Down, the ANSI view goes by whole cells and
-  the PIXEL view by pixel rows, so a block can end on the top half of a cell, as a rotated one can. The half left over
-  keeps what was under it.
+- **Whole Cells**: The selection keeps to whole cells, across and down.
 - **Pixels Stay Pixels**: Each new pixel is the one that was under its middle, so a picture doubled is each pixel twice
   and nothing in between. It lands as ▄ half-blocks in its pixels' colors, as Rotate's does, and a Half-block's ▄ goes
   with its paint.
@@ -1117,7 +1123,7 @@ with no key of its own.
 ### Selections and Other Tools
 
 - **Painting Inside**: The selection stays as you change tools, and the painting tools (Pencil, Brush, Eraser, Paint
-  Bucket, Gradient, Blur, Dodge, Burn, Shapes, Swap cell FG/BG), in either view, change only what's inside it.
+  Bucket, Gradient, Blur, Dodge, Burn, Shapes, Swap cell FG/BG) change only what's inside it.
 - **Edit Mode Drops It**: Choosing Edit Mode drops the selection (and the Magic Wand's), since typing goes anywhere;
   undo brings it back.
 - **Deselect**: Every tool's options row ends with **Deselect** while there's a selection (in its **⋯** when the row is
@@ -1127,12 +1133,13 @@ with no key of its own.
 
 ## The Magic Wand
 
-The **Magic Wand** (**W**, in both views) selects what matches the cell or pixel you click:
+The **Magic Wand** (**W**) selects what matches the cell or pixel you click:
 
-- **Match** (ANSI view): Choose what a cell must share with the one you click: its **FG**, **BG** and/or character
+- **Match**: Choose what a cell must share with the one you click: its **FG**, **BG** and/or character
   (**Char**). FG and Char to start.
-- **In the PIXEL View**: It selects by color as the view shows it: the picture and paint, an opened file's characters
-  as they look, and with **All layers** on the characters typed on the layers above.
+- **Grid**: **Cell**, as it starts, matches whole cells by **Match**. **Pixel** selects pixels, half a cell tall, by
+  color as the [Preview](#the-preview) shows them: the picture and paint, an opened file's characters as they look, and
+  with **All layers** on the characters typed on the layers above. **Match** is set aside there.
 - **Tolerance** (0–100, 10 to start): How far a color may be from the one you clicked and still match. Characters
   match exactly.
 - **Contiguous**: On, it selects only what touches the click (sharing a side, as the Paint Bucket fills). Off, every
@@ -1154,15 +1161,13 @@ How the selection behaves:
 - **With the Select Tool**: It's a selection like the rectangle: copy, cut, **Delete**, moves, **Stamp**, the flips and
   Rotate act on its cells alone, and the rest of the rectangle around them is left as it is (a moved or pasted block is
   see-through there). Drag one of its cells to move it; a drag from anywhere else draws a new rectangle. The Select
-  tool works in whole cells, so in the PIXEL view a cell with either of its pixels selected moves whole. **Merge down**
+  tool works in whole cells, so a cell with either of its pixels selected (Grid's **Pixel**) moves whole. **Merge down**
   merges the rectangle around it.
-- **Between Views**: A cell selected in the ANSI view is both its pixels in the PIXEL view, and a cell with either of
-  its pixels selected is selected in the ANSI view.
 - **Dropping It**: **Escape**, **Deselect**, a new rectangle, a grid change and a new document drop it.
 - **Delete**: **Delete** on the wand's options row (or the **Delete** or **Backspace** key, with any tool but Edit Mode)
   takes away what's in the selection, in one undo step: from a drawing layer its cells and paint, from the base the
-  picture, which turns black, as the Eraser does on the base (whole cells in the ANSI view, just the selected pixels in
-  the PIXEL view).
+  picture, which turns black, as the Eraser does on the base (whole cells on Grid's **Cell**, just the selected pixels on
+  Grid's **Pixel**).
 - **All Layers**: The wand selects what shows, whichever layer it's on, but **Delete**, **Set FG** and **Set BG** act
   on the selected layer alone, as the Select tool's do. Once the wand has selected something, **All layers** is at the
   end of its row (it's the same setting as the Select tool's, off to start): on, they act on every drawing layer that
@@ -1172,7 +1177,7 @@ How the selection behaves:
 ### Recoloring a Selection
 
 With the Magic Wand's selection (the wand being the tool) or a Select rectangle (Select being the tool), the options
-row has **Set FG** and **Set BG** in the ANSI view. With the Select tool they're always first on its row; with nothing
+row has **Set FG** and **Set BG**. With the Select tool they're always first on its row; with nothing
 selected they're there but off, after "Click or drag to select, or:" ("Tap" on a touch screen), and pressing them does
 nothing until you select cells. With the wand they come at the end of its row, once it has selected something.
 
@@ -1189,8 +1194,6 @@ nothing until you select cells. With the wand they come at the end of its row, o
 - **ASCII Styles**: They show each character on black in its two pixels' average (with a Color palette, the palette's
   color nearest it), so there's no Set BG, and Set FG on
   the base recolors both pixels.
-- **In the PIXEL View**: It's **Fill**: every selected pixel takes your foreground color, the picture's pixel on the
-  base and paint on each drawing layer.
 - **None**: A color set to None can't be set; choose one first.
 
 ### Selections and Undo
@@ -1241,7 +1244,7 @@ the cursor, as one undo step, without leaving Edit Mode.
     bitmap font, one typed that the font has no slot for is kept as typed and drawn as its stand-in or blank, as typed
     text is ([Bitmap Fonts](characters.md#bitmap-fonts)).
 - **Line**: Draws a straight line from where you start dragging to where you let go, in the foreground color: one pixel
-  thick in the PIXEL view and in Half-block, or whole cells in Full-block or Character. Single and Double lines run
+  thick in Half-block, or whole cells in Full-block or Character. Single and Double lines run
   straight across or down, whichever your drag is closer to, and with Connect join the lines they cross (╫) or end on
   (╟), never running past the line they end on.
 - **Anti-aliased**: Lines and ellipses share their edges between pixels. In Full-block with **Write block glyphs**
@@ -1259,8 +1262,8 @@ the cursor, as one undo step, without leaving Edit Mode.
     A line hidden under paint isn't a wall, since you can't see it. Text on other layers isn't a wall: a fill on a
     layer above it covers it there, on the layer you're filling, and hiding that layer or erasing the fill shows the
     text again.
-  - **What It Goes By**: A Normal fill goes by what the view shows, as the Magic Wand does: in the PIXEL view an opened
-    file's characters as they look, and with **All layers** on the characters typed on the layers above.
+  - **What It Goes By**: A Normal fill goes by what the [Preview](#the-preview) shows, as the Magic Wand on
+    Grid's **Pixel** does: an opened file's characters as they look, and with **All layers** on the characters typed on the layers above.
   - **Options**: **Tolerance**, **Contiguous** (off fills every match across the canvas) and **Feather**, which softens
     the filled edge.
   - **Selections**: With a selection, the fill stays inside it, and a click outside it fills nothing.
@@ -1291,15 +1294,15 @@ the cursor, as one undo step, without leaving Edit Mode.
   - **Shift** snaps the line to steps of 45°. A click without a drag fills nothing, and a drag with either color set to
     None fills nothing and says why. **Escape** before you let go throws the drag away: the line goes, and nothing is
     filled.
-  - **Colors**: In the PIXEL view, and in the ANSI view's **Colors only**, every grid pixel gets its own blended color
+  - **Colors**: In **Colors only**, every grid pixel gets its own blended color
     (blended in sRGB), at full opacity. With the CGA or VGA palette or a color list, the blend shows in the
     palette's colors, banded, as any paint does, and comes back smooth in full color.
-  - **Cells**: In the ANSI view's **Cells**, the gradient is built from characters in your two colors only: █, ▓, ▒, ░
+  - **Cells**: In **Cells**, the gradient is built from characters in your two colors only: █, ▓, ▒, ░
     and then a space in the background color. Where two of those meet, the cells mix them in an ordered pattern so the
     bands don't show as hard lines. Where the blend changes faster than a cell can show, a half-block (▀ ▄ ▌ ▐) puts
     the edge mid-cell. Set doesn't apply to a gradient: it gives each cell its character and both colors.
   - **Undo**: A gradient is one undo step.
-- **Retouch** (one button): **Blur** (**R**), **Dodge** (**O**) and **Burn** (**Shift+O**), in both views. They're soft
+- **Retouch** (one button): **Blur** (**R**), **Dodge** (**O**) and **Burn** (**Shift+O**). They're soft
   round brushes, like the Brush, that change colors instead of laying your own:
   - **Dodge** lightens, **Burn** darkens, and **Blur** evens each spot out with the ones around it.
   - **On a Drawing Layer**: They change only what that layer holds, never the layers under it: where it has nothing,
@@ -1311,7 +1314,7 @@ the cursor, as one undo step, without leaving Edit Mode.
     in the same stroke adds nothing, so stroke again to go further.
   - **Range** (Dodge and Burn) chooses the colors they change most: **Shadows** the dark ones, **Highlights** the light
     ones, **Midtones** (to start) the ones between, leaving black and white alone.
-  - **Characters Stay**: They change colors, never characters, in both views. On a drawing layer a cell with colors of
+  - **Characters Stay**: They change colors, never characters. On a drawing layer a cell with colors of
     its own (one you typed, or art you opened) keeps its character and has its colors changed, a whole cell at a time
     (a color set to None stays None), as a character pinned on the base does. Blur evens a cell's colors with the
     layer's other cells around it, foreground with foreground and background with background, and spreads them into
@@ -1319,10 +1322,9 @@ the cursor, as one undo step, without leaving Edit Mode.
     cell itself doesn't fade. A cell Merge down froze (the edge of a merged shape) is paint to them: its paint is
     still under it, and where a stroke changes it the pinned character comes off and it fades like the paint beside
     it. A cell the Brush made a ▄ holds only its character, its colors being paint, so its paint changes.
-  - **In the PIXEL View**: Each grid pixel's color is changed and laid back (as the layer's paint, or the base's pixels;
-    a character pinned on the base keeps its background in its top pixel and its foreground in its bottom one).
-  - **In the ANSI View**: The same as in the PIXEL view, pixel by pixel, as the Brush paints: a small brush can change
-    one half of a cell and leave the other. On the base the picture's pixels change and the characters follow, picked
+  - **Pixel by Pixel**: Each grid pixel's color is changed and laid back (as the layer's paint, or the base's pixels;
+    a character pinned on the base keeps its background in its top pixel and its foreground in its bottom one), as the
+    Brush paints: a small brush can change one half of a cell and leave the other. On the base the picture's pixels change and the characters follow, picked
     afresh from the new colors, with nothing pinned, so switching **Choose characters** afterward picks them again.
     A character pinned on the base stays: its cell's colors change, and Blur evens them with the cells around it,
     foreground with foreground and background with background (a pinned cell that shows no character still shows
@@ -1330,11 +1332,10 @@ the cursor, as one undo step, without leaving Edit Mode.
   - They read the colors as stored, before the color adjustments, so with a palette the result shows in the palette's
     colors, as any paint does. With a selection, they stay inside it. A stroke is one undo step.
 - **Eyedropper** (**I**): Its **FG** and **BG** toggles choose what a pick sets.
-  - **In the ANSI View**: Both lit (to start) sets both. **Shift**-click picks only the foreground, **Alt**-click only
-    the background. With **From** set to **Pixel** (it starts at **Cell**), it picks as in the PIXEL view instead: the one color of the half-cell pixel under
-    the pointer, into whichever of **FG** and **BG** is lit.
-  - **In the PIXEL View**: One is lit at a time, and **Shift** picks into the other one (while you hold it, that one is
-    lit).
+  - **From Cell** (to start): Both lit (to start) sets both. **Shift**-click picks only the foreground, **Alt**-click
+    only the background.
+  - **From Pixel**: It picks the one color of the half-cell pixel under the pointer. One of **FG** and **BG** is lit
+    at a time, and **Shift** picks into the other one (while you hold it, that one is lit).
   - **In Color ASCII**: A cell the picture made is ink on black with no background of its own, so picking its
     background sets yours to **None**, not black. Only a cell you typed or drew with a background gives you that
     color. For a black background, choose black in the color picker.
@@ -1351,13 +1352,11 @@ the cursor, as one undo step, without leaving Edit Mode.
 - **Zoom** (**Z**): The ANSI view zooms from 25% of its cells' size to 800% (100% is the font at its size), with
   Ctrl+wheel (a trackpad pinch), a pinch on a touch screen, or the Zoom tool. With the Zoom tool, a click (a tap) zooms
   in one step around the point clicked and **Alt**-click (**Option**-click on a Mac) zooms out one, the steps being the
-  powers of two (25%, 50%, 100% … 800%; in the PIXEL view 1× to 16×), so from between steps a click goes to the next
+  powers of two (25%, 50%, 100% … 800%), so from between steps a click goes to the next
   one; the cursor shows a minus while Alt is held. Drag left to zoom out, right to zoom in, smoothly, by half or double
   every 300 pixels: a press that moves more than a few pixels is a drag. **Cmd++** and **Cmd+−** (Ctrl on Windows and Linux) double or halve it around
-  the center of the view, and **Cmd+0** goes back to 100%; in the PIXEL view they zoom it too, and Cmd+0 goes back to
-  the zoom it opens at. In the art views these keys replace the browser's own zoom. Away from 100%, the status bar
-  shows the zoom; press it to go back to 100%. A room's watchers see the art at up to 100%. The zoom stays when you go to the PIXEL view and back, and a new font or
-  font size keeps it.
+  the center of the view, and **Cmd+0** goes back to 100%. In the art views these keys replace the browser's own zoom. Away from 100%, the status bar
+  shows the zoom; press it to go back to 100%. A room's watchers see the art at up to 100%. A new font or font size keeps the zoom.
 
 ---
 
@@ -1388,7 +1387,7 @@ the cursor, as one undo step, without leaving Edit Mode.
 - **Alt + ] and Alt + [** (Option on a Mac): Select the layer above or below, in Edit Mode while you type too
   ([The Layers List](#the-layers-list)). **Shift+Alt+N** adds a drawing layer and **Shift+Alt+V** a vector layer.
 - **Alt + 1 to 4** (Option on a Mac): The editor tabs, in order, as a click on the tab chooses it, so Back goes back to
-  the one before: **Alt+1** PIXEL (VECTOR with a vector layer selected), **Alt+2** ANSI (or ASCII), **Alt+3** SAUCE, and
+  the one before: **Alt+1** VECTOR with a vector layer selected, else ANSI (or ASCII), **Alt+2** ANSI, **Alt+3** SAUCE, and
   **Alt+4** ROOM while you watch a room. A tab that isn't showing or is off (with nothing open, or ANSI with a vector
   layer selected) stays put, and the key does nothing. They work from SAUCE and ROOM too, but not from a text field, a
   dialog, or Edit Mode while you type, where Option's digits type their characters on a Mac (on a British Mac Option+3
@@ -1438,18 +1437,17 @@ Dodge and Burn by 1 a press, from 1 to 20, as in Photoshop, and on VECTOR the Sh
 - **With a Selection**: With the Select tool and a selection, **E**, **S**, **C** and **Enter** act on it
   ([The Select Tool](#the-select-tool)).
 - **Text Fields**: The letters do nothing in text fields.
-- **Each View's Tool**: Each view remembers its own tool, except that Select and the Magic Wand go with you: leave the
-  PIXEL or ANSI view with either of them chosen and the other view takes it too.
+- **Each View's Tool**: ANSI and VECTOR each remember their own tool.
 
 ### Held Keys
 
-These work in both the ANSI and the PIXEL view, for as long as you hold the key:
+These work in the ANSI view, for as long as you hold the key:
 
 - **Alt** (Option on a Mac), with the Pencil, Brush, Paint Bucket, Gradient or Shapes: the Eyedropper. A click picks
-  the foreground color; add **Shift** to pick the background color instead. In the ANSI view it reads the cell as the
-  Eyedropper does, so on an opened `.ans` it gets the character's colors, not the picture under it.
+  the foreground color; add **Shift** to pick the background color instead. It reads as the Eyedropper does (the cell,
+  or with **From Pixel** the pixel), so on an opened `.ans` it gets the character's colors, not the picture under it.
 - **Shift**, with the Pencil, Brush, Blur, Dodge or Burn: a click draws a straight line from where your last stroke
-  ended (with any of them, in either view) to where you click, and keeps going if you drag.
+  ended (with any of them) to where you click, and keeps going if you drag.
 - **Shift**, while dragging a shape: a Rectangle becomes a square and an Ellipse a circle, and a Line snaps to steps of
   45°. A Single or Double line runs only straight across or down, Shift or not.
 - **Shift**, while dragging a Gradient: the line snaps to steps of 45°.
@@ -1468,7 +1466,7 @@ As in Moebius, these work with any tool, in Edit Mode while you type too (they n
 - **Alt+B**: Open it on the background.
 - **Ctrl+↑** and **Ctrl+↓** (**Ctrl+Option+↑** and **↓** on a Mac, which keeps Ctrl+arrows for Spaces): Step the
   foreground color to the palette's previous or next color. **Ctrl+←** and **Ctrl+→** (**Ctrl+Option+←** and **→**) do
-  the same for the background. They work in the PIXEL and ANSI views with any tool, typing in Edit Mode too, but not in
+  the same for the background. They work in the ANSI view with any tool, typing in Edit Mode too, but not in
   Monochrome ASCII, which has no colors, or in the middle of a stroke.
 - **In the Color Picker**: The **arrow keys** move between the swatches (starting on the current color), **Enter**
   picks one and closes the picker, **Space** picks one and leaves it open, and **Escape** closes it.
@@ -1497,9 +1495,8 @@ As in Moebius, these work with any tool, in Edit Mode while you type too (they n
 - **Shift+Cmd+X** (Shift+Ctrl+X): Swap the foreground and background. Plain **X** swaps them too, except in Edit Mode,
   where it types.
 - **Alt+U** (Option+U): Take the colors of the cell under the pointer, as the **Eyedropper** with both toggles lit
-  does, in the PIXEL and ANSI views with any tool; in Edit Mode, the cell under the cursor. **Shift+Alt+U** takes its
-  character too, for the tools that draw with one. In the PIXEL view a pixel has one color: **Alt+U** takes it as the
-  foreground and **Shift+Alt+U** as the background. With the pointer off the art they do nothing. On a Mac they don't
+  does, in the ANSI view with any tool; in Edit Mode, the cell under the cursor. **Shift+Alt+U** takes its
+  character too, for the tools that draw with one. With the pointer off the art they do nothing. On a Mac they don't
   work while you type in Edit Mode, for now, since Option+U starts an umlaut (ü) there: the command list (**Cmd+K**)
   has them ([Typing Text Directly](characters.md#typing-text-directly)).
 
@@ -1625,7 +1622,7 @@ list, and opens either when clicked; it shows only with a mouse or trackpad, whe
     and Shift+]), on the chosen tool; the digits' amount is the keys' alone.
 
   The tools of the tab showing are there too, and inserting and deleting lines and columns at Edit Mode's cursor. A
-  command that doesn't apply where you are (zooming on the start screen, VECTOR's on PIXEL) isn't listed.
+  command that doesn't apply where you are (zooming on the start screen, VECTOR's on ANSI) isn't listed.
 - **Grayed Rows**: A command that can't run now shows grayed with the reason its button gives, such as **No drawing
   open**, **Not on the base layer** or **Only the host can do this**, and Enter does nothing on it. What you type finds
   the commands that can run first and the grayed ones under them, and the first that can run is the one picked, so

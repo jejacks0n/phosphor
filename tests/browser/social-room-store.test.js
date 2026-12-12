@@ -16,8 +16,6 @@ import { hex2rgb } from '@/lib/ColorUtils';
 import { appOrigin, desktopQuery, rtcConfig } from '@/social/config';
 import { Watch } from '@/social/watching';
 import { Host, RETURN_WITHIN_MS } from '@/social/hosting';
-import { measureAdvance } from '@/lib/CellCanvas';
-import { DISPLAY_FONT, setDisplayFont } from '@/lib/displayFonts';
 import { MOST_KEPT, signedText } from '@/social/chat';
 import { TONE_GAP_MS, tone } from '@/social/tone';
 import { fontFor } from '@/social/wire';
@@ -680,7 +678,7 @@ test('A public room sends one thumbnail soon after going live, then one only aft
 test('A change of the host\'s view alone sends a thumbnail once 3 minutes have passed since the last', async () => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
   const workspace = useWorkspaceStore(pinia);
-  Object.assign(workspace, { editorTab: 'output', viewTab: 'output', ansiViewOrigin: { col: 0, row: 0 }, ansiViewSize: { cols: 10, rows: 4 } });
+  Object.assign(workspace, { editorTab: 'output', ansiViewOrigin: { col: 0, row: 0 }, ansiViewSize: { cols: 10, rows: 4 } });
   const socket = await goLive();
   await vi.advanceTimersByTimeAsync(10_000);
   expect(thumbnails(socket)).toHaveLength(1);
@@ -696,7 +694,7 @@ test('A change of the host\'s view alone sends a thumbnail once 3 minutes have p
 test('The lobby picture follows the shared view\'s middle until pinned to a cell; pinning or tracking again is a change, and a pin picked before going live carries into the room', async () => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
   const workspace = useWorkspaceStore(pinia);
-  Object.assign(workspace, { editorTab: 'output', viewTab: 'output', ansiViewOrigin: { col: 0, row: 10 }, ansiViewSize: { cols: 10, rows: 6 } });
+  Object.assign(workspace, { editorTab: 'output', ansiViewOrigin: { col: 0, row: 10 }, ansiViewSize: { cols: 10, rows: 6 } });
   const socket = await goLive();
   await vi.advanceTimersByTimeAsync(10_000);
   expect(thumbnails(socket)).toHaveLength(1);
@@ -727,59 +725,27 @@ test('The lobby picture follows the shared view\'s middle until pinned to a cell
   expect(room.lobbyPin).toEqual({ col: 0, row: 5 });
 });
 
-test('on PIXEL the host sends the cells in view and the PIXEL zoom against the font\'s cell; on ANSI its view and zoom; SAUCE keeps the last one', async () => {
+test('the host sends the ANSI view\'s cells and zoom; SAUCE keeps the last one', async () => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
   const setView = vi.spyOn(Host.prototype, 'setView');
   const workspace = useWorkspaceStore(pinia);
-  Object.assign(workspace, { editorTab: 'input', viewTab: 'input', inputView: { col: 2, row: 1, cols: 6, rows: 3, zoom: 4 } });
+  Object.assign(workspace, { editorTab: 'output', ansiViewZoom: 0.5, ansiViewOrigin: { col: 3, row: 1 }, ansiViewSize: { cols: 10, rows: 5 } });
   await goLive();
-  const zoom = 4 / measureAdvance(DISPLAY_FONT);
-  expect(zoom).toBeLessThan(1);
-  expect(setView).toHaveBeenLastCalledWith({ col: 2, row: 1, cols: 6, rows: 3, zoom });
-
-  workspace.inputView = { col: 2, row: 1, cols: 6, rows: 3, zoom: 16 };   // wider than the font's cell: no more than 100%
-  await vi.advanceTimersByTimeAsync(300);
-  expect(setView).toHaveBeenLastCalledWith({ col: 2, row: 1, cols: 6, rows: 3, zoom: Math.min(1, 16 / measureAdvance(DISPLAY_FONT)) });
-
-  Object.assign(workspace, { editorTab: 'output', viewTab: 'output', ansiViewZoom: 0.5, ansiViewOrigin: { col: 3, row: 1 }, ansiViewSize: { cols: 10, rows: 5 } });
-  await vi.advanceTimersByTimeAsync(300);
   expect(setView).toHaveBeenLastCalledWith({ col: 3, row: 1, cols: 10, rows: 5, zoom: 0.5 });
 
   const sent = setView.mock.calls.length;
   workspace.editorTab = 'sauce';   // the ANSI view stays the view
-  Object.assign(workspace, { editZoom: 2, ansiZoom: 0.25 });
+  workspace.ansiZoom = 0.25;
   await vi.advanceTimersByTimeAsync(1000);
   expect(setView).toHaveBeenCalledTimes(sent);
   expect(workspace.sharedView).toEqual({ col: 3, row: 1, cols: 10, rows: 5, zoom: 0.5 });
-});
-
-test('on PIXEL new cells in view don\'t measure the font again; a new font size sends a new zoom', async () => {
-  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
-  const setView = vi.spyOn(Host.prototype, 'setView');
-  const workspace = useWorkspaceStore(pinia);
-  Object.assign(workspace, { editorTab: 'input', viewTab: 'input', inputView: { col: 2, row: 1, cols: 6, rows: 3, zoom: 4 } });
-  await goLive();
-  const was = measureAdvance(DISPLAY_FONT);
-  const createElement = vi.spyOn(document, 'createElement');   // a measure makes a canvas
-  workspace.inputView = { col: 3, row: 1, cols: 6, rows: 3, zoom: 4 };
-  await vi.advanceTimersByTimeAsync(300);
-  expect(createElement.mock.calls.filter(([tag]) => tag === 'canvas')).toEqual([]);
-  createElement.mockRestore();
-  expect(setView).toHaveBeenLastCalledWith({ col: 3, row: 1, cols: 6, rows: 3, zoom: 4 / was });
-
-  // The font at twice its size, once it has loaded (as App.vue does): the cell is twice as wide.
-  workspace.displayFontSizes = { jetbrains: 2 * DISPLAY_FONT.size };
-  await setDisplayFont(workspace.displayFontSpec);
-  workspace.displayFontLoaded = workspace.displayFontSpec;
-  await vi.advanceTimersByTimeAsync(300);
-  expect(setView.mock.lastCall[0].zoom).toBeCloseTo(4 / (2 * was), 2);
 });
 
 test('a zoom goes with the cells measured at it: a new zoom alone sends nothing, and never with the old cells', async () => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
   const setView = vi.spyOn(Host.prototype, 'setView');
   const workspace = useWorkspaceStore(pinia);
-  Object.assign(workspace, { editorTab: 'output', viewTab: 'output', ansiViewOrigin: { col: 3, row: 1 }, ansiViewSize: { cols: 10, rows: 5 } });
+  Object.assign(workspace, { editorTab: 'output', ansiViewOrigin: { col: 3, row: 1 }, ansiViewSize: { cols: 10, rows: 5 } });
   await goLive();
   expect(setView).toHaveBeenLastCalledWith({ col: 3, row: 1, cols: 10, rows: 5, zoom: 1 });
   workspace.setAnsiZoom(0.5);   // a frame before AnsiEditor has the cells at 50%
@@ -787,16 +753,6 @@ test('a zoom goes with the cells measured at it: a new zoom alone sends nothing,
   Object.assign(workspace, { ansiViewOrigin: { col: 0, row: 0 }, ansiViewSize: { cols: 20, rows: 10 }, ansiViewZoom: 0.5 });
   await vi.advanceTimersByTimeAsync(300);
   expect(setView.mock.calls.map(([v]) => v)).toEqual([{ col: 3, row: 1, cols: 10, rows: 5, zoom: 1 }, { col: 0, row: 0, cols: 20, rows: 10, zoom: 0.5 }]);
-
-  setView.mockClear();
-  Object.assign(workspace, { editorTab: 'input', viewTab: 'input', inputView: { col: 2, row: 1, cols: 6, rows: 3, zoom: 4 } });
-  await vi.advanceTimersByTimeAsync(300);
-  workspace.setEditZoom(8);   // a frame before InputEditor has the cells at 8
-  await vi.advanceTimersByTimeAsync(300);
-  workspace.inputView = { col: 1, row: 0, cols: 3, rows: 1, zoom: 8 };
-  await vi.advanceTimersByTimeAsync(300);
-  const advance = measureAdvance(DISPLAY_FONT);
-  expect(setView.mock.calls.map(([v]) => v)).toEqual([{ col: 2, row: 1, cols: 6, rows: 3, zoom: 4 / advance }, { col: 1, row: 0, cols: 3, rows: 1, zoom: 8 / advance }]);
 });
 
 test('going live on SOCIAL sends the last art tab\'s view at once', async () => {
@@ -1711,10 +1667,8 @@ test('resume() sets role, id and status \'reconnecting\' synchronously', async (
   expect([room.role, room.id, room.status]).toEqual(['host', ID, 'reconnecting']);
 });
 
-test.each([
-  ['output', { viewTab: 'output', ansiZoom: 0.5, editZoom: 9, ansiViewOrigin: { col: 3, row: 40 }, ansiViewSize: { cols: 60, rows: 20 }, ansiViewZoom: 0.5, inputView: { col: 1, row: 2, cols: 5, rows: 6, zoom: 9 } }, { col: 3, row: 40 }],
-  ['input', { viewTab: 'input', ansiZoom: 0.75, editZoom: 7, ansiViewOrigin: { col: 8, row: 9 }, ansiViewSize: { cols: 10, rows: 11 }, ansiViewZoom: 0.75, inputView: { col: 12, row: 13, cols: 14, rows: 15, zoom: 7 } }, { col: 12, row: 13 }],
-])('the view round-trips, and sharedView is the host\'s on resume before any editor mounts (%s)', async (tab, view, at) => {
+test('the view round-trips, and sharedView is the host\'s on resume before any editor mounts', async () => {
+  const view = { ansiZoom: 0.5, ansiViewOrigin: { col: 3, row: 40 }, ansiViewSize: { cols: 60, rows: 20 }, ansiViewZoom: 0.5 };
   await goLive();
   Object.assign(useWorkspaceStore(pinia), view);
   const shared = plain(useWorkspaceStore(pinia).sharedView);
@@ -1724,35 +1678,35 @@ test.each([
   room.resume();
   expect(plain(workspace.$state)).toMatchObject(view);
   expect(plain(workspace.sharedView)).toEqual(shared);
-  expect(workspace.viewToRestore).toEqual({ tab, ...at });
+  expect(workspace.viewToRestore).toEqual({ tab: 'output', col: 3, row: 40 });
   await lastSocket(2);
 });
 
 test('the view waits for the font to go to the Host, and goes once it\'s in', async () => {
   const workspace = useWorkspaceStore(pinia);
-  Object.assign(workspace, { viewTab: 'input', displayFontLoaded: null, inputView: { col: 2, row: 1, cols: 6, rows: 3, zoom: 4 } });
+  Object.assign(workspace, { displayFontLoaded: null, ansiViewOrigin: { col: 2, row: 1 }, ansiViewSize: { cols: 6, rows: 3 } });
   await goLive();
   expect(room._host.view).toBe(null);
-  workspace.inputView = { col: 3, row: 1, cols: 6, rows: 3, zoom: 4 };
+  workspace.ansiViewOrigin = { col: 3, row: 1 };
   await wait();
   expect(room._host.view).toBe(null);
-  expect(keptHostingRecord().view.inputView.col).toBe(2);   // what's kept doesn't wait: the next write has it
+  expect(keptHostingRecord().view.ansiViewOrigin.col).toBe(2);   // what's kept doesn't wait: the next write has it
 
   workspace.displayFontLoaded = workspace.displayFontSpec;
   await expect.poll(() => room._host.view).toEqual(plain(workspace.sharedView));
   expect(room._host.view.col).toBe(3);
-  await expect.poll(() => keptHostingRecord().view.inputView.col, { timeout: 3000 }).toBe(3);
+  await expect.poll(() => keptHostingRecord().view.ansiViewOrigin.col, { timeout: 3000 }).toBe(3);
 });
 
 test('a host going live with the font in sends the view at once', async () => {
-  Object.assign(useWorkspaceStore(pinia), { viewTab: 'output', ansiViewOrigin: { col: 3, row: 1 }, ansiViewSize: { cols: 10, rows: 5 } });
+  Object.assign(useWorkspaceStore(pinia), { ansiViewOrigin: { col: 3, row: 1 }, ansiViewSize: { cols: 10, rows: 5 } });
   await goLive();
   expect(room._host.view).toMatchObject({ col: 3, row: 1, cols: 10, rows: 5 });
 });
 
 test('closing a resumed room leaves no view to scroll the next art to', async () => {
   await goLive();
-  Object.assign(useWorkspaceStore(pinia), { viewTab: 'output', ansiViewOrigin: { col: 3, row: 40 } });
+  Object.assign(useWorkspaceStore(pinia), { ansiViewOrigin: { col: 3, row: 40 } });
   await reload();
   room.resume();
   expect(useWorkspaceStore(pinia).viewToRestore).toEqual({ tab: 'output', col: 3, row: 40 });
@@ -1763,7 +1717,7 @@ test('closing a resumed room leaves no view to scroll the next art to', async ()
 
 test('no art to come back to, or another account: no view to scroll the next art to', async () => {
   await goLive();
-  Object.assign(useWorkspaceStore(pinia), { viewTab: 'output', ansiViewOrigin: { col: 3, row: 40 } });
+  Object.assign(useWorkspaceStore(pinia), { ansiViewOrigin: { col: 3, row: 40 } });
   await reload({ art: false });
   const record = sessionStorage.getItem(RECORD);
   room.resume();
@@ -1781,7 +1735,7 @@ test('no art to come back to, or another account: no view to scroll the next art
 
 test('another document while hosting leaves no view to scroll its art to; the one autosave brings back at load keeps it', async () => {
   await goLive();
-  Object.assign(useWorkspaceStore(pinia), { viewTab: 'output', ansiViewOrigin: { col: 3, row: 40 } });
+  Object.assign(useWorkspaceStore(pinia), { ansiViewOrigin: { col: 3, row: 40 } });
   await reload({ art: false });
   room.resume();
   await social.boot();
@@ -1805,11 +1759,11 @@ test('a record kept without a view comes back at the view there is', async () =>
   await goLive();
   await reload();
   sessionStorage.setItem(RECORD, JSON.stringify({ ...JSON.parse(sessionStorage.getItem(RECORD)), view: null }));
-  const { viewTab, ansiViewOrigin } = useWorkspaceStore(pinia);
+  const { ansiViewOrigin } = useWorkspaceStore(pinia);
   room.resume();
   expect(room.role).toBe('host');
   expect(useWorkspaceStore(pinia).viewToRestore).toBe(null);
-  expect([useWorkspaceStore(pinia).viewTab, useWorkspaceStore(pinia).ansiViewOrigin]).toEqual([viewTab, ansiViewOrigin]);
+  expect(useWorkspaceStore(pinia).ansiViewOrigin).toEqual(ansiViewOrigin);
   await lastSocket(2);
 });
 
@@ -1828,8 +1782,8 @@ test('resume() with no record, or one that can\'t be read, changes nothing', asy
 
 test('a record whose restore throws is forgotten, with nothing half set', async () => {
   const good = { sub: 'u_1', id: ID, link: 'l', room: {}, session: newSession(), muted: [], host: { log: [], only: [], removed: [], here: [] } };
-  const view = { viewTab: 'output', ansiZoom: 0.5, editZoom: 9, ansiViewOrigin: { col: 3, row: 40 }, ansiViewSize: { cols: 60, rows: 20 }, ansiViewZoom: 0.5, inputView: { col: 1, row: 2, cols: 5, rows: 6, zoom: 9 } };
-  const workspace = () => { const { ansiZoom, editZoom, ansiViewOrigin, viewToRestore } = useWorkspaceStore(pinia); return plain({ ansiZoom, editZoom, ansiViewOrigin, viewToRestore }); };
+  const view = { ansiZoom: 0.5, ansiViewOrigin: { col: 3, row: 40 }, ansiViewSize: { cols: 60, rows: 20 }, ansiViewZoom: 0.5 };
+  const workspace = () => { const { ansiZoom, ansiViewOrigin, viewToRestore } = useWorkspaceStore(pinia); return plain({ ansiZoom, ansiViewOrigin, viewToRestore }); };
   const before = workspace();
   for (const fields of [{ host: undefined }, { host: { ...good.host, only: [1] } }, { view: {} }, { host: { ...good.host, only: [1] }, view }]) {
     sessionStorage.setItem(RECORD, JSON.stringify({ ...good, ...fields }));

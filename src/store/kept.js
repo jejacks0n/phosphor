@@ -12,11 +12,9 @@ import { fitsGrid } from '@/lib/charPalettes';
 // since the plugins load after: the store reads it as the Brush, or the Rectangle, until it's there (activeTool,
 // vshape.shapeKind). Storage keys must never change: they hold people's choices.
 
-const PIXEL_TOOLS = ['pencil', 'brush', 'eraser', 'bucket', 'gradient', 'blur', 'dodge', 'burn', 'shapes', 'picker', 'select', 'wand', 'hand', 'zoom'];
 // The built-in tools each tab offers (tools/index.js has them, which the store mustn't import: a tool imports the stores).
 export const TAB_TOOLS = {
-  input: PIXEL_TOOLS,
-  output: [...PIXEL_TOOLS, 'text', 'flip'],
+  output: ['pencil', 'brush', 'eraser', 'bucket', 'gradient', 'blur', 'dodge', 'burn', 'shapes', 'picker', 'select', 'wand', 'hand', 'zoom', 'text', 'flip'],
   vector: ['vselect', 'vnode', 'pen', 'vshape', 'picker', 'hand', 'zoom'],
 };
 
@@ -52,13 +50,14 @@ export const KEPT = [
   { key: 'editBgNone', default: true, good: bool },
   { key: 'editFgIndex', default: undefined, good: index },
   { key: 'editBgIndex', default: undefined, good: index },
-  // What the picker picks, on ANSI, PIXEL and VECTOR.
+  // What the picker picks, on ANSI and VECTOR.
   { key: 'pickLayers', default: () => ({ fg: true, bg: true }), clean: flags('fg', 'bg') }, // ANSI view: what a plain picker click picks (both lit: both)
-  { key: 'pixelPickSlot', default: () => ({ fg: true, bg: false }), clean: fields({ fg: bool, bg: bool }, { single: true }) }, // pixel view: what a plain picker click picks, one lit (Shift: the other)
-  { key: 'pickFrom', default: () => ({ cell: true, pixel: false }), clean: fields({ cell: bool, pixel: bool }, { single: true }) }, // ANSI view: the picker reads the cell's two colors, or as PIXEL's does the pixel under the pointer, one lit
+  { key: 'pixelPickSlot', default: () => ({ fg: true, bg: false }), clean: fields({ fg: bool, bg: bool }, { single: true }) }, // From Pixel: what a plain picker click picks, one lit (Shift: the other)
+  { key: 'eraserGrid', default: () => ({ cell: true, pixel: false }), clean: fields({ cell: bool, pixel: bool }, { single: true }) }, // ANSI view: the Hard Eraser in whole cells, or grid pixels (one lit)
+  { key: 'wandGrid', default: () => ({ cell: true, pixel: false }), clean: fields({ cell: bool, pixel: bool }, { single: true }) }, // ANSI view: the Magic Wand matches whole cells, or grid pixels (one lit)
+  { key: 'pickFrom', default: () => ({ cell: true, pixel: false }), clean: fields({ cell: bool, pixel: bool }, { single: true }) }, // ANSI view: the picker reads the cell's two colors, or the one color of the pixel under the pointer, one lit
   { key: 'vectorPickSlot', default: () => ({ fill: true, stroke: false }), clean: fields({ fill: bool, stroke: bool }, { single: true }) }, // VECTOR: what a plain picker click sets, one lit (Shift: the other)
   // The tool on each tab, and the one each toolbar slot shows.
-  { key: 'inputActiveTool', default: 'brush', good: toolOf('input') },
   { key: 'outputActiveTool', default: 'hand', good: toolOf('output') },
   { key: 'vectorActiveTool', default: 'vselect', good: toolOf('vector') },
   { key: 'slotFaces', default: () => ({}), clean: faces }, // a toolbar slot's tool, by group id (tools/groups.js): the one last chosen
@@ -79,9 +78,9 @@ export const KEPT = [
   { key: 'shapeAntialias', default: false, good: bool }, // ellipses and lines: edge pixels by coverage, or ░▒▓█ cells
   { key: 'shapeVerticalHalves', default: false, good: bool }, // ANSI blocks: ▌▐ too (Half-block: quadrants), for lines and ellipses
   { key: 'editBrushSize', default: 2.5, good: between(1, 20) },
-  { key: 'editEraserSize', default: 5, good: between(1, 20) }, // the PIXEL view's Eraser, in grid pixels
+  { key: 'editEraserSize', default: 5, good: between(1, 20) }, // the Eraser in grid pixels (Grid's Pixel, and Soft)
   { key: 'editEraserCells', default: 1, good: between(1, 20) }, // the ANSI view's, in cells
-  { key: 'editEraserSoft', default: false, good: bool }, // a round, feathered eraser that takes paint away by its Flow, in grid pixels in both views, or (off) a hard square
+  { key: 'editEraserSoft', default: false, good: bool }, // a round, feathered eraser that takes paint away by its Flow, in grid pixels, or (off) a hard square
   { key: 'editEraserFlow', default: 50, good: between(1, 100) }, // a soft eraser's Flow, as the Brush's (brush.js: stampFlow)
   { key: 'editBrushOpacity', default: 100, good: between(1, 100) }, // the Brush's alone (#304)
   { key: 'pencilOpacity', default: 100, good: between(1, 100) }, // the other paint tools' own, not in the toolbar yet (brush.js: OPACITY_SHOWN)

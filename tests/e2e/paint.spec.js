@@ -1,5 +1,5 @@
 import { test, expect } from './support.js';
-import { openApp, store, cellPoint, drag, chars, colors, tab, settled, pixelBox } from './support.js';
+import { openApp, store, cellPoint, drag, chars, colors, settled } from './support.js';
 
 // Draw with: Shade (docs/model.md R16) with real presses: the menu picks it, the options row trades the Brush's paint
 // sliders for Darker and Lighter, each click steps a cell one shade on, and Cmd held as you press steps it back.
@@ -8,7 +8,7 @@ const version = (page) => store(page, 'project', (p) => p.historyVersion);
 
 // Each step paints cells of its own: the strokes rows 5, 9 and 2, the box line row 3 and column 12 down to row 7, Shade
 // column 10 of row 12, Half-block column 7 of row 4. Draw with stays as each step leaves it, so it goes back to Colors
-// only before the Half-block step, which ends on the PIXEL tab.
+// only before the Half-block step.
 test('the Pencil and the Brush in the ANSI view: strokes, and Draw with\'s box lines, Shade and Half-block', async ({ page }) => {
   await openApp(page);
   for (const [tool, r] of [['Pencil', 5], ['Brush', 9]]) {
@@ -94,8 +94,6 @@ test('the Pencil and the Brush in the ANSI view: strokes, and Draw with\'s box l
     expect(await chars(page, 4, 7, 7)).toBe('▄');
     await page.getByRole('button', { name: 'Brush' }).click();
     await expect(page.getByRole('button', { name: 'Half-block' })).toBeVisible(); // its own setting, kept
-    await tab(page, 'PIXEL').click();
-    await expect(page.getByRole('button', { name: 'Half-block' })).toHaveCount(0); // the Pixel view has no characters
   });
 });
 
@@ -103,14 +101,13 @@ test('the Pencil and the Brush in the ANSI view: strokes, and Draw with\'s box l
 // Brush and the Eraser, which draw their own outline, and the Eraser's was drawn only over what it would erase.
 test('the Eraser\'s outline follows the pointer off the canvas too, and Soft brings its Flow', async ({ page }) => {
   await openApp(page);
-  await tab(page, 'PIXEL').click();
   await settled(page);
   await page.keyboard.press('e');
-  const outline = () => page.locator('.canvas-viewport:has(.pixel-display) .tool-preview').evaluate((el) => {
+  const outline = () => page.locator('.ansi-editor .tool-preview').evaluate((el) => {
     const box = el.getBoundingClientRect(), style = getComputedStyle(el);
     return { shown: style.display !== 'none', x: box.x + box.width / 2, y: box.y + box.height / 2 };
   });
-  const art = await pixelBox(page);
+  const art = await page.locator('.ansi-editor .display').boundingBox();
 
   await page.mouse.move(art.x + 50, art.y + 50);
   expect(await outline()).toMatchObject({ shown: true }); // over the art
@@ -125,4 +122,25 @@ test('the Eraser\'s outline follows the pointer off the canvas too, and Soft bri
   await page.getByRole('group', { name: 'Eraser edge' }).getByRole('button', { name: 'Soft' }).click();
   await expect.poll(() => store(page, 'workspace', (w) => w.editEraserSoft)).toBe(true);
   await expect(page.getByRole('slider', { name: 'Flow' })).toBeVisible(); // Soft has a Flow
+});
+
+// Grid's Pixel on the ANSI view's Hard Eraser: real presses take the half cell under the pointer,
+// and its outline is that half, not the cell.
+test('the Hard Eraser on Grid\'s Pixel in the ANSI view erases the half cell under the pointer, and outlines it', async ({ page }) => {
+  await openApp(page);
+  await page.keyboard.press('e');
+  await page.locator('.tool-setting-group').getByRole('group', { name: 'Grid' }).getByRole('button', { name: 'Pixel' }).click();
+  await expect.poll(() => store(page, 'workspace', (w) => w.eraserGrid.pixel)).toBe(true);
+  await page.getByRole('slider', { name: 'Size · px' }).fill('1');
+  const pixel = (x, y) => store(page, 'project', `(p) => p.rawColorAt(${x}, ${y})`);
+  const under = await pixel(10, 6);   // the picture, under Layer 1's paint
+  await store(page, 'project', (p) => { p.paintStroke([{ x: 10, y: 6, alpha: 1 }, { x: 10, y: 7, alpha: 1 }], '#ff0000'); p.commitEdit(); });
+  expect([await pixel(10, 6), await pixel(10, 7)]).toEqual(['#ff0000', '#ff0000']);
+  const top = await cellPoint(page, 10, 3, 0);
+  await page.mouse.move(top.x, top.y);
+  const box = await page.locator('.ansi-editor .tool-preview').boundingBox();
+  const cell = (await cellPoint(page, 10, 3, 1)).y - top.y;   // half a cell, from the upper half's middle to the lower's
+  expect(Math.abs(box.height - cell)).toBeLessThan(1.5);
+  await page.mouse.click(top.x, top.y);
+  expect([await pixel(10, 6), await pixel(10, 7)]).toEqual([under, '#ff0000']);   // the upper pixel's paint alone
 });

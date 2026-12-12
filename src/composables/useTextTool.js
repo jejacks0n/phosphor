@@ -280,7 +280,7 @@ export function useTextTool(project, workspace, textInput) {
     textInput?.value?.addEventListener('focusout', onFocusOut);
   });
   onBeforeUnmount(() => {
-    workspace.softKeyboard = false; // PIXEL, SAUCE, SOCIAL: the textarea goes, and the keyboard with it
+    workspace.softKeyboard = false; // SAUCE, SOCIAL: the textarea goes, and the keyboard with it
     window.removeEventListener('keydown', onKeyDown);
     window.removeEventListener('keydown', onAnyKey, true);
     document.removeEventListener('change', onChange, true);

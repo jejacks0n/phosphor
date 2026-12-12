@@ -55,7 +55,7 @@ test('the Magic Wand: a selection by character for the Bucket, undo and the sele
     expect(await wandCount(page)).toBe(count);
     await page.keyboard.press('w');
 
-    await page.getByRole('tab', { name: 'PIXEL' }).click();
+    await page.getByRole('tab', { name: 'SAUCE' }).click();
     expect(await wandCount(page)).toBe(count);
     await page.getByRole('tab', { name: 'ANSI' }).click();
     expect(await wandCount(page)).toBe(count);
@@ -72,11 +72,15 @@ test('the Magic Wand: a selection by character for the Bucket, undo and the sele
     const at = await cellPoint(page, 4, 4);
     await page.mouse.click(at.x, at.y);
     await store(page, 'project', (p) => p.setLayerHidden('base', true));
-    await page.getByRole('button', { name: 'Delete', exact: true }).click(); // the edit layer is picked
+    const remove = async () => { // the row's end folds into ⋯ at this width, Delete with it
+      await page.getByRole('button', { name: 'More options' }).click();
+      await page.getByRole('button', { name: 'Delete', exact: true }).click();
+    };
+    await remove(); // the edit layer is picked
     await store(page, 'project', (p) => p.setLayerHidden('base', false));
     await settled(page); // the picture reads black while it redraws after an edit
     expect(await base(4, 4)).not.toEqual(['#000000', '#000000']); // the hidden base was left alone
-    await page.getByRole('button', { name: 'Delete', exact: true }).click();
+    await remove();
     await expect.poll(() => base(4, 4)).toEqual(['#000000', '#000000']);
   });
 });

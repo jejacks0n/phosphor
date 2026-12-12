@@ -23,14 +23,14 @@ test('good values come back as they were kept', () => {
 });
 
 test('a plugin brush or shape is kept, though its plugin loads after', () => {
-  expect(read('inputActiveTool', 'plugin:phosphor.smear/smear')).toBe('plugin:phosphor.smear/smear');
+  expect(read('outputActiveTool', 'plugin:phosphor.smear/smear')).toBe('plugin:phosphor.smear/smear');
   expect(read('vectorShapeKind', 'plugin:phosphor.superformula/superformula')).toBe('plugin:phosphor.superformula/superformula');
   expect(read('vectorActiveTool', 'plugin:phosphor.smear/smear')).toBe('vselect'); // no brushes on VECTOR
 });
 
 test('nothing kept is the default', () => {
   expect(keptValue(entry('editFgColor'), null)).toBe('#ffffff');
-  expect(keptValue(entry('inputActiveTool'), null)).toBe('brush');
+  expect(keptValue(entry('outputActiveTool'), null)).toBe('hand');
   expect(keptValue(entry('editFgIndex'), null)).toBeUndefined();
   expect(keptValue(entry('wandMatch'), null)).toEqual({ fg: true, bg: false, char: true });
   expect(keptValue(entry('saveForTerminal'), null)).toBe(true); // Save lays the .pho out for a terminal
@@ -42,8 +42,7 @@ test('a value that is not good now is the default', () => {
   expect(read('editFgColor', 12)).toBe('#ffffff');
   expect(read('editFgNone', 'yes')).toBe(false);
   expect(read('editFgIndex', 300)).toBeUndefined();
-  expect(read('inputActiveTool', 'lasso')).toBe('brush');     // a tool that's gone
-  expect(read('inputActiveTool', 'text')).toBe('brush');      // one PIXEL doesn't offer
+  expect(read('outputActiveTool', 'lasso')).toBe('hand');     // a tool that's gone
   expect(read('outputActiveTool', 'pen')).toBe('hand');
   expect(read('editBrushSize', 0)).toBe(2.5);                 // out of range
   expect(read('editBrushSize', 99)).toBe(2.5);

@@ -1,13 +1,12 @@
-// The PIXEL view over an opened file, every cell a pin (500k of them): the worst case for drawing the base's characters
-// as they look (docs/model.md R11). Its first draw (the switch to the tab), a redraw while scrolling and the redraw after
-// one cell is written, with the looks and without them (as it was before them), with All cells on (as a file used to
-// open, to hide the stripes) and off (as it opens now). Asserts nothing: it prints a table.
-// Run: npm run test:performance -- pixel-view
+// The Preview (LAYERS' foot) over an opened file, every cell a pin (500k of them): the worst case for drawing the base's
+// characters as they look (docs/model.md R11). Its first draw, a redraw while scrolling it and the redraw after one cell
+// is written, with the looks and without them, with All cells on and off. Asserts nothing: it prints a table.
+// Run: npm run test:performance -- preview
 import { test } from 'vitest';
 import { createApp, h } from 'vue';
 import { getActivePinia } from 'pinia';
 import { createTestApp } from '../support/app.js';
-import InputEditor from '@/components/InputEditor.vue';
+import PicturePreview from '@/components/PicturePreview.vue';
 
 const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
 async function settled(project) {
@@ -21,7 +20,7 @@ const CHARS = [...'░▒▓█▀▄ABCxyz@#-=|/\\~'];
 const hex = (i) => `#${[(i * 37) % 256, (i * 91) % 256, (i * 53) % 256].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
 const variedCells = (n) => Array.from({ length: n }, (_, i) => ({ char: CHARS[i % CHARS.length], fg: hex(i % 64), bg: hex((i * 7 + 3) % 64) }));
 
-test('pixel view over an opened file', { timeout: 900_000 }, async () => {
+test('the Preview over an opened file', { timeout: 900_000 }, async () => {
   const rows = [];
   for (const [cols, lines] of [[100, 5000], [300, 1666]]) {
     for (const looks of [false, true]) {
@@ -32,7 +31,7 @@ test('pixel view over an opened file', { timeout: 900_000 }, async () => {
         await settled(project);
         const open = performance.now() - start;
         if (!looks) project.renderer.looksCanvas = () => null;
-        Object.assign(workspace, { editorTab: 'input', ansiOverlay: 100, ansiOverlayAll: allCells });
+        Object.assign(workspace, { editorTab: 'output', ansiOverlay: 100, ansiOverlayAll: allCells });
         // The time spent inside animation frames: the view's redraws.
         let inFrames = 0;
         const raf = window.requestAnimationFrame;
@@ -42,16 +41,16 @@ test('pixel view over an opened file', { timeout: 900_000 }, async () => {
           inFrames += performance.now() - from;
         });
         const host = document.createElement('div');
-        host.style.cssText = 'width:1400px;height:900px;position:fixed;left:0;top:0';
+        host.style.cssText = 'width:280px;height:900px;position:fixed;left:0;top:0;display:flex;flex-direction:column';
         document.body.append(host);
-        const view = createApp({ render: () => h(InputEditor) });
+        const view = createApp({ render: () => h(PicturePreview) });
         view.use(getActivePinia());
         const mounting = performance.now();
         view.mount(host);
         const mount = performance.now() - mounting;
         for (let i = 0; i < 4; i++) await frame();
         const first = mount + inFrames;
-        const scroller = host.querySelector('article'), steps = 40;
+        const scroller = host.querySelector('section.preview .scroll'), steps = 40;
         inFrames = 0;
         for (let i = 0; i < steps; i++) {
           scroller.scrollTop += 240;
@@ -67,10 +66,10 @@ test('pixel view over an opened file', { timeout: 900_000 }, async () => {
         window.requestAnimationFrame = raf;
         view.unmount();
         host.remove();
-        rows.push({ grid: `${cols}x${lines}`, looks, allCells, 'open ms': Math.round(open), 'first draw ms': +first.toFixed(1), 'scroll redraw ms': +scroll.toFixed(2), 'redraw after one cell ms': +edit.toFixed(1), zoom: workspace.editZoom });
+        rows.push({ grid: `${cols}x${lines}`, looks, allCells, 'open ms': Math.round(open), 'first draw ms': +first.toFixed(1), 'scroll redraw ms': +scroll.toFixed(2), 'redraw after one cell ms': +edit.toFixed(1) });
         project.clearImage();
       }
     }
   }
-  for (const row of rows) console.log(`PIXEL VIEW ${JSON.stringify(row)}`);
+  for (const row of rows) console.log(`PREVIEW ${JSON.stringify(row)}`);
 });

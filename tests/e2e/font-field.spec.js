@@ -4,13 +4,12 @@ import { openApp, store, fixture, tab, editAt, settled, screenPixels, fontsPage,
 // The grid's CSS width (the canvas view's sizer): 2px borders on each side of its cells.
 const canvasWidth = (page) => page.locator('.ansi-editor div.display').evaluate((c) => c.getBoundingClientRect().width);
 
-// Manage fonts first, on the PIXEL tab; the rest on the ANSI tab, each of them opening the app again to see what's kept,
+// Manage fonts first; the rest each opening the app again to see what's kept,
 // and leaving the DOM view showing, so the canvas view comes back before a step that measures it. The font and size come
 // back to IBM VGA, and a font of your own is removed again at the end.
 test('the Font field and the status bar\'s Smooth: the Fonts page, Smooth, the font and its size, and a font of your own', async ({ page }) => {
   await openApp(page);
   await test.step('Manage fonts opens the Fonts page with any tool, and Escape gives the keys back', async () => {
-    await tab(page, 'PIXEL').click();
     await page.keyboard.press('h');
     await expect.poll(() => store(page, 'workspace', (w) => w.activeTool)).toBe('hand');
     const layer = await fontsPage(page);
@@ -24,7 +23,6 @@ test('the Font field and the status bar\'s Smooth: the Fonts page, Smooth, the f
     await expect.poll(() => store(page, 'workspace', (w) => w.activeTool)).toBe('brush');
   });
 
-  await tab(page, 'ANSI').click();
   await test.step('the status bar\'s Smooth button turns anti-aliasing off and on, in both views, and keeps it', async () => {
     const smooth = page.getByRole('button', { name: 'Smooth' });
     await expect(smooth).toHaveAttribute('aria-pressed', 'true'); // on by default

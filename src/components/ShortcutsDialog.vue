@@ -26,7 +26,7 @@ const changeKeys = () => Object.assign(workspace, { shortcutsOpen: false, settin
 // VECTOR has.
 const toolRows = () => {
   const plugin = new Set(pluginTools().map((tool) => tool.id));
-  const art = new Map(['input', 'output'].flatMap((view) => toolCommands(view, project)).map((row) => [row.id, row]));
+  const art = new Map(toolCommands('output', project).map((row) => [row.id, row]));
   const vector = toolCommands('vector', project).filter((row) => !art.has(row.id));
   return [...art.values()].map((row) => ({ ...row, group: plugin.has(row.id.slice(5)) ? 'pluginTools' : 'tools' }))
     .concat(vector.map((row) => ({ ...row, group: 'vector' })));

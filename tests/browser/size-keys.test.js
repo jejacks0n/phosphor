@@ -1,5 +1,5 @@
 // ] and [ grow and shrink the tool's Size, as in Photoshop: a whole step at a time, within the slider's range, for
-// the Brush, the Eraser (each view its own size) and Blur, Dodge and Burn. Not while typing.
+// the Brush, the Eraser (a size for cells, another for grid pixels) and Blur, Dodge and Burn. Not while typing.
 import { test, expect, afterEach } from 'vitest';
 import { createApp } from 'vue';
 import { createTestApp } from '../support/app.js';
@@ -36,19 +36,19 @@ test('] grows the Brush a step at a time and [ shrinks it, within the slider\'s 
   expect(workspace.editBrushSize).toBe(20);
 });
 
-test('the Eraser\'s keys change the size of the view it\'s in; Blur\'s change Retouch\'s', async () => {
+test('the Eraser\'s keys change the Size it erases at, cells or grid pixels; Blur\'s change Retouch\'s', async () => {
   const { workspace } = await setup();
   workspace.setActiveTool('eraser');
   key(']');
   expect([workspace.editEraserCells, workspace.editEraserSize]).toEqual([2, 5]);
-  workspace.editorTab = 'input'; // each view keeps its own tool
-  workspace.setActiveTool('eraser');
+  workspace.eraserGrid = { cell: false, pixel: true }; // Grid's Pixel: grid pixels
   key('[');
   expect([workspace.editEraserCells, workspace.editEraserSize]).toEqual([2, 4]);
   workspace.setActiveTool('blur');
   key(']');
   expect(workspace.retouchSize).toBe(7);
-  workspace.editorTab = 'output'; // a Soft eraser's Size is the PIXEL one, in the ANSI view too
+  workspace.setActiveTool('eraser');
+  workspace.eraserGrid = { cell: true, pixel: false }; // a Soft eraser's Size is in grid pixels, whatever the Grid
   workspace.editEraserSoft = true;
   key(']');
   expect([workspace.editEraserCells, workspace.editEraserSize]).toEqual([2, 5]);

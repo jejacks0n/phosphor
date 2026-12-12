@@ -147,7 +147,6 @@
   "tabs": {
     "toggleSettings": "Toggle settings",
     "tablistAria": "Workspace views",
-    "pixel": "PIXEL",
     "ansi": "ANSI",
     "ascii": "ASCII",
     "vector": "VECTOR",
@@ -540,6 +539,13 @@
       "stack": "Build up",
       "stackTitle": "Build up brush strokes, each laid over the paint as if on a layer above it. For example, two passes at 50% opacity reach 75%. When turned off, overlapping strokes never exceed the set Opacity."
     },
+    "grid": {
+      "label": "Grid",
+      "cell": "Cell",
+      "pixel": "Pixel",
+      "cellTitle": "Work in whole cells",
+      "pixelTitle": "Work in pixels, half a cell tall, as the picture has them"
+    },
     "eraser": {
       "title": "Eraser",
       "sizePixels": "Size · px",
@@ -713,19 +719,6 @@
     }
   },
   "toolbar": {
-    "overlay": {
-      "aria": "ANSI overlay",
-      "shortLabel": "Overlay",
-      "title": "ANSI layer opacity over the pixel view",
-      "styleOverlay": "{style} overlay",
-      "styles": {
-        "ansi": "ANSI",
-        "colorAscii": "Color ASCII",
-        "ascii": "ASCII"
-      },
-      "allCells": "All cells",
-      "allCellsTitle": "Show converted base characters as well as your edits"
-    },
     "undo": "Undo",
     "undoTitle": "Undo ({key})",
     "redo": "Redo",
@@ -828,9 +821,6 @@
       "setBg": "Set BG",
       "setBgTitle": "Set BG: apply background color to selected cells on active layers",
       "setBgNoneTitle": "Set BG: your background color is None. Choose a color first",
-      "fill": "Fill",
-      "fillTitle": "Fill: apply foreground color to selected pixels on active layers",
-      "fillNoneTitle": "Fill: your foreground color is None. Choose a color first",
       "wandDeleteTitle": "Clear selected area on active layers (Delete)",
       "wandDeselectTitle": "Deselect so tools can draw anywhere again (Esc)"
     }
@@ -1715,7 +1705,7 @@
       "prevNextFrame": "Go to previous or next frame (also {keys})",
       "newFrame": "Add a new frame matching current frame type (hold to add multiple)",
       "switchTabs": "With a tab focused: switch tabs",
-      "tabPicture": "Show the PIXEL tab, or VECTOR with a vector layer picked",
+      "tabPicture": "Show the VECTOR tab with a vector layer picked, else ANSI (or ASCII)",
       "tabAnsi": "Show the ANSI (or ASCII) tab",
       "tabSauce": "Show the SAUCE tab",
       "tabRoom": "Show the ROOM tab",
@@ -1723,10 +1713,10 @@
       "social": "Show Social, in a room with the cursor in the chat box; from the box, back where you were (Esc too)",
       "commandList": "Find a command and run it",
       "layerAboveBelow": "Select the layer above or below",
-      "takeUnder": "Take the colors of the cell under the pointer, or in Edit Mode the cursor's (PIXEL: the pixel's, as the foreground)",
-      "takeUnderMac": "Take the colors of the cell under the pointer, not yet in Edit Mode on a Mac, where it types ü (PIXEL: the pixel's, as the foreground)",
-      "takeUnderWithChar": "Take the colors and the character of the cell under the pointer, or in Edit Mode the cursor's (PIXEL: the pixel's color, as the background)",
-      "takeUnderWithCharMac": "Take the colors and the character of the cell under the pointer, not yet in Edit Mode on a Mac (PIXEL: the pixel's color, as the background)",
+      "takeUnder": "Take the colors of the cell under the pointer, or in Edit Mode the cursor's",
+      "takeUnderMac": "Take the colors of the cell under the pointer, not yet in Edit Mode on a Mac, where it types ü",
+      "takeUnderWithChar": "Take the colors and the character of the cell under the pointer, or in Edit Mode the cursor's",
+      "takeUnderWithCharMac": "Take the colors and the character of the cell under the pointer, not yet in Edit Mode on a Mac",
       "flipCell": "Swap the cursor cell's colors (ANSI art style)",
       "mirror": "Mirror mode on or off: draw on both sides of the rulers' zeros"
     }
@@ -2648,5 +2638,15 @@
       "notAllowed": "The browser isn't letting Phosphor read that file.",
       "notKept": "This browser didn't keep the plugin."
     }
+  },
+  "preview": {
+    "title": "Preview",
+    "aria": "The whole drawing, with a box where you are",
+    "overlay": "Overlay",
+    "overlayTitle": "Your cells' opacity over the picture",
+    "allCells": "All cells",
+    "allCellsTitle": "Show converted base characters as well as your edits",
+    "resizeAria": "Preview height",
+    "yourView": "Your view"
   }
 }

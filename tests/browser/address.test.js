@@ -76,8 +76,8 @@ test('a tab change is one step, and Back undoes it', async () => {
 
   router.back();
   await settled();
-  expect(workspace.editorTab).toBe('input');
-  expect(path()).toBe('/pixel');
+  expect(workspace.editorTab).toBe('output');
+  expect(path()).toBe('/ansi');
   expect(push).toHaveBeenCalledTimes(1);
   expect(replace).not.toHaveBeenCalled();
 
@@ -110,7 +110,7 @@ test('a dialog that asks is an entry of its own: Back closes it and the page sta
 
   router.back();
   await settled();
-  expect([workspace.editorTab, path()]).toEqual(['input', '/pixel']);
+  expect([workspace.editorTab, path()]).toEqual(['output', '/ansi']);
   expect(cancel).toHaveBeenCalledTimes(1);
 });
 
@@ -126,12 +126,12 @@ test('a dialog that asks, closed by itself, takes its entry with it', async () =
 
   router.back();   // past nothing left over
   await settled();
-  expect([workspace.editorTab, path()]).toEqual(['input', '/pixel']);
+  expect([workspace.editorTab, path()]).toEqual(['output', '/ansi']);
   expect(cancel).not.toHaveBeenCalled();
 });
 
 test('a dialog whose answer moves the address gives its entry to the new place, leaving nothing under it', async () => {
-  await landed('/pixel');
+  await landed('/ansi');
   const { cancel, close } = askDialog();   // the room link's question, say: Join
   await settled();
   workspace.editorTab = 'sauce';   // the address moves before the dialog has gone
@@ -142,7 +142,7 @@ test('a dialog whose answer moves the address gives its entry to the new place, 
 
   router.back();
   await settled();
-  expect([workspace.editorTab, path()]).toEqual(['input', '/pixel']);
+  expect([workspace.editorTab, path()]).toEqual(['output', '/ansi']);
   expect(cancel).not.toHaveBeenCalled();
 });
 
@@ -185,7 +185,7 @@ test('Settings is in the address: opening it is a step, Back closes it, Forward 
 });
 
 test('a dialog closed by its × goes back to where it opened, leaving nothing for Back to open again', async () => {
-  await landed('/pixel');
+  await landed('/ansi');
   workspace.editorTab = 'sauce';
   await settled();
   workspace.showAboutModal = true;
@@ -204,7 +204,7 @@ test('a dialog closed by its × goes back to where it opened, leaving nothing fo
 
   router.back();
   await settled();
-  expect([workspace.showAboutModal, address()]).toEqual([false, '/pixel']);
+  expect([workspace.showAboutModal, address()]).toEqual([false, '/ansi']);
 });
 
 test('a link to a dialog lands on it, over the tab it names or the start screen, and closing it replaces', async () => {
@@ -258,7 +258,7 @@ test('a page opening over a tab is one step, and Back closes it', async () => {
 
   router.back();
   await settled();
-  expect([workspace.editorTab, social.page, path()]).toEqual(['input', 'lobby', '/pixel']);
+  expect([workspace.editorTab, social.page, path()]).toEqual(['output', 'lobby', '/ansi']);
 });
 
 test('two changes in one tick are one step', async () => {
@@ -270,7 +270,7 @@ test('two changes in one tick are one step', async () => {
 
   router.back();
   await settled();
-  expect([workspace.editorTab, social.page]).toEqual(['input', 'lobby']);
+  expect([workspace.editorTab, social.page]).toEqual(['output', 'lobby']);
 });
 
 test('an address that is already true navigates nowhere', async () => {
@@ -292,11 +292,11 @@ test('a SOCIAL page is in the address both ways, over the tab underneath', async
   serverFor(member());
   await landed('/social/account');
   await expect.poll(() => social.signedIn).toBe(true);
-  expect([workspace.editorTab, social.page]).toEqual(['input', 'account']);
+  expect([workspace.editorTab, social.page]).toEqual(['output', 'account']);
 
   social.page = 'lobby';   // closed
   await settled();
-  expect(path()).toBe('/pixel');
+  expect(path()).toBe('/ansi');
   router.back();
   await settled();
   expect(social.page).toBe('account');
@@ -317,11 +317,9 @@ test('a SOCIAL page is in the address both ways, over the tab underneath', async
 test('Back onto /ansi with no image is the start screen at /, replacing', async () => {
   await loadImage(project, GRADIENT);
   await landed();
-  workspace.editorTab = 'output';
-  await settled();
   workspace.editorTab = 'sauce';
   await settled();
-  expect(push).toHaveBeenCalledTimes(2);
+  expect(push).toHaveBeenCalledTimes(1);
   project.image = null;
   await settled();
   expect(path()).toBe('/');
@@ -330,7 +328,7 @@ test('Back onto /ansi with no image is the start screen at /, replacing', async 
   await settled();
   expect(workspace.editorTab).toBe('output');   // chosen underneath, for when something opens
   expect(path()).toBe('/');
-  expect(push).toHaveBeenCalledTimes(2);
+  expect(push).toHaveBeenCalledTimes(1);
   expect(replace).toHaveBeenCalledTimes(2);
 });
 
@@ -488,8 +486,8 @@ test('/ with the app open is no step: it is replaced, and Back goes past it', as
   await settled();
   router.back();
   await settled();
-  expect(path()).toBe('/pixel');
-  expect(workspace.editorTab).toBe('input');
+  expect(path()).toBe('/ansi');
+  expect(workspace.editorTab).toBe('output');
   expect(push).toHaveBeenCalledTimes(1);
 
   router.forward();   // nothing was cut off
@@ -499,9 +497,14 @@ test('/ with the app open is no step: it is replaced, and Back goes past it', as
 
 test('an unknown path lands on the default tab', async () => {
   await landed('/no/such/place');
-  expect(path()).toBe('/pixel');
-  expect(workspace.editorTab).toBe('input');
-  expect(workspace.tabAddressed).toBe(false);
+  expect(path()).toBe('/ansi');
+  expect(workspace.editorTab).toBe('output');
+});
+
+test('the old PIXEL tab\'s /pixel lands on ANSI, its address /ansi', async () => {
+  await landed('/pixel');
+  expect(path()).toBe('/ansi');
+  expect(workspace.editorTab).toBe('output');
 });
 
 test('/social on a computer opens the lobby in the side panel, and the tab\'s address takes its place', async () => {
@@ -511,7 +514,7 @@ test('/social on a computer opens the lobby in the side panel, and the tab\'s ad
   push.mockClear();
   await settled();
   expect([workspace.sidePanelFolded, workspace.sidePanelTab, social.page]).toEqual([false, 'social', 'lobby']);
-  expect(path()).toBe('/pixel');
+  expect(path()).toBe('/ansi');
   expect(push).not.toHaveBeenCalled();
   expect(replace).toHaveBeenCalledTimes(1);
 });
@@ -522,8 +525,8 @@ test('/social on a phone opens the lobby in the side panel over the art, and the
   await router.push('/social');
   push.mockClear();
   await settled();
-  expect([workspace.sidePanelOpen, workspace.sidePanelTab, social.page, workspace.editorTab]).toEqual([true, 'social', 'lobby', 'input']);
-  expect(path()).toBe('/pixel');
+  expect([workspace.sidePanelOpen, workspace.sidePanelTab, social.page, workspace.editorTab]).toEqual([true, 'social', 'lobby', 'output']);
+  expect(path()).toBe('/ansi');
   expect(push).not.toHaveBeenCalled();
   expect(replace).toHaveBeenCalledTimes(1);
 });
@@ -532,7 +535,6 @@ test('/ names no tab: it stays while autosave answers, and with nothing open', a
   project.clearImage();
   await landing('/');
   expect(path()).toBe('/');
-  expect(workspace.tabAddressed).toBe(false);
   workspace.documentSettled = true;
   await settled();
   expect(path()).toBe('/');
@@ -541,7 +543,6 @@ test('/ names no tab: it stays while autosave answers, and with nothing open', a
 test('a landing that names a tab waits for the document before it gives up on it', async () => {
   project.clearImage();
   await landing('/sauce');
-  expect(workspace.tabAddressed).toBe(true);
   expect(workspace.editorTab).toBe('sauce');   // no image yet: autosave hasn't answered
 
   workspace.documentSettled = true;
@@ -572,21 +573,21 @@ test('a landing whose document comes back stays where it named, and changes whil
 });
 
 test('navigating keeps the query', async () => {
-  await landed('/pixel?theirs=1');
+  await landed('/ansi?theirs=1');
   workspace.editorTab = 'sauce';
   await settled();
   expect(router.currentRoute.value.fullPath).toBe('/sauce?theirs=1');
 });
 
 test('a step leaves a return from the server behind, read already, on a phone as on a computer', async () => {
-  await landed('/pixel?verified=1&error=X&theirs=1');
+  await landed('/ansi?verified=1&error=X&theirs=1');
   workspace.editorTab = 'sauce';
   await settled();
   expect(router.currentRoute.value.fullPath).toBe('/sauce?theirs=1');
 
   stop();
   desktop(false);
-  await landed('/pixel?verified=1');
+  await landed('/ansi?verified=1');
   workspace.editorTab = 'sauce';
   await settled();
   expect(router.currentRoute.value.fullPath).toBe('/sauce');
@@ -597,7 +598,7 @@ test('stop ends the sync', async () => {
   stop();
   workspace.editorTab = 'sauce';
   await settled();
-  expect(path()).toBe('/pixel');
+  expect(path()).toBe('/ansi');
 });
 
 // [address, the page signed out, the page signed in]
@@ -619,9 +620,9 @@ for (const [address, out, signedIn] of ARRIVALS) {
       serverFor(session);
       await landed();
       await router.push(`/social/${address}`);
-      await expect.poll(() => path()).toBe(shown === 'lobby' ? '/pixel' : `/social/${shown === 'start-room' ? 'start' : shown}`);
+      await expect.poll(() => path()).toBe(shown === 'lobby' ? '/ansi' : `/social/${shown === 'start-room' ? 'start' : shown}`);
       expect(social.page).toBe(shown);
-      expect(workspace.editorTab).toBe('input');   // under the page, or with none
+      expect(workspace.editorTab).toBe('output');   // under the page, or with none
       expect(push).toHaveBeenCalledTimes(1);   // the one above
       expect(replace).toHaveBeenCalledTimes(shown === address || (address === 'start' && shown === 'start-room') ? 0 : 1);
     });
@@ -632,7 +633,7 @@ test('Start a room is out of reach with an email not yet confirmed', async () =>
   serverFor(member({ emailVerified: false }));
   await landed();
   await router.push('/social/start');
-  await expect.poll(() => path()).toBe('/pixel');
+  await expect.poll(() => path()).toBe('/ansi');
   expect(social.page).toBe('lobby');
 });
 
@@ -698,7 +699,7 @@ test('a two-factor return from the server is read before the router lands, and s
 test('a visitor who never shows SOCIAL costs nothing', async () => {
   const server = serverFor();
   const boot = vi.spyOn(social, 'boot');
-  await landed('/pixel');
+  await landed('/ansi');
   workspace.editorTab = 'sauce';
   await settled();
   expect(boot).not.toHaveBeenCalled();
@@ -707,7 +708,7 @@ test('a visitor who never shows SOCIAL costs nothing', async () => {
 
 // In a room, as a lobby card's Join does. Memory history keeps each entry's state, so the marks work here; what
 // a page load does with them (a reload, a host's) is in tests/e2e/addresses-rooms.spec.js.
-async function inRoomFrom(address = '/pixel', id = ID) {
+async function inRoomFrom(address = '/ansi', id = ID) {
   useFakeSockets();
   serverFor(member());
   await landed(address);
@@ -722,15 +723,15 @@ test('joining pushes ?room=, and it rides along on every tab', async () => {
   expect(push).toHaveBeenCalledTimes(1);
   expect(replace).not.toHaveBeenCalled();
 
-  workspace.editorTab = 'input';
+  workspace.editorTab = 'output';
   await settled();
-  expect(address()).toBe(`/pixel?room=${ID}`);
+  expect(address()).toBe(`/ansi?room=${ID}`);
   expect(push).toHaveBeenCalledTimes(2);
 });
 
 test('Back through tabs stays in the room', async () => {
   await inRoomFrom();
-  workspace.editorTab = 'input';
+  workspace.editorTab = 'output';
   await settled();
 
   router.back();
@@ -750,7 +751,7 @@ test('Back past the join leaves the room; Forward joins it again', async () => {
   await settled();
   expect(socket.closed).toBe(true);
   expect(room.role).toBe(null);
-  expect(address()).toBe('/pixel');
+  expect(address()).toBe('/ansi');
   expect(hasLeftRoom(ID)).toBe(false);
   expect(replace).not.toHaveBeenCalled();
   expect(push).toHaveBeenCalledTimes(1);
@@ -764,19 +765,19 @@ test('Back past the join leaves the room; Forward joins it again', async () => {
 
 test('Exit replaces, dropping ?room=, and the entries before it are spent', async () => {
   await inRoomFrom();
-  workspace.editorTab = 'input';
+  workspace.editorTab = 'output';
   await settled();
   room.leave();
   await settled();
-  expect(address()).toBe('/pixel');
+  expect(address()).toBe('/ansi');
   expect(push).toHaveBeenCalledTimes(2);
   expect(replace).toHaveBeenCalledTimes(1);
   expect(hasLeftRoom(ID)).toBe(true);
 
   router.back();
   await settled();
-  expect(address()).toBe('/pixel');
-  expect(workspace.editorTab).toBe('input');
+  expect(address()).toBe('/ansi');
+  expect(workspace.editorTab).toBe('output');
   expect(replace).toHaveBeenCalledTimes(2);
   expect([room.role, social.roomInvite, social._roomLink]).toEqual([null, null, null]);
   expect(roomSockets()).toHaveLength(1);
@@ -785,11 +786,11 @@ test('Exit replaces, dropping ?room=, and the entries before it are spent', asyn
 for (const reason of ['removed', 'ended']) {
   test(`being ${reason} replaces the same way`, async () => {
     await inRoomFrom();
-    workspace.editorTab = 'input';
+    workspace.editorTab = 'output';
     await settled();
     room.heard({ type: reason });
     await settled();
-    expect(address()).toBe('/pixel');
+    expect(address()).toBe('/ansi');
     expect(push).toHaveBeenCalledTimes(2);
     expect(replace).toHaveBeenCalledTimes(1);
     expect(hasLeftRoom(ID)).toBe(true);
@@ -806,7 +807,7 @@ test('joining another room spends the first', async () => {
 
   router.back();   // onto the first room's entry: no room at all, and the one past it can be undone
   await settled();
-  expect(address()).toBe('/pixel');
+  expect(address()).toBe('/ansi');
   expect(room.role).toBe(null);
   expect(social.roomInvite).toBe(null);
   expect(hasLeftRoom(OTHER)).toBe(false);
@@ -832,9 +833,9 @@ test('a password form on ROOM already moves nothing: the next tab change is stil
   expect(room.status).toBe('password');
   expect(address()).toBe(`/room?room=${ID}`);
 
-  workspace.editorTab = 'input';
+  workspace.editorTab = 'output';
   await settled();
-  expect(address()).toBe(`/pixel?room=${ID}`);
+  expect(address()).toBe(`/ansi?room=${ID}`);
   expect(push).toHaveBeenCalledTimes(2);
   expect(replace).not.toHaveBeenCalled();
 });
@@ -843,7 +844,7 @@ test('a refusal on ROOM already loses ?room= by replacing, opening the lobby, an
   await rejoinedOnForward();
   room.heard({ type: 'refused', reason: 'unavailable' });
   await settled();
-  expect(address()).toBe('/pixel');   // the art view, its refusal in the lobby
+  expect(address()).toBe('/ansi');   // the art view, its refusal in the lobby
   expect([workspace.sidePanelFolded, workspace.sidePanelTab]).toEqual([false, 'social']);
   expect(replace).toHaveBeenCalledTimes(1);
 
@@ -856,7 +857,7 @@ test('a refusal on ROOM already loses ?room= by replacing, opening the lobby, an
 
 test('a password form for an entry on another tab moves to ROOM by replacing it', async () => {
   await inRoomFrom();
-  workspace.editorTab = 'input';
+  workspace.editorTab = 'output';
   await settled();
   router.go(-2);
   await settled();
@@ -894,7 +895,7 @@ test('signing in while watching goes back into the room, which is not spent', as
 test('a Join before autosave has answered is still a step, so Back stays in Phosphor', async () => {
   useFakeSockets();
   serverFor(member());
-  await landing('/pixel');
+  await landing('/ansi');
   await social.boot();
   push = vi.spyOn(router, 'push');
 
@@ -905,7 +906,7 @@ test('a Join before autosave has answered is still a step, so Back stays in Phos
 
   router.back();
   await settled();
-  expect(address()).toBe('/pixel');
+  expect(address()).toBe('/ansi');
   expect(room.role).toBe(null);
 });
 
@@ -915,7 +916,7 @@ test('a Join from the start screen is a step, and so is leaving ROOM for it; Bac
   expect(address()).toBe(`/room?room=${ID}`);
   expect(push).toHaveBeenCalledTimes(1);
 
-  workspace.editorTab = 'input';   // PIXEL, with nothing open
+  workspace.editorTab = 'output';   // ANSI, with nothing open: the start screen
   await settled();
   expect(address()).toBe(`/?room=${ID}`);
   expect(push).toHaveBeenCalledTimes(2);
@@ -943,7 +944,7 @@ for (const [page, leave, next] of NO_RETURN) {
     const server = serverFor(page === 'onboarding' ? member({ needsOnboarding: true }) : null);
     server.route('POST /api/auth/sign-up/email', () => ((server.session = member()), [200, { token: 't' }]));
     server.route('POST /api/me/onboarding', () => ((server.session = member()), [200, server.session]));
-    await landed('/pixel');
+    await landed('/ansi');
     await social.boot();
     if (page === 'reset') social.resetToken = 'tok';
     social.page = page;
@@ -974,7 +975,7 @@ test('the Sign in a stale session sends you to still shows, and is a step; leavi
 
   social.page = 'lobby';   // closed: signed in, it's no place to come back to
   await settled();
-  expect(path()).toBe('/pixel');
+  expect(path()).toBe('/ansi');
   expect(push).toHaveBeenCalledTimes(1);
   expect(replace).toHaveBeenCalledTimes(1);
 });
@@ -991,36 +992,36 @@ function slowServer() {
 
 test('a rejoin waiting to know who you are keeps its ?room=, and joins', async () => {
   const answer = slowServer();
-  await landed('/pixel');
+  await landed('/ansi');
   const rejoining = social.rejoin(ID);
   await settled();
-  expect(address()).toBe(`/pixel?room=${ID}`);
+  expect(address()).toBe(`/ansi?room=${ID}`);
   expect(social.roomGoingTo).toBe(ID);
 
   answer();
   await rejoining;
   await settled();
   expect(room.id).toBe(ID);
-  expect(address()).toBe(`/pixel?room=${ID}`);
+  expect(address()).toBe(`/ansi?room=${ID}`);
   expect(social.roomGoingTo).toBe(null);
   expect(roomSockets()).toHaveLength(1);
 });
 
 test('going elsewhere before a rejoin gets there means no join', async () => {
   const answer = slowServer();
-  await landed('/pixel');
+  await landed('/ansi');
   const rejoining = social.rejoin(ID);
   await settled();
-  expect(address()).toBe(`/pixel?room=${ID}`);
+  expect(address()).toBe(`/ansi?room=${ID}`);
 
   router.back();
   await settled();
-  expect(address()).toBe('/pixel');
+  expect(address()).toBe('/ansi');
   answer();
   await rejoining;
   await settled();
   expect(room.role).toBe(null);
-  expect(address()).toBe('/pixel');
+  expect(address()).toBe('/ansi');
   expect(roomSockets()).toEqual([]);
 });
 
@@ -1028,18 +1029,18 @@ test('an unmarked ?room= asks with the lobby open, and the address it came in on
   useFakeSockets();
   serverFor(member());
   await landed();
-  await router.push(`/pixel?room=${ID}`);
+  await router.push(`/ansi?room=${ID}`);
   await expect.poll(() => social.roomInvite).toBe(ID);
   await settled();
-  expect([workspace.editorTab, workspace.sidePanelTab, workspace.sidePanelFolded]).toEqual(['input', 'social', false]);
-  expect(address()).toBe('/pixel');
+  expect([workspace.editorTab, workspace.sidePanelTab, workspace.sidePanelFolded]).toEqual(['output', 'social', false]);
+  expect(address()).toBe('/ansi');
   expect(push).toHaveBeenCalledTimes(1);   // the one above: this is no step of its own
   expect(roomSockets()).toEqual([]);
 
   social.answerRoomInvite(false);
   router.back();
   await settled();
-  expect(address()).toBe('/pixel');
+  expect(address()).toBe('/ansi');
   expect(social.roomInvite).toBe(null);
 });
 
@@ -1049,14 +1050,14 @@ test('Back with SOCIAL\'s question up forgets the link\'s room, and the lobby it
   serverFor(member());
   await landed();
   social.consentVersion = 0;   // SOCIAL's question not answered yet
-  await router.push(`/pixel?room=${ID}`);
+  await router.push(`/ansi?room=${ID}`);
   await settled();
   expect(social._roomLink).toBe(ID);
   expect(workspace.sidePanelTab).toBe('social');
 
   router.back();
   await settled();
-  expect(address()).toBe('/pixel');
+  expect(address()).toBe('/ansi');
   expect(social._roomLink).toBe(null);
   expect(workspace.sidePanelTab).toBe('social');
   social.acceptConsent();
@@ -1069,11 +1070,11 @@ test('on a phone an unmarked ?room= asks too, with the lobby open over the art, 
   useFakeSockets();
   serverFor(member());
   await landed();
-  await router.push(`/pixel?room=${ID}`);
+  await router.push(`/ansi?room=${ID}`);
   await expect.poll(() => social.roomInvite).toBe(ID);
   await settled();
-  expect([workspace.editorTab, workspace.sidePanelTab, workspace.sidePanelOpen]).toEqual(['input', 'social', true]);
-  expect(address()).toBe('/pixel');
+  expect([workspace.editorTab, workspace.sidePanelTab, workspace.sidePanelOpen]).toEqual(['output', 'social', true]);
+  expect(address()).toBe('/ansi');
 });
 
 test('other query params stay as the room comes and goes', async () => {
@@ -1109,20 +1110,20 @@ async function hostingFrom(address = '/social/start') {
 
 test('Back past going live asks, and Cancel keeps the room and the address', async () => {
   await hostingFrom();
-  expect(address()).toBe(`/pixel?room=${ID}`);
+  expect(address()).toBe(`/ansi?room=${ID}`);
   expect(push).toHaveBeenCalledTimes(1);
 
   router.back();
   await settled();
   expect(room.askingEnd).toBe(true);
-  expect(address()).toBe(`/pixel?room=${ID}`);
+  expect(address()).toBe(`/ansi?room=${ID}`);
 
   room.answerEnd(false);
   await settled();
   expect(room.askingEnd).toBe(false);
   expect(room.role).toBe('host');
-  expect(address()).toBe(`/pixel?room=${ID}`);
-  expect(router.options.history.location).toBe(`/pixel?room=${ID}`);
+  expect(address()).toBe(`/ansi?room=${ID}`);
+  expect(router.options.history.location).toBe(`/ansi?room=${ID}`);
   expect(push).toHaveBeenCalledTimes(1);
 
   router.back();
@@ -1144,7 +1145,7 @@ test('End ends the room and lands on Setup room', async () => {
   expect(hasLeftRoom(ID)).toBe(true);
   expect(address()).toBe('/social/start');
   expect(social.page).toBe('start-room');
-  expect(workspace.editorTab).toBe('input');   // under it
+  expect(workspace.editorTab).toBe('output');   // under it
   expect(push).toHaveBeenCalledTimes(1);
   expect(replace).not.toHaveBeenCalled();
 });
@@ -1159,8 +1160,8 @@ test('Back between tabs while hosting doesn\'t ask', async () => {
   await settled();
   expect(room.askingEnd).toBe(false);
   expect(room.role).toBe('host');
-  expect(address()).toBe(`/pixel?room=${ID}`);
-  expect(workspace.editorTab).toBe('input');
+  expect(address()).toBe(`/ansi?room=${ID}`);
+  expect(workspace.editorTab).toBe('output');
 });
 
 test('the room ending while it asks: the question goes and Back finishes', async () => {
@@ -1185,7 +1186,7 @@ test('a store changing while it asks moves the address only after the answer', a
   workspace.editorTab = 'sauce';
   await settled();
   expect(room.askingEnd).toBe(true);
-  expect(address()).toBe(`/pixel?room=${ID}`);
+  expect(address()).toBe(`/ansi?room=${ID}`);
   expect(push).toHaveBeenCalledTimes(1);
 
   room.answerEnd(false);

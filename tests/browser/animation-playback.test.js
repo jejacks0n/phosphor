@@ -6,7 +6,7 @@ import { i18n } from '@/i18n';
 import { createTestApp, loadImage, settle } from '../support/app.js';
 import { usePlayback } from '@/composables/usePlayback.js';
 import { cellIndex } from '@/lib/Cells.js';
-import InputEditor from '@/components/InputEditor.vue';
+import PicturePreview from '@/components/PicturePreview.vue';
 import AnimationBar from '@/components/AnimationBar.vue';
 
 const INK = { fg: '#ffee00', bg: '#0044aa' };
@@ -193,10 +193,10 @@ test('toggle plays and pauses', async () => {
   expect(workspace.playing).toBe(false);
 });
 
-test('the PIXEL view plays output and overlay in place, without changing tab', async () => {
+test('the Preview plays output and overlay in place, without changing tab', async () => {
   const { project, workspace, pinia } = await animated();
   const playback = usePlayback();
-  workspace.editorTab = 'input';
+  workspace.editorTab = 'output';
   workspace.ansiOverlay = 100;
   type(project, 1, 1, 'A');
   project.paintStroke([{ x: 8, y: 8, alpha: 1 }], '#ff0000');
@@ -210,7 +210,7 @@ test('the PIXEL view plays output and overlay in place, without changing tab', a
   const host = document.createElement('div');
   host.style.cssText = 'width:400px;height:400px;position:fixed;left:0;top:0';
   document.body.append(host);
-  const app = createApp({ render: () => h(InputEditor) });
+  const app = createApp({ render: () => h(PicturePreview) });
   app.use(pinia);
   app.mount(host);
   await nextTick();
@@ -231,7 +231,7 @@ test('the PIXEL view plays output and overlay in place, without changing tab', a
   await settle(project);
   expect(seen().green.slice(0, 3)).toEqual([0, 255, 0]);
   expect(seen().red.slice(0, 3)).not.toEqual([255, 0, 0]);
-  expect(workspace.editorTab).toBe('input');
+  expect(workspace.editorTab).toBe('output');
   expect(project.frame).toBe(0);
   expect(project.renderer.outputCanvas).toBeTruthy();
   playback.pause();
@@ -240,10 +240,10 @@ test('the PIXEL view plays output and overlay in place, without changing tab', a
 });
 
 
-test('the PIXEL view shows what a Blank frame inherits solid, drawn or typed, with the ghost on or off, as it plays', async () => {
+test('the Preview shows what a Blank frame inherits solid, drawn or typed, with the ghost on or off, as it plays', async () => {
   const { project, workspace, pinia } = await animated();
   const playback = usePlayback();
-  workspace.editorTab = 'input';
+  workspace.editorTab = 'output';
   workspace.ansiOverlay = 100;
   project.paintStroke([{ x: 8, y: 8, alpha: 1 }], '#ff0000');
   project.commitEdit();
@@ -255,7 +255,7 @@ test('the PIXEL view shows what a Blank frame inherits solid, drawn or typed, wi
   const host = document.createElement('div');
   host.style.cssText = 'width:400px;height:400px;position:fixed;left:0;top:0';
   document.body.append(host);
-  const app = createApp({ render: () => h(InputEditor) });
+  const app = createApp({ render: () => h(PicturePreview) });
   app.use(pinia);
   app.mount(host);
   await nextTick();
@@ -287,9 +287,9 @@ test('the PIXEL view shows what a Blank frame inherits solid, drawn or typed, wi
   host.remove();
 });
 
-test('cells drawn to stay on their frame show on PIXEL on the frame after as the ghost, at its strength, and not with Ghost off', async () => {
+test('cells drawn to stay on their frame show in the Preview on the frame after as the ghost, at its strength, and not with Ghost off', async () => {
   const { project, workspace, pinia } = await animated();
-  workspace.editorTab = 'input';
+  workspace.editorTab = 'output';
   workspace.cellsStay = true;
   project.addFrame('blank');
   project.paintStroke([{ x: 8, y: 8, alpha: 1 }], '#ff0000');
@@ -299,7 +299,7 @@ test('cells drawn to stay on their frame show on PIXEL on the frame after as the
   const host = document.createElement('div');
   host.style.cssText = 'width:400px;height:400px;position:fixed;left:0;top:0';
   document.body.append(host);
-  const app = createApp({ render: () => h(InputEditor) });
+  const app = createApp({ render: () => h(PicturePreview) });
   app.use(pinia);
   app.mount(host);
   await nextTick();
@@ -328,9 +328,9 @@ test('cells drawn to stay on their frame show on PIXEL on the frame after as the
   host.remove();
 });
 
-test('with Frames after, what a frame after painted shows on PIXEL in the cool tint, at the ghost\'s strength', async () => {
+test('with Frames after, what a frame after painted shows in the Preview in the cool tint, at the ghost\'s strength', async () => {
   const { project, workspace, pinia } = await animated();
-  workspace.editorTab = 'input';
+  workspace.editorTab = 'output';
   project.addFrame('blank');
   project.addFrame('blank');
   project.paintStroke([{ x: 8, y: 8, alpha: 1 }], '#ff0000');
@@ -340,7 +340,7 @@ test('with Frames after, what a frame after painted shows on PIXEL in the cool t
   const host = document.createElement('div');
   host.style.cssText = 'width:400px;height:400px;position:fixed;left:0;top:0';
   document.body.append(host);
-  const app = createApp({ render: () => h(InputEditor) });
+  const app = createApp({ render: () => h(PicturePreview) });
   app.use(pinia);
   app.mount(host);
   await nextTick();

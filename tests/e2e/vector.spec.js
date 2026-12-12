@@ -1123,11 +1123,11 @@ test.describe('on a phone', () => {
       await apart();
       await panel.getByRole('button', { name: 'Add vector layer' }).tap();
       await expect(tab(page, 'VECTOR')).toHaveAttribute('aria-selected', 'true');   // the tabs follow, beside the panel
-      await expect(tab(page, 'PIXEL')).toHaveCount(0);
+      await expect(tab(page, 'ANSI')).toHaveCount(0);
       await expect(panel).toBeVisible();   // which stays open, for a rename or an eye
       await apart();
       await panel.locator('li button.pick', { hasText: 'Layer 1' }).tap();
-      await expect(tab(page, 'PIXEL')).toBeVisible();
+      await expect(tab(page, 'ANSI')).toBeVisible();
       await apart();
       await panel.locator('li button.pick .name', { hasText: 'Layer 1' }).tap();   // a tap on the picked row's name renames it
       const box = panel.getByRole('textbox', { name: 'Rename Layer 1' });

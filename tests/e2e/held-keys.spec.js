@@ -34,7 +34,7 @@ test('held keys: Alt picks colors from a drawing tool, Space pans with any tool,
     }
   });
 
-  await test.step('the Eyedropper From Pixel picks the pixel under the pointer, as on PIXEL: its FG or BG, Shift the other', async () => {
+  await test.step('the Eyedropper From Pixel picks the pixel under the pointer: its FG or BG, Shift the other', async () => {
     await page.getByRole('button', { name: 'Eyedropper' }).click();
     const from = page.locator('.tool-setting-group').getByRole('group', { name: 'From' });
     await from.getByRole('button', { name: 'Pixel' }).click();

@@ -40,11 +40,9 @@ test('the Animate switch on any tab, and the frame menu, until the canvas grows 
     await tab(page, 'SAUCE').click();
     await animateSwitch(page).check();
     await expect(bar(page)).toBeHidden();
-    await tab(page, 'PIXEL').click();
+    await tab(page, 'ANSI').click();
     await expect(bar(page)).toBeVisible();
     await openLobby(page);   // the lobby opens beside the art, which stays as it was
-    await expect(bar(page)).toBeVisible();
-    await tab(page, 'ANSI').click();
     await expect(bar(page)).toBeVisible();
   });
   await test.step('Delete frame is off with one frame', async () => {

@@ -1,6 +1,6 @@
 // Whether a tool may change a cell or grid pixel: null when nothing limits it, else { cell(col, row),
-// pixel(x, y) }. The selection (selectionMask.js) limits both views' tools: its mask (a byte per unit: cells if made in
-// the ANSI view, grid pixels if made in the pixel view), or a plain rectangle's whole cells. A grid pixel is half a cell
+// pixel(x, y) }. The selection (selectionMask.js) limits the tools: its mask (a byte per unit: cells, or grid pixels if
+// made in pixels), or a plain rectangle's whole cells. A grid pixel is half a cell
 // tall: a cell is in a pixel mask when either half is.
 // The selection's fields are read once, not through the store at every unit: a fill asks of each of a million pixels.
 export function selectionClip(workspace) {

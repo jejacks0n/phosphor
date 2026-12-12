@@ -332,8 +332,8 @@ export default class Renderer {
     return params.renderStyle === 'ansi' && !!this.palette?.length && !!this.#resolvedFor(params);
   }
 
-  // The resolved cells in the output over area (whole cells), as #ditherUnder shows its pattern: the PIXEL
-  // view, and what the Paint Bucket and Magic Wand read there, show the cells chosen, not the picture
+  // The resolved cells in the output over area (whole cells), as #ditherUnder shows its pattern: the
+  // Preview, and what the Paint Bucket and Magic Wand read there, show the cells chosen, not the picture
   // snapped a pixel at a time. Each half its cell's half color (halfColors: the plain average, as edit
   // cells show at pixel scale; a shade's mix isn't a palette color), with any paint over it snapped
   // as the output snaps paint. A pinned cell shows the picture's own pixels, which its colors come
@@ -1012,7 +1012,7 @@ export default class Renderer {
       if (row > pr1) pr1 = row;
     }
     // In ANSI, under a character of someone's own (a pin, the lower cells layer's) the pixels are the character as the
-    // PIXEL view shows it, its look (R11), not the two stored under it: a pinned █ is its color in both halves, not its
+    // Preview shows it, its look (R11), not the two stored under it: a pinned █ is its color in both halves, not its
     // background over its foreground, which a soft shape's edge mixed into by turns, a stripe a row (docs/model.md R7).
     // Not in the ASCII styles, whose looks are ink on black.
     // Under a converted character it's the picture, with the lower group's paint over it, as the lower group's own paint
@@ -1588,7 +1588,7 @@ export default class Renderer {
   // What the upper layers' By shape samples hold, in bytes (#samplesAt).
   get sampleBytes() { return this.#tileBytes; }
 
-  // What the PIXEL view shows under the looks (looksCanvas), and what the drawing tools and the Eyedropper read: the
+  // What the Preview shows under the looks (looksCanvas), and what the drawing tools and the Eyedropper read: the
   // output, with every upper layer's pixels (its shapes at grid resolution, its paint) drawn over it when there are any,
   // snapped to the palette where they cover it, as the output snaps the lower group's paint (cells keep their blends).
   // Kept, and caught up only over the rect the composes since changed (#shownDirty): an edit on an upper layer costs its
@@ -1655,7 +1655,7 @@ export default class Renderer {
     return s.canvas;
   }
 
-  // What the PIXEL view draws over shownCanvas (docs/model.md R11): each character of someone's own that the pixels hold as
+  // What the Preview draws over shownCanvas (docs/model.md R11): each character of someone's own that the pixels hold as
   // its two colors (a pin on the base, an art layer's character) as it looks at pixel scale, in a canvas the output's
   // size that's see-through everywhere else; null with no pin and no art layer. A cell's two pixels are its background
   // over its foreground whatever its character, so a █ shows there as half a cell; its look is each half's background
@@ -1687,7 +1687,7 @@ export default class Renderer {
     // each pin and each art layer's cell, those in the rect (a whole grid's): asking a cell makes its key, and a grid
     // with a few characters typed on it has 500k cells to ask.
     // ponytail: a file that's all pins reads 500k keys for a whole grid, 60 ms of a render's first draw
-    // (tests/performance/pixel-view.bench.js); keep the pins' places per pins map if that shows.
+    // (tests/performance/preview.bench.js); keep the pins' places per pins map if that shows.
     const cells = w * (r1 - r0), inside = (col, row) => col >= x && col < x + w && row >= r0 && row < r1;
     if (cells <= MOST_ASKED || cells * ASK_COST < pins.size) {
       for (let row = r0; row < r1; row++) for (let col = x; col < x + w; col++) put(col, row, this.pinAt(col, row));
@@ -1708,7 +1708,7 @@ export default class Renderer {
   }
 
   // The base's own look at col, row ([top, bottom]), nothing over it: its cell's halves where it holds a character of
-  // someone's own (pinAt), else null. What the PIXEL view's ghost dims a cell toward there, in place of its two pixels.
+  // someone's own (pinAt), else null. What the Preview's ghost dims a cell toward there, in place of its two pixels.
   baseLook(col, row, params) {
     const cell = this.pinAt(col, row) === undefined ? null : this.underCell(col, row, params, []);
     return cell && halfColors(cell);

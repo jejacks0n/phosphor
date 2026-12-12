@@ -117,7 +117,7 @@ export function useKeyboardShortcuts(projectStore, workspaceStore) {
   const _handleSelectionKeys = (e) => {
     // Something else already took the key (the palette layer, the color layer, a popover).
     if (e.defaultPrevented || workspaceStore.paletteLayerOpen || workspaceStore.colorBox) return false;
-    if (!['input', 'output'].includes(workspaceStore.editorTab) || e.altKey) return false; // the art views
+    if (workspaceStore.editorTab !== 'output' || e.altKey) return false; // the art view
     if (workspaceStore.isPainting) return false; // mid-drag: the drag's end decides
     // The Text tool's textarea isn't a field: Cmd/Ctrl+V there still pastes a Select block (and only
     // pastes text, through the textarea, when there's no block).
@@ -154,8 +154,7 @@ export function useKeyboardShortcuts(projectStore, workspaceStore) {
       // The Text cursor only counts in Edit Mode (it lingers, unseen, after switching tools), and there
       // it wins over a selection kept from another tool.
       const cursor = workspaceStore.activeTool === 'text' ? workspaceStore.textCursor : null;
-      const origin = workspaceStore.editorTab === 'input' ? workspaceStore.pixelViewOrigin : workspaceStore.ansiViewOrigin;
-      const at = cursor ?? (sel ? { col: sel.c0, row: sel.r0 } : origin);
+      const at = cursor ?? (sel ? { col: sel.c0, row: sel.r0 } : workspaceStore.ansiViewOrigin);
       clearTimeout(_pendingPaste?.timer);
       _pendingPaste = { at, timer: setTimeout(() => { _pendingPaste = null; _pasteBlock(at); }, 50) };
       return true;
@@ -194,14 +193,14 @@ export function useKeyboardShortcuts(projectStore, workspaceStore) {
   };
 
   // A selection with a mask (the Magic Wand's), with any tool but Select (whose keys come next) and Edit Mode, where they
-  // edit the text: Escape drops it; Delete or Backspace takes away what's drawn in it, in the view's units (a pixel view's
-  // pixels), on the picked layer or the shown layers with All layers on.
+  // edit the text: Escape drops it; Delete or Backspace takes away what's drawn in it, in the mask's units (cells, or
+  // grid pixels), on the picked layer or the shown layers with All layers on.
   const _handleWandKeys = (e) => {
     const wand = workspaceStore.selection?.mask;
     if (!wand || workspaceStore.activeTool === 'select' || e.defaultPrevented || ownsKey(e.target, e) || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return false;
     if (workspaceStore.paletteLayerOpen || workspaceStore.colorBox || workspaceStore.isPainting) return false; // the palettes have the keys; mid-drag, the drag's end decides
     if (e.key === 'Escape') projectStore.changeSelection((w) => { w.selection = null; });
-    else if ((e.key === 'Delete' || e.key === 'Backspace') && workspaceStore.activeTool !== 'text') projectStore.deleteInWand(wand, workspaceStore.editorTab, workspaceStore.selectionIds);
+    else if ((e.key === 'Delete' || e.key === 'Backspace') && workspaceStore.activeTool !== 'text') projectStore.deleteInWand(wand, wand.view, workspaceStore.selectionIds);
     else return false;
     e.preventDefault();
     return true;

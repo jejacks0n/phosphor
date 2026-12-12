@@ -17,7 +17,7 @@ import { useLayerName } from '@/composables/useLayerName';
 // Mode shows its cursor's cell (each attribute from the edit layer or the base) and the overwrite/insert/partial
 // toggle; Select, the selection's size and place; the Color Picker, its last pick and where each color
 // came from. On the right, with a mouse or trackpad, Space's pan (the Zoom tool's click and Alt-click too), or while a
-// modifier's held, what it does with the tool (in the pixel view too); the rest is in the docs, for the room it takes. Zoomed
+// modifier's held, what it does with the tool; the rest is in the docs, for the room it takes. Zoomed
 // out, the zoom, which goes back to 100%. Too narrow for one line, the character's code and the FG and BG hex codes give way first (each stays
 // on its swatch's hover and in the text read out); still too narrow, the readout wraps a group at a time and only the
 // buttons at the end scroll sideways, faded at the edge while there's more, by a plain mouse wheel too.

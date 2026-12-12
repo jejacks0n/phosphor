@@ -205,7 +205,7 @@ lobby, and look at Who's here.
   header beside the gear; the address carries `?room=abcdefghij`; she draws as usual
   ([Starting a room](../../social.md#starting-a-room)).
 - Probes: `again`: press Go live twice quickly and check one room starts (one `POST /api/rooms`); `interrupt`: switch to
-  PIXEL, SAUCE and back, and check the address and CHAT follow.
+  SAUCE and back, and check the address and CHAT follow.
 - Rated: yes, wants Enter on Go live
 
 **Free time:** she'd press Copy link and paste it into the chat box (if the browser refuses, "Couldn't copy the link"
@@ -266,11 +266,11 @@ and drag the panel wider.
 - Expects: the frame scrolls (across, too, for wide art); ticked, it holds what the frame shows whatever she does;
   unticked, it follows her view again ([Hosting](../../social.md#hosting)). What the card shows in other people's lobby
   isn't reachable on the fake: note it.
-- Probes: `extremes`: scroll to the far bottom right of the art; `interrupt`: tick it, go to PIXEL and scroll there,
-  come back and check the frame held.
+- Probes: `extremes`: scroll to the far bottom right of the art; `interrupt`: tick it, go to SAUCE, then back
+  on ANSI scroll by clicking the Preview, and check the frame held.
 - Rated: yes, wants a key to tick Use this exact position (Tab then Space)
 
-**Free time:** she'd read Who came by while people come and go, switch to her own PIXEL view to see what watchers see
+**Free time:** she'd read Who came by while people come and go, drag the Preview's box around to see what watchers see
 change, ask in the chat whether people can see her box, and have a watcher Exit and rejoin from the link.
 
 ## Drawing together

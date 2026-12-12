@@ -66,7 +66,7 @@ const mergeTitle = computed(() => (onVector.value && vectorSelection.value.lengt
 const mergeHere = () => mergePicked(workspace);
 const warnedSub = (sub, warning = mergeWarning()) => (drawing.othersHere ? t('toolbar.mergeDialog.warnedSub', { warning, sub }) : sub);
 
-// The toolbar offers the tools that work in the current view (editorTab is 'input' or 'output' while editing), a slot
+// The toolbar offers the tools that work in the current view (editorTab is 'output' or 'vector' while editing), a slot
 // each, a group's sharing one (toolSlots), with a divider wherever the toolbar section changes (a tool's own, or its
 // sections[tab] in that view). face: the tool a slot shows (slotFace).
 const tools = computed(() => {
@@ -232,16 +232,16 @@ const shownChoice = (option) => {
     ?? option.choices.find(c => c.value === value);
 };
 
-// A selection the tools keep to, in both views: the Select tool's or the Magic Wand's (wandHere: one with a mask). Every
+// A selection the tools keep to: the Select tool's or the Magic Wand's (wandHere: one with a mask). Every
 // tool but Select (which has its own) offers Deselect while there is one.
-const kept = computed(() => !!workspace.selection && ['input', 'output'].includes(workspace.editorTab));
+const kept = computed(() => !!workspace.selection && workspace.editorTab === 'output');
 const wandHere = computed(() => kept.value && !!workspace.selection.mask);
 const deselect = () => project.changeSelection((w) => { w.selection = null; });
 // What Set FG, Set BG and Fill recolor: the selection, with the Select tool, or the Magic Wand's with the wand; on the
 // picked layer, or the shown layers with All layers on.
 const recolored = computed(() => (workspace.activeTool === 'wand' ? wandHere.value && workspace.selection : workspace.activeTool === 'select' && workspace.selection));
 const recolor = (colors) => project.recolorSelection(recolored.value, workspace.editorTab, workspace.selectionIds, colors);
-// Set FG and Set BG (Fill in PIXEL; no Set BG in the ASCII styles). On the Select row they show with nothing selected
+// Set FG and Set BG (no Set BG in the ASCII styles). On the Select row they show with nothing selected
 // too, turned off, so they're where they'll be once there's a selection.
 const recolorButtons = computed(() => {
   const on = !!recolored.value, sel = (key) => t(`toolbar.selection.${key}`);
@@ -249,8 +249,8 @@ const recolorButtons = computed(() => {
     key, label: sel(key), colors, disabled: !on || none,
     title: !on ? t('toolbar.selection.selectFirstTitle', { action: sel(key) }) : sel(`${key}${none ? 'None' : ''}Title`),
   });
-  const fg = button(workspace.editorTab === 'output' ? 'setFg' : 'fill', workspace.editFgNone, { fg: workspace.editFgColor, fgIndex: workspace.editFgIndex });
-  if (workspace.editorTab !== 'output' || asciiStyle.value) return [fg];
+  const fg = button('setFg', workspace.editFgNone, { fg: workspace.editFgColor, fgIndex: workspace.editFgIndex });
+  if (asciiStyle.value) return [fg];
   return [fg, button('setBg', workspace.editBgNone, { bg: workspace.editBgColor, bgIndex: workspace.editBgIndex })];
 });
 const asciiStyle = computed(() => ['ascii', 'colorAscii'].includes(project.renderStyle));
@@ -276,26 +276,14 @@ watch(() => workspace.cropRequest, crop);
 // Inside a group it shows with any tool, for the way out.
 const vectorRow = computed(() => workspace.editorTab === 'vector' && (workspace.groupPath.length > 0 || ['vselect', 'vnode', 'pen', 'vshape'].includes(workspace.activeTool)));
 
-// The pixel view's preview of the ANSI layer: edit cells drawn over the image at pixel scale.
-const OVERLAY_SETTING = computed(() => ({ key: 'ansiOverlay', label: t('toolbar.overlay.shortLabel'), title: t('toolbar.overlay.title'), min: 0, max: 100, unit: '%' }));
 // The toolbar folds by its own width (the window's, less the side panel, and the chat column while it's open).
-// 1030px and narrower, the overlay controls fold into a dropdown named for the art style (like the Actions
-// dropdown), which opens them in a small floating toolbar under it. 630px and narrower, undo/redo, merge and
-// clear fold into the Actions dropdown, as they do in a phone's layout (the side panel a drawer) at any width.
+// 630px and narrower, undo/redo, merge and clear fold into the Actions dropdown, as they do in a phone's layout (the
+// side panel a drawer) at any width.
 const toolbar = useTemplateRef('toolbar');
 const { width: toolbarWidth } = useElementSize(toolbar);
 const phoneLayout = useMediaQuery('(max-width: 768px)');
 const narrowerThan = (px) => toolbarWidth.value > 0 && toolbarWidth.value <= px;   // 0: not measured yet
-const overlayFolded = computed(() => narrowerThan(1030));
 const actionsFolded = computed(() => phoneLayout.value || narrowerThan(630));
-const STYLE_NAMES = computed(() => ({
-  ansi: t('toolbar.overlay.styles.ansi'),
-  colorAscii: t('toolbar.overlay.styles.colorAscii'),
-  ascii: t('toolbar.overlay.styles.ascii'),
-}));
-const styleName = computed(() => STYLE_NAMES.value[project.renderStyle] ?? 'ANSI');
-// Unfolded, the slider names the layer itself ("ANSI Overlay"); folded, the dropdown's button does.
-const overlaySetting = computed(() => ({ ...OVERLAY_SETTING.value, label: t('toolbar.overlay.styleOverlay', { style: styleName.value }) }));
 
 // The Shape tool's row of kinds follows the selection: a shape selected that remembers what made it (a polygon, a
 // plugin's shape) chooses its kind, so its options are the ones showing. Only as the selection changes, so a kind
@@ -574,25 +562,6 @@ const SNAP_ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"
 
       <div ref="toolSpacer" class="spacer"/>
 
-      <template v-if="workspace.editorTab === 'input'">
-        <!-- Narrow screens fold the overlay controls into a button that opens a row of their own. -->
-        <DropdownMenu v-if="overlayFolded" class="overlay-menu" :label="styleName" :close-on-select="false">
-          <div class="tool-setting-group overlay-group overlay-panel" :aria-label="t('toolbar.overlay.aria')">
-            <RangeField compact :setting="OVERLAY_SETTING" v-model="workspace.ansiOverlay"/>
-            <label class="checkbox-wrapper" :title="t('toolbar.overlay.allCellsTitle')">
-              <span>{{ t('toolbar.overlay.allCells') }}</span>
-              <input type="checkbox" v-model="workspace.ansiOverlayAll"/>
-            </label>
-          </div>
-        </DropdownMenu>
-        <div v-else class="tool-setting-group overlay-group">
-          <RangeField compact :setting="overlaySetting" v-model="workspace.ansiOverlay"/>
-          <label class="checkbox-wrapper" :title="t('toolbar.overlay.allCellsTitle')">
-            <span>{{ t('toolbar.overlay.allCells') }}</span>
-            <input type="checkbox" v-model="workspace.ansiOverlayAll"/>
-          </label>
-        </div>
-      </template>
 
       <div class="desktop-only actions-container">
         <div class="history-group">
@@ -774,7 +743,7 @@ const SNAP_ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"
       </div>
       <div v-if="kept && activeTool.id !== 'select'" class="tool-setting-group">
         <div class="divider"/>
-        <button v-if="wandHere && activeTool.id === 'wand'" class="text" :title="t('toolbar.selection.wandDeleteTitle')" aria-keyshortcuts="Delete" @click="project.deleteInWand(workspace.selection.mask, workspace.editorTab, workspace.selectionIds)">{{ t('common.delete') }}</button>
+        <button v-if="wandHere && activeTool.id === 'wand'" class="text" :title="t('toolbar.selection.wandDeleteTitle')" aria-keyshortcuts="Delete" @click="project.deleteInWand(workspace.selection.mask, workspace.selection.mask.view, workspace.selectionIds)">{{ t('common.delete') }}</button>
         <button v-if="wandHere && activeTool.id === 'wand'" class="text" :title="artOff || t('art.makeTitle')" :disabled="!artReady" :data-off-reason="!artReady && artOff ? '' : undefined" @click="project.makeArtLayer()">{{ t('art.make') }}</button>
         <button class="text" :title="t('toolbar.selection.wandDeselectTitle')" aria-keyshortcuts="Escape" @click="deselect">{{ t('toolbar.selection.deselect') }}</button>
         <!-- The wand's All layers (Select's is its tool option): last on the row, so short of room it's what folds into ⋯, not Delete. -->
@@ -1055,28 +1024,6 @@ div.vector-options > :deep(button.text) {
 div.vector-options > :deep(button.text[aria-pressed='true']) {
   background: var(--accent);
   color: var(--text-on-accent);
-}
-
-/* The two dropdowns sit 4px apart (the row's 6px gap, less 2px). */
-.overlay-menu {
-  margin-right: -2px;
-}
-
-div.overlay-panel.overlay-group {
-  margin: 0;
-  padding: 4px 8px;
-}
-
-div.overlay-group {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-right: 12px;
-}
-
-div.overlay-group :deep(label),
-div.overlay-group span {
-  white-space: nowrap;
 }
 
 div.tool-setting-group {

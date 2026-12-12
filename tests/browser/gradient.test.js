@@ -46,10 +46,9 @@ test('Linear, Fill: Normal: each grid pixel its blend, FG at the press and BG pa
   expect(paintAt(project, 15, 0)).toBeNull();
 });
 
-test('Spherical, PIXEL tab: the press is the center, the line\'s length the radius', async () => {
+test('Spherical: the press is the center, the line\'s length the radius', async () => {
   const { project, workspace } = await blank(30, 60);
-  workspace.editorTab = 'input';
-  const ctx = { project, workspace, view: 'input' };
+  const ctx = { project, workspace, view: 'output' };
   Object.assign(workspace, GRADIENT, { gradientShape: 'spherical' });
   dragLine(ctx, { x: 15.5, y: 30.5 }, { x: 15.5, y: 40.5 });
   await settle(project);

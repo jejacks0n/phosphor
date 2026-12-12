@@ -186,16 +186,16 @@ export async function closeProject(page) {
   await close.click();
 }
 
-// An editor tab: PIXEL, ANSI, SAUCE or SOCIAL.
 // Settings > Plugins, opened from the settings panel's foot.
 export async function openPlugins(page) {
   await page.getByRole('button', { name: 'Settings…' }).click();
   await page.getByRole('dialog').getByRole('tab', { name: 'Plugins', exact: true }).click();
 }
+// An editor tab: ANSI, VECTOR, SAUCE or ROOM.
 export const tab = (page, label) => page.getByRole('tab', { name: label, exact: true });
 
 // A layer picked in LAYERS, as the tabs follow: 'Vector 1' (the default) is VECTOR, added with Add vector layer when the
-// drawing has none (above the layer picked); 'Layer 1' is back to PIXEL or ANSI, added with Add layer when the drawing
+// drawing has none (above the layer picked); 'Layer 1' is back to ANSI, added with Add layer when the drawing
 // has none (a new drawing has only the base). A folded side panel is folded again after, so the canvas keeps its size (a
 // phone's, over the art, is shut again after). A row already picked isn't clicked again: a click on its name would rename it.
 const pickRow = async (list, name) => {
@@ -284,24 +284,8 @@ export async function cellPoint(page, col, row, half) {
   return { x: box.x + (col + 0.5) * w, y: box.y + (row + (half === undefined ? 0.5 : half * 0.5 + 0.25)) * h };
 }
 
-// The PIXEL view's box, once the view is placed. It mounts on each visit to the tab and, a frame later, centers itself
-// or goes back to where it was, recording its scroll: until then the canvas is not where it will be, and may be off
-// the page.
-export async function pixelBox(page) {
-  await page.waitForFunction(() => {
-    const view = document.querySelector('.pixel-display')?.closest('article');
-    const w = document.querySelector('#phosphor').__vue_app__.config.globalProperties.$pinia._s.get('workspace');
-    return !!view && view.scrollLeft === w.inputScrollX && view.scrollTop === w.inputScrollY;
-  });
-  return page.locator('.pixel-display').boundingBox();
-}
-
-// The page position of a grid pixel's center in the PIXEL view.
-export async function pixelPoint(page, x, y) {
-  const box = await pixelBox(page);
-  const { cols, rows } = await store(page, 'project', (p) => ({ cols: p.cols, rows: p.rows }));
-  return { x: box.x + (x + 0.5) * (box.width / cols), y: box.y + (y + 0.5) * (box.height / rows) };
-}
+// The page position of a grid pixel's center in the ANSI view: the top or bottom half of its cell.
+export const pixelPoint = (page, x, y) => cellPoint(page, x, y >> 1, y & 1);
 
 // Touch points through the DevTools protocol (the touchscreen API only taps): touch(type, ...points), a point's id its
 // place in the list. Each call is sent at once, without waiting for the one before, so a pinch's second finger lands as

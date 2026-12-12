@@ -24,7 +24,7 @@ Phosphor opens `.ans`, `.utf8ans`, `.xb`, `.bin`, `.asc`, `.txt`, `.nfo`, and `.
 
 ### Draw and type
 
-Two views show the same cells in different ways. **ANSI** edits characters and their two colors, while **PIXEL** paints the half-cell pixels inside them. Most tools work in both views: Pencil, Brush, Eraser, Paint Bucket, Gradient, Shapes (rectangles, ellipses, and lines in blocks or connected box-drawing lines), Blur, Dodge, Burn, and Eyedropper. Select and Magic Wand let you cut, copy, paste, move, flip, rotate, and recolor blocks of cells. Paste works with blocks copied from another Phosphor tab or Moebius, and with plain text from anywhere else.
+**ANSI** edits characters and their two colors, and paints the half-cell pixels inside them; the **Preview** under LAYERS shows the whole drawing as those pixels, and moves you around it. The tools: Pencil, Brush, Eraser, Paint Bucket, Gradient, Shapes (rectangles, ellipses, and lines in blocks or connected box-drawing lines), Blur, Dodge, Burn, and Eyedropper. Select and Magic Wand let you cut, copy, paste, move, flip, rotate, and recolor blocks of cells. Paste works with blocks copied from another Phosphor tab or Moebius, and with plain text from anywhere else.
 
 Typing works like a terminal. Chinese, Japanese, and Korean characters and emoji take two columns, and your system input methods work just like in any text box. Overwrite, Insert, and Partial modes control how typing pushes other characters aside. Press F1 to F12 to type from a palette of twelve characters (such as box drawing, blocks, shades, and arrows). You can switch palettes or make your own. Any character not in CP437 still saves in `.utf8ans` files.
 

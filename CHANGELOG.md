@@ -8,8 +8,17 @@ under Unreleased.
 
 ### Added
 
-- The Eyedropper in the ANSI view has **From**, **Cell** or **Pixel**: with Pixel, it picks as in the PIXEL view, the one color of the half-cell
-  pixel under the pointer into the foreground or the background (Shift the other), in place of the cell's two colors.
+- **Preview** at the foot of LAYERS: the whole drawing as its pixels, with a box where the view is. A long drawing
+  scrolls in it, kept as far down as the view is down the art, and can be scrolled on its own, with **Your view** to
+  bring the box back. A click or tap moves the view there, and the box drags it. Its **Overlay** shows the cells over
+  the picture, and **All cells** shows every cell, not only those of someone's own. Its top edge drags it taller or
+  shorter, and a double-click fits it again.
+- **Grid** on the ANSI view's Hard Eraser and Magic Wand: **Cell**, as they start, works in whole cells; **Pixel** works
+  in pixels, half a cell tall. The Eraser then erases a pixel at a time, at its pixel Size, and the Wand selects pixels
+  by color.
+- The Eyedropper in the ANSI view has **From**, **Cell** or **Pixel**: with Pixel, it picks the one color of the
+  half-cell pixel under the pointer into the foreground or the background (Shift the other), in place of the cell's two
+  colors.
 - A dialog over the page is a step in the browser's history: Back, or a phone's swipe back, closes it and stays in
   Phosphor, even on a page you've only just opened. Settings (and its Plugins and Keyboard tabs), About, the keyboard
   shortcuts and the Terms, Privacy Policy and Community Guidelines are in the address (`?dialog=settings`, say), so a
@@ -68,6 +77,10 @@ under Unreleased.
 
 ### Changed
 
+- The PIXEL tab is gone: everything is drawn in the ANSI view (or VECTOR). The **Preview** at the foot of LAYERS shows
+  the whole drawing as its pixels, the Hard Eraser's and Magic Wand's **Grid: Pixel** work in pixels, and the
+  Eyedropper's **From: Pixel** picks a pixel's color. An address or bookmark to `/pixel` opens the ANSI view, and
+  Alt+1 shows VECTOR with a vector layer picked, else ANSI.
 - The settings column's sections (Layer, Transforms, Adjustments, Image filters and a plugin's filters) start folded.
   Open one on its title and it stays open in this browser, as a fold did before.
 - Close project is the × at the end of the project's name in the settings panel, beside the name's menu (▾), instead of
@@ -115,7 +128,7 @@ under Unreleased.
   below brought to one color (solid black over it, say) turned into other characters, and with a Color palette a letter
   could come out a palette color off.
 - With a Color palette, paint on a layer above paint on the layer below converts as the two would on one layer, and
-  the PIXEL view shows it as it would on one. It converted over the palette's colors the paint below showed as, so a
+  the Preview shows it as it would on one. It converted over the palette's colors the paint below showed as, so a
   faint stroke over a soft one came out other characters, or a palette color off.
 - In Color ASCII, a faint stroke over a letter on black tints it faintly: the paint took the black behind the letter for
   half of it, so 5% white turned a light gray letter nearly dark gray. A letter with a background of its own keeps it

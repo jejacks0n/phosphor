@@ -2,7 +2,7 @@
 // it with the blink bit, its cell drawn on that dark color, the letter on and off. Only a character of someone's own
 // blinks (typed, opened from a file, pinned); paint and what the converter drew are written so they don't (paintCell).
 // Only the ANSI view draws the blink; the cells keep the bright background (what a file's blink is read as), so the
-// PIXEL view, Merge into the image and every export picture show the steady state.
+// Preview, Merge into the image and every export picture show the steady state.
 
 // sixteen: the drawing's 16 colors in their order, 8 to 15 the bright ones. Each bright one's lowercase hex to the
 // dark color under it. A bright color also among 0 to 7 is that one (an export writes the first index with a color),

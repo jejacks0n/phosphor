@@ -1,4 +1,4 @@
-// The editor's tabs by key: Alt+1 the picture tab (PIXEL, or VECTOR with a vector layer picked), Alt+2 ANSI, Alt+3
+// The editor's tabs by key: Alt+1 the picture tab (VECTOR with a vector layer picked, else ANSI), Alt+2 ANSI, Alt+3
 // SAUCE, Alt+4 the room you watch, each only when EditTabs shows it and it's on (workspace.shownTabs), and taken where it
 // applies even when it isn't there. Not while typing in Edit Mode, where Option's digits type on a Mac, but on Linux,
 // whose browser switches its own tabs on them, they're taken there and do nothing. The events are built from the
@@ -52,17 +52,16 @@ const press = (id, { at = window, ...init } = {}) => {
   return e;
 };
 
-test('on a cells layer Alt+2 shows ANSI, Alt+1 PIXEL and Alt+3 SAUCE, and from SAUCE Alt+1 PIXEL again', async () => {
-  const { workspace } = await mount('input');
+test('on a cells layer Alt+3 shows SAUCE, and Alt+1 and Alt+2 ANSI again', async () => {
+  const { workspace } = await mount('output');
   expect(keyOf('tab.picture')).toMatchObject({ alt: true, code: 'Digit1', shift: false, ctrl: false, mod: false });
-  expect(press('tab.ansi').defaultPrevented).toBe(true);
-  expect(workspace.editorTab).toBe('output');
-  press('tab.picture');
-  expect(workspace.editorTab).toBe('input');
   press('tab.sauce');
   expect(workspace.editorTab).toBe('sauce');
-  press('tab.picture');
-  expect(workspace.editorTab).toBe('input');
+  expect(press('tab.picture').defaultPrevented).toBe(true);
+  expect(workspace.editorTab).toBe('output');
+  press('tab.sauce');
+  expect(press('tab.ansi').defaultPrevented).toBe(true);
+  expect(workspace.editorTab).toBe('output');
 });
 
 test('Alt+4 out of a room is taken and changes nothing, grayed in the command list; watching one it shows ROOM', async () => {
@@ -96,9 +95,9 @@ test('with a vector layer picked Alt+1 shows VECTOR, and Alt+2 (no ANSI tab then
 });
 
 test('with nothing open the tabs are off: Alt+2 is taken and changes nothing', async () => {
-  const { project, workspace } = await mount('input', { drawing: false });
+  const { project, workspace } = await mount('sauce', { drawing: false });
   expect(press('tab.ansi').defaultPrevented).toBe(true);
-  expect(workspace.editorTab).toBe('input');
+  expect(workspace.editorTab).toBe('sauce');
   expect(commandById('tab.ansi').available(commandContext(project, workspace))).toBe('shortcuts.reasons.noDrawing');
 });
 

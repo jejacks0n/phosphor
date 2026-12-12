@@ -36,7 +36,7 @@ export function createAddressRouter(history = defaultHistory()) {
 export function followAddress(router) {
   const workspace = useWorkspaceStore(), social = useSocialStore(), room = useRoomStore(), project = useProjectStore();
   let pending = false, ours = false, landing = true, replaceNext = false, joining = false, opened = false;
-  let artTab = workspace.editorTab === 'room' ? workspace.viewTab : workspace.editorTab;   // the art tab ROOM goes back to
+  let artTab = workspace.editorTab === 'room' ? 'output' : workspace.editorTab;   // the art tab ROOM goes back to
 
   // What decides which SOCIAL pages can be arrived at.
   function known() {
@@ -69,7 +69,6 @@ export function followAddress(router) {
     const { tab, page, lobby } = to.meta, start = !tab && !page && !lobby;
     showDialog(workspace, to.query.dialog);
     if (start && from === START_LOCATION && !router.options.history.state.inRoom) return;
-    if (landing && tab) workspace.tabAddressed = true;
     enterRoomOf(to, from);
     if (tab || start) {
       social.page = 'lobby';   // Back past a page closes it

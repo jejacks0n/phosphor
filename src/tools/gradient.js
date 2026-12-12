@@ -50,7 +50,7 @@ export default {
   get title() { return t('tools.gradient.title'); },
   keys: ['Shift+G'],
   icon: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"><path fill-rule="evenodd" d="M176 96H464C508.2 96 544 131.8 544 176V464C544 508.2 508.2 544 464 544H176C131.8 544 96 508.2 96 464V176C96 131.8 131.8 96 176 96ZM176 144C158.3 144 144 158.3 144 176V464C144 481.7 158.3 496 176 496H464C481.7 496 496 481.7 496 464V176C496 158.3 481.7 144 464 144Z"/><path d="M144 144H232V496H144Z"/><path fill-opacity=".65" d="M232 144H320V496H232Z"/><path fill-opacity=".4" d="M320 144H408V496H320Z"/><path fill-opacity=".18" d="M408 144H496V496H408Z"/></svg>`,
-  views: ['input', 'output'],
+  views: ['output'],
   kind: 'paint',
   mirrors: true,
   altPicks: true,

@@ -5,7 +5,7 @@
 import { fileURLToPath } from 'node:url';
 import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
-import { test, expect, openApp, pickLayer, settled, autosaved, autosaveRecord, store, saveAs, imageInput, otherBrowser, tab, drag, screenPixels, pixelBox, RAW, routeMarket, theme, openPlugins } from './support.js';
+import { test, expect, openApp, pickLayer, settled, autosaved, autosaveRecord, store, saveAs, imageInput, otherBrowser, drag, screenPixels, RAW, routeMarket, theme, openPlugins } from './support.js';
 
 const MANIFEST = fileURLToPath(new URL('../../plugins/midnight/phosphor-plugin.json', import.meta.url));
 const OUTLINES = fileURLToPath(new URL('../../plugins/outlines', import.meta.url));
@@ -274,11 +274,10 @@ test('Smear, Superformula and Aberration install from the Marketplace: Smear pai
   }
   await dialog(page).getByRole('button', { name: 'Close' }).click();
 
-  // Smear, by its key, on PIXEL: a drag across the square's edges smudges what shows under it.
-  await tab(page, 'PIXEL').click();
+  // Smear, by its key, on ANSI: a drag across the square's edges smudges what shows under it.
   await page.keyboard.press('j');
   expect(await store(page, 'workspace', (w) => w.activeTool)).toBe('plugin:phosphor.smear/smear');
-  const box = await pixelBox(page);
+  const box = await page.locator('.ansi-editor .display').boundingBox();
   const strip = { x: Math.floor(box.x), y: Math.floor(box.y + box.height / 2) - 4, width: Math.floor(box.width), height: 8 };
   const offCanvas = () => page.mouse.move(box.x + box.width / 2, box.y + box.height + 40); // no brush circle in the strip
   await offCanvas();

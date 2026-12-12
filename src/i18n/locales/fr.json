@@ -147,7 +147,6 @@
   "tabs": {
     "toggleSettings": "Afficher/masquer les paramètres",
     "tablistAria": "Vues de l'espace de travail",
-    "pixel": "PIXEL",
     "ansi": "ANSI",
     "ascii": "ASCII",
     "vector": "VECTOR",
@@ -540,6 +539,13 @@
       "stack": "Cumuler",
       "stackTitle": "Superposer les traits de pinceau, chacun posé sur la peinture comme sur un calque au-dessus. Par exemple, deux passages à 50 % d'opacité atteignent 75 %. Si désactivé, les traits superposés ne dépassent jamais l'Opacité définie."
     },
+    "grid": {
+      "label": "Grille",
+      "cell": "Cellule",
+      "pixel": "Pixel",
+      "cellTitle": "Travailler par cellules entières",
+      "pixelTitle": "Travailler par pixels, d'une demi-cellule de haut, comme l'image les a"
+    },
     "eraser": {
       "title": "Gomme",
       "sizePixels": "Taille · px",
@@ -713,19 +719,6 @@
     }
   },
   "toolbar": {
-    "overlay": {
-      "aria": "Incrustation ANSI",
-      "shortLabel": "Incrustation",
-      "title": "Opacité du calque ANSI sur la vue pixel",
-      "styleOverlay": "Incrustation {style}",
-      "styles": {
-        "ansi": "ANSI",
-        "colorAscii": "ASCII couleur",
-        "ascii": "ASCII"
-      },
-      "allCells": "Toutes les cellules",
-      "allCellsTitle": "Afficher les caractères convertis de la base ainsi que vos modifications"
-    },
     "undo": "Annuler",
     "undoTitle": "Annuler ({key})",
     "redo": "Rétablir",
@@ -828,9 +821,6 @@
       "setBg": "Appliquer AP",
       "setBgTitle": "Appliquer AP : appliquer la couleur d'arrière-plan aux cellules sélectionnées sur les calques actifs",
       "setBgNoneTitle": "Appliquer AP : votre couleur d'arrière-plan est Aucun. Choisissez d'abord une couleur",
-      "fill": "Remplir",
-      "fillTitle": "Remplir : appliquer la couleur de premier plan aux pixels sélectionnés sur les calques actifs",
-      "fillNoneTitle": "Remplir : votre couleur de premier plan est Aucun. Choisissez d'abord une couleur",
       "wandDeleteTitle": "Effacer la zone sélectionnée sur les calques actifs (Suppr)",
       "wandDeselectTitle": "Désélectionner pour que les outils puissent à nouveau dessiner partout (Échap)"
     }
@@ -1715,7 +1705,7 @@
       "prevNextFrame": "Aller à l'image précédente ou suivante (aussi {keys})",
       "newFrame": "Ajouter une nouvelle image du même type que l'image actuelle (maintenir pour en ajouter plusieurs)",
       "switchTabs": "Lorsqu'un onglet a le focus : changer d'onglet",
-      "tabPicture": "Afficher l'onglet PIXEL, ou VECTOR avec un calque vectoriel sélectionné",
+      "tabPicture": "Afficher l'onglet VECTOR avec un calque vectoriel sélectionné, sinon ANSI (ou ASCII)",
       "tabAnsi": "Afficher l'onglet ANSI (ou ASCII)",
       "tabSauce": "Afficher l'onglet SAUCE",
       "tabRoom": "Afficher l'onglet SALLE",
@@ -1723,10 +1713,10 @@
       "social": "Afficher Social, dans une salle avec le curseur dans le chat ; depuis le chat, revenir où vous étiez (Échap aussi)",
       "commandList": "Trouver une commande et la lancer",
       "layerAboveBelow": "Sélectionner le calque au-dessus ou en dessous",
-      "takeUnder": "Prendre les couleurs de la cellule sous le pointeur, ou en Mode Édition celles du curseur (PIXEL : celle du pixel, en premier plan)",
-      "takeUnderMac": "Prendre les couleurs de la cellule sous le pointeur, pas encore en Mode Édition sur un Mac, où la touche tape ü (PIXEL : celle du pixel, en premier plan)",
-      "takeUnderWithChar": "Prendre les couleurs et le caractère de la cellule sous le pointeur, ou en Mode Édition ceux du curseur (PIXEL : la couleur du pixel, en arrière-plan)",
-      "takeUnderWithCharMac": "Prendre les couleurs et le caractère de la cellule sous le pointeur, pas encore en Mode Édition sur un Mac (PIXEL : la couleur du pixel, en arrière-plan)",
+      "takeUnder": "Prendre les couleurs de la cellule sous le pointeur, ou en Mode Édition celles du curseur",
+      "takeUnderMac": "Prendre les couleurs de la cellule sous le pointeur, pas encore en Mode Édition sur un Mac, où la touche tape ü",
+      "takeUnderWithChar": "Prendre les couleurs et le caractère de la cellule sous le pointeur, ou en Mode Édition ceux du curseur",
+      "takeUnderWithCharMac": "Prendre les couleurs et le caractère de la cellule sous le pointeur, pas encore en Mode Édition sur un Mac",
       "flipCell": "Intervertir les couleurs de la cellule du curseur (style ANSI)",
       "mirror": "Mode miroir : dessiner des deux côtés du zéro des règles"
     }
@@ -2648,5 +2638,15 @@
       "notAllowed": "Le navigateur ne laisse pas Phosphor lire ce fichier.",
       "notKept": "Ce navigateur n'a pas gardé le plugin."
     }
+  },
+  "preview": {
+    "title": "Aperçu",
+    "aria": "Le dessin entier, avec un cadre là où vous êtes",
+    "overlay": "Incrustation",
+    "overlayTitle": "Opacité de vos cellules sur l'image",
+    "allCells": "Toutes les cellules",
+    "allCellsTitle": "Afficher les caractères convertis de la base ainsi que vos modifications",
+    "resizeAria": "Hauteur de l'aperçu",
+    "yourView": "Votre vue"
   }
 }

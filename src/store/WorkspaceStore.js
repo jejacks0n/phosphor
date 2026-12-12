@@ -1,11 +1,10 @@
 import { markRaw, shallowRef, watch } from 'vue';
 import { defineStore } from 'pinia';
 import { StorageSerializers, useLocalStorage } from '@vueuse/core';
-import { DISPLAY_FONT, DISPLAY_FONTS, DEFAULT_FONT, DEFAULT_FONT_ID } from '@/lib/displayFonts';
+import { DISPLAY_FONTS, DEFAULT_FONT, DEFAULT_FONT_ID } from '@/lib/displayFonts';
 import { familyOf } from '@/lib/userFonts';
 import { fontId, fontKey } from '@/lib/BitmapFont';
-import { clampZoom, clampViewZoom, PIXEL_ZOOM_START } from '@/lib/zoom';
-import { measureAdvance } from '@/lib/CellCanvas';
+import { clampViewZoom } from '@/lib/zoom';
 import { charRowsOf } from '@/lib/Cells';
 import { loadGuides, saveGuides } from '@/lib/guideStorage';
 import { snapCursor } from '@/document/wideChars';
@@ -39,8 +38,8 @@ export function recentColor(entry) {
   return { hex, index: index === undefined ? undefined : Number(index) };
 }
 
-// The field that holds a tab's tool: PIXEL's, VECTOR's, or ANSI's (which SAUCE and SOCIAL keep).
-const toolKey = (tab) => (tab === 'input' ? 'inputActiveTool' : tab === 'vector' ? 'vectorActiveTool' : 'outputActiveTool');
+// The field that holds a tab's tool: VECTOR's, or ANSI's (which SAUCE and SOCIAL keep).
+const toolKey = (tab) => (tab === 'vector' ? 'vectorActiveTool' : 'outputActiveTool');
 
 export const useWorkspaceStore = defineStore('workspace', {
   // With the person's own choices, kept in this browser (kept.js: the color pair, what the picker picks, the tool on each
@@ -57,8 +56,8 @@ export const useWorkspaceStore = defineStore('workspace', {
     displayFontLoaded: null, // displayFontSpec, once it's loaded and measured in (App.vue)
     theme: useLocalStorage('phosphor.theme', 'dark'), // the app's colors: 'dark' | 'light' | 'system' (the computer's) | a plugin's, 'plugin:<id>/<theme>' (useTheme.js; index.html sets it before the first paint)
     themePreview: null,      // a plugin's theme previewed in Settings > Plugins, shown over theme until Keep or Revert; never kept
-    smoothText: useLocalStorage('phosphor.smoothText', true), // the art's text anti-aliased (both views), or sharp
-    rulers: useLocalStorage('phosphor.rulers', false), // the character rulers (and the guides) shown on PIXEL, ANSI and VECTOR
+    smoothText: useLocalStorage('phosphor.smoothText', true), // the art's text anti-aliased, or sharp
+    rulers: useLocalStorage('phosphor.rulers', false), // the character rulers (and the guides) shown on ANSI and VECTOR
     rulerOpacity: useLocalStorage('phosphor.rulerOpacity', 100), // the rulers' strips, in %; the guides and labels stay solid
     guides: [],              // { axis: 'v' | 'h', pos }: the open drawing's guides, in cells (kept per drawing in this browser, never part of the document)
     rulerZero: { x: 0, y: 0 }, // where the rulers count from
@@ -86,8 +85,8 @@ export const useWorkspaceStore = defineStore('workspace', {
     ghostStrength: useLocalStorage('phosphor.ghostStrength', 35), // % of their own colors they keep: 0 gone, 100 solid
     ghostFramesBefore: useLocalStorage('phosphor.ghostFramesBefore', 1), // how many frames before the ghost pictures (1 to 5)
     ghostFramesAfter: useLocalStorage('phosphor.ghostFramesAfter', 0),   // and after (0 to 5)
-    ansiOverlay: 100,        // % opacity of the edit cells drawn over the pixel view
-    ansiOverlayAll: false,   // draw every cell over the pixel view, not just the edit cells
+    ansiOverlay: 100,        // % opacity of the edit cells drawn over the Preview's picture
+    ansiOverlayAll: false,   // draw every cell over the Preview's picture, not just the edit cells
     selection: null,         // { c0, r0, c1, r1, mask? }: the selected cells (inclusive), and which when not all of them (src/lib/selectionMask.js: the Select tool's and the Magic Wand's)
     selectionOffset: null,   // { dc, dr } while the selection is being dragged
     clipboard: null,         // the Select tool's copied Block (see ProjectStore.copySelection)
@@ -107,19 +106,16 @@ export const useWorkspaceStore = defineStore('workspace', {
     ansiViewOrigin: { col: 0, row: 0 }, // the top-left whole cell on screen in the ANSI view (AnsiEditor)
     ansiViewSize: { cols: 0, rows: 0 }, // how many whole cells from there are on screen (AnsiEditor)
     ansiViewZoom: 1,         // the ansiZoom those cells were measured at (AnsiEditor)
-    inputView: { col: 0, row: 0, cols: 0, rows: 0, zoom: 5 }, // the whole cells on screen in the PIXEL view, and the editZoom they were measured at (InputEditor)
-    viewToRestore: null,     // a resumed room's view { tab: 'input' | 'output', col, row }: that tab's editor scrolls there once, and publishes only after
-    pixelViewOrigin: { col: 0, row: 0 }, // the same in the PIXEL view (InputEditor), where a paste lands with no selection
+    ansiViewBox: null,       // what's on screen in the ANSI view as fractions of the grid { x, y, w, h }, for the preview (AnsiEditor)
+    ansiCenterOn: null,      // a point of the grid as fractions { x, y } the ANSI view scrolls to the middle of, once (the preview asks)
+    viewToRestore: null,     // a resumed room's view { tab: 'output', col, row }: the ANSI view scrolls there once, and publishes only after
     strokeEnd: null,         // where the last Pencil, Brush or Retouch stroke ended (a grid position): Shift-click draws a line from there
     shapeDrag: null,         // { from, to, line? } grid positions while a shape (or the Gradient's line) is being dragged
-    editZoom:  PIXEL_ZOOM_START,
     ansiZoom:  1,            // the ANSI (and VECTOR) view's zoom: 25% to 800% of its cell size
-    editorTab: 'input',      // 'input' (PIXEL), 'output' (ANSI or ASCII), 'vector', 'sauce' or 'room' (the room you watch)
-    viewTab: 'output',       // the art tab last shown, 'input' or 'output' (its view mounts and sets it)
+    editorTab: 'output',     // 'output' (ANSI or ASCII), 'vector', 'sauce' or 'room' (the room you watch)
     pickedLayer: 'edit',     // the layer picked in LAYERS, its id; it decides the art tabs, and followLayerPick keeps it in step with editorTab
     lastCellsPick: 'edit',   // the cells layer picked last, which the art tabs go back to from a vector layer
     lastVectorPick: null,    // the vector layer picked last, which VECTOR goes back to from a cells layer
-    tabAddressed: false,     // the landing address named a tab (router.js)
     documentSettled: false,  // autosave has finished bringing back what it can (useAutosave), or the start screen stopped waiting
     documentAnswered: false, // autosave's restore has really finished, however long it took (a room coming back waits for this)
     isPainting: false,
@@ -151,8 +147,6 @@ export const useWorkspaceStore = defineStore('workspace', {
     dimensionsRequest: 0,    // bumped to put the cursor in Dimensions (ControlPanel): the command list's canvas size
 
     // Scroll state persistence
-    inputScrollX: null,
-    inputScrollY: null,
     ansiScrollX: null,
     ansiScrollY: null,
 
@@ -204,11 +198,11 @@ export const useWorkspaceStore = defineStore('workspace', {
       const layer = useProjectStore().layerById(state.pickedLayer);
       return layer?.kind === 'cells' && layer.id !== 'base';
     },
-    editMode: (state) => ['input', 'output', 'vector'].includes(state.editorTab), // the art is showing
+    editMode: (state) => ['output', 'vector'].includes(state.editorTab), // the art is showing
     // A touch screen's button over the art (TypingPad) is there: a drawing open on an art view, and Settings leaving it on.
     // Whether the screen is a touch screen is the caller's to ask (a media query).
     // The editor's tabs, in order, as EditTabs shows them and Alt+1–4 choose them (commands.js): [{ id, disabled }]. The
-    // picked layer decides the art tabs, by its kind: a cells layer (the base among them) shows PIXEL and ANSI, a vector
+    // picked layer decides the art tabs, by its kind: a cells layer (the base among them) shows ANSI, a vector
     // layer VECTOR, and inside an art layer VECTOR and ANSI (shownPick is its vector layer's row then). 'vector' before
     // the first shape brings its layer is the vector layer it will be. The art tabs wait for something to show; from ROOM
     // (the room you watch) they're the way back to the start screen.
@@ -217,7 +211,6 @@ export const useWorkspaceStore = defineStore('workspace', {
         const noArt = !project.image && this.editorTab !== 'room';
         const isVector = (id) => project.layerById(id)?.kind === 'vector' || id === 'vector';
         return [
-          ...(!isVector(this.shownPick) ? [{ id: 'input', disabled: noArt }] : []),
           ...(isVector(this.shownPick) ? [{ id: 'vector', disabled: noArt }] : []),
           ...(!isVector(this.pickedLayer) || project.artInside ? [{ id: 'output', disabled: noArt }] : []),
           { id: 'sauce', disabled: noArt },
@@ -226,18 +219,10 @@ export const useWorkspaceStore = defineStore('workspace', {
       };
     },
     // The view the room's host is looking at, for watchers: whole cells and the zoom to draw them at
-    // (a fraction of the font's cell), of the art tab last shown (SAUCE and SOCIAL keep it). PIXEL's
-    // zoom is its pixels per column against the font's cell width. Each zoom is the one its cells were
+    // (a fraction of the font's cell), the ANSI view's (SAUCE and SOCIAL keep it). Each zoom is the one its cells were
     // measured at, never the live one: a new zoom goes with its cells.
     sharedView(state) {
-      if (state.viewTab === 'output') return { ...state.ansiViewOrigin, ...state.ansiViewSize, zoom: state.ansiViewZoom };
-      return { ...state.inputView, zoom: Math.min(1, state.inputView.zoom / this.displayAdvance) };
-    },
-    // The display font's character width in CSS px, measured once per font.
-    displayAdvance(state) {
-      void this.displayFontSpec;   // a font change measures again
-      void state.displayFontLoaded;   // and again once it's loaded
-      return measureAdvance(DISPLAY_FONT);
+      return { ...state.ansiViewOrigin, ...state.ansiViewSize, zoom: state.ansiViewZoom };
     },
     pickSwapped: (state) => state.heldTool?.by === 'alt', // the picker is only held by Alt from a drawing tool
     // The font the art is drawn in, at its size (a font displayFonts.js can set): a room's, else the
@@ -268,9 +253,8 @@ export const useWorkspaceStore = defineStore('workspace', {
       this.vectorPoints = this.vectorPoint = this.vectorStop = null;
     },
 
-    // Pick a layer: the tabs follow. A vector layer is the VECTOR tab; the cells layers share PIXEL and ANSI, so picking
-    // one steps out of an art layer, makes it the one the tools draw on (project.useLayer) and leaves VECTOR for the art tab
-    // last shown. False when refused: a layer that isn't there, or the base, which isn't an artist's to pick, nor from inside
+    // Pick a layer: the tabs follow. A vector layer is the VECTOR tab; the cells layers share ANSI, so picking
+    // one steps out of an art layer, makes it the one the tools draw on (project.useLayer) and leaves VECTOR for ANSI. False when refused: a layer that isn't there, or the base, which isn't an artist's to pick, nor from inside
     // an art layer. Any layer but the one the group you're in is on steps out of every group.
     pickLayer(id) {
       const project = useProjectStore(), layer = project.layerById(id);
@@ -284,7 +268,7 @@ export const useWorkspaceStore = defineStore('workspace', {
       if (project.artInside) project.leaveArt();
       this.pickedLayer = id;
       project.useLayer(id);
-      if (this.editorTab === 'vector') this.editorTab = this.viewTab;
+      if (this.editorTab === 'vector') this.editorTab = 'output';
       return true;
     },
     // Select rect (the whole grid: project.gridRect()) with the Select tool.
@@ -431,9 +415,6 @@ export const useWorkspaceStore = defineStore('workspace', {
       [this.editFgNone, this.editBgNone] = [this.editBgNone, this.editFgNone];
       [this.editFgIndex, this.editBgIndex] = [this.editBgIndex, this.editFgIndex];
     },
-    setEditZoom(z) {
-      this.editZoom = clampZoom(z);
-    },
     setAnsiZoom(z) {
       this.ansiZoom = clampViewZoom(z);
     },
@@ -481,7 +462,7 @@ export const useWorkspaceStore = defineStore('workspace', {
       if (!project.image || useDrawingStore().offWithOthers) return Promise.resolve(false);
       return new Promise((resolve) => this.confirmLeave(null, () => {
         project.clearImage();
-        this.editorTab = 'input';
+        this.editorTab = 'output';
         this.settingsOpen = false; // a phone's drawer: the start screen shows
         resolve(true);
       }, () => resolve(false)));
@@ -586,7 +567,7 @@ export function followLayerPick({ workspace, project, drawing }) {
     project.useLayer(id);
     if (!tabs) return;
     if (kindOf(id) === 'vector') workspace.editorTab = 'vector';
-    else if (workspace.editorTab === 'vector') workspace.editorTab = workspace.viewTab;
+    else if (workspace.editorTab === 'vector') workspace.editorTab = 'output';
   };
   let started = project._layersStarted; // every document opened starts its layers over (document.js: newLayers)
   const stops = [
@@ -605,7 +586,7 @@ export function followLayerPick({ workspace, project, drawing }) {
       const kind = kindOf(workspace.pickedLayer);
       // Back on VECTOR inside a group (from an art layer in it, or a look at the art tabs): its layer.
       if (tab === 'vector' && kind !== 'vector') pick(workspace.groupLayer ?? vectorPick(), { tabs: false });
-      else if ((tab === 'input' || tab === 'output') && kind === 'vector') pick(cellsPick(), { tabs: false });
+      else if (tab === 'output' && kind === 'vector') pick(cellsPick(), { tabs: false });
     }, { flush: 'sync', immediate: true }),
     watch(() => project.layers, (now, was) => {
       const topVector = () => now.findLast((layer) => layer.kind === 'vector')?.id ?? 'vector';

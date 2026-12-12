@@ -14,7 +14,7 @@ const LOCKED = new Set(['tool.amount']);
 // Ctrl+, off a Mac is the character set's).
 export const remappableRows = (project, { mac = isMac } = {}) => [
   ...COMMANDS.filter((c) => c.run && keysFor(c.keys ?? [], { mac }).length && !c.fixed && !c.hidden && !LOCKED.has(c.id)),
-  ...new Map(['input', 'output', 'vector'].flatMap((view) => toolCommands(view, project)).map((c) => [c.id, c])).values(),
+  ...new Map(['output', 'vector'].flatMap((view) => toolCommands(view, project)).map((c) => [c.id, c])).values(),
 ];
 // Shown in the list, never changed.
 export const lockedRows = () => COMMANDS.filter((c) => (c.fixed && (c.keys || c.shown)) || LOCKED.has(c.id));

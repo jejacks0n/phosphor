@@ -98,16 +98,16 @@ test('an invitation: the host invites and withdraws, Not now, leaving clears it,
     await expect(invitation(artist)).toHaveCount(0);
     expect(await store(artist, 'room', (r) => r.role)).toBe('watch');
 
-    // In the room on PIXEL and ANSI, at the address, and Back and Forward as for anyone watching.
+    // In the room on ANSI and SAUCE, at the address, and Back and Forward as for anyone watching.
     await addressIs(artist, `/ansi?room=${ROOM_ID}`);
-    await tab(artist, 'PIXEL').click();
-    await addressIs(artist, `/pixel?room=${ROOM_ID}`);
+    await tab(artist, 'SAUCE').click();
+    await addressIs(artist, `/sauce?room=${ROOM_ID}`);
     expect(await store(artist, 'room', (r) => r.id)).toBe(ROOM_ID);
     await artist.goBack();
     await selected(artist, 'ANSI');
     await expect.poll(() => store(artist, 'drawing', (d) => d.mayDraw)).toBe(true);
     await artist.goForward();
-    await selected(artist, 'PIXEL');
+    await selected(artist, 'SAUCE');
     expect(await store(artist, 'room', (r) => r.status)).toBe('live');
   });
 });
@@ -143,7 +143,7 @@ test('an invitation over art of your own: it warns while that art is unsaved, an
     // Out of the room, back to the start screen: it's listed, and it opens with that last letter.
     await chat(person).getByRole('button', { name: 'Exit' }).click();
     person.on('dialog', (dialog) => dialog.accept());
-    await tab(person, 'PIXEL').click();
+    await tab(person, 'ANSI').click();
     await closeProject(person);
     await person.getByRole('button', { name: 'Resume photo' }).click();
     await settled(person);

@@ -85,9 +85,12 @@ hash addresses instead, and the desktop app always has them. The end-to-end test
 - `src/document/`: the document's data (layers, cells, history, files); `projectIO.js` holds the project's file forms and the `.pho` wrapper, a PNG with the project in a chunk of its own, and `phoTerminal.js` the form of it a terminal shows when it's printed, its picture compressed by `src/lib/Deflate.js` when the browser's compression won't do ([docs/pho.md](docs/pho.md); the picture is `cellsPng` in `src/lib/PngFile.js`); `src/lib/`: the libraries
   (cells, colors, the image pipeline, exports); `src/tools/`: one file per tool.
 - What a cells layer holds (paint, paint blocks, characters of someone's own) and what paint, Merge down, Retouch,
-  Colors only and the PIXEL view's Overlay do with each: [docs/model.md](docs/model.md), numbered rules that say where
+  Colors only and the Preview's Overlay do with each: [docs/model.md](docs/model.md), numbered rules that say where
   each lives and which tests hold it. Read it before changing any of those paths; a change to a rule changes it there,
   in the same commit, and its tests name the rule.
+- The Preview ([docs/layers.md](docs/layers.md), The Preview): `src/components/PicturePreview.vue` at the foot of LAYERS,
+  the whole drawing as grid pixels with a box where the ANSI or VECTOR view is (`ansiViewBox`, `ansiCenterOn`, both
+  AnsiEditor's), drawn by `src/composables/usePixelPicture.js` (the picture, the looks, the ghost's veil and the Overlay).
 - The color layer ([docs/layers.md](docs/layers.md), The Color Layer): `src/components/ColorLayer.vue` (the box under the
   color pair, tabs Colors | Palettes), framed by `src/components/FloatingPanel.vue` (the character palette layer uses it
   too: small, floating, dialog and whole-window sizes); `ColorsPage.vue` (the picker) and `ColorPalettesPage.vue` (This
@@ -200,7 +203,7 @@ hash addresses instead, and the desktop app always has them. The end-to-end test
   `phosphor.history(true)` is run in the console ([docs/testing.md](docs/testing.md)).
 - `src/lib/vMore.js`: `v-more`, on everything that scrolls (a list, a panel, a dialog's body), fades an edge while
   there's more past it, with `[data-more]` in `src/assets/global.css`; a new scroller gets it. Not the status bar's
-  strip (its own), the toolbar's rows, the art, nor the lobby's and a room's pictures. Its test is
+  strip (its own), the toolbar's rows, the art, nor the lobby's, a room's and the Preview's pictures. Its test is
   `tests/browser/more-edges.test.js`.
 - The review matrix ([tests/matrix/README.md](tests/matrix/README.md)): foundations (what a drawing starts from: its
   style, Choose characters, palette, a slider) and one two-layer setup drawn on each, for walking merging, blending,

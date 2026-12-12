@@ -293,7 +293,7 @@ export const readingActions = {
 
   // What a cell layer's entry is completed against (completeAt): the base's cell as the render style shows it, with the
   // shown cells layers under the layer with the id below over it, each as underlyingAt lays them.
-  // The grid as the PIXEL view shows it, cols × rows and opaque, for the fills and the Wand to read (docs/model.md R11):
+  // The grid as the Preview shows it, cols × rows and opaque, for the fills and the Wand to read (docs/model.md R11):
   // each character of someone's own as it looks at half-cell scale, not its two stored pixels. All of it: what shows
   // (shownCanvas) with the looks over it (looksCanvas), and the characters of the cells layers that show as the Overlay
   // draws them (R6), at full strength whatever its opacity. baseOnly: the base as it shows with nothing above, its pins
@@ -383,7 +383,7 @@ export const readingActions = {
     let look = baseLook(this, col, row);
     if (cells) look = layerOver(this, cells, col, row, look, !ascii, pinned); // the ASCII styles' paint is laid below
     let exact = !!(cells && tintedEntry(this.cellsOf(cells).get(key), this.renderStyle)) || pinned; // as the renderer's upper walk (#exactUnder)
-    // The stored pixels under the upper layers, as the PIXEL view shows them (Renderer.#pixelsUnder): the picture's with
+    // The stored pixels under the upper layers, as the Preview shows them (Renderer.#pixelsUnder): the picture's with
     // the lower group's paint, then each upper layer's paint or shapes over them. What paint and shapes convert over.
     const under = [hex2rgb(this.baseColorAt(col, 2 * row)), hex2rgb(this.baseColorAt(col, 2 * row + 1))];
     const lay = (top, bottom) => { if (top) under[0] = over(under[0], top); if (bottom) under[1] = over(under[1], bottom); };

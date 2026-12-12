@@ -6,7 +6,7 @@ import { useWorkspaceStore } from '@/store/WorkspaceStore';
 import { moveTextCursor, toggleKeyboard } from '@/composables/useTextTool';
 import ArrowIcon from '@/components/ArrowIcon.vue';
 
-// A touch screen's button over the art's bottom right, on every art view (PIXEL, ANSI, VECTOR) whatever the tool, and
+// A touch screen's button over the art's bottom right, on every art view (ANSI, VECTOR) whatever the tool, and
 // over the start screen's, unless Settings turned it off (workspace.touchButton; its parents mount it). Outside Edit Mode
 // it's Commands: a tap opens the command list. In Edit Mode (ANSI with Text) it's the typing pad, what a phone's own keyboard lacks. Folded, one
 // button; open, the arrows that move the cursor around the button that opens and shuts the keyboard (useTextTool's

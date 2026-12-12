@@ -1,7 +1,7 @@
 # Cells and paint: the model
 
 What a drawing layer holds, how paint lays over each kind of thing, and what the operations that move them (Merge
-down, Retouch, Colors only, the PIXEL view and its Overlay) must keep. These are the engineering rules; [layers.md](layers.md)
+down, Retouch, Colors only, the Preview and its Overlay) must keep. These are the engineering rules; [layers.md](layers.md)
 describes the behavior for people who draw. When the code and this file disagree, this file wins and one of them is
 fixed. A change to a rule changes this file in the same commit, and the tests named under it.
 
@@ -19,7 +19,7 @@ Each cell of it is one of these:
 | **Paint block** `{ char: '▄' }` | Paint with a hint: in ANSI, show my two halves as a ▄ (the drawing font's lower half, drawn from whatever slot the font keeps it in; ▀ the same for its upper half). Not a cell of anyone's; outside ANSI it's nothing (`shownEntry`) | As paint (ANSI shows the ▄) | As paint |
 | **A character of someone's own** | A character someone chose: typed, opened from a file, pasted, pinned on the base, an art layer's | Never | Tints its ink; the character stays (R2), except on the base in Monochrome ASCII, where paint takes the pin (R13) |
 | **Frozen cell** `{ …, frozen: true }` | Paint, still there under it, with Merge down's pinned conversion of it over it: the character and colors it showed, kept because it would convert otherwise in its new place. Paint to everything but the converter, which shows the pin instead of converting the paint | Never again, until paint is written or erased in it: then the pin goes and it's paint | As paint: mixes into its halves, converts (R3) |
-| **Laid block** `{ …, laid: true }` | A block a drawing tool laid: the Shapes tool's Half-column detail (`halfCells`: its ▌ ▐ █ and quadrants, and the BG spaces inside a filled ellipse) and Write block glyphs (Full block's shades, and its BG spaces). A character of someone's own to everything but the Soft Eraser and the PIXEL view's Eraser, which take it whole, as they take a paint block | Never | Tints its ink; the character stays (R2) |
+| **Laid block** `{ …, laid: true }` | A block a drawing tool laid: the Shapes tool's Half-column detail (`halfCells`: its ▌ ▐ █ and quadrants, and the BG spaces inside a filled ellipse) and Write block glyphs (Full block's shades, and its BG spaces). A character of someone's own to everything but the Soft Eraser and the Hard Eraser in pixels (on Grid's Pixel), which take it whole, as they take a paint block | Never | Tints its ink; the character stays (R2) |
 
 The base is the picture plus pinned characters (`baseRecords.pins`); a pin is a character of someone's own. A frozen
 cell merged onto the base becomes an ordinary pin, and so does a laid one.
@@ -46,9 +46,9 @@ it when a whole entry moves, as Merge down's `completeAt` does), goes when a cha
 room change's hash as any field is.
 
 A laid cell (`isLaid`) is a character of someone's own: `ownEntry` doesn't ask the mark, and only the Eraser does
-(`eraser.move`). The Soft Eraser and the PIXEL view's Eraser clear a laid cell whole when any pixel of a stamp reaches
+(`eraser.move`). The Soft Eraser and the Hard Eraser in pixels (on Grid's Pixel) clear a laid cell whole when any pixel of a stamp reaches
 either of its halves, whatever the stamp's alpha, as they clear a paint block whose paint they take; the Hard Eraser in
-the ANSI view clears whole cells anyway. A character typed by hand, the same ▌ or ▐, stays. The mark lives as the frozen
+whole cells (the ANSI view's on Grid's Cell) clears whole cells anyway. A character typed by hand, the same ▌ or ▐, stays. The mark lives as the frozen
 one does: `mergeEntry` keeps it when a whole entry moves (a moved, pasted, flipped or turned selection, the line still a
 laid line; Merge down onto a layer, R3) and drops it when a character or color is written without it (a retype,
 Retouch's recolor, R4, a selection's Set FG and Set BG, the Flip key) or paint is laid over it (Colors only's tint, R5,
@@ -67,7 +67,7 @@ erasers leave of one). Older files have no mark, and their cells stay characters
   cells …`; `tests/browser/selection-turn.test.js › R3: a frozen cell in a rotated block …` (and in an 8×8 font);
   `tests/unit/edit-cells.test.js › R1: a font of another height …`; `tests/browser/font-height.test.js › R1: …`; `tests/browser/font-height.test.js › R1: 7 → 8 → 7 with art keeps every cell …`;
   `tests/unit/edit-cells.test.js › R1: a laid cell keeps its mark …`; `tests/unit/social-wire.test.js` (the laid mark
-  through a room's change); `tests/browser/eraser.test.js › R1: …` (the Soft Eraser in ANSI and both erasers in PIXEL
+  through a room's change); `tests/browser/eraser.test.js › R1: …` (the Soft Eraser and the Hard Eraser in pixels
   take a laid line and leave typed characters; a laid line moved; a laid cell typed over; one tinted by Colors only or
   painted over).
 
@@ -125,7 +125,7 @@ in Color ASCII a letter's ink on black by as much as the paint, and a letter's b
   `tests/browser/brush.test.js › R2: in Color ASCII By shape a soft stroke over letters under 50% white …`, `…
   under solid black …` and the same By intensity, in ANSI on Random and in ANSI By shape, where the paint's layer is in the lower group (letters pinned and typed on the paint's layer, with and without a
   background; Maya's F10: the stroke on the first paint's layer and on the one above, what a copy of the letters keeps
-  (`storedLookAt`), the PIXEL view's look, a whole render, undo and redo, saved and
+  (`storedLookAt`), the Preview's look, a whole render, undo and redo, saved and
   opened, and Merge down of the one above into the white's).
 
 ### R3. Merge down moves each kind as itself, and nothing on the canvas changes but a soft edge, which stays paint.
@@ -146,7 +146,7 @@ character settings are the same: under other ones the shapes would convert other
 shape into. A merged vector layer's shapes go into
 the paint at their own detail (the base layer's scale), not a grid pixel at a time, so By shape (and plugin solvers, R12) samples them as it
 sampled the shapes (R7). The converter shows the pin and leaves the paint under it alone (the Renderer's `#composeOne` and `#upperCell` lay no paint of the cell's own layer over a
-frozen entry; `layerOver` in `reading.js` the same). Everything else sees paint: the PIXEL view draws the paint, the
+frozen entry; `layerOver` in `reading.js` the same). Everything else sees paint: the Preview draws the paint, the
 layers above lay their paint over it as over converted paint (`#exactUnder`, `#upperCell`), so the check up to the
 merged-into layer is enough, and paint written or erased in the cell (`paintEditPixels`, `putEditPixels`,
 `eraseEditPixels`: every tool's one way in, Retouch and the Eraser included) drops the pin (`unfreeze`), so the paint
@@ -229,11 +229,11 @@ are.
   the same look …` (typed blocks unpinned); `tests/browser/vector-merge.test.js › a vector layer with its own characters
   merges into the base in one step …` (the same as the two merges by hand); `tests/browser/eraser.test.js › R1: Write block glyphs lays its shades …`; `tests/unit/edit-cells.test.js › R3: mergeKind: …`;
   `tests/browser/merge.test.js › R3: the report: …` (two reports: the layer-blending file's two merges keep
-  the canvas, the paint on the layer above included; the merge-dark-edge file's merge keeps the PIXEL view, freezing
+  the canvas, the paint on the layer above included; the merge-dark-edge file's merge keeps the Preview, freezing
   nothing as saved (R7) and, with the shape's own characters, its frozen cells over their paint), `› Merge down of Colors only paint …`, `› a gradient shape merged down under By shape …` and
   `› Merge down of a vector layer into a cells layer puts its shapes in as paint …` and `› Merge down of a vector layer
   into the vector layer under it …`; `tests/browser/block-chars.test.js ›
-  R3: the Eraser in the PIXEL view, or paint laid, in a frozen cell drops the mark …`. Groups:
+  R3: the Eraser on Grid's Pixel, or paint laid, in a frozen cell drops the mark …`. Groups:
   `tests/browser/vector-merge.test.js › R3: merging down a vector layer with a group presses it as it shows`, `› R3: a
   merge that presses one shape of a group presses the whole group …`, `› R3: a guide in a pressed group stays a shape
   …`, `› R3: a merge that would lift a guide no file could keep out of its group is refused …`, `› R10: a vector layer
@@ -246,7 +246,7 @@ first pixel of it a stroke writes drops the pin, R3, so a merged shape's edge fa
 stroke doesn't change stays), and recolor its characters of someone's own a whole cell at a time, their characters kept
 (Blur spreads their colors into the clear around them as a glow). A laid cell is recolored as a character of someone's
 own, and the recolor drops its mark (R1): it's a recolored character now, which the Soft Eraser leaves. On the base, a
-pin is someone's own in the ANSI view (recolored) and its pixels in the PIXEL view.
+pin is someone's own (recolored).
 
 - Lives in: `src/tools/retouch.js` (`ownCellAt`, `retouchOwnPaint`, `recolorOwnCells`); `unfreeze` in
   `src/store/project/editLayer.js`.
@@ -282,7 +282,7 @@ character on the base, or a cell of the layer's own, is someone's own, as anywhe
 under the layer the paint shows as R2 has it, with no entry. A ▄ on the base (Colors only's
 over a pin that shows no character, Half-block's, Write block glyphs') is made of the cell's own two pixels in every art
 style, as ANSI shows them. The ASCII styles show a pin on black or in no colors at all, and a ▄ written in those colors
-turned its top pixel black under paint that never reached it: stripes in the PIXEL view.
+turned its top pixel black under paint that never reached it: stripes in the Preview.
 
 A cell a shape covers under the layer (the topmost thing under it there is a vector layer's fill or stroke) is drawn
 by the converter too and gets no ▄: a ▄ there made a stroke that crossed from the picture onto a shape switch from the
@@ -312,8 +312,7 @@ layer every cell is someone's own, and a blank one still takes a ▄ (`showsNoCh
   base and a layer, a half cell apart, Merge down and undo) and `› R5: the report: with Write block glyphs off …`
   (the crossings ▄s, Random's characters over the canvas, no ▄ written there); `tests/browser/plugin-brush.test.js › R5: in
   ANSI a put makes the cells Colors only would …` (a plugin brush's puts against the Brush's over the same pixels),
-  `› R5: in PIXEL …` and `› R5: in ANSI a put at half alpha over a letter of the layer's own tints it as the Brush at 50%
-  does`, `› own reads the paint a write lands on …`, `› shown reads what shows at a pixel …` and `› a put lands over what shown
+  `› R5: a put at half alpha over a letter of the layer's own tints it as the Brush at 50% does`, `› own reads the paint a write lands on …`, `› shown reads what shows at a pixel …` and `› a put lands over what shown
   read …`; `tests/browser/plugin-examples.test.js › Smear: red dragged
   across a typed letter leaves it a letter, tinted, with either Reads`.
 
@@ -323,14 +322,14 @@ Paint and shapes on an upper layer, where they don't tint a character of someone
 grid pixels under that layer: the lower group's picture with its paint, before the palette, with each upper layer below
 laid over by its alpha. Not the output's pixels, which are the palette's snap of the picture and its paint: over them a
 faint stroke above a soft one on the lower group came out a palette color off, and other characters, where the two on
-one layer didn't. The PIXEL view lays the upper layers over the same pixels and snaps them once (`shownCanvas`), so it
+one layer didn't. The Preview lays the upper layers over the same pixels and snaps them once (`shownCanvas`), so it
 shows what the cells convert over: over the output it snapped them twice, a palette color off from the same paint on
-one layer. Where the PIXEL view shows Best match's or By shape's cells as they look (a shade one color in
+one layer. Where the Preview shows Best match's or By shape's cells as they look (a shade one color in
 both halves, R11), what's under is still the picture, not that look: over the look, a layer's paint moved above a vector
 layer of its own characters mixed into other colors than it had in the lower group, and its cells changed with the
 order. In the ASCII styles never over the shown character's
 halves (those are ink on black, far darker than the pixels, so a faint stroke one layer up came out dark). In ANSI,
-under a character of someone's own (a pin, the lower cells layer's), the PIXEL view shows the character's look (R11), so
+under a character of someone's own (a pin, the lower cells layer's), the Preview shows the character's look (R11), so
 that's what's under: its halves, not the two pixels the base stores under it (its background over its foreground). A
 circle's soft edge over an opened file's red box lines mixed into black on every top half and red on every bottom one,
 olive and black stripes by turns. A vector layer right on the base draws its shapes into the converter's input, so
@@ -358,10 +357,10 @@ samples (the lower group isn't By shape or a plugin solver) the two pixels stand
 the layer, a block pasted on it or a shape merged into it keeps its detail there, as it would on the lower group; a
 brush's paint, a grid pixel at a time, samples the same as its two pixels. An upper vector layer draws its shapes at the paint's
 scale, and Merge down draws them into the paint as they are, so By shape (and plugin solvers, R12) samples the merged paint as it sampled the
-shapes, and the PIXEL view, which shows a grid pixel of paint as its block's average, shows them as it did. So the ASCII view says what the PIXEL view shows, and paint
+shapes, and the Preview, which shows a grid pixel of paint as its block's average, shows them as it did. So the ASCII view says what the Preview shows, and paint
 merged down converts to what it converted to above, except for the converter's own differences (a palette snapped at
 another step, dither error, By shape's finer samples, a plugin solver's neighbors, R12), which R3 freezes. The lower
-group's paint, the base's own pixels and the layers the PIXEL view and the Number palette lay over the picture are
+group's paint, the base's own pixels and the layers the Preview and the Number palette lay over the picture are
 laid over it in the page, as `mix` lays an upper layer's paint, never by the canvas's own blend: a canvas holds a
 see-through pixel premultiplied and rounds the blend its own way on each kind of CPU, so a soft edge that came out
 halfway between two palette colors snapped to one on a Mac and to the other on Linux.
@@ -377,8 +376,8 @@ halfway between two palette colors snapped to one on a Mac and to the other on L
   alone (`#pinsChanged`), and `writeBaseCells` composites again after its pins; `storedLookAt` (`src/store/project/reading.js`)
   tracks the stored pixels under the same way.
 - Checked by: `tests/browser/layer-stack.test.js › R7: …` (faint red over white, in Color ASCII by intensity and By
-  shape and in ANSI; a faint stroke over a soft one on the lower group, the same as their composite painted on it, cells and PIXEL
-  view, in both ASCII styles and ANSI on Random, on CGA and VGA, Dither 0 and 3; the report's file; a soft edge over pinned blocks, on a layer above or on the base, then Merge
+  shape and in ANSI; a faint stroke over a soft one on the lower group, the same as their composite painted on it, cells and the
+  Preview, in both ASCII styles and ANSI on Random, on CGA and VGA, Dither 0 and 3; the report's file; a soft edge over pinned blocks, on a layer above or on the base, then Merge
   down; a pin changed alone under a shape, and its undo; the report `projects/vector-edge-over-pins.phosphor`; the report
   `projects/vector-strokes-ascii.phosphor`, a cells layer hidden under a vector layer); `tests/browser/paint-scale.test.js ›
   R7: moving a cells layer under a vector layer …` (one scale for a new drawing's layers, and the rule's cases);
@@ -390,7 +389,7 @@ halfway between two palette colors snapped to one on a Mac and to the other on L
   characters on its own layer as in the lower group) and `› R7: under Best match paint on an upper cells layer …` (half
   paint snapped, the same in the lower group and above); `tests/browser/layer-stack.test.js › R7: the report: moving a vector layer with characters of its own under a cells layer …`,
   `› R7: flat paint shows as its nearest palette color …` and `› R7: paint on a cell's bottom half alone …`
-  (Layer 1 moved above a vector layer of its own By shape, the cells and the PIXEL view unchanged);
+  (Layer 1 moved above a vector layer of its own By shape, the cells and the Preview unchanged);
   `tests/browser/char-choice.test.js › R7: paint under Best match shows as its palette color …`;
   `tests/browser/layer-stack.test.js › R7: the lower group's soft paint lies over the picture as mix() lays it …` (every
   step of alpha over a gradient, against `mix`); `tests/browser/matrix.test.js` (its pictures, made on a Mac, match on
@@ -426,21 +425,22 @@ comes back as ink on black.
   cells in Color ASCII on CGA keeps letters tinted by soft paint …` (Maya's F13) and `› R8: Keep crisp cells in Color
   ASCII keeps letters under soft paint of every strength …` (CGA and VGA, By shape and By intensity).
 
-### R6. The PIXEL view's Overlay draws only what the pixels can't show.
+### R6. The Preview's Overlay draws only what the pixels can't show.
 
 The Overlay draws the cells of the layers (or every cell, with All cells) over the pixels. A cell that's paint in the
 current style (a paint block outside ANSI) isn't drawn: its paint is already the pixels.
 
-- Lives in: `updateOverlay` in `src/components/InputEditor.vue`, with `shownEntry`.
+- Lives in: `updateOverlay` in `src/composables/usePixelPicture.js` (the Preview's, `src/components/PicturePreview.vue`),
+  with `shownEntry`.
 - Checked by: `tests/browser/pixel-overlay.test.js › in the ASCII styles a paint block isn't drawn over its paint …` and
   `… the report: the strokes under and over the shape …`.
 
-### R11. The PIXEL view shows a character on the base as it looks; what's stored stays its two pixels; fills and the Wand read the look.
+### R11. The Preview shows a character on the base as it looks; what's stored stays its two pixels; fills and the Wand read the look.
 
 The base holds a character of someone's own as a pin and two pixels: its background the top one, its foreground the
 bottom one (`writeBaseCells`), whatever the character is. An art layer's cells are drawn the same way. Shown as they
 are, every such cell is its background over its foreground: a `█` is half a cell, and a line of `█ ░ ▒ ▓` a row of
-dashes. So the PIXEL view draws each one's look over those pixels: the cell the ANSI view shows there, at pixel scale.
+dashes. So the Preview draws each one's look over those pixels: the cell the ANSI view shows there, at pixel scale.
 Per half, its background blended toward its foreground by the ink the glyph has there (`halfColors`, as the Overlay
 draws a layer's cell and `#showResolved` Best match's). `█` is solid, `▓ ▒ ░` are three quarters, a half and a quarter of the way, `▐ ▌` a half (a grid pixel is a
 column wide, so it can't split sideways), `▄` as it was, a thin character faint. The cell is the one the art style
@@ -449,7 +449,7 @@ shows (`pinnedCell`: R8's background in Color ASCII, white on black in Monochrom
 Display only. The output, the cells, saved files and exports hold the two colors as before. The Eyedropper and the
 drawing tools read and write those (`shownCanvas`, the base's own pixels), not the look: the Eyedropper on a gray `▒`
 picks one of its two colors, and the Brush on the base over a `█`'s upper pixel changes its background, which doesn't
-show. The Paint Bucket, the Gradient (through the Bucket's area) and the Magic Wand in PIXEL read the look
+show. The Paint Bucket, the Gradient (through the Bucket's area) and the Magic Wand in pixels read the look
 (`pixelsAsSeen`), with the characters of the layers above as the Overlay draws them (R6), at full strength whatever the
 Overlay's opacity: a fill covers a cell of spaces whose two colors differ whole, stays inside a block of `░`, and stops
 at text typed on a layer above. With All layers off, a fill on the base reads the base's own look (its pixels, its pins
@@ -457,9 +457,9 @@ as they look: `baseLook`), and one on a cells layer that layer's paint over its 
 or a colored space it holds, which isn't a wall, is its color there and not clear (`ownPixels`, `src/tools/bucket.js`).
 What a fill writes is still paint.
 
-A pin an eraser leaves black is a black space. When the PIXEL view's Eraser or the Soft Eraser (in either view, both
-through `eraseBasePixels`, as the Wand's Delete in PIXEL is) leaves both of a pinned cell's pixels black, the pin
-becomes `' '` with no indexes, which is what the Hard Eraser in the ANSI view leaves (`eraseBase`). It looks the same,
+A pin an eraser leaves black is a black space. When the Hard Eraser in pixels or the Soft Eraser (both
+through `eraseBasePixels`, as the Wand's Delete on Grid's Pixel is) leaves both of a pinned cell's pixels black, the pin
+becomes `' '` with no indexes, which is what the Hard Eraser in whole cells leaves (`eraseBase`). It looks the same,
 black on black, and the file no longer keeps a character no one can see: it's saved, and sent to a room, as a space. It
 holds for every pin, a laid line's (R1) among them. A pin left partly colored (a soft stroke's edge, one of its two
 colors erased) keeps its character.
@@ -501,7 +501,7 @@ reading one.
 
 - Lives in: `looksCanvas`, `#lookAt`, `#lookPainted` and `baseLook` (`src/document/Renderer.js`); a pin erased black in
   `eraseBasePixels` (`src/store/project/baseLayer.js`); drawn by
-  `redrawDisplay` and `drawVeil` (`src/components/InputEditor.vue`) and `FrameBuilder.build`; read by the fills and the
+  `drawPicture` and `drawVeil` (`src/composables/usePixelPicture.js`, for the Preview) and `FrameBuilder.build`; read by the fills and the
   Wand through `pixelsAsSeen` (`src/store/project/reading.js`), with the Overlay's cells (`ownIndexes`,
   `src/document/editCells.js`).
 - Checked by: `tests/browser/pixel-characters.test.js › R11: …` (the report's file; a character written, written over
@@ -514,10 +514,10 @@ reading one.
   as in 022.xb; a `░`, a letter and a `█` filled whole with no leak; a `▀` by its top halves; the base's own look with
   All layers off; a layer's own `█`, `▓` and colored spaces holding a fill with All layers off; a fill on the base
   stopped by characters typed on a layer above with the Overlay at 0, and running
-  under them with All layers off; the Wand selecting what the fill fills). Timed by `tests/performance/pixel-view.bench.js`.
+  under them with All layers off; the Wand selecting what the fill fills). Timed by `tests/performance/preview.bench.js`.
   A pin erased black: `tests/browser/eraser.test.js › R11: a pin left partly colored keeps its character …` and
-  `› R11: the Soft Eraser on the base …`, with `› R11: on the base a laid line's pin …` (the PIXEL Eraser, and the
-  Soft Eraser in the ANSI view).
+  `› R11: the Soft Eraser on the base …`, with `› R11: on the base a laid line's pin …` (the Hard Eraser in pixels, and
+  the Soft Eraser).
 
 ### R9. A layer's change redraws what's over and under it, and changes nothing of theirs.
 
@@ -599,9 +599,9 @@ layer (a stand-in), and so the same rules.
 Monochrome ASCII shows every pin as its character in white on black, so R2's tint has nothing to show there: a pinned
 character under the Brush stayed as it was, and a drawing whose every cell is a pin (Flatten's Draw on top, an opened
 ANSI file) took paint nowhere but its pinned `▄`s. So in Monochrome ASCII, paint laid on the base (the Brush, the Paint
-Bucket, Gradient, a Shape's fill, Retouch) and the Eraser's black in the PIXEL view or Soft take the pin of every
+Bucket, Gradient, a Shape's fill, Retouch) and the Eraser's black in pixels (Grid's Pixel, or Soft) take the pin of every
 cell they reach, a part-covered one too, and the cell converts from its pixels again. As the pin goes, the cell's two
-pixels take its look (the halves the PIXEL view drew for it, R11) in place of the background over foreground it was
+pixels take its look (the halves the Preview drew for it, R11) in place of the background over foreground it was
 stored as, and the paint lands on that: a half the paint misses shows as it did. Left bare, a pinned space's black over
 white showed as bands along a soft stroke's edge. A cell written onto the base with no colors of its own (the Brush's
 `▄` from Colors only over a cell it reaches) takes the same: Monochrome ASCII's look of a base cell is its character
@@ -756,7 +756,7 @@ The art layer keeps every cell, so moving the clip or the art shows them again. 
 
 Maya's QA script walks R2–R11 as a person would, in ANSI and in Color ASCII ([How my layers blend](qa/personas/maya.md#how-my-layers-blend));
 Dex's step 26 walks typing, Blur and Colors only on one layer in ANSI, his step 25 the base's characters in the
-PIXEL view (R11), and his step 6 Shade (R16) and Ink only (R17), as Sam's step 23 does with the Brush and the Pencil;
+Preview (R11), and his step 6 Shade (R16) and Ink only (R17), as Sam's step 23 does with the Brush and the Pencil;
 Maya's step 35 walks Ink only on the base in Color ASCII. [layers.md](layers.md#how-layers-blend) says the
 same in plain words. The rules reach past the stack view: animation frames are built by the same walk with the same
 scales (FrameBuilder: a built frame equals the still, `tests/browser/animation-build.test.js`); a room's artists and
@@ -770,10 +770,10 @@ entries and paint with their kinds, frozen cells included; a layer moved up or d
   half-opacity stroke on the base can come out a shade of two colors where the same stroke on a cells layer, in the
   lower group or above it, is one palette color (R7). The base keeps no mark of which of its pixels were painted.
   Checked by `tests/browser/layer-chars.test.js › known departure: under Best match half paint on Base …`.
-- Under Best match, the PIXEL view shows the lower group's paint over the base's cell as Best match picked it from the
+- Under Best match, the Preview shows the lower group's paint over the base's cell as Best match picked it from the
   picture (`#showResolved`), while the ANSI view converts the paint with the picture (`#shown`), so a painted cell's
   half can show a little otherwise in the two (fewer, and nearer, than when the paint only tinted the cell). Drawing the
-  converted cell there made the PIXEL view change with the layers' order.
+  converted cell there made the Preview change with the layers' order.
 
 - An art layer's `▄` (what `artCellOf` makes of paint, paint blocks and solid glyphs) is kept as a character in every
   style (`Renderer.pinAt` applies the "▄ is pixels outside ANSI" rule to base pins only; `#upperCell`'s vector branch,

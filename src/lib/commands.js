@@ -69,7 +69,6 @@ const said = (path, values) => Object.assign(() => t(path, values?.()), { path }
 const words = (key, values) => said(`shortcuts.rows.${key}`, values);
 const free = ({ event }) => !ownsKey(event.target, event); // not a key a field (or a menu, a slider) has
 const shut = ({ workspace }) => !workspace.paletteLayerOpen && !workspace.colorBox; // the character palette and the color box have the keys
-const ART = ['input', 'output']; // PIXEL and ANSI
 const letter = (key) => [key.toUpperCase(), `Shift+${key.toUpperCase()}`]; // with Shift or without
 
 // The chosen tool's first option with a mark (tools/index.js: size, kind, drawWith, amount, hardness) that the toolbar
@@ -92,7 +91,7 @@ const stepFrame = (by) => ({ project }) => {
 
 const zoom = (by, title) => ({
   title: title && said(title),
-  where: (ctx) => !!ctx.project.image && [...ART, 'vector'].includes(ctx.view) && free(ctx),
+  where: (ctx) => !!ctx.project.image && ['output', 'vector'].includes(ctx.view) && free(ctx),
   run: ({ workspace }) => { workspace.zoomRequest = { by }; },
 });
 const colorBox = (slot) => ({
@@ -103,13 +102,13 @@ const colorBox = (slot) => ({
     if (!(view === 'output' && project.renderStyle === 'ascii')) workspace.openColors(slot);
   },
 });
-// The color steps: wherever the color pair shows (PIXEL and ANSI, not Monochrome ASCII's ANSI, which has no colors),
+// The color steps: wherever the color pair shows (ANSI, not Monochrome ASCII's, which has no colors),
 // typing too, but not mid-stroke (one stroke draws in one color). Moebius's Ctrl+arrows; a Mac keeps those for Spaces, so there they take Option too (and Ctrl+Option is
 // bound on a Mac only: elsewhere it's AltGr, which types).
 const colorStep = (slot, delta, arrow) => ({
   title: said(`shortcuts.commands.${slot}${delta < 0 ? 'Prev' : 'Next'}`),
   keys: { mac: [`Ctrl+Alt+${arrow}`], other: [`Ctrl+${arrow}`] }, typing: true,
-  where: (ctx) => free(ctx) && !!ctx.project.image && ART.includes(ctx.view) && shut(ctx) && !ctx.workspace.isPainting
+  where: (ctx) => free(ctx) && !!ctx.project.image && ctx.view === 'output' && shut(ctx) && !ctx.workspace.isPainting
     && !(ctx.view === 'output' && ctx.project.renderStyle === 'ascii'),
   run: ({ project, workspace }) => stepColor(project, workspace, slot, delta),
 });
@@ -122,24 +121,19 @@ const charSet = (delta) => ({
 });
 
 // Alt+U and Shift+Alt+U: the colors of the cell at Edit Mode's cursor, or else of the one under the pointer, set as the
-// Picker sets them (and with Shift the character too); in PIXEL, where a pixel has one color, the pixel's as the
-// foreground, with Shift the background. Typing too, but not on a Mac for now, where Option+U is the umlaut's dead key
+// Picker sets them (and with Shift the character too). Typing too, but not on a Mac for now, where Option+U is the umlaut's dead key
 // (TextKeys.js's MAC_TYPES_OPTION_U): the command list has them there.
 const cellToTake = ({ workspace }) => (typingNow(workspace) ? workspace.textCursor : workspace.pointerCell);
 const takeUnder = (withChar) => ({
   typing: ({ mac }) => !typingKeepsAltU(mac),
-  where: (ctx) => art(ctx) && ART.includes(ctx.view) && free(ctx) && shut(ctx) && !ctx.workspace.isPainting
+  where: (ctx) => art(ctx) && ctx.view === 'output' && free(ctx) && shut(ctx) && !ctx.workspace.isPainting
     && !(ctx.typing && typingKeepsAltU()),
   available: (ctx) => (cellToTake(ctx) ? true : 'shortcuts.reasons.noCell'),
   run: (ctx) => {
-    const { project, workspace } = ctx, cell = cellToTake(ctx);
-    if (ctx.view === 'input') workspace.pickColor(withChar ? 'bg' : 'fg', project.rawColorAt(cell.col, cell.y));
-    else {
-      const picked = pickedCell(project, cell);
-      workspace.pickColor('fg', picked.fg, picked.fgIndex);
-      workspace.pickColor('bg', picked.bg, picked.bgIndex);
-      if (withChar) workspace.activeChar = picked.char;
-    }
+    const { project, workspace } = ctx, cell = cellToTake(ctx), picked = pickedCell(project, cell);
+    workspace.pickColor('fg', picked.fg, picked.fgIndex);
+    workspace.pickColor('bg', picked.bg, picked.bgIndex);
+    if (withChar) workspace.activeChar = picked.char;
     workspace.endPick(); // the old and new colors into the recent colors
   },
 });
@@ -159,7 +153,7 @@ const backKept = (ctx) => ctx.workspace.editMode && (isMac ? free(ctx) : true) &
 
 // The tools' option keys: where the art and the toolbar show, not typing, not mid-drag, with the option marked so.
 const optionKey = (mark) => (ctx) => free(ctx) && !!ctx.project.image && ctx.workspace.editMode && !ctx.typing
-  && [...ART, 'vector'].includes(ctx.view) && !ctx.workspace.isPainting && shut(ctx) && !!markedOption(mark, ctx);
+  && ['output', 'vector'].includes(ctx.view) && !ctx.workspace.isPainting && shut(ctx) && !!markedOption(mark, ctx);
 // A slider's value as its slider sets it: within its range, to its places, committed as a key's nudge is (an option over
 // VECTOR's selected shapes holds its edit open as a run, one undo step).
 const setSlider = (workspace, option, value) => {
@@ -502,7 +496,7 @@ export const COMMANDS = [
     where: (ctx) => animating(ctx), run: ({ project }) => project.addFrame(project.currentFrame.kind) },
 
   fixed('tabs.switch', 'tabs', words('switchTabs'), { shown: ['← →'] }),
-  tabRow('tab.picture', 1, 'tabPicture', ['input', 'vector']),
+  tabRow('tab.picture', 1, 'tabPicture', ['vector', 'output']),
   tabRow('tab.ansi', 2, 'tabAnsi', ['output']),
   tabRow('tab.sauce', 3, 'tabSauce', ['sauce']),
   tabRow('tab.room', 4, 'tabRoom', ['room']),
@@ -587,7 +581,7 @@ export const COMMANDS = [
   { id: 'drawing.font', group: 'drawingCommands', label: said('font.manage'), run: ({ workspace }) => workspace.openFonts() },
 
   // The layers': LAYERS' ⋯ menu's on the picked row, and the selection's Make art layer.
-  { id: 'layer.makeArt', group: 'layers', label: said('art.make'), where: (ctx) => art(ctx) && ART.includes(ctx.view),
+  { id: 'layer.makeArt', group: 'layers', label: said('art.make'), where: (ctx) => art(ctx) && ctx.view === 'output',
     available: ({ project, workspace }) => ok(artLayerOff(project)
       ?? (workspace.selection ? null : ['toolbar.selection.selectFirstTitle', { action: t('art.make') }])
       ?? artLayerEmpty(project, workspace)),

@@ -12,9 +12,9 @@ async function paint(moves, { size = 5, flow, hardness = 50 }) {
   project.rows = 40;
   await project.setBlankCanvas({ withLayer: true });
   await settle(project);
-  workspace.editorTab = 'input';
+  workspace.editorTab = 'output';
   Object.assign(workspace, { editBrushSize: size, editBrushFlow: flow, editBrushHardness: hardness });
-  const ctx = { project, workspace, view: 'input' };
+  const ctx = { project, workspace, view: 'output' };
   brush.begin(ctx, moves[0]);
   for (let i = 1; i < moves.length; i++) brush.move(ctx, moves[i - 1], moves[i]);
   brush.end(ctx);
@@ -50,10 +50,10 @@ for (const hardness of [100, 0]) {
       const { project, workspace } = await createTestApp();
       await project.setBlankCanvas({ cols: 20, rows: 20 });
       await settle(project);
-      workspace.editorTab = 'input';
+      workspace.editorTab = 'output';
       workspace.pickLayer(layer);
       Object.assign(workspace, { editFgColor: '#ffffff', editBrushSize: 6, editBrushHardness: hardness, editBrushOpacity: 100 });
-      const ctx = { project, workspace, view: 'input' };
+      const ctx = { project, workspace, view: 'output' };
       brush.begin(ctx, { x: 10, y: 10 }, {});
       brush.move(ctx, { x: 10, y: 10 }, { x: 10, y: 10.5 });
       brush.end(ctx);
@@ -75,8 +75,8 @@ for (const hardness of [100, 10]) {
       const { project, workspace } = await createTestApp();
       await project.setBlankCanvas({ cols: 20, rows: 20, withLayer: true });
       await settle(project);
-      workspace.editorTab = 'input';
-      const ctx = { project, workspace, view: 'input' };
+      workspace.editorTab = 'output';
+      const ctx = { project, workspace, view: 'output' };
       const stroke = (from, to) => {
         brush.begin(ctx, from, {});
         brush.move(ctx, from, to);
@@ -115,7 +115,7 @@ for (const [renderStyle, choice, label] of F10) for (const [under, first] of [['
   const lower = choice === 'weight' || choice === 'random', ownPaint = renderStyle === 'ansi' && under === 'solid black';
   const cellsOf = (project) => project.cells.map(({ char, fg, bg }, i) => (ownPaint && [14, 15, 16, 29, 30, 31].includes(i - 6 * 48) ? 'paint' : `${char} ${fg.hex.toLowerCase()} ${bg.hex.toLowerCase()}`))
     .slice(...(lower ? [6 * 48 + 14, 6 * 48 + 32] : []));
-  const looksOf = (project) => [...ctx2d(project.renderer.looksCanvas(project.processParams)).getImageData(16, 12, 16, 2).data].join(); // the PIXEL view's, over DARK
+  const looksOf = (project) => [...ctx2d(project.renderer.looksCanvas(project.processParams)).getImageData(16, 12, 16, 2).data].join(); // the looks the Preview draws, over DARK
   const drawn = async (above) => {
     const { project, workspace } = await createTestApp();
     await loadImage(project, '/tests/fixtures/images/photo.jpg', { cols: 48, rows: 30 });
@@ -130,8 +130,8 @@ for (const [renderStyle, choice, label] of F10) for (const [under, first] of [['
     [...'SKY'].forEach((ch, i) => project.typeAt(14 + i, 6, ch, { fg: '#ffff55', bg: '#aa0000' })); // typed with a background
     [...'ink'].forEach((ch, i) => project.typeAt(29 + i, 6, ch, { fg: '#ff55ff' })); // typed ink on black
     project.commitEdit();
-    workspace.editorTab = 'input';
-    const ctx = { project, workspace, view: 'input' };
+    workspace.editorTab = 'output';
+    const ctx = { project, workspace, view: 'output' };
     const stroke = (from, to) => {
       brush.begin(ctx, from, {});
       brush.move(ctx, from, to);
@@ -221,7 +221,7 @@ describe('R13: paint on the base in Monochrome ASCII takes the pins', () => {
   });
 
   // The owner's screenshot: a soft stroke's edge left dashes across the black. A pinned space's two pixels are its
-  // background over its foreground (black over white); the PIXEL view draws its look over them (R11), but a pin the paint
+  // background over its foreground (black over white); the Preview draws its look over them (R11), but a pin the paint
   // took showed them bare. The cell keeps its look in its pixels as the pin goes: half a cell painted leaves the other
   // half as it showed.
   test('a cell the paint only half covers keeps the look it had in its other half, with no bands', async () => {
@@ -241,8 +241,8 @@ describe('R13: paint on the base in Monochrome ASCII takes the pins', () => {
   // colors, so the block went in black and the soft edge blended over it. A block takes the colors the cell shows.
   test('a soft white stroke over white already painted stays white', async () => {
     const { project, workspace } = await open();
-    workspace.editorTab = 'input';
-    const ctx = { project, workspace, view: 'input' };
+    workspace.editorTab = 'output';
+    const ctx = { project, workspace, view: 'output' };
     const stroke = (a, b, size, hardness) => {
       Object.assign(workspace, { editFgColor: '#ffffff', editBrushSize: size, editBrushHardness: hardness, editBrushOpacity: 100, editBrushFlow: 100 });
       brush.begin(ctx, a, {});
@@ -257,7 +257,7 @@ describe('R13: paint on the base in Monochrome ASCII takes the pins', () => {
     expect(dark).toEqual([]);
   });
 
-  test('the Eraser on the base, soft or in the PIXEL view, takes the pins too', async () => {
+  test('the Eraser on the base, Soft or on Grid\'s Pixel, takes the pins too', async () => {
     const { project } = await open();
     project.eraseEditPixels([{ x: 86, y: 0, alpha: 0.5 }, { x: 86, y: 1, alpha: 0.5 }, { x: 87, y: 0 }, { x: 87, y: 1 }]);
     project.commitEdit();

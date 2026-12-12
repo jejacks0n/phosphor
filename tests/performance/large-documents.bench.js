@@ -17,7 +17,7 @@ import { layoutWide } from '@/lib/Cells';
 import bucket from '@/tools/bucket';
 import { createApp, h } from 'vue';
 import { getActivePinia } from 'pinia';
-import InputEditor from '@/components/InputEditor.vue';
+import PicturePreview from '@/components/PicturePreview.vue';
 import { usePlayback } from '@/composables/usePlayback';
 import { gifFile } from '@/lib/GifFile';
 
@@ -291,7 +291,7 @@ test.runIf(__BENCH_HUGE__)('1000 cols x 10,000 lines', async () => {
 });
 
 // Animations, every cell changed on every frame (the worst case): building one, a rebuild, the swap, what playing
-// holds with the PIXEL view's overlay up, and memory. Run: add -t animations. What it plays at here is software
+// holds with the Preview's overlay up, and memory. Run: add -t animations. What it plays at here is software
 // WebGL on a headless page, so a real graphics card only does better.
 const ANIMATIONS = [[200, 100], [200, 200]]; // 200 × 200 is MAX_ANIMATION_CELLS: past it, a canvas takes no new frames
 const FRAMES = 24;
@@ -336,11 +336,11 @@ test('animations', { timeout: 900_000 }, async () => {
     });
     const one = +(rebuild / FRAMES).toFixed(1);
 
-    workspace.editorTab = 'input';
+    workspace.editorTab = 'output';
     const host = document.createElement('div');
-    host.style.cssText = 'width:1000px;height:700px;position:fixed;left:0;top:0';
+    host.style.cssText = 'width:280px;height:700px;position:fixed;left:0;top:0;display:flex;flex-direction:column';
     document.body.append(host);
-    const view = createApp({ render: () => h(InputEditor) });
+    const view = createApp({ render: () => h(PicturePreview) });
     view.use(getActivePinia());
     view.mount(host);
     await settled(project);

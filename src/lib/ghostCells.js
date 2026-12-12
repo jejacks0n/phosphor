@@ -65,7 +65,7 @@ export function ghostedCells(cells, baseOf) {
   return out ?? cells;
 }
 
-// The PIXEL view's ghost: what's under each ghost cell (indexes) on both its halves, opaque enough that drawing it over
+// The Preview's ghost: what's under each ghost cell (indexes) on both its halves, opaque enough that drawing it over
 // the art leaves the same mix ghostCell makes. veil and base are RGBA, a pixel a grid pixel, cols wide. tint: in the
 // frames after's tint, as tinted makes it.
 export function veilPixels(veil, base, indexes, cols, strength = 0.35, tint = false) {
