@@ -188,7 +188,7 @@ test('the box edits and deletes, each one step, and a press or a wheel in it sta
   app.project.undo();
   expect(marks(app.project)['2,1']).toEqual({ h: 3, shape: 1, extra: 'x' });
   app.project.undo();
-  expect(marks(app.project)['2,1']).toEqual({ h: 3, shape: 0, extra: 'x' });
+  expect(marks(app.project)['2,1']).toEqual({ h: 3, extra: 'x' });
 });
 
 test('the box adds and removes other values, and Escape closes it', async () => {
@@ -206,12 +206,12 @@ test('the box adds and removes other values, and Escape closes it', async () => 
   await change(value, '[1, 2]', 'input');
   add.click();
   await nextTick();
-  expect(marks(app.project)['2,1']).toEqual({ h: 3, shape: 0, tags: [1, 2] });
+  expect(marks(app.project)['2,1']).toEqual({ h: 3, tags: [1, 2] });
   await change(name, 'note', 'input');
   await change(value, 'hello', 'input');
   add.click();
   await nextTick();
-  expect(marks(app.project)['2,1']).toEqual({ h: 3, shape: 0, tags: [1, 2], note: 'hello' });
+  expect(marks(app.project)['2,1']).toEqual({ h: 3, tags: [1, 2], note: 'hello' });
   expect(box().textContent).toContain('[1,2]');
   await frames(2);
   expect(calls.at(-1).tags).toEqual([1, 2]);
@@ -219,18 +219,37 @@ test('the box adds and removes other values, and Escape closes it', async () => 
   removeTags.focus();
   removeTags.click();
   await nextTick();
-  expect(marks(app.project)['2,1']).toEqual({ h: 3, shape: 0, note: 'hello' });
+  expect(marks(app.project)['2,1']).toEqual({ h: 3, note: 'hello' });
   expect(box().contains(document.activeElement)).toBe(true); // the button went with its row: focus stays in the box, so Escape still reaches it
   box().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   await nextTick();
   expect(app.workspace.cellDataBox).toBe(null);
   // One undo each: the remove, the second add, the first.
   app.project.undo();
-  expect(marks(app.project)['2,1']).toEqual({ h: 3, shape: 0, tags: [1, 2], note: 'hello' });
+  expect(marks(app.project)['2,1']).toEqual({ h: 3, tags: [1, 2], note: 'hello' });
   app.project.undo();
-  expect(marks(app.project)['2,1']).toEqual({ h: 3, shape: 0, tags: [1, 2] });
+  expect(marks(app.project)['2,1']).toEqual({ h: 3, tags: [1, 2] });
   app.project.undo();
-  expect(marks(app.project)['2,1']).toEqual({ h: 3, shape: 0 });
+  expect(marks(app.project)['2,1']).toEqual({ h: 3 });
+});
+
+test('the box\'s add, remove and a field\'s change keep a value past its field as stored', async () => {
+  const app = await drawing();
+  app.project.cellData = { [PLUGIN]: { mark: { '2,1': Object.freeze({ h: 500, extra: 'x' }) } } }; // a plugin's update narrowed h
+  app.workspace.cellDataBox = { col: 2, row: 1 };
+  await nextTick();
+  await nextTick();
+  const [name, value] = box().querySelectorAll('.add input');
+  await change(name, 'tags', 'input');
+  await change(value, '[1]', 'input');
+  box().querySelector('.add button').click();
+  await nextTick();
+  expect(marks(app.project)['2,1']).toEqual({ h: 500, extra: 'x', tags: [1] });
+  box().querySelector('button[aria-label="' + t('tools.cellData.removeNamed', { name: 'extra' }) + '"]').click();
+  await nextTick();
+  expect(marks(app.project)['2,1']).toEqual({ h: 500, tags: [1] });
+  await change(box().querySelector('select'), '1');
+  expect(marks(app.project)['2,1']).toEqual({ h: 500, shape: 1, tags: [1] });
 });
 
 test('the box closes when its record goes, and a new drawing or a grid size drops the region and the box', async () => {

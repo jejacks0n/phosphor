@@ -151,6 +151,15 @@ test('select, drag, delete', async () => {
   expect(tool().keydown(ctxOf(app), new KeyboardEvent('keydown', { key: 'Escape' }))).toBe(false); // nothing to drop: someone else's key
 });
 
+test('a move keeps a record as stored, a value past its field too', async () => {
+  const app = await drawing();
+  app.project.cellData = { [PLUGIN]: { mark: { '1,1': Object.freeze({ h: 500 }) } } }; // a plugin's update narrowed h
+  app.workspace.cellDataMode = 'select';
+  drag(app, [1, 1]);
+  drag(app, [1, 1], [2, 1]);
+  expect(marks(app.project)).toEqual({ '2,1': { h: 500 } });
+});
+
 test('a field set with a region sets it on every record there, and shows blank when they differ', async () => {
   const app = await drawing();
   field('h').set(app.workspace, 3);

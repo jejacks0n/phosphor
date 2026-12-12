@@ -447,7 +447,9 @@ export default {
 `fields` are [options](#options): up to 12, ids unique in the kind, of the four kinds there plus `text`. They're what
 the Cell data tool's row and a record's box always show. A record holds a number, a true or false, a color or a
 choice's number for the other four, as an option does, and for `text` a single line of plain text. A value that no
-longer fits its field (a new version changed a range, or a text got shorter at `most`) is the field's default.
+longer fits its field (a new version changed a range, or a text got shorter at `most`) is read as the field's default:
+the row, the box, `draw` and `save` see the default. The record keeps the value as it's stored until that field is
+changed, so moving the record, or adding or removing its other values, doesn't change it.
 
 A record is open: besides its fields it may hold other values, under any names, and every change to it keeps them
 (painting over a record sets the row's fields and leaves the rest). A value is a number (not `NaN` or `Infinity`), a

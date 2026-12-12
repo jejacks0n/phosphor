@@ -36,27 +36,27 @@ test('a record set, changed and removed is one undo step each', async () => {
   expect(project.putCellData(MARK, { '2,3': null })).toBe(true);
   expect(project.cellData).toEqual({});
   project.undo();
-  expect(marks(project)).toEqual({ '2,3': { h: 6, note: '' } });
+  expect(marks(project)).toEqual({ '2,3': { h: 6 } });
   project.undo();
-  expect(marks(project)).toEqual({ '2,3': { h: 5, note: '' } });
+  expect(marks(project)).toEqual({ '2,3': { h: 5 } });
   project.undo();
   expect(project.cellData).toEqual({});
   project.redo();
   project.redo();
-  expect(marks(project)).toEqual({ '2,3': { h: 6, note: '' } });
+  expect(marks(project)).toEqual({ '2,3': { h: 6 } });
   project.redo();
   expect(project.cellData).toEqual({});
 });
 
-test('declared values are held to the declaration, others kept, and the same values again are no step', async () => {
+test('a record is stored as given, a value past its field kept, and the same values again are no step', async () => {
   const { project } = await drawing();
   expect(project.putCellData(MARK, { '2,3': { h: 500, junk: [1, 2] } })).toBe(true);
-  expect(marks(project)['2,3']).toEqual({ h: 1, note: '', junk: [1, 2] });
+  expect(marks(project)['2,3']).toEqual({ h: 500, junk: [1, 2] }); // read as the default, kept as it is till it's changed
   expect(Object.isFrozen(marks(project)['2,3'].junk)).toBe(true);
-  expect(project.putCellData(MARK, { '2,3': { h: 1, junk: [1, 2] } })).toBe(false);
+  expect(project.putCellData(MARK, { '2,3': { h: 500, junk: [1, 2] } })).toBe(false);
   expect(project.putCellData(MARK, { '2,3': { h: 1 } })).toBe(true); // a value left out is gone
   expect(project.putCellData(MARK, { '2,3': { h: 1, bad: NaN } })).toBe(false); // nothing written
-  expect(marks(project)['2,3']).toEqual({ h: 1, note: '' });
+  expect(marks(project)['2,3']).toEqual({ h: 1 });
   const version = project.history.version, before = project.cellData;
   expect(project.putCellData(MARK, { '2,3': { h: 1 } })).toBe(false);
   expect(project.putCellData(MARK, { '9,9': null })).toBe(false);
@@ -100,7 +100,7 @@ test('records make a Dimensions change a canvas resize and are kept past the edg
   expect(project.cellData).toBe(kept);
   project.updateCols(20);
   await settle(project);
-  expect(marks(project)).toEqual({ '15,5': { h: 3, note: '' } });
+  expect(marks(project)).toEqual({ '15,5': { h: 3 } });
 });
 
 test('a crop moves records and cuts the rest, and undo brings them back', async () => {
@@ -108,11 +108,11 @@ test('a crop moves records and cuts the rest, and undo brings them back', async 
   project.putCellData(MARK, { '1,1': { h: 2 }, '5,5': { h: 7 } });
   const both = project.cellData;
   project.cropTo({ c0: 4, r0: 4, c1: 9, r1: 9 });
-  expect(marks(project)).toEqual({ '1,1': { h: 7, note: '' } });
+  expect(marks(project)).toEqual({ '1,1': { h: 7 } });
   project.undo();
   expect(project.cellData).toBe(both);
   project.redo();
-  expect(marks(project)).toEqual({ '1,1': { h: 7, note: '' } });
+  expect(marks(project)).toEqual({ '1,1': { h: 7 } });
 });
 
 test('a new drawing starts with none', async () => {
