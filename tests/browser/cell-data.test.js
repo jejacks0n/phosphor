@@ -60,14 +60,15 @@ test('values are held to the declaration, and the same values again are no step'
   expect(project.cellData).toBe(before);
 });
 
-test('refused without the kind, in a room, and past the cap', async () => {
+test('refused without the kind, at a key that isn\'t a place, in a room, and past the cap', async () => {
   const { project } = await drawing();
   expect(project.putCellData('plugin:nobody.x/mark', { '1,1': { h: 2 } })).toBe(false);
   expect(project.putCellData(`plugin:${PLUGIN}/other`, { '1,1': { h: 2 } })).toBe(false);
+  for (const key of ['x,y', '01,1', '-1,0']) expect(project.putCellData(MARK, { '1,1': { h: 2 }, [key]: { h: 3 } })).toBe(false); // nothing written, the good key either
   expect(project.cellData).toEqual({});
 
   const note = 'x'.repeat(200), many = {};
-  for (let i = 0; i < 2000; i++) many[`${i % 100},${Math.floor(i / 100)}`] = { h: 2, note };
+  for (let i = 0; i < 400; i++) many[`${i % 100},${Math.floor(i / 100)}`] = { h: 2, note };
   expect(project.putCellData(MARK, many)).toBe('full');
   expect(project.cellData).toEqual({});
   expect(JSON.stringify(many).length).toBeGreaterThan(MOST_CELL_DATA_JSON);

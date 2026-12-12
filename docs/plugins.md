@@ -469,7 +469,7 @@ nothing for it to save.
 
 ### How much a drawing keeps
 
-A drawing keeps up to 256 KB (as JSON) of a plugin's records in all, and a record's fields up to 12, a text at most
+A drawing keeps up to 64 KB (as JSON) of plugins' records in all, and a record's fields up to 12, a text at most
 256 characters. Past it, a record is left out, and later ones still tried.
 
 ## Writing a solver

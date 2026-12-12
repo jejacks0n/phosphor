@@ -1650,10 +1650,10 @@ the grid's size. The stepper arrows and the **↑** and **↓** keys change the 
   canvas resize, and one past the edge of a shrink is kept, as cells are, for when the grid grows back. A
   [Crop](#crop) moves the records with the art and cuts those outside it, and its undo brings them back. Typing,
   moving a selection, merging and every other edit of the art leave them where they are.
-- **Rescale**: With nothing drawn and no drawing step to undo (slider, settings and selection steps don't count, nor
-  adding or reordering layers), resizing rescales: the image is converted again at the new size. Not while the
-  picture runs past the grid's edge (after a [Crop](#crop), or a shrink), even once it's saved and opened again: it
-  keeps where it is, and a resize is a canvas resize.
+- **Rescale**: With nothing drawn, no plugin's records on any cell, and no drawing step to undo (slider, settings and
+  selection steps don't count, nor adding or reordering layers), resizing rescales: the image is converted again at the
+  new size. Not while the picture runs past the grid's edge (after a [Crop](#crop), or a shrink), even once it's saved
+  and opened again: it keeps where it is, and a resize is a canvas resize.
 - **Undo**: Each change of size is one undo step, and so is a run of them a moment apart (the stepper arrows or the
   **↑** and **↓** keys held), as a run of nudges on a slider is. Undo puts back the old size and everything on it as it was, pixel
   for pixel, every frame too (paint the resize resampled, and a picture that rescaled, aren't resized back, which

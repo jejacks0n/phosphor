@@ -1,10 +1,19 @@
 import { describe, it, expect } from 'vitest';
-import { MOST_CELL_DATA_JSON, MOST_FIELD_TEXT, cellDataSize, cleanCellData, croppedCellData, hasCellData, kindRecords, placeKey, placeOf, withChanges } from '@/document/cellData.js';
+import { MOST_CELL_DATA_JSON, MOST_FIELD_TEXT, cellDataSize, cleanCellData, croppedCellData, hasCellData, isPlace, kindRecords, placeKey, placeOf, withChanges } from '@/document/cellData.js';
 
 const good = { 'jane.marks': { mark: { '2,3': { h: 1, v: 0 } } } };
 const one = (record, key = '2,3', plugin = 'jane.marks', kind = 'mark') => ({ [plugin]: { [kind]: { [key]: record } } });
 
 describe('cell data', () => {
+  it('the cap leaves room for the rest of a room\'s settings message, which a data channel takes at most 256 KB of', () => {
+    expect(MOST_CELL_DATA_JSON).toBe(64 * 1024);
+  });
+
+  it('isPlace takes a key only as placeKey writes it', () => {
+    expect(isPlace(placeKey(2, 3))).toBe(true);
+    for (const key of ['02,3', '-1,0', 'a,b', '1.5,2', '2,3,4', '300,0']) expect(isPlace(key)).toBe(false);
+  });
+
   it('place keys round-trip', () => {
     expect(placeKey(4, 7)).toBe('4,7');
     expect(placeOf('4,7')).toEqual([4, 7]);
@@ -64,5 +73,7 @@ describe('cell data', () => {
     expect(Object.isFrozen(kindRecords({}, 'a.b', 'c'))).toBe(true);
     expect(hasCellData(good)).toBe(true);
     expect(hasCellData({})).toBe(false);
+    expect(hasCellData(null)).toBe(false);
+    expect(hasCellData(undefined)).toBe(false);
   });
 });
