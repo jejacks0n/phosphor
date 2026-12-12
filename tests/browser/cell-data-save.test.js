@@ -104,6 +104,16 @@ test('a string is written as UTF-8, and a frame past the last has no cells', asy
   expect(Object.isFrozen(past)).toBe(true);
 });
 
+test('a wide character\'s second column is \'\' in cells(i)', async () => {
+  const { project } = await drawing();
+  expect(project.typeAt(4, 0, '漢', { fg: '#ffffff', bg: '#000000' })).toBe(true);
+  project.commitPending();
+  project.putCellData(MARK, { '4,0': { h: 2 } });
+  answer = async (drawing) => JSON.stringify((await drawing.cells(0)).slice(4, 6).map(({ char }) => char));
+  const [chunk] = pluginChunksOf(await saved(project));
+  expect(JSON.parse(new TextDecoder().decode(chunk.bytes))).toEqual(['漢', '']);
+});
+
 test('save is handed records past the edge, and the grid\'s size', async () => {
   const { project } = await drawing();
   project.putCellData(MARK, { '15,0': { h: 3 } });

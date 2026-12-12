@@ -15,11 +15,13 @@ let seenOn = null;
 // putCellData with the whole record on its cell and a wide character's other column, so one undo step.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { cellsAs } from '@/lib/BitmapFont.js';
 import { charRowsOf } from '@/lib/Cells';
 import { ctx2d } from '@/lib/Canvas';
 import { vMore } from '@/lib/vMore';
 import { goodValue, kindIdOf, kindRecords, placeKey } from '@/document/cellData.js';
 import { cellKindFor, fieldValues, pluginOfSolver, recordValues, scriptOptions } from '@/plugins/solvers.js';
+import { lookOf } from '@/plugins/cellData.js';
 import { shownWords } from '@/plugins/words';
 import { cellDataDraft, shownKind, widePartner } from '@/tools/cellData.js';
 import { firstUnderMark, sayFailed } from '@/tools/pluginTool.js';
@@ -40,9 +42,6 @@ const canvasRef = useTemplateRef('canvas'), boxRef = useTemplateRef('box');
 const shown = computed(() => (workspace.editorTab === 'output' && workspace.activeTool === 'celldata' ? shownKind(workspace, plugins) : null));
 // A kind's records as they stand: the tool's gesture's while there's one.
 const recordsOf = (kind) => (cellDataDraft.value?.ref === kind ? cellDataDraft.value.records : kindRecords(project.cellData, pluginOfSolver(kind), kindIdOf(kind)));
-// A cell as a plugin sees it: its character and colors, copies, so nothing a plugin does reaches the drawing's.
-const rgb = ({ r, g, b }) => Object.freeze({ r, g, b });
-const lookOf = (cell) => Object.freeze({ char: cell.char, fg: rgb(cell.fg), bg: rgb(cell.bg) });
 
 let frame = 0;
 function draw() {
@@ -63,11 +62,13 @@ function draw() {
   else ctx.clearRect(0, 0, width, height);
   Object.assign(canvas.style, { display: 'block', width: `${w}px`, height: `${h}px`, ...props.place(c0, r0) });
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const { def, hash, pluginId } = found, records = recordsOf(kind), cells = project.shownCells, fields = { options: def.fields };
-  // The cells in view, not every record: a drawing may hold far more records than the view shows.
+  const { def, hash, pluginId } = found, records = recordsOf(kind), fields = { options: def.fields };
+  // The rows in view, their characters as text as save's cells have them (a Latin-1 font's own); and the cells in view,
+  // not every record: a drawing may hold far more records than the view shows.
+  const cells = cellsAs(project.shownCells.slice(r0 * project.cols, r1 * project.cols), project.charFont, 'text');
   for (let r = r0; r < r1; r++) {
     for (let c = c0; c < c1; c++) {
-      const record = records[placeKey(c, r)], shownCell = cells[r * project.cols + c];
+      const record = records[placeKey(c, r)], shownCell = cells[(r - r0) * project.cols + c];
       if (!record || !shownCell) continue; // no cell yet: a grid grown before its cells are made
       const box = Object.freeze({ x: (c - c0) * cell.width, y: (r - r0) * cell.height, width: cell.width, height: cell.height });
       const values = scriptOptions(fields, recordValues(def, record)), look = lookOf(shownCell);
@@ -90,7 +91,7 @@ function draw() {
 }
 const queue = () => { frame ||= requestAnimationFrame(draw); };
 watch([
-  shown, () => plugins.cellKinds, () => project.cellData, cellDataDraft, () => project.shownCells, () => project.cols, () => project.rows,
+  shown, () => plugins.cellKinds, () => project.cellData, cellDataDraft, () => project.shownCells, () => project.charFont, () => project.cols, () => project.rows,
   () => workspace.ansiViewOrigin.col, () => workspace.ansiViewOrigin.row, () => workspace.ansiViewSize.cols, () => workspace.ansiViewSize.rows,
   () => props.cell?.width, () => props.cell?.height,
 ], queue);

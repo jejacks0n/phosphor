@@ -289,6 +289,18 @@ test('the box closes when its record goes, and a new drawing or a grid size drop
   expect(app.workspace.cellDataRegion).toBe(null);
 });
 
+test('a wide character\'s second column reaches draw as \'\'', async () => {
+  const looks = {};
+  onMark = (ctx, values, cellBox, look) => { looks[cellBox.x / CELL.width] = look.char; };
+  const app = await drawing();
+  expect(app.project.typeAt(3, 0, '漢', { fg: '#ffffff', bg: '#000000' })).toBe(true);
+  app.project.commitEdit();
+  await settle(app.project);
+  app.project.putCellData(MARK, { '3,0': { h: 3 }, '4,0': { h: 3 } });
+  await frames(2);
+  expect(looks).toEqual({ 3: '漢', 4: '' });
+});
+
 test('the box writes and deletes both columns of a wide character', async () => {
   const app = await drawing();
   expect(app.project.typeAt(4, 0, '漢', { fg: '#ffffff', bg: '#000000' })).toBe(true);
