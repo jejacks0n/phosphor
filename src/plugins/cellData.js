@@ -3,10 +3,11 @@
 // asks (projectFile's chunks); autosave, Versions, exports and a room's project have none.
 import { cellsAs } from '@/lib/BitmapFont.js';
 import { charRowsOf } from '@/lib/Cells.js';
-import { kindRecords } from '@/document/cellData.js';
+import { hasCellData, kindRecords } from '@/document/cellData.js';
 import { cellKindFor, recordValues, saverFor, scriptOptions } from '@/plugins/solvers.js';
 import { shownWords } from '@/plugins/words.js';
 import { firstUnderMark, sayFailed } from '@/tools/pluginTool.js';
+import { toast } from '@/composables/useToast';
 import { t } from '@/i18n/index.js';
 
 // The longest a save may take to settle, past which its chunk is left out and Save goes on.
@@ -43,6 +44,8 @@ const NO_CELLS = Object.freeze([]);
 // the file nor a chunk; by default the drawing's now. Who's asked, and their records, are read before the first await,
 // and a movie's frames are started building then, once, when anyone is.
 export async function pluginChunks(project, plugins, { cellData = project.cellData, still = null } = {}) {
+  // In a room no plugin's script runs: a host's Save keeps the records in the file, and says no plugin wrote its part.
+  if (project._sharing && hasCellData(cellData)) toast(t('plugins.saveInRoom'));
   if (project._sharing || plugins.off) return [];
   const { cols, hasFrames: movie } = project, rows = charRowsOf(project.rows), frames = movie ? project.frames.length : 1;
   const asked = [];

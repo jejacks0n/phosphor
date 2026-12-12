@@ -539,8 +539,8 @@ toast names the plugin ("Cell marks couldn't save its data: …") with why, and 
 says so too. The first call of a visit runs as a brush's first call does, so one that hangs the page turns the plugin
 off next time.
 
-`save` is called only by Save. Autosave, Versions and exports don't call it, nor does a Save in a room, or with
-plugins off.
+`save` is called only by Save. Autosave, Versions and exports don't call it, nor does a Save in a room (a toast says
+so: [Not in a room](#not-in-a-room)), or with plugins off.
 
 ### How much a drawing keeps
 
@@ -551,8 +551,10 @@ saved file opens only up to 256 MB unzipped, so a drawing past that saves but wo
 ### Not in a room
 
 Records never go into a room. While you host, your drawing keeps its records, and autosave and Save keep them, but
-the room doesn't get them: no artist has them, and they're left behind if you hand the room over. Going live with
-records, you're told so. No plugin's script runs in a room, so the Cell data tool isn't there either.
+the room doesn't get them: no artist has them, and if you hand the room over, your drawing loses them. Going live with
+records, you're told so, and to save the drawing to a file to keep them. No plugin's script runs in a room, so the
+Cell data tool isn't there either, and a Save while you host writes the records into the file but no plugin's own part:
+a toast says "Saved without plugins' parts: plugins don't run in a room."
 
 ## Writing a solver
 

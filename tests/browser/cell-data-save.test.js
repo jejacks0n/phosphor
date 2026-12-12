@@ -11,6 +11,7 @@ import { unescapeBytes } from '@/document/phoTerminal.js';
 import { pluginChunks } from '@/plugins/cellData.js';
 import { toastMessage } from '@/composables/useToast';
 import { charRowsOf } from '@/lib/Cells';
+import { t } from '@/i18n';
 
 const PLUGIN = 'jane.marks', MARK = `plugin:${PLUGIN}/mark`;
 const TINT = { r: 0x10, g: 0x20, b: 0x30 }; // the tint field's default, '#102030', as save is handed a color
@@ -150,6 +151,22 @@ test('no records, no save, an off plugin, a room: no chunk', async () => {
   expect(save).toHaveBeenCalledTimes(1);
   plugins.useScript(PLUGIN, 'h', { cellData: [KIND] }); // no save
   expect(await pluginChunks(project, plugins)).toEqual([]);
+});
+
+test('a Save while hosting, with records, says plugins\' parts weren\'t written', async () => {
+  const { project } = await drawing();
+  project.putCellData(MARK, { '1,1': { h: 2 } });
+  answer = () => 'x';
+  project.startSharing({ send: () => {}, role: 'host', me: 'mine' });
+  try {
+    const file = await saved(project);
+    expect(pluginChunksOf(file)).toEqual([]);
+    expect(save).not.toHaveBeenCalled();
+    expect(toastMessage.value).toBe(t('plugins.saveInRoom'));
+    expect((await readProject(new Blob([file]))).settings.cellData).toEqual({ [PLUGIN]: { mark: { '1,1': { h: 2 } } } }); // the records are kept
+  } finally {
+    project.stopSharing();
+  }
 });
 
 for (const [what, give] of [

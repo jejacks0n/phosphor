@@ -262,7 +262,8 @@ const noRoom = () => ({
 // side (Host: your art to every watcher) or the watcher's (Watch: the host's art, never your own
 // project). One room at a time; signing in or out closes it (SocialStore.becameSomeoneElse).
 // The start pages keep Start off while a layer is on a plugin solver; called anyway, a start throws with why.
-// A host going live with records plugins keep on cells is told they stay with it (docs/plugins.md).
+// A host going live with records plugins keep on cells is told the room doesn't get them, and to save them to a file,
+// since a handover loses them from this drawing (docs/plugins.md).
 function noteCellData() {
   if (hasCellData(useProjectStore().cellData)) toast(t('room.cellDataStays'));
 }
