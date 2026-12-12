@@ -57,10 +57,11 @@ function draw() {
   const { col, row } = workspace.ansiViewOrigin, { cols, rows } = workspace.ansiViewSize, lines = charRowsOf(project.rows);
   const c0 = Math.max(0, col - 1), r0 = Math.max(0, row - 1), c1 = Math.min(project.cols, col + cols + 1), r1 = Math.min(lines, row + rows + 1);
   const dpr = window.devicePixelRatio, w = Math.max(0, c1 - c0) * cell.width, h = Math.max(0, r1 - r0) * cell.height;
-  canvas.width = Math.ceil(w * dpr);
-  canvas.height = Math.ceil(h * dpr);
+  const width = Math.ceil(w * dpr), height = Math.ceil(h * dpr), ctx = ctx2d(canvas);
+  // A new size makes a new bitmap, cleared; the same size keeps it, cleared here.
+  if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height });
+  else ctx.clearRect(0, 0, width, height);
   Object.assign(canvas.style, { display: 'block', width: `${w}px`, height: `${h}px`, ...props.place(c0, r0) });
-  const ctx = ctx2d(canvas);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const { def, hash, pluginId } = found, records = recordsOf(kind), cells = project.shownCells, fields = { options: def.fields };
   // The cells in view, not every record: a drawing may hold far more records than the view shows.
@@ -156,7 +157,7 @@ function remove(name) {
   const { [name]: _gone, ...rest } = whole(); // eslint-disable-line no-unused-vars
   write(rest);
 }
-function erase() {
+function deleteRecord() {
   const { col, row, kind } = opened.value, partner = widePartner(project, col, row);
   project.putCellData(kind, { [placeKey(col, row)]: null, ...(partner !== null && { [placeKey(partner, row)]: null }) });
   close();
@@ -181,8 +182,16 @@ function add() {
 }
 
 // Opened on a cell: beside it, flipped to its left or moved up where the view's edge would cut it, with its first field
-// focused.
+// focused. Measured again when its rows change (a value added or removed), which changes its height.
 const nudge = ref({ left: false, up: 0 });
+async function fit() {
+  nudge.value = { left: false, up: 0 };
+  await nextTick();
+  const box = boxRef.value, view = box?.closest('article');
+  if (!box || !view) return;
+  const b = box.getBoundingClientRect(), v = view.getBoundingClientRect();
+  nudge.value = { left: b.right > v.right, up: Math.max(0, Math.min(b.bottom - v.bottom, b.top - v.top)) };
+}
 const boxStyle = computed(() => {
   const at = opened.value, { cell } = props;
   if (!at || !cell) return null;
@@ -192,26 +201,22 @@ const boxStyle = computed(() => {
 watch(() => opened.value && `${opened.value.kind} ${opened.value.col},${opened.value.row}`, async (open) => {
   edits.value = null;
   addName.value = addValue.value = '';
-  nudge.value = { left: false, up: 0 };
   if (!open) return;
   await nextTick();
-  const box = boxRef.value, view = box?.closest('article');
-  if (!box) return;
-  if (view) {
-    const b = box.getBoundingClientRect(), v = view.getBoundingClientRect();
-    nudge.value = { left: b.right > v.right, up: Math.max(0, Math.min(b.bottom - v.bottom, b.top - v.top)) };
-  }
-  box.querySelector('input, select, button')?.focus({ preventScroll: true });
+  boxRef.value?.querySelector('input, select, button')?.focus({ preventScroll: true });
+  fit();
 }, { immediate: true });
+watch(() => (opened.value ? others.value.length : null), (rows, was) => { if (rows !== null && was !== null) fit(); });
 </script>
 
 <template>
   <canvas ref="canvas" class="cell-data-overlay" data-cell-data-overlay></canvas>
   <div v-if="marquee" class="marquee" :style="marquee"></div>
-  <!-- Inside the art's viewport, whose press starts a stroke: a press, a touch or a key here stays here. -->
+  <!-- Inside the art's viewport, whose press starts a stroke and whose wheel scrolls the art: a press, a touch, a wheel
+       or Escape here stays here, so the box scrolls itself. -->
   <div
       v-if="opened && boxStyle" ref="box" v-more class="cell-data-box" role="dialog" :aria-label="shownWords(opened.def.name)" :style="boxStyle"
-      @pointerdown.stop @mousedown.stop @touchstart.stop @touchmove.stop @touchend.stop @keydown.esc.stop="close"
+      @pointerdown.stop @mousedown.stop @touchstart.stop @touchmove.stop @touchend.stop @wheel.stop @keydown.esc.stop="close"
   >
     <SolverOptions
         :options="opened.def.fields" :values="fieldsShown" id-prefix="cell-data-box"
@@ -228,7 +233,7 @@ watch(() => opened.value && `${opened.value.kind} ${opened.value.col},${opened.v
       <button type="submit" :disabled="!canAdd">{{ t('tools.cellData.add') }}</button>
     </form>
     <div class="actions">
-      <button type="button" class="danger" @click="erase">{{ t('tools.cellData.delete') }}</button>
+      <button type="button" class="danger" @click="deleteRecord">{{ t('tools.cellData.delete') }}</button>
       <button type="button" @click="close">{{ t('tools.cellData.close') }}</button>
     </div>
   </div>

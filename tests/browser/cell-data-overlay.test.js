@@ -101,6 +101,9 @@ test('draw is called once per record in view, clipped, with values, box and look
   expect(alphaAt(2, 1)).toBe(255);
   expect(alphaAt(1, 1)).toBe(0);
   expect(alphaAt(2, 0)).toBe(0);
+  app.project.putCellData(MARK, { '2,1': null }); // drawn again at the same size: what was there is cleared
+  await frames(2);
+  expect(alphaAt(2, 1)).toBe(0);
 });
 
 test('a value that no longer fits reaches draw as the default, and other values as stored', async () => {
@@ -154,7 +157,7 @@ test('a draw that throws is said once and the kind stops drawing', async () => {
   expect(calls).toBeGreaterThan(1);
 });
 
-test('the box edits and deletes, each one step, and a press in it stays in it', async () => {
+test('the box edits and deletes, each one step, and a press or a wheel in it stays in it', async () => {
   const app = await drawing();
   app.project.putCellData(MARK, { '2,1': { h: 3, extra: 'x' } });
   app.workspace.cellDataBox = { col: 2, row: 1 };
@@ -162,26 +165,30 @@ test('the box edits and deletes, each one step, and a press in it stays in it', 
   await nextTick();
   expect(box().getAttribute('aria-label')).toBe('Mark');
   expect(document.activeElement).toBe(box().querySelector('input[type="range"]'));
-  let reached = 0;
-  host.addEventListener('pointerdown', () => { reached++; });
+  const reached = [];
+  for (const type of ['pointerdown', 'wheel']) host.addEventListener(type, () => reached.push(type));
   box().dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
-  expect(reached).toBe(0); // the art's viewport would start a stroke
-  const version = app.project.history.version;
+  box().dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: 40 }));
+  expect(reached).toEqual([]); // the art's viewport would start a stroke, and scroll the art in place of the box
   await change(box().querySelector('select'), '1');
   expect(marks(app.project)['2,1']).toEqual({ h: 3, shape: 1, extra: 'x' });
-  expect(app.project.history.version).toBe(version + 1);
   const slider = box().querySelector('input[type="range"]');
   for (const value of ['10', '20', '30']) await change(slider, value, 'input'); // a drag
-  expect(app.project.history.version).toBe(version + 1);
+  expect(marks(app.project)['2,1'].h).toBe(3);
   await change(slider, '30'); // let go
   expect(marks(app.project)['2,1']).toEqual({ h: 30, shape: 1, extra: 'x' });
-  expect(app.project.history.version).toBe(version + 2);
   [...box().querySelectorAll('button')].find((el) => el.textContent.trim() === t('tools.cellData.delete')).click();
   await nextTick();
   expect(marks(app.project)).toEqual({});
-  expect(app.project.history.version).toBe(version + 3);
   expect(app.workspace.cellDataBox).toBe(null);
   expect(box()).toBe(null);
+  // One undo each: the delete, the whole drag, the choice.
+  app.project.undo();
+  expect(marks(app.project)['2,1']).toEqual({ h: 30, shape: 1, extra: 'x' });
+  app.project.undo();
+  expect(marks(app.project)['2,1']).toEqual({ h: 3, shape: 1, extra: 'x' });
+  app.project.undo();
+  expect(marks(app.project)['2,1']).toEqual({ h: 3, shape: 0, extra: 'x' });
 });
 
 test('the box adds and removes other values, and Escape closes it', async () => {
@@ -191,7 +198,6 @@ test('the box adds and removes other values, and Escape closes it', async () => 
   app.project.putCellData(MARK, { '2,1': { h: 3 } });
   app.workspace.cellDataBox = { col: 2, row: 1 };
   await nextTick();
-  const version = app.project.history.version;
   const [name, value] = box().querySelectorAll('.add input');
   const add = box().querySelector('.add button');
   await change(name, 'h', 'input'); // a declared field's name
@@ -212,10 +218,16 @@ test('the box adds and removes other values, and Escape closes it', async () => 
   box().querySelector('button[aria-label="' + t('tools.cellData.removeNamed', { name: 'tags' }) + '"]').click();
   await nextTick();
   expect(marks(app.project)['2,1']).toEqual({ h: 3, shape: 0, note: 'hello' });
-  expect(app.project.history.version).toBe(version + 3);
   box().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   await nextTick();
   expect(app.workspace.cellDataBox).toBe(null);
+  // One undo each: the remove, the second add, the first.
+  app.project.undo();
+  expect(marks(app.project)['2,1']).toEqual({ h: 3, shape: 0, tags: [1, 2], note: 'hello' });
+  app.project.undo();
+  expect(marks(app.project)['2,1']).toEqual({ h: 3, shape: 0, tags: [1, 2] });
+  app.project.undo();
+  expect(marks(app.project)['2,1']).toEqual({ h: 3, shape: 0 });
 });
 
 test('the box closes when its record goes, and a new drawing or a grid size drops the region and the box', async () => {
