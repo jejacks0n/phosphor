@@ -2,7 +2,7 @@ import { shallowRef } from 'vue';
 import { cellAt, charRowsOf } from '@/lib/Cells';
 import { linePixels } from '@/lib/Brushes';
 import { kindRecords, placeKey, placeOf } from '@/document/cellData.js';
-import { cellDataOffered, cellKindFor, pluginOfSolver } from '@/plugins/solvers.js';
+import { cellDataOffered, cellKindFor, fieldValues, pluginOfSolver } from '@/plugins/solvers.js';
 import { usePluginStore } from '@/store/PluginStore';
 import { useProjectStore } from '@/store/ProjectStore';
 import { useWorkspaceStore } from '@/store/WorkspaceStore';
@@ -59,7 +59,8 @@ function withDraft(records, changes) {
 }
 
 // A field in the row: the values new records get. With a region in Select mode it shows the value its records share
-// (undefined, blank, when they differ) and a change sets it on all of them.
+// (undefined, blank, when they differ), a value that no longer fits the field read as its default, and a change sets
+// it on all of them.
 function fieldOption(ref, def, field) {
   const option = toolOption('celldata', ref, def, field);
   const regionKeys = (workspace, records) => (workspace.cellDataMode === 'select' && workspace.cellDataRegion ? keysIn(records, workspace.cellDataRegion) : []);
@@ -68,8 +69,8 @@ function fieldOption(ref, def, field) {
     get: (workspace) => {
       const records = standing(useProjectStore(), ref), keys = regionKeys(workspace, records);
       if (!keys.length) return option.get(workspace);
-      const first = records[keys[0]][field.id];
-      return keys.every((key) => records[key][field.id] === first) ? first : undefined;
+      const [first, ...rest] = keys.map((key) => fieldValues(def, records[key])[field.id]);
+      return rest.every((value) => value === first) ? first : undefined;
     },
     set: (workspace, value) => {
       option.set(workspace, value);
@@ -118,6 +119,7 @@ export default {
       choices: ['paint', 'erase', 'select'].map((value) => ({ value, label: t(`tools.cellData.${value}`) })),
       set: (ws, value) => {
         ws.cellDataMode = value;
+        ws.cellDataBox = null;
         if (value !== 'select') ws.cellDataRegion = null;
       },
     };
@@ -134,6 +136,7 @@ export default {
     const ref = shownKind(workspace, usePluginStore()), found = ref && cellKindFor(ref);
     const cell = found && cellAt(pos.x, pos.y, project.cols, project.rows);
     if (!cell) return false;
+    workspace.cellDataBox = null; // a press elsewhere closes a record's box
     const before = recordsOf(project, ref), mode = workspace.cellDataMode;
     if (mode === 'select') {
       const region = workspace.cellDataRegion;
@@ -146,6 +149,7 @@ export default {
     }
     stroke = { ref, mode, before, changes: {}, first: cell, last: cell, left: false, values: mode === 'erase' ? null : valuesOf(workspace, 'celldata', ref, found.def) };
     mark(project, cell);
+    if (mode === 'paint' && before[placeKey(cell.col, cell.row)]) cellDataDraft.value = null; // a click there opens its box: shown as it is until the drag leaves
     return true;
   },
   move({ project, workspace }, from, to) {
