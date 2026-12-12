@@ -3,17 +3,18 @@
 // neighbors, as on the lower group), and a solver that throws stands in with By shape.
 import { test, expect, afterEach, vi } from 'vitest';
 import { nextTick } from 'vue';
-import { createTestApp, settle, cellsKey } from '../support/app.js';
+import { createTestApp, loadImage, settle, cellsKey } from '../support/app.js';
 import { onSolver as onSolverIn } from '../support/pluginSolvers.js';
 import { readScript } from '@/plugins/script';
 import { readManifest } from '@/plugins/manifest';
 import { failureOf, unregisterScript } from '@/plugins/solvers';
-import { rectShape } from '@/document/shapes';
+import { makeShape, rectShape } from '@/document/shapes';
 import { HANG_KEY } from '@/plugins/hangMark.js';
 import { usePluginStore } from '@/store/PluginStore';
 import { busyMessage } from '@/composables/useBusy';
 import { t } from '@/i18n';
 import midnight from '../../plugins/midnight/phosphor-plugin.json';
+import outlines from '../../plugins/outlines/outlines.js';
 
 // The test's own Pinia (createTestApp's): a store asked for after an await may be a test's that finished late.
 let pinia = null;
@@ -193,13 +194,34 @@ test('R12: a shape moved on an upper vector layer redraws the cells within reach
   expect(moved[2 * 30 + 10]).not.toMatch(/^\//);
 });
 
-test('R12: Merge down of an upper vector layer under a plugin solver keeps what its cells showed, its traced edges too', async () => {
+test('R12: Merge down of an upper vector layer under a plugin solver keeps what the cells its shapes cover whole showed, their traced edges too', async () => {
   const { project, id } = await vectorEdges(true);
   const before = square(cellsKey(project));
   expect(cellsKey(project)[3 * 30 + 17][0]).toBe('/');
   expect(project.mergeDown(id)).toBe(true);
   await settle(project);
   expect(square(cellsKey(project))).toEqual(before);
+});
+
+// The report: a white star on a vector layer of its own over a picture, in Monochrome ASCII, the layer on Outlines.
+test('R12: Outlines traces a star on its own vector layer in Monochrome ASCII, as on the base', async () => {
+  const app = await createTestApp(), { project, workspace } = app;
+  ({ pinia } = app);
+  await loadImage(project, '/tests/fixtures/images/gradient.png', { cols: 40, rows: 20 });
+  project.renderStyle = 'ascii';
+  const ref = await onSolver(readScript({ default: outlines }).solvers[0]);
+  const id = project.addLayer('vector', 'base');
+  project.setLayerChars(id, { charChoiceAscii: ref });
+  workspace.pickLayer(id);
+  const points = Array.from({ length: 10 }, (_, i) => {
+    const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 7 : 18, x = 20 + r * Math.cos(a), y = 20 + r * Math.sin(a);
+    return [x, y, x, y, x, y];
+  });
+  project.addShape(makeShape({ points, closed: true, fill: '#ffffff' }));
+  await settle(project);
+  expect(project.lowerGroup.upper).toEqual([id, 'edit']);
+  const lines = cellsKey(project).filter((cell) => '-|/\\'.includes(cell[0]));
+  expect(lines.length).toBeGreaterThan(10); // By shape alone, as it was, drew none
 });
 
 test('a solver that throws stands the layer in with By shape and reports the failure', async () => {
