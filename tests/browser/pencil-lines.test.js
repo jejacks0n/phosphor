@@ -7,6 +7,7 @@ import EditToolbar from '@/components/EditToolbar.vue';
 import { i18n } from '@/i18n';
 import { cellIndex } from '@/lib/Cells';
 import pencil from '@/tools/pencil';
+import { lineChoices } from '@/tools/lineChoice';
 import { setLocale } from '@/i18n';
 import { CP437_BLOCKS, slotChars } from '@/lib/BitmapFont.js';
 
@@ -203,4 +204,17 @@ test("Draw with sets the font's styles apart from Double by a rule that the arro
   items[rule - 1].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
   expect(document.activeElement).toBe(items[rule + 1]);
   host.remove();
+});
+
+// An outline font's own line style (src/lib/charSetup.js), kept in this browser for the font in use: offered after
+// Double, drawing its own characters.
+test("an outline font's own line style is offered, and draws its characters", async () => {
+  const { project, workspace, drag, row, col } = await scene({ pencilDrawWith: 'line:line1' });
+  workspace.displayFont = 'vga';
+  workspace.setOutlinePart('vga', 'lines', { hide: [], styles: [{ id: 'line1', name: 'Rounded', chars: [...'─│╭╮╰╯├┤┬┴┼'] }] });
+  expect(lineChoices(project.charFont).map((c) => c.value)).toEqual(['line:line1']);
+  drag([2, 2], [8, 2], [8, 6]);
+  expect(row(2, 2, 8)).toBe('──────╮');
+  expect(col(8, 3, 6)).toBe('││││');
+  workspace.displayFontSetups = {};
 });

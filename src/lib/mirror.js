@@ -89,7 +89,7 @@ export function eachSide(project, items, step, kind = 'pixels') {
   if (!mark || project._mirroring) return step(items);
   const rows = charRowsOf(project.rows); // the store's rows are grid pixels
   const copies = kind === 'cells'
-    ? mirrorCells(items, mark, project.cols, rows, project.drawingFont)
+    ? mirrorCells(items, mark, project.cols, rows, project.charFont)
     : mirrorPixels(items, mark, project.cols, rows);
   project._mirroring = true; // the original's own nested writes stay plain too
   try {

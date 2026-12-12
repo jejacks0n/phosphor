@@ -20,7 +20,7 @@ let stroke = null;
 let lastEnd = null;
 
 // The family of pieces the stroke draws with, from the font's style the Pencil is set to.
-const familyOf = (project, workspace) => familyFor(offeredStyles(project.drawingFont), drawnStyle(workspace.pencilDrawWith, project.drawingFont));
+const familyOf = (project, workspace) => familyFor(offeredStyles(project.charFont), drawnStyle(workspace.pencilDrawWith, project.charFont));
 
 // The cell under a grid position, held to the grid.
 const cellOf = (project, { x, y }) => ({

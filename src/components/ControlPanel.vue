@@ -192,8 +192,8 @@ const showSolids = computed(() => ansi.value && resolves(ownParams.value)); // A
 const showDither = computed(() => store.quantize !== 'none' && (picked.value === 'base' || pickedKind.value === 'vector'));
 
 // The ready-made set the Characters field holds, or Custom.
-const ansiPresets = computed(() => charsetPresetsFor(store.drawingFont, ANSI_CHARSETS, t('panel.chars.stockGroup')));
-const asciiPresets = computed(() => charsetPresetsFor(store.drawingFont, ASCII_CHARSETS, t('panel.chars.stockGroup')));
+const ansiPresets = computed(() => charsetPresetsFor(store.charFont, ANSI_CHARSETS, t('panel.chars.stockGroup')));
+const asciiPresets = computed(() => charsetPresetsFor(store.charFont, ASCII_CHARSETS, t('panel.chars.stockGroup')));
 const charsetName = computed(() => {
   const [chars, presets] = store.renderStyle === 'ansi' ? [own.chars, ansiPresets.value] : [own.charsAscii, asciiPresets.value];
   return presets.find((p) => p.chars === chars)?.name ?? t('common.custom');

@@ -8,7 +8,7 @@ import { beginShade, shade, shadeChoice, shades, shadeWayOption } from '@/tools/
 import { inkChoice, inkDrawn, inks, opacityOption } from '@/tools/brush';
 
 // Single, Double and a font's own styles draw box-drawing lines from cell to cell (lines.js); they're the ANSI view's.
-const drawsLines = ({ view, workspace, project }) => view === 'output' && !!drawnStyle(workspace.pencilDrawWith, project.drawingFont);
+const drawsLines = ({ view, workspace, project }) => view === 'output' && !!drawnStyle(workspace.pencilDrawWith, project.charFont);
 
 const drawWithChoices = perFont((font) => [
   { value: 'normal', get label() { return t('tools.drawWith.normal'); }, glyph: '' }, // paint over each cell's own character, which shows through
@@ -32,16 +32,16 @@ const pencil = {
   options: [
     {
       key: 'pencilDrawWith', drawWith: true, get label() { return t('tools.drawWith.label'); }, type: 'dropdown', views: ['output'],
-      get choices() { return drawWithChoices(useProjectStore().drawingFont); },
-      drawn: (ws) => inkDrawn(drawnValue(ws.pencilDrawWith, useProjectStore().drawingFont, 'normal')), // Normal when the font offers no line style, or in Monochrome ASCII for Ink only
+      get choices() { return drawWithChoices(useProjectStore().charFont); },
+      drawn: (ws) => inkDrawn(drawnValue(ws.pencilDrawWith, useProjectStore().charFont, 'normal')), // Normal when the font offers no line style, or in Monochrome ASCII for Ink only
     },
     shadeWayOption('pencilDrawWith'),
     {
       key: 'pencilConnect', get label() { return t('tools.pencil.connect'); }, type: 'checkbox', views: ['output'],
-      when: (ws) => !!drawnStyle(ws.pencilDrawWith, useProjectStore().drawingFont),
+      when: (ws) => !!drawnStyle(ws.pencilDrawWith, useProjectStore().charFont),
       get title() { return t('tools.pencil.connectTitle'); },
     },
-    opacityOption('pencilOpacity', (ws) => ws.editorTab !== 'output' || !(drawnStyle(ws.pencilDrawWith, useProjectStore().drawingFont) || shades(ws, 'pencilDrawWith') || inks(ws, 'pencilDrawWith'))), // its lines and shades are characters, its ink their color
+    opacityOption('pencilOpacity', (ws) => ws.editorTab !== 'output' || !(drawnStyle(ws.pencilDrawWith, useProjectStore().charFont) || shades(ws, 'pencilDrawWith') || inks(ws, 'pencilDrawWith'))), // its lines and shades are characters, its ink their color
   ],
   shiftLines: true, // Shift-click: a straight line from where the last stroke ended
   // Its paint is the foreground; its lines are characters.

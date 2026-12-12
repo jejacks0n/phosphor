@@ -239,7 +239,7 @@ export const selectionActions = {
     ids = this.layersFor(ids);
     if (op === 'cw' && this.hasCharacters(rect, ids)) return rect;
     return floatMade(this, rect, ids, (run, lift) => {
-      const block = turnBlock(run && run.block ? run.block : lift(), op, this.pixelAspect, this.drawingFont);
+      const block = turnBlock(run && run.block ? run.block : lift(), op, this.pixelAspect, this.charFont);
       return { block, col: Math.max(0, Math.min(rect.c0, this.cols - block.w)), row: Math.max(0, Math.min(rect.r0, charRowsOf(this.rows) - block.h)) };
     });
   }),

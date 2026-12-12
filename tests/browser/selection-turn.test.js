@@ -42,6 +42,17 @@ test("a selection holding a bitmap font's own line piece flips to that style's p
   expect(read(2, 2, 3, 2)).toEqual([H[0] + H[3]]);
 });
 
+test("a selection holding an outline font's own line piece flips to that style's piece", async () => {
+  const { project, workspace, type, read } = await scene();
+  workspace.displayFont = 'vga';
+  // Letters, which turn only as the style's pieces (a letter otherwise stays as it is): C is its ┌, D its ┐, A its ─.
+  workspace.setOutlinePart('vga', 'lines', { hide: [], styles: [{ id: 'line1', name: 'Letters', chars: [...'ABCDEFGHIJK'] }] });
+  type(2, 2, ['CA']);
+  project.turnSelection({ c0: 2, r0: 2, c1: 3, r1: 2 }, EDIT, 'h');
+  expect(read(2, 2, 3, 2)).toEqual(['AD']);
+  workspace.displayFontSetups = {};
+});
+
 // Rotate turns the picture by its shape (a cell is two grid pixels, one wide and two tall), so
 // square stays square. Pixels: the paint, the base's pixels and colors, and the Half-block's ▄.
 test('Rotate turns the pixels: a 2 x 1-cell square stays 2 x 1, and it is one undo step', async () => {

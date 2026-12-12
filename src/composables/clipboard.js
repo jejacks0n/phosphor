@@ -29,7 +29,7 @@ export function copySelection(project, workspace, rect, ids) {
   workspace.clipboard = block;
   workspace.clipboardId = id;
   workspace.clipboardText = null;
-  const text = selectionText(cellsAs(project.cells, project.drawingFont, 'text'), project.cols, rect); // a Latin-1 font's é as é, and its bytes in Moebius's block
+  const text = selectionText(cellsAs(project.cells, project.charFont, 'text'), project.cols, rect); // a Latin-1 font's é as é, and its bytes in Moebius's block
   const html = clipboardHtml({ ...moebiusData(cellsAs(project.cells, project.drawingFont, 'bytes'), project.cols, rect, project.quantize), phosphor: encodeBlock(flatBlock(block), id) });
   const written = () => { if (workspace.clipboardId === id) workspace.clipboardText = text; };
   if (copyEvent(text, html)) written();
