@@ -1,6 +1,6 @@
 import { useLocalStorage } from '@vueuse/core';
 import { TOOL_GROUPS } from '@/tools/groups';
-import { isSolverRef } from '@/plugins/solvers';
+import { isSolverRef, pluginOfSolver } from '@/plugins/solvers';
 import { fitsGrid } from '@/lib/charPalettes';
 
 // The editor's own choices in the workspace store (WorkspaceStore.js): the color pair, what the picker picks, the tool
@@ -14,7 +14,7 @@ import { fitsGrid } from '@/lib/charPalettes';
 
 // The built-in tools each tab offers (tools/index.js has them, which the store mustn't import: a tool imports the stores).
 export const TAB_TOOLS = {
-  output: ['pencil', 'brush', 'eraser', 'bucket', 'gradient', 'blur', 'dodge', 'burn', 'shapes', 'picker', 'select', 'wand', 'hand', 'zoom', 'text', 'flip'],
+  output: ['pencil', 'brush', 'eraser', 'bucket', 'gradient', 'blur', 'dodge', 'burn', 'shapes', 'picker', 'celldata', 'select', 'wand', 'hand', 'zoom', 'text', 'flip'],
   vector: ['vselect', 'vnode', 'pen', 'vshape', 'picker', 'hand', 'zoom'],
 };
 
@@ -111,6 +111,8 @@ export const KEPT = [
   },
   { key: 'vectorShapeKind', default: 'rect', good: (v) => ['rect', 'ellipse', 'polygon'].includes(v) || isSolverRef(v) }, // the Shape tool: 'rect' | 'ellipse' | 'polygon', or a plugin shape's ref (vshape.shapeKind reads it)
   { key: 'vectorSides', default: 5, good: whole(3, 12) }, // a polygon's sides, 3 to 12
+  { key: 'cellDataKind', default: null, good: (v) => v === null || !!pluginOfSolver(v) }, // the Cell data tool's kind, a plugin's ref (tools/cellData.js shownKind: the first on offer while it isn't)
+  { key: 'cellDataMode', default: 'paint', good: oneOf('paint', 'erase', 'select') }, // the Cell data tool: 'paint' | 'erase' | 'select'
   // How Save writes a .pho: laid out so that printed in a terminal it shows its drawing (phoTerminal.js), or (off) the
   // plain form, smaller, which copies of Phosphor from before the terminal form open too.
   { key: 'saveForTerminal', default: true, good: bool },
