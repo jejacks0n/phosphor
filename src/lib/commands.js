@@ -449,28 +449,29 @@ export const COMMANDS = [
       workspace.mirror = !workspace.mirror;
       toast(t(workspace.mirror ? 'mirror.on' : 'mirror.off'));
     } },
-  { id: 'codes.toggle', group: 'editMode', label: words('codes'),
+  { id: 'codes.toggle', group: 'editMode', label: words('codes'), where: art,
     available: ({ project }) => (!project.hasCodes && useDrawingStore().mayDraw ? 'social.drawing.onlyHost' : true),
     run: ({ project, workspace }) => {
-      if (!project.hasCodes) {
-        project.setCodeKind('synchronet');
-        workspace.codesShown = project.hasCodes; // an artist's is refused
-      } else workspace.codesShown = !workspace.codesShown;
+      if (!project.hasCodes) workspace.codesDialog = true; // none on: Codes in chooses them (CodesDialog)
+      else workspace.codesShown = !workspace.codesShown;
     } },
-  // Alt+K: a code added, turning codes on and showing them; typing, at the cursor, or else on the next cell clicked
-  // (CodeChips). Option+K's ˚ gives way, and typing gives the key up (TextKeys).
+  // Codes in, the dialog that turns kinds of code on and off, wherever the art shows; the host's in a room.
+  { id: 'codes.choose', group: 'editMode', label: words('chooseCodes'), where: art,
+    available: () => (useDrawingStore().mayDraw ? 'social.drawing.onlyHost' : true),
+    run: ({ workspace }) => { workspace.codesDialog = true; } },
+  // Alt+K: a code added, showing the codes; typing, at the cursor, or else on the next cell clicked (CodeChips), where
+  // the code kept turns its own kind on. Option+K's ˚ gives way, and typing gives the key up (TextKeys).
   { id: 'codes.add', group: 'editMode', keys: 'Alt+KeyK', label: words('addCode'), once: true,
     where: (ctx) => art(ctx) && ctx.view === 'output' && free(ctx) && shut(ctx),
     available: () => (useDrawingStore().mayDraw ? 'social.drawing.onlyHost' : true),
-    run: ({ project, workspace }) => {
-      if (!project.hasCodes) project.setCodeKind('synchronet');
+    run: ({ workspace }) => {
       workspace.codesShown = true;
       if (typingNow(workspace)) workspace.codeDraft = { ...workspace.textCursor };
       else workspace.placingCode = true;
     } },
   { id: 'codes.off', group: 'editMode', label: words('codesOff'),
     available: ({ project }) => (!project.hasCodes ? 'shortcuts.reasons.noCodes' : useDrawingStore().mayDraw ? 'social.drawing.onlyHost' : true),
-    run: ({ project }) => { project.setCodeKind(''); } },
+    run: ({ project }) => { project.setCodeKinds(''); } },
   // Alt+← and Alt+→ anywhere else the art shows: nothing, so Windows and Linux don't go Back or Forward out of the editor.
   { id: 'edit.altArrowsElsewhere', group: 'editMode', keys: ['Alt+ArrowLeft', 'Alt+ArrowRight'], label: words('altArrowsElsewhere'), hidden: true,
     where: backKept, run: () => {} },

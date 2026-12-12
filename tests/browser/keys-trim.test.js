@@ -37,7 +37,7 @@ async function animatedLine(shape = makeShape(LINE)) {
   project.setAnimate(true);
   const key = project.addShape(shape);
   project.addFrame('blank');
-  Object.assign(workspace, { editorTab: 'vector', activeTool: 'vselect', vectorSelected: [key] });
+  Object.assign(workspace, { editorTab: 'vector', vectorActiveTool: 'vselect', vectorSelected: [key] });
   return { project, workspace, key };
 }
 

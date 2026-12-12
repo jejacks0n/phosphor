@@ -212,6 +212,18 @@ describe('typedCodeOk', () => {
     expect(plugins.problems).toEqual({ 'jane.a': `Format codes failed while checking ^AP: ${message}` });
   });
 
+  it("Phosphor's own error in a measure is its own, not the plugin's failure or a code no format measures", () => {
+    plugin('jane.a', format('codes', ['pip'], null, { ...READ, starts: [1], measure: () => fail('Too big.') }));
+    const plugins = store(['jane.a']);
+    expect(() => typedCodeOk('^AP', plugins)).toThrow(expect.objectContaining({ userMessage: 'Too big.' }));
+    expect(plugins.problems).toEqual({});
+  });
+
+  it('a text longer than a record can hold is refused before any format is asked', async () => {
+    const plugins = await on();
+    expect(typedCodeOk('^A,'.repeat(200_000), plugins)).toBe('notKept');
+  });
+
   it('measure gets a frozen file of the code\'s bytes, a character after them, and no terminal, with no this', () => {
     const seen = [];
     plugin('jane.a', format('codes', ['pip'], null, { ...READ, starts: [1], measure(file, at) { seen.push([this, file, at]); return { last: at + 1, moves: false, keeps: true }; } }));

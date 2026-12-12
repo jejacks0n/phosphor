@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { SETTING_KEYS, SAUCE_KEYS, getSetting, cleanOptions, groupDefaults, settingsFromStranger, slidersAtDefaults, RESET_GROUPS } from '../../src/store/settings.js';
 import { readProject } from '../../src/document/projectIO.js';
+import { MOST_COLOR_TEXT } from '../../src/lib/colorCodes.js';
 import { editScaleFor } from '../../src/document/PaintLayer.js';
 import { fitRect } from '../../src/lib/Canvas.js';
 import { CP437 } from '../../src/lib/Cp437.js';
@@ -15,7 +16,7 @@ import { generateSlug } from 'random-word-slugs';
 test("Settings schema: same keys, storage keys and reset defaults as before the schema existed, so users' persisted settings survive", async () => {
   // same 23 keys as the pre-schema SETTING_KEYS; order follows the table
   assert.deepEqual([...SETTING_KEYS].sort(), ['cols', 'rows', 'aspectLock', 'aspectRatio', 'renderStyle', 'chars', 'fontBitmap', 'fontName', 'fontBlocks', 'fontLines', 'fontSets', 'fontWidth', 'fontCharset', 'charsAscii', 'seed', 'charChoice', 'charChoiceAscii', 'solverOptions', 'solids', 'patternLight', 'smoothing', 'quantize', 'palette', 'colorCount', 'ditherStyle', 'dither', 'invert', 'brightness', 'contrast', 'saturation', 'hue', 'colorize', 'colorizeStrength', 'levelsBlack', 'levelsWhite', 'levelsMid', 'posterize', 'threshold', 'thresholdDark', 'thresholdLight', 'blur', 'sharpen', 'flatten', 'edges', 'edgeColor', 'edgeThickness', 'filterOptions', 'solverNames'].sort());
-  assert.deepEqual(SAUCE_KEYS, ['sauceUse9pxFont', 'sauceFontName', 'sauceTitle', 'sauceAuthor', 'sauceGroup', 'sauceDate', 'sauceUserComments', 'sauceRecord', 'sauceLetterSpacing', 'sauceIceColors', 'codeKind', 'codes']);
+  assert.deepEqual(SAUCE_KEYS, ['sauceUse9pxFont', 'sauceFontName', 'sauceTitle', 'sauceAuthor', 'sauceGroup', 'sauceDate', 'sauceUserComments', 'sauceRecord', 'sauceLetterSpacing', 'sauceIceColors', 'codeKinds', 'colorCodes', 'codes']);
   assert.equal(getSetting('brightness').storageKey ?? 'current_file.brightness', 'current_file.brightness');
   assert.equal(getSetting('sauceUse9pxFont').storageKey, 'current_file.sauce.use9pxFont');
   assert.deepEqual(groupDefaults('transform'), { invert: 0, hue: 0, colorizeStrength: 0 });
@@ -57,6 +58,17 @@ test('one bad value refuses them all, so nothing is half applied', () => {
     { fit: { dx: 0, dy: 0, dw: -1, dh: 1 } }, { fit: 'wide' }, { imageIsWorkingCopy: 'yes' },
   ]) assert.equal(settingsFromStranger({ ...GOOD, ...bad }), null, JSON.stringify(bad));
   for (const notAnObject of [null, undefined, 'x', 7]) assert.equal(settingsFromStranger(notAnObject), null);
+});
+
+test('a stranger\'s kinds and color list are cleaned, not refused', () => {
+  const taken = settingsFromStranger({ codeKinds: 'at bogus ctrlA', colorCodes: '0,0|07 x|1 999,999|04' });
+  assert.deepEqual([taken.codeKinds, taken.colorCodes], ['ctrlA at', '0,0|07 999,999|04']);
+  assert.equal(settingsFromStranger({ codeKinds: 7 }), null);
+  assert.equal(settingsFromStranger({ colorCodes: 7 }), null);
+  const full = `0,0${'|07'.repeat((MOST_COLOR_TEXT - 3) / 3)}`;
+  assert.equal(full.length, MOST_COLOR_TEXT);
+  assert.notEqual(settingsFromStranger({ colorCodes: full }), null); // at the most, taken (and cleaned)
+  assert.equal(settingsFromStranger({ colorCodes: `${full}x` }), null);
 });
 
 test('every project fixture\'s settings would be taken from a host', async () => {

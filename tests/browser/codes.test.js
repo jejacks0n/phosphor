@@ -1,5 +1,6 @@
-// The drawing's codes as state (store/project/codes.js): which board's it has, its kept records as undo steps, the typed
-// ones counted, and both settings in a project file. A code typed is asked of the official Synchronet plugin's format.
+// The drawing's codes as state (store/project/codes.js): which kinds are on, its kept records as undo steps, the typed
+// ones counted, and the kinds, the kept list and the color list in a project file. A code typed is asked of the official
+// Synchronet plugin's format.
 import { test, expect, afterEach, vi } from 'vitest';
 import { createTestApp, settle } from '../support/app.js';
 import { SYNCHRONET, onSynchronet } from '../support/pluginSolvers.js';
@@ -7,6 +8,7 @@ import { ownDatabase } from '../support/socialDatabase.js';
 import { ownHangMark } from '../support/ownHangMark.js';
 import { usePluginStore } from '@/store/PluginStore';
 import { MOST_CODES_JSON, hiddenCells } from '@/lib/codes.js';
+import { caughtUp } from '@/lib/colorCodes.js';
 import { commandById, commandContext, runCommand } from '@/lib/commands';
 import { readProject, writeProject } from '@/document/projectIO.js';
 import { SKIPPED } from '@/dev/skipped.js';
@@ -32,22 +34,40 @@ async function drawing({ synchronet = true, cols = 12, rows = 6 } = {}) {
 }
 const type = (project, col, row, text) => { [...text].forEach((char, i) => project.typeAt(col + i, row, char, { fg: '#aaaaaa' })); project.commitEdit(); };
 
-test('turning codes on is one undo step, and the next drawing has none', async () => {
+test('a kind on is one undo step, cleaned, and the next drawing has none', async () => {
   const { project } = await drawing();
-  expect([project.codeKind, project.codes, project.hasCodes]).toEqual(['', {}, false]);
-  project.setCodeKind('synchronet');
-  expect(project.hasCodes).toBe(true);
+  expect([project.codeKinds, project.colorCodes, project.codes, project.kinds, project.hasCodes]).toEqual(['', '', {}, [], false]);
+  project.setCodeKinds('at bogus ctrlA');
+  expect([project.codeKinds, project.kinds, project.textKinds, project.hasCodes]).toEqual(['ctrlA at', ['ctrlA', 'at'], ['at'], true]);
+  project.setCodeKinds('at ctrlA'); // the same kinds: no step
   project.undo();
-  expect(project.codeKind).toBe('');
+  expect([project.codeKinds, project.hasCodes]).toEqual(['', false]);
   project.redo();
+  expect(project.codeKinds).toBe('ctrlA at');
   project.setCode(2, 0, '^A,');
+  project.colorCodes = '0,0|07';
   await project.setBlankCanvas({ withLayer: true, cols: 4, rows: 4 });
-  expect([project.codeKind, project.codes]).toEqual(['', {}]);
+  expect([project.codeKinds, project.colorCodes, project.codes]).toEqual(['', '', {}]);
+});
+
+test('a kept code set on a drawing with no kinds turns ctrlA on, and one undo takes both back', async () => {
+  const { project } = await drawing();
+  expect(project.setCode(2, 0, '^A,')).toBe(true);
+  expect([project.codeKinds, project.codes]).toEqual(['ctrlA', { '2,0': { text: '^A,' } }]);
+  project.undo();
+  expect([project.codeKinds, project.codes]).toEqual(['', {}]);
+  project.redo();
+  expect([project.codeKinds, project.codes]).toEqual(['ctrlA', { '2,0': { text: '^A,' } }]);
+  project.setCodeKinds('at');
+  project.setCode(5, 1, '^AP');
+  expect(project.codeKinds).toBe('ctrlA at');
+  project.undo();
+  expect([project.codeKinds, project.codes]).toEqual(['at', { '2,0': { text: '^A,' } }]);
 });
 
 test('a code is set, changed, moved and removed, one undo step each; a bad text or place is refused', async () => {
   const { project } = await drawing();
-  project.setCodeKind('synchronet');
+  project.setCodeKinds('ctrlA at');
   expect([project.setCode(2, 0, '^AR'), project.setCode(2, 0, 'hi'), project.setCode(12, 0, '^A,'), project.setCode(0, 3, '^A,'), project.setCode(-1, 0, '^A,')]).toEqual(['refused', 'refused', 'place', 'place', 'place']);
   expect(project.codes).toEqual({});
   expect(project.setCode(2, 0, '^A,')).toBe(true);
@@ -72,7 +92,7 @@ test('a code is set, changed, moved and removed, one undo step each; a bad text 
 
 test('the codes fill up at exactly the limit, as their JSON counts it', async () => {
   const { project } = await drawing({ cols: 80, rows: 24 });
-  project.setCodeKind('synchronet');
+  project.setCodeKinds('ctrlA at');
   const codes = {};
   let i = 0;
   while (JSON.stringify(codes).length < MOST_CODES_JSON - 60) codes[`${i % 80},${Math.floor(i++ / 80)}`] = Object.freeze({ text: '^A,' });
@@ -86,7 +106,7 @@ test('the codes fill up at exactly the limit, as their JSON counts it', async ()
 
 test('with no format on to keep it, a typed code is refused; a record set to its own text again, or removed, is taken', async () => {
   const { project } = await drawing({ synchronet: false });
-  project.setCodeKind('synchronet');
+  project.setCodeKinds('ctrlA at');
   expect(project.setCode(2, 0, '^A,')).toBe('noFormat');
   expect(project.codes).toEqual({});
   project.codes = { '2,0': Object.freeze({ text: '^A,' }) }; // as a project file opened with Synchronet off holds it
@@ -96,7 +116,7 @@ test('with no format on to keep it, a typed code is refused; a record set to its
 
 test('two chips join only when the joined text is still a good one', async () => {
   const { project } = await drawing();
-  project.setCodeKind('synchronet');
+  project.setCodeKinds('ctrlA at');
   project.setCode(1, 2, '^A`');
   project.setCode(3, 2, '^A,');
   expect(project.moveCode({ col: 3, row: 2 }, { col: 1, row: 2 })).toBe(false); // ^A`^A, reads as home, not as these two
@@ -114,25 +134,92 @@ test('a typed code counts only once the drawing has codes', async () => {
   type(project, 1, 0, '@AB@');
   await settle(project);
   expect([project.typedCodeList, project.codeCount]).toEqual([[], 0]);
-  project.setCodeKind('synchronet');
+  project.setCodeKinds('ctrlA at');
   project.setCode(0, 1, '^A,^A,');
-  expect([project.typedCodeList, project.codeCount]).toEqual([[{ col: 1, row: 0, length: 4, text: '@AB@' }], 3]);
+  expect([project.typedCodeList, project.codeCount]).toEqual([[{ col: 1, row: 0, length: 4, text: '@AB@', kind: 'at' }], 3]);
+});
+
+test('the count leaves kept codes out while ctrlA is off', async () => {
+  const { project } = await drawing();
+  type(project, 1, 0, '@A@');
+  await settle(project);
+  project.setCodeKinds('at');
+  project.codes = { '5,1': Object.freeze({ text: '^AP' }) };
+  expect(project.codeCount).toBe(1);
+  project.setCodeKinds('ctrlA at');
+  expect(project.codeCount).toBe(2);
+});
+
+test('only the text kinds that are on are chips', async () => {
+  const { project } = await drawing();
+  type(project, 1, 0, '%UN');
+  await settle(project);
+  project.setCodeKinds('at');
+  expect(project.typedCodeList).toEqual([]);
+  project.setCodeKinds('at percent');
+  expect([project.textKinds, project.typedCodeList]).toEqual([['at', 'percent'], [{ col: 1, row: 0, length: 3, text: '%UN', kind: 'percent' }]]);
+});
+
+test('pipe colors are on only in a drawing of the 16 colors', async () => {
+  const { project } = await drawing();
+  project.quantize = 'cga';
+  expect(project.pipeColorsOn).toBe(false);
+  project.setCodeKinds('pipeColors');
+  expect(project.pipeColorsOn).toBe(true);
+  project.quantize = 'none';
+  expect(project.pipeColorsOn).toBe(false);
 });
 
 test('a project file\'s codes are cleaned as it is read, and an older file without them leaves a drawing with none', async () => {
   const { project } = await drawing();
   const parts = await project.projectParts();
   const file = async (settings) => new File([await writeProject({ imageBuffer: project.imageBuffer, ...parts, settings })], 'a.pho');
-  const read = await readProject(await file({ ...parts.settings, codeKind: 'pipe', codes: { '1,0': { text: '^A,' }, bad: { text: '^AR' } } }));
-  expect([read.settings.codeKind, read.settings.codes]).toEqual(['', { '1,0': { text: '^A,' } }]);
-  project.setCodeKind('synchronet');
+  const read = await readProject(await file({ ...parts.settings, codeKinds: 'pipe', colorCodes: '0,0|07 x|1', codes: { '1,0': { text: '^A,' }, bad: { text: '^AR' } } }));
+  expect([read.settings.codeKinds, read.settings.colorCodes, read.settings.codes]).toEqual(['', '0,0|07', { '1,0': { text: '^A,' } }]);
+  project.setCodeKinds('ctrlA at');
   project.setCode(1, 0, '^A,');
+  project.colorCodes = '0,0|07';
   const older = { ...parts.settings };
-  delete older.codeKind;
+  delete older.codeKinds;
+  delete older.colorCodes;
   delete older.codes;
   await project.loadProject(await file(older));
   await settle(project);
-  expect([project.codeKind, project.codes]).toEqual(['', {}]);
+  expect([project.codeKinds, project.colorCodes, project.codes]).toEqual(['', '', {}]);
+});
+
+test('a drawing saved with the one Synchronet kind reads with ctrlA and at on', async () => {
+  const { project } = await drawing();
+  const parts = await project.projectParts();
+  const file = async (settings) => new File([await writeProject({ imageBuffer: project.imageBuffer, ...parts, settings })], 'a.pho');
+  const older = { ...parts.settings, codeKind: 'synchronet' };
+  delete older.codeKinds;
+  const read = await readProject(await file(older));
+  expect([read.settings.codeKinds, 'codeKind' in read.settings]).toEqual(['ctrlA at', false]);
+  const both = await readProject(await file({ ...parts.settings, codeKind: 'synchronet', codeKinds: 'at' })); // its own kinds win
+  expect([both.settings.codeKinds, 'codeKind' in both.settings]).toEqual(['at', false]);
+  await project.loadProject(await file(older));
+  await settle(project);
+  expect([project.codeKinds, 'codeKind' in project]).toEqual(['ctrlA at', false]);
+});
+
+test('a project keeps the kinds and the color list', async () => {
+  const { project } = await drawing();
+  project.setCodeKinds('ctrlA pipeColors');
+  project.colorCodes = '0,0|07 5,1|16|15';
+  const parts = await project.projectParts();
+  const file = new File([await writeProject({ imageBuffer: project.imageBuffer, ...parts })], 'a.pho');
+  await project.setBlankCanvas({ withLayer: true, cols: 4, rows: 4 });
+  await project.loadProject(file);
+  await settle(project);
+  expect([project.codeKinds, project.colorCodes]).toEqual(['ctrlA pipeColors', '0,0|07 5,1|16|15']);
+});
+
+test('a record off the grid is kept and counts for nothing', async () => {
+  const { project } = await drawing(); // 12 by 3 lines
+  project.colorCodes = '99,99|04';
+  expect(project.colorCodeMap).toEqual({ '99,99': { text: '|04' } });
+  expect(caughtUp(project.colorCodeMap, project.cells, 12, 3)).toEqual([]);
 });
 
 test('a drawing whose codes were never turned on shows @word@ as the text it is, hidden or not', async () => {
@@ -141,30 +228,37 @@ test('a drawing whose codes were never turned on shows @word@ as the text it is,
   await settle(project);
   workspace.codesShown = false;
   expect(hiddenCells(project.cells, project.typedCodeList, project.cols)).toBe(project.cells);
-  project.setCodeKind('synchronet');
+  project.setCodeKinds('ctrlA at');
   expect(hiddenCells(project.cells, project.typedCodeList, project.cols).slice(1, 5).map((c) => c.char).join('')).toBe('    ');
   expect(project.cells.slice(1, 5).map((c) => c.char).join('')).toBe('@AB@');
 });
 
-test('the two keyless commands: codes.toggle turns codes on and shows, then hides; codes.off is one undo step', async () => {
+test('the keyless commands: codes.toggle opens Codes in on a drawing with none, then shows and hides; codes.off is one undo step', async () => {
   const { project, workspace } = await drawing();
   const ctx = () => commandContext(project, workspace);
   expect(commandById('codes.off').available(ctx())).toBe('shortcuts.reasons.noCodes');
   runCommand('codes.toggle', ctx());
-  expect([project.codeKind, workspace.codesShown]).toEqual(['synchronet', true]);
+  expect([workspace.codesDialog, project.codeKinds, workspace.codesShown]).toEqual([true, '', false]);
+  workspace.codesDialog = false;
+  project.setCodeKinds('ctrlA at'); // as the dialog's Read does
+  workspace.codesShown = project.hasCodes;
   runCommand('codes.toggle', ctx());
-  expect([project.codeKind, workspace.codesShown]).toEqual(['synchronet', false]);
+  expect([project.codeKinds, workspace.codesShown]).toEqual(['ctrlA at', false]);
+  runCommand('codes.toggle', ctx());
+  expect([project.codeKinds, workspace.codesShown]).toEqual(['ctrlA at', true]);
+  runCommand('codes.toggle', ctx());
+  expect([project.codeKinds, workspace.codesShown]).toEqual(['ctrlA at', false]);
   project.setCode(2, 0, '^A,');
   expect(commandById('codes.off').available(ctx())).toBe(true);
   runCommand('codes.off', ctx());
-  expect([project.codeKind, Object.keys(project.codes)]).toEqual(['', ['2,0']]);
+  expect([project.codeKinds, Object.keys(project.codes)]).toEqual(['', ['2,0']]);
   project.undo();
-  expect(project.codeKind).toBe('synchronet');
+  expect(project.codeKinds).toBe('ctrlA at');
 });
 
 test('a host\'s update of the same drawing leaves an artist\'s codes shown, and another drawing starts them hidden', async () => {
   const { project, workspace } = await drawing();
-  project.setCodeKind('synchronet');
+  project.setCodeKinds('ctrlA at');
   workspace.codesShown = true;
   const parts = await readProject(new File([await writeProject({ imageBuffer: project.imageBuffer, ...await project.projectParts() })], 'a.pho'));
   await project.openFromHost(parts, { filename: 'room', sameDocument: true }); // a merge, bake, crop or resize shared whole

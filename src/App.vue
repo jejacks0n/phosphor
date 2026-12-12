@@ -32,6 +32,7 @@ import PluginsDialog from '@/components/PluginsDialog.vue';
 import LegalDialog from '@/components/LegalDialog.vue';
 import SaveDialog from '@/components/SaveDialog.vue';
 import UnsavedDialog from '@/components/UnsavedDialog.vue';
+import CodesDialog from '@/components/CodesDialog.vue';
 import DeleteLayerDialog from '@/components/DeleteLayerDialog.vue';
 import ExportModal from '@/components/ExportModal.vue';
 import VersionsDialog from '@/components/VersionsDialog.vue';
@@ -177,6 +178,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
     <IssueReportDialog v-if="issueReportOpen" @close="issueReportOpen = false"/>
     <PluginsDialog v-if="pluginsOpen" @close="pluginsOpen = false"/>
     <UnsavedDialog/>
+    <CodesDialog v-if="workspace.codesDialog"/>
     <DeleteLayerDialog/>
     <SaveDialog v-if="saveDialog" @close="saveDialog = null"/>
     <ExportModal v-if="exportModal" @close="exportModal = false"/>

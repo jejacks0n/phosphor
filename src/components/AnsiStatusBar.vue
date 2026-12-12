@@ -26,11 +26,10 @@ const project = useProjectStore();
 const workspace = useWorkspaceStore();
 const drawing = useDrawingStore();
 const layerName = useLayerName();
+// With no kind on, Codes in (CodesDialog) chooses them; with any, the codes are shown or hidden.
 function clickCodes() {
-  if (!project.hasCodes) {
-    project.setCodeKind('synchronet');
-    workspace.codesShown = project.hasCodes; // an artist's is refused
-  } else workspace.codesShown = !workspace.codesShown;
+  if (!project.hasCodes) workspace.codesDialog = true;
+  else workspace.codesShown = !workspace.codesShown;
 }
 const layer = computed(() => layerName(workspace.shownPick));
 const tool = computed(() => workspace.activeTool);
@@ -160,7 +159,7 @@ const backTo100 = () => {
           :title="workspace.ansiRenderer === 'dom' ? t('status.domToCanvasTitle') : t('status.canvasToDomTitle')"
           @click="workspace.ansiRenderer = workspace.ansiRenderer === 'dom' ? 'canvas' : 'dom'"
       >{{ workspace.ansiRenderer === 'dom' ? t('status.canvas') : t('status.dom') }}</button>
-      <!-- Codes: turns a drawing's codes on, then shows or hides them; turning on is the host's, showing is each person's -->
+      <!-- Codes: opens Codes in on a drawing with none, then shows or hides them; choosing is the host's, showing is each person's -->
       <button
           :class="{ on: project.hasCodes && workspace.codesShown }"
           :aria-pressed="project.hasCodes && workspace.codesShown"

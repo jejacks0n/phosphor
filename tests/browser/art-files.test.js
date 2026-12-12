@@ -26,6 +26,7 @@ import { ownDatabase } from '../support/socialDatabase.js';
 import { ownHangMark } from '../support/ownHangMark.js';
 import { usePluginStore } from '@/store/PluginStore';
 import { isOpenableArt } from '@/plugins/formats';
+import { readScript } from '@/plugins/script';
 
 const plain = (hex) => { const n = parseInt(hex.slice(1), 16); const r = n >> 16, g = (n >> 8) & 255, b = n & 255; return { r, g, b, hex: rgb2hex({ r, g, b }), c: [r, g, b] }; };
 const COLORS = {
@@ -437,7 +438,7 @@ test('with the Synchronet plugin on, a Ctrl-A file opens with its codes kept and
       workspace.codesShown = true; // the last drawing's
       await project.openArtFile(file(), { layer });
       await settle(project);
-      expect([layer, project.codeKind, project.codes, project.codeCount]).toEqual([layer, 'synchronet', { '2,0': { text: '^A,' }, '8,0': { text: '^AP' } }, 3]); // and @BBS@
+      expect([layer, project.codeKinds, project.codes, project.codeCount]).toEqual([layer, 'ctrlA at', { '2,0': { text: '^A,' }, '8,0': { text: '^AP' } }, 3]); // and @BBS@
       expect(workspace.codesShown).toBe(false);
       expect(toastMessage.value).toBeTruthy();
       toastAction.value.run();
@@ -445,11 +446,11 @@ test('with the Synchronet plugin on, a Ctrl-A file opens with its codes kept and
     }
     closeToast();
     await project.openArtFile(file(), { layer: 'picture' });
-    expect([project.codeKind, project.codes, workspace.codesShown]).toEqual(['', {}, false]);
+    expect([project.codeKinds, project.codes, workspace.codesShown]).toEqual(['', {}, false]);
     expect([!!toastMessage.value, toastAction.value]).toEqual([true, null]); // said, with nothing to show
     closeToast();
     await project.openArtFile(new File([bytes('hi')], 'plain.msg'), { layer: 'edit' });
-    expect([project.codeKind, project.codes]).toEqual(['synchronet', {}]); // a Synchronet file with none yet
+    expect([project.codeKinds, project.codes]).toEqual(['ctrlA at', {}]); // a Synchronet file with none yet
     expect(toastMessage.value).toBeFalsy();
     await workspace.askArt(file());
     expect(workspace.artDrop.art.cells.slice(0, 2).map((cell) => cell.char)).toEqual(['h', 'i']);
@@ -458,6 +459,22 @@ test('with the Synchronet plugin on, a Ctrl-A file opens with its codes kept and
     plugins.dropScript(SYNCHRONET);
     vi.restoreAllMocks();
   }
+});
+
+// A format that keeps codes with no measure (none is written yet) leaves them kept, and they're never hidden: the kinds
+// turn on, the opening says what it kept, and the Codes button counts them, as for one with measure.
+test('codes a format kept with no measure turn the kinds on, are said on opening and counted', async () => {
+  const { project } = await afterAnotherDocument();
+  const keeps = readScript({ default: { formats: [{ id: 'k', name: 'K', extensions: ['kk'], read: {
+    text: 'cp437', width: 80, starts: [1], code: (file, at) => { file.terminal.keep(at, at + 1); return at + 1; },
+  } }] } }, 4).formats[0];
+  const bytes = Uint8Array.from('hi\x01,', (c) => c.charCodeAt(0));
+  const art = { ...readArtFile(bytes, 'a.kk', undefined, keeps), keptBy: null };
+  closeToast();
+  await project.openArtFile(new File([bytes], 'a.kk'), { layer: 'edit', art });
+  await settle(project);
+  expect([project.codeKinds, project.codes, project.codeCount]).toEqual(['ctrlA at', { '2,0': { text: '^A,' } }, 1]);
+  expect([!!toastMessage.value, toastAction.value?.label]).toEqual([true, 'Show codes']);
 });
 
 // docs/model.md R2: the file's characters are pins on the base, so a layer's paint over its open ones (the spaces) is

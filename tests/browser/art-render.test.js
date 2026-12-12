@@ -155,7 +155,7 @@ afterEach(() => { mounted?.unmount(); mounted = null; });
 test('an art layer selected in VECTOR draws its box, and hits and marquees pass over it without throwing', async () => {
   const { project, workspace, pinia } = await blank();
   const art = project.addShape(makeArt({ m: [1, 0, 0, 1, 2, 4], art: { cols: 3, rows: 2, cells: [[0, 'A', '#0000ff', '#ff0000']] } }));
-  Object.assign(workspace, { editorTab: 'vector', activeTool: 'vselect', vectorSelected: [art] });
+  Object.assign(workspace, { editorTab: 'vector', vectorActiveTool: 'vselect', vectorSelected: [art] });
   const box = selectionBox(project.shapes, [art]);
   expect(box.corners).toEqual([{ x: 2, y: 4 }, { x: 5, y: 4 }, { x: 5, y: 8 }, { x: 2, y: 8 }]);
   expect(() => shapeAt(project.shapes, 3, 5, 1)).not.toThrow();
@@ -170,7 +170,7 @@ test('an art layer selected in VECTOR draws its box, and hits and marquees pass 
 test('in a room, an art layer someone else is drawing in shows its box saying who, and Edit art is off with it', async () => {
   const { project, workspace, pinia } = await blank();
   const art = project.addShape(makeArt({ m: [1, 0, 0, 1, 2, 4], art: { cols: 3, rows: 2, cells: [[0, 'A', '#0000ff', '#ff0000']] } }));
-  Object.assign(workspace, { editorTab: 'vector', activeTool: 'vselect', vectorSelected: [art] });
+  Object.assign(workspace, { editorTab: 'vector', vectorActiveTool: 'vselect', vectorSelected: [art] });
   const drawing = useDrawingStore(pinia);
   drawing.cursors = { ann: { at: null, view: null, name: 'Ann', inside: art } };
   expect(project._locks).toEqual({ ann: { key: art, name: 'Ann' } });

@@ -8,6 +8,7 @@ import { ownDatabase } from '../support/socialDatabase.js';
 import { ownHangMark } from '../support/ownHangMark.js';
 import { usePluginStore } from '@/store/PluginStore';
 import ExportModal from '@/components/ExportModal.vue';
+import { readArtFile } from '@/lib/ArtFile';
 
 // The Synchronet plugin's format, when a test put it on (synchronet()): dropped after it, as the registry outlives a Pinia.
 let synchronetOn = null;
@@ -85,7 +86,7 @@ test('ASCII picked for a drawing with colors says they aren\'t kept, and exports
       expect(modal.querySelector('.note.style-fit')).toBeNull();
       [...modal.querySelectorAll('.format-btn')].find((b) => b.querySelector('.format-name').textContent === 'ASCII').click();
       await nextTick();
-      expect(modal.querySelector('.note.style-fit').textContent).toBe('Plain text keeps the characters only. This drawing\'s colors aren\'t in the file: export ANS to keep them.');
+      expect(modal.querySelector('.note.style-fit').textContent).toBe(t('export.modal.textDropsColors'));
       modal.querySelector('form.foot').requestSubmit();
       await vi.waitUntil(() => closed.mock.calls.length, PATIENT);
       expect(exported).toHaveBeenLastCalledWith('txt', expect.objectContaining({ filename: expect.any(String) }));
@@ -858,7 +859,7 @@ test('bright backgrounds with iCE colors on get a note about older boards; witho
 // other format leaves them all out, and so does every format once the plugin is off.
 test('a format that leaves kept codes out says how many, Synchronet Ctrl-A only those it can\'t write, and with it off every format all of them', async () => {
   const { project, pinia } = await ctrlaDrawing();
-  project.setCodeKind('synchronet');
+  project.setCodeKinds('ctrlA at');
   project.setCode(1, 0, '^A,^A,');
   project.setCode(3, 1, '^AP');
   await settle(project);
@@ -1009,6 +1010,134 @@ test('ASCII offers .txt, .asc, .nfo and .diz, and exports with the one picked', 
     modal.querySelector('button[type=submit]').click();
     await vi.waitUntil(() => closed.mock.calls.length, PATIENT);
     expect(exported).toHaveBeenCalledWith('txt', expect.objectContaining({ filename: 'FILE_ID', extension: 'nfo' }));
+  } finally {
+    unmount();
+  }
+});
+
+// ASCII's encoding: UTF-8, or CP437 for a board (picked first on a drawing with pipe colors, not remembered).
+async function pipeDrawing(text = '|09Phosphor|07\n|08BBS') {
+  const { project, pinia } = await createTestApp();
+  testPinia = pinia;
+  const file = new File([new TextEncoder().encode(text)], 'screen.asc');
+  const art = readArtFile(new Uint8Array(await file.arrayBuffer()), file.name, undefined, undefined, { pipeColors: true });
+  await project.openArtFile(file, { layer: 'edit', art, kinds: 'pipeColors' });
+  await settle(project);
+  return { project, pinia };
+}
+const encodings = (modal) => [...modal.querySelectorAll('.encoding-choices .smooth-btn')];
+const pickedEncoding = (modal) => modal.querySelector('.encoding-choices .smooth-btn.selected b')?.textContent;
+const pickEncoding = async (modal, name) => {
+  encodings(modal).find((b) => b.querySelector('b').textContent === name).click();
+  await nextTick();
+};
+
+test('ASCII offers an encoding, UTF-8 to begin with and CP437 on a drawing with pipe colors', async () => {
+  await drawing();
+  let { unmount } = mountModal();
+  try {
+    const modal = document.querySelector('.modal-dialog');
+    expect(modal.querySelector('.encoding-choices')).toBeNull(); // ANS: none
+    await pick(modal, 'ASCII');
+    expect(encodings(modal).map((b) => b.querySelector('b').textContent)).toEqual([t('export.modal.encodingUtf8'), t('export.modal.encodingCp437')]);
+    expect(pickedEncoding(modal)).toBe(t('export.modal.encodingUtf8'));
+  } finally {
+    unmount();
+  }
+  await pipeDrawing();
+  ({ unmount } = mountModal());
+  try {
+    const modal = document.querySelector('.modal-dialog');
+    await pick(modal, 'ASCII');
+    expect(pickedEncoding(modal)).toBe(t('export.modal.encodingCp437'));
+    expect(encodings(modal).find((b) => b.classList.contains('selected')).getAttribute('aria-pressed')).toBe('true');
+  } finally {
+    unmount();
+  }
+});
+
+test('CP437 lists the characters it replaces, and UTF-8 lists none', async () => {
+  const { project } = await drawing();
+  project.typeAt(2, 0, 'ж', { fg: '#ffffff', bg: '#000000' }); // CP437 has no ж
+  project.commitEdit();
+  await settle(project);
+  const { unmount } = mountModal();
+  try {
+    const modal = document.querySelector('.modal-dialog');
+    const chars = () => [...modal.querySelectorAll('ul[aria-label="Replacements"] li .char:first-child')].map((c) => c.textContent);
+    await pick(modal, 'ASCII');
+    expect(modal.querySelector('ul.replacements')).toBeNull();
+    await pickEncoding(modal, 'CP437');
+    expect(chars()).toEqual(['ж']);
+    expect(modal.textContent).toContain(t('export.modal.keepUtf8'));
+    expect(modal.textContent).not.toContain(t('save.keepHint'));
+    await pickEncoding(modal, 'UTF-8');
+    expect(modal.querySelector('ul.replacements')).toBeNull();
+    await pick(modal, 'ANS'); // ANS keeps its own hint
+    expect(chars()).toEqual(['ж']);
+    expect(modal.textContent).toContain(t('save.keepHint'));
+  } finally {
+    unmount();
+  }
+});
+
+test('with pipe colors on the note says the colors are written, not dropped', async () => {
+  const { project } = await pipeDrawing();
+  const { unmount } = mountModal();
+  try {
+    const modal = document.querySelector('.modal-dialog');
+    await pick(modal, 'ASCII');
+    expect(modal.querySelector('.note.style-fit').textContent).toBe(t('export.modal.textPipeColors'));
+    expect(modal.querySelector('.note.pipe-text')).toBeNull(); // no text shaped like one
+    project.setCodeKinds('');
+    await pick(modal, 'ANS');
+    await pick(modal, 'ASCII');
+    expect(modal.querySelector('.note.style-fit').textContent).toBe(t('export.modal.textDropsColors'));
+  } finally {
+    unmount();
+  }
+});
+
+test('text shaped like a pipe color is counted', async () => {
+  const { project } = await pipeDrawing();
+  const type = (col, row, text) => [...text].forEach((char, i) => project.typeAt(col + i, row, char, { fg: '#aaaaaa', bg: '#000000' }));
+  type(4, 1, '|12');
+  project.commitEdit();
+  await settle(project);
+  let { unmount } = mountModal();
+  try {
+    const modal = document.querySelector('.modal-dialog');
+    await pick(modal, 'ASCII');
+    expect(modal.querySelector('.note.pipe-text').textContent).toBe(t('export.modal.pipeText', { count: 1 }, 1));
+  } finally {
+    unmount();
+  }
+  type(0, 1, '|01');
+  project.commitEdit();
+  await settle(project);
+  ({ unmount } = mountModal());
+  try {
+    const modal = document.querySelector('.modal-dialog');
+    await pick(modal, 'ASCII');
+    expect(modal.querySelector('.note.pipe-text').textContent).toBe(t('export.modal.pipeText', { count: 2 }, 2));
+    await pick(modal, 'ANS');
+    expect(modal.querySelector('.note.pipe-text')).toBeNull();
+  } finally {
+    unmount();
+  }
+});
+
+test('the encoding picked reaches the export', async () => {
+  const { project } = await drawing();
+  const exported = vi.spyOn(project, 'exportFile').mockResolvedValue();
+  const { closed, unmount } = mountModal();
+  try {
+    const modal = document.querySelector('.modal-dialog');
+    await pick(modal, 'ASCII');
+    await pickEncoding(modal, 'CP437');
+    modal.querySelector('button[type=submit]').click();
+    await vi.waitUntil(() => closed.mock.calls.length, PATIENT);
+    expect(exported).toHaveBeenCalledWith('txt', expect.objectContaining({ encoding: 'cp437' }));
   } finally {
     unmount();
   }

@@ -425,7 +425,9 @@ All three:
   read as UTF-8 when they're valid UTF-8 with characters beyond plain ASCII, and as CP437 otherwise.
 - **Limits**: A file over 300 columns, 5,000 lines or 500,000 cells doesn't open. A message gives the file's size and
   the limits, and what you had open stays open. A file with no art in it doesn't open either. Either way the message
-  comes first: Phosphor reads the file before it asks how to open it, or whether to leave unsaved work.
+  comes first: Phosphor reads the file before it asks how to open it, or whether to leave unsaved work. A file over the
+  limits only for the room its pipe colors take as text can be read with them instead (Text That Looks Like Codes,
+  below).
 - **XBin Files**: An `.xb` opens with its cells, its font and its palette. A palette that's exactly the 16 classic colors opens as CGA, and any other opens as a **Custom** color list. A file whose header says its backgrounds are bright opens with iCE colors on; one that doesn't keeps that bit as a bright background and opens with iCE colors off, so it blinks. A file with no font opens with no bitmap font of its own. Added to a drawing with no bitmap font, a cell in the font's first slot (`␀`) comes in as a space, as classic CP437 shows it. A file that uses 512 characters is refused, with a message saying so, and so is one that's cut short or isn't XBin. Drawing with it, and saving one back, are in [Bitmap Fonts](characters.md#bitmap-fonts) and [Saving .xb](characters.md#saving-xb).
 - **BinaryText Files**: A `.bin` is a character and its colors for each cell, with no escape codes, in CP437 and the 16
   classic colors, so it opens on CGA, in the font a `.ans` would open in. Its width comes from its SAUCE record,
@@ -436,6 +438,23 @@ All three:
   and was read as BinaryText 160 columns wide (with iCE colors off). Any other `.bin` is refused: "*name* isn't
   a BinaryText file." A `.bin` that's really an XBin opens as one. Exporting one is under [Saving .bin](characters.md#saving-bin).
 - **Synchronet Ctrl-A Files**: These come with the official Synchronet plugin, installed from the Marketplace ([Plugins](plugins.md)); a `.msg` opened without it asks to install it from the Marketplace and opens once it is, and an `.asc` opens as plain text, its byte 1 a ☺. With it, a `.msg` is always read as a Synchronet Ctrl-A file, and an `.asc` is when it holds Ctrl-A codes. It's read as a caller sees it, in CP437 at 80 columns (or its SAUCE width). Colors, cursor moves and screen clears are kept as they draw. The other codes (pauses, delays, dates and times, access codes, hot spots, included files, the board's own colors and the rest) are kept too, each before the cell it came before, and hidden when the file opens: a note says how many, with a Show codes button. An @-code stays the text it is, so a menu that lines itself up with them opens out of line, and it counts as a code. A screen clear takes the codes before it. Open as an image keeps none, and a file added to a drawing brings its cells alone; the note says how many were left out. A screen that animates on a board opens as its last frame, and the note says so; text behind an access code is shown. Synchronet 1.0, before it kept codes, leaves them out and says how many. A mail program's `.msg` is refused: "*name* is a mail message, not a Synchronet file."
+- **Text That Looks Like Codes**: A file whose text has a board's codes in it (pipe colors like `|07`, `@`-codes like
+  `@ALIAS@`, percent codes like `%UN`, Mystic's `|UN`, ENiGMA½'s `{userName}`) opens as it is: nothing in it is read as
+  a code, and a note says some of its text looks like codes, with a **Review** button that opens **Codes in** ([Other
+  Tools](#other-tools), Codes in) to choose which kinds are codes. A Synchronet file's note carries **Review** when its
+  text holds codes of a kind that isn't on: beside **Show codes**, or alone when there's nothing to show, and a plugin's
+  own note on the file is said again before it. A Synchronet file with nothing to say of its own gets the note that its
+  text looks like codes instead, when its text holds some. Open as an image counts only pipe colors, since a picture has
+  no text: a Synchronet file opened that way has **Review** as its note's only button when it has some. A file added to
+  a drawing says nothing of them. A file over the limits only for the room its pipe colors take as text (a rule 80 cells
+  wide with a color at each cell is 320 characters) isn't read with them unasked either: the message that gives its size
+  also gives the size it would be with its pipe colors read as colors, with a **Read pipe colors** button, and stays
+  until you press that, close it or another message comes. Read pipe colors asks how to open the file, as every art file
+  does. Opened to edit or to draw on, it has pipe colors on and its codes shown (a Synchronet file with codes of its own
+  keeps them hidden, as its note says); as an image, or added to a drawing, it's its colored cells alone. In the desktop
+  app, a file opened in a new window from that question is read afresh there, so the new window gives the message and
+  its button again. Such a file can't be read as text again: unchecking Pipe colors in Codes in gives its size, and the
+  drawing stays as it is. **New from Clipboard** has no such button.
 - **Animated Files**: An animated `.ans` (one that moves the cursor or clears the screen) opens as its last screen.
 
 An `.svg` file opens on VECTOR as shapes instead ([Importing SVG](vector.md#importing-svg)).
@@ -1329,36 +1348,80 @@ the cursor, as one undo step, without leaving Edit Mode.
   buttons scroll sideways, faded at the edge while there are more, with the mouse wheel too. The readout keeps room for its largest
   numbers, so moving the cursor doesn't change how it wraps. A long layer name is cut short; hover it for the whole
   name.
-- **Codes**: The status bar's **Codes** button is for a Synchronet drawing's codes, the ones a board reads (colors
-  aside) that a drawing can't hold as cells: a file opened as Synchronet Ctrl-A keeps them, and a code typed in the art,
-  like `@ALIAS@`, counts as one. On a drawing with none it reads **Codes**; a click turns them on for the drawing, as
-  one undo step, and shows them. Once it has codes it reads **Codes** and how many it holds, and a click hides them or
-  shows them again. **Hidden** is how a drawing opens, and it shows the art as a caller sees it: each code typed in the
-  art is drawn as spaces, on its own background. **Shown**, each code is a chip holding its own text (`^A` standing for the Ctrl-A byte): a code typed in the
-  art lies over its own cells, and any other code sits above the cell it comes before (below, on the top row). A chip
-  for a code with no cell of its own stands on a pole at the left edge of the cell it comes before (the one at the end of
-  the screen on the last cell's right edge), and pointing at the chip lights that cell. Click a
-  chip to edit its text: **Enter** keeps it, **Escape** leaves it as it was, and an empty one removes the code. What you
-  type is read as the code you mean: `P` alone is `^AP`, and `^ap` is `^AP`. A text that isn't a code Phosphor can keep
-  is refused, with a line saying what a code looks like, and the box stays open; a code like `@ALIAS@` is refused here
-  too, since it goes in the art. A code that only a plugin keeps, with none on that does (the Synchronet plugin off,
-  missing or older), asks to install, update or turn on the one that does, and keeps it once it's on. Clicking away
-  keeps a good text. Drag a chip to move its code: it snaps from cell to cell as it goes, and the code moves as many
-  columns and rows as the chip did, so a sideways drag keeps its row and a chip brought back to where it began moves
-  nothing (**Escape** while dragging puts it back). Dropped over another chip, the two are one code, the moved one's
-  after, unless together they aren't one Phosphor can keep. **Add a code** (**Alt+K**, Option+K on a
-  Mac) places a new one: at the cursor while you type, or on the next cell you click (**Escape** calls it off), turning
-  the drawing's codes on and showing them first. Its box takes either kind: a Ctrl-A code's character (or its `^A`
-  form), or a code like `@ALIAS@`, which is typed into the art from that cell, as Edit Mode types it, in one undo
-  step (when the row has no room for it from there, it says so and types nothing). Left empty, it adds nothing. A chip follows its cell, on the layer that holds the cell, when typing
-  shifts its row (Insert mode, **Backspace**, **Delete**), when a line or column is inserted or deleted, and through
-  **Crop**, as part of that edit's undo step; one pushed past a row's end goes to the start of the next row, and the
-  one at the end of the screen stays there. It doesn't follow a selection moved or pasted: drag it to where it belongs.
-  A code typed in the art is text, edited and moved as text is. Hiding
-  changes what the ANSI tab draws and nothing else: not the drawing's cells, an export or another tab. Showing and
-  hiding is each person's own; in a room only the host turns codes on and changes them. The **Command List** has **Show
-  or hide the drawing's codes** and **Turn off codes for this drawing**, which puts the drawing back as one with no
-  codes and keeps what it held, so turning them on again brings them back.
+- **Codes**: The status bar's **Codes** button is for a drawing's codes, the kinds it has (**Codes in**, below): the
+  codes a Synchronet Ctrl-A file keeps when the Synchronet plugin opens it, which a drawing can't hold as cells, codes
+  typed in the art like `@ALIAS@` or `%UN`, and pipe colors like `|07`. On a drawing with none it reads **Codes**, and a
+  click opens **Codes in** to choose which kinds of code the drawing has. Once it has codes it reads **Codes** and how
+  many it holds, and a click hides them or shows them again. **Hidden** is how a drawing opens, and it shows the art as
+  a caller sees it: each code typed in the art is drawn as spaces, on its own background. **Shown**, each code is a chip
+  holding its own text (`^A` standing for the Ctrl-A byte): a code typed in the art lies over its own cells, and any
+  other code sits above the cell it comes before (below, on the top row). A chip for a code with no cell of its own
+  stands on a pole at the left edge of the cell it comes before (the one at the end of the screen on the last cell's
+  right edge), and pointing at the chip lights that cell. With **Pipe colors** on, each change of color is a chip too,
+  holding its pipe code (`|07`), on its pole above the cell it comes before, the pole a thin orange line, so the cell's
+  character still reads. A color chip is small: half a cell high, its text at half the size, in the lower half of the
+  row above its cell (the upper half of the row below, on the top row), so two rows' chips never meet. It's never wider
+  than the room to the next one on its row, its text squeezed to fit when they're close, and never narrower than a cell;
+  pointing at it shows it whole, at the art's size, kept inside the art at its right edge, and lights its cell. These
+  follow the art: where a cell still has the colors the file gave it, the file's own chip stands as the file had it, and
+  where it's been painted another color, the chip says the fewest codes that give that cell its colors (one is made
+  where there was none), so an undo brings the file's own back. Phosphor reads a pipe color's number as the text's color
+  from `|00` to `|15`, the background from `|16` to `|23` and a bright background from `|24` to `|31` (which blinks
+  without iCE colors); a number past 31 changes nothing, and a color carries on past the end of a line until the next
+  code. A drawing remembers where a file's first 2,000 color codes were; when it has more, a note says how many more are
+  worked out from the art, their chips being the fewest codes that give those cells their colors. A color chip can't be
+  clicked, edited or dragged (a click on it is the art's), and it isn't in the count. A color chip at the place of a
+  kept code stands beside that code's chip, touching it, at its size: after it, or before it where there's no room
+  before the art's right edge (at the art's left edge, under what's there, where neither end has room). The kept code's
+  chip is as it is without pipe colors, a click on the color beside it is the art's, and while the kept code is dragged
+  the color chip stands at its cell, small. A kept code's chip lies over every small color chip it reaches, as it lies
+  over the art, their poles still in their own cells; pointing at a kept code's chip brings it and the color beside it
+  in front of the chips around them, so one another lies over shows whole. Only the color chips over the cells in view
+  are drawn, and where more than 2,000 would be in view (a busy picture, or a big drawing zoomed out), none is drawn
+  until you zoom in, and a note says so. Click a chip to edit its text: **Enter** keeps it, **Escape** leaves it as it
+  was, and an empty one removes the code. What you type is read as the code you mean: `P` alone is `^AP`, and `^ap` is
+  `^AP`. A text that isn't a code Phosphor can keep is refused, with a line saying what a code looks like, and the box
+  stays open; a code typed in the art, like `@ALIAS@` or `%UN`, is refused here too, since it goes in the art, and so is
+  a pipe color. A code that only a plugin keeps, with none on that does (the Synchronet plugin off, missing or older),
+  asks to install, update or turn on the one that does, and keeps it once it's on. Clicking away keeps a good text. Drag
+  a chip to move its code: it snaps from cell to cell as it goes, and the code moves as many columns and rows as the
+  chip did, so a sideways drag keeps its row and a chip brought back to where it began moves nothing (**Escape** while
+  dragging puts it back). Dropped over another chip, the two are one code, the moved one's after, unless together they
+  aren't one Phosphor can keep. **Add a code** (**Alt+K**, Option+K on a Mac) places a new one: at the cursor while you
+  type, or on the next cell you click (**Escape** calls it off), showing the drawing's codes. Its box takes a code of
+  any kind, and the command turns no kind of code on by itself: the code you keep turns its own kind on. One whole code
+  typed in the art, like `@ALIAS@`, `%UN`, `|PA` or `{userName}`, is typed into the art from that cell, as Edit Mode
+  types it, its kind turned on with it in the same undo step (inside an [art layer](#art-layers), the typing and the
+  kind are two steps); when the row has no room for it from there, it says so and types nothing. A pipe color (`|07`) is
+  refused: a color is painted, and its chip follows. Anything else is read as a Ctrl-A code: its character (or its `^A`
+  form). Left empty, it adds nothing. A chip follows its cell, on the layer that holds the cell, when typing shifts its
+  row (Insert mode, **Backspace**, **Delete**), when a line or column is inserted or deleted, and through **Crop**, as
+  part of that edit's undo step; one pushed past a row's end goes to the start of the next row, and the one at the end
+  of the screen stays there. It doesn't follow a selection moved or pasted: drag it to where it belongs. A code typed in
+  the art is text, edited and moved as text is. Hiding changes what the ANSI tab draws and nothing else: not the
+  drawing's cells, an export or another tab. Showing and hiding is each person's own; in a room only the host turns
+  codes on and changes them. The **Command List** has **Show or hide the drawing's codes**, **Choose which kinds of
+  codes the drawing has**, which opens **Codes in**, and **Turn off codes for this drawing**, which puts the drawing
+  back as one with no codes and keeps what it held, so turning them on again brings them back.
+- **Codes in**: The dialog that says which kinds of code a drawing has: **Synchronet Ctrl-A**, **Pipe colors** (`|07`),
+  **@-codes** (`@ALIAS@`), **Percent codes** (`%UN`), **Mystic codes** (`|UN`) and **ENiGMA½ fields** (`{userName}`). A
+  file's note opens it with **Review**, the **Codes** button does on a drawing with none, and so does **Choose which
+  kinds of codes the drawing has** in the **Command List**. Every kind has a row, those found first with how many and up
+  to three of them, then the rest saying none; a row is checked when its kind is on, and nothing is on that isn't
+  checked here. **Read** applies the rows that changed as one undo step and shows the codes; **Leave as text**,
+  **Escape** and a click outside it change nothing. A drawing opened as an image has the two rows the file is read by,
+  **Synchronet Ctrl-A** and **Pipe colors**, checked as it was read. While the file the drawing was opened from is held
+  (until another drawing opens; a reload or a project doesn't keep it), checking or unchecking **Pipe colors** when the
+  file has some, or **Synchronet Ctrl-A** for an `.asc` the Synchronet plugin took for one, reads the file again that
+  way when it was last read the other way, and opens it as it was opened (Edit artwork, Open to draw on top, or Open as
+  an image): a fresh open, with nothing to undo, asked first when the drawing has unsaved changes, and off with others
+  drawing in a room, as opening a file is. So unchecking **Pipe colors** brings the file's `|07` text back. A row that
+  didn't change keeps how the file was read, so after **Turn off codes for this drawing**, checking **Pipe colors**
+  again only turns it back on, and an `.asc` the plugin read stays read that way when another row is what changed. With
+  no file held, unchecking **Pipe colors** only turns the color chips off and the colors stay painted, and it can't be
+  checked while the art has text shaped like a pipe color (open the file again to read those as colors). On a blank
+  drawing on the CGA palette it can be checked, and each change of color painted is a chip. **Pipe colors** needs the
+  CGA color palette. In a room only the host changes them.
 - **Zoom** (**Z**): The ANSI view zooms from 25% of its cells' size to 800% (100% is the font at its size), with
   Ctrl+wheel (a trackpad pinch), a pinch on a touch screen, or the Zoom tool. With the Zoom tool, a click (a tap) zooms
   in one step around the point clicked and **Alt**-click (**Option**-click on a Mac) zooms out one, the steps being the
@@ -1619,7 +1682,7 @@ list, and opens either when clicked; it shows only with a mouse or trackpad, whe
     [Saving and Exporting](characters.md#saving-and-exporting)), **Versions**, **Export…** and each format on its own (**Export .ans**,
     **Export .png**, **Export .gif**…, which open Export on that format), **Layers**, **Social**, **Plugins…**,
     **Reload plugins** (each plugin you picked from a file or folder, read again) and **Reload with Plugins Off**.
-  - **The drawing**: **Show or hide the drawing's codes**, **Turn off codes for this drawing**, **Add a code**, **Bake**, **Flatten**, **Merge down** (into the base it asks how, **Blend into source image**
+  - **The drawing**: **Show or hide the drawing's codes**, **Choose which kinds of codes the drawing has**, **Turn off codes for this drawing**, **Add a code**, **Bake**, **Flatten**, **Merge down** (into the base it asks how, **Blend into source image**
     among the choices), **Dimensions** (the cursor in the field, its number picked), **Animate** (on or off) and
     **Manage fonts**.
   - **Layers**, on the picked one: **Layer: Rename**, **Layer: Duplicate**, **Layer: Delete**, **Layer: Hide** or

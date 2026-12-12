@@ -256,23 +256,21 @@ test('Alt+M turns mirror mode on and off with a toast, by its code (the Mac\'s O
   expect(workspace.mirror).toBe(false);
 });
 
-test('Add code (Alt+K) opens a code at the typing cursor, or places one on the next cell clicked, turning codes on first; off for an artist', async () => {
+test('Add code (Alt+K) opens a code at the typing cursor, or places one on the next cell clicked; off for an artist', async () => {
   const { project, workspace } = await createTestApp();
   await project.setBlankCanvas({ withLayer: true, cols: 8, rows: 8 });
   workspace.editorTab = 'output';
   workspace.setActiveTool('brush');
   const ctx = () => commandContext(project, workspace);
   runCommand('codes.add', ctx());
-  expect([project.codeKind, workspace.codesShown, workspace.placingCode, workspace.codeDraft]).toEqual(['synchronet', true, true, null]);
-  project.undo(); // turning codes on was the one undo step
-  expect(project.codeKind).toBe('');
+  expect([workspace.codesShown, workspace.placingCode, workspace.codeDraft]).toEqual([true, true, null]);
 
   workspace.placingCode = workspace.codesShown = false;
   workspace.setActiveTool('text');
   workspace.textCursor = { col: 3, row: 1 };
   const e = keydown({ code: 'KeyK', key: '˚', altKey: true }); // Option+K's ˚ on a Mac
   expect(takeKey(e, ctxOf(project, workspace, e), ['codes.add'])).toBe(true);
-  expect([project.codeKind, workspace.codesShown, workspace.placingCode, workspace.codeDraft]).toEqual(['synchronet', true, false, { col: 3, row: 1 }]);
+  expect([workspace.codesShown, workspace.placingCode, workspace.codeDraft]).toEqual([true, false, { col: 3, row: 1 }]);
 
   project._sharing = { role: 'artist' };
   expect(commandById('codes.add').available(ctx())).toBe('social.drawing.onlyHost');
@@ -285,4 +283,43 @@ test('Add code (Alt+K) opens a code at the typing cursor, or places one on the n
   expect(takeKey(off, ctxOf(project, workspace, off), ['codes.add'])).toBe(false);
   runCommand('codes.add', ctx());
   expect([workspace.placingCode, workspace.codeDraft]).toEqual([false, null]);
+});
+
+// The code placed turns its own kind on (CodeChips); the command only shows the codes and places one.
+test('codes.add turns no kind on', async () => {
+  const { project, workspace } = await createTestApp();
+  await project.setBlankCanvas({ withLayer: true, cols: 8, rows: 8 });
+  workspace.editorTab = 'output';
+  const version = project.history.version;
+  runCommand('codes.add', commandContext(project, workspace));
+  expect([project.codeKinds, project.history.version, workspace.placingCode]).toEqual(['', version, true]);
+  project.setCodeKinds('percent');
+  workspace.placingCode = false;
+  runCommand('codes.add', commandContext(project, workspace));
+  expect([project.codeKinds, workspace.placingCode]).toEqual(['percent', true]);
+});
+
+test('Choose codes opens Codes in wherever the art shows, the host\'s in a room; Show or hide opens it on a drawing with no codes', async () => {
+  const { project, workspace } = await createTestApp();
+  await project.setBlankCanvas({ withLayer: true, cols: 8, rows: 8 });
+  const ctx = () => commandContext(project, workspace);
+  runCommand('codes.choose', ctx());
+  expect([workspace.codesDialog, project.codeKinds, project.canUndo]).toEqual([true, '', false]);
+  workspace.codesDialog = false;
+  runCommand('codes.toggle', ctx());
+  expect([workspace.codesDialog, project.codeKinds, workspace.codesShown, project.canUndo]).toEqual([true, '', false, false]);
+  workspace.codesDialog = false;
+  project.setCodeKinds('percent');
+  runCommand('codes.choose', ctx()); // with kinds on too
+  expect(workspace.codesDialog).toBe(true);
+  workspace.codesDialog = false;
+
+  project._sharing = { role: 'artist' };
+  expect(commandById('codes.choose').available(ctx())).toBe('social.drawing.onlyHost');
+  project._sharing = null;
+  workspace.editorTab = 'sauce'; // the art not showing
+  expect(listedCommands(ctx()).filter((c) => c.id.startsWith('codes.')).map((c) => c.id)).toEqual(['codes.off']);
+  workspace.editorTab = 'output';
+  project.clearImage(); // the start screen: no drawing to choose codes for
+  expect(listedCommands(ctx()).some((c) => c.id === 'codes.choose' || c.id === 'codes.toggle')).toBe(false);
 });

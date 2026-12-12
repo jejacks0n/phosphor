@@ -1118,7 +1118,7 @@
     "ice": "iCE",
     "codes": "Codes",
     "codesCount": "Codes {count}",
-    "codesNoneTitle": "Ce dessin n’a pas de codes. Cliquez pour les activer : un code tapé dans le dessin devient une pastille.",
+    "codesNoneTitle": "Ce dessin n’a pas de codes. Cliquez pour choisir les sortes de codes qu’il contient.",
     "codesOnTitle": "Les codes sont affichés. Cliquez pour les masquer.",
     "codesOffTitle": "Les codes sont masqués : le dessin tel que le voit un appelant. Cliquez pour les afficher.",
     "iceOnTitle": "Les couleurs iCE sont activées : fonds clairs. Cliquez pour les faire clignoter, comme sous DOS.",
@@ -1402,7 +1402,7 @@
       },
       "txt": {
         "title": "Exporter en .txt",
-        "sub": "Texte brut : les caractères seuls, une ligne par rangée, sans couleurs. Pour l'art en ASCII monochrome, et partout où va du texte, en .txt, .asc, .nfo ou .diz."
+        "sub": "Texte brut : les caractères, une ligne par rangée, sans autres couleurs que les couleurs pipe d'un dessin. Pour l'art en ASCII monochrome, et partout où va du texte, en .txt, .asc, .nfo ou .diz."
       }
     },
     "png": {
@@ -1452,6 +1452,14 @@
       "textDropsColors": "Le texte brut ne garde que les caractères. Les couleurs de ce dessin ne sont pas dans le fichier : exportez en ANS pour les garder.",
       "textHoldsAll": "Ce dessin est en ASCII monochrome, des caractères blancs sur noir : ASCII (.txt) le contient en entier, en texte brut.",
       "pluginFormat": "Du plugin {plugin}.",
+      "encoding": "Encodage",
+      "encodingUtf8": "UTF-8",
+      "encodingUtf8Text": "Pour partout où va du texte.",
+      "encodingCp437": "CP437",
+      "encodingCp437Text": "Pour un BBS : chaque rangée se termine par CR LF.",
+      "textPipeColors": "Les couleurs de ce dessin sont écrites en couleurs pipe, comme {'|'}07.",
+      "pipeText": "{count} endroit de l'art est du texte en forme de couleur pipe, comme {'|'}12 : un BBS le prendra pour une couleur. | {count} endroits de l'art sont du texte en forme de couleur pipe, comme {'|'}12 : un BBS les prendra pour des couleurs.",
+      "keepUtf8": "Choisissez UTF-8 pour conserver tous les caractères originaux.",
       "formats": {
         "ans": {
           "name": "ANS"
@@ -1548,7 +1556,12 @@
       "image": "Son code ({count}) a été laissé de côté : une image n'en garde aucun. | Ses {count} codes ont été laissés de côté : une image n'en garde aucun.",
       "added": "Son code ({count}) n'a pas été apporté : un fichier ajouté à un dessin n'apporte que ses cellules. | Ses {count} codes n'ont pas été apportés : un fichier ajouté à un dessin n'apporte que ses cellules.",
       "animates": "Il s'anime sur un BBS : voici sa dernière image.",
-      "show": "Afficher les codes"
+      "show": "Afficher les codes",
+      "looksLike": "Une partie du texte de ce fichier ressemble à des codes.",
+      "review": "Examiner",
+      "colorsOver": "{count} autre code de couleur est déduit du dessin. | {count} autres codes de couleur sont déduits du dessin.",
+      "fitsColored": "Avec ses couleurs pipe lues comme des couleurs, il fait {cols} × {rows}.",
+      "readColors": "Lire les couleurs pipe"
     }
   },
   "shortcuts": {
@@ -1728,7 +1741,8 @@
       "mirror": "Mode miroir : dessiner des deux côtés du zéro des règles",
       "codes": "Afficher ou masquer les codes du dessin",
       "codesOff": "Désactiver les codes de ce dessin",
-      "addCode": "Ajouter un code : au curseur en Mode Édition, ou sur la prochaine cellule cliquée"
+      "addCode": "Ajouter un code : au curseur en Mode Édition, ou sur la prochaine cellule cliquée",
+      "chooseCodes": "Choisir les sortes de codes que contient le dessin"
     }
   },
   "social": {
@@ -2577,12 +2591,32 @@
     }
   },
   "codes": {
-    "refused": "Ici, un code est ^A suivi de son caractère, comme ^AP. Phosphor applique lui-même les couleurs, les déplacements du curseur et les effacements : ceux-là ne sont pas gardés.",
-    "typedInArt": "Un code comme {'@'}ALIAS{'@'} va dans le dessin : ajoutez-le sur une cellule avec Ajouter un code, ou tapez-le en Mode Édition.",
+    "refused": "Ici, un code est ^A suivi de son caractère, comme ^AP. Le plugin Synchronet applique lui-même les couleurs, les déplacements du curseur et les effacements : il ne garde pas ceux-là.",
+    "typedInArt": "Un code comme {'@'}ALIAS{'@'} ou %UN va dans le dessin : ajoutez-le sur une nouvelle cellule avec Ajouter un code, ou tapez-le en Mode Édition.",
+    "color": "Une couleur se peint : peignez les cellules et sa puce suit.",
     "noRoom": "Il n'y a pas la place pour lui sur cette ligne à partir d'ici.",
+    "tooManyColors": "Trop de puces de couleur à dessiner ici. Zoomez pour les voir.",
     "full": "Ce dessin a tous les codes qu'il peut contenir.",
     "boxLabel": "Le texte du code",
     "noFormat": "Aucun plugin activé ne garde de codes comme celui-ci.",
-    "boxHint": "^AP, ou {'@'}CODE{'@'}"
+    "boxHint": "^AP, {'@'}CODE{'@'} ou %UN",
+    "kinds": {
+      "ctrlA": "Synchronet Ctrl-A",
+      "pipeColors": "Couleurs pipe",
+      "at": "Codes {'@'}",
+      "percent": "Codes pourcent",
+      "mystic": "Codes Mystic",
+      "enigma": "Champs ENiGMA½"
+    },
+    "dialog": {
+      "title": "Codes dans {name}",
+      "titleNoName": "Codes",
+      "sub": "Choisissez ce qui se lit comme des codes ; le reste reste du texte.",
+      "none": "aucun",
+      "read": "Lire",
+      "leave": "Laisser en texte",
+      "needsCga": "Les couleurs pipe demandent la palette de couleurs CGA.",
+      "openAgain": "Rouvrez le fichier pour les lire comme des couleurs."
+    }
   }
 }

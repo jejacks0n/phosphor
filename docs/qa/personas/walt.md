@@ -317,10 +317,11 @@ long file (time the reload), and press Back from a fresh start screen.
   open**, then `screen.asc` with it on; he checks the colors, the gap, and the note's count of two codes (its delay and
   its @-code) with a Show codes button. He opens it as an image too and reads that its one code was left out.
 - Expects: the .asc and the .txt each open at their widest line, read as UTF-8 when they look like it and CP437
-  otherwise; box characters show as they should. Without the plugin, `screen.msg` asks to install Synchronet (naming the
-  file, the plugin's description and that it's Phosphor's own; Not now leaves nothing installed) and `screen.asc` opens
-  as plain text, its byte 1 a ☺. With it, the Ctrl-A file opens 80 columns wide in CP437 both times, as a board's caller
-  sees it.
+  otherwise; box characters show as they should. A pack file with text shaped like a board's code (a `|` and two
+  digits, a `%` and two capitals) opens as it is, with a note that some of its text looks like codes and a Review
+  button, which he leaves. Without the plugin, `screen.msg` asks to install Synchronet (naming the file, the plugin's
+  description and that it's Phosphor's own; Not now leaves nothing installed) and `screen.asc` opens as plain text, its
+  byte 1 a ☺. With it, the Ctrl-A file opens 80 columns wide in CP437 both times, as a board's caller sees it.
 - Probes: `out-of-order`: drop one on an open drawing and pick Add to this drawing.
 - Rated: yes, wants Cmd+O
 
@@ -380,16 +381,42 @@ long file (time the reload), and press Back from a fresh start screen.
 
 ### 25b. Edit a Synchronet Ctrl-A file's codes and export it again
 - Does: opens a Synchronet Ctrl-A file that has codes, clicks Show codes, points at a chip, clicks it, changes its text and presses
-  Enter, tries a text that isn't a code, drags a chip to another cell, adds one of each kind with Add code (Alt+K) on a
-  cell he clicks (a Ctrl-A code's character alone, then an @-code like `@ALIAS@`), hides the codes again, then exports
-  as Synchronet Ctrl-A and opens that.
+  Enter, tries a text that isn't a code, drags a chip to another cell, adds one of each kind with Add a code (Alt+K) on
+  a cell he clicks (a Ctrl-A code's character alone, an @-code like `@ALIAS@`, then `%UN`, whose kind is off, and last
+  `|07`), hides the codes again, then exports as Synchronet Ctrl-A and opens that.
 - Expects: each chip holds its own code's text, and one with no cell of its own stands on a pole at the left edge of
   the cell it comes before, which lights while he points at the chip and, dragged, is the cell it will land on; the art doesn't move when the codes are shown or hidden; a text that
-  isn't a code is refused with a line saying what a code looks like; the character alone is kept as its `^A` code, and
-  the @-code is typed into the art from the cell he clicked, a chip over its own cells; the dragged chip lands where he
-  let it go; the exported file opens with the same codes.
+  isn't a code is refused with a line saying what a code looks like; Add a code's box shows the three forms it takes
+  (`^AP, @CODE@ or %UN`); the character alone is kept as its `^A` code, and the @-code is typed into the art from the
+  cell he clicked, a chip over its own cells; `%UN` is typed in the same way and turns Percent codes on with it (Codes
+  in shows the row checked), one undo taking both; `|07` is refused with a line saying a color is painted; the dragged
+  chip lands where he let it go; the exported file opens with the same Ctrl-A codes and @-codes, and `%UN` as text
+  (a `.msg` opens with Synchronet's kinds alone), its note carrying Review beside Show codes.
 - Probes: `again`: export twice and compare the two files; `back-out`: press Escape in a chip's text box.
 - Rated: yes, wants Cmd+O
+
+### 25c. Read a pipe-colored screen by kind and export it back
+- Does: writes `menu.asc` in the snippet as a board's screen in Phosphor's own form: CP437, each row ending CR LF, a
+  pipe color before each change (`|04`, `|02`, `|15|16`), a `░` byte, `%UN` on one row, no blank cells on black at a
+  row's end and no row as wide as the screen with a code after its last character. Opens it with Edit artwork, reads the
+  note, presses Review on it and then Leave as text; presses the status bar's Codes button, checks Pipe colors and
+  Percent codes, and presses Read. With Edit Mode, retypes a letter in the middle of a colored word in another of the 16
+  colors (yellow), looks at its chip, and undoes. Exports ASCII with the Encoding as the dialog picks it, and compares
+  the bytes with his file; exports again with UTF-8 and opens that.
+- Expects: the file opens as text (`|04` in the cells) with a note that some of its text looks like codes and a Review
+  button; Review opens Codes in, listing Pipe colors and Percent codes first with their counts and samples, and the rest
+  saying none; Leave as text changes nothing, and the Codes button, on a drawing with no codes, opens Codes in again.
+  Read opens the file again with its colors (the `|04` word red), no `|` left in the cells, and the codes shown: a small
+  color chip above each cell a color changes before (below it, on the top row), `%UN` a chip over its own cells, and the
+  Codes button lit with a count of 1 (color chips aren't counted). The retyped letter's chip says the codes for its new
+  colors, the next letter gets a chip putting the word's colors back, and the undo brings the file's own chips back. The
+  Export dialog picks CP437 for ASCII and says the colors are written as pipe colors; the export is his file byte for
+  byte. The UTF-8 export, opened again and read the same way with Review, is the same art and chips, `░` kept.
+- Probes: `back-out`: press Escape in Codes in and check nothing changed; `undo-redo`: press Cmd+Z after Read (it
+  opened the file again, so there's nothing to undo), then uncheck Percent codes in Codes in, Read, and undo it (one
+  step brings the chip back); `extremes`: type `|12` in a cell with Edit Mode and check the Export dialog counts one
+  place shaped like a pipe color.
+- Rated: yes, wants Cmd+K, then `kinds` and Enter
 
 ### 26. Files over the limits are refused
 - Does: makes a 300 by 1,700 file and a 301 by 100 file with `files.makeLongAns`, and with unsaved work drops each on
@@ -399,6 +426,20 @@ long file (time the reload), and press Back from a fresh start screen.
   unchanged.
 - Probes: `extremes`: an empty .ans (a 0-byte file written from the snippet: "There's no art in this file.");
   `again`: try the same file twice.
+- Rated: yes, wants Cmd+O
+
+### 26a. A file over the limits only for its pipe colors
+- Does: writes `rule.asc` in the snippet, a row of 80 dashes with a pipe color before each (`|08-|07-`, 320 characters)
+  and a second row with `|04` and a word, and drops it on the start screen. Presses Read pipe colors on the message,
+  then Edit artwork. Opens Codes in (Cmd+K, `kinds`), unchecks Pipe colors and presses Read.
+- Expects: the file doesn't open and nothing is asked; the message gives its size and the limits, then the size it would
+  be with its pipe colors read as colors (80 × 2), with a Read pipe colors button, and stays until it's pressed, closed
+  or another message comes. Read pipe colors asks how to open the file; Edit artwork opens it 80 columns wide in its
+  colors, no `|` in the cells, with pipe colors on and the color chips shown. Unchecking Pipe colors and Read gives the
+  file's size again, with no button, and the drawing stays as it is with Codes in still open.
+- Probes: `back-out`: close the message without pressing its button and check nothing opened; `extremes`: a row of `|07`
+  and 301 `x` (too wide either way) is refused with the usual message and no button; `again`: drop the file a second
+  time and press the button again.
 - Rated: yes, wants Cmd+O
 
 ### 27. Grow the grid to its limit

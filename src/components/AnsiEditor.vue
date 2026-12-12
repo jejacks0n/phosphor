@@ -4,10 +4,12 @@ import { useI18n } from 'vue-i18n';
 import { useProjectStore } from '@/store/ProjectStore';
 import { useWorkspaceStore } from '@/store/WorkspaceStore';
 import { useTextTool } from '@/composables/useTextTool';
+import { toast } from '@/composables/useToast';
 import { render as renderText } from '@/lib/TextRenderer';
 import { getContext, calcMetrics } from '@/lib/AnsiRuntime';
 import { charRowsOf } from '@/lib/Cells';
 import { hiddenCells, typedCodesIn } from '@/lib/codes';
+import { caughtUp } from '@/lib/colorCodes';
 import CellCanvas, { gridYAt } from '@/lib/CellCanvas';
 import { viewWindow, viewIn, wholeCellsIn, scrollToCell } from '@/lib/viewWindow';
 import { maskShown } from '@/lib/selectionMask';
@@ -193,14 +195,16 @@ const blinkLit = ref(true);
 let blinkTimer = null;
 let steady = { shown: null, under: null, cells: null };
 // The codes typed in the cells being drawn, found there (not in the document's cells: a movie playing, an art layer
-// and a ghosted frame draw others), once for each set of cells shown. Only on the ANSI tab of a drawing with codes.
-let found = { shown: null, typed: null, hidden: null };
+// and a ghosted frame draw others), once for each set of cells shown and of text kinds on. Only on the ANSI tab of a
+// drawing with codes.
+let found = { shown: null, kinds: null, typed: null, hidden: null };
 const hasCodes = () => props.view === 'output' && projectStore.hasCodes;
 const codesHidden = () => hasCodes() && !workspaceStore.codesShown;
 const shownTyped = computed(() => {
   const shown = projectStore.shownCells;
   if (!hasCodes()) return [];
-  if (found.shown !== shown) found = { shown, typed: typedCodesIn(shown, projectStore.cols), hidden: null };
+  const kinds = projectStore.textKinds;
+  if (found.shown !== shown || found.kinds !== kinds) found = { shown, kinds, typed: typedCodesIn(shown, projectStore.cols, kinds), hidden: null };
   return found.typed;
 });
 // The cells the views draw: the shown ones, a typed code's cells blanked while codes are hidden on the ANSI tab.
@@ -219,6 +223,51 @@ const steadyShown = () => {
   }
   return steady.cells;
 };
+// The color chips: the color list caught up to the cells drawn, worked out only while they'd be drawn (the ANSI tab,
+// codes shown, pipe colors on), once for each set of cells and list, with where each row's chips start. Of those, only
+// the ones over the cells in view are passed down: the rows from one above the view to one below it (and the end of the
+// screen's, with the last row), and on each the columns in view and COLOR_MARGIN either side, with the first chip past
+// that (a chip is squeezed to the room before the next on its row, so the last one drawn keeps its width). A scroll
+// takes another slice and walks nothing. More than MOST_COLOR_CHIPS of them and none is passed down: a note says so as
+// that begins, and zooming in shows them. Nothing is passed down, nor said, until this view has published its own view:
+// the one the store holds may be a bigger view's from before it was mounted.
+// The cells kept beside the view on either side: a chip stands from its cell rightward, a character half a cell wide,
+// so three cover a chip of two codes (|17|14, the most catching up puts at one place) whose cell is out of view on the
+// left.
+const COLOR_MARGIN = 3;
+// Measured in the app on a 75 by 400 drawing with a color change at every cell: a keystroke took 42 to 150 ms to the
+// second frame with 3,600 chips in the page, 190 to 380 ms with 7,125 (33 ms with the codes hidden).
+const MOST_COLOR_CHIPS = 2000;
+const NO_COLORS = Object.freeze([]);
+const measured = ref(false); // publishOrigin has set the view's origin and size since this view was mounted
+let walked = { map: null, cells: null, cols: 0, lines: 0, chips: [], starts: [] };
+const firstRow = computed(() => workspaceStore.ansiViewOrigin.row - 1);
+const lastRow = computed(() => workspaceStore.ansiViewOrigin.row + workspaceStore.ansiViewSize.rows + 1);
+const firstCol = computed(() => workspaceStore.ansiViewOrigin.col - COLOR_MARGIN);
+const pastCol = computed(() => workspaceStore.ansiViewOrigin.col + workspaceStore.ansiViewSize.cols + COLOR_MARGIN);
+const colorsInView = computed(() => {
+  if (!measured.value || props.view !== 'output' || !workspaceStore.codesShown || !projectStore.pipeColorsOn) return NO_COLORS;
+  const map = projectStore.colorCodeMap, cells = steadyShown(), cols = projectStore.cols, lines = charRowsOf(projectStore.rows);
+  if (walked.map !== map || walked.cells !== cells || walked.cols !== cols || walked.lines !== lines) {
+    const chips = caughtUp(map, cells, cols, lines), starts = [];
+    for (let row = 0, i = 0; row <= lines; row++) {
+      while (i < chips.length && chips[i].row < row) i++;
+      starts.push(i);
+    }
+    walked = { map, cells, cols, lines, chips, starts };
+  }
+  const { chips, starts } = walked, last = lastRow.value, from = firstCol.value, past = pastCol.value;
+  const end = last >= lines - 1 ? chips.length : starts[last + 1], list = [];
+  for (let i = starts[Math.min(Math.max(0, firstRow.value), lines)]; i < end; i++) {
+    const chip = chips[i], before = chips[i - 1];
+    if (chip.row === lines || (chip.col >= from && chip.col < past)) list.push(chip);
+    else if (chip.col >= past && (before?.row !== chip.row || before.col < past)) list.push(chip); // the first past the cut
+  }
+  return list;
+});
+const tooManyColors = computed(() => colorsInView.value.length > MOST_COLOR_CHIPS);
+const shownColors = computed(() => (tooManyColors.value ? NO_COLORS : colorsInView.value));
+watch(tooManyColors, (over) => { if (over) toast(t('codes.tooManyColors')); });
 const blinkLook = () => {
   const under = projectStore.blinkingBackgrounds, lit = blinkLit.value;
   return under && ((cell) => blinkCell(cell, under, lit));
@@ -266,6 +315,16 @@ const cellOrigin = (m, col, row) => ({
   left: `${col * m.cellWidth + (displayRef.value?.clientLeft ?? 0)}px`,
   top: `${row * m.lineHeight + (displayRef.value?.clientTop ?? 0)}px`,
 });
+
+// The chips' cell, the same object while its size is, and their place function, one for good: so a render of this view
+// (a cursor's move, a selection) hands CodeChips nothing new, and the small color chips aren't worked out again.
+let chipCellWas = null;
+const chipCell = computed(() => {
+  const m = metrics.value;
+  if (m && (chipCellWas?.width !== m.cellWidth || chipCellWas.height !== m.lineHeight)) chipCellWas = { width: m.cellWidth, height: m.lineHeight };
+  return chipCellWas;
+});
+const placeChip = (col, row) => cellOrigin(metrics.value, col, row);
 
 // The Text tool's cursor: a blinking outline on its cell.
 const cursorStyle = computed(() => {
@@ -320,7 +379,7 @@ const selectionBox = computed(() => {
 
 // The first content renders immediately so it's laid out before the viewport restores/centers its
 // scroll on the next frame; later updates (e.g. every paint move) coalesce to one render per frame.
-watch([() => projectStore.shownCells, () => workspaceStore.codesShown, () => projectStore.hasCodes, () => props.view], () => ((useDom.value ? displayRef.value?.childElementCount : cellCanvas) ? queueRender() : render()));
+watch([() => projectStore.shownCells, () => workspaceStore.codesShown, () => projectStore.textKinds, () => projectStore.hasCodes, () => props.view], () => ((useDom.value ? displayRef.value?.childElementCount : cellCanvas) ? queueRender() : render()));
 watch(() => [projectStore.cols, projectStore.rows], () => {
   metrics.value = null;
   queueRender();
@@ -376,6 +435,7 @@ const publishOrigin = () => {
     const { col, row, cols, rows } = wholeCellsIn(viewIn(display, viewportEl), m, projectStore.cols, charRowsOf(projectStore.rows));
     workspaceStore.ansiViewOrigin = { col, row };
     workspaceStore.ansiViewSize = { cols, rows };
+    measured.value = true;
     workspaceStore.ansiViewZoom = workspaceStore.ansiZoom;   // the zoom these cells are at, for a room's watchers
   });
 };
@@ -397,7 +457,8 @@ onMounted(() => {
   viewportEl?.addEventListener('scroll', publishOrigin, { passive: true });
   viewportEl?.addEventListener('scroll', drawInView, { passive: true });
   window.addEventListener('resize', publishOrigin);
-  resizeObserver = new ResizeObserver(drawInView);
+  // A viewport of a new size has other cells in view (a panel shut, with no scroll): published, as a scroll's are.
+  resizeObserver = new ResizeObserver(() => { drawInView(); publishOrigin(); });
   if (viewportEl) resizeObserver.observe(viewportEl);
   if (sizerRef.value) resizeObserver.observe(sizerRef.value);
   publishOrigin();
@@ -451,7 +512,7 @@ onBeforeUnmount(() => {
           spellcheck="false"
           :aria-label="t('tools.text.canvasInputAria')"
       ></textarea>
-      <CodeChips v-if="metrics" :active="props.view === 'output'" :typed="shownTyped" :cell="{ width: metrics.cellWidth, height: metrics.lineHeight }" :place="(col, row) => cellOrigin(metrics, col, row)" :coords-at="coordsAt"/>
+      <CodeChips v-if="metrics" :active="props.view === 'output'" :typed="shownTyped" :colors="shownColors" :cell="chipCell" :place="placeChip" :coords-at="coordsAt"/>
       <WandOverlay v-if="wand && props.view === 'output'" :wand="wand" :unit="cellUnit" :display="displayRef" :tint="workspaceStore.activeTool === 'wand'"/>
       <template v-if="selectionBox && props.view === 'output'">
         <div class="marquee" :style="selectionBox.marquee"></div>

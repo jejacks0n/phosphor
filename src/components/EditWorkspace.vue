@@ -10,7 +10,7 @@ import { busyWhile } from '@/composables/useBusy';
 import { desktop, fileFrom } from '@/social/desktop';
 import { desktopQuery } from '@/social/config';
 import { holdsProject, loadImage, pickFile, PROJECT_EXTENSION, OLD_PROJECT_EXTENSION, savesInPlace } from '@/document/projectIO';
-import { formatsReady, isOpenableArt } from '@/plugins/formats';
+import { formatsReady, isOpenableArt, keepsCodes } from '@/plugins/formats';
 import { knownExtensions } from '@/plugins/official';
 import { findOffer } from '@/plugins/offer';
 import { shownWords } from '@/plugins/words';
@@ -274,7 +274,7 @@ async function chooseArt(choice) {
   return busyWhile(t('busy.pasting'), () => {
     const pasted = project.pasteSelection({ w: art.cols, h: art.rows, cells }, col, row); // a block's h is lines, as the reader's rows are
     if (pasted) workspace.selectAll(pasted); // selected, with the Select tool, to drag into place
-    const note = art.keptBy && codesNote({ kept: countAll(art.codes), typed: typedCodesIn(art.cells, art.cols).length, ...art.codesLeft, animates: art.animates }, 'add');
+    const note = keepsCodes(art) && codesNote({ kept: countAll(art.codes), typed: typedCodesIn(art.cells, art.cols).length, ...art.codesLeft, animates: art.animates }, 'add');
     if (note) toast(note);
   });
 }

@@ -1,5 +1,7 @@
 // A Synchronet screen's codes on the ANSI tab, with a real pointer and keyboard: a chip opened, typed in and kept, then
-// typing in the art again; a chip dragged to another cell, and one pressed without moving opened.
+// typing in the art again; a chip dragged to another cell, and one pressed without moving opened. And a pipe-colored
+// screen, opened as text, read as codes from its note's Review, and exported back as the same bytes.
+import { readFile } from 'node:fs/promises';
 import { test, expect } from './support.js';
 import { imageInput, store, settled, cellPoint, editAt, chars, installSynchronet } from './support.js';
 
@@ -50,4 +52,33 @@ test('a chip is dragged to another cell with a real pointer, and a press that do
   await page.locator('.code-chip[data-place="6,0"]').click();
   await expect(page.locator('.code-chip input')).toBeVisible();
   await expect(page.locator('.code-chip input')).toHaveValue('^A,');
+});
+
+test('a pipe-colored file is read as codes from its note', async ({ page }) => {
+  await page.goto('/');
+  await imageInput(page).setInputFiles({ name: 'menu.asc', mimeType: 'text/plain', buffer: Buffer.from('|04Hi |02there %UN\n', 'latin1') });
+  await page.getByRole('dialog').getByRole('button', { name: /Edit artwork/ }).click();
+  await settled(page);
+  expect(await chars(page, 0, 0, 2)).toBe('|04'); // opened as it is: text
+
+  await page.locator('.app-toast').getByRole('button', { name: 'Review' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Codes in menu.asc' });
+  await dialog.getByRole('checkbox', { name: 'Pipe colors' }).check();
+  await dialog.getByRole('checkbox', { name: 'Percent codes' }).check();
+  await dialog.getByRole('button', { name: 'Read' }).click();
+  await expect(dialog).toBeHidden();
+  await settled(page);
+
+  await expect.poll(() => store(page, 'project', (p) => p.cells[0].fg.hex.toLowerCase())).toBe('#aa0000'); // |04 is red
+  expect(await store(page, 'project', (p) => p.cells.some((c) => c.char === '|'))).toBe(false);
+  await expect(page.locator('.ansi-status').getByRole('button', { name: /^Codes/ })).toHaveClass(/\bon\b/);
+  await expect(page.locator('.code-chip.color').first()).toBeVisible();
+  await expect(page.locator('.code-chip.typed')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Export…' }).click();
+  const modal = page.getByRole('dialog');
+  await modal.getByRole('button', { name: /^ASCII/ }).click();
+  await expect(modal.getByRole('button', { name: /^CP437/ })).toHaveAttribute('aria-pressed', 'true'); // as it opens
+  const [download] = await Promise.all([page.waitForEvent('download'), modal.getByRole('button', { name: /^Export ASCII/ }).click()]);
+  expect((await readFile(await download.path())).toString('latin1')).toBe('|04Hi |02there %UN\r\n');
 });

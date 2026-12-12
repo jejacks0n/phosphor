@@ -1118,7 +1118,7 @@
     "ice": "iCE",
     "codes": "Codes",
     "codesCount": "Codes {count}",
-    "codesNoneTitle": "This drawing has no codes. Click to turn them on: a code typed in the art becomes a chip.",
+    "codesNoneTitle": "This drawing has no codes. Click to choose which kinds of code it has.",
     "codesOnTitle": "Codes are shown. Click to hide them.",
     "codesOffTitle": "Codes are hidden: the art as a caller sees it. Click to show them.",
     "iceOnTitle": "iCE colors is on: bright backgrounds. Click to make them blink, as on DOS.",
@@ -1402,7 +1402,7 @@
       },
       "txt": {
         "title": "Export .txt",
-        "sub": "Plain text: the characters alone, a line per row, with no colors. For Monochrome ASCII art, and anywhere text goes, as a .txt, .asc, .nfo or .diz."
+        "sub": "Plain text: the characters, a line per row, with no colors but a drawing's pipe colors. For Monochrome ASCII art, and anywhere text goes, as a .txt, .asc, .nfo or .diz."
       }
     },
     "png": {
@@ -1452,6 +1452,14 @@
       "textDropsColors": "Plain text keeps the characters only. This drawing's colors aren't in the file: export ANS to keep them.",
       "textHoldsAll": "This drawing is Monochrome ASCII, white characters on black: ASCII (.txt) holds all of it as plain text.",
       "pluginFormat": "From the plugin {plugin}.",
+      "encoding": "Encoding",
+      "encodingUtf8": "UTF-8",
+      "encodingUtf8Text": "For anywhere text goes.",
+      "encodingCp437": "CP437",
+      "encodingCp437Text": "For a board: each row ends with CR LF.",
+      "textPipeColors": "This drawing's colors are written as pipe colors, like {'|'}07.",
+      "pipeText": "{count} place in the art is text shaped like a pipe color, like {'|'}12: a board will take it as a color. | {count} places in the art are text shaped like a pipe color, like {'|'}12: a board will take them as colors.",
+      "keepUtf8": "Pick UTF-8 to keep all original characters.",
       "formats": {
         "ans": {
           "name": "ANS"
@@ -1548,7 +1556,12 @@
       "image": "Its {count} code was left out: an image keeps none. | Its {count} codes were left out: an image keeps none.",
       "added": "Its {count} code wasn't brought: a file added to a drawing brings its cells alone. | Its {count} codes weren't brought: a file added to a drawing brings its cells alone.",
       "animates": "It animates on a board: this is its last frame.",
-      "show": "Show codes"
+      "show": "Show codes",
+      "looksLike": "Some of this file's text looks like codes.",
+      "review": "Review",
+      "colorsOver": "{count} more color code is worked out from the art. | {count} more color codes are worked out from the art.",
+      "fitsColored": "With its pipe colors read as colors, it's {cols} × {rows}.",
+      "readColors": "Read pipe colors"
     }
   },
   "shortcuts": {
@@ -1728,7 +1741,8 @@
       "mirror": "Mirror mode on or off: draw on both sides of the rulers' zeros",
       "codes": "Show or hide the drawing's codes",
       "codesOff": "Turn off codes for this drawing",
-      "addCode": "Add a code: at the cursor when typing, or on the next cell clicked"
+      "addCode": "Add a code: at the cursor when typing, or on the next cell clicked",
+      "chooseCodes": "Choose which kinds of codes the drawing has"
     }
   },
   "social": {
@@ -2577,12 +2591,32 @@
     }
   },
   "codes": {
-    "refused": "A code here is ^A and its character, like ^AP. Phosphor acts on colors, cursor moves and clears, so those aren't kept.",
-    "typedInArt": "A code like {'@'}ALIAS{'@'} goes in the art: add it on a cell with Add a code, or type it in Edit Mode.",
+    "refused": "A code here is ^A and its character, like ^AP. The Synchronet plugin acts on colors, cursor moves and clears itself, so it doesn't keep those.",
+    "typedInArt": "A code like {'@'}ALIAS{'@'} or %UN goes in the art: add it on a new cell with Add a code, or type it in Edit Mode.",
+    "color": "A color is painted: paint the cells and its chip follows.",
     "noRoom": "There isn't room for it on this row from here.",
+    "tooManyColors": "Too many color chips to draw here. Zoom in to see them.",
     "full": "This drawing has all the codes it can hold.",
     "boxLabel": "The code's text",
     "noFormat": "No plugin that's on keeps codes like this one.",
-    "boxHint": "^AP, or {'@'}CODE{'@'}"
+    "boxHint": "^AP, {'@'}CODE{'@'} or %UN",
+    "kinds": {
+      "ctrlA": "Synchronet Ctrl-A",
+      "pipeColors": "Pipe colors",
+      "at": "{'@'}-codes",
+      "percent": "Percent codes",
+      "mystic": "Mystic codes",
+      "enigma": "ENiGMA½ fields"
+    },
+    "dialog": {
+      "title": "Codes in {name}",
+      "titleNoName": "Codes",
+      "sub": "Pick what to read as codes; the rest stays as text.",
+      "none": "none",
+      "read": "Read",
+      "leave": "Leave as text",
+      "needsCga": "Pipe colors need the CGA color palette.",
+      "openAgain": "Open the file again to read these as colors."
+    }
   }
 }

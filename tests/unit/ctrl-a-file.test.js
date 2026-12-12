@@ -288,6 +288,13 @@ test('a level 3 format\'s terminal has no keep: calling it is the plugin\'s own 
   assert.deepEqual(kept((term, at) => term.keep(at, at + 1)).codes, { '1,0': { text: '^A,' } });
 });
 
+test('the counts a read gives are its own: a terminal a plugin kept past the read changes none of them', () => {
+  let terminal;
+  const art = kept((term, at) => term.keep(at, at + 1), { begin: (file) => { terminal = file.terminal; } });
+  terminal.clearScreen();
+  assert.deepEqual([art.codes, art.codesLeft], [{ '1,0': { text: '^A,' } }, { cleared: 0, over: 0 }]);
+});
+
 test('keep takes the characters of the code being read alone, in order, as whole numbers', () => {
   for (const [why, keep, options] of [
     ['before the code', (term, at) => term.keep(at - 1, at + 1)],

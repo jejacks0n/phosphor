@@ -8,6 +8,8 @@ import { TILE } from '@/document/History.js';
 import { MOST_CHANGE_BYTES, CHUNK_BYTES } from '@/social/wire.js';
 import { cellsFit } from '@/store/project/shared.js';
 import { MAX_CELLS } from '@/lib/Cells.js';
+import { MOST_CODES_JSON, codesSize } from '@/lib/codes.js';
+import { MOST_COLOR_CODES, cleanColorCodes, countColorCodes } from '@/lib/colorCodes.js';
 import { editLayerActions } from '@/store/project/editLayer.js';
 import { selectionActions } from '@/store/project/selection.js';
 import { mergingActions } from '@/store/project/merging.js';
@@ -1430,17 +1432,40 @@ test('a stack-form project\'s cells are held to one layer\'s limit each, not all
 
 test('a host\'s codes go out with its settings, each record checked when an artist hears them, and only the host changes them', async () => {
   const { project: host, sent } = await drawing('host');
-  host.setCodeKind('synchronet');
+  host.setCodeKinds('ctrlA at');
   host.codes = { '1,0': Object.freeze({ text: '^A,' }) }; // as a file opened gives them
   host.sendSettings();
   const message = sent.find(({ t }) => t === 'settings');
-  expect(message.values.codeKind).toBe('synchronet');
+  expect(message.values.codeKinds).toBe('ctrlA at');
   const { project: artist } = await drawing('artist');
   // A record whose text isn't codes is left out; one that is (^AR) is kept, though Synchronet writes no color code back.
   message.values.codes = { ...message.values.codes, x: { text: '^A,' }, '2,0': { text: '^A' }, '3,0': { text: '^AR' }, '4,0': { text: '^AP', kind: 'wait' } };
   artist.hearDrawing({ ...message, n: 1 });
   artist.flushHeard();
-  expect([artist.codeKind, artist.codes]).toEqual(['synchronet', { '1,0': { text: '^A,' }, '3,0': { text: '^AR' }, '4,0': { text: '^AP' } }]);
-  expect([artist.setCode(2, 0, '^A,'), artist.moveCode({ col: 1, row: 0 }, { col: 2, row: 0 }), artist.setCodeKind('')]).toEqual([undefined, undefined, undefined]);
+  expect([artist.codeKinds, artist.codes]).toEqual(['ctrlA at', { '1,0': { text: '^A,' }, '3,0': { text: '^AR' }, '4,0': { text: '^AP' } }]);
+  expect([artist.setCode(2, 0, '^A,'), artist.moveCode({ col: 1, row: 0 }, { col: 2, row: 0 })]).toEqual([undefined, undefined]);
   expect(artist.codes['1,0']).toEqual({ text: '^A,' });
+});
+
+test('an artist\'s setCodeKinds is refused', async () => {
+  const { project: artist } = await drawing('artist');
+  expect(artist.setCodeKinds('ctrlA at')).toBe(undefined);
+  expect(artist.codeKinds).toBe('');
+  artist.codeKinds = 'ctrlA at'; // as the host's settings left it
+  expect(artist.setCodeKinds('')).toBe(undefined);
+  expect(artist.codeKinds).toBe('ctrlA at');
+});
+
+test('a settings message with every list at its most is under what a listener takes', async () => {
+  const { project: host, sent } = await drawing('host', 80);
+  const codes = {};
+  for (let i = 0; codesSize(codes) < MOST_CODES_JSON - 40; i++) codes[`${i % 80},${Math.floor(i / 80)}`] = Object.freeze({ text: '^A,' });
+  host.codes = codes;
+  const places = Array.from({ length: MOST_COLOR_CODES }, (_, i) => `${i % 80},${Math.floor(i / 80)}|07`); // a code a place: the longest list
+  host.colorCodes = cleanColorCodes(places.join(' '));
+  host.sendSettings();
+  const message = sent.findLast(({ t }) => t === 'settings');
+  expect([codesSize(message.values.codes) > MOST_CODES_JSON - 40, message.values.colorCodes, countColorCodes(message.values.colorCodes)]).toEqual([true, places.join(' '), MOST_COLOR_CODES]);
+  const others = 4 * 16 * 1024; // chars, charsAscii, palette and fontBitmap, each at its most
+  expect(JSON.stringify(message).length + others).toBeLessThan(256 * 1024); // MOST_HEARD_CHARS (src/social/watching.js)
 });

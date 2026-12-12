@@ -1,7 +1,7 @@
 // Synchronet's codes as plain text: caret notation, splitting a run, typed codes and the map of what's where.
-import { test } from 'vitest';
+import { test, expect } from 'vitest';
 import assert from 'node:assert/strict';
-import { bytesOfCaret, caretOf, codesSize, countAll, countCodes, cropped, hiddenCells, linesMoved, movedCode, rowShifted, splitCodes, typedCode, typedCodes, typedCodesIn, withCode } from '../../src/lib/codes.js';
+import { bytesOfCaret, caretOf, cleanKinds, codesSize, countAll, countCodes, cropped, hiddenCells, isPipeColors, kindOfCode, kindsOf, linesMoved, movedCode, rereads, rowShifted, scanKinds, splitCodes, typedCode, typedCodes, typedCodesIn, withCode, withKinds } from '../../src/lib/codes.js';
 
 const b = (text) => Uint8Array.from(text, (c) => c.charCodeAt(0));
 
@@ -23,10 +23,10 @@ test('a run of codes splits into its codes, an included file taking its name', (
 });
 
 test('a typed code is found by its shape, within one row', () => {
-  assert.deepEqual(typedCodes('Hi @ALIAS@, see @POS:28@x'), [{ col: 3, length: 7, text: '@ALIAS@' }, { col: 16, length: 8, text: '@POS:28@' }]);
+  assert.deepEqual(typedCodes('Hi @ALIAS@, see @POS:28@x'), [{ col: 3, length: 7, text: '@ALIAS@', kind: 'at' }, { col: 16, length: 8, text: '@POS:28@', kind: 'at' }]);
   assert.deepEqual([typedCodes('a@b.c and d@e.f'), typedCodes('@1x@'), typedCodes('@@@@'), typedCodes('')], [[], [], [], []]);
   const row = (text) => Array.from(text, (char) => ({ char }));
-  assert.deepEqual(typedCodesIn([...row('ab@X@   '), ...row('  @AB@ @')], 8), [{ col: 2, row: 0, length: 3, text: '@X@' }, { col: 2, row: 1, length: 4, text: '@AB@' }]);
+  assert.deepEqual(typedCodesIn([...row('ab@X@   '), ...row('  @AB@ @')], 8), [{ col: 2, row: 0, length: 3, text: '@X@', kind: 'at' }, { col: 2, row: 1, length: 4, text: '@AB@', kind: 'at' }]);
   assert.deepEqual(typedCodesIn([...row('     @AB'), ...row('C@      ')], 8), []); // never across a row's end
   assert.deepEqual(typedCodesIn([{ char: '@' }, undefined, { char: 'A' }, { char: '@' }], 4), []); // a missing cell is a space
 });
@@ -107,4 +107,78 @@ test('a crop moves the codes with the art and drops what\'s outside, the end of 
 
 test('a map\'s size is its JSON\'s length', () => {
   for (const codes of [{ '0,0': { text: '^A,' } }, { '0,0': { text: '^A,' }, '12,345': { text: '^A"a "b" \\c.msg' } }]) assert.equal(codesSize(codes), JSON.stringify(codes).length);
+});
+
+const found = (text, kinds) => typedCodes(text, kinds).map(({ col, text: t, kind }) => [col, t, kind]);
+
+test('each kind takes its shapes', () => {
+  expect(found('Hi %UN, %TL1 %BT2(a,b)(c) %XY01;05% %DFwelcome%', ['percent']).map(([, t]) => t)).toEqual(['%UN', '%TL1', '%BT2(a,b)(c)', '%XY01;05%', '%DFwelcome%']);
+  expect(found('|PA |UN |T1 |$C40 |$D10- |[X05 |SF12 |FD1a |HX0f |CHx |DFmenu| |#B#one#two#', ['mystic']).map(([, t]) => t))
+    .toEqual(['|PA', '|UN', '|T1', '|$C40', '|$D10-', '|[X05', '|SF12', '|FD1a', '|HX0f', '|CHx', '|DFmenu|', '|#B#one#two#']);
+  expect(found('{userName} {userName!styleFirstLower} {node.name:<20} {o}', ['enigma']).map(([, t]) => t))
+    .toEqual(['{userName}', '{userName!styleFirstLower}', '{node.name:<20}', '{o}']);
+});
+
+test('what a shape leaves as text, and exactly what it takes of a near miss', () => {
+  expect(found('|__| | | |--| |ab |12 |07', ['mystic'])).toEqual([]);            // box art; two digits are never Mystic's
+  expect(found('{ } {-} {} {1}', ['enigma'])).toEqual([]);
+  expect(found('100% % %a %Ab', ['percent'])).toEqual([]);
+  expect(found('50%OFF', ['percent'])).toEqual([[2, '%OF', 'percent']]);        // the 50 and the last F stay text
+  expect(found('|ID|NAME|', ['mystic'])).toEqual([[0, '|ID', 'mystic'], [3, '|NA', 'mystic']]);
+});
+
+test('only the kinds asked for are found, and two that meet settle by start, then length', () => {
+  expect(found('@A@ %UN |PA', ['at'])).toEqual([[0, '@A@', 'at']]);
+  expect(found('@A@ %UN |PA', [])).toEqual([]);
+  expect(found('{a:%UN}', ['percent', 'enigma'])).toEqual([[0, '{a:%UN}', 'enigma']]);   // starts first
+  expect(found('@UN%UN@', ['at', 'percent'])).toEqual([[0, '@UN%UN@', 'at']]);
+});
+
+test('a whole code names its kind', () => {
+  expect(['@ALIAS@', '%UN', '|PA', '{userName}', '|07', 'P', '%UN x'].map(kindOfCode)).toEqual(['at', 'percent', 'mystic', 'enigma', null, null, null]);
+  expect(['|07', '|16|07', '|7', '|07 ', ''].map(isPipeColors)).toEqual([true, true, false, false, false]);
+});
+
+test('the scan counts every text kind together and pipe colors alone', () => {
+  const cells = [...'|07Hi %UN |PA  %UN |12'].map((char) => ({ char }));
+  expect(scanKinds(cells, cells.length)).toEqual({
+    pipeColors: { count: 2, samples: ['|07', '|12'] }, at: { count: 0, samples: [] },
+    percent: { count: 2, samples: ['%UN'] }, mystic: { count: 1, samples: ['|PA'] }, enigma: { count: 0, samples: [] },
+  });
+});
+
+test('the kinds a drawing has, as one string', () => {
+  expect(cleanKinds('enigma at bogus at ctrlA')).toBe('ctrlA at enigma');
+  expect([cleanKinds(7), cleanKinds(null), cleanKinds('')]).toEqual(['', '', '']);
+  expect(kindsOf('ctrlA at')).toEqual(['ctrlA', 'at']);
+  expect(withKinds('at', ['percent', 'ctrlA'], true)).toBe('ctrlA at percent');
+  expect(withKinds('ctrlA at', ['at'], false)).toBe('ctrlA');
+});
+
+test('Read reads the held file again only when what its reader\'s rows ask differs from how it was last read', () => {
+  // how a file was read, as readArt says it: its pipe colors, and Ctrl-A by Synchronet's format (keptBy), a file it took
+  // though Phosphor reads its kind (guessed) read plain when it wasn't
+  const file = (pipes, guessed, pipeColors, ctrlA) => ({ pipes, guessed, reads: { pipeColors, plain: guessed && !ctrlA }, keptBy: ctrlA ? { pluginId: 'phosphor.synchronet', formatId: 'ctrl-a' } : null });
+  const plainFile = file(3, false, false, false), coloredFile = file(3, false, true, false);
+  expect(rereads({ on: [], next: ['pipeColors'], held: null })).toBe(null); // no file: the kinds alone
+  expect(rereads({ on: [], next: ['pipeColors', 'percent'], held: plainFile })).toEqual({ pipeColors: true, plain: false });
+  expect(rereads({ on: ['pipeColors', 'at'], next: ['at'], held: coloredFile })).toEqual({ pipeColors: false, plain: false });
+  expect(rereads({ on: ['pipeColors'], next: ['pipeColors', 'percent'], held: coloredFile })).toBe(null); // a text kind
+  expect(rereads({ on: [], next: ['pipeColors'], held: file(0, false, false, false) })).toBe(null); // none found
+  // a row unchanged keeps how the file was read: after Turn off codes, checking it again reads nothing again
+  expect(rereads({ on: [], next: ['pipeColors'], held: coloredFile })).toBe(null);
+  expect(rereads({ on: [], next: ['percent'], held: coloredFile })).toBe(null);
+  // an .asc the Synchronet plugin took (guessed)
+  const guessed = file(0, true, false, true);
+  expect(rereads({ on: ['ctrlA', 'at'], next: ['at'], held: guessed })).toEqual({ pipeColors: false, plain: true });
+  expect(rereads({ on: ['at'], next: ['ctrlA', 'at'], held: file(0, true, false, false) })).toEqual({ pipeColors: false, plain: false });
+  // its kinds off and another row checked: still read as Ctrl-A
+  expect(rereads({ on: [], next: ['pipeColors'], held: { ...guessed, pipes: 2 } })).toEqual({ pipeColors: true, plain: false });
+  // a .msg is always one: its Ctrl-A row never reads it again
+  expect(rereads({ on: ['ctrlA', 'at'], next: ['at'], held: file(0, false, false, true) })).toBe(null);
+  expect(rereads({ on: ['ctrlA'], next: [], held: { ...file(0, false, false, true), reads: { pipeColors: false, plain: true } } })).toBe(null); // plain asked of a .msg means nothing
+  // an .asc a format with no measure took (Synchronet 1.0): read through it, though it keeps nothing (no keptBy)
+  const older = { pipes: 0, guessed: true, reads: { pipeColors: false, plain: false }, keptBy: null };
+  expect(rereads({ on: [], next: ['ctrlA'], held: older })).toBe(null);
+  expect(rereads({ on: ['ctrlA'], next: [], held: older })).toEqual({ pipeColors: false, plain: true });
 });

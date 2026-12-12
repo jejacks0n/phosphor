@@ -7,22 +7,24 @@ import { extensionOf } from '@/lib/ArtFile';
 import { marketState } from '@/plugins/listing';
 import { shownWords } from '@/plugins/words';
 import { busyWhile } from '@/composables/useBusy';
+import { CODES_LEVEL } from '@/plugins/manifest';
 import { t } from '@/i18n';
 
 const opensExt = (manifest, ext) => (manifest.opens ?? []).includes(ext);
 
-// An installed plugin that's off and opens ext, one Phosphor didn't turn off for hanging: enable. The hung one is held
-// back for pickOffer's hung answer.
-function offPlugin(ext, records, hungOff) {
-  const record = records.find(({ id, enabled, manifest }) => !enabled && id !== hungOff && opensExt(manifest, ext));
+// An installed plugin that's off and opens ext, one Phosphor didn't turn off for hanging, at the plugin API level least
+// or above: enable. The hung one is held back for pickOffer's hung answer, and one below least for its update.
+function offPlugin(ext, records, hungOff, least) {
+  const record = records.find(({ id, enabled, manifest }) => !enabled && id !== hungOff && opensExt(manifest, ext) && (manifest.phosphor ?? 0) >= least);
   return record ? { kind: 'enable', record } : null;
 }
 
 // The offer for an extension: enable, update, install (entries by shown name) or none (why: null, hung or unreachable).
 // The plugin turned off for hanging (hungOff) is offered nothing, neither turned on nor updated: when it's the only
-// installed plugin that could open the file, the answer is none, hung.
-export function pickOffer(ext, { records, hungOff, entries, marketStatus }) {
-  const off = offPlugin(ext, records, hungOff);
+// installed plugin that could open the file, the answer is none, hung. least: the plugin API level an installed plugin
+// needs to be turned on (a code's, CODES_LEVEL), else it's updated.
+export function pickOffer(ext, { records, hungOff, entries, marketStatus, least = 0 }) {
+  const off = offPlugin(ext, records, hungOff, least);
   if (off) return off;
   const listed = entries.filter(({ manifest }) => opensExt(manifest, ext));
   const official = listed.filter((entry) => entry.official);
@@ -48,13 +50,14 @@ export function pickOffer(ext, { records, hungOff, entries, marketStatus }) {
 // asked again if it failed, and waited for if a load is under way.
 export const findOffer = (name, plugins) => offerFor(extensionOf(name), plugins, t('document.opening', { name }));
 
-// The offer for a typed code no format on offer keeps (setCode's noFormat): the plugin that opens the board's files.
-// ponytail: Synchronet's .msg, the one board whose codes are typed; a table by codeKind when there's a second.
-export const findCodeOffer = (plugins) => offerFor('msg', plugins, t('plugins.market.loading'));
+// The offer for a typed code no format on offer keeps (setCode's noFormat): the plugin that opens the board's files, one
+// at the level that keeps codes (an older one off, Synchronet 1.0, is updated rather than turned on).
+// ponytail: Synchronet's .msg, the one board whose codes are typed; a table by kind (codeKinds' ids) when there's a second.
+export const findCodeOffer = (plugins) => offerFor('msg', plugins, t('plugins.market.loading'), CODES_LEVEL);
 
-async function offerFor(ext, plugins, busy) {
+async function offerFor(ext, plugins, busy, least = 0) {
   if (plugins.off || plugins.unavailable) return { kind: 'none', why: null };
-  const off = offPlugin(ext, plugins.plugins, plugins.hungOff);
+  const off = offPlugin(ext, plugins.plugins, plugins.hungOff, least);
   if (off) return off;
   const status = plugins.market.status; // read now: the busy note's first frame comes before the work
   if (status !== 'ready') {
@@ -63,5 +66,5 @@ async function offerFor(ext, plugins, busy) {
       while (plugins.market.status === 'loading') await plugins.loadMarket(); // the load under way, the latest one
     });
   }
-  return pickOffer(ext, { records: plugins.plugins, hungOff: plugins.hungOff, entries: plugins.market.entries, marketStatus: plugins.market.status });
+  return pickOffer(ext, { records: plugins.plugins, hungOff: plugins.hungOff, entries: plugins.market.entries, marketStatus: plugins.market.status, least });
 }

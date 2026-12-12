@@ -5,6 +5,8 @@ import { MAX_COLS, maxRowsBeside } from '@/lib/Cells.js';
 import { SAUCE_WIDTHS, charCount } from '@/lib/Sauce.js';
 import { t } from '@/i18n/index.js';
 import { cleanCodes } from '@/lib/codeCheck.js';
+import { cleanKinds } from '@/lib/codes.js';
+import { MOST_COLOR_TEXT, cleanColorCodes } from '@/lib/colorCodes.js';
 import { cleanFilterOptions, cleanSolverNames, goodPluginRef } from '@/plugins/filters.js';
 
 // A list of characters or colors, in characters: every CP437 character 64 times over, or 2000 colors.
@@ -93,9 +95,11 @@ export const SETTINGS = [
   // draws it on the color 8 below, its letter blinking). Only a 16-color drawing's (sixteenColors); kept in any other,
   // for when it's one again. The record's flag (bit 0) and an .ans's ESC[?33h, an XBin's NON_BLINK, follow it.
   { key: 'sauceIceColors', default: true, group: 'sauce', storageKey: 'current_file.sauce.iceColors' },
-  // Which board's codes the drawing has ('' none, 'synchronet'), and its kept codes: { 'col,row': { text } } (src/lib/codes.js).
-  // In the sauce group so a new drawing starts with neither (sauceDefaults).
-  { key: 'codeKind', default: '', group: 'sauce', storageKey: 'current_file.codes.kind' },
+  // The kinds of code the drawing has on, their ids a space apart in table order (src/lib/codes.js: KINDS); its color
+  // list, a record a place in reading order ('0,0|07 5,0|16|15', src/lib/colorCodes.js); and its kept codes:
+  // { 'col,row': { text } } (src/lib/codes.js). In the sauce group so a new drawing starts with none (sauceDefaults).
+  { key: 'codeKinds', default: '', group: 'sauce', most: 64, storageKey: 'current_file.codes.kinds', clean: cleanKinds },
+  { key: 'colorCodes', default: '', group: 'sauce', most: MOST_COLOR_TEXT, storageKey: 'current_file.codes.colors', clean: cleanColorCodes },
   { key: 'codes', default: () => ({}), object: true, group: 'sauce', storageKey: 'current_file.codes.list', clean: cleanCodes },
 ];
 
@@ -166,7 +170,8 @@ export function settingsFromStranger(values) {
   for (const setting of SETTINGS) {
     if (!(setting.key in values)) continue;
     if (!goodSetting(setting, values[setting.key])) return null;
-    taken[setting.key] = setting.object ? (setting.clean ?? cleanOptions)(values[setting.key]) : values[setting.key];
+    const clean = setting.clean ?? (setting.object ? cleanOptions : null);
+    taken[setting.key] = clean ? clean(values[setting.key]) : values[setting.key];
   }
   const cols = asNumber(taken.cols ?? 1), rows = asNumber(taken.rows ?? 1);
   if (!Number.isInteger(cols) || !Number.isInteger(rows) || cols < 1 || rows < 1 || cols > MAX_COLS || rows > maxRowsBeside(cols)) return null;

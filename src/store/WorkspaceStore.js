@@ -63,6 +63,7 @@ export const useWorkspaceStore = defineStore('workspace', {
     rulerZero: { x: 0, y: 0 }, // where the rulers count from
     mirror: false,           // mirror mode: the drawing tools lay what they draw on the other side of the rulers' zero too
     codesShown: false,       // the codes drawn on ANSI, hidden at every drawing's start (newDocument), never kept
+    codesDialog: false,      // the codes dialog is open (Review, on a file's note), shut at every drawing's start (newDocument), never kept
     placingCode: false,      // Add a code's next press on the art places a code (CodeChips)
     codeDraft: null,         // { col, row }: the place a code is being typed at, until it's kept or dropped
     guidesFile: null,        // the file id the guides belong to; null: they last until the page closes
@@ -445,22 +446,35 @@ export const useWorkspaceStore = defineStore('workspace', {
     },
     // A file asking how it comes in (artDrop). An art file (a plugin format's too) is read first, so one that can't open
     // (too big, empty, a format's refusal or failure) says so before anything's asked, and what's chosen opens what was
-    // read; a .utf8ans read as CP437 says that too.
+    // read; a .utf8ans read as CP437 says that too. One too big only for the room its pipe colors take as text
+    // (pipeColored) says the size it would be read with them, and its note's button reads it again that way, through
+    // readArt as any open reads, and asks with that art: nothing is read as a code that wasn't asked for. That note stays
+    // until it's pressed or closed, being the one way the file opens.
     async askArt(file, { at = null, picture = false } = {}) {
       const plugins = usePluginStore(); // before any await: this Pinia's
-      let art = null;
-      if (isOpenableArt(file.name, plugins)) {
-        try {
-          art = await busyWhile(t('document.opening', { name: file.name }), async () => markRaw(await readArt(file, await knownBlocksOf(this.userFonts), plugins)));
-        } catch (error) {
-          if (!error.userMessage) throw error;
-          return void toast(error.userMessage);
-        }
-        if (art.notUtf8) toast(t('document.notUtf8', { name: file.name }));
-        if (art.note) toast(art.note);
-        if (art.binNoSauce) toast(t('document.binNoSauce', { name: file.name }));
+      const read = (options) => busyWhile(t('document.opening', { name: file.name }), async () => markRaw(await readArt(file, await knownBlocksOf(this.userFonts), plugins, options)));
+      const ask = (art) => {
+        if (art?.notUtf8) toast(t('document.notUtf8', { name: file.name }));
+        if (art?.note) toast(art.note);
+        if (art?.binNoSauce) toast(t('document.binNoSauce', { name: file.name }));
+        this.artDrop = { file, at, ...(picture && { picture }), ...(art && { art }) };
+      };
+      const refused = (error) => {
+        if (!error.userMessage) throw error;
+        toast(error.userMessage);
+      };
+      if (!isOpenableArt(file.name, plugins)) return ask(null);
+      let art;
+      try {
+        art = await read();
+      } catch (error) {
+        const colored = error.userMessage && error.pipeColored;
+        if (!colored) return refused(error);
+        return void toast(`${error.userMessage} ${t('document.codes.fitsColored', { cols: colored.cols, rows: colored.rows })}`, {
+          stay: true, action: { label: t('document.codes.readColors'), run: () => read({ pipeColors: true }).then(ask, refused) },
+        });
       }
-      this.artDrop = { file, at, ...(picture && { picture }), ...(art && { art }) };
+      ask(art);
     },
     // Goes on (go) at once when the drawing has nothing unsaved; otherwise asks first (UnsavedDialog): save the
     // project, then go on; go on without saving; or stay (then stay, if given). name: the file that would open, or null

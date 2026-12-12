@@ -1,6 +1,7 @@
 // The document as a whole: a new image or blank canvas, opening and saving .pho projects (and opening older .phosphor ones),
 // exporting .ans, .utf8ans and .png, the filename, and what counts as saved.
 import { locale, t } from '@/i18n';
+import { formatNumber } from '@/i18n/format';
 import { EMPTY_BASE } from '@/document/baseRecords.js';
 import { layersFromOld, savedLayers, legacySlots, keyLayer, withChars } from '@/document/layerInfo.js';
 import PaintLayer from '@/document/PaintLayer.js';
@@ -11,8 +12,8 @@ import { cellsPng } from '@/lib/PngFile.js';
 import { AnsiFile } from '@/lib/AnsiFile.js';
 import { codesNote } from '@/lib/ArtFile.js';
 import { isAppError } from '@/lib/Terminal.js';
-import { countAll, typedCodesIn } from '@/lib/codes.js';
-import { paletteRefusal, readArt, writeArt, writingFormat } from '@/plugins/formats.js';
+import { cleanKinds, countAll, typedCodesIn, withKinds } from '@/lib/codes.js';
+import { keepsCodes, paletteRefusal, readArt, writeArt, writingFormat } from '@/plugins/formats.js';
 import { isSolverRef } from '@/plugins/solvers.js';
 import { usePluginStore } from '@/store/PluginStore.js';
 import { knownBlocksOf, loadFonts, addBitmapFont, storedBitmapFont } from '@/lib/userFonts.js';
@@ -32,7 +33,8 @@ import { pngBlob } from '@/lib/PngFile.js';
 import { videoFile } from '@/lib/VideoFile.js';
 import { findUniform, gpuMaxSide, MOST_SCALE } from '@/lib/ImageProcessor.js';
 
-import { charRowsOf, lockedGrid, selectionText } from '@/lib/Cells.js';
+import { charRowsOf, lockedGrid } from '@/lib/Cells.js';
+import { textFile } from '@/lib/TextFile.js';
 import { PALETTES, rgb2hex } from '@/lib/ColorUtils.js';
 import { commentLines, keptFields, keptRecord, letterSpacingOf, withLetterSpacing } from '@/lib/Sauce.js';
 import { BLINK_MS, blinkCell, lessMotion } from '@/lib/blink.js';
@@ -309,8 +311,11 @@ export const documentActions = {
   // the base layer (layer 'base', to draw on top of), as edit cells over the black base ('edit', to
   // edit it), or drawn into the picture ('picture', for the image filters to work on), its palette and SAUCE in the
   // settings (the rest at their defaults, so the sliders leave it as the file shows it). Loading, not an edit: nothing to undo or save. A file that can't open
-  // throws (with its userMessage) before anything changes. `art`: the file as read already (workspace.askArt).
-  async openArtFile(file, { layer = 'base', art = null } = {}) {
+  // throws (with its userMessage) before anything changes. `art`: the file as read already (workspace.askArt). `kinds`: the
+  // kinds of code to open with, given when the file is read again (a re-read); null for a first open, which takes
+  // Synchronet's for a file that keeps codes (keepsCodes) and pipe colors when they were read, and says what else looks
+  // like codes.
+  async openArtFile(file, { layer = 'base', art = null, kinds = null } = {}) {
     const plugins = usePluginStore(); // before any await: this Pinia's
     return busyWhile(opening(file.name), async () => {
       art ??= await readArt(file, await knownBlocksOf(useWorkspaceStore().userFonts), plugins);
@@ -360,7 +365,9 @@ export const documentActions = {
         }),
         sauceRecord: keptRecord(sauce, art.cols, art.rows),
         sauceIceColors: art.iceColors, // an .ans's record (or its code), an XBin's NON_BLINK, a .bin's record
-        codeKind: art.keptBy && layer !== 'picture' ? 'synchronet' : '',
+        // the kinds are part of the open, so there's no undo step after it; as an image, none (a picture has no text)
+        codeKinds: layer === 'picture' ? '' : kinds !== null ? cleanKinds(kinds) : withKinds(keepsCodes(art) ? 'ctrlA at' : '', ['pipeColors'], art.reads.pipeColors),
+        colorCodes: layer !== 'picture' ? art.colorCodes : '',
         codes: layer !== 'picture' ? art.codes : {}, // as an image, none
       };
       // As an image: the cells drawn into the picture in the font the drawing opens in, and the base alone, nothing pinned,
@@ -381,6 +388,15 @@ export const documentActions = {
         ...(layer === 'picture' && { picture: artPicture(art, font, settings.patternLight / 100), imageIsWorkingCopy: true, charChoice: 'shape', charChoiceAscii: 'shape', chars, charsAscii: chars }),
       });
       if (!opened) return;
+      // The file is held with the way it opened, in memory only, until another drawing opens (newDocument).
+      this._artFile = markRaw({ file, layer, keptBy: art.keptBy ?? null, found: art.found, guessed: !!art.guessed, reads: art.reads, colorsOver: art.colorsOver });
+      // Read for its codes, so they're shown: again from Codes in (kinds), or with its pipe colors by its size note's
+      // button (workspace.askArt), the one first read that takes them (as an image it keeps none). A file a format kept
+      // codes of, with codes of its own, keeps them hidden then, as its note says they are, with Show codes (offersShow).
+      const kept = keepsCodes(art);
+      const count = kept && { kept: countAll(art.codes), typed: typedCodesIn(art.cells, art.cols).length };
+      const offersShow = layer !== 'picture' && count && count.kept + count.typed > 0;
+      if (kinds !== null || (art.reads.pipeColors && layer !== 'picture' && !offersShow)) useWorkspaceStore().codesShown = true;
       if (art.xbin && !art.font) useWorkspaceStore().displayFont = 'vga'; // an XBin with no font of its own is drawn in IBM VGA's
       if (layer !== 'picture') {
         const cells = art.cells.map((cell, i) => ({ col: i % art.cols, row: Math.floor(i / art.cols), ...cell }));
@@ -398,14 +414,37 @@ export const documentActions = {
       sayBlinkSteady.call(this); // first: a word on the font, when there is one, matters more
       if (ask) askFontWidth(this.drawingFont); // the one toast, before any about blocks
       else if (art.font) sayMissingBlocks(this.drawingFont); // an XBin's own font, missing blocks besides its lower half
-      // The codes a format kept, last so it's the toast that shows, unless the font's width is being asked.
-      if (art.keptBy && !ask) {
-        const count = { kept: countAll(art.codes), typed: typedCodesIn(art.cells, art.cols).length };
-        const note = codesNote({ ...count, ...art.codesLeft, animates: art.animates }, layer);
-        const shown = layer !== 'picture' && count.kept + count.typed > 0;
-        if (note) toast(note, shown ? { action: { label: t('document.codes.show'), run: () => { useWorkspaceStore().codesShown = true; } } } : {});
+      // What it says about codes, last so it's the toast that shows, unless the font's width is being asked. Read again:
+      // only the color codes past the list's most. Else the note on the codes a format kept (keepsCodes), and Review
+      // when a kind that isn't on was found (as an image, only pipe colors: a picture has no text), and with neither, the
+      // color codes past the most of a drawing that keeps the list. A format's own note, said as the file was read, is
+      // said again before either, so neither takes its place.
+      if (ask) return;
+      const sayOver = () => toast(t('document.codes.colorsOver', { count: formatNumber(art.colorsOver) }, art.colorsOver));
+      if (kinds !== null) {
+        if (art.colorsOver > 0) sayOver();
+        return;
       }
+      const on = [...(layer === 'picture' ? [] : settings.codeKinds.split(' ')), ...(art.reads.pipeColors ? ['pipeColors'] : [])];
+      const review = Object.entries(art.found).some(([id, { count }]) => count > 0 && !on.includes(id) && (layer !== 'picture' || id === 'pipeColors'))
+        && { label: t('document.codes.review'), run: () => { useWorkspaceStore().codesDialog = true; } };
+      const note = kept && codesNote({ ...count, ...art.codesLeft, animates: art.animates }, layer);
+      const show = note && offersShow && { label: t('document.codes.show'), run: () => { useWorkspaceStore().codesShown = true; } };
+      const [action, second] = [show, review].filter(Boolean); // a second button stands only beside a first
+      const said = (words) => (art.note ? `${art.note} ${words}` : words);
+      if (note) toast(said(note), { action, second });
+      else if (review) toast(said(t('document.codes.looksLike')), { action: review });
+      else if (settings.colorCodes && art.colorsOver > 0) sayOver();
     });
+  },
+
+  // The held file (_artFile) read again through readArt with the reader's options ({ pipeColors, plain }: rereads in
+  // lib/codes.js). The art, for openArtFile to open; a file that can't be read throws (with its userMessage) and nothing
+  // changes.
+  async readArtAgain(options) {
+    const { file } = this._artFile;
+    const workspace = useWorkspaceStore(), plugins = usePluginStore(); // before any await: this Pinia's
+    return busyWhile(opening(file.name), async () => markRaw(await readArt(file, await knownBlocksOf(workspace.userFonts), plugins, options)));
   },
 
   // An .svg file as a new document: a blank canvas at the default size, named for the file, on VECTOR with the
@@ -519,7 +558,8 @@ export const documentActions = {
     const workspace = useWorkspaceStore();
     workspace.selection = workspace.selectionOffset = workspace.lastPick = workspace.pointerCell = null;
     workspace.textCursor = workspace.lastTextCursor = null;
-    Object.assign(workspace, { codesShown: false, placingCode: false, codeDraft: null });
+    Object.assign(workspace, { codesShown: false, codesDialog: false, placingCode: false, codeDraft: null });
+    this._artFile = null; // an art file opened says so after (openArtFile)
     workspace.inputScrollX = workspace.inputScrollY = workspace.ansiScrollX = workspace.ansiScrollY = null; // each view starts afresh (EditorViewport)
   },
 
@@ -817,13 +857,14 @@ export const documentActions = {
   // 'png' is the frame showing as the ANSI view draws it, hard-edged unless smooth is asked for (whatever the view's own
   // setting is: the art's own colors index to a far smaller file), at one pixel per font pixel. deliver takes the file (its blob and name): a download unless it's given.
   // sauce: false writes an ANSI file with no SAUCE record. 'txt' is the characters alone as they show, a line per row the
-  // grid's width, in UTF-8: no colors, escape codes or SAUCE record (selectionText's, as a copy puts on the clipboard),
-  // so it opens again at its size. 'bin' is BinaryText: CGA's 16 alone, and always a record, the one place it keeps its width.
-  // extension is the file's own (a format with more than one picks),
-  // the format's first by default. A plugin's format is its ref (plugins/formats.js): written through its hooks under the
+  // grid's width: no colors, escape codes or SAUCE record (selectionText's, as a copy puts on the clipboard), so it opens
+  // again at its size; with pipe colors on, the screen they say, its colors as pipe codes (TextFile.js). encoding: a
+  // .txt's, 'utf8' or 'cp437' (each row ending CR LF). 'bin' is BinaryText: CGA's 16 alone, and always a record, the one
+  // place it keeps its width. extension is the file's own (a format with more than one picks), the format's first by
+  // default. A plugin's format is its ref (plugins/formats.js): written through its hooks under the
   // hang mark with options (its values by id, each left out at its default), with the drawing's codes for one that writes
   // them, refusing a palette it can't write; a failure throws with the plugin's words, kept on its row.
-  async exportFile(id, { filename = this.filename, smooth = false, deliver = downloadBlob, sauce = true, extension, options = {}, ...opts } = {}) {
+  async exportFile(id, { filename = this.filename, smooth = false, deliver = downloadBlob, sauce = true, encoding = 'utf8', extension, options = {}, ...opts } = {}) {
     const plugins = usePluginStore(); // before any await: this Pinia's
     const format = isSolverRef(id) ? writingFormat(id, plugins) : null;
     if (isSolverRef(id) && !format) throw new Error(`No format ${id} on offer`);
@@ -842,7 +883,11 @@ export const documentActions = {
           return file.toBlob(opts);
         }, plugins);
       }
-      if (id === 'txt') return new Blob([`${selectionText(cellsAs(cells, this.drawingFont, 'text'), this.cols, { c0: 0, r0: 0, c1: this.cols - 1, r1: lines - 1 })}\n`], { type: 'text/plain;charset=utf-8' });
+      if (id === 'txt') {
+        const cp437 = encoding === 'cp437';
+        const bytes = textFile(cellsAs(cells, this.drawingFont, cp437 ? 'bytes' : 'text'), this.cols, lines, { colors: this.pipeColorsOn ? this.colorCodeMap : null, encoding });
+        return new Blob([bytes], { type: cp437 ? 'application/octet-stream' : 'text/plain;charset=utf-8' });
+      }
       return (id === 'png'
         ? drawnCells(this.cols, lines, { smooth }, ({ width, height, rgba }) => pngBlob(width, height, rgba(cells)))
         : id === 'xb'

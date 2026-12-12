@@ -16,15 +16,35 @@ under Unreleased.
   are, as a `.msg` or an `.asc`, picked where the Export dialog shows the extension, with SAUCE if wanted. It writes a
   drawing's kept codes back; every other format leaves them out, and the Export dialog says how many. Its words are in
   English and French.
-- A Codes button in the ANSI tab's status bar turns a drawing's codes on, then hides them, so the art shows as a caller
-  sees it, or shows them. Shown, each code is a chip holding its own text: a click edits its text in place, and a drag
-  moves it to another cell. A code with no cell of its own stands on a pole at the left edge of the cell it comes
-  before, and pointing at its chip lights that cell. A code typed with no plugin on to keep it asks to install the one
-  that does. Add a code (Alt+K) places a new one of either kind, at the cursor or on the next cell clicked: a Ctrl-A
-  code's character alone, or a code like @ALIAS@, typed into the art from there. A code follows its cell when typing
-  shifts the row, when a line or column is inserted or deleted, and through Crop, on the layer that holds the cell; it
-  doesn't follow a selection moved or pasted, and is dragged to where it belongs. The Command List has showing and
-  hiding, Add a code, and a command that turns codes off for the drawing.
+- A Codes button in the ANSI tab's status bar: on a drawing with none it opens Codes in; on one with codes it hides
+  them, so the art shows as a caller sees it, or shows them. Shown, each code is a chip holding its own text: a click
+  edits its text in place, and a drag moves it to another cell. A code with no cell of its own stands on a pole at the
+  left edge of the cell it comes before, and pointing at its chip lights that cell. A code typed with no plugin on to
+  keep it asks to install the one that does. Add a code (Alt+K) places a new one of any kind, at the cursor or on the
+  next cell clicked, and the code placed turns its own kind on: a Ctrl-A code's character alone, or a code like @ALIAS@
+  or %UN, typed into the art from there. A pipe color is refused, since a color is painted. A code follows its cell when
+  typing shifts the row, when a line or column is inserted or deleted, and through Crop, on the layer that holds the
+  cell; it doesn't follow a selection moved or pasted, and is dragged to where it belongs. The Command List has showing
+  and hiding, Add a code, and a command that turns codes off for the drawing.
+- A file whose text looks like a board's codes (pipe colors like `|07`, @-codes, percent codes, Mystic's or ENiGMA½'s)
+  opens as it is, its codes left as text, and a note says so with a Review button. A Synchronet file's note carries
+  Review too when its text holds codes of another kind. A file too big to open only for the room its pipe colors take as
+  text says the size it would be with them read as colors, and its message has a Read pipe colors button that opens it
+  that way.
+- Codes in, a dialog, lists every kind of code (Synchronet Ctrl-A, pipe colors, @-codes, percent codes, Mystic's and
+  ENiGMA½'s) with how many the drawing has and a few of them, and Read turns on the kinds checked, the rest staying
+  text, as one undo step. Review opens it, as do the Codes button on a drawing with none and a new command, Choose which
+  kinds of codes the drawing has. Checking or unchecking pipe colors, or Synchronet Ctrl-A for an `.asc` the Synchronet
+  plugin took for one, reads the file again when it was last read the other way, and opens it the way it was opened,
+  asking first over unsaved changes; a row that didn't change keeps how the file was read. With the file no longer
+  held, unchecking pipe colors leaves the colors painted. Pipe colors need the CGA color palette.
+- With pipe colors on, the codes shown include a chip for each change of color, holding its pipe code (`|07`) on a thin
+  pole above the cell it comes before. A color chip is small, half a cell high just above its cell, its text squeezed to
+  fit when the next one is close, and pointing at it shows it whole. At a kept code's place it stands beside that code's
+  chip, at its size. They follow the art: a cell painted another color gets the codes that give it its colors, and an
+  undo brings the file's own back. A color chip can't be edited or moved, pointing at it lights its cell, and the Codes
+  count leaves them out. Only those over the cells in view are drawn, and none where more than 2,000 would be in view,
+  until you zoom in, with a note saying so.
 - A file the official plugins open, a `.msg` for one, is offered by File > Open, the desktop app's Open With and the
   installed web app's file handlers with no plugin installed. Opening a file Phosphor can't read when a plugin can
   asks first: to install the plugin from the Marketplace and open the file (Phosphor's own plugins before anyone
@@ -34,6 +54,11 @@ under Unreleased.
   reached or the plugin that opens it stopped Phosphor responding.
 - Export's ASCII saves plain text as a `.txt`, `.asc`, `.nfo` or `.diz`: the extension beside the file name is a menu
   for a format with more than one, and typing a name that ends in one of them picks it.
+- Export's ASCII has an encoding, UTF-8 or CP437. CP437 writes a board's bytes, each row ending CR LF, and the dialog
+  lists the characters it replaces, as it does for ANS. It's picked to begin with on a drawing with pipe colors on.
+- On a drawing with pipe colors on, Export's ASCII writes the colors back as pipe colors, like `|07`: a screen opened
+  with them comes back as the same art with the same color codes, each row ending at its last character or colored
+  cell. The Export dialog counts text in the art shaped like a pipe color, which a board will take as a color.
 - Plugins can add kinds of files to open and to export. A plugin's format reads files with its own extensions, or
   claims files of Phosphor's own (an `.asc`, say) before Phosphor reads them, in the Plugins dialog's order, and the
   open picker offers them while the plugin is on. One that writes is in the Export dialog after Phosphor's own, with a
@@ -63,6 +88,8 @@ under Unreleased.
   from the samples under the ink and beside it, which under a thin stroke are a blend of both, so a light gray line on
   black came out dark gray: in a converted picture, and in a file opened with **Open as an image**, whose thin lines
   now come back in the colors they had. In a bitmap font the half blocks `▄ ▀` are read the same way.
+- When the ANSI view grows with no scroll (a panel shut, say), what follows the view sees the new part at once: a paste
+  with nothing selected lands in the view as it now is, and in a room those following your view see what you see.
 
 ## 0.9.0-beta (2026-11-30)
 

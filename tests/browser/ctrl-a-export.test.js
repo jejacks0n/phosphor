@@ -62,7 +62,7 @@ const exportedBytes = async (project, ref) => {
 test('an export writes the drawing\'s kept codes back, shown or hidden', async () => {
   const { project, ref } = await cgaDrawing();
   const workspace = useWorkspaceStore(pinia);
-  project.setCodeKind('synchronet');
+  project.setCodeKinds('ctrlA at');
   project.setCode(1, 0, '^A,');
   await settle(project);
   workspace.codesShown = true;

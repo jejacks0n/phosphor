@@ -26,15 +26,20 @@ export function typeAtCursor(project, workspace, char) {
 }
 
 // Text typed from a cell, as the Text tool types it there (the colors and typing mode in use), without its cursor: one
-// undo step of its own. False when refused (a hidden layer, no cells layer), said as typing says it.
-export function typeTextAt(project, workspace, col, row, text) {
+// undo step of its own. kind: a kind of code turned on once all of it is typed, in the same step (keepKindOn; inside an
+// art layer a step of its own). 'noRoom', typing nothing, when the row hasn't the cells for all of it from col (counted
+// as typing moves, a wide character two); false when refused (a hidden layer, no cells layer), said as typing says it.
+export function typeTextAt(project, workspace, col, row, text, { kind = null } = {}) {
+  if (col + [...text].reduce((cells, char) => cells + cellWidth(char), 0) > project.cols) return 'noRoom';
   if (refusesHidden({ project, workspace }) || refusedNoCells(project)) return false;
   project.commitPending();
   sayBaseOnEveryFrame(project);
+  let whole = true;
   for (const char of text) {
-    if (!project.typeAt(col, row, project.drawingFont ? fromText(char, project.drawingFont) : char, workspace.typingAttrs(), { mode: workspace.typingMode })) break;
+    if (!project.typeAt(col, row, project.drawingFont ? fromText(char, project.drawingFont) : char, workspace.typingAttrs(), { mode: workspace.typingMode })) { whole = false; break; }
     col += cellWidth(char);
   }
+  if (whole && kind) project.keepKindOn(kind);
   project.commitPending();
   sayColorsKept({ workspace });
   return true;
