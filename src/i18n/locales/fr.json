@@ -607,6 +607,18 @@
       "cell": "Cellule",
       "pixel": "Pixel"
     },
+    "cellData": {
+      "title": "Données de cellule",
+      "mode": "Mode",
+      "paint": "Peindre",
+      "erase": "Effacer",
+      "select": "Sélectionner",
+      "kind": "Type",
+      "full": "C'est plus de données de cellule qu'un dessin ne peut en contenir : rien n'a changé",
+      "drawFailed": "{name} n'a pas pu dessiner ses données de cellule : {message}",
+      "delete": "Supprimer",
+      "close": "Fermer"
+    },
     "vselect": {
       "title": "Sélection vectorielle"
     },

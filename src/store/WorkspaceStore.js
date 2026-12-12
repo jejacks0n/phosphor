@@ -19,7 +19,7 @@ import { groupOf } from '@/tools/groups';
 import { stillInside } from '@/document/groups.js';
 import { withKept } from '@/store/kept';
 import { snapsLate } from '@/lib/CharResolver';
-import { brushOffered, isSolverRef } from '@/plugins/solvers';
+import { brushOffered, cellDataOffered, isSolverRef } from '@/plugins/solvers';
 import { isOpenableArt, readArt } from '@/plugins/formats';
 import { t } from '@/i18n';
 import { toast } from '@/composables/useToast';
@@ -47,7 +47,7 @@ export const useWorkspaceStore = defineStore('workspace', {
   // tab and the tools' options).
   state: () => withKept({
     heldTool: null,          // a tool held with a key: { key, tool (the one to go back to), by: 'alt' | 'space' }
-    pluginTools: useLocalStorage('phosphor.pluginTools', {}), // { ['brush:' or 'shape:' + ref]: { [optionId]: value } }: the options of plugin brushes and shapes (tools/pluginTool.js), kept in the browser
+    pluginTools: useLocalStorage('phosphor.pluginTools', {}), // { ['brush:', 'shape:' or 'celldata:' + ref]: { [optionId]: value } }: the options of plugin brushes and shapes, and a cell data kind's row (tools/pluginTool.js), kept in the browser
     recentColors: useLocalStorage('phosphor.recentColors', []),
     ansiRenderer: useLocalStorage('phosphor.ansiRenderer', 'canvas'), // the ANSI view's renderer (trial): 'canvas' | 'dom'
     displayFont: useLocalStorage('phosphor.displayFont', DEFAULT_FONT_ID), // the font the art is drawn in: an id in displayFonts.js, or a loaded font's
@@ -174,6 +174,8 @@ export const useWorkspaceStore = defineStore('workspace', {
     keysScroll: 0,           // how far along they're scrolled, in px, when they don't fit
     keysView: null,          // the frames in view while they don't fit, for the scrubber's band: { first, last, px }
     selectedKeys: [],        // the keys selected there, of the first selected shape: [{ part, at }] (keys.js's refs)
+    cellDataRegion: null,    // the Cell data tool's region in Select mode, { c0, r0, c1, r1 } in cells, inclusive (tools/cellData.js)
+    cellDataBox: null,       // the cell whose record's box is open, { col, row }, or null
   }),
   getters: {
     shownPick: (state) => (useProjectStore().artInside ? useProjectStore().drawsOn : state.pickedLayer), // inside an art layer its vector layer's row shows as picked
@@ -182,9 +184,11 @@ export const useWorkspaceStore = defineStore('workspace', {
       const key = this.groupPath.at(-1);
       return key ? useProjectStore().shapes.get(key).layer ?? 'vector' : null;
     },
-    // A plugin's brush that's gone (its plugin dropped or off, or a room started) reads as the Brush.
+    // A plugin's brush that's gone (its plugin dropped or off, or a room started) reads as the Brush, and the Cell data
+    // tool with no kind on offer (or in a room) as the Hand.
     activeTool(state) {
       const id = state[toolKey(state.editorTab)];
+      if (id === 'celldata' && !cellDataOffered(usePluginStore(), useRoomStore().inRoom)) return 'hand';
       return isSolverRef(id) && !brushOffered(id, usePluginStore(), useRoomStore().inRoom) ? 'brush' : id;
     },
     // The layers a selection's actions act on (Select's Copy, Cut, Delete, Stamp, moves by drag or arrow key, flip and

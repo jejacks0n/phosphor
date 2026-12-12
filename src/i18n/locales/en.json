@@ -607,6 +607,18 @@
       "cell": "Cell",
       "pixel": "Pixel"
     },
+    "cellData": {
+      "title": "Cell data",
+      "mode": "Mode",
+      "paint": "Paint",
+      "erase": "Erase",
+      "select": "Select",
+      "kind": "Kind",
+      "full": "That's more cell data than a drawing can hold, so nothing changed",
+      "drawFailed": "{name} couldn't draw its cell data: {message}",
+      "delete": "Delete",
+      "close": "Close"
+    },
     "vselect": {
       "title": "Vector select"
     },

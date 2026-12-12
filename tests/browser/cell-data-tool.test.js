@@ -1,0 +1,174 @@
+// The Cell data tool (src/tools/cellData.js): it paints, erases and moves the records a plugin keeps on grid cells, each
+// gesture one undo step, offered only while a plugin that's on declares a kind, out of a room.
+import { test, expect, afterEach } from 'vitest';
+import { createTestApp, settle } from '../support/app.js';
+import { onPlugin } from '../support/pluginSolvers.js';
+import { readScript } from '@/plugins/script';
+import { unregisterScript } from '@/plugins/solvers';
+import { usePluginStore } from '@/store/PluginStore';
+import { useRoomStore } from '@/store/RoomStore';
+import { getTool, offeredTools } from '@/tools';
+import { toastMessage } from '@/composables/useToast';
+import { t } from '@/i18n/index.js';
+
+const PLUGIN = 'jane.marks', MARK = `plugin:${PLUGIN}/mark`;
+const [KIND] = readScript({ default: { cellData: [{
+  id: 'mark', name: 'Mark', draw() {},
+  fields: [
+    { id: 'h', kind: 'slider', name: 'H', min: 0, max: 100, step: 1, default: 1 },
+    { id: 'note', kind: 'text', name: 'Note', default: '', most: 200 },
+  ],
+}] } }, 5).cellData;
+
+afterEach(() => unregisterScript(PLUGIN));
+
+async function drawing({ cols = 20, rows = 20, plugin = true } = {}) {
+  const app = await createTestApp();
+  await app.project.setBlankCanvas({ withLayer: true, cols, rows });
+  await settle(app.project);
+  app.workspace.editorTab = 'output';
+  if (plugin) await onPlugin({ cellData: [KIND] }, { pluginId: PLUGIN, pinia: app.pinia, manifest: { phosphor: 5 } });
+  app.workspace.setActiveTool('celldata');
+  return app;
+}
+
+const tool = () => getTool('celldata');
+const ctxOf = ({ project, workspace }) => ({ project, workspace, view: 'output', unit: { x: 1, y: 1 } });
+const at = (col, row) => ({ x: col + 0.5, y: row * 2 + 0.5 }); // a cell's middle, in grid pixels (two to a line)
+const drag = (app, ...cells) => {
+  const ctx = ctxOf(app);
+  if (tool().begin(ctx, at(...cells[0]), {}) === false) return false;
+  for (let i = 1; i < cells.length; i++) tool().move(ctx, at(...cells[i - 1]), at(...cells[i]));
+  tool().end(ctx);
+  return true;
+};
+const marks = (project) => project.cellData[PLUGIN]?.mark ?? {};
+const field = (id) => tool().options.find((option) => option.key === `${MARK}/${id}`);
+
+test('offered only with a declared kind, out of a room, plugins on', async () => {
+  const app = await drawing({ plugin: false });
+  const offered = () => offeredTools('output', app.project).some((each) => each.id === 'celldata');
+  expect(offered()).toBe(false);
+  expect(app.workspace.activeTool).toBe('hand'); // chosen, but not offered
+  await onPlugin({ cellData: [KIND] }, { pluginId: PLUGIN, pinia: app.pinia, manifest: { phosphor: 5 } });
+  expect(offered()).toBe(true);
+  expect(app.workspace.activeTool).toBe('celldata');
+  expect(offeredTools('vector', app.project).some((each) => each.id === 'celldata')).toBe(false);
+  useRoomStore(app.pinia).role = 'host';
+  expect(offered()).toBe(false);
+  expect(app.workspace.activeTool).toBe('hand');
+  useRoomStore(app.pinia).role = null;
+  usePluginStore(app.pinia).off = true;
+  expect(offered()).toBe(false);
+  usePluginStore(app.pinia).off = false;
+  usePluginStore(app.pinia).plugins.find(({ id }) => id === PLUGIN).enabled = false;
+  expect(offered()).toBe(false);
+  expect(app.workspace.activeTool).toBe('hand');
+});
+
+test('a drag paints the row\'s values on every cell crossed, one step', async () => {
+  const app = await drawing();
+  field('h').set(app.workspace, 7);
+  const version = app.project.history.version;
+  expect(drag(app, [1, 1], [4, 1])).toBe(true);
+  expect(Object.keys(marks(app.project)).sort()).toEqual(['1,1', '2,1', '3,1', '4,1']);
+  expect(marks(app.project)['3,1']).toEqual({ h: 7, note: '' });
+  expect(app.project.history.version).toBe(version + 1);
+  app.project.undo();
+  expect(app.project.cellData).toEqual({});
+  expect(tool().begin(ctxOf(app), { x: 25, y: 2 }, {})).toBe(false); // off the grid: nothing
+});
+
+test('a click on a record opens its box and changes nothing', async () => {
+  const app = await drawing();
+  drag(app, [2, 3]); // a click on an empty cell sets a record
+  expect(Object.keys(marks(app.project))).toEqual(['2,3']);
+  expect(app.workspace.cellDataBox).toBe(null);
+  const version = app.project.history.version, before = app.project.cellData;
+  drag(app, [2, 3]);
+  expect(app.workspace.cellDataBox).toEqual({ col: 2, row: 3 });
+  expect(app.project.history.version).toBe(version);
+  expect(app.project.cellData).toBe(before);
+});
+
+test('erase removes under a drag', async () => {
+  const app = await drawing();
+  drag(app, [1, 1], [5, 1]);
+  app.workspace.cellDataMode = 'erase';
+  const version = app.project.history.version;
+  drag(app, [2, 1], [3, 1]);
+  expect(Object.keys(marks(app.project)).sort()).toEqual(['1,1', '4,1', '5,1']);
+  expect(app.project.history.version).toBe(version + 1);
+  drag(app, [5, 1]); // a click erases too: no box
+  expect(Object.keys(marks(app.project)).sort()).toEqual(['1,1', '4,1']);
+  expect(app.workspace.cellDataBox).toBe(null);
+});
+
+test('select, drag, delete', async () => {
+  const app = await drawing();
+  field('h').set(app.workspace, 3);
+  drag(app, [1, 1]);
+  field('h').set(app.workspace, 5);
+  drag(app, [2, 1]);
+  app.workspace.cellDataMode = 'select';
+  drag(app, [0, 0], [2, 1]); // a region, from the press to the pointer
+  expect(app.workspace.cellDataRegion).toEqual({ c0: 0, r0: 0, c1: 2, r1: 1 });
+  const version = app.project.history.version;
+  drag(app, [1, 1], [3, 1]); // inside it: its records move by (2, 0)
+  expect(marks(app.project)).toEqual({ '3,1': { h: 3, note: '' }, '4,1': { h: 5, note: '' } });
+  expect(app.workspace.cellDataRegion).toEqual({ c0: 2, r0: 0, c1: 4, r1: 1 });
+  expect(app.project.history.version).toBe(version + 1);
+  drag(app, [3, 1], [-1, 1]); // the one moved off the grid is dropped
+  expect(marks(app.project)).toEqual({ '0,1': { h: 5, note: '' } });
+  app.project.undo();
+  expect(Object.keys(marks(app.project)).sort()).toEqual(['3,1', '4,1']);
+  app.workspace.cellDataRegion = { c0: 2, r0: 0, c1: 4, r1: 1 };
+  expect(tool().keydown(ctxOf(app), new KeyboardEvent('keydown', { key: 'Delete' }))).toBe(true);
+  expect(app.project.cellData).toEqual({});
+  expect(app.project.history.version).toBe(version + 4); // two moves, the second undone, the delete
+  expect(tool().keydown(ctxOf(app), new KeyboardEvent('keydown', { key: 'Escape' }))).toBe(true);
+  expect(app.workspace.cellDataRegion).toBe(null);
+  expect(tool().keydown(ctxOf(app), new KeyboardEvent('keydown', { key: 'Escape' }))).toBe(false); // nothing to drop: someone else's key
+});
+
+test('a field set with a region sets it on every record there, and shows blank when they differ', async () => {
+  const app = await drawing();
+  field('h').set(app.workspace, 3);
+  drag(app, [1, 1]);
+  field('h').set(app.workspace, 5);
+  drag(app, [2, 1]);
+  drag(app, [8, 8]); // outside the region
+  app.workspace.cellDataMode = 'select';
+  drag(app, [1, 1], [2, 1]);
+  expect(field('h').get(app.workspace)).toBe(undefined);
+  const version = app.project.history.version;
+  field('h').set(app.workspace, 9);
+  expect(marks(app.project)).toEqual({ '1,1': { h: 9, note: '' }, '2,1': { h: 9, note: '' }, '8,8': { h: 5, note: '' } });
+  expect(app.project.history.version).toBe(version + 1);
+  expect(field('h').get(app.workspace)).toBe(9);
+  field('note').set(app.workspace, 'hi');
+  expect(marks(app.project)['1,1']).toEqual({ h: 9, note: 'hi' });
+  expect(field('note')).toMatchObject({ type: 'text', most: 200 });
+});
+
+test('either half of a wide character marks both columns', async () => {
+  const app = await drawing();
+  expect(app.project.typeAt(4, 0, '漢', { fg: '#ffffff', bg: '#000000' })).toBe(true);
+  app.project.commitEdit();
+  await settle(app.project);
+  drag(app, [5, 0]);
+  expect(Object.keys(marks(app.project)).sort()).toEqual(['4,0', '5,0']);
+});
+
+test('a stroke past the cap is refused whole with a toast', async () => {
+  const app = await drawing({ cols: 40, rows: 40 });
+  const note = 'x'.repeat(200), many = {};
+  for (let i = 0; i < 270; i++) many[`${i % 40},${Math.floor(i / 40)}`] = { h: 1, note };
+  expect(app.project.putCellData(MARK, many)).toBe(true);
+  field('note').set(app.workspace, note);
+  const before = app.project.cellData, version = app.project.history.version;
+  drag(app, [0, 19], [39, 19]);
+  expect(toastMessage.value).toBe(t('tools.cellData.full'));
+  expect(app.project.cellData).toBe(before);
+  expect(app.project.history.version).toBe(version);
+});

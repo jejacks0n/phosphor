@@ -4,7 +4,7 @@
  *   keys       the letters that choose it, 'Shift+G' with Shift (useKeyboardShortcuts; shown on its button)
  *   altPicks?  holding Alt switches to the picker (Alt+Shift: picking the background)
  *   available? (project) => boolean: offered in the toolbar only when true (e.g. flip needs the ANSI art style)
- *   section?   toolbar group ('select', 'navigate', 'cell', 'vector'); a divider separates groups
+ *   section?   toolbar group ('select', 'navigate', 'cell', 'vector', 'data': writes cell data, not the art); a divider separates groups
  *   autoScroll? a drag near the view's edge scrolls it (useEditorInteractions)
  *   preview?   { shape: 'circle' | 'square' | 'cell', size?: (workspace, view) => grid pixels (the ANSI view's eraser: cells),
  *                snap?: the outline keeps to the cells or pixels covered, soft?: (workspace, view) => a circle after all }
@@ -45,6 +45,7 @@ import vselect from './vselect';
 import vnode from './vnode';
 import vshape from './vshape';
 import pen from './pen';
+import cellData from './cellData';
 import { toast } from '@/composables/useToast';
 import { showFontSetup } from '@/composables/useFontSetup';
 import { refusedNoCells, sayBaseOnEveryFrame } from '@/store/project/shared.js';
@@ -59,7 +60,7 @@ import { brushFor, brushOffered } from '@/plugins/solvers.js';
 import { makeBrushTool } from './pluginBrush.js';
 
 // A group's tools (tools/groups.js) are listed in its order.
-export const TOOLS = [vselect, vnode, pen, vshape, pencil, brush, eraser, bucket, gradient, blur, dodge, burn, shapes, picker, select, wand, hand, zoom, text, flip];
+export const TOOLS = [vselect, vnode, pen, vshape, pencil, brush, eraser, bucket, gradient, blur, dodge, burn, shapes, picker, cellData, select, wand, hand, zoom, text, flip];
 
 // True when the picked layer is hidden, so drawing on it (a paint tool, typing) is refused: a toast says so. VECTOR
 // isn't: its handles are the editor, not the art, and its shapes can be edited while they're hidden.
@@ -80,9 +81,9 @@ export const PAINT_OFF_TOOLS = ['pencil', 'brush', 'bucket', 'shapes', 'gradient
 
 // A paint tool's begin, wrapped to refuse where drawing is refused (a hidden layer, no cells layer, a font with no lower
 // half) and to say once that the base in a movie is on every frame. Applied to every built-in paint tool and to each
-// plugin tool.
+// plugin tool. Not the Cell data tool's (section 'data'): its records aren't the art, and need no layer, font or color.
 function guardBegin(tool) {
-  if (tool.kind !== 'paint' || tool.views.includes('vector') || tool.section === 'select') return;
+  if (tool.kind !== 'paint' || tool.views.includes('vector') || tool.section === 'select' || tool.section === 'data') return;
   const begin = tool.begin;
   tool.begin = (ctx, ...rest) => {
     if ((PAINT_OFF_TOOLS.includes(tool.id) || tool.section === 'plugin') && ctx.project.paintOff) {

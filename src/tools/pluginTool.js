@@ -1,4 +1,4 @@
-import { optionValues } from '@/plugins/solvers.js';
+import { fieldValues, optionValues } from '@/plugins/solvers.js';
 import { shownWords } from '@/plugins/words.js';
 import { beginRun, endRun } from '@/plugins/hangMark';
 import { usePluginStore } from '@/store/PluginStore';
@@ -17,9 +17,10 @@ const decimals = (step) => {
 
 // The options a plugin's brush or shape declares are kept in workspace.pluginTools (and the browser) under its kind and
 // ref, { [optionId]: value }, and read back through optionValues, so a value that no longer fits (a plugin's update
-// changed a range) is its default.
+// changed a range) is its default. A cell data kind's fields (kind 'celldata', the Cell data tool's row) are read
+// through fieldValues, which knows a text field.
 const keptAt = (kind, ref) => `${kind}:${ref}`;
-export const valuesOf = (workspace, kind, ref, def) => optionValues(def, workspace.pluginTools[keptAt(kind, ref)]);
+export const valuesOf = (workspace, kind, ref, def) => (kind === 'celldata' ? fieldValues : optionValues)(def, workspace.pluginTools[keptAt(kind, ref)]);
 
 // One declared option as a toolbar option: the plugin's words for its label, and get and set over the kept values.
 export function toolOption(kind, ref, def, option) {
@@ -34,6 +35,7 @@ export function toolOption(kind, ref, def, option) {
   if (option.kind === 'slider') return { ...base, min: option.min, max: option.max, step: option.step, decimals: decimals(option.step), size: option.id === def.size };
   if (option.kind === 'checkbox') return { ...base, type: 'checkbox' };
   if (option.kind === 'color') return { ...base, type: 'color' };
+  if (option.kind === 'text') return { ...base, type: 'text', most: option.most }; // a cell data kind's field
   return { ...base, type: 'dropdown', choices: option.choices.map((label, value) => ({ value, label: shownWords(label) })) };
 }
 
