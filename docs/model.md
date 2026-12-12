@@ -139,7 +139,9 @@ up to the layer merged into with `ROUNDING` steps of tolerance per channel, char
 (`frozenCells`), marked frozen. A cell the paint covers only in part (a stroke's or a shape's soft edge) stays paint,
 though it may convert otherwise (a character of the layer's own set, a color a step or a palette entry off): what it
 showed held the colors under the paint (the picture's, or a hidden base's black), and a pin would keep them after they
-changed, a gray or black border round a merged shape once the base is hidden or shown. A vector layer merged into a
+changed, a gray or black border round a merged shape once the base is hidden or shown. The one exception is a vector
+layer on a plugin solver that reads its neighbors, merged onto the base (`throughCells`, `readsBeside`): what it traced at
+the soft edge would go as paint read a cell at a time (R12), so a cell there is pinned too where it would show otherwise. A vector layer merged into a
 vector layer moves its shapes there as shapes, its groups whole, the shapes and groups at the top numbered to stay above
 that layer's own and what's in a group keeping its own numbers (`shapesOnVector`), and only when the two layers'
 character settings are the same: under other ones the shapes would convert otherwise, and there's nothing to freeze a
@@ -585,10 +587,8 @@ carries none (`#layerFloyd`).
 
 The consequence is R3's. Paint merged onto the base is the base's pixels, which a solver reads with their neighbors, so
 a cell of it can convert otherwise than it did over the picture: the solver saw that cell alone, and now sees what's beside it.
-A vector layer's shapes merged down are pinned the same way where they cover a cell whole and would convert
-otherwise, so their traced edges stay as they showed there. At a shape's soft edge a cell stays paint (R3), which the
-solver reads alone, so a line traced there can go; and a pin's own pixels are what the base's solver then reads beside
-it, so a cell next to one can convert otherwise too.
+A vector layer on such a solver merged onto the base is pinned the same way wherever it would convert otherwise, its
+soft edge too (R3's exception), so its traced edges stay as they showed.
 Merge down pins exactly those cells (`unlike`, `freezeUnlike`, R3) so the canvas stays as it showed, as it does for By
 shape's finer samples. A solver that throws, or whose plugin is gone, off or doesn't do the style, is By shape for the
 layer (a stand-in), and so the same rules.
@@ -604,8 +604,8 @@ layer (a stand-in), and so the same rules.
   on the lower group or an upper cells layer, the solver sees only its own cell`, `› R12: on an upper vector layer the solver reads its
   neighbors and pass 1's characters, as in the lower group`, `› R12: a shape moved on an upper vector layer redraws the
   cells within reach of it, as a whole walk would`, `› R12: Merge down of an upper vector layer under a plugin solver
-  keeps what the cells its shapes cover whole showed, their traced edges too`, `› R12: Outlines traces a star on its own
-  vector layer in Monochrome ASCII, as on the base`, `› a stroke recomputes only the grown area, and the result
+  keeps what its cells showed, their traced edges too`, `› R12: Outlines traces a star on its own
+  vector layer in Monochrome ASCII, as on the base, and Merge down keeps every cell`, `› a stroke recomputes only the grown area, and the result
   equals a whole resolve` and `› a solver keyed on the cell's col and line draws an upper layer as it draws the lower
   group`.
 
