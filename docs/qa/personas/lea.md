@@ -183,8 +183,10 @@ in the status bar to see what they do, and try "Start with a blank canvas" after
 - Rated: yes, wants return on the phone's keyboard
 
 ### 9. Fold what I don't use, and read a help
-- Does: taps the Transforms and Adjustments titles to fold them, then taps the i beside Choose characters.
-- Expects: a folded section says how many of its sliders are on ("2 on") and stays folded across a reload; the help
+- Does: taps the Transforms and Adjustments titles to open them, moves a slider in each, taps the titles again to fold
+  them, then taps the i beside Choose characters.
+- Expects: every section starts folded; a folded section says how many of its sliders are on ("2 on") and stays folded
+  across a reload, and one left open stays open; the help
   opens readable inside 390 wide, and a tap away closes it.
 - Probes: `interrupt`: reload with sections folded; `again`: fold and unfold the same section three times.
 - Rated: no (touch only: no keyboard shows here)

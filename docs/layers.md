@@ -208,8 +208,9 @@ The settings on the left come in sections, each following a layer:
   a group after this one, shown in the same places, and work on the picture after these: Bake bakes in those that are
   running, and Flatten clears them.
 
-Each section under Drawing folds and unfolds on its title, and your browser remembers which are folded. A folded
-slider group says how many of its sliders are on.
+Each section under Drawing (Layer, Transforms, Adjustments, Image filters and a plugin's filter) starts folded, and
+opens and folds again on its title; your browser remembers which you've opened. A folded slider group says how many of
+its sliders are on.
 
 On a phone the settings slide out from **☰** at the left end of the tab bar, sliding the art aside and shrinking it a
 little, a card with rounded corners at its foot, tilted toward you on its right. A swipe in from the art's left edge (or the start screen's) pulls them out too, the art following your

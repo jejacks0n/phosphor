@@ -149,11 +149,12 @@ const notOffered = computed(() => {
 const solverInUse = computed(() => plugins.solvers[ownParams.value.solver] ?? null);
 const setSolverOptions = (values) => store.setLayerChars(picked.value, { solverOptions: { ...own.solverOptions, [ownParams.value.solver]: values } });
 
-// A section folds and unfolds on its title, and stays as it was left in this browser. Folded, a slider group says how
-// many of its sliders are on (off their defaults), so a forgotten Threshold doesn't change the picture unseen.
-const folded = useLocalStorage('phosphor.panel.folded', []);
-const isFolded = (id) => folded.value.includes(id);
-const toggleFold = (id) => { folded.value = isFolded(id) ? folded.value.filter((f) => f !== id) : [...folded.value, id]; };
+// A section folds and unfolds on its title, and stays as it was left in this browser. Each starts folded, a plugin
+// filter's too; what's kept is the ones opened. Folded, a slider group says how many of its sliders are on (off their
+// defaults), so a forgotten Threshold doesn't change the picture unseen.
+const opened = useLocalStorage('phosphor.panel.open', []);
+const isFolded = (id) => !opened.value.includes(id);
+const toggleFold = (id) => { opened.value = isFolded(id) ? [...opened.value, id] : opened.value.filter((f) => f !== id); };
 // A plugin filter's group counts its options off their defaults (with no def, those saved).
 const onCount = (group) => (group.filter ? filterOnCount(group.filter) : (group.sliders ?? []).filter((s) => Number(store[s.key]) !== s.default).length);
 const filterOnCount = ({ def, values }) => (def ? def.options.filter((option) => values[option.id] !== option.default).length : Object.keys(values).length);

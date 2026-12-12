@@ -15,6 +15,10 @@ import { CONSENT_KEY, CONSENT_VERSION } from '@/social/consent';
 
 let stopWatching = null, stopPick = null;
 
+// The settings column's sections, each folded until it's opened, opened as a person would have left them: for a test of
+// what's in them, after createTestApp's localStorage.clear() and before the column is mounted.
+export const openSections = (ids = ['characters', 'transform', 'adjust', 'effects']) => localStorage.setItem('phosphor.panel.open', JSON.stringify(ids));
+
 // SOCIAL's first question, answered: for after a localStorage.clear(), before the stores are made.
 export const seedConsent = () => localStorage.setItem(CONSENT_KEY, CONSENT_VERSION);
 

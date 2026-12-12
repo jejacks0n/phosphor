@@ -194,7 +194,7 @@ the help (the i beside a label) for Choose characters, and try the same settings
 
 ### 11. Check the order holds
 - Does: with Blur up and Brightness raised, turns Edges on, then Sharpen; then folds Adjustments and Image filters by
-  their titles.
+  their titles (each starts folded: she opened them to get here).
 - Expects: Edges traces the blurred picture (Blur is "Applied before the other effects"); Sharpen crisps only the edges
   (flat areas keep the colors Brightness gave them, and every color the picture shows is one the color picker can
   paint with); a folded section says how many of its sliders are on ("2 on"), and stays folded across a reload in this
