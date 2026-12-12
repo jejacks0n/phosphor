@@ -4,6 +4,7 @@ import { test, expect } from 'vitest';
 import { turnChar } from '@/lib/TurnChars';
 import { slotChars } from '@/lib/BitmapFont';
 import { cp437Font } from '../support/blockFonts.js';
+import { outlineFontOf } from '@/lib/charSetup.js';
 
 const turn = (chars, op) => [...chars].map(c => turnChar(c, op)).join('');
 const ALL = '─│┌┐└┘├┤┬┴┼═║╔╗╚╝╠╣╦╩╬╒╕╘╛╞╡╤╧╪╓╖╙╜╟╢╥╨╫━┃┏┓┗┛┣┫┳┻╋┍┑┕┙┝┥┯┷┿┎┒┖┚┠┨┰┸╂╭╮╰╯┄┆┅┇┈┉┊┋╌╍╎╏'
@@ -51,4 +52,10 @@ test("an incomplete style's pieces don't flip", () => {
 
 test('with no font a flip is as ever', () => {
   expect(turnChar('┌', 'h', null)).toBe('┐');
+});
+
+test("an outline font's own style turns within itself: a rounded corner to the rounded corner across", () => {
+  const rounded = outlineFontOf('vga', { lines: { hide: [], styles: [{ id: 'line1', name: 'Rounded', chars: [...'─│╭╮╰╯├┤┬┴┼'] }] } });
+  expect(['h', 'v'].map((op) => turnChar('╭', op, rounded))).toEqual(['╮', '╰']);
+  expect(turnChar('┌', 'h', rounded)).toBe('┐'); // Single's still turn
 });

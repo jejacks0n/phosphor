@@ -51,11 +51,12 @@ export function decodeSets(text) {
 export const lineStylesOf = (() => {
   const cache = new WeakMap();
   const make = (font) => {
-    const chars = slotChars(font);
+    const chars = slotChars(font); // an outline font's (charSetup.js) are CP437's, and its own styles are characters
     const hide = font?.lines?.hide ?? [];
     const stock = STOCK_STYLES.map((s) => ({ ...s, name: null, stock: true }));
     const own = (font?.lines?.styles ?? []).map((s) => ({ ...s, stock: false }));
     return [...stock, ...own].map((s) => {
+      if (s.chars) return { ...s, problems: s.chars.flatMap((c, piece) => (c ? [] : [{ piece, reason: 'missing' }])), hidden: false, offered: s.chars.every(Boolean) };
       const problems = [];
       s.slots.forEach((slot, piece) => {
         // A slot a block is drawn from may be a piece of a style of the font's own: the piece is that block's character.
@@ -86,9 +87,10 @@ export const styleById = (font, id) => lineStylesOf(font).find((s) => s.id === i
 // A set with no slots yet (just made on the Fonts page) is kept but not offered.
 export const fontSetsOf = (font) => {
   const chars = slotChars(font);
-  return (font?.sets?.sets ?? []).filter((s) => s.slots.length).map(({ id, name, slots }) => ({ id, name, chars: slots.map((s) => chars[s]).join('') }));
+  const shown = ({ slots, chars: own }) => own ?? slots.map((s) => chars[s]); // an outline font's sets are characters
+  return (font?.sets?.sets ?? []).filter((s) => shown(s).length).map((s) => ({ id: s.id, name: s.name, chars: shown(s).join('') }));
 };
-export const showsStockSets = (font) => !font?.sets?.hideStock || !font.sets.sets.some((s) => s.slots.length);
+export const showsStockSets = (font) => !font?.sets?.hideStock || !font.sets.sets.some((s) => (s.slots ?? s.chars).length);
 
 // The next id for a list: the prefix and one past the highest number used.
 export const nextId = (list, prefix) => `${prefix}${1 + Math.max(0, ...list.map((e) => Number(e.id.slice(prefix.length)) || 0))}`;

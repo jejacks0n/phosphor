@@ -47,9 +47,9 @@ export function readCharSetup(v) {
 }
 
 // The font the helpers that read a font's lines and sets take (FontLines, charsetPresets, TurnChars, cellsAs).
-export function outlineFontOf(id, setup) {
+export function outlineFontOf(id, setup, name = id) {
   const { blocks, lines, sets } = readCharSetup(setup);
-  return { outline: true, id, blocks: blocks ?? BLOCKS.map(() => null), lines: lines ?? null, sets: sets ?? null };
+  return { outline: true, id, name, blocks: blocks ?? BLOCKS.map(() => null), lines: lines ?? null, sets: sets ?? null };
 }
 
 // The characters an outline font shows for the stock blocks it's given others for: { '▄': '⣤' }.
