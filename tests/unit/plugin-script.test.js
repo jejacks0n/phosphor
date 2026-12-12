@@ -1,6 +1,7 @@
 // A script's default export read into checked, frozen solvers.
 import { describe, expect, it } from 'vitest';
 import { readScript, readOutlines } from '@/plugins/script';
+import { fieldValues } from '@/plugins/solvers';
 import { t } from '@/i18n';
 import { readFileSync } from 'node:fs';
 
@@ -382,5 +383,44 @@ describe('readScript: words by language', () => {
     const [def] = readOf('brushes', { ...BRUSH, name: words }).brushes;
     expect([def.name, reads]).toEqual([{ en: 'Smear', fr: 'Étaler' }, 1]);
     expect(def.name).not.toBe(words);
+  });
+});
+
+// Cell data (level 5): kinds of record a plugin keeps on grid cells, and the script-level save.
+describe('cell data', () => {
+  const SLIDER = { id: 'h', kind: 'slider', name: 'H', min: 0, max: 100, step: 1, default: 1 };
+  const TEXT = { id: 'note', kind: 'text', name: 'Note', default: '', most: 40 };
+  const KIND = { id: 'mark', name: 'Mark', fields: [SLIDER, TEXT], draw() {} };
+  const cell = (change, extra = {}) => ({ default: { cellData: [{ ...KIND, ...change }], ...extra } });
+
+  it('a level-5 script declares cell data', () => {
+    const parts = readScript(cell({}, { save() {} }), 5);
+    expect(parts.cellData[0].fields[1]).toEqual(TEXT);
+    expect(typeof parts.save).toBe('function');
+    expect(Object.isFrozen(parts.cellData[0])).toBe(true);
+    expect(readScript(cell({}), 5).save).toBe(null);
+  });
+
+  it.each([
+    ['cellData at level 4', () => readScript(cell({}), 4), 'cellData'],
+    ['save at level 4', () => readScript({ default: { solvers: [OUTLINE_LIKE], save() {} } }, 4), 'save'],
+    ['save with no cellData', () => readScript({ default: { solvers: [OUTLINE_LIKE], save() {} } }, 5), 'save'],
+    ['save with an empty cellData', () => readScript({ default: { solvers: [OUTLINE_LIKE], cellData: [], save() {} } }, 5), 'save'],
+    ['a kind without draw', () => readScript(cell({ draw: undefined }), 5), 'cellData[0].draw'],
+    ['a text field in a brush', () => readScript({ default: { brushes: [{ ...BRUSH, options: [TEXT] }] } }, 5), 'brushes[0].options[0]'],
+    ['most 0', () => readScript(cell({ fields: [{ ...TEXT, most: 0 }] }), 5), 'cellData[0].fields[0]'],
+    ['most 257', () => readScript(cell({ fields: [{ ...TEXT, most: 257 }] }), 5), 'cellData[0].fields[0]'],
+    ['a default longer than most', () => readScript(cell({ fields: [{ ...TEXT, default: 'abcd', most: 3 }] }), 5), 'cellData[0].fields[0]'],
+    ['a default with a line break', () => readScript(cell({ fields: [{ ...TEXT, default: 'a\nb' }] }), 5), 'cellData[0].fields[0]'],
+    ['13 fields', () => readScript(cell({ fields: Array.from({ length: 13 }, (_, i) => ({ ...SLIDER, id: `f${i}` })) }), 5), 'cellData[0].fields'],
+    ['9 kinds', () => readScript({ default: { cellData: Array.from({ length: 9 }, (_, i) => ({ ...KIND, id: `k${i}` })) } }, 5), 'cellData'],
+  ])('refuses %s', (_, run, field) => {
+    expect(run).toThrow(shape(field));
+  });
+
+  it('fieldValues keeps what fits and defaults the rest', () => {
+    const def = readScript(cell({ fields: [{ ...SLIDER, max: 10, default: 2 }, { ...TEXT, most: 3 }] }), 5).cellData[0];
+    expect(fieldValues(def, { h: 50, note: 'abcd', gone: 1 })).toEqual({ h: 2, note: '' });
+    expect(fieldValues(def, { h: 7, note: 'abc' })).toEqual({ h: 7, note: 'abc' });
   });
 });

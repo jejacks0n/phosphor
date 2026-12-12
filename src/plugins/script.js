@@ -1,6 +1,7 @@
 // A plugin's script (docs/plugins.md): hashed, imported from a blob: address, and its default export's solvers, brushes,
 // shapes, filters and formats checked and frozen. A script imports nothing, so one blob is the whole module.
-import { ManifestError, API_LEVEL, readWords, WORDS_LEVEL } from './manifest.js';
+import { ManifestError, API_LEVEL, CELL_DATA_LEVEL, readWords, WORDS_LEVEL, plainText } from './manifest.js';
+import { MOST_FIELD_TEXT } from '@/document/cellData.js';
 import { isWideChar, MAX_COLS } from '@/lib/Cells';
 import { ART_EXTENSIONS } from '@/lib/ArtFile';
 import { sha256 } from './hash.js';
@@ -72,15 +73,21 @@ const guarded = (field, read) => {
 // The fields each kind of option has; every kind has an id, a kind, a name and a default.
 const OPTION_FIELDS = { slider: ['min', 'max', 'step'], checkbox: [], color: [], choice: ['choices'] };
 
-function readOption(raw, field, level) {
+// text (level 5) is a cell data kind's field alone: in any other list it's no kind of option, refused as one.
+function readOption(raw, field, level, { text = false } = {}) {
   if (!isObject(raw)) throw shape(field);
   const keys = Object.keys(raw);
-  const option = Object.fromEntries(['id', 'kind', 'name', 'min', 'max', 'step', 'default', 'choices'].map((key) => [key, raw[key]]));
+  const option = Object.fromEntries(['id', 'kind', 'name', 'min', 'max', 'step', 'default', 'choices', 'most'].map((key) => [key, raw[key]]));
   if (typeof option.id !== 'string' || !OPTION_ID.test(option.id)) throw shape(field);
   const name = words(option.name, `${field}.name`, level, field);
   const { id, kind, min, max, step, default: value } = option;
-  if (typeof kind !== 'string' || !Object.hasOwn(OPTION_FIELDS, kind)) throw shape(field); // the text itself: an object that reads as a kind's name isn't one
-  onlyKnown(keys, ['id', 'kind', 'name', 'default', ...OPTION_FIELDS[kind]], field);
+  if (typeof kind !== 'string' || !(Object.hasOwn(OPTION_FIELDS, kind) || (text && kind === 'text'))) throw shape(field); // the text itself: an object that reads as a kind's name isn't one
+  onlyKnown(keys, ['id', 'kind', 'name', 'default', ...(kind === 'text' ? ['most'] : OPTION_FIELDS[kind])], field);
+  if (kind === 'text') {
+    const { most } = option;
+    if (!Number.isInteger(most) || most < 1 || most > MOST_FIELD_TEXT || typeof value !== 'string' || value.length > most || !plainText(value)) throw shape(field);
+    return Object.freeze({ id, kind, name, default: value, most });
+  }
   if (kind === 'slider') {
     if (![min, max, step, value].every(num) || !(min < max) || !(step > 0) || value < min || value > max) throw shape(field);
     return Object.freeze({ id, kind, name, min, max, step, default: value });
@@ -146,12 +153,13 @@ function readSolver(raw, index, level) {
   });
 }
 
-// A list of options, checked (at most MOST_OPTIONS, unique ids) and frozen.
-function readOptions(raw, at, level) {
+// A list of options, checked (at most MOST_OPTIONS, unique ids) and frozen. name: the list's field (a cell data kind's
+// are its `fields`); text: whether the list may hold text fields.
+function readOptions(raw, at, level, { text = false, name = 'options' } = {}) {
   const list = raw === undefined ? [] : copy(raw);
-  if (!list || list.length > MOST_OPTIONS) throw shape(`${at}.options`);
-  const options = list.map((option, i) => readOption(option, `${at}.options[${i}]`, level));
-  if (new Set(options.map((option) => option.id)).size < options.length) throw shape(`${at}.options`);
+  if (!list || list.length > MOST_OPTIONS) throw shape(`${at}.${name}`);
+  const options = list.map((option, i) => readOption(option, `${at}.${name}[${i}]`, level, { text }));
+  if (new Set(options.map((option) => option.id)).size < options.length) throw shape(`${at}.${name}`);
   return Object.freeze(options);
 }
 
@@ -246,6 +254,18 @@ function readKind(exported, kind, read, level) {
   return Object.freeze(defs);
 }
 
+// A cell data kind (level 5): the records a plugin keeps on grid cells, with the fields each has and how it draws.
+function readCellKind(raw, index, level) {
+  const at = `cellData[${index}]`;
+  return guarded(at, () => {
+    if (!isObject(raw)) throw shape(at);
+    const { id, name: rawName, fields, draw } = pick(raw, ['id', 'name', 'fields', 'draw'], at);
+    if (typeof id !== 'string' || !ID.test(id)) throw shape(`${at}.id`);
+    const name = words(rawName, `${at}.name`, level);
+    return Object.freeze({ id, name, fields: readOptions(fields, at, level, { text: true, name: 'fields' }), draw: fn(draw, `${at}.draw`) });
+  });
+}
+
 const MOST_STARTS = 16, MOST_EXTENSIONS = 8, MOST_CHAR_BYTES = 8;
 
 // An optional object of a format (read, write): null when left out.
@@ -331,25 +351,29 @@ function readFormat(raw, index, level) {
   });
 }
 
-// A script's default export read into frozen parts: { solvers, brushes, shapes, filters, formats }, each possibly empty,
-// never all. `level` is the manifest's: a list or field of a later level is a field this one doesn't know, and words by
+// A script's default export read into frozen parts: { solvers, brushes, shapes, filters, formats, cellData }, each possibly
+// empty, never all, and save, a function or null. `level` is the manifest's: a list or field of a later level is a field this one doesn't know, and words by
 // language below level 3 are refused at their field.
 export function readScript(namespace, level = API_LEVEL) {
   const exported = guarded('default', () => {
     const value = namespace?.default;
     if (!isObject(value)) throw shape('default');
-    onlyKnown(Object.keys(value), level >= 3 ? ['solvers', 'brushes', 'shapes', 'filters', 'formats'] : ['solvers', 'brushes', 'shapes', 'filters'], '');
+    onlyKnown(Object.keys(value), [...(level >= 3 ? ['solvers', 'brushes', 'shapes', 'filters', 'formats'] : ['solvers', 'brushes', 'shapes', 'filters']), ...(level >= CELL_DATA_LEVEL ? ['cellData', 'save'] : [])], '');
     return value;
   });
-  const parts = Object.freeze({
+  const lists = Object.freeze({
     solvers: readKind(exported, 'solvers', readSolver, level),
     brushes: readKind(exported, 'brushes', readBrush, level),
     shapes: readKind(exported, 'shapes', readShape, level),
     filters: readKind(exported, 'filters', readFilter, level),
     formats: readKind(exported, 'formats', readFormat, level),
+    cellData: readKind(exported, 'cellData', readCellKind, level),
   });
-  if (!Object.values(parts).some((list) => list.length)) throw shape('default');
-  return parts;
+  // save is the script's one hook on the Save, for the data its kinds keep: without a kind there's nothing for it to save.
+  const save = guarded('save', () => fn(exported.save, 'save', true));
+  if (save && !lists.cellData.length) throw shape('save');
+  if (!Object.values(lists).some((list) => list.length)) throw shape('default');
+  return Object.freeze({ ...lists, save });
 }
 
 // A shape's outline function's answer, read into frozen outlines: each { closed, points }, a point being
