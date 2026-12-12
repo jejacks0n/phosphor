@@ -12,7 +12,8 @@ under Unreleased.
   stamps a plugin's record on the cells a drag crosses, **Erase** takes records away, and **Select** drags a region
   whose records move, clear or change together. A click on a record opens its box, to change its fields, add or remove
   other values, or delete it. The plugin draws its records over the art while the tool is chosen. They're kept in the
-  drawing, its autosave and its saved files, and never sent into a room.
+  drawing, its autosave and its saved files, and never sent into a room. On **Save**, such a plugin can write its own
+  part of the `.pho` file, beside the project, for tools that read it.
 - **Blocks**, **Lines** and **Sets** on the Fonts page for every font, not only bitmap ones. In a TrueType font or a
   built-in one, each block, line piece and set is any character, picked from the character palette's pane where a
   bitmap font has its sheet (braille for paint and shades, ╭╮╰╯ for rounded corners), kept with that font in this

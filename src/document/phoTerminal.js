@@ -4,6 +4,7 @@
 //   signature, IHDR      unavoidable: a few bytes of noise
 //   phCs                 moves back over that noise, erases it, and switches to the alternate screen
 //   phPc                 the project, its bytes a terminal reacts to escaped (escapeBytes)
+//   phPg                 a plugin's own data, if any, one chunk each, escaped as the project is
 //   PLTE, IDAT           the picture, written on the alternate screen; when the browser's deflate of it says something
 //                        harmful, written again with our own (FixedDeflater), rows filtered until it says nothing
 //   phCa                 back to the screen, modes undone, the art drawn, then an OSC opened that swallows the rest
@@ -15,6 +16,8 @@ import { chunk } from '../lib/PngFile.js';
 import { FixedDeflater } from '../lib/Deflate.js';
 
 export const START_CHUNK = 'phCs', PROJECT_CHUNK = 'phPc', ART_CHUNK = 'phCa';
+// A plugin's chunk, in either form, after the project's (docs/pho.md, Plugins' chunks).
+export const PLUGIN_CHUNK = 'phPg';
 const E = '\x1b', SIGNATURE_AND_IHDR = 33;
 const ascii = (text) => Uint8Array.from(text, (c) => c.charCodeAt(0));
 const typeOf = (bytes, at) => String.fromCharCode(...bytes.subarray(at + 4, at + 8));
@@ -170,10 +173,11 @@ function artChunk(art) {
 
 // png (as cellsPng writes it: IHDR, PLTE or not, one IDAT, IEND), the project's bytes and the art (UTF-8 ANSI, or an async
 // function giving it, called only when it's needed) as a .pho a terminal shows, or null when it can't be made clean.
-export async function terminalPho(png, project, art) {
+// extras: plugins' chunks' data, unescaped, each a phPg after the project.
+export async function terminalPho(png, project, art, extras = []) {
   const chunks = chunksOf(png), ihdr = chunks[0][1], idat = chunks.find(([type]) => type === 'IDAT')[1];
   const head = png.subarray(0, SIGNATURE_AND_IHDR), start = startChunk(png);
-  const before = joined([head, start, chunk(PROJECT_CHUNK, escapeBytes(project)), ...chunks.filter(([type]) => !['IHDR', 'IDAT', 'IEND'].includes(type)).map(([type, data]) => chunk(type, data))]);
+  const before = joined([head, start, chunk(PROJECT_CHUNK, escapeBytes(project)), ...extras.map((extra) => chunk(PLUGIN_CHUNK, escapeBytes(extra))), ...chunks.filter(([type]) => !['IHDR', 'IDAT', 'IEND'].includes(type)).map(([type, data]) => chunk(type, data))]);
   if (harmfulAt(before) >= 0) return null;
   const after = joined([artChunk(typeof art === 'function' ? await art() : art), chunk('IEND', new Uint8Array(0)), CLOSE]);
   if (harmfulAt(after) >= 0) return null;

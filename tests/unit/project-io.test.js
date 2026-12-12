@@ -6,6 +6,8 @@ import { readProject, writeProject, gzipped, gunzipped, fileStem, timestamped, i
 import { EMPTY_BASE, withPins } from '../../src/document/baseRecords.js';
 import { indexedPng } from '../../src/lib/PngFile.js';
 import { MAX_COLS, maxRowsBeside } from '../../src/lib/Cells.js';
+import { unescapeBytes } from '../../src/document/phoTerminal.js';
+import { chunkPayload } from '../../src/plugins/cellData.js';
 
 test('project read/write: round-trips, and reads older files (tests/fixtures/projects/) the same way the app always has', async () => {
   assert.equal(PROJECT_EXTENSION, '.pho');
@@ -306,6 +308,26 @@ test('a .pho in the plain form is a PNG with the project after IHDR, and reads b
   assert.ok(startsAsProject(bytes.subarray(0, 41)));
   assert.deepEqual(projectChunkOf(bytes), project);
   assert.deepEqual(await readProject(new Blob([bytes])), await readProject(new Blob([project])));
+});
+
+// A PNG's chunks in order, as [type, data].
+const chunksIn = (png) => {
+  const view = new DataView(png.buffer, png.byteOffset, png.length), out = [];
+  for (let at = 8; at + 12 <= png.length; at += 12 + view.getUint32(at)) out.push([new TextDecoder().decode(png.subarray(at + 4, at + 8)), png.subarray(at + 8, at + 8 + view.getUint32(at))]);
+  return out;
+};
+
+test('plugin chunks follow the project chunk, escaped, in the plain form', async () => {
+  const { project, png } = await projectIn();
+  const bytesWithEsc = new Uint8Array([1, 0x1b, 2, 0xfe, 3]);
+  const file = withProject(png, project, [chunkPayload('jane.marks', '1.0.0', bytesWithEsc)]);
+  const chunks = chunksIn(file), at = chunks.findIndex(([type]) => type === 'phPr');
+  assert.equal(chunks[at + 1][0], 'phPg');
+  assert.ok(!chunks[at + 1][1].includes(0x1b));
+  const data = unescapeBytes(chunks[at + 1][1]), ascii = (text) => [...text].map((c) => c.charCodeAt(0));
+  assert.deepEqual([...data.subarray(0, 17)], [10, ...ascii('jane.marks'), 5, ...ascii('1.0.0')]);
+  assert.deepEqual([...data.subarray(17)], [...bytesWithEsc]);
+  assert.deepEqual(projectChunkOf(file), project);
 });
 
 test('a PNG with no project, a bad CRC or a cut-off chunk is no project', async () => {

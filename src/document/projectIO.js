@@ -23,7 +23,7 @@ import { EMPTY_BASE, serializeBase, deserializeBase } from './baseRecords.js';
 import { MAX_LAYER_DIM } from './PaintLayer.js';
 import { MAX_COLS, MAX_LINES, maxRowsBeside } from '../lib/Cells.js';
 import { chunk, crc32 } from '../lib/PngFile.js';
-import { terminalPho, unescapeBytes, START_CHUNK, PROJECT_CHUNK as TERMINAL_PROJECT_CHUNK } from './phoTerminal.js';
+import { terminalPho, escapeBytes, unescapeBytes, START_CHUNK, PLUGIN_CHUNK, PROJECT_CHUNK as TERMINAL_PROJECT_CHUNK } from './phoTerminal.js';
 import { cleanFilterOptions, cleanSolverNames } from '../plugins/filters.js';
 import { cleanCellData } from './cellData.js';
 
@@ -58,17 +58,20 @@ const PNG_SIGNATURE = [137, 80, 78, 71, 13, 10, 26, 10], PROJECT_CHUNK = 'phPr',
 const isPng = (bytes) => bytes.length >= 8 && PNG_SIGNATURE.every((b, i) => bytes[i] === b);
 const typeAt = (bytes, at) => String.fromCharCode(...bytes.subarray(at, at + 4));
 
-export function withProject(png, project) {
-  const piece = chunk(PROJECT_CHUNK, project), out = new Uint8Array(png.length + piece.length);
+// extras: plugins' chunks' data, unescaped, each a phPg after the project, escaped as the terminal form's are, so a
+// chunk's data is read the same way in either form.
+export function withProject(png, project, extras = []) {
+  const pieces = [chunk(PROJECT_CHUNK, project), ...extras.map((extra) => chunk(PLUGIN_CHUNK, escapeBytes(extra)))];
+  const size = pieces.reduce((sum, piece) => sum + piece.length, 0), out = new Uint8Array(png.length + size);
   out.set(png.subarray(0, CHUNK_AT));
-  out.set(piece, CHUNK_AT);
-  out.set(png.subarray(CHUNK_AT), CHUNK_AT + piece.length);
+  pieces.reduce((at, piece) => (out.set(piece, at), at + piece.length), CHUNK_AT);
+  out.set(png.subarray(CHUNK_AT), CHUNK_AT + size);
   return out;
 }
 
 // The drawing's .pho: the form a terminal shows when it can be made clean, else the plain one. art: its UTF-8 ANSI, or a
-// function giving it, asked for only when it's needed.
-export const phoFile = async (png, project, art) => (art && await terminalPho(png, project, art)) || withProject(png, project); // no art: plain
+// function giving it, asked for only when it's needed. extras: as withProject's.
+export const phoFile = async (png, project, art, extras = []) => (art && await terminalPho(png, project, art, extras)) || withProject(png, project, extras); // no art: plain
 
 // The head of a file (its first 41 bytes) says it's a .pho.
 export const startsAsProject = (head) => head.length >= 41 && isPng(head) && [PROJECT_CHUNK, START_CHUNK].includes(typeAt(head, 37));

@@ -1,0 +1,144 @@
+// A plugin's chunk on Save (src/plugins/cellData.js, docs/pho.md, Plugins' chunks): its save handed the drawing, its
+// answer written as a phPg chunk after the project's, and nothing written (the file still saved) when it can't be.
+import { test, expect, afterEach, vi } from 'vitest';
+import { createTestApp, settle } from '../support/app.js';
+import { onPlugin } from '../support/pluginSolvers.js';
+import { readScript } from '@/plugins/script';
+import { unregisterScript } from '@/plugins/solvers';
+import { usePluginStore } from '@/store/PluginStore';
+import { readProject } from '@/document/projectIO.js';
+import { unescapeBytes } from '@/document/phoTerminal.js';
+import { pluginChunks } from '@/plugins/cellData.js';
+import { toastMessage } from '@/composables/useToast';
+import { charRowsOf } from '@/lib/Cells';
+
+const PLUGIN = 'jane.marks', MARK = `plugin:${PLUGIN}/mark`;
+let answer = () => null;
+const save = vi.fn((drawing) => answer(drawing));
+const { cellData: [KIND] } = readScript({ default: {
+  cellData: [{ id: 'mark', name: 'Mark', draw() {}, fields: [{ id: 'h', kind: 'slider', name: 'H', min: 0, max: 100, step: 1, default: 1 }] }],
+  save,
+} }, 5);
+
+afterEach(() => {
+  unregisterScript(PLUGIN);
+  window.showSaveFilePicker = undefined; // as tests/support/noFilePickers.js leaves it
+  toastMessage.value = null;
+  answer = () => null;
+  save.mockClear();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+async function drawing() {
+  const app = await createTestApp();
+  await app.project.setBlankCanvas({ withLayer: true, cols: 20, rows: 4 });
+  await settle(app.project);
+  await onPlugin({ cellData: [KIND], save }, { pluginId: PLUGIN, pinia: app.pinia, manifest: { phosphor: 5, name: 'Marks', version: '1.2.0' } });
+  return app;
+}
+
+// Save, as the toolbar's Save does where the browser saves in place, into a file of the origin's own: its bytes.
+async function saved(project, name = 'marks.pho') {
+  const handle = await (await navigator.storage.getDirectory()).getFileHandle(name, { create: true });
+  window.showSaveFilePicker = async () => handle;
+  expect(await project.saveProject('marks', { as: true })).toBe(true);
+  return new Uint8Array(await (await handle.getFile()).arrayBuffer());
+}
+
+// The phPg chunks' data, unescaped, read as id, version and the plugin's bytes.
+function pluginChunksOf(file) {
+  const view = new DataView(file.buffer, file.byteOffset, file.length), out = [];
+  for (let at = 8; at + 12 <= file.length; at += 12 + view.getUint32(at)) {
+    if (new TextDecoder().decode(file.subarray(at + 4, at + 8)) !== 'phPg') continue;
+    const data = unescapeBytes(file.subarray(at + 8, at + 8 + view.getUint32(at)));
+    const text = (from, length) => new TextDecoder().decode(data.subarray(from, from + length));
+    const version = 1 + data[0];
+    out.push({ id: text(1, data[0]), version: text(version + 1, data[version]), bytes: data.subarray(version + 1 + data[version]) });
+  }
+  return out;
+}
+
+test('Save writes the plugin\'s chunk with its records and cells', async () => {
+  const { project } = await drawing();
+  project.typeAt(0, 0, 'Q', { fg: '#ff0000', bg: '#0000ff' });
+  project.commitPending();
+  project.putCellData(MARK, { '2,1': { h: 5, extra: [1, { a: 'b' }] } });
+  answer = async (drawing) => JSON.stringify({ data: drawing.data, first: (await drawing.cells(0))[0], frozen: Object.isFrozen(drawing) && Object.isFrozen(drawing.data.mark['2,1']) });
+  const [chunk, ...more] = pluginChunksOf(await saved(project));
+  expect(more).toEqual([]);
+  expect([chunk.id, chunk.version]).toEqual([PLUGIN, '1.2.0']);
+  const { data, first, frozen } = JSON.parse(new TextDecoder().decode(chunk.bytes));
+  expect(data).toEqual({ mark: { '2,1': { h: 5, extra: [1, { a: 'b' }] } } });
+  expect(first).toEqual({ char: 'Q', fg: { r: 255, g: 0, b: 0 }, bg: { r: 0, g: 0, b: 255 } });
+  expect(frozen).toBe(true);
+});
+
+test('save is handed records past the edge, and the grid\'s size', async () => {
+  const { project } = await drawing();
+  project.putCellData(MARK, { '15,0': { h: 3 } });
+  project.updateCols(10);
+  await settle(project);
+  let seen;
+  answer = (drawing) => { seen = { cols: drawing.cols, rows: drawing.rows, frames: drawing.frames, data: drawing.data }; return new Uint8Array([7]); };
+  const [chunk] = pluginChunksOf(await saved(project));
+  expect([...chunk.bytes]).toEqual([7]);
+  expect(seen).toEqual({ cols: 10, rows: charRowsOf(project.rows), frames: 1, data: { mark: { '15,0': { h: 3 } } } });
+});
+
+test('no records, no save, an off plugin, a room: no chunk', async () => {
+  const { project, pinia } = await drawing();
+  const plugins = usePluginStore(pinia);
+  answer = () => 'x';
+  expect(await pluginChunks(project, plugins)).toEqual([]); // no records
+  project.putCellData(MARK, { '1,1': { h: 2 } });
+  expect(await pluginChunks(project, plugins)).toHaveLength(1);
+  plugins.plugins.find(({ id }) => id === PLUGIN).enabled = false;
+  expect(await pluginChunks(project, plugins)).toEqual([]);
+  plugins.plugins.find(({ id }) => id === PLUGIN).enabled = true;
+  plugins.off = true;
+  expect(await pluginChunks(project, plugins)).toEqual([]);
+  plugins.off = false;
+  project._sharing = { role: 'host' };
+  expect(await pluginChunks(project, plugins)).toEqual([]);
+  project._sharing = null;
+  expect(save).toHaveBeenCalledTimes(1);
+  plugins.useScript(PLUGIN, 'h', { cellData: [KIND] }); // no save
+  expect(await pluginChunks(project, plugins)).toEqual([]);
+});
+
+for (const [what, give] of [
+  ['throws', () => { throw new Error('no marks today'); }],
+  ['answers a number', () => 12],
+  ['never settles', () => new Promise(() => {})],
+]) {
+  test(`a save that ${what} writes no chunk, says so and the file is saved`, async () => {
+    const { project } = await drawing();
+    project.putCellData(MARK, { '1,1': { h: 2 } });
+    answer = give;
+    if (what === 'never settles') vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const saving = saved(project);
+    if (what === 'never settles') {
+      await vi.waitFor(() => expect(save).toHaveBeenCalled(), { interval: 5 });
+      await vi.advanceTimersByTimeAsync(10_000);
+    }
+    const file = await saving;
+    expect(pluginChunksOf(file)).toEqual([]);
+    expect(toastMessage.value).toContain('Marks');
+    expect((await readProject(new Blob([file]))).settings.cellData).toEqual({ [PLUGIN]: { mark: { '1,1': { h: 2 } } } });
+  });
+}
+
+test('a movie\'s cells are built once', async () => {
+  const { project, pinia } = await drawing();
+  project.addFrame('duplicate');
+  await settle(project);
+  project.putCellData(MARK, { '1,1': { h: 2 } });
+  const built = vi.spyOn(project, 'animationCells');
+  let frames;
+  answer = async (drawing) => { frames = [drawing.frames, (await drawing.cells(0)).length, (await drawing.cells(1)).length]; return null; };
+  expect(await pluginChunks(project, usePluginStore(pinia))).toEqual([]);
+  const size = project.cols * charRowsOf(project.rows);
+  expect(frames).toEqual([2, size, size]);
+  expect(built).toHaveBeenCalledTimes(1);
+});

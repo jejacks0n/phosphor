@@ -188,6 +188,20 @@ test('a big picture whose deflate says hundreds of sequences is written again cl
   assert.deepEqual(await pixels(file), await pixels(big));
 });
 
+test('plugin chunks sit after phPc and the file stays clean', async () => {
+  const extra = Uint8Array.from({ length: 300 }, (_, i) => (i * 13) & 255); // ESC, BEL, 0xC2 and MARK among them
+  const file = await terminalPho(await pngOf(picture(16), 16), project, ART, [extra]);
+  const view = new DataView(file.buffer, file.byteOffset), types = [];
+  let at = 8, pictureAt = -1;
+  for (; at + 12 <= file.length; at += 12 + view.getUint32(at)) {
+    types.push(typeAt(file, at + 4));
+    if (pictureAt < 0 && ['PLTE', 'IDAT'].includes(types.at(-1))) pictureAt = at;
+  }
+  assert.deepEqual(types.slice(0, 4), ['IHDR', 'phCs', 'phPc', 'phPg']);
+  assert.equal(harmful(file.subarray(0, pictureAt)), 0);
+  assert.deepEqual(projectChunkOf(file), project);
+});
+
 test('a .pho of either form opens, and one damaged in the terminal form is no project', async () => {
   const euphio = new Uint8Array(await readFile(new URL('../fixtures/projects/euphio.pho', import.meta.url)));
   assert.equal(typeAt(euphio, 37), 'phPr'); // saved before the terminal form
