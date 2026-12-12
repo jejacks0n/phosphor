@@ -13,6 +13,10 @@ under Unreleased.
   bitmap font has its sheet (braille for paint and shades, ╭╮╰╯ for rounded corners), kept with that font in this
   browser. The art, PNG and GIF exports, `.utf8ans`, `.txt` and
   copied text draw and write the characters you chose; **Reset blocks** in the **…** menu puts the blocks back.
+- **Preview** at the foot of LAYERS: the whole drawing as its pixels, with a box where the view is. A long drawing
+  scrolls in it, kept as far down as the view is down the art, and can be scrolled on its own, with **Your view** to
+  bring the box back. A click or tap moves the view there, and the box drags it. Its **Overlay** and **All cells** are
+  the PIXEL view's. Its top edge drags it taller or shorter, and a double-click fits it again.
 - **Grid** on the ANSI view's Hard Eraser and Magic Wand: **Cell**, as they start, works in whole cells; **Pixel** works
   in pixels, half a cell tall, as they do in the PIXEL view. The Eraser then erases a pixel at a time, at its pixel Size,
   and the Wand selects pixels by color.

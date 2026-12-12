@@ -46,6 +46,7 @@ import ChatPanel from '@/components/social/ChatPanel.vue';
 import LobbyPage from '@/components/social/LobbyPage.vue';
 import DesktopStartPage from '@/components/social/DesktopStartPage.vue';
 import LayersList from '@/components/LayersList.vue';
+import PicturePreview from '@/components/PicturePreview.vue';
 import ArrowIcon from '@/components/ArrowIcon.vue';
 import { historyTabShown } from '@/dev/historyTab.js';
 import { vMore } from '@/lib/vMore';
@@ -208,8 +209,9 @@ function key(e) {
         <!-- The fold, at the row's right end: folded, EditTabs shows « at this same spot. -->
         <button class="panel link" :aria-label="t('sidePanel.foldAria')" aria-expanded="true" @click="toggleSidePanel(workspace)"><ArrowIcon shape="double" :size="10"/></button>
       </div>
-      <aside v-more v-show="tab === 'layers'" class="layers" :aria-label="t('sidePanel.layers')">
-        <LayersList/>
+      <aside v-show="tab === 'layers'" class="layers" :aria-label="t('sidePanel.layers')">
+        <div v-more class="list"><LayersList/></div>
+        <PicturePreview/>
       </aside>
       <ChatPanel v-if="room.inRoom" v-show="tab === 'social'" :shown="chatShown"/>
       <component :is="DESKTOP ? DesktopStartPage : LobbyPage" v-else-if="tab === 'social' && social.allowed"/>
@@ -400,6 +402,12 @@ span.beta {   /* raised over the end of SOCIAL */
   color: var(--accent);
 }
 aside.layers {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+aside.layers > div.list {
   flex: 1;
   min-height: 0;
   overflow: auto;
