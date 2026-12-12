@@ -7,6 +7,7 @@ import { useWorkspaceStore } from '@/store/WorkspaceStore';
 import { bakeWarning, mergeWarning, useDrawingStore } from '@/store/DrawingStore';
 import { PAINT_OFF_TOOLS, getTool, keyLabel, optionValue, setOptionValue, slotFace, toolKeys, toolSlots, toolTitle } from '@/tools';
 import { selectedKind } from '@/tools/vshape.js';
+import { asPlainText } from '@/plugins/manifest.js';
 import DropdownMenu from '@/components/DropdownMenu.vue';
 import RangeField from '@/components/RangeField.vue';
 import ColorPair from '@/components/ColorPair.vue';
@@ -701,7 +702,7 @@ const SNAP_ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"
           </label>
           <label v-else-if="option.type === 'text'" class="text-wrapper" :title="option.title">
             <span>{{ option.label }}</span>
-            <input type="text" class="option-text" :maxlength="option.most" :value="optionValue(workspace, option) ?? ''" :aria-label="option.label" @change="setOptionValue(workspace, option, $event.target.value)"/>
+            <input type="text" class="option-text" :maxlength="option.most" :value="optionValue(workspace, option) ?? ''" :aria-label="option.label" @change="setOptionValue(workspace, option, asPlainText($event.target.value))"/>
           </label>
           <div v-else-if="option.type === 'segmented'" class="segmented" role="group" :aria-label="option.label">
             <button

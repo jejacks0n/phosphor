@@ -228,6 +228,9 @@ test('the toolbar shows a text field, at its most length, and keeps what\'s type
   input.value = 'hi';
   input.dispatchEvent(new Event('change'));
   expect(app.workspace.pluginTools[`celldata:${MARK}`].note).toBe('hi');
+  input.value = 'a\tb'; // pasted: a tab is a space, not a value the field reads as its default
+  input.dispatchEvent(new Event('change'));
+  expect(app.workspace.pluginTools[`celldata:${MARK}`].note).toBe('a b');
   expect([...host.querySelectorAll('.segmented button')].map((b) => b.textContent.trim())).toEqual(['Paint', 'Erase', 'Select']);
 });
 

@@ -21,6 +21,7 @@ const [KIND, PIN_KIND] = readScript({ default: { cellData: [
     fields: [
       { id: 'h', kind: 'slider', name: 'H', min: 0, max: 100, step: 1, default: 1 },
       { id: 'shape', kind: 'choice', name: 'Shape', choices: ['Round', 'Square'], default: 0 },
+      { id: 'label', kind: 'text', name: 'Label', default: '-' },
     ],
   },
   { id: 'pin', name: 'Pin', draw: (...args) => onPin(...args), fields: [] },
@@ -250,6 +251,18 @@ test('the box\'s add, remove and a field\'s change keep a value past its field a
   expect(marks(app.project)['2,1']).toEqual({ h: 500, tags: [1] });
   await change(box().querySelector('select'), '1');
   expect(marks(app.project)['2,1']).toEqual({ h: 500, shape: 1, tags: [1] });
+});
+
+test('a text field takes a pasted tab or other control character as a space, never the field\'s default', async () => {
+  const app = await drawing();
+  app.project.putCellData(MARK, { '2,1': { h: 3 } });
+  app.workspace.cellDataBox = { col: 2, row: 1 };
+  await nextTick();
+  await nextTick();
+  const label = box().querySelector('#cell-data-box-label');
+  await change(label, 'a\tb\u0007c', 'input');
+  await change(label, 'a\tb\u0007c');
+  expect(marks(app.project)['2,1']).toEqual({ h: 3, label: 'a b c' });
 });
 
 test('the box closes when its record goes, and a new drawing or a grid size drops the region and the box', async () => {

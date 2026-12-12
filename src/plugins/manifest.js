@@ -79,6 +79,10 @@ const isObject = (value) => value !== null && typeof value === 'object' && !Arra
 // paragraph break, and none of the marks that turn text's direction around (which can make a name read as another).
 const NOT_PLAIN = /[\p{Cc}\p{Zl}\p{Zp}\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/u;
 export const plainText = (value) => typeof value === 'string' && !NOT_PLAIN.test(value);
+// Text typed or pasted into a field that holds plain text (a cell data kind's text): each character it can't hold, a
+// tab say, taken as a space, so what's kept is what was typed rather than the field's default.
+const NOT_PLAIN_ALL = new RegExp(NOT_PLAIN.source, 'gu');
+export const asPlainText = (value) => value.replace(NOT_PLAIN_ALL, ' ');
 
 // Words by language (level 3): a plugin's words as a string, or as an object of 1 to MOST_LANGUAGES language tags to
 // strings, the first the fallback (words.js shownWords picks one to show). Each string is 1 to `most` characters, plain
