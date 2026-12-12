@@ -31,7 +31,7 @@ that reopens in Phosphor with the same cells, font and palette, and that looks t
   ([Palettes That Belong to a Font](../../characters.md#palettes-that-belong-to-a-font)).
 - The character palette, the status bar's code, Best match and By shape
   ([How the Converter Picks Characters](../../characters.md#how-the-converter-picks-characters)).
-- Cells in the shape of her font: conversion, the PIXEL tab, switching heights and round tools
+- Cells in the shape of her font: conversion, the Preview, switching heights and round tools
   ([Bitmap Fonts](../../characters.md#bitmap-fonts)).
 - Color palette (CGA, Limited count, Custom), Export XBin and Include SAUCE
   ([Saving .xb](../../characters.md#saving-xb)), opening an XBin
@@ -122,7 +122,7 @@ built-in one, and check what the Font field says while the drawing has its own.
 - Probes: `extremes`: zoom to 800% and to 25%.
 - Rated: no (drawing)
 
-**Free time:** she'd draw a short piece in her font, flip to the PIXEL tab, resize the grid, and check the font stays
+**Free time:** she'd draw a short piece in her font, look at it in the Preview, resize the grid, and check the font stays
 the same through each.
 
 ## My font's blocks
@@ -201,10 +201,10 @@ change one cell on the way.
 - Probes: `again`: Columns 40 again, and back to 80; `undo-redo`: undo the Columns change and the open.
 - Rated: no (drawing)
 
-### 16. The PIXEL tab agrees
-- Does: flips to the PIXEL tab on that drawing and compares it with the ANSI view at the same zoom, then clicks a cell with the Pencil.
-- Expects: the same cells' halves line up in both views, each cell is square, and the Pencil's pixel lands under the pointer.
-- Probes: `extremes`: zoom in to 800% and out to 25% and check the halves still line up.
+### 16. The Preview agrees
+- Does: opens the Preview under LAYERS on that drawing and compares it with the ANSI view, clicks a cell in the Preview, then in the ANSI view clicks a cell with the Brush at Size 1.
+- Expects: the Preview's cells are square and match the ANSI view's halves; the click in the Preview brings that cell to the middle of the view; the Brush's pixel lands under the pointer.
+- Probes: `extremes`: zoom the ANSI view in to 800% and out to 25% and check the Preview's box matches what the view shows.
 - Rated: no (drawing)
 
 ### 17. Switch 8×16 ↔ 8×8 with drawn cells
@@ -220,7 +220,7 @@ change one cell on the way.
 - Rated: no (drawing)
 
 ### 19. Fill an XBin of spaces
-- Does: in her `.F08`, writes in the snippet an XBin of red spaces with black ink (022's case) and opens it. Fills with the Paint Bucket in both views, then with All layers on types a word on Layer 1 and fills the base around it.
+- Does: in her `.F08`, writes in the snippet an XBin of red spaces with black ink (022's case) and opens it. Fills with the Paint Bucket on **Cells** and on **Normal**, then with All layers on types a word on Layer 1 and fills the base around it.
 - Expects: whole cells fill, and the fill goes around the word.
 - Probes: `again`: All layers off, and the fill runs under the word.
 - Rated: no (drawing)

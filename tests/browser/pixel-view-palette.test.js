@@ -1,4 +1,4 @@
-// Paint in the PIXEL view shows in the palette's colors on every layer: an upper layer's paint and shapes are snapped
+// Paint in the Preview (the drawing as grid pixels) shows in the palette's colors on every layer: an upper layer's paint and shapes are snapped
 // where they cover the output, as the output snaps the lower group's paint, so a swatch's color is the color its paint
 // shows there. Cells keep showing as they look, their colors blended by how much of them the character covers.
 import { test, expect } from 'vitest';
@@ -69,7 +69,7 @@ test('Best match\'s cells still show as they look: their glyphs blend their two 
 });
 
 // The report: on a layer with its own character settings (an upper layer), the brown swatch painted dark gray.
-test('the reporter\'s drawing: the brown swatch paints brown on Layer 1 in the PIXEL view', async () => {
+test('the reporter\'s drawing: the brown swatch paints brown on Layer 1 in the Preview', async () => {
   const { project, workspace } = await createTestApp();
   const url = '/tests/fixtures/projects/upper-paint-palette.phosphor';
   await project.loadProject(new File([await (await fetch(url)).blob()], 'upper-paint-palette.phosphor'));
@@ -106,11 +106,11 @@ test('a repeated color moved or taken out of the list leaves what was painted wi
 });
 
 // A bug report: a palette with no black chosen, a blank canvas (dark blue, the list's nearest color to black), a white
-// stroke with the Brush, and the PIXEL view's background turned black. A stroke on the base, with no layer over it, drew
+// stroke with the Brush, and the background of the grid pixels (what the Preview shows) turned black. A stroke on the base, with no layer over it, drew
 // the output again from the picture as it is before the list's colors and never snapped it; the cells were right.
 const NO_BLACK = '#1a1c2c #5d275d #b13e53 #ef7d57 #ffcd75 #a7f070 #38b764 #257179 #29366f #3b5dc9 #41a6f6 #73eff7 #f4f4f4 #94b0c2 #566c86 #333c57';
 const brushed = (app, from, to) => {
-  const ctx = { ...app, view: 'input' }, at = (x) => ({ x: x + 0.5, y: 4.5 });
+  const ctx = { ...app, view: 'output' }, at = (x) => ({ x: x + 0.5, y: 4.5 });
   app.workspace.editFgColor = '#ffffff';
   brush.begin(ctx, at(from), {});
   brush.move(ctx, at(from), at(to));
@@ -122,7 +122,7 @@ const offPalette = (project) => {
   return [...shownColors(project)].filter((hex) => !palette.has(hex));
 };
 
-test('a stroke on the base leaves the PIXEL view in the list\'s colors: a blank canvas under a list with no black stays its darkest color', async () => {
+test('a stroke on the base leaves the Preview in the list\'s colors: a blank canvas under a list with no black stays its darkest color', async () => {
   const app = await createTestApp(), { project } = app;
   Object.assign(project, { quantize: 'palette', palette: NO_BLACK });
   await project.setBlankCanvas({ cols: 20, rows: 20 });

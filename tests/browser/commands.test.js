@@ -9,7 +9,7 @@ import { toastMessage } from '@/composables/useToast.js';
 import { resetKeys, setKeys } from '@/lib/keyChanges';
 import { MAC_TYPES_OPTION_U, textKeyAction } from '@/lib/TextKeys';
 
-const VIEWS = ['input', 'output', 'vector'];
+const VIEWS = ['output', 'vector'];
 const ctxOf = (project, workspace, event) => ({ project, workspace, event, view: workspace.editorTab, typing: false, uncommitted: false });
 const keydown = (init) => new KeyboardEvent('keydown', { cancelable: true, ...init });
 
@@ -24,8 +24,8 @@ test('every id is unique, and every group is one of the ? list\'s', () => {
 
 // The pairs of runnable commands that share a key, and why they can't both apply at once.
 const SHARED = {
-  'tool.pen tool.pencil': 'P: the Pencil in PIXEL and ANSI, the Pen on VECTOR',
-  'tool.shapes tool.vshape': 'U: Shapes in PIXEL and ANSI, the Shape tool on VECTOR',
+  'tool.pen tool.pencil': 'P: the Pencil in ANSI, the Pen on VECTOR',
+  'tool.shapes tool.vshape': 'U: Shapes in ANSI, the Shape tool on VECTOR',
   // The column rows' keys are Edit Mode's typing (useTextTool), never takeKey's; elsewhere Alt+← and Alt+→ do nothing.
   'edit.altArrowsElsewhere edit.deleteColumn': 'Alt+←: a column out while typing, nothing elsewhere',
   'edit.altArrowsElsewhere edit.insertColumn': 'Alt+→: a column in while typing, nothing elsewhere',

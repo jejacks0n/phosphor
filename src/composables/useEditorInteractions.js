@@ -1,6 +1,6 @@
 import { ref, unref } from 'vue';
 import { isMac } from '@/lib/keyLabels';
-import { dragZoom, stepZoom } from '@/lib/zoom';
+import { stepZoom } from '@/lib/zoom';
 import { onIOS } from '@/lib/platform';
 import { usePlayback } from '@/composables/usePlayback';
 
@@ -42,7 +42,7 @@ export function useEditorInteractions(options) {
     activeTool,
     editZoom,
     clampZoom,
-    dragZoomBy = (from, dx) => dragZoom(from, dx, clampZoom), // the Zoom tool's drag: from, dx px from where it began
+    dragZoomBy, // the Zoom tool's drag: from, dx px from where it began
     callbacks,
     workspaceStore,
     disableZoom = false

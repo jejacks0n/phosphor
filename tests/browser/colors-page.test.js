@@ -241,11 +241,11 @@ test('with no drawing and VGA chosen, the Colors page shows VGA\'s 256 swatches,
 
 // Either side can be None, in every view (what the tools do with it: colors-none.test.js), so the foot holds None for both
 // slots and the box keeps its height between them.
-test('in the PIXEL view the foreground offers None as the background does; choosing it shows None on the chip', async () => {
+test('the foreground offers None as the background does; choosing it shows None on the chip', async () => {
   const { project, workspace } = await createTestApp();
   await project.setBlankCanvas({ withLayer: true, cols: 20, rows: 20 });
   await settle(project);
-  workspace.editorTab = 'input';
+  workspace.editorTab = 'output';
   const footOf = async (slotName) => {
     const host = document.createElement('div');
     document.body.append(host);

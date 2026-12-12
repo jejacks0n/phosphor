@@ -142,7 +142,7 @@ script. Every section ends with Free time.
   its corner, "· tracking"; the address is `/room?room=abcdefghij`. The art shows within the `file` budget of the press
   ([Watching](../../social.md#watching)).
 - Probes: `again`: press Join twice quickly and check he's in once (the host's N here counts him once);
-  `interrupt`: switch to PIXEL and back while it's joining.
+  `interrupt`: switch to SAUCE and back while it's joining.
 - Rated: yes, wants Enter on a focused Join
 
 ### 5. Exit, and come back by a link
@@ -163,7 +163,7 @@ narrow the window until the side panel comes in over the art instead.
 ## Watching
 
 ### 6. Follow the host's view
-- Does: watches while the host scrolls down, zooms ANSI out to 50%, and goes to PIXEL and back (setup moves on the
+- Does: watches while the host scrolls down, zooms ANSI out to 50%, and goes to SAUCE and back (setup moves on the
   host's page).
 - Expects: while he tracks, the art follows the host's view: drawn at the host's zoom (never above 100%), smaller
   still if that's what fits all of the host's view in his window; the box is the host's whole view
@@ -200,7 +200,7 @@ narrow the window until the side panel comes in over the art instead.
 - Rated: yes, wants the tablist's arrows to move between ANSI and ROOM
 
 **Free time:** he'd look for the host's name on the art's tag and what it shows, try to select or copy cells from the
-ROOM tab, open PIXEL to see whether his own art's PIXEL view is still his, and read the shortcut list (`?`) on ROOM.
+ROOM tab, open ANSI to see whether his own art's view is still his, and read the shortcut list (`?`) on ROOM.
 
 ## Chatting
 

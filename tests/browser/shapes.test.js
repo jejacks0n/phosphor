@@ -36,22 +36,20 @@ const twoTone = ({ editFgColor, editBgColor }, ring) => {
 const near = (got, want) => want.every((v, i) => Math.abs(got[i] - v) <= 1);
 
 test('a filled anti-aliased ellipse over another shows none of it where it covers fully', async () => {
-  for (const [view, settings] of [['input', {}], ['output', { shapeDrawWith: 'half' }]]) {
-    const { project, draw } = await scene(settings);
-    const from = { x: 4, y: 4 }, to = { x: 30, y: 26 };
-    draw(view, from, to, FIRST);
-    draw(view, from, to, SECOND);
-    const filled = ellipseCoverage(4, 4, 30, 26, true), ring = ellipseCoverage(4, 4, 30, 26, false);
-    const ghosts = [];
-    for (let y = 4; y <= 26; y++) {
-      for (let x = 4; x <= 30; x++) {
-        if (filled(x, y) < 1) continue;
-        const { r, g, b } = project.paintLayer.pixelAt(x, y);
-        if (!near([r, g, b], twoTone(SECOND, ring(x, y)))) ghosts.push(`${x},${y}: ${r},${g},${b}`);
-      }
+  const { project, draw } = await scene({ shapeDrawWith: 'half' });
+  const from = { x: 4, y: 4 }, to = { x: 30, y: 26 };
+  draw('output', from, to, FIRST);
+  draw('output', from, to, SECOND);
+  const filled = ellipseCoverage(4, 4, 30, 26, true), ring = ellipseCoverage(4, 4, 30, 26, false);
+  const ghosts = [];
+  for (let y = 4; y <= 26; y++) {
+    for (let x = 4; x <= 30; x++) {
+      if (filled(x, y) < 1) continue;
+      const { r, g, b } = project.paintLayer.pixelAt(x, y);
+      if (!near([r, g, b], twoTone(SECOND, ring(x, y)))) ghosts.push(`${x},${y}: ${r},${g},${b}`);
     }
-    expect(ghosts, view).toEqual([]);
   }
+  expect(ghosts).toEqual([]);
 });
 
 test('a filled anti-aliased Full block ellipse over another shows none of it where it covers fully', async () => {
@@ -72,21 +70,19 @@ test('a filled anti-aliased Full block ellipse over another shows none of it whe
 });
 
 test('a filled anti-aliased ellipse over a smaller one hides its soft edge', async () => {
-  for (const [view, settings] of [['input', {}], ['output', { shapeDrawWith: 'half' }]]) {
-    const { project, draw } = await scene(settings);
-    draw(view, { x: 10, y: 10 }, { x: 20, y: 18 }, FIRST); // inside the next one: its edge is soft paint
-    draw(view, { x: 4, y: 4 }, { x: 30, y: 26 }, SECOND);
-    const filled = ellipseCoverage(4, 4, 30, 26, true), ring = ellipseCoverage(4, 4, 30, 26, false);
-    const ghosts = [];
-    for (let y = 4; y <= 26; y++) {
-      for (let x = 4; x <= 30; x++) {
-        if (filled(x, y) < 1) continue;
-        const { r, g, b } = project.paintLayer.pixelAt(x, y);
-        if (!near([r, g, b], twoTone(SECOND, ring(x, y)))) ghosts.push(`${x},${y}: ${r},${g},${b}`);
-      }
+  const { project, draw } = await scene({ shapeDrawWith: 'half' });
+  draw('output', { x: 10, y: 10 }, { x: 20, y: 18 }, FIRST); // inside the next one: its edge is soft paint
+  draw('output', { x: 4, y: 4 }, { x: 30, y: 26 }, SECOND);
+  const filled = ellipseCoverage(4, 4, 30, 26, true), ring = ellipseCoverage(4, 4, 30, 26, false);
+  const ghosts = [];
+  for (let y = 4; y <= 26; y++) {
+    for (let x = 4; x <= 30; x++) {
+      if (filled(x, y) < 1) continue;
+      const { r, g, b } = project.paintLayer.pixelAt(x, y);
+      if (!near([r, g, b], twoTone(SECOND, ring(x, y)))) ghosts.push(`${x},${y}: ${r},${g},${b}`);
     }
-    expect(ghosts, view).toEqual([]);
   }
+  expect(ghosts).toEqual([]);
 });
 
 test('paint laid fully over soft paint replaces it; over soft paint the new color is on top', async () => {
@@ -181,8 +177,8 @@ async function shiftScene(settings, font = null) {
   if (font) await project.setDrawingFont(font);
   await loadImage(project, '/tests/fixtures/images/gradient.png', { cols: 40, rows: 40 });
   const { default: shapes } = await import('@/tools/shapes');
-  Object.assign(workspace, { shapeAntialias: false, editBgNone: true }, settings);
-  return { project, workspace, shapes, ctx: { project, workspace, view: 'input' } };
+  Object.assign(workspace, { shapeAntialias: false, editBgNone: true, shapeDrawWith: 'half', shapeBlockChars: false }, settings);
+  return { project, workspace, shapes, ctx: { project, workspace, view: 'output' } };
 }
 
 test.each([
@@ -241,11 +237,10 @@ test('a Shift-dragged square is drawn square, and a box line stays across or dow
   expect(project.paintLayer.pixelAt(13, 12)).toBeFalsy();
 
   const line = await shiftScene({ shapeKind: 'line', shapeDrawWith: 'single', isShiftPressed: true });
-  const box = { ...line.ctx, view: 'output' };
-  line.shapes.begin(box, { x: 4, y: 4 });
-  line.shapes.move(box, { x: 4, y: 4 }, { x: 12, y: 8 });
+  line.shapes.begin(line.ctx, { x: 4, y: 4 });
+  line.shapes.move(line.ctx, { x: 4, y: 4 }, { x: 12, y: 8 });
   expect(line.workspace.shapeDrag.to).toEqual({ x: 12, y: 4 });
-  line.shapes.cancel(box);
+  line.shapes.cancel(line.ctx);
 });
 
 // A half cell is 8 wide and height/2 tall on screen: in an 8×8 font a grid pixel is half as tall as it's wide.

@@ -1,7 +1,7 @@
 // Recoloring a selection through the toolbar: Set FG and Set BG in the ANSI view (no Set BG in the
-// ASCII styles), Fill in the pixel view, for the Magic Wand's selection and the Select tool's. Layer 1 is picked and
+// ASCII styles), for the Magic Wand's selection and the Select tool's. Layer 1 is picked and
 // these read the picture under it, so All layers is on.
-import { test, expect, openApp, store, cellPoint, pixelPoint, drag, tab, settled } from './support.js';
+import { test, expect, openApp, store, cellPoint, drag } from './support.js';
 
 // Wide enough that the Magic Wand's options row (Grid, Match, Tolerance, Contiguous) leaves Set FG and Set BG out of ⋯.
 test.use({ viewport: { width: 1600, height: 900 } });
@@ -9,9 +9,8 @@ test.use({ viewport: { width: 1600, height: 900 } });
 const base = (page, x, y) => store(page, 'project', `(p) => p.baseColorAt(${x}, ${y})`);
 
 // On the ANSI view, with nothing selected: Select's buttons off and then on; the wand's next, since its Set BG starts off
-// while BG is None (set back after Select's step), and it ends in an ASCII style, set back for the PIXEL view's Fill, last
-// and on a pixel of its own.
-test('recoloring a selection: Set FG and Set BG in the ANSI view, Fill in the PIXEL view', async ({ page }) => {
+// while BG is None (set back after Select's step), and it ends in an ASCII style.
+test('recoloring a selection: Set FG and Set BG in the ANSI view', async ({ page }) => {
   await openApp(page);
   await test.step('with Select and nothing selected, Set FG and Set BG are there and off; a click selects its cell and they recolor it', async () => {
     await store(page, 'workspace', (w) => { w.editFgColor = '#ff00ff'; w.editBgColor = '#008080'; w.editBgNone = false; w.selectAllLayers = true; });
@@ -54,19 +53,5 @@ test('recoloring a selection: Set FG and Set BG in the ANSI view, Fill in the PI
 
     await store(page, 'project', (p) => { p.renderStyle = 'colorAscii'; });
     await expect(page.getByRole('button', { name: 'Set BG', exact: true })).toHaveCount(0);
-  });
-
-  await page.keyboard.press('Escape');
-  await store(page, 'project', (p) => { p.renderStyle = 'ansi'; });
-  await test.step('in the PIXEL view, Fill paints the pixels selected your foreground color', async () => {
-    await store(page, 'workspace', (w) => { w.editFgColor = '#ff00ff'; w.selectAllLayers = true; });
-    await tab(page, 'PIXEL').click();
-    await settled(page);
-    await page.keyboard.press('w');
-    const at = await pixelPoint(page, 6, 20);
-    await page.mouse.click(at.x, at.y);
-    await expect(page.getByRole('button', { name: 'Set FG', exact: true })).toHaveCount(0);
-    await page.getByRole('button', { name: 'Fill', exact: true }).click();
-    expect(await base(page, 6, 20)).toBe('#ff00ff');
   });
 });

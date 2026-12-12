@@ -1,5 +1,5 @@
 // The lobby picture in the host's Settings and stats (and in Set up your room): a listed room's small frame of the art, up to 80 columns of
-// it. It follows the host's view (the ANSI or PIXEL view last shown); scrolling it only looks, until
+// it. It follows the host's view (the ANSI view's); scrolling it only looks, until
 // "Use this exact position" pins the cells it shows. A link-only room has no lobby card, so no picture.
 import { test, expect, store, openApp } from './support.js';
 import { fakeServer, fakeRoom, member, shown, openLobby, openStats } from './social-support.js';

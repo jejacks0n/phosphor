@@ -180,8 +180,6 @@ test('R17: the Brush reaches the cells its Size covers, hard, paints no paint, a
   expect(project.paintLayer?.hasPaint ?? false).toBe(false);
   const shown = () => brush.options.filter((o) => (!o.views || o.views.includes(workspace.editorTab)) && (!o.when || o.when(workspace))).map((o) => o.key);
   expect(shown()).toEqual(['editBrushSize', 'brushDrawWith']);
-  workspace.editorTab = 'input'; // the PIXEL view has no Draw with: the Brush paints
-  expect(shown()).toEqual(['editBrushSize', 'editBrushOpacity', 'editBrushFlow', 'editBrushHardness', 'editBrushStack']);
 });
 
 test('R17: a cell a layer above shows is left alone: the stroke judges what shows, and what shows isn\'t the picked layer\'s', async () => {

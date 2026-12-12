@@ -352,7 +352,7 @@ function onCells(project, id, under, rect) {
 }
 
 // The cells at indexes that a merge's after (state) would show otherwise (unlike) written into next as they showed
-// (frozen's), marked frozen (docs/model.md R3): the paint into has there stays under them (the PIXEL view shows it, the
+// (frozen's), marked frozen (docs/model.md R3): the paint into has there stays under them (the Preview shows it, the
 // layers above lay over it as they did, and paint written or erased there drops the mark), and the converter shows the
 // mark instead of converting it. Only a cell into's paint covers whole: at a soft edge what showed held the colors under
 // the paint (the picture's, or a hidden base's black), which a pin would keep after they changed, so it stays paint.

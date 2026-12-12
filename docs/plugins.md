@@ -356,7 +356,7 @@ export default {
 | List | Each one is | Where it shows | Written in |
 |---|---|---|---|
 | `solvers` | A way to choose each cell's character. | **Choose characters**, after the built-ins. | JavaScript, and GLSL if you like ([Writing a solver](#writing-a-solver)). |
-| `brushes` | A tool that lays paint. | The toolbar in PIXEL and ANSI, after the built-in tools. | JavaScript ([Writing a brush](#writing-a-brush)). |
+| `brushes` | A tool that lays paint. | The toolbar in ANSI, after the built-in tools. | JavaScript ([Writing a brush](#writing-a-brush)). |
 | `shapes` | A shape for the Shape tool, drawn from its outline. | The Shape tool's row on VECTOR, after Polygon. | JavaScript ([Writing a shape](#writing-a-shape)). |
 | `filters` | An effect on the picture. | A group of its own in the settings column, after Image filters. | GLSL only ([Writing a filter](#writing-a-filter)). |
 | `formats` | A kind of file to open, to export, or both. | **File > Open** and the open box's list of files, and the Export dialog, after Phosphor's own. | JavaScript ([Writing a format](#writing-a-format)). Level 3. |
@@ -611,7 +611,7 @@ solver's name and the plugin's, as they were when a layer chose the solver, so i
 
 ## Writing a brush
 
-A brush is a tool that lays paint, in PIXEL and in ANSI. Brushes show in the toolbar after the built-in tools, past a
+A brush is a tool that lays paint, in ANSI. Brushes show in the toolbar after the built-in tools, past a
 divider, one button each, in the order in Settings > Plugins and then each script's (on a narrow screen, what doesn't fit
 goes into ⋯, as the built-in tools do). A brush's tooltip is its name and its plugin's, "Smear (Smear)", with its key.
 Chosen, its options show in the options row: a slider, a checkbox, a choice as a menu and a color as a swatch. The

@@ -167,7 +167,7 @@ test('a link or a page arrived at waits for SOCIAL\'s answer, then goes on to wh
   };
 
   await test.step(`/?room=${ROOM_ID} waits for the answer, then goes on to where it was going`, () => arrive(`/?room=${ROOM_ID}`, () => expect(asked(page)).toBeVisible()));
-  await test.step(`/pixel?room=${ROOM_ID} waits for the answer, then goes on to where it was going`, () => arrive(`/pixel?room=${ROOM_ID}`, () => expect(asked(page)).toBeVisible()));
+  await test.step(`/ansi?room=${ROOM_ID} waits for the answer, then goes on to where it was going`, () => arrive(`/ansi?room=${ROOM_ID}`, () => expect(asked(page)).toBeVisible()));
   await test.step('/?reset=tok waits for the answer, then goes on to where it was going', () => arrive('/?reset=tok', () => expect(shown(page, 'reset')).toBeVisible()));
   await test.step('/?verified=1 waits for the answer, then goes on to where it was going', () => arrive('/?verified=1', () => expect(shown(page, 'lobby').locator('p.notice')).toBeVisible()));
   await test.step('/?social=two-factor waits for the answer, then goes on to where it was going', () => arrive('/?social=two-factor', () => expect(shown(page, 'two-factor')).toBeVisible()));

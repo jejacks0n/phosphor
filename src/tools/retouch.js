@@ -1,9 +1,9 @@
 // Retouch: Blur, Dodge and Burn, soft round brushes that change colors instead of laying a color of their own
 // (lib/Retouch.js). A character stays, whatever reaches it: they change colors, never characters. On the base, the
-// colors that show, each grid pixel's, written back as its pixels, in either view, so the converter picks the
-// characters afresh; but in the ANSI view a pinned character stays, its cell's colors changed and written back with it
+// colors that show, each grid pixel's, written back as its pixels, so the converter picks the
+// characters afresh; but a pinned character stays, its cell's colors changed and written back with it
 // (a cell that shows no character keeps showing none). On a drawing layer, only what the layer itself holds: its paint,
-// pixel by pixel in either view (as the Brush paints), where a clear pixel counts as clear (Blur fades an edge out into
+// pixel by pixel (as the Brush paints), where a clear pixel counts as clear (Blur fades an edge out into
 // the clear beside it), and its own cells with colors of their own (typed, opened from a file), whose colors change a
 // whole cell at a time, their characters kept (recolorOwnCells); Blur reads such a cell as it shows, so its colors spread
 // into the paint around it. A cell Merge down froze (docs/model.md R4) is paint: its paint lies under it, and the mark
@@ -189,7 +189,7 @@ function retouchTool({ id, keys, icon, change, own, range = false }) {
     get title() { return t(`tools.${id}.title`); },
     keys,
     icon,
-    views: ['input', 'output'],
+    views: ['output'],
     kind: 'paint',
     mirrors: true,
     shiftLines: true, // Shift-click: a straight line from where the last stroke ended
@@ -213,12 +213,12 @@ function retouchTool({ id, keys, icon, change, own, range = false }) {
       if (clip) pixels = pixels.filter(({ x, y }) => clip.pixel(x, y));
       const strength = workspace.retouchStrength / 100;
       const changed = (color, at) => change(color, workspace.retouchRange, at), owned = (from, around) => own(from, around, workspace.retouchRange);
-      if (!onBottom(project)) { // a drawing layer: only what it holds, in either view
+      if (!onBottom(project)) { // a drawing layer: only what it holds
         retouchOwnPaint(project, pixels, owned, strength); // first, reading its cells before their colors change
         recolorOwnCells(project, pixels, changed, strength);
       } else if (view === 'output' && project.renderStyle !== 'ascii') { // the ANSI view: a pinned character stays, recolored
         const { pins } = project.baseRecords, pinned = ({ x, y }) => pins.has(`${x},${y >> 1}`);
-        retouchPixels(project, pixels.filter((p) => !pinned(p)), changed, strength); // the converter's cells: as in the pixel view, read before the pinned ones change
+        retouchPixels(project, pixels.filter((p) => !pinned(p)), changed, strength); // the converter's cells: pixel by pixel, read before the pinned ones change
         retouchCells(project, pixels.filter(pinned), changed, strength);
       } else retouchPixels(project, pixels, changed, strength); // Monochrome ASCII shows a cell's brightness as its character alone: its pixels change, and the characters follow (the base's pins go: R13)
       workspace.strokeEnd = { x: to.x, y: to.y }; // without the pen's pressure as it lifted: a Shift-click line has its own

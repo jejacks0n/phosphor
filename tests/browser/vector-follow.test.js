@@ -256,7 +256,7 @@ test('a lone guide has nothing to merge: no change and no undo step', async () =
   expect(project.canUndo).toBe(false);
 });
 
-// Merge down acts on the picked layer (on PIXEL and ANSI a cells layer, so that's VECTOR's alone).
+// Merge down acts on the picked layer (on ANSI a cells layer, so that's VECTOR's alone).
 test('Merge down is off for a vector layer whose only shapes are guides', async () => {
   const { project, workspace } = await drawing();
   project.addShape(path({ guide: true }));

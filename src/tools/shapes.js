@@ -1,5 +1,5 @@
 // Rectangles, ellipses and lines: the outline in the foreground color, the inside in the background
-// color (BG None: no fill; a line has none). The pixel view paints them; the ANSI view draws
+// color (BG None: no fill; a line has none). In pixels they're painted; the ANSI view draws
 // rectangles and lines as single/double box lines (Connect joins them to the lines they cross; a line
 // runs straight across or down, whichever the drag is closer to), shapes in full blocks or the active
 // character as cells, and anything else (line-drawn ellipses, or "Half-block") as paint at grid
@@ -110,7 +110,7 @@ const twoTone = (all, outline, fg, bg) => {
 // A line or ellipse in whole blocks placed to the nearest half cell across (Vertical half blocks:
 // halfStepLine, halfStepEllipse), as block characters: the outline in FG, the rest of each cell as
 // it was. Filled, the inside is BG: cells wholly inside are BG spaces, and an outline cell takes BG
-// behind it where the rest of it is inside. Every cell is marked laid, so the Soft and PIXEL erasers take it (R1).
+// behind it where the rest of it is inside. Every cell is marked laid, so the Soft Eraser and the Eraser in pixels take it (R1).
 function halfCells(project, workspace, end, fill, { fg, fgIndex }) {
   // Without quadrants the half-column detail is whole cells tall (▌ ▐ █), as Full-block draws it.
   const halfRows = drawnWith(workspace) === 'half' && hasQuadrants(project.drawingFont);
@@ -149,8 +149,8 @@ const drawWithChoices = perFont((font) => [
 function apply({ project, workspace, view }, end) {
   const { shapeKind: kind, shapeBlockChars: blockChars } = workspace;
   const drawWith = drawnWith(workspace);
-  // Anti-aliased in the Pixel view, and in the ANSI view's blocks (Vertical half blocks has no shades).
-  const antialias = workspace.shapeAntialias && kind !== 'rect' && (view === 'input' || (kind === 'ellipse' ? drawWith !== 'char' : blockShape(workspace)) && !usesHalves(workspace));
+  // Anti-aliased in the blocks (Vertical half blocks has no shades).
+  const antialias = workspace.shapeAntialias && kind !== 'rect' && (kind === 'ellipse' ? drawWith !== 'char' : blockShape(workspace)) && !usesHalves(workspace);
   const charMode = view === 'output' && drawWith === 'char';
   // Filled when there's a background to fill with; Character mode fills with its character instead.
   // A line has no inside.
@@ -172,11 +172,6 @@ function apply({ project, workspace, view }, end) {
     if (fill) project.paintEditPixels(kept(twoTone(pixelsOf(true), outline, fg, bg)), workspace.shapeOpacity, true);
     else project.paintStroke(kept(outline), fg, { opacity: workspace.shapeOpacity });
   };
-  if (view === 'input') {
-    paintShape();
-    return;
-  }
-
   // Vertical half blocks: whole blocks placed to the nearest half cell across, as block characters.
   if (usesHalves(workspace)) {
     project.writeEditCells(kept(halfCells(project, workspace, end, fill, { fg, fgIndex })), { clearPaint: true });
@@ -238,7 +233,7 @@ function apply({ project, workspace, view }, end) {
   } else if (!lines) {
     // Full block: the outline in shades of FG (on BG when there is one); the rest of the shape's
     // cells, BG spaces. Every cell is marked laid, as Half-column detail's are: the shape's blocks, not typed characters,
-    // so the Soft and PIXEL erasers take them and Blend into source image draws them in (docs/model.md R1, R3).
+    // so the Soft Eraser and the Eraser in pixels take them and Blend into source image draws them in (docs/model.md R1, R3).
     const charOf = (cover) => SHADES.find(([min]) => cover >= min)?.[1];
     cells = outline.map(c => ({ ...c, char: charOf(c.cover) })).filter(c => c.char).map(({ col, row, char }) => ({ col, row, attrs: { char, ...attrs, laid: true } }));
     if (fill) {
@@ -287,7 +282,7 @@ export default {
   get title() { return t('tools.shapes.title'); },
   keys: ['U'],
   icon: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"><path d="M112 64H336A48 48 0 0 1 384 112V168.1A224 224 0 0 0 328 177.3V120H120V328H177.3A224 224 0 0 0 168.1 384H112A48 48 0 0 1 64 336V112A48 48 0 0 1 112 64ZM208 392A184 184 0 1 0 576 392A184 184 0 1 0 208 392Z"/></svg>`,
-  views: ['input', 'output'],
+  views: ['output'],
   kind: 'paint',
   mirrors: true,
   altPicks: true,
@@ -331,10 +326,9 @@ export default {
     },
     {
       key: 'shapeAntialias', get label() { return t('tools.shapes.antialiased'); }, get title() { return t('tools.shapes.antialiasedTitle'); }, type: 'checkbox',
-      when: (ws) => ws.shapeKind !== 'rect' && (ws.editorTab === 'input'
-        || ((ws.shapeKind === 'ellipse' ? ws.shapeDrawWith !== 'char' : blockShape(ws)) && !usesHalves(ws))),
+      when: (ws) => ws.shapeKind !== 'rect' && (ws.shapeKind === 'ellipse' ? ws.shapeDrawWith !== 'char' : blockShape(ws)) && !usesHalves(ws),
     },
-    // Paint in the PIXEL view and the ANSI view's blocks; Vertical half blocks and Full block's Block characters write cells.
+    // Paint in the ANSI view's blocks; Vertical half blocks and Full block's Block characters write cells.
     opacityOption('shapeOpacity', (ws) => ws.editorTab !== 'output' || (drawsBlocks(ws) && !usesHalves(ws) && !(drawnWith(ws) === 'full' && ws.shapeBlockChars))),
     {
       key: 'shapeVerticalHalves', get label() { return t('tools.shapes.verticalHalves'); }, type: 'checkbox', views: ['output'], when: blockShape,

@@ -19,7 +19,7 @@ import { toast } from '@/composables/useToast';
 import { t } from '@/i18n';
 
 // A typed character with the colors it's typed in. A space has no ink, so it takes the background alone: the cell keeps
-// the foreground it had (on the base that's its lower pixel, which the PIXEL view shows; on a layer a color no one sees
+// the foreground it had (on the base that's its lower pixel, which the Preview shows; on a layer a color no one sees
 // till Merge down brings it out).
 const typed = (char, attrs) => (char.trim() ? { char, ...attrs } : { char, ...attrs, fg: undefined, fgIndex: undefined });
 
@@ -51,7 +51,7 @@ export const editLayerActions = {
   // or not (stack): the tool's own, never the Brush's for another tool (#304); naming none is 100%, building up, as a
   // layer above lays over see-through paint. blockChars (the Pencil's and Brush's Half-block, ANSI view)
   // makes each cell painted a ▄ first, which the paint colors half by half, instead of showing through
-  // the cell's own character; 'plain' (their Colors only, in either view) only the cells colorsOnlyCells says.
+  // the cell's own character; 'plain' (their Colors only) only the cells colorsOnlyCells says.
   paintStroke(pixels, color, { blockChars = false, opacity = 100, stack = true } = {}) {
     const workspace = useWorkspaceStore();
     const { r, g, b } = hex2rgb(color ?? workspace.editFgColor);

@@ -45,7 +45,7 @@ const labels = () => [...host.querySelectorAll('button')].map((b) => b.textConte
 const manage = () => host.querySelector('button[aria-label="Manage fonts"]'); // it reads Manage
 
 test('the Font field chooses; Manage fonts opens the Fonts page', async () => {
-  const { workspace } = await mount({ tab: 'input' });
+  const { workspace } = await mount({ tab: 'output' });
   expect(host.querySelector('select')).toBeTruthy();
   expect(host.querySelector('input[type="file"]')).toBeNull();
   for (const gone of ['Load font', 'Remove']) expect(labels()).not.toContain(gone);
@@ -55,7 +55,7 @@ test('the Font field chooses; Manage fonts opens the Fonts page', async () => {
   expect(workspace.settingsOpen).toBe(false); // shut, so the Fonts page shows whole
   expect(workspace.paletteLayerPage).toBe('fonts');
   expect(workspace.paletteLayerOpen).toBe(true);
-  expect(workspace.editorTab).toBe('input'); // the art was showing: it stays where it was
+  expect(workspace.editorTab).toBe('output'); // the art was showing: it stays where it was
 });
 
 test('Manage fonts from SAUCE shows the art first', async () => {

@@ -88,19 +88,14 @@ test('Shift-click draws a line from where the last stroke ended, turning the cor
   expect(col(8, 3, 6)).toBe('││││');
 });
 
-test('Normal and Half-block paint as before, and the pixel view always paints', async () => {
-  const { project, workspace, drag, row } = await scene({ pencilDrawWith: 'half' });
+test('Normal and Half-block paint as before', async () => {
+  const { workspace, drag, row } = await scene({ pencilDrawWith: 'half' });
   drag([2, 3], [6, 3]);
   expect(row(3, 2, 6)).toBe('▄▄▄▄▄');
   workspace.pencilDrawWith = 'normal';
   const before = row(5, 2, 6);
   drag([2, 5], [6, 5]);
   expect(row(5, 2, 6)).toBe(before); // the paint shows through each cell's own character
-  workspace.pencilDrawWith = 'single';
-  pencil.begin({ project, workspace, view: 'input' }, { x: 2.5, y: 15 }, {});
-  pencil.move({ project, workspace, view: 'input' }, { x: 2.5, y: 15 }, { x: 6.5, y: 15 });
-  pencil.end({ project, workspace, view: 'input' });
-  expect(row(7, 2, 6)).not.toMatch(/─/);
 });
 
 // A bitmap font's own line styles.

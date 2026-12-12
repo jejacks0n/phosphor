@@ -143,7 +143,7 @@ test("a masked selection scales with its mask: what it left out stays out, and w
   expect(paint(2, 10)).toBe('#ffff00');
 });
 
-test('the handles: a corner dragged resizes, Shift keeps the shape, the PIXEL view goes by pixel rows; the pointer shows the way', async () => {
+test('the handles: a corner dragged resizes, Shift keeps the shape; the pointer shows the way', async () => {
   const { project, workspace, paint, block } = await scene();
   block(2, 4, 2, 2);
   workspace.setActiveTool('select');
@@ -166,12 +166,6 @@ test('the handles: a corner dragged resizes, Shift keeps the shape, the PIXEL vi
   drag({ x: 4, y: 6 }, { x: 8, y: 7 }, true); // Shift: twice as wide is twice as tall
   expect(workspace.selection).toEqual({ c0: 2, r0: 2, c1: 7, r1: 4 });
   project.undo(); await settle(project);
-
-  workspace.selection = { c0: 2, r0: 2, c1: 3, r1: 2 };
-  ctx.view = 'input'; // the PIXEL view: down by one pixel row
-  drag({ x: 3, y: 6 }, { x: 3, y: 9 });
-  expect(workspace.selection).toEqual({ c0: 2, r0: 2, c1: 3, r1: 4 }); // 5 pixel rows: two cells and the top half of a third
-  expect([paint(2, 8), paint(3, 8), paint(2, 9)]).toEqual([RED, RED, null]);
 });
 
 test("at a real zoom a one-cell selection still moves from its middle and its outline from its border: a handle's reach is at most a quarter of the box; a finger's is farther", async () => {

@@ -45,10 +45,10 @@ async function smearing() {
   const app = await createTestApp();
   await app.project.setBlankCanvas({ withLayer: true, cols: 20, rows: 20 });
   await settle(app.project);
-  app.workspace.editorTab = 'input';
+  app.workspace.editorTab = 'output';
   const [ref] = (await onPlugin({ brushes: [...(await read(smearText)).brushes] }, { pluginId: 'phosphor.smear', pinia: app.pinia })).brushes;
   dropped.push('phosphor.smear');
-  const tool = getTool(ref), ctx = { project: app.project, workspace: app.workspace, view: 'input' };
+  const tool = getTool(ref), ctx = { project: app.project, workspace: app.workspace, view: 'output' };
   const stroke = (points) => {
     tool.begin(ctx, points[0], {});
     for (let i = 1; i < points.length; i++) tool.move(ctx, points[i - 1], points[i]);

@@ -1,14 +1,14 @@
 // Touch: one finger draws with the active tool, after a short delay so a pinch can begin first; two
 // fingers pinch-zoom and leave no mark.
 import { test, expect } from './support.js';
-import { openApp, store, cellPoint, tab, settled, fingers } from './support.js';
+import { openApp, store, cellPoint, fingers } from './support.js';
 
 test.use({ hasTouch: true });
 
 const nudge = ({ x, y }, d) => ({ x: x + d, y: y + d });
 
-// Nothing is drawn until the dot: the second finger's step on the Pencil needs nothing to undo. The pinch on PIXEL
-// leaves that tab, so ANSI is picked again, and its zoom, which the pinches on it changed, is put back before the dot;
+// Nothing is drawn until the dot: the second finger's step on the Pencil needs nothing to undo. The zoom, which the
+// pinches changed, is put back before the dot;
 // the toggle's taps set the Pencil to Colors only, so they come after it.
 test('touch: two fingers pinch and take back what one began, drawing nothing, one finger\'s quick tap leaves a dot, and quick taps on a toggle both act', async ({ page }) => {
   await openApp(page);
@@ -51,24 +51,22 @@ test('touch: two fingers pinch and take back what one began, drawing nothing, on
     expect(await store(page, 'project', (p) => ({ edits: p.hasEdits, undo: p.canUndo }))).toEqual({ edits: false, undo: false });
   });
 
-  await test.step('PIXEL view: a pinch-zoom with the Paint Bucket zooms and fills nothing', async () => {
-    await tab(page, 'PIXEL').click();
-    await settled(page);
+  await page.keyboard.press('ControlOrMeta+0'); // the pinches before zoomed it: back to 100%, the cells on screen
+  await expect.poll(() => store(page, 'workspace', (w) => w.ansiZoom)).toBe(1);
+
+  await test.step('a pinch-zoom with the Paint Bucket zooms and fills nothing', async () => {
     await page.getByRole('button', { name: 'Paint Bucket' }).click();
-    const box = await page.locator('article .display').first().boundingBox();
-    const a = { x: box.x + box.width * 0.4, y: box.y + box.height * 0.4 }, b = { x: box.x + box.width * 0.6, y: box.y + box.height * 0.6 };
+    const a = await cellPoint(page, 6, 6), b = await cellPoint(page, 20, 10);
     const touch = await fingers(page);
     await Promise.all([touch('touchStart', a), touch('touchStart', a, b)]);
     await touch('touchMove', nudge(a, -30), nudge(b, 30));
     await touch('touchEnd');
     await page.waitForTimeout(300); // past the paint delay
-    expect(await store(page, 'workspace', (w) => w.editZoom)).toBeGreaterThan(5);
+    expect(await store(page, 'workspace', (w) => w.ansiZoom)).toBeGreaterThan(1);
     expect(await store(page, 'project', (p) => p.hasEdits)).toBe(false);
   });
 
-  await tab(page, 'ANSI').click();
-  await settled(page);
-  await page.keyboard.press('ControlOrMeta+0'); // the pinches on ANSI zoomed it: back to 100%, the dot's cell on screen
+  await page.keyboard.press('ControlOrMeta+0'); // and back to 100%, the dot's cell on screen
   await expect.poll(() => store(page, 'workspace', (w) => w.ansiZoom)).toBe(1);
 
   await test.step('a quick tap with the Pencil leaves a dot', async () => {

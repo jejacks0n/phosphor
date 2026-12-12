@@ -1,4 +1,4 @@
-// Fills and the Magic Wand read the grid as the PIXEL view shows it (docs/model.md R11): a character of someone's own as
+// Fills and the Magic Wand read the grid as the Preview shows it (docs/model.md R11): a character of someone's own as
 // it looks at half-cell scale, not its two stored pixels, and with All layers on the characters typed on the layers
 // above as the Overlay draws them. What a fill writes is still paint.
 import { test, expect } from 'vitest';
@@ -25,8 +25,8 @@ async function block(char, fg, bg) {
 }
 
 const ev = { stopPropagation() {} };
-async function fill(app, view, x = 7.5, y = 10.5) {
-  bucket.begin({ project: app.project, workspace: app.workspace, view }, { x, y }, ev);
+async function fill(app, x = 7.5, y = 10.5) {
+  bucket.begin({ project: app.project, workspace: app.workspace, view: 'output' }, { x, y }, ev);
   await settle(app.project);
 }
 const painted = (project) => {
@@ -36,21 +36,17 @@ const painted = (project) => {
 };
 const insideBlock = (x, y) => x >= 4 && x < 12 && y >= 6 && y < 18;
 
-test('R11: spaces whose foreground isn\'t their background (022.xb) fill whole, in the PIXEL view and the ANSI view', async () => {
-  const counts = {};
-  for (const view of ['input', 'output']) {
-    const app = await block(' ', '#000000', '#ff0000');
-    await fill(app, view);
-    counts[view] = painted(app.project);
-  }
-  expect(counts).toEqual({ input: 96, output: 96 });
+test('R11: spaces whose foreground isn\'t their background (022.xb) fill whole', async () => {
+  const app = await block(' ', '#000000', '#ff0000');
+  await fill(app);
+  expect(painted(app.project)).toBe(96);
 });
 
 test('R11: a ░, a letter and a █ fill whole and never leak onto the canvas under them', async () => {
   const counts = {};
   for (const [char, fg, bg] of [['░', '#ff0000', '#000000'], ['A', '#ffffff', '#0000ff'], ['█', '#00ff00', '#000000']]) {
     const app = await block(char, fg, bg);
-    await fill(app, 'input');
+    await fill(app);
     counts[char] = painted(app.project);
   }
   expect(counts).toEqual({ '░': 96, A: 96, '█': 96 });
@@ -59,7 +55,7 @@ test('R11: a ░, a letter and a █ fill whole and never leak onto the canvas u
 test('R11: a ▀ fills its top halves, as it looks (Contiguous off)', async () => {
   const app = await block('▀', '#ffff00', '#0000ff');
   app.workspace.editFillContiguous = false;
-  await fill(app, 'input');
+  await fill(app);
   const at = [];
   for (let y = 0; y < 24; y++) for (let x = 0; x < 20; x++) if (app.project.paintLayer?.colorAt(x, y)) at.push([x, y]);
   expect(at).toHaveLength(48);
@@ -70,7 +66,7 @@ test('R11: on the base with All layers off, a fill reads the base\'s own look', 
   const app = await block('░', '#ff0000', '#000000');
   Object.assign(app.workspace, { editFillAllLayers: false });
   app.workspace.pickLayer('base');
-  await fill(app, 'input');
+  await fill(app);
   let cyan = 0;
   for (let y = 0; y < 24; y++) for (let x = 0; x < 20; x++) {
     const p = app.project.baseLayer.pixelAt(x, y);
@@ -91,7 +87,7 @@ test('R11: on a layer with All layers off, a fill reads the layer\'s own charact
     project.commitEdit();
     await settle(project);
     workspace.editFillAllLayers = false;
-    await fill({ project, workspace }, 'input');
+    await fill({ project, workspace });
     counts[char] = painted(project);
   }
   expect(counts).toEqual({ '█': 48, '▓': 48, ' ': 48 }); // the box's inside: 6 columns by 4 lines
@@ -106,17 +102,17 @@ test('R11: with All layers on a fill on the base stops at characters typed on a 
     await settle(project);
     Object.assign(workspace, { editFillAllLayers: all });
     workspace.pickLayer('base');
-    await fill({ project, workspace }, 'input', 1.5, 0.5);
+    await fill({ project, workspace }, 1.5, 0.5);
     const rgb = (x, y) => { const p = project.baseLayer.pixelAt(x, y); return p && [p.r, p.g, p.b]; };
     expect(rgb(1, 0), String(all)).toEqual([0, 255, 255]);
     expect([rgb(5, 2), rgb(5, 3)], String(all)).toEqual([under, under]);
   }
 });
 
-test('R11: the Magic Wand in the PIXEL view selects what the fill fills', async () => {
+test('R11: the Magic Wand on Grid\'s Pixel selects what the fill fills', async () => {
   const { project, workspace } = await block(' ', '#000000', '#ff0000');
-  Object.assign(workspace, { wandTolerance: 0, wandContiguous: true });
-  wand.begin({ project, workspace, view: 'input' }, { x: 7.5, y: 10.5 }, {});
+  Object.assign(workspace, { wandTolerance: 0, wandContiguous: true, wandGrid: { cell: false, pixel: true } });
+  wand.begin({ project, workspace, view: 'output' }, { x: 7.5, y: 10.5 }, {});
   expect(workspace.selection.mask.mask.reduce((n, v) => n + (v ? 1 : 0), 0)).toBe(96);
 });
 

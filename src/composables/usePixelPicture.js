@@ -5,7 +5,7 @@ import { putCellPixels } from '@/lib/Cells';
 import { cellKey, ownIndexes } from '@/document/editCells';
 import { veilPixels } from '@/lib/ghostCells';
 
-// The picture as grid pixels, as the Pixel view and the preview draw it: the output with the upper layers' pixels over
+// The picture as grid pixels, as the Preview draws it: the output with the upper layers' pixels over
 // it (shownCanvas), each character of someone's own on the base as it looks (docs/model.md R11), the ghost's veil, and
 // the cells over it at the Overlay's opacity (R6). drawPicture(ctx, win, width, height) draws the window of grid pixels
 // win ({ col, row, cols, rows }) into width x height of ctx; each caller keeps its own overlay and veil bitmaps.

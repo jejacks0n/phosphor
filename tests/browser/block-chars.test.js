@@ -1,6 +1,6 @@
 // The Pencil's and Brush's Half-block (ANSI view): each cell they paint becomes a real ▄ (the
 // paint colors its halves) instead of the paint showing through the cell's own character. Erasing
-// that paint in the Pixel view gives the cell its generated character back.
+// that paint with the Eraser on Grid's Pixel gives the cell its generated character back.
 import { test, expect } from 'vitest';
 import { createTestApp, loadImage, settle } from '../support/app.js';
 import { blockOver, cellIndex, isSolidGlyph, opensToPaint } from '@/lib/Cells';
@@ -39,17 +39,17 @@ test('with Half-block, the Pencil and Brush make each cell they paint a ▄; wit
   expect(off.charAt(10, 5)).toBe(before);
 });
 
-test('erasing that paint in the Pixel view brings the cell\'s own character back; half of it, the ▄ stays', async () => {
+test('erasing that paint on Grid\'s Pixel brings the cell\'s own character back; half of it, the ▄ stays', async () => {
   const { use, charAt, workspace } = await scene();
   const before = [charAt(10, 5), charAt(12, 5)];
   use(pencil, 'output', [{ x: 10.5, y: 10.5 }, { x: 12.5, y: 10.5 }]); // pixel row 10: the top half of cell row 5
   use(pencil, 'output', [{ x: 12.5, y: 11.5 }]);                      // and the bottom half of cell (12, 5)
-  workspace.editEraserSize = 1;
-  use(eraser, 'input', [{ x: 10.5, y: 10.5 }]);  // all of (10, 5)'s paint
-  use(eraser, 'input', [{ x: 12.5, y: 10.5 }]);  // half of (12, 5)'s
+  Object.assign(workspace, { editEraserSize: 1, eraserGrid: { cell: false, pixel: true } });
+  use(eraser, 'output', [{ x: 10.5, y: 10.5 }]);  // all of (10, 5)'s paint
+  use(eraser, 'output', [{ x: 12.5, y: 10.5 }]);  // half of (12, 5)'s
   expect(charAt(10, 5)).toBe(before[0]);
   expect(charAt(12, 5)).toBe('▄');
-  use(eraser, 'input', [{ x: 12.5, y: 11.5 }]);  // the rest
+  use(eraser, 'output', [{ x: 12.5, y: 11.5 }]);  // the rest
   expect(charAt(12, 5)).toBe(before[1]);
 });
 
@@ -57,9 +57,9 @@ test('a ▄ typed in Edit Mode (it has its own colors) stays when the paint over
   const { project, use, charAt, workspace } = await scene({ pencilDrawWith: 'normal', brushDrawWith: 'normal' });
   project.typeAt(15, 5, '▄', { fg: '#ffffff' });
   project.commitEdit();
-  use(pencil, 'input', [{ x: 15.5, y: 10.5 }]);
-  workspace.editEraserSize = 1;
-  use(eraser, 'input', [{ x: 15.5, y: 10.5 }]);
+  use(pencil, 'output', [{ x: 15.5, y: 10.5 }]);
+  Object.assign(workspace, { editEraserSize: 1, eraserGrid: { cell: false, pixel: true } });
+  use(eraser, 'output', [{ x: 15.5, y: 10.5 }]);
   expect(charAt(15, 5)).toBe('▄');
 });
 
@@ -240,7 +240,7 @@ test('R1: shiftCells moves a typed character and leaves the paint blocks and fro
 
 // docs/model.md R3: a frozen cell is Merge down's pinned conversion of the paint under it; paint written or erased in
 // it is paint again, so the mark goes, and the Paint Bucket, a shape's fill or the Eraser never leave a stale character.
-test('R3: the Eraser in the PIXEL view, or paint laid, in a frozen cell drops the mark; the paint left shows converted', async () => {
+test('R3: the Eraser on Grid\'s Pixel, or paint laid, in a frozen cell drops the mark; the paint left shows converted', async () => {
   const { project, workspace } = await createTestApp();
   await project.setBlankCanvas({ withLayer: true, cols: 20, rows: 20 });
   await settle(project);
@@ -251,8 +251,8 @@ test('R3: the Eraser in the PIXEL view, or paint laid, in a frozen cell drops th
   project.commitEdit();
   await settle(project);
   expect(project.cells[5 * 20 + 4].char).toBe('%');
-  workspace.editEraserSize = 1;
-  const ctx = { project, workspace, view: 'input' };
+  Object.assign(workspace, { editEraserSize: 1, eraserGrid: { cell: false, pixel: true } });
+  const ctx = { project, workspace, view: 'output' };
   eraser.begin(ctx, { x: 4.5, y: 10.5 }, {});
   eraser.end(ctx);
   project.paintEditPixels([{ x: 6, y: 10, r: 0, g: 0, b: 255, alpha: 1 }]);
@@ -296,17 +296,17 @@ test('with Colors only, a character the stroke itself paints into one color isn\
 
 // The report: painting in ASCII used only half-blocks, in stripes, never the characters chosen, and a picture on a layer
 // above showed ▄ where it had been painted (the paint showed through them as through any character drawn below it). And
-// a drawing painted in ANSI showed those stripes once it was switched to ASCII, and Colors only made ▄ in the ANSI view
-// but not in the PIXEL view. A stroke shows the same cells whichever view or style it's laid in (Colors only makes no ▄
-// of a cell the converter drew now, docs/model.md R5, so they're the converter's in every style).
-async function stroke(view, { paintedIn = 'colorAscii', shownIn = 'colorAscii', layer = 'edit', picture = true } = {}) {
+// a drawing painted in ANSI showed those stripes once it was switched to ASCII. A stroke shows the same cells whichever
+// style it's laid in (Colors only makes no ▄ of a cell the converter drew now, docs/model.md R5, so they're the
+// converter's in every style).
+async function stroke({ paintedIn = 'colorAscii', shownIn = 'colorAscii', layer = 'edit', picture = true } = {}) {
   const { project, workspace } = await createTestApp();
   await project.setBlankCanvas({ withLayer: true, cols: 20, rows: 10 });
   project.renderStyle = paintedIn;
   await settle(project);
   workspace.pickLayer(layer);
   Object.assign(workspace, { editFgColor: '#ff0000', brushDrawWith: 'normal', editBrushSize: 6, editBrushOpacity: 100, editBrushFlow: 100, editBrushHardness: 100 });
-  const ctx = { project, workspace, view };
+  const ctx = { project, workspace, view: 'output' };
   brush.begin(ctx, { x: 4, y: 5 }, {});
   brush.move(ctx, { x: 4, y: 5 }, { x: 12, y: 5 });
   brush.end(ctx);
@@ -320,31 +320,27 @@ async function stroke(view, { paintedIn = 'colorAscii', shownIn = 'colorAscii', 
   return { project, shown, chars: shown() };
 }
 
-test('in ASCII, Colors only paints with the ASCII characters, in the ANSI view as in the Pixel view', async () => {
-  const pixel = await stroke('input'), ansi = await stroke('output');
-  expect(ansi.chars).not.toContain('▄');
-  expect(ansi.chars).toBe(pixel.chars);
+test('in ASCII, Colors only paints with the ASCII characters', async () => {
+  expect((await stroke()).chars).not.toContain('▄');
 });
 
 for (const layer of ['edit', 'base']) {
   test(`${layer}: painted with Colors only in ANSI, it shows the ASCII characters once switched to ASCII, and what it showed again back in ANSI`, async () => {
-    const pixel = await stroke('input', { layer, picture: false });
-    const inAnsi = await stroke('output', { paintedIn: 'ansi', shownIn: 'ansi', layer, picture: false });
-    const { project, shown, chars } = await stroke('output', { paintedIn: 'ansi', layer, picture: false });
+    const inAscii = await stroke({ layer, picture: false });
+    const inAnsi = await stroke({ paintedIn: 'ansi', shownIn: 'ansi', layer, picture: false });
+    const { project, shown, chars } = await stroke({ paintedIn: 'ansi', layer, picture: false });
     expect(chars).not.toContain('▄');
-    expect(chars).toBe(pixel.chars);
+    expect(chars).toBe(inAscii.chars);
     project.renderStyle = 'ansi';
     await settle(project);
     expect(shown()).toBe(inAnsi.chars);
   });
 
-  test(`${layer}: Colors only paints the same cells in the PIXEL view as in the ANSI view, and painted in ASCII as in ANSI`, async () => {
+  test(`${layer}: Colors only paints the same cells painted in ASCII as in ANSI`, async () => {
     const ansi = { paintedIn: 'ansi', shownIn: 'ansi', layer, picture: false };
-    const inAnsiView = await stroke('output', ansi);
+    const inAnsiView = await stroke(ansi);
     expect(new Set(inAnsiView.chars.slice(20 + 2, 20 + 14)).size).toBeGreaterThan(1); // Random's, not a row of ▄
-    expect((await stroke('input', ansi)).chars).toBe(inAnsiView.chars);
-    expect((await stroke('output', { ...ansi, paintedIn: 'colorAscii' })).chars).toBe(inAnsiView.chars);
-    expect((await stroke('input', { ...ansi, paintedIn: 'colorAscii' })).chars).toBe(inAnsiView.chars);
+    expect((await stroke({ ...ansi, paintedIn: 'colorAscii' })).chars).toBe(inAnsiView.chars);
   });
 }
 
@@ -371,7 +367,7 @@ for (const charChoice of ['random', 'best', 'shape']) {
   });
 }
 
-// The report: stripes in the PIXEL view after painting an opened file in an ASCII style. A Colors only stroke on the base
+// The report: stripes in the grid pixels' picture after painting an opened file in an ASCII style. A Colors only stroke on the base
 // that fills a character's two pixels with one color leaves it showing nothing, so the next stroke to reach it makes it a
 // ▄ (R5). That ▄ was written in the colors the art style shows the cell in, not its own: in Color ASCII and Monochrome
 // ASCII a black background, so the second stroke turned the cell's top pixel black under paint that never touched it.

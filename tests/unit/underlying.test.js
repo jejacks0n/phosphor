@@ -50,23 +50,23 @@ test('Underlying colors come from the pipeline run with every color adjustment, 
   assert.deepEqual(drawingColors(edits), ['#ff0000', '#0000ff']);
   assert.equal(drawingColors(edits, undefined, 1).length, 1);
   assert.deepEqual(drawingColors(edits, new Map([['#00ff00', 5], ['#0000ff', 2]])), ['#00ff00', '#0000ff', '#ff0000']); // paint counts add to the cells'
-  // What an eyedropper click picks.
+  // What an eyedropper click picks (view 'input': From Pixel, as the viewport asks).
   const pm = (o) => pickMode({ view: 'output', renderStyle: 'ansi', shiftKey: false, altKey: false, swapped: false, ...o });
-  assert.equal(pm({ view: 'input', altKey: true }), 'fg');             // pixel view: always the paint color
+  assert.equal(pm({ view: 'input', altKey: true }), 'fg');             // From Pixel: always the paint color
   assert.equal(pm({ altKey: true, swapped: true }), 'fg');             // Alt-swapped from a paint tool: the paint color
   assert.equal(pm({ altKey: true, shiftKey: true, swapped: true }), 'bg');                 // Alt+Shift: the background
-  assert.equal(pm({ view: 'input', altKey: true, shiftKey: true, swapped: true }), 'bg');  // in the pixel view too
+  assert.equal(pm({ view: 'input', altKey: true, shiftKey: true, swapped: true }), 'bg');  // From Pixel too
   assert.equal(pm({ renderStyle: 'ascii', shiftKey: true }), 'fg');    // only ever colors, in every art style
   assert.equal(pm({ shiftKey: true }), 'fg');
   assert.equal(pm({ altKey: true }), 'bg');
   assert.equal(pm({}), 'both');                                        // default: foreground and background
-  // The ANSI view's picker option (FG, BG or Both) sets what a plain click picks; Shift/Alt override it.
+  // From Cell's option (FG, BG or Both) sets what a plain click picks; Shift/Alt override it.
   assert.equal(pm({ target: 'bg' }), 'bg');
   assert.equal(pm({ target: 'fg' }), 'fg');
   assert.equal(pm({ target: 'bg', shiftKey: true }), 'fg');
   assert.equal(pm({ target: 'fg', altKey: true }), 'bg');
-  assert.equal(pm({ view: 'input', target: 'both' }), 'fg');           // the pixel view picks the paint color
-  // The pixel view's option (FG or BG, one lit) sets what a click picks; Shift the other.
+  assert.equal(pm({ view: 'input', target: 'both' }), 'fg');           // From Pixel picks the paint color
+  // From Pixel's option (FG or BG, one lit) sets what a click picks; Shift the other.
   assert.equal(pm({ view: 'input', target: 'bg' }), 'bg');
   assert.equal(pm({ view: 'input', target: 'bg', shiftKey: true }), 'fg');
   assert.equal(pm({ view: 'input', target: 'fg', shiftKey: true }), 'bg');

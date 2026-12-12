@@ -132,7 +132,7 @@ test('the ROOM tab while you watch: your art\'s keys off there, the tablist\'s a
     await selected(watcher, 'ROOM');
     await expect(shown(watcher, 'watch-room')).toBeVisible();
     await watcher.keyboard.press('ArrowRight'); // wraps
-    await selected(watcher, 'PIXEL');
+    await selected(watcher, 'ANSI');
 
     await tab(watcher, 'ROOM').click();
     await watcher.setViewportSize({ width: 700, height: 900 });
@@ -149,7 +149,7 @@ test('a narrow window: the side panel shut over the art until « opens it, and a
   await test.step('a narrow screen\'s panel is shut over the art until « opens it, the lobby in it; narrowing while it shows shuts it behind «', async () => {
     await page.setViewportSize({ width: 700, height: 900 });
     await page.goto('/');
-    await expect(tab(page, 'PIXEL')).toBeVisible();
+    await expect(tab(page, 'ANSI')).toBeVisible();
     await expect(page.locator('.side-panel')).toBeHidden();
     await openLobby(page);
     await expect(shown(page, 'lobby')).toBeVisible();

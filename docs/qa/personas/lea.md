@@ -95,7 +95,7 @@ script. Every section ends with Free time.
 
 ### 1. See what this is
 - Does: opens the app and looks at the start screen without touching anything, then scrolls it.
-- Expects: the tab bar (☰, PIXEL, ANSI and SAUCE dimmed, and the Animate switch), the Phosphor logo, and under it
+- Expects: the tab bar (☰, ANSI and SAUCE dimmed, and the Animate switch), the Phosphor logo, and under it
   Choose a file and "Start with a blank canvas" as two buttons the screen's width, one over the other, each tall enough
   for a thumb, with no dashed line around them (a phone has nothing to drop), all inside 390 wide with nothing cut
   off; no SOCIAL anywhere (a phone has no side panel).
@@ -133,7 +133,7 @@ script. Every section ends with Free time.
   from Actions → Undo, then Redo.
 - Rated: no (touch only: no keyboard shows here)
 
-**Free time:** she'd tap the PIXEL and SAUCE tabs to see what they are, pinch the PIXEL view too, tap DOM and Smooth
+**Free time:** she'd tap the SAUCE tab to see what it is, open the side panel and tap and drag in the Preview, tap DOM and Smooth
 in the status bar to see what they do, and try "Start with a blank canvas" after Close project.
 
 ## Poking the settings
@@ -238,7 +238,7 @@ change, switch the theme there, and open About.
   landing at the cursor; a run of typing is one undo step. To stop typing she taps the pad's
   keyboard button again or another tool (Escape isn't on her keyboard), which closes the keyboard.
 - Probes: `extremes`: type an emoji, a few letters with accents and the digits 1 to 4 (they type: the tabs' keys,
-  Alt+1 to 4, need an Alt her keyboard hasn't); `interrupt`: halfway through typing, switch to PIXEL and back, and keep
+  Alt+1 to 4, need an Alt her keyboard hasn't); `interrupt`: halfway through typing, switch to SAUCE and back, and keep
   typing; `back-out`: tap the art away from the cursor; `again`: with the keyboard up, tap the pad's Commands (top
   left), close the list with its ×, and keep typing at the cursor; then pick the Hand and tap the round Commands button
   over the art, which opens the same list.

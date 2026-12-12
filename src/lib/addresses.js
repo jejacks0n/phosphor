@@ -1,6 +1,5 @@
 // The addresses: which tab, SOCIAL page or the lobby each path is, and where an address may land.
 export const PLACES = [
-  ['/pixel', { tab: 'input' }],
   ['/ansi', { tab: 'output' }],
   ['/vector', { tab: 'vector' }],
   ['/sauce', { tab: 'sauce' }],
@@ -15,6 +14,7 @@ export const PLACES = [
   ['/social/start', { page: 'start-room' }],
   ['/social/reset', { page: 'reset' }],
   ['/social/name', { page: 'onboarding' }],
+  ['/pixel', { tab: 'output' }],   // the PIXEL tab's, which is gone: ANSI's, and the address becomes /ansi
 ];
 
 // The dialogs an address can show, by its ?dialog=, over any tab or page: the WorkspaceStore field that shows each and

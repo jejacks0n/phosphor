@@ -220,7 +220,7 @@ export const onBottom = (project) => project.editId === 'base' && !project._artI
 
 // docs/model.md R13: Monochrome ASCII shows a pin as its character in white on black, so paint (or the Eraser's black)
 // laid on the base there can't recolor one: the cells it lands in lose their pins, before the paint, as part of the edit,
-// and convert again. Each keeps its look in its two pixels (the halves the PIXEL view draws, R11), not the background
+// and convert again. Each keeps its look in its two pixels (the halves the Preview draws, R11), not the background
 // over foreground it was stored as, so a half the paint misses shows as it did (bare, a pinned space's black over white
 // showed as bands along a soft edge). A pinned ▄ is pixels outside ANSI already (Renderer.pinAt), its look its pixels,
 // and stays, so what ANSI shows comes back (Colors only pins one); a ▄ that's a character is taken as any (R15). The

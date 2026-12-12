@@ -62,10 +62,10 @@ const mount = async (component) => {
   await new Promise((resolve) => requestAnimationFrame(resolve));
 };
 
-test('a brush has a slot after the built-ins in PIXEL and ANSI, not in VECTOR', async () => {
-  const app = await start('input');
+test('a brush has a slot after the built-ins in ANSI, not in VECTOR', async () => {
+  const app = await start();
   const [ref] = (await onPlugin({ brushes: [brush()] })).brushes;
-  const last = toolSlots('input', app.project).at(-1);
+  const last = toolSlots('output', app.project).at(-1);
   expect(last.id).toBe(ref);
   expect(last.tools[0].section).toBe('plugin');
   expect(toolSlots('vector', app.project).some((slot) => slot.id === ref)).toBe(false);
@@ -76,7 +76,7 @@ test('a brush has a slot after the built-ins in PIXEL and ANSI, not in VECTOR', 
 // Words by language: a brush's tooltip, and its options' names and choices, follow the app's language.
 test('a brush\'s title and options are in the app\'s language, changing with it', async () => {
   onTestFinished(() => { locale.value = 'en'; });
-  await start('input');
+  await start();
   const options = [{ id: 'mode', kind: 'choice', name: { en: 'Mode', fr: 'Mode de mélange' }, choices: [{ en: 'Drag', fr: 'Tirer' }, 'Spread'], default: 0 }];
   const [ref] = (await onPlugin({ brushes: [brush({ name: { en: 'Smear', fr: 'Étaler' }, size: null, options })] })).brushes;
   expect(getTool(ref).title).toBe('Smear (Midnight)');
@@ -91,22 +91,22 @@ test('a brush\'s title and options are in the app\'s language, changing with it'
 });
 
 test('two plugins come in the Plugins dialog order, whatever they registered in', async () => {
-  const app = await start('input');
+  const app = await start();
   const [b] = (await onPlugin({ brushes: [brush({ id: 'b', key: null })] }, { pluginId: 'phosphor.b' })).brushes;
   const [a] = (await onPlugin({ brushes: [brush({ id: 'a', key: null })] }, { pluginId: 'phosphor.a' })).brushes;
   const names = usePluginStore(pinia).plugins.map(({ id }) => id);
   const wanted = [a, b].sort((x, y) => names.indexOf(x.split('/')[0].slice(7)) - names.indexOf(y.split('/')[0].slice(7)));
   expect(pluginTools().map((tool) => tool.id)).toEqual(wanted);
-  expect(toolSlots('input', app.project).slice(-2).map((slot) => slot.id)).toEqual(wanted);
+  expect(toolSlots('output', app.project).slice(-2).map((slot) => slot.id)).toEqual(wanted);
 });
 
 test('a dropped brush is no tool and the active tool reads Brush; so is a room, plugins off, and its plugin off', async () => {
-  const app = await start('input');
+  const app = await start();
   const [ref] = (await onPlugin({ brushes: [brush()] })).brushes;
   app.workspace.setActiveTool(ref);
   expect(app.workspace.activeTool).toBe(ref);
   useRoomStore(pinia).role = 'host';
-  expect(toolSlots('input', app.project).some((slot) => slot.id === ref)).toBe(false);
+  expect(toolSlots('output', app.project).some((slot) => slot.id === ref)).toBe(false);
   expect(app.workspace.activeTool).toBe('brush');
   useRoomStore(pinia).role = null;
   expect(app.workspace.activeTool).toBe(ref);
@@ -126,7 +126,7 @@ test('a dropped brush is no tool and the active tool reads Brush; so is a room, 
 });
 
 test('keys: a built-in keeps its key, the earlier plugin keeps its own, and the key chooses the brush', async () => {
-  const app = await start('input');
+  const app = await start();
   await onPlugin({ brushes: [brush({ id: 'x', key: 'B' }), brush({ id: 'y', key: 'J' })] }, { pluginId: 'phosphor.a' });
   await onPlugin({ brushes: [brush({ id: 'z', key: 'J' })] }, { pluginId: 'phosphor.b' });
   const keys = Object.fromEntries(pluginTools().map((tool) => [tool.id, tool.keys]));
@@ -139,13 +139,13 @@ test('keys: a built-in keeps its key, the earlier plugin keeps its own, and the 
 });
 
 test('keys: X, L and N (Animate\'s), and D (Draw with) are the editor\'s, so a brush asking for one has none; Shift+X is free', async () => {
-  await start('input');
+  await start();
   await onPlugin({ brushes: ['X', 'L', 'Shift+L', 'N', 'Shift+N', 'D', 'Shift+D', 'Shift+X'].map((key, i) => brush({ id: `k${i}`, key })) });
   expect(pluginTools().map((tool) => tool.keys)).toEqual([[], [], [], [], [], [], [], ['Shift+X']]);
 });
 
 test('the toolbar draws the options, keeps changes, and ] steps the size to its cap', async () => {
-  const app = await start('input');
+  const app = await start();
   const [ref] = (await onPlugin({ brushes: [brush()] })).brushes;
   app.workspace.setActiveTool(ref);
   await mount(EditToolbar);
@@ -190,7 +190,7 @@ test('the toolbar draws the options, keeps changes, and ] steps the size to its 
 });
 
 test('the shortcuts list has a Plugin tools group only with plugin keys', async () => {
-  await start('input');
+  await start();
   await mount(ShortcutsDialog);
   const titles = () => [...document.querySelectorAll('h4')].map((h) => h.textContent);
   expect(titles()).not.toContain('Plugin tools');
@@ -206,7 +206,7 @@ test('the shortcuts list has a Plugin tools group only with plugin keys', async 
 const RED = { r: 255, g: 0, b: 0 }, GREEN = { r: 0, g: 255, b: 0 }, BLUE = { r: 0, g: 0, b: 255 };
 // A plugin brush whose begin, move and end are the calls given, its tool, and a stroke drawn with it (begin, a move
 // between each two points, end): false when begin refused it.
-async function painter(calls, { tab = 'input', hash = 'h' } = {}) {
+async function painter(calls, { tab = 'output', hash = 'h' } = {}) {
   const app = await start(tab);
   const [ref] = (await onPlugin({ brushes: [brush({ key: null, ...calls })] }, { hash })).brushes;
   const tool = getTool(ref), ctx = { project: app.project, workspace: app.workspace, view: tab };
@@ -448,7 +448,7 @@ test('the plugins reloaded mid-stroke: the stroke ends on the script it began on
 });
 
 test('a choice option with no glyphs has no empty glyph column, and a currentColor icon is the color of the built-ins\'', async () => {
-  const app = await start('input');
+  const app = await start();
   const stroked = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M2 12C5 12 6 6 9 6" fill="none" stroke="currentColor"/><circle cx="3" cy="12" r="2" fill="currentColor"/></svg>';
   const [ref] = (await onPlugin({ brushes: [brush({ icon: stroked })] })).brushes;
   app.workspace.setActiveTool(ref);
@@ -474,28 +474,26 @@ test('a choice option with no glyphs has no empty glyph column, and a currentCol
 const shownAt = (project, col, row) => { const cell = project.cells[cellIndex(col, row, project.cols)]; return [cell.char, cell.fg.c, cell.bg.c]; };
 const near = (a, b) => a.every((v, i) => Math.abs(v - b[i]) <= 2);
 
-for (const tab of ['input', 'output']) {
-  test(`R5: in ${tab === 'input' ? 'PIXEL' : 'ANSI'} a put at half alpha over a letter of the layer's own tints it as the Brush at 50% does`, async () => {
-    const { project, workspace, stroke, ctx } = await painter({ move(from, to, paint) { for (const { x, y } of paint.dab(from, to, 4, 1)) paint.put(x, y, RED, 0.5); } }, { tab });
-    project.typeAt(5, 2, 'A', { fg: '#ffffff', bg: '#0000ff' });
-    project.commitPending();
-    await settle(project);
-    Object.assign(workspace, { editFgColor: '#ff0000', brushDrawWith: 'normal', editBrushSize: 4, editBrushHardness: 100, editBrushFlow: 100, editBrushOpacity: 50 });
-    builtinBrush.begin(ctx, { x: 5.5, y: 5 }, {});
-    builtinBrush.end(ctx);
-    await settle(project);
-    const [char, fg, bg] = shownAt(project, 5, 2), paint = paintAt(project, 5, 4);
-    expect([char, near(fg, [255, 127, 127]), near(bg, [128, 0, 127])]).toEqual(['A', true, true]); // pink on purple: still a letter
-    project.undo();
-    stroke([{ x: 5.5, y: 5 }]);
-    await settle(project);
-    const [char2, fg2, bg2] = shownAt(project, 5, 2), paint2 = paintAt(project, 5, 4);
-    expect([char2, near(fg2, fg), near(bg2, bg)]).toEqual(['A', true, true]);
-    expect(paint2).toMatchObject({ r: paint.r, g: paint.g, b: paint.b });
-    expect(paint2.a).toBeCloseTo(paint.a, 1);
-    expect(project.editCellAt(5, 2)).toMatchObject({ char: 'A', fg: '#ffffff', bg: '#0000ff' });
-  });
-}
+test('R5: a put at half alpha over a letter of the layer\'s own tints it as the Brush at 50% does', async () => {
+  const { project, workspace, stroke, ctx } = await painter({ move(from, to, paint) { for (const { x, y } of paint.dab(from, to, 4, 1)) paint.put(x, y, RED, 0.5); } });
+  project.typeAt(5, 2, 'A', { fg: '#ffffff', bg: '#0000ff' });
+  project.commitPending();
+  await settle(project);
+  Object.assign(workspace, { editFgColor: '#ff0000', brushDrawWith: 'normal', editBrushSize: 4, editBrushHardness: 100, editBrushFlow: 100, editBrushOpacity: 50 });
+  builtinBrush.begin(ctx, { x: 5.5, y: 5 }, {});
+  builtinBrush.end(ctx);
+  await settle(project);
+  const [char, fg, bg] = shownAt(project, 5, 2), paint = paintAt(project, 5, 4);
+  expect([char, near(fg, [255, 127, 127]), near(bg, [128, 0, 127])]).toEqual(['A', true, true]); // pink on purple: still a letter
+  project.undo();
+  stroke([{ x: 5.5, y: 5 }]);
+  await settle(project);
+  const [char2, fg2, bg2] = shownAt(project, 5, 2), paint2 = paintAt(project, 5, 4);
+  expect([char2, near(fg2, fg), near(bg2, bg)]).toEqual(['A', true, true]);
+  expect(paint2).toMatchObject({ r: paint.r, g: paint.g, b: paint.b });
+  expect(paint2.a).toBeCloseTo(paint.a, 1);
+  expect(project.editCellAt(5, 2)).toMatchObject({ char: 'A', fg: '#ffffff', bg: '#0000ff' });
+});
 
 // The cells a brush can meet on a layer: clear, painted, a letter with and without paint over it, a blank cell of the
 // layer's own in a color (paint to Colors only), and a frozen one.
