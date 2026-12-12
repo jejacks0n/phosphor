@@ -116,16 +116,16 @@ test('a Number palette is kept as its colors', async () => {
   expect(shown(project)).toEqual(before);
 });
 
-test('ASCII styles become ANSI as they showed', async () => {
-  for (const renderStyle of ['colorAscii', 'ascii']) {
+test('ASCII styles stay as they are, the cells as they showed', async () => {
+  for (const renderStyle of ['colorAscii', 'ascii']) for (const layer of ['edit', 'base']) {
     const { project } = await drawing({ renderStyle });
     const before = shown(project);
-    await project.flattenDrawing({ layer: 'edit' });
+    await project.flattenDrawing({ layer });
     project.render();
     await settle(project);
-    expect(project.renderStyle).toBe('ansi');
+    expect(project.renderStyle, layer).toBe(renderStyle);
     expect(project.quantize).toBe('cga'); // Color ASCII's inks are CGA's, as Monochrome ASCII's white is
-    expect(shown(project), renderStyle).toEqual(before);
+    expect(shown(project), `${renderStyle} ${layer}`).toEqual(before);
   }
 });
 

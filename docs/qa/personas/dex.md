@@ -397,7 +397,7 @@ the terminal, try opening a `.xb`, and time the export of the 200-line piece.
 - Does: presses Flatten, picks Edit artwork. Then adds a layer over the flattened art and brushes a stroke across the
   black, then gives it Characters of its own (Random, ░▒▓█) and brushes a stroke across the art and across the black.
 - Expects: everything that shows becomes plain cells on one layer over a black base; the sliders go back to neutral,
-  the art style is ANSI, Dither is off, the palette stays CGA; nothing on the canvas changes; Undo brings back the image
+  the art style stays as it was, Dither is off, the palette stays CGA; nothing on the canvas changes; Undo brings back the image
   and his layers ([Flattening](../../layers.md#flattening)). The new layer's first stroke shows the base's characters over
   the black and its second its ░▒▓█, not half-blocks ([Paint and Characters](../../layers.md#paint-and-characters)).
 - Probes: `undo-redo`: flatten, undo, redo; `again`: flatten twice; `extremes`: hide a layer first and read what the

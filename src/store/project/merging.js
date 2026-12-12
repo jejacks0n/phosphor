@@ -70,8 +70,8 @@ const bakedClipboard = (clip, params) => clip && {
   ...(clip.base && { base: { ...clip.base, pixels: bakedCanvas(clip.base.pixels, params), colors: bakedCanvas(clip.base.colors, params) } }),
 };
 
-// The settings Flatten puts back so nothing converts any more: the sliders, the art style, Dither, the character choice.
-const FLATTENED = ['renderStyle', 'dither', 'charChoice', 'charChoiceAscii'];
+// The settings Flatten puts back so nothing converts any more: the sliders, Dither, the character choice. The art style stays.
+const FLATTENED = ['dither', 'charChoice', 'charChoiceAscii'];
 
 // The stack (stackState's) with the layer with the id gone, or with its data replaced.
 const without = ({ layers, data }, id) => ({ layers: layers.filter((layer) => layer.id !== id), data: new Map([...data].filter(([key]) => key !== id)) });

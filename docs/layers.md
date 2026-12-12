@@ -322,7 +322,7 @@ so. Nothing on the canvas changes when you bake:
 ### Flattening
 
 **Flatten** (beside Bake in the toolbar; in the **Actions** menu on narrow screens) is for when the picture looks the
-way you want and you're ready to work on it as ANSI. Everything the drawing shows becomes plain cells, each exactly
+way you want and you're ready to work on it as cells. Everything the drawing shows becomes plain cells, each exactly
 the character, foreground and background it shows now: the picture as converted (with its palette, sliders, effects,
 character choice and Dither), [shapes and art layers](vector.md), your drawing layers' cells and your paint. Then the
 image is removed. Nothing on the canvas changes, and nothing converts anymore, so the color you pick is the color you
@@ -338,8 +338,8 @@ Afterward:
 - **Your Layers**: Every other layer goes, its content now in those cells. A hidden layer goes too, with what's on
   it, since it doesn't show; the dialog says so first. The layer that's left shows, with the base's character
   settings.
-- **Settings**: The Transforms, Adjustments and Image filters sliders are back at neutral, the Art style is ANSI,
-  Dither is off and Choose characters is back to its default. The **Image filters** section no longer shows, since
+- **Settings**: The Transforms, Adjustments and Image filters sliders are back at neutral, the Art style stays
+  as it was (Monochrome ASCII stays Monochrome ASCII), Dither is off and Choose characters is back to its default. The **Image filters** section no longer shows, since
   there's no image. Transforms and Adjustments still work, tinting what you draw.
 - **The Palette Stays**: A Limited count palette is kept as the colors it had, so it isn't picked again. If the cells
   show a color the palette doesn't have (ASCII's white with a palette without it), it switches to full color, so
