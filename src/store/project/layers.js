@@ -202,9 +202,10 @@ export const layerActions = {
   },
 
   // Hidden layers leave the screen and the exports: the whole grid is drawn again (rendering.js hands the renderer only
-  // what shows). Drawing on one is refused (tools/index.js).
+  // what shows). Drawing on one is refused (tools/index.js). What a slider's last move showed has changed: its finding goes.
   setLayerHidden(id, hidden) {
     if (!this.layerById(id) || this.layerHidden(id) === !!hidden) return;
+    this.sliderFinding = null;
     redrawn(this, () => changed(this, id, { hidden: !!hidden }));
   },
 

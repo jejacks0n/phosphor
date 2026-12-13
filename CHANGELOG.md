@@ -15,6 +15,10 @@ under Unreleased.
 - **What's this?**: press **F1**, the **?** beside Help's search, or choose it in the command list, then click or tap
   any control to read about it in Help. The control itself does nothing meanwhile; the ☰, a section's title and a menu
   still open, so you can reach what's inside them. **Escape** or **Cancel** ends it.
+- **No visible change · Why?**: when a slider's move changes nothing you can see, a mark under it says so, and **Why?**
+  opens its Help article with the reason at the top: a layer covering those cells (with **Show them** and **Hide** that
+  layer), the base hidden, characters pinned there, a slider it waits on, or every cell picking the same as before. It
+  only says why when it can tell, and it goes at your next change.
 
 ### Changed
 

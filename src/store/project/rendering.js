@@ -19,7 +19,7 @@ import { fitRect } from '@/lib/Canvas.js';
 import { charRowsOf, isWideChar, layoutWide, layoutWideRows, gridFits, lockedGrid, maxColsBeside, maxRowsBeside } from '@/lib/Cells.js';
 import { isUniform, workingScale } from '@/lib/ImageProcessor.js';
 import { baseParams } from '@/store/settings.js';
-import { NUDGE_MS, boundsOf, bytesHeld, fitHeld, lowerEdits, lowerPaint, putStack, stackState, useBase, recordsKept } from '@/store/project/shared.js';
+import { NUDGE_MS, boundsOf, bytesHeld, checkSlider, fitHeld, lowerEdits, lowerPaint, putStack, stackState, useBase, recordsKept } from '@/store/project/shared.js';
 import { useWorkspaceStore } from '@/store/WorkspaceStore.js';
 import { toast } from '@/composables/useToast.js';
 import { busyMessage, busyWhile } from '@/composables/useBusy.js';
@@ -496,6 +496,7 @@ export const renderingActions = {
         if (this._moviePalette || (this.hasFrames && this.quantize === 'count')) this.pickPalette(); // settings changed: a whole movie's palette follows
       } finally {
         this._rendering = false;
+        checkSlider(this); // a slider's move waiting for this render (waits on for one queued since)
       }
     };
     if (busy && !busyMessage.value) busyWhile(busy, run); // under another note (a file opening), on the next frame as ever
