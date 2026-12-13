@@ -54,8 +54,9 @@ export function useWhatsThis() {
     if (event.type === 'pointerup') pick(owned);
     if (event.type === 'click') owned = null;
   }
+  // Escape ends it; the press it lands in is still the mode's. Any other key ends a press's hold (a key's click is new).
   function onKey(event) {
-    owned = null;
+    if (event.key !== 'Escape') owned = null;
     if (!workspace.whatsThis || event.key !== 'Escape') return;
     event.preventDefault();
     event.stopImmediatePropagation();

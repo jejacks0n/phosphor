@@ -59,6 +59,17 @@ test('typing save as and Enter saves as, once, after the list has gone; focus st
   expect(workspace.commandListOpen).toBe(false);
 });
 
+// The phone's way in (the touch button's Commands): the list is a dialog, and the row still runs once it has gone.
+test('What\'s this? is offered, and Enter turns it on after the list has gone', async () => {
+  await project.setBlankCanvas({ withLayer: true, cols: 8, rows: 8 });
+  await open();
+  await type('what');
+  expect(words(options()[0])).toBe(named('help.whatsThis'));
+  await press('Enter');
+  await vi.waitFor(() => expect(workspace.whatsThis).toBe(true));
+  expect(workspace.commandListOpen).toBe(false);
+});
+
 test('with no drawing, Export… is grayed with why and Enter on it does nothing; ↑ ↓ move the row picked', async () => {
   await open();
   await type('export');
