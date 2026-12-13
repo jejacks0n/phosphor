@@ -36,7 +36,7 @@ The **Help** tab, beside **LAYERS** and **SOCIAL** in the side panel, explains t
 group every topic, a search finds an article by its title, summary, headings or keywords, and the articles link to each other. They're
 fetched from Phosphor itself, so they match the version you're running, and they're in English only.
 
-Help follows what you're using: pick a tool or press a slider and its article opens. The pin keeps the article you're reading
+While Help shows, it follows what you're using: pick a tool or press a slider and its article opens. The pin keeps the article you're reading
 whatever you touch next.
 
 **What's this?** is for pointing. Press **F1**, the **?** beside Help's search, or choose it in the command list, then click or
@@ -66,7 +66,7 @@ The browser address bar updates to reflect your current workspace tab and, on SO
 - **Back from what you opened**: A file, a blank canvas or a drawing resumed from **Pick up where you left off**, opened from the start screen, is a step: Back past its first tab closes it and shows the start screen again, as **Close project** does, asking first when it has unsaved changes. It stays under **Pick up where you left off**.
 - **Tabs**: The top tabs follow the layer picked in LAYERS: a drawing layer or the base shows **ANSI** (labeled **ASCII** in the ASCII styles), a vector layer shows **VECTOR**, and **SAUCE** is always there ([Layers](layers.md#the-layers-list)).
 - **Back to the start screen**: While you watch a room on the **ROOM** tab with nothing of your own open, any art tab takes you back to the start screen.
-- **Narrow windows**: The side panel (LAYERS and SOCIAL) comes in over the art from the right, opened by the unfold button at the right end of the tab bar.
+- **Narrow windows**: The side panel (LAYERS, SOCIAL and Help) comes in over the art from the right, opened by the unfold button at the right end of the tab bar.
 - **Dialogs**: A dialog over the page is a step: Back, or a phone's swipe back, closes it, and the page stays. One
   closed with × or Escape leaves no step behind, so the next Back goes to where you were before it opened.
 - **Links to a dialog**: Settings, About, the keyboard shortcuts and the legal pages are in the address as `?dialog=`

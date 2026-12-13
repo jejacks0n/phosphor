@@ -9,8 +9,8 @@ under Unreleased.
 ### Added
 
 - A **Help** tab in the side panel, beside **LAYERS** and **SOCIAL**: every topic grouped on its contents page, a
-  search that finds an article by its title, summary or headings, and short articles that link to each other. Help
-  follows the tool you pick and the controls you press, unless you pin the article, and a slider's ⓘ tip ends with
+  search that finds an article by its title, summary, headings or keywords, and short articles that link to each other.
+  While Help shows, it follows the tool you pick and the controls you press, unless you pin the article, and a slider's ⓘ tip ends with
   **More in Help ›**.
 - **What's this?**: press **F1**, the **?** beside Help's search, or choose it in the command list, then click or tap
   any control to read about it in Help. The control itself does nothing meanwhile; the ☰, a section's title and a menu
