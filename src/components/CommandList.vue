@@ -73,6 +73,7 @@ function onKey(event) {
     <input
         v-model="query"
         type="search"
+        data-help="command-list"
         role="combobox"
         aria-expanded="true"
         aria-autocomplete="list"
@@ -88,7 +89,7 @@ function onKey(event) {
         autofocus
         @keydown="onKey"
     >
-    <div v-more id="command-list-rows" ref="list" class="rows" role="listbox" :aria-label="t('shortcuts.list.title')">
+    <div v-more id="command-list-rows" ref="list" class="rows" data-help="command-list" role="listbox" :aria-label="t('shortcuts.list.title')">
       <div v-for="section in sections" :key="section.title" role="group" :aria-label="section.title || undefined">
         <h4 v-if="section.title" aria-hidden="true">{{ section.title }}</h4>
         <div

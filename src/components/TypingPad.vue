@@ -61,7 +61,7 @@ const PROMPT = 'M3 2.5h10a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2v-7a2 2 0
 </script>
 
 <template>
-  <div class="typing-pad" :class="{ open: typing && workspace.typingPadOpen }" @pointerdown.prevent @mousedown.prevent>
+  <div class="typing-pad" data-help="phone" :class="{ open: typing && workspace.typingPadOpen }" @pointerdown.prevent @mousedown.prevent>
     <button v-if="!typing" type="button" class="unfold" :aria-label="t('tools.text.pad.commands')" data-pad="commands" @click="commands">
       <svg class="stroked" viewBox="0 0 16 16" aria-hidden="true"><path :d="PROMPT"/></svg>
     </button>
