@@ -308,7 +308,7 @@ function onKeyDown(event) {
       <!-- Under a folded group its title's line is the separator; Characters, the first, follows Drawing with none. -->
       <hr v-if="i > 0 && !isFolded(sections[i - 1].id)"/>
 
-      <fieldset :class="[group.filter ? 'plugin-filter' : group.id, { folded: isFolded(group.id), dim: dimmed(group) }]" :disabled="!!locked" :title="lockedFor(group)">
+      <fieldset :class="[group.filter ? 'plugin-filter' : group.id, { folded: isFolded(group.id), dim: dimmed(group) }]" :data-help="group.id === 'effects' || group.filter ? 'image-filters' : null" :disabled="!!locked" :title="lockedFor(group)">
         <legend class="folds">
           <button class="fold" data-help-opens :aria-expanded="!isFolded(group.id)" :aria-controls="`group-${group.id}`" @click="toggleFold(group.id)">
             <svg class="chevron" viewBox="0 0 448 512" aria-hidden="true"><path d="M201.4 342.6c12.5 12.5 32.8 12.5 45.3 0l160-160c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L224 274.7 86.6 137.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3l160 160z"/></svg>
@@ -316,8 +316,8 @@ function onKeyDown(event) {
             <span v-if="isFolded(group.id) && onCount(group)" class="on">{{ t('panel.onCount', onCount(group)) }}</span>
             <span v-if="group.filter" class="chip">{{ t('panel.pluginChip') }}</span>
           </button>
-          <button v-if="group.sliders" :disabled="!!locked" @click="store.resetGroup(group.id)" tabindex="-1">{{ t('panel.reset') }}</button>
-          <button v-else-if="group.filter" :disabled="!!locked" @click="resetFilter(group.id)" tabindex="-1">{{ t('panel.reset') }}</button>
+          <button v-if="group.sliders" data-help="reset-sliders" :disabled="!!locked" @click="store.resetGroup(group.id)" tabindex="-1">{{ t('panel.reset') }}</button>
+          <button v-else-if="group.filter" data-help="reset-sliders" :disabled="!!locked" @click="resetFilter(group.id)" tabindex="-1">{{ t('panel.reset') }}</button>
         </legend>
 
         <div v-show="!isFolded(group.id)" :id="`group-${group.id}`">

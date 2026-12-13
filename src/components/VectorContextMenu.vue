@@ -62,7 +62,7 @@ defineExpose({ open });
 <template>
   <Teleport to="body">
     <!-- A press takes no focus, so one on an off item or the padding leaves the keys with the menu. -->
-    <div ref="root" class="vector-context" :style="at" @contextmenu.prevent @pointerdown.prevent @keydown.capture="keys">
+    <div ref="root" data-help="vector-menu" class="vector-context" :style="at" @contextmenu.prevent @pointerdown.prevent @keydown.capture="keys">
       <DropdownMenu ref="menu" align="left" :label="t('vector.menu')" :trigger-label="t('vector.menu')" :close-on-select="false" @close="leave">
         <template #trigger><span></span></template>
         <template v-for="(group, i) in groups" :key="i">

@@ -13,9 +13,13 @@ The **VECTOR** tab lets you draw shapes, curves and paths over your artwork. The
 
 ## What you can do
 
-- Draw with the Pen and Shape tools; move, scale and rotate with Vector select; edit points with Node.
-- **Group** shapes ([[Cmd+G]]) and give a group a **clip**.
-- **Join**, **Add** and **Subtract** combine closed shapes.
+- Draw with the [Pen](help:pen) and [Shape](help:vshape) tools; move, scale and rotate with [Vector select](help:vselect); edit points with [Node](help:vnode).
+- Set [fill and stroke](help:fill-stroke): colors, gradients and the outline.
+- Use the [shape actions](help:shape-actions): stacking, **Join**, **Add** and **Subtract**.
+- Put shapes in [groups](help:vector-groups), and give a group a [clip](help:clip-mask).
+- Attach a shape to a line with [Follow a path](help:follow-path) in an animation.
+- Bring in an `.svg` file as shapes: [importing SVG](help:svg-import).
+- Find every command in [the right-click menu](help:vector-menu).
 - An **art layer** keeps hand-drawn cells exactly, as a shape on a vector layer: make one from a selection with **Make art layer**.
 
 ## Saved and exported
