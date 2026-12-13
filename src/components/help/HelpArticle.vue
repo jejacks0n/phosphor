@@ -2,14 +2,19 @@
 import { computed, h } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useWorkspaceStore } from '@/store/WorkspaceStore';
+import { useProjectStore } from '@/store/ProjectStore';
+import { getSetting } from '@/store/settings.js';
+import { charRowsOf } from '@/lib/Cells.js';
+import { layerName } from '@/store/project/shared.js';
 import { HELP_GROUPS, videoUrl } from '@/help/articles.js';
 import { getTool, keyLabel, toolKeys } from '@/tools';
 import ArrowIcon from '@/components/ArrowIcon.vue';
 
 // An article in HELP: back to its group, its title (a tool's with its keys, as the person has them), the summary, the
 // video card while its video has an address (a link out to YouTube; nothing of YouTube's loads here), the body as text
-// (markdown.js's blocks, never markup), the related articles, and Full guide. The slot at the top is for what HELP
-// has to say about the last change; the pin keeps this article while the tool or slider in use changes.
+// (markdown.js's blocks, never markup), the related articles, and Full guide. At the top, when the last slider move
+// showed nothing and this is its slider's article, why (project.sliderFinding), with Show them and Hide <layer> when a
+// layer covers it. The pin keeps this article while the tool or slider in use changes.
 const props = defineProps({
   article: { type: Object, required: true },   // { id, meta, blocks } (load.js)
   index: { type: Object, required: true },     // the index, for the related articles' titles
@@ -32,6 +37,26 @@ const at = computed(() => {
 });
 const related = computed(() => meta.value.related.filter((id) => props.index.articles[id]));
 
+const project = useProjectStore();
+const finding = computed(() => (project.sliderFindingNow?.article === props.article.id ? project.sliderFindingNow : null));
+const labelOf = (key) => getSetting(key).label ?? t('help.finding.colorOf', { slider: getSetting(finding.value.slider).label }); // a color has none
+const covering = computed(() => finding.value?.layer && project.layerById(finding.value.layer));
+const findingWords = computed(() => {
+  const f = finding.value, slider = labelOf(f.key);
+  return t(`help.finding.${f.kind}`, { slider, n: f.count, layer: covering.value && layerName(covering.value), on: f.on && labelOf(f.on) }, f.count ?? 1);
+});
+// Show them: the cells it changed outlined over the art a moment (AnsiEditor's WandOverlay), the side panel shut on a phone.
+const SHOW_MS = 2000;
+let showing = 0;
+function showCells() {
+  const { cols } = project, height = charRowsOf(project.rows), mask = new Uint8Array(cols * height);
+  for (const i of finding.value.cells) mask[i] = 1;
+  workspace.sidePanelOpen = false;
+  workspace.findingCells = { mask, width: cols, height };
+  clearTimeout(showing);
+  showing = setTimeout(() => { workspace.findingCells = null; }, SHOW_MS);
+}
+
 // A block's parts as text, bold, code, keys and links: help:<id> opens that article here, https:// in a new tab.
 const Inline = ({ parts }) => parts.map((p) => {
   if (p.bold) return h('b', p.bold);
@@ -46,7 +71,14 @@ Inline.props = ['parts'];
 
 <template>
   <article>
-    <slot/>
+    <div v-if="finding" class="finding">
+      <div class="head"><span>{{ t('help.finding.title') }}</span><button type="button" class="close" :aria-label="t('help.finding.dismiss')" :title="t('help.finding.dismiss')" @click="project.sliderFinding = null">×</button></div>
+      <p>{{ findingWords }}</p>
+      <div v-if="covering" class="acts">
+        <button type="button" @click="showCells">{{ t('help.finding.show') }}</button>
+        <button type="button" @click="project.setLayerHidden(covering.id, true)">{{ t('help.finding.hide', { layer: layerName(covering) }) }}</button>
+      </div>
+    </div>
     <div class="crumb">
       <button type="button" class="back" @click="emit('back', meta.group)"><ArrowIcon shape="arrow" :turn="180" :size="11"/>{{ group }}</button>
       <button type="button" class="pin" :aria-pressed="workspace.helpPinned" :aria-label="t('help.pin')" :title="t('help.pin')" @click="workspace.helpPinned = !workspace.helpPinned">
@@ -80,6 +112,44 @@ Inline.props = ['parts'];
 <style scoped>
 article {
   font-size: var(--ui-12, 12px);
+}
+div.finding {
+  margin: 6px 0 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--warning);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--warning) 10%, transparent);
+}
+div.finding div.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: var(--ui-10, 10px);
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--warning);
+}
+div.finding button.close {
+  padding: 0 2px;
+  border: 0;
+  box-shadow: none;
+  background: none;
+  color: var(--text-muted);
+}
+div.finding p {
+  margin: 4px 0 0;
+  color: var(--text);
+}
+div.finding div.acts {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+div.finding div.acts button {
+  padding: 2px 8px;
+  font-size: var(--ui-11, 11px);
+  font-weight: normal;
 }
 div.crumb {
   display: flex;

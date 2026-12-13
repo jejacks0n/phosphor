@@ -1,6 +1,7 @@
 // Constants and small helpers the project store's action groups (this folder) and its getters share.
 import { getSetting, SETTINGS, SETTING_KEYS, SAUCE_KEYS, RESET_GROUPS } from '@/store/settings.js';
 import { markRaw } from 'vue';
+import { sliderFinding } from '@/document/sliderFinding.js';
 import { Ledger } from '@/document/ledger.js';
 import PaintLayer from '@/document/PaintLayer.js';
 import ShapeLayer from '@/document/ShapeLayer.js';
@@ -722,4 +723,35 @@ export function putStates(project, records, which) {
 export function everyRecord(project) {
   const own = project.frames.flatMap((frame) => [...frame.changes].filter(([key, { cell }]) => cell && isShapeKey(key)).map(([key, { cell }]) => [key, cell]));
   return [...project.shapes, ...own];
+}
+
+// "No visible change · Why?" (sliderFinding.js): a slider's move, committed (sliders.js), compared once no render is on
+// its way, as the cells it showed before (_sliderShot) against those it shows now, a pass over each. Called after the
+// commit's watchers have run and as each render ends; the check waits while one is queued or running, and is dropped
+// when another move began or anything else changed history since. The finding names the slider it shows under (a
+// color's is the slider it sits beside) and that slider's article.
+export function checkSlider(project) {
+  const check = project._sliderCheck;
+  if (!check || project._renderQueued || project._rendering) return;
+  project._sliderCheck = null;
+  if (check.version !== project.historyVersion) return;
+  const { cols } = project, keyAt = (i) => cellKey(i % cols, Math.floor(i / cols));
+  // The cells layers that show, top first: one covers a cell with a character of its own there, or paint in both halves.
+  // A vector layer's reach isn't read, so a cell only it covers has no finding.
+  const above = project.shownLayers.slice(1).filter((layer) => layer.kind === 'cells').reverse()
+    .map((layer) => ({ id: layer.id, cells: project.cellsOf(layer.id), paint: project.paintOf(layer.id)?.hasPaint && project.paintOf(layer.id) }));
+  const covers = ({ cells, paint }, i) => {
+    const col = i % cols, row = (i - col) / cols;
+    return !!cells.get(cellKey(col, row))?.char || !!(paint && paint.colorAt(col, 2 * row) && paint.colorAt(col, 2 * row + 1));
+  };
+  const pins = project.baseRecords.pins;
+  const finding = sliderFinding({
+    key: check.key, settings: project, shownBefore: check.shot.shown, shownAfter: project.cells, baseBefore: check.shot.base, baseAfter: project.renderedCells,
+    coveredBy: (i) => above.find((layer) => covers(layer, i))?.id ?? null,
+    baseHidden: project.layerHidden('base'),
+    pinnedAt: (i) => pins.has(keyAt(i)),
+  });
+  if (!finding) return;
+  const slider = SETTINGS.find((s) => s.min !== undefined && [s.key, s.companion ?? []].flat().includes(check.key));
+  project.sliderFinding = markRaw({ ...finding, slider: slider.key, article: slider.helpId ?? slider.key, version: check.version });
 }

@@ -24,8 +24,9 @@ describe('sliderFinding', () => {
   it('waits on the setting its effect needs', () => {
     expect(run({ key: 'edgeColor', settings: { edges: 0 } })).toEqual({ kind: 'waits', key: 'edgeColor', on: 'edges' });
   });
-  it('hidden when the base changed under a hidden base', () => {
-    expect(run({ baseAfter: changed(), baseHidden: true })).toEqual({ kind: 'hidden', key: 'dither', count: 1 });
+  it('hidden whenever the base is, its cells (drawn from black) changed or not', () => {
+    expect(run({ baseAfter: changed(), baseHidden: true })).toEqual({ kind: 'hidden', key: 'dither' });
+    expect(run({ baseHidden: true })).toEqual({ kind: 'hidden', key: 'dither' });
   });
   it('covered names the layer over the changed cells', () => {
     expect(run({ baseAfter: changed(), coveredBy: () => 'Layer 2' }))

@@ -171,6 +171,7 @@ export const useProjectStore = defineStore('project', {
     composedCells: shallowRef([]),  // the same before the wide-character layout (what partial updates rebuild from)
     lowerCells: shallowRef([]),     // the lower group's alone (renderedCells + its cells layer), which the upper layers are laid over
     renderedCells: shallowRef([]),  // last full render: generated cells only
+    sliderFinding: null,  // why the last slider move showed nothing ({ kind, key, slider, article, version, … }: sliders.js); read sliderFindingNow
     activePalette: shallowRef([]),
 
     // Dirty tracking: settings differ from the last save/load, or edits were committed since then
@@ -254,6 +255,8 @@ export const useProjectStore = defineStore('project', {
       if (state.quantize === 'palette') return hexes(parseColorList(state.palette));
       return null;
     },
+    // The last slider move's finding while nothing has changed history since (an edit, an undo); hiding a layer drops it.
+    sliderFindingNow: (state) => (state.sliderFinding?.version === state.historyVersion ? state.sliderFinding : null),
     // Inside an art layer, only as far back as where you stepped in, and on only to what was done inside.
     canUndo: (state) => state.historyVersion >= 0 && state.history.canUndo && (!state._artInside || state._artInside.entries.has(state.history.last)),
     // Something to bake: an image, and a Transform, Adjustment or Effect slider off its default.

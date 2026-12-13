@@ -489,6 +489,7 @@ onBeforeUnmount(() => {
       ></textarea>
       <CellDataOverlay v-if="props.view === 'output'" :cell="cellSize" :place="placeCell"/>
       <WandOverlay v-if="wand && props.view === 'output'" :wand="wand" :unit="cellUnit" :display="displayRef" :tint="workspaceStore.activeTool === 'wand'"/>
+      <WandOverlay v-if="workspaceStore.findingCells && props.view === 'output'" :wand="workspaceStore.findingCells" :unit="cellUnit" :display="displayRef" tint/>
       <template v-if="selectionBox && props.view === 'output'">
         <div class="marquee" :style="selectionBox.marquee"></div>
       </template>

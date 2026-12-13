@@ -485,7 +485,21 @@
     "pin": "Keep this article",
     "youtube": "YouTube · {at}",
     "moreInHelp": "More in Help ›",
-    "fullGuide": "Full guide"
+    "fullGuide": "Full guide",
+    "finding": {
+      "mark": "No visible change",
+      "why": "Why?",
+      "title": "Your last change",
+      "dismiss": "Dismiss",
+      "covered": "{slider} changed {n} cell of the base, but {layer} covers it, so nothing you can see moved. | {slider} changed {n} cells of the base, but {layer} covers them, so nothing you can see moved.",
+      "hidden": "The base's eye is off, so nothing {slider} does to the picture shows.",
+      "pinned": "{slider} changed {n} cell of the base, but a character pinned there holds it. | {slider} changed {n} cells of the base, but the characters pinned there hold them.",
+      "absorbed": "Every cell still picked the same character and colors as before {slider} moved.",
+      "waits": "{slider} does nothing while {on} is at 0.",
+      "colorOf": "{slider} color",
+      "show": "Show them",
+      "hide": "Hide {layer}"
+    }
   },
   "layers": {
     "base": "Base",

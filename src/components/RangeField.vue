@@ -2,6 +2,8 @@
 import { ref, computed } from 'vue';
 import { useMediaQuery } from '@vueuse/core';
 import HelpInfo from '@/components/HelpInfo.vue';
+import { useProjectStore } from '@/store/ProjectStore';
+import { useWorkspaceStore } from '@/store/WorkspaceStore';
 import { t } from '@/i18n';
 
 // One slider from a settings-schema entry (src/store/settings.js). Unstyled: the container
@@ -26,6 +28,10 @@ const percent = computed(() => ((value.value - props.setting.min) / (props.setti
 const formatted = computed(() => (props.setting.off !== undefined && Number(value.value) === props.setting.off
   ? t('common.off')
   : Number(value.value).toFixed(props.setting.decimals ?? 0) + (props.setting.unit ?? '')));
+// "No visible change · Why?" under the slider whose last move (or its color's) showed nothing: Why? opens its article,
+// which says why (HelpArticle's box).
+const project = useProjectStore(), workspace = useWorkspaceStore();
+const finding = computed(() => (!props.compact && project.sliderFindingNow?.slider === props.setting.key ? project.sliderFindingNow : null));
 const ticksId = computed(() => (props.setting.ticks ? `ticks-${props.setting.key}` : undefined));
 
 function onInput(event) {
@@ -93,8 +99,26 @@ function commit(event) {
       </div>
       <slot/>
     </div>
+    <p v-if="finding" class="finding">{{ t('help.finding.mark') }} · <button type="button" @click="workspace.openHelp(finding.article)">{{ t('help.finding.why') }}</button></p>
     <datalist v-if="ticksId" :id="ticksId">
       <option v-for="tick in setting.ticks" :key="tick" :value="tick"></option>
     </datalist>
   </div>
 </template>
+
+<style scoped>
+p.finding {
+  margin: 4px 0 0;
+  font-size: var(--ui-11, 11px);
+  color: var(--warning);
+}
+p.finding button {
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  background: none;
+  font: inherit;
+  color: var(--text);
+  text-decoration: underline;
+}
+</style>
