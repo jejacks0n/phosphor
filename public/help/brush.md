@@ -3,7 +3,7 @@ title: Brush
 group: tools
 summary: Paints soft round strokes.
 keywords: brush, paint, size, opacity, flow, hardness
-related: contrast
+related: pencil, eraser
 order: 1
 ---
 The **Brush** (`B`) paints soft round strokes. Adjust **Size**, **Opacity**, **Flow**, **Hardness** and **Build up** in the options bar.
