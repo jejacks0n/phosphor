@@ -2,17 +2,15 @@
 import { ref, nextTick, onBeforeUnmount, useTemplateRef, useId } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useWorkspaceStore } from '@/store/WorkspaceStore';
-import ArrowIcon from '@/components/ArrowIcon.vue';
 
-defineProps({
+const props = defineProps({
   text: { type: String, required: true },
   name: { type: String, default: '' },
-  article: { type: String, default: '' },   // its help article: the tip ends with More in Help
+  article: { type: String, default: '' },   // its help article: a click opens it in HELP, and the tip is for hovering
 });
 
 const { t } = useI18n();
 const tipId = useId();
-const more = (id) => { hide(); useWorkspaceStore().openHelp(id); };   // the store when it's asked (a tip shown alone has none)
 
 const icon = useTemplateRef('icon');
 const tooltip = useTemplateRef('tooltip');
@@ -30,35 +28,32 @@ function show() {
 
 function hide() {
   isVisible.value = false;
-  held = false;
   window.removeEventListener('resize', updatePosition);
   window.removeEventListener('scroll', updatePosition, true);
   document.removeEventListener('pointerdown', onOutside, true);
 }
 
-// A mouse shows the tip by hovering, so its click must not toggle (it would hide what hover just showed); it holds the
-// tip open instead, so the pointer can go to More in Help, until a click elsewhere. A tap has no hover to speak of, so
-// its click toggles. A key press arrives as a click with no pointer before it.
-let pointerType = '', held = false;
+// With an article, any click (a mouse's, a tap, a key's) opens it in HELP; the tip is only a mouse's hover. With none, a
+// mouse shows the tip by hovering, so its click must not toggle (it would hide what hover just showed); a tap has no
+// hover to speak of, so its click toggles; a key press arrives as a click with no pointer before it.
+let pointerType = '';
 function onPointerDown(e) { pointerType = e.pointerType; }
 function onClick() {
   const mouse = pointerType === 'mouse';
   pointerType = '';
-  if (mouse) {
-    if (!isVisible.value) show();
-    held = true;
+  if (props.article) {
+    hide();
+    useWorkspaceStore().openHelp(props.article);   // the store when it's asked (a tip shown alone has none)
     return;
   }
+  if (mouse) return;
   if (isVisible.value) hide();
   else show();
 }
 function onEnter(e) { if (e.pointerType === 'mouse') show(); }
-function onLeave(e) { if (e.pointerType === 'mouse' && !held) hide(); }
+function onLeave(e) { if (e.pointerType === 'mouse') hide(); }
 // A tap elsewhere closes an open tip.
-function onOutside(e) { if (!icon.value?.contains(e.target) && !tooltip.value?.contains(e.target)) hide(); }
-
-// Focus moving into the tip (to its button) keeps it open.
-function onBlur(e) { if (!tooltip.value?.contains(e.relatedTarget)) hide(); }
+function onOutside(e) { if (!icon.value?.contains(e.target)) hide(); }
 
 // Above the icon, kept inside the viewport (below it when there's no room above), with the arrow
 // pointing back at the icon.
@@ -109,7 +104,7 @@ onBeforeUnmount(hide);
         @pointerdown="onPointerDown"
         @click.stop="onClick"
         @keydown.esc="onEscape"
-        @blur="onBlur"
+        @blur="hide"
     ><span class="help-glyph">i</span></button>
 
     <Teleport to="body">
@@ -123,7 +118,6 @@ onBeforeUnmount(hide);
           ref="tooltip"
       >
         {{ text }}
-        <button v-if="article" type="button" class="more" @blur="hide" @click="more(article)">{{ t('help.moreInHelp') }}<ArrowIcon :size="10"/></button>
       </div>
     </Teleport>
   </div>
@@ -201,6 +195,7 @@ div.help-tooltip {
   opacity: 1;
   visibility: hidden;
   z-index: 10000;
+  pointer-events: none;
   text-align: center;
   transition: opacity 0.2s ease, transform 0.2s ease;
   transform: translateY(5px);
@@ -218,20 +213,6 @@ div.help-tooltip::after {
   border-width: 5px;
   border-style: solid;
   border-color: var(--tooltip) transparent transparent transparent;
-}
-
-button.more {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  margin: 6px auto 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  box-shadow: none;
-  font: inherit;
-  text-decoration: underline;
-  color: inherit;
 }
 
 div.help-tooltip.is-bottom {

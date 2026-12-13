@@ -44,7 +44,7 @@ tap any control: its article opens in Help and the control doesn't act. A button
 title, a menu) still opens, so you can reach what's inside it. On a phone the drawer shuts while you pick and comes back on the
 article. **Escape** or **Cancel** ends it. Enter or Space on a focused button picks it like a click; keys that move a control (arrows on a slider, typing in a field) still act.
 
-A slider's ⓘ tip ends with **More in Help ›**. When you've moved a slider and the art looks the same, **No visible change · Why?**
+Hovering a setting's or slider's ⓘ shows a line about it; clicking or tapping it opens its article in Help. When you've moved a slider and the art looks the same, **No visible change · Why?**
 under it says what held it back.
 
 ### Betas and Reporting an Issue

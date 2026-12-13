@@ -1,4 +1,5 @@
-// The help i (HelpInfo.vue): a real button. A mouse shows the tip by hovering, a tap opens it and keeps it open, and keys reach it.
+// The help i (HelpInfo.vue): a real button. A mouse shows the tip by hovering, a tap opens it and keeps it open, and keys
+// reach it; with an article, a click of any kind opens the article in Help instead.
 import { test, expect, afterEach } from 'vitest';
 import { createPinia } from 'pinia';
 import { createApp, h, nextTick } from 'vue';
@@ -60,10 +61,6 @@ test('a mouse shows the tip on hover, and its click does not close it', async ()
   button.click();
   await nextTick();
   expect(tip()).not.toBeNull();
-  fire(document.body, 'pointerdown', 'mouse');   // a click elsewhere closes the held tip
-  await nextTick();
-  expect(tip()).toBeNull();
-  fire(host.firstElementChild, 'pointerenter', 'mouse');
   fire(host.firstElementChild, 'pointerleave', 'mouse');
   await nextTick();
   expect(tip()).toBeNull();
@@ -85,36 +82,23 @@ test('keys: Enter opens it, Escape closes it, and focus leaving closes it', asyn
   expect(tip()).toBeNull();
 });
 
-test('a tip with an article opens it in Help', async () => {
+test('with an article, a click opens it in Help, from a tap, a mouse or a key; hovering still shows the tip', async () => {
   const button = await mount('contrast');
-  await tap(button);
-  const more = tip().querySelector('button.more');
-  expect(more.textContent).toBe('More in Help');
-  fire(more, 'pointerdown', 'touch');   // a tap on it isn't one outside the tip
-  more.click();
-  await nextTick();
   const workspace = useWorkspaceStore();
-  expect(workspace.helpArticle).toBe('contrast');
-  expect(workspace.sidePanelTab).toBe('help');
-  expect(tip()).toBeNull();
-});
+  await tap(button);
+  expect([workspace.helpArticle, workspace.sidePanelTab, tip()]).toEqual(['contrast', 'help', null]);
 
-test('a tip with no article has no way on', async () => {
-  await tap(await mount());
-  expect(tip().querySelector('button')).toBeNull();
-});
-
-test('a mouse click on the i holds the tip, so More in Help can be reached', async () => {
-  const button = await mount('contrast');
+  workspace.helpArticle = null;
   fire(host.firstElementChild, 'pointerenter', 'mouse');
-  fire(button, 'pointerdown', 'mouse');
-  button.click();
-  fire(host.firstElementChild, 'pointerleave', 'mouse');
   await nextTick();
   expect(tip()).not.toBeNull();
-  const more = tip().querySelector('button.more');
-  fire(more, 'pointerdown', 'mouse');
-  more.click();
+  fire(button, 'pointerdown', 'mouse');
+  button.click();
   await nextTick();
-  expect(useWorkspaceStore().helpArticle).toBe('contrast');
+  expect([workspace.helpArticle, tip()]).toEqual(['contrast', null]);
+
+  workspace.helpArticle = null;
+  button.click();
+  await nextTick();
+  expect(workspace.helpArticle).toBe('contrast');
 });
