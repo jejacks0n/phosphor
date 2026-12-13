@@ -4,7 +4,7 @@ group: tools
 summary: Paints the foreground color, or draws box-drawing lines.
 keywords: pencil, draw, line, single line, double line, connect, half-block, draw with
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/layers.md#draw-with
-related: brush, eraser, shapes
+related: brush, eraser, shapes, draw-with
 order: 2
 ---
 The **Pencil** ([[P]]) paints the foreground color. In the ANSI view its **Draw with** menu chooses how: [[D]] picks the next one and [[Shift+D]] the one before.

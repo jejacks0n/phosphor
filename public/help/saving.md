@@ -6,7 +6,7 @@ keywords: save, export, pho, ans, utf8ans, txt, png, gif, sauce, download, versi
 video: walkthrough@5:51
 chapter: Exporting art
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/characters.md#saving-and-exporting
-related: opening, keys, export, versions, pho-files
+related: opening, keys, export, versions, pho-files, desktop-app
 order: 1
 ---
 The top of the settings panel is the project's: its name, then **Save** and **Export…**.

@@ -4,7 +4,7 @@ group: tools
 summary: Pans the view, and places rulers and guides.
 keywords: hand, pan, space, rulers, guides, mirror, opacity, clear guides
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/rulers.md#turning-rulers-on-and-off
-related: zoom
+related: zoom, rulers-guides, mirror-drawing
 order: 15
 ---
 The **Hand** ([[H]]) pans the view. Holding [[Space]] pans with any other tool.

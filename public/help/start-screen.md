@@ -4,7 +4,7 @@ group: start
 summary: What you see with nothing open: new canvas, choose a file, pick up where you left off.
 keywords: start, start screen, new, blank canvas, choose a file, recent, resume, pick up, close project, new project, drop
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/characters.md#automatic-browser-backups
-related: opening, versions, saving, command-list
+related: opening, versions, saving, command-list, rooms
 order: 2
 ---
 With nothing open you're on the start screen. The top of the settings panel reads **New project** until there's a drawing.

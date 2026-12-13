@@ -3,7 +3,7 @@ title: Colors
 group: colors
 summary: Full color, a palette, or a number of colors.
 keywords: colors, palette, full color, vga, cga, limited count, custom
-related: palettes, dither, ditherStyle, ice-colors
+related: palettes, dither, ditherStyle, ice-colors, colorCount, ascii-colors
 order: 1
 video: walkthrough@5:07
 chapter: Color palettes

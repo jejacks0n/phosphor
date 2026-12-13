@@ -3,7 +3,7 @@ title: Characters
 group: characters
 summary: The set of characters the converter picks from.
 keywords: characters, set, character set, presets
-related: charChoice, seed, font, by-shape
+related: charChoice, seed, font, by-shape, two-column
 order: 1
 video: walkthrough@2:37
 chapter: Character sets

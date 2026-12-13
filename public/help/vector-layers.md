@@ -4,7 +4,7 @@ group: layers
 summary: Layers that hold shapes and art layers, drawn at a place in the stack.
 keywords: vector layer, shapes, art layer, stack, vector
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/vector.md#how-vector-shapes-work
-related: layers, vector, merging
+related: layers, vector, merging, art-layers
 order: 4
 ---
 A vector layer holds editable shapes and art layers. Its shapes are drawn where the layer sits in the stack, and a new shape goes on the selected vector layer. The first shape brings a vector layer directly on the base.

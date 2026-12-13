@@ -3,7 +3,7 @@ title: iCE colors
 group: colors
 summary: Whether bright backgrounds are bright or blink.
 keywords: ice, ice colors, blink, bright backgrounds, sauce
-related: quantize, palettes
+related: quantize, palettes, sauce, status-bar
 order: 3
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/characters.md#ice-colors
 ---

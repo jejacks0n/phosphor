@@ -4,7 +4,7 @@ group: files
 summary: Export as an ANSI file: classic .ans (CP437) or Unicode .utf8ans.
 keywords: ans, ansi, utf8ans, cp437, export, bbs, terminal, sauce, replacements, characters
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/characters.md#saving-utf8ans-and-ans
-related: export, sauce, ice-colors, palettes, export-ansimation
+related: export, sauce, ice-colors, palettes, export-ansimation, terminal-looks-wrong
 order: 3
 ---
 **ANS** (`.ans`) and **UTF-8 ANS** (`.utf8ans`) in the [Export](help:export) dialog write the art as an ANSI file: characters and color codes, a line per row.

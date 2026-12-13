@@ -3,7 +3,7 @@ title: Color palettes
 group: colors
 summary: The color layer's Palettes page: browse, use and save palettes.
 keywords: palettes, lospec, favorites, library, hex, custom color list
-related: quantize, ice-colors
+related: quantize, ice-colors, palettes-page, custom-colors
 order: 2
 video: walkthrough@5:07
 chapter: Color palettes

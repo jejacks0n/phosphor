@@ -4,7 +4,7 @@ group: start
 summary: Find any command by typing a few letters of its name, and run it.
 keywords: commands, command list, command palette, search, run, cmd+k, ctrl+k, find, shortcuts
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/layers.md#the-command-list
-related: keys, start-screen, new-from-clipboard
+related: keys, start-screen, new-from-clipboard, chat
 order: 3
 ---
 [[Cmd+K]] (**Ctrl+K** on Windows and Linux) opens the **Commands** box: one field, and under it every command that can run here, each with its key when it has one. On a touch screen the round **Commands** button over the art opens it ([Phosphor on a phone](help:phone)), and the start screen's **Keyboard** box has **Run any command**. In the desktop app it's also in the Help menu.

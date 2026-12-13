@@ -3,7 +3,7 @@ title: Font
 group: characters
 summary: The font the art is drawn in, and its size.
 keywords: font, fonts, bitmap, truetype, sets, blocks, lines
-related: chars, charChoice
+related: chars, charChoice, fonts-page, font-width-charset
 order: 4
 video: walkthrough@3:06
 chapter: Fonts
