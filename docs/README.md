@@ -33,7 +33,7 @@ Your theme choice is saved in your browser. Plugins can add themes of their own,
 
 ### Help
 The **Help** tab, beside **LAYERS** and **SOCIAL** in the side panel, explains the tools, sliders and settings. Its contents
-group every topic, a search finds an article by its title, summary or headings, and the articles link to each other. They're
+group every topic, a search finds an article by its title, summary, headings or keywords, and the articles link to each other. They're
 fetched from Phosphor itself, so they match the version you're running, and they're in English only.
 
 Help follows what you're using: pick a tool or press a slider and its article opens. The pin keeps the article you're reading
@@ -42,7 +42,7 @@ whatever you touch next.
 **What's this?** is for pointing. Press **F1**, the **?** beside Help's search, or choose it in the command list, then click or
 tap any control: its article opens in Help and the control doesn't act. A button that only opens something (the ☰, a section's
 title, a menu) still opens, so you can reach what's inside it. On a phone the drawer shuts while you pick and comes back on the
-article. **Escape** or **Cancel** ends it. Keys on a focused control still act; it only changes what a click or tap does.
+article. **Escape** or **Cancel** ends it. Enter or Space on a focused button picks it like a click; keys that move a control (arrows on a slider, typing in a field) still act.
 
 A slider's ⓘ tip ends with **More in Help ›**. When you've moved a slider and the art looks the same, **No visible change · Why?**
 under it says what held it back.
