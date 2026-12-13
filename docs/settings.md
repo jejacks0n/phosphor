@@ -69,7 +69,7 @@ Every command's keys, in the groups the shortcuts list has. Each key is a chip:
 - **Search** finds a command by its words or by a key.
 
 A key other commands have says whose it is, with **Swap** (they lose it, and take the key you replaced, unless they
-couldn't have it: Save is never given a bare letter) and **Cancel**. Some keys are refused, and the row says why:
+couldn't have it: Save is never given a bare letter) and **Cancel**. Some keys are refused, and the row says why (a command can always have its own default back, though: What's this? keeps F1 that way):
 
 - keys that do their own work: the arrows (alone, with Shift or with Alt), Escape, Enter, Tab, Space, Backspace,
   Delete, Insert, Home, End, Page Up and Page Down, the F-keys and Ctrl+Shift with them, Cmd+A, Cmd+C, Cmd+X and Cmd+V
