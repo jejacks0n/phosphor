@@ -5,7 +5,6 @@ summary: Paints soft round strokes.
 keywords: brush, paint, size, opacity, flow, hardness
 related: contrast
 order: 1
-star: true
 ---
 The **Brush** (`B`) paints soft round strokes. Adjust **Size**, **Opacity**, **Flow**, **Hardness** and **Build up** in the options bar.
 

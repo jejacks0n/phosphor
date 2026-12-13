@@ -18,6 +18,7 @@ It works on the picture before it's converted to characters, so it shows in the 
 ## Undo
 
 Moving a slider is an undo step; a whole drag is one step, and **Reset** puts it back. If you moved it and nothing looks different, see [I moved a slider and nothing changed](help:nothing-changed).
+
 ## When it doesn't seem to work
 
 - At Strength 0 the color does nothing. Raise the strength first.

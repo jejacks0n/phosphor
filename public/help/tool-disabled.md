@@ -1,8 +1,8 @@
 ---
-title: A tool is greyed out
+title: A tool is grayed out
 group: why
 summary: Why a tool or command can be off.
-keywords: disabled, greyed out, tool, off, room, locked
+keywords: disabled, grayed out, tool, off, room, locked
 related: layers, merging, nothing-changed
 order: 3
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/layers.md#the-left-column

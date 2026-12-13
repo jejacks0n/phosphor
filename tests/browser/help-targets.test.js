@@ -18,8 +18,7 @@ afterEach(() => {
   app = host = null;
 });
 
-// Skipped until the articles for these controls are written (HELP plan, Task 7), which turns it on.
-test.skip('every data-help names an article', async () => {
+test('every data-help names an article', async () => {
   const { project, pinia } = await createTestApp();
   await loadImage(project, '/tests/fixtures/images/gradient.png', { cols: 40, rows: 40 });
   openSections();
