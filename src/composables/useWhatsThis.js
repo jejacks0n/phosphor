@@ -38,6 +38,7 @@ export function useWhatsThis() {
     return { help: marked?.dataset.help ?? '', field: !!target.closest('input, select, textarea') };
   }
   async function pick({ help }) {
+    none.value = false;
     const read = await index;
     if (!workspace.whatsThis) return;
     if (!help || !read?.articles[help]) return void (none.value = true);
@@ -46,17 +47,18 @@ export function useWhatsThis() {
   }
 
   function onGesture(event) {
+    // A click with no press (detail 0: a key's, a script's) is one of its own; a press that never clicked (a finger on a
+    // field) doesn't keep it.
     if (event.type === 'pointerdown') owned = claim(event.target);
-    else if (event.type === 'click' && !owned && (owned = claim(event.target))) pick(owned);   // a key's click: no pointer
+    else if (event.type === 'click' && event.detail === 0 && (owned = claim(event.target))) pick(owned);
     if (!owned) return;
     event.stopImmediatePropagation();
     if (event.type !== 'touchstart' || owned.field) event.preventDefault();
     if (event.type === 'pointerup') pick(owned);
     if (event.type === 'click') owned = null;
   }
-  // Escape ends it; the press it lands in is still the mode's. Any other key ends a press's hold (a key's click is new).
+  // Escape ends it; the press it lands in is still the mode's.
   function onKey(event) {
-    if (event.key !== 'Escape') owned = null;
     if (!workspace.whatsThis || event.key !== 'Escape') return;
     event.preventDefault();
     event.stopImmediatePropagation();
@@ -67,6 +69,7 @@ export function useWhatsThis() {
     const el = claim(event.target) && event.target.closest('[data-help]');
     const entry = el && known?.articles[el.dataset.help];
     hover.value = entry ? { ...entry, box: el.getBoundingClientRect() } : null;
+    if (entry) none.value = false;
   }
 
   const options = { capture: true, passive: false };
