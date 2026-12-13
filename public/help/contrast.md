@@ -3,7 +3,7 @@ title: Contrast
 group: sliders
 summary: Spreads the picture's tones apart or pulls them together.
 keywords: contrast, tones, adjustments, brightness
-related: brush
+related: brightness, levelsBlack, sliders
 order: 1
 ---
 **Contrast** is one of the Adjustments, in the settings panel under Drawing. It works on the picture itself, along with Brightness, Black point, White point, Midtones, Saturation, Posterize and Threshold.
