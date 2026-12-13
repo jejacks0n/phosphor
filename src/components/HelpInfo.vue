@@ -29,26 +29,35 @@ function show() {
 
 function hide() {
   isVisible.value = false;
+  held = false;
   window.removeEventListener('resize', updatePosition);
   window.removeEventListener('scroll', updatePosition, true);
   document.removeEventListener('pointerdown', onOutside, true);
 }
 
-// A mouse shows the tip by hovering, so its click must not toggle (it would hide what hover just showed). A tap
-// has no hover to speak of, so its click toggles. A key press arrives as a click with no pointer before it.
-let pointerType = '';
+// A mouse shows the tip by hovering, so its click must not toggle (it would hide what hover just showed); it holds the
+// tip open instead, so the pointer can go to More in Help ›, until a click elsewhere. A tap has no hover to speak of, so
+// its click toggles. A key press arrives as a click with no pointer before it.
+let pointerType = '', held = false;
 function onPointerDown(e) { pointerType = e.pointerType; }
 function onClick() {
   const mouse = pointerType === 'mouse';
   pointerType = '';
-  if (mouse) return;
+  if (mouse) {
+    if (!isVisible.value) show();
+    held = true;
+    return;
+  }
   if (isVisible.value) hide();
   else show();
 }
 function onEnter(e) { if (e.pointerType === 'mouse') show(); }
-function onLeave(e) { if (e.pointerType === 'mouse') hide(); }
+function onLeave(e) { if (e.pointerType === 'mouse' && !held) hide(); }
 // A tap elsewhere closes an open tip.
 function onOutside(e) { if (!icon.value?.contains(e.target) && !tooltip.value?.contains(e.target)) hide(); }
+
+// Focus moving into the tip (to its button) keeps it open.
+function onBlur(e) { if (!tooltip.value?.contains(e.relatedTarget)) hide(); }
 
 // Above the icon, kept inside the viewport (below it when there's no room above), with the arrow
 // pointing back at the icon.
@@ -99,7 +108,7 @@ onBeforeUnmount(hide);
         @pointerdown="onPointerDown"
         @click.stop="onClick"
         @keydown.esc="onEscape"
-        @blur="$event.relatedTarget && tooltip?.contains($event.relatedTarget) || hide()"
+        @blur="onBlur"
     ><span class="help-glyph">i</span></button>
 
     <Teleport to="body">

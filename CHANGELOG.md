@@ -8,9 +8,10 @@ under Unreleased.
 
 ### Added
 
-- A **Help** tab in the side panel, beside **LAYERS** and **SOCIAL**: every topic grouped on its contents page, a search
-  that finds an article by its title, summary or headings, and short articles that link to each other. Help follows the tool you pick and the controls you press, unless you pin the
-  article, and a slider's ⓘ tip ends with **More in Help ›**.
+- A **Help** tab in the side panel, beside **LAYERS** and **SOCIAL**: every topic grouped on its contents page, a
+  search that finds an article by its title, summary or headings, and short articles that link to each other. Help
+  follows the tool you pick and the controls you press, unless you pin the article, and a slider's ⓘ tip ends with
+  **More in Help ›**.
 
 ### Changed
 
