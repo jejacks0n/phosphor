@@ -31,6 +31,22 @@ You can choose a color theme in **Settings…** > **General**, under the languag
 
 Your theme choice is saved in your browser. Plugins can add themes of their own, picked in **Installed themes…** beside them ([Plugins](plugins.md#picking-a-plugins-theme)).
 
+### Help
+The **Help** tab, beside **LAYERS** and **SOCIAL** in the side panel, explains the tools, sliders and settings. Its contents
+group every topic, a search finds an article by its title, summary or headings, and the articles link to each other. They're
+fetched from Phosphor itself, so they match the version you're running, and they're in English only.
+
+Help follows what you're using: pick a tool or press a slider and its article opens. The pin keeps the article you're reading
+whatever you touch next.
+
+**What's this?** is for pointing. Press **F1**, the **?** beside Help's search, or choose it in the command list, then click or
+tap any control: its article opens in Help and the control doesn't act. A button that only opens something (the ☰, a section's
+title, a menu) still opens, so you can reach what's inside it. On a phone the drawer shuts while you pick and comes back on the
+article. **Escape** or **Cancel** ends it. Keys on a focused control still act; it only changes what a click or tap does.
+
+A slider's ⓘ tip ends with **More in Help ›**. When you've moved a slider and the art looks the same, **No visible change · Why?**
+under it says what held it back.
+
 ### Betas and Reporting an Issue
 A beta or an alpha version of Phosphor says so on a small screen under the logo at the top of the settings panel: **BETA** (or **ALPHA**) lit between shade blocks, with **Report an issue** under it. The screen's scanlines are still; its flicker and the bar rolling down it stop if your system asks for reduced motion. A version is one when its number ends in `-beta` or `-alpha` (About, opened from the logo, shows the number), and next.phosphor.work, where each change lands before it's released, is always a beta. A released version shows nothing there.
 

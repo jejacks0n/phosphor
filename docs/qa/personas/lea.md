@@ -133,7 +133,7 @@ script. Every section ends with Free time.
   from Actions → Undo, then Redo.
 - Rated: no (touch only: no keyboard shows here)
 
-**Free time:** she'd tap the SAUCE tab to see what it is, open the side panel and tap and drag in the Preview, tap DOM and Smooth
+**Free time:** she'd tap the SAUCE tab to see what it is, open the side panel and tap and drag in the Preview, open Help and tap its ? then a slider to read about it, tap DOM and Smooth
 in the status bar to see what they do, and try "Start with a blank canvas" after Close project.
 
 ## Poking the settings
@@ -380,7 +380,7 @@ Terms from it and check they fit, and look for a Share button.
 ### 25. Turn the phone sideways
 - Does: turns the phone sideways (844 by 390), looks for SOCIAL, opens it, and reads the question; taps Not now; turns
   it back upright.
-- Expects: sideways is wide enough for the side panel, with LAYERS and Social (marked Beta)
+- Expects: sideways is wide enough for the side panel, with LAYERS, Social (marked Beta) and Help
   ([Social](../../social.md)); the question "Before you use Social rooms" fits the short screen and scrolls; Not now goes
   back to LAYERS; turned upright, the side panel goes behind the unfold button at the tab bar's right end, with nothing lost.
 - Probes: `back-out`: open Social again and tap outside the question instead of Not now; `interrupt`: turn upright
