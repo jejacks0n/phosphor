@@ -6,6 +6,12 @@ under Unreleased.
 
 ## Unreleased
 
+### Fixed
+
+- A plugin solver such as **Outlines** works on what you paint: over the picture or on a layer with character settings
+  of its own, it sees the cells around each one, as it does on the picture, so the edges of a stroke get their lines.
+  It saw each painted cell alone, and drew none.
+
 ## 0.9.1-beta (2026-12-12)
 
 ### Added

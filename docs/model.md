@@ -141,7 +141,7 @@ though it may convert otherwise (a character of the layer's own set, a color a s
 showed held the colors under the paint (the picture's, or a hidden base's black), and a pin would keep them after they
 changed, a gray or black border round a merged shape once the base is hidden or shown. The one exception is a vector
 layer on a plugin solver that reads its neighbors, merged onto the base (`throughCells`, `readsBeside`): what it traced at
-the soft edge would go as paint read a cell at a time (R12), so a cell there is pinned too where it would show otherwise. A vector layer merged into a
+the soft edge can convert otherwise from the base's pixels (R12), so a cell there is pinned too where it would show otherwise. A vector layer merged into a
 vector layer moves its shapes there as shapes, its groups whole, the shapes and groups at the top numbered to stay above
 that layer's own and what's in a group keeping its own numbers (`shapesOnVector`), and only when the two layers'
 character settings are the same: under other ones the shapes would convert otherwise, and there's nothing to freeze a
@@ -361,7 +361,7 @@ brush's paint, a grid pixel at a time, samples the same as its two pixels. An up
 scale, and Merge down draws them into the paint as they are, so By shape (and plugin solvers, R12) samples the merged paint as it sampled the
 shapes, and the Preview, which shows a grid pixel of paint as its block's average, shows them as it did. So the ASCII view says what the Preview shows, and paint
 merged down converts to what it converted to above, except for the converter's own differences (a palette snapped at
-another step, dither error, By shape's finer samples, a plugin solver's neighbors, R12), which R3 freezes. The lower
+another step, dither error, By shape's finer samples), which R3 freezes. The lower
 group's paint, the base's own pixels and the layers the Preview and the Number palette lay over the picture are
 laid over it in the page, as `mix` lays an upper layer's paint, never by the canvas's own blend: a canvas holds a
 see-through pixel premultiplied and rounds the blend its own way on each kind of CPU, so a soft edge that came out
@@ -568,26 +568,26 @@ vector layer lets go of the selection, and one brought back on another layer (an
   `tests/browser/merge.test.js › Merge down of a vector layer into the vector layer under it …`;
   `tests/browser/vector-merge.test.js › R10: a vector layer merged into another moves its groups whole …`.
 
-### R12. A plugin solver is a kind of By shape: it sees the neighbors in the picture and on an upper vector layer, and over paint only its own cell.
+### R12. A plugin solver is a kind of By shape: it sees the neighbors in the picture, through paint and on an upper layer.
 
 A layer whose Choose characters is a plugin's solver ([plugins.md](plugins.md#writing-a-solver)) is sampled as By shape is:
 the same 32 samples a cell, the same Bayer nudge, the same finer samples under an upper layer (R7), the same set, palette
 and style holding its answer. So every rule here that says By shape covers it ("By shape (and plugin solvers, R12)").
 What differs is what it may read. Over the picture, on the lower group, a solver reads the samples of the cells within its
-`reach` (pass 1) and pass 1's characters within it (pass 2, the `refine`). On a vector layer above the lower group it
-reads the same: the layer is solved whole for each walk over it, over the box of the cells it converts grown by reach
-(twice that with a pass 2), each cell's samples its shapes over what's under them as R7 has them, so an outline drawn on
-its own layer is traced as it is on the lower group, and a change there redraws the cells within that distance of it, as
-the lower group's area grows. Only the cells its shapes reach take its answer; a cell beside them stays what the layers
-under it made, as with any layer. Over paint (the lower group's, and a cells layer's above it), where a cell is matched
-one at a time over what's under it, it gets its own cell alone: reach 0, no pass 2 (`alone`). Neighbors through paint
-aren't read at all, so a cell's answer there doesn't depend on a neighbor's paint, and a stroke's redraw needs no area
-grown by reach. Floyd–Steinberg's error is carried by pass 1's walk only; pass 2 has none, and an upper layer on a solver
-carries none (`#layerFloyd`).
+`reach` (pass 1) and pass 1's characters within it (pass 2, the `refine`). Through the lower group's paint it reads the
+same, the paint over the samples of every cell it reads: each cell within what it reads (reach, twice that with a pass
+2) of a cell the paint changed takes the answer with the paint there, so an outline is traced around a stroke, on the
+cells beside it too, and a stroke redraws the cells within that distance of it. On a layer above the lower group (a
+vector layer's shapes, a cells layer's paint) it reads the same: the layer is solved whole for each walk over it, over
+the box of the cells it converts grown by reach (twice that with a pass 2), each cell's samples its shapes or paint over
+what's under them as R7 has them, so an outline drawn on its own layer is traced as it is on the lower group, and a
+change there redraws the cells within that distance of it, as the lower group's area grows. Only the cells the layer
+draws in take its answer; a cell beside them stays what the layers under it made, as with any layer. Floyd–Steinberg's
+error is carried by pass 1's walk only; pass 2 has none, and an upper layer on a solver carries none (`#layerFloyd`).
 
-The consequence is R3's. Paint merged onto the base is the base's pixels, which a solver reads with their neighbors, so
-a cell of it can convert otherwise than it did over the picture: the solver saw that cell alone, and now sees what's beside it.
-A vector layer on such a solver merged onto the base is pinned the same way wherever it would convert otherwise, its
+The consequence is R3's. Paint merged onto the base is the base's pixels, which a solver reads as it read the paint, so
+a cell of it converts as it did, but for the converter's own differences (a soft edge's samples, a palette snapped at
+another step). A vector layer on such a solver merged onto the base is pinned wherever it would convert otherwise, its
 soft edge too (R3's exception), so its traced edges stay as they showed.
 Merge down pins exactly those cells (`unlike`, `freezeUnlike`, R3) so the canvas stays as it showed, as it does for By
 shape's finer samples. A solver that throws, or whose plugin is gone, off or doesn't do the style, is By shape for the
@@ -595,13 +595,13 @@ layer (a stand-in), and so the same rules.
 
 - Lives in: `resolvePlugin` and `pluginMatcher` in `src/lib/PluginSolve.js` (`alone` is the own-cell case, and `origin`
   tells the solver the cell's place in the drawing); in the Renderer, `#resolveShapes` (the lower group: reach, pass 2,
-  `resolvePluginBy`), `#resolvePainted` (paint over the picture: `alone`), `#solveUpper` and `#withinReach` (an upper
-  vector layer solved whole for a walk, and a partial walk grown by what it reads) and `#upperChar` / `#pluginCell` (an
-  upper cells layer's paint, a cell alone).
-- Checked by: `tests/browser/plugin-render.test.js › R12: Merge down under a plugin solver freezes what it showed` (a
-  white rect on Layer 1, merged onto the base: the cells that would convert otherwise are pinned and the canvas is the
-  same; unlike R3's tests it merges the paint onto the base and checks the pins), and in the same file `› over paint,
-  on the lower group or an upper cells layer, the solver sees only its own cell`, `› R12: on an upper vector layer the solver reads its
+  `resolvePluginBy`), `#resolvePainted` (paint over the picture, the cells within reach of it), `#solveUpper` and
+  `#withinReach` (an upper layer solved whole for a walk, and a partial walk grown by what it reads) and `#upperChar` /
+  `#pluginCell` (a cell alone: a solver of reach 0 with no pass 2, or a cell outside the walk's box).
+- Checked by: `tests/browser/plugin-render.test.js › R12: Merge down under a plugin solver keeps what it showed` (a
+  white rect on Layer 1, its edge traced, merged onto the base: the canvas is the same and no cell needs a pin; unlike
+  R3's tests it merges the paint onto the base and checks the pins), and in the same file `› R12: through
+  paint, on the lower group or an upper cells layer, the solver reads its neighbors and their paint`, `› R12: on an upper vector layer the solver reads its
   neighbors and pass 1's characters, as in the lower group`, `› R12: a shape moved on an upper vector layer redraws the
   cells within reach of it, as a whole walk would`, `› R12: Merge down of an upper vector layer under a plugin solver
   keeps what its cells showed, their traced edges too`, `› R12: Outlines traces a star on its own

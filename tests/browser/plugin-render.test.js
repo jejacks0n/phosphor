@@ -1,6 +1,6 @@
 // The renderer with a plugin solver (docs/plugins.md): a layer on one is drawn by its passes in JavaScript, an edit
-// recomputes only the cells within reach of it, over paint it sees its own cell alone (on an upper vector layer its
-// neighbors, as on the lower group), and a solver that throws stands in with By shape.
+// recomputes only the cells within reach of it, through paint and on an upper layer it reads its neighbors as on the lower
+// group, and a solver that throws stands in with By shape.
 import { test, expect, afterEach, vi } from 'vitest';
 import { nextTick } from 'vue';
 import { createTestApp, loadImage, settle, cellsKey } from '../support/app.js';
@@ -119,32 +119,40 @@ test('a stroke recomputes only the grown area, and the result equals a whole res
   expect(cellsKey(project)).toEqual(afterStroke);
 });
 
-test('over paint, on the lower group or an upper cells layer, the solver sees only its own cell', async () => {
+test('R12: through paint, on the lower group or an upper cells layer, the solver reads its neighbors and their paint', async () => {
   const { project, workspace } = await stripes();
-  const seen = []; // the offsets whose samples differed from the cell's own
-  let calls = 0;
-  const ref = await onSolver(solver({ solve(cell, look) {
-    calls++;
-    const own = mean(cell, 0, 0);
-    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (mean(cell, dx, dy) !== own) seen.push([dx, dy]);
-    return look.byShape();
-  } }));
+  // '/' in a cell with red paint to its right, By shape elsewhere.
+  const red = (cell, dx) => { const [r, g] = cell.sample(dx, 0, 0); return r > 200 && g < 60; };
+  const ref = await onSolver(solver({ solve: (cell, look) => (!red(cell, 0) && red(cell, 1) ? SLASH : look.byShape()) }));
   await choose(project, ref);
-  expect(seen.length).toBeGreaterThan(0); // the base's own resolve reads its neighbors
   workspace.pickLayer('edit');
-  const over = async () => {
-    seen.length = calls = 0;
-    project.paintStroke([{ x: 4, y: 4, alpha: 1 }, { x: 4, y: 5, alpha: 1 }, { x: 5, y: 4, alpha: 1 }, { x: 5, y: 5, alpha: 1 }], '#ff0000');
+  const paint = async (x, color = '#ff0000') => {
+    project.paintStroke([{ x, y: 4, alpha: 1 }, { x, y: 5, alpha: 1 }], color); // a cell of line 2 painted
     project.commitEdit();
     await settle(project);
-    expect(calls).toBeGreaterThan(0);
-    expect(seen).toEqual([]);
+    return cellsKey(project);
   };
-  await over(); // paint on the lower group's cells layer
+  // On the lower group's cells layer: the cell left of the paint, which has none of its own, traces it as the picture.
+  const lower = await paint(5);
+  expect(lower[2 * 20 + 4][0]).toBe('/');
+  expect(lower[2 * 20 + 5][0]).not.toBe('/');
+  project.renderer.reset();
+  project.render();
+  await settle(project);
+  expect(cellsKey(project)).toEqual(lower); // as a whole resolve draws it
+  // On an upper cells layer: a painted cell reads the paint beside it; a cell with none of the layer's is the lower group's.
   project.setLayerChars('edit', { chars: '▄▀█ ' }); // its own: an upper layer
   await settle(project);
   expect(project.lowerGroup.upper).toEqual(['edit']);
-  await over();
+  await paint(9, '#00ff00');
+  const upper = await paint(10);
+  expect(upper[2 * 20 + 9][0]).toBe('/');
+  expect(upper[2 * 20 + 10][0]).not.toBe('/');
+  expect(upper[2 * 20 + 4]).not.toBe(lower[2 * 20 + 4]); // the lower group's again: no paint of the layer's
+  project.renderer.reset();
+  project.render();
+  await settle(project);
+  expect(cellsKey(project)).toEqual(upper);
 });
 
 // R12: shapes on a vector layer (white, with black ones given) over the stripes, the layer in the lower group or above it
@@ -584,10 +592,10 @@ test('toggling a theme-only plugin does not render a drawing with no plugin solv
 });
 
 // docs/model.md R12, as R3 for By shape: a white rect painted on Layer 1 over a black canvas, all on a solver that picks
-// '/' in a white cell with a black one to its right. Paint is seen alone, so no '/' shows; merged onto the base it's the
-// base's pixels, which the solver sees with their neighbors: the rect's right column would convert otherwise there, so
-// it's written as it showed (pinned), and nothing on the canvas changes.
-test('R12: Merge down under a plugin solver freezes what it showed', async () => {
+// '/' in a white cell with a black one to its right. The solver reads through paint as through the picture, so the
+// rect's right column shows '/' on the layer, and merged onto the base, the base's pixels, it converts the same: the
+// canvas doesn't change and nothing needs pinning.
+test('R12: Merge down under a plugin solver keeps what it showed', async () => {
   const { project, workspace, pinia: own } = await createTestApp();
   pinia = own;
   await project.setBlankCanvas({ withLayer: true, cols: 30, rows: 20 });
@@ -603,9 +611,9 @@ test('R12: Merge down under a plugin solver freezes what it showed', async () =>
   project.commitEdit();
   await settle(project);
   const before = cellsKey(project);
-  expect(before.some((cell) => cell[0] === '/')).toBe(false); // paint, seen alone
+  expect(before.flatMap((cell, i) => (cell[0] === '/' ? [i] : []))).toEqual([2, 3, 4, 5].map((line) => line * 30 + 15)); // the rect's right column
   expect(project.mergeDown('edit')).toBe(true);
   await settle(project);
   expect(cellsKey(project)).toEqual(before);
-  expect([...project.baseRecords.pins.keys()].sort()).toEqual(['15,2', '15,3', '15,4', '15,5']);
+  expect([...project.baseRecords.pins.keys()]).toEqual([]);
 });
