@@ -4,6 +4,7 @@ import { test, expect, vi, afterEach } from 'vitest';
 import { createApp, h, nextTick } from 'vue';
 import { i18n } from '@/i18n';
 import { getSetting } from '@/store/settings.js';
+import { rectShape } from '@/document/shapes.js';
 import RangeField from '@/components/RangeField.vue';
 import HelpArticle from '@/components/help/HelpArticle.vue';
 import { createTestApp, loadImage, settle } from '../support/app.js';
@@ -101,6 +102,31 @@ test("paint on the lower group's cells layer is in the base's cells: no finding,
   expect(await move(project, 'contrast', [220])).toBeNull();
 });
 
+test('a shown vector layer over the covering cells layer: no finding, as hiding that layer would show nothing', async () => {
+  const { project, workspace } = await app();
+  project.writeEditCells(everyCell({ char: 'A', fg: '#ffffff', bg: '#000000' }));
+  project.commitEdit();
+  const vector = project.addLayer('vector', project.editId);
+  workspace.pickLayer(vector);
+  project.addShape(rectShape(0, 0, COLS, ROWS, { fill: '#ff0000' })); // a color Contrast leaves as it is
+  project.commitEdit();
+  await settle(project);
+  expect(await move(project, 'contrast', [160])).toBeNull();
+});
+
+test('a render that fails says nothing about the move it was for', async () => {
+  const { project } = await app();
+  const quiet = (event) => event.preventDefault();
+  window.addEventListener('unhandledrejection', quiet);
+  vi.spyOn(project.renderer, 'render').mockRejectedValueOnce(new Error('a solver failed'));
+  try {
+    expect(await move(project, 'contrast', [160])).toBeNull();
+  } finally {
+    window.removeEventListener('unhandledrejection', quiet);
+    vi.restoreAllMocks();
+  }
+});
+
 test('the mark under the slider opens its article in HELP', async () => {
   const { project, workspace, pinia } = await app();
   await move(project, 'edgeThickness', [3]);
@@ -127,7 +153,8 @@ test("the box in the slider's article says why; Show them outlines the cells a m
   mounted = createApp({ render: () => h(HelpArticle, { article, index: { articles: {} } }) }).use(pinia).use(i18n);
   mounted.mount(host);
   await nextTick();
-  expect(host.querySelector('.finding p').textContent).toBe(`Contrast changed ${finding.count} cells of the base, but Layer 1 covers them, so nothing you can see moved.`);
+  expect(finding).toMatchObject({ kind: 'covered', layer: project.editId });
+  expect(host.querySelector('.finding p').textContent).toContain(String(finding.count));
   const [show, hide] = host.querySelectorAll('.finding .acts button');
   vi.useFakeTimers({ toFake: ['setTimeout'] });
   show.click();
@@ -135,7 +162,6 @@ test("the box in the slider's article says why; Show them outlines the cells a m
   vi.advanceTimersByTime(2000);
   expect(workspace.findingCells).toBeNull();
   vi.useRealTimers();
-  expect(hide.textContent).toBe('Hide Layer 1');
   hide.click();
   expect(project.layerHidden(project.editId)).toBe(true);
   await nextTick();

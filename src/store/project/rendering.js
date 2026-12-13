@@ -474,9 +474,10 @@ export const renderingActions = {
     const run = async () => {
       while (this._rendering) await new Promise((resolve) => { requestAnimationFrame(resolve); }); // still queued, under its note
       this._renderQueued = false;
-      if (!this.image) return;
+      if (!this.image) return void (this._sliderCheck = null); // no document: nothing to compare (its cells let go)
       this._rendering = true;
       if (!this._sliderCheck) this.sliderFinding = null; // the picture changed by something other than a slider's move
+      let done = false;
       try {
         this.ensureLayer();
         if (this._moviePalette && (this.quantize !== 'count' || !this.hasFrames)) { // Color count left: the palette goes with it
@@ -497,9 +498,12 @@ export const renderingActions = {
         this.activePalette = this.renderer.palette;
         this.applyEditCells();
         if (this._moviePalette || (this.hasFrames && this.quantize === 'count')) this.pickPalette(); // settings changed: a whole movie's palette follows
+        done = true;
       } finally {
         this._rendering = false;
-        checkSlider(this); // a slider's move waiting for this render (waits on for one queued since)
+        // A slider's move waiting for this render (waits on for one queued since); one that failed drew nothing to compare.
+        if (done) checkSlider(this);
+        else this._sliderCheck = null;
       }
     };
     if (busy && !busyMessage.value) busyWhile(busy, run); // under another note (a file opening), on the next frame as ever
