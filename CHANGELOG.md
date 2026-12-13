@@ -10,7 +10,9 @@ under Unreleased.
 
 - **Outlines** 1.1.0 draws one line along each edge, where it drew two side by side, and finds the edges it missed:
   thin lines in line art, an edge between two colors as bright as each other, and an edge on a slope at a lower
-  contrast. In Color ASCII a line takes the lighter side's color, as the background is black, so it no longer
+  contrast. A slope or a painted stroke gets an even run of lines, not `|` and `\` by turns. A line is drawn in the
+  other side's color, so a shape keeps its size: dark paint no longer turns into a thin line. In Color ASCII a line
+  takes the more colorful side's color, else the lighter side's, as the background is black, so it no longer
   disappears. **Clean up** removes specks and dots that don't join an edge.
 
 ### Fixed

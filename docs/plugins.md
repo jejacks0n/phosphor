@@ -666,7 +666,8 @@ Monochrome ASCII is white on black. `refine` may return `null` to keep pass 1's 
 
 Here is the heart of Outlines, which has a pass 1 alone: the samples of a cell and its eight neighbors give each sample's
 gradient, the strongest across each edge are its edge samples, and a cell holding enough of them takes the line that
-runs as they do, where it's the strongest of it and the cells either side:
+runs as the edge does (read from the picture blurred to a cell's size, so a staircase of pixels reads as its slope),
+where it's the strongest of it and the cells either side:
 
 ```js
 function solve(cell, look) {
