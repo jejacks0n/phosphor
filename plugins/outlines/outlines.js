@@ -2,157 +2,260 @@
 // color on the lighter side's, and leaves the rest of the picture to By shape. Copy this folder to start your own
 // (docs/plugins.md, "Writing a solver").
 //
-// Pass 1 (solve) reads the cell and its eight neighbors (reach 1): each one's brightness, and a Sobel gradient across
-// the nine. Where the gradient is at or past Threshold, the cell gets the line that runs along the edge.
-// Pass 2 (refine) reads pass 1's characters around the cell. With Clean up, a line with no line beside it goes, and a
-// line between two of another kind takes theirs (a / in a run of - becomes -). A cell it doesn't change keeps pass 1's
-// result (refine returns null). Pass 2 sees characters only, so when the layer's set holds - (say), By shape's - reads
-// as a line to Clean up too.
+// It reads the cell and its eight neighbors (reach 1) as one window of samples, 12 across and 24 down, and finds the
+// picture's edges sample by sample:
+// - Each sample's gradient, a Sobel across its own eight neighbors in red, green and blue together, so an edge between
+//   two colors of the same brightness counts as much as one between light and dark.
+// - An edge sample: one whose gradient is at least Threshold and the strongest across the edge (so an edge is one sample
+//   thin; where two are as strong, the darker one has it, so the outline hugs the darker side, and between two as dark,
+//   the one above or to the left).
+// - The cell takes a line where at least three of its own samples are edge samples, the line that runs most nearly as
+//   they do, and only if it's the strongest of it and the cells either side of the line: an edge between two cells,
+//   or a thin dark line along one, draws one line, not two side by side.
+// - With Clean up, a line whose edge doesn't go on past the cell (a speck, a dot) goes.
 //
-// Both passes are here twice: in JavaScript, and as shaders that run on the graphics card. Phosphor checks the shaders
-// against the JavaScript before it uses them, so they're written to work out the same numbers in the same order, and
-// each shader function is named for the JavaScript function it mirrors.
+// It's here twice: in JavaScript, and as a shader that runs on the graphics card. Phosphor checks the shader against the
+// JavaScript before it uses it, so it's written to work out the same numbers in the same order, and each shader
+// function is named for the JavaScript function it mirrors.
 
 // The lines, in the order the code counts them (0 -, 1 |, 2 /, 3 \): the ASCII ones, then the box-drawing ones.
 const LINES = ['-|/\\', '─│╱╲'];
 
-// The 3 x 3 window, counted row by row from the top left: 0 1 2 / 3 4 5 / 6 7 8, the cell itself 4.
-const at = (dx, dy) => (dy + 1) * 3 + dx + 1;
-// Each line's two sides, three cells each: - above and below, | left and right, / above-left and below-right, \
-// above-right and below-left.
-const SIDES = [[[0, 1, 2], [6, 7, 8]], [[0, 3, 6], [2, 5, 8]], [[0, 1, 3], [8, 7, 5]], [[2, 1, 5], [6, 7, 3]]];
-// The two cells each line runs on through, for Clean up: - left and right, | up and down, / up-right and down-left, \
-// up-left and down-right.
-const RUNS = [[3, 5], [1, 7], [2, 6], [0, 8]];
-// The strongest gradient nine brightnesses 0..255 can make (255 x √20): Threshold's 100.
-const STRONGEST = 255 * Math.sqrt(20);
+// The window: the 3 x 3 cells around this one, 4 x 8 samples each, this cell's from sample (4, 8).
+const SW = 4, SH = 8, WW = 3 * SW, WH = 3 * SH, N = WW * WH;
+// Each line's direction as a doubled angle, [cos 2θ, sin 2θ], y down: - across, | upright, and / and \ from corner to
+// corner of a cell, which is twice as tall as it's wide (so / runs 1 across for 2 up). An edge's direction, doubled,
+// is the opposite of its gradient's, so the line nearest an edge is the one whose doubled angle is most against the
+// gradient's.
+const DOUBLED = [1, 0, -1, 0, -0.6, -0.8, -0.6, 0.8];
+// A sample is an edge's strongest across it by more than 1/16, or as strong within 1/16 and darker.
+const MORE = 17 / 16, LESS = 15 / 16;
 
 // ---- JavaScript ----
 
-// Each window cell's 32 samples added up, [r, g, b] a cell. A pass is called for one cell at a time, so one array does.
-const sums = new Float64Array(27);
-function readWindow(cell) {
-  sums.fill(0);
-  for (let j = 0; j < 9; j++) {
-    for (let i = 0; i < 32; i++) {
-      const s = cell.sample(j % 3 - 1, Math.floor(j / 3) - 1, i); // one array, overwritten by the next call
-      sums[j * 3] += s[0];
-      sums[j * 3 + 1] += s[1];
-      sums[j * 3 + 2] += s[2];
+// The window's samples (r, g, b each), and each sample's gradient: its strength (in color steps, 0 to about 441), and
+// its direction as a doubled angle, unscaled (xx - yy, 2xy of the three channels' gradients).
+const rgb = new Float64Array(N * 3), lum = new Float64Array(N), mag = new Float64Array(N), dc = new Float64Array(N), ds = new Float64Array(N);
+const edge = new Uint8Array(N);
+const clampX = (x) => (x < 0 ? 0 : x >= WW ? WW - 1 : x), clampY = (y) => (y < 0 ? 0 : y >= WH ? WH - 1 : y);
+const at = (x, y) => clampY(y) * WW + clampX(x); // a sample past the window is the nearest one in it
+
+function readWindow(cell, look) {
+  for (let j = 0; j < N; j++) {
+    const x = j % WW, y = (j - x) / WW, cx = (x / SW) | 0, cy = (y / SH) | 0;
+    const s = cell.sample(cx - 1, cy - 1, (y - cy * SH) * SW + x - cx * SW); // one array, overwritten by the next call
+    rgb[j * 3] = s[0]; rgb[j * 3 + 1] = s[1]; rgb[j * 3 + 2] = s[2];
+    lum[j] = look.gray(s);
+  }
+  for (let j = 0; j < N; j++) {
+    const x = j % WW, y = (j - x) / WW;
+    let xx = 0, yy = 0, xy = 0;
+    for (let c = 0; c < 3; c++) {
+      const v = (dx, dy) => rgb[at(x + dx, y + dy) * 3 + c];
+      const gx = v(1, -1) + 2 * v(1, 0) + v(1, 1) - v(-1, -1) - 2 * v(-1, 0) - v(-1, 1);
+      const gy = v(-1, 1) + 2 * v(0, 1) + v(1, 1) - v(-1, -1) - 2 * v(0, -1) - v(1, -1);
+      xx += gx * gx; yy += gy * gy; xy += gx * gy;
     }
+    mag[j] = Math.sqrt(xx + yy) / 4; // a step of one color to another: their distance
+    dc[j] = xx - yy; ds[j] = 2 * xy;
   }
 }
-const sumOf = (j) => [sums[j * 3], sums[j * 3 + 1], sums[j * 3 + 2]];
 
-// The line for the edge through the cell (0 to 3), or -1 where there's none at Threshold. Brightnesses are rounded, so
-// the gradient is whole numbers and the shader's sector is the same as this one.
-function lineOf(look) {
-  const b = (dx, dy) => Math.round(look.gray(sumOf(at(dx, dy))) / 32);
-  const gx = b(1, -1) + 2 * b(1, 0) + b(1, 1) - b(-1, -1) - 2 * b(-1, 0) - b(-1, 1);
-  const gy = b(-1, 1) + 2 * b(0, 1) + b(1, 1) - b(-1, -1) - 2 * b(0, -1) - b(1, -1);
-  if ((gx === 0 && gy === 0) || 100 * Math.hypot(gx, gy) < look.options.threshold * STRONGEST) return -1;
-  // The line runs across the gradient, by 45° sectors (5 / 12 is about tan 22.5°): a gradient across is a | line.
-  const ax = Math.abs(gx), ay = Math.abs(gy);
-  if (12 * ay <= 5 * ax) return 1;
-  if (12 * ax <= 5 * ay) return 0;
-  return gx * gy > 0 ? 2 : 3;
+// Whether sample j's gradient beats sample n's across the edge: stronger, or as strong and darker, or as dark and first.
+const beats = (j, n) => mag[j] > MORE * mag[n] || (mag[j] >= LESS * mag[n] && (lum[j] < lum[n] || (lum[j] === lum[n] && j < n)));
+
+// Every sample of the window an edge sample or not, at Threshold t (color steps). Across the edge is along the
+// gradient, to the nearest 45°.
+function markEdges(t) {
+  for (let j = 0; j < N; j++) {
+    const x = j % WW, y = (j - x) / WW;
+    let dx = 1, dy = 0;
+    if (Math.abs(ds[j]) <= Math.abs(dc[j])) { if (dc[j] < 0) { dx = 0; dy = 1; } } else dy = ds[j] > 0 ? 1 : -1;
+    edge[j] = mag[j] >= t && beats(j, at(x - dx, y - dy)) && beats(j, at(x + dx, y + dy)) ? 1 : 0;
+  }
 }
 
-// A line's cell: the darker side's mean color on the lighter side's.
+// A cell of the window (0 to 2 across and down): how many edge samples it holds, their strength, and their direction.
+let count = 0, strength = 0, sumC = 0, sumS = 0;
+function cellEdges(cx, cy) {
+  count = 0; strength = 0; sumC = 0; sumS = 0;
+  for (let y = cy * SH; y < cy * SH + SH; y++) {
+    for (let x = cx * SW; x < cx * SW + SW; x++) {
+      const j = y * WW + x;
+      if (edge[j]) { count++; strength += mag[j]; sumC += dc[j]; sumS += ds[j]; }
+    }
+  }
+  return strength;
+}
+
+// The line for the edge through the cell (0 to 3), or -1 where there's none at Threshold.
+function lineOf(look) {
+  markEdges(look.options.threshold * 2.55);
+  const mine = cellEdges(1, 1);
+  if (count < 3) return -1;
+  let k = 0, best = -Infinity;
+  for (let i = 0; i < 4; i++) {
+    const v = -(sumC * DOUBLED[2 * i] + sumS * DOUBLED[2 * i + 1]);
+    if (v > best) { best = v; k = i; }
+  }
+  // The cells either side of the line: above and below a -, left and right of the others (/ and \ are steep).
+  const before = k === 0 ? cellEdges(1, 0) : cellEdges(0, 1), after = k === 0 ? cellEdges(1, 2) : cellEdges(2, 1);
+  if (!(mine > before && mine >= after)) return -1;
+  if (look.options.clean_up) { // the edge goes on into the ring of samples around the cell
+    let on = false;
+    for (let y = SH - 1; y <= 2 * SH && !on; y++) {
+      for (let x = SW - 1; x <= 2 * SW; x++) {
+        if ((x === SW - 1 || x === 2 * SW || y === SH - 1 || y === 2 * SH) && edge[y * WW + x]) { on = true; break; }
+      }
+    }
+    if (!on) return -1;
+  }
+  return k;
+}
+
+// A line's cell: the darker and the lighter of the samples in and just around the cell (two samples past it each way,
+// so an edge on the cell's border has both its sides), split at halfway between the darkest and the lightest. The
+// darker side's color is the line's, on the lighter side's; in Color ASCII, where the background is black, the line
+// takes the lighter side's, so it shows.
 function lineCell(look, k) {
-  const side = (cells) => {
-    const [a, b, c] = cells.map(sumOf);
-    return { r: (a[0] + b[0] + c[0]) / 96, g: (a[1] + b[1] + c[1]) / 96, b: (a[2] + b[2] + c[2]) / 96 };
-  };
-  const one = side(SIDES[k][0]), two = side(SIDES[k][1]), darker = look.gray(one) <= look.gray(two);
-  return { char: LINES[look.options.lines][k], fg: darker ? one : two, bg: darker ? two : one };
+  let lo = Infinity, hi = -Infinity;
+  for (let y = SH - 2; y < 2 * SH + 2; y++) {
+    for (let x = SW - 2; x < 2 * SW + 2; x++) { const v = lum[y * WW + x]; if (v < lo) lo = v; if (v > hi) hi = v; }
+  }
+  const mid = (lo + hi) / 2, dark = [0, 0, 0, 0], light = [0, 0, 0, 0];
+  for (let y = SH - 2; y < 2 * SH + 2; y++) {
+    for (let x = SW - 2; x < 2 * SW + 2; x++) {
+      const j = y * WW + x, to = lum[j] <= mid ? dark : light;
+      to[0] += rgb[j * 3]; to[1] += rgb[j * 3 + 1]; to[2] += rgb[j * 3 + 2]; to[3]++;
+    }
+  }
+  const mean = (a) => ({ r: a[0] / a[3], g: a[1] / a[3], b: a[2] / a[3] });
+  const one = mean(dark), two = light[3] ? mean(light) : one, char = LINES[look.options.lines][k];
+  return look.style === 'colorAscii' ? { char, fg: two, bg: one } : { char, fg: one, bg: two };
 }
 
 // Where there's no line: By shape's pick, or blank in the cell's mean color. Blank is the set's first character with
 // no ink (a space), else its solid (█, else ▄, else its first character), as the shader's 255 is.
 let blankFor = null, blank = '';
-function elsewhere(cell, look) {
+function elsewhere(look) {
   if (look.options.elsewhere === 0) return look.byShape();
   if (blankFor !== look) { // look is the same object all through a resolve
     const set = look.glyphs.filter((g) => !g.own).map((g) => g.char);
     blankFor = look;
     blank = look.glyphs.find((g) => g.mask.every((ink) => ink === 0))?.char ?? (set.includes('█') ? '█' : set.includes('▄') ? '▄' : set[0]);
   }
-  const mean = { r: sums[12] / 32, g: sums[13] / 32, b: sums[14] / 32 };
+  const mean = { r: 0, g: 0, b: 0 };
+  for (let y = SH; y < 2 * SH; y++) {
+    for (let x = SW; x < 2 * SW; x++) { const j = (y * WW + x) * 3; mean.r += rgb[j] / 32; mean.g += rgb[j + 1] / 32; mean.b += rgb[j + 2] / 32; }
+  }
   return { char: blank, fg: mean, bg: mean };
 }
 
 function solve(cell, look) {
-  readWindow(cell);
+  readWindow(cell, look);
   const k = lineOf(look);
-  return k < 0 ? elsewhere(cell, look) : lineCell(look, k);
-}
-
-function refine(cell, look) {
-  if (!look.options.clean_up) return null; // pass 1's cell, kept
-  const lines = LINES[look.options.lines];
-  const kinds = [];
-  for (let j = 0; j < 9; j++) {
-    const char = cell.char(j % 3 - 1, Math.floor(j / 3) - 1); // null past the border
-    kinds.push(char === null ? -1 : lines.indexOf(char));
-  }
-  const was = kinds[4];
-  let k = was;
-  if (was >= 0) {
-    if (kinds.every((kind, j) => j === 4 || kind < 0)) k = -1; // alone
-    else {
-      for (let d = 0; d < 4; d++) {
-        if (d !== was && kinds[RUNS[d][0]] === d && kinds[RUNS[d][1]] === d) {
-          k = d;
-          break;
-        }
-      }
-    }
-  }
-  if (k === was) return null; // unchanged: pass 1's cell, kept
-  readWindow(cell);
-  return k < 0 ? elsewhere(cell, look) : lineCell(look, k);
+  return k < 0 ? elsewhere(look) : lineCell(look, k);
 }
 
 // ---- GLSL ----
-// The same two passes for the graphics card. helpers is GLSL that Phosphor puts after its prelude and before each pass's
-// function (docs/plugins.md, "The shader"), so the functions the passes share are written once, and each is the
-// JavaScript function of the same name, working out the same numbers in the same order. The tables come from the
-// JavaScript's, so they can't drift. A glyph is named by its index: ownGlyph[n] is the index of this solver's nth
-// character (in chars, LINES joined), so line k of the Lines choice is ownGlyph[4 * opt_lines + k], wherever the layer's
-// set put it.
+// The same pass for the graphics card. helpers is GLSL that Phosphor puts after its prelude and before the pass's
+// function (docs/plugins.md, "The shader"), so the functions are written there, each the JavaScript function of the
+// same name, working out the same numbers in the same order. The tables come from the JavaScript's, so they can't
+// drift. A glyph is named by its index: ownGlyph[n] is the index of this solver's nth character (in chars, LINES
+// joined), so line k of the Lines choice is ownGlyph[4 * opt_lines + k], wherever the layer's set put it.
 
+const float = (n) => (Number.isInteger(n) ? `${n}.0` : `${n}`);
 const HELPERS = `
-const float STRONGEST = 255.0 * sqrt(20.0);
-const int SIDES[24] = int[24](${SIDES.flat(2).join(', ')});
-const int RUNS[8] = int[8](${RUNS.flat().join(', ')});
+const int SW = ${SW}, SH = ${SH}, WW = ${WW}, WH = ${WH}, N = ${N};
+const float DOUBLED[8] = float[8](${DOUBLED.map(float).join(', ')});
+const float MORE = ${float(MORE)}, LESS = ${float(LESS)};
 
-vec3 sums[9];
+vec3 rgb[N];
+float lum[N], mag[N], dc[N], ds[N];
+bool edge[N];
+int at(int x, int y) { return clamp(y, 0, WH - 1) * WW + clamp(x, 0, WW - 1); }
+
 void readWindow() {
-  for (int j = 0; j < 9; j++) {
-    vec3 sum = vec3(0);
-    for (int i = 0; i < 32; i++) sum += sampleAt(ivec2(j % 3 - 1, j / 3 - 1), i);
-    sums[j] = sum;
+  for (int j = 0; j < N; j++) {
+    int x = j % WW, y = j / WW, cx = x / SW, cy = y / SH;
+    rgb[j] = sampleAt(ivec2(cx - 1, cy - 1), (y - cy * SH) * SW + x - cx * SW);
+    lum[j] = gray(rgb[j]);
+  }
+  for (int j = 0; j < N; j++) {
+    int x = j % WW, y = j / WW;
+    vec3 gx = rgb[at(x + 1, y - 1)] + 2.0 * rgb[at(x + 1, y)] + rgb[at(x + 1, y + 1)] - rgb[at(x - 1, y - 1)] - 2.0 * rgb[at(x - 1, y)] - rgb[at(x - 1, y + 1)];
+    vec3 gy = rgb[at(x - 1, y + 1)] + 2.0 * rgb[at(x, y + 1)] + rgb[at(x + 1, y + 1)] - rgb[at(x - 1, y - 1)] - 2.0 * rgb[at(x, y - 1)] - rgb[at(x + 1, y - 1)];
+    float xx = dot(gx, gx), yy = dot(gy, gy), xy = dot(gx, gy);
+    mag[j] = sqrt(xx + yy) / 4.0;
+    dc[j] = xx - yy; ds[j] = 2.0 * xy;
   }
 }
 
+bool beats(int j, int n) { return mag[j] > MORE * mag[n] || (mag[j] >= LESS * mag[n] && (lum[j] < lum[n] || (lum[j] == lum[n] && j < n))); }
+
+void markEdges(float t) {
+  for (int j = 0; j < N; j++) {
+    int x = j % WW, y = j / WW, dx = 1, dy = 0;
+    if (abs(ds[j]) <= abs(dc[j])) { if (dc[j] < 0.0) { dx = 0; dy = 1; } } else dy = ds[j] > 0.0 ? 1 : -1;
+    edge[j] = mag[j] >= t && beats(j, at(x - dx, y - dy)) && beats(j, at(x + dx, y + dy));
+  }
+}
+
+int count;
+float sumC, sumS;
+float cellEdges(int cx, int cy) {
+  count = 0; sumC = 0.0; sumS = 0.0;
+  float strength = 0.0;
+  for (int y = cy * SH; y < cy * SH + SH; y++) {
+    for (int x = cx * SW; x < cx * SW + SW; x++) {
+      int j = y * WW + x;
+      if (edge[j]) { count++; strength += mag[j]; sumC += dc[j]; sumS += ds[j]; }
+    }
+  }
+  return strength;
+}
+
 int lineOf() {
-  float b[9];
-  for (int j = 0; j < 9; j++) b[j] = floor(gray(sums[j]) / 32.0 + 0.5);
-  float gx = b[2] + 2.0 * b[5] + b[8] - b[0] - 2.0 * b[3] - b[6];
-  float gy = b[6] + 2.0 * b[7] + b[8] - b[0] - 2.0 * b[1] - b[2];
-  if ((gx == 0.0 && gy == 0.0) || 100.0 * length(vec2(gx, gy)) < opt_threshold * STRONGEST) return -1;
-  float ax = abs(gx), ay = abs(gy);
-  if (12.0 * ay <= 5.0 * ax) return 1;
-  if (12.0 * ax <= 5.0 * ay) return 0;
-  return gx * gy > 0.0 ? 2 : 3;
+  markEdges(opt_threshold * 2.55);
+  float mine = cellEdges(1, 1);
+  if (count < 3) return -1;
+  int k = 0;
+  float best = -1e38;
+  for (int i = 0; i < 4; i++) {
+    float v = -(sumC * DOUBLED[2 * i] + sumS * DOUBLED[2 * i + 1]);
+    if (v > best) { best = v; k = i; }
+  }
+  float before = k == 0 ? cellEdges(1, 0) : cellEdges(0, 1);
+  float after = k == 0 ? cellEdges(1, 2) : cellEdges(2, 1);
+  if (!(mine > before && mine >= after)) return -1;
+  if (opt_clean_up) {
+    bool on = false;
+    for (int y = SH - 1; y <= 2 * SH; y++) {
+      for (int x = SW - 1; x <= 2 * SW; x++) {
+        if ((x == SW - 1 || x == 2 * SW || y == SH - 1 || y == 2 * SH) && edge[y * WW + x]) on = true;
+      }
+    }
+    if (!on) return -1;
+  }
+  return k;
 }
 
 void lineCell(int k) {
-  vec3 one = (sums[SIDES[k * 6]] + sums[SIDES[k * 6 + 1]] + sums[SIDES[k * 6 + 2]]) / 96.0;
-  vec3 two = (sums[SIDES[k * 6 + 3]] + sums[SIDES[k * 6 + 4]] + sums[SIDES[k * 6 + 5]]) / 96.0;
-  bool darker = gray(one) <= gray(two);
-  put(darker ? one : two, darker ? two : one, ownGlyph[4 * opt_lines + k]);
+  float lo = 1e38, hi = -1e38;
+  for (int y = SH - 2; y < 2 * SH + 2; y++) {
+    for (int x = SW - 2; x < 2 * SW + 2; x++) { float v = lum[y * WW + x]; lo = min(lo, v); hi = max(hi, v); }
+  }
+  float mid = (lo + hi) / 2.0, nDark = 0.0, nLight = 0.0;
+  vec3 dark = vec3(0), light = vec3(0);
+  for (int y = SH - 2; y < 2 * SH + 2; y++) {
+    for (int x = SW - 2; x < 2 * SW + 2; x++) {
+      int j = y * WW + x;
+      if (lum[j] <= mid) { dark += rgb[j]; nDark += 1.0; } else { light += rgb[j]; nLight += 1.0; }
+    }
+  }
+  vec3 one = dark / nDark, two = nLight > 0.0 ? light / nLight : one;
+  int glyph = ownGlyph[4 * opt_lines + k];
+  if (uStyle == 1) put(two, one, glyph); else put(one, two, glyph);
 }
 
 // Blank is the set's first glyph with no ink, else 255, the solid: as the JavaScript's blank.
@@ -164,39 +267,14 @@ void elsewhere() {
     for (int i = 0; i < 32; i++) if (glyphMask(g, i) != 0.0) empty = false;
     if (empty) blank = g;
   }
-  vec3 mean = sums[4] / 32.0;
+  vec3 mean = vec3(0);
+  for (int y = SH; y < 2 * SH; y++) for (int x = SW; x < 2 * SW; x++) mean += rgb[y * WW + x] / 32.0;
   put(mean, mean, blank);
 }`;
 
 const SOLVE = `
   readWindow();
   int k = lineOf();
-  if (k < 0) elsewhere(); else lineCell(k);`;
-
-// Clean up reads pass 1's characters with charAt, which only pass 2 has, so it stays in this pass rather than the
-// helpers (a helper both passes reach can't call it). A shader can't keep pass 1's cell as refine's null does, so it works
-// pass 1's line out again and draws it where Clean up changes nothing.
-const REFINE = `
-  readWindow();
-  int k = lineOf();
-  int kinds[9];
-  for (int j = 0; j < 9; j++) {
-    int c = charAt(ivec2(j % 3 - 1, j / 3 - 1)); // -1 past the border
-    kinds[j] = -1;
-    for (int n = 0; n < 4; n++) if (c == ownGlyph[4 * opt_lines + n]) kinds[j] = n;
-  }
-  int was = kinds[4], now = was;
-  if (was >= 0 && opt_clean_up) {
-    bool alone = true;
-    for (int j = 0; j < 9; j++) if (j != 4 && kinds[j] >= 0) alone = false;
-    if (alone) now = -1;
-    else {
-      for (int d = 0; d < 4; d++) {
-        if (d != was && kinds[RUNS[d * 2]] == d && kinds[RUNS[d * 2 + 1]] == d) { now = d; break; }
-      }
-    }
-  }
-  if (now != was) k = now;
   if (k < 0) elsewhere(); else lineCell(k);`;
 
 export default {
@@ -213,7 +291,6 @@ export default {
       { id: 'clean_up', kind: 'checkbox', name: 'Clean up', default: true },
     ],
     solve,
-    refine,
-    shader: { helpers: HELPERS, solve: SOLVE, refine: REFINE },
+    shader: { helpers: HELPERS, solve: SOLVE },
   }],
 };

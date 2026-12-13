@@ -62,32 +62,54 @@ async function samplesOfImage(url, cols, lines) {
   return ctx.getImageData(0, 0, canvas.width, canvas.height).data;
 }
 
-test('a black square on white gets - along its top and bottom, | along its sides, By shape elsewhere', async () => {
+test('a black square on white gets one - along its top and bottom and one | down each side, By shape elsewhere', async () => {
   const cols = 14, lines = 12, samples = picture(cols, lines, square);
   const { cells } = resolvePlugin(samples, cols, lines, await matcherOf());
   const at = (col, line) => cells[line * cols + col];
   for (let col = 5; col <= 8; col++) {
-    for (const line of [2, 3, 8, 9]) { // the square's top and bottom lines, and the white ones next to them
+    for (const line of [3, 8]) { // the square's top and bottom lines: an edge on a cell's border is drawn on its darker side
       expect(at(col, line).char, `${col}, ${line}`).toBe('-');
       expect(at(col, line).fg, `${col}, ${line}`).toMatchObject({ r: 0, g: 0, b: 0 }); // the darker side's
       expect(at(col, line).bg, `${col}, ${line}`).toMatchObject({ r: 255, g: 255, b: 255 });
     }
+    for (const line of [2, 9]) expect(at(col, line).char, `${col}, ${line}`).not.toBe('-'); // not twice
   }
   for (let line = 4; line <= 7; line++) {
-    for (const col of [3, 4, 9, 10]) expect(at(col, line).char, `${col}, ${line}`).toBe('|');
+    for (const col of [4, 9]) expect(at(col, line).char, `${col}, ${line}`).toBe('|');
+    for (const col of [3, 10]) expect(at(col, line).char, `${col}, ${line}`).not.toBe('|');
   }
-  // Two cells or more from the square's edge: By shape's cells, from the layer's set alone.
+  // Away from the square's edge: By shape's cells, from the layer's set alone.
   const shape = resolveShapes(samples, cols, lines, shapeMatcher({ palette: null, glyphs: (await glyphsOf()).filter((g) => !g.own), solids: 0.25, light: 1 }));
   const shapeKeys = key(shape.cells), keys = key(cells);
   let far = 0;
   keys.forEach((k, i) => {
     const col = i % cols, line = (i - col) / cols;
-    const outside = col < 2 || col > 11 || line < 1 || line > 10, inside = col >= 6 && col <= 7 && line >= 5 && line <= 6;
+    const outside = col < 4 || col > 9 || line < 3 || line > 8, inside = col >= 5 && col <= 8 && line >= 4 && line <= 7;
     if (!outside && !inside) return;
     far++;
     expect(k, `${col}, ${line}`).toBe(shapeKeys[i]);
   });
-  expect(far).toBeGreaterThan(40);
+  expect(far).toBeGreaterThan(100);
+});
+
+test('a thin dark line across two cells draws one line, and a line between two colors as bright as each other draws too', async () => {
+  const cols = 10, lines = 8;
+  // A dark band three samples tall, from the last sample of line 3 into line 4: one row of -, not two.
+  const band = resolvePlugin(picture(cols, lines, (x, y) => (y >= 4 - 1 / 8 && y < 4 + 2 / 8 ? 20 : 230)), cols, lines, await matcherOf()).cells;
+  const rows = [3, 4].map((line) => band.slice(line * cols + 1, line * cols + cols - 1).every((c) => c.char === '-'));
+  expect(rows.filter(Boolean)).toHaveLength(1);
+  expect(band.filter((c) => '-|/\\'.includes(c.char))).toHaveLength(cols);
+  // Red beside green of the same brightness: a | down the edge.
+  const w = cols * SAMPLES.w, data = new Uint8ClampedArray(w * lines * SAMPLES.h * 4);
+  for (let i = 0; i < data.length; i += 4) data.set((i / 4) % w < w / 2 ? [255, 0, 0, 255] : [0, 76, 0, 255], i);
+  const color = resolvePlugin(data, cols, lines, await matcherOf()).cells;
+  for (let line = 1; line < lines - 1; line++) expect(color.slice(line * cols, line * cols + cols).filter((c) => c.char === '|'), `${line}`).toHaveLength(1);
+});
+
+test('in Color ASCII a line takes the lighter side\'s color, as the background is black', async () => {
+  const cols = 14, lines = 12;
+  const { cells } = resolvePlugin(picture(cols, lines, square), cols, lines, await matcherOf({}, { renderStyle: 'colorAscii' }));
+  expect(cells[3 * cols + 6]).toMatchObject({ char: '-', fg: { r: 255, g: 255, b: 255 } });
 });
 
 test('a diagonal edge gets / or \\ by its direction', async () => {
@@ -100,24 +122,12 @@ test('a diagonal edge gets / or \\ by its direction', async () => {
   }
 });
 
-test('Clean up removes a lone stroke and straightens a run', async () => {
-  // Pass 2 by itself: the cell's pass-1 characters around it (rows top to bottom, '.' a character of the set), on gray.
-  const gray = [128, 128, 128];
-  const refine = async (rows, options) => def.refine({
-    col: 5, line: 5, sample: () => gray, char: (dx, dy) => rows[dy + 1][dx + 1].replace('.', ' '),
-  }, (await matcherOf({ elsewhere: 1, ...options })).look);
-  const lone = ['...', './.', '...'], run = ['...', '-/-', '...'], column = ['.|.', '.-.', '.|.'], corner = ['...', './-', '...'];
-
-  expect(await refine(lone)).toMatchObject({ char: ' ', fg: { r: 128, g: 128, b: 128 }, bg: { r: 128, g: 128, b: 128 } }); // Elsewhere: Blank
-  expect((await refine(run)).char).toBe('-');
-  expect((await refine(column)).char).toBe('|');
-  expect((await refine(['\\..', '.-.', '..\\'])).char).toBe('\\');
-  expect((await refine(['...', '─╱─', '...'], { lines: 1 })).char).toBe('─');
-  // Cells it doesn't change keep pass 1's (null): one already its run's, one with no run through it, one beside a line,
-  // one that isn't a line (the other set's lines aren't lines), and every cell with Clean up off.
-  for (const rows of [['/..', '.\\.', '..\\'], ['..\\', '.-.', '/..'], corner, ['-.-', '...', '-.-']]) expect(await refine(rows), rows.join()).toBe(null);
-  expect(await refine(['...', '-/-', '...'], { lines: 1 })).toBe(null);
-  for (const rows of [lone, run, column]) expect(await refine(rows, { clean_up: false })).toBe(null);
+test('Clean up removes a speck, a line whose edge stays inside its cell', async () => {
+  const cols = 8, lines = 6;
+  const speck = (x, y) => (x >= 4.25 && x < 4.75 && y >= 3.25 && y < 3.75 ? 0 : 255); // a dot inside cell 4, 3
+  const at = async (options) => resolvePlugin(picture(cols, lines, speck), cols, lines, await matcherOf({ elsewhere: 1, ...options })).cells[3 * cols + 4];
+  expect('-|/\\').not.toContain((await at({})).char);
+  expect('-|/\\').toContain((await at({ clean_up: false })).char);
 });
 
 test('Box drawing uses ─ │ ╱ ╲', async () => {
@@ -125,8 +135,8 @@ test('Box drawing uses ─ │ ╱ ╲', async () => {
   const squared = resolvePlugin(picture(14, 12, square), 14, 12, matcher).cells.map((c) => c.char);
   const diagonal = resolvePlugin(picture(12, 12, (x, y) => (y > x ? 0 : 255)), 12, 12, matcher).cells.map((c) => c.char);
   const mirrored = resolvePlugin(picture(12, 12, (x, y) => (x + y > 12 ? 0 : 255)), 12, 12, matcher).cells.map((c) => c.char);
-  expect(squared[2 * 14 + 6]).toBe('─');
-  expect(squared[5 * 14 + 3]).toBe('│');
+  expect(squared[3 * 14 + 6]).toBe('─');
+  expect(squared[5 * 14 + 4]).toBe('│');
   expect(diagonal[5 * 12 + 5]).toBe('╲');
   expect(mirrored[6 * 12 + 5]).toBe('╱');
   for (const char of [...squared, ...diagonal, ...mirrored]) expect(ASCII_LINES).not.toContain(char);

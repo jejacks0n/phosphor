@@ -423,15 +423,15 @@ and sideways.
 - Does: with her selfie open, opens the settings, taps Settings…, its Plugins tab and Installed, taps Install from a file… and picks
   `tests/fixtures/plugins/outlines.zip` (a phone's file picker gives a .zip, not a folder, so this is how she installs it); reads the question and taps Install; then taps Install from a
   folder… to see what her phone offers.
-- Expects: the question says "Install Outlines 1.0.3?", "by Phosphor" and "Adds a script.", with "⚠ This plugin runs
+- Expects: the question says "Install Outlines 1.1.0?", "by Phosphor" and "Adds a script.", with "⚠ This plugin runs
   code in Phosphor. Install it only if you trust where it came from." under it, all fitting 390 wide with Install and
-  Cancel reachable; after Install the row shows Outlines, 1.0.0, by Phosphor and "Runs code", with no Reload or Follow file
+  Cancel reachable; after Install the row shows Outlines, 1.1.0, by Phosphor and "Runs code", with no Reload or Follow file
   (a phone keeps no link to the file); Cancel leaves nothing in the list. The folder button opens her phone's own picker or
   does nothing it can explain, and either way leaves the dialog as it was (installing from a folder is checked in the
   end-to-end tests, not here) ([Installing a plugin](../../plugins.md#installing-a-plugin)).
 - Probes: `back-out`: tap Cancel at the question, check the list is unchanged, and start again; `out-of-order`: pick
   `images/photo.jpg` with Install from a file… (it says "That file isn't a plugin's manifest." or that it isn't a
-  readable .zip); `again`: install the zip twice (the second asks "Replace Outlines 1.0.3 with 1.0.3?").
+  readable .zip); `again`: install the zip twice (the second asks "Replace Outlines 1.1.0 with 1.1.0?").
 - Rated: no (touch only: no keyboard shows here)
 
 ### 28b. Browse the Marketplace and install from it
@@ -490,12 +490,13 @@ and sideways.
 - Does: closes the dialog, picks Outlines in Choose characters (under Random, Best match and By shape), and tries each
   of its options: drags Threshold from 0 to 100, picks Lines → Box drawing and back, picks Elsewhere → Blank and back,
   and taps Clean up off and on; then switches Art style to Color ASCII and Monochrome ASCII and picks the Classic ramp
-  preset, and goes back to ANSI.
+  preset, and goes back to ANSI; then paints a stroke across her selfie with the Brush.
 - Expects: Choose characters lists Outlines after the built-ins, and its four options (Threshold, Lines, Elsewhere,
   Clean up) show under it in its own words, fitting the column; the picture redraws with `- | / \` along its edges
-  ("Working out the characters…" may show for a moment on a large drawing), fewer lines at a higher Threshold and none
-  at 100; Box drawing swaps in `─ │ ╱ ╲`; Blank leaves flat cells where there's no line; Clean up off keeps stray
-  lines; in Color ASCII and Monochrome ASCII it still draws lines, and the Classic ramp changes only what's elsewhere;
+  ("Working out the characters…" may show for a moment on a large drawing), one line along each edge, not two side by side, fewer lines at a higher
+  Threshold and only the starkest edges at 100; Box drawing swaps in `─ │ ╱ ╲`; Blank leaves flat cells where there's no line; Clean up off keeps stray
+  lines; in Color ASCII and Monochrome ASCII it still draws lines (in Color ASCII in the lighter side's color, never
+  black on black), and the Classic ramp changes only what's elsewhere; the stroke's edges get lines too;
   every option change is one undo step; and a pinch or a stroke afterward still works.
   ([Characters](../../characters.md#plugin-solvers)).
 - Probes: `speed`: drag Threshold back and forth for two seconds, and check the frames stay in the `frame` budget
