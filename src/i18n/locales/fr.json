@@ -175,7 +175,7 @@
       "effects": "Filtres d'image"
     },
     "charsNote": "Contrôle la façon dont {name} affiche les caractères.",
-    "effectsNoImage": "Les filtres d'image nécessitent une image. Ouvrez une image ou utilisez Figer pour convertir le canevas en image.",
+    "effectsNoImage": "Les filtres d'image nécessitent une image. Ouvrez-en une, ou fusionnez un calque vers le bas avec Fondre dans l'image source pour le dessiner dans l'image.",
     "pluginChip": "Plugin",
     "filter": {
       "missing": "{name} n'est pas installé. L'image s'affiche sans lui.",
