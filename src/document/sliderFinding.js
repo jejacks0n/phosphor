@@ -4,13 +4,12 @@ import { sameCell } from './FrameBuilder.js';
 // the one reason that's measured. A finding never guesses: null (nothing to say) unless the cells were compared.
 
 // The setting each slider's effect waits on (the owner extends it as the articles are walked).
-export const SLIDER_NEEDS = {
+const SLIDER_NEEDS = {
   edgeThickness: { on: 'edges', isOn: (s) => s.edges > 0 },
   edgeColor: { on: 'edges', isOn: (s) => s.edges > 0 },
   colorize: { on: 'colorizeStrength', isOn: (s) => s.colorizeStrength > 0 },
   thresholdDark: { on: 'threshold', isOn: (s) => s.threshold > 0 },
   thresholdLight: { on: 'threshold', isOn: (s) => s.threshold > 0 },
-  ditherStyle: { on: 'dither', isOn: (s) => s.dither > 0 },
 };
 
 const differing = (before, after) => {
