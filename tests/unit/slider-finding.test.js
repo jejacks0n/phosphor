@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { sliderFinding } from '../../src/document/sliderFinding.js';
 
-const cell = (char, fg = '#fff', bg = '#000') => ({ char, fg, bg });
+const cell = (char, fg = '#fff', bg = '#000') => ({ char, fg: { hex: fg }, bg: { hex: bg } });
 const same4 = () => [cell('a'), cell('b'), cell('c'), cell('d')];
 const changed = () => [cell('a'), cell('X'), cell('c'), cell('d')];
 const none = () => null;
@@ -13,6 +13,10 @@ const run = (over) => sliderFinding({
 describe('sliderFinding', () => {
   it('a visible change is null even when a rules row says it waits', () => {
     expect(run({ key: 'edgeColor', settings: { edges: 0 }, shownAfter: changed() })).toBeNull();
+  });
+  it('equal colors in fresh objects are no visible change, and a resized grid is one', () => {
+    expect(run({ key: 'edgeColor', settings: { edges: 0 } })).toMatchObject({ kind: 'waits' });
+    expect(run({ shownAfter: same4().slice(0, 2) })).toBeNull();
   });
   it('waits on the setting its effect needs', () => {
     expect(run({ key: 'edgeColor', settings: { edges: 0 } })).toEqual({ kind: 'waits', key: 'edgeColor', on: 'edges' });
