@@ -94,8 +94,9 @@ large one takes a moment ("Working out the characters…" shows while it does).
 
 A plugin solver may look at the cells around a cell (as far as its own reach) over the picture, through paint, and on a
 layer above, so Outlines traces the edges of what you paint, and of a shape on its own vector layer, as it traces the
-picture's. On a layer with character settings of its own, only the cells the layer draws in take its answer: the edge
-of a stroke there is traced in the stroke's own cells ([Cells and paint](model.md), R12). With **Floyd–Steinberg** dither, the cells
+picture's. On a layer with character settings of its own, the cells the layer draws in take its answer, and so do the
+cells right beside them where it draws a line, so white paint on a dark picture gets its outline in the dark cells
+around it; Merge down keeps those lines ([Cells and paint](model.md), R12). With **Floyd–Steinberg** dither, the cells
 within reach of a stroke you're drawing lose their dither until you let go, over a wider area than By shape's edited
 cells do.
 
