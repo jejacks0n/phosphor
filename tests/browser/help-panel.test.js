@@ -5,7 +5,7 @@ import { page } from 'vitest/browser';
 import { createApp, h, nextTick } from 'vue';
 import { i18n } from '@/i18n';
 import { createTestApp } from '../support/app.js';
-import { forgetHelp } from '@/help/load.js';
+import { forgetHelp, loadIndex } from '@/help/load.js';
 import { HELP_GROUPS } from '@/help/articles.js';
 import SidePanel from '@/components/SidePanel.vue';
 
@@ -105,8 +105,9 @@ test('an article opens, and its related chip opens another', async () => {
   expect(help().querySelector('article .lede')).toBeTruthy();
   expect(help().querySelectorAll('article h4').length).toBeGreaterThan(0);
   expect(help().querySelector('article .body b')).toBeTruthy();
+  const first = (await loadIndex()).articles.contrast.related[0];
   help().querySelector('article .related button').click();
-  await vi.waitFor(() => expect(workspace.helpArticle).not.toBe('contrast'));
+  await vi.waitFor(() => expect(workspace.helpArticle).toBe(first));
   await vi.waitFor(() => expect(help().querySelector('article h2')).toBeTruthy());
   help().querySelector('article .back').click();
   await vi.waitFor(() => expect(help().querySelector('.group[data-group=tools]')).not.toBeNull());

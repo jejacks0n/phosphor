@@ -51,13 +51,14 @@ export function useWhatsThis() {
     // A click with no finished press (a key's, assistive tech's, a script's) is one of its own; a press that never
     // finished (a finger on a field) doesn't keep it.
     if (event.type === 'pointerdown') owned = claim(event.target);
-    else if (event.type === 'click' && !owned?.up && (owned = claim(event.target))) pick(owned);
+    else if (event.type === 'click' && (!owned?.up || !event.detail) && (owned = claim(event.target))) pick(owned);
+    else if (event.type === 'dblclick') owned = claim(event.target);
     if (!owned) return;
     if (event.type === 'pointerup') owned.up = true;
     event.stopImmediatePropagation();
     if (event.type !== 'touchstart' || owned.field) event.preventDefault();
     if (event.type === 'pointerup') pick(owned);
-    if (event.type === 'click') owned = null;
+    if (['click', 'dblclick', 'touchend', 'contextmenu'].includes(event.type)) owned = null;   // the last of a gesture
   }
   // Escape ends it; the press it lands in is still the mode's.
   function onKey(event) {
