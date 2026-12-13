@@ -97,6 +97,23 @@ test('a click with no press, whatever its detail, is the mode\'s too', async () 
   expect(heard.other).toEqual([]);
 });
 
+test('a tap that ends without a click, or a right-click, leaves nothing that swallows a later script click', async () => {
+  const { workspace, heard } = await mount();
+  const { x, y } = button('Brush').getBoundingClientRect();
+  const at = { clientX: x + 4, clientY: y + 4, bubbles: true, cancelable: true, pointerType: 'touch' };
+  for (const type of ['pointerdown', 'pointerup']) button('Brush').dispatchEvent(new PointerEvent(type, at));
+  button('Brush').dispatchEvent(new Event('touchend', { bubbles: true, cancelable: true }));
+  await vi.waitFor(() => expect(workspace.whatsThis).toBe(false));
+  button('Reset').click();
+  expect(heard.other).toEqual(['click']);
+});
+
+test('a double click on a control with no article never reaches it', async () => {
+  const { heard } = await mount();
+  await userEvent.dblClick(button('Reset'));
+  expect(heard.other).toEqual([]);
+});
+
 test('Escape ends it, and a press it lands in still never reaches the control', async () => {
   const { workspace, heard } = await mount();
   const { x, y } = button('Brush').getBoundingClientRect();
