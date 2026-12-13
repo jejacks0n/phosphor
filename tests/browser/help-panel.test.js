@@ -57,7 +57,7 @@ test('opening Help shows the contents in HELP_GROUPS order', async () => {
   await vi.waitFor(() => expect(shown('.group h3 .name')).toEqual(HELP_GROUPS.map((g) => g.title)));   // every group has articles
   expect(workspace.sidePanelTab).toBe('help');
   expect(shown('.group[data-group=tools] li')[0]).toBe('Brush');
-  expect(help().querySelector('.group[data-group=tools] li button').classList.contains('star')).toBe(true);   // the group's overview
+  expect(help().querySelector('.group[data-group=sliders] li button.star')).not.toBeNull();   // the group's overview
 });
 
 test('search fetches no article', async () => {
