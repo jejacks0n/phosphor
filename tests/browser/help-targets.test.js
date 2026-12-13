@@ -30,9 +30,18 @@ test('every data-help names an article', async () => {
   // The rendered ones, then what other tools, settings and styles would show: the settings with help, every tool, and
   // the ids the components name themselves.
   const ids = new Set([...host.querySelectorAll('[data-help]')].map((el) => el.dataset.help));
-  for (const s of SETTINGS) if (s.help) ids.add(s.helpId ?? s.key);
+  for (const s of SETTINGS) if (s.help || s.helpId) ids.add(s.helpId ?? s.key);
   for (const tool of TOOLS) if (tool.id !== 'none') ids.add(tool.id);
   for (const id of ['cols', 'renderStyle', 'quantize', 'charChoice', 'chars', 'seed', 'ditherStyle', 'smoothing', 'font', 'layers', 'preview']) ids.add(id);
   const known = new Set((await loadIndex()).groups.flatMap((g) => g.articles.map((a) => a.id)));
+  expect([...ids].filter((id) => !known.has(id)).sort()).toEqual([]);
+});
+
+// The components the test above doesn't mount (dialogs, SOCIAL, the animation bar, settings): every id they write out.
+const SOURCES = import.meta.glob(['/src/**/*.vue', '/src/**/*.js'], { query: '?raw', import: 'default', eager: true });
+test('every data-help written in the source names an article', async () => {
+  const ids = new Set(Object.values(SOURCES).flatMap((text) => [...text.matchAll(/data-help="([\w-]+)"/g)].map((m) => m[1])));
+  const known = new Set((await loadIndex()).groups.flatMap((g) => g.articles.map((a) => a.id)));
+  expect(ids.size).toBeGreaterThan(50);
   expect([...ids].filter((id) => !known.has(id)).sort()).toEqual([]);
 });

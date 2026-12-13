@@ -70,7 +70,7 @@ function commit(event) {
     </div>
     <span v-if="setting.readout" class="readout">{{ formatted }}</span>
   </template>
-  <div v-else class="field" :data-help="setting.help ? (setting.helpId ?? setting.key) : null">
+  <div v-else class="field" :data-help="setting.helpId ?? (setting.help ? setting.key : null)">
     <div class="label-row">
       <div v-if="setting.help" class="label-group">
         <label :for="setting.key">{{ setting.label }}</label>
