@@ -60,6 +60,10 @@ test('a mouse shows the tip on hover, and its click does not close it', async ()
   button.click();
   await nextTick();
   expect(tip()).not.toBeNull();
+  fire(document.body, 'pointerdown', 'mouse');   // a click elsewhere closes the held tip
+  await nextTick();
+  expect(tip()).toBeNull();
+  fire(host.firstElementChild, 'pointerenter', 'mouse');
   fire(host.firstElementChild, 'pointerleave', 'mouse');
   await nextTick();
   expect(tip()).toBeNull();
@@ -98,4 +102,19 @@ test('a tip with an article opens it in Help', async () => {
 test('a tip with no article has no way on', async () => {
   await tap(await mount());
   expect(tip().querySelector('button')).toBeNull();
+});
+
+test('a mouse click on the i holds the tip, so More in Help › can be reached', async () => {
+  const button = await mount('contrast');
+  fire(host.firstElementChild, 'pointerenter', 'mouse');
+  fire(button, 'pointerdown', 'mouse');
+  button.click();
+  fire(host.firstElementChild, 'pointerleave', 'mouse');
+  await nextTick();
+  expect(tip()).not.toBeNull();
+  const more = tip().querySelector('button.more');
+  fire(more, 'pointerdown', 'mouse');
+  more.click();
+  await nextTick();
+  expect(useWorkspaceStore().helpArticle).toBe('contrast');
 });
