@@ -473,6 +473,9 @@
   "help": {
     "search": "Chercher dans l'aide",
     "whatsThis": "Qu'est-ce que c'est ?",
+    "whatsThisBar": "Qu'est-ce que c'est ? Cliquez sur ce que vous voulez comprendre",
+    "noArticle": "Pas encore d'article sur ceci",
+    "clickToRead": "Cliquez pour en savoir plus",
     "noResults": "Aucun résultat",
     "failed": "L'aide n'a pas pu être chargée.",
     "contents": "Sommaire",
@@ -1744,6 +1747,7 @@
       "tabsKeptFromBrowser": "Sous Linux, rien là où les touches des onglets ne servent pas, pour que le navigateur ne change pas d'onglet",
       "social": "Afficher Social, dans une salle avec le curseur dans le chat ; depuis le chat, revenir où vous étiez (Échap aussi)",
       "commandList": "Trouver une commande et la lancer",
+      "whatsThis": "Cliquer sur un élément pour lire son article dans l'aide",
       "layerAboveBelow": "Sélectionner le calque au-dessus ou en dessous",
       "takeUnder": "Prendre les couleurs de la cellule sous le pointeur, ou en Mode Édition celles du curseur",
       "takeUnderMac": "Prendre les couleurs de la cellule sous le pointeur, pas encore en Mode Édition sur un Mac, où la touche tape ü",

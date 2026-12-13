@@ -168,6 +168,7 @@ export const useWorkspaceStore = defineStore('workspace', {
     sidePanelTab: 'layers',  // the side panel's tab: 'layers' | 'social' (Social out of a room, CHAT in one) | 'help' | 'history' (where it's shown: dev/historyTab.js)
     helpArticle: null,       // the article HELP shows (its id, public/help/<id>.md), or null for its contents
     helpPinned: false,       // HELP's article pinned: it doesn't follow the tool or slider in use
+    whatsThis: false,        // What's this?: a pointer on a control opens its article instead (useWhatsThis)
     chatReturn: null,        // the element Alt+T took focus from into SOCIAL, for Escape or Alt+T in the chat box to give it back (markRaw)
     keysOpen: useLocalStorage('phosphor.keysOpen', true), // the Keys panel (KeysPanel) open, or folded away
     keysZoom: useLocalStorage('phosphor.keysZoom', null, { serializer: StorageSerializers.number }), // its lanes' px a frame, or null to fit (keyLanes.js)
