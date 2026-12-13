@@ -51,7 +51,7 @@ test('on Edit, the cells in the selection take the color as edit cells, keeping 
 });
 
 // docs/model.md R1: a color written over a cell Merge down froze is someone's own: the mark goes with the paint under it,
-// so the Preview shows the recolored character (the Overlay skips frozen cells), not a hole.
+// so it shows as the recolored character (a frozen cell reads as its paint, R6), not a hole.
 test('on Edit, Set FG over a frozen cell makes it a character of its own, unmarked', async () => {
   const { project, wandOf } = await scene();
   project.paintEditPixels([{ x: 2, y: 4, r: 255, g: 0, b: 0, alpha: 1 }, { x: 2, y: 5, r: 255, g: 0, b: 0, alpha: 1 }]);

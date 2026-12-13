@@ -406,8 +406,7 @@ with **Choose a file**, and Phosphor asks what you'd like to do with the art, th
 
 - **Every Cell Keeps Its Character and Colors**: So it looks just as the file does. With **Draw on top**, the art is
   the base layer as if you'd used Merge down, and the color sliders, the palette and Bake work on it as they do on any
-  picture. The Preview shows each of its characters as it looks at that scale, paint over them included
-  ([The Preview](#the-preview)), so **All cells** stays as you left it.
+  picture.
 
 All three:
 
@@ -455,8 +454,8 @@ With the base selected, every tool draws on the base itself, as Merge down's **K
 - **Cells**: The Pencil's lines, Shapes, the Paint Bucket's **Cells**, Edit Mode and a paste write each cell as it
   shows: its two colors go into the base's two pixels (the background the top, the foreground the bottom) and its
   character is pinned, so the converter keeps it. A cell given only a foreground keeps the background it showed. The
-  Preview shows the cell as its character looks there, not as those two pixels
-  ([The Preview](#the-preview)).
+  fills and the Magic Wand read the cell as its character looks, not as those two pixels
+  ([What the Fills Read](#what-the-fills-read)).
 - **Paint**: The Brush and other paint (the Pencil's **Colors only**, the Paint Bucket's **Colors only** fill) paint the
   base's own pixels, which the color sliders, the palette and the image filters then treat as the picture's. A stroke
   builds up there as it does on a layer over the picture: white at full Opacity is as white on the base as on a layer.
@@ -517,8 +516,8 @@ under it, and the last edit to a cell wins.
   letter with a background of its own keeps it, the top half tinting it, as in ANSI. Paint on a layer above tints the
   same two halves, so a letter under paint on two layers looks as it would with both strokes on one, even a letter
   painted solid black below.
-- **Paint Over Paint**: Where there's no character of your own under it, paint converts over what the Preview
-  shows under it (the picture, the paint and shapes of the layers below), on whichever layer it sits, so a soft stroke
+- **Paint Over Paint**: Where there's no character of your own under it, paint converts over what's
+  under it (the picture, the paint and shapes of the layers below), on whichever layer it sits, so a soft stroke
   over white looks the same one layer up as it does on the same layer, in every art style.
 - **Nothing to Show Through**: A cell whose character is solid or empty (a space, █, ▀ or ▄), or doesn't show (drawn
   in its own background color), has nothing to show paint through. Under paint on its own layer it becomes a ▄
@@ -621,9 +620,8 @@ before: [Tool Keys](#tool-keys)):
 - **Adjustments Apply to Drawing Layers**: Moving Brightness or Hue shift changes your edits along with the picture,
   and with Threshold on, your paint splits into its two colors as the picture does.
 - **The Palette Applies to Everything**: The color palette (CGA, VGA, Limited count, Custom color list) applies to
-  every layer, so a `.ans` export always fits it. Paint and shapes show in the palette's colors in the Preview too,
-  on every layer, so they show there in the color of the swatch you painted with (characters show there as they look,
-  their two colors blended).
+  every layer, so a `.ans` export always fits it. Paint and shapes take the palette's colors on every layer,
+  so the fills and the Magic Wand read them in the color of the swatch you painted with.
 - **Limited Count**: The colors are picked from everything you see (the picture, your base edits, your paint and the
   characters on your layers and the base, their color and background both), so a color you paint or type with gets a
   place in the palette, and art opened to edit keeps its colors as it does drawn on top. A character's color that
@@ -677,16 +675,15 @@ and the Preview give you:
   (in ANSI a ▄ when that's the character's own layer).
 - **Merging changes nothing.** Merge down keeps paint as paint, so the paint tools keep working on it. Where the
   converter would have to pick a cell differently in its new place, the merge pins the cell as it showed, and that
-  pin is paint to everything but the converter: the Preview shows the paint, paint above lays over it as before,
+  pin is paint to everything but the converter: the fills read the paint, paint above lays over it as before,
   and painting, erasing, Blur or Colors only there takes the pin off. A soft edge, where the paint only partly covers
   a cell, isn't pinned: it stays paint over whatever is under it, so it can come out a character or a color step
   different.
 - **Color ASCII is ANSI in spirit.** The converter's cells are ink on black, but a cell of yours with a background
   shows it, and keeps it when merged onto the base.
-- **The Preview is the pixels, and the base's characters as they look.** A character on the base is kept as two
-  pixels, its background over its foreground; the Preview shows it as it looks at that scale, tinted by paint from
-  the layers above as the ANSI view shows it. Its Overlay draws only your characters, never the converter's over
-  paint.
+- **The Preview is the ANSI view, small.** It shows what the ANSI view shows, shrunk to fit. A character on the base
+  is kept as two pixels, its background over its foreground, but the fills read it as it looks in the ANSI view,
+  tinted by paint from the layers above ([What the Fills Read](#what-the-fills-read)).
 
 The engineering rules behind these, with where each lives in the code and the tests that hold it, are in
 [docs/model.md](model.md); Maya's QA script walks them ([How my layers blend](qa/personas/maya.md#how-my-layers-blend)).
@@ -723,7 +720,7 @@ the canvas changes. Undo brings it back, selected if it was.
   choice can convert it differently once it's on the layer under), by more than the step or two the same color can
   round apart when it's worked out another way, keeps its paint and gets the character and colors it showed pinned
   over it, frozen: a later palette or character setting doesn't convert that cell again, but to everything else it's
-  still paint. The Preview shows the paint, paint on a layer above lays over it as it did, and any paint laid or
+  still paint. The fills read the paint, paint on a layer above lays over it as it did, and any paint laid or
   erased in the cell (the Brush, the Paint Bucket, Blur, Dodge, Burn, the Eraser) takes the pin off, so a merged edge
   fades like a painted one. Only a cell the paint covers whole is pinned: a soft edge, which lets what's under it show,
   stays paint, so hiding or changing the base later shows through it as it does through any paint, though the cell can
@@ -866,37 +863,41 @@ half-cell pixels like a digital painting canvas:
 
 ### The Preview
 
-At the foot of **LAYERS**, **Preview** shows the whole drawing as its pixels, half a cell tall, with a box where the
-ANSI or VECTOR view is and the rest dimmed. Its title folds it away and opens it again. Drag its top edge to make it
-taller or shorter (with its edge focused, the up and down arrows step it), and double-click the edge to fit it to the
+At the foot of **LAYERS**, **Preview** is a small copy of the whole drawing as the ANSI view shows it, with a box where
+the ANSI or VECTOR view is and the rest dimmed. At that size a character is too small to make out, so each cell shows
+its colors, mixed by how much the character covers: a `█` is solid, a `░` mostly its background. Its title folds it
+away and opens it again. Drag its top edge to make it taller or shorter (with its edge focused, the up and down arrows step it), and double-click the edge to fit it to the
 drawing again. It's never taller than the drawing needs, and the layer list always keeps a row or two. This browser
-keeps whether it's open and its height.
-- **Overlay**: The slider draws the cells of your layers (or every cell, with **All cells**) over the pixels, as the
-  ANSI view shows them. Paint that the art style turns into characters (Colors only's ▄s, in Color ASCII and Monochrome
-  ASCII) isn't drawn over: you see the paint itself, blended with what's under it.
+keeps whether it's open, its height and **Pixels**.
+- **Pixels**: The box beside its title, while it's open, shows the drawing as the fills see it instead: the picture
+  and paint as they are, with the characters over them as they look ([What the Fills Read](#what-the-fills-read)).
+  Paint that the art style turns into characters shows as the paint itself.
 - **A Long Drawing**: Taller than the preview, it scrolls there, kept as far down as the view is down the art. Scroll
   the preview yourself and it stays where you put it until the view moves again; while the box is out of sight,
   **Your view** brings it back.
 - **Moving Around**: Click or tap the preview to center the view on that point, or drag the box. The preview stays
   where it is while you do. On SAUCE it shows the drawing with no box.
-- **Characters on the Base**: A character drawn, typed or opened on the base (and an art layer's) shows as it looks
-  at this scale, whatever the Overlay is set to. Each of the cell's two pixels is its background blended toward its
-  foreground by how much of that half the character inks: `█` is solid, `▓`, `▒` and `░` are three quarters, a half
-  and a quarter of the way, `▐` and `▌` a half (a pixel here is one column wide, so it can't split sideways), `▄`
-  is its two colors, and a thin character like `═` shows faintly. In Color ASCII and Monochrome ASCII it's the cell
-  as that style shows it.
-  - **Paint Above It**: Paint on a layer over the character tints it, as in the ANSI view: over a solid block the
-    paint shows in the half you painted, and over a shade or a letter it colors the character's background (its upper
-    half) or foreground (its lower half), which shows through the whole cell. So a soft stroke across an opened ANSI
-    file looks the same with **All cells** on or off. A shape over the character takes the cell, as it does in the
-    ANSI view.
-  - **What the Tools Work On**: The **Paint Bucket**'s Normal fill, the **Gradient** and the **Magic Wand** on Grid's
-    **Pixel** go by what the Preview shows: an opened file's characters as they look, and with **All layers** on the
-    characters typed on the layers above, even with the Overlay at 0%. The **Eyedropper** on **From Pixel** and the
-    drawing tools work on each cell's two stored colors, its background in the upper pixel and its foreground in the
-    lower one. The Eyedropper on a gray `▒` picks one of those two, and the Brush with the base picked changes the color
-    of the half it touches, which the character may hide (a `█` shows only its foreground). Nothing saved or exported
-    changes.
+
+### What the Fills Read
+
+The **Paint Bucket**'s Normal fill, the **Gradient** and the **Magic Wand** on Grid's **Pixel** work in pixels, half a
+cell tall: the picture and paint, with the characters over them as they look. A character drawn, typed or opened on the
+base (and an art layer's) is kept as two pixels, its background over its foreground, but they read it as the ANSI view
+shows it: each half its background blended toward its foreground by how much of that half the character inks. `█` is
+solid, `▓`, `▒` and `░` are three quarters, a half and a quarter of the way, `▐` and `▌` a half (a pixel is one column
+wide, so it can't split sideways), `▄` is its two colors, and a thin character like `═` is faint. In Color ASCII and
+Monochrome ASCII it's the cell as that style shows it. With **All layers** on, the characters typed on the layers above
+count too. Paint that the art style turns into characters (Colors only's ▄s, in Color ASCII and Monochrome ASCII) is
+read as the paint itself. The [Preview](#the-preview) with **Pixels** on shows it this way.
+
+- **Paint Above a Character**: Paint on a layer over the character tints it, as in the ANSI view: over a solid block
+  the paint shows in the half you painted, and over a shade or a letter it colors the character's background (its
+  upper half) or foreground (its lower half), which shows through the whole cell. A shape over the character takes the
+  cell, as it does in the ANSI view.
+- **The Other Tools**: The **Eyedropper** on **From Pixel** and the drawing tools work on each cell's two stored colors,
+  its background in the upper pixel and its foreground in the lower one. The Eyedropper on a gray `▒` picks one of
+  those two, and the Brush with the base picked changes the color of the half it touches, which the character may hide
+  (a `█` shows only its foreground). Nothing saved or exported changes.
 
 ### Mirror Mode
 
@@ -1138,8 +1139,8 @@ The **Magic Wand** (**W**) selects what matches the cell or pixel you click:
 - **Match**: Choose what a cell must share with the one you click: its **FG**, **BG** and/or character
   (**Char**). FG and Char to start.
 - **Grid**: **Cell**, as it starts, matches whole cells by **Match**. **Pixel** selects pixels, half a cell tall, by
-  color as the [Preview](#the-preview) shows them: the picture and paint, an opened file's characters as they look, and
-  with **All layers** on the characters typed on the layers above. **Match** is set aside there.
+  color as the fills read them ([What the Fills Read](#what-the-fills-read)): the picture and paint, an opened file's
+  characters as they look, and with **All layers** on the characters typed on the layers above. **Match** is set aside there.
 - **Tolerance** (0–100, 10 to start): How far a color may be from the one you clicked and still match. Characters
   match exactly.
 - **Contiguous**: On, it selects only what touches the click (sharing a side, as the Paint Bucket fills). Off, every
@@ -1262,8 +1263,8 @@ the cursor, as one undo step, without leaving Edit Mode.
     A line hidden under paint isn't a wall, since you can't see it. Text on other layers isn't a wall: a fill on a
     layer above it covers it there, on the layer you're filling, and hiding that layer or erasing the fill shows the
     text again.
-  - **What It Goes By**: A Normal fill goes by what the [Preview](#the-preview) shows, as the Magic Wand on
-    Grid's **Pixel** does: an opened file's characters as they look, and with **All layers** on the characters typed on the layers above.
+  - **What It Goes By**: A Normal fill goes by the pixels as they look
+    ([What the Fills Read](#what-the-fills-read)), as the Magic Wand on Grid's **Pixel** does: an opened file's characters as they look, and with **All layers** on the characters typed on the layers above.
   - **Options**: **Tolerance**, **Contiguous** (off fills every match across the canvas) and **Feather**, which softens
     the filled edge.
   - **Selections**: With a selection, the fill stays inside it, and a click outside it fills nothing.

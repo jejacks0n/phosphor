@@ -98,7 +98,7 @@ test('opened as an image, a shade is drawn in the picture as By shape mixes it, 
 });
 
 test('a CGA .ans opens as a document: its cells, size, palette and SAUCE, nothing to undo or save', async () => {
-  const { project, workspace } = await afterAnotherDocument();
+  const { project } = await afterAnotherDocument();
   const cols = 10, rows = 4, cells = build(cols, rows, 'cga', CHARS.ans);
   const before = project.documentId;
   await project.openArtFile(await artFile('boat.ans', cols, rows, cells, { colorMode: 'cga', sauce: { ...SAUCE, fontName: 'Rowboat 8' } }));
@@ -119,7 +119,6 @@ test('a CGA .ans opens as a document: its cells, size, palette and SAUCE, nothin
   });
   expect(project.history.canUndo).toBe(false);
   expect(project.isDirty).toBe(false);
-  expect(workspace.ansiOverlayAll).toBe(false); // the Preview shows each character as it looks without it (docs/model.md R11)
 });
 
 test('a 24-bit .utf8ans opens in full color, wide characters and all', async () => {
@@ -420,14 +419,13 @@ test('a file with no SAUCE starts the SAUCE tab empty', async () => {
 });
 
 test('a file over the limits rejects with its message, and the open document stays', async () => {
-  const { project, workspace } = await afterAnotherDocument();
+  const { project } = await afterAnotherDocument();
   const { documentId, filename } = project, cells = cellsKey(project);
   await expect(project.openArtFile(new File(['x'.repeat(301)], 'wide.txt'))).rejects.toMatchObject({ userMessage: expect.stringContaining('301 × 1') });
   await settle(project);
   expect(project.documentId).toBe(documentId);
   expect(project.filename).toBe(filename);
   expect(cellsKey(project)).toEqual(cells);
-  expect(workspace.ansiOverlayAll).toBe(false);
 });
 
 test('a file that can\'t open is refused before anything is asked: too big, or empty, nothing asks how to open it', async () => {

@@ -6,6 +6,12 @@ under Unreleased.
 
 ## Unreleased
 
+### Changed
+
+- The **Preview** at the foot of **LAYERS** is a small copy of the ANSI view: your drawing as you see it there, shrunk
+  to fit. Its **Overlay** slider and **All cells** box are gone: **Pixels**, beside its title, shows the drawing as the
+  Paint Bucket and the Magic Wand see it instead, the picture and paint as they are with the characters as they look.
+
 ### Fixed
 
 - Zooming in fast toward 800% no longer flickers: the ANSI and VECTOR views showed an empty strip for a frame as each

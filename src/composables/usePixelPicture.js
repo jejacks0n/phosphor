@@ -1,3 +1,4 @@
+import { toValue } from 'vue';
 import { useProjectStore } from '@/store/ProjectStore';
 import { useWorkspaceStore } from '@/store/WorkspaceStore';
 import { ctx2d } from '@/lib/Canvas';
@@ -5,21 +6,22 @@ import { putCellPixels } from '@/lib/Cells';
 import { cellKey, ownIndexes } from '@/document/editCells';
 import { veilPixels } from '@/lib/ghostCells';
 
-// The picture as grid pixels, as the Preview draws it: the output with the upper layers' pixels over
-// it (shownCanvas), each character of someone's own on the base as it looks (docs/model.md R11), the ghost's veil, and
-// the cells over it at the Overlay's opacity (R6). drawPicture(ctx, win, width, height) draws the window of grid pixels
-// win ({ col, row, cols, rows }) into width x height of ctx; each caller keeps its own overlay and veil bitmaps.
-export function usePixelPicture() {
+// The Preview's picture, in grid pixels. As a preview (pixels false), a small copy of the ANSI view: every cell it shows
+// (shownCells) drawn as its two halves (halfColors). As pixels, what the fills and the Wand read: the output with the
+// upper layers' pixels over it (shownCanvas), each character of someone's own on the base as it looks (docs/model.md
+// R11), the ghost's veil, and over them only the layers' own cells (R6). Either way the pixels are drawn first: an odd
+// last pixel row has no cell. drawPicture(ctx, win, width, height) draws the window of grid pixels win
+// ({ col, row, cols, rows }) into width x height of ctx.
+export function usePixelPicture(pixels) {
   const projectStore = useProjectStore();
   const workspaceStore = useWorkspaceStore();
 
-  // Every cells layer's cells (or all, with "All cells") drawn over the image as their half-cell colors: the
-  // ANSI layer at pixel scale. Composed cells already have paint on top, so paint stays visible. A layer's cell that's
-  // paint to it (a paint block, Colors only's ▄, outside ANSI; a cell Merge down froze over its paint: ownEntry) isn't
-  // drawn: its paint is the pixels already (docs/model.md R6).
-  // One bitmap the grid's size, not redrawn on zoom or opacity; when the cells change, only those that
-  // did are painted again (an edit keeps every other cell the same object), so a stroke costs its own
-  // cells, not the grid's. A new grid size, or All cells switched, paints it all.
+  // The cells drawn over the pixels: every one as a preview, else the layers' own. Composed cells already have paint on
+  // top, so paint stays visible. A layer's cell that's paint to it (a paint block, Colors only's ▄, outside ANSI; a cell
+  // Merge down froze over its paint: ownEntry) isn't drawn as pixels: its paint is the pixels already (R6).
+  // One bitmap the grid's size, not redrawn on zoom; when the cells change, only those that did are painted again (an
+  // edit keeps every other cell the same object), so a stroke costs its own cells, not the grid's. A new grid size, or
+  // the view switched, paints it all.
   // While an animation plays, the frame playing's own (FrameBuilder); otherwise with its ghost, if it has one: the frame
   // before's staying cells typed there (its picture ghost) are drawn as this frame's own are.
   // The cells shown and the maps of cells that are someone's own: the frame playing's (one map, every layer's), or the
@@ -34,13 +36,13 @@ export function usePixelPicture() {
   const updateOverlay = () => {
     const { cols, rows } = projectStore;
     const { cells, maps } = shownFrame();
-    const all = workspaceStore.ansiOverlayAll, style = projectStore.renderStyle;
+    const all = !toValue(pixels), style = projectStore.renderStyle;
     if (overlay.cells === cells && sameMaps(maps, overlay.maps) && overlay.all === all && overlay.style === style) return;
     const owners = !workspaceStore.playing && cells !== projectStore.cells && projectStore._ghost.owners, plain = projectStore.cells;
     const picture = !!owners?.size;
     const ghost = (i) => plain[i] !== cells[i] && !!owners.get(i)?.built.editCells.has(cellKey(i % cols, Math.floor(i / cols)));
 
-    // The layers' cells, by index (only those in the grid); none asked for while All cells shows every cell (a file's 500k).
+    // The layers' cells, by index (only those in the grid); none asked for as a preview, which shows every cell (a file's 500k).
     let edited = all ? null : overlay.edited;
     if (!all && (!edited || !sameMaps(maps, overlay.maps) || cols !== overlay.cols || rows !== overlay.rows || style !== overlay.style)) { // indexes are by the grid's width
       edited = ownIndexes(maps, cols, rows, style); // docs/model.md R6
@@ -73,8 +75,8 @@ export function usePixelPicture() {
     Object.assign(overlay, { cells, maps, edited, all, style, cols, rows, empty: all ? !cells.length : !edited.size && !picture });
   };
 
-  // The ghost on the art: what's under the cells that shownCells dims, laid over them. The cells only say which, since
-  // paint is in the output, not in a cell's colors alone. Worked out again only when they change.
+  // The ghost over the pixels: what's under the cells that shownCells dims, laid over them. The cells only say which,
+  // since paint is in the output, not in a cell's colors alone. Worked out again only when they change.
   const veil = { canvas: null, shown: null, any: false, art: new WeakMap() };
   // A frame near this one's art, read back once (slow on a phone) and kept while it's built the same.
   const artOf = (built) => {
@@ -105,29 +107,22 @@ export function usePixelPicture() {
     ctx.drawImage(veil.canvas, win.col, win.row, win.cols, win.rows, 0, 0, width, height);
   };
 
-  const drawOverlay = (ctx, win, width, height) => {
-    const opacity = workspaceStore.ansiOverlay / 100;
-    if (!opacity || !projectStore.cells.length) return;
-    updateOverlay();
-    if (overlay.empty) return;
-    const overlayCanvas = overlay.canvas;
-    ctx.globalAlpha = opacity;
-    ctx.drawImage(overlayCanvas, win.col, win.row, win.cols, win.rows, 0, 0, width, height);
-    ctx.globalAlpha = 1;
-  };
-
   const drawPicture = (ctx, win, width, height) => {
     const played = workspaceStore.playing && workspaceStore.played?.output;
     const output = played || projectStore.renderer.shownCanvas(); // the upper layers' pixels over it
     if (!output) return false;
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(output, win.col, win.row, win.cols, win.rows, 0, 0, width, height);
-    // A character on the base, or an art layer's, as it looks at this scale, over the two colors the pixels hold it as
-    // (docs/model.md R11): the Renderer's image of them, kept as the Overlay's is. A frame playing has them in its output.
-    const looks = !played && projectStore.renderer.looksCanvas(projectStore.processParams);
-    if (looks) ctx.drawImage(looks, win.col, win.row, win.cols, win.rows, 0, 0, width, height);
-    drawVeil(ctx, win, width, height);
-    drawOverlay(ctx, win, width, height);
+    if (toValue(pixels)) {
+      // A character on the base, or an art layer's, as it looks at this scale, over the two colors the pixels hold it as
+      // (docs/model.md R11): the Renderer's image of them. A frame playing has them in its output.
+      const looks = !played && projectStore.renderer.looksCanvas(projectStore.processParams);
+      if (looks) ctx.drawImage(looks, win.col, win.row, win.cols, win.rows, 0, 0, width, height);
+      drawVeil(ctx, win, width, height);
+    }
+    if (!projectStore.cells.length) return true;
+    updateOverlay();
+    if (!overlay.empty) ctx.drawImage(overlay.canvas, win.col, win.row, win.cols, win.rows, 0, 0, width, height);
     return true;
   };
 

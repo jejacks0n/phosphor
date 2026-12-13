@@ -54,7 +54,7 @@ export const ownEntry = (entry, renderStyle) => {
 export const cellKey = (col, row) => `${col},${row}`;
 
 // The grid indexes (row * cols + col) of the cells in maps that are someone's own (ownEntry), inside cols × the grid's
-// lines: the cells the Preview's Overlay draws, and that fills and the Wand read as they look (docs/model.md R6, R11).
+// lines: the cells fills and the Wand read as they look (docs/model.md R6, R11).
 export function ownIndexes(maps, cols, rows, renderStyle) {
   const indexes = new Set();
   for (const map of maps) {

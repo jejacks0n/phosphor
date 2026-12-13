@@ -2666,11 +2666,9 @@
   "preview": {
     "title": "Preview",
     "aria": "The whole drawing, with a box where you are",
-    "overlay": "Overlay",
-    "overlayTitle": "Your cells' opacity over the picture",
-    "allCells": "All cells",
-    "allCellsTitle": "Show converted base characters as well as your edits",
     "resizeAria": "Preview height",
-    "yourView": "Your view"
+    "yourView": "Your view",
+    "pixels": "Pixels",
+    "pixelsTitle": "The picture and paint as pixels, with characters as they look: what the fills and the Magic Wand go by"
   }
 }

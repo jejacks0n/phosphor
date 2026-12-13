@@ -5,7 +5,7 @@ import { userEvent } from 'vitest/browser';
 import { i18n } from '@/i18n';
 import { createTestApp, loadImage, settle } from '../support/app.js';
 import { usePlayback } from '@/composables/usePlayback.js';
-import { cellIndex } from '@/lib/Cells.js';
+import { cellIndex, putCellPixels } from '@/lib/Cells.js';
 import PicturePreview from '@/components/PicturePreview.vue';
 import AnimationBar from '@/components/AnimationBar.vue';
 
@@ -193,11 +193,66 @@ test('toggle plays and pauses', async () => {
   expect(workspace.playing).toBe(false);
 });
 
-test('the Preview plays output and overlay in place, without changing tab', async () => {
+// As a preview, the Preview draws the cells the ANSI view shows, each as its two grid pixels: the frame's own, the ghost on a Blank
+// frame (not with Ghost off), and while playing the frame playing's, in place, without changing tab.
+test('the Preview draws the cells shown: the frame\'s, the ghost\'s, the frame playing\'s, without changing tab', async () => {
   const { project, workspace, pinia } = await animated();
   const playback = usePlayback();
   workspace.editorTab = 'output';
-  workspace.ansiOverlay = 100;
+  workspace.cellsStay = true;
+  type(project, 1, 1, 'A');
+  project.paintStroke([{ x: 8, y: 8, alpha: 1 }], '#ff0000');
+  project.commitEdit();
+  project.addFrame('wipe');
+  type(project, 5, 5, 'B');
+  project.addFrame('blank');
+
+  const host = document.createElement('div');
+  host.style.cssText = 'width:400px;height:400px;position:fixed;left:0;top:0';
+  document.body.append(host);
+  localStorage.setItem('phosphor.preview.pixels', 'false');
+  const app = createApp({ render: () => h(PicturePreview) });
+  app.use(pinia);
+  app.mount(host);
+  await nextTick();
+  await project.buildGhost();
+  workspace.ghostStrength = 50;
+  await settle(project);
+  const shows = () => [...host.querySelector('canvas').getContext('2d').getImageData(0, 0, 20, 20).data];
+  const drawn = (cells) => {
+    const image = new ImageData(20, 20);
+    cells.forEach((cell, i) => putCellPixels(image.data, 20, i, cell));
+    return [...image.data];
+  };
+
+  expect(project.shownCells).not.toBe(project.cells); // frame 1's B, ghosted
+  expect(shows()).toEqual(drawn(project.shownCells));
+  workspace.ghost = false;
+  await settle(project);
+  expect(shows()).toEqual(drawn(project.cells));
+
+  project.showFrame(0);
+  await settle(project);
+  const still = shows();
+  expect(still).toEqual(drawn(project.cells));
+  project.setFps(1); // holds still for the look
+  await playback.play();
+  workspace.playFrame = 1;
+  workspace.played = await project.builtFrame(1);
+  await settle(project);
+  expect(shows()).toEqual(drawn(workspace.played.cells));
+  expect(shows()).not.toEqual(still);
+  expect(workspace.editorTab).toBe('output');
+  expect(project.frame).toBe(0);
+  playback.pause();
+  app.unmount();
+  host.remove();
+});
+
+test('in Pixels the Preview plays output and the layers\' cells in place, without changing tab', async () => {
+  const { project, workspace, pinia } = await animated();
+  const playback = usePlayback();
+  workspace.editorTab = 'output';
   type(project, 1, 1, 'A');
   project.paintStroke([{ x: 8, y: 8, alpha: 1 }], '#ff0000');
   project.commitEdit();
@@ -210,6 +265,7 @@ test('the Preview plays output and overlay in place, without changing tab', asyn
   const host = document.createElement('div');
   host.style.cssText = 'width:400px;height:400px;position:fixed;left:0;top:0';
   document.body.append(host);
+  localStorage.setItem('phosphor.preview.pixels', 'true');
   const app = createApp({ render: () => h(PicturePreview) });
   app.use(pinia);
   app.mount(host);
@@ -240,11 +296,10 @@ test('the Preview plays output and overlay in place, without changing tab', asyn
 });
 
 
-test('the Preview shows what a Blank frame inherits solid, drawn or typed, with the ghost on or off, as it plays', async () => {
+test('in Pixels the Preview shows what a Blank frame inherits solid, drawn or typed, with the ghost on or off, as it plays', async () => {
   const { project, workspace, pinia } = await animated();
   const playback = usePlayback();
   workspace.editorTab = 'output';
-  workspace.ansiOverlay = 100;
   project.paintStroke([{ x: 8, y: 8, alpha: 1 }], '#ff0000');
   project.commitEdit();
   type(project, 1, 1, 'A');
@@ -255,6 +310,7 @@ test('the Preview shows what a Blank frame inherits solid, drawn or typed, with 
   const host = document.createElement('div');
   host.style.cssText = 'width:400px;height:400px;position:fixed;left:0;top:0';
   document.body.append(host);
+  localStorage.setItem('phosphor.preview.pixels', 'true');
   const app = createApp({ render: () => h(PicturePreview) });
   app.use(pinia);
   app.mount(host);
@@ -287,7 +343,7 @@ test('the Preview shows what a Blank frame inherits solid, drawn or typed, with 
   host.remove();
 });
 
-test('cells drawn to stay on their frame show in the Preview on the frame after as the ghost, at its strength, and not with Ghost off', async () => {
+test('in Pixels cells drawn to stay on their frame show in the Preview on the frame after as the ghost, at its strength, and not with Ghost off', async () => {
   const { project, workspace, pinia } = await animated();
   workspace.editorTab = 'output';
   workspace.cellsStay = true;
@@ -299,6 +355,7 @@ test('cells drawn to stay on their frame show in the Preview on the frame after 
   const host = document.createElement('div');
   host.style.cssText = 'width:400px;height:400px;position:fixed;left:0;top:0';
   document.body.append(host);
+  localStorage.setItem('phosphor.preview.pixels', 'true');
   const app = createApp({ render: () => h(PicturePreview) });
   app.use(pinia);
   app.mount(host);
@@ -328,7 +385,7 @@ test('cells drawn to stay on their frame show in the Preview on the frame after 
   host.remove();
 });
 
-test('with Frames after, what a frame after painted shows in the Preview in the cool tint, at the ghost\'s strength', async () => {
+test('in Pixels, with Frames after, what a frame after painted shows in the Preview in the cool tint, at the ghost\'s strength', async () => {
   const { project, workspace, pinia } = await animated();
   workspace.editorTab = 'output';
   project.addFrame('blank');
@@ -340,6 +397,7 @@ test('with Frames after, what a frame after painted shows in the Preview in the 
   const host = document.createElement('div');
   host.style.cssText = 'width:400px;height:400px;position:fixed;left:0;top:0';
   document.body.append(host);
+  localStorage.setItem('phosphor.preview.pixels', 'true');
   const app = createApp({ render: () => h(PicturePreview) });
   app.use(pinia);
   app.mount(host);

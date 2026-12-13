@@ -1,6 +1,6 @@
-// The Preview (LAYERS' foot) over an opened file, every cell a pin (500k of them): the worst case for drawing the base's
-// characters as they look (docs/model.md R11). Its first draw, a redraw while scrolling it and the redraw after one cell
-// is written, with the looks and without them, with All cells on and off. Asserts nothing: it prints a table.
+// The Preview (LAYERS' foot) over an opened file, every cell a pin (500k of them): as a preview, every cell drawn; in
+// Pixels, the worst case for drawing the base's characters as they look (docs/model.md R11). Its first draw, a redraw
+// while scrolling it and the redraw after one cell is written. Asserts nothing: it prints a table.
 // Run: npm run test:performance -- preview
 import { test } from 'vitest';
 import { createApp, h } from 'vue';
@@ -22,54 +22,50 @@ const variedCells = (n) => Array.from({ length: n }, (_, i) => ({ char: CHARS[i 
 
 test('the Preview over an opened file', { timeout: 900_000 }, async () => {
   const rows = [];
-  for (const [cols, lines] of [[100, 5000], [300, 1666]]) {
-    for (const looks of [false, true]) {
-      for (const allCells of [true, false]) {
-        const { project, workspace } = await createTestApp();
-        const start = performance.now();
-        await project.openArtFile(new File([], 'bench.ans'), { art: { cols, rows: lines, cells: variedCells(cols * lines), palette: 'none', sauce: null } });
-        await settled(project);
-        const open = performance.now() - start;
-        if (!looks) project.renderer.looksCanvas = () => null;
-        Object.assign(workspace, { editorTab: 'output', ansiOverlay: 100, ansiOverlayAll: allCells });
-        // The time spent inside animation frames: the view's redraws.
-        let inFrames = 0;
-        const raf = window.requestAnimationFrame;
-        window.requestAnimationFrame = (fn) => raf((at) => {
-          const from = performance.now();
-          fn(at);
-          inFrames += performance.now() - from;
-        });
-        const host = document.createElement('div');
-        host.style.cssText = 'width:280px;height:900px;position:fixed;left:0;top:0;display:flex;flex-direction:column';
-        document.body.append(host);
-        const view = createApp({ render: () => h(PicturePreview) });
-        view.use(getActivePinia());
-        const mounting = performance.now();
-        view.mount(host);
-        const mount = performance.now() - mounting;
-        for (let i = 0; i < 4; i++) await frame();
-        const first = mount + inFrames;
-        const scroller = host.querySelector('section.preview .scroll'), steps = 40;
-        inFrames = 0;
-        for (let i = 0; i < steps; i++) {
-          scroller.scrollTop += 240;
-          scroller.dispatchEvent(new Event('scroll'));
-          await frame();
-        }
-        const scroll = inFrames / steps;
-        inFrames = 0;
-        project.writeBaseCells([{ col: 5, row: 60, char: '▒', fg: '#ffffff', bg: '#000000' }]);
-        project.commitEdit();
-        for (let i = 0; i < 3; i++) await frame();
-        const edit = inFrames;
-        window.requestAnimationFrame = raf;
-        view.unmount();
-        host.remove();
-        rows.push({ grid: `${cols}x${lines}`, looks, allCells, 'open ms': Math.round(open), 'first draw ms': +first.toFixed(1), 'scroll redraw ms': +scroll.toFixed(2), 'redraw after one cell ms': +edit.toFixed(1) });
-        project.clearImage();
-      }
+  for (const [cols, lines] of [[100, 5000], [300, 1666]]) for (const pixels of [false, true]) {
+    const { project, workspace } = await createTestApp();
+    const start = performance.now();
+    await project.openArtFile(new File([], 'bench.ans'), { art: { cols, rows: lines, cells: variedCells(cols * lines), palette: 'none', sauce: null } });
+    await settled(project);
+    const open = performance.now() - start;
+    workspace.editorTab = 'output';
+    localStorage.setItem('phosphor.preview.pixels', String(pixels));
+    // The time spent inside animation frames: the view's redraws.
+    let inFrames = 0;
+    const raf = window.requestAnimationFrame;
+    window.requestAnimationFrame = (fn) => raf((at) => {
+      const from = performance.now();
+      fn(at);
+      inFrames += performance.now() - from;
+    });
+    const host = document.createElement('div');
+    host.style.cssText = 'width:280px;height:900px;position:fixed;left:0;top:0;display:flex;flex-direction:column';
+    document.body.append(host);
+    const view = createApp({ render: () => h(PicturePreview) });
+    view.use(getActivePinia());
+    const mounting = performance.now();
+    view.mount(host);
+    const mount = performance.now() - mounting;
+    for (let i = 0; i < 4; i++) await frame();
+    const first = mount + inFrames;
+    const scroller = host.querySelector('section.preview .scroll'), steps = 40;
+    inFrames = 0;
+    for (let i = 0; i < steps; i++) {
+      scroller.scrollTop += 240;
+      scroller.dispatchEvent(new Event('scroll'));
+      await frame();
     }
+    const scroll = inFrames / steps;
+    inFrames = 0;
+    project.writeBaseCells([{ col: 5, row: 60, char: '▒', fg: '#ffffff', bg: '#000000' }]);
+    project.commitEdit();
+    for (let i = 0; i < 3; i++) await frame();
+    const edit = inFrames;
+    window.requestAnimationFrame = raf;
+    view.unmount();
+    host.remove();
+    rows.push({ grid: `${cols}x${lines}`, pixels, 'open ms': Math.round(open), 'first draw ms': +first.toFixed(1), 'scroll redraw ms': +scroll.toFixed(2), 'redraw after one cell ms': +edit.toFixed(1) });
+    project.clearImage();
   }
   for (const row of rows) console.log(`PREVIEW ${JSON.stringify(row)}`);
 });
