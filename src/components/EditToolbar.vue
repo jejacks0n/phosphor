@@ -504,6 +504,7 @@ const SNAP_ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"
               v-if="slot.tools.length === 1"
               :data-slot="slot.id"
               :data-tool="face.id"
+              :data-help="face.id"
               :class="{ active: workspace.activeTool === face.id, clipped: hiddenSlots.includes(slot.id) }"
               :title="toolTitle(face)"
               :aria-label="face.title"
@@ -525,6 +526,7 @@ const SNAP_ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"
             <template #before>
               <button
                   :data-tool="face.id"
+                  :data-help="face.id"
                   :class="{ active: workspace.activeTool === face.id }"
                   :title="toolTitle(face)"
                   :aria-label="face.title"
@@ -540,7 +542,7 @@ const SNAP_ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"
               ></button>
             </template>
             <template #trigger><span class="slot-corner" :class="{ lit: workspace.activeTool === face.id }"></span></template>
-            <button v-for="tool in slot.tools" :key="tool.id" class="choice" :class="{ on: workspace.activeTool === tool.id }" v-bind="toolOff(tool)" @click="workspace.setActiveTool(tool.id)">
+            <button v-for="tool in slot.tools" :key="tool.id" class="choice" :data-help="tool.id" :class="{ on: workspace.activeTool === tool.id }" v-bind="toolOff(tool)" @click="workspace.setActiveTool(tool.id)">
               <span class="tool-icon" v-html="tool.icon"></span><span class="slot-name">{{ tool.title }}</span><span v-if="!phoneLayout && keysOf(tool)" class="slot-keys">{{ keysOf(tool) }}</span>
             </button>
           </DropdownMenu>
@@ -555,7 +557,7 @@ const SNAP_ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"
           align="left"
       >
         <template #trigger><span v-html="MORE_ICON"></span></template>
-        <button v-for="tool in moreTools" :key="tool.id" class="choice" :class="{ on: workspace.activeTool === tool.id }" v-bind="toolOff(tool)" @click="workspace.setActiveTool(tool.id)">
+        <button v-for="tool in moreTools" :key="tool.id" class="choice" :data-help="tool.id" :class="{ on: workspace.activeTool === tool.id }" v-bind="toolOff(tool)" @click="workspace.setActiveTool(tool.id)">
           <span class="tool-icon" v-html="tool.icon"></span><span>{{ tool.title }}</span>
         </button>
       </DropdownMenu>

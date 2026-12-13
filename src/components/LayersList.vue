@@ -188,7 +188,7 @@ function cancel() {
 </script>
 
 <template>
-  <div class="layers-list">
+  <div class="layers-list" data-help="layers">
     <p v-if="!showing" class="none">{{ t('layers.none') }}</p>
     <template v-else>
       <div class="head">

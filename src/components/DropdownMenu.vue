@@ -108,7 +108,7 @@ onBeforeUnmount(() => {
 <template>
   <article ref="root" class="dropdown" :class="{ open: isOpen }" :style="{ '--anchor': anchor }" @keydown="arrows">
     <slot name="before"></slot><!-- inside, so the menu lines up with it too and a press on it isn't outside -->
-    <button type="button" class="dropdown-trigger" :aria-label="triggerLabel" @click="toggle" :disabled="disabled" :title="label"><!-- a button, so a form it sits in isn't submitted by opening it -->
+    <button type="button" class="dropdown-trigger" data-help-opens :aria-label="triggerLabel" @click="toggle" :disabled="disabled" :title="label"><!-- a button, so a form it sits in isn't submitted by opening it -->
       <slot name="trigger">
         <span>{{ label }}</span>
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512">

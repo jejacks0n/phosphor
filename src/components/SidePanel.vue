@@ -210,7 +210,7 @@ function key(e) {
           </svg>
         </button>
         <!-- The fold, at the row's right end: folded, EditTabs shows « at this same spot. -->
-        <button class="panel link" :aria-label="t('sidePanel.foldAria')" aria-expanded="true" @click="toggleSidePanel(workspace)"><ArrowIcon shape="double" :size="10"/></button>
+        <button class="panel link" data-help-opens :aria-label="t('sidePanel.foldAria')" aria-expanded="true" @click="toggleSidePanel(workspace)"><ArrowIcon shape="double" :size="10"/></button>
       </div>
       <aside v-show="tab === 'layers'" class="layers" :aria-label="t('sidePanel.layers')">
         <div v-more class="list"><LayersList/></div>
@@ -400,7 +400,7 @@ div.indicator { /* along the picked tab's foot, over the strip's line */
 span.beta {   /* raised over the end of SOCIAL */
   position: absolute;
   top: 8px;
-  right: 6px;
+  right: 0;
   font-size: var(--ui-8, 8px);
   font-weight: normal;
   letter-spacing: 0.04em;
