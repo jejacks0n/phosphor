@@ -11,7 +11,7 @@ order: 20
 
 ## Where it shows
 
-Image filters shows only when the [base layer](help:base-layer) is active and holds a photo. On a blank sheet or after [Flatten](help:flatten-layers), a note says **Image filters require an image**. After {{bake}} [Bake](help:bake) or [Blend into source image](help:into-the-image), filters work on that copy too. They never touch paint, typed text, or shapes.
+Image filters shows only when the [base layer](help:base-layer) is active and holds a photo. On a blank sheet or after [Flatten](help:flatten-layers), a note says **Image filters require an image**. To get them on a drawing, merge a layer down with [Blend into source image](help:into-the-image): it draws the layer into the picture, and the filters work on it. {{bake}} [Bake](help:bake) keeps a photo's filters working, but a blank sheet stays blank after a Bake, so the note stays. They never touch paint, typed text, or shapes.
 
 ## Plugin filters
 

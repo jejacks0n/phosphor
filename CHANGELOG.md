@@ -30,6 +30,8 @@ under Unreleased.
 
 ### Fixed
 
+- The note where **Image filters** would be, on a blank canvas, no longer says **Bake** turns the canvas into an image:
+  it doesn't. It points to Merge down's **Blend into source image**, which draws a layer into the picture.
 - Zooming in fast toward 800% no longer flickers: the ANSI and VECTOR views showed an empty strip for a frame as each
   step moved the view.
 - In Safari, dragging the **Preview**'s box or its top edge no longer selects the text it passes over.
