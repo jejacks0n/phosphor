@@ -55,7 +55,7 @@ const say = async (room, ...said) => {
   await nextTick();
 };
 
-test('out of a room it has LAYERS and Social (marked Beta); its edge\'s keys resize it within its bounds, a double-click puts it back, and the width is kept', async () => {
+test('out of a room it has LAYERS, Social (marked Beta) and Help; its edge\'s keys resize it within its bounds, a double-click puts it back, and the width is kept', async () => {
   const { workspace } = await mount();
   expect(workspace.sidePanelFolded).toBe(false);   // open to begin with
   expect(panel().getBoundingClientRect().width).toBe(SIDE_PANEL.width);
@@ -81,7 +81,7 @@ test('out of a room it has LAYERS and Social (marked Beta); its edge\'s keys res
   expect(localStorage.getItem('phosphor.sidePanelFolded')).toBe('true');
   arrow().click();
   await nextTick();
-  expect(tabs()).toEqual([['Layers', 'true'], ['Social', 'false']]);
+  expect(tabs()).toEqual([['Layers', 'true'], ['Social', 'false'], ['Help', 'false']]);
   expect(host.querySelectorAll('.side-panel [role=tab]')[1].getAttribute('aria-description')).toBe('Beta');
   expect(host.querySelector('aside.layers').getAttribute('aria-label')).toBe('Layers');
   expect(panel().getBoundingClientRect().width).toBe(SIDE_PANEL.width);
@@ -113,7 +113,7 @@ test('going into a room opens it on CHAT; what\'s said behind LAYERS or the fold
   const { room, workspace } = await mount();
   await enter(room, [row(0)]);
   expect(workspace.sidePanelFolded).toBe(false);
-  expect(tabs()).toEqual([['Layers', 'false'], ['Chat', 'true']]);
+  expect(tabs()).toEqual([['Layers', 'false'], ['Chat', 'true'], ['Help', 'false']]);
   expect(host.querySelector('aside.chat').getAttribute('aria-label')).toBe('Chat');
   await say(room, row(1));
   expect(host.querySelector('span.unread')).toBe(null);   // seen as it came
@@ -123,7 +123,7 @@ test('going into a room opens it on CHAT; what\'s said behind LAYERS or the fold
   expect(host.querySelector('span.unread')).toBe(null);
   await say(room, row(3));
   await say(room, row(4));
-  expect(tabs()).toEqual([['Layers', 'true'], ['Chat 2', 'false']]);
+  expect(tabs()).toEqual([['Layers', 'true'], ['Chat 2', 'false'], ['Help', 'false']]);
   host.querySelectorAll('.side-panel [role=tab]')[1].click();
   await nextTick();
   expect(host.querySelector('span.unread')).toBe(null);
@@ -141,14 +141,14 @@ test('going into a room opens it on CHAT; what\'s said behind LAYERS or the fold
 
   room.role = null;
   await nextTick();
-  expect(tabs()).toEqual([['Layers', 'false'], ['Social', 'true']]);
+  expect(tabs()).toEqual([['Layers', 'false'], ['Social', 'true'], ['Help', 'false']]);
   expect(host.querySelector('aside.chat')).toBe(null);
 });
 
 test('in a room already when it comes (the window widened, say), it opens on CHAT; leaving with focus lost with what held it puts focus on the lobby\'s heading', async () => {
   const { room, workspace } = await mount((r) => inRoom(r, [row(0)]));
   expect(workspace.sidePanelFolded).toBe(false);
-  expect(tabs()).toEqual([['Layers', 'false'], ['Chat', 'true']]);
+  expect(tabs()).toEqual([['Layers', 'false'], ['Chat', 'true'], ['Help', 'false']]);
 
   document.activeElement?.blur();   // the button that ended it, gone
   room.role = null;
@@ -184,14 +184,14 @@ test('a reload into the room shows the panel as it was: folded stays folded, and
   expect(again.workspace.sidePanelTab).toBe('layers');
   arrow().click();
   await nextTick();
-  expect(tabs()).toEqual([['Layers', 'true'], ['Chat', 'false']]);
+  expect(tabs()).toEqual([['Layers', 'true'], ['Chat', 'false'], ['Help', 'false']]);
   host.querySelectorAll('.side-panel [role=tab]')[1].click();   // CHAT
   await nextTick();
   expect(sessionStorage.getItem('phosphor.sidePanelRoomTab')).toBe('social');
 
   again = await reloadInto(false);
   expect(again.workspace.sidePanelFolded).toBe(false);
-  expect(tabs()).toEqual([['Layers', 'false'], ['Chat', 'true']]);
+  expect(tabs()).toEqual([['Layers', 'false'], ['Chat', 'true'], ['Help', 'false']]);
 
   host.querySelector('.side-panel [role=tab]').click();   // LAYERS, then out of the room, and into another from the lobby: that opens on CHAT
   await nextTick();
@@ -203,7 +203,7 @@ test('a reload into the room shows the panel as it was: folded stays folded, and
   await nextTick();
   await enter(again.room);
   expect(again.workspace.sidePanelFolded).toBe(false);
-  expect(tabs()).toEqual([['Layers', 'false'], ['Chat', 'true']]);
+  expect(tabs()).toEqual([['Layers', 'false'], ['Chat', 'true'], ['Help', 'false']]);
   expect(sessionStorage.getItem('phosphor.sidePanelRoomTab')).toBe('social');
   await nextTick();   // the chat, shown, scrolls to its newest
   sessionStorage.clear();
@@ -332,7 +332,7 @@ test('on a narrow screen, going into a room leaves it shut on CHAT, « counting 
   await nextTick();
   expect(host.querySelector('span.unread')).toBe(null);
   expect(host.querySelector('aside.chat').checkVisibility()).toBe(true);
-  expect(tabs()).toEqual([['Layers', 'false'], ['Chat', 'true']]);
+  expect(tabs()).toEqual([['Layers', 'false'], ['Chat', 'true'], ['Help', 'false']]);
 });
 
 // The lobby asks for a key as it's shown (LobbyPage's mount). On a narrow screen it stays mounted while the panel's shut,

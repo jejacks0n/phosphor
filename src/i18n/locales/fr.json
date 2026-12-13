@@ -465,9 +465,22 @@
     "lobby": "Hall",
     "social": "Social",
     "chat": "Chat",
+    "help": "Aide",
     "foldAria": "Replier le panneau",
     "openAria": "Déplier le panneau",
     "resizeAria": "Largeur du panneau"
+  },
+  "help": {
+    "search": "Chercher dans l'aide",
+    "whatsThis": "Qu'est-ce que c'est ?",
+    "noResults": "Aucun résultat",
+    "failed": "L'aide n'a pas pu être chargée.",
+    "contents": "Sommaire",
+    "retry": "Réessayer",
+    "more": "{n} de plus…",
+    "pin": "Garder cet article",
+    "youtube": "YouTube · {at}",
+    "fullGuide": "Guide complet"
   },
   "layers": {
     "base": "Base",

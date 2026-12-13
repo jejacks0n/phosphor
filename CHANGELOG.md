@@ -6,6 +6,11 @@ under Unreleased.
 
 ## Unreleased
 
+### Added
+
+- A **Help** tab in the side panel, beside **LAYERS** and **SOCIAL**: every topic grouped on its contents page, a search
+  that finds an article by its title, summary or headings, and short articles that link to each other.
+
 ### Changed
 
 - The **Preview** at the foot of **LAYERS** is a small copy of the ANSI view: your drawing as you see it there, shrunk

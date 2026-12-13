@@ -165,7 +165,9 @@ export const useWorkspaceStore = defineStore('workspace', {
     chatTone: useLocalStorage('phosphor.chatTone', true), // a tone for someone else's chat message while you aren't in the chat (RoomStore.chime)
     sidePanelOpen: false,    // a narrow screen's side panel, over the art (not kept: each load starts with it shut); a wide one's is sidePanelFolded
     sidePanelUnread: 0,      // what was said while the chat wasn't showing (SidePanel counts it)
-    sidePanelTab: 'layers',  // the side panel's tab: 'layers' | 'social' (Social out of a room, CHAT in one) | 'history' (where it's shown: dev/historyTab.js)
+    sidePanelTab: 'layers',  // the side panel's tab: 'layers' | 'social' (Social out of a room, CHAT in one) | 'help' | 'history' (where it's shown: dev/historyTab.js)
+    helpArticle: null,       // the article HELP shows (its id, public/help/<id>.md), or null for its contents
+    helpPinned: false,       // HELP's article pinned: it doesn't follow the tool or slider in use
     chatReturn: null,        // the element Alt+T took focus from into SOCIAL, for Escape or Alt+T in the chat box to give it back (markRaw)
     keysOpen: useLocalStorage('phosphor.keysOpen', true), // the Keys panel (KeysPanel) open, or folded away
     keysZoom: useLocalStorage('phosphor.keysZoom', null, { serializer: StorageSerializers.number }), // its lanes' px a frame, or null to fit (keyLanes.js)
@@ -530,6 +532,11 @@ export const useWorkspaceStore = defineStore('workspace', {
       const art = document.querySelector('[data-art]');
       if (art) art.focus({ preventScroll: true });
       else box?.blur();
+    },
+    // The side panel open on HELP, at an article (its id) or the contents (null).
+    openHelp(id = null) {
+      this.toggleSidePanel(true);
+      Object.assign(this, { sidePanelTab: 'help', helpArticle: id });
     },
     // The side panel open on LAYERS.
     showLayers() {

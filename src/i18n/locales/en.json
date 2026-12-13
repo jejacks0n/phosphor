@@ -465,9 +465,22 @@
     "lobby": "Lobby",
     "social": "Social",
     "chat": "Chat",
+    "help": "Help",
     "foldAria": "Collapse panel",
     "openAria": "Expand panel",
     "resizeAria": "Panel width"
+  },
+  "help": {
+    "search": "Search help",
+    "whatsThis": "What's this?",
+    "noResults": "No results",
+    "failed": "Help couldn't be loaded.",
+    "contents": "Contents",
+    "retry": "Retry",
+    "more": "{n} more…",
+    "pin": "Keep this article",
+    "youtube": "YouTube · {at}",
+    "fullGuide": "Full guide"
   },
   "layers": {
     "base": "Base",
