@@ -22,6 +22,10 @@ describe('readArticle', () => {
     ]);
   });
 
+  it('links an article whose id has capitals, like a setting key', () => {
+    expect(readArticle('[x](help:patternLight)')[0].inline).toEqual([{ link: 'x', href: 'help:patternLight', article: 'patternLight' }]);
+  });
+
   it('keeps a ) inside an https address, and refuses an upper-case help:', () => {
     expect(readArticle('[x](https://a.b/c_(d)) [y](HELP:abc)')[0].inline).toEqual([
       { link: 'x', href: 'https://a.b/c_(d)' }, { text: ' ' }, { text: 'y' }]);

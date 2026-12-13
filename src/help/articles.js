@@ -49,6 +49,7 @@ export function buildIndex(files) {
   const articles = {};
   for (const { id, meta, body } of parsed) {
     for (const other of meta.related) if (!ids.has(other)) throw new Error(`${id}: related "${other}" is no article`);
+    for (const [, other] of body.matchAll(/\]\(help:([A-Za-z0-9-]+)\)/g)) if (!ids.has(other)) throw new Error(`${id}: link "help:${other}" is no article`);
     articles[id] = { title: meta.title, group: meta.group, summary: meta.summary, keywords: meta.keywords, related: meta.related, ...(meta.video && { video: meta.video }), ...(meta.poster && { poster: meta.poster }), ...(meta.chapter && { chapter: meta.chapter }), ...(meta.doc && { doc: meta.doc }), headings: body.split(/\r?\n/).filter((l) => l.startsWith('## ')).map((l) => l.slice(3).trim()) };
   }
   const groups = HELP_GROUPS.map((g) => ({

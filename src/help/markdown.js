@@ -5,14 +5,14 @@ import { aboutBlocks } from '../plugins/about.js';
 // https:// make links; any other scheme is the label as plain text.
 const INLINE = /\*\*(.+?)\*\*|`([^`]+)`|\[\[(.+?)\]\]|\[([^\]]+)\]\(((?:[^()\s]|\([^()\s]*\))+)\)/g;
 
-export function readInline(s) {
+function readInline(s) {
   const parts = [];
   let at = 0;
   for (const m of s.matchAll(INLINE)) {
     if (m.index > at) parts.push({ text: s.slice(at, m.index) });
     at = m.index + m[0].length;
     const [, bold, code, key, label, href] = m;
-    const id = href?.match(/^help:([a-z0-9-]+)$/)?.[1];
+    const id = href?.match(/^help:([A-Za-z0-9-]+)$/)?.[1];
     if (bold) parts.push({ bold });
     else if (code) parts.push({ code });
     else if (key) parts.push({ key });
