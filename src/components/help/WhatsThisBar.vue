@@ -23,7 +23,7 @@ const tip = computed(() => {
 <template>
   <template v-if="workspace.whatsThis">
     <div class="whats-this-bar" role="status">
-      <span>{{ none ? t('help.noArticle') : t('help.whatsThisBar') }}</span>
+      <span>{{ none ? t(none === 'failed' ? 'help.failed' : 'help.noArticle') : t('help.whatsThisBar') }}</span>
       <kbd>{{ t('help.escKey') }}</kbd>
       <button type="button" @click="workspace.whatsThis = false">{{ t('common.cancel') }}</button>
     </div>
@@ -59,6 +59,13 @@ div.whats-this-bar {
   font-size: var(--ui-12, 12px);
   font-weight: 600;
   box-shadow: 0 4px 18px color-mix(in srgb, var(--shadow) 60%, transparent);
+}
+@media (max-width: 600px) {
+  div.whats-this-bar {
+    left: 8px;
+    right: 8px;
+    translate: none;
+  }
 }
 div.whats-this-bar kbd {
   padding: 0 5px;
