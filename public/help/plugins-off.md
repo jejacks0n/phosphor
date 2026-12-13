@@ -7,18 +7,14 @@ doc: https://github.com/jejacks0n/phosphor/blob/main/docs/plugins.md#starting-wi
 related: plugins, plugin-turned-off, installing-plugins, plugin-themes
 order: 13
 ---
-If a theme makes Phosphor hard to read, or a plugin gets in the way, load it with `plugins=off` in its address.
+If a [plugin](help:plugins) theme makes screens hard to read, or code breaks the app, start Phosphor with `plugins=off` in the web link.
 
-## How
+## Starting without plugins
 
-- On the web: `https://phosphor.work/?plugins=off`, or on a tab, `https://phosphor.work/ansi?plugins=off`.
-- In the desktop app: **Help**, **Troubleshooting**, **Reload with Plugins Off**. With unsaved work it asks first, as any reload does.
+In a browser, open `https://phosphor.work/?plugins=off`. You can also add `?plugins=off` to a tab link like `/ansi?plugins=off`. In the [desktop app](help:desktop-app), click **Help**, **Troubleshooting**, **Reload with Plugins Off**. Like any reload, it asks first when you have unsaved art.
 
-## What you get
+## Fixing plugins and restarting
 
-Phosphor starts with its own colors (the theme's base, Dark or Light) and keeps your choice of theme. **Settings…**, **Plugins** says "Plugins are off for this visit." There you can switch the plugin off or remove it; then load Phosphor again without `plugins=off`.
+Phosphor starts in Dark or Light and keeps your saved [theme pick](help:plugin-themes). **Settings…**, **Plugins** says "Plugins are off for this visit." Turn the bad plugin off or delete it there. Then load again without `plugins=off`.
 
-## When it doesn't seem to work
-
-- With plugins off, a plugin that runs code can't be installed, and a file only a plugin opens isn't offered one.
-- In the desktop app, that window stays without plugins. Once you've switched the plugin off or removed it, open a new window with **File**, **New Window**, which starts with them.
+In the desktop app, that window stays free of plugins until closed, so open **File**, **New Window** next. While plugins are off, you can't add code plugins or get offers to [open unknown files](help:cant-open-file) with plugins.

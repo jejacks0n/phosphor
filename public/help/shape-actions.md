@@ -1,35 +1,36 @@
 ---
 title: Shape actions
 group: vector
-summary: Stacking, grouping, joining, adding and subtracting shapes from the options row.
+summary: Stacking, grouping, joining, adding, and subtracting shapes from the options row.
 keywords: forward, back, to front, to back, duplicate, join, separate, add, subtract, boolean, compound, delete, copy, paste, edit art
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/vector.md#shape-actions-and-boolean-operations
 related: vector, vselect, vnode
 order: 4
 ---
-With Vector select and shapes selected, VECTOR's options row has buttons for what you can do to them. Each is an icon, named when you point at it, and each change is one undo step. **Copy**, **Cut** and **Paste** come first. Where the row is tight, the buttons that don't fit are under **⋯**.
+With [Vector select](help:vselect) and shapes selected, the [VECTOR](help:vector) options row shows icon buttons. Hover any button for its name, and each action is one [undo](help:undo) step. {{copy}} **Copy**, {{cut}} **Cut**, and {{paste}} **Paste** sit first. On narrow rows, extra buttons move under {{more}}.
 
 ## Stacking
 
-**Forward** and **Back** move the selected shapes just above or below the nearest shape they overlap on their own vector layer. **To front**, **To back** and **Duplicate** are in the command list and the right-click menu.
+{{forward}} **Forward** and {{backward}} **Back** move selected shapes right above or below the nearest overlapping shape on their vector layer. **To front**, **To back**, and **Duplicate** sit in the [command list](help:command-list) and the [right-click menu](help:vector-menu).
 
 ## Combining shapes
 
-- **Join** makes one compound shape of two or more: the bottom one's colors and place, and every outline of the rest. An outline inside another becomes a hole, so two circles make a ring.
-- **Separate** splits a compound shape into shapes of their own again.
-- **Add** merges closed shapes into one outline covering their combined area.
-- **Subtract** cuts the upper closed shapes out of the bottom one.
+- {{join}} **Join** combines two or more shapes into one compound shape using the bottom shape's colors and place. An inner path cuts a hole, so two circles make a ring.
+- {{separate}} **Separate** splits a compound shape back into separate shapes.
+- {{add}} **Add** merges closed shapes into one outline covering their full area.
+- {{subtract}} **Subtract** cuts upper closed shapes out of the bottom shape.
 
-Add and Subtract keep the bottom shape's colors and outline, and curves stay curves. The first one you use takes a moment to load. A combined shape can't have more than 500 points.
+Add and Subtract keep the bottom shape's colors and outline, and keep curves smooth. The first boolean edit takes a moment to load. Combined shapes hold up to 500 points.
 
 ## Other buttons
 
-**Group**, **Ungroup** and **Make clip** are in [groups](help:vector-groups) and [clips](help:clip-mask). **Delete** removes the shapes, or a selected gradient stop. **Edit art** steps into a selected art layer.
+{{group}} **Group**, {{ungroup}} **Ungroup**, and {{clip}} **Make clip** are covered in [Groups](help:vector-groups) and [Clips and masks](help:clip-mask). {{trash}} **Delete** removes selected shapes or a selected gradient stop. **Edit art** steps into a selected [art layer](help:art-layers).
 
 ## When it doesn't seem to work
 
-A button that can't run is dimmed, and its tooltip says why (on a phone, tap it).
-- **Select two or more shapes** for Join, Add and Subtract.
-- They combine shapes, not groups or art layers: step into the group to combine its shapes. They don't take a clip either: release it first.
+Dimmed buttons explain why in their tooltip (on a [phone](help:phone), tap them).
+
+- Join, Add, and Subtract say **Select two or more shapes** when fewer are picked.
+- You can't combine [groups](help:vector-groups), art layers, or [clips](help:clip-mask). Step into a group to combine its shapes, or release a clip first.
 - Add and Subtract need closed shapes.
-- Separate is off for a clip and for a shape that isn't compound.
+- Separate turns off for clips and shapes that aren't compound.

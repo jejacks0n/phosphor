@@ -1,23 +1,22 @@
 ---
 title: New from clipboard
 group: files
-summary: Make a new drawing from what you last copied.
+summary: Create a new drawing from what you last copied.
 keywords: clipboard, paste, new, copy, selection, shapes, text, picture, moebius
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/characters.md#saving-and-exporting
 related: select, opening, command-list
 order: 13
 ---
-**New from clipboard** makes a new drawing the size of what you last copied, with it in. Run it from the command list ([[Cmd+K]]); in the desktop app it's **File** and **New from Clipboard**. Unsaved work is asked about first, as **Close project** asks.
+**New from clipboard** makes a new drawing sized to what you last copied, with that art inside. Run it from the [command list](help:command-list) ([[Cmd+K]]), or click **File** then **New from Clipboard** in the [desktop app](help:desktop-app). With unsaved edits, Phosphor asks first like **Close project** ([The start screen](help:start-screen)).
 
-## What you get
+## What gets created
 
-- **A selection** copied in Phosphor (this tab or another), or a block copied in Moebius: a canvas its size, with the block on Layer 1. One undo takes it off again.
-- **Shapes** copied on VECTOR: a canvas the size of their bounds, out to whole cells, with the shapes on a vector layer.
-- **Text** copied anywhere: opened as a text file is, as wide as its widest line, with any ANSI color codes read.
-- **A picture**: opened as an image is.
+A [selection](help:selections) copied in Phosphor (this tab or another) or a block from Moebius opens on Layer 1 at that size. One [undo](help:undo) clears it. Shapes copied on [VECTOR](help:vector) open at their cell bounds on a [vector layer](help:vector-layers).
+
+Copied plain text opens like a text file, as wide as its longest line, reading any ANSI color codes. A copied picture opens like an image file ([Opening](help:opening)).
 
 ## When it doesn't seem to work
 
-- It's off while you draw with others in a room.
-- The browser has to allow reading the clipboard, and may ask. If it's refused, what you copied in this tab is used; with nothing copied here, a message says so.
-- A selection bigger than a drawing can be (300 columns, 5,000 lines, 500,000 cells) isn't opened. Neither is a full art layer copied with shapes that would then be too big at the new drawing's corner: a message says so, and your drawing stays open.
+- New from clipboard turns off in a [shared room](help:drawing-together).
+- Your browser must allow clipboard reads and may ask first. If denied, Phosphor uses what you copied in this tab, or says nothing is copied.
+- Selections past Phosphor's limits (300 columns, 5,000 lines, or 500,000 cells in [Dimensions](help:cols)) won't open. An [art layer](help:art-layers) copied with shapes that would grow past its limit is refused too, keeping your drawing open.

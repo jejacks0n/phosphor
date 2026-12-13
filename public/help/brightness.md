@@ -9,12 +9,12 @@ video: walkthrough@5:32
 chapter: Color transforms and adjustments
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/layers.md#the-left-column
 ---
-**Brightness** adjusts the overall brightness of the picture, lighter or darker. 100% leaves it as it is.
+**Brightness** makes the whole picture lighter or darker. At 100%, the image stays as it is.
 
 ## Where it runs
 
-It works on the picture before it's converted to characters, so it shows in the Preview and the ANSI view, and in every export. See [How the sliders work together](help:sliders) for the order.
+Brightness runs in **Adjustments** before characters are picked. Changes appear in the [Preview](help:preview), the [ANSI](help:renderStyle) view, and every [export](help:export). See [How the sliders work together](help:sliders) for the full order.
 
 ## Undo
 
-Moving a slider is an undo step; a whole drag is one step, and **Reset** puts it back. If you moved it and nothing looks different, see [I moved a slider and nothing changed](help:nothing-changed).
+A full drag is one [undo](help:undo) step, and **Reset** puts the slider back ([Resetting sliders](help:reset-sliders)). If nothing looks different, see [I moved a slider and nothing changed](help:nothing-changed).

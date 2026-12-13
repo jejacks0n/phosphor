@@ -1,33 +1,30 @@
 ---
 title: The color picker
 group: colors
-summary: The Colors page of the color layer: swatches, None, Recent and picking from the screen.
+summary: The Colors page of the color layer: swatches, None, Recent, and screen picking.
 keywords: color picker, colors page, swatches, none, recent, eyedropper, pick from screen, hex
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/layers.md#color-keys
 related: color-pair, palettes-page, ice-colors, quantize
 order: 5
 ---
-The color layer opens under the color pair with two tabs, **Colors** and **Palettes**. **Colors** is the picker. **FG** and **BG** at its top choose which color you're setting, and **Swap** swaps them. **Escape**, a click outside, or opening the character palettes closes the layer.
+The color layer under the [color pair](help:color-pair) has **Colors** and **Palettes** tabs. **Colors** is the picker. Click **FG** or **BG** at the top to pick which slot you're setting, or click {{swap}} **Swap** to switch them. Press [[Escape]], click outside, or open [character palettes](help:char-palette) to close it.
 
 ## Full color
 
-With **Full color** the picker is your browser's own, with the colors already in the drawing under it (**In this artwork**), and **Painted** folded below, listing the colors of your paint. While a side is None, the picker shows the color None was laid over; pressing it picks that color at once.
+On **Full color**, the picker uses your browser's color picker. Below it sit **In this artwork** and a folded **Painted** group listing colors already in your drawing. When a slot is **None**, the picker shows the color it replaced; click that color to bring it back.
 
 ## With a palette
 
-With CGA, VGA, Limited count or a Custom color list, the picker is a grid of the palette's swatches, and **None** and **Recent** sit under it. The arrow keys move between swatches, [[Enter]] picks one and closes, and [[Space]] picks one and leaves it open.
+On CGA, VGA, Limited count, or a Custom color list, the picker shows a grid of swatches with **None** and **Recent** below. Use arrow keys to move across swatches, [[Enter]] to pick and close, or [[Space]] to pick and stay open.
 
-A swatch under a "no" sign can't be made with the current slider settings (Saturation at 0 makes only grays). With **iCE colors** off, the bright colors on the background side have a small spark: as the background of a typed character they blink. See [iCE colors](help:ice-colors).
+A swatch with a "no" sign can't be made under your current sliders (for instance, [Saturation](help:saturation) at 0 makes only grays). When [iCE colors](help:ice-colors) is off, bright background swatches show a spark to mark that typed characters there blink.
 
-## Pick from the screen
+## Pick from screen and VECTOR
 
-The eyedropper beside **Swap** (Chrome, Edge and the desktop app) takes a color from anywhere on your screen, another app included. **Escape** puts it away. The Picker tool takes colors from the drawing.
+Click {{picker}} beside {{swap}} **Swap** (in Chrome, Edge, and the desktop app) to pick a color anywhere on your screen, even from another app. Press [[Escape]] to cancel. The [Eyedropper](help:picker) tool picks from your drawing.
 
-## On VECTOR
-
-The same picker sets a shape's Fill or Stroke. For Stroke it also has the width, alignment, caps and joins.
+On [VECTOR](help:vector), the picker sets a shape's [Fill and stroke](help:fill-stroke). For Stroke, it also shows width, alignment, caps, and joins.
 
 ## When it doesn't seem to work
 
-- You can't choose a color the palette doesn't have: pick it in Full color, or change the palette ([Palettes](help:palettes-page)).
-- While the settings are locked in a room, the palette's list can't be changed, but colors can still be picked.
+You can't pick a color missing from your palette; switch to Full color or change palettes ([The Palettes page](help:palettes-page)). When settings lock in a [shared room](help:drawing-together), you can still pick colors even though the palette list can't change.

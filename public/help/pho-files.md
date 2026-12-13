@@ -1,27 +1,24 @@
 ---
 title: .pho files
 group: files
-summary: A .pho is a PNG with your project inside: any viewer shows the picture, Phosphor opens it all.
+summary: A .pho is a PNG with your project inside: viewers show a picture, Phosphor opens it all.
 keywords: pho, project, save, png, thumbnail, cat, terminal, 16colo.rs
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/pho.md
 related: saving, opening, export-png, desktop-app
 order: 11
 ---
-**Save** writes a `.pho` file. It's a valid PNG, so any image viewer, browser or file manager shows the drawing as a picture, and Phosphor opens it as the whole project: every layer, frame, vector shape and setting, and the SAUCE tab.
+[Save](help:saving) writes a `.pho` file. It's a valid PNG, so image viewers, browsers, and file managers show your art as a picture. Phosphor opens the same file as a full project. It keeps all [layers](help:layers), frames, [vector shapes](help:vector), settings, and the [SAUCE](help:sauce) tab.
 
-## What's in it
+## What's inside
 
-- The picture is the drawing as **PNG** would write it with **Hard-edged** picked, showing the frame you were on. A very large drawing's picture is cut off at the bottom; the project inside is whole.
-- A bitmap font is part of the project. The display font and the rulers' guides aren't; they stay in your browser.
-- A `.pho` renamed to `.png` is still the same file, and Phosphor opens it as the project.
+The PNG picture matches a **Hard-edged** [PNG export](help:export-png) of the current frame. Very tall drawings crop the bottom of that preview, while the saved project stays whole. A [bitmap font](help:fonts-page) saves inside the project. Your display font and [rulers and guides](help:rulers-guides) stay in your browser. Renaming `.pho` to `.png` keeps the project intact.
 
-## In a terminal
+## Printing in a terminal
 
-Print one with `cat drawing.pho` and the terminal shows the drawing in color, as its `.utf8ans` export would, and leaves the terminal as it was. A drawing wider than the terminal wraps.
+Running `cat drawing.pho` in a [terminal](help:terminal-looks-wrong) prints the art in color like a `.utf8ans` file and resets the terminal after. Art wider than the terminal wraps.
 
-This makes the file a little bigger. The **Show the drawing when printed in a terminal** checkbox in the Save dialog turns it off: the file is smaller, and copies of Phosphor from before it can open it. The choice is kept for the next Save.
+Adding terminal output makes the file a bit larger. Uncheck **Show the drawing when printed in a terminal** in the Save dialog for smaller files that older builds can open. Your choice saves for the next Save.
 
 ## When it doesn't seem to work
 
-- A terminal that reads escape sequences its own way may show some of the PNG's bytes.
-- Autosave and Versions keep the project without a picture.
+Terminals that handle escape codes differently may print a few PNG bytes. Autosave and [Versions](help:versions) keep your project without a PNG picture.

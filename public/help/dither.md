@@ -1,7 +1,7 @@
 ---
 title: Dither
 group: sliders
-summary: Mixes palette colors in a fine pattern so gradients come out smooth.
+summary: Mixes palette colors in a fine dot pattern so blends stay smooth.
 keywords: dither, palette, gradient, bands
 related: sliders, ditherStyle, quantize
 order: 17
@@ -9,15 +9,15 @@ video: walkthrough@11:41
 chapter: CGA and dithering
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/characters.md#dither
 ---
-**Dither** blends palette colors in a fine dot pattern where the picture falls between them, so a gradient comes out smooth instead of in harsh bands. It's in the Layer section once a color palette is chosen, and off at 0%.
+**Dither** mixes palette colors in a fine dot pattern. That makes blends look smooth instead of banded. It shows in **Characters** once a [color palette](help:quantize) is active, and turns off at 0%.
 
-## Which layers
+## Which layers and modes
 
-The base layer and each vector layer have their own Dither. Paint is never dithered, so a drawing layer has none. With Best match or By shape the characters adapt to the dither pattern too.
+The [base layer](help:base-layer) and each [vector layer](help:vector-layers) keep their own Dither. Paint never dithers, so [drawing layers](help:drawing-layers) don't have it. With **Random**, **By intensity**, or **By brightness**, Dither mixes pixels. With **Best match** or **By shape**, [Floyd–Steinberg](help:ditherStyle) carries color error from cell to cell. **Ordered (Bayer)** nudges each cell by its spot on the grid.
 
 ## When it doesn't seem to work
 
-- Dither needs a color palette (CGA, VGA, Limited count or a Custom color list). On Full color it isn't offered.
-- At Dither 0 it's off, and [Dither style](help:ditherStyle) does nothing.
-- On a layer using Best match or By shape, its own **Floyd–Steinberg** does nothing, because those cells are matched one at a time over what's under them. **Ordered (Bayer)** works there.
-- While you edit the base, the cells under the edit lose their dither until you let go (Best match) or pause (By shape).
+- Dither needs a color palette (CGA, VGA, [Limited count](help:colorCount), or a [Custom color list](help:custom-colors)). It hides on Full color.
+- At Dither 0, dithering is off, and [Dither style](help:ditherStyle) does nothing.
+- An upper vector layer using a [plugin solver](help:plugin-parts) uses **Ordered (Bayer)** only.
+- While you edit the base, cells under the edit drop dither until you release (**Best match**) or pause (**By shape**).

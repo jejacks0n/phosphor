@@ -7,19 +7,16 @@ doc: https://github.com/jejacks0n/phosphor/blob/main/docs/plugins.md#when-a-scri
 related: plugins, installing-plugins, plugins-off, cant-open-file
 order: 4
 ---
-If a plugin's script makes the page stop responding, Phosphor notices the next time it starts. That plugin is off, and its row in **Settings…**, **Plugins**, **Installed** says "*Name* stopped Phosphor responding last time, so it's off."
+If a [plugin](help:plugins) script freezes Phosphor, it starts off on the next visit. Its row under **Settings…**, **Plugins**, **Installed** warns that the plugin stopped Phosphor responding last time, so it's off.
 
-## How it knows
+## How Phosphor tracks freezes
 
-While a plugin's script loads, and the first time in a visit that a solver, brush, shape or filter does its work, Phosphor marks the plugin as running and takes the mark off when that's done. A page that froze leaves the mark behind. A plugin's file formats are marked every time they read, write, take notes or claim a file.
+Phosphor sets a mark while loading a script, and on the first run in a session of any solver, brush, shape, or filter. The mark clears once it ends. A frozen tab leaves that mark behind. File formats set the mark each time they claim, read, write, or take notes on a file.
 
-## What to do
+## Turning it back on or removing it
 
-- Switch it **On** again from its row if you want to try it. If it freezes again, it will be turned off again.
-- **Remove** it with the trash can, or leave it off.
-- If the page freezes before you can reach Settings, [start with plugins off](help:plugins-off).
+Click **On** on the row to try again. If it still hangs, Phosphor turns it off again next time. You can also leave it off or click {{trash}} **Remove**. If Phosphor locks up before you reach [Settings](help:settings), [start with plugins off](help:plugins-off).
 
 ## When it doesn't seem to work
 
-- A file that only that plugin opens says the plugin is off for this reason instead of offering to turn it on; see [a file Phosphor can't open](help:cant-open-file).
-- Another message on a plugin's row (a script that failed, a shader that didn't build) is that plugin's own problem, not this one.
+Opening a file claimed by that plugin tells you why it's off instead of offering to turn it on; see [A file Phosphor can't open](help:cant-open-file). Other notes on a row point to bugs in the script or shader, not a freeze.

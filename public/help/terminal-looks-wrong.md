@@ -7,24 +7,16 @@ doc: https://github.com/jejacks0n/phosphor/blob/main/docs/characters.md#when-art
 related: two-column, font, ice-colors
 order: 7
 ---
-Phosphor arranges text as modern UTF-8 terminals do, so an exported `.utf8ans` file should look the same there as in the editor. When it doesn't, the cause is usually the viewer.
+Phosphor writes text just like modern UTF-8 terminals do. An exported `.utf8ans` [file](help:export-ansi) should match the editor. When block art shifts, the viewer's font or setup is usually why.
 
-## Block art falls apart
+## Width mismatches and emoji
 
-Some characters, the block elements among them, are "ambiguous width" in Unicode. Most terminals show them one column wide, and so does Phosphor. A terminal set to show ambiguous characters as wide (an option in many terminals, and sometimes the default for Chinese, Japanese or Korean setups) draws them two columns wide. That's the viewer's setting, not the file.
+Some glyphs, like block shapes, have ambiguous width in Unicode. Phosphor and most apps draw them one cell wide. Set to wide width (common in Chinese, Japanese, or Korean setups), a terminal draws them two cells wide and breaks rows. That comes from viewer settings, not your file.
 
-## Newer emoji
+Apps also differ on newer emoji. Phosphor uses current Unicode rules like modern terminal apps ([two-column glyphs](help:two-column)).
 
-Terminals differ on some newer emoji. Phosphor follows current Unicode, as recent terminals do.
+## Overhangs, fonts, and DOS blink
 
-## Very wide characters
+Wide glyphs (like `﷽`) take one cell while their shape spills out past the edge. Phosphor checks width with your display font, so another app's font can hang slightly differently.
 
-A character that draws wider than its column (such as `﷽`) gets one column, and its shape covers the cells after it. Phosphor measures how far it reaches in your display font, so a terminal with other fonts can draw it a little wider or narrower.
-
-## The font
-
-A TrueType or built-in font changes how the art looks in Phosphor, not what's saved or exported. A terminal or viewer draws the file in its own font. A bitmap font is saved in the project and written into an XBin export.
-
-## Blinking backgrounds
-
-With iCE colors off, bright backgrounds are written as blink, as on DOS: see [iCE colors](help:ice-colors).
+TrueType and built-in [fonts](help:font) change only how Phosphor draws on screen, since viewers use their own fonts. Only bitmap fonts save inside `.pho` files and [XBin exports](help:export-xbin). With [iCE colors](help:ice-colors) off, bright fills export as DOS blink codes.

@@ -7,25 +7,25 @@ doc: https://github.com/jejacks0n/phosphor/blob/main/docs/social.md#watching
 related: rooms, lobby, chat, room-trouble
 order: 5
 ---
-**Join** on a room's card, or a link to it, opens the room on a **ROOM** tab, and the side panel's tab becomes **CHAT**. An unlisted room with a password asks for it first. Following a link asks **Join this room?** first, since joining shows the host your IP address.
+Click **Join** on a card in the [lobby](help:lobby), or open a room link, to start watching in a **ROOM** tab. The side panel switches to [CHAT](help:chat). An unlisted room with a password asks for it first. Opening a link asks **Join this room?** first, because joining shows your IP address to the host ([privacy](help:social-privacy)).
 
 ## What you see
 
-The art is view only, in the host's font. A box in the host's color shows where they're looking, tagged with their name, and **tracking** while your view follows theirs. Scroll away to look around on your own, and the tag becomes **Track**, which brings you back. Zoom from 25% to 100% with **−** and **+** in the art's corner, Ctrl+wheel or a pinch.
+The room canvas is view only, shown in the host's [font](help:font). A colored box shows where the host is looking, tagged with their name and **· tracking** while your view follows theirs. Scroll away to look around on your own, and the tag switches to **Track**. Click **Track** to snap back to them.
 
-You can go back to **ANSI** while you watch: the room keeps running on **ROOM** and the chat stays beside your work. Watching never changes your own art, and Phosphor keeps no copy of the room's.
+Zoom between 25% and 100% with **−** and **+** in the art's corner, Ctrl+wheel, or a pinch. You can switch back to the **ANSI** tab at any time while watching. The room stays live on **ROOM**, chat stays beside your own work, and Phosphor never overwrites or keeps a copy of the room's art.
 
 ## Following an artist
 
-Once someone draws with the host, the chat panel lists who you can follow, each with **Follow**. **Show everyone** adds everyone's box, and **Show box** off hides the one you follow.
+When other members are [drawing together](help:drawing-together) with the host, the chat panel lists everyone you can follow with a **Follow** button. Turn on **Show everyone** to see every artist's view box, or turn off **Show box** to hide the one you follow.
 
 ## Leaving
 
-**Exit**, at the top right of the chat panel, closes the **ROOM** tab and brings the lobby back. When the host ends the room, it ends for you too.
+Click **Exit** at the top right of the chat panel to close the **ROOM** tab and go back to the lobby. When the [host](help:hosting) ends the room, it closes for you too.
 
 ## When it doesn't seem to work
 
-- **Couldn't reach this host**: some networks block the direct connection. Try another.
-- **Room is full**, **This room needs a password** / **Wrong password**, **The host removed you**.
-- **The host is reconnecting…**: the art dims until they're back.
-- **You're watching this room in another tab**: the newer one watches.
+- "Couldn't reach this host" means some networks block direct browser connections. Try another network if possible.
+- **Room is full**, **This room needs a password**, **Wrong password**, or **The host removed you**.
+- **The host is reconnecting…** dims the canvas until the host's connection returns.
+- "You're watching this room in another tab" means the newer tab takes over watching.

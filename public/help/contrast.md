@@ -6,12 +6,12 @@ keywords: contrast, tones, adjustments, brightness
 related: brightness, levelsBlack, sliders
 order: 1
 ---
-**Contrast** is one of the Adjustments, in the settings panel under Drawing. It works on the picture itself, along with Brightness, Black point, White point, Midtones, Saturation, Posterize and Threshold.
+**Contrast** sits under **Adjustments** on the left. Higher values push darks down and lights up. Lower values pull tones toward gray. It runs on the photo alongside [Brightness](help:brightness), Levels, [Saturation](help:saturation), [Posterize](help:posterize), and [Threshold](help:threshold).
 
 ## Where it runs
 
-**Levels** (Black point, White point and Midtones) run before the other adjustments. Posterize and Threshold run after them, Threshold last, and the color palette after those.
+**Levels** ([Black point](help:levelsBlack), [White point](help:levelsWhite), and [Midtones](help:levelsMid)) run first. Contrast runs next. Posterize runs after that, Threshold runs last, and your [palette](help:quantize) trims colors at the end.
 
 ## Undo
 
-Moving a slider is an undo step, like a brush stroke. A whole drag is one step, and **Reset** puts the slider back.
+Dragging Contrast counts as one [undo](help:undo) step, just like a brush stroke. Click **Reset** to put it back ([Resetting sliders](help:reset-sliders)). If the art stays the same, read [I moved a slider and nothing changed](help:nothing-changed).

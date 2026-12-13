@@ -1,30 +1,29 @@
 ---
 title: Groups
 group: vector
-summary: Treat shapes as one, and step inside to work on what's in them.
+summary: Treat shapes as one item, and step inside to edit what's in them.
 keywords: group, ungroup, step into, step out, rename, nested, done, cmd+g
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/vector.md#groups
 related: vector, vselect, clip-mask, shape-actions
 order: 5
 ---
-A group holds shapes, art layers and other groups, so you move them as one: a character's arm, and inside it the hand. Select what goes in it and press [[Cmd+G]] (**Group**), use the **Group** button in the options row, or choose **Group** in the right-click menu. **Ungroup** ([[Shift+Cmd+G]]) puts what's inside back a level up, looking as it did.
+A group lets you move and edit multiple shapes, [art layers](help:art-layers), or other groups as one piece. Select the items and press [[Cmd+G]], click {{group}} **Group** in the options row, or pick **Group** in the [right-click menu](help:vector-menu). Click {{ungroup}} **Ungroup** ([[Shift+Cmd+G]]) to move items back up one level without changing how they look.
 
 ## Working with a group
 
-- Clicking any shape in a group selects the whole group, with one box round it: move, scale and rotate it as one. A group with an art layer in it only moves, by whole cells.
-- Delete, Copy, Cut, Paste and Duplicate take everything in it. A fill or outline color set with a group selected sets every shape in it.
-- Forward and Back move a group past the shapes beside it, never taking anything out of it.
-- A group is named **Group 1**, **Group 2** and so on.
+Clicking any shape in a group selects the whole group inside one box. You can move, scale, and rotate it together, though a group holding an art layer only moves by whole cells.
 
-## Stepping in and out
+Delete, Copy, Cut, Paste, and Duplicate apply to everything inside. Changing [Fill or Stroke](help:fill-stroke) updates every shape in the group. **Forward** and **Back** move a group past nearby shapes without unpacking it. Groups are named **Group 1**, **Group 2**, and so on.
 
-- **Step into group**: double-click (or double-tap) a group, or choose it in the right-click menu. A click then picks what's in it, and what you draw or paste goes into the group. A dashed frame marks it.
-- **Step out**: [[Esc]] with nothing selected goes up one level. **Done** in the options row, or a click outside the frame, goes to the top.
-- **Rename**: inside a group, double-click the name tag on its frame (tap it on a touch screen) and type.
+## Stepping in, out, and renaming
+
+Double-click (or double-tap) a group, or pick **Step into group** in the right-click menu, to edit inside it. A dashed frame marks the group, and new shapes or pastes land inside it.
+
+Press [[Escape]] with nothing selected to step up one level. Click **Done** in the options row or click outside the frame to jump back to the top. Inside a group, double-click its name tag (tap on a touch screen) to rename it.
 
 ## When it doesn't seem to work
 
-- Everything in a group must be on one vector layer and at one level.
-- One group alone can't be grouped, being a group already.
-- A clip can't be grouped: it stays with its group, so release it first.
-- A drawing holds up to 1,000 shapes and groups on a frame, and groups nest only so deep.
+- Every item in a group must sit on the same [vector layer](help:vector-layers) and level.
+- One group by itself can't be grouped again.
+- A [clip](help:clip-mask) stays attached to its group, so release the clip before grouping.
+- A drawing holds up to 1,000 shapes and groups per frame, with a limit on nesting depth.

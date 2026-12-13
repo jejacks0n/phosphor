@@ -1,7 +1,7 @@
 ---
-title: Vector shapes
+title: Vector overview
 group: vector
-summary: Draw shapes that stay editable and convert into characters as you work.
+summary: Draw shapes that stay editable and convert into cells as you work.
 keywords: vector, shapes, paths, groups, clips, art layer, boolean, join, add, subtract, svg
 video: walkthrough@6:22
 chapter: Shapes that stay shapes
@@ -9,24 +9,14 @@ doc: https://github.com/jejacks0n/phosphor/blob/main/docs/vector.md#how-vector-s
 related: vector-layers, vselect, vnode, pen, vshape
 order: 2
 ---
-The **VECTOR** tab lets you draw shapes, curves and paths over your artwork. They stay editable, and Phosphor converts them into characters and colors as you work. The tab shows while a vector layer is picked.
+The **VECTOR** tab lets you draw shapes, curves, and paths over your artwork. Shapes stay editable, and Phosphor turns them into characters and colors as you work. The tab shows when a [vector layer](help:vector-layers) is picked.
 
 ## What you can do
 
-- Draw with the [Pen](help:pen) and [Shape](help:vshape) tools; move, scale and rotate with [Vector select](help:vselect); edit points with [Node](help:vnode).
-- Set [fill and stroke](help:fill-stroke): colors, gradients and the outline.
-- Use the [shape actions](help:shape-actions): stacking, **Join**, **Add** and **Subtract**.
-- Put shapes in [groups](help:vector-groups), and give a group a [clip](help:clip-mask).
-- Attach a shape to a line with [Follow a path](help:follow-path) in an animation.
-- Bring in an `.svg` file as shapes: [importing SVG](help:svg-import).
-- Find every command in [the right-click menu](help:vector-menu).
-- An **art layer** keeps hand-drawn cells exactly, as a shape on a vector layer: make one from a selection with **Make art layer**.
+Draw paths and shapes with [Pen](help:pen) and [Shape](help:vshape). Move, scale, and rotate with [Vector select](help:vselect), or edit points with [Node](help:vnode). Pick colors and outlines with [Fill and stroke](help:fill-stroke), or use [shape actions](help:shape-actions) to stack, **Join**, **Add**, and **Subtract**.
 
-## Saved and exported
+You can place shapes in [groups](help:vector-groups), add a [clip](help:clip-mask), or attach shapes to a line with [Following a path](help:follow-path). You can also [import SVG](help:svg-import) files, open [the right-click menu](help:vector-menu), or turn cells into an [art layer](help:art-layers) with **Make art layer**.
 
-Shapes are saved as shapes in a `.pho` file. Exports have the shapes' converted cells.
+## Saving, merging, and rooms
 
-## When it doesn't seem to work
-
-- Merge down and Bake press shapes into the layer under them; Flatten turns them into cells.
-- In a room, one person at a time draws inside an art layer.
+Shapes save as shapes inside a [`.pho` file](help:pho-files), while [exports](help:export) keep the converted cells. [Merge down](help:merge-down) and [Bake](help:bake) press shapes into the layer below, and [Flatten](help:flatten-layers) turns them into plain cells. In a [shared room](help:drawing-together), one artist at a time can draw inside an art layer.

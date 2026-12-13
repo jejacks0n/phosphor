@@ -7,22 +7,26 @@ doc: https://github.com/jejacks0n/phosphor/blob/main/docs/social.md#blocking-and
 related: rooms, chat, hosting, accounts
 order: 7
 ---
-## Blocking
+Members use blocking to control their own [rooms](help:rooms), and confirmed members can report trouble to Phosphor's moderators.
 
-Any signed-in member can block. **Block** shows beside **Report** in place of a message's time when you point at it, on anyone's message but your own, and asks **Block Sam?** first. The person then can't join any room you host, your rooms no longer show in their lobby, and their messages fold for you. They aren't told. Your block doesn't keep them out of other people's rooms, and you both stay in the room you're in: only its host can remove someone. A host can also block from **N here**. **Unblock** is in Account's **See who you blocked**.
+## Blocking someone
 
-## Reporting
+Any signed-in [member](help:accounts) can block another person. Point at someone else's message in [chat](help:chat) to show **Block** beside **Report**, and confirm **Block Sam?** (with their name). A [host](help:hosting) can also block someone from **N here**.
 
-You can report once you're signed in with a confirmed email. **Report** is on a message, in a person's **⋯** in **N here** (for the host), under **Exit** in a room you're watching, and in the **⋯** on a lobby card. You can't report yourself, a guest or a deleted message.
+A blocked person can't join any room you host, your rooms vanish from their lobby, and their messages fold for you. They aren't notified. Blocking doesn't remove them from someone else's room, since only that room's host can kick people out. You can **Unblock** people under **See who you blocked** in **Account**.
 
-The box asks **What's wrong?**: **Spam or flooding**, **Harassment or hate**, **Sexual or violent** or **Something else**. It says what Phosphor's moderators will receive: a message and up to five before it, a person's last five messages in the room, or a room's recent lobby pictures and, from inside it, a picture of what you see. Afterward you see **Reported. Thank you.** and nothing more. **Cancel** sends nothing.
+## Reporting a person or room
 
-## Silenced and suspended
+Confirmed members can click **Report** on a chat message, inside a person's **⋯** menu in **N here**, under **Exit** while [watching](help:watching), or from **⋯** on a [lobby](help:lobby) card. You can't report yourself, a guest, or a deleted message.
 
-Someone may be silenced for a while: their messages stop reaching rooms, and they see **You're silenced until 9:40 PM.** in place of the message box. They can still watch, and Start a room is off. A suspended account says **This account is suspended until** a date or **for good** at sign-in.
+Pick a reason under **What's wrong?**: **Spam or flooding**, **Harassment or hate**, **Sexual or violent**, or **Something else**. The dialog explains what moderators receive: the message plus up to five messages before it, a person's last five messages in that room, or recent lobby pictures plus a snapshot of the canvas from inside a room. Clicking **Report** sends it and shows **Reported. Thank you.** while **Cancel** sends nothing.
+
+## Silenced and suspended accounts
+
+If an account is silenced, their messages stop reaching rooms and **You're silenced until 9:40 PM.** (with the real end time) replaces the chat box. They can still watch rooms, though **Start a room** stays off. A suspended account sees **This account is suspended until** a date or **for good** when signing in.
 
 ## When it doesn't seem to work
 
-- **Report** is gone for someone, or a room, you already reported. This browser remembers for a day.
-- If a report can't be sent the box stays, so you can try again.
-- The desktop app has [no Block and no reports](help:desktop-rooms).
+- **Report** disappears for a person or room you already reported. This browser remembers for a day.
+- If sending a report fails, the dialog stays open so you can try again.
+- The desktop app has [no blocking and no reporting](help:desktop-rooms).

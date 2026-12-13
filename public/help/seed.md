@@ -1,19 +1,18 @@
 ---
 title: Character seed
 group: sliders
-summary: Makes Random character placement repeatable.
+summary: Makes Random placement stay the same.
 keywords: seed, random, shuffle, characters
 related: chars, charChoice
 order: 20
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/characters.md#how-the-converter-picks-characters
 ---
-The **Character seed** controls random character placement in ANSI mode: the same seed gives the same pattern. **Generate new seed** (the dice button) shuffles the characters.
+**Character seed** controls **Random** cell placement in [ANSI](help:renderStyle) mode. The same seed always makes the same pattern. Click {{dice}} **Generate new seed** to shuffle the cells.
 
 ## When it doesn't seem to work
 
-- The seed shows only with **Random** (see [Choose characters](help:charChoice)), and only when your set has more than one character.
-- Typed cells and pinned characters aren't changed by a new seed.
+The seed shows only with **Random** ([Choose characters](help:charChoice)). It also needs more than one item in your [character set](help:chars). Typed cells and pinned characters don't change with a new seed.
 
 ## Undo
 
-Generating a seed, or typing one, is an undo step on the layer it belongs to.
+Generating or typing a seed is one [undo](help:undo) step on that [layer](help:layers).

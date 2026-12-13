@@ -1,22 +1,26 @@
 ---
 title: Moving things between layers
 group: layers
-summary: Which control puts something onto a different layer, and what lands where.
+summary: Which controls move art to another layer, and where edits land.
 keywords: move between layers, layers, merge, paste, art layer, all layers, selection, which layer
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/layers.md#moving-things-between-layers
 related: merge-down, art-layers, layers, selections
 order: 14
 ---
-Tools work on the selected layer, so moving something to another layer is done with one of these.
+Drawing tools work only on the layer you picked. To move art onto another [layer](help:layers), use one of these controls.
 
-- [Merge down](help:merge-down) puts a whole layer (or, with the Select tool's row, what's inside a selection) into the layer under it.
-- [Make art layer](help:art-layers) moves the drawn cells in a selection up onto a vector layer, kept exactly as drawn. Cells can't merge into a vector layer, since cells can't become shapes.
-- A paste lands on the selected layer, as one: the base's cells, then each layer's cells and paint over the one under it, then what shapes showed. A block keeps floating on the layer it was pasted on, whatever you select meanwhile.
-- A selection's copy, cut, moves, flips and rotations act on the selected layer alone. Turn on **All layers** in the Select or Magic Wand row to act on every drawing layer that shows; each layer's part stays on its own layer.
+## Merging and art layers
 
-Reordering a layer moves the whole layer, not what's on it: see [Adding and managing layers](help:layer-actions).
+[Merge down](help:merge-down) puts a whole layer into the layer below it. With [Select](help:select), you can also merge just the cells inside a [selection](help:selections).
+
+[Make art layer](help:art-layers) lifts drawn cells from a selection onto a [vector layer](help:vector-layers) and keeps them as drawn. Cells can't merge down into a vector layer since cells can't become shapes.
+
+## Pasting and All layers
+
+Pasting drops a flat block onto the picked layer. That block holds the base's cells, each layer's cells and paint over it, and visible shapes. A pasted block floats on the layer where you pasted it, even if you pick another layer first.
+
+Copy, cut, move, flip, and rotate normally act on the picked layer alone. Turn on **All layers** on the Select or [Magic Wand](help:wand) row to affect all visible [drawing layers](help:drawing-layers). Each layer's part stays on its own layer. Moving a row in [LAYERS](help:layer-actions) moves the whole layer, not what sits on it.
 
 ## When it doesn't seem to work
 
-- A hidden layer can't be drawn on, pasted onto or merged: "Make the layer visible to draw on it".
-- If a selection's Delete seems to do nothing, what you selected is on another layer.
+You can't draw, paste, or merge onto a [hidden layer](help:layer-actions), and Phosphor says: "Make the layer visible to draw on it". If **Delete** does nothing, what you picked sits on another layer.

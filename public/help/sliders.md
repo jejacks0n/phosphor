@@ -1,41 +1,37 @@
 ---
-title: How the sliders work together
+title: Sliders overview
 group: sliders
 summary: The order the sliders run in, and which ones wait on another.
 keywords: sliders, order, pipeline, transforms, adjustments, filters, undo, reset
 related: nothing-changed, colorizeStrength, levelsBlack, threshold, blur-slider, edges, dither
 order: 0
-star: true
 video: walkthrough@5:32
 chapter: Color transforms and adjustments
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/layers.md#the-sliders-and-undo
 ---
-The sliders in the settings panel change the picture before it's converted to characters. They come in three sections, **Transforms**, **Adjustments** and **Image filters**, and they all work on the picture itself, together.
+The sliders in the settings panel change your picture before it turns into cells. They sit in three groups: **Transforms**, **Adjustments**, and [Image filters](help:image-filters).
 
 ## The order they run in
 
-- **Transforms**: [Colorize](help:colorizeStrength), [Hue shift](help:hue) and then [Invert](help:invert).
-- **Levels** (Black point, White point and Midtones) run before the other adjustments.
-- The other **Adjustments** follow, with [Posterize](help:posterize) and [Threshold](help:threshold) after them, Threshold last.
-- The **color palette** is applied after those, and the characters are picked from the result.
+**Transforms** run first: [Colorize](help:colorizeStrength), [Hue shift](help:hue), and [Invert](help:invert). Next come **Levels** ([Black point](help:levelsBlack), [White point](help:levelsWhite), and [Midtones](help:levelsMid)).
 
-The Image filters ([Blur](help:blur-slider), [Simplify](help:flatten), [Sharpen](help:sharpen), [Edges](help:edges) and [Edge thickness](help:edgeThickness)) work on the picture too. They apply to the base layer only, and only where there's a picture.
+The rest of **Adjustments** follow, with [Posterize](help:posterize) next and [Threshold](help:threshold) last. Then your [color palette](help:quantize) runs, and Phosphor picks the cells.
 
-## The adjustments
+[Image filters](help:image-filters) ([Blur](help:blur-slider), [Simplify](help:flatten), [Sharpen](help:sharpen), [Edges](help:edges), and [Edge thickness](help:edgeThickness)) act on the [base layer](help:base-layer) alone. They need a picture to run.
 
-[Brightness](help:brightness), [Contrast](help:contrast), [Black point](help:levelsBlack), [White point](help:levelsWhite), [Midtones](help:levelsMid) and [Saturation](help:saturation) change tones and color. Moving one changes your edits on drawing layers along with the picture, and with Threshold on, your paint splits into its two colors as the picture does.
+## What adjustments affect
+
+[Brightness](help:brightness), [Contrast](help:contrast), Levels, and [Saturation](help:saturation) change tones and colors across the whole drawing. Moving them changes your [drawing layers](help:drawing-layers) too. With Threshold on, your paint splits into its two colors just like the picture.
 
 ## Some sliders wait on another
 
-- [Edge thickness](help:edgeThickness) does nothing while **Edges** is 0.
-- Colorize's color does nothing while [Colorize](help:colorizeStrength) is 0.
-- Threshold's **Dark color** and **Light color** do nothing while [Threshold](help:threshold) is 0.
-- [Dither style](help:ditherStyle) does nothing while [Dither](help:dither) is 0.
+- [Edge thickness](help:edgeThickness) does nothing while **Edges** is at 0.
+- Colorize's color does nothing while [Colorize](help:colorizeStrength) is at 0.
+- Threshold's **Dark color** and **Light color** do nothing while [Threshold](help:threshold) is at 0.
+- [Dither style](help:ditherStyle) does nothing while [Dither](help:dither) is at 0.
 
-## Undo
+## Undo and Reset
 
-Moving a slider is an undo step, like a brush stroke. A whole drag is one step, a run of arrow-key nudges is one, and so is **Reset**. **Reset all sliders** in the command list puts every slider back at once.
+Moving a slider is one [undo](help:undo) step, like a brush stroke. A full drag, a run of arrow nudges, or **Reset** each count as one step. Use **Reset all sliders** in the [command list](help:command-list) to reset every slider at once ([Resetting sliders](help:reset-sliders)).
 
-## When it doesn't seem to work
-
-See [I moved a slider and nothing changed](help:nothing-changed).
+If you moved a slider and saw no change, check [I moved a slider and nothing changed](help:nothing-changed).

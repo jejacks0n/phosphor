@@ -1,32 +1,26 @@
 ---
 title: Flatten
 group: layers
-summary: Turns everything the drawing shows into plain cells and removes the image.
+summary: Turns the whole drawing into plain cells and removes the image.
 keywords: flatten, flatten layers, cells, remove image, edit artwork, draw on top, hidden layers
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/layers.md#flattening
 related: merging, bake, base-layer, nothing-changed
 order: 10
 ---
-**Flatten** (beside Bake in the toolbar, or in **Actions** on a narrow screen) is for when the picture looks the way you want and you're ready to work on it as cells. Every cell becomes plain, exactly the character and colors it shows now, and the image is removed. Nothing on the canvas changes, and nothing converts anymore: the color you pick is the color you see.
+Click {{flatten}} **Flatten** beside {{bake}} [Bake](help:bake) in the toolbar, or under **Actions** on a narrow screen. Use it when your art looks finished and you want plain cells to edit by hand. Every cell turns into exact colors and glyphs, and the [base photo](help:base-layer) goes away. What you see stays the same, and picked colors match the screen.
 
-(The **Simplify** slider's id is `flatten`; it's a different thing, in [Simplify](help:flatten).)
+The [Simplify](help:flatten) slider uses the id `flatten`, though it runs on the photo before cells form.
 
 ## Where the cells go
 
-It asks, as opening an ANSI file does:
+Like [opening](help:opening) an ANSI file, Flatten asks where to put cells. **Edit artwork** (the default) puts them on one [drawing layer](help:drawing-layers) over black. **Draw on top** puts them on the base layer with every glyph pinned so edits paint above them.
 
-- **Edit artwork** (the default): the cells go on one drawing layer, over a black base.
-- **Draw on top**: the cells are the base layer, every character pinned, and what you draw goes on top.
+## After flattening
 
-## Afterward
-
-- Every other layer goes, its content now in those cells. A hidden layer goes too, with what's on it; the dialog says so first.
-- The sliders are back at neutral and the **Image filters** section no longer shows, since there's no image. Transforms and Adjustments still tint what you draw.
-- The palette stays as the colors it had.
-- Undo brings the image, the sliders and your layers back.
+All other layers merge into those cells. [Hidden layers](help:layer-actions) merge in too, and a prompt warns you first. Sliders reset, and [Image filters](help:image-filters) hide with no image left. [Transforms and Adjustments](help:sliders) still tint your art, and the [palette](help:quantize) keeps its colors. [Undo](help:undo) brings back your photo, sliders, and layers.
 
 ## When it doesn't seem to work
 
-- Off in an animation: Flatten "replaces the underlying image across all frames, so it is only available for single-frame artwork."
-- In a room, only the host flattens, and with others there it warns that flattening can't be undone.
-- Inside an art layer: exit it first.
+- Flatten locks during [animation](help:animation). It "replaces the underlying image across all frames, so it is only available for single-frame artwork."
+- In a [shared room](help:drawing-together), only the host can flatten, and Phosphor warns that you can't undo it.
+- Flatten locks inside an [art layer](help:art-layers), so exit first.

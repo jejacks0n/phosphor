@@ -1,26 +1,22 @@
 ---
 title: GIF
 group: files
-summary: Export the animation as a looping GIF, or a still drawing's blink.
+summary: Export your movie as a looping GIF, or capture a still drawing's blink.
 keywords: gif, animation, loop, export, share, blink, frames, palette
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/animation.md#exporting
 related: export, export-mp4, export-png, animation
 order: 7
 ---
-**GIF** in the [Export](help:export) dialog writes the animation as a looping picture in your display font, for anywhere an image goes. It's under **Animated**, and it's picked first when the drawing has frames and Animate is on.
+**GIF** in the [Export](help:export) dialog saves a [movie](help:animation) as a looping image in your display [font](help:font). It sits under **Animated** and opens first when Animate is on with two or more frames.
 
-## What to know
+## Limits and timing
 
-- It holds 256 colors, one palette for the whole movie.
-- Each frame keeps its own time, but a frame shorter than 2 hundredths of a second is written as 2, since browsers slow anything shorter.
-- A bar beside the buttons shows how many frames are done.
-- **Share** sends it to your share sheet instead of downloading it, where the browser has one.
+A GIF holds up to 256 colors in [one palette](help:movie-palette) for the whole movie. Each frame keeps its own [timing](help:timing). Delays shorter than 0.02 seconds round up to 0.02, because browsers slow faster ones. A progress bar tracks frames, and **Share** sends the GIF to your share sheet where supported.
 
-## A still drawing's blink
+## Blinking stills
 
-While a still drawing has a cell that blinks ([iCE colors](help:ice-colors) off), GIF is offered too: two looping frames, the letters on and off, timed as the ANSI view shows them. An animated drawing's GIF is steady.
+When a still drawing has blinking cells ([iCE colors](help:ice-colors) off), GIF turns on too. It saves a two-frame loop that blinks text on and off to match the [ANSI](help:renderStyle) view. Animated GIFs keep blinking cells steady.
 
 ## When it doesn't seem to work
 
-- It's grayed with Animate off or only one frame, unless something blinks.
-- An animation too large (more than 500 million pixels across its frames) says so. Use fewer frames or a smaller drawing, or export a [Cast](help:export-cast).
+GIF stays off when Animate is off or with one frame, unless something blinks. Movies over 500 million total pixels across frames are refused. Use fewer frames, a smaller grid, or [Cast](help:export-cast).

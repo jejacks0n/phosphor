@@ -7,21 +7,16 @@ doc: https://github.com/jejacks0n/phosphor/blob/main/docs/plugins.md#claiming-a-
 related: export, export-xbin, palettes, plugins
 order: 1
 ---
-In the **Export** dialog, a note above the buttons says why **Export** is grayed. The format can't write the drawing's **Color palette**, and the note names the palette to pick.
+In the [Export](help:export) box, a note above the buttons tells you why **Export** is off. The format can't fit your [Color palette](help:palettes). The note tells you which palette to pick.
 
 ## What each format holds
 
-- **XBin** holds 16 colors: pick **CGA**, **Limited count** of 16 or fewer, or a **Custom** color list of up to 16.
-- **BinaryText** holds the 16 CGA colors alone: pick **CGA**.
-- A format from a [plugin](help:plugins) says what it holds: either the 16 CGA colors alone ("pick CGA as the Color palette") or the 256 VGA colors at most ("pick VGA or CGA as the Color palette"). A plugin format that holds any palette is never refused.
+[XBin](help:export-xbin) holds up to 16 colors. Pick **CGA**, **Limited count** set to 16 or less, or a **Custom** list of up to 16. **BinaryText** holds only the 16 **CGA** colors.
 
-Change the **Color palette** in the settings panel, then export. Nothing in the drawing is changed by the refusal.
+A [plugin](help:plugins) format names what fits: 16 **CGA** colors ("pick CGA as the Color palette") or 256 **VGA** colors ("pick VGA or CGA as the Color palette"). Formats with no limit never block. Switch **Color palette** on the left, then export again. Refusing does nothing to your art.
 
-## Other notes in the dialog
+## Other notes and grayed buttons
 
-A note that isn't a refusal still lets you export. It says the file will change something: blinking cells come out steady, plain text drops the colors, a plugin filter that isn't running is left out, or a plugin solver shows By shape in its place. A plugin's format may add up to four notes of its own.
+Other notes let you still export. They warn when blinks go steady, plain text drops colors, an inactive filter is skipped, or a solver uses [By shape](help:by-shape). Plugin formats can add up to four notes too.
 
-## When it doesn't seem to work
-
-- The note goes by the **Color palette** setting, not by which colors the art happens to use.
-- The note is gone but Export is still off: the file name is empty, or an export is under way.
+This check reads your **Color palette** setting, not which shades are on screen. If **Export** is still off with no note, make sure **File name** isn't blank and wait for any active export.

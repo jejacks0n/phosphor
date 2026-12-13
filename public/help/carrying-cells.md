@@ -1,29 +1,26 @@
 ---
 title: Carrying and owning a cell
 group: animation
-summary: A frame keeps only what changed on it; the rest carries from the frame before. New cells can keep a cell on its own frame.
+summary: Frames store changes from the previous frame, or keep edits on one frame.
 keywords: carry, carry forward, own, inherit, new cells, keep on this frame only, trail, clear layer, delete frame, undo
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/animation.md#carrying-and-owning-a-cell
 related: animation, frame-kinds, ghost
 order: 4
 ---
-A frame keeps only what changed on it. On a **Blank** frame everything else carries from the frame before, so fixing a cell on frame 2 fixes it on every later frame that hasn't changed that cell itself.
+Each frame keeps only what changed on it. On a **Blank** frame ([The three kinds of frame](help:frame-kinds)), unchanged cells carry forward from the frame before. Fixing a cell on frame 2 updates every later frame that hasn't touched that cell.
 
 ## Owning a cell
 
-Paint, erase or type in a cell on a frame and that frame owns all of it: its character, its colors and both halves' paint. A fix on an earlier frame stops at a frame that owns the cell. Erasing is a change too, and carries forward. Edit a cell back to exactly what the frame before shows and it's inherited again.
+When you paint, erase, or type in a cell, that frame owns the whole cell: character, colors, and both halves of paint. Earlier frame fixes stop at any frame that owns the cell. Erasing counts as a change and carries forward too. Editing a cell back to match the previous frame lets it inherit again.
 
-**Clear layer** on a Blank frame stops the picked layer's carry there: nothing that layer has on earlier frames shows on that frame or the Blank frames after it. Undo puts it back.
+Running {{clear}} **Clear layer** on a Blank frame stops that layer's carry at that frame. Nothing on earlier frames shows there or on later Blank frames. [Undo](help:undo) puts it back.
 
 ## New cells
 
-Carrying suits a picture that stays put while something changes over it. For things that move it leaves a trail. **Frame actions** has a **New cells** setting:
+Carrying suits static backgrounds while something moves on top, though moving things leave trails. Under {{more}} **Frame actions**, **New cells** defaults to **Carry forward to later frames**. Switch it to **Keep on this frame only** when you want drawn cells to stay on one frame alone.
 
-- **Carry forward to later frames** (the default): cells you draw carry on.
-- **Keep on this frame only**: cells you draw show on their frame only.
+Each cell remembers how it was drawn, so switching never alters existing art, and one movie can mix both. The next frame shows a one-frame cell as a [ghost](help:ghost) to trace over, though it won't play or show if the ghost is off. Type or draw it again on the next frame to keep it.
 
-Each cell keeps the way it was drawn, so switching never changes what's already drawn, and one movie can have both. The frame after a staying cell shows it as a [ghost](help:ghost) to draw by, but it isn't that frame's: it doesn't play, and with the ghost off it doesn't show. Type it again on the next frame to keep it.
+## Deleting frames and undo
 
-## Deleting and undo
-
-Deleting a frame takes what's drawn on it, cells and shapes, and its keys. The frames after it keep their own changes and kind. Undo works across frames: it goes back to the frame the edit was made on and undoes it there.
+Deleting a frame removes its drawn cells, shapes, and keys, while later frames keep their own edits and kind. Undo works across frames: it jumps back to the frame where you made the edit and undoes it there.

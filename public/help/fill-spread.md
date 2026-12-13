@@ -7,29 +7,24 @@ doc: https://github.com/jejacks0n/phosphor/blob/main/docs/layers.md#other-tools
 related: bucket, gradient, wand, preview, layers
 order: 3
 ---
-The **Paint Bucket** fills what you see, so it goes by the picture as it looks, not by the layers' cells. Four things decide how far it goes.
+The [Paint Bucket](help:bucket) looks at the image on screen, not raw layer data. Tool options control where paint spreads or stops.
 
-## It spreads further than expected
+## Why it spreads too far
 
-- **Tolerance** is how different a color may be from the one you clicked and still be filled. Lower it to stop at faint edges.
-- **Contiguous** off fills every match across the canvas, not only what touches the click.
-- **All layers** on (the start) goes by every layer that shows together, so a fill can cross what is drawn on another layer. Turn it off to go by the selected layer alone.
-- A box of solid blocks or colored spaces isn't a wall: it stops a fill only by its color. With **All layers** on, a box close in color to what's inside lets the fill out, so lower **Tolerance**, or turn **All layers** off to fill by the selected layer's own pixels.
+**Tolerance** sets how much shade change counts as a match. Lower it to stop at soft edges.
 
-## It stops sooner than expected
+Turn **Contiguous** off to fill all matches on the canvas, not just joined areas. **All layers** checks every visible [layer](help:layers) at once. Turn it off to fill on the active layer alone.
 
-- Text and lines on the selected layer are walls: the fill goes around them and never covers them.
-- With a selection, the fill stays inside it, and a click outside fills nothing.
-- Started inside an art layer's drawing, a fill stays in that drawing.
-- A foreground color of None leaves nothing to paint.
+Solid blocks or colored spaces aren't walls. They only stop paint by color difference. If a box shade matches what's inside while **All layers** is on, lower **Tolerance** or turn **All layers** off.
 
-## It fills too much or too little of the color
+## Why it stops early
 
-- **Feather** softens the edge of the fill.
-- In the ANSI view, **Fill** set to **Cells** matches whole cells by what **Match** says (**FG**, **BG**, **Char**) and fills text and lines too.
-- The **Preview**'s **Pixels** box shows the drawing as a fill reads it, so you can see where a color really changes.
+Text and lines on your layer act as walls that block paint. With a [selection](help:selections), paint stays inside it, and outside clicks do nothing. Starting inside an [art layer](help:art-layers) keeps paint in that drawing. Setting your foreground color in the [color pair](help:color-pair) to None paints nothing.
+
+## Soft edges and Cells mode
+
+**Feather** blurs the edge and can creep over sharp lines. In the [ANSI view](help:renderStyle), **Cells** mode fills whole cells using **Match** (**FG**, **BG**, **Char**) and paints right across text and lines. Turn on **Pixels** in the [Preview](help:preview) to see the pixel map the bucket reads.
 
 ## When it doesn't seem to work
 
-- A fill that takes a while says "Filling…", and a click while it does fills nothing more.
-- You can't fill on a hidden layer.
+Large fills show "Filling…" and ignore clicks until done. You also can't fill onto a hidden layer.

@@ -1,25 +1,24 @@
 ---
 title: Animated ANS
 group: files
-summary: Export the animation as an ANSI file that draws itself, as .ans or .utf8ans.
+summary: Export a movie as a self-drawing .ans or .utf8ans file.
 keywords: ansimation, animated ans, animated utf8ans, ansi animation, bbs, terminal, export
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/animation.md#exporting
 related: export, export-ansi, export-cast, sauce, animation
 order: 9
 ---
-**Animated ANS** and **Animated UTF-8 ANS** in the [Export](help:export) dialog write the frames as one ANSI file that draws itself in a viewer or terminal, frame by frame.
+**Animated ANS** (`.ans`) and **Animated UTF-8 ANS** (`.utf8ans`) in [Export](help:export) save your [movie](help:animation) as one file. It draws itself frame by frame in a viewer or terminal.
 
-- **Animated ANS** (`.ans`) is classic CP437, for BBS systems and retro viewers. The dialog lists the characters on any frame that it has to replace.
-- **Animated UTF-8 ANS** (`.utf8ans`) is for a modern terminal and keeps every character.
+## Which format to pick
 
-## What to know
+**Animated ANS** (`.ans`) uses DOS CP437 for BBSes and older viewers. The dialog lists any glyphs across frames that get swapped. **Animated UTF-8 ANS** (`.utf8ans`) works in modern [terminals](help:terminal-looks-wrong) and keeps every glyph intact.
 
-- The file has no clock, so frame timing is lost and the speed depends on the viewer. For exact timing, export a [Cast](help:export-cast).
-- It moves the cursor instead of scrolling, so rows past the bottom of the terminal can't be reached. The dialog warns when the drawing is wider or taller than 80 by 25.
-- `cat` writes a UTF-8 file faster than the eye can follow. Something that slows it down plays it, like `pv -qL 20000 art.utf8ans`.
-- It ends with a [SAUCE](help:sauce) record unless **Include SAUCE** is unchecked.
-- With [iCE colors](help:ice-colors) off, a CGA Animated ANS leaves its bright backgrounds blinking.
+## Playback and limits
+
+These files have no clock, so speed depends on the viewer. For exact [timing](help:timing), export a [Cast](help:export-cast). Because the file moves the cursor without scrolling, rows past the screen bottom won't show. The dialog warns if your grid is larger than 80 by 25.
+
+Running `cat` prints UTF-8 art faster than you can watch. Pipe it through a tool like `pv -qL 20000 art.utf8ans` to slow it down. Both formats include [SAUCE](help:sauce) unless **Include SAUCE** is unchecked. With [iCE colors](help:ice-colors) off, a CGA `.ans` leaves bright backgrounds blinking.
 
 ## When it doesn't seem to work
 
-- It's grayed with Animate off or only one frame.
+Both formats turn off when Animate is off or with one frame.

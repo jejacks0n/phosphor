@@ -1,29 +1,26 @@
 ---
 title: Image filters
 group: sliders
-summary: The section of effects that work on the picture itself, and a plugin's filters after it.
+summary: Effects that work on the picture itself, plus plugin filters after them.
 keywords: image filters, effects, blur, simplify, sharpen, edges, plugin filter, aberration, picture
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/layers.md#the-left-column
 related: sliders, blur-slider, flatten, sharpen, edges, edgeThickness, plugins, nothing-changed
 order: 20
 ---
-**Image filters** is a section in the settings panel, after **Transforms** and **Adjustments**. Its sliders (**Blur**, **Simplify**, **Sharpen**, **Edges** and **Edge thickness**) work on the picture itself, before it's converted to characters.
+**Image filters** sits below **Transforms** and **Adjustments**. Its sliders ([Blur](help:blur-slider), [Simplify](help:flatten), [Sharpen](help:sharpen), [Edges](help:edges), and [Edge thickness](help:edgeThickness)) adjust your photo before cells form.
 
 ## Where it shows
 
-Only with the base layer picked, and only with a real picture. On a blank canvas, or after Flatten, a note says **Image filters require an image**. After **Bake** or **Blend into source image** the picture is a working copy, and the filters work on it as on the one you opened. They don't reach paint, typed cells or shapes.
+Image filters shows only when the [base layer](help:base-layer) is active and holds a photo. On a blank sheet or after [Flatten](help:flatten-layers), a note says **Image filters require an image**. After {{bake}} [Bake](help:bake) or [Blend into source image](help:into-the-image), filters work on that copy too. They never touch paint, typed text, or shapes.
 
-## A plugin's filters
+## Plugin filters
 
-A plugin can add filters. Each one gets a group of its own after Image filters, with its name and a **Plugin** chip, in the same places Image filters show, and not in a room. Its options are drawn like a plugin solver's, and each change is an undo step.
+A [plugin](help:plugins) can add custom filters ([Where a plugin's parts appear](help:plugin-parts)). Each gets a box below Image filters with a **Plugin** chip, except in a [shared room](help:drawing-together). Each drag makes one [undo](help:undo) step.
 
-- A filter runs only while one of its options is off its default, so installing one changes nothing by itself.
-- Its group's **Reset** puts the filter's options back. Image filters' **Reset** leaves plugin filters alone; **Reset all sliders** clears them too.
-- Filters work on the picture after Blur, Simplify and Edges, one after another in the order their groups show, and then come the color sliders, Sharpen and the palette.
-- Folded, a group says how many of its options are on.
-- Bake bakes in the filters that are running, and Flatten clears them.
+A plugin filter runs only when you move a control off default. Installing one won't change art on its own. Closed, its bar shows how many controls are active. Its **Reset** clears that box alone, while Image filters' **Reset** skips plugins. **Reset all sliders** clears both ([Resetting sliders](help:reset-sliders)).
+
+Plugin filters run after Blur, Simplify, and Edges from top to bottom. Color sliders, Sharpen, and your [palette](help:quantize) run last. Bake locks active filters in, and Flatten clears them.
 
 ## When it doesn't seem to work
 
-- A filter's group dims and says why: that the filter isn't installed, or is off (the plugin is off in Settings, Plugins), and the picture shows without it. A filter can also fail to build, or lose the graphics card until you reload.
-- Settings are off for an artist in a room, and inside an art layer.
+A filter dims and says why if its plugin is off or missing in [Settings](help:settings), **Plugins**, or if the GPU needs a page reload. Controls also lock for guests in a shared room and inside an [art layer](help:art-layers).

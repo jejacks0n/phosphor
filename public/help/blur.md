@@ -7,16 +7,14 @@ doc: https://github.com/jejacks0n/phosphor/blob/main/docs/layers.md#other-tools
 related: dodge, burn, brush
 order: 6
 ---
-**Blur** ([[R]]) is one of the Retouch tools, with Dodge and Burn. It's a soft round brush, like the Brush, that changes colors instead of laying your own. Blur evens each spot out with the ones around it.
+{{blur}} **Blur** ([[R]]) is one of the Retouch tools, along with [Dodge](help:dodge) and [Burn](help:burn). Like the [Brush](help:brush), it uses a soft round tip, but it blends colors instead of painting new ones. It softens each spot by mixing it with nearby colors.
 
 ## How it works
 
-- **Size** and **Hardness** work as the Brush's. **Strength** is how far one stroke goes; going over a spot again in the same stroke adds nothing, so stroke again to go further.
-- It changes colors, never characters.
-- On a drawing layer it changes only what that layer holds. On the base it changes the picture's colors as they show.
-- With a selection, it stays inside it. A stroke is one undo step.
+**Size** and **Hardness** work like the Brush, and [pen pressure](help:pen-pressure) scales both size and flow. **Strength** sets how far one stroke goes. Going over the same spot in one drag adds nothing, so release and stroke again to blur more.
+
+Blur changes colors only, never characters. On a [drawing layer](help:drawing-layers), it changes only what that layer holds. On the [base layer](help:base-layer), it blurs the image colors as they show. With a [selection](help:selections), Blur stays inside it, and each stroke is one [undo](help:undo) step.
 
 ## When it doesn't seem to work
 
-- On a drawing layer, where the layer has nothing, nothing changes.
-- You can't retouch a hidden layer.
+On a drawing layer, empty spots without paint or cells won't change. You also can't retouch a [hidden layer](help:layer-actions).

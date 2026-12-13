@@ -7,30 +7,22 @@ doc: https://github.com/jejacks0n/phosphor/blob/main/docs/desktop.md#hosting
 related: desktop-app, rooms, chat, drawing-together
 order: 31
 ---
-In the desktop app a room is hosted on your own computer and reached by its address, with no lobby or accounts. Under **Your name**, pick the name others see: **Join** and **Start a room** wait for one.
+In the [desktop app](help:desktop-app), rooms run on your own machine by network address with no lobby or accounts. Enter **Your name** first so **Join** and **Start a room** unlock.
 
-## Hosting
+## Hosting and joining
 
-**Start a room** opens **Set up your room**: **Room name**, **Welcome message**, **Password (optional)**, **Max watchers** and **Port** (**31337** to begin with; the next free one is used if it's taken). **Settings and stats**, the gear in the chat panel, lists the addresses others can join at, each with a copy button. On the same network, give the first one; on Tailscale, the one marked **Tailscale**; over the internet, your router's public address after forwarding the port.
+**Start a room** opens **Set up your room** with **Room name**, **Welcome message**, **Password (optional)**, **Max watchers**, and **Port** (**31337** first, picking the next free port if taken). Open {{gear}} **Settings and stats** in chat to copy share links with {{copy}}. Share the first address on a local network, **Tailscale** for Tailscale, or your public IP after port forwarding.
 
-## Joining
+To join, type the host's **Address** (such as `192.168.1.20:31337`, skipping the port for **31337**) and click **Join**, plus a **Password** if set. The host sees "Sam wants to join" and clicks **Let in** or **Turn away** while you wait.
 
-Under **Join a room**, type the host's **Address** (for example `192.168.1.20:31337`; leave the port off for 31337) and press **Join**. The host sees "Sam wants to join" with **Let in** or **Turn away**; you wait meanwhile. A password room adds a **Password** field.
+## Privacy, host handoffs, and moderation
 
-## Not encrypted
+Direct links aren't encrypted and show both IP addresses, though Tailscale encrypts its traffic. **Make host** and quitting work like [drawing together](help:drawing-together) when another artist is reachable. If a host sleeps or drops offline, everyone waits about a minute before seeing "The host went away. You can try joining again later."
 
-What goes between the computers isn't encrypted, and each side sees the other's IP address. Tailscale encrypts what goes over it.
-
-## Hosts changing, and going away
-
-**Make host** works as in [drawing together](help:drawing-together), for an artist whose app the host's app could reach. Quitting while hosting hands the room to such an artist. If the host's computer sleeps or loses its network, everyone waits about a minute: if it doesn't answer, "The host went away. You can try joining again later."
-
-## No Block and no reports
-
-Anyone can make a new name in a moment, so blocking would stop no one. **Remove** takes someone out and forgets that you let them in, and you can **Turn away**. There's nothing to report to.
+Because anyone can change names at will, desktop rooms skip blocks and reports. Use **Remove** to kick someone and drop approval, or **Turn away** at the door.
 
 ## When it doesn't seem to work
 
-- "The room couldn't start on this computer. Try another port."
+- "The room couldn't start on this computer. Try another port." means pick another port.
 - "No Phosphor room answered at that address. Check it, and that the host's room is open."
-- On macOS, **Allow** the local network and incoming connection questions.
+- On macOS, click **Allow** for local network and incoming connections.

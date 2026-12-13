@@ -7,27 +7,22 @@ doc: https://github.com/jejacks0n/phosphor/blob/main/docs/settings.md#keyboard
 related: keys, settings, settings-backup
 order: 7
 ---
-**Keyboard**, the third tab of **Settings…**, lists every command's keys in the groups the shortcuts list (**?**) has. Each key is a chip. **Change keys…** in that list opens it.
+**Keyboard**, the third tab in [Settings](help:settings), lists every command in the same groups as the [shortcuts list](help:keys) (**?**). Each shortcut appears as a chip. You can also click **Change keys…** in the shortcuts list to jump straight here.
 
-## Changing keys
+## Changing, adding, and resetting keys
 
-- **Click a key**: the chip says **Press keys…** and the next key you press, with any of Cmd, Ctrl, Alt and Shift, takes its place. Letters and digits are read by where they sit on the keyboard, so Option's characters on a Mac don't matter. Escape, or a click anywhere else, stops listening and changes nothing.
-- **+ Add** gives the command another key; the **×** on a chip takes one away.
-- **Reset** on a changed command gives it its own keys back. **Reset all** does that for every command.
-- **Search commands or keys** finds a row by its words or by a key.
+Click any key chip until it says **Press keys…**, then press your new key with any mix of Cmd, Ctrl, Alt, and Shift. Letters and digits follow physical key positions, so Mac Option symbols don't interfere. Press [[Esc]] or click away to cancel.
 
-## A clash
+Click **+ Add** for a second shortcut, or **×** on a chip to drop one. Use **Reset** on a row to restore its default keys, or **Reset all** for everything. Use **Search commands or keys** to filter by name or shortcut.
 
-A key another command has says "*key* is taken by *command*", with **Swap** and **Cancel**. Swap gives you the key and gives the other command the key you replaced, unless it couldn't have it.
+## Clashes and locked keys
 
-## Keys that are refused
+If another command uses that key, Phosphor shows which command already has it with **Swap** and **Cancel**. **Swap** trades the two shortcuts unless the other command can't take your old key.
 
-The row says why: a key that does its own work (the arrows, Escape, Enter, Tab and others), the browser's or the desktop menu's own, a key that needs Ctrl or Alt for a command that works while you type, or Ctrl+Alt, which is AltGr on many keyboards. A command can always have its own default back.
-
-Keys shown with a lock stay where they are.
+Keys shown with {{lock}} a lock stay put. Phosphor refuses arrow keys, [[Esc]], [[Enter]], [[Tab]], browser or desktop menu shortcuts, typing-safe commands missing Ctrl or Alt, and Ctrl+Alt (AltGr on many keyboards). A command can always take its own default key back.
 
 ## When it doesn't seem to work
 
-- Changed keys are yours alone, in this browser, and a Mac's are kept apart from other computers'. A room never sees them.
-- A key you gave a plugin's brush is kept while the plugin is off, and works again when it's back.
-- A key you gave a command that works while you type is no longer typed in Edit Mode.
+- Custom keys stay in your browser alone, Mac keys apart from others, and [rooms](help:rooms) never see them.
+- A shortcut you give a [plugin](help:plugin-parts) brush stays saved while the plugin is off and works again when turned back on.
+- A key given to a typing command stops typing that letter while in [Edit Mode](help:text).

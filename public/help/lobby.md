@@ -7,23 +7,25 @@ doc: https://github.com/jejacks0n/phosphor/blob/main/docs/social.md#the-lobby
 related: rooms, accounts, hosting, watching
 order: 2
 ---
-Out of a room, the **SOCIAL** tab is the lobby. **Public rooms** shows the rooms live right now as cards, with how many are live beside the heading. Unlisted rooms are never shown.
+Out of a [room](help:rooms), the **SOCIAL** tab shows the lobby. **Public rooms** lists live rooms as cards, with the total count beside the heading. Unlisted rooms never appear here.
 
-## A room's card
+## Reading a room card
 
-Each card has a small picture of the art, the room's name, the host's username, how long it's been live, the host's signal if they chose one, and **Join** with how many are in the room and how many it holds, like *Join (4/12)*.
+Each card shows a small picture of the art, the room's name, and the host's username. It also shows how long the room has been live, the host's signal if set, and **Join** with the count of people inside (like "Join (4/12)"). Click **Join** to start [watching](help:watching).
 
-The menu beside **Public rooms** filters by signal: **All**, **Wants feedback**, **Open to chat** or **Heads down**. With none matching it says **No rooms match this filter**.
+The menu next to **Public rooms** filters by signal: **All**, **Wants feedback**, **Open to chat**, or **Heads down**. When none match, the lobby says **No rooms match this filter**.
 
-A card shows **Someone you blocked is here** when someone you blocked is in that room. You decide whether to go in. The **⋯** on a card's picture has **Report room** ([blocking and reporting](help:blocking-reporting)).
+If someone you blocked is inside a room, its card says **Someone you blocked is here**. You decide whether to enter. The **⋯** button on a card's picture opens **Report room** for [blocking and reporting](help:blocking-reporting).
 
 ## You and who's here
 
-At the top is you: your username with **Edit account** and **Sign out**, or, signed out, your guest nickname with **Sign in to socialize** and **No account? Create one** ([accounts](help:accounts)). **Start a room** is under **Public rooms** once you're signed in with your email confirmed ([hosting](help:hosting)). Below the rooms, **In the lobby** lists who's here, guests tagged **guest** and you marked **(you)**.
+Your section sits at the top of the panel. Signed in, you see your username with **Edit account** and **Sign out**. Signed out, you see a guest nickname with **Sign in to socialize** and **No account? Create one** under [accounts](help:accounts).
+
+Once signed in with a confirmed email, **Start a room** sits under **Public rooms** for [hosting](help:hosting). Below the rooms, **In the lobby** lists everyone present, tagging guests **guest** and marking you **(you)**.
 
 ## When it doesn't seem to work
 
-- **Join** grayed out: **Room is full**, or **Signed-in users only** (the room doesn't allow guests).
-- **Start a room** missing: sign in, and confirm your email (**Resend** sends the link again). While you're silenced it's off, with until when above it.
-- **Can't reach the lobby right now**: your own drawing still works. If it adds a note about your clock, fix the time and reload.
-- **Reconnecting…**: the rooms stay, dimmed, until it's back.
+- **Join** grays out when it reads **Room is full**, or **Signed-in users only** (guests aren't allowed).
+- **Start a room** hides until you sign in and confirm your email (**Resend** sends a new link). While you're silenced, it stays off with your end time above it.
+- "Can't reach the lobby right now": your own drawing still works. If it mentions your clock, fix your system time and reload.
+- **Reconnecting…** keeps the room cards visible, dimmed, until the lobby reconnects.

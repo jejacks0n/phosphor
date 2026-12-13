@@ -7,10 +7,10 @@ doc: https://github.com/jejacks0n/phosphor/blob/main/docs/settings.md#general
 related: plugins, keys, general-settings, key-remapping, settings-backup, report-issue, phone, social-privacy
 order: 5
 ---
-**Settings…**, at the foot of the settings panel, holds your own preferences, never part of a drawing. A saved project, autosave and a room never carry them. It has three tabs: **General**, **Plugins** and **Keyboard**.
+**Settings…** sits at the foot of the settings panel and holds your own preferences. Drawings, [autosaves](help:opening), and [rooms](help:rooms) never carry them.
 
-- **General**: [language, theme, how long messages stay, chat tone and the touch button](help:general-settings), ending with [Import/export](help:settings-backup) to back them up.
-- **Plugins**: the [Marketplace](help:marketplace) and what's installed. See [Plugins](help:plugins).
-- **Keyboard**: [change a command's key](help:key-remapping).
+## The three tabs
 
-On a beta or alpha build, [Report an issue](help:report-issue) is under the settings panel's logo.
+**General** holds your [language, theme, toast timing, chat tone, and touch button](help:general-settings). It ends with [Import/export](help:settings-backup) so you can back up your choices.
+
+**Plugins** holds the [Marketplace](help:marketplace) and your installed add-ons; see [Plugins](help:plugins). **Keyboard** lets you [change a command's key](help:key-remapping). On beta or alpha builds, [Report an issue](help:report-issue) sits right under the settings panel's logo.

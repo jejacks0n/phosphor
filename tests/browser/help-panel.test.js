@@ -57,7 +57,7 @@ test('opening Help shows the contents in HELP_GROUPS order', async () => {
   await vi.waitFor(() => expect(shown('.group h3 .name')).toEqual(HELP_GROUPS.map((g) => g.title)));   // every group has articles
   expect(workspace.sidePanelTab).toBe('help');
   expect(shown('.group[data-group=tools] li')[0]).toBe('Brush');
-  expect(help().querySelector('.group[data-group=sliders] li button.star')).not.toBeNull();   // the group's overview
+  expect(shown('.group[data-group=sliders] li')[0]).toBe('Sliders overview');   // the group's overview comes first
 });
 
 test('search fetches no article', async () => {
@@ -112,6 +112,16 @@ test('an article opens, and its related chip opens another', async () => {
   help().querySelector('article .back').click();
   await vi.waitFor(() => expect(help().querySelector('.group[data-group=tools]')).not.toBeNull());
   expect(workspace.helpArticle).toBe(null);
+});
+
+test('inline UI icons render as hidden inline SVGs', async () => {
+  const workspace = await mount();
+  workspace.openHelp('bake');
+  await vi.waitFor(() => expect(help().querySelector('article h2')).toBeTruthy());
+  const icon = help().querySelector('article .body span.icon');
+  expect(icon).not.toBeNull();
+  expect(icon.getAttribute('aria-hidden')).toBe('true');
+  expect(icon.querySelector('svg')).not.toBeNull();
 });
 
 test('no video card while the walkthrough has no address', async () => {

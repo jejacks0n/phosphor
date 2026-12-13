@@ -9,20 +9,16 @@ video: walkthrough@4:01
 chapter: Layers
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/layers.md#hiding-and-showing-layers
 ---
-Paint you made can fail to show for a few reasons the docs give.
+Paint can sit safely on your [layer](help:layers) without showing on screen. Checking these three things usually finds it right away.
 
-## The layer is hidden
+## The layer eye is off
 
-The eye next to a layer hides it from the screen and the exports. Hiding isn't an undo step, and it doesn't change what's drawn. Show it again and it's all there.
+Clicking the {{eye}} eye next to a layer hides it from both the canvas and [exports](help:export). Hiding isn't an [undo](help:undo) step and never erases your strokes. Click {{eye-hidden}} again to bring the layer back.
 
 ## A layer above covers it
 
-A layer higher in the stack covers the cells it draws in. Check the layers above, or move yours up.
+Any layer higher in the stack covers the cells below it. Check the layers above yours for paint or opaque fills, or drag your layer higher up.
 
-## Pinned characters
+## Pinned glyphs and Monochrome ASCII
 
-Typed cells and pinned characters keep their character. Paint over one recolors it but doesn't change the character. In Monochrome ASCII, paint on the base takes the pin off the cells it touches, so the paint shows as your ASCII characters.
-
-## When it doesn't seem to work
-
-- With Monochrome ASCII every cell shows white on black, so a color you painted shows in the ANSI view as the gray it acts as.
+Typed text and [pinned characters](help:base-layer) keep their own glyph. Painting over them changes their color without swapping the glyph. On the [base layer](help:base-layer) in **Monochrome ASCII**, painting unpins the cells it touches so ASCII glyphs appear, and any color you paint shows in the [ANSI view](help:renderStyle) as the gray value it converts to.
