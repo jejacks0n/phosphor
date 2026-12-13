@@ -30,8 +30,8 @@ const formatted = computed(() => (props.setting.off !== undefined && Number(valu
   : Number(value.value).toFixed(props.setting.decimals ?? 0) + (props.setting.unit ?? '')));
 // "No visible change · Why?" under the slider whose last move (or its color's) showed nothing: Why? opens its article,
 // which says why (HelpArticle's box).
-const project = useProjectStore(), workspace = useWorkspaceStore();
-const finding = computed(() => (!props.compact && project.sliderFindingNow?.slider === props.setting.key ? project.sliderFindingNow : null));
+const project = props.compact ? null : useProjectStore(); // a toolbar's has none
+const finding = computed(() => (project?.sliderFindingNow?.slider === props.setting.key ? project.sliderFindingNow : null));
 const ticksId = computed(() => (props.setting.ticks ? `ticks-${props.setting.key}` : undefined));
 
 function onInput(event) {
@@ -99,7 +99,7 @@ function commit(event) {
       </div>
       <slot/>
     </div>
-    <p v-if="finding" class="finding">{{ t('help.finding.mark') }} · <button type="button" @click="workspace.openHelp(finding.article)">{{ t('help.finding.why') }}</button></p>
+    <p v-if="finding" class="finding">{{ t('help.finding.mark') }} · <button type="button" @click="useWorkspaceStore().openHelp(finding.article)">{{ t('help.finding.why') }}</button></p>
     <datalist v-if="ticksId" :id="ticksId">
       <option v-for="tick in setting.ticks" :key="tick" :value="tick"></option>
     </datalist>

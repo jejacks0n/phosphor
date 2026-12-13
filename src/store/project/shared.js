@@ -736,17 +736,22 @@ export function checkSlider(project) {
   project._sliderCheck = null;
   if (check.version !== project.historyVersion) return;
   const { cols } = project, keyAt = (i) => cellKey(i % cols, Math.floor(i / cols));
-  // The cells layers that show, top first: one covers a cell with a character of its own there, or paint in both halves.
-  // A vector layer's reach isn't read, so a cell only it covers has no finding.
+  // The cells layers that show, top first: one covers a cell with a character of its own there, or an upper one's paint in
+  // both halves. A vector layer's reach isn't read, so a cell only it covers has no finding.
+  const lower = project.lowerGroup.cells;
   const above = project.shownLayers.slice(1).filter((layer) => layer.kind === 'cells').reverse()
-    .map((layer) => ({ id: layer.id, cells: project.cellsOf(layer.id), paint: project.paintOf(layer.id)?.hasPaint && project.paintOf(layer.id) }));
+    .map((layer) => ({ id: layer.id, cells: project.cellsOf(layer.id), paint: layer.id !== lower && project.paintOf(layer.id)?.hasPaint && project.paintOf(layer.id) }));
+  // The base's cells are the picture converted with what the lower group draws over it (the base's own pixels, its cells
+  // layer's paint, its shapes): with any of those, the same cells can't say the picture was absorbed, nor changed cells
+  // that what's over them changed. Nor can cells from before a pin that changed since (shot.base null: sliders.js).
+  const overPicture = project.baseLayer?.hasPaint || lowerPaint(project)?.hasPaint || project._shapeLayer?.drawsShapes;
   const covers = ({ cells, paint }, i) => {
     const col = i % cols, row = (i - col) / cols;
     return !!cells.get(cellKey(col, row))?.char || !!(paint && paint.colorAt(col, 2 * row) && paint.colorAt(col, 2 * row + 1));
   };
   const pins = project.baseRecords.pins;
   const finding = sliderFinding({
-    key: check.key, settings: project, shownBefore: check.shot.shown, shownAfter: project.cells, baseBefore: check.shot.base, baseAfter: project.renderedCells,
+    key: check.key, settings: project, shownBefore: check.shot.shown, shownAfter: project.cells, baseBefore: overPicture ? null : check.shot.base, baseAfter: project.renderedCells,
     coveredBy: (i) => above.find((layer) => covers(layer, i))?.id ?? null,
     baseHidden: project.layerHidden('base'),
     pinnedAt: (i) => pins.has(keyAt(i)),

@@ -476,6 +476,7 @@ export const renderingActions = {
       this._renderQueued = false;
       if (!this.image) return;
       this._rendering = true;
+      if (!this._sliderCheck) this.sliderFinding = null; // the picture changed by something other than a slider's move
       try {
         this.ensureLayer();
         if (this._moviePalette && (this.quantize !== 'count' || !this.hasFrames)) { // Color count left: the palette goes with it
@@ -490,7 +491,9 @@ export const renderingActions = {
         this.renderer.upper = upperOf(this); // a layer's own Best match or By shape waits for the reference font too
         const params = this.processParams;
         this._rendered = markRaw({ params, layers: this.layerParams }); // what followParams needn't render again
+        const records = this.baseRecords;
         this.renderedCells = await this.renderer.render(this.image, params, lowerPaint(this), baseParams(params));
+        this._renderedRecords = records; // the pins they were made with (sliders.js: a slider's finding compares them)
         this.activePalette = this.renderer.palette;
         this.applyEditCells();
         if (this._moviePalette || (this.hasFrames && this.quantize === 'count')) this.pickPalette(); // settings changed: a whole movie's palette follows
@@ -610,6 +613,7 @@ export const renderingActions = {
     if (output && (output.width !== this.cols || output.height !== this.rows)) return void this.render();
     this.activePalette = this.renderer.palette;
     this.renderedCells = this.renderer.cellsFromOutput(this.processParams);
+    this._renderedRecords = this.baseRecords;
     this.applyEditCells();
   },
 

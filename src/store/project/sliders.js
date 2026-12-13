@@ -45,7 +45,8 @@ export const sliderActions = {
   setSlider(key, value) {
     if (!this._sliderBefore) {
       const check = this._sliderCheck;
-      this._sliderShot = !this._renderQueued && !this._rendering ? markRaw({ shown: this.cells, base: this.renderedCells }) : check?.key === key ? check.shot : null;
+      const base = this._renderedRecords === this.baseRecords ? this.renderedCells : null; // a pin since: not comparable
+      this._sliderShot = !this._renderQueued && !this._rendering ? markRaw({ shown: this.cells, base }) : check?.key === key ? check.shot : null;
       this._sliderCheck = this.sliderFinding = null;
     }
     this._sliderBefore ??= this.sliderValues();
