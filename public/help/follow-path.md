@@ -4,7 +4,7 @@ group: vector
 summary: Attach a shape or art layer to a line so it moves along it in an animation.
 keywords: follow a path, along, guide, path, animate, rotate to face path, stop following, keys panel
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/vector.md#following-a-path
-related: vector, tweens, vselect
+related: vector, tweens, vselect, animation
 order: 7
 ---
 A shape or an art layer can follow a line or another shape (its path), so it moves along it during an animation.

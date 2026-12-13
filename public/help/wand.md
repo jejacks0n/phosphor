@@ -4,7 +4,7 @@ group: tools
 summary: Selects the cells or pixels that match the one you click.
 keywords: wand, magic wand, select, match, tolerance, contiguous, grid, cell, pixel
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/layers.md#the-magic-wand
-related: select, bucket
+related: select, bucket, selections
 order: 13
 ---
 The **Magic Wand** ([[W]]) selects what matches the cell or pixel you click.

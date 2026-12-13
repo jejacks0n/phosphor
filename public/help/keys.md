@@ -4,7 +4,7 @@ group: start
 summary: Tool keys, the shortcut list and the command list.
 keywords: keys, shortcuts, keyboard, command list, cmd+k, tool keys, remap, change keys
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/layers.md#keyboard-shortcuts
-related: settings, saving
+related: settings, saving, command-list, key-remapping
 order: 4
 ---
 Each tool's tooltip shows its key. A letter chooses a tool: [[P]] Pencil, [[B]] Brush, [[E]] Eraser, [[G]] Paint Bucket, [[Shift+G]] Gradient, [[R]] Blur, [[O]] Dodge, [[Shift+O]] Burn, [[U]] Shapes, [[I]] Eyedropper, [[H]] Hand, [[Z]] Zoom, [[W]] Magic Wand, [[T]] or [[K]] Edit Mode, [[F]] Swap cell FG/BG and [[M]] Select.

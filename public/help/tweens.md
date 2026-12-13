@@ -4,7 +4,7 @@ group: animation
 summary: On VECTOR, a shape moves between its keys and the frames in between are worked out for you.
 keywords: tween, keys, keyframe, easing, motion, ease in, ease out, elastic, linear, keys panel, key frame
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/animation.md#tweens
-related: animation, vector, frame-kinds
+related: animation, vector, frame-kinds, vselect, vnode
 order: 5
 ---
 On the **VECTOR** tab, a tween moves a shape from one of its keys to the next, so you don't draw the frames between. It works out movement, scaling, rotation and color changes.

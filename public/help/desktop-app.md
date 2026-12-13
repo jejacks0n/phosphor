@@ -19,7 +19,7 @@ Drawing in the app works as it does in the browser. What's different is **SOCIAL
 
 ## Files
 
-**Save** writes a project straight back to its `.pho` file, after asking where the first time. Double-click a `.pho` to open it. The system previews it as the picture it holds: Finder and Quick Look on macOS, Explorer's thumbnails on Windows, and file managers on Linux with the `.deb` (the AppImage shows a plain icon). Your autosaves, versions, fonts, plugins and settings live in a folder named `work.phosphor.app` in your system's folder for apps' data.
+**Save** writes a project straight back to its `.pho` file, after asking where the first time. Double-click a `.pho` to open it. On macOS, Finder and Quick Look preview it as the picture it holds, and so do file managers on Linux with the `.deb` (the AppImage shows a plain icon). On Windows the installer asks Explorer to do the same for its thumbnails. Your autosaves, versions, fonts, plugins and settings live in a folder named `work.phosphor.app` in your system's folder for apps' data.
 
 ## When it doesn't seem to work
 

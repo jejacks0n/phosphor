@@ -4,7 +4,7 @@ group: files
 summary: The Export dialog: pick a format, name the file, and write the art as it shows.
 keywords: export, formats, still, animated, download, share, file name, palette, plugin format
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/characters.md#saving-and-exporting
-related: saving, export-ansi, export-text, export-xbin, export-png, export-gif, export-mp4, export-ansimation, export-cast, sauce, plugins
+related: saving, export-ansi, export-text, export-xbin, export-png, export-gif, export-mp4, export-ansimation, export-cast, sauce, plugins, terminal-looks-wrong, export-refused
 order: 2
 ---
 **Export…** at the top of the settings panel ([[Cmd+E]]) opens the **Export** dialog. The formats are in a list on the left, in two groups, and what the picked one does is on the right, with the **File name** and the **Export** button under it.

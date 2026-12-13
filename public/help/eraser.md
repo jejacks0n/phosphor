@@ -4,7 +4,7 @@ group: tools
 summary: Erases the selected layer, in whole cells or in pixels.
 keywords: eraser, erase, hard, soft, flow, size, cell, pixel
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/layers.md#erasing
-related: brush, layers
+related: brush, layers, pen-pressure
 order: 3
 ---
 The **Eraser** ([[E]]) erases the selected layer. On a drawing layer it removes that layer's paint and cells, and the layers over and under it stay. On the base it turns cells black with a pinned space, and your edits on top stay.

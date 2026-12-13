@@ -4,7 +4,7 @@ group: files
 summary: Export the characters alone as plain text.
 keywords: text, txt, asc, nfo, diz, ascii, plain text, export, monochrome ascii
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/characters.md#saving-txt
-related: export, export-ansi
+related: export, export-ansi, terminal-looks-wrong
 order: 4
 ---
 **ASCII** in the [Export](help:export) dialog writes plain text: the characters as they show, a line per row, every line as wide as the grid. It has no colors, escape codes or SAUCE record, so it goes anywhere text does. It's what a Monochrome ASCII drawing is, and the dialog opens on it for one.

@@ -4,7 +4,7 @@ group: files
 summary: The record at the end of an ANSI file: title, author, group, date, comments, font and more.
 keywords: sauce, metadata, title, author, group, date, comments, font name, letter spacing, ice colors, 16colo.rs
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/characters.md#sauce-metadata
-related: export-ansi, export-xbin, ice-colors, export-ansimation
+related: export-ansi, export-xbin, ice-colors, export-ansimation, font-width-charset
 order: 14
 ---
 SAUCE is a record at the end of an ANSI file that tells archives and viewers about the art. The **SAUCE** tab holds what goes in it: **Title** (35 characters), **Author** (20), **Group** (20), **Date**, **Comments**, and under **For other viewers**, **Font name**, **Letter spacing** and **iCE colors**. It's saved with the project.

@@ -4,7 +4,7 @@ group: tools
 summary: Selects, moves, scales and rotates vector shapes.
 keywords: vector select, shapes, move, scale, rotate, group, box, delete, copy, paste
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/vector.md#vector-select-v
-related: vnode, pen, vshape, vector
+related: vnode, pen, vshape, vector, vector-menu
 order: 20
 ---
 **Vector select** ([[V]]) selects, moves, scales and rotates shapes on VECTOR.

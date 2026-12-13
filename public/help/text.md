@@ -6,7 +6,7 @@ keywords: edit mode, text, type, typing, cursor, overwrite, insert, partial, emo
 video: walkthrough@1:50
 chapter: Edit mode, and where flatland came from
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/characters.md#typing-text-directly
-related: flip, layers
+related: flip, layers, char-palette, two-column, typing-modes
 order: 14
 ---
 With **Edit Mode** ([[T]] or [[K]]) selected, click the grid to put the cursor there and type characters, accents or emoji. Your system's input method works too.

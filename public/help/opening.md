@@ -6,7 +6,7 @@ keywords: open, file, picture, image, ansi, project, pho, blank canvas, drop, st
 video: walkthrough@0:50
 chapter: Opening files
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/layers.md#opening-ansi-and-text-files
-related: saving, layers, base-layer
+related: saving, layers, base-layer, start-screen, new-from-clipboard, cant-open-file, flatten-layers
 order: 1
 star: true
 ---

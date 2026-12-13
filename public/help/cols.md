@@ -4,7 +4,7 @@ group: start
 summary: The grid's size in columns and rows of pixels, and what resizing does.
 keywords: dimensions, columns, rows, size, grid, resize, lock aspect ratio, canvas
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/layers.md#when-the-grid-changes
-related: opening, base-layer
+related: opening, base-layer, crop
 order: 5
 ---
 **Dimensions** is the canvas width in columns and height in pixel rows. Two pixel rows make one character row. A size you type applies on [[Enter]], [[Tab]] or a click elsewhere; [[Escape]] puts the field back.

@@ -4,7 +4,7 @@ group: vector
 summary: The colors, gradients and outline settings of a shape.
 keywords: fill, stroke, outline, color, gradient, linear, radial, width, cap, join, miter, align, none
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/vector.md#fill-and-stroke
-related: vector, vselect, vnode, pen, vshape
+related: vector, vselect, vnode, pen, vshape, color-picker
 order: 3
 ---
 On VECTOR, the color pair at the start of the tool row holds the shape's **Fill** (the front chip) and **Stroke** (the back chip). Click a chip, or press [[Alt+F]] for Fill and [[Alt+B]] for Stroke, to open the color box and pick a color. **None** makes the fill or the stroke transparent. **Swap** (or [[X]]) swaps each selected shape's fill and stroke.

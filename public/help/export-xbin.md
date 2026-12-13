@@ -4,7 +4,7 @@ group: files
 summary: Export as .xb (art, font and 16 colors in one file) or .bin (cells in CP437 and CGA colors).
 keywords: xbin, xb, binarytext, bin, 16colo.rs, cga, export, font, blink
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/characters.md#saving-xb
-related: export, export-ansi, sauce, palettes, ice-colors
+related: export, export-ansi, sauce, palettes, ice-colors, export-refused
 order: 5
 ---
 Two formats from the DOS art scene, which 16colo.rs and other viewers read. Both need a 16-color drawing.

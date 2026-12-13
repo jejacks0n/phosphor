@@ -6,7 +6,7 @@ keywords: animation, animate, frames, ghost, onion skin, tween, keys, gif, video
 video: walkthrough@6:53
 chapter: Make it move
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/animation.md#turning-it-on
-related: vector, saving, merging
+related: vector, saving, merging, export-gif, export-mp4, export-ansimation, export-cast
 order: 1
 ---
 Toggle the **Animate** switch on the tab bar and the animation bar appears under the canvas. The base layer stays fixed beneath all frames; drawing layers and vector shapes change across frames.

@@ -4,7 +4,7 @@ group: tools
 summary: Fills what you see, in the foreground color.
 keywords: bucket, fill, tolerance, contiguous, feather, all layers, cells, colors only, walls
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/layers.md#other-tools
-related: gradient, wand, preview
+related: gradient, wand, preview, draw-with, fill-spread
 order: 4
 ---
 The **Paint Bucket** ([[G]]) fills what you see in the foreground color. Its options are **Tolerance**, **Contiguous** (off fills every match across the canvas) and **Feather**, which softens the filled edge.

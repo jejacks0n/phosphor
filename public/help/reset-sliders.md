@@ -4,7 +4,7 @@ group: sliders
 summary: Put one section's sliders, or every slider, back to where a new drawing starts them.
 keywords: reset, reset all sliders, defaults, sliders, transforms, adjustments, image filters, undo
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/layers.md#the-sliders-and-undo
-related: sliders, nothing-changed, image-filters
+related: sliders, nothing-changed, image-filters, command-list
 order: 21
 ---
 ## Reset, beside a section's title

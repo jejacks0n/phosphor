@@ -4,7 +4,7 @@ group: files
 summary: A .pho is a PNG with your project inside: any viewer shows the picture, Phosphor opens it all.
 keywords: pho, project, save, png, thumbnail, cat, terminal, 16colo.rs
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/pho.md
-related: saving, opening, export-png
+related: saving, opening, export-png, desktop-app
 order: 11
 ---
 **Save** writes a `.pho` file. It's a valid PNG, so any image viewer, browser or file manager shows the drawing as a picture, and Phosphor opens it as the whole project: every layer, frame, vector shape and setting, and the SAUCE tab.

@@ -4,7 +4,7 @@ group: tools
 summary: Draws rectangles, ellipses and lines in cells.
 keywords: shapes, rectangle, ellipse, line, draw with, character, connect, anti-aliased, half-column
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/layers.md#other-tools
-related: pencil, vshape
+related: pencil, vshape, draw-with
 order: 11
 ---
 **Shapes** ([[U]]) draws a **Rectangle**, **Ellipse** or **Line**. The outline is the foreground color and the inside the background color. Set the background to None for an outline only, or the foreground for the fill alone. The tool's key steps from Rectangle to Ellipse to Line.

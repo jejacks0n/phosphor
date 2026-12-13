@@ -4,7 +4,7 @@ group: tools
 summary: Selects a rectangle of whole cells to move, copy, recolor or crop.
 keywords: select, selection, rectangle, move, copy, cut, paste, delete, crop, resize, all layers, set fg, set bg
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/layers.md#the-select-tool
-related: wand, layers
+related: wand, layers, selections, new-from-clipboard
 order: 12
 ---
 **Select** ([[M]]) selects a rectangle of whole cells. With nothing selected, a click selects the one cell under it. With a selection, a click outside it drops it.

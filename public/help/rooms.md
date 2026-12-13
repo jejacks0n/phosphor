@@ -6,7 +6,7 @@ keywords: social, rooms, lobby, host, watch, chat, artist, invite, guests
 video: walkthrough@12:28
 chapter: With friends
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/social.md#social-rooms
-related: lobby, accounts, hosting, watching, chat, drawing-together, blocking-reporting, social-privacy, room-trouble, desktop-rooms
+related: lobby, accounts, hosting, watching, chat, drawing-together, blocking-reporting, social-privacy, room-trouble, desktop-rooms, plugin-parts, phone
 order: 1
 ---
 The **SOCIAL** tab in the side panel (marked Beta) is where rooms live. In a room it becomes **CHAT**. A room is a drawing shared live: one person hosts it, others watch, and the host can invite members to draw on it too.

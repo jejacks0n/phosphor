@@ -6,7 +6,7 @@ keywords: layers, stack, base, vector, drawing layer, add layer, rename, duplica
 video: walkthrough@4:01
 chapter: Layers
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/layers.md#the-layers-list
-related: base-layer, drawing-layers, vector-layers, merging, layer-chars, preview
+related: base-layer, drawing-layers, vector-layers, merging, layer-chars, preview, merge-down, layer-actions, blending
 order: 1
 star: true
 ---

@@ -4,7 +4,7 @@ group: tools
 summary: Zooms the view from 25% to 800%.
 keywords: zoom, magnify, pinch, 100%, scale
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/layers.md#other-tools
-related: hand
+related: hand, status-bar
 order: 16
 ---
 **Zoom** ([[Z]]) zooms the ANSI view from 25% to 800% (100% is the font at its size).

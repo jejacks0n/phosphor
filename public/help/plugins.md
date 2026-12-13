@@ -6,7 +6,7 @@ keywords: plugins, marketplace, theme, solver, brush, filter, format, install, o
 video: walkthrough@9:27
 chapter: Plugins: the Marketplace
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/plugins.md#settings--plugins
-related: settings, celldata, marketplace, installing-plugins, plugin-themes, plugin-parts, plugins-off, plugin-turned-off, cant-open-file
+related: settings, celldata, marketplace, installing-plugins, plugin-themes, plugin-parts, plugins-off, plugin-turned-off, cant-open-file, export, hosting
 order: 4
 ---
 A plugin adds color themes, a script, or both. A script can add ways to choose characters, brushes, shapes, filters and file formats. Open **Settings…** then **Plugins**, which has two buttons: **Marketplace** and **Installed**.
