@@ -155,6 +155,29 @@ test('R12: through paint, on the lower group or an upper cells layer, the solver
   expect(cellsKey(project)).toEqual(upper);
 });
 
+test('R12: through paint, a solver with a pass 2 draws two strokes as a whole resolve does', async () => {
+  const { project, workspace } = await stripes({ cols: 30, rows: 10 });
+  // Pass 1: '/' in a cell with red paint to its right; pass 2: a red '/' left of a '/'.
+  const red = (cell, dx) => { const [r, g] = cell.sample(dx, 0, 0); return r > 200 && g < 60; };
+  const ref = await onSolver(solver({
+    solve: (cell, look) => (!red(cell, 0) && red(cell, 1) ? SLASH : look.byShape()),
+    refine: (cell) => (cell.char(0, 0) !== '/' && cell.char(1, 0) === '/' ? RED_SLASH : null),
+  }));
+  await choose(project, ref);
+  workspace.pickLayer('edit');
+  for (const x of [14, 10]) { // two strokes four cells apart: the second's pass 2 reaches a cell the first's paint decides
+    project.paintStroke([{ x, y: 4, alpha: 1 }, { x, y: 5, alpha: 1 }], '#ff0000');
+    project.commitEdit();
+    await settle(project);
+  }
+  const strokes = cellsKey(project);
+  expect([8, 9, 12, 13].map((col) => strokes[2 * 30 + col][0])).toEqual(['/', '/', '/', '/']);
+  project.renderer.reset();
+  project.render();
+  await settle(project);
+  expect(cellsKey(project)).toEqual(strokes);
+});
+
 // R12: shapes on a vector layer (white, with black ones given) over the stripes, the layer in the lower group or above it
 // with settings of its own, under a reach-1 solver with a pass 2: pass 1 puts '/' in a white cell with a black one to its
 // right or below it, pass 2 a red '/' in a cell with a '/' to its right or below it. key: the first shape's.

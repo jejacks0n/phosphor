@@ -483,12 +483,13 @@ export default class Renderer {
     painted.version = paintLayer.version;
     this.#painted = painted;
     // The area's whole cells, in grid pixels; the cells whose answer it changes (grown by what a solver reads), and the
-    // samples those read (grown by reach again), the paint laid over them all.
+    // samples those read, the paint laid over them all.
     const y0 = area ? Math.floor(area.y / 2) * 2 : 0, y1 = Math.min(2 * lines, area ? Math.ceil((area.y + area.h) / 2) * 2 : 2 * lines);
     const cellsIn = clipped({ x: area?.x ?? 0, y: y0, w: area?.w ?? w, h: y1 - y0 }, w, h);
     if (!cellsIn.w || !cellsIn.h) return false;
     const reach = plugin?.def.reach ?? 0, grow = reach * (plugin?.def.refine ? 2 : 1);
-    const answers = grownArea(cellsIn, grow, w, lines), read = grownArea(cellsIn, grow + reach, w, lines);
+    // read: as far as the cells answered read (grow + reach), and as far as a cell answered looks for paint (twice grow).
+    const answers = grownArea(cellsIn, grow, w, lines), read = grownArea(cellsIn, Math.max(grow + reach, 2 * grow), w, lines);
     const n = SAMPLES.w, width = w * n, data = samples.data.data;
     const inSamples = { x: read.x * n, y: read.y * n, w: read.w * n, h: read.h * n };
     const saved = rowsOf(data, width, inSamples);
