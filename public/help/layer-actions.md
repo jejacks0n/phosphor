@@ -23,11 +23,11 @@ Adding, moving, duplicating and deleting are undo steps; renaming and the eye ar
 
 ## Clear layer
 
-The toolbar's **Clear layer** removes everything drawn on the selected drawing layer, after asking "Clear {name}?". It isn't on the toolbar with the base selected, or on VECTOR.
+The toolbar's **Clear layer** removes everything drawn on the selected drawing layer, after asking "Clear Layer 1?". It isn't on the toolbar with the base selected, or on VECTOR.
 
 ## When it doesn't seem to work
 
 - "A drawing can have up to 64 layers." At 64, adding and **Duplicate** are off.
 - **Move up** is off on the top layer, **Move down** on the one directly above the base.
-- In a room, **Delete** asks "Delete {name} for everyone?", and a layer someone else is working on can't be deleted. Clear layer is the host's, and not while others draw.
+- In a room, **Delete** asks "Delete Layer 1 for everyone?", and a layer someone else is working on can't be deleted. Clear layer is the host's, and not while others draw.
 - A change to the stack is off while a room's drawing is paused.

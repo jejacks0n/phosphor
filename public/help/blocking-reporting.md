@@ -9,7 +9,7 @@ order: 7
 ---
 ## Blocking
 
-Any signed-in member can block. **Block** shows beside **Report** in place of a message's time when you point at it, on anyone's message but your own, and asks **Block {name}?** first. The person then can't join any room you host, your rooms no longer show in their lobby, and their messages fold for you. They aren't told. Your block doesn't keep them out of other people's rooms, and you both stay in the room you're in: only its host can remove someone. A host can also block from **N here**. **Unblock** is in Account's **See who you blocked**.
+Any signed-in member can block. **Block** shows beside **Report** in place of a message's time when you point at it, on anyone's message but your own, and asks **Block Sam?** first. The person then can't join any room you host, your rooms no longer show in their lobby, and their messages fold for you. They aren't told. Your block doesn't keep them out of other people's rooms, and you both stay in the room you're in: only its host can remove someone. A host can also block from **N here**. **Unblock** is in Account's **See who you blocked**.
 
 ## Reporting
 
@@ -19,7 +19,7 @@ The box asks **What's wrong?**: **Spam or flooding**, **Harassment or hate**, **
 
 ## Silenced and suspended
 
-Someone may be silenced for a while: their messages stop reaching rooms, and they see **You're silenced until 9:40 PM.** in place of the message box. They can still watch, and Start a room is off. A suspended account says **This account is suspended until {date}** or **for good** at sign-in.
+Someone may be silenced for a while: their messages stop reaching rooms, and they see **You're silenced until 9:40 PM.** in place of the message box. They can still watch, and Start a room is off. A suspended account says **This account is suspended until** a date or **for good** at sign-in.
 
 ## When it doesn't seem to work
 

@@ -28,5 +28,5 @@ An art layer moves by whole cells, with a drag or the arrow keys, and has no siz
 - "Nothing is drawn in the selected cells."
 - "Selection is too large for an art layer. Please select a smaller area."
 - You can't make one from a hidden layer, or onto a hidden vector layer.
-- In a room, it needs a vector layer directly above the selected layer; without one it says "Add a vector layer above {name} first."
+- In a room, it needs a vector layer directly above the selected layer; without one it says "Add a vector layer above Layer 1 first."
 - Inside an art layer, Merge down, Bake, Flatten and Clear layer are off: "Exit the art layer first: this action affects the entire drawing."

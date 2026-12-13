@@ -15,7 +15,7 @@ order: 20
 
 ## Closing the host's tab
 
-Closing it for good ends the room within about a minute, unless you come back or someone is drawing with you: then an artist takes over and everyone sees "{old} left the room. {name} is now the host." Signing out while you host does the same. If the room ended while the page was away: "Your room closed while you were away." and your art stays.
+Closing it for good ends the room within about a minute, unless you come back or someone is drawing with you: then an artist takes over and everyone sees "Alex left the room. Sam is now the host." Signing out while you host does the same. If the room ended while the page was away: "Your room closed while you were away." and your art stays.
 
 **Back to your room** (on the room's card, or in a line at the top of the lobby) reopens it from a new tab, in the same browser and account, for that minute. It replaces your open art, which stays in the browser's own list.
 
