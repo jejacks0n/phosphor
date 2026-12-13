@@ -90,6 +90,13 @@ test('a key during a press doesn\'t hand it back; a press with no click doesn\'t
   expect(heard.other).toEqual(['click']);
 });
 
+test('a click with no press, whatever its detail, is the mode\'s too', async () => {
+  const { heard } = await mount();
+  button('Reset').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+  await vi.waitFor(() => expect(bar().textContent).toContain('No article for this yet'));
+  expect(heard.other).toEqual([]);
+});
+
 test('Escape ends it, and a press it lands in still never reaches the control', async () => {
   const { workspace, heard } = await mount();
   const { x, y } = button('Brush').getBoundingClientRect();

@@ -18,7 +18,7 @@ const GESTURE = ['pointerdown', 'mousedown', 'touchstart', 'pointerup', 'mouseup
 export function useWhatsThis() {
   const workspace = useWorkspaceStore();
   const hover = ref(null);   // the article under a mouse: its index entry and the control's box
-  const none = ref(false);   // the last pick had no article
+  const none = ref(false);   // the last pick had no article (or 'failed': the index couldn't be read)
   let index = Promise.resolve(null), known = null, owned = null;
 
   watch(() => workspace.whatsThis, (on) => {
@@ -41,17 +41,19 @@ export function useWhatsThis() {
     none.value = false;
     const read = await index;
     if (!workspace.whatsThis) return;
-    if (!help || !read?.articles[help]) return void (none.value = true);
+    if (!read) return void (none.value = 'failed');
+    if (!help || !read.articles[help]) return void (none.value = true);
     workspace.whatsThis = false;
     workspace.openHelp(help);
   }
 
   function onGesture(event) {
-    // A click with no press (detail 0: a key's, a script's) is one of its own; a press that never clicked (a finger on a
-    // field) doesn't keep it.
+    // A click with no finished press (a key's, assistive tech's, a script's) is one of its own; a press that never
+    // finished (a finger on a field) doesn't keep it.
     if (event.type === 'pointerdown') owned = claim(event.target);
-    else if (event.type === 'click' && event.detail === 0 && (owned = claim(event.target))) pick(owned);
+    else if (event.type === 'click' && !owned?.up && (owned = claim(event.target))) pick(owned);
     if (!owned) return;
+    if (event.type === 'pointerup') owned.up = true;
     event.stopImmediatePropagation();
     if (event.type !== 'touchstart' || owned.field) event.preventDefault();
     if (event.type === 'pointerup') pick(owned);
