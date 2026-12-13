@@ -589,6 +589,7 @@ const SNAP_ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"
         </div>
 
         <button
+            data-help="bake"
             :title="t('toolbar.bakeTitle')"
             @click="workspace.bake()"
             class="primary"
@@ -596,6 +597,7 @@ const SNAP_ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"
             v-bind="bakeOff()"
         ><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"><path d="M320 64C346 152 464 216 464 376C464 480 400 568 320 568C240 568 176 480 176 376C176 304 214 254 248 214C254 274 280 308 312 318C292 230 296 136 320 64zM320 480C362 480 392 446 392 404C392 356 356 330 340 288C318 324 280 344 280 400C280 446 292 480 320 480z"/></svg></button>
         <button
+            data-help="flatten-layers"
             :title="t('toolbar.flattenTitle')"
             @click="workspace.flattening = true"
             class="primary"
@@ -603,6 +605,7 @@ const SNAP_ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"
             v-bind="flattenOff()"
         ><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"><path d="M296.5 69.2C311.4 62.3 328.6 62.3 343.5 69.2L562.1 170.2C570.6 174.1 576 182.6 576 192C576 201.4 570.6 209.9 562.1 213.8L343.5 314.8C328.6 321.7 311.4 321.7 296.5 314.8L77.9 213.8C69.4 209.8 64 201.3 64 192C64 182.7 69.4 174.1 77.9 170.2L296.5 69.2zM112.1 282.4L276.4 358.3C304.1 371.1 336 371.1 363.7 358.3L528 282.4L562.1 298.2C570.6 302.1 576 310.6 576 320C576 329.4 570.6 337.9 562.1 341.8L343.5 442.8C328.6 449.7 311.4 449.7 296.5 442.8L77.9 341.8C69.4 337.8 64 329.3 64 320C64 310.7 69.4 302.1 77.9 298.2L112 282.4zM77.9 426.2L112 410.4L276.3 486.3C304 499.1 335.9 499.1 363.6 486.3L527.9 410.4L562 426.2C570.5 430.1 575.9 438.6 575.9 448C575.9 457.4 570.5 465.9 562 469.8L343.4 570.8C328.5 577.7 311.3 577.7 296.4 570.8L77.9 469.8C69.4 465.8 64 457.3 64 448C64 438.7 69.4 430.1 77.9 426.2z"/></svg></button>
         <button
+            data-help="merge-down"
             :title="mergeTitle"
             @click="mergeHere"
             class="primary"
@@ -611,6 +614,7 @@ const SNAP_ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"
         ><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" aria-hidden="true"><path d="M288 64H352V320L416 256L461 301L320 442L179 301L224 256L288 320ZM96 496H544V576H96Z"/></svg></button>
         <button
             v-if="clearOffered"
+            data-help="layer-actions"
             :title="t('toolbar.clearEditTitle', { name: layerName(project.editId) })"
             @click="confirmClear"
             class="primary"
@@ -633,21 +637,21 @@ const SNAP_ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"
             </svg>
             {{ t('toolbar.redo') }}
           </button>
-          <button @click="workspace.bake()" :disabled="!project.canBake" v-bind="bakeOff()">
+          <button data-help="bake" @click="workspace.bake()" :disabled="!project.canBake" v-bind="bakeOff()">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"><path d="M320 64C346 152 464 216 464 376C464 480 400 568 320 568C240 568 176 480 176 376C176 304 214 254 248 214C254 274 280 308 312 318C292 230 296 136 320 64zM320 480C362 480 392 446 392 404C392 356 356 330 340 288C318 324 280 344 280 400C280 446 292 480 320 480z"/></svg>
             {{ t('toolbar.bake') }}
           </button>
-          <button @click="workspace.flattening = true" :disabled="!project.canFlatten" v-bind="flattenOff()">
+          <button data-help="flatten-layers" @click="workspace.flattening = true" :disabled="!project.canFlatten" v-bind="flattenOff()">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640">
               <path d="M296.5 69.2C311.4 62.3 328.6 62.3 343.5 69.2L562.1 170.2C570.6 174.1 576 182.6 576 192C576 201.4 570.6 209.9 562.1 213.8L343.5 314.8C328.6 321.7 311.4 321.7 296.5 314.8L77.9 213.8C69.4 209.8 64 201.3 64 192C64 182.7 69.4 174.1 77.9 170.2L296.5 69.2zM112.1 282.4L276.4 358.3C304.1 371.1 336 371.1 363.7 358.3L528 282.4L562.1 298.2C570.6 302.1 576 310.6 576 320C576 329.4 570.6 337.9 562.1 341.8L343.5 442.8C328.6 449.7 311.4 449.7 296.5 442.8L77.9 341.8C69.4 337.8 64 329.3 64 320C64 310.7 69.4 302.1 77.9 298.2L112 282.4zM77.9 426.2L112 410.4L276.3 486.3C304 499.1 335.9 499.1 363.6 486.3L527.9 410.4L562 426.2C570.5 430.1 575.9 438.6 575.9 448C575.9 457.4 570.5 465.9 562 469.8L343.4 570.8C328.5 577.7 311.3 577.7 296.4 570.8L77.9 469.8C69.4 465.8 64 457.3 64 448C64 438.7 69.4 430.1 77.9 426.2z"/>
             </svg>
             {{ t('toolbar.flatten') }}
           </button>
-          <button @click="mergeHere" :disabled="!mergeOn" v-bind="mergeOff()">
+          <button data-help="merge-down" @click="mergeHere" :disabled="!mergeOn" v-bind="mergeOff()">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" aria-hidden="true"><path d="M288 64H352V320L416 256L461 301L320 442L179 301L224 256L288 320ZM96 496H544V576H96Z"/></svg>
             {{ t('toolbar.mergeDown') }}
           </button>
-          <button v-if="clearOffered" @click="confirmClear" :disabled="!project.hasEditLayer || !workspace.pickedCells" v-bind="off(insideOff ?? drawing.offWithOthers, t('toolbar.clearEdit'))">
+          <button v-if="clearOffered" data-help="layer-actions" @click="confirmClear" :disabled="!project.hasEditLayer || !workspace.pickedCells" v-bind="off(insideOff ?? drawing.offWithOthers, t('toolbar.clearEdit'))">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640">
               <path d="M431.2 476.5L163.5 208.8C141.1 240.2 128 278.6 128 320C128 426 214 512 320 512C361.5 512 399.9 498.9 431.2 476.5zM476.5 431.2C498.9 399.8 512 361.4 512 320C512 214 426 128 320 128C278.5 128 240.1 141.1 208.8 163.5L476.5 431.2zM64 320C64 178.6 178.6 64 320 64C461.4 64 576 178.6 576 320C576 461.4 461.4 576 320 576C178.6 576 64 461.4 64 320z"/>
             </svg>
@@ -673,10 +677,10 @@ const SNAP_ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"
       </div>
       <VectorOptions v-if="workspace.editorTab === 'vector'"/>
       <PaletteStrip v-if="activeTool.palette"/>
-      <div v-if="activeTool.id === 'select'" class="tool-setting-group">
+      <div v-if="activeTool.id === 'select'" class="tool-setting-group" data-help="selections">
         <template v-if="workspace.selection">
           <button v-for="b in recolorButtons" :key="b.key" class="text" :title="b.title" :disabled="b.disabled" :data-off-reason="b.disabled ? '' : undefined" @click="recolor(b.colors)">{{ b.label }}</button>
-          <button class="text" :title="cropWhy || t('toolbar.selection.cropTitle')" :disabled="!!cropWhy" :data-off-reason="cropWhy ? '' : undefined" @click="crop">{{ t('toolbar.selection.crop') }}</button>
+          <button class="text" data-help="crop" :title="cropWhy || t('toolbar.selection.cropTitle')" :disabled="!!cropWhy" :data-off-reason="cropWhy ? '' : undefined" @click="crop">{{ t('toolbar.selection.crop') }}</button>
           <div class="divider"/>
           <button :title="t('toolbar.selection.copyTitle', { key: shortcut('mod', 'C') })" :aria-label="t('toolbar.selection.copyTitle', { key: shortcut('mod', 'C') })" @click="copySelection"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" aria-hidden="true"><path d="M240 64H528A48 48 0 0 1 576 112V400A48 48 0 0 1 528 448H448V384H512V128H256V192H192V112A48 48 0 0 1 240 64ZM112 192H400A48 48 0 0 1 448 240V528A48 48 0 0 1 400 576H112A48 48 0 0 1 64 528V240A48 48 0 0 1 112 192Z"/></svg></button>
           <button :title="t('toolbar.selection.cutTitle', { key: shortcut('mod', 'X') })" :aria-label="t('toolbar.selection.cutTitle', { key: shortcut('mod', 'X') })" @click="cutSelection"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" aria-hidden="true"><path fill-rule="evenodd" d="M192 368A96 96 0 1 1 192 560A96 96 0 1 1 192 368ZM192 416A48 48 0 1 0 192 512A48 48 0 1 0 192 416ZM448 368A96 96 0 1 1 448 560A96 96 0 1 1 448 368ZM448 416A48 48 0 1 0 448 512A48 48 0 1 0 448 416Z"/><path d="M480 48L544 88L310 408L254 372ZM160 48L96 88L330 408L386 372Z"/></svg></button>
@@ -687,22 +691,22 @@ const SNAP_ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"
           <button :title="t('toolbar.selection.flipV')" :aria-label="t('toolbar.selection.flipV')" @click="turnSelection('v')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" aria-hidden="true"><path d="M128 272H512L128 64Z"/><path fill-rule="evenodd" d="M128 368H512L128 576ZM320 416H176V494Z"/><path d="M64 304H576V336H64Z"/></svg></button>
           <button :title="selectionHasCharacters ? t('toolbar.selection.rotateCharsDisabled') : t('toolbar.selection.rotateTitle')" :aria-label="t('toolbar.selection.rotateAria')" :disabled="selectionHasCharacters" :data-off-reason="selectionHasCharacters ? '' : undefined" @click="turnSelection('cw')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" aria-hidden="true"><path d="M320 96A224 224 0 1 0 544 320H480A160 160 0 1 1 433.1 206.9L384 256H544V96L478.4 161.6A223.3 223.3 0 0 0 320 96Z"/></svg></button>
           <div class="divider"/>
-          <button class="text" :title="t('toolbar.selection.mergeDownSelectionTitle')" :disabled="!selectionHasEdits" v-bind="mergeOff()" @click="mergeDown(picked, workspace.selection)">{{ t('toolbar.mergeDown') }}</button>
-          <button class="text" :title="artOff || t('art.makeTitle')" :disabled="!artReady" :data-off-reason="!artReady && artOff ? '' : undefined" @click="project.makeArtLayer()">{{ t('art.make') }}</button>
+          <button class="text" data-help="merge-down" :title="t('toolbar.selection.mergeDownSelectionTitle')" :disabled="!selectionHasEdits" v-bind="mergeOff()" @click="mergeDown(picked, workspace.selection)">{{ t('toolbar.mergeDown') }}</button>
+          <button class="text" data-help="art-layers" :title="artOff || t('art.makeTitle')" :disabled="!artReady" :data-off-reason="!artReady && artOff ? '' : undefined" @click="project.makeArtLayer()">{{ t('art.make') }}</button>
           <button class="text" :title="t('toolbar.selection.deselectBlockTitle')" aria-keyshortcuts="Escape Enter" @click="deselect">{{ t('toolbar.selection.deselect') }}</button>
         </template>
         <template v-else>
           <span class="hint"><span class="mouse">{{ t('toolbar.selection.dragHint') }}</span><span class="touch">{{ t('toolbar.selection.tapHint') }}</span></span>
           <button v-for="b in recolorButtons" :key="b.key" class="text" :title="b.title" :disabled="b.disabled" :data-off-reason="b.disabled ? '' : undefined" @click="recolor(b.colors)">{{ b.label }}</button>
-          <button class="text" :title="cropWhy" disabled data-off-reason="">{{ t('toolbar.selection.crop') }}</button>
+          <button class="text" data-help="crop" :title="cropWhy" disabled data-off-reason="">{{ t('toolbar.selection.crop') }}</button>
           <button class="text" :title="t('toolbar.selection.selectAllTitle', { key: shortcut('mod', 'A') })" @click="project.changeSelection((w) => w.selectAll(project.gridRect()))">{{ t('toolbar.selection.selectAll') }}</button>
-          <button class="text" :title="t('toolbar.selection.mergeDownAllTitle')" :disabled="!mergeOn" v-bind="mergeOff()" @click="mergeDown(picked)">{{ t('toolbar.mergeDown') }}</button>
+          <button class="text" data-help="merge-down" :title="t('toolbar.selection.mergeDownAllTitle')" :disabled="!mergeOn" v-bind="mergeOff()" @click="mergeDown(picked)">{{ t('toolbar.mergeDown') }}</button>
         </template>
       </div>
       <div v-if="toolOptions.length" class="tool-setting-group" :data-help="activeTool.id">
         <template v-for="(option, i) in toolOptions" :key="option.key">
           <div v-if="i > 0" class="divider"/>
-          <label v-if="option.type === 'checkbox'" class="checkbox-wrapper" :title="option.title">
+          <label v-if="option.type === 'checkbox'" class="checkbox-wrapper" :data-help="option.help" :title="option.title">
             <span>{{ option.label }}</span>
             <input type="checkbox" :checked="optionValue(workspace, option)" @change="setOptionValue(workspace, option, $event.target.checked)"/>
           </label>
@@ -733,7 +737,7 @@ const SNAP_ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"
             <span class="option-label">{{ option.label }}</span>
             <ToggleGroup :model-value="shownToggles(option)" :options="option.options" :label="option.label" :single="!!option.single" @update:model-value="setOptionValue(workspace, option, $event)"/>
           </template>
-          <DropdownMenu v-else-if="option.type === 'dropdown'" class="option-menu" align="left" :label="shownChoice(option)?.label ?? option.label">
+          <DropdownMenu v-else-if="option.type === 'dropdown'" class="option-menu" :data-help="option.drawWith ? 'draw-with' : undefined" align="left" :label="shownChoice(option)?.label ?? option.label">
             <template v-for="choice in offered(option)" :key="String(choice.value)">
               <div v-if="choice.divider" class="menu-rule" role="separator"/><!-- not a button: the arrow keys pass over it -->
               <button
@@ -749,9 +753,9 @@ const SNAP_ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"
       </div>
       <div v-if="activeTool.id === 'hand'" class="tool-setting-group">
         <div class="divider"/>
-        <button class="text" :title="t('tools.hand.clearGuidesTitle')" :disabled="!workspace.guides.length" @click="workspace.clearGuides()">{{ t('tools.hand.clearGuides') }}</button>
+        <button class="text" data-help="rulers-guides" :title="t('tools.hand.clearGuidesTitle')" :disabled="!workspace.guides.length" @click="workspace.clearGuides()">{{ t('tools.hand.clearGuides') }}</button>
         <!-- Mirror mode's switch, as Alt+M and the rulers' corner have it; VECTOR's tools don't mirror. -->
-        <label v-if="workspace.editorTab !== 'vector'" class="checkbox-wrapper" :title="t('tools.hand.mirrorTitle')">
+        <label v-if="workspace.editorTab !== 'vector'" class="checkbox-wrapper" data-help="mirror-drawing" :title="t('tools.hand.mirrorTitle')">
           <span>{{ t('tools.hand.mirror') }}</span>
           <input type="checkbox" v-model="workspace.mirror"/>
         </label>
@@ -763,7 +767,7 @@ const SNAP_ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"
       <div v-if="kept && activeTool.id !== 'select'" class="tool-setting-group">
         <div class="divider"/>
         <button v-if="wandHere && activeTool.id === 'wand'" class="text" :title="t('toolbar.selection.wandDeleteTitle')" aria-keyshortcuts="Delete" @click="project.deleteInWand(workspace.selection.mask, workspace.selection.mask.view, workspace.selectionIds)">{{ t('common.delete') }}</button>
-        <button v-if="wandHere && activeTool.id === 'wand'" class="text" :title="artOff || t('art.makeTitle')" :disabled="!artReady" :data-off-reason="!artReady && artOff ? '' : undefined" @click="project.makeArtLayer()">{{ t('art.make') }}</button>
+        <button v-if="wandHere && activeTool.id === 'wand'" class="text" data-help="art-layers" :title="artOff || t('art.makeTitle')" :disabled="!artReady" :data-off-reason="!artReady && artOff ? '' : undefined" @click="project.makeArtLayer()">{{ t('art.make') }}</button>
         <button class="text" :title="t('toolbar.selection.wandDeselectTitle')" aria-keyshortcuts="Escape" @click="deselect">{{ t('toolbar.selection.deselect') }}</button>
         <!-- The wand's All layers (Select's is its tool option): last on the row, so short of room it's what folds into ⋯, not Delete. -->
         <label v-if="wandHere && activeTool.id === 'wand'" class="checkbox-wrapper" :title="t('tools.select.allLayersTitle')">
