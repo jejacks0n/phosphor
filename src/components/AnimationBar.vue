@@ -86,7 +86,7 @@ const setFps = (event) => {
 </script>
 
 <template>
-  <div class="animation-bar" role="toolbar" :aria-label="t('animation.toolbarAria')" :title="inside ? t('art.framesOff') : null">
+  <div class="animation-bar" data-help="animation-bar" role="toolbar" :aria-label="t('animation.toolbarAria')" :title="inside ? t('art.framesOff') : null">
     <!-- Three groups, one line where they fit; on a narrow screen the frames get the first line, and play and the steps start
          the second, so a narrow screen never strands a control. -->
     <div class="playback">
@@ -114,7 +114,7 @@ const setFps = (event) => {
       <!-- A pointer lets go of it, so the app's keys work again; the keyboard keeps its arrows. -->
       <input ref="range" type="range" :aria-label="t('animation.frameAria')" min="0" :max="count - 1" step="1" :value="at" :disabled="inside" @input="scrub" @pointerup="$event.target.blur()">
     </div>
-    <DropdownMenu :label="t('animation.addFrame')" up :disabled="!!full || inside">
+    <DropdownMenu data-help="frame-kinds" :label="t('animation.addFrame')" up :disabled="!!full || inside">
       <template #trigger>
         <!-- A frame of film, on its side, with a plus at its corner. -->
         <svg class="add-frame" viewBox="0 0 16 16" fill-rule="evenodd" aria-hidden="true">
@@ -130,23 +130,23 @@ const setFps = (event) => {
       <button :disabled="at === 0" @click="move(-1)">{{ t('animation.moveEarlier') }}</button>
       <button :disabled="at === count - 1" @click="move(1)">{{ t('animation.moveLater') }}</button>
       <button :disabled="count < 2" @click="remove">{{ t('animation.deleteFrame') }}</button>
-      <p class="heading">{{ t('animation.cellsCarry') }}</p>
-      <button v-for="on in [true, false]" :key="on" :aria-pressed="workspace.cellsStay !== on" @click="workspace.cellsStay = !on">{{ t(on ? 'animation.cellsCarryOn' : 'animation.cellsCarryOff') }}</button>
+      <p class="heading" data-help="carrying-cells">{{ t('animation.cellsCarry') }}</p>
+      <button v-for="on in [true, false]" :key="on" data-help="carrying-cells" :aria-pressed="workspace.cellsStay !== on" @click="workspace.cellsStay = !on">{{ t(on ? 'animation.cellsCarryOn' : 'animation.cellsCarryOff') }}</button>
     </DropdownMenu>
     </div>
     <div class="settings">
-    <label class="field fps" :title="t('animation.fpsTitle')">
+    <label class="field fps" data-help="timing" :title="t('animation.fpsTitle')">
       <input type="number" :aria-label="t('animation.fpsTitle')" min="1" max="60" step="1" :value="typing.fps ?? project.fps" @input="typing.fps = $event.target.value" @change="setFps" @blur="typing.fps = null" @keydown.esc="typing.fps = null; $event.target.value = project.fps">
       {{ t('animation.fpsUnit') }}
     </label>
-    <label class="field" :title="t('animation.holdTitle')">
+    <label class="field" data-help="timing" :title="t('animation.holdTitle')">
       {{ t('animation.hold') }}
       <input type="number" :aria-label="t('animation.hold')" min="0" max="60" step="0.05" :value="typing.hold ?? project.frames[at]?.hold" @input="typing.hold = $event.target.value" @change="setHold" @blur="typing.hold = null" @keydown.esc="typing.hold = null; $event.target.value = project.frames[at]?.hold">
       {{ t('animation.holdUnit') }}
     </label>
     <span v-if="full" class="full">{{ full }}</span>
     <!-- Ghost: one button, lit while it's on, opening a box with both of its settings: on or off, and how strong. -->
-    <DropdownMenu class="ghost" :class="{ active: workspace.ghost }" :label="ghostTitle" :trigger-label="t('animation.ghost')" up :close-on-select="false">
+    <DropdownMenu class="ghost" data-help="ghost" :class="{ active: workspace.ghost }" :label="ghostTitle" :trigger-label="t('animation.ghost')" up :close-on-select="false">
       <template #trigger>
         <svg viewBox="0 0 16 16" fill-rule="evenodd" aria-hidden="true">
           <path d="M8 1.5C5 1.5 3 3.9 3 7v7.5l1.67-1.25 1.66 1.25L8 13.25l1.67 1.25 1.66-1.25L13 14.5V7c0-3.1-2-5.5-5-5.5zM6.25 5.5a1.1 1.1 0 1 1 0 2.2 1.1 1.1 0 0 1 0-2.2zm3.5 0a1.1 1.1 0 1 1 0 2.2 1.1 1.1 0 0 1 0-2.2z"/>
@@ -166,7 +166,7 @@ const setFps = (event) => {
         <input v-model.number="workspace[side === 'before' ? 'ghostFramesBefore' : 'ghostFramesAfter']" type="number" :min="side === 'before' ? 1 : 0" :max="MOST_GHOST_FRAMES" step="1" :disabled="!workspace.ghost" @change="workspace[side === 'before' ? 'ghostFramesBefore' : 'ghostFramesAfter'] = project.ghostReach[side]">
       </label>
     </DropdownMenu>
-    <button v-if="workspace.editorTab === 'vector'" class="keys" :class="{ active: workspace.keysOpen }" :aria-label="t('keysPanel.button')" :aria-pressed="workspace.keysOpen" :title="t('keysPanel.buttonTitle')" @click="workspace.keysOpen = !workspace.keysOpen">
+    <button v-if="workspace.editorTab === 'vector'" class="keys" data-help="tweens" :class="{ active: workspace.keysOpen }" :aria-label="t('keysPanel.button')" :aria-pressed="workspace.keysOpen" :title="t('keysPanel.buttonTitle')" @click="workspace.keysOpen = !workspace.keysOpen">
       <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5 14.5 8 8 14.5 1.5 8z"/></svg>
     </button>
     </div>

@@ -122,7 +122,7 @@ watch(tabs, () => nextTick(updateIndicator), { deep: true });
       </button>
       <div class="indicator" :style="indicatorStyle" aria-hidden="true"></div>
     </div>
-    <label class="animate" :class="{ on: project.animate, off: !canSwitch }" :title="switchTitle">
+    <label class="animate" data-help="animation-bar" :class="{ on: project.animate, off: !canSwitch }" :title="switchTitle">
       <input type="checkbox" role="switch" :aria-label="t('tabs.animate')" :checked="project.animate" :aria-disabled="blocked || null" @change="switchAnimate">
       <span class="track" aria-hidden="true"></span>
       <span class="word">{{ t('tabs.animate') }}</span>
