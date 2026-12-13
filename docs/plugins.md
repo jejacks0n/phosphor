@@ -690,8 +690,8 @@ twice that for pass 2, so a larger reach costs more every time anything changes 
 Reach covers the picture and the layers drawn with it as one block: the base, the vector layers directly above it and the
 next cells layer, while they share the base's character settings (the lower group, in [Cells and paint](model.md)). A
 vector layer above that block is read the same way: its shapes over what's under them, the cells around each within
-reach, and pass 2, so a change to one of its shapes works out again the cells within reach of it too. Where paint is
-drawn, over the picture or on a layer above, a solver sees its own cell only: reach 0, and no pass 2 (rule R12 there).
+reach, and pass 2, so a change to one of its shapes works out again the cells within reach of it too. Paint is read the
+same way, over the picture or on a layer above, so a stroke works out again the cells within reach of it (rule R12 there).
 
 While a stroke is open on Floyd–Steinberg dither, the cells within reach of it lose their dither until the stroke ends,
 as By shape's edited cells do, over a wider area.

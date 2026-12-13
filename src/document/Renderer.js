@@ -453,8 +453,7 @@ export default class Renderer {
         again = !inside(grownArea(changed, reach, w, lines), area); // a change to the samples past the composite's area (all of them, as the base's last pixels go)
       }
     }
-    this.#resolvePainted(params, paintLayer, samples, matcher, opts, area, changed, plugin);
-    return again;
+    return this.#resolvePainted(params, paintLayer, samples, matcher, opts, area, changed, plugin) || again;
   }
 
   // By shape under paint: each cell with paint in it matched from its samples with the paint over
@@ -464,48 +463,65 @@ export default class Renderer {
   // (as an open edit's cells: Merge down then carries it); Bayer's nudge is the base's. Worked out
   // again where the paint changed (the composite's area, grid pixels) or the samples under it did
   // (changed), and whole when the base's cells were. The samples are put back as they were. plugin: a plugin solver's
-  // (#resolveShapes'), its first cells under paint this visit under the hang mark.
+  // (#resolveShapes'), its first cells under paint this visit under the hang mark. A solver reads through paint as
+  // through the picture (docs/model.md R12): each cell within what it reads (reach, twice that with a pass 2) of a cell
+  // the paint changed is its answer with the paint there, so an outline is traced around a stroke, and the cells worked
+  // out again grow by that much. True when they go past the composite's area (the caller draws the whole grid again).
   #resolvePainted(params, paintLayer, samples, matcher, opts, composited, changed, plugin = null) {
     const r = this.#resolved;
     if (!paintLayer?.hasPaint) {
       this.#painted = null;
-      return;
+      return false;
     }
     const { width: w, height: h } = this.#baseData, lines = charRowsOf(h), p = this.#painted;
     let area;
     if (p?.of !== r || p.layer !== paintLayer) area = null;
     else if (p.version !== paintLayer.version) area = changed ? union(changed, composited) : composited;
     else if (changed) area = changed;
-    else return;
-    const painted = area ? p : { of: r, layer: paintLayer, cells: new Array(w * lines).fill(null) };
+    else return false;
+    const painted = area ? p : { of: r, layer: paintLayer, cells: new Array(w * lines).fill(null), first: null };
     painted.version = paintLayer.version;
     this.#painted = painted;
-    // The area's whole cells, in grid pixels.
+    // The area's whole cells, in grid pixels; the cells whose answer it changes (grown by what a solver reads), and the
+    // samples those read (grown by reach again), the paint laid over them all.
     const y0 = area ? Math.floor(area.y / 2) * 2 : 0, y1 = Math.min(2 * lines, area ? Math.ceil((area.y + area.h) / 2) * 2 : 2 * lines);
     const cellsIn = clipped({ x: area?.x ?? 0, y: y0, w: area?.w ?? w, h: y1 - y0 }, w, h);
-    if (!cellsIn.w || !cellsIn.h) return;
+    if (!cellsIn.w || !cellsIn.h) return false;
+    const reach = plugin?.def.reach ?? 0, grow = reach * (plugin?.def.refine ? 2 : 1);
+    const answers = grownArea(cellsIn, grow, w, lines), read = grownArea(cellsIn, grow + reach, w, lines);
     const n = SAMPLES.w, width = w * n, data = samples.data.data;
-    const inSamples = { x: cellsIn.x * n, y: cellsIn.y * n, w: cellsIn.w * n, h: cellsIn.h * n };
+    const inSamples = { x: read.x * n, y: read.y * n, w: read.w * n, h: read.h * n };
     const saved = rowsOf(data, width, inSamples);
-    baseSamplesOver(data, width, paintLayer, params, cellsIn, n);
+    baseSamplesOver(data, width, paintLayer, params, read, n);
     const o = { ...opts, area: cellsIn, cells: painted.cells };
     if (plugin) {
       marks(plugin, 'painted');
-      tally(params.solver, plugin.hash, resolvePlugin(data, w, lines, matcher, { ...o, alone: true }).faults); // its own cell only
+      if (plugin.def.refine) painted.first ??= new Array(w * lines);
+      tally(params.solver, plugin.hash, resolvePlugin(data, w, lines, matcher, { ...o, first: painted.first }).faults);
     } else if (!resolveBy(r.gpu, false, () => resolveShapes(data, w, lines, matcher, o), data, w, lines, matcher, o)) resolveShapes(data, w, lines, matcher, o);
-    // A cell the paint didn't change is the base's.
-    const rowBytes = SAMPLES.w * 4;
-    for (let line = cellsIn.y / 2; line < (cellsIn.y + cellsIn.h) / 2; line++) {
-      for (let col = cellsIn.x; col < cellsIn.x + cellsIn.w; col++) {
+    // A cell the paint didn't change, nor any within what the solver reads of it, is the base's.
+    const rowBytes = SAMPLES.w * 4, rc0 = read.x, rl0 = read.y / 2, rcols = read.w, touched = new Uint8Array(rcols * read.h / 2);
+    for (let line = rl0; line < rl0 + read.h / 2; line++) {
+      for (let col = rc0; col < rc0 + rcols; col++) {
         let same = true;
         for (let sy = 0; sy < SAMPLES.h && same; sy++) {
           const at = ((line * SAMPLES.h + sy) * width + col * n) * 4, from = ((line * SAMPLES.h + sy - inSamples.y) * inSamples.w + col * n - inSamples.x) * 4;
           for (let b = 0; b < rowBytes; b++) if (data[at + b] !== saved[from + b]) { same = false; break; }
         }
-        if (same) painted.cells[line * w + col] = null;
+        if (!same) touched[(line - rl0) * rcols + col - rc0] = 1;
       }
     }
+    const near = (col, line) => {
+      for (let y = Math.max(rl0, line - grow); y <= Math.min(rl0 + read.h / 2 - 1, line + grow); y++) {
+        for (let x = Math.max(rc0, col - grow); x <= Math.min(rc0 + rcols - 1, col + grow); x++) if (touched[(y - rl0) * rcols + x - rc0]) return true;
+      }
+      return false;
+    };
+    for (let line = answers.y / 2; line < (answers.y + answers.h) / 2; line++) {
+      for (let col = answers.x; col < answers.x + answers.w; col++) if (!near(col, line)) painted.cells[line * w + col] = null;
+    }
     putRows(data, width, saved, inSamples);
+    return !!grow && !!composited && !inside(answers, composited);
   }
 
   // By shape's samples (SAMPLES: 4 a grid pixel each way): the picture's (#picture) with the base
@@ -1046,13 +1062,13 @@ export default class Renderer {
     return out;
   }
 
-  // How far past its own cell an upper vector layer's plugin solver reads, the furthest of them: its reach, twice that
-  // with a pass 2 (#solveUpper), or 0.
+  // How far past its own cell an upper layer's plugin solver reads, the furthest of them: its reach, twice that with a
+  // pass 2 (#solveUpper), or 0.
   #readsPast(reads) {
     let past = 0;
     for (let at = 0; at < this.upper.length && this.#fontReady; at++) {
       const u = this.upper[at];
-      if (u.kind !== 'vector' || !reads[at] || !resolves(u.params)) continue;
+      if (!reads[at] || !resolves(u.params)) continue;
       const { matcher } = this.#matcherOf(u.params);
       if (matcher.kind === 'plugin') past = Math.max(past, matcher.def.reach * (matcher.def.refine ? 2 : 1));
     }
@@ -1074,11 +1090,12 @@ export default class Renderer {
     return cells;
   }
 
-  // docs/model.md R12: each upper vector layer on a plugin solver that reads past its own cell (reach, or a pass 2)
-  // solved whole for the walk (#solvedUpper, which #upperChar's cells take theirs from), as the lower group's is: over the
-  // box of the visited cells it converts, grown by what the solver reads (reach, twice that with a pass 2), each cell's
-  // samples made as #upperCell makes them (#fillSamples), so a cell's answer is the one a whole walk gives. A solver that
-  // throws stands the layer in with By shape (failSolver), and its cells are matched one at a time.
+  // docs/model.md R12: each upper layer on a plugin solver that reads past its own cell (reach, or a pass 2) solved whole
+  // for the walk (#solvedUpper, which #upperChar's cells take theirs from), as the lower group's is: over the box of the
+  // visited cells it converts (a vector layer's shapes, a cells layer's paint where it has no character of its own),
+  // grown by what the solver reads (reach, twice that with a pass 2), each cell's samples made as #upperCell makes them
+  // (#fillSamples: a cells layer's paint isn't nudged, as #paintOver's isn't), so a cell's answer is the one a whole walk
+  // gives. A solver that throws stands the layer in with By shape (failSolver), and its cells are matched one at a time.
   // ponytail: the box's every cell is sampled, so two shapes far apart on one layer sample the grid between them; solve
   // each reach's island apart if that shows in profiles.
   #solveUpper(lower, visited, reads, cols) {
@@ -1087,26 +1104,28 @@ export default class Renderer {
     const lines = Math.ceil(lower.length / cols), width = this.outputCanvas.width;
     for (let at = 0; at < this.upper.length; at++) {
       const u = this.upper[at], { params } = u;
-      if (u.kind !== 'vector' || !reads[at] || !resolves(params)) continue;
+      if (!reads[at] || !resolves(params)) continue;
       const m = this.#matcherOf(params), def = m.matcher.kind === 'plugin' ? m.matcher.def : null;
       if (!def || (!def.reach && !def.refine)) continue;
+      const cells = u.kind === 'cells', bytes = cells ? reads[at] : reads[at].data, layer = cells ? u.paint : u.layer;
+      const painted = (col, row) => bytes[((2 * row) * width + col) * 4 + 3] || bytes[((2 * row + 1) * width + col) * 4 + 3];
       let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
       for (const i of visited) {
         const col = i % cols, row = (i - col) / cols;
-        if (!lower[i] || u.layer.charAt(col, row) !== null) continue;
+        if (!lower[i] || (cells ? !painted(col, row) || shownEntry(u.cells.get(cellKey(col, row)), params.renderStyle) : u.layer.charAt(col, row) !== null)) continue;
         x0 = Math.min(x0, col); x1 = Math.max(x1, col); y0 = Math.min(y0, row); y1 = Math.max(y1, row);
       }
       if (x0 > x1) continue;
       const grow = def.reach * (def.refine ? 2 : 1);
       [x0, y0, x1, y1] = [Math.max(0, x0 - grow), Math.max(0, y0 - grow), Math.min(cols - 1, x1 + grow), Math.min(lines - 1, y1 + grow)];
-      const w = x1 - x0 + 1, h = y1 - y0 + 1, sw = w * SAMPLES.w, data = reads[at].data, size = this.#bayerOf(params);
+      const w = x1 - x0 + 1, h = y1 - y0 + 1, sw = w * SAMPLES.w, data = bytes, size = cells ? 0 : this.#bayerOf(params);
       if (!(this.#solveRaw?.length >= sw * h * SAMPLES.h * 4)) this.#solveRaw = new Float32Array(sw * h * SAMPLES.h * 4);
       const raw = this.#solveRaw, s = this.#cellSamples ??= new Float64Array(SAMPLES.w * SAMPLES.h * 3);
       for (let row = y0; row <= y1; row++) {
         for (let col = x0; col <= x1; col++) {
           const pixel = (k) => { const o = ((2 * row + k) * width + col) * 4; return data[o + 3] ? { r: data[o], g: data[o + 1], b: data[o + 2], a: data[o + 3] / 255 } : null; };
           const halves = this.#pixelsUnder(lower[row * cols + col] ?? EMPTY_CELL, col, row, reads, at), [top, bottom] = halves.map((half, k) => { const p = pixel(k); return p ? mix(half, p, p.a) : half; });
-          this.#fillSamples(s, halves, top, bottom, this.#samplesAt(u.layer, params, col, row), this.#fineUnder(col, row, reads, at, [pixel(0), pixel(1)], params), bayerNudge(col, row, size, 1));
+          this.#fillSamples(s, halves, top, bottom, this.#samplesAt(layer, params, col, row), this.#fineUnder(col, row, reads, at, [pixel(0), pixel(1)], params), size ? bayerNudge(col, row, size, 1) : 0);
           for (let j = 0; j < s.length; j += 3) {
             const sx = (j / 3) % SAMPLES.w, sy = (j / 3 - sx) / SAMPLES.w, o = (((row - y0) * SAMPLES.h + sy) * sw + (col - x0) * SAMPLES.w + sx) * 4;
             raw[o] = s[j]; raw[o + 1] = s[j + 1]; raw[o + 2] = s[j + 2]; raw[o + 3] = 255;
@@ -1115,9 +1134,9 @@ export default class Renderer {
       }
       try {
         marks(m.plugin, run?.cell ?? 'upper');
-        const { cells, faults } = resolvePlugin(raw, w, h, m.matcher, { origin: { col: x0, line: y0 } });
+        const { cells: solved, faults } = resolvePlugin(raw, w, h, m.matcher, { origin: { col: x0, line: y0 } });
         tally(m.matcher.ref, m.plugin.hash, faults);
-        this.#solvedUpper.set(u.layer, { x: x0, y: y0, w, h, cells });
+        this.#solvedUpper.set(layer, { x: x0, y: y0, w, h, cells: solved });
       } catch (error) {
         if (!(error instanceof SolverError)) throw error;
         failSolver(error.ref, error.message, m.plugin.hash);
