@@ -33,7 +33,7 @@ const goLive = () => room.startRoom({ ...draft, name: draft.name.trim() });
 </script>
 
 <template>
-  <div class="start-room">
+  <div data-help="hosting" class="start-room">
     <h2>{{ t('social.start.heading') }}</h2>
     <!-- Laid out as the room's Settings and stats: its settings in a box, and its lobby card (for a room in the
          lobby) with the lobby picture beside them when there's room, under them when there isn't. A room with no

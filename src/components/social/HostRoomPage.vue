@@ -113,7 +113,7 @@ const save = () => {
 </script>
 
 <template>
-  <div class="host-room">
+  <div data-help="hosting" class="host-room">
     <header>
       <h2>{{ room.room.name }}</h2>
       <span v-if="room.session.liveSince" class="live">{{ t('social.host.liveFor', { duration: liveFor }) }}</span>

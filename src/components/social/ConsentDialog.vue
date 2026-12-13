@@ -31,7 +31,7 @@ onBeforeUnmount(() => nextTick(() => {
 
 <template>
   <ModalDialog long :title="t('social.consent.title')" :back="false" @cancel="social.declineConsent()">
-    <div v-more class="reading" autofocus tabindex="0" role="region" :aria-label="t('social.consent.regionAria')">
+    <div v-more data-help="social-privacy" class="reading" autofocus tabindex="0" role="region" :aria-label="t('social.consent.regionAria')">
       <p>{{ t('social.consent.intro') }}</p>
 
       <h4>{{ t('social.consent.lobbyHeading') }}</h4>
@@ -46,7 +46,7 @@ onBeforeUnmount(() => nextTick(() => {
       <h4>{{ t('social.consent.beKindHeading') }}</h4>
       <p>{{ t('social.consent.beKindBody') }}</p>
     </div>
-    <div class="answer">
+    <div data-help="social-privacy" class="answer">
       <label class="agree">
         <input v-model="agreed" type="checkbox">
         <i18n-t keypath="social.agreeTerms" tag="span">

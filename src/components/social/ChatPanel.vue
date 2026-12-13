@@ -130,7 +130,7 @@ function askIfAtTop() {
 </script>
 
 <template>
-  <aside class="chat" :aria-label="t('social.chat.panelAria')">
+  <aside data-help="chat" class="chat" :aria-label="t('social.chat.panelAria')">
     <div class="body">
       <header>
         <div class="room">
@@ -145,8 +145,8 @@ function askIfAtTop() {
           <RoomMenu v-if="room.role === 'host'" />
           <template v-else-if="room.role === 'watch'">
             <div class="leave">
-              <button class="exit" @click="room.leave()">{{ t('social.chat.exit') }}</button>
-              <button v-if="room.canReportRoom" class="link report-room" :aria-label="t('social.chat.reportRoomAria')" @click="askToReportRoom">{{ t('social.chat.report') }}</button>
+              <button data-help="watching" class="exit" @click="room.leave()">{{ t('social.chat.exit') }}</button>
+              <button v-if="room.canReportRoom" data-help="blocking-reporting" class="link report-room" :aria-label="t('social.chat.reportRoomAria')" @click="askToReportRoom">{{ t('social.chat.report') }}</button>
             </div>
           </template>
         </div>
@@ -157,7 +157,7 @@ function askIfAtTop() {
         <span>{{ t('social.chat.pinnedFromHost') }}</span>
         {{ room.room.welcome }}
       </p>
-      <div v-if="drawing.invitation" class="invitation" role="status">
+      <div v-if="drawing.invitation" data-help="drawing-together" class="invitation" role="status">
         <i18n-t v-if="host" keypath="social.chat.invitedByHost" tag="p">
           <template #host><UserName class="person" :name="host" :sub="room.room?.hostSub" /></template>
         </i18n-t>
@@ -172,7 +172,7 @@ function askIfAtTop() {
         <span>{{ drawing.notice }}</span>
         <button class="link" :aria-label="t('common.dismiss')" @click="drawing.notice = null">✕</button>
       </p>
-      <label v-if="project._sharing" class="show-cursors"><input v-model="drawing.showCursors" type="checkbox"> {{ t('social.chat.showCursors') }}</label>
+      <label v-if="project._sharing" data-help="drawing-together" class="show-cursors"><input v-model="drawing.showCursors" type="checkbox"> {{ t('social.chat.showCursors') }}</label>
       <div v-more ref="list" class="list" role="log" :aria-label="t('social.chat.messagesAria')" tabindex="-1" @scroll.passive="askIfAtTop">
         <p v-if="room.chatMore" class="more">{{ t('social.chat.scrollForEarlier') }}</p>
         <p v-if="room.role === 'watch' && room.joinedAt === null && room.status === 'live'" class="joined">{{ t('social.chat.youJoined') }}</p>
@@ -205,8 +205,8 @@ function askIfAtTop() {
                 <span class="when">
                   <time>{{ time(m.ts) }}</time>
                   <span v-if="reportable(m) || blockable(m) || room.role === 'host'" class="actions">
-                    <button v-if="reportable(m)" class="link report" :aria-label="t('social.chat.reportMessageAria', { name: m.name })" @click="askToReport(m, $event)">{{ t('social.chat.report') }}</button>
-                    <button v-if="blockable(m)" class="link block" :aria-label="t('social.chat.blockAria', { name: m.name })" @click="askToBlock(m, $event)">{{ t('social.people.blockConfirm') }}</button>
+                    <button v-if="reportable(m)" data-help="blocking-reporting" class="link report" :aria-label="t('social.chat.reportMessageAria', { name: m.name })" @click="askToReport(m, $event)">{{ t('social.chat.report') }}</button>
+                    <button v-if="blockable(m)" data-help="blocking-reporting" class="link block" :aria-label="t('social.chat.blockAria', { name: m.name })" @click="askToBlock(m, $event)">{{ t('social.people.blockConfirm') }}</button>
                     <button v-if="room.role === 'host'" class="link delete" :aria-label="t('social.chat.deleteMessageAria', { name: m.name })" @click="room.deleteMessage(m.id)">{{ t('common.delete') }}</button>
                   </span>
                 </span>
@@ -220,7 +220,7 @@ function askIfAtTop() {
       <ChatFoot />
       <ReportDialog v-if="reporting" :key="opened" v-bind="reporting" @done="reporting = null" />
       <ModalDialog v-if="blocking" :title="t('social.people.blockTitle', { name: blocking.name })" :sub="t('social.chat.blockSub')" @cancel="cancelBlock">
-        <div class="actions">
+        <div data-help="blocking-reporting" class="actions">
           <button autofocus @click="cancelBlock">{{ t('common.cancel') }}</button>
           <button class="danger" @click="confirmBlock">{{ t('social.people.blockConfirm') }}</button>
         </div>

@@ -55,7 +55,7 @@ const zoomIn = () => room.setArtZoom((Math.floor(room.artZoom * 4) + 1) / 4);
 </script>
 
 <template>
-  <div class="watch-room">
+  <div data-help="watching" class="watch-room">
     <h2 ref="heading" tabindex="-1" :class="{ unseen: name }">{{ name ?? said }}</h2>
     <p class="status" :class="{ unseen: !name || !said }" role="status">{{ said }}</p>
     <form v-if="room.status === 'password'" @submit.prevent="join">

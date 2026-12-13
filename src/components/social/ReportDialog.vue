@@ -78,16 +78,16 @@ function report() {
     <p class="reported" role="status">{{ sent ? t('social.report.thanks') : '' }}</p>
   </Teleport>
   <ModalDialog v-if="!sent" :title="title" :sub="says" @cancel="cancel">
-    <i18n-t keypath="social.report.rules" tag="p" class="rules">
+    <i18n-t keypath="social.report.rules" tag="p" class="rules" data-help="blocking-reporting">
       <template #guidelines>
         <button type="button" class="link inline" @click="read('guidelines', $event)">{{ t('legal.titles.guidelines') }}</button>
       </template>
     </i18n-t>
-    <fieldset>
+    <fieldset data-help="blocking-reporting">
       <legend>{{ t('social.report.whatsWrong') }}</legend>
       <label v-for="r in REASONS" :key="r.id"><input v-model="reason" type="radio" name="report-reason" :value="r.id"> {{ r.label }}</label>
     </fieldset>
-    <div class="actions">
+    <div data-help="blocking-reporting" class="actions">
       <button :disabled="sending" @click="cancel">{{ t('common.cancel') }}</button>
       <button class="danger" :disabled="!reason || sending" @click="report">{{ sending ? t('social.report.reporting') : t('social.report.submit') }}</button>
     </div>

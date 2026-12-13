@@ -88,7 +88,7 @@ function signOut() { social.signOut(); }
 </script>
 
 <template>
-  <footer>
+  <footer data-help="chat">
     <p v-if="silenced" class="silenced" role="status">{{ silencedWords(room.silencedUntil, now) }}</p>
     <form v-else-if="room.canChat" @submit.prevent="send">
       <div class="box">
@@ -108,7 +108,7 @@ function signOut() { social.signOut(); }
       <p class="refused" role="status">{{ refused }}</p>
     </form>
     <p v-else-if="!social.claims" class="confirm" aria-hidden="true">&nbsp;</p>
-    <button v-else-if="social.claims.guest" class="sign-in" @click="signIn">{{ t('social.chat.signInToChat') }}</button>
+    <button v-else-if="social.claims.guest" data-help="accounts" class="sign-in" @click="signIn">{{ t('social.chat.signInToChat') }}</button>
     <p v-else class="confirm">{{ t('social.chat.confirmToChat') }}</p>
   </footer>
 </template>

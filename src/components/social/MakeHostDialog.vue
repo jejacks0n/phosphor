@@ -10,7 +10,7 @@ const { t } = useI18n();
 
 <template>
   <ModalDialog :title="t('social.makeHostDialog.title', { name })" :sub="t('social.makeHostDialog.sub')" @cancel="$emit('cancel')">
-    <div class="actions">
+    <div data-help="drawing-together" class="actions">
       <button autofocus @click="$emit('cancel')">{{ t('common.cancel') }}</button>
       <button class="primary" @click="$emit('confirm')">{{ t('social.makeHostDialog.confirm') }}</button>
     </div>

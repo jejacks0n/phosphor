@@ -23,7 +23,7 @@ async function finish() {
 </script>
 
 <template>
-  <div class="form-page">
+  <div data-help="accounts" class="form-page">
     <button class="link back" :disabled="social.busy" @click="social.signOut()">{{ t('social.nav.cancelSignOut') }}</button>
     <h2>{{ t('social.auth.onboardingHeading') }}</h2>
     <p class="intro">{{ t('social.auth.onboardingIntro') }}</p>

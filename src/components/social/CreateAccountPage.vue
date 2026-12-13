@@ -36,7 +36,7 @@ async function create() {
 </script>
 
 <template>
-  <div class="form-page">
+  <div data-help="accounts" class="form-page">
     <h2>{{ t('social.auth.createHeading') }}</h2>
     <p class="intro">{{ t('social.auth.createIntro') }}</p>
     <form @submit.prevent="ready && create()">

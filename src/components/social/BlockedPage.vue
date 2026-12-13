@@ -11,7 +11,7 @@ onMounted(() => social.loadBlocked());
 </script>
 
 <template>
-  <div class="form-page blocked">
+  <div data-help="blocking-reporting" class="form-page blocked">
     <h2>{{ t('social.account.blockedHeading') }}</h2>
     <p v-if="!social.blocked.length" class="intro">{{ t('social.account.nobodyBlocked') }}</p>
     <div v-for="person in social.blocked" :key="person.username" class="row">
