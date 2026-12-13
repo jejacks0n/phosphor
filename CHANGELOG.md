@@ -132,6 +132,9 @@ under Unreleased.
   away settles it first. Best match is as before.
 
 ### Fixed
+- The shades (░▒▓) on the F-key strip, in the character palettes and in a tool's menu show as their dots again,
+  rather than as solid bars: they were drawn bold, and a font with no bold of its own was thickened until the dots ran
+  together.
 - On a phone, the character palette editor's find field takes a line of its own under its tabs, rather than running
   off the right edge.
 - Under a Color palette, a color exactly halfway between two of the palette's colors shows as the first of them

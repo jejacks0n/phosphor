@@ -1247,6 +1247,7 @@ div.vector-options > :deep(button:disabled) {
 
 .option-menu span.glyph.display-font {
   font-family: var(--display-font-family);
+  font-weight: normal; /* as .glyph-cell: no made-up bold */
 }
 
 /* Icon choices take the button's text color, and are as tall as a text label. */
