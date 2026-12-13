@@ -589,6 +589,7 @@ div.edit-viewport.editing article.ruler-drag div.canvas-container {
   overflow: hidden;
   font-family: var(--display-font-family);
   font-size: var(--display-font-size);
+  font-weight: normal; /* never a button's bold: the fonts have no bold, and a made-up one smears ░▒▓ solid */
   line-height: var(--display-line-height);
   text-align: center;
   vertical-align: middle;
