@@ -65,6 +65,10 @@ function docState(project, workspace) {
 export async function snap(project, workspace, { forceRender = true } = {}) {
   await settle(project);
   const shown = cellsKey(project).join('|');
+  // shown while a typing run was open under the Number palette, which holds still till the run ends (rendering.js:
+  // composite). Read with shown: the run's pause (TYPING_PAUSE_MS) can end it during the full render below, on a slow
+  // machine, and then shown is the held palette's and full the run's committed one.
+  const held = !!project._stroke?.typing && project.quantize === 'count';
   let full = null;
   if (forceRender) {
     project.render();
@@ -72,7 +76,7 @@ export async function snap(project, workspace, { forceRender = true } = {}) {
     full = cellsKey(project).join('|');
   }
   // pick: the cells layer in use; with none left above the bottom, editId names no layer and its fields are empty (refusedNoCells)
-  return { ...docState(project, workspace), pick: project.layerById(project.editId) ? project.editId : null, shown, full };
+  return { ...docState(project, workspace), pick: project.layerById(project.editId) ? project.editId : null, shown, held, full };
 }
 
 // Count the undoable depth by wrapping the history.
@@ -365,11 +369,10 @@ export async function fuzz(seed, { quantize = 'none', renderStyle = 'ansi', step
     if (t.cleared) return { seed, log, problem: 'history cleared mid-run' };
     const err = account(stack, s, d, project, acc, done?.between, t);
     if (err) return { seed, log, problem: err };
-    // a shown state should match a full render of the same document; not while a typing run is open under the Number
-    // palette, which counts the characters typed but holds still through an open edit (rendering.js: composite) and is
-    // picked when it ends
-    const held = !!project._stroke?.typing && project.quantize === 'count';
-    if (forceRender && !held && s.shown !== s.full && realDiff(s.shown, s.full)) return { seed, log, problem: `step ${i} ${name}: shown cells differ from a full render`, diff: diffCells(s.shown, s.full) };
+    // a shown state should match a full render of the same document; not when it was shown while a typing run was open
+    // under the Number palette, which counts the characters typed but holds still through an open edit (rendering.js:
+    // composite) and is picked when it ends (snap: held)
+    if (forceRender && !s.held && s.shown !== s.full && realDiff(s.shown, s.full)) return { seed, log, problem: `step ${i} ${name}: shown cells differ from a full render`, diff: diffCells(s.shown, s.full) };
   }
   closeRun(stack, project, t, acc);
   // A move run that came back where it started undid its step and left it redoable (floatSelection): a redo tail a move
@@ -378,7 +381,7 @@ export async function fuzz(seed, { quantize = 'none', renderStyle = 'ansi', step
   // a run still open on the last step (typing, held above) is checked once it's closed
   const end = await snap(project, workspace, { forceRender });
   if (forceRender && end.shown !== end.full && realDiff(end.shown, end.full)) return { seed, log, problem: 'after closeRun: shown cells differ from a full render', diff: diffCells(end.shown, end.full) };
-  const compare = (a, b) => Object.keys(a).filter((k) => k !== 'shown' && a[k] !== b[k] && !(k === 'full' && !forceRender));
+  const compare = (a, b) => Object.keys(a).filter((k) => k !== 'shown' && k !== 'held' && a[k] !== b[k] && !(k === 'full' && !forceRender));
   // undo all the way
   for (let i = stack.length - 2; i >= 0; i--) {
     project.undo();
