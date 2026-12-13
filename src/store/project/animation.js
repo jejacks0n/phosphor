@@ -99,6 +99,7 @@ function arrive(project, i, leaving = project.currentFrame, { draw = true } = {}
   project._ledger = frame.ledger ?? newLedger(() => project);
   frame.ledger = null;
   project.frame = i;
+  project._sliderCheck = project.sliderFinding = null; // a finding about another frame's cells would mislead
   project._noted = markRaw({ frame, history: version, edit: project.editVersion });
   const resolved = project.resolvedOf(i);
   const shapes = new Map(), byLayer = new Map(), paint = new Map();

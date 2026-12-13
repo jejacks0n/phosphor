@@ -74,6 +74,15 @@ test('the next move clears it, and so does any edit', async () => {
   expect(project.sliderFindingNow).toBeNull();
 });
 
+test('switching frames clears it', async () => {
+  const { project } = await app();
+  expect(await move(project, 'edgeThickness', [3])).not.toBeNull();
+  project.addFrame('blank');
+  await settle(project);
+  expect(project.sliderFindingNow).toBeNull();
+  expect(project.sliderFinding).toBeNull();
+});
+
 test('a hidden base says so, never that the picture was absorbed', async () => {
   const { project } = await app();
   project.setLayerHidden('base', true);
