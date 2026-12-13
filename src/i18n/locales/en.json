@@ -473,6 +473,9 @@
   "help": {
     "search": "Search help",
     "whatsThis": "What's this?",
+    "whatsThisBar": "What's this? Click anything to read about it",
+    "noArticle": "No article for this yet",
+    "clickToRead": "Click to read about it",
     "noResults": "No results",
     "failed": "Help couldn't be loaded.",
     "contents": "Contents",
@@ -1744,6 +1747,7 @@
       "tabsKeptFromBrowser": "On Linux, nothing where the tab keys don't apply, so the browser doesn't switch its tabs",
       "social": "Show Social, in a room with the cursor in the chat box; from the box, back where you were (Esc too)",
       "commandList": "Find a command and run it",
+      "whatsThis": "Click a control to read about it in Help",
       "layerAboveBelow": "Select the layer above or below",
       "takeUnder": "Take the colors of the cell under the pointer, or in Edit Mode the cursor's",
       "takeUnderMac": "Take the colors of the cell under the pointer, not yet in Edit Mode on a Mac, where it types ü",

@@ -37,6 +37,7 @@ import VersionsDialog from '@/components/VersionsDialog.vue';
 import ShortcutsDialog from '@/components/ShortcutsDialog.vue';
 import SettingsDialog from '@/components/SettingsDialog.vue';
 import CommandList from '@/components/CommandList.vue';
+import WhatsThisBar from '@/components/help/WhatsThisBar.vue';
 import AppToast from '@/components/AppToast.vue';
 import BusyNote from '@/components/BusyNote.vue';
 
@@ -156,6 +157,8 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
 
 <template>
   <main :class="[`tool-${activeTool}`, { 'is-painting': isPainting, 'with-image': !!image, 'ctrl-pressed': isCtrlPressed, 'alt-pressed': isAltPressed, 'middle-clicking': isMiddleClick }]">
+    <!-- First: What's this?'s window listeners, added in its setup, come before any another part adds. -->
+    <WhatsThisBar/>
     <!-- On a phone the settings are a drawer under the workspace: out of reach until it opens. -->
     <ControlPanel :inert="!wide && !workspace.settingsOpen"/>
     <EditWorkspace :ready="ready" :recent="recent" :open-recent="openRecent"/>

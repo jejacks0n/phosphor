@@ -78,7 +78,7 @@ function key(event) {
         <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg>
         <input v-model="query" type="search" :placeholder="t('help.search')" :aria-label="t('help.search')" @keydown="key">
       </label>
-      <button type="button" class="whats" :aria-label="t('help.whatsThis')" :title="t('help.whatsThis')">?</button>
+      <button type="button" class="whats" :class="{ on: workspace.whatsThis }" :aria-pressed="workspace.whatsThis" :aria-label="t('help.whatsThis')" :title="t('help.whatsThis')" @click="workspace.whatsThis = !workspace.whatsThis">?</button>
     </div>
     <div ref="scroller" v-more class="scroller">
       <template v-if="index && query.trim()">
@@ -156,6 +156,10 @@ button.whats {
   padding: 0;
   border-radius: 4px;
   font-size: var(--ui-13, 13px);
+}
+button.whats.on {
+  background: var(--accent);
+  color: var(--text-on-accent);
 }
 div.scroller {
   flex: 1;

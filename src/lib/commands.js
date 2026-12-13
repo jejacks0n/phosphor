@@ -387,6 +387,9 @@ export const COMMANDS = [
   // a field too. Cmd+K on a Mac only: Ctrl+K there is a text field's, deleting to the end of the line.
   { id: 'ui.commandList', group: 'general', keys: 'Mod+KeyK', strictMod: true, typing: true, once: true, menu: 'commandList', label: words('commandList'),
     where: overNothing, run: ({ workspace }) => { workspace.commandListOpen = true; } },
+  // What's this? (useWhatsThis): on, or off again. Not while typing, where F1 types its slot, nor over a dialog.
+  { id: 'help.whatsThis', group: 'general', keys: 'F1', label: words('whatsThis'), title: said('help.whatsThis'),
+    where: (ctx) => !ctx.typing && overNothing(ctx), run: ({ workspace }) => { workspace.whatsThis = !workspace.whatsThis; } },
   fixed('general.dialogChoices', 'general', words('dialogChoices'), { shown: ['↑ ↓'] }),
 
   { ...fixed('drawing.holdAlt', 'drawing', words('holdAlt'), { shown: () => [t('shortcuts.holdKey', { key: shortcut('alt') })] }), held: true },

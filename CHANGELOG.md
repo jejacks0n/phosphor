@@ -12,6 +12,9 @@ under Unreleased.
   search that finds an article by its title, summary or headings, and short articles that link to each other. Help
   follows the tool you pick and the controls you press, unless you pin the article, and a slider's ⓘ tip ends with
   **More in Help ›**.
+- **What's this?**: press **F1**, the **?** beside Help's search, or choose it in the command list, then click or tap
+  any control to read about it in Help. The control itself does nothing meanwhile; the ☰, a section's title and a menu
+  still open, so you can reach what's inside them. **Escape** or **Cancel** ends it.
 
 ### Changed
 
