@@ -699,7 +699,7 @@ const SNAP_ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"
           <button class="text" :title="t('toolbar.selection.mergeDownAllTitle')" :disabled="!mergeOn" v-bind="mergeOff()" @click="mergeDown(picked)">{{ t('toolbar.mergeDown') }}</button>
         </template>
       </div>
-      <div v-if="toolOptions.length" class="tool-setting-group">
+      <div v-if="toolOptions.length" class="tool-setting-group" :data-help="activeTool.id">
         <template v-for="(option, i) in toolOptions" :key="option.key">
           <div v-if="i > 0" class="divider"/>
           <label v-if="option.type === 'checkbox'" class="checkbox-wrapper" :title="option.title">
