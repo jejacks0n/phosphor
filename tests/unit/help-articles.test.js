@@ -20,6 +20,12 @@ describe('help articles', () => {
     expect(() => parseArticle('x', '---\ntitle: T\ngroup: tools\n---\n')).toThrow(/x: .*summary/);
   });
 
+  it('parseArticle refuses a video time that is not m:ss and a doc that is not https', () => {
+    for (const video of ['walkthrough', 'walkthrough@5', 'walkthrough@5:3', 'walkthrough@x:yy']) expect(() => parseArticle('v', article('V', `video: ${video}\n`))).toThrow(/^v: /);
+    expect(() => parseArticle('d', article('D', 'doc: docs/layers.md\n'))).toThrow(/^d: .*doc/);
+    expect(parseArticle('d', article('D', 'doc: https://example.com/a.md#b\n')).meta.doc).toBe('https://example.com/a.md#b');
+  });
+
   it('buildIndex groups articles in HELP_GROUPS order and sorts by order then title', () => {
     const { groups, articles } = buildIndex([
       { id: 'b', text: article('Beta', 'order: 2\n') },

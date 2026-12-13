@@ -30,9 +30,11 @@ export function parseArticle(id, text) {
   if (!HELP_GROUPS.some((g) => g.id === fields.group)) throw new Error(`${id}: unknown group "${fields.group}"`);
   const meta = { title: fields.title, group: fields.group, summary: fields.summary, keywords: list(fields.keywords), related: list(fields.related), order: Number(fields.order) || 0, star: fields.star === 'true' };
   if (fields.video) {
-    const [name, clock = '0'] = fields.video.split('@');
+    const [name, clock] = fields.video.split('@');
+    if (!name || !/^\d+:[0-5]\d$/.test(clock ?? '')) throw new Error(`${id}: video "${fields.video}" is not name@m:ss`);
     meta.video = { name, at: seconds(clock) };
   }
+  if (fields.doc && !fields.doc.startsWith('https://')) throw new Error(`${id}: doc "${fields.doc}" is not an https:// address`);
   for (const key of ['poster', 'chapter', 'doc']) if (fields[key]) meta[key] = fields[key];
   return { id, meta, body: match[2] };
 }
