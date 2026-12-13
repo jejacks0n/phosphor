@@ -1,6 +1,6 @@
 ---
 title: Rooms
-group: more
+group: social
 summary: Share your drawing live, watch someone draw, or draw together.
 keywords: social, rooms, lobby, host, watch, chat, artist, invite, guests
 video: walkthrough@12:28

@@ -1,6 +1,6 @@
 ---
 title: Vector shapes
-group: more
+group: vector
 summary: Draw shapes that stay editable and convert into characters as you work.
 keywords: vector, shapes, paths, groups, clips, art layer, boolean, join, add, subtract, svg
 video: walkthrough@6:22

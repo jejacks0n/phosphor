@@ -8,6 +8,10 @@ export const HELP_GROUPS = [
   { id: 'sliders', title: 'Sliders' },
   { id: 'characters', title: 'Characters and fonts' },
   { id: 'colors', title: 'Colors and palettes' },
+  { id: 'vector', title: 'Vector' },
+  { id: 'animation', title: 'Animation' },
+  { id: 'files', title: 'Saving, exporting and files' },
+  { id: 'social', title: 'SOCIAL and rooms' },
   { id: 'why', title: "Why didn't that work?" },
   { id: 'more', title: 'More' },
 ];
