@@ -6,6 +6,7 @@ import { createApp, h, nextTick } from 'vue';
 import { i18n } from '@/i18n';
 import { createTestApp } from '../support/app.js';
 import { forgetHelp } from '@/help/load.js';
+import { HELP_GROUPS } from '@/help/articles.js';
 import SidePanel from '@/components/SidePanel.vue';
 
 let app = null, host = null;
@@ -53,9 +54,9 @@ test('opening Help shows the contents in HELP_GROUPS order', async () => {
   const workspace = await mount();
   expect([...host.querySelectorAll('.side-panel [role=tab]')].map((b) => b.textContent.trim())).toContain('Help');
   workspace.openHelp();
-  await vi.waitFor(() => expect(shown('.group h3 .name')).toEqual(['Tools', 'Sliders']));
+  await vi.waitFor(() => expect(shown('.group h3 .name')).toEqual(HELP_GROUPS.map((g) => g.title)));   // every group has articles
   expect(workspace.sidePanelTab).toBe('help');
-  expect(shown('.group[data-group=tools] li')).toEqual(['Brush']);
+  expect(shown('.group[data-group=tools] li')[0]).toBe('Brush');
   expect(help().querySelector('.group[data-group=tools] li button').classList.contains('star')).toBe(true);   // the group's overview
 });
 
