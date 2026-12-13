@@ -389,7 +389,7 @@ const focusIn = () => {
           <button v-for="part in unlisted" :key="part" :disabled="!!keyAt(part, project.frame)" @click="addKey(part)">{{ partName(part) }}</button>
           <template v-if="canFollow">
             <div v-if="unlisted.length" class="divider"/>
-            <button class="follow" @click="pickPath">{{ t('keysPanel.followPath') }}</button>
+            <button class="follow" data-help="follow-path" @click="pickPath">{{ t('keysPanel.followPath') }}</button>
           </template>
         </DropdownMenu>
       </div>
@@ -405,7 +405,7 @@ const focusIn = () => {
           <button :aria-label="t('keysPanel.zoomIn')" :title="t('keysPanel.zoomIn')" :disabled="mostZoomed" @click="zoomButton(1.25)">+</button>
         </span>
         <div class="rest">
-          <button v-if="guided" class="guide" :aria-pressed="!!shape.guide" :title="t('keysPanel.guideTitle')" @click="guide">{{ t('keysPanel.guide') }}</button>
+          <button v-if="guided" class="guide" data-help="follow-path" :aria-pressed="!!shape.guide" :title="t('keysPanel.guideTitle')" @click="guide">{{ t('keysPanel.guide') }}</button>
           <DropdownMenu class="easing" :label="t('keysPanel.easing')" :trigger-label="t('keysPanel.easingNow', { easing: easingName })" up :disabled="!easable.length">
             <template #trigger>
               <svg v-if="easing !== MIXED" class="curve" viewBox="0 0 16 16" aria-hidden="true"><path :d="CURVES[easing ?? 'none']"/></svg>
@@ -429,7 +429,7 @@ const focusIn = () => {
     <div v-if="shapeKey" class="rows">
       <div v-for="row in rows" :key="row.part" class="row" :class="{ picked: selected.some(({ part }) => part === row.part) }" :data-part="row.part">
         <div class="lead">
-          <DropdownMenu v-if="row.part === 'along' && follow" class="along" :label="t('keysPanel.alongMenu')" align="left" up>
+          <DropdownMenu v-if="row.part === 'along' && follow" class="along" data-help="follow-path" :label="t('keysPanel.alongMenu')" align="left" up>
             <template #trigger><span class="name">{{ rowName('along') }}</span><ArrowIcon :turn="90" :size="12"/></template>
             <p class="heading">{{ t('keysPanel.moves') }}</p>
             <button v-for="[choice, words] in RIDES" :key="choice" :aria-pressed="(follow.ride ?? 'along') === choice" @click="ride(choice === 'along' ? undefined : choice)">{{ t(`keysPanel.${words}`) }}</button>

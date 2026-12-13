@@ -201,8 +201,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeyDown, true));
 <template>
   <div v-more ref="root" class="color-popover" role="dialog" :aria-label="t('colors.popoverAria')" @keydown="onArrow">
     <div class="head">
-      <button :class="{ on: slotName === 'fg' }" @click="emit('update:slotName', 'fg')">{{ vector ? t('vector.fill') : t('colors.fg') }}</button>
-      <button :class="{ on: slotName === 'bg' }" @click="emit('update:slotName', 'bg')">{{ vector ? t('vector.stroke') : t('colors.bg') }}</button>
+      <button :class="{ on: slotName === 'fg' }" :data-help="vector ? 'fill-stroke' : null" @click="emit('update:slotName', 'fg')">{{ vector ? t('vector.fill') : t('colors.fg') }}</button>
+      <button :class="{ on: slotName === 'bg' }" :data-help="vector ? 'fill-stroke' : null" @click="emit('update:slotName', 'bg')">{{ vector ? t('vector.stroke') : t('colors.bg') }}</button>
       <span class="spacer"></span>
       <button v-if="canPickFromScreen" class="screen" :title="t('colors.pickFromScreen')" :aria-label="t('colors.pickFromScreen')" @click="pickFromScreen" v-html="picker.icon"></button>
       <button class="swap" :title="t('colors.swapTitle', { x: keyOf('colors.swap', (key) => !isChord(key)), key: keyOf('colors.swap', isChord) })" @click="swap">
@@ -211,7 +211,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeyDown, true));
       </button>
     </div>
 
-    <div v-if="vector" class="kinds">
+    <div v-if="vector" class="kinds" data-help="fill-stroke">
       <button
           v-for="kind in KINDS"
           :key="kind"
@@ -272,7 +272,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeyDown, true));
       ></button>
     </div>
 
-    <div v-if="strokeSide" class="stroke-settings">
+    <div v-if="strokeSide" class="stroke-settings" data-help="fill-stroke">
       <RangeField :setting="WIDTH" v-model="width" @commit="style.finish">
         <input type="number" class="width-value" min="0.5" max="64" step="0.1" :aria-label="t('vector.widthValue')" :title="t('vector.widthValue')" :value="style.value('width')" @change="setWidth"/>
       </RangeField>
