@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useWorkspaceStore } from '@/store/WorkspaceStore';
 import { useWhatsThis } from '@/composables/useWhatsThis';
@@ -10,10 +10,13 @@ const workspace = useWorkspaceStore();
 const { t } = useI18n();
 const { hover, none } = useWhatsThis();
 const px = (n) => `${Math.round(n)}px`;
+// The ring's 2 px line 2 px clear of the control on every side.
 const ring = computed(() => {
   const box = hover.value?.box;
-  return box && { left: px(box.left - 3), top: px(box.top - 3), width: px(box.width + 6), height: px(box.height + 6) };
+  return box && { left: px(box.left - 4), top: px(box.top - 4), width: px(box.width + 8), height: px(box.height + 8) };
 });
+// The ? pointer only over a control with an article; elsewhere the pointer is what it always is.
+watch(hover, (on) => document.documentElement.classList.toggle('whats-this-article', !!on));
 const tip = computed(() => {
   const box = hover.value?.box;
   return box && { left: px(Math.max(8, Math.min(box.left, innerWidth - 248))), top: px(box.bottom + 10) };
@@ -35,9 +38,15 @@ const tip = computed(() => {
 </template>
 
 <style>
-html.whats-this,
-html.whats-this * {
+html.whats-this-article,
+html.whats-this-article * {
   cursor: help !important;
+}
+/* No hover lift or press while it's on, so the ring sits where the control is. */
+html.whats-this button:hover,
+html.whats-this button:active,
+html.whats-this input[type=color]:hover {
+  transform: none;
 }
 </style>
 
@@ -83,6 +92,7 @@ div.whats-this-bar button {
 }
 div.whats-this-ring {
   position: fixed;
+  box-sizing: border-box;
   z-index: 10000;
   border: 2px solid var(--accent-hot);
   border-radius: 6px;
