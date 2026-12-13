@@ -24,7 +24,7 @@ const tip = computed(() => {
   <template v-if="workspace.whatsThis">
     <div class="whats-this-bar" role="status">
       <span>{{ none ? t('help.noArticle') : t('help.whatsThisBar') }}</span>
-      <kbd>Esc</kbd>
+      <kbd>{{ t('help.escKey') }}</kbd>
       <button type="button" @click="workspace.whatsThis = false">{{ t('common.cancel') }}</button>
     </div>
     <template v-if="hover">

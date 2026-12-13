@@ -71,10 +71,16 @@ test('anything else is swallowed', async () => {
   expect(workspace.helpArticle).toBe(null);
 });
 
-test('Escape ends it', async () => {
-  const { workspace } = await mount();
+test('Escape ends it, and a press it lands in still never reaches the control', async () => {
+  const { workspace, heard } = await mount();
+  const { x, y } = button('Brush').getBoundingClientRect();
+  const at = { clientX: x + 4, clientY: y + 4, bubbles: true, cancelable: true };
+  button('Brush').dispatchEvent(new PointerEvent('pointerdown', { ...at, pointerType: 'mouse' }));
   await userEvent.keyboard('{Escape}');
   expect(workspace.whatsThis).toBe(false);
+  button('Brush').dispatchEvent(new PointerEvent('pointerup', { ...at, pointerType: 'mouse' }));
+  button('Brush').dispatchEvent(new MouseEvent('click', at));
+  expect(heard.brush).toEqual([]);
   await nextTick();
   expect(bar()).toBe(null);
 });
