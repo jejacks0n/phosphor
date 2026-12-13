@@ -27,4 +27,4 @@ Picks characters at random, using the [Character seed](help:seed).
 
 - Best match and By shape ignore repeated characters in your set.
 - [Solids](help:solids) and [Pattern light](help:patternLight) tune them, and only show where they apply.
-- Characters are measured in IBM VGA whichever font you view in, so the font never changes which are chosen.
+- Characters are measured in IBM VGA whichever font you view in, so the font never changes which are chosen (unless the drawing has its own bitmap font).
