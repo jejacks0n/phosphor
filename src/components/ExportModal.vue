@@ -351,7 +351,7 @@ function cancel() {
             <p class="note">{{ t('save.sauceHint') }}</p>
           </template>
 
-          <p v-if="refused" class="note warn">{{ refused }}</p>
+          <p v-if="refused" class="note warn" data-help="export-refused">{{ refused }}</p>
         </div>
         <!-- What an export said: under the scrolling part, so it's never out of sight -->
         <p v-if="problem" class="note problem" role="alert">{{ problem }}</p>

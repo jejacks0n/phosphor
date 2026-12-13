@@ -42,7 +42,7 @@ export const SETTINGS = [
   { key: 'solids', default: 25, group: 'setup', pipeline: false, get label() { return t('settings.solids.label'); }, min: 0, max: 100, unit: '%', ticks: [0], get help() { return t('settings.solids.help'); } },
   { key: 'patternLight', default: 100, group: 'setup', pipeline: false, get label() { return t('settings.patternLight.label'); }, min: 0, max: 100, unit: '%', ticks: [0, 100], get help() { return t('settings.patternLight.help'); } },
   { key: 'quantize', default: 'none', group: 'setup', get help() { return t('settings.quantize.help'); } },
-  { key: 'colorCount', default: 16, group: 'setup', get label() { return t('settings.colorCount.label'); }, min: 2, max: 255 },
+  { key: 'colorCount', default: 16, group: 'setup', helpId: 'colorCount', get label() { return t('settings.colorCount.label'); }, min: 2, max: 255 },
   { key: 'palette', default: '#FFFFFF #AA5601 #000000', group: 'setup', most: MOST_LIST },
   { key: 'ditherStyle', default: 'floyd', group: 'setup', get help() { return t('settings.ditherStyle.help'); } },
   { key: 'dither', default: 0, group: 'setup', get label() { return t('settings.dither.label'); }, min: 0, max: 100, unit: '%', ticks: [0], get help() { return t('settings.dither.help'); } },
