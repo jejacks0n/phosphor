@@ -66,7 +66,7 @@ test('search fetches no article', async () => {
   workspace.openHelp();
   await vi.waitFor(() => expect(help()?.querySelector('.group')).toBeTruthy());
   await search('contr');
-  expect(shown('.results .title')).toEqual(['Contrast']);
+  expect(shown('.results .title')[0]).toBe('Contrast');   // a title match first; others may mention it
   expect(fetched(spy).map((url) => url.replace(/^.*\/help\//, ''))).toEqual(['index.json']);
 });
 
