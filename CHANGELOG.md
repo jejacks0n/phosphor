@@ -6,6 +6,13 @@ under Unreleased.
 
 ## Unreleased
 
+### Changed
+
+- **Outlines** 1.1.0 draws one line along each edge, where it drew two side by side, and finds the edges it missed:
+  thin lines in line art, an edge between two colors as bright as each other, and an edge on a slope at a lower
+  contrast. In Color ASCII a line takes the lighter side's color, as the background is black, so it no longer
+  disappears. **Clean up** removes specks and dots that don't join an edge.
+
 ### Fixed
 
 - A plugin solver such as **Outlines** works on what you paint: over the picture or on a layer with character settings

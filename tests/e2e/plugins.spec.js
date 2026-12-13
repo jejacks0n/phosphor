@@ -116,7 +116,7 @@ async function installOutlines(page, { from, replaces = false }) {
   const chooser = page.waitForEvent('filechooser');
   await dialog(page).getByRole('button', { name: from === 'folder' ? 'Install from a folder…' : 'Install from a file…' }).click();
   await (await chooser).setFiles(from === 'folder' ? OUTLINES : OUTLINES_ZIP);
-  const title = replaces ? 'Replace Outlines 1.0.3 with 1.0.3?' : 'Install Outlines 1.0.3?';
+  const title = replaces ? 'Replace Outlines 1.1.0 with 1.1.0?' : 'Install Outlines 1.1.0?';
   await expect(dialog(page).getByRole('heading', { name: title })).toBeVisible();
   await dialog(page).getByRole('button', { name: replaces ? /^Replace Adds a script/ : /^Install Adds a script/ }).click();
   await expect(dialog(page).getByRole('switch', { name: 'Outlines' })).toBeVisible();
@@ -207,7 +207,7 @@ test('the Marketplace: Outlines installed as Official and drawing, then Midnight
     await dialog(page).getByRole('button', { name: 'Read more', exact: true }).click(); // a script: installed from its detail view
     await expect(dialog(page).getByRole('heading', { name: 'Where to find it' })).toBeVisible();
     await dialog(page).getByRole('button', { name: 'Install', exact: true }).click();
-    await expect(page.getByRole('heading', { name: 'Install Outlines 1.0.3?' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Install Outlines 1.1.0?' })).toBeVisible();
     await expect(dialog(page).getByText('Official', { exact: true })).toBeVisible(); // the question says where it comes from
     await dialog(page).getByRole('button', { name: /^Install Adds a script/ }).click();
     await installedTab(page);

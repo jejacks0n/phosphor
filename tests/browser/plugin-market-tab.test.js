@@ -83,7 +83,7 @@ test('with nothing installed it opens on Marketplace: the line under the tabs an
   expect(names()).toEqual(['Aberration', 'BBS', 'Midnight', 'OLED', 'Outlines', 'Rain', 'Smear', 'Superformula', 'Synchronet', 'Amber CRT', 'Fog']);
 
   const outlines = card('Outlines');
-  for (const words of ['1.0.3', 'Official', 'Adds a script']) expect(outlines.textContent).toContain(words);
+  for (const words of ['1.1.0', 'Official', 'Adds a script']) expect(outlines.textContent).toContain(words);
   expect(outlines.textContent).not.toContain('by Phosphor');
   const description = outlines.querySelector('p.description');
   expect(description.textContent).toBe('Traces the edges in a picture with - | / \\ characters, and leaves everything else to By shape.');
@@ -209,7 +209,7 @@ test('Install asks first, naming Official and warning of code, and the answer in
   await vi.waitFor(() => expect(names()).toHaveLength(10));
   await readMore('Outlines');
   detailButton().click();
-  await vi.waitFor(() => expect(heading()).toBe('Install Outlines 1.0.3?'));
+  await vi.waitFor(() => expect(heading()).toBe('Install Outlines 1.1.0?'));
   expect(top().querySelector('p.sub').textContent).toBe('Official');
   expect(dialogText()).toContain('Adds a script.');
   expect(dialogText()).toContain(WARNING);
@@ -366,7 +366,7 @@ test('Read more opens a script plugin\'s detail view, and Back or Escape comes b
   await readMore('Outlines');
   expect(grid()).toBe(null);
   expect(document.activeElement).toBe(detail().querySelector('button.back'));
-  for (const words of ['1.0.3', 'Official', 'Traces the edges in a picture', 'Adds a script', 'MIT license', 'github.com/jejacks0n/phosphor/tree/main/plugins/outlines']) {
+  for (const words of ['1.1.0', 'Official', 'Traces the edges in a picture', 'Adds a script', 'MIT license', 'github.com/jejacks0n/phosphor/tree/main/plugins/outlines']) {
     expect(detail().textContent).toContain(words);
   }
   const about = detail().querySelector('div.about');

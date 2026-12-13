@@ -604,8 +604,8 @@ export default {
       { id: 'clean_up', kind: 'checkbox', name: 'Clean up', default: true },
     ],
     solve,    // pass 1: one cell
-    refine,   // pass 2, optional: one cell again, after pass 1
-    shader: { helpers: '…', solve: '…', refine: '…' },   // optional: the same passes for the graphics card
+    // refine, pass 2, optional: one cell again, after pass 1 (Outlines has none)
+    shader: { helpers: '…', solve: '…' },   // optional: the same passes for the graphics card
   }],
 };
 ```
@@ -662,22 +662,17 @@ a brush's is. Anything else is black, so a mistake shows: a channel that isn't a
 string) or an index the palette doesn't have. The result is held to the layer's set and the style: a character the layer's set and your
 `chars` don't hold is the first character of the set (a fault: where your JavaScript draws, the plugin's row in
 Settings > Plugins says the solver returned a character it doesn't draw with), Color ASCII's background is black and
-Monochrome ASCII is white on black. `refine` may return `null` to keep pass 1's cell, as Outlines does where Clean up
-changes nothing. A pass that throws stands the layer in with By shape, and the row says why.
+Monochrome ASCII is white on black. `refine` may return `null` to keep pass 1's cell. A pass that throws stands the layer in with By shape, and the row says why.
 
-Here is the heart of Outlines: a cell's nine neighbors' brightness gives a gradient, and where it's at least Threshold,
-the cell takes a line along the edge:
+Here is the heart of Outlines, which has a pass 1 alone: the samples of a cell and its eight neighbors give each sample's
+gradient, the strongest across each edge are its edge samples, and a cell holding enough of them takes the line that
+runs as they do, where it's the strongest of it and the cells either side:
 
 ```js
 function solve(cell, look) {
-  readWindow(cell);              // 9 cells x 32 samples, added up by cell.sample
+  readWindow(cell, look);        // 9 cells x 32 samples by cell.sample, and each sample's gradient
   const k = lineOf(look);        // which line (0 -, 1 |, 2 /, 3 \), or -1 for none, by look.options.threshold
-  return k < 0 ? elsewhere(cell, look) : lineCell(look, k);
-}
-
-function refine(cell, look) {
-  if (!look.options.clean_up) return null;       // pass 1's cell, kept
-  // read cell.char(dx, dy) around: a line with no line beside it goes, and a line between two of another kind takes theirs
+  return k < 0 ? elsewhere(look) : lineCell(look, k);
 }
 ```
 
@@ -723,9 +718,8 @@ of a GLSL ES 3.00 function (`void solve()`, `void refine()`) that Phosphor puts 
 
 A pass is one function's body, so it can't declare a function or a constant outside itself. `helpers` is where those go:
 GLSL that Phosphor puts after the prelude and before the pass's function, in both passes' shaders, so it can use what's
-listed above and both passes can call it. Outlines keeps its shared functions there, each named for the JavaScript
-function it mirrors. A helper both passes reach can't call `charAt`, which only pass 2 has, so Outlines' Clean up stays
-in its `refine`. In the
+listed above and both passes can call it. Outlines keeps its functions there, each named for the JavaScript
+function it mirrors. A helper both passes reach can't call `charAt`, which only pass 2 has. In the
 compiler's log a line of the helpers is counted from their first line as source 1 (`1:3` is their third line), and a
 line of a pass from its own first line as source 0 (`0:3`). Write each pass as a body, never closing its function early
 to declare things after it: `helpers` is the place for them, and a pass that leaves its function may stop building in a
