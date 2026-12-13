@@ -33,7 +33,7 @@ import { strokeMirror, withMirror, mirrorAxes, mirrorOps, mirrorPoint, axisLines
 const props = defineProps({
   display: { type: Object, default: null },                 // the sizer (or the DOM view's pre) that coordinates are measured against
   coordsAt: { type: Function, required: true },             // (event) => { x, y } in fractional grid pixels, or null
-  zoom: { type: Object, default: null },                    // { get, set, clamp, start, drag? } for the view's zoom (start: Cmd/Ctrl+0's); null: not zoomable
+  zoom: { type: Object, default: null },                    // { get, set, clamp, start, drag?, placed? } for the view's zoom (start: Cmd/Ctrl+0's; placed: a gesture's scroll is in place); null: not zoomable
   scrollKey: { type: String, required: true },              // 'ansi': where scroll position is remembered
   contentSize: { type: Object, default: null },             // { width, height } -> padded layout that keeps its center on resize
   view: { type: String, required: true },                   // 'output' (ANSI) | 'vector' (VECTOR), passed to tools
@@ -105,6 +105,7 @@ const {
     }),
     onColorPick: pickAt,
     onZoomChange: props.zoom?.set,
+    onZoomPlaced: props.zoom?.placed,
   },
 });
 

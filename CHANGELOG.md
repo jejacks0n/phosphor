@@ -6,6 +6,11 @@ under Unreleased.
 
 ## Unreleased
 
+### Fixed
+
+- Zooming in fast toward 800% no longer flickers: the ANSI and VECTOR views showed an empty strip for a frame as each
+  step moved the view.
+
 ## 0.9.1-beta.2 (2026-12-13)
 
 ### Changed

@@ -121,6 +121,13 @@ const zoom = {
   clamp: clampViewZoom,
   start: 1,
   drag: dragViewZoom,
+  // The gesture's scroll, in place: the canvas is drawn for it in this frame, in place of a render queued before it.
+  placed: () => {
+    if (useDom.value) return;
+    cancelAnimationFrame(renderFrame);
+    renderFrame = null;
+    render();
+  },
 };
 watch(() => workspaceStore.ansiZoom, (z) => {
   const was = metrics.value ?? sizedBy.value;
