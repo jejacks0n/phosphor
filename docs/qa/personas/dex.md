@@ -106,7 +106,7 @@ script. Every section ends with Free time.
 - Rated: yes, wants Tab to Dimensions
 
 **Free time:** he'd press `?` and read the shortcut list, open the SAUCE tab to check the fields, open the Preview under
-LAYERS to see what his art looks like as pixels, and zoom to 200% and back by the status bar.
+LAYERS to see his whole piece at a glance, and zoom to 200% and back by the status bar.
 
 ## Drawing character by character
 
@@ -351,8 +351,7 @@ the terminal, try opening a `.xb`, and time the export of the 200-line piece.
 ### 24. Open my scene to draw on top
 - Does: closes the project (it asks if there are unsaved changes), opens `scene.ans` and picks Draw on top.
 - Expects: the art is the base, every character pinned; Layer 1 is empty above it; in the Preview each character shows as
-  it looks (a `█` solid, a `▒` a mix of its two colors) with All cells off, as it's left, and the same with it turned on
-  or the Overlay at 0%; the sliders and the palette work on it as on a picture. At each question ↓ and ↑ move between
+  it looks (a `█` solid, a `▒` a mix of its two colors); the sliders and the palette work on it as on a picture. At each question ↓ and ↑ move between
   the choices and Cancel, stopping at the ends, and Enter presses the one with focus.
 - Probes: `back-out`: at the unsaved-changes question, cancel and check nothing changed; `interrupt`: fold the
   Preview and open it again.
@@ -363,9 +362,8 @@ the terminal, try opening a `.xb`, and time the export of the 200-line piece.
   black with a pinned space, its neighbors stay), types over a cell in Edit Mode (it overwrites), then picks Layer 1 and
   types on top.
 - Expects: on the base, the Pencil and text write each cell as it shows, pinned; on Layer 1 his typing covers the base.
-  In the Preview with the Overlay at 0%, a `█` he drew on the base is a whole solid cell, not half of one, and a line of
-  `░ ▒ ▓` is shades, not dashes; a soft Brush stroke on Layer 1 across them tints them as the ANSI view shows, and
-  looks the same with All cells on.
+  In the Preview, a `█` he drew on the base is a whole solid cell, not half of one, and a line of
+  `░ ▒ ▓` is shades, not dashes; a soft Brush stroke on Layer 1 across them tints them as the ANSI view shows.
 - Probes: `out-of-order`: press Insert on the base and type into the middle of a line with a Brush stroke after it (the
   whole row moves right, stroke and all), press Insert again for Partial and type (the letters move, the stroke
   stays), then Delete in each (the row comes back the same way; in Insert the cell at the row's end is black);

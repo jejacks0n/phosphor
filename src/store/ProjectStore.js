@@ -329,7 +329,7 @@ export const useProjectStore = defineStore('project', {
     // The layers that show: the bottom always (its eye is the renderer's hideBase), and the rest while their eye is open.
     // Inside an art layer the edit layer's fields hold the art layer's drawing, so its vector layer's eye decides for them.
     shownLayers() { return this.layers.filter((layer, at) => !at || !this.layerHidden(layer.id === this.editId ? this.drawsOn : layer.id)); },
-    // The cells of each cells layer that shows, the base left out: whose characters the Overlay draws (ownIndexes). Asked
+    // The cells of each cells layer that shows, the base left out: whose characters the fills read as cells (ownIndexes). Asked
     // anew each call, like cellsOf: a layer not in use waits in _layerData, which Vue doesn't follow, so a cached answer
     // would miss a change to it (applyChange, a frame shown).
     ownCellMaps() { return () => this.shownLayers.filter((layer, at) => at && layer.kind === 'cells').map((layer) => this.cellsOf(layer.id)); },

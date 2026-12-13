@@ -1,7 +1,8 @@
-// The Preview shows a character of someone's own on the base (a pin, an art layer's) as it looks at half-cell scale:
+// A character of someone's own on the base (a pin, an art layer's) looks, at half-cell scale, as the ANSI view shows it:
 // per half, its background blended toward its foreground by how much of that half the glyph inks (docs/model.md R11).
-// Nothing stored changes: the pixels under it are still the cell's two colors, which the drawing tools and the Eyedropper
-// read (the fills and the Wand read the look: look-read.test.js).
+// seen reads the look: the grid pixels with the looks over them (shownCanvas, looksCanvas), what the fills, the Wand
+// (look-read.test.js) and a built frame read. Nothing stored changes: the pixels under it are still the cell's two
+// colors, which the drawing tools and the Eyedropper read.
 import { test, expect, vi } from 'vitest';
 import { settle } from '../support/app.js';
 import { mountPreview } from '../support/preview.js';
@@ -20,12 +21,24 @@ const stored = (project, col, row) => [storedAt(project, col, 2 * row), storedAt
 const look = (project, col, row) => halfColors(project.cells[row * project.cols + col]).map(rgb);
 const pin = (project, col, row, char, fg = '#ffffff', bg = '#000000') => project.writeBaseCells([{ col, row, char, fg, bg }]);
 const red = (x, y, alpha) => ({ x, y, r: 255, g: 0, b: 0, alpha });
+const looks = (project) => {
+  const { cols, rows } = project, ctx = ctx2d(Object.assign(document.createElement('canvas'), { width: cols, height: rows }));
+  ctx.drawImage(project.renderer.shownCanvas(), 0, 0);
+  const over = project.renderer.looksCanvas(project.processParams);
+  if (over) ctx.drawImage(over, 0, 0);
+  const { data } = ctx.getImageData(0, 0, cols, rows);
+  return (x, y) => [...data.slice(4 * (y * cols + x), 4 * (y * cols + x) + 3)];
+};
+const open = async (...args) => {
+  const opened = await mountPreview(...args);
+  return { ...opened, seen: (x, y) => looks(opened.project)(x, y) };
+};
 
 // The report (projects/base-character-lines.phosphor): three diagonal lines drawn on the base with the Shape tool. The
 // Full-block line of █ ░ ▒ ▓ and the Half-column one of ▐ ▌ █ showed as rows of dashes, each cell its background over
 // its foreground whatever its character; the Half-block line, plain paint, looked right.
 test('R11: the report: lines of █ ░ ▒ ▓ and ▐ ▌ █ on the base show as they look, not as their two stored colors', async () => {
-  const { project, seen, done } = await mountPreview('/tests/fixtures/projects/base-character-lines.phosphor', { overlay: 0 });
+  const { project, seen, done } = await open('/tests/fixtures/projects/base-character-lines.phosphor');
   expect(shown(seen, 11, 2)).toEqual([WHITE, WHITE]);           // █ is solid
   expect(shown(seen, 10, 3)).toEqual([gray(0.25), gray(0.25)]); // ░
   expect(shown(seen, 10, 4)).toEqual([gray(0.5), gray(0.5)]);   // ▒
@@ -53,7 +66,7 @@ test('R11: the report: lines of █ ░ ▒ ▓ and ▐ ▌ █ on the base show
 });
 
 test('R11: a character written on the base shows its look at once, another written over it shows its own, and undo the pixels again', async () => {
-  const { project, seen, done } = await mountPreview(null, { overlay: 0 });
+  const { project, seen, done } = await open(null);
   const before = shown(seen, 4, 3);
   pin(project, 4, 3, '█');
   project.commitEdit();
@@ -80,7 +93,7 @@ test('R11: a character written on the base shows its look at once, another writt
 // shows in the half it's in (the block becomes a ▄ of its two halves); over a shade it's in the shade's background or
 // foreground, and shows through the whole cell by the ink.
 test('R11: paint on a layer over a character on the base shows as the ANSI view tints it, on the layer above the base and on one above that', async () => {
-  const { project, workspace, seen, done } = await mountPreview(null, { overlay: 0 });
+  const { project, workspace, seen, done } = await open(null);
   for (const col of [4, 10]) pin(project, col, 3, '█');
   for (const col of [6, 12]) pin(project, col, 3, '▒');
   project.commitEdit();
@@ -108,7 +121,7 @@ test('R11: paint on a layer over a character on the base shows as the ANSI view 
 // again. A soft stroke's faint edge then leaves a shade as it was, where snapping the blend itself would turn it to a
 // palette color at the first trace of paint: a hard ring round every stroke over an ANSI file's shades.
 test('R11: on a palette, faint paint over a shade leaves its look as it was, and one paint over the whole cell shows as the ANSI view has it', async () => {
-  const { project, workspace, seen, done } = await mountPreview(null, { overlay: 0 });
+  const { project, workspace, seen, done } = await open(null);
   project.quantize = 'cga';
   await settle(project);
   for (const col of [4, 6, 8]) pin(project, col, 3, '▒');
@@ -124,26 +137,20 @@ test('R11: on a palette, faint paint over a shade leaves its look as it was, and
   done();
 });
 
-// An opened ANSI file is all characters on the base. It used to turn All cells on, so the Overlay drew each cell as it
-// looks. They show that way on their own now, soft paint over them too: to the pixel what All cells shows, so leaving
-// it off adds no banding to a stroke.
-test('R11: an opened ANSI file shows every cell as it looks with All cells left off, the same as with it on, under soft strokes too', async () => {
-  const { project, workspace, seen, done } = await mountPreview('/tests/fixtures/ansi/past-the-edge.ans');
-  expect(workspace.ansiOverlayAll).toBe(false);
+// An opened ANSI file is all characters on the base. Each looks as its cell, soft paint over them too, so a stroke
+// adds no banding.
+test('R11: an opened ANSI file looks as its cells, under soft strokes too', async () => {
+  const { project, workspace, done } = await open('/tests/fixtures/ansi/past-the-edge.ans');
   const lines = project.rows / 2, every = () => {
-    const cells = [];
+    const seen = looks(project), cells = [];
     for (let row = 0; row < lines; row++) for (let col = 0; col < project.cols; col++) cells.push(shown(seen, col, row));
     return cells;
   };
   const off = every();
   expect(off).toEqual(Array.from({ length: lines * project.cols }, (_, i) => look(project, i % project.cols, Math.floor(i / project.cols))));
   expect(new Set(off.flat().map(String)).size).toBeGreaterThan(4); // the file's art, not a blank canvas
-  workspace.ansiOverlayAll = true;
-  await settle(project);
-  expect(every()).toEqual(off);
 
   // Three soft strokes across the art on Layer 1, as the Brush lays them, each fading down the canvas and crossing the last.
-  workspace.ansiOverlayAll = false;
   workspace.pickLayer('edit');
   const stroke = (hex, opacity, from, slope) => {
     const pixels = [];
@@ -158,16 +165,13 @@ test('R11: an opened ANSI file shows every cell as it looks with All cells left 
   const painted = every();
   expect(painted).not.toEqual(off);
   expect(painted).toEqual(Array.from({ length: lines * project.cols }, (_, i) => look(project, i % project.cols, Math.floor(i / project.cols))));
-  workspace.ansiOverlayAll = true;
-  await settle(project);
-  expect(every()).toEqual(painted);
   done();
 });
 
 // A Half-block's ▄ over a character takes its place (blockOver): a textured character's background in both halves, with
 // the block's paint over it. The view shows that block, not the character under it.
 test('R11: a Half-block ▄ over a character on the base shows as the block, on the layer above the base and on one above that', async () => {
-  const { project, workspace, seen, done } = await mountPreview(null, { overlay: 0 });
+  const { project, workspace, seen, done } = await open(null);
   for (const col of [4, 10]) pin(project, col, 3, 'A', '#ffffff', '#0000ff');
   project.commitEdit();
   const block = (col) => {
@@ -192,7 +196,7 @@ test('R11: a Half-block ▄ over a character on the base shows as the block, on 
 // cell is a rendering of the pixels then, and it's that cell that shows, as the ANSI view has it, not the two pixels
 // (black over white under the paint: a stripe).
 test('R11: paint from a layer with its own characters over a █ on the base shows the character it converts to', async () => {
-  const { project, workspace, seen, done } = await mountPreview(null, { overlay: 0 });
+  const { project, workspace, seen, done } = await open(null);
   pin(project, 4, 3, '█');
   pin(project, 10, 3, '▒');
   project.commitEdit();
@@ -216,7 +220,7 @@ test('R11: paint from a layer with its own characters over a █ on the base sho
 // foreground under the paint; the ANSI view shows the character it converts to.
 for (const [style, ownChars] of [['colorAscii', false], ['ascii', false], ['ansi', true]]) {
   test(`R11: soft paint over spaces with no ink shows in the Preview as the ANSI view shows it, with no stripes (${style}${ownChars ? ', under a layer of its own characters' : ''})`, async () => {
-    const { project, workspace, seen, done } = await mountPreview(null, { overlay: 0 });
+    const { project, workspace, seen, done } = await open(null);
     for (const col of [4, 5, 6]) pin(project, col, 3, ' ', '#ff0000', '#0000ff');
     project.commitEdit();
     project.renderStyle = style;
@@ -240,7 +244,7 @@ for (const [style, ownChars] of [['colorAscii', false], ['ascii', false], ['ansi
 // (docs/model.md R7), so those are what shows: the character's look with the shape over it (the white █'s top stays
 // white), on a vector layer right on the base or above it.
 test('R11: a character a shape reaches over gives way to it, under the layer above the base and over it', async () => {
-  const { project, workspace, seen, done } = await mountPreview(null, { overlay: 0 });
+  const { project, workspace, seen, done } = await open(null);
   pin(project, 4, 3, '█');
   pin(project, 10, 3, '█');
   project.commitEdit();
@@ -257,7 +261,7 @@ test('R11: a character a shape reaches over gives way to it, under the layer abo
 });
 
 test('R11: a hidden base shows no characters of its own', async () => {
-  const { project, seen, done } = await mountPreview(null, { overlay: 0 });
+  const { project, seen, done } = await open(null);
   pin(project, 4, 3, '█');
   project.commitEdit();
   project.setLayerHidden('base', true);
@@ -273,7 +277,7 @@ test('R11: a hidden base shows no characters of its own', async () => {
 // (R8) and is ink on black when they're one color; in Monochrome ASCII it's white on black.
 for (const [style, shade, block] of [['colorAscii', [128, 128, 255], RED], ['ascii', gray(0.5), WHITE]]) {
   test(`R11: in ${style} a character on the base shows as that style shows it`, async () => {
-    const { project, seen, done } = await mountPreview(null, { overlay: 0 });
+    const { project, seen, done } = await open(null);
     pin(project, 4, 3, '▒', '#ffffff', '#0000ff');
     pin(project, 6, 3, '█', '#ff0000', '#ff0000');
     pin(project, 8, 3, '░', '#ff0000', '#ff0000');
@@ -289,7 +293,7 @@ for (const [style, shade, block] of [['colorAscii', [128, 128, 255], RED], ['asc
 }
 
 test('R11: with a palette and Best match, a character on the base keeps its blend between the palette\'s colors', async () => {
-  const { project, seen, done } = await mountPreview(null, { overlay: 0 });
+  const { project, seen, done } = await open(null);
   Object.assign(project, { quantize: 'cga', charChoice: 'best' });
   await settle(project);
   pin(project, 4, 3, '▒');
@@ -301,7 +305,7 @@ test('R11: with a palette and Best match, a character on the base keeps its blen
 });
 
 test('R11: an art layer\'s characters show their look, above the layers and right on the base', async () => {
-  const { project, workspace, seen, done } = await mountPreview(null, { overlay: 0 });
+  const { project, workspace, seen, done } = await open(null);
   project.typeAt(4, 3, '▒', { fg: '#ffffff', bg: '#000000' });
   project.commitEdit();
   workspace.selection = { c0: 4, r0: 3, c1: 4, r1: 3 };
@@ -320,7 +324,7 @@ test('R11: an art layer\'s characters show their look, above the layers and righ
 });
 
 test('R11: a frame built for playing shows the look too', async () => {
-  const { project, done } = await mountPreview(null, { overlay: 0 });
+  const { project, done } = await open(null);
   pin(project, 4, 3, '▒');
   project.commitEdit();
   project.addFrame('duplicate');
@@ -333,7 +337,7 @@ test('R11: a frame built for playing shows the look too', async () => {
 
 // A Blank frame dims what it inherits toward the base under it (the ghost): toward a character there as it looks.
 test('R11: on a Blank frame, paint inherited over a character on the base shows solid over the character\'s look', async () => {
-  const { project, workspace, seen, done } = await mountPreview(null, { overlay: 0 });
+  const { project, workspace, seen, done } = await open(null);
   project.setAnimate(true);
   pin(project, 4, 3, '█');
   project.commitEdit();
@@ -349,29 +353,12 @@ test('R11: on a Blank frame, paint inherited over a character on the base shows 
   done();
 });
 
-test('R11: the Overlay still draws a layer\'s character over the look under it', async () => {
-  const { project, workspace, seen, done } = await mountPreview();
-  pin(project, 4, 3, '█');
-  project.commitEdit();
-  workspace.pickLayer('edit');
-  project.typeAt(4, 3, 'A', { fg: '#ff0000', bg: '#ff0000' });
-  project.commitEdit();
-  await settle(project);
-  expect(shown(seen, 4, 3)).toEqual([RED, RED]);
-  workspace.ansiOverlay = 0;
-  await settle(project);
-  expect(shown(seen, 4, 3)).toEqual([WHITE, WHITE]);
-  done();
-});
-
-// The looks are kept as an image and drawn with it: a redraw (a scroll, a zoom) asks nothing of any cell.
-test('R11: a redraw with nothing changed works out no cell again', async () => {
-  const { project, workspace, seen, done } = await mountPreview('/tests/fixtures/projects/base-character-lines.phosphor', { overlay: 0 });
+// The looks are kept as an image: asked for again with nothing changed, they work out no cell.
+test('R11: the looks asked for again with nothing changed work out no cell again', async () => {
+  const { project, seen, done } = await open('/tests/fixtures/projects/base-character-lines.phosphor');
+  looks(project);
   const asked = vi.spyOn(project.renderer, 'pinAt');
-  workspace.ansiOverlayAll = true; // the preview draws again
-  await settle(project);
-  workspace.ansiOverlayAll = false;
-  await settle(project);
+  looks(project);
   expect(asked).not.toHaveBeenCalled();
   expect(shown(seen, 11, 2)).toEqual([WHITE, WHITE]);
   pin(project, 30, 5, '█'); // an edit asks about its own cells, not the grid's

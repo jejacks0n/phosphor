@@ -293,10 +293,9 @@ export const readingActions = {
 
   // What a cell layer's entry is completed against (completeAt): the base's cell as the render style shows it, with the
   // shown cells layers under the layer with the id below over it, each as underlyingAt lays them.
-  // The grid as the Preview shows it, cols × rows and opaque, for the fills and the Wand to read (docs/model.md R11):
-  // each character of someone's own as it looks at half-cell scale, not its two stored pixels. All of it: what shows
-  // (shownCanvas) with the looks over it (looksCanvas), and the characters of the cells layers that show as the Overlay
-  // draws them (R6), at full strength whatever its opacity. baseOnly: the base as it shows with nothing above, its pins
+  // The grid as it looks, cols × rows and opaque, for the fills and the Wand to read (docs/model.md R11): each character
+  // of someone's own as it looks at half-cell scale, not its two stored pixels. All of it: what shows (shownCanvas) with
+  // the looks over it (looksCanvas), and the characters of the cells layers that show as their cells (R6). baseOnly: the base as it shows with nothing above, its pins
   // as they look (baseLook). Null before the first render.
   // ponytail: worked out whole on every fill and Wand click (each shown layer's cells walked, or each pin's look asked
   // for); keep it per render and cells if a grid that's all pins makes a click slow.

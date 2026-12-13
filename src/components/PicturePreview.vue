@@ -6,22 +6,21 @@ import { useProjectStore } from '@/store/ProjectStore';
 import { useWorkspaceStore } from '@/store/WorkspaceStore';
 import { ctx2d } from '@/lib/Canvas';
 import { usePixelPicture } from '@/composables/usePixelPicture';
-import RangeField from '@/components/RangeField.vue';
 import ArrowIcon from '@/components/ArrowIcon.vue';
 
-// The whole drawing as its grid pixels, at the foot of LAYERS: the picture with the cells over it at Overlay's opacity
-// (usePixelPicture), and a box where the ANSI or VECTOR view is (ansiViewBox), the rest dimmed. A drawing taller than
+// The whole drawing at the foot of LAYERS (usePixelPicture): a small copy of the ANSI view, or with Pixels the grid
+// pixels the fills and the Wand read, and a box where the ANSI or VECTOR view is (ansiViewBox), the rest dimmed. A drawing taller than
 // the preview scrolls in it, kept at the same place in its scroll as the view is in the art's (pinned); scrolled on its
 // own, it stays where it was put until the view moves again, and Your view brings the box back. A click or tap centers
-// the view on that point (ansiCenterOn), and the box drags. Folded or open, and its height, kept in this browser.
+// the view on that point (ansiCenterOn), and the box drags. Folded or open, its height and Pixels kept in this browser.
 const project = useProjectStore(), workspace = useWorkspaceStore();
-const { drawPicture } = usePixelPicture();
 const open = useLocalStorage('phosphor.preview.open', true);
+const pixels = useLocalStorage('phosphor.preview.pixels', false);
+const { drawPicture } = usePixelPicture(pixels);
 const section = useTemplateRef('section');
 const scroller = useTemplateRef('scroller');
 const canvas = useTemplateRef('canvas');
 
-const OVERLAY = computed(() => ({ key: 'ansiOverlay', label: t('preview.overlay'), title: t('preview.overlayTitle'), min: 0, max: 100, unit: '%', readout: true }));
 const showing = computed(() => !!project.image && workspace.editMode && project.cols > 0);
 const navigable = computed(() => workspace.editorTab === 'output' || workspace.editorTab === 'vector');
 const box = computed(() => (navigable.value ? workspace.ansiViewBox : null));
@@ -42,7 +41,7 @@ const draw = () => {
     drawPicture(ctx, { col: 0, row: 0, cols, rows }, cols, rows);
   });
 };
-watch([() => project.cells, () => project.shownCells, () => workspace.played, () => workspace.ansiOverlay, () => workspace.ansiOverlayAll, open, showing], () => nextTick(draw), { immediate: true });
+watch([() => project.cells, () => project.shownCells, () => workspace.played, open, pixels, showing], () => nextTick(draw), { immediate: true });
 
 // Pinned: the preview's scroll is as far down its range as the view is down the art's. A scroll of its own unpins it
 // (the scroll the pin makes is told apart by where it lands); the view moving pins it again, unless the preview moved it.
@@ -151,13 +150,10 @@ const edgeKey = (e) => {
         <ArrowIcon :turn="open ? 90 : 0" :size="10"/>
         <span>{{ t('preview.title') }}</span>
       </button>
-      <div v-if="open" class="controls">
-        <RangeField compact :setting="OVERLAY" v-model="workspace.ansiOverlay"/>
-        <label class="all" :title="t('preview.allCellsTitle')">
-          <span>{{ t('preview.allCells') }}</span>
-          <input type="checkbox" v-model="workspace.ansiOverlayAll"/>
-        </label>
-      </div>
+      <label v-if="open" class="pixels" :title="t('preview.pixelsTitle')">
+        <span>{{ t('preview.pixels') }}</span>
+        <input type="checkbox" v-model="pixels"/>
+      </label>
     </div>
     <div v-if="open" class="frame">
       <div ref="scroller" class="scroll" @scroll.passive="onScroll">
@@ -222,16 +218,7 @@ button.fold {
   text-transform: uppercase;
   color: var(--text);
 }
-div.controls {
-  display: flex;
-  flex: 1 0 100%;
-  align-items: center;
-  gap: 8px;
-}
-label.all {
-  margin-left: auto;
-}
-div.controls :deep(label) {
+label.pixels {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -242,19 +229,6 @@ div.controls :deep(label) {
   color: var(--text-muted);
   white-space: nowrap;
   user-select: none;
-}
-div.controls :deep(div.range-wrapper) {
-  flex: 1;
-}
-div.controls :deep(input[type=range]) {
-  width: 100%;
-  accent-color: var(--accent);
-}
-div.controls :deep(span.readout) {
-  min-width: 4ch;
-  font-size: var(--ui-11, 11px);
-  font-variant-numeric: tabular-nums;
-  color: var(--text);
 }
 div.frame {
   position: relative;

@@ -1,7 +1,7 @@
 # Cells and paint: the model
 
 What a drawing layer holds, how paint lays over each kind of thing, and what the operations that move them (Merge
-down, Retouch, Colors only, the Preview and its Overlay) must keep. These are the engineering rules; [layers.md](layers.md)
+down, Retouch, Colors only, the Preview) must keep. These are the engineering rules; [layers.md](layers.md)
 describes the behavior for people who draw. When the code and this file disagree, this file wins and one of them is
 fixed. A change to a rule changes this file in the same commit, and the tests named under it.
 
@@ -427,24 +427,28 @@ comes back as ink on black.
   cells in Color ASCII on CGA keeps letters tinted by soft paint …` (Maya's F13) and `› R8: Keep crisp cells in Color
   ASCII keeps letters under soft paint of every strength …` (CGA and VGA, By shape and By intensity).
 
-### R6. The Preview's Overlay draws only what the pixels can't show.
+### R6. The pixels as they look draw a layer's cell only where the pixels can't show it.
 
-The Overlay draws the cells of the layers (or every cell, with All cells) over the pixels. A cell that's paint in the
-current style (a paint block outside ANSI) isn't drawn: its paint is already the pixels.
+What the fills and the Wand read (`pixelsAsSeen`, R11), and the Preview with Pixels on, draw the cells of the layers
+over the pixels. A cell that's paint in the current style (a paint block outside ANSI, a frozen cell) isn't drawn: its
+paint is already the pixels. The Preview as a preview draws every cell (`shownCells`) as the ANSI view shows it, two
+halves a cell (`halfColors`), so this rule isn't its.
 
-- Lives in: `updateOverlay` in `src/composables/usePixelPicture.js` (the Preview's, `src/components/PicturePreview.vue`),
-  with `shownEntry`.
-- Checked by: `tests/browser/pixel-overlay.test.js › in the ASCII styles a paint block isn't drawn over its paint …` and
-  `… the report: the strokes under and over the shape …`.
+- Lives in: `ownIndexes` (`src/document/editCells.js`), with `ownEntry`; the Preview's in `updateOverlay`
+  (`src/composables/usePixelPicture.js`).
+- Checked by: `tests/browser/look-read.test.js › R6: a paint block in Color ASCII and a frozen cell read as their paint …`
+  and `tests/browser/pixel-overlay.test.js › R6: in Pixels, a paint block …`; the Preview's two views by
+  `pixel-overlay.test.js › a preview finds no layer's cells …` and `tests/browser/animation-playback.test.js ›
+  the Preview draws the cells shown …` and `› in Pixels …`.
 
-### R11. The Preview shows a character on the base as it looks; what's stored stays its two pixels; fills and the Wand read the look.
+### R11. A character on the base looks as the ANSI view shows it; what's stored stays its two pixels; fills, the Wand and a built frame read the look.
 
 The base holds a character of someone's own as a pin and two pixels: its background the top one, its foreground the
 bottom one (`writeBaseCells`), whatever the character is. An art layer's cells are drawn the same way. Shown as they
 are, every such cell is its background over its foreground: a `█` is half a cell, and a line of `█ ░ ▒ ▓` a row of
-dashes. So the Preview draws each one's look over those pixels: the cell the ANSI view shows there, at pixel scale.
-Per half, its background blended toward its foreground by the ink the glyph has there (`halfColors`, as the Overlay
-draws a layer's cell and `#showResolved` Best match's). `█` is solid, `▓ ▒ ░` are three quarters, a half and a quarter of the way, `▐ ▌` a half (a grid pixel is a
+dashes. So each one's look is drawn over those pixels: the cell the ANSI view shows there, at pixel scale.
+Per half, its background blended toward its foreground by the ink the glyph has there (`halfColors`, as the Preview
+draws a cell and `#showResolved` Best match's). The Preview with Pixels on draws the looks over the pixels. `█` is solid, `▓ ▒ ░` are three quarters, a half and a quarter of the way, `▐ ▌` a half (a grid pixel is a
 column wide, so it can't split sideways), `▄` as it was, a thin character faint. The cell is the one the art style
 shows (`pinnedCell`: R8's background in Color ASCII, white on black in Monochrome ASCII).
 
@@ -452,8 +456,7 @@ Display only. The output, the cells, saved files and exports hold the two colors
 drawing tools read and write those (`shownCanvas`, the base's own pixels), not the look: the Eyedropper on a gray `▒`
 picks one of its two colors, and the Brush on the base over a `█`'s upper pixel changes its background, which doesn't
 show. The Paint Bucket, the Gradient (through the Bucket's area) and the Magic Wand in pixels read the look
-(`pixelsAsSeen`), with the characters of the layers above as the Overlay draws them (R6), at full strength whatever the
-Overlay's opacity: a fill covers a cell of spaces whose two colors differ whole, stays inside a block of `░`, and stops
+(`pixelsAsSeen`), with the characters of the layers above drawn as their cells (R6): a fill covers a cell of spaces whose two colors differ whole, stays inside a block of `░`, and stops
 at text typed on a layer above. With All layers off, a fill on the base reads the base's own look (its pixels, its pins
 as they look: `baseLook`), and one on a cells layer that layer's paint over its own characters as they look, so a `█`
 or a colored space it holds, which isn't a wall, is its color there and not clear (`ownPixels`, `src/tools/bucket.js`).
@@ -486,14 +489,13 @@ What's over the character counts, bottom to top, as the cell itself is laid (`#c
   show, the look drawn into them; under an upper vector layer's, those halves with the shape and what's above it over
   them show, snapped.
 - **An upper art layer's character** has a look of its own, of the cell `#upperCell` builds there.
-- **A hidden base** has no pins. A layer's own characters aren't pixels at all: the Overlay draws them (R6), over
-  whatever is under them.
+- **A hidden base** has no pins. A layer's own characters aren't pixels at all: they're drawn as their cells (R6),
+  over whatever is under them.
 - **A frame built for playing** has the looks in its output (`FrameBuilder.build`), and the ghost dims an inherited
   cell toward the base's look where it has one (`baseLook`), not toward its two pixels.
 
-So for a character on the base, All cells changes nothing: the look is, to the pixel, the cell the Overlay would draw
-there, soft paint over it included. An opened ANSI file and Flatten's Draw on top, whose every cell is a pin, leave All
-cells as it is (they turned it on while the base's characters showed as stripes).
+So for a character on the base the look is, to the pixel, the cell the Preview draws there, soft paint over it
+included.
 
 The looks are one image the output's size (`looksCanvas`), see-through but in those cells. It's kept, and worked out
 again only over the cells made again since (`#looksDirty`, marked by `composite`, `updateCells`, `composeAll` and
@@ -503,19 +505,18 @@ reading one.
 
 - Lives in: `looksCanvas`, `#lookAt`, `#lookPainted` and `baseLook` (`src/document/Renderer.js`); a pin erased black in
   `eraseBasePixels` (`src/store/project/baseLayer.js`); drawn by
-  `drawPicture` and `drawVeil` (`src/composables/usePixelPicture.js`, for the Preview) and `FrameBuilder.build`; read by the fills and the
-  Wand through `pixelsAsSeen` (`src/store/project/reading.js`), with the Overlay's cells (`ownIndexes`,
-  `src/document/editCells.js`).
+  `drawPicture` and `drawVeil` (`src/composables/usePixelPicture.js`, for the Preview with Pixels on) and
+  `FrameBuilder.build`; read by the fills and the Wand through `pixelsAsSeen` (`src/store/project/reading.js`), with
+  the layers' cells (`ownIndexes`, `src/document/editCells.js`).
 - Checked by: `tests/browser/pixel-characters.test.js › R11: …` (the report's file; a character written, written over
   and undone; paint over one on the layer above and on one above that, as the ANSI view tints it; on a palette, faint
-  paint that leaves a shade as it was; an opened ANSI file under soft strokes, the same to the pixel with All cells off
-  and on; soft paint over spaces with no ink in both ASCII styles and under a layer of its own characters, with no
+  paint that leaves a shade as it was; an opened ANSI file under soft strokes, each cell as it looks; soft paint over spaces with no ink in both ASCII styles and under a layer of its own characters, with no
   stripes; a Half-block `▄` over a character; a `█` under a layer with its own characters; shapes; a hidden base; both ASCII styles;
-  a palette with Best match; art layers above and in the lower group; a built frame; the ghost; the Overlay; a redraw
-  that asks no cell), and `tests/browser/look-read.test.js › R11: …` (spaces of two colors filled whole in both views,
+  a palette with Best match; art layers above and in the lower group; a built frame; the ghost; the looks asked for again,
+  asking no cell), and `tests/browser/look-read.test.js › R11: …` (spaces of two colors filled whole in both views,
   as in 022.xb; a `░`, a letter and a `█` filled whole with no leak; a `▀` by its top halves; the base's own look with
   All layers off; a layer's own `█`, `▓` and colored spaces holding a fill with All layers off; a fill on the base
-  stopped by characters typed on a layer above with the Overlay at 0, and running
+  stopped by characters typed on a layer above, and running
   under them with All layers off; the Wand selecting what the fill fills). Timed by `tests/performance/preview.bench.js`.
   A pin erased black: `tests/browser/eraser.test.js › R11: a pin left partly colored keeps its character …` and
   `› R11: the Soft Eraser on the base …`, with `› R11: on the base a laid line's pin …` (the Hard Eraser in pixels, and

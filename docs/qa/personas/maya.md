@@ -229,8 +229,8 @@ gives her a painterly look, look for a way to reorder the filters, and check the
 - Does: with Dither on, switches Choose characters to Best match, then By shape, and tries both dither styles.
 - Expects: Dither now works on the cells instead of the pixels: Floyd–Steinberg carries each cell's error on to the next
   cells, Ordered nudges each cell by its place ([Characters](../../characters.md#how-the-converter-picks-characters)).
-- Probes: `extremes`: Dither at 100% with Solids at 100%; `interrupt`: open the Preview and check what it
-  shows for Best match's cells (each half its two colors blended); `again`: under By shape with Floyd–Steinberg, drag
+- Probes: `extremes`: Dither at 100% with Solids at 100%; `interrupt`: open the Preview and check it
+  shows Best match's cells as the ANSI view does, small; `again`: under By shape with Floyd–Steinberg, drag
   a shape across the base and check the drag keeps up, the cells it crosses lose their grain while she drags, and the
   grain settles over the drawing a moment after she lets go, then Save at once and check the file has it settled.
 - Rated: yes, wants Tab to Choose characters then the arrows
@@ -404,14 +404,13 @@ soft edge over what it hid).
   above, brush white with Colors only over blank cells and Merge down: nothing changes, and no ▄ appears; `scope`:
   with a shape over paint on Layer 1 and a white stroke on a layer above crossing its edge, Merge down the shape
   into Layer 1: nothing on the canvas changes, the stroke above included, and the Preview shows the shape's edge
-  as before (no dark line where its cells were written as characters), with the Overlay at 100% too; then hide the
+  as before (no dark line where its cells were written as characters); then hide the
   base: no gray border of the picture's colors stays round the shape (and merged with the base hidden, no black one
   once it shows again).
   `again`: on a detailed photo with By shape, draw a soft-edged shape on a vector layer over Layer 1 and Merge down:
   nothing changes but a character or a color step along the soft edge, and Blur across the edge afterward fades all of it (nothing was written as characters).
-  `scope`: in Color ASCII, brush white over a shape and again on a layer above it, then look at the Preview with
-  its Overlay at 100%: each stroke blends with what's under it, as with the Overlay at 0%; a typed letter still shows
-  as its cell.
+  `scope`: in Color ASCII, brush white over a shape and again on a layer above it, then look at the Preview: each
+  stroke shows as the ANSI view shows it; a typed letter shows as its cell.
   `scope`: give Layer 2 a character set of its own (its Layer section), paint on it, and Merge down: a
   question says Layer 1 uses different character settings, so some characters in Layer 2 may change; Cancel merges nothing,
   Merge into Layer 1 merges; with the same settings again, it merges without asking.
@@ -499,7 +498,7 @@ engineering rules behind these steps are docs/model.md (R1–R8); a finding here
   shows through as much); in Color ASCII, soft paint over white comes out near-white, never a darker character, and
   the word under the white takes the stroke the same on either layer; a layer dragged below another with
   nothing between them looks as it did.
-- Probes: `scope`: the Overlay at 100% and at 0% show the same strokes; `again`: by intensity instead of By shape, and
+- Probes: `again`: by intensity instead of By shape, and
   on Random in ANSI; `extremes`: on the CGA palette, with the patch at Opacity 50 and again solid black, the word keeps
   its letters and colors under the stroke on either layer, and the stroke over the patch's soft edge comes out the same
   characters on either, and the same colors in the Preview.
@@ -557,18 +556,17 @@ engineering rules behind these steps are docs/model.md (R1–R8); a finding here
 - Rated: yes, wants Cmd+E
 
 ### 36. The Preview tells the truth
-- Does: after each of the steps above, compares the Preview at the foot of LAYERS with its Overlay at 100%, 50% and 0%
-  against the ANSI view, and finds her way around a zoomed-in portrait with it.
-- Expects: paint in the Preview is the paint itself, blended with what's under it, never ASCII characters drawn
-  over it (but see the Base's characters below); a typed letter shows in the Overlay; a merged shape's edge has no holes, dark lines or half-blocks that
-  the ANSI view doesn't have; a character on the Base (typed there, or left by Keep crisp cells) shows as it looks at
-  that scale with the Overlay at 0% too, a `█` solid and never a stripe of its background over its foreground. The one
-  exception: paint over an open character on the Base shows as the cell the ANSI view makes of it, never as stripes:
-  in an ASCII style, over a space or a character in its own background color; in ANSI, over such a character under a
-  layer with characters of its own.
+- Does: after each of the steps above, compares the Preview at the foot of LAYERS against the ANSI view, and finds her
+  way around a zoomed-in portrait with it.
+- Expects: the Preview is a small copy of the ANSI view, the same colors in the same places: a typed letter shows in
+  its cell's colors; a merged shape's edge has no holes, dark lines or half-blocks that the ANSI view doesn't have; a
+  character on the Base (typed there, or left by Keep crisp cells) shows as it looks, a `█` solid and never a stripe
+  of its background over its foreground, and paint over an open character on the Base never shows as stripes.
   Zoomed in on the ANSI view, its box sits where the view is, a click on the caption in the Preview
   brings the caption to the middle of the view, and dragging the box scrolls the view with it.
-- Probes: `scope`: a stroke over a merged edge and over the caption, then the Preview at 0% and 100% (the same paint);
+- Probes: `scope`: a stroke over a merged edge and over the caption, then the Preview (as the ANSI view shows them),
+  then with Pixels on (the paint itself, blended with what's under it, never ASCII characters over it, and a typed
+  letter as its cell); the Pixels box is gone while the Preview is folded;
   `extremes`: on a drawing taller than the Preview, scroll the Preview away from the box and press Your view; drag the
   Preview's top edge as high as it goes (the layer list keeps a row or two) and down again, reload (its height kept),
   and double-click the edge (back to fit).

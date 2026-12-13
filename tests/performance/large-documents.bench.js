@@ -302,8 +302,6 @@ test('animations', { timeout: 900_000 }, async () => {
     const { project, workspace, open } = await blankDocument(cols, lines);
     await open();
     project.animate = true;
-    workspace.ansiOverlay = 100;
-    workspace.ansiOverlayAll = true;
     project.addFrame('blank');
     const everywhere = [];
     for (let row = 0; row < lines; row++) for (let col = 0; col < cols; col++) everywhere.push({ col, row });

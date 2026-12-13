@@ -1907,7 +1907,7 @@ export default class Renderer {
   //   reaching the cell makes it a rendering of the pixels under it (R7), which are the look's halves: those with the
   //   shape and what's above it over them show, snapped. An upper art layer's character starts over: the cell #upperCell
   //   builds, from the look's halves with its own over them (#pixelsUnder).
-  // A character typed on a cells layer over it is the Overlay's to draw (R6); the look goes on under it.
+  // A character typed on a cells layer over it is drawn as its cell (R6); the look goes on under it.
   #lookAt(col, row, key, pin, top, bottom, params, reads) {
     const { renderStyle } = params, width = this.outputCanvas.width, palette = this.#heldData ? null : this.palette;
     let cell = null; // the character's cell with what's over it so far, or null: no look
@@ -1947,7 +1947,7 @@ export default class Renderer {
   }
 
   // #lookAt's cell with a layer's paint over it, top and bottom ({ r, g, b, a } or null): tinted as the ANSI view tints
-  // a character of someone's own (coverCell, R2), so the look is the one All cells draws and a soft stroke over a file's
+  // a character of someone's own (coverCell, R2), so the look is the cell the Preview draws and a soft stroke over a file's
   // characters shows no step the ANSI view doesn't have. The paint goes into the character's two colors, each snapped
   // as paint is, and the glyph's ink blends them again; the blend itself isn't snapped (a shade's mix isn't a palette
   // color, and the first trace of paint would turn it into one, a hard ring round every stroke). Where the paint is

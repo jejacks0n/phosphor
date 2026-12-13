@@ -87,8 +87,6 @@ export const useWorkspaceStore = defineStore('workspace', {
     ghostStrength: useLocalStorage('phosphor.ghostStrength', 35), // % of their own colors they keep: 0 gone, 100 solid
     ghostFramesBefore: useLocalStorage('phosphor.ghostFramesBefore', 1), // how many frames before the ghost pictures (1 to 5)
     ghostFramesAfter: useLocalStorage('phosphor.ghostFramesAfter', 0),   // and after (0 to 5)
-    ansiOverlay: 100,        // % opacity of the edit cells drawn over the Preview's picture
-    ansiOverlayAll: false,   // draw every cell over the Preview's picture, not just the edit cells
     selection: null,         // { c0, r0, c1, r1, mask? }: the selected cells (inclusive), and which when not all of them (src/lib/selectionMask.js: the Select tool's and the Magic Wand's)
     selectionOffset: null,   // { dc, dr } while the selection is being dragged
     clipboard: null,         // the Select tool's copied Block (see ProjectStore.copySelection)

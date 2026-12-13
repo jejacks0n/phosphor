@@ -99,12 +99,13 @@ hash addresses instead, and the desktop app always has them. The end-to-end test
 - `src/document/`: the document's data (layers, cells, history, files); `projectIO.js` holds the project's file forms and the `.pho` wrapper, a PNG with the project in a chunk of its own, and `phoTerminal.js` the form of it a terminal shows when it's printed, its picture compressed by `src/lib/Deflate.js` when the browser's compression won't do ([docs/pho.md](docs/pho.md); the picture is `cellsPng` in `src/lib/PngFile.js`); `src/lib/`: the libraries
   (cells, colors, the image pipeline, exports); `src/tools/`: one file per tool.
 - What a cells layer holds (paint, paint blocks, characters of someone's own) and what paint, Merge down, Retouch,
-  Colors only and the Preview's Overlay do with each: [docs/model.md](docs/model.md), numbered rules that say where
+  Colors only and the Preview do with each: [docs/model.md](docs/model.md), numbered rules that say where
   each lives and which tests hold it. Read it before changing any of those paths; a change to a rule changes it there,
   in the same commit, and its tests name the rule.
 - The Preview ([docs/layers.md](docs/layers.md), The Preview): `src/components/PicturePreview.vue` at the foot of LAYERS,
-  the whole drawing as grid pixels with a box where the ANSI or VECTOR view is (`ansiViewBox`, `ansiCenterOn`, both
-  AnsiEditor's), drawn by `src/composables/usePixelPicture.js` (the picture, the looks, the ghost's veil and the Overlay).
+  a small copy of the whole drawing as the ANSI view shows it (or with Pixels, the grid pixels the fills read), with a
+  box where the ANSI or VECTOR view is (`ansiViewBox`, `ansiCenterOn`, both AnsiEditor's), drawn by
+  `src/composables/usePixelPicture.js` (the cells, and for Pixels the looks, the ghost's veil and the layers' cells).
 - The color layer ([docs/layers.md](docs/layers.md), The Color Layer): `src/components/ColorLayer.vue` (the box under the
   color pair, tabs Colors | Palettes), framed by `src/components/FloatingPanel.vue` (the character palette layer uses it
   too: small, floating, dialog and whole-window sizes); `ColorsPage.vue` (the picker) and `ColorPalettesPage.vue` (This
