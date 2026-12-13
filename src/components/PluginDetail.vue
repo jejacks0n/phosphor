@@ -50,7 +50,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey, true));
 </script>
 
 <template>
-  <div ref="root" class="detail">
+  <div ref="root" class="detail" data-help="marketplace">
     <div class="frame">
       <div class="band">
         <div v-if="manifest.preview" class="art preview" aria-hidden="true">{{ shownWords(manifest.preview) }}</div>
