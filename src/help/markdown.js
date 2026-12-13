@@ -3,7 +3,7 @@ import { aboutBlocks } from '../plugins/about.js';
 // An article's body read into blocks of inline parts, each shown as text (never as markup): the blocks are
 // aboutBlocks's; a part is { text }, { bold }, { code }, { key }, or { link, href, article? }. Only help:<id> and
 // https:// make links; any other scheme is the label as plain text.
-const INLINE = /\*\*(.+?)\*\*|`([^`]+)`|\[\[(.+?)\]\]|\[([^\]]+)\]\(([^)\s]+)\)/g;
+const INLINE = /\*\*(.+?)\*\*|`([^`]+)`|\[\[(.+?)\]\]|\[([^\]]+)\]\(((?:[^()\s]|\([^()\s]*\))+)\)/g;
 
 export function readInline(s) {
   const parts = [];
@@ -12,7 +12,7 @@ export function readInline(s) {
     if (m.index > at) parts.push({ text: s.slice(at, m.index) });
     at = m.index + m[0].length;
     const [, bold, code, key, label, href] = m;
-    const id = href?.match(/^help:([a-z0-9-]+)$/i)?.[1];
+    const id = href?.match(/^help:([a-z0-9-]+)$/)?.[1];
     if (bold) parts.push({ bold });
     else if (code) parts.push({ code });
     else if (key) parts.push({ key });
