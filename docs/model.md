@@ -581,14 +581,19 @@ cells beside it too, and a stroke redraws the cells within that distance of it. 
 vector layer's shapes, a cells layer's paint) it reads the same: the layer is solved whole for each walk over it, over
 the box of the cells it converts grown by reach (twice that with a pass 2), each cell's samples its shapes or paint over
 what's under them as R7 has them, so an outline drawn on its own layer is traced as it is on the lower group, and a
-change there redraws the cells within that distance of it, as the lower group's area grows. Only the cells the layer
-draws in take its answer; a cell beside them stays what the layers under it made, as with any layer. Floyd–Steinberg's
+change there redraws the cells within that distance of it, as the lower group's area grows. The cells the layer draws in
+take its answer, and a cell within reach of them takes it only where it's one of the solver's own characters (`chars`): a
+line it traced there (`#besideLine`). An edge on a cell's border is traced on its darker side (Outlines), which for light
+paint over a dark picture is the cell beside it; everywhere else a cell beside them stays what the layers under it made,
+as with any layer. Floyd–Steinberg's
 error is carried by pass 1's walk only; pass 2 has none, and an upper layer on a solver carries none (`#layerFloyd`).
 
 The consequence is R3's. Paint merged onto the base is the base's pixels, which a solver reads as it read the paint, so
 a cell of it converts as it did, but for the converter's own differences (a soft edge's samples, a palette snapped at
 another step). A vector layer on such a solver merged onto the base is pinned wherever it would convert otherwise, its
-soft edge too (R3's exception), so its traced edges stay as they showed.
+soft edge too (R3's exception), so its traced edges stay as they showed. A layer's lines beside what it draws go in the
+same way (`besideCells`): checked with what it draws, and where they'd show otherwise, frozen (a pin on the base, a
+character of its own on a cells layer where no paint covers the cell).
 Merge down pins exactly those cells (`unlike`, `freezeUnlike`, R3) so the canvas stays as it showed, as it does for By
 shape's finer samples. A solver that throws, or whose plugin is gone, off or doesn't do the style, is By shape for the
 layer (a stand-in), and so the same rules.
@@ -596,12 +601,16 @@ layer (a stand-in), and so the same rules.
 - Lives in: `resolvePlugin` and `pluginMatcher` in `src/lib/PluginSolve.js` (`alone` is the own-cell case, and `origin`
   tells the solver the cell's place in the drawing); in the Renderer, `#resolveShapes` (the lower group: reach, pass 2,
   `resolvePluginBy`), `#resolvePainted` (paint over the picture, the cells within reach of it), `#solveUpper` and
-  `#withinReach` (an upper layer solved whole for a walk, and a partial walk grown by what it reads) and `#upperChar` /
+  `#withinReach` (an upper layer solved whole for a walk, and a partial walk grown by what it reads), `#besideLine` and
+  `#touched` (a line beside what an upper layer draws, and a whole walk visiting those cells), `besideCells` in
+  `src/store/project/merging.js` (Merge down keeping them), and `#upperChar` /
   `#pluginCell` (a cell alone: a solver of reach 0 with no pass 2, or a cell outside the walk's box).
 - Checked by: `tests/browser/plugin-render.test.js › R12: Merge down under a plugin solver keeps what it showed` (a
   white rect on Layer 1, its edge traced, merged onto the base: the canvas is the same and no cell needs a pin; unlike
   R3's tests it merges the paint onto the base and checks the pins), and in the same file `› R12: through
-  paint, on the lower group or an upper cells layer, the solver reads its neighbors and their paint`, `› R12: on an upper vector layer the solver reads its
+  paint, on the lower group or an upper cells layer, the solver reads its neighbors and their paint`, `› R12: Outlines
+  traces a light paint on a layer of its own on every side, in ansi, and Merge down keeps it` (and in colorAscii, and a
+  shape on a vector layer), `› R12: through paint, a solver with a pass 2 draws two strokes as a whole resolve does`, `› R12: on an upper vector layer the solver reads its
   neighbors and pass 1's characters, as in the lower group`, `› R12: a shape moved on an upper vector layer redraws the
   cells within reach of it, as a whole walk would`, `› R12: Merge down of an upper vector layer under a plugin solver
   keeps what its cells showed, their traced edges too`, `› R12: Outlines traces a star on its own

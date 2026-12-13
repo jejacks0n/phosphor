@@ -143,6 +143,8 @@ function onBase(project, id, rect) {
     const r = rect ?? project.gridRect();
     for (let row = r.r0; row <= r.r1; row++) for (let col = r.c0; col <= r.c1; col++) if (painted(col, row)) written.add(row * cols + col);
   }
+  // And the cells beside the paint where it may show a line it traced (besideCells), on a whole layer's merge.
+  if (!rect) for (const i of besideCells(project, id, (col, row) => !cells.has(cellKey(col, row)) && painted(col, row))) written.add(i);
   const indexes = [...written], was = indexes.length && levelCells(project, id, indexes), looks = frozenCells(project, id, indexes, was);
 
   const before = { base: project.baseLayer.snapshot(), baseRecords: project.baseRecords, stack: stackState(project) };
@@ -199,6 +201,24 @@ const readsBeside = (project, id) => {
   const ref = project.layerParams.get(id)?.solver, def = ref && solverFor(ref)?.def;
   return !!def && (def.reach > 0 || !!def.refine);
 };
+
+// The cells beside what the layer with the id draws (drawn(col, row)), within its plugin solver's reach, that it doesn't
+// draw in: where it may show a line it traced there (docs/model.md R12, the Renderer's #besideLine), which a merge keeps
+// as it showed. None for a layer on no such solver.
+function besideCells(project, id, drawn) {
+  const ref = project.layerParams.get(id)?.solver, reach = (ref && solverFor(ref)?.def.reach) || 0;
+  if (!reach) return [];
+  const { cols } = project, rows = charRowsOf(project.rows), flags = new Uint8Array(cols * rows);
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < cols; col++) {
+      if (!drawn(col, row)) continue;
+      for (let y = Math.max(0, row - reach); y <= Math.min(rows - 1, row + reach); y++) {
+        for (let x = Math.max(0, col - reach); x <= Math.min(cols - 1, col + reach); x++) if (!drawn(x, y)) flags[y * cols + x] = 1;
+      }
+    }
+  }
+  return flags.reduce((out, flag, i) => (flag ? [...out, i] : out), []);
+}
 
 // Merge down of the vector layer with the id, with character settings of its own, onto the bottom: its shapes can't be
 // pressed in as they show (the base would convert them in its characters), so it's the two merges a person could make,
@@ -346,7 +366,9 @@ function onCells(project, id, under, rect) {
   }
   painted.push(...blocks);
   if (rect && !erased.length && !painted.length) return false; // nothing drawn inside: no empty undo step
-  const was = painted.length && levelCells(project, id, painted), frozen = frozenCells(project, id, painted, was);
+  const inside = (i) => inRect(i % cols, Math.floor(i / cols));
+  const beside = rect ? [] : besideCells(project, id, (col, row) => !cells.has(cellKey(col, row)) && !!(paint?.colorAt(col, 2 * row) || paint?.colorAt(col, 2 * row + 1))).filter(inside);
+  const checked = [...painted, ...beside], was = checked.length && levelCells(project, id, checked), frozen = frozenCells(project, id, checked, was);
   const before = { stack: stackState(project) };
   const into = mergedPaint(project, underPaint, erased, paint && paintFrom(paint, paint.snapshot()), rect, backs);
   const left = rect && paint ? paintFrom(paint, paint.snapshot()) : null;
@@ -355,7 +377,7 @@ function onCells(project, id, under, rect) {
     const stack = withData(before.stack, under, { editCells: next, paintLayer: into, hasPaint: into.hasPaint });
     return { stack: rect ? withData(stack, id, { editCells: kept, paintLayer: left, hasPaint: !!left?.hasPaint }) : without(stack, id) };
   };
-  freezeUnlike(project, after(), under, painted, was, frozen, next, into);
+  freezeUnlike(project, after(), under, painted, was, frozen, next, into, [], false, beside);
   return mergeStep(project, before, after(), bytesHeld(into, next, left, kept));
 }
 
@@ -365,7 +387,7 @@ function onCells(project, id, under, rect) {
 // mark instead of converting it. Only a cell into's paint covers whole: at a soft edge what showed held the colors under
 // the paint (the picture's, or a hidden base's black), which a pin would keep after they changed, so it stays paint.
 // Those at always (an art layer's characters, someone's own) are written unmarked, the paint there erased.
-function freezeUnlike(project, state, under, indexes, was, frozen, next, into, always = [], soft = false) {
+function freezeUnlike(project, state, under, indexes, was, frozen, next, into, always = [], soft = false, beside = []) {
   const { cols } = project;
   const write = (i, mark) => {
     const col = i % cols, row = (i - col) / cols, key = cellKey(col, row);
@@ -374,7 +396,9 @@ function freezeUnlike(project, state, under, indexes, was, frozen, next, into, a
   };
   for (const i of always) write(i, false);
   const covered = (i) => { const col = i % cols, row = (i - col) / cols; return halvesOf(col, row).every(({ x, y }) => into.pixelAt(x, y)?.a === 1); };
-  for (const i of unlike(project, state, under, soft ? indexes : indexes.filter(covered), was)) write(i, true);
+  // Beside what the layer drew (besideCells), a cell with no paint of into's under it goes in as a character of its own.
+  const by = new Set(beside);
+  for (const i of unlike(project, state, under, [...(soft ? indexes : indexes.filter(covered)), ...beside], was)) write(i, !by.has(i) || covered(i));
   into.recheckPaint();
 }
 
@@ -391,7 +415,8 @@ function shapesOnCells(project, id, under, { step = true, soft = false } = {}) {
   if (shapes?.drawsShapes) {
     for (let row = 0, rows = charRowsOf(project.rows); row < rows; row++) for (let col = 0; col < cols; col++) if (shapes.charAt(col, row) !== undefined) reached.push(row * cols + col);
   }
-  const was = reached.length && levelCells(project, id, reached), frozen = frozenCells(project, id, reached, was);
+  const beside = shapes?.drawsShapes ? besideCells(project, id, (col, row) => shapes.charAt(col, row) === null) : [];
+  const checked = [...reached, ...beside], was = checked.length && levelCells(project, id, checked), frozen = frozenCells(project, id, checked, was);
   const from = paintFrom(project.paintLayer), art = [], painted = [];
   for (const i of reached) {
     const col = i % cols, row = (i - col) / cols;
@@ -412,7 +437,7 @@ function shapesOnCells(project, id, under, { step = true, soft = false } = {}) {
     const merged = withData(before.stack, under, { editCells: next, paintLayer: into, hasPaint: into.hasPaint });
     return { stack: guided ? merged : without(merged, id), shapes: kept };
   };
-  freezeUnlike(project, after(), under, painted, was, frozen, next, into, art, soft);
+  freezeUnlike(project, after(), under, painted, was, frozen, next, into, art, soft, beside);
   if (step) return mergeStep(project, before, after(), bytesHeld(into, next));
   putState(project, after());
   return true;

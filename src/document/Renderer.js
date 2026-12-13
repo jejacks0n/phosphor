@@ -1076,6 +1076,42 @@ export default class Renderer {
     return past;
   }
 
+  // How far beside what it draws an upper layer's plugin solver may draw a line (its reach), or 0: u read as read
+  // (#upperReads').
+  #besideReach(u, read) {
+    if (!read || !resolves(u.params) || !this.#fontReady) return 0;
+    const { matcher } = this.#matcherOf(u.params);
+    return matcher.kind === 'plugin' ? matcher.def.reach : 0;
+  }
+
+  // Whether the upper layer u (read as read) draws in the cell at col, row: a vector layer's shapes converted there, a
+  // cells layer's paint where it has no character of its own.
+  #drawsIn(u, read, col, row) {
+    if (u.kind === 'vector') return u.layer.charAt(col, row) === null;
+    const width = this.outputCanvas.width, o = (2 * row * width + col) * 4;
+    return !!(read[o + 3] || read[o + width * 4 + 3]) && !shownEntry(u.cells.get(cellKey(col, row)), u.params.renderStyle);
+  }
+
+  // docs/model.md R12: a line the upper layer at its place `at` traces beside what it draws, in a cell it doesn't draw in
+  // (col, row): its solver's answer there (#solvedUpper) where it's one of the solver's own characters and the layer draws
+  // within its reach. An edge on a cell's border is traced on its darker side, which for light paint on a dark picture is
+  // the cell beside it. Else null, and the cell is what the layers under it made.
+  // ponytail: a character of the solver's own that's in the layer's set too (Outlines' - in the Classic ramp) is taken
+  // for a line where By shape picked it; tell them apart if that shows.
+  #besideLine(u, at, col, row, reads) {
+    const reach = this.#besideReach(u, reads[at]);
+    if (!reach) return null;
+    const solved = this.#solvedUpper.get(u.kind === 'cells' ? u.paint : u.layer);
+    if (!solved || col < solved.x || col >= solved.x + solved.w || row < solved.y || row >= solved.y + solved.h) return null;
+    const cell = solved.cells[(row - solved.y) * solved.w + col - solved.x];
+    if (!cell || !this.#matcherOf(u.params).matcher.def?.chars?.includes(cell.char)) return null;
+    const cols = u.params.cols, rows = charRowsOf(this.outputCanvas.height);
+    for (let y = Math.max(0, row - reach); y <= Math.min(rows - 1, row + reach); y++) {
+      for (let x = Math.max(0, col - reach); x <= Math.min(cols - 1, col + reach); x++) if (this.#drawsIn(u, reads[at], x, y)) return cell;
+    }
+    return null;
+  }
+
   // indexes (into n cells, cols wide) and every cell up to past cells from one, in order: a cell's answer there can
   // change with what changed beside it, as the lower group's area grows (grownArea).
   #withinReach(indexes, past, cols, n) {
@@ -1335,8 +1371,10 @@ export default class Renderer {
   #touched(reads, cols, n) {
     const flags = new Uint8Array(n), width = this.outputCanvas.width, height = this.outputCanvas.height;
     const rows = charRowsOf(height);
+    const beside = []; // the layers that may draw a line beside what they draw (#besideLine), and how far
     for (let at = 0; at < this.upper.length; at++) {
-      const u = this.upper[at], read = reads[at];
+      const u = this.upper[at], read = reads[at], reach = this.#besideReach(u, read);
+      if (reach) beside.push({ u, read, reach });
       if (u.kind === 'vector') {
         if (read) for (const i of u.layer.reachedCells()) if (i < n) flags[i] = 1;
         continue;
@@ -1349,6 +1387,15 @@ export default class Renderer {
       for (let y = 0, o = 3; y < height; y++) {
         const start = (y >> 1) * cols;
         for (let x = 0; x < width; x++, o += 4) if (read[o]) flags[start + x] = 1;
+      }
+    }
+    for (const { u, read, reach } of beside) {
+      for (let i = 0; i < n; i++) {
+        const col = i % cols, row = (i - col) / cols;
+        if (!this.#drawsIn(u, read, col, row)) continue;
+        for (let y = Math.max(0, row - reach); y <= Math.min(rows - 1, row + reach); y++) {
+          for (let x = Math.max(0, col - reach); x <= Math.min(cols - 1, col + reach); x++) if (y * cols + x < n) flags[y * cols + x] = 1;
+        }
       }
     }
     const cells = [];
@@ -1412,7 +1459,11 @@ export default class Renderer {
       if (u.kind === 'vector') {
         if (!read) continue;
         const char = u.layer.charAt(col, row);
-        if (char === undefined) continue;
+        if (char === undefined) {
+          const line = !exact && this.#besideLine(u, at, col, row, reads);
+          if (line) cell = line;
+          continue;
+        }
         const { data } = read, halves = this.#pixelsUnder(cell, col, row, reads, at), size = char === null ? this.#bayerOf(params) : 0;
         const ordered = size && !resolves(params); // each half it covers nudged by its own place, then snapped
         const [top, bottom] = halves.map((half, k) => {
@@ -1430,6 +1481,11 @@ export default class Renderer {
       }
       const entry = shownEntry(u.cells.get(key), renderStyle);
       const top = read ? paintAt(read, 2 * row) : null, bottom = read ? paintAt(read, 2 * row + 1) : null;
+      if (!entry && !top && !bottom) {
+        const line = !exact && this.#besideLine(u, at, col, row, reads);
+        if (line) cell = line;
+        continue;
+      }
       if (entry) {
         // A paint block over a character of someone's own takes its place (blockOver), as it does on the character's layer.
         cell = isPaintBlock(entry) && exact ? blockOver(cell) : composeCell(cell, entry, renderStyle, (hex, index) => this.effective(hex, params, index));

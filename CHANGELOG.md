@@ -17,7 +17,9 @@ under Unreleased.
 
 - A plugin solver such as **Outlines** works on what you paint: over the picture or on a layer with character settings
   of its own, it sees the cells around each one, as it does on the picture, so the edges of a stroke get their lines.
-  It saw each painted cell alone, and drew none.
+  It saw each painted cell alone, and drew none. On a layer of its own, a line it traces beside what the layer draws
+  shows in the cell beside it, so light paint or a light shape on a dark picture keeps its outline, and Merge down keeps
+  those lines.
 
 ## 0.9.1-beta (2026-12-12)
 

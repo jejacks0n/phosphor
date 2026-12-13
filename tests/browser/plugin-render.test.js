@@ -140,7 +140,8 @@ test('R12: through paint, on the lower group or an upper cells layer, the solver
   project.render();
   await settle(project);
   expect(cellsKey(project)).toEqual(lower); // as a whole resolve draws it
-  // On an upper cells layer: a painted cell reads the paint beside it; a cell with none of the layer's is the lower group's.
+  // On an upper cells layer: a painted cell reads the paint beside it, and a cell with none of the layer's takes only a line
+  // of the solver's own beside it.
   project.setLayerChars('edit', { chars: '▄▀█ ' }); // its own: an upper layer
   await settle(project);
   expect(project.lowerGroup.upper).toEqual(['edit']);
@@ -148,7 +149,8 @@ test('R12: through paint, on the lower group or an upper cells layer, the solver
   const upper = await paint(10);
   expect(upper[2 * 20 + 9][0]).toBe('/');
   expect(upper[2 * 20 + 10][0]).not.toBe('/');
-  expect(upper[2 * 20 + 4]).not.toBe(lower[2 * 20 + 4]); // the lower group's again: no paint of the layer's
+  expect(upper[2 * 20 + 4][0]).toBe('/'); // a line of the solver's own beside the layer's paint is the layer's (#besideLine)
+  expect(upper[2 * 20 + 3]).toBe(lower[2 * 20 + 3]); // past it, the lower group's
   project.renderer.reset();
   project.render();
   await settle(project);
@@ -259,6 +261,46 @@ test('R12: Outlines traces a star on its own vector layer in Monochrome ASCII, a
   const after = cellsKey(project);
   expect(after.flatMap((cell, i) => (cell === before[i] ? [] : [[i % 40, Math.floor(i / 40), before[i], cell]]))).toEqual([]);
 });
+
+// The report: a white box painted on black, on a layer of its own on Outlines (and a white rect on a vector layer of its
+// own). Its edges lie on cells' borders, where Outlines draws on the darker side: the black cells beside the box, which
+// the layer draws its lines in (#besideLine).
+for (const [style, kind] of [['ansi', 'cells'], ['colorAscii', 'cells'], ['ansi', 'vector']]) {
+  test(`R12: Outlines traces a light ${kind === 'cells' ? 'paint' : 'shape'} on a layer of its own on every side, in ${style}, and Merge down keeps it`, async () => {
+    const app = await createTestApp(), { project, workspace } = app;
+    ({ pinia } = app);
+    await project.setBlankCanvas({ withLayer: true, cols: 20, rows: 24 });
+    project.renderStyle = style;
+    await settle(project);
+    const ref = await onSolver(readScript({ default: outlines }).solvers[0]);
+    const id = kind === 'cells' ? 'edit' : project.addLayer('vector', 'base');
+    project.setLayerChars(id, { [style === 'ansi' ? 'charChoice' : 'charChoiceAscii']: ref });
+    await settle(project);
+    expect(project.lowerGroup.upper[0]).toBe(id);
+    workspace.pickLayer(id);
+    if (kind === 'vector') project.addShape(rectShape(6, 6, 14, 18, { fill: '#ffffff' })); // cols 6 to 13, lines 3 to 8
+    else {
+      const pixels = [];
+      for (let y = 6; y < 18; y++) for (let x = 6; x < 14; x++) pixels.push({ x, y, r: 255, g: 255, b: 255, alpha: 1 });
+      project.paintEditPixels(pixels);
+      project.commitEdit();
+    }
+    await settle(project);
+    const at = (col, line) => cellsKey(project)[line * 20 + col][0];
+    const sides = { top: [7, 8, 9, 10, 11, 12].map((col) => at(col, 2)), bottom: [7, 8, 9, 10, 11, 12].map((col) => at(col, 9)), left: [4, 5, 6, 7].map((line) => at(5, line)), right: [4, 5, 6, 7].map((line) => at(14, line)) };
+    expect(sides).toEqual({ top: Array(6).fill('-'), bottom: Array(6).fill('-'), left: Array(4).fill('|'), right: Array(4).fill('|') });
+    const traced = cellsKey(project);
+    project.renderer.reset();
+    project.render();
+    await settle(project);
+    expect(cellsKey(project)).toEqual(traced);
+    expect(project.mergeDown(id)).toBe(true);
+    await settle(project);
+    // As it looks: a cell one color in both (the box's inside) is that color whatever its character.
+    const look = (cell) => { const [, fg, bg] = cell.split('#'); return fg === bg ? `#${fg}` : cell; };
+    expect(cellsKey(project).flatMap((cell, i) => (look(cell) === look(traced[i]) ? [] : [[i % 20, Math.floor(i / 20), traced[i], cell]]))).toEqual([]);
+  });
+}
 
 test('a solver that throws stands the layer in with By shape and reports the failure', async () => {
   const { project } = await stripes();
