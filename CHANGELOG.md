@@ -6,6 +6,8 @@ under Unreleased.
 
 ## Unreleased
 
+## 0.9.1-beta.2 (2026-12-13)
+
 ### Changed
 
 - **Outlines** 1.1.0 draws one line along each edge, where it drew two side by side, and finds the edges it missed:
