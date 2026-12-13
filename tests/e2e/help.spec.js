@@ -13,7 +13,8 @@ async function swipe(page, from, to) {
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
 }
 
-// The settings drawer scrolled by a finger until the control is on the screen, its fling done: the control's box.
+// The settings drawer scrolled by a finger until the control is on the screen, and still (its fling done, the art slid
+// aside): the control's box.
 async function reach(page, control) {
   for (let i = 0; i < 8; i++) {
     const { y } = await control.boundingBox();
@@ -21,7 +22,7 @@ async function reach(page, control) {
     await swipe(page, { x: 250, y: 400 }, { x: 250, y: y < 100 ? 700 : 100 });
   }
   let box = null;
-  await expect.poll(async () => { const was = box; box = await control.boundingBox(); return was?.y === box.y; }).toBe(true);
+  await expect.poll(async () => { const was = box; box = await control.boundingBox(); return was?.x === box.x && was?.y === box.y; }).toBe(true);
   return box;
 }
 
@@ -39,7 +40,6 @@ test.describe('phone', () => {
       expect(await ws(page, (w) => w.sidePanelOpen)).toBe(false);   // the drawer shut, so the app shows
       await page.getByTitle('Toggle settings').tap();
       await expect(page.locator('section.edit-workspace')).toHaveClass(/settings-open/);
-      await page.waitForTimeout(300);   // the art slides aside
       await expect(bar(page)).toBeVisible();
     };
 

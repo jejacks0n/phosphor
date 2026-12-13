@@ -21,7 +21,7 @@ afterEach(() => {
 async function mount() {
   const { pinia, workspace } = await createTestApp();
   const heard = { brush: [], other: [], opens: [] }, opened = ref(false);
-  const listens = (name) => Object.fromEntries(['onPointerdown', 'onMousedown', 'onClick'].map((on) => [on, (e) => heard[name].push(e.type)]));
+  const listens = (name) => Object.fromEntries(['onPointerdown', 'onMousedown', 'onPointerup', 'onMouseup', 'onClick'].map((on) => [on, (e) => heard[name].push(e.type)]));
   host = document.createElement('div');
   host.style.paddingTop = '80px';   // clear of the bar
   document.body.append(host);
@@ -59,7 +59,7 @@ test('a helped control opens its article and doesn\'t act', async () => {
   expect(workspace.sidePanelOpen).toBe(true);   // a narrow screen's drawer, opened on the article
   // The next click is the control's again.
   await userEvent.click(button('Brush'));
-  expect(heard.brush).toEqual(['pointerdown', 'mousedown', 'click']);
+  expect(heard.brush).toEqual(['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click']);
 });
 
 test('anything else is swallowed', async () => {
@@ -69,6 +69,25 @@ test('anything else is swallowed', async () => {
   expect(heard.other).toEqual([]);
   expect(workspace.whatsThis).toBe(true);
   expect(workspace.helpArticle).toBe(null);
+  await userEvent.hover(button('Brush'));   // a control with an article: the words go
+  await vi.waitFor(() => expect(bar().textContent).not.toContain('No article for this yet'));
+});
+
+test('a key during a press doesn\'t hand it back; a press with no click doesn\'t keep a later script click', async () => {
+  const { workspace, heard } = await mount();
+  const press = (name, ...types) => {
+    const { x, y } = button(name).getBoundingClientRect();
+    for (const type of types) button(name).dispatchEvent(new (type.startsWith('pointer') ? PointerEvent : MouseEvent)(type, { clientX: x + 4, clientY: y + 4, bubbles: true, cancelable: true, pointerType: 'mouse', detail: 1 }));
+  };
+  press('Reset', 'pointerdown');
+  await userEvent.keyboard('a');
+  press('Reset', 'pointerup', 'mouseup', 'click');
+  expect(heard.other).toEqual([]);
+  // A finger's press on a field ends without a click; the mode then ends, and a script's click is the control's.
+  press('Reset', 'pointerdown');
+  workspace.whatsThis = false;
+  button('Reset').click();
+  expect(heard.other).toEqual(['click']);
 });
 
 test('Escape ends it, and a press it lands in still never reaches the control', async () => {
@@ -79,7 +98,7 @@ test('Escape ends it, and a press it lands in still never reaches the control', 
   await userEvent.keyboard('{Escape}');
   expect(workspace.whatsThis).toBe(false);
   button('Brush').dispatchEvent(new PointerEvent('pointerup', { ...at, pointerType: 'mouse' }));
-  button('Brush').dispatchEvent(new MouseEvent('click', at));
+  button('Brush').dispatchEvent(new MouseEvent('click', { ...at, detail: 1 }));   // a press's click counts
   expect(heard.brush).toEqual([]);
   await nextTick();
   expect(bar()).toBe(null);
