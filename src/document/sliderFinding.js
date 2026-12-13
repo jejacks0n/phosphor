@@ -20,13 +20,16 @@ const differing = (before, after) => {
 };
 
 // baseHidden: the base's eye is off, and the base's cells are then drawn from black, so they can't say what changed under it.
+// baseBefore null: the base's cells from before can't be compared with those after (the caller's to say), so nothing is
+// said past the slider it waits on and a hidden base.
 export function sliderFinding({ key, settings, shownBefore, shownAfter, baseBefore, baseAfter, coveredBy, baseHidden, pinnedAt }) {
   // A grid of another size shows differently everywhere, and a finding never guesses.
-  if (shownBefore.length !== shownAfter.length || baseBefore.length !== baseAfter.length) return null;
+  if (shownBefore.length !== shownAfter.length || (baseBefore && baseBefore.length !== baseAfter.length)) return null;
   if (differing(shownBefore, shownAfter).length) return null;
   const need = SLIDER_NEEDS[key];
   if (need && !need.isOn(settings)) return { kind: 'waits', key, on: need.on };
   if (baseHidden) return { kind: 'hidden', key };
+  if (!baseBefore) return null;
   const cells = differing(baseBefore, baseAfter);
   if (!cells.length) return { kind: 'absorbed', key };
   const count = cells.length;

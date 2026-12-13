@@ -67,6 +67,10 @@ test('the next move clears it, and so does any edit', async () => {
   project.writeEditCells([{ col: 0, row: 0, attrs: { char: 'A', fg: '#ffffff', bg: '#000000' } }]);
   project.commitEdit();
   expect(project.sliderFindingNow).toBeNull();
+  await move(project, 'edgeThickness', [3]);
+  project.smoothing = 'low'; // a setting no slider has: the render it causes
+  await settle(project);
+  expect(project.sliderFindingNow).toBeNull();
 });
 
 test('a hidden base says so, never that the picture was absorbed', async () => {
@@ -76,13 +80,25 @@ test('a hidden base says so, never that the picture was absorbed', async () => {
   expect(await move(project, 'contrast', [160])).toMatchObject({ kind: 'hidden' });
 });
 
-test('paint over the whole picture covers it too', async () => {
-  const { project } = await app();
-  const pixels = Array.from({ length: COLS * ROWS }, (_, i) => ({ x: i % COLS, y: Math.floor(i / COLS), alpha: 1 }));
-  project.paintStroke(pixels, '#ff0000');
+const paintAll = (project) => {
+  project.paintStroke(Array.from({ length: COLS * ROWS }, (_, i) => ({ x: i % COLS, y: Math.floor(i / COLS), alpha: 1 })), '#ff0000');
   project.commitEdit();
+};
+
+test('paint over the whole picture on an upper layer covers it', async () => {
+  const { project } = await app();
+  project.useLayer(project.addLayer('cells', project.editId));
+  paintAll(project);
   await settle(project);
   expect(await move(project, 'contrast', [160])).toMatchObject({ kind: 'covered', layer: project.editId });
+});
+
+test("paint on the lower group's cells layer is in the base's cells: no finding, the first move after it or the next", async () => {
+  const { project } = await app();
+  paintAll(project);
+  await settle(project);
+  expect(await move(project, 'contrast', [160])).toBeNull();
+  expect(await move(project, 'contrast', [220])).toBeNull();
 });
 
 test('the mark under the slider opens its article in HELP', async () => {
