@@ -169,7 +169,7 @@ const save = ({ slug, name, colors }) => downloadBlob(new Blob([hexFile(colors)]
 </script>
 
 <template>
-  <div ref="page" class="page colors-palettes">
+  <div ref="page" class="page colors-palettes" data-help="palettes-page">
     <!-- the list: choose a palette to see it (or with the arrow keys) -->
     <div class="list-side">
       <div class="top">

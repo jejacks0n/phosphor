@@ -280,7 +280,7 @@ onBeforeUnmount(() => {
     </template>
     <FontsPage v-if="onFonts" ref="fontsPage" :stage="panel?.stage" @acted="keepKeys"/>
     <!-- the Palettes page -->
-    <div v-else class="page" :class="{ editing }">
+    <div v-else class="page" :class="{ editing }" data-help="char-palette">
       <!-- the list: choose a palette -->
       <div class="list-side">
         <div class="top">

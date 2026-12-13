@@ -51,7 +51,7 @@ const chip = (slot) => {
 </script>
 
 <template>
-  <div class="color-pair">
+  <div class="color-pair" data-help="color-pair">
     <button
         v-for="slot in ['fg', 'bg']"
         :key="slot"
