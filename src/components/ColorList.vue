@@ -205,7 +205,7 @@ const exportList = () => downloadBlob(new Blob([hexFile(colors.value)], { type: 
 </script>
 
 <template>
-  <div class="color-list">
+  <div class="color-list" data-help="custom-colors">
     <div class="head">
       <span class="title">{{ t('panel.quantize.palette') }}</span>
       <span class="meta">{{ t('colorList.count', colors.length) }}</span>

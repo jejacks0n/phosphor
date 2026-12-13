@@ -199,7 +199,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeyDown, true));
 </script>
 
 <template>
-  <div v-more ref="root" class="color-popover" role="dialog" :aria-label="t('colors.popoverAria')" @keydown="onArrow">
+  <div v-more ref="root" class="color-popover" data-help="color-picker" role="dialog" :aria-label="t('colors.popoverAria')" @keydown="onArrow">
     <div class="head">
       <button :class="{ on: slotName === 'fg' }" :data-help="vector ? 'fill-stroke' : null" @click="emit('update:slotName', 'fg')">{{ vector ? t('vector.fill') : t('colors.fg') }}</button>
       <button :class="{ on: slotName === 'bg' }" :data-help="vector ? 'fill-stroke' : null" @click="emit('update:slotName', 'bg')">{{ vector ? t('vector.stroke') : t('colors.bg') }}</button>

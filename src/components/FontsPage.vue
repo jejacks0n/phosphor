@@ -458,7 +458,7 @@ const exportPalettes = () => {
 </script>
 
 <template>
-  <div ref="page" class="page fonts" :class="stage" @pointerdown="shutMore">
+  <div ref="page" class="page fonts" data-help="fonts-page" :class="stage" @pointerdown="shutMore">
     <!-- a phone's filters: a sheet over the layer (Escape and the arrow keys stop at it) -->
     <div
         v-if="sheetOpen"
@@ -580,7 +580,7 @@ const exportPalettes = () => {
           <!-- a library font in Favorites: the star takes it out (one of your own files has Remove in the … menu) -->
           <button v-if="isStored && held" class="ghost star" aria-pressed="true" @click="forget"><span aria-hidden="true">★</span> {{ t('palette.fonts.favorite') }}</button>
         </div>
-        <div v-if="bitmap && font && widths.length" class="width-row">
+        <div v-if="bitmap && font && widths.length" class="width-row" data-help="font-width-charset">
           <span class="width-label">{{ t('palette.fonts.width') }}</span>
           <ToggleGroup
               class="width-switch"
@@ -592,7 +592,7 @@ const exportPalettes = () => {
           />
           <span v-if="widthNow < 8" class="width-note">{{ t('palette.fonts.widthNarrowNote', { width: widthNow }) }}</span>
         </div>
-        <div v-if="charsetShown" class="charset-row">
+        <div v-if="charsetShown" class="charset-row" data-help="font-width-charset">
           <span class="width-label">{{ t('palette.fonts.charset.label') }}</span>
           <ToggleGroup
               class="charset-switch"
