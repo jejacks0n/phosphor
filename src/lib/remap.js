@@ -48,11 +48,13 @@ const MENU = ['Mod+KeyN', 'Shift+Mod+KeyN', 'Mod+KeyW', 'Mod+KeyQ', 'Mod+KeyH', 
 // Off a Mac, Ctrl is Mod; on one they're two keys.
 const among = (key, list, mac) => list.some((each) => sameKey(each, key, { loose: !mac }));
 
-// Why key can't be command's, as { path } (its words), or null.
+// Why key can't be command's, as { path } (its words), or null. A command's own default is never refused as fixed: it
+// shares that key by context (What's this?'s F1, which Edit Mode's typing has), so it can always be given back.
 // Off a Mac, Ctrl+Alt is AltGr, which types a character on many keyboards.
 const altGr = (key, mac) => { const k = parseKey(key); return !mac && k.alt && (k.mod || k.ctrl); };
 export function refusal(command, key, { mac = isMac, desktop = DESKTOP } = {}) {
-  const why = among(key, fixedKeys(mac), mac) ? 'fixed' : among(key, desktop ? MENU : BROWSER, mac) ? (desktop ? 'menu' : 'browser')
+  const own = among(key, keysFor(command.keys ?? [], { mac }), mac);
+  const why = !own && among(key, fixedKeys(mac), mac) ? 'fixed' : among(key, desktop ? MENU : BROWSER, mac) ? (desktop ? 'menu' : 'browser')
     : altGr(key, mac) ? 'altGr'
       : needsChord(command, { mac }) && !isChord(key) ? 'needsChord' : null;
   return why && { path: `preferences.keys.refused.${why}` };

@@ -39,6 +39,16 @@ test('a key is refused when it\'s fixed, the browser\'s or the desktop menu\'s, 
   expect(refusal(help, 'E')).toBe(null); // a fixed row's bare letter (E deletes a selection) is shared by context
 });
 
+test('a command\'s own default is never refused as fixed: What\'s this? goes back to F1, which no other command can have', async () => {
+  const { project } = await createTestApp();
+  const whatsThis = commandById('help.whatsThis'), mac = false;
+  expect(trySetKey(whatsThis, 'Shift+F2', { replacing: 'F1', mac, project })).toEqual({ done: true });
+  expect(keysOf(whatsThis, { mac })).toEqual(['Shift+F2']);
+  expect(trySetKey(whatsThis, 'F1', { replacing: 'Shift+F2', mac, project })).toEqual({ done: true });
+  expect(keysOf(whatsThis, { mac })).toEqual(['F1']);
+  expect(refusal(commandById('general.help'), 'F1')?.path).toBe('preferences.keys.refused.fixed');
+});
+
 test('a key another command has is a clash, settled by a swap; one nobody has is added', async () => {
   const { project } = await createTestApp();
   await project.setBlankCanvas({ withLayer: true, cols: 8, rows: 8 });
