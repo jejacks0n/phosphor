@@ -1,6 +1,6 @@
 ---
 title: Saving and exporting
-group: start
+group: files
 summary: Save a .pho project, or export the art as .ans, .png, .gif and more.
 keywords: save, export, pho, ans, utf8ans, txt, png, gif, sauce, download, versions, close project
 video: walkthrough@5:51

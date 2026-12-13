@@ -1,6 +1,6 @@
 ---
 title: Animation
-group: more
+group: animation
 summary: Frame-by-frame movies, with the ghost, tweens and animated exports.
 keywords: animation, animate, frames, ghost, onion skin, tween, keys, gif, video, cast, timing, fps
 video: walkthrough@6:53
