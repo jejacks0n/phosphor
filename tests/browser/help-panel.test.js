@@ -1,0 +1,142 @@
+// The HELP tab (help/HelpPanel.vue, help/HelpArticle.vue): the contents, search, an article and a failed load, read
+// through the test server's real /help/index.json and public/help/*.md (src/help/load.js).
+import { test, expect, vi, afterEach, beforeAll, afterAll } from 'vitest';
+import { page } from 'vitest/browser';
+import { createApp, h, nextTick } from 'vue';
+import { i18n } from '@/i18n';
+import { createTestApp } from '../support/app.js';
+import { forgetHelp } from '@/help/load.js';
+import SidePanel from '@/components/SidePanel.vue';
+
+let app = null, host = null;
+beforeAll(() => page.viewport(1200, 800)); // a wide screen, where the side panel shows
+afterAll(() => page.viewport(414, 896));
+afterEach(() => {
+  app?.unmount();
+  host?.remove();
+  vi.restoreAllMocks();
+  forgetHelp();
+});
+
+async function mount() {
+  const { pinia, workspace } = await createTestApp();
+  host = document.createElement('div');
+  host.style.cssText = 'display:flex;height:600px';
+  document.body.append(host);
+  app = createApp({ render: () => h(SidePanel) }).use(pinia).use(i18n);
+  app.mount(host);
+  await nextTick();
+  return workspace;
+}
+const help = () => host.querySelector('.side-panel aside.help');
+const shown = (selector) => [...(help()?.querySelectorAll(selector) ?? [])].map((el) => el.textContent.replace(/\s+/g, ' ').trim());
+const search = async (text) => {
+  const box = help().querySelector('input[type=search]');
+  box.value = text;
+  box.dispatchEvent(new Event('input'));
+  await nextTick();
+};
+const fetched = (spy) => spy.mock.calls.map(([url]) => String(url)).filter((url) => url.includes('help/'));
+const failOnce = (path, answer) => {
+  const real = window.fetch.bind(window);
+  let done = false;
+  return vi.spyOn(window, 'fetch').mockImplementation((url, ...rest) => {
+    if (!done && String(url).includes(path)) {
+      done = true;
+      return answer();
+    }
+    return real(url, ...rest);
+  });
+};
+
+test('opening Help shows the contents in HELP_GROUPS order', async () => {
+  const workspace = await mount();
+  expect([...host.querySelectorAll('.side-panel [role=tab]')].map((b) => b.textContent.trim())).toContain('Help');
+  workspace.openHelp();
+  await vi.waitFor(() => expect(shown('.group h3 .name')).toEqual(['Tools', 'Sliders']));
+  expect(workspace.sidePanelTab).toBe('help');
+  expect(shown('.group[data-group=tools] li')).toEqual(['Brush']);
+  expect(help().querySelector('.group[data-group=tools] li button').classList.contains('star')).toBe(true);   // the group's overview
+});
+
+test('search fetches no article', async () => {
+  const spy = vi.spyOn(window, 'fetch');
+  const workspace = await mount();
+  workspace.openHelp();
+  await vi.waitFor(() => expect(help()?.querySelector('.group')).toBeTruthy());
+  await search('contr');
+  expect(shown('.results .title')).toEqual(['Contrast']);
+  expect(fetched(spy).map((url) => url.replace(/^.*\/help\//, ''))).toEqual(['index.json']);
+});
+
+test('search with no match says No results; Escape clears it', async () => {
+  const workspace = await mount();
+  workspace.openHelp();
+  await vi.waitFor(() => expect(help()?.querySelector('.group')).toBeTruthy());
+  await search('zzzz');
+  expect(shown('.none')).toEqual(['No results']);
+  const box = help().querySelector('input[type=search]');
+  box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  await nextTick();
+  expect(box.value).toBe('');
+  expect(help().querySelector('.group')).not.toBeNull();
+});
+
+test('↓ and Return open a result', async () => {
+  const workspace = await mount();
+  workspace.openHelp();
+  await vi.waitFor(() => expect(help()?.querySelector('.group')).toBeTruthy());
+  await search('r');   // Brush and Contrast
+  const box = help().querySelector('input[type=search]');
+  box.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+  await nextTick();
+  expect(shown('.results li.on .title')).toHaveLength(1);
+  const picked = shown('.results li.on .title')[0];
+  box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  await vi.waitFor(() => expect(shown('article h2 .title')).toEqual([picked]));
+});
+
+test('an article opens, and its related chip opens another', async () => {
+  const workspace = await mount();
+  workspace.openHelp('contrast');
+  await vi.waitFor(() => expect(shown('article h2')).toEqual(['Contrast']));
+  expect(shown('article .back')).toEqual(['Sliders']);
+  expect(shown('article .lede')).toEqual(["Spreads the picture's tones apart or pulls them together."]);
+  expect(shown('article h4')).toEqual(['Where it runs', 'Undo']);
+  expect(help().querySelector('article .body b').textContent).toBe('Contrast');
+  help().querySelector('article .related button').click();
+  await vi.waitFor(() => expect(shown('article h2')).toEqual(['Brush B']));   // a tool's article shows its key
+  expect(workspace.helpArticle).toBe('brush');
+  help().querySelector('article .back').click();
+  await vi.waitFor(() => expect(help().querySelector('.group[data-group=tools]')).not.toBeNull());
+  expect(workspace.helpArticle).toBe(null);
+});
+
+test('no video card while the walkthrough has no address', async () => {
+  failOnce('help/filmed.md', async () => new Response('---\ntitle: Filmed\ngroup: tools\nsummary: Has a chapter.\nvideo: walkthrough@5:32\nchapter: Tools\n---\nBody.\n'));
+  const workspace = await mount();
+  workspace.openHelp('filmed');
+  await vi.waitFor(() => expect(shown('article h2')).toEqual(['Filmed']));
+  expect(help().querySelector('article .video')).toBeNull();
+});
+
+test('a failed index shows words and Retry', async () => {
+  failOnce('help/index.json', () => Promise.reject(new TypeError('offline')));
+  const workspace = await mount();
+  workspace.openHelp();
+  await vi.waitFor(() => expect(shown('.failed p')).toEqual(["Help couldn't be loaded."]));
+  help().querySelector('.failed button').click();
+  await vi.waitFor(() => expect(help()?.querySelector('.group')).toBeTruthy());
+});
+
+test('a missing article (HTML back with 200) shows the failure, not the page', async () => {
+  failOnce('help/nope.md', async () => new Response('<!doctype html><html><body>Phosphor</body></html>', { status: 200 }));
+  const workspace = await mount();
+  workspace.openHelp('nope');
+  await vi.waitFor(() => expect(shown('.failed p')).toEqual(["Help couldn't be loaded."]));
+  expect(help().textContent).not.toContain('Phosphor');
+  const [, contents] = help().querySelectorAll('.failed button');   // not a dead end: back to the contents
+  contents.click();
+  await vi.waitFor(() => expect(help()?.querySelector('.group')).toBeTruthy());
+  expect(workspace.helpArticle).toBe(null);
+});

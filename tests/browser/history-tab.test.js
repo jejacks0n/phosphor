@@ -90,11 +90,11 @@ async function mountSidePanel() {
 const tabs = () => [...host.querySelectorAll('.side-panel [role=tab]')].map((b) => b.getAttribute('aria-label') ?? b.textContent.replace(/\s+/g, ' ').trim());
 
 // In development (import.meta.env.DEV, which tests run with) it's always there.
-test('the side panel has a History tab after Social, and picking it shows the panel', async () => {
+test('the side panel has a History tab after Social and Help, and picking it shows the panel', async () => {
   await mountSidePanel();
-  expect(tabs()).toEqual(['Layers', 'Social Beta', 'History']);
+  expect(tabs()).toEqual(['Layers', 'Social Beta', 'Help', 'History']);
   expect(host.querySelector('aside.history')).toBeNull();
-  host.querySelectorAll('.side-panel [role=tab]')[2].click();
+  host.querySelectorAll('.side-panel [role=tab]')[3].click();
   await vi.waitFor(() => expect(host.querySelector('aside.history')).not.toBeNull()); // the component loads lazily
   expect(workspace.sidePanelTab).toBe('history');
   await page.viewport(414, 896);
@@ -109,20 +109,20 @@ test('outside development the tab is hidden until phosphor.history(true) is run,
   window.phosphor.history(false);
   await mountSidePanel();
   try {
-    expect(tabs()).toEqual(['Layers', 'Social Beta']);
+    expect(tabs()).toEqual(['Layers', 'Social Beta', 'Help']);
     expect(host.querySelector('aside.history')).toBeNull();
 
     window.phosphor.history(true);
     await nextTick();
-    expect(tabs()).toEqual(['Layers', 'Social Beta', 'History']);
+    expect(tabs()).toEqual(['Layers', 'Social Beta', 'Help', 'History']);
     await vi.waitFor(() => expect(localStorage.getItem('phosphor.history')).toBe('true')); // kept for the next load
-    host.querySelectorAll('.side-panel [role=tab]')[2].click();
+    host.querySelectorAll('.side-panel [role=tab]')[3].click();
     await vi.waitFor(() => expect(host.querySelector('aside.history')).not.toBeNull());
 
     // Hidden while it shows: the panel goes back to Layers, not to a tab that isn't there.
     window.phosphor.history(false);
     await nextTick();
-    expect(tabs()).toEqual(['Layers', 'Social Beta']);
+    expect(tabs()).toEqual(['Layers', 'Social Beta', 'Help']);
     expect(workspace.sidePanelTab).toBe('layers');
     expect(host.querySelector('aside.history')).toBeNull();
     await vi.waitFor(() => expect(localStorage.getItem('phosphor.history')).toBe('false'));
@@ -130,7 +130,7 @@ test('outside development the tab is hidden until phosphor.history(true) is run,
     // Anything but true is off: a slip in the console doesn't turn it on.
     window.phosphor.history('yes');
     await nextTick();
-    expect(tabs()).toEqual(['Layers', 'Social Beta']);
+    expect(tabs()).toEqual(['Layers', 'Social Beta', 'Help']);
   } finally {
     window.phosphor.history(false);
     delete window.phosphor;

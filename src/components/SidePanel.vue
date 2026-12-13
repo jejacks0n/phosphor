@@ -56,9 +56,11 @@ import { vMore } from '@/lib/vMore';
 // shows it never loads it.
 const historyShown = computed(historyTabShown);
 const HistoryPanel = defineAsyncComponent(() => import('@/components/dev/HistoryPanel.vue'));
+// HELP loads the same way: an app that never opens it never loads it.
+const HelpPanel = defineAsyncComponent(() => import('@/components/help/HelpPanel.vue'));
 
-// The column at the right of the whole app: LAYERS, and Social, which is CHAT while you're in a
-// room (and where it's shown, HISTORY, the log of the session's steps). Its left edge drags to resize it (or its arrow keys, a step at a time; a double-click puts it back), and the
+// The column at the right of the whole app: LAYERS, Social, which is CHAT while you're in a room, and HELP (in a
+// room too; and where it's shown, HISTORY, the log of the session's steps). Its left edge drags to resize it (or its arrow keys, a step at a time; a double-click puts it back), and the
 // » at the right end of its tabs folds it away entirely; EditTabs then shows « in that same spot, which brings it back
 // and counts the messages you haven't seen, as the CHAT tab does while LAYERS shows. In a room a speaker sits left of the », on
 // either tab, for the tone for new messages. Width and fold are kept in the browser; going into a room opens it on CHAT, a reload into
@@ -188,6 +190,7 @@ function key(e) {
           <span v-if="unread" class="unread">{{ unread }}</span>
           <span v-else-if="!room.inRoom" class="beta" aria-hidden="true">{{ t('tabs.beta') }}</span>
         </button>
+        <button role="tab" :aria-selected="tab === 'help'" :class="{ on: tab === 'help' }" @click="pick('help')">{{ t('sidePanel.help') }}</button>
         <!-- An icon, not a word: a tool for bug reports shouldn't crowd the real tabs. -->
         <button v-if="historyShown" role="tab" class="icon" aria-label="History" title="History" :aria-selected="tab === 'history'" :class="{ on: tab === 'history' }" @click="pick('history')">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -215,6 +218,7 @@ function key(e) {
       </aside>
       <ChatPanel v-if="room.inRoom" v-show="tab === 'social'" :shown="chatShown"/>
       <component :is="DESKTOP ? DesktopStartPage : LobbyPage" v-else-if="tab === 'social' && social.allowed"/>
+      <HelpPanel v-if="tab === 'help'"/>
       <HistoryPanel v-if="historyShown && tab === 'history'"/>
     </div>
   </div>
@@ -319,10 +323,12 @@ div.tabs {
   border-radius: 5px 5px 0 0;
   border-bottom: 1px solid var(--border);
 }
-div.tablist {
+div.tablist {   /* cut at the speaker rather than push it and the fold off the panel (a narrow panel, a long word, a count) */
   position: relative;
   display: flex;
   flex: 1;
+  min-width: 0;
+  overflow-x: clip;
   align-items: stretch;
 }
 div.tabs button.tone {
@@ -349,7 +355,7 @@ div.tabs button[role='tab'] {
   align-items: center;
   gap: 6px;
   height: auto;
-  padding: 4px 12px 0;   /* its words 2px under its middle, level with EditTabs' Animate beside them; the tab as tall as the strip all the same */
+  padding: 4px 6px 0;   /* LAYERS, CHAT and HELP fit beside the speaker at its narrowest, in French too; its words 2px under its middle, level with EditTabs' Animate beside them; the tab as tall as the strip all the same */
   border: 0;
   border-radius: 0;
   box-shadow: none;
@@ -363,7 +369,7 @@ div.tabs button[role='tab'] {
   transition: color 0.3s ease;
 }
 div.tabs button[role='tab'].icon {
-  padding: 4px 10px 0;
+  padding: 4px 6px 0;
 }
 div.tabs button[role='tab']:hover { /* not the global button lift */
   transform: none;
