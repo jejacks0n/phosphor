@@ -1,0 +1,30 @@
+import { aboutBlocks } from '../plugins/about.js';
+
+// An article's body read into blocks of inline parts, each shown as text (never as markup): the blocks are
+// aboutBlocks's; a part is { text }, { bold }, { code }, { key }, or { link, href, article? }. Only help:<id> and
+// https:// make links; any other scheme is the label as plain text.
+const INLINE = /\*\*(.+?)\*\*|`([^`]+)`|\[\[(.+?)\]\]|\[([^\]]+)\]\(([^)\s]+)\)/g;
+
+export function readInline(s) {
+  const parts = [];
+  let at = 0;
+  for (const m of s.matchAll(INLINE)) {
+    if (m.index > at) parts.push({ text: s.slice(at, m.index) });
+    at = m.index + m[0].length;
+    const [, bold, code, key, label, href] = m;
+    const id = href?.match(/^help:([a-z0-9-]+)$/i)?.[1];
+    if (bold) parts.push({ bold });
+    else if (code) parts.push({ code });
+    else if (key) parts.push({ key });
+    else if (id) parts.push({ link: label, href, article: id });
+    else if (/^https:\/\//i.test(href)) parts.push({ link: label, href });
+    else parts.push({ text: label });
+  }
+  if (at < s.length) parts.push({ text: s.slice(at) });
+  return parts;
+}
+
+export function readArticle(body) {
+  return aboutBlocks(body).map((b) => b.kind === 'list' ? { kind: 'list', items: b.items.map(readInline) }
+    : { kind: b.kind, inline: readInline(b.text) });
+}

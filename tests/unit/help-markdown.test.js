@@ -1,0 +1,28 @@
+import { describe, expect, it } from 'vitest';
+import { readArticle } from '../../src/help/markdown.js';
+
+describe('readArticle', () => {
+  it('splits headings, lists and paragraphs', () => {
+    const blocks = readArticle('## Size\nOne\ntwo\n\n- a\n- `b`\n\nLast');
+    expect(blocks).toEqual([
+      { kind: 'heading', inline: [{ text: 'Size' }] },
+      { kind: 'paragraph', inline: [{ text: 'One two' }] },
+      { kind: 'list', items: [[{ text: 'a' }], [{ code: 'b' }]] },
+      { kind: 'paragraph', inline: [{ text: 'Last' }] },
+    ]);
+  });
+
+  it('reads bold, keys and links; only help: and https: make links', () => {
+    const [p] = readArticle('**Size** and [[B]] then [Levels](help:levels) and [x](javascript:alert(1)) [y](https://a.b/c) [z](help:../x)');
+    expect(p.inline).toEqual([
+      { bold: 'Size' }, { text: ' and ' }, { key: 'B' }, { text: ' then ' },
+      { link: 'Levels', href: 'help:levels', article: 'levels' }, { text: ' and ' },
+      { text: 'x' }, { text: ') ' },
+      { link: 'y', href: 'https://a.b/c' }, { text: ' ' }, { text: 'z' },
+    ]);
+  });
+
+  it('leaves markup as text', () => {
+    expect(readArticle('<script>x</script>')[0].inline).toEqual([{ text: '<script>x</script>' }]);
+  });
+});
