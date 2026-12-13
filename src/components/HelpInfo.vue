@@ -1,14 +1,17 @@
 <script setup>
 import { ref, nextTick, onBeforeUnmount, useTemplateRef, useId } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useWorkspaceStore } from '@/store/WorkspaceStore';
 
 defineProps({
   text: { type: String, required: true },
   name: { type: String, default: '' },
+  article: { type: String, default: '' },   // its help article: the tip ends with More in Help ›
 });
 
 const { t } = useI18n();
 const tipId = useId();
+const more = (id) => { hide(); useWorkspaceStore().openHelp(id); };   // the store when it's asked (a tip shown alone has none)
 
 const icon = useTemplateRef('icon');
 const tooltip = useTemplateRef('tooltip');
@@ -45,7 +48,7 @@ function onClick() {
 function onEnter(e) { if (e.pointerType === 'mouse') show(); }
 function onLeave(e) { if (e.pointerType === 'mouse') hide(); }
 // A tap elsewhere closes an open tip.
-function onOutside(e) { if (!icon.value?.contains(e.target)) hide(); }
+function onOutside(e) { if (!icon.value?.contains(e.target) && !tooltip.value?.contains(e.target)) hide(); }
 
 // Above the icon, kept inside the viewport (below it when there's no room above), with the arrow
 // pointing back at the icon.
@@ -96,7 +99,7 @@ onBeforeUnmount(hide);
         @pointerdown="onPointerDown"
         @click.stop="onClick"
         @keydown.esc="onEscape"
-        @blur="hide"
+        @blur="$event.relatedTarget && tooltip?.contains($event.relatedTarget) || hide()"
     ><span class="help-glyph">i</span></button>
 
     <Teleport to="body">
@@ -110,6 +113,7 @@ onBeforeUnmount(hide);
           ref="tooltip"
       >
         {{ text }}
+        <button v-if="article" type="button" class="more" @blur="hide" @click="more(article)">{{ t('help.moreInHelp') }}</button>
       </div>
     </Teleport>
   </div>
@@ -187,7 +191,6 @@ div.help-tooltip {
   opacity: 1;
   visibility: hidden;
   z-index: 10000;
-  pointer-events: none;
   text-align: center;
   transition: opacity 0.2s ease, transform 0.2s ease;
   transform: translateY(5px);
@@ -205,6 +208,18 @@ div.help-tooltip::after {
   border-width: 5px;
   border-style: solid;
   border-color: var(--tooltip) transparent transparent transparent;
+}
+
+button.more {
+  display: block;
+  margin: 6px auto 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  font: inherit;
+  text-decoration: underline;
+  color: inherit;
 }
 
 div.help-tooltip.is-bottom {

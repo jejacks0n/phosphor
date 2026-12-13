@@ -1,8 +1,10 @@
 // The help i (HelpInfo.vue): a real button. A mouse shows the tip by hovering, a tap opens it and keeps it open, and keys reach it.
 import { test, expect, afterEach } from 'vitest';
+import { createPinia } from 'pinia';
 import { createApp, h, nextTick } from 'vue';
 import { i18n } from '@/i18n';
 import HelpInfo from '@/components/HelpInfo.vue';
+import { useWorkspaceStore } from '@/store/WorkspaceStore';
 
 let app = null, host = null;
 afterEach(() => {
@@ -10,10 +12,10 @@ afterEach(() => {
   host?.remove();
 });
 
-async function mount() {
+async function mount(article = '') {
   host = document.createElement('div');
   document.body.append(host);
-  app = createApp({ render: () => h(HelpInfo, { text: 'Some help.', name: 'Seed' }) }).use(i18n);
+  app = createApp({ render: () => h(HelpInfo, { text: 'Some help.', name: 'Seed', article }) }).use(i18n).use(createPinia());
   app.mount(host);
   await nextTick();
   return host.querySelector('button');
@@ -77,4 +79,23 @@ test('keys: Enter opens it, Escape closes it, and focus leaving closes it', asyn
   button.blur();
   await nextTick();
   expect(tip()).toBeNull();
+});
+
+test('a tip with an article opens it in Help', async () => {
+  const button = await mount('contrast');
+  await tap(button);
+  const more = tip().querySelector('button.more');
+  expect(more.textContent).toBe('More in Help ›');
+  fire(more, 'pointerdown', 'touch');   // a tap on it isn't one outside the tip
+  more.click();
+  await nextTick();
+  const workspace = useWorkspaceStore();
+  expect(workspace.helpArticle).toBe('contrast');
+  expect(workspace.sidePanelTab).toBe('help');
+  expect(tip()).toBeNull();
+});
+
+test('a tip with no article has no way on', async () => {
+  await tap(await mount());
+  expect(tip().querySelector('button')).toBeNull();
 });

@@ -140,3 +140,48 @@ test('a missing article (HTML back with 200) shows the failure, not the page', a
   await vi.waitFor(() => expect(help()?.querySelector('.group')).toBeTruthy());
   expect(workspace.helpArticle).toBe(null);
 });
+
+async function openAt(id) {
+  const workspace = await mount();
+  workspace.openHelp(id);
+  await vi.waitFor(() => expect(shown('article h2')).toEqual([id === 'brush' ? 'Brush B' : 'Contrast']));
+  return workspace;
+}
+const press = (el) => el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+function marked(id) {
+  const el = document.body.appendChild(document.createElement('button'));
+  el.dataset.help = id;
+  return el;
+}
+
+test('following: picking a tool, or a marked control, shows its article', async () => {
+  const workspace = await openAt('contrast');
+  workspace.setActiveTool('hand');   // a tool with no article: nothing changes
+  await nextTick();
+  expect(workspace.helpArticle).toBe('contrast');
+  workspace.setActiveTool('brush');
+  await vi.waitFor(() => expect(workspace.helpArticle).toBe('brush'));
+  const el = marked('contrast');
+  press(el);
+  await vi.waitFor(() => expect(shown('article h2')).toEqual(['Contrast']));
+  press(marked('nothing-here'));   // not in the index: nothing happens
+  press(help().querySelector('article .back'));   // inside the panel: nothing happens
+  expect(workspace.helpArticle).toBe('contrast');
+  el.remove();
+});
+
+test('pinned: it does not follow, and leaving the tab lets go of the pin', async () => {
+  const workspace = await openAt('contrast');
+  workspace.helpPinned = true;
+  const el = marked('brush');
+  press(el);
+  await nextTick();
+  expect(workspace.helpArticle).toBe('contrast');
+  workspace.sidePanelTab = 'layers';
+  await nextTick();
+  expect(workspace.helpPinned).toBe(false);
+  press(el);
+  await nextTick();
+  expect(workspace.helpArticle).toBe('contrast');   // HELP isn't showing: nothing follows
+  el.remove();
+});
