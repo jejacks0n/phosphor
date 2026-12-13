@@ -495,8 +495,8 @@ and sideways.
   Clean up) show under it in its own words, fitting the column; the picture redraws with `- | / \` along its edges
   ("Working out the characters…" may show for a moment on a large drawing), one line along each edge, not two side by side, fewer lines at a higher
   Threshold and only the starkest edges at 100; Box drawing swaps in `─ │ ╱ ╲`; Blank leaves flat cells where there's no line; Clean up off keeps stray
-  lines; in Color ASCII and Monochrome ASCII it still draws lines (in Color ASCII in the lighter side's color, never
-  black on black), and the Classic ramp changes only what's elsewhere; the stroke's edges get lines too;
+  lines; in Color ASCII and Monochrome ASCII it still draws lines (in Color ASCII in the more colorful side's color, else
+  the lighter side's, never black on black), and the Classic ramp changes only what's elsewhere; the stroke's edges get lines too;
   every option change is one undo step; and a pinch or a stroke afterward still works.
   ([Characters](../../characters.md#plugin-solvers)).
 - Probes: `speed`: drag Threshold back and forth for two seconds, and check the frames stay in the `frame` budget

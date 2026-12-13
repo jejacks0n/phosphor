@@ -39,13 +39,14 @@ async function glyphsOf(set = SET) {
 const matcherOf = async (options = {}, { palette = null, renderStyle = 'ansi', set } = {}) =>
   pluginMatcher({ def, ref: REF, palette, glyphs: await glyphsOf(set), solids: 0.25, light: 1, renderStyle, options: { ...DEFAULTS, ...options } });
 
-// Samples (By shape's: 4 x 8 a cell, RGBA) of a gray picture, shade(x, y) at each sample's middle, in cells.
+// Samples (By shape's: 4 x 8 a cell, RGBA) of a picture, shade(x, y) at each sample's middle, in cells: a gray, or
+// [r, g, b].
 function picture(cols, lines, shade) {
   const w = cols * SAMPLES.w, data = new Uint8ClampedArray(w * lines * SAMPLES.h * 4);
   for (let y = 0; y < lines * SAMPLES.h; y++) {
     for (let x = 0; x < w; x++) {
       const v = shade((x + 0.5) / SAMPLES.w, (y + 0.5) / SAMPLES.h);
-      data.set([v, v, v, 255], (y * w + x) * 4);
+      data.set(Array.isArray(v) ? [...v, 255] : [v, v, v, 255], (y * w + x) * 4);
     }
   }
   return data;
@@ -62,15 +63,15 @@ async function samplesOfImage(url, cols, lines) {
   return ctx.getImageData(0, 0, canvas.width, canvas.height).data;
 }
 
-test('a black square on white gets one - along its top and bottom and one | down each side, By shape elsewhere', async () => {
+test('a black square on white gets one - along its top and bottom and one | down each side, in its own cells, which stay black, By shape elsewhere', async () => {
   const cols = 14, lines = 12, samples = picture(cols, lines, square);
   const { cells } = resolvePlugin(samples, cols, lines, await matcherOf());
   const at = (col, line) => cells[line * cols + col];
   for (let col = 5; col <= 8; col++) {
     for (const line of [3, 8]) { // the square's top and bottom lines: an edge on a cell's border is drawn on its darker side
       expect(at(col, line).char, `${col}, ${line}`).toBe('-');
-      expect(at(col, line).fg, `${col}, ${line}`).toMatchObject({ r: 0, g: 0, b: 0 }); // the darker side's
-      expect(at(col, line).bg, `${col}, ${line}`).toMatchObject({ r: 255, g: 255, b: 255 });
+      expect(at(col, line).bg, `${col}, ${line}`).toMatchObject({ r: 0, g: 0, b: 0 }); // the cell's own side: the square keeps its size
+      expect(at(col, line).fg, `${col}, ${line}`).toMatchObject({ r: 255, g: 255, b: 255 }); // the other side's
     }
     for (const line of [2, 9]) expect(at(col, line).char, `${col}, ${line}`).not.toBe('-'); // not twice
   }
@@ -106,10 +107,41 @@ test('a thin dark line across two cells draws one line, and a line between two c
   for (let line = 1; line < lines - 1; line++) expect(color.slice(line * cols, line * cols + cols).filter((c) => c.char === '|'), `${line}`).toHaveLength(1);
 });
 
-test('in Color ASCII a line takes the lighter side\'s color, as the background is black', async () => {
-  const cols = 14, lines = 12;
-  const { cells } = resolvePlugin(picture(cols, lines, square), cols, lines, await matcherOf({}, { renderStyle: 'colorAscii' }));
-  expect(cells[3 * cols + 6]).toMatchObject({ char: '-', fg: { r: 255, g: 255, b: 255 } });
+test('a dark stroke one cell tall on white stays dark under its line', async () => {
+  const cols = 10, lines = 8;
+  const { cells } = resolvePlugin(picture(cols, lines, (x, y) => (y >= 4 && y < 5 ? 0 : 255)), cols, lines, await matcherOf());
+  for (let col = 1; col < cols - 1; col++) expect(cells[4 * cols + col], `${col}`).toMatchObject({ char: '-', fg: { r: 255, g: 255, b: 255 }, bg: { r: 0, g: 0, b: 0 } });
+});
+
+// Paint is drawn in grid pixels (a cell's width square, two to a cell down), so a stroke's edge can come out ragged and
+// a slope is a staircase: the line follows the edge they make, read from the picture blurred to a cell's size.
+test('a stroke\'s ragged edge, every other grid pixel row one out, draws | down it, not -', async () => {
+  const cols = 12, lines = 10;
+  const comb = (x, y) => (y >= 2 && y < 8 && x < 10 && (x >= 5 || (x >= 4 && Math.floor(2 * y) % 2 === 1)) ? [48, 128, 255] : 0);
+  const { cells } = resolvePlugin(picture(cols, lines, comb), cols, lines, await matcherOf());
+  for (let line = 3; line <= 6; line++) expect(cells.slice(line * cols + 3, line * cols + 6).map((c) => c.char).filter((c) => '-|/\\'.includes(c)), `${line}`).toEqual(['|']);
+});
+
+test('a stroke drawn in grid pixels at a slope, a cell and a half across a line, draws \\ along it, never |', async () => {
+  const cols = 30, lines = 20;
+  // A stroke 4 grid pixels wide, as the Brush draws one, from cell (4, 4) to (22, 16), in grid pixels.
+  const ax = 4.5, ay = 9, dx = 18, dy = 24;
+  const stroke = (x, y) => {
+    const px = Math.floor(x) + 0.5, py = Math.floor(2 * y) + 0.5, t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)));
+    return Math.hypot(px - ax - t * dx, py - ay - t * dy) <= 2 ? 255 : 0;
+  };
+  const { cells } = resolvePlugin(picture(cols, lines, stroke), cols, lines, await matcherOf());
+  const drawn = cells.filter((c, i) => Math.floor(i / cols) >= 6 && Math.floor(i / cols) <= 14).map((c) => c.char).filter((c) => '-|/\\'.includes(c));
+  expect(drawn.length).toBeGreaterThan(20);
+  expect(new Set(drawn)).toEqual(new Set(['\\']));
+});
+
+test('in Color ASCII a line takes the more colorful side\'s color, else the lighter side\'s, as the background is black', async () => {
+  const cols = 14, lines = 12, matcher = await matcherOf({}, { renderStyle: 'colorAscii' });
+  const gray = resolvePlugin(picture(cols, lines, square), cols, lines, matcher).cells;
+  expect(gray[3 * cols + 6]).toMatchObject({ char: '-', fg: { r: 255, g: 255, b: 255 } });
+  const red = resolvePlugin(picture(cols, lines, (x, y) => (square(x, y) ? [238, 238, 238] : [200, 30, 30])), cols, lines, matcher).cells; // red on light gray
+  expect(red[3 * cols + 6]).toMatchObject({ char: '-', fg: { r: 200, g: 30, b: 30 } });
 });
 
 test('a diagonal edge gets / or \\ by its direction', async () => {
