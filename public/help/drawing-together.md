@@ -11,7 +11,7 @@ A host can invite a connected member to draw: in **N here**, their **⋯** menu 
 
 ## Being invited
 
-You see "{host} invited you to draw together." with **Accept** and **Not now**. It blocks nothing, so save what you have open first: accepting replaces it (the old art stays in the browser's own list). An artist gets the whole project, including the original image. **Back to watching**, in the host's menu for an artist, ends it.
+You see "Sam invited you to draw together." with **Accept** and **Not now**. It blocks nothing, so save what you have open first: accepting replaces it (the old art stays in the browser's own list). An artist gets the whole project, including the original image. **Back to watching**, in the host's menu for an artist, ends it.
 
 ## Drawing
 

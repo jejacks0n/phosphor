@@ -20,7 +20,7 @@ order: 7
 - Drawing layer into drawing layer: its cells and paint are written over the lower layer's, and paint stays paint, so the paint tools keep working on it.
 - Vector layer into a drawing layer: its shapes become paint there. Into another vector layer, they move and stay shapes.
 - Into the base, it asks how: see [Into the image](help:into-the-image).
-- Into a layer with other character settings, it asks first, since some characters may change. **Merge into {layer}** goes ahead.
+- Into a layer with other character settings, it asks first, since some characters may change. **Merge into** and the layer's name goes ahead.
 
 More on how this works is in [Merging](help:merging).
 

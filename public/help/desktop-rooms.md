@@ -15,7 +15,7 @@ In the desktop app a room is hosted on your own computer and reached by its addr
 
 ## Joining
 
-Under **Join a room**, type the host's **Address** (for example `192.168.1.20:31337`; leave the port off for 31337) and press **Join**. The host sees "{name} wants to join" with **Let in** or **Turn away**; you wait meanwhile. A password room adds a **Password** field.
+Under **Join a room**, type the host's **Address** (for example `192.168.1.20:31337`; leave the port off for 31337) and press **Join**. The host sees "Sam wants to join" with **Let in** or **Turn away**; you wait meanwhile. A password room adds a **Password** field.
 
 ## Not encrypted
 
