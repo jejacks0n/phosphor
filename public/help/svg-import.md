@@ -7,26 +7,24 @@ doc: https://github.com/jejacks0n/phosphor/blob/main/docs/vector.md#importing-sv
 related: vector, clip-mask, vector-groups, opening
 order: 8
 ---
-An `.svg` file comes in as shapes, so its curves stay editable: move and scale them, drag their points, recolor them or change them frame to frame.
+An `.svg` file opens as editable shapes, never as a flat picture. You can move and scale its curves, edit points, recolor them, or animate them across frames.
 
-## Where it goes
+## Opening and dropping an SVG
 
-- From the start screen, drop an `.svg` file or pick one with **Choose a file**: it opens as a new drawing on VECTOR, named for the file.
-- Over a drawing, dropping one asks. **Add to this drawing** puts its shapes on VECTOR on the current frame, selected and ready to place; **Open as new project** replaces the current artwork. In a room, only Add is offered.
-- Art bigger than the canvas is scaled down to fit and centered. Art that fits keeps its size, one SVG unit to a grid pixel.
+From the [start screen](help:start-screen), drop an `.svg` file or click **Choose a file** ([Opening](help:opening)). It opens as a new drawing on [VECTOR](help:vector). Dropping an `.svg` over an open drawing asks what to do. **Add to this drawing** places shapes selected on the current frame, while **Open as new project** starts fresh. In a [shared room](help:drawing-together), only **Add to this drawing** shows.
 
-## What you get
+Art larger than the canvas scales down and centers to fit. Art that fits keeps its size at one SVG unit per grid pixel.
 
-- Everything lands in one group named after the file, with the file's own groups inside it, so the whole import moves and recolors as one. It's one undo step.
-- The file's colors stay: black art lands black. Recolor with **Fill** and **Stroke**.
-- Paths, rectangles, circles, ellipses, lines, polylines and polygons, with their transforms, fills, strokes and linear and radial gradients.
-- A clip path comes in as a [clipped group](help:clip-mask). So does a mask that only shows or hides.
+## What comes in
 
-## What doesn't come in
+Everything lands in one [group](help:vector-groups) named after the file, in one [undo](help:undo) step. The file's nested groups stay inside it. Colors stay intact, so black shapes land black; recolor them with [Fill and stroke](help:fill-stroke).
 
-Text, images, filters, patterns, markers and dashes (a dashed line comes in solid), and a mask that fades. A message says what was left out. Convert text to paths in your vector software first.
+Phosphor imports paths, boxes, circles, ovals, lines, polylines, and polygons. It keeps transforms, fills, strokes, and linear or radial gradients. Clip paths and binary masks come in as [clipped groups](help:clip-mask).
+
+## What stays out
+
+Text, images, filters, patterns, markers, stroke dashes (dashed lines become solid), and fading masks don't import. Convert text to paths in your vector app first. A message names anything skipped.
 
 ## When it doesn't seem to work
 
-- A file with more than 1,000 shapes on the frame, or more than 500 points in one shape, brings nothing in; the message says how many it has.
-- A file that isn't an SVG says so and changes nothing.
+Files with over 1,000 shapes per frame, or over 500 points in one shape, import nothing and give the count. Files that aren't SVGs say so and change nothing.

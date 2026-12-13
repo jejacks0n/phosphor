@@ -1,22 +1,20 @@
 ---
 title: The Preview
 group: preview
-summary: A small copy of the whole drawing at the foot of LAYERS, with a box for your view.
+summary: A small copy of the drawing at the foot of LAYERS with a view box.
 keywords: preview, minimap, pixels, your view, overview
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/layers.md#the-preview
 related: layers
 order: 1
 ---
-At the foot of **LAYERS**, the **Preview** is a small copy of the whole drawing as the ANSI view shows it, with a box where the ANSI or VECTOR view is and the rest dimmed. At that size each cell shows its colors, mixed by how much the character covers.
+At the foot of [LAYERS](help:layers), the **Preview** shows a small copy of the whole drawing as [ANSI](help:renderStyle) draws it. A bright box marks what fits inside the ANSI or [VECTOR](help:vector) view. The area outside the box looks dimmed. At small scale, each cell blends its colors based on how much of the cell its character fills.
 
-## Using it
+## Navigating and resizing
 
-- Click or tap it to center the view on that point, or drag the box.
-- Its title folds it away and opens it again. Drag its top edge to change its height; double-click the edge to fit it to the drawing.
-- **Pixels** shows the drawing as the fills see it instead: the picture and paint as they are, with characters over them as they look.
-- **Your view** brings the box back when it's out of sight.
+Click or tap anywhere in the Preview to center the view there. You can also drag the view box around. Click **Your view** to jump back when the box goes off screen.
+
+Click the **Preview** title to fold or open it. Drag its top edge to resize it, or double-click the edge to fit the drawing. Turn on **Pixels** to view raw picture and paint pixels (as [fills](help:bucket) read them) with characters drawn on top.
 
 ## When it doesn't seem to work
 
-- On SAUCE it shows the drawing with no box.
-- It's never taller than the drawing needs, and the layer list keeps a row or two.
+On [SAUCE](help:sauce), the Preview shows the drawing with no view box. It never grows taller than the drawing needs, and always leaves room for a row or two in the layer list.

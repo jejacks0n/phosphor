@@ -7,26 +7,23 @@ doc: https://github.com/jejacks0n/phosphor/blob/main/docs/plugins.md#installing-
 related: plugins, marketplace, plugin-turned-off, plugins-off, plugin-themes
 order: 10
 ---
-**Installed**, the second button in **Settings…**, **Plugins**, lists your plugins: name, version, who made it, what it adds, where it came from and a switch.
+**Installed**, the second tab in **Settings…**, **Plugins**, lists every [plugin](help:plugins) you add. Each row shows its name, version, author, parts, source, and an **On** / **Off** switch.
 
-## Installing
+## Adding from files or folders
 
-- **Install from a file…** takes a `.zip` or a `phosphor-plugin.json`; **Install from a folder…** takes a folder. You can also drop one on the dialog. A file that names a script needs the script beside it, so use a folder or a `.zip`.
-- Before anything is installed, it asks "Install *name* *version*?", by whom, and what it adds. A plugin with only themes says "Runs no code." One with a script says it runs code in Phosphor: install it only if you trust where it came from. **Cancel** leaves nothing behind.
+Click **Install from a file…** for a `.zip` or `phosphor-plugin.json`. Click **Install from a folder…** for a folder, or drop either on the window. Put any script next to its manifest in a `.zip` or folder.
 
-## Each row
+Phosphor asks first. It shows the name, who made it, and what it adds. Theme add-ons note "Runs no code." Script add-ons run code in Phosphor, so trust the source first. **Cancel** skips install.
 
-- **On** and **Off** switches it. Off, nothing of it is offered.
-- The trash can asks "Remove *name*?" and then forgets it.
-- **Update** appears when the Marketplace has a higher version; installing a plugin you already have asks "Replace *old* with *new*?" and keeps its On or Off.
-- **Read more** opens a plugin's detail view.
-- **Reload** and **Follow file** appear on a plugin installed from a file or folder in Chrome or Edge. Reload reads it again; Follow file reads it again after each save.
-- **Allow** and **Not now**: a reload that makes a plugin start running code asks "*name* now runs code. Allow?" first.
+## Managing installed add-ons
+
+Flip **On** or **Off** to pause an add-on without deleting it. Click **Read more** for details, or {{trash}} **Remove** to delete it.
+
+**Update** shows when the [Marketplace](help:marketplace) has a new build. Matching IDs ask before swapping while keeping your on or off pick. Chrome and Edge show **Reload** and **Follow file** for local files (reloading on each save). If new code arrives, pick **Allow** or **Not now**.
 
 ## When it doesn't seem to work
 
-- "That file isn't a readable .zip.", "There is no phosphor-plugin.json at the top of that, or one folder down." or "That file is too big for a plugin.": the file is refused, and the dialog says why.
-- A script that fails its checks keeps nothing, and an older version stays as it was.
-- A plugin is kept in the browser you installed it in, nowhere else.
-- With [plugins off](help:plugins-off), a plugin that runs code can't be installed.
-- A plugin that [froze Phosphor](help:plugin-turned-off) is off until you switch it on.
+- "That file isn't a readable .zip.", "There is no phosphor-plugin.json at the top of that, or one folder down.", or "That file is too big for a plugin." blocks bad files.
+- Bad scripts fail checks and leave old builds intact.
+- Plugins stay in this browser alone.
+- Code add-ons can't install with [plugins off](help:plugins-off), and add-ons that [froze Phosphor](help:plugin-turned-off) start off until enabled.

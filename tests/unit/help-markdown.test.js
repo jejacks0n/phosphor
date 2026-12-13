@@ -12,10 +12,10 @@ describe('readArticle', () => {
     ]);
   });
 
-  it('reads bold, keys and links; only help: and https: make links', () => {
-    const [p] = readArticle('**Size** and [[B]] then [Levels](help:levels) and [x](javascript:alert(1)) [y](https://a.b/c) [z](help:../x)');
+  it('reads bold, keys, icons and links; only help: and https: make links', () => {
+    const [p] = readArticle('**Size** and [[B]] and {{bake}} then [Levels](help:levels) and [x](javascript:alert(1)) [y](https://a.b/c) [z](help:../x)');
     expect(p.inline).toEqual([
-      { bold: 'Size' }, { text: ' and ' }, { key: 'B' }, { text: ' then ' },
+      { bold: 'Size' }, { text: ' and ' }, { key: 'B' }, { text: ' and ' }, { icon: 'bake' }, { text: ' then ' },
       { link: 'Levels', href: 'help:levels', article: 'levels' }, { text: ' and ' },
       { text: 'x' }, { text: ' ' },
       { link: 'y', href: 'https://a.b/c' }, { text: ' ' }, { text: 'z' },
@@ -31,8 +31,9 @@ describe('readArticle', () => {
       { link: 'x', href: 'https://a.b/c_(d)' }, { text: ' ' }, { text: 'y' }]);
   });
 
-  it('leaves markup as text', () => {
+  it('leaves markup and invalid icon tokens as text', () => {
     expect(readArticle('an **open bold')[0].inline).toEqual([{ text: 'an **open bold' }]);
     expect(readArticle('<script>x</script>')[0].inline).toEqual([{ text: '<script>x</script>' }]);
+    expect(readArticle('{{bad icon}} and {{}}')[0].inline).toEqual([{ text: '{{bad icon}} and {{}}' }]);
   });
 });

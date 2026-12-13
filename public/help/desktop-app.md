@@ -7,21 +7,16 @@ doc: https://github.com/jejacks0n/phosphor/blob/main/docs/desktop.md#the-desktop
 related: desktop-rooms, saving, opening, plugins
 order: 30
 ---
-Drawing in the app works as it does in the browser. What's different is **SOCIAL**: no lobby, account or sign-in ([rooms by address](help:desktop-rooms)). The app doesn't update itself: **Check for Updates…** offers the newest release's download page, only when you choose it.
+Drawing in the desktop app works just like the web app. **SOCIAL** skips logins and uses [rooms by address](help:desktop-rooms) instead of a lobby. The app won't update on its own. Click **Check for Updates…** to open the release page when you want.
 
-## The menu bar
+## Menus and windows
 
-**File** has **New Window**, **New from Clipboard**, **Open…**, **Open Recent**, **Save**, **Save As…**, **Export…**, **Versions…** and **Close Project**. **Room** starts, joins and leaves rooms. **Help** has the command list, keyboard shortcuts, release notes and **Report an Issue…**. **Plugins…** opens Settings on Plugins.
+**File** has **New Window**, **New from Clipboard**, **Open…**, **Open Recent**, **Save**, **Save As…**, **Export…**, **Versions…**, and **Close Project**. **Room** runs live rooms. **Help** holds the [command list](help:command-list), [shortcuts](help:keys), release notes, and [Report an Issue…](help:report-issue). **Plugins…** opens [Plugins settings](help:plugins).
 
-## Windows
+**New Window** opens a fresh window on the start screen with its own art and room. Opening a file uses your start window if empty. If not, it opens a new window so your work stays safe. Files open elsewhere bring that window forward. Closing unsaved art asks **Close this window?**.
 
-**New Window** opens another window on the start screen; each window is its own drawing and can be in a room of its own. Opening a file never replaces your drawing: it opens in the window you're in when that one is on the start screen, and in a new window otherwise. A project already open in a window brings that window to the front. Closing a window with unsaved changes asks **Close this window?**.
+## Saving, previews, and data folders
 
-## Files
+**Save** writes back to your [`.pho` file](help:pho-files) after the first save. Double-clicking a `.pho` file opens it. macOS Finder and Quick Look preview `.pho` art. Linux `.deb` installs preview them too (AppImage uses a plain icon), and Windows sets up Explorer previews during install.
 
-**Save** writes a project straight back to its `.pho` file, after asking where the first time. Double-click a `.pho` to open it. On macOS, Finder and Quick Look preview it as the picture it holds, and so do file managers on Linux with the `.deb` (the AppImage shows a plain icon). On Windows the installer asks Explorer to do the same for its thumbnails. Your autosaves, versions, fonts, plugins and settings live in a folder named `work.phosphor.app` in your system's folder for apps' data.
-
-## When it doesn't seem to work
-
-- On Windows, some pictures and `.nfo` files open only with **Open…** or by dropping them on the window.
-- On Ubuntu 24.04 and later, use the `.deb`: the AppImage may not start.
+Autosaves, [versions](help:versions), fonts, plugins, and [settings](help:settings) live in `work.phosphor.app` inside your app data folder. On Windows, drop stubborn pics or `.nfo` files onto the window or use **Open…**. On Ubuntu 24.04+, use the `.deb` if the AppImage won't start.

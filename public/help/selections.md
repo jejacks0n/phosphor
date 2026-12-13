@@ -1,30 +1,30 @@
 ---
 title: Selections
 group: tools
-summary: What a selection acts on, and how to copy, cut, paste and move one.
+summary: What a selection acts on, and how to copy, cut, paste, and move one.
 keywords: selection, copy, cut, paste, move, nudge, float, stamp, flip, rotate, clipboard, deselect, all layers
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/layers.md#the-select-tool
 related: select, wand, moving-between-layers, crop
 order: 23
 ---
-A selection is the cells that [Select](help:select) or the [Magic Wand](help:wand) have picked. Holding [[Shift]] adds to it, [[Alt]] takes from it, and both keep only the overlap. The painting tools stay inside it, and Escape or **Deselect** drops it.
+A selection is the cells picked by [Select](help:select) or the [Magic Wand](help:wand). Hold [[Shift]] to add cells, [[Alt]] to take away, or both to keep the overlap. Paint tools stay inside it, and [[Escape]] or **Deselect** drops it.
 
 ## What it acts on
 
-Copy, Cut, Delete, moving, **Stamp**, flipping, rotating and the recolor buttons act on the selected layer alone. Turn on **All layers** and they act on every drawing layer that shows. Shapes are VECTOR's and are left where they are.
+{{copy}} Copy, {{cut}} Cut, {{trash}} **Delete**, moving, and {{stamp}} **Stamp** act on the selected [layer](help:layers) alone. So do flipping, rotating, **Set FG**, and **Set BG**. Turn on **All layers** to act on every visible drawing layer. Shapes stay on [VECTOR](help:vector). [Crop](help:crop) and [Merge down](help:merge-down) also work with selections.
 
-## Copy, cut and paste
+## Copy, cut, and paste
 
-[[Cmd+C]] and [[Cmd+X]] also put the selection on the system clipboard: as colors and layers into another Phosphor tab, as characters and colors into Moebius, and as plain text, a line per row, anywhere else. [[Cmd+V]] pastes whatever you copied last. A paste lands floating and selected, on the selected layer, at the Edit Mode cursor or else the selection, so you can drag it into place. The paste button pastes only what you copied in this tab.
+[[Cmd+C]] and [[Cmd+X]] copy to your system clipboard too. They paste as colors and layers in another Phosphor tab, as characters and colors in Moebius, and as plain text elsewhere.
 
-## Moving
+[[Cmd+V]] pastes what you copied last. It lands floating and selected on the active layer, at the [Edit Mode](help:text) cursor or selection corner, ready to drag. The {{paste}} **Paste** button pastes only what you copied in this tab.
 
-Drag inside the selection, or use the arrow keys, to float it: you can let go, drag again and nudge as often as you like, and what it passes over comes back. It's set down when you deselect, select something else or make any other change. The whole move is one undo step. It can go past the canvas's edge while floating; what's past the edge is gone once it's set down.
+## Moving, stamping, and turning
 
-**Stamp** leaves a copy where it is and floats on from there. **Flip** buttons turn the selection and its characters (┌ to ┐, ▌ to ▐); **Rotate 90°** is off while the selection has characters on the layers it acts on.
+Drag inside a selection, or press arrow keys, to float it. You can drag and nudge as often as you want, and cells under it come back as it moves. It sets down when you deselect, pick something else, or make another edit, counting as one [undo](help:undo) step. Anything left past the canvas edge gets cut off when set down.
+
+Click {{stamp}} **Stamp** to drop a copy and keep floating. Use {{flip-h}} **Flip horizontal** and {{flip-v}} **Flip vertical** to turn cells and characters (`┌` to `┐`, `▌` to `▐`). {{rotate}} **Rotate 90°** turns off when selected layers hold characters.
 
 ## When it doesn't seem to work
 
-- If Delete seems to do nothing, what you selected is on another layer.
-- You can't change a hidden layer.
-- **Crop** and **Merge down** use a selection too: see [Crop](help:crop) and [Merge down](help:merge-down).
+If **Delete** seems to do nothing, the art sits on another layer. Pick that layer or turn on **All layers**. You also can't edit a [hidden layer](help:layer-actions).

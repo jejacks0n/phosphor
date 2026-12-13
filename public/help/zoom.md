@@ -7,12 +7,8 @@ doc: https://github.com/jejacks0n/phosphor/blob/main/docs/layers.md#other-tools
 related: hand, status-bar
 order: 16
 ---
-**Zoom** ([[Z]]) zooms the ANSI view from 25% to 800% (100% is the font at its size).
+{{zoom}} **Zoom** ([[Z]]) zooms the [ANSI](help:renderStyle) view from 25% to 800%. At 100%, cells match your [font](help:font) size. Click to zoom in one step around that spot. [[Alt]]-click ([[Option]]-click on a Mac) zooms out. You can also drag right to zoom in and drag left to zoom out.
 
-## Ways to zoom
+## Zooming with any tool
 
-- A click zooms in one step around the point. [[Alt]]-click ([[Option]] on a Mac) zooms out one.
-- Drag left to zoom out and right to zoom in, smoothly.
-- [[Ctrl]] with the wheel, or a pinch on a trackpad or touch screen, zooms with any tool.
-- [[Cmd++]] and [[Cmd+-]] double or halve it, and [[Cmd+0]] goes back to 100%.
-- Away from 100%, the status bar shows the zoom; press it to go back to 100%.
+Hold [[Ctrl]] and scroll the wheel to zoom with any tool. You can also pinch on a trackpad or touch screen. Press [[Cmd++]] or [[Cmd+-]] to double or halve the zoom, and [[Cmd+0]] for 100%. Away from 100%, the [status bar](help:status-bar) shows the zoom; click it to go back to 100%.

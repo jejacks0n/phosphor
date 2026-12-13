@@ -9,14 +9,14 @@ video: walkthrough@5:07
 chapter: Color palettes
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/layers.md#colors-and-the-palette
 ---
-The **Color palette** in the Drawing section sets the colors the art can use. **Full color** keeps 24-bit color. **VGA** and **CGA** reduce to the classic 256-color and 16-color palettes. **Limited count** picks the best colors from what you see, and the **Color count** sets how many. **Custom color list** uses only the hex colors you enter.
+The **Color palette** menu in **Drawing** sets which colors your art can use. **Full color** keeps 24-bit color. **VGA** and **CGA** snap to classic 256-color and 16-color palettes. **Limited count** picks the best colors from what you see, with [Color count](help:colorCount) choosing how many. [Custom color list](help:custom-colors) uses only the hex colors you pick.
 
-## It applies to everything
+## Across layers and frames
 
-The palette applies to every layer, so a `.ans` export always fits it. Paint and shapes take the palette's colors on every layer. In an animation there's one palette for the whole movie.
+The palette applies to every layer, so a [`.ans` export](help:export-ansi) always fits it. Paint and shapes take the palette's colors on every layer. In an [animation](help:animation), one palette covers the whole movie.
 
 ## When it doesn't seem to work
 
-- Dither needs a palette; on Full color it isn't offered.
-- With Limited count, the palette updates when you finish a stroke, shape or run of typing, not while you paint.
-- Changing the palette is not an undo step: undo afterward takes back the edit you made before it.
+- [Dither](help:dither) needs a palette, so it hides on Full color.
+- With Limited count, the palette updates after you finish a stroke, shape, or run of typing, not mid-stroke.
+- Changing the palette isn't an [undo](help:undo) step. Undo after changing it takes back your last edit instead.

@@ -1,7 +1,7 @@
 ---
 title: Layer characters
 group: layers
-summary: Each layer has its own settings for how it turns into characters.
+summary: Each layer has its own settings for turning art into characters.
 keywords: layer characters, choose characters, character set, seed, solids, pattern light, dither, layer settings
 video: walkthrough@7:35
 chapter: Every layer has its own characters
@@ -9,15 +9,15 @@ doc: https://github.com/jejacks0n/phosphor/blob/main/docs/characters.md#each-lay
 related: layers, merging, charChoice
 order: 6
 ---
-Each layer has its own **Choose characters**, **Characters** set, **Character seed**, **Solids**, **Pattern light** and, for the base and vector layers with a palette, **Dither style** and **Dither**.
+Each [layer](help:layers) keeps its own way to turn art into glyphs. It saves [Choose characters](help:charChoice), [Characters](help:chars), [Character seed](help:seed), [Solids](help:solids), and [Pattern light](help:patternLight). The [base](help:base-layer) and [vector layers](help:vector-layers) also save [Dither style](help:ditherStyle) and [Dither](help:dither) when a palette is set.
 
-## What it changes
+## What changes per layer
 
-A change in the Layer section changes only how the picked layer's paint, picture or shapes become characters. The **Art style** and the **Color palette** belong to the whole drawing. New layers start with the picked layer's settings.
+Options in **Characters** change only the active layer. They tell that layer how paint, photos, or shapes pick glyphs. [Art style](help:renderStyle) and [Color palette](help:quantize) still span the whole canvas. New layers copy rules from the layer picked when made.
 
 ## When it doesn't seem to work
 
-- Where a layer's settings differ from the base's, a seam can show where its cells meet the ones under it.
-- Merging a layer with paint or shapes into a layer with other settings asks first, since some characters may change.
-- A drawing layer has no Dither: paint is never dithered.
-- An artist in a room can't change them; only the host does.
+- Seams can show where cells from two layers meet if their rules don't match.
+- [Merging](help:merge-down) into a layer with new rules asks first, since some cells can swap glyphs.
+- A [drawing layer](help:drawing-layers) hides Dither because paint won't dither.
+- In a [shared room](help:drawing-together), only the host sets layer glyph rules.

@@ -1,35 +1,30 @@
 ---
 title: The Palettes page
 group: colors
-summary: Browse palettes, use one as the drawing's colors, keep favorites and get one from Lospec.
+summary: Browse palettes, use one for your drawing, save favorites, and search Lospec.
 keywords: palettes, lospec, library, favorites, use this palette, put back, hex, search lospec
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/layers.md#the-color-layer
 related: palettes, custom-colors, quantize, color-picker
 order: 6
 ---
-The **Palettes** tab of the color layer is a list on the left and the chosen row's details on the right. **Manage** beside the Color palette opens it. On a small window it opens as a dialog, and on a phone it takes the whole window. The up and down arrow keys walk the list.
+The **Palettes** tab of the color layer shows a palette list on the left and details on the right. Click **Manage** beside [Color palette](help:quantize) to open it. On a small window it opens as a dialog, and on a [phone](help:phone) it fills the screen. Use **Up** and **Down** arrows to move through the list.
 
-## The list
+## Browsing palettes
 
-- **This drawing** comes first (**New drawings** on the start screen, the palette the next drawing starts with).
-- **Favorites** holds palettes you starred or got from Lospec, kept in this browser.
-- **Library** holds palettes from Lospec that come with Phosphor.
-- **Filter palettes…** narrows the rows by name or author. **Favorites** and **Library** fold on their titles.
+**This drawing** sits first (or **New drawings** on the [start screen](help:start-screen)). Below it sit **Favorites** (starred or fetched from Lospec, saved in this browser) and **Library** (Lospec palettes built into Phosphor). Type in **Filter palettes…** to filter by name or author, and click **Favorites** or **Library** to fold them.
 
-## A palette's details
+## Using a palette
 
-Its name, author and colors, with **Use this palette**, **Favorite**, **Save .hex** and **On Lospec** (its page). **Use this palette** sets the Color palette to **Custom color list** with those colors. A line then says "This drawing's colors were replaced" with **Put back**, which restores the palette and list from before the first Use. Closing the layer keeps what's in use.
+The right pane shows the palette's name, author, colors, **Use this palette**, **Favorite**, **Save .hex**, and **On Lospec**. Clicking **Use this palette** switches Color palette to **Custom color list** with those colors. A banner reads "This drawing's colors were replaced" with a **Put back** button to restore what you had before. Closing the layer keeps the palette in use.
+
+With a Custom color list, **This drawing** becomes the editor ([Custom colors](help:custom-colors)). With another palette, it shows read-only swatches and **Edit as a Custom color list**.
 
 ## Search Lospec
 
-Under **Not here? Search Lospec.** type a palette's name (`Sweetie 16`), its id (`sweetie-16`) or a lospec.com link, then press the search button. Phosphor asks lospec.com for that one palette, only when you press it, and keeps it in **Favorites**. One with more than 256 colors keeps its first 256, and says so.
-
-## This drawing
-
-With a Custom color list, **This drawing** is the list's editor: see [Custom colors](help:custom-colors). With another palette it shows the colors read-only, and **Edit as a Custom color list** makes them the list.
+Under **Not here? Search Lospec.** type a palette name (`Sweetie 16`), id (`sweetie-16`), or lospec.com link, then click {{search}}. Phosphor asks lospec.com for that single palette only when you click, and saves it in **Favorites**. Palettes over 256 colors keep their first 256 and say so.
 
 ## When it doesn't seem to work
 
-- The search says Lospec has no palette by that name, or it couldn't be reached; nothing is kept then. In a browser, those two give the same message.
-- **Use this palette**, **Put back** and the editor are off while the settings are locked in a room.
-- **Edit as a Custom color list** is off for Limited count with no picture.
+- If Lospec has no matching palette or can't be reached, a message says so and nothing saves (both give the same message in a browser).
+- **Use this palette**, **Put back**, and the editor turn off when settings lock in a [shared room](help:drawing-together).
+- **Edit as a Custom color list** turns off for [Limited count](help:colorCount) when there's no picture.

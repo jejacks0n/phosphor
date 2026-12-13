@@ -48,6 +48,11 @@ describe('help articles', () => {
     expect(() => buildIndex([{ id: 'a', text: article('A').replace('Body.', 'See [it](help:a).') }])).not.toThrow();
   });
 
+  it('buildIndex refuses an unknown inline icon token', () => {
+    expect(() => buildIndex([{ id: 'a', text: article('A').replace('Body.', 'Click {{no-such-icon}}.') }])).toThrow(/no-such-icon/);
+    expect(() => buildIndex([{ id: 'a', text: article('A').replace('Body.', 'Click {{bake}}.') }])).not.toThrow();
+  });
+
   it('searchIndex matches every word, title matches first', () => {
     const index = buildIndex([
       { id: 'one', text: article('Dither', 'keywords: dither\n') },

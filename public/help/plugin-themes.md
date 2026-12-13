@@ -7,19 +7,14 @@ doc: https://github.com/jejacks0n/phosphor/blob/main/docs/plugins.md#picking-a-p
 related: general-settings, installing-plugins, plugins, plugins-off
 order: 11
 ---
-A plugin can add color themes. In **Settings…**, **Plugins**, **Installed**, its row has **Preview** for each theme.
+A [plugin](help:plugins) can add custom color themes. In **Settings…**, **Plugins**, **Installed**, each theme offers a **Preview** button.
 
-## Preview, Keep and Revert
+## Preview, Keep, and Revert
 
-**Preview** shows the theme at once, in Settings and the app behind it, and puts **Keep** and **Revert** in its place. **Keep** makes it your theme; **Revert** puts back the one you had. The theme in use says "*name* in use".
+**Preview** shows the new colors right away across Settings and the editor. **Keep** and **Revert** replace the button so you can save it or switch back. The active theme shows **in use** beside its name. Any theme you only preview goes away when you close Settings, turn the plugin off, remove it, or reload.
 
-A theme you don't keep goes when you close Settings, turn the plugin off or remove it, or reload.
+## Switching themes later
 
-## Picking it later
+When any plugin theme is turned on, **Installed themes…** appears beside **Dark**, **Light**, and **System** in [General settings](help:general-settings). None of the built-in buttons stays lit while a plugin theme is active. Click **Dark**, **Light**, or **System** at any time to switch back.
 
-With a plugin that has a theme on, **Installed themes…** appears beside **Dark**, **Light** and **System** in **General**. Pick one from it; while one is in use, none of those buttons is lit. Pick Dark, Light or System to go back to Phosphor's own. Your choice is kept in your browser.
-
-## When it doesn't seem to work
-
-- A theme from a plugin you switch off or remove falls back to Dark or Light.
-- If a theme makes Phosphor hard to read, [start with plugins off](help:plugins-off).
+If you switch off or remove the plugin, Phosphor falls back to Dark or Light. If a theme makes text hard to read, [start with plugins off](help:plugins-off).

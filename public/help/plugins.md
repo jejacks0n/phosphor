@@ -9,15 +9,14 @@ doc: https://github.com/jejacks0n/phosphor/blob/main/docs/plugins.md#settings--p
 related: settings, celldata, marketplace, installing-plugins, plugin-themes, plugin-parts, plugins-off, plugin-turned-off, cant-open-file, export, hosting
 order: 4
 ---
-A plugin adds color themes, a script, or both. A script can add ways to choose characters, brushes, shapes, filters and file formats. Open **Settings…** then **Plugins**, which has two buttons: **Marketplace** and **Installed**.
+A plugin adds themes, a script, or both. Scripts can add glyph solvers, brushes, shapes, filters, and file formats. Open [Settings](help:settings) and pick **Plugins**, which shows **Marketplace** and **Installed**.
 
-- [The Marketplace](help:marketplace): browse, read about and install plugins.
-- [Installing and managing plugins](help:installing-plugins): from a file or folder, switch on and off, update, remove.
-- [A plugin's theme](help:plugin-themes) and [where its other parts appear](help:plugin-parts).
-- [Starting with plugins off](help:plugins-off) and [a plugin that froze Phosphor](help:plugin-turned-off).
-- [A file Phosphor can't open](help:cant-open-file), which a plugin may open.
+## Getting and using plugins
 
-## When it doesn't seem to work
+Browse, inspect, and add plugins in the [Marketplace](help:marketplace). You can also [install from a file or folder](help:installing-plugins), turn add-ons on or off, update them, or remove them under **Installed**.
 
-- A plugin with a script runs code, so it asks before it's installed.
-- A plugin is kept in the browser you installed it in, nowhere else.
+Try custom colors with [plugin themes](help:plugin-themes), and check [where plugin parts appear](help:plugin-parts) around the app. When a plugin reads an unknown file, Phosphor offers to [install or turn it on](help:cant-open-file).
+
+## When a plugin causes trouble
+
+If a plugin breaks the screen or freezes Phosphor, see why one was [turned off after a freeze](help:plugin-turned-off) or [start with plugins off](help:plugins-off). Plugins stay only in this browser, and any code plugin asks before it runs.

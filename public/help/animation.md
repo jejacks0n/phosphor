@@ -1,7 +1,7 @@
 ---
-title: Animation
+title: Animation overview
 group: animation
-summary: Frame-by-frame movies, with the ghost, tweens and animated exports.
+summary: Frame-by-frame movies with the ghost, tweens, and animated exports.
 keywords: animation, animate, frames, ghost, onion skin, tween, keys, gif, video, cast, timing, fps
 video: walkthrough@6:53
 chapter: Make it move
@@ -9,17 +9,14 @@ doc: https://github.com/jejacks0n/phosphor/blob/main/docs/animation.md#turning-i
 related: vector, saving, merging, export-gif, export-mp4, export-ansimation, export-cast
 order: 1
 ---
-Toggle the **Animate** switch on the tab bar and the animation bar appears under the canvas. The base layer stays fixed beneath all frames; drawing layers and vector shapes change across frames.
+Toggle **Animate** on the tab bar to show [the animation bar](help:animation-bar) under the canvas. The [base layer](help:base-layer) stays fixed beneath every frame. [Drawing layers](help:drawing-layers) and [vector shapes](help:vector) change from frame to frame.
 
-- [The animation bar](help:animation-bar): turning Animate on, playing, stepping and the keys.
-- [The three kinds of frame](help:frame-kinds): **Blank**, **Duplicate** and **Wipe**.
-- [Carrying and owning a cell](help:carrying-cells): what a frame keeps, and **New cells**.
-- [Tweens](help:tweens): let a shape move between its keys on VECTOR.
-- [The ghost](help:ghost): the frames around this one, dimmed.
-- [Frame timing](help:timing): **fps** and **Hold**.
-- [A movie's palette](help:movie-palette): one palette for every frame.
-- [What's off with frames](help:frames-off): why Merge down, Flatten and rooms are unavailable.
+## Frames, motion, and timing
+
+Pick **Blank**, **Duplicate**, or **Wipe** frames ([The three kinds of frame](help:frame-kinds)), and choose how edits carry forward ([Carrying and owning a cell](help:carrying-cells)). On VECTOR, use [Tweens](help:tweens) to move and color shapes between keys.
+
+Use [The ghost](help:ghost) to see nearby frames dimmed while you draw. Set speed and holds with [Frame timing](help:timing). A movie shares [one palette](help:movie-palette) across all frames. See [What's off with frames](help:frames-off) for why Merge down, Flatten, and rooms turn off.
 
 ## Exporting
 
-With more than one frame, Export's **Animated** group offers GIF, video (`.mp4`), animated ANS, animated UTF-8 ANS and Cast. A movie saves in a `.pho` project.
+With two or more frames, [Export](help:export) adds an **Animated** group. It exports [GIF](help:export-gif), [video (.mp4)](help:export-mp4), [animated ANS](help:export-ansimation), animated UTF-8 ANS, and [Cast](help:export-cast). Movies also save in [`.pho` projects](help:pho-files).

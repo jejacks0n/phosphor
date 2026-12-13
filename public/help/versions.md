@@ -1,26 +1,24 @@
 ---
 title: Versions
 group: files
-summary: Go back to an earlier version of the drawing that autosave kept in your browser.
+summary: Go back to an earlier snapshot that autosave kept in your browser.
 keywords: versions, autosave, restore, go back, undo, history, all versions, before restore, as opened, backup
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/characters.md#automatic-browser-backups
 related: saving, start-screen
 order: 12
 ---
-Phosphor keeps your work in your browser as you go. Click the project's name at the top of the settings panel for **Go back to**: the five newest versions, each named by how long ago it was kept (**18 mins ago**). **All versions…** opens the **Versions** dialog with all of them, each with its time, its size and **Restore**.
+Phosphor autosaves your work in your browser as you draw. Click your project name at the top of the settings panel to see **Go back to**. It lists your five newest snapshots by age, like **18 mins ago**. Click **All versions…** to open **Versions**, showing each snapshot's time, size, and **Restore** button.
 
-## What's kept
+## What snapshots are kept
 
-- A snapshot at most every 5 minutes while you work, the last 20.
-- **As opened**: a file you open is kept as it was, once you first change it. It stays among the 20, so you can always go back to how it opened.
-- **Before restore**: restoring one keeps what you had, so a restore can be undone by restoring that.
+Phosphor keeps up to 20 snapshots, saving at most every 5 minutes while you work. When you first edit an opened file, Phosphor saves an **As opened** snapshot among the 20 so you can return to how it opened. Restoring a snapshot saves a **Before restore** snapshot first, so you can undo a restore.
 
-## Not a save
+## Not a real save
 
-Versions live in your browser. Clearing browser data deletes them, and Safari can after seven days without a visit. **Save** a `.pho` file to keep your work for good.
+Versions live in browser storage. Clearing site data deletes them, and Safari can clear storage after seven days without a visit. [Save](help:saving) a `.pho` file to keep your work safe.
 
 ## When it doesn't seem to work
 
-- While you draw in someone's room, the versions are off.
-- Until a snapshot has been kept, the menu has only **All versions…**, and the dialog says "No snapshots saved yet."
-- Versions are for a whole drawing. To step back an edit, use undo.
+- Versions turn off while you draw in a [shared room](help:drawing-together).
+- Before the first snapshot saves, the menu shows only **All versions…** and the dialog says "No snapshots saved yet."
+- Versions restore the whole drawing. To step back one edit, use [Undo](help:undo).

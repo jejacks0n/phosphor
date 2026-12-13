@@ -1,27 +1,29 @@
 ---
 title: Bake
 group: layers
-summary: Makes the picture as it looks now your image, and puts the sliders back to neutral.
+summary: Locks your slider changes into the base image and resets the sliders.
 keywords: bake, flame, sliders, reset sliders, keep full color, snap to CGA colors, snap to VGA colors, press shapes
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/layers.md#baking
 related: merging, flatten-layers, base-layer, sliders
 order: 9
 ---
-**Bake** (the flame button in the toolbar, or **Actions** on a narrow screen) makes the picture as it looks now your image, and puts the Transforms, Adjustments and Image filters sliders back to neutral, so you can start another round on top of the result. Nothing on the canvas changes.
+Click {{bake}} **Bake** in the toolbar, or under **Actions** on a narrow screen. It turns the current picture into your new [base image](help:base-layer). Then it resets the [Transforms](help:sliders), [Adjustments](help:sliders), and [Image filters](help:image-filters) sliders. The canvas looks the same, and you can start a fresh round of changes. Unlike {{flatten}} [Flatten](help:flatten-layers), Bake keeps a base image so your sliders and filters still work.
 
-## What it does
+## Colors and palettes
 
-- The color sliders tint your paint, your layers' cells and your edits to the base, so baking burns them in. Your color pair and anything you've copied too.
-- The palette isn't baked: it keeps applying.
-- Shapes on a vector layer directly on the base are pressed into the base's pixels and stop being shapes. Shapes higher in the stack stay shapes.
-- With the CGA or VGA palette it asks how to keep the colors: **Keep full color** or **Snap to CGA colors** (**Snap to VGA colors**). Snapping keeps only the palette's colors, so full color later won't bring the in-between shades back.
-- Undo brings the original image and the sliders back. Once you've baked, saving keeps only the baked image.
+Color sliders also tint your paint, [drawing layers](help:drawing-layers), and edits on the base. Bake locks those colors in, along with your [color pair](help:color-pair) and anything you [copied](help:selections).
+
+Your [color palette](help:quantize) doesn't reset. It keeps applying to the baked image. With the CGA or VGA palette, Phosphor asks whether to **Keep full color** or **Snap to CGA colors** (or **Snap to VGA colors**). Snapping keeps only those palette colors in the image. Switching to full color later won't bring back the shades in between.
+
+## Shapes and undo
+
+Shapes on a [vector layer](help:vector-layers) right above the base are pressed into the base pixels. They stop being shapes, while shapes on higher layers stay shapes.
+
+[Undo](help:undo) brings back your original image and slider settings. Once you bake, [saving](help:saving) keeps only the baked image.
 
 ## When it doesn't seem to work
 
-- "Nothing to bake: all sliders are at default values and there are no shapes on the image."
-- It's refused while the base is hidden, or a vector layer with shapes directly on it.
-- In a room, only the host bakes. With others there, it asks first and warns that baking can't be undone.
-- Inside an art layer: exit it first.
-
-Unlike [Flatten](help:flatten-layers), Bake keeps an image for the sliders to keep working on.
+- "Nothing to bake: all sliders are at default values and there are no shapes on the image." Here, "shapes on the image" means shapes on a vector layer right above the base.
+- The base layer must be visible. If a vector layer right above the base has shapes, it must be visible too.
+- In a [shared room](help:drawing-together), only the host can bake. When others are there, Phosphor asks first and warns that you can't undo it.
+- Bake is off while you're inside an [art layer](help:art-layers). Exit the art layer first.

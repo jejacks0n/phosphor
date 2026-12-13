@@ -1,21 +1,20 @@
 ---
 title: Drawing layers
 group: layers
-summary: Layers that hold typed text, drawn cells and paint.
+summary: Layers that hold typed text, drawn cells, and paint.
 keywords: drawing layer, edit layer, cells, paint, characters, layer 1
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/layers.md#the-edit-layer
 related: layers, layer-chars, merging
 order: 3
 ---
-A drawing layer (the first is "Layer 1", the edit layer) holds what you draw: typed text, cells from the Pencil's lines and Shapes, pasted cells, and paint. It covers the layers under it, and the last edit to a cell wins.
+A drawing layer (starting with "Layer 1") holds what you make on the canvas. That includes typed text, [Pencil](help:pencil) lines, [Shapes](help:shapes), pasted cells, and [paint](help:brush). Each layer covers the ones under it, and your last edit to a cell wins.
 
 ## Paint and characters
 
-- Paint covers half-cells, so it shows through a cell's character: paint on the top half colors the cell's background, on the bottom half its foreground.
-- Typing or drawing cells over paint replaces the paint in those cells.
-- Your characters stay yours: a cell you typed, pasted or opened keeps its character, and paint over it tints it.
+Paint covers half-cells, so a cell's own character shows through. Paint on the top half colors the background, while paint on the bottom half colors the foreground. Typing or drawing cells over paint replaces the paint in those cells.
+
+Cells you type, paste, or open keep their characters. Painting over them tints their colors without replacing the character.
 
 ## When it doesn't seem to work
 
-- A new drawing has only the base, so the tools draw on the base until you add a layer.
-- A hidden layer can't be drawn on.
+A blank canvas starts with only the [base layer](help:base-layer), so tools draw on the base until you [add a layer](help:layer-actions). You also can't draw on a hidden layer.

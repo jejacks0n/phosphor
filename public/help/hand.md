@@ -1,20 +1,18 @@
 ---
 title: Hand (pan)
 group: tools
-summary: Pans the view, and places rulers and guides.
+summary: Pans the view and places rulers and guides.
 keywords: hand, pan, space, rulers, guides, mirror, opacity, clear guides
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/rulers.md#turning-rulers-on-and-off
 related: zoom, rulers-guides, mirror-drawing
 order: 15
 ---
-The **Hand** ([[H]]) pans the view. Holding [[Space]] pans with any other tool.
+The {{hand}} **Hand** ([[H]]) pans the view. Holding [[Space]] pans while using any other tool.
 
 ## Rulers and guides
 
-With the Hand chosen, its options row has **Rulers** (off at first, and kept in your browser), an **Opacity** slider for them, **Clear guides** and **Mirror drawing**.
+With the Hand picked, its options row offers **Rulers** (off at first and saved in your browser), **Opacity**, **Clear guides**, and **Mirror drawing**. Rulers count columns along the top and rows down the left edge.
 
-- Rulers measure columns along the top and rows down the left edge.
-- Drag a guide out of a ruler with the Hand (or with [[Space]] held). Drag it back onto a ruler, or off the view, to delete it.
-- Guides and rulers are never part of the art or its exports.
-- Turning Rulers off hides them without deleting your guides.
-- **Mirror mode** ([[Alt+M]]) draws one side again on the other, around the rulers' zeros.
+Drag a guide out of a ruler with the Hand, or hold [[Space]] with another tool. Drag a guide back onto a ruler or off the view to delete it. Turning **Rulers** off hides your [rulers and guides](help:rulers-guides) without removing them. Rulers and guides never appear in exports.
+
+**Mirror drawing** ([[Alt+M]]) turns on [mirror mode](help:mirror-drawing), which copies your strokes across the rulers' zero lines.

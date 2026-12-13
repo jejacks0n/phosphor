@@ -1,29 +1,26 @@
 ---
 title: Character palettes
 group: characters
-summary: The F1 to F12 strip, the palette layer, and palettes of characters of your own.
+summary: The F1 to F12 strip, the palette layer, and custom glyph palettes.
 keywords: character palette, f keys, f1, strip, yours, palettes, glyphs, tie to font, import, export
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/characters.md#palettes-that-belong-to-a-font
 related: fonts-page, text, two-column
 order: 8
 ---
-A character palette is twelve characters, **F1** to **F12**. The strip under the toolbar shows the active one; press a key on it, or the function key in Edit Mode, to type that character. The strip's previous and next buttons (or **Ctrl+,** and **Ctrl+.** in Edit Mode) change palette. The Character palettes button on the strip opens the layer, which has two tabs, **Palettes** and **Fonts** ([The Fonts page](help:fonts-page)).
+A character palette holds twelve characters, **F1** to **F12**. The strip under the toolbar shows the active palette. Click a key on the strip, or press that function key in [Edit Mode](help:text), to type it. Use the strip's arrows (or [[Ctrl+,]] and [[Ctrl+.]] in Edit Mode) to switch palettes. Click {{char-palette}} on the strip to open the layer, which has **Palettes** and **Fonts** tabs ([The Fonts page](help:fonts-page)).
 
-## The list
+## The palette list
 
-A palette tied to the font in use comes first, then **Yours**, then **Built-in**, then **For fonts not loaded** (folded). **Filter palettes…** narrows them and each group folds on its title. The **…** beside **Yours** has **New palette**, **Import** and **Export**.
+Palettes tied to the active [font](help:font) appear first. Next come **Yours**, **Built-in**, and **For fonts not loaded** (folded). Type in **Filter palettes…** to narrow the list, or click a group title to fold it. Click {{more}} beside **Yours** for **New palette**, **Import**, and **Export**.
 
-## Editing
+## Editing and files
 
-**Edit** grows the layer into the editor. Built-in palettes are locked: the first edit makes your own copy. Press a slot to aim at it, then click a character below (**CP437**, **Unicode** by block, **In this drawing**, **Recent**, or paste characters into the find field), or drag one onto a slot. Press **×** on a slot to clear it. **Ctrl+Shift+F1** to **F12** in Edit Mode puts the character under the cursor on that slot.
+Click **Edit** to expand the layer into an editor. Built-in palettes are locked, so your first edit makes a copy. Click a slot, then click a character below (**CP437**, **Unicode**, **In this drawing**, **Recent**, or paste characters into the find box), or drag a character onto a slot. Click **×** on a slot to clear it. Press [[Ctrl+Shift+F1]] to **F12** in Edit Mode to save the glyph under the cursor into that slot.
 
-Beside the name, **Any font** or **For font name** says what the palette belongs to; its menu has **Tie to** the font in use or **Use with any font**. Palettes tied to a font show only while it's in use. The **…** menu has **Duplicate**, **Export** and **Delete** (for your own).
+Beside the palette name, **Any font** or **For font name** shows which font it belongs to. Open that menu to **Tie to** the current font or **Use with any font**. Font-tied palettes show only when that font is active. Open {{more}} for **Duplicate**, **Export**, and **Delete** on your own palettes.
 
-## Files
-
-**Export** writes a `.palettes.json` file and **Import** adds the palettes in one, with a name you already have becoming "(custom)".
+**Export** saves a `.palettes.json` file. **Import** loads palettes from one, renaming duplicates with "(custom)".
 
 ## When it doesn't seem to work
 
-- A character that doesn't fit one cell can't go in a slot, and a character not in CP437 shows a **UTF-8** badge: a `.ans` export substitutes it.
-- With a bitmap font, a slot whose own character is a block drawn from another slot can't take a character.
+[Two-column characters](help:two-column) can't go into a slot. Non-CP437 characters show a **UTF-8** badge and convert to a stand-in in a [`.ans` export](help:export-ansi). In a [bitmap font](help:fonts-page), a slot whose own glyph is a block mapped to another slot can't take a character.

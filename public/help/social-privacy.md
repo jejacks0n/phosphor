@@ -7,21 +7,24 @@ doc: https://github.com/jejacks0n/phosphor/blob/main/docs/social.md#privacy-and-
 related: rooms, accounts, blocking-reporting
 order: 9
 ---
-The first time a browser opens SOCIAL, a box asks **Before you use Social rooms**, a short version of the policies. It's asked of everyone, with an account or without. Nothing from SOCIAL runs until you accept.
+The first time a browser opens **SOCIAL**, it shows **Before you use Social rooms** to share the rules. Everyone sees this once, signed in or not. Nothing in [rooms](help:rooms) runs until you agree.
 
-## What it says
+## What the notice says
 
-- **The lobby** connects your browser to Phosphor's server. People there can see your username (guests, a random nickname). Public rooms show their host, name, how many are in them and a preview.
-- **Joining a room** connects your browser straight to the host's, so each of you can see the other's IP address, and through it a general location and internet provider. A VPN keeps yours private. Everyone in the room sees the chat.
-- **Starting a room** shows people your art as you draw it, and your IP address. Anyone you invite to draw gets a copy of the whole project, original image included. A report of your room sends Phosphor's moderators a picture of the canvas.
-- **Community rules**: no harassment, bullying or hate, and respect for others' work.
+The [lobby](help:lobby) connects to Phosphor's server. People can see your name (or guest name) and public room cards.
 
-## Your answer
+Joining a [room](help:watching) connects your browser straight to the host's browser. Both sides see each other's IP address, rough area, and ISP unless you use a VPN. Everyone in the room reads [chat](help:chat).
 
-**Accept** stays off until you tick **I am 13 or older and agree to the Terms, Privacy Policy, and Community Guidelines**. **Accept** goes on to where you were going. **Not now** (or [[Esc]]) goes back to **LAYERS**. The answer stays in this browser, and it's asked again if the policies change in a way that matters, or after you clear the site's data. Reloading a room you're in isn't held up.
+[Starting a room](help:hosting) streams your art live and shares your IP address. Any artist invited to [draw together](help:drawing-together) gets the full project, base photo too. Reporting a room sends a snapshot of the art, and rules ban hate, abuse, and harm to others' art ([blocking and reporting](help:blocking-reporting)).
+
+## Saving your choice
+
+**Accept** stays off until you check **I am 13 or older and agree to the Terms, Privacy Policy, and Community Guidelines**. Click **Accept** to move on. Click **Not now** or press [[Esc]] to go back to **LAYERS**.
+
+Your choice saves in this browser. It only asks again if rules change in a big way, or if you clear site data. Reloading a room you're in skips this box.
 
 ## When it doesn't seem to work
 
-- **This browser does not support the security features required for Social rooms.**: the rest of Phosphor still works.
-- **Social rooms need a secure page. Open Phosphor at an https address.**
-- **Social rooms couldn't keep a key in this browser's storage.**: a private window or blocked site data can cause it.
+- "This browser does not support the security features required for Social rooms.": offline drawing still works fine.
+- "Social rooms need a secure page. Open Phosphor at an https address."
+- "Social rooms couldn't keep a key in this browser's storage.": private windows or blocked site data can cause this.

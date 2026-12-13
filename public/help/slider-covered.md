@@ -7,20 +7,12 @@ related: nothing-changed, paint-hidden, layers
 order: 4
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/layers.md#pinned-characters
 ---
-The sliders change the base layer's picture. What you see is every layer together, so a change on the base can be hidden.
+The [sliders](help:sliders) change only the [base layer's](help:base-layer) image. Because you see every visible [layer](help:layers) stacked up, a layer on top can cover that change.
 
-## A layer above
+## Layers above and hiding the base
 
-A layer above the base covers the cells it draws in. The base changed underneath; hide or move that layer to see it.
+Any higher layer hides cells underneath it. Your base updated behind it, so hide or move the top layer to see. Turning off the base's {{eye}} eye hides the photo, base pixels, and pinned glyphs, leaving pure black.
 
-## Pinned characters
+## Pinned glyphs and exact edits
 
-The base keeps pinned characters: cells whose character the converter keeps. Writing cells on the base (typing, the Pencil's lines, Shapes, a paste, Set FG and Set BG) pins them, so a new seed or character set doesn't change them.
-
-## The base's eye
-
-Hiding the base hides the picture, its pixels and its pinned characters, leaving black.
-
-## When it doesn't seem to work
-
-- **Exact edits** painted on the base are laid over the converted picture and aren't put through the image filters.
+Typed text, [Pencil](help:pencil) lines, [Shapes](help:shapes), pasted cells, **Set FG**, and **Set BG** pin glyphs on the base. A new [seed](help:seed) or [character choice](help:charChoice) won't swap them. **Exact edits** drawn on the base also sit above the converted art and skip [Image filters](help:image-filters).

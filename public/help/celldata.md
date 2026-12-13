@@ -1,23 +1,22 @@
 ---
 title: Cell data
 group: tools
-summary: Puts and edits the records a plugin keeps on grid cells.
+summary: Adds and edits records that a plugin keeps on grid cells.
 keywords: cell data, records, plugin, kind, paint, erase, select
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/plugins.md#the-cell-data-tool
-related: plugins
+related: plugins, plugin-parts
 order: 17
 ---
-The **Cell data** tool shows in the ANSI view's toolbar, after the Eyedropper, only while a plugin that's on declares a kind of record. The records belong to the drawing, not the art.
+The {{celldata}} **Cell data** tool appears in the [ANSI](help:renderStyle) toolbar after the [Eyedropper](help:picker). It shows only when an active [plugin](help:plugins) defines a record kind ([Where a plugin's parts appear](help:plugin-parts)). These records stay with the drawing, apart from the art.
 
 ## Modes
 
-- **Paint** puts the row's values on every cell a drag crosses. A click on a record opens its box instead.
-- **Erase** takes the records away from every cell a drag crosses.
-- **Select** drags a region over the cells; a drag inside it moves its records by whole cells, and **Delete** or **Backspace** clears them.
+- **Paint** puts the row's values on every cell you drag over. Click a record to open its edit box instead.
+- **Erase** removes records from every cell you drag over.
+- **Select** drags a box over cells. Drag inside the box to move records by whole cells. Press **Delete** or **Backspace** to clear them.
 
-Each drag that sets, erases or moves records is one undo step.
+Each drag that sets, clears, or moves records is one [undo](help:undo) step.
 
 ## When it doesn't seem to work
 
-- There's no tool until a plugin that's on declares a kind.
-- Typing, moving a selection and merging never move the records; a crop does.
+The tool stays hidden until an active plugin defines a record kind. Typing, moving a selection, and merging leave cell data in place, though [Crop](help:crop) moves it.

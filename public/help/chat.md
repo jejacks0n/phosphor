@@ -7,27 +7,22 @@ doc: https://github.com/jejacks0n/phosphor/blob/main/docs/social.md#chat
 related: rooms, accounts, blocking-reporting, phone
 order: 6
 ---
-Everyone in a room reads its chat. Members with a confirmed email write in it. A guest sees **Sign in to chat**, and an unconfirmed member **Confirm your email to chat**.
+Everyone in a [room](help:rooms) can read chat, and members with a confirmed email can write in it. Guests see **Sign in to chat**, and unconfirmed members see **Confirm your email to chat** ([accounts](help:accounts)).
 
-## Sending
+## Sending messages
 
-[[Enter]] sends and [[Shift+Enter]] starts a new line. A message is up to 300 characters, about one a second. Too fast says "Please wait a moment before sending another message." and keeps what you typed. [[Alt+T]] ([[Option+T]] on a Mac) opens the side panel on **CHAT** with the cursor in the message box, and [[Esc]] puts focus back. It doesn't work while typing in Edit Mode: press [[Esc]] first.
+Press [[Enter]] to send and [[Shift+Enter]] for a new line. Messages can be up to 300 characters, sent about once per second. Sending too fast shows "Please wait a moment before sending another message." and keeps your draft in the box.
 
-## Reading
+Press [[Alt+T]] ([[Option+T]] on a Mac) to jump straight to the message box in **CHAT**, and [[Esc]] to put focus back on the canvas. While typing in [Edit Mode](help:text), press [[Esc]] first so the shortcut runs.
 
-- Earlier messages load as you scroll up, and **You joined** marks where you came in.
-- Joins and leaves show between messages, several to a line.
-- The host's messages are tagged **host**.
-- Someone else's message plays a quiet tone unless you're in the chat. The speaker in the panel's tabs (**Sound for new messages**) turns it off.
-- While **LAYERS** shows, the **CHAT** tab counts new messages.
-- Messages from someone you blocked fold to **Message from someone you blocked**, with **Show**.
+## Reading and the side panel
 
-Chat goes through the host's browser and ends with the room. The host's browser keeps the last 5,000 messages.
+Chat stays in the host's browser and clears when the room ends, holding up to 5,000 recent messages. Scroll up to load older messages; **You joined** marks where you came in, and **host** marks the host's lines. Joins and leaves group together between messages, while lines from anyone you [blocked](help:blocking-reporting) fold to **Message from someone you blocked** with a **Show** button.
 
-## The side panel
+While you're in **LAYERS**, the **CHAT** tab counts unread messages. New messages from others also play a quiet sound unless you're looking right at chat. Click {{tone}} **Sound for new messages** in the panel header to mute or unmute it.
 
-It stays open as you change tabs. The fold button at the right end of its tabs folds it away, and the edge drags to resize. On a narrow screen it comes in over the art from the right ([phone](help:phone)).
+Click {{fold}} in the top-right corner of the tabs to fold the side panel away, or drag its left edge to resize it. On a narrow screen, the panel slides over the canvas from the right ([phone](help:phone)).
 
 ## When it doesn't seem to work
 
-- **You're silenced until 9:40 PM.** replaces the message box until then. You can still watch.
+**You're silenced until 9:40 PM.** (with your own end time) replaces the message box until your silence ends. You can still watch the room.

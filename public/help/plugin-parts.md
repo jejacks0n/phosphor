@@ -7,18 +7,21 @@ doc: https://github.com/jejacks0n/phosphor/blob/main/docs/plugins.md
 related: plugins, installing-plugins, marketplace, by-shape, export
 order: 12
 ---
-A plugin with a script can add five kinds of part. Installed shows how many of each a plugin has ("1 brush"), once its script is loaded. They appear only while the plugin is **On**.
+A [plugin](help:plugins) script can add five kinds of parts. **Installed** shows part counts (like "1 brush") once loaded. Parts only show while the plugin is **On**.
 
-- **Solvers**: ways to choose characters, in the **Choose characters** list. A solver is a kind of [By shape](help:by-shape).
-- **Brushes**: tools in the toolbar after the built-in ones, past a divider. A brush's tooltip is its name and its plugin's, with its key. Its options show in the options row.
-- **Shapes**: more kinds in the Shape tool's row on VECTOR, after the built-in ones. What you draw is an ordinary path.
-- **Filters**: a group each in the settings column after **Image filters**, with a **PLUGIN** chip, a fold and **Reset**. They show where Image filters show: with the base picked and a picture.
-- **Formats**: files Phosphor can open and export. Their extensions join the open picker, and the Export dialog lists them marked **PLUGIN**.
+## Solvers, brushes, and shapes
+
+**Solvers** join **Choose characters** as a kind of [By shape](help:by-shape). **Brushes** sit in the toolbar after built-in tools, past a line. Their tooltips show the brush name, plugin name, and shortcut, and options show in the bar.
+
+**Shapes** join the [Shape](help:vshape) row on **VECTOR** after built-in shapes. What you draw is a standard editable path.
+
+## Filters and file formats
+
+**Filters** sit in groups under [Image filters](help:image-filters) with a **PLUGIN** chip, fold arrow, and **Reset** when your [base layer](help:base-layer) holds an image. **Formats** add endings to the [open box](help:opening) and show up in [Export](help:export) marked **PLUGIN**.
 
 ## When it doesn't seem to work
 
-- A plugin that's off offers nothing. Turn it on in **Settings…**, **Plugins**, **Installed**.
-- In a room, plugin solvers, brushes, shapes and filters aren't offered: a brush in use is swapped for the Brush, and a shape draws a Rectangle. Formats work.
-- Hosting a room is refused while the drawing holds a plugin filter's values; reset the filter first.
-- A drawing made with a part keeps a short reference to it, so one opened without the plugin shows By shape in a solver's place and the picture without a filter.
-- A format that refuses the drawing's palette: see [when Export refuses](help:export-refused).
+- A plugin switched **Off** adds nothing; switch it **On** in **Settings…**, **Plugins**, **Installed**.
+- In a [shared room](help:rooms), plugin solvers, brushes, shapes, and filters stay off. Brushes switch to Brush, shapes draw a Rectangle, and only formats still work.
+- Hosting a room locks while art holds plugin filter values, so reset the filter first.
+- Saved art keeps short links to parts; without that plugin, solvers use By shape and filters skip. For color limits on export, see [when Export refuses](help:export-refused).

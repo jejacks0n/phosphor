@@ -9,9 +9,8 @@ video: walkthrough@10:54
 chapter: By shape, High-res, and Solids
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/characters.md#tuning-best-match-and-by-shape
 ---
-**Solids** adjusts how strongly a plain solid cell (one color, whatever the character) is preferred over a shaded block or a half-block. At 0%, every cell gets whatever matches best; higher values give more flat cells and cleaner color regions.
+**Solids** sets how strongly plain solid cells win over shaded blocks (`░ ▒ ▓`) and half-blocks (`▄`). At 0%, every cell picks the closest match. Higher values create flatter regions with cleaner color blocks.
 
 ## When it doesn't seem to work
 
-- It shows in ANSI with Best match or By shape. It isn't offered in the ASCII styles, where the background is always black.
-- A cell whose character you typed or pinned keeps it.
+Solids shows only in [ANSI](help:renderStyle) mode with **Best match** or [By shape](help:by-shape) ([Choose characters](help:charChoice)). It hides in ASCII styles because their background is always black. Cells you typed or pinned keep their characters.

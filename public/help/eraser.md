@@ -7,15 +7,14 @@ doc: https://github.com/jejacks0n/phosphor/blob/main/docs/layers.md#erasing
 related: brush, layers, pen-pressure
 order: 3
 ---
-The **Eraser** ([[E]]) erases the selected layer. On a drawing layer it removes that layer's paint and cells, and the layers over and under it stay. On the base it turns cells black with a pinned space, and your edits on top stay.
+The {{eraser}} **Eraser** ([[E]]) clears the selected [layer](help:layers). On a [drawing layer](help:drawing-layers), it removes that layer's paint and cells while leaving other layers alone. On the [base layer](help:base-layer), it turns cells black with a pinned space, keeping edits on higher layers.
 
 ## Hard or Soft
 
-- **Hard** (the start) is a square that clears everything under it at once. With Grid on **Cell** it clears whole cells at **Size · cells**; on **Pixel** it clears pixels at **Size · px**.
-- **Soft** is round with a feathered edge, like the Brush. It takes paint away a little with each pass, as much as its **Flow** says. It takes paint, not typed characters.
-- `Shift+]` makes it Hard and `Shift+[` Soft.
+**Hard** (the default) is a square that clears everything under it at once. When **Grid** is on **Cell**, it clears whole cells at **Size · cells**. When **Grid** is on **Pixel**, it clears pixels at **Size · px**.
+
+**Soft** is round with a feathered edge, like the [Brush](help:brush). It removes paint gradually with each pass based on **Flow** and [pen pressure](help:pen-pressure). It clears paint, not typed characters. Press [[Shift+]]] for Hard and [[Shift+[]] for Soft.
 
 ## When it doesn't seem to work
 
-- You can't erase on a hidden layer: make the layer visible.
-- Erasing on the base leaves your layers' edits alone, so something may still show from a layer above.
+You can't erase on a [hidden layer](help:layer-actions), so show the layer first. Erasing on the base leaves higher layers intact, so art above may still show through.

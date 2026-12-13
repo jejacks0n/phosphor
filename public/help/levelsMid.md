@@ -9,12 +9,12 @@ video: walkthrough@5:32
 chapter: Color transforms and adjustments
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/layers.md#the-left-column
 ---
-**Midtones** lifts or deepens the middle of the range without moving either end. Values above 1 lighten the midtones, and values below 1 darken them.
+**Midtones** lifts or deepens middle tones without shifting pure black or pure white. Values above 1 brighten midtones, and values below 1 darken them.
 
 ## Where it runs
 
-It works on the picture before it's converted to characters, so it shows in the Preview and the ANSI view, and in every export. See [How the sliders work together](help:sliders) for the order.
+Midtones runs with [Black point](help:levelsBlack) and [White point](help:levelsWhite) before other adjustments. Changes show in the [Preview](help:preview), the [ANSI](help:renderStyle) view, and every [export](help:export). See [How the sliders work together](help:sliders) for the full order.
 
 ## Undo
 
-Moving a slider is an undo step; a whole drag is one step, and **Reset** puts it back. If you moved it and nothing looks different, see [I moved a slider and nothing changed](help:nothing-changed).
+A full drag is one [undo](help:undo) step, and **Reset** puts the slider back ([Resetting sliders](help:reset-sliders)). If nothing looks different, see [I moved a slider and nothing changed](help:nothing-changed).

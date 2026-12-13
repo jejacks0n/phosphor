@@ -7,25 +7,22 @@ doc: https://github.com/jejacks0n/phosphor/blob/main/docs/characters.md#typing-t
 related: settings, command-list, layers
 order: 4
 ---
-On a narrow screen the panels slide over the art, and a round button over the art's bottom right reaches the keyboard and the command list.
+On a narrow screen, the panels slide over the art as drawers. A round button at the bottom right opens the keyboard or the [command list](help:command-list).
 
 ## The drawers
 
-- **Settings**: **☰** at the left end of the tab bar slides the settings out, and the art slides aside. A swipe in from the art's left edge pulls them out, following your finger.
-- **Side panel**: the unfold button at the right end of the tab bar opens the panel (LAYERS, and CHAT in a room) over the art, as does a swipe in from the art's right edge. Selecting a layer leaves it open.
-- Let go past halfway, or with a flick, and a drawer opens; short of that it slides back. A touch on the strip of art still showing shuts it and draws nothing, and so does a swipe toward its edge.
+Tap {{menu}} on the left of the tab bar to open [Settings](help:settings). You can also swipe in from the left edge. Tap {{unfold}} on the right to open the side panel ([LAYERS](help:layers), Help, or [CHAT](help:chat) in a room). You can also swipe in from the right edge.
 
-## The round button
+Swipe past halfway, or flick, to open a drawer. Shorter swipes slide it back. To close a drawer without drawing, tap the art strip or swipe back toward the edge. Picking a layer leaves the drawer open.
 
-- With **Edit Mode**, it's the typing pad. Tapping the art places the cursor and opens the screen's keyboard.
-- With any other tool, on VECTOR or on the start screen, it's **Commands**, which opens the [command list](help:command-list).
+## The round button and typing pad
 
-## The typing pad
+In [Edit Mode](help:text), the round button opens the typing pad. Tap the art to place the cursor and open your screen keyboard. With any other tool, on [VECTOR](help:vector), or on the [start screen](help:start-screen), the button reads **Commands**. Tap it to open the command list.
 
-Open, it has arrows that move the cursor (hold one to repeat) around a **Keyboard** button, which opens or closes the screen's keyboard. **Commands** is at its top left corner, and the button at its bottom right folds it back to one button. Return goes to the next line, and delete is **Backspace**. Whether it's open is remembered.
+Open, the typing pad shows arrow keys around a **Keyboard** button. Hold an arrow to repeat, or tap **Keyboard** to toggle the screen keyboard. **Commands** sits at the top left, and the fold button at the bottom right shrinks the pad. **Return** starts a new line, and **Backspace** deletes. Phosphor remembers whether the pad is open.
 
 ## When it doesn't seem to work
 
-- **Touch screens** in Settings, General, turns the button off.
-- Choosing another tool or tab, opening the palette layer or tapping into a field closes the keyboard. A tap on the art or the pad's **Keyboard** button opens it again.
-- A keyboard plugged into a tablet types without the pad.
+- **Touch screens** in [General settings](help:general-settings) turns the round button off.
+- Picking another tool or tab closes the keyboard. Opening a [character palette](help:char-palette) or tapping a text box closes it too. Tap the art or **Keyboard** on the pad to open it again.
+- A hardware keyboard plugged into a tablet types without the pad.

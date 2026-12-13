@@ -7,21 +7,20 @@ doc: https://github.com/jejacks0n/phosphor/blob/main/docs/layers.md#the-command-
 related: keys, start-screen, new-from-clipboard, chat
 order: 3
 ---
-[[Cmd+K]] (**Ctrl+K** on Windows and Linux) opens the **Commands** box: one field, and under it every command that can run here, each with its key when it has one. On a touch screen the round **Commands** button over the art opens it ([Phosphor on a phone](help:phone)), and the start screen's **Keyboard** box has **Run any command**. In the desktop app it's also in the Help menu.
+Press [[Cmd+K]] (**Ctrl+K** on Windows and Linux) to open the **Commands** box. It lists every command that can run here, along with its key shortcut. On a touch screen, tap **Commands** over the art ([Phosphor on a phone](help:phone)). On the [start screen](help:start-screen), click **Run any command** in the **Keyboard** box. In the [desktop app](help:desktop-app), it's also in the **Help** menu.
 
 ## Finding and running
 
-- Type a few letters of the command's words, in order but not together: **exa** finds **Export .ans**. Whole words come first, then the starts of words.
-- With nothing typed, it shows **Recent** (the commands you ran from it last) and then all of them by group.
-- **Up** and **Down** move the row picked while you keep typing, [[Enter]] runs it, and [[Escape]] closes the box. Clicking a row runs it.
-- The box closes before the command runs, so one that opens a dialog opens it on its own.
+Type a few letters from the command's words in order, like **exa** for **Export .ans**. Whole words appear first, then word starts. With nothing typed, **Recent** lists your last commands, followed by all commands by group.
+
+Use **Up** and **Down** to pick a row while typing, then press [[Enter]] to run it. Press [[Escape]] to close the box, or click any row to run it. The box closes before running the command, so dialogs open on their own.
 
 ## What's in it
 
-Commands that have a key, and many that have only a button: Export on each format, Versions, Close project, Bake, Flatten, Merge down, Dimensions, each tool's options, vector grouping, rooms, and more. A command that doesn't apply where you are isn't listed.
+The list holds commands with [keys](help:keys) and button-only actions. You can run [Export](help:export) for each format, [Versions](help:versions), Close project, [Bake](help:bake), [Flatten](help:flatten-layers), [Merge down](help:merge-down), [Dimensions](help:cols), tool options, [vector groups](help:vector-groups), and [rooms](help:rooms). Commands that don't apply where you are stay hidden.
 
 ## When it doesn't seem to work
 
-- A **grayed** row can't run now, and says why in the words its button gives, such as **No drawing open** or **Not on the base layer**. What you type finds runnable commands first.
-- It doesn't open over another dialog, the color box or the character palette.
-- On a Mac it's [[Cmd+K]] only, since **Ctrl+K** in a text field deletes to the end of the line.
+- A grayed row can't run right now. It gives the same reason as its button, like **No drawing open** or **Not on the base layer**. Typing puts runnable commands first.
+- It won't open over another dialog, the [color picker](help:color-picker), or a [character palette](help:char-palette).
+- On a Mac, use [[Cmd+K]] only, because **Ctrl+K** in a text box deletes to the end of the line.

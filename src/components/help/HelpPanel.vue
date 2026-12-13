@@ -104,7 +104,7 @@ function key(event) {
           <h3><span class="name">{{ group.title }}</span><span class="count">{{ group.articles.length }}</span></h3>
           <ul>
             <li v-for="entry in rows(group)" :key="entry.id">
-              <button type="button" class="row" :class="{ star: entry.star }" @click="open(entry.id)">{{ entry.title }}</button>
+              <button type="button" class="row" @click="open(entry.id)">{{ entry.title }}</button>
             </li>
           </ul>
           <button v-if="rows(group).length < group.articles.length" type="button" class="row more" @click="unfold(group.id)">{{ t('help.more', { n: group.articles.length - FOLD }) }}</button>
@@ -212,14 +212,6 @@ section.group h3 {
 section.group h3 .count {
   letter-spacing: 0;
   color: var(--text-faint);
-}
-button.row.star {
-  color: var(--text);
-}
-button.row.star::after {
-  content: ' ★';
-  font-size: var(--ui-10, 10px);
-  color: var(--warning);
 }
 button.row.more {
   font-size: var(--ui-11, 11px);

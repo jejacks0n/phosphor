@@ -7,21 +7,21 @@ doc: https://github.com/jejacks0n/phosphor/blob/main/docs/settings.md#importexpo
 related: settings, general-settings, key-remapping, marketplace
 order: 8
 ---
-At the end of **Settings…**, **General**, **Import/export** saves your settings to a file you can restore later or take to another browser or computer.
+At the end of **Settings…**, **General**, **Import/export** saves your setup to a file. You can keep it as a backup or move it to a new machine.
 
 ## Export settings…
 
-Writes `phosphor-settings.json`: the settings in General, your keys, your colors, the tools and their options, the rulers, the ghost, the font the art is drawn in, your character palettes and color favorites, fonts you loaded, and the names of the plugins installed. It leaves out your drawings, a drawing's own settings, your SOCIAL account and the plugins themselves.
+Click **Export settings…** to save `phosphor-settings.json`. It stores **General** picks, [custom keys](help:key-remapping), colors, tool choices, rulers, ghost mode, and display font. It also saves [glyph palettes](help:char-palette), color picks, loaded fonts, and plugin names. It skips your art, drawing rules, SOCIAL login, and plugin files.
 
 ## Import settings…
 
-Reads one back. Each setting the file holds replaces yours; one it doesn't hold stays as it is. Your changed keys are replaced by the file's. The file's fonts are added to yours; none is taken away.
+Click **Import settings…** to load a backup file back in. Values from the file overwrite yours. Missing keys stay as they are. Your saved keys replace old ones, and fonts add to your list without wiping old ones.
 
-When it's done, a list says how many settings applied, and anything left out and why.
+Once loaded, a list shows what changed and what skipped.
 
 ## When it doesn't seem to work
 
-- "That file isn't a Phosphor settings file: nothing changed." The file isn't one.
-- A setting Phosphor doesn't have, or a value it can't use, is left out and listed. A file from a newer Phosphor says so.
-- A plugin the file names that isn't installed is listed, never installed. For one from the [Marketplace](help:marketplace), **Find in the Marketplace** opens it, searched. A plugin loaded from a file has to be loaded again.
-- A plugin's theme or brush waits for the plugin, and applies once it's installed.
+- "That file isn't a Phosphor settings file: nothing changed." means the file isn't a valid backup.
+- New or invalid entries skip and note when a file came from a newer app build.
+- Missing [Marketplace](help:marketplace) plugins show up in the list without auto-installing; click **Find in the Marketplace** to get them, or reload local ones by hand.
+- A plugin theme or brush waits for its plugin and starts once you add it.

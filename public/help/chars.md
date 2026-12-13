@@ -9,21 +9,16 @@ video: walkthrough@2:37
 chapter: Character sets
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/characters.md#how-the-converter-picks-characters
 ---
-The **Characters** field holds the characters used to convert images. In ANSI the converter chooses them randomly; in ASCII it maps them from dark to bright. ANSI and the ASCII styles keep separate sets. The field's menu has presets, and a bitmap font's own sets first.
+The **Characters** box holds the glyphs used to convert pictures. In ANSI, Phosphor picks them at random. In ASCII styles, it maps them from dark to bright ([Art style](help:renderStyle)). ANSI and ASCII styles keep their own sets. The menu lists a [bitmap font's](help:fonts-page) own sets first, then presets.
 
-## Repeats
+## Repeats and wide glyphs
 
-Repeating a character makes it appear more often. Best match and By shape ignore repeated characters.
-
-## Two-column characters
-
-Only single-column characters are used when converting; two-column ones in your set are skipped.
+Repeating a glyph makes it show up more often in Random mode. Best match and [By shape](help:by-shape) ignore repeats. [Two-column characters](help:two-column) in your set are skipped, so only single-column glyphs get picked.
 
 ## Each layer has its own
 
-Each layer has its own set. A change in the Layer section changes only how that layer's paint, picture or shapes become characters.
+Each [layer](help:layer-chars) keeps its own set. Changing it updates only how that layer's paint, picture, or shapes turn into glyphs.
 
 ## When it doesn't seem to work
 
-- Typed cells and pinned characters are never changed by the converter, whatever the set.
-- A set with one character gives every cell that character.
+Typed cells and pinned glyphs never change when you change the set. A set with only one glyph puts that glyph in every cell.

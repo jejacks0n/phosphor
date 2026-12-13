@@ -1,25 +1,24 @@
 ---
 title: The ghost
 group: animation
-summary: Nearby frames shown dimmed as a drawing guide (onion skin). It never plays or exports.
+summary: Nearby frames shown dimmed as a guide that never plays or exports.
 keywords: ghost, onion skin, opacity, frames before, frames after, dim, guide
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/animation.md#the-ghost
 related: animation, frame-kinds, carrying-cells
 order: 6
 ---
-The ghost shows nearby frames dimmed so you can draw by them. It's only a guide: it never plays and never reaches an export. **Ghost** on the animation bar opens a box with its settings.
+The ghost shows nearby frames dimmed behind your current frame so you can draw by them. It's only a guide, so it never plays or exports. Click {{ghost}} **Ghost** on the [animation bar](help:animation-bar) to adjust its settings.
 
-- **Show ghost**: on by default. Turn it off and the pictures of other frames go.
-- **Ghost opacity**: from 0% (not shown) to 100% (solid). It starts at 35%, and this browser remembers it.
-- **Frames before**: how many frames before this one show, 1 to 5. It starts at 1, and this browser remembers it.
-- **Frames after**: how many frames after this one show, 0 to 5. It starts at 0, and this browser remembers it. They show in one cool blue tint, so a pose ahead never reads as something already drawn.
+## Settings
 
-Each frame further away is fainter than the nearer one.
+**Show ghost** starts on; turn it off to hide other frames. **Ghost opacity** sets brightness from 0% (hidden) to 100% (solid), starting at 35% and saved in this browser.
+
+**Frames before** shows 1 to 5 earlier frames (starting at 1). **Frames after** shows 0 to 5 upcoming frames (starting at 0) in a cool blue tint so future poses stay distinct. Both save in this browser, and frames further away look fainter.
 
 ## Where it shows
 
-On a **Blank** frame, on the ANSI tab and in the Preview, wherever this frame shows nothing. A Wipe has no ghost, and the ghost stops at a Wipe going back. On VECTOR, the shapes a Blank frame carries show as dimmed outlines, whether or not the ghost is on.
+The ghost appears on **Blank** frames ([The three kinds of frame](help:frame-kinds)) in the [ANSI](help:renderStyle) view and [Preview](help:preview) wherever the current frame is empty. Wipe frames have no ghost, and the ghost stops at an earlier Wipe. On [VECTOR](help:vector), carried shapes on Blank frames show as dimmed outlines even when Ghost is off.
 
 ## Carried cells aren't a ghost
 
-A Blank frame's cells from the frames before are its own: they play and export, solid. The ghost shows cells kept to their frame with **Keep on this frame only** ([carrying and owning a cell](help:carrying-cells)), and the frames after.
+Blank frames inherit earlier cells as real cells that play and [export](help:export) solid. The ghost shows upcoming frames and cells drawn with **Keep on this frame only** ([Carrying and owning a cell](help:carrying-cells)).

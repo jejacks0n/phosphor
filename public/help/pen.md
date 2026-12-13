@@ -7,14 +7,10 @@ doc: https://github.com/jejacks0n/phosphor/blob/main/docs/vector.md#pen-p
 related: vnode, vselect, vshape
 order: 22
 ---
-The **Pen** ([[P]]) draws custom paths and curves point by point on the VECTOR tab.
+The {{pen}} **Pen** ([[P]]) draws custom paths and curves point by point on the [VECTOR](help:vector) tab.
 
-## Drawing
+## Drawing paths
 
-- Click to place a corner point. Click and drag to make a smooth point.
-- Hold [[Shift]] to keep the next point straight across, straight up and down, or at 45°.
-- Click the starting point (with three or more points) to close the shape.
-- [[Enter]] or [[Esc]] finishes without closing: an open curve has no fill and is stroked.
-- [[Backspace]] removes the previous point while you draw.
+Click to place a corner point, or click and drag to make a smooth curve point. Hold [[Shift]] to align the next point horizontally, vertically, or at 45°. Press [[Backspace]] while drawing to remove the last point you placed.
 
-A finished shape is selected, and the whole shape is one undo step.
+With three or more points, click the starting point to close the shape. Press [[Enter]] or [[Escape]] to finish an open path, which has a [stroke](help:fill-stroke) and no fill. The finished shape stays selected, and the whole shape is one [undo](help:undo) step.

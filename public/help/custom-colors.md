@@ -1,32 +1,28 @@
 ---
 title: Custom colors
 group: colors
-summary: Edit the Custom color list by hand: add, move and remove colors, and import or export a .hex file.
+summary: Edit your Custom color list by hand and import or export .hex files.
 keywords: custom color list, hex, import hex, export hex, swatches, edit palette, add color
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/layers.md#the-color-layer
 related: palettes-page, quantize, color-picker
 order: 7
 ---
-With **Color palette** on **Custom color list**, **This drawing** on the Palettes page is the list's editor. The drawing uses only these colors. See [The Palettes page](help:palettes-page) to find it.
+When **Color palette** is on **Custom color list**, **This drawing** on [The Palettes page](help:palettes-page) becomes the editor. Your drawing uses only the colors in this list.
 
-## Editing
+## Editing swatches
 
-- The colors show as large swatches with their hex. Press one to pick it. With the keyboard, the swatches are one [[Tab]] stop: the arrow keys pick the one before, after, or a row away, and [[Home]] and [[End]] the first and last.
-- **+** adds a copy of the picked color at the end.
-- Under the swatches, the color chip (the system color picker) and the hex field change the picked color. A hex takes effect on [[Enter]] or leaving the field, and [[Escape]] puts back the one in use.
-- The earlier and later buttons move the picked color, and **Remove** deletes it (the last color can't go). With a mouse, a swatch can also be dragged to a new place.
-- A list of two or more colors typed or pasted into the hex field replaces every color.
+Swatches show with their hex codes. Click one to pick it. With a keyboard, all swatches share one [[Tab]] stop: arrow keys move between swatches, and [[Home]] and [[End]] jump to the first and last. Click **+** to copy the picked color to the end.
 
-## Import and Export
+Below the swatches, the color chip and hex box edit the picked color. A typed hex code applies on [[Enter]] or leaving the box, and [[Escape]] restores the old one. Typing or pasting two or more hex colors replaces the whole list. Use the earlier and later buttons (or drag with a mouse) to reorder swatches, and **Remove** to delete one (you can't remove the last color).
 
-**Import .hex** replaces the list with the colors of a `.hex` or `.txt` file. **Export .hex** saves the list as a `.hex` file. Each replacement says so in a toast with **Put back**. A list keeps at most 256 colors; a longer one is cut to its first 256, and the toast says so.
+## Importing, exporting, and existing art
 
-## What changing a color does
+Click **Import .hex** to load colors from a `.hex` or `.txt` file, or **Export .hex** to save a `.hex` file. Replacing the list shows a toast with **Put back**. Lists hold up to 256 colors; longer files keep the first 256 and say so.
 
-Nothing drawn is rewritten: paint and cells keep their colors and show as the nearest color in the list.
+Changing a color never rewrites your drawing. Paint and cells keep their stored colors and display the closest match in the list.
 
 ## When it doesn't seem to work
 
-- A file over 1 MB isn't read, and one with no colors in it says so.
-- The editor is off while the settings are locked in a room.
-- Any hand edit ends **Put back** for an earlier Use.
+- Files over 1 MB aren't read, and files without valid colors say so.
+- The editor turns off when settings lock in a [shared room](help:drawing-together).
+- Any manual edit ends **Put back** from an earlier **Use this palette**.

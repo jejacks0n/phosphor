@@ -203,7 +203,7 @@ hash addresses instead, and the desktop app always has them. The end-to-end test
   from the Marketplace) and, in `tests/fixtures/plugins/`, `outlines.zip`, as GitHub makes one.
 - Help ([docs/README.md](docs/README.md), Help): `public/help/*.md`, one article per tool, slider or setting (its id is the
   tool's id, or the setting's `helpId ?? key`), plus the topics on the contents page; front matter `title`, `group` (one of
-  `HELP_GROUPS`), `summary`, `keywords`, `related`, `order`, `star`, `doc`, `video`, `poster`, `chapter`. `src/help/`: `articles.js`
+  `HELP_GROUPS`), `summary`, `keywords`, `related`, `order`, `doc`, `video`, `poster`, `chapter`. `src/help/`: `articles.js`
   (`HELP_GROUPS`, `parseArticle`, `buildIndex`), `markdown.js` (the article's few inline forms and `help:<id>` links),
   `load.js` (fetched from the app itself, so they match the running version). The index plugin `helpIndex()` in
   `vite.config.js` serves `help/index.json` in dev and the tests and writes it in a build; a bad article fails the build.

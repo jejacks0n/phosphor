@@ -7,6 +7,7 @@ import { getSetting } from '@/store/settings.js';
 import { charRowsOf } from '@/lib/Cells.js';
 import { layerName } from '@/store/project/shared.js';
 import { HELP_GROUPS, videoUrl } from '@/help/articles.js';
+import { HELP_ICONS } from '@/help/icons.js';
 import { getTool, keyLabel, toolKeys } from '@/tools';
 import ArrowIcon from '@/components/ArrowIcon.vue';
 
@@ -57,11 +58,12 @@ function showCells() {
   showing = setTimeout(() => { workspace.findingCells = null; }, SHOW_MS);
 }
 
-// A block's parts as text, bold, code, keys and links: help:<id> opens that article here, https:// in a new tab.
+// A block's parts as text, bold, code, keys, inline UI icons and links: help:<id> opens that article here, https:// in a new tab.
 const Inline = ({ parts }) => parts.map((p) => {
   if (p.bold) return h('b', p.bold);
   if (p.code) return h('code', p.code);
   if (p.key) return h('kbd', p.key);
+  if (p.icon) return h('span', { class: 'icon', 'aria-hidden': 'true', innerHTML: HELP_ICONS[p.icon] ?? '' });
   if (p.article) return h('button', { type: 'button', class: 'inline', onClick: () => emit('open', p.article) }, p.link);
   if (p.href) return h('a', { href: p.href, target: '_blank', rel: 'noopener' }, p.link);
   return p.text;
@@ -256,6 +258,23 @@ div.body li {
 article :deep(b) {
   font-weight: 600;
   color: var(--text);
+}
+article :deep(span.icon) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.05em;
+  height: 1.05em;
+  vertical-align: -0.16em;
+  color: var(--text);
+}
+article :deep(span.icon svg) {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+article :deep(span.icon svg:not([fill='none'])) {
+  fill: currentColor;
 }
 article :deep(kbd),
 article :deep(code) {

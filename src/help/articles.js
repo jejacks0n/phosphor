@@ -1,5 +1,6 @@
 // The HELP tab's articles (public/help/*.md): front matter read, the index built from them (by vite.config.js's
-// helpIndex, served at /help/index.json) and searched. No imports: the build reads this file too.
+// helpIndex, served at /help/index.json) and searched. Only relative imports here: the build reads this file directly in Node.
+import { HELP_ICONS } from './icons.js';
 export const HELP_GROUPS = [
   { id: 'start', title: 'Getting started' },
   { id: 'tools', title: 'Tools' },
@@ -32,7 +33,7 @@ export function parseArticle(id, text) {
   }
   for (const key of ['title', 'group', 'summary']) if (!fields[key]) throw new Error(`${id}: no ${key}`);
   if (!HELP_GROUPS.some((g) => g.id === fields.group)) throw new Error(`${id}: unknown group "${fields.group}"`);
-  const meta = { title: fields.title, group: fields.group, summary: fields.summary, keywords: list(fields.keywords), related: list(fields.related), order: Number(fields.order) || 0, star: fields.star === 'true' };
+  const meta = { title: fields.title, group: fields.group, summary: fields.summary, keywords: list(fields.keywords), related: list(fields.related), order: Number(fields.order) || 0 };
   if (fields.video) {
     const [name, clock] = fields.video.split('@');
     if (!name || !/^\d+:[0-5]\d$/.test(clock ?? '')) throw new Error(`${id}: video "${fields.video}" is not name@m:ss`);
@@ -54,13 +55,14 @@ export function buildIndex(files) {
   for (const { id, meta, body } of parsed) {
     for (const other of meta.related) if (!ids.has(other)) throw new Error(`${id}: related "${other}" is no article`);
     for (const [, other] of body.matchAll(/\]\(help:([A-Za-z0-9-]+)\)/g)) if (!ids.has(other)) throw new Error(`${id}: link "help:${other}" is no article`);
+    for (const [, icon] of body.matchAll(/\{\{([A-Za-z0-9-]+)\}\}/g)) if (!Object.hasOwn(HELP_ICONS, icon)) throw new Error(`${id}: icon "{{${icon}}}" is unknown`);
     articles[id] = { title: meta.title, group: meta.group, summary: meta.summary, keywords: meta.keywords, related: meta.related, ...(meta.video && { video: meta.video }), ...(meta.poster && { poster: meta.poster }), ...(meta.chapter && { chapter: meta.chapter }), ...(meta.doc && { doc: meta.doc }), headings: body.split(/\r?\n/).filter((l) => l.startsWith('## ')).map((l) => l.slice(3).trim()) };
   }
   const groups = HELP_GROUPS.map((g) => ({
     ...g,
     articles: parsed.filter((a) => a.meta.group === g.id)
       .sort((a, b) => a.meta.order - b.meta.order || a.meta.title.localeCompare(b.meta.title))
-      .map(({ id, meta }) => ({ id, title: meta.title, summary: meta.summary, star: meta.star, order: meta.order })),
+      .map(({ id, meta }) => ({ id, title: meta.title, summary: meta.summary, order: meta.order })),
   })).filter((g) => g.articles.length);
   return { groups, articles };
 }

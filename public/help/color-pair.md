@@ -1,35 +1,30 @@
 ---
 title: Foreground and background colors
 group: colors
-summary: The two color chips beside the tools: what paint and typing use, swapping them, None, and Recent.
+summary: The two color chips beside the tools, swapping them, None, and Recent.
 keywords: color pair, foreground, background, fg, bg, swap, none, recent colors, chips
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/layers.md#color-keys
 related: color-picker, quantize, palettes
 order: 4
 ---
-The two chips beside the tools are the **foreground** (the front one) and the **background** (the one behind it). The foreground is the color of paint, shapes, lines and the characters you type. The background is what shows behind a typed character. Press a chip to open the color layer on that color's picker: see [The color picker](help:color-picker).
+The two chips beside the tools are your **foreground** (front) and **background** (back). Foreground colors paint, shapes, lines, and typed characters. Background shows behind typed characters. Click either chip to open [The color picker](help:color-picker).
 
-A chip shows its color as the drawing shows it, after the sliders and the palette. In the ANSI view in Monochrome ASCII, where nothing shows in color, it shows the gray its color acts as. On VECTOR the chips are the selected shape's Fill and Stroke.
+Each chip shows its color after [sliders](help:sliders) and the [palette](help:quantize) run. In [Monochrome ASCII](help:renderStyle), chips show the gray shade your color maps to. On [VECTOR](help:vector), the chips show the selected shape's [Fill and stroke](help:fill-stroke).
 
-## Swapping
+## Swapping and None
 
-**Swap** in the picker, **X**, or [[Shift+Cmd+X]] ([[Shift+Ctrl+X]] on Windows and Linux) swaps the two. While you type in Edit Mode, plain X types, so use the chord.
+Click {{swap}} **Swap** in the picker, or press [[X]] or [[Shift+Cmd+X]] ([[Shift+Ctrl+X]] on Windows and Linux), to swap both colors. In [Edit Mode](help:text), plain X types, so use the chord.
 
-## None
+Either chip can be **None**, shown as a checkerboard with a slash. None leaves existing colors alone: typing, line boxes, and the [Paint Bucket's](help:bucket) **Cells** mode keep the cell's own color on that side. The [Brush](help:brush), [Pencil](help:pencil) paint, and Paint Bucket **Normal** paint in the foreground, so if foreground is None they paint nothing and say why.
 
-Either chip can be **None**, drawn as a checkerboard with a slash. None leaves what's already there: typing, line boxes and the Paint Bucket's **Cells** keep the cell's own color on that side. The Brush, the Pencil's paint and the Paint Bucket's **Normal** paint in the foreground, so with it None they paint nothing and say why.
+## Recent and keys
 
-## Recent
+The last 12 picked colors sit at the bottom of the picker, newest first. With a palette active, **Recent** stores palette colors.
 
-The last 12 colors you picked sit at the foot of the picker, newest first. With a palette, **Recent** keeps palette colors.
-
-## Keys
-
-- [[Alt+F]] opens the picker on the foreground and [[Alt+B]] on the background.
-- [[Alt+U]] takes the colors of the cell under the pointer, as the Eyedropper does.
-- **Ctrl** with the up and down arrow keys steps the foreground through the palette, and with left and right the background. On a Mac, hold **Ctrl+Option**.
+- Press [[Alt+F]] to open the foreground picker, or [[Alt+B]] for background.
+- Press [[Alt+U]] to pick colors from the cell under your pointer, like the [Eyedropper](help:picker).
+- Hold [[Ctrl]] with Up and Down arrows to step foreground through the palette, or Left and Right for background. On a Mac, hold [[Ctrl+Option]].
 
 ## When it doesn't seem to work
 
-- A Brush stroke that paints nothing usually means the foreground is **None**.
-- The color steps don't work in Monochrome ASCII, which has no colors, or in the middle of a stroke.
+If a Brush stroke paints nothing, check if your foreground color is **None**. Palette arrow steps don't work in Monochrome ASCII or mid-stroke.
