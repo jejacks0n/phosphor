@@ -1,0 +1,57 @@
+import { describe, it, expect } from 'vitest';
+import { HELP_GROUPS, parseArticle, buildIndex, searchIndex, videoUrl } from '@/help/articles.js';
+
+const article = (title, extra = '', group = 'sliders') => `---\ntitle: ${title}\ngroup: ${group}\nsummary: About ${title}.\n${extra}---\nBody.\n\n## Part one\n`;
+
+describe('help articles', () => {
+  it('parseArticle reads the front matter', () => {
+    const text = '---\ntitle: Contrast\ngroup: sliders\nsummary: Spreads tones.\nkeywords: contrast, tones\nvideo: walkthrough@5:32\nrelated: brightness\n---\nThe body.\n';
+    const { id, meta, body } = parseArticle('contrast', text);
+    expect(id).toBe('contrast');
+    expect(meta.keywords).toEqual(['contrast', 'tones']);
+    expect(meta.video).toEqual({ name: 'walkthrough', at: 332 });
+    expect(meta.related).toEqual(['brightness']);
+    expect(body).toBe('The body.\n');
+  });
+
+  it('parseArticle refuses an unknown group and missing fields', () => {
+    expect(() => parseArticle('contrast', article('Contrast', '', 'nope'))).toThrow(/contrast: .*group/);
+    expect(() => parseArticle('x', '---\ngroup: tools\nsummary: s\n---\n')).toThrow(/x: .*title/);
+    expect(() => parseArticle('x', '---\ntitle: T\ngroup: tools\n---\n')).toThrow(/x: .*summary/);
+  });
+
+  it('buildIndex groups articles in HELP_GROUPS order and sorts by order then title', () => {
+    const { groups, articles } = buildIndex([
+      { id: 'b', text: article('Beta', 'order: 2\n') },
+      { id: 'a', text: article('Alpha', 'order: 2\n') },
+      { id: 'c', text: article('Gamma', 'order: 1\n') },
+      { id: 't', text: article('Tool', '', 'tools') },
+    ]);
+    expect(groups.map((g) => g.id)).toEqual(HELP_GROUPS.map((g) => g.id).filter((id) => id === 'tools' || id === 'sliders'));
+    expect(groups.find((g) => g.id === 'sliders').articles.map((a) => a.id)).toEqual(['c', 'a', 'b']);
+    expect(articles.a.headings).toEqual(['Part one']);
+  });
+
+  it("buildIndex refuses a related id that doesn't exist, and a duplicate id", () => {
+    expect(() => buildIndex([{ id: 'a', text: article('A', 'related: ghost\n') }])).toThrow(/ghost/);
+    expect(() => buildIndex([{ id: 'a', text: article('A') }, { id: 'a', text: article('B') }])).toThrow(/duplicate/);
+  });
+
+  it('searchIndex matches every word, title matches first', () => {
+    const index = buildIndex([
+      { id: 'one', text: article('Dither', 'keywords: dither\n') },
+      { id: 'two', text: article('Dither style') },
+      { id: 'three', text: article('Other', 'keywords: dither style\n') },
+    ]);
+    expect(searchIndex(index, 'dith style').map((r) => r.id)).toEqual(['two', 'three']);
+    expect(searchIndex(index, '')).toEqual([]);
+    expect(searchIndex(index, '<b>')).toEqual([]);
+  });
+
+  it('videoUrl is null while the walkthrough has no address', () => {
+    const video = { name: 'walkthrough', at: 332 };
+    expect(videoUrl(video)).toBeNull();
+    expect(videoUrl(video, { walkthrough: 'https://youtu.be/x' })).toBe('https://youtu.be/x?t=332');
+    expect(videoUrl(video, { walkthrough: 'https://y.be/x?a=1' })).toBe('https://y.be/x?a=1&t=332');
+  });
+});

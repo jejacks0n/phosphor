@@ -6,6 +6,7 @@ import { execSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { createHash } from 'node:crypto';
+import { buildIndex } from './src/help/articles.js';
 
 // What a build is, baked into it (__BUILD__ in the app; a <meta name="phosphor-build"> in index.html):
 // the version, package.json's major.minor with the day it was built (UTC) as the third number and its pre-release
@@ -145,11 +146,38 @@ export const officialOpens = () => ({
   },
 });
 
+// /help/index.json: the HELP tab's index, built from public/help/*.md (src/help/articles.js). The dev and test servers
+// answer it afresh each time, so an edit shows at once; a build emits it, and a bad article fails the build.
+export const helpIndex = () => {
+  const dir = fileURLToPath(new URL('./public/help/', import.meta.url));
+  const index = () => JSON.stringify(buildIndex(readdirSync(dir).filter((f) => f.endsWith('.md')).sort()
+    .map((f) => ({ id: f.slice(0, -3), text: readFileSync(join(dir, f), 'utf8') }))));
+  return {
+    name: 'phosphor-help-index',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        if (req.url.split('?')[0] !== '/help/index.json') return next();
+        try {
+          res.setHeader('Content-Type', 'application/json');
+          res.end(index());
+        } catch (error) {
+          res.statusCode = 500;
+          res.end(error.message);
+        }
+      });
+    },
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: 'help/index.json', source: index() });
+    },
+  };
+};
+
 // The plugins and the alias the app's code is read with, which the tests (vitest.config.js) read it with too. Only
 // these: the rest of the config below is for building and serving the app.
 export const codePlugins = () => [
   vue(),
   officialOpens(),
+  helpIndex(),
   VueI18nPlugin({
     include: [fileURLToPath(new URL('./src/i18n/locales/**', import.meta.url))],
     runtimeOnly: true,
