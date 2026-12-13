@@ -33,7 +33,7 @@ export const SETTINGS = [
   { key: 'charsAscii', default: ' .:*%#@', group: 'setup', pipeline: false, most: MOST_LIST },
   { key: 'seed', default: () => generateSlug(2), group: 'setup', get help() { return t('settings.seed.help'); } },
   { key: 'charChoice', default: 'random', group: 'setup', pipeline: false, get help() { return t('settings.charChoice.help'); } },
-  { key: 'charChoiceAscii', default: 'weight', group: 'setup', pipeline: false, get help() { return t('settings.charChoiceAscii.help'); } },
+  { key: 'charChoiceAscii', helpId: 'charChoice', default: 'weight', group: 'setup', pipeline: false, get help() { return t('settings.charChoiceAscii.help'); } },
   // A plugin solver's options, kept per solver: { [ref]: { [optionId]: number | boolean } } (plugins/solvers.js optionValues).
   { key: 'solverOptions', default: () => ({}), object: true, group: 'setup', pipeline: false },
   // The plugin solvers a layer of the drawing chose, named as they were then: { [ref]: { name, plugin } }, the solver's
