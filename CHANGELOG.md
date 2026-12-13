@@ -25,6 +25,8 @@ under Unreleased.
 - The **Preview** at the foot of **LAYERS** is a small copy of the ANSI view: your drawing as you see it there, shrunk
   to fit. Its **Overlay** slider and **All cells** box are gone: **Pixels**, beside its title, shows the drawing as the
   Paint Bucket and the Magic Wand see it instead, the picture and paint as they are with the characters as they look.
+- A theme's button in **Settings > Plugins** says **Preview**, not Preview and the theme's name, so a long name no
+  longer stretches it.
 
 ### Fixed
 

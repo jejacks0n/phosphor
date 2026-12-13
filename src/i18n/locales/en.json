@@ -2545,6 +2545,7 @@
     }
   },
   "plugins": {
+    "preview": "Preview",
     "previewNamed": "Preview {name}",
     "keep": "Keep",
     "keepNamed": "Keep {name}",

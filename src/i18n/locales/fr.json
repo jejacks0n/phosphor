@@ -2545,6 +2545,7 @@
     }
   },
   "plugins": {
+    "preview": "Essayer",
     "previewNamed": "Essayer {name}",
     "keep": "Garder",
     "keepNamed": "Garder {name}",
