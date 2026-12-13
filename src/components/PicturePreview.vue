@@ -97,6 +97,7 @@ const jump = (e) => {
 // The box held where it was grabbed, not by its middle.
 let grab = null;
 const boxDown = (e) => {
+  e.preventDefault(); // no text selected as it drags (Safari)
   const b = box.value, p = pointAt(e);
   grab = { dx: p.x - (b.x + b.w / 2), dy: p.y - (b.y + b.h / 2) };
   e.currentTarget.setPointerCapture(e.pointerId);
@@ -121,6 +122,7 @@ const setHeight = async (px) => {
 };
 let resize = null;
 const edgeDown = (e) => {
+  e.preventDefault();
   resize = { y: e.clientY, height: section.value.getBoundingClientRect().height };
   e.currentTarget.setPointerCapture(e.pointerId);
 };

@@ -16,6 +16,7 @@ under Unreleased.
 
 - Zooming in fast toward 800% no longer flickers: the ANSI and VECTOR views showed an empty strip for a frame as each
   step moved the view.
+- In Safari, dragging the **Preview**'s box or its top edge no longer selects the text it passes over.
 
 ## 0.9.1-beta.2 (2026-12-13)
 
