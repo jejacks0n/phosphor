@@ -89,7 +89,7 @@ test('a tip with an article opens it in Help', async () => {
   const button = await mount('contrast');
   await tap(button);
   const more = tip().querySelector('button.more');
-  expect(more.textContent).toBe('More in Help ›');
+  expect(more.textContent).toBe('More in Help');
   fire(more, 'pointerdown', 'touch');   // a tap on it isn't one outside the tip
   more.click();
   await nextTick();
@@ -104,7 +104,7 @@ test('a tip with no article has no way on', async () => {
   expect(tip().querySelector('button')).toBeNull();
 });
 
-test('a mouse click on the i holds the tip, so More in Help › can be reached', async () => {
+test('a mouse click on the i holds the tip, so More in Help can be reached', async () => {
   const button = await mount('contrast');
   fire(host.firstElementChild, 'pointerenter', 'mouse');
   fire(button, 'pointerdown', 'mouse');
