@@ -201,6 +201,20 @@ hash addresses instead, and the desktop app always has them. The end-to-end test
   shape; Aberration, a filter; and Synchronet, a format, `plugins/synchronet/`, which opens and exports Synchronet
   Ctrl-A `.msg` and `.asc` files, Phosphor itself having none; they aren't in the app's build, and people install them
   from the Marketplace) and, in `tests/fixtures/plugins/`, `outlines.zip`, as GitHub makes one.
+- Help ([docs/README.md](docs/README.md), Help): `public/help/*.md`, one article per tool, slider or setting (its id is the
+  tool's id, or the setting's `helpId ?? key`), plus the topics on the contents page; front matter `title`, `group` (one of
+  `HELP_GROUPS`), `summary`, `keywords`, `related`, `order`, `star`, `doc`, `video`, `chapter`. `src/help/`: `articles.js`
+  (`HELP_GROUPS`, `parseArticle`, `buildIndex`), `markdown.js` (the article's few inline forms and `help:<id>` links),
+  `load.js` (fetched from the app itself, so they match the running version). The index plugin `helpIndex()` in
+  `vite.config.js` serves `help/index.json` in dev and the tests and writes it in a build; a bad article fails the build.
+  `src/components/help/` (`HelpPanel.vue`, `HelpArticle.vue`, `WhatsThisBar.vue`), `src/composables/useHelpFollow.js` (Help
+  following the tool or slider in use, and the pin), `src/composables/useWhatsThis.js` (What's this?, F1: a control opens
+  its article through `data-help`, and a button that only opens something has `data-help-opens`), and `src/document/sliderFinding.js`
+  (why a slider moved and nothing changed; the store asks for it after a slider commit). A new control with an article gets
+  `data-help`, and a new tool or setting with help needs its article or `help-targets.test.js` fails. Its tests are
+  `help-articles.test.js`, `help-markdown.test.js` and `slider-finding.test.js` in `tests/unit`, `help-panel.test.js`,
+  `help-info.test.js`, `help-targets.test.js` (every `data-help` names an article) and `whats-this.test.js` in
+  `tests/browser`, and `tests/e2e/help.spec.js`.
 - Issue reports: a bug report to the developer from a pre-release build, never to be confused with SOCIAL's reports of
   a person or a room (`ReportDialog.vue`). `src/lib/buildStage.js` (which builds are an alpha or a beta: package.json's
   version, or running on next), `src/components/BetaBanner.vue` (the small screen under the settings panel's logo),
