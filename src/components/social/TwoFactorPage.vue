@@ -29,7 +29,7 @@ function toggle() {
 </script>
 
 <template>
-  <div class="form-page">
+  <div data-help="accounts" class="form-page">
     <button class="link back" @click="social.page = 'sign-in'">{{ t('social.nav.cancel') }}</button>
     <h2>{{ t('social.auth.twoFactorHeading') }}</h2>
     <p class="intro">{{ t('social.auth.twoFactorIntro') }}</p>

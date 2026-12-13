@@ -19,7 +19,7 @@ async function set() {
 </script>
 
 <template>
-  <div class="form-page">
+  <div data-help="accounts" class="form-page">
     <h2>{{ t('social.auth.resetHeading') }}</h2>
     <p class="intro">{{ t('social.auth.resetIntro') }}</p>
     <form @submit.prevent="tooLong || set()">

@@ -22,7 +22,7 @@ async function send() {
 </script>
 
 <template>
-  <div class="form-page">
+  <div data-help="accounts" class="form-page">
     <h2>{{ t('social.auth.forgotHeading') }}</h2>
     <p class="intro">{{ t('social.auth.forgotIntro') }}</p>
     <form @submit.prevent="send">

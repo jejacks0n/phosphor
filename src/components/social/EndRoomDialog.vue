@@ -9,7 +9,7 @@ const { t } = useI18n();
 
 <template>
   <ModalDialog :title="t('social.endDialog.title')" :sub="t('social.endDialog.sub')" :back="false" @cancel="$emit('cancel')">
-    <div class="actions">
+    <div data-help="hosting" class="actions">
       <button autofocus @click="$emit('cancel')">{{ t('common.cancel') }}</button>
       <button class="danger" @click="$emit('end')">{{ t('social.endDialog.confirm') }}</button>
     </div>

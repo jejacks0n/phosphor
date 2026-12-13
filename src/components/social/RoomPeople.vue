@@ -65,7 +65,7 @@ const confirmBlock = async () => {
 </script>
 
 <template>
-  <section v-if="room.role === 'host'" class="people">
+  <section v-if="room.role === 'host'" data-help="hosting" class="people">
     <button ref="toggle" class="link here" :aria-expanded="room.peopleOpen" @click="room.peopleOpen = !room.peopleOpen">
       {{ t('social.people.hereCount', { count: room.hereNow }) }}
       <svg class="chevron" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512" aria-hidden="true"><path d="M201.4 342.6c12.5 12.5 32.8 12.5 45.3 0l160-160c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L224 274.7 86.6 137.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3l160 160z"/></svg>
@@ -84,22 +84,22 @@ const confirmBlock = async () => {
         </DropdownMenu>
         <DropdownMenu v-else-if="!watcher.guest" :label="t('social.people.moreFor', { name: watcher.name })">
           <template #trigger><span aria-hidden="true">⋯</span></template>
-          <button v-if="drawing.artists.includes(watcher.sub) && watcher.connected && room.canBeHost(watcher.sub)" :disabled="drawing.paused" :title="drawing.paused ? t('social.people.notWhilePaused') : undefined" :data-off-reason="drawing.paused ? '' : undefined" @click="askToMakeHost(watcher, $event)">{{ t('social.people.makeHost') }}</button>
-          <button v-if="drawing.artists.includes(watcher.sub)" @click="drawing.backToWatching(watcher.sub)">{{ t('social.people.backToWatching') }}</button>
-          <button v-else-if="drawing.invited.includes(watcher.sub)" @click="drawing.withdraw(watcher.sub)">{{ t('social.people.withdrawInvitation') }}</button>
-          <button v-else-if="watcher.connected" :disabled="!!drawing.artistsFull" :title="drawing.artistsFull ?? undefined" :data-off-reason="drawing.artistsFull ? '' : undefined" @click="drawing.invite(watcher.sub)">{{ t('social.people.makeArtist') }}</button>
+          <button v-if="drawing.artists.includes(watcher.sub) && watcher.connected && room.canBeHost(watcher.sub)" data-help="drawing-together" :disabled="drawing.paused" :title="drawing.paused ? t('social.people.notWhilePaused') : undefined" :data-off-reason="drawing.paused ? '' : undefined" @click="askToMakeHost(watcher, $event)">{{ t('social.people.makeHost') }}</button>
+          <button v-if="drawing.artists.includes(watcher.sub)" data-help="drawing-together" @click="drawing.backToWatching(watcher.sub)">{{ t('social.people.backToWatching') }}</button>
+          <button v-else-if="drawing.invited.includes(watcher.sub)" data-help="drawing-together" @click="drawing.withdraw(watcher.sub)">{{ t('social.people.withdrawInvitation') }}</button>
+          <button v-else-if="watcher.connected" data-help="drawing-together" :disabled="!!drawing.artistsFull" :title="drawing.artistsFull ?? undefined" :data-off-reason="drawing.artistsFull ? '' : undefined" @click="drawing.invite(watcher.sub)">{{ t('social.people.makeArtist') }}</button>
           <button @click="room.remove(watcher.peer)">{{ t('social.people.kickSession') }}</button>
           <button v-if="room.muted.includes(watcher.sub)" @click="room.mute(watcher.sub, false)">{{ t('social.people.unmute') }}</button>
           <button v-else :title="t('social.people.muteTitle')" @click="room.mute(watcher.sub, true)">{{ t('social.people.mute') }}</button>
-          <button v-if="!DESKTOP" @click="askToBlock(watcher, $event)">{{ t('social.people.blockFuture') }}</button>
-          <button v-if="room.canReport && !room.reported.includes(watcher.sub)" @click="askToReport(watcher, $event)">{{ t('social.people.report') }}</button>
+          <button v-if="!DESKTOP" data-help="blocking-reporting" @click="askToBlock(watcher, $event)">{{ t('social.people.blockFuture') }}</button>
+          <button v-if="room.canReport && !room.reported.includes(watcher.sub)" data-help="blocking-reporting" @click="askToReport(watcher, $event)">{{ t('social.people.report') }}</button>
         </DropdownMenu>
       </li>
     </ul>
 
     <ModalDialog v-if="blocking" :title="t('social.people.blockTitle', { name: blocking.watcher.name })"
         :sub="t('social.people.blockSub')" @cancel="cancelBlock">
-      <div class="actions">
+      <div data-help="blocking-reporting" class="actions">
         <button autofocus @click="cancelBlock">{{ t('common.cancel') }}</button>
         <button class="danger" @click="confirmBlock">{{ t('social.people.blockConfirm') }}</button>
       </div>
@@ -107,7 +107,7 @@ const confirmBlock = async () => {
     <ReportDialog v-if="reporting" :key="opened" v-bind="reporting" @done="reporting = null" />
     <MakeHostDialog v-if="handing" :name="handing.name" @confirm="confirmMakeHost" @cancel="cancelMakeHost" />
   </section>
-  <section v-else-if="room.canFollow" class="people follow">
+  <section v-else-if="room.canFollow" data-help="watching" class="people follow">
     <ul v-more :aria-label="t('social.people.whoToFollowAria')">
       <li v-for="person in room.followable" :key="person.sub">
         <UserName class="name" :name="person.name" :sub="person.sub" />

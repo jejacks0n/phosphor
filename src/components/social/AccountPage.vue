@@ -225,7 +225,7 @@ async function deleteAccount() {
 </script>
 
 <template>
-  <div class="form-page account">
+  <div data-help="accounts" class="form-page account">
     <h2>{{ t('social.account.heading') }}</h2>
 
     <section aria-labelledby="account-username">

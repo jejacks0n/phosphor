@@ -42,15 +42,15 @@ const askToReport = (event) => {
       <img v-if="room.thumbnail" :src="pictureUrl(room.thumbnail)" alt="">
       <DropdownMenu v-if="reportable" class="more" :label="t('social.card.moreFor', { name: room.name })">
         <template #trigger><span aria-hidden="true">⋯</span></template>
-        <button @click="askToReport">{{ t('social.card.reportRoom') }}</button>
+        <button data-help="blocking-reporting" @click="askToReport">{{ t('social.card.reportRoom') }}</button>
       </DropdownMenu>
     </div>
     <div class="info">
       <div class="name" :title="room.name">{{ room.name }}</div>
       <div class="host-line">
         <UserName class="host" :name="room.host" />
-        <button v-if="yours" class="join primary" :aria-describedby="roomStore.goingBackReplaces ? reasonId : undefined" @click="roomStore.goBackToRoom(room.id)">{{ t('social.lobby.backToYourRoom') }}</button>
-        <button v-else ref="join" class="join" :disabled="!join.enabled" :aria-describedby="join.reason ? reasonId : undefined" @click="roomStore.join(room.id, { show: true })">{{ join.label }}</button>
+        <button v-if="yours" data-help="room-trouble" class="join primary" :aria-describedby="roomStore.goingBackReplaces ? reasonId : undefined" @click="roomStore.goBackToRoom(room.id)">{{ t('social.lobby.backToYourRoom') }}</button>
+        <button v-else ref="join" data-help="watching" class="join" :disabled="!join.enabled" :aria-describedby="join.reason ? reasonId : undefined" @click="roomStore.join(room.id, { show: true })">{{ join.label }}</button>
       </div>
       <div class="meta">{{ meta }}</div>
       <div v-if="room.blockedInside" class="blocked">{{ t('social.card.blockedInside') }}</div>

@@ -35,7 +35,7 @@ async function signInWith(provider) {
 </script>
 
 <template>
-  <div class="form-page">
+  <div data-help="accounts" class="form-page">
     <h2>{{ t('social.auth.signInHeading') }}</h2>
     <p class="intro">{{ t('social.auth.signInIntro') }}</p>
     <template v-if="shown.length">

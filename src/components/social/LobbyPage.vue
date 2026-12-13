@@ -68,7 +68,7 @@ onBeforeUnmount(() => clearInterval(tick));
 
 <template>
   <!-- Not "social" in a class or id: content blockers hide those, and the lobby goes blank. -->
-  <section v-more class="lobby" :aria-label="t('sidePanel.lobby')" @dragover.prevent @drop.prevent> <!-- a dropped file isn't opened by the browser -->
+  <section v-more data-help="lobby" class="lobby" :aria-label="t('sidePanel.lobby')" @dragover.prevent @drop.prevent> <!-- a dropped file isn't opened by the browser -->
     <p v-if="social.supported === false" class="unsupported">{{ t(social.unsupportedKey) }}</p>
     <template v-else>
       <p v-if="social.notice && social.page === 'lobby'" class="notice" role="status">
@@ -81,14 +81,14 @@ onBeforeUnmount(() => clearInterval(tick));
           <span v-if="!social.signedIn" class="tag">{{ t('common.guest') }}</span>
         </div>
         <div v-if="social.signedIn" class="links">
-          <button @click="social.page = 'account'">{{ t('social.lobby.editAccount') }}</button>
+          <button data-help="accounts" @click="social.page = 'account'">{{ t('social.lobby.editAccount') }}</button>
           <button @click="social.signOut()">{{ t('social.lobby.signOut') }}</button>
         </div>
         <template v-if="known && social.signedIn">
           <ConfirmEmail v-if="social.me?.emailVerified === false" class="confirm" />
         </template>
         <template v-else-if="known">
-          <button class="primary sign-in" @click="social.page = 'sign-in'">{{ t('social.lobby.signInToSocialize') }}</button>
+          <button data-help="accounts" class="primary sign-in" @click="social.page = 'sign-in'">{{ t('social.lobby.signInToSocialize') }}</button>
           <i18n-t keypath="social.lobby.noAccount" tag="p" class="help">
             <template #create>
               <button class="link inline" @click="social.page = 'create'">{{ t('social.lobby.createOne') }}</button>
@@ -103,7 +103,7 @@ onBeforeUnmount(() => clearInterval(tick));
             <strong>{{ room.name }}</strong>
           </template>
         </i18n-t>
-        <button class="primary" @click="roomStore.goBackToRoom(room.id)">{{ t('social.lobby.backToYourRoom') }}</button>
+        <button data-help="room-trouble" class="primary" @click="roomStore.goBackToRoom(room.id)">{{ t('social.lobby.backToYourRoom') }}</button>
       </p>
       <header>
         <h2>{{ t('social.lobby.publicRooms') }}</h2>
@@ -114,7 +114,7 @@ onBeforeUnmount(() => clearInterval(tick));
       </header>
       <template v-if="social.signedIn && social.me?.emailVerified !== false">
         <p v-if="silenced" class="silenced" role="status">{{ silencedWords(social.claims.silencedUntil, now) }}</p>
-        <button class="start" :disabled="silenced" @click="social.page = 'start-room'">{{ t('social.lobby.startRoom') }}</button>
+        <button data-help="hosting" class="start" :disabled="silenced" @click="social.page = 'start-room'">{{ t('social.lobby.startRoom') }}</button>
       </template>
       <p v-if="reconnecting" class="status" role="status">{{ t('common.reconnecting') }}</p>
 

@@ -10,7 +10,7 @@ const { t } = useI18n();
 </script>
 
 <template>
-  <ul class="asks" :aria-label="t('social.desktop.asksAria')" aria-live="polite">
+  <ul data-help="desktop-rooms" class="asks" :aria-label="t('social.desktop.asksAria')" aria-live="polite">
     <li v-for="a in room.asks" :key="a.ask">
       <i18n-t keypath="social.desktop.wantsToJoin" tag="p">
         <template #name><UserName class="person" :name="a.name" :sub="a.sub" /></template>
