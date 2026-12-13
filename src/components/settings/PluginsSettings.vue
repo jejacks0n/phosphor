@@ -280,7 +280,7 @@ const update = (record) => {
                       <button type="button" data-help="plugin-themes" class="primary" :aria-label="t('plugins.keepNamed', { name: theme.name })" @click="keepPreview">{{ t('plugins.keep') }}</button>
                       <button type="button" data-help="plugin-themes" :aria-label="t('plugins.revertNamed', { name: theme.name })" @click="workspace.themePreview = null">{{ t('plugins.revert') }}</button>
                     </template>
-                    <button v-else-if="workspace.theme !== theme.ref" type="button" data-help="plugin-themes" @click="workspace.themePreview = theme.ref">{{ t('plugins.previewNamed', { name: theme.name }) }}</button>
+                    <button v-else-if="workspace.theme !== theme.ref" type="button" data-help="plugin-themes" :aria-label="t('plugins.previewNamed', { name: theme.name })" @click="workspace.themePreview = theme.ref">{{ t('plugins.preview') }}</button>
                   </template>
                   <button
                       type="button"
