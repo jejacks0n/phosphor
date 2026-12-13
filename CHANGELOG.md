@@ -6,6 +6,8 @@ under Unreleased.
 
 ## Unreleased
 
+## 0.9.1-beta (2026-12-12)
+
 ### Added
 
 - The **Cell data** tool, for plugins that keep data of their own on the drawing's cells (plugin API level 5): **Paint**
