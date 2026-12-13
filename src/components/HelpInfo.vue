@@ -2,11 +2,12 @@
 import { ref, nextTick, onBeforeUnmount, useTemplateRef, useId } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useWorkspaceStore } from '@/store/WorkspaceStore';
+import ArrowIcon from '@/components/ArrowIcon.vue';
 
 defineProps({
   text: { type: String, required: true },
   name: { type: String, default: '' },
-  article: { type: String, default: '' },   // its help article: the tip ends with More in Help ›
+  article: { type: String, default: '' },   // its help article: the tip ends with More in Help
 });
 
 const { t } = useI18n();
@@ -36,7 +37,7 @@ function hide() {
 }
 
 // A mouse shows the tip by hovering, so its click must not toggle (it would hide what hover just showed); it holds the
-// tip open instead, so the pointer can go to More in Help ›, until a click elsewhere. A tap has no hover to speak of, so
+// tip open instead, so the pointer can go to More in Help, until a click elsewhere. A tap has no hover to speak of, so
 // its click toggles. A key press arrives as a click with no pointer before it.
 let pointerType = '', held = false;
 function onPointerDown(e) { pointerType = e.pointerType; }
@@ -122,7 +123,7 @@ onBeforeUnmount(hide);
           ref="tooltip"
       >
         {{ text }}
-        <button v-if="article" type="button" class="more" @blur="hide" @click="more(article)">{{ t('help.moreInHelp') }}</button>
+        <button v-if="article" type="button" class="more" @blur="hide" @click="more(article)">{{ t('help.moreInHelp') }}<ArrowIcon :size="10"/></button>
       </div>
     </Teleport>
   </div>
@@ -220,7 +221,9 @@ div.help-tooltip::after {
 }
 
 button.more {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 2px;
   margin: 6px auto 0;
   padding: 0;
   border: 0;
