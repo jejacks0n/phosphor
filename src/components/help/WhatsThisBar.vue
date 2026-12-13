@@ -62,6 +62,8 @@ div.whats-this-bar {
 }
 @media (max-width: 600px) {
   div.whats-this-bar {
+    top: auto;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 84px);   /* above the status bar and the touch button, clear of the ☰ and « */
     left: 8px;
     right: 8px;
     translate: none;
