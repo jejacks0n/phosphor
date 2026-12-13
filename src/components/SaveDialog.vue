@@ -48,7 +48,7 @@ function cancel() {
         <span class="ext">.pho</span>
       </div>
 
-      <label class="choice"><input v-model="workspace.saveForTerminal" type="checkbox"> {{ t('save.forTerminal') }}</label>
+      <label class="choice" data-help="pho-files"><input v-model="workspace.saveForTerminal" type="checkbox"> {{ t('save.forTerminal') }}</label>
       <i18n-t v-if="workspace.saveForTerminal" keypath="save.forTerminalHint" tag="p" class="hint">
         <template #cat><code>cat</code></template>
       </i18n-t>

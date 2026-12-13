@@ -6,25 +6,22 @@ keywords: save, export, pho, ans, utf8ans, txt, png, gif, sauce, download, versi
 video: walkthrough@5:51
 chapter: Exporting art
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/characters.md#saving-and-exporting
-related: opening, keys
-order: 2
+related: opening, keys, export, versions, pho-files
+order: 1
 ---
 The top of the settings panel is the project's: its name, then **Save** and **Export…**.
 
 ## Save
 
-**Save** ([[Cmd+S]]) writes a `.pho` file: a PNG picture of your drawing with the project inside it, with every layer, the animation frames, vector shapes and settings. Any image viewer shows the picture, and Phosphor opens the file as the project. **Save As** is [[Shift+Cmd+S]].
+**Save** ([[Cmd+S]]) writes a `.pho` file: a PNG picture of your drawing with the project inside it, with every layer, the animation frames, vector shapes and settings. Any image viewer shows the picture, and Phosphor opens the file as the project. **Save As** is [[Shift+Cmd+S]]. [.pho files](help:pho-files) says what's inside.
 
 ## Export
 
-**Export…** ([[Cmd+E]]) opens the Export dialog. It lists the **Still** formats (`.ans`, `.utf8ans`, `.txt`, `.xb`, `.bin`, `.png`, and any a plugin adds) and, with Animate on and more than one frame, the **Animated** ones.
-
-- `.utf8ans` keeps every character. `.ans` is classic DOS CP437: the dialog lists each character it lacks, and what it becomes.
-- Exported `.ans` and `.utf8ans` files end with a SAUCE record unless **Include SAUCE** is unchecked.
+**Export…** ([[Cmd+E]]) opens the Export dialog, which writes the art as another kind of file: see [Export](help:export), and the article for each format from there.
 
 ## Versions and closing
 
-The project name is a menu of the five newest versions, then **All versions…**. The **×** after the name is **Close project**.
+The project name is a menu of the versions autosave kept: see [Versions](help:versions). The **×** after the name is **Close project**: see [The start screen](help:start-screen).
 
 ## When it doesn't seem to work
 

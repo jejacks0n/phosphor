@@ -60,7 +60,7 @@ async function restore(id) {
   <h2 v-if="!image" class="project-menu new">{{ t('project.newProject') }}</h2>
   <div v-else class="project-menu">
     <div class="name-line">
-      <DropdownMenu :label="t('project.menu')" align="left" @open="readVersions">
+      <DropdownMenu :label="t('project.menu')" align="left" data-help="versions" @open="readVersions">
         <template #trigger>
           <span class="name">{{ project.filename || t('common.untitled') }}</span>
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512" aria-hidden="true"><path d="M137.4 374.6c12.5 12.5 32.8 12.5 45.3 0l128-128c9.2-9.2 11.9-22.9 6.9-34.9s-16.6-19.8-29.6-19.8L32 192c-12.9 0-24.6 7.8-29.6 19.8s-2.2 25.7 6.9 34.9l128 128z"/></svg>
@@ -82,6 +82,7 @@ async function restore(id) {
       </DropdownMenu>
       <CloseButton
           :label="t('actions.closeProject')"
+          data-help="start-screen"
           :disabled="!!busyMessage || !!drawing.offWithOthers"
           :title="drawing.offWithOthers || t('actions.closeProject')"
           :data-off-reason="drawing.offWithOthers ? '' : undefined"
@@ -89,8 +90,8 @@ async function restore(id) {
       />
     </div>
     <div class="actions">
-      <button type="button" class="primary" :aria-label="t('actions.saveProject')" :title="t('actions.saveProject')" @click="workspace.saveFile()">{{ t('project.save') }}</button>
-      <button type="button" class="secondary" @click="workspace.exportModal = true">{{ t('actions.export') }}</button>
+      <button type="button" class="primary" data-help="saving" :aria-label="t('actions.saveProject')" :title="t('actions.saveProject')" @click="workspace.saveFile()">{{ t('project.save') }}</button>
+      <button type="button" class="secondary" data-help-opens @click="workspace.exportModal = true">{{ t('actions.export') }}</button>
     </div>
   </div>
 </template>

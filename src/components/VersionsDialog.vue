@@ -63,7 +63,7 @@ async function restore(id) {
     :sub="t('versions.sub')"
     @cancel="close"
   >
-    <div v-if="versions?.length" class="list-frame">
+    <div v-if="versions?.length" class="list-frame" data-help="versions">
       <ul v-more :aria-label="t('versions.title')" @keydown="arrows">
         <li v-for="version in versions" :key="version.id">
           <span class="when">{{ when(version.savedAt) }}</span>
@@ -74,11 +74,11 @@ async function restore(id) {
         </li>
       </ul>
     </div>
-    <p v-else-if="versions" class="none">{{ t('versions.empty') }}</p>
+    <p v-else-if="versions" class="none" data-help="versions">{{ t('versions.empty') }}</p>
 
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
 
-    <div class="actions" @keydown="arrows">
+    <div class="actions" data-help="versions" @keydown="arrows">
       <button ref="closeButton" type="button" class="cancel" @click="close">{{ t('common.close') }}</button>
     </div>
   </ModalDialog>

@@ -44,6 +44,9 @@ const pluginRows = computed(() => offeredFormats(plugins).filter(([, , def]) => 
   plugin: { id: pluginId, name: pluginName(pluginId) }, name: shownWords(def.name), def, // in the app's language: the computed runs again when it changes
 })));
 const formats = computed(() => [...builtIn, ...pluginRows.value]);
+// The article each format opens in Help: a plugin's format has the Export dialog's own.
+const HELP_IDS = { ans: 'export-ansi', utf8ans: 'export-ansi', txt: 'export-text', xb: 'export-xbin', bin: 'export-xbin', png: 'export-png', gif: 'export-gif', mp4: 'export-mp4', ansimation: 'export-ansimation', utf8ansimation: 'export-ansimation', cast: 'export-cast' };
+const helpOf = (f) => HELP_IDS[f.id] ?? 'export';
 const nameOf = (f) => (f.plugin ? f.name : t(`export.modal.formats.${f.id}.name`));
 // What it opens on: a movie's GIF; for a still, the file that holds what the art style shows: Monochrome ASCII is
 // characters alone, so plain text, and the styles with colors an ANSI file.
@@ -225,7 +228,7 @@ function cancel() {
 
 <template>
   <ModalDialog :title="t('export.modal.title')" :sub="t('export.modal.sub')" wide closable @cancel="cancel">
-    <div class="export-body">
+    <div class="export-body" data-help="export">
 
       <!-- Up and Down move between the formats; Enter or Space picks the one focused. -->
       <nav v-more ref="list" class="format-list" aria-label="Export format" @keydown="arrowsBetween($event, $event.currentTarget.querySelectorAll('button'))">
@@ -235,6 +238,7 @@ function cancel() {
             :key="f.id"
             class="format-btn"
             :class="{ selected: f.id === selectedId }"
+            :data-help="helpOf(f)"
             @click="pickFormat(f.id)"
         >
           <span class="format-name">{{ nameOf(f) }}</span>
@@ -249,6 +253,7 @@ function cancel() {
             class="format-btn"
             :class="{ selected: f.id === selectedId }"
             :disabled="!moving && !(f.id === 'gif' && project.blinks)"
+            :data-help="helpOf(f)"
             @click="pickFormat(f.id)"
         >
           <span class="format-name">{{ nameOf(f) }}</span>
@@ -256,7 +261,7 @@ function cancel() {
         </button>
       </nav>
 
-      <div class="format-detail">
+      <div class="format-detail" :data-help="helpOf(selected)">
         <!-- What the format says and asks, scrolling on its own when it's longer than the room; the file's name and the buttons stay under it -->
         <div v-more class="detail-scroll">
           <p class="detail-desc">{{ selected.plugin ? t('export.modal.pluginFormat', { plugin: selected.plugin.name }) : t(`save.formats.${selectedId}.sub`) }}</p>
@@ -326,7 +331,7 @@ function cancel() {
           <!-- Every ANSI format: with or without SAUCE, and what of it won't reach the file as it is on the SAUCE tab -->
           <template v-if="carriesSauce">
             <div class="option-label">{{ t('tabs.sauce') }}</div>
-            <label class="sauce-choice"><input type="checkbox" :checked="includesSauce" :disabled="binPicked" @change="withSauce = $event.target.checked"> {{ t('export.modal.includeSauce') }}</label>
+            <label class="sauce-choice" data-help="sauce"><input type="checkbox" :checked="includesSauce" :disabled="binPicked" @change="withSauce = $event.target.checked"> {{ t('export.modal.includeSauce') }}</label>
             <p v-if="binPicked" class="note">{{ t('export.modal.binSauce') }}</p>
             <p v-else-if="!withSauce" class="note">{{ t('export.modal.noSauceNote') }}</p>
           </template>

@@ -50,7 +50,7 @@ const rows = computed(() => {
 
 <template>
   <!-- Up and Down move between its buttons, top to bottom: Choose a file, Start blank, each row (the Keyboard box is Tab's). -->
-  <article v-more class="zero-state" @keydown="arrowsBetween($event, $event.currentTarget.querySelectorAll('div.actions button, section.recent button'))">
+  <article v-more class="zero-state" data-help="start-screen" @keydown="arrowsBetween($event, $event.currentTarget.querySelectorAll('div.actions button, section.recent button'))">
     <!-- The dashed line is around the whole canvas, as all of it takes a dropped file (DropZone.vue). With recent work
          the drop part shrinks to a band, and the list sits under it, one column in the middle, the band the list's width. -->
     <div v-if="ready" class="drop-zone" :class="{ listed: rows.length }">
@@ -60,7 +60,7 @@ const rows = computed(() => {
       </svg>
       <p>{{ t('zero.dropPrompt', { ext: PROJECT_EXTENSION }) }}</p>
       <div class="actions">
-        <button ref="browse" class="browse" @click="$emit('browse')">
+        <button ref="browse" class="browse" data-help="opening" @click="$emit('browse')">
           <span class="mobile">{{ t('zero.browseMobile') }}</span>
           <span class="desktop">{{ t('zero.browseDesktop') }}</span>
         </button>
@@ -94,7 +94,7 @@ const rows = computed(() => {
       <!-- Only with a mouse or trackpad, the nearest a page can come to knowing there's a keyboard. -->
       <section class="keys" aria-labelledby="keys-heading">
         <h2 id="keys-heading">{{ t('zero.keys.heading') }}</h2>
-        <button v-for="each in keys" :key="each.open" @click="openList(each.open)">
+        <button v-for="each in keys" :key="each.open" data-help-opens @click="openList(each.open)">
           <span>{{ t(each.label) }}</span><kbd>{{ each.key }}</kbd>
         </button>
       </section>
