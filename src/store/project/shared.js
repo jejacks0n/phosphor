@@ -736,11 +736,13 @@ export function checkSlider(project) {
   project._sliderCheck = null;
   if (check.version !== project.historyVersion) return;
   const { cols } = project, keyAt = (i) => cellKey(i % cols, Math.floor(i / cols));
-  // The cells layers that show, top first: one covers a cell with a character of its own there, or an upper one's paint in
-  // both halves. A vector layer's reach isn't read, so a cell only it covers has no finding.
+  // The layers that show over the base, top first: a cells layer covers a cell with a character of its own there, or an
+  // upper one's paint in both halves. An upper vector layer's reach isn't read: with shapes, the cells under it have no
+  // finding (a layer below it named would show nothing hidden).
   const lower = project.lowerGroup.cells;
-  const above = project.shownLayers.slice(1).filter((layer) => layer.kind === 'cells').reverse()
-    .map((layer) => ({ id: layer.id, cells: project.cellsOf(layer.id), paint: layer.id !== lower && project.paintOf(layer.id)?.hasPaint && project.paintOf(layer.id) }));
+  const above = project.shownLayers.slice(1).reverse().map((layer) => (layer.kind === 'vector'
+    ? { vector: !!project._upperShapes.get(layer.id)?.drawsShapes }
+    : { id: layer.id, cells: project.cellsOf(layer.id), paint: layer.id !== lower && project.paintOf(layer.id)?.hasPaint && project.paintOf(layer.id) }));
   // The base's cells are the picture converted with what the lower group draws over it (the base's own pixels, its cells
   // layer's paint, its shapes): with any of those, the same cells can't say the picture was absorbed, nor changed cells
   // that what's over them changed. Nor can cells from before a pin that changed since (shot.base null: sliders.js).
@@ -752,11 +754,18 @@ export function checkSlider(project) {
   const pins = project.baseRecords.pins;
   const finding = sliderFinding({
     key: check.key, settings: project, shownBefore: check.shot.shown, shownAfter: project.cells, baseBefore: overPicture ? null : check.shot.base, baseAfter: project.renderedCells,
-    coveredBy: (i) => above.find((layer) => covers(layer, i))?.id ?? null,
+    coveredBy: (i) => {
+      for (const layer of above) {
+        if (layer.vector) return null;
+        if (layer.cells && covers(layer, i)) return layer.id;
+      }
+      return null;
+    },
     baseHidden: project.layerHidden('base'),
     pinnedAt: (i) => pins.has(keyAt(i)),
   });
   if (!finding) return;
   const slider = SETTINGS.find((s) => s.min !== undefined && [s.key, s.companion ?? []].flat().includes(check.key));
+  if (!slider) return; // a key under no slider (filterOptions)
   project.sliderFinding = markRaw({ ...finding, slider: slider.key, article: slider.helpId ?? slider.key, version: check.version });
 }
