@@ -237,7 +237,7 @@ function onKeyDown(event) {
 
       <div class="field">
         <div class="label-row">
-          <div class="label-group"><label for="cols">{{ getSetting('cols').label }}</label><HelpInfo :name="getSetting('cols').label" :text="help('cols')" /></div>
+          <div class="label-group"><label for="cols">{{ getSetting('cols').label }}</label><HelpInfo :name="getSetting('cols').label" :text="help('cols')" article="cols" /></div>
           <span class="value">{{ t('panel.charRows', charRowsOf(store.rows)) }}</span>
         </div>
         <div class="row-inputs">
@@ -276,7 +276,7 @@ function onKeyDown(event) {
       </div>
 
       <div class="field">
-        <div class="label-group"><label for="renderStyle">{{ t('panel.renderStyle.label') }}</label><HelpInfo :name="t('panel.renderStyle.label')" :text="help('renderStyle')" /></div>
+        <div class="label-group"><label for="renderStyle">{{ t('panel.renderStyle.label') }}</label><HelpInfo :name="t('panel.renderStyle.label')" :text="help('renderStyle')" article="renderStyle" /></div>
         <select id="renderStyle" v-model="store.renderStyle">
           <option value="ansi">{{ t('panel.renderStyle.ansi') }}</option>
           <option value="colorAscii">{{ t('panel.renderStyle.colorAscii') }}</option>
@@ -288,7 +288,7 @@ function onKeyDown(event) {
 
       <div class="field">
         <div class="label-row">
-          <div class="label-group"><label for="quantize">{{ t('panel.quantize.label') }}</label><HelpInfo :name="t('panel.quantize.label')" :text="help('quantize')" /></div>
+          <div class="label-group"><label for="quantize">{{ t('panel.quantize.label') }}</label><HelpInfo :name="t('panel.quantize.label')" :text="help('quantize')" article="quantize" /></div>
           <!-- Doesn't take focus, so the open layer keeps the keyboard; data-colors-toggle: it doesn't close the layer first. -->
           <button type="button" class="text palettes" data-colors-toggle :title="t('panel.quantize.palettesTitle')" :aria-label="t('panel.quantize.palettesAria')" @mousedown.prevent @click="openPalettes">{{ t('panel.quantize.palettes') }}</button>
         </div>
@@ -325,7 +325,7 @@ function onKeyDown(event) {
             <p v-if="charsNote" class="note">{{ charsNote }}</p>
 
             <div class="field">
-              <div class="label-group"><label :for="ansi ? 'charChoice' : 'charChoiceAscii'">{{ t('panel.charChoice.label') }}</label><HelpInfo :name="t('panel.charChoice.label')" :text="help(ansi ? 'charChoice' : 'charChoiceAscii')" /></div>
+              <div class="label-group"><label :for="ansi ? 'charChoice' : 'charChoiceAscii'">{{ t('panel.charChoice.label') }}</label><HelpInfo :name="t('panel.charChoice.label')" :text="help(ansi ? 'charChoice' : 'charChoiceAscii')" article="charChoice" /></div>
               <select v-if="ansi" id="charChoice" v-model="own.charChoice">
                 <option value="random">{{ t('panel.charChoice.random') }}</option>
                 <option value="best">{{ t('panel.charChoice.best') }}</option>
@@ -347,7 +347,7 @@ function onKeyDown(event) {
 
             <div class="field">
               <div class="label-row">
-                <div class="label-group"><label for="chars">{{ t('panel.chars.label') }}</label><HelpInfo :name="t('panel.chars.label')" :text="help('chars')" /></div>
+                <div class="label-group"><label for="chars">{{ t('panel.chars.label') }}</label><HelpInfo :name="t('panel.chars.label')" :text="help('chars')" article="chars" /></div>
                 <span class="value" :title="charsetName">{{ charsetName }}</span>
               </div>
               <CharsetField v-if="store.renderStyle === 'ansi'" id="chars" v-model="own.chars" :presets="ansiPresets" :font="store.drawingFont"/>
@@ -355,7 +355,7 @@ function onKeyDown(event) {
             </div>
 
             <div v-if="showSeed" class="field">
-              <div class="label-group"><label for="seed">{{ t('panel.seed.label') }}</label><HelpInfo :name="t('panel.seed.label')" :text="help('seed')" /></div>
+              <div class="label-group"><label for="seed">{{ t('panel.seed.label') }}</label><HelpInfo :name="t('panel.seed.label')" :text="help('seed')" article="seed" /></div>
               <div class="row-inputs">
                 <input type="text" id="seed" v-model.lazy="own.seed" :placeholder="t('panel.seed.placeholder')">
                 <button @click="store.randomizeSeed(picked)" :title="t('panel.seed.randomize')" :aria-label="t('panel.seed.randomize')">🎲</button>
@@ -367,7 +367,7 @@ function onKeyDown(event) {
 
             <template v-if="showDither">
               <div class="field">
-                <div class="label-group"><label for="ditherStyle">{{ t('panel.ditherStyle.label') }}</label><HelpInfo :name="t('panel.ditherStyle.label')" :text="help('ditherStyle')" /></div>
+                <div class="label-group"><label for="ditherStyle">{{ t('panel.ditherStyle.label') }}</label><HelpInfo :name="t('panel.ditherStyle.label')" :text="help('ditherStyle')" article="ditherStyle" /></div>
                 <select id="ditherStyle" v-model="own.ditherStyle">
                   <option value="floyd">{{ t('panel.ditherStyle.floyd') }}</option>
                   <option value="bayer">{{ t('panel.ditherStyle.bayer') }}</option>
@@ -377,7 +377,7 @@ function onKeyDown(event) {
             </template>
 
             <div v-if="group.smoothing" class="field">
-              <div class="label-group"><label for="smoothing">{{ t('panel.smoothing.label') }}</label><HelpInfo :name="t('panel.smoothing.label')" :text="help('smoothing')" /></div>
+              <div class="label-group"><label for="smoothing">{{ t('panel.smoothing.label') }}</label><HelpInfo :name="t('panel.smoothing.label')" :text="help('smoothing')" article="smoothing" /></div>
               <select id="smoothing" v-model="store.smoothing">
                 <option value="low">{{ t('panel.smoothing.low') }}</option>
                 <option value="medium">{{ t('panel.smoothing.medium') }}</option>

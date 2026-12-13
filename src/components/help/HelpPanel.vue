@@ -5,6 +5,7 @@ import { useWorkspaceStore } from '@/store/WorkspaceStore';
 import { HELP_GROUPS, searchIndex } from '@/help/articles.js';
 import { loadArticle, loadIndex } from '@/help/load.js';
 import { vMore } from '@/lib/vMore';
+import { useHelpFollow } from '@/composables/useHelpFollow';
 import HelpArticle from './HelpArticle.vue';
 
 // The HELP tab (docs: public/help/*.md): a search box and the ? over the contents (every article, grouped, a long group
@@ -15,6 +16,7 @@ const FOLD = 10;
 const workspace = useWorkspaceStore();
 const { t } = useI18n();
 const scroller = useTemplateRef('scroller');
+const root = useTemplateRef('root');
 
 const index = ref(null), article = ref(null), failed = ref(false);
 async function load() {
@@ -32,6 +34,7 @@ async function load() {
   }
 }
 watch(() => workspace.helpArticle, load, { immediate: true });
+useHelpFollow(index, root);
 const shown = computed(() => (workspace.helpArticle && article.value?.id === workspace.helpArticle ? article.value : null));
 
 const groupTitle = (id) => HELP_GROUPS.find((g) => g.id === id)?.title ?? id;
@@ -69,7 +72,7 @@ function key(event) {
 </script>
 
 <template>
-  <aside class="help" :aria-label="t('sidePanel.help')">
+  <aside ref="root" class="help" :aria-label="t('sidePanel.help')">
     <div class="head">
       <label class="search">
         <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg>
