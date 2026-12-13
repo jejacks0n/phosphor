@@ -15,13 +15,13 @@ export const SLIDER_NEEDS = {
 
 const differing = (before, after) => {
   const out = [];
-  // A grid of another size shows differently everywhere.
-  if (before.length !== after.length) return [-1];
   for (let i = 0; i < before.length; i++) if (!sameCell(before[i], after[i])) out.push(i);
   return out;
 };
 
 export function sliderFinding({ key, settings, shownBefore, shownAfter, baseBefore, baseAfter, coveredBy, baseHidden, pinnedAt }) {
+  // A grid of another size shows differently everywhere, and a finding never guesses.
+  if (shownBefore.length !== shownAfter.length || baseBefore.length !== baseAfter.length) return null;
   if (differing(shownBefore, shownAfter).length) return null;
   const need = SLIDER_NEEDS[key];
   if (need && !need.isOn(settings)) return { kind: 'waits', key, on: need.on };

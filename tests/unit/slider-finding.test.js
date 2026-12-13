@@ -18,6 +18,9 @@ describe('sliderFinding', () => {
     expect(run({ key: 'edgeColor', settings: { edges: 0 } })).toMatchObject({ kind: 'waits' });
     expect(run({ shownAfter: same4().slice(0, 2) })).toBeNull();
   });
+  it('a base grid of another size says nothing', () => {
+    expect(run({ baseAfter: same4().slice(0, 2), coveredBy: () => 'Top' })).toBeNull();
+  });
   it('waits on the setting its effect needs', () => {
     expect(run({ key: 'edgeColor', settings: { edges: 0 } })).toEqual({ kind: 'waits', key: 'edgeColor', on: 'edges' });
   });
