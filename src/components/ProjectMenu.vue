@@ -118,8 +118,9 @@ div.name-line {   /* the name's menu, and × at the line's end */
   border-bottom: 1px solid var(--border-subtle);
 }
 
-/* The name is the trigger: a heading's size, no box until it's pointed at or open. */
-div.name-line :deep(button.dropdown-trigger) {
+/* The name is the trigger: a heading's size and never a box; pointed at or open, it takes the accent. */
+div.name-line :deep(button.dropdown-trigger),
+div.name-line :deep(button.dropdown-trigger:is(:hover, :active)) {
   max-width: 100%;
   height: auto;
   padding: 4px 8px;
@@ -128,6 +129,13 @@ div.name-line :deep(button.dropdown-trigger) {
   color: var(--text);
   background: transparent;
   border-color: transparent;
+  box-shadow: none;
+  transform: none;
+  filter: none;
+}
+div.name-line :deep(button.dropdown-trigger:hover:not(:disabled)),
+div.name-line :deep(article.dropdown.open button.dropdown-trigger) {
+  color: var(--accent);
 }
 /* Pulled left by the trigger's padding, so the name lines up with the fields under it. On the menu, not the trigger:
    a trigger's own negative margin would come off the width the menu shrinks to, and cut the name short. */
@@ -135,9 +143,6 @@ div.name-line :deep(article.dropdown) {
   min-width: 0;
   max-width: calc(100% + 8px);
   margin-left: -8px;
-}
-div.name-line :deep(article.dropdown.open button.dropdown-trigger) {
-  background: var(--surface-3);
 }
 span.name {
   overflow: hidden;
