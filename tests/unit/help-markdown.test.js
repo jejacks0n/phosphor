@@ -17,12 +17,18 @@ describe('readArticle', () => {
     expect(p.inline).toEqual([
       { bold: 'Size' }, { text: ' and ' }, { key: 'B' }, { text: ' then ' },
       { link: 'Levels', href: 'help:levels', article: 'levels' }, { text: ' and ' },
-      { text: 'x' }, { text: ') ' },
+      { text: 'x' }, { text: ' ' },
       { link: 'y', href: 'https://a.b/c' }, { text: ' ' }, { text: 'z' },
     ]);
   });
 
+  it('keeps a ) inside an https address, and refuses an upper-case help:', () => {
+    expect(readArticle('[x](https://a.b/c_(d)) [y](HELP:abc)')[0].inline).toEqual([
+      { link: 'x', href: 'https://a.b/c_(d)' }, { text: ' ' }, { text: 'y' }]);
+  });
+
   it('leaves markup as text', () => {
+    expect(readArticle('an **open bold')[0].inline).toEqual([{ text: 'an **open bold' }]);
     expect(readArticle('<script>x</script>')[0].inline).toEqual([{ text: '<script>x</script>' }]);
   });
 });
