@@ -140,7 +140,7 @@ const edgeKey = (e) => {
 </script>
 
 <template>
-  <section v-if="showing" ref="section" class="preview" :class="{ open, sized: !!sizeStyle }" :style="sizeStyle">
+  <section v-if="showing" ref="section" data-help="preview" class="preview" :class="{ open, sized: !!sizeStyle }" :style="sizeStyle">
     <div
         v-if="open"
         class="grip" role="separator" aria-orientation="horizontal" tabindex="0" :aria-label="t('preview.resizeAria')"

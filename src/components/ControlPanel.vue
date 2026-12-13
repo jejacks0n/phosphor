@@ -235,7 +235,7 @@ function onKeyDown(event) {
     <ProjectMenu/><!-- before the lock: an artist in a room still saves and exports -->
     <fieldset class="drawing" :disabled="!!locked" :title="locked" :aria-label="t('panel.groups.drawing')">
 
-      <div class="field">
+      <div class="field" data-help="cols">
         <div class="label-row">
           <div class="label-group"><label for="cols">{{ getSetting('cols').label }}</label><HelpInfo :name="getSetting('cols').label" :text="help('cols')" article="cols" /></div>
           <span class="value">{{ t('panel.charRows', charRowsOf(store.rows)) }}</span>
@@ -275,7 +275,7 @@ function onKeyDown(event) {
         </div>
       </div>
 
-      <div class="field">
+      <div class="field" data-help="renderStyle">
         <div class="label-group"><label for="renderStyle">{{ t('panel.renderStyle.label') }}</label><HelpInfo :name="t('panel.renderStyle.label')" :text="help('renderStyle')" article="renderStyle" /></div>
         <select id="renderStyle" v-model="store.renderStyle">
           <option value="ansi">{{ t('panel.renderStyle.ansi') }}</option>
@@ -286,7 +286,7 @@ function onKeyDown(event) {
 
       <FontField/>
 
-      <div class="field">
+      <div class="field" data-help="quantize">
         <div class="label-row">
           <div class="label-group"><label for="quantize">{{ t('panel.quantize.label') }}</label><HelpInfo :name="t('panel.quantize.label')" :text="help('quantize')" article="quantize" /></div>
           <!-- Doesn't take focus, so the open layer keeps the keyboard; data-colors-toggle: it doesn't close the layer first. -->
@@ -310,7 +310,7 @@ function onKeyDown(event) {
 
       <fieldset :class="[group.filter ? 'plugin-filter' : group.id, { folded: isFolded(group.id), dim: dimmed(group) }]" :disabled="!!locked" :title="lockedFor(group)">
         <legend class="folds">
-          <button class="fold" :aria-expanded="!isFolded(group.id)" :aria-controls="`group-${group.id}`" @click="toggleFold(group.id)">
+          <button class="fold" data-help-opens :aria-expanded="!isFolded(group.id)" :aria-controls="`group-${group.id}`" @click="toggleFold(group.id)">
             <svg class="chevron" viewBox="0 0 448 512" aria-hidden="true"><path d="M201.4 342.6c12.5 12.5 32.8 12.5 45.3 0l160-160c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L224 274.7 86.6 137.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3l160 160z"/></svg>
             <span class="title" :title="group.sub ? `${group.title} ${group.sub}` : group.title">{{ group.title }}<span v-if="group.sub" class="sub">{{ ` ${group.sub}` }}</span></span>
             <span v-if="isFolded(group.id) && onCount(group)" class="on">{{ t('panel.onCount', onCount(group)) }}</span>
@@ -324,7 +324,7 @@ function onKeyDown(event) {
           <template v-if="group.id === 'characters'">
             <p v-if="charsNote" class="note">{{ charsNote }}</p>
 
-            <div class="field">
+            <div class="field" data-help="charChoice">
               <div class="label-group"><label :for="ansi ? 'charChoice' : 'charChoiceAscii'">{{ t('panel.charChoice.label') }}</label><HelpInfo :name="t('panel.charChoice.label')" :text="help(ansi ? 'charChoice' : 'charChoiceAscii')" article="charChoice" /></div>
               <select v-if="ansi" id="charChoice" v-model="own.charChoice">
                 <option value="random">{{ t('panel.charChoice.random') }}</option>
@@ -345,7 +345,7 @@ function onKeyDown(event) {
                 @change="setSolverOptions" @commit="store.commitLayerChars($event)"
             />
 
-            <div class="field">
+            <div class="field" data-help="chars">
               <div class="label-row">
                 <div class="label-group"><label for="chars">{{ t('panel.chars.label') }}</label><HelpInfo :name="t('panel.chars.label')" :text="help('chars')" article="chars" /></div>
                 <span class="value" :title="charsetName">{{ charsetName }}</span>
@@ -354,7 +354,7 @@ function onKeyDown(event) {
               <CharsetField v-else id="chars" v-model="own.charsAscii" :presets="asciiPresets" :font="store.drawingFont"/>
             </div>
 
-            <div v-if="showSeed" class="field">
+            <div v-if="showSeed" class="field" data-help="seed">
               <div class="label-group"><label for="seed">{{ t('panel.seed.label') }}</label><HelpInfo :name="t('panel.seed.label')" :text="help('seed')" article="seed" /></div>
               <div class="row-inputs">
                 <input type="text" id="seed" v-model.lazy="own.seed" :placeholder="t('panel.seed.placeholder')">
@@ -366,7 +366,7 @@ function onKeyDown(event) {
             <RangeField v-if="showPatternLight" :setting="getSetting('patternLight')" v-model="own.patternLight" @commit="store.commitLayerChars($event)"/>
 
             <template v-if="showDither">
-              <div class="field">
+              <div class="field" data-help="ditherStyle">
                 <div class="label-group"><label for="ditherStyle">{{ t('panel.ditherStyle.label') }}</label><HelpInfo :name="t('panel.ditherStyle.label')" :text="help('ditherStyle')" article="ditherStyle" /></div>
                 <select id="ditherStyle" v-model="own.ditherStyle">
                   <option value="floyd">{{ t('panel.ditherStyle.floyd') }}</option>
@@ -376,7 +376,7 @@ function onKeyDown(event) {
               <RangeField :setting="getSetting('dither')" v-model="own.dither" @commit="store.commitLayerChars($event)"/>
             </template>
 
-            <div v-if="group.smoothing" class="field">
+            <div v-if="group.smoothing" class="field" data-help="smoothing">
               <div class="label-group"><label for="smoothing">{{ t('panel.smoothing.label') }}</label><HelpInfo :name="t('panel.smoothing.label')" :text="help('smoothing')" article="smoothing" /></div>
               <select id="smoothing" v-model="store.smoothing">
                 <option value="low">{{ t('panel.smoothing.low') }}</option>
