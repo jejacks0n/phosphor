@@ -194,7 +194,7 @@ function cancel() {
       <div class="head">
         <span class="count">{{ t('layers.count', { n: project.layers.length, most: MOST_LAYERS }, project.layers.length) }}</span>
         <button
-            v-for="kind in ['cells', 'vector']" :key="kind" class="add" :disabled="addOff !== null"
+            v-for="kind in ['cells', 'vector']" :key="kind" class="add" data-help="layer-actions" :disabled="addOff !== null"
             :aria-label="t(kind === 'cells' ? 'layers.addCells' : 'layers.addVector')" :title="addOff ?? t(kind === 'cells' ? 'layers.addCells' : 'layers.addVector')" @click="add(kind)"
         >
           <svg viewBox="0 0 16 16" aria-hidden="true"><path :d="ICONS[kind]" transform="scale(.7)"/><path :d="ADD_BADGE"/></svg>
@@ -220,7 +220,7 @@ function cancel() {
           <span v-if="layer.standIn" class="stand-in" role="img" :title="layer.standIn" :aria-label="layer.standIn">⚠</span>
           <span v-if="layer.off" :id="`${uid}-${layer.id}-off`" class="unseen">{{ layer.off }}</span><!-- why the row is off, for screen readers (the title says it on hover) -->
           <button
-              class="eye link" :aria-label="t(layer.hidden ? 'layers.showAria' : 'layers.hideAria', { name: layer.name })"
+              class="eye link" data-help="layer-actions" :aria-label="t(layer.hidden ? 'layers.showAria' : 'layers.hideAria', { name: layer.name })"
               :title="t(layer.hidden ? 'layers.showAria' : 'layers.hideAria', { name: layer.name })" @click="project.setLayerHidden(layer.id, !layer.hidden)"
           >
             <svg viewBox="0 0 16 16" aria-hidden="true">
@@ -232,12 +232,12 @@ function cancel() {
             <template #trigger>
               <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6.5h3v3H2zM6.5 6.5h3v3h-3zM11 6.5h3v3h-3z"/></svg>
             </template>
-            <button :disabled="pausedOff !== null" :title="pausedOff" :data-off-reason="pausedOff !== null ? '' : undefined" @click="rename(layer)">{{ t('layers.rename') }}</button>
-            <button :disabled="duplicateOff !== null" :title="duplicateOff" :data-off-reason="duplicateOff !== null ? '' : undefined" @click="duplicate(layer)">{{ t('layers.duplicate') }}</button>
-            <button :disabled="pausedOff !== null" :title="pausedOff" :data-off-reason="pausedOff !== null ? '' : undefined" @click="remove(layer)">{{ t('layers.delete') }}</button>
-            <button :disabled="mergeOff(layer.id) !== null" :title="mergeOff(layer.id)" :data-off-reason="mergeOff(layer.id) !== null ? '' : undefined" @click="mergeDown(layer.id)">{{ t('toolbar.mergeDown') }}</button>
-            <button :disabled="moveOff(layer, 1) !== null" :title="moveOff(layer, 1) || null" :data-off-reason="moveOff(layer, 1) !== null ? '' : undefined" @click="move(layer, 1)">{{ t('layers.moveUp') }}</button>
-            <button :disabled="moveOff(layer, -1) !== null" :title="moveOff(layer, -1) || null" :data-off-reason="moveOff(layer, -1) !== null ? '' : undefined" @click="move(layer, -1)">{{ t('layers.moveDown') }}</button>
+            <button data-help="layer-actions" :disabled="pausedOff !== null" :title="pausedOff" :data-off-reason="pausedOff !== null ? '' : undefined" @click="rename(layer)">{{ t('layers.rename') }}</button>
+            <button data-help="layer-actions" :disabled="duplicateOff !== null" :title="duplicateOff" :data-off-reason="duplicateOff !== null ? '' : undefined" @click="duplicate(layer)">{{ t('layers.duplicate') }}</button>
+            <button data-help="layer-actions" :disabled="pausedOff !== null" :title="pausedOff" :data-off-reason="pausedOff !== null ? '' : undefined" @click="remove(layer)">{{ t('layers.delete') }}</button>
+            <button data-help="merge-down" :disabled="mergeOff(layer.id) !== null" :title="mergeOff(layer.id)" :data-off-reason="mergeOff(layer.id) !== null ? '' : undefined" @click="mergeDown(layer.id)">{{ t('toolbar.mergeDown') }}</button>
+            <button data-help="layer-actions" :disabled="moveOff(layer, 1) !== null" :title="moveOff(layer, 1) || null" :data-off-reason="moveOff(layer, 1) !== null ? '' : undefined" @click="move(layer, 1)">{{ t('layers.moveUp') }}</button>
+            <button data-help="layer-actions" :disabled="moveOff(layer, -1) !== null" :title="moveOff(layer, -1) || null" :data-off-reason="moveOff(layer, -1) !== null ? '' : undefined" @click="move(layer, -1)">{{ t('layers.moveDown') }}</button>
           </DropdownMenu>
         </li>
       </ul>

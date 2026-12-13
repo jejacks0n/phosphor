@@ -274,7 +274,7 @@ watchEffect(() => {
 </script>
 
 <template>
-  <div v-if="workspace.rulers" ref="overlay" class="guide-rulers" :class="{ hand: isHand }" :style="[box, { '--ruler-opacity': workspace.rulerOpacity / 100 }]">
+  <div v-if="workspace.rulers" ref="overlay" class="guide-rulers" data-help="rulers-guides" :class="{ hand: isHand }" :style="[box, { '--ruler-opacity': workspace.rulerOpacity / 100 }]">
     <div
         v-for="g in lines"
         :key="g.index ?? 'new'"
@@ -296,7 +296,7 @@ watchEffect(() => {
       <DropdownMenu align="left" :label="t('rulers.cornerTitle')">
         <template #trigger><span v-html="MORE_ICON"></span></template>
         <button :disabled="!workspace.rulerZero.x && !workspace.rulerZero.y" @click="workspace.resetRulerZero()">{{ t('rulers.resetZero') }}</button>
-        <button role="menuitemcheckbox" :aria-checked="workspace.mirror" @click="toggleMirror">
+        <button role="menuitemcheckbox" data-help="mirror-drawing" :aria-checked="workspace.mirror" @click="toggleMirror">
           <span class="check" v-html="workspace.mirror ? CHECK_ICON : ''"></span><span class="name">{{ t('rulers.mirror') }}</span><kbd>{{ mirrorKey }}</kbd>
         </button>
       </DropdownMenu>

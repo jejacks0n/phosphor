@@ -113,7 +113,7 @@ const backTo100 = () => {
 </script>
 
 <template>
-  <footer ref="bar" class="ansi-status" :class="{ tight }">
+  <footer ref="bar" class="ansi-status" data-help="status-bar" :class="{ tight }">
     <span class="layer" role="group" :title="layer" :aria-label="t('status.layerAria', { name: layer })">{{ layer }}</span>
     <template v-if="tool === 'text'">
       <template v-if="cursor && cell">
@@ -140,12 +140,14 @@ const backTo100 = () => {
       </span>
       <button
           v-if="percent !== 100"
+          data-help="zoom"
           :title="t('status.zoomResetTitle')"
           :aria-label="t('status.zoomResetAria', { percent })"
           @click="backTo100"
       >{{ percent }}%</button>
       <button
           v-if="tool === 'text'"
+          data-help="typing-modes"
           :title="t(`status.${workspace.typingMode}Title`, { key: shortcut('alt', 'Enter') })"
           @click="workspace.cycleTypingMode()"
       >{{ t(`status.${workspace.typingMode}`) }}</button>
@@ -157,6 +159,7 @@ const backTo100 = () => {
       <!-- iCE colors, the SAUCE tab's checkbox, where the drawing shows: in a 16-color drawing only, the host's in a room -->
       <button
           v-if="project.sixteenColors"
+          data-help="ice-colors"
           :class="{ on: project.sauceIceColors }"
           :aria-pressed="project.sauceIceColors"
           :disabled="!!drawing.hostOnly"
