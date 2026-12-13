@@ -75,7 +75,7 @@ const nameId = (entry) => `market-${entry.manifest.id}`;
       @back="back"
       @take="emit('take', opened)"
   />
-  <div v-else class="market">
+  <div v-else class="market" data-help="marketplace">
     <p class="intro">{{ t('plugins.market.intro') }}</p>
     <div class="find">
       <input v-model="view.search" type="search" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" :placeholder="t('plugins.market.search')" :aria-label="t('plugins.market.search')">

@@ -225,7 +225,7 @@ const update = (record) => {
           @click="plugins.dialogTab = each.key"
       >{{ each.label }}<span v-if="each.count !== undefined" class="count">{{ ` ${each.count}` }}</span></button>
     </div>
-    <p v-if="plugins.off" class="note">{{ t(STARTED_OFF) }}</p>
+    <p v-if="plugins.off" class="note" data-help="plugins-off">{{ t(STARTED_OFF) }}</p>
     <p v-if="plugins.unavailable" class="note">{{ t('plugins.unavailable') }}</p>
 
     <div :id="`plugins-panel-${tab}`" role="tabpanel" :aria-labelledby="`plugins-tab-${tab}`">
@@ -240,7 +240,7 @@ const update = (record) => {
       <template v-else>
         <p class="intro">{{ t('plugins.sub') }}</p>
         <div v-if="plugins.plugins.length" class="list-frame">
-          <ul v-more ref="list">
+          <ul v-more ref="list" data-help="installing-plugins">
             <li v-for="record in plugins.plugins" :key="record.id" :data-id="record.id">
               <div class="text">
                 <div class="head">
@@ -277,10 +277,10 @@ const update = (record) => {
                   <template v-for="theme in themesOf(record)" :key="theme.ref">
                     <span v-if="workspace.theme === theme.ref && !workspace.themePreview" class="in-use">{{ t('plugins.inUse', { name: theme.name }) }}</span>
                     <template v-else-if="workspace.themePreview === theme.ref">
-                      <button type="button" class="primary" :aria-label="t('plugins.keepNamed', { name: theme.name })" @click="keepPreview">{{ t('plugins.keep') }}</button>
-                      <button type="button" :aria-label="t('plugins.revertNamed', { name: theme.name })" @click="workspace.themePreview = null">{{ t('plugins.revert') }}</button>
+                      <button type="button" data-help="plugin-themes" class="primary" :aria-label="t('plugins.keepNamed', { name: theme.name })" @click="keepPreview">{{ t('plugins.keep') }}</button>
+                      <button type="button" data-help="plugin-themes" :aria-label="t('plugins.revertNamed', { name: theme.name })" @click="workspace.themePreview = null">{{ t('plugins.revert') }}</button>
                     </template>
-                    <button v-else-if="workspace.theme !== theme.ref" type="button" @click="workspace.themePreview = theme.ref">{{ t('plugins.previewNamed', { name: theme.name }) }}</button>
+                    <button v-else-if="workspace.theme !== theme.ref" type="button" data-help="plugin-themes" @click="workspace.themePreview = theme.ref">{{ t('plugins.previewNamed', { name: theme.name }) }}</button>
                   </template>
                   <button
                       type="button"
@@ -329,7 +329,7 @@ const update = (record) => {
                     <button type="button" :aria-label="t('plugins.notNowNamed', { name: shownWords(record.manifest.name) })" @click="answerCode(record.id, false)">{{ t('plugins.notNow') }}</button>
                   </div>
                 </div>
-                <p v-if="plugins.problems[record.id]" class="problem" role="alert">{{ plugins.problems[record.id] }}</p>
+                <p v-if="plugins.problems[record.id]" class="problem" role="alert" :data-help="plugins.hungOff === record.id ? 'plugin-turned-off' : null">{{ plugins.problems[record.id] }}</p>
               </li>
             </ul>
           </div>
@@ -340,7 +340,7 @@ const update = (record) => {
 
           <input ref="fileInput" type="file" accept=".zip,.json,application/zip,application/json" hidden @change="onFile">
           <input ref="folderInput" type="file" webkitdirectory hidden @change="onFolder">
-          <div class="actions">
+          <div class="actions" data-help="installing-plugins">
             <button type="button" :disabled="plugins.unavailable" @click="installFile">{{ t('plugins.installFile') }}</button>
             <button type="button" :disabled="plugins.unavailable" @click="installFolder">{{ t('plugins.installFolder') }}</button>
           </div>

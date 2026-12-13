@@ -17,7 +17,7 @@ const stage = buildStage();
 </script>
 
 <template>
-  <p v-if="stage" class="stage">
+  <p v-if="stage" class="stage" data-help="report-issue">
     <span class="name"><span aria-hidden="true">▓▒░ </span>{{ t(`issueReport.stage.${stage}`) }}<span aria-hidden="true"> ░▒▓</span></span>
     <button @click="workspace.issueReportOpen = true">{{ t('issueReport.link') }}</button>
   </p>

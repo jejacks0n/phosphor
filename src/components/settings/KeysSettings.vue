@@ -109,7 +109,7 @@ const refusedWords = ({ key, refused }) => t(refused.path === 'preferences.keys.
 </script>
 
 <template>
-  <div class="keys-settings">
+  <div class="keys-settings" data-help="key-remapping">
     <p class="intro">{{ t('preferences.keys.intro') }}</p>
     <div class="search">
       <input v-model="query" type="search" :placeholder="t('preferences.keys.search')" :aria-label="t('preferences.keys.search')">

@@ -34,7 +34,7 @@ const toastOptions = computed(() => TOAST_TIMES.map((n) => ({ key: String(n), la
 </script>
 
 <template>
-  <dl class="general">
+  <dl class="general" data-help="general-settings">
     <dt><label for="settings-language">{{ t('preferences.general.language') }}</label></dt>
     <dd>
       <select id="settings-language" :value="locale" @change="setLocale($event.target.value)">
@@ -44,7 +44,7 @@ const toastOptions = computed(() => TOAST_TIMES.map((n) => ({ key: String(n), la
     <dt>{{ t('preferences.general.theme') }}</dt>
     <dd class="theme"><!-- the plugins' themes after the app's own, with one installed -->
       <ToggleGroup single :model-value="one(THEMES, theme)" :options="themeOptions" :label="t('preferences.general.theme')" @update:model-value="theme = lit($event)"/>
-      <select v-if="plugins.themes.length" :value="pluginTheme" :aria-label="t('tabs.pluginThemesAria')" @change="theme = $event.target.value">
+      <select v-if="plugins.themes.length" data-help="plugin-themes" :value="pluginTheme" :aria-label="t('tabs.pluginThemesAria')" @change="theme = $event.target.value">
         <option value="" disabled hidden>{{ t('preferences.general.installedThemes') }}</option>
         <option v-for="item in plugins.themes" :key="item.ref" :value="item.ref">{{ item.name }}</option>
       </select>
@@ -65,8 +65,8 @@ const toastOptions = computed(() => TOAST_TIMES.map((n) => ({ key: String(n), la
       <label class="choice"><input v-model="workspace.touchButton" type="checkbox"> {{ t('preferences.general.touchButton') }}</label>
       <span class="hint">{{ t('preferences.general.touchButtonHint') }}</span>
     </dd>
-    <dt class="backup">{{ t('preferences.general.backup') }}</dt>
-    <dd class="backup"><BackupSettings/></dd>
+    <dt class="backup" data-help="settings-backup">{{ t('preferences.general.backup') }}</dt>
+    <dd class="backup" data-help="settings-backup"><BackupSettings/></dd>
   </dl>
 </template>
 

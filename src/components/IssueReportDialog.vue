@@ -129,7 +129,7 @@ function close() {
     <div v-if="sent" class="actions">
       <button ref="done" class="primary" @click="close">{{ t('common.close') }}</button>
     </div>
-    <form v-else @submit.prevent="send">
+    <form v-else data-help="report-issue" @submit.prevent="send">
       <div class="counted">
         <label for="issue-doing">{{ t('issueReport.doing') }}</label>
         <FieldCount id="issue-doing-count" :count="draft.doing.length" :most="MOST_DOING" />
