@@ -1,3 +1,5 @@
+import { sameCell } from './FrameBuilder.js';
+
 // "No visible change · Why?": after a slider moves, what the cells show says whether it did anything, and if not,
 // the one reason that's measured. A finding never guesses: null (nothing to say) unless the cells were compared.
 
@@ -11,18 +13,11 @@ export const SLIDER_NEEDS = {
   ditherStyle: { on: 'dither', isOn: (s) => s.dither > 0 },
 };
 
-// Cells are flat records (char, colors, ...), so a shallow compare of their fields.
-const same = (a, b) => {
-  if (a === b) return true;
-  if (!a || !b) return false;
-  const keys = Object.keys(a);
-  return keys.length === Object.keys(b).length && keys.every((k) => a[k] === b[k]);
-};
-
 const differing = (before, after) => {
   const out = [];
-  const n = Math.max(before.length, after.length);
-  for (let i = 0; i < n; i++) if (!same(before[i], after[i])) out.push(i);
+  // A grid of another size shows differently everywhere.
+  if (before.length !== after.length) return [-1];
+  for (let i = 0; i < before.length; i++) if (!sameCell(before[i], after[i])) out.push(i);
   return out;
 };
 

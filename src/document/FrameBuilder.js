@@ -26,7 +26,7 @@ import { fitCells, pixelAspectOf } from '../lib/BitmapFont.js';
 import { ctx2d } from '../lib/Canvas.js';
 
 const sameColor = (a, b) => a === b || (a.hex === b.hex && (a.c === b.c || typeof a.c !== 'number'));
-const sameCell = (a, b) => a === b || (a.char === b.char && a.wide === b.wide && sameColor(a.fg, b.fg) && sameColor(a.bg, b.bg));
+export const sameCell = (a, b) => a === b || (a.char === b.char && a.wide === b.wide && sameColor(a.fg, b.fg) && sameColor(a.bg, b.bg));
 const NO_SHAPES = new Map();
 
 // The cells among states (a layer's, bare keys), as a map of entries.
