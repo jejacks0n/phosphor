@@ -43,6 +43,11 @@ describe('help articles', () => {
     expect(() => buildIndex([{ id: 'a', text: article('A') }, { id: 'a', text: article('B') }])).toThrow(/duplicate/);
   });
 
+  it('buildIndex refuses a body link to an article that does not exist', () => {
+    expect(() => buildIndex([{ id: 'a', text: article('A').replace('Body.', 'See [it](help:ghostKey).') }])).toThrow(/ghostKey/);
+    expect(() => buildIndex([{ id: 'a', text: article('A').replace('Body.', 'See [it](help:a).') }])).not.toThrow();
+  });
+
   it('searchIndex matches every word, title matches first', () => {
     const index = buildIndex([
       { id: 'one', text: article('Dither', 'keywords: dither\n') },
