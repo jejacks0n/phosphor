@@ -327,6 +327,9 @@ export function useEditorInteractions(options) {
       scrollEl.scrollLeft += (rect.left + fx * rect.width) - px;
       scrollEl.scrollTop += (rect.top + fy * rect.height) - py;
       _refreshMousePos();
+      // A render queued before this frame's correction drew for the scroll before it: far in, that's past the
+      // canvas's margin, an empty strip for a frame. The view draws again now, at its place.
+      callbacks.onZoomPlaced?.();
     });
   }
 

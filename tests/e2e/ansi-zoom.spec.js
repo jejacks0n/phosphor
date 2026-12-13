@@ -133,6 +133,27 @@ test('the ANSI view\'s zoom on a tall picture: the status bar, SAUCE and back, C
     await store(page, 'workspace', (w) => w.setAnsiZoom(1));
   });
 
+  await test.step('a fast Ctrl+wheel in from 400% to 800% draws every frame over the whole view', async () => {
+    await store(page, 'workspace', (w) => w.setAnsiZoom(4));
+    await frames(page);
+    // A wheel step a frame, and how far each frame as painted (sampled after it) leaves the view's art past the canvas.
+    const gaps = await scroller(page).evaluate(async (art) => {
+      const canvas = art.querySelector('.ansi-editor canvas'), sizer = canvas.parentElement, a = art.getBoundingClientRect();
+      const wheel = () => art.dispatchEvent(new WheelEvent('wheel', { deltaY: -12, ctrlKey: true, clientX: a.left + a.width / 2, clientY: a.top + a.height / 2, bubbles: true, cancelable: true }));
+      const gaps = [];
+      for (let i = 0; i < 8; i++) {
+        wheel();
+        await new Promise((done) => requestAnimationFrame(() => setTimeout(done)));
+        const v = art.getBoundingClientRect(), s = sizer.getBoundingClientRect(), c = canvas.getBoundingClientRect();
+        gaps.push(Math.max(c.left - Math.max(v.left, s.left), c.top - Math.max(v.top, s.top), Math.min(v.right, s.right) - c.right, Math.min(v.bottom, s.bottom) - c.bottom));
+      }
+      return gaps;
+    });
+    expect(await zoom(page)).toBe(8);
+    expect(Math.max(...gaps)).toBeLessThan(0.5);
+    await store(page, 'workspace', (w) => w.setAnsiZoom(1));
+  });
+
   await test.step('Z picks Zoom on the ANSI view; a drag zooms, a click steps in and Alt-click out', async () => {
     await scroller(page).evaluate((el) => { el.scrollTop = el.scrollHeight / 2; }); // tall enough to scroll, so the point clicked can stay put
     await page.keyboard.press('z');
