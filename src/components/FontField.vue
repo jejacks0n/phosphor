@@ -62,7 +62,7 @@ const onSize = (event) => {
 </script>
 
 <template>
-  <div class="field">
+  <div class="field" data-help="font">
     <div class="label-row">
       <div class="label-group"><label for="displayFont">{{ t('font.label') }}</label><HelpInfo :name="t('font.label')" :text="t('font.help')"/></div>
       <!-- Doesn't take focus, so the open layer keeps the keyboard (Escape); data-palette-toggle: it doesn't close the layer first. -->
