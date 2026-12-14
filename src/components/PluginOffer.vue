@@ -72,5 +72,5 @@ async function choose(i) {
 </script>
 
 <template>
-  <ChoiceDialog v-bind="question" :cancel="t('plugins.offer.notNow')" @choose="choose" @cancel="workspace.pluginOffer = null"/>
+  <ChoiceDialog v-bind="question" help="cant-open-file" :cancel="t('plugins.offer.notNow')" @choose="choose" @cancel="workspace.pluginOffer = null"/>
 </template>
