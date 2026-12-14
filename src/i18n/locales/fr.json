@@ -1602,7 +1602,9 @@
       "title": "Commandes",
       "search": "Filtrer les commandes…",
       "recent": "Récentes",
-      "none": "Aucune commande ne correspond"
+      "none": "Aucune commande ne correspond",
+      "changeKey": "Changer la touche de cette commande",
+      "changeHint": "{key} change la touche de la commande choisie"
     },
     "commands": {
       "fgPrev": "Couleur de premier plan : précédente dans la palette",

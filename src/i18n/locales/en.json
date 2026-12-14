@@ -1602,7 +1602,9 @@
       "title": "Commands",
       "search": "Filter commands…",
       "recent": "Recent",
-      "none": "No command matches"
+      "none": "No command matches",
+      "changeKey": "Change this command's key",
+      "changeHint": "{key} changes the picked command's key"
     },
     "commands": {
       "fgPrev": "Foreground color: previous in the palette",

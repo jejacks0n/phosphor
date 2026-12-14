@@ -7,6 +7,10 @@ import { i18n } from '@/i18n';
 import { createTestApp } from '../support/app.js';
 import CommandList from '@/components/CommandList.vue';
 import { chooseCommand, commandById } from '@/lib/commands';
+import { keysOf, resetKeys } from '@/lib/keyChanges';
+import { keyLabel } from '@/lib/keymap';
+import { isMac } from '@/lib/keyLabels';
+import { remappableRows } from '@/lib/remap';
 
 let app = null, project, workspace, pinia;
 beforeEach(async () => {
@@ -14,6 +18,7 @@ beforeEach(async () => {
   ({ project, workspace, pinia } = await createTestApp());
 });
 afterEach(() => {
+  resetKeys(undefined, { mac: isMac });
   app?.unmount();
   app = null;
   localStorage.removeItem('phosphor.recentCommands');
@@ -190,4 +195,87 @@ test('a long reason wraps beside its words, never over them; the field is a sear
   const w = text.getBoundingClientRect(), r = row.querySelector('.reason').getBoundingClientRect();
   expect(r.height).toBeGreaterThan(w.height); // wrapped, on lines of its own column
   expect(w.right).toBeLessThanOrEqual(r.left);
+});
+
+// A row's key changed from the list, as in Settings > Keyboard: Mod+Enter (or a click on its key) listens, the key pressed
+// replaces its first, and one another command has asks first, under the row, where Enter swaps and Escape only dismisses.
+const MOD = isMac ? { metaKey: true } : { ctrlKey: true };
+const pressKey = async (init) => {
+  field().dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init }));
+  await nextTick();
+};
+const chip = (option) => option.querySelector('button.chip').textContent.trim();
+
+test('Mod+Enter on the picked row listens for its key, which replaces its first and runs nothing; a taken key asks first', async () => {
+  await project.setBlankCanvas({ withLayer: true, cols: 8, rows: 8 });
+  const save = vi.spyOn(workspace, 'saveFile').mockImplementation(() => {});
+  await open();
+  await type('save as');
+  await pressKey({ key: 'Enter', ...MOD });
+  expect(workspace.listeningForKey).toBe(true);
+  expect(options()[0].querySelector('.chip.listening')).not.toBe(null);
+  await pressKey({ key: 'J', code: 'KeyJ', shiftKey: true, altKey: true });
+  expect(keysOf(commandById('file.saveAs'))).toEqual(['Shift+Alt+KeyJ']);
+  expect(chip(options()[0])).toBe(keyLabel('Shift+Alt+KeyJ'));
+  expect(save).not.toHaveBeenCalled();
+
+  await pressKey({ key: 'Enter', ...MOD });
+  await pressKey({ key: 's', code: 'KeyS', ...MOD }); // Save's
+  expect(document.querySelector('.key-note.clash')?.textContent).toContain(named('file.save'));
+  await pressKey({ key: 'Escape' });
+  expect(document.querySelector('.key-note')).toBe(null);
+  expect(workspace.commandListOpen).toBe(true);
+  expect(keysOf(commandById('file.saveAs'))).toEqual(['Shift+Alt+KeyJ']);
+
+  await pressKey({ key: 'Enter', ...MOD });
+  await pressKey({ key: 's', code: 'KeyS', ...MOD });
+  await pressKey({ key: 'Enter' });
+  expect(keysOf(commandById('file.saveAs'))[0]).toBe('Mod+KeyS');
+  expect(keysOf(commandById('file.save'))).not.toContain('Mod+S');
+  expect(save).not.toHaveBeenCalled();
+  expect(workspace.commandListOpen).toBe(true);
+});
+
+test('a click on a row\'s key listens instead of running the row; Escape stops listening and leaves the list open', async () => {
+  await project.setBlankCanvas({ withLayer: true, cols: 8, rows: 8 });
+  const save = vi.spyOn(workspace, 'saveFile').mockImplementation(() => {});
+  await open();
+  await type('save as');
+  options()[0].querySelector('button.chip').click();
+  await nextTick();
+  expect(options()[0].querySelector('.chip.listening')).not.toBe(null);
+  expect(save).not.toHaveBeenCalled();
+  await pressKey({ key: 'Escape' });
+  expect(document.querySelector('.chip.listening')).toBe(null);
+  expect(workspace.commandListOpen).toBe(true);
+  expect(chip(options()[0])).toBe(keyLabel('Shift+Mod+S'));
+});
+
+test('a note goes once the row is no longer the one picked: Enter then runs the row, swapping nothing', async () => {
+  await project.setBlankCanvas({ withLayer: true, cols: 8, rows: 8 });
+  const save = vi.spyOn(workspace, 'saveFile').mockImplementation(() => {});
+  await open();
+  await type('save as');
+  await pressKey({ key: 'Enter', ...MOD });
+  await pressKey({ key: 's', code: 'KeyS', ...MOD }); // Save's
+  expect(document.querySelector('.key-note.clash')).not.toBe(null);
+  await type('save the project');
+  expect(document.querySelector('.key-note')).toBe(null);
+  expect(words(options()[0])).toBe(named('file.save'));
+  await pressKey({ key: 'Enter' });
+  await vi.waitFor(() => expect(save).toHaveBeenCalledOnce());
+  expect(keysOf(commandById('file.saveAs'))).toEqual(['Shift+Mod+S']);
+  expect(keysOf(commandById('file.save'))).toEqual(['Mod+S']);
+});
+
+test('every row whose key can change shows the key a change replaces', async () => {
+  await project.setBlankCanvas({ withLayer: true, cols: 8, rows: 8 });
+  await open();
+  const rows = new Map(remappableRows(project).map((c) => [c.id, c]));
+  const changeable = options().filter((option) => option.querySelector('button.chip'));
+  expect(changeable.length).toBeGreaterThan(20);
+  for (const option of changeable) {
+    const id = option.id.replace(/^command-/, ''), first = keysOf(rows.get(id))[0];
+    expect(chip(option), id).toBe(keyLabel(first));
+  }
 });

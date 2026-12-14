@@ -64,6 +64,41 @@ test('the command list and Help: opened by their keys, over the browser\'s own a
   await page.keyboard.press('Escape');
   await expect(exporting).toBeHidden();
 
+  await test.step('a click on a row\'s key, or Cmd+Enter (Ctrl+Enter) on the picked row, listens for its key, which runs nothing; a key Save has asks, and Swap keeps focus in the field', async () => {
+    const MOD_ENTER = process.platform === 'darwin' ? 'Meta+Enter' : 'Control+Enter';
+    const MOD_S = process.platform === 'darwin' ? 'Meta+S' : 'Control+S';
+    await page.keyboard.press(MOD_K);
+    await page.keyboard.type('export');
+    const row = list(page).getByRole('option', { name: 'Export…' });
+    const chip = row.locator('button.chip');
+    const was = await chip.textContent();
+    await chip.click();
+    await page.keyboard.press('Escape'); // stops listening, and the list stays
+    await expect(list(page).locator('.chip.listening')).toHaveCount(0);
+    await expect(list(page).getByRole('combobox')).toBeFocused();
+    await chip.click();
+    await page.keyboard.press('Alt+Shift+J');
+    await expect(chip).not.toHaveText(was);
+    await expect(exporting).toBeHidden();
+    await expect(list(page).getByRole('combobox')).toBeFocused();
+    while (await row.getAttribute('aria-selected') !== 'true') await page.keyboard.press('ArrowDown');
+    await page.keyboard.press(MOD_ENTER);
+    await page.keyboard.press(MOD_S);
+    await page.keyboard.press('Escape'); // cancels the note, and the list stays
+    await expect(list(page).locator('.key-note')).toHaveCount(0);
+    await expect(list(page).getByRole('combobox')).toBeFocused();
+    await page.keyboard.press(MOD_ENTER);
+    await page.keyboard.press(MOD_S);
+    await list(page).getByRole('button', { name: 'Swap' }).click();
+    await expect(list(page).getByRole('combobox')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(list(page)).toBeHidden();
+    await page.keyboard.press(MOD_S); // Export's now
+    await expect(exporting).toBeVisible();
+  });
+  await page.keyboard.press('Escape');
+  await expect(exporting).toBeHidden();
+
   await editAt(page, 2, 2);
   await test.step('in Edit Mode ? types, and Alt+? opens Help without typing; the text input keeps focus and Space types a space', async () => {
     await page.keyboard.type('a?');
