@@ -321,7 +321,7 @@ test('a chip opens its slot\'s Colors page, closes it from Colors, and from Pale
   expect(state()).toEqual(['bg', 'colors', true]);
 });
 
-test('with the layer open and focus on its frame, Space holds no Hand tool and ? opens no shortcuts list', async () => {
+test('with the layer open and focus on its frame, Space holds no Hand tool and ? opens no Help', async () => {
   const { project, workspace, panel } = await mount({ on: 'palettes', before: ({ workspace }) => { workspace.editMode = true; } });
   const keys = createApp({ setup() { useKeyboardShortcuts(project, workspace); return () => null; } });
   keys.mount(document.createElement('div'));
@@ -330,5 +330,5 @@ test('with the layer open and focus on its frame, Space holds no Hand tool and ?
   panel().dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', key: ' ', bubbles: true, cancelable: true }));
   panel().dispatchEvent(new KeyboardEvent('keydown', { key: '?', shiftKey: true, bubbles: true, cancelable: true }));
   expect(workspace.heldTool).toBe(null);
-  expect(workspace.shortcutsOpen).toBe(false);
+  expect(workspace.sidePanelTab).not.toBe('help');
 });

@@ -141,7 +141,7 @@
     "keys": {
       "heading": "Clavier",
       "commands": "Lancer une commande",
-      "shortcuts": "Tous les raccourcis clavier"
+      "help": "Ouvrir l'aide"
     }
   },
   "tabs": {
@@ -472,6 +472,7 @@
   },
   "help": {
     "search": "Chercher dans l'aide",
+    "open": "Ouvrir l'aide",
     "whatsThis": "Qu'est-ce que c'est ?",
     "whatsThisBar": "Qu'est-ce que c'est ? Cliquez sur ce que vous voulez comprendre",
     "noArticle": "Pas encore d'article sur ceci",
@@ -1593,9 +1594,6 @@
     "notUtf8": "{name} n'est pas en UTF-8 : il a été lu en CP437, comme un fichier .ans."
   },
   "shortcuts": {
-    "changeKeys": "Changer les touches…",
-    "pluginTools": "Outils des plugins",
-    "title": "Raccourcis clavier",
     "holdKey": "maintenir {key}",
     "holdSpace": "maintenir Espace",
     "keyAgain": "sa touche, encore",
@@ -1683,7 +1681,7 @@
       "vectorStepIn": "Entrer dans le groupe sélectionné",
       "vectorStepOut": "Sortir du groupe",
       "doubleClick": "Double-clic",
-      "thisList": "Cette liste ({key} en Mode Édition)",
+      "openHelp": "Ouvrir l'aide ({key} en Mode Édition)",
       "undo": "Annuler",
       "redo": "Rétablir",
       "saveProject": "Enregistrer le projet",
@@ -2443,7 +2441,7 @@
     "fullScreen": "Plein écran",
     "window": "Fenêtre",
     "help": "Aide",
-    "shortcuts": "Raccourcis clavier",
+    "phosphorHelp": "Aide de Phosphor",
     "github": "Phosphor sur GitHub",
     "releaseNotes": "Notes de version",
     "reportIssue": "Signaler un problème…",

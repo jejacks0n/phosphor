@@ -32,7 +32,8 @@ You can choose a color theme in **Settings…** > **General**, under the languag
 Your theme choice is saved in your browser. Plugins can add themes of their own, picked in **Installed themes…** beside them ([Plugins](plugins.md#picking-a-plugins-theme)).
 
 ### Help
-The **Help** tab, beside **LAYERS** and **SOCIAL** in the side panel, explains the tools, sliders and settings. Its contents
+The **Help** tab, beside **LAYERS** and **SOCIAL** in the side panel, explains the tools, sliders and settings. Press **?**
+to open it (**Alt+?** while typing in Edit Mode; not from a text field or over a dialog). Its contents
 group every topic, a search finds an article by its title, summary, headings or keywords, and the articles link to each other. They're
 fetched from Phosphor itself, so they match the version you're running, and they're in English only.
 
@@ -69,9 +70,9 @@ The browser address bar updates to reflect your current workspace tab and, on SO
 - **Narrow windows**: The side panel (LAYERS, SOCIAL and Help) comes in over the art from the right, opened by the unfold button at the right end of the tab bar.
 - **Dialogs**: A dialog over the page is a step: Back, or a phone's swipe back, closes it, and the page stays. One
   closed with × or Escape leaves no step behind, so the next Back goes to where you were before it opened.
-- **Links to a dialog**: Settings, About, the keyboard shortcuts and the legal pages are in the address as `?dialog=`
+- **Links to a dialog**: Settings, About and the legal pages are in the address as `?dialog=`
   over the tab they're open on, so a reload keeps them open and a link opens one: `?dialog=settings`
-  (`settings-plugins`, `settings-keyboard` for its other tabs), `?dialog=about`, `?dialog=shortcuts`, and
+  (`settings-plugins`, `settings-keyboard` for its other tabs), `?dialog=about`, and
   `?dialog=terms`, `privacy` or `guidelines`. On phosphor.work, `https://phosphor.work/?dialog=settings` opens Settings.
 - For details on room URLs, see [Social](social.md).
 

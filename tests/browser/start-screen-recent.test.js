@@ -278,7 +278,7 @@ test('a Keyboard box gives the keys to the command list and the shortcuts list, 
   expect(box.querySelector('h2').textContent).toBe('Keyboard');
   const buttons = [...box.querySelectorAll('button')];
   expect(buttons.map((b) => [b.querySelector('span').textContent, b.querySelector('kbd').textContent]))
-    .toEqual([['Run any command', keyLabel('Mod+KeyK')], ['All keyboard shortcuts', '?']]);
+    .toEqual([['Run any command', keyLabel('Mod+KeyK')], ['Open Help', '?']]);
   // In the drop zone's bottom right corner, clear of the list.
   const zone = rect('div.drop-zone'), at = box.getBoundingClientRect();
   expect(Math.round(zone.right - at.right)).toBe(21); // 20px in, past the line
@@ -286,7 +286,7 @@ test('a Keyboard box gives the keys to the command list and the shortcuts list, 
   buttons[0].click();
   expect(workspace.commandListOpen).toBe(true);
   buttons[1].click();
-  expect(workspace.shortcutsOpen).toBe(true);
+  expect([workspace.sidePanelTab, workspace.helpArticle]).toEqual(['help', null]);
 
   await sized(...PHONE);
   const narrow = rect('section.keys'), list = rect('section.recent');

@@ -91,7 +91,7 @@ script. Every section ends with Free time.
   sideways to column 300 with Space held and a drag.
 - Expects: the view keeps up with no long pauses: `qa.frames` keeps frames in the `frame` budget, with few over
   `longFrame`; the last line and column are reachable and drawn; Page Down, End and Home scroll it without a click
-  first, after a click on a tab (SAUCE, then ANSI) too, and the shortcut list (?) names them under View.
+  first, after a click on a tab (SAUCE, then ANSI) too, and Settings > Keyboard names them under View.
 - Probes: `speed`: scroll as fast as the wheel goes for three seconds; `interrupt`: switch to SAUCE and back mid-scroll
   and check where the view is, and the Preview's box with it.
 - Rated: yes, wants Page Down and Home and End (or Cmd+arrows) to scroll the view, without clicking it first
@@ -141,7 +141,7 @@ script. Every section ends with Free time.
 ### 7. Export the .ans
 - Does: presses Cmd+E (or Export .ans) and Enter in the file name; times it.
 - Expects: nothing listed to replace (every character is CP437); Enter exports, as in Save project; it saves under the
-  `file` budget; the shortcut list names Cmd+E.
+  `file` budget; the command list names Cmd+E.
 - Probes: `again`: export twice and compare the two files' bytes (the same); `interrupt`: press a tool key while it's
   exporting and check the export still lands whole.
 - Rated: yes, wants Cmd+E, then Enter

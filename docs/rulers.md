@@ -50,7 +50,7 @@ Guides and origin markers automatically snap to character cell edges and cell ce
 comes out symmetrical while you draw half of it. Press **Alt+M** (**Option+M** on a Mac) anywhere the art shows to
 turn it on or off, choose **Mirror mode** in the **⋯** menu where the rulers meet (checked while it's on), or check
 **Mirror drawing** on the Hand's row; a toast says "Mirror on" or "Mirror off" for the first two. Alt+M is also in the
-command list (**Cmd+K**) and the **?** shortcuts list. While you type in the ANSI view, Option+M types its character
+command list (**Cmd+K**) and Settings' **Keyboard** tab. While you type in the ANSI view, Option+M types its character
 instead. Mirror mode is off each time the app loads.
 
 - **Left to right**: Always on, at the top ruler's zero if you've moved it, and otherwise down the middle of the

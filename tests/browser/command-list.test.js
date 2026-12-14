@@ -135,7 +135,7 @@ test('with nothing typed, the commands run from it lead, then every command by g
   expect(options().filter((o) => words(o) === named('general.undo'))).toHaveLength(1);
 });
 
-test('typing in Edit Mode, the lines and columns and the ? list are offered; Escape closes, running nothing', async () => {
+test('typing in Edit Mode, the lines and columns and Help are offered; Escape closes, running nothing', async () => {
   await project.setBlankCanvas({ withLayer: true, cols: 8, rows: 8 });
   workspace.editorTab = 'output';
   workspace.setActiveTool('text');
@@ -146,7 +146,7 @@ test('typing in Edit Mode, the lines and columns and the ? list are offered; Esc
   expect(all).not.toContain(named('edit.altArrowsElsewhere')); // hidden
   dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
   await vi.waitFor(() => expect(workspace.commandListOpen).toBe(false));
-  expect(workspace.shortcutsOpen).toBe(false);
+  expect(workspace.sidePanelTab).not.toBe('help');
 });
 
 test('with the Text tool chosen, Swap colors is offered, and Enter swaps them as X does outside typing', async () => {

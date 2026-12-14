@@ -70,8 +70,8 @@ test('Preferences… opens Settings on General; no menu command runs while Setti
   command('settings');
   expect(workspace.settingsDialog).toBe('general');
   workspace.listeningForKey = true;
-  command('shortcuts');
-  expect(workspace.shortcutsOpen).toBe(false);
+  command('phosphorHelp');
+  expect(workspace.sidePanelTab).not.toBe('help');
 });
 
 test('a menu key pressed while Settings listens is handed to it as the key, the command not run', () => {
@@ -124,8 +124,8 @@ test('the menu says the drawing’s name, for the window’s title, and its proj
 
 test('commands open what they name, and Undo from the menu is the drawing’s outside a text field', async () => {
   command('about');
-  workspace.colorBox = 'fg';   // the ? key's where doesn't hold with the color box open; the menu's item opens the list anyway
-  command('shortcuts');
+  workspace.colorBox = 'fg';   // the ? key's where doesn't hold with the color box open; the menu's item opens Help anyway
+  command('phosphorHelp');
   workspace.colorBox = null;
   const box = document.body.appendChild(document.createElement('dialog'));
   box.showModal();
@@ -135,7 +135,7 @@ test('commands open what they name, and Undo from the menu is the drawing’s ou
   command('commandList');
   expect(workspace.commandListOpen).toBe(true);
   command('export');   // nothing to export yet
-  expect([workspace.showAboutModal, workspace.shortcutsOpen, workspace.exportModal]).toEqual([true, true, false]);
+  expect([workspace.showAboutModal, workspace.sidePanelTab, workspace.exportModal]).toEqual([true, 'help', false]);
   command('plugins');
   expect(workspace.settingsDialog).toBe('plugins');
   command('reportIssue');   // a pre-release's Help > Report an Issue…: the banner's issue report

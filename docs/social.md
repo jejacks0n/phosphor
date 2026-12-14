@@ -597,8 +597,8 @@ website (Back closes a page), and a reload brings you back to the same one. A ro
 address. The lobby has no address of its own: a link to /social opens it in the side panel.
 
 A dialog open over the page (Export, Save project, Versions, a question it asks) is a step of its own: Back, or a
-phone's swipe back, closes it as Escape does, and the page stays where it was; the next Back goes back. Settings, About,
-the keyboard shortcuts and the legal pages are in the address too ([Navigation and URLs](README.md#navigation-and-urls)).
+phone's swipe back, closes it as Escape does, and the page stays where it was; the next Back goes back. Settings, About
+and the legal pages are in the address too ([Navigation and URLs](README.md#navigation-and-urls)).
 
 - **A page you can't be on** goes to the nearest one you can. Account and Blocked show Sign in when you're signed out.
   Sign in and Create an account don't open when you're signed in, and neither does Set up your room when you're signed

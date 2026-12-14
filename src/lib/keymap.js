@@ -5,7 +5,7 @@ import { isMac, MAC_NAMES, OTHER_NAMES } from './keyLabels.js';
 // against e.code, so Alt+N still finds the N key when the Mac's Option makes it a different character. Any other
 // part is a key value (K, ?, [, Escape) matched against e.key, letters in either case.
 const CODE = /^(Key[A-Z]|Digit\d|Bracket(Left|Right)|Comma|Period|Slash|Minus|Equal|Semicolon|Quote|Backquote|Backslash|Arrow(Up|Down|Left|Right))$/;
-// A punctuation code's character (a US layout's), as the ? list and Electron write it.
+// A punctuation code's character (a US layout's), as Settings > Keyboard and Electron write it.
 const CHARS = { BracketLeft: '[', BracketRight: ']', Comma: ',', Period: '.', Slash: '/', Minus: '-', Equal: '=', Semicolon: ';', Quote: "'", Backquote: '`', Backslash: '\\' };
 const SHOWN = { ...CHARS, ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→' };
 const ELECTRON = { ...CHARS, ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right' };

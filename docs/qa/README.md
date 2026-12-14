@@ -253,8 +253,8 @@ than this: see [Walking a step](#walking-a-step).
 ## Walking a step
 
 The first snippet of a run looks before it acts: it returns `traits` and takes a screenshot of the start screen. Once
-the persona has something open, open the app's shortcut list (`?`, or Alt+? while typing in a field) and keep what it
-says beside you for the keyboard score. Then, for each step of the script:
+the persona has something open, open Settings' **Keyboard** tab (every key, those that can change and those that
+can't) and keep what it says beside you for the keyboard score. Then, for each step of the script:
 
 1. **Read the step**: what the person wants, what they'd expect, the probes it names, and whether it's rated.
 2. **Try the keyboard path first**, whatever the input trait, and `rate` it, when the step is rated (see
@@ -397,7 +397,7 @@ Record the break as an `interrupt` probe on the step it fell in.
 | `performance` | A step over its budget at the persona's sizes, long frames during a drag, memory that keeps growing. | A brightness step on the 300 by 1600 file took 640 ms against 250. |
 | `friction` | It works, but the person had to look twice, guess, hunt for a control, wait, or was surprised. | Export took three menus to find; the person looked under Actions first. |
 | `oversight` | A missing control the person reaches for, wrong or confusing words, a dead end, a refusal with no reason, docs that promise what the app doesn't do. | Opening an .xb file does nothing and says nothing. |
-| `keyboard` | A shortcut that works but isn't in the app's shortcut list, a listed one that doesn't work, an action with no keyboard path the person reaches for often. | The shortcut list names a key for an action, and the key does nothing. |
+| `keyboard` | A shortcut that works but isn't in Settings > Keyboard, a listed one that doesn't work, an action with no keyboard path the person reaches for often. | Settings > Keyboard names a key for an action, and the key does nothing. |
 | `a11y` | Focus that's lost or trapped, a control with no accessible name, Escape that doesn't close what opened. | After the color popover closes, focus is on the page's body and the tool keys don't work. |
 
 | Severity | What it means |
@@ -459,7 +459,7 @@ rated" in the report).
   nothing on the keyboard brings focus back, the step is `mouse`. Keystrokes that bring it back (Escape, Tab) count
   toward the step's total. Either way, lost focus is also an `a11y` finding.
 - **Try it, don't guess it.** At every rated step, before the drawn input: try the path the step wants, then what the
-  shortcut list offers, then Tab and the arrows. Rate by the shortest path that worked, with `qa.rate(how, want)`,
+  keyboard list offers, then Tab and the arrows. Rate by the shortest path that worked, with `qa.rate(how, want)`,
   where `want` is the path the person would want when it isn't `keys` (for example `'B, then ] to grow the brush'`).
   Then carry on with the drawn input.
 - Every keystroke you rate on goes through `page.keyboard` or `locator.press` in that step's span, so its key count
@@ -468,7 +468,7 @@ rated" in the report).
 For example: picking a tool by its key is `keys`. Tab five times to reach a slider is `keysLong`. A menu with no key
 is `mouse`, with `want` naming the path wanted (`'Cmd+E to open Export'`).
 
-Shortcuts that work but aren't in the app's shortcut list, and listed ones that don't work, are `keyboard` findings.
+Shortcuts that work but aren't in Settings > Keyboard, and listed ones that don't work, are `keyboard` findings.
 
 The report lists the steps that cost marks, mouse first, each with its `want`: that's the to-do list for keyboard
 work.

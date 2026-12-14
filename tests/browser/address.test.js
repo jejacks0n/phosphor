@@ -228,13 +228,13 @@ test('a link to a dialog lands on it, over the tab it names or the start screen,
 test('a dialog over the start screen is a step, and Back leaves the start screen', async () => {
   project.clearImage();
   await landed();
-  workspace.shortcutsOpen = true;
+  workspace.showAboutModal = true;
   await settled();
-  expect(address()).toBe('/?dialog=shortcuts');
+  expect(address()).toBe('/?dialog=about');
   expect(push).toHaveBeenCalledTimes(1);
   router.back();
   await settled();
-  expect([workspace.shortcutsOpen, address()]).toEqual([false, '/']);
+  expect([workspace.showAboutModal, address()]).toEqual([false, '/']);
 });
 
 test('a legal page read over a SOCIAL page is named over it, and Back closes the legal page alone', async () => {

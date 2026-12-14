@@ -34,7 +34,6 @@ import UnsavedDialog from '@/components/UnsavedDialog.vue';
 import DeleteLayerDialog from '@/components/DeleteLayerDialog.vue';
 import ExportModal from '@/components/ExportModal.vue';
 import VersionsDialog from '@/components/VersionsDialog.vue';
-import ShortcutsDialog from '@/components/ShortcutsDialog.vue';
 import SettingsDialog from '@/components/SettingsDialog.vue';
 import CommandList from '@/components/CommandList.vue';
 import WhatsThisBar from '@/components/help/WhatsThisBar.vue';
@@ -47,7 +46,7 @@ const workspace = useWorkspaceStore();
 const room = useRoomStore();
 const { image } = storeToRefs(project);
 const wide = useMediaQuery(desktopQuery);   // a narrow screen's settings are a drawer
-const { activeTool, isPainting, isCtrlPressed, isAltPressed, isMiddleClick, showAboutModal, issueReportOpen, settingsDialog, saveDialog, exportModal, shortcutsOpen, commandListOpen, legalPage, versionsOpen } = storeToRefs(workspace);
+const { activeTool, isPainting, isCtrlPressed, isAltPressed, isMiddleClick, showAboutModal, issueReportOpen, settingsDialog, saveDialog, exportModal, commandListOpen, legalPage, versionsOpen } = storeToRefs(workspace);
 
 useTheme();
 
@@ -173,7 +172,6 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
     <SaveDialog v-if="saveDialog" @close="saveDialog = null"/>
     <ExportModal v-if="exportModal" @close="exportModal = false"/>
     <VersionsDialog v-if="versionsOpen && !drawing.offWithOthers" :flush="autosave.flush" :restore-version="autosave.restoreVersion" @close="versionsOpen = false"/>
-    <ShortcutsDialog v-if="shortcutsOpen" @close="shortcutsOpen = false"/>
     <CommandList v-if="commandListOpen" @close="chooseCommand($event, project, workspace)"/>
     <LegalDialog v-if="legalPage" :page="legalPage" @open="legalPage = $event" @close="legalPage = null"/>
     <BusyNote/>
