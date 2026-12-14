@@ -97,7 +97,7 @@ test('↓ and Return open a result', async () => {
   await vi.waitFor(() => expect(shown('article h2 .title')).toEqual([picked]));
 });
 
-test('an article opens, and its related chip opens another', async () => {
+test('an article opens, and a link in its text and its related chip open others', async () => {
   const workspace = await mount();
   workspace.openHelp('contrast');
   await vi.waitFor(() => expect(help().querySelector('article h2')).toBeTruthy());
@@ -105,6 +105,12 @@ test('an article opens, and its related chip opens another', async () => {
   expect(help().querySelector('article .lede')).toBeTruthy();
   expect(help().querySelectorAll('article h4').length).toBeGreaterThan(0);
   expect(help().querySelector('article .body b')).toBeTruthy();
+  const where = location.href;
+  help().querySelector('article .body a.inline').click();
+  await vi.waitFor(() => expect(workspace.helpArticle).not.toBe('contrast'));
+  expect(location.href).toBe(where);   // the link opens its article here, and the page goes nowhere
+  workspace.openHelp('contrast');
+  await vi.waitFor(() => expect(shown('article h2')).toEqual(['Contrast']));
   const first = (await loadIndex()).articles.contrast.related[0];
   help().querySelector('article .related button').click();
   await vi.waitFor(() => expect(workspace.helpArticle).toBe(first));

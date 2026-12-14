@@ -64,7 +64,8 @@ const Inline = ({ parts }) => parts.map((p) => {
   if (p.code) return h('code', p.code);
   if (p.key) return h('kbd', p.key);
   if (p.icon) return h('span', { class: 'icon', 'aria-hidden': 'true', innerHTML: HELP_ICONS[p.icon] ?? '' });
-  if (p.article) return h('button', { type: 'button', class: 'inline', onClick: () => emit('open', p.article) }, p.link);
+  // A link, not a button: a button is one box, so a long label wrapped inside it, centered, instead of with the line.
+  if (p.article) return h('a', { href: '#', class: 'inline', onClick: (e) => { e.preventDefault(); emit('open', p.article); } }, p.link);
   if (p.href) return h('a', { href: p.href, target: '_blank', rel: 'noopener' }, p.link);
   return p.text;
 });
@@ -286,21 +287,12 @@ article :deep(code) {
   font-size: var(--ui-11, 11px);
   color: var(--text);
 }
-article :deep(a),
-article :deep(button.inline) {
-  padding: 0;
-  border: 0;
-  box-shadow: none;
-  background: none;
-  font: inherit;
+article :deep(a) {
   color: var(--accent);
   text-decoration: none;
   cursor: pointer;
 }
-article :deep(button.inline:hover) {
-  transform: none;
-  box-shadow: none;
-  background: none;
+article :deep(a.inline:hover) {
   text-decoration: underline;
 }
 div.related {
