@@ -1598,6 +1598,12 @@ either when clicked; it shows only with a mouse or trackpad, where there's likel
 - **Running**: **↑** and **↓** move between the rows while you go on typing, **Enter** runs the one picked (or click it),
   and **Escape** closes the box. The box closes before the command runs, so one that opens a dialog (Export, Versions)
   opens it on its own, and focus goes back where it was, Edit Mode's cursor too.
+- **Changing a key**: A command whose key you can change in [Settings > Keyboard](settings.md#keyboard) can change it
+  here too. Click its key, or press **Cmd+Enter** (Ctrl+Enter on
+  Windows and Linux) on the row picked, then press the new key, which takes the place of its first. **Esc** stops
+  listening. A key another command has asks first, under the row, as Settings does: **Enter** swaps, **Esc** cancels; a
+  key that can't be used says why, and **Enter** or **Esc** dismisses it, as does typing or picking another row. The line
+  under the list says so while the row picked can change. On a touch screen a tap on a key runs its row, as before.
 - **What's in it**: Every command the app has a key for, each with its key at the right so you can learn it, and the
   ones that have none, each doing what its button does (and asking what its button asks):
   - **File and panels**: **Close project**, **New from clipboard** (a new drawing the size of what you copied:

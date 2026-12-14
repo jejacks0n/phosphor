@@ -19,6 +19,9 @@ under Unreleased.
   opens its Help article with the reason at the top: a layer covering those cells (with **Show them** and **Hide** that
   layer), the base hidden, characters pinned there, a slider it waits on, or every cell picking the same as before. It
   only says why when it can tell, and it goes at your next change.
+- The command list (**Cmd+K**) changes a command's key, as **Settings > Keyboard** does: click its key, or press
+  **Cmd+Enter** (Ctrl+Enter on Windows and Linux) on the row picked, then the new key. A key another command has asks
+  first, under the row.
 
 ### Changed
 

@@ -65,7 +65,9 @@ hash addresses instead, and the desktop app always has them. The end-to-end test
   with `src/components/settings/` (`GeneralSettings.vue`, with `BackupSettings.vue` as its last row, `PluginsSettings.vue`, `KeysSettings.vue`); the keys a person
   changed in `src/lib/keyChanges.js` (`phosphor.keys`, a Mac's apart; `keysOf` is how every key is read: takeKey,
   Settings > Keyboard, the command list, tooltips, the desktop menu, typing's `typingYields` in `src/lib/commands.js`, whose rows that run while typing
-  carry `typing`); the rules in `src/lib/remap.js` (what can change, the keys refused, a clash, a swap); the file in
+  carry `typing`); the rules in `src/lib/remap.js` (what can change, the keys refused, a clash, a swap); a key pressed to change one in
+  `src/composables/useKeyListening.js`, with what it came to under the row in `src/components/KeyNote.vue` (Settings >
+  Keyboard and the command list both); the file in
   `src/lib/settingsFile.js` and what it holds in `src/store/preferences.js` (a new preference goes there too); the toast
   time in `src/composables/useToast.js`. Its tests are `keymap.test.js`, `settings-file.test.js` and `toast.test.js` in
   `tests/unit`, `remap.test.js`, `settings-dialog.test.js` and `commands.test.js` in `tests/browser`, and
