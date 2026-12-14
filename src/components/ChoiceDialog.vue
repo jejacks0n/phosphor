@@ -7,12 +7,13 @@ import { arrowsBetween } from '@/lib/focus';
 // keep full color or lock to the palette). choices: [{ id, title, text?, note?, costs? }]: note a warning under the choice
 // (opening over unsaved changes), costs what the choice gives up, one line each, listed under "You give up:". The first
 // is focused, the second accented as the alternative; choosing emits its id. Up and Down move between the choices and
-// Cancel.
+// Cancel. help: the Help article its buttons lead to (data-help), as ModalDialog's Teleport passes no attributes on.
 const props = defineProps({
   title: { type: String, required: true },
   sub: { type: String, required: true },
   choices: { type: Array, required: true },
   cancel: { type: String, default: null }, // Cancel's words, when not Cancel
+  help: { type: String, default: null },
 });
 const emit = defineEmits(['choose', 'cancel']);
 const { t } = useI18n();
@@ -26,6 +27,7 @@ const arrows = (event) => arrowsBetween(event, event.currentTarget.closest('dial
         :key="choice.id"
         class="choice"
         :class="{ alternative: i === 1 }"
+        :data-help="props.help"
         @click="emit('choose', choice.id)"
         @keydown="arrows"
     >
@@ -38,7 +40,7 @@ const arrows = (event) => arrowsBetween(event, event.currentTarget.closest('dial
       </span>
     </button>
     <div class="actions">
-      <button class="cancel" @click="emit('cancel')" @keydown="arrows">{{ props.cancel ?? t('common.cancel') }}</button>
+      <button class="cancel" :data-help="props.help" @click="emit('cancel')" @keydown="arrows">{{ props.cancel ?? t('common.cancel') }}</button>
     </div>
   </ModalDialog>
 </template>
