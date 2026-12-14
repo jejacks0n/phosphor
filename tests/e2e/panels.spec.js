@@ -38,9 +38,9 @@ test('nothing hangs below the window, so the page has nothing to scroll', async 
   expect(await page.evaluate(() => [document.body.scrollHeight, document.body.scrollWidth])).toEqual([900, 1400]);
 });
 
-// A help i's tip by the mouse, then by the keys: the hover's step ends with its tip hidden and focus where it was, so Tab
-// starts from the page's top.
-test('a help i\'s tip, shown by hover and by Tab and Enter, and hidden again', async ({ page }) => {
+// A help i's tip by the mouse, then its article by the keys: the hover's step ends with its tip hidden and focus where it
+// was, so Tab starts from the page's top.
+test('a help i\'s tip shown by hover and hidden again, and its article opened by Tab and Enter', async ({ page }) => {
   await openApp(page);
   const tip = page.locator('div.help-tooltip');
 
@@ -54,13 +54,12 @@ test('a help i\'s tip, shown by hover and by Tab and Enter, and hidden again', a
     await expect(tip).toBeHidden();
   });
 
-  await test.step('Tab reaches a help i, Enter opens its tip and Escape closes it', async () => {
+  await test.step('Tab reaches a help i, and Enter opens its article in Help, with no tip', async () => {
     const help = page.locator('button.help-icon').first();
     for (let i = 0; i < 40 && !(await help.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press('Tab');
     await expect(help).toBeFocused();
     await page.keyboard.press('Enter');
-    await expect(tip).toBeVisible();
-    await page.keyboard.press('Escape');
+    await expect(page.locator('aside.help h2')).toContainText('Dimensions');
     await expect(tip).toBeHidden();
   });
 });
@@ -157,13 +156,10 @@ test('Close project asks when there are changes, then clears the document; Up an
 test.describe('help on a touch screen', () => {
   test.use({ hasTouch: true });
 
-  test('a tap on an i shows its tip, and another tap elsewhere hides it', async ({ page }) => {
+  test('a tap on an i opens its article in Help, with no tip', async ({ page }) => {
     await openApp(page);
     await page.locator('button.help-icon').first().tap();
-    const tip = page.locator('div.help-tooltip');
-    await expect(tip).toBeVisible();
-    expect((await tip.boundingBox()).x).toBeGreaterThanOrEqual(0);
-    await page.touchscreen.tap(700, 400);
-    await expect(tip).toBeHidden();
+    await expect(page.locator('aside.help h2')).toContainText('Dimensions');
+    await expect(page.locator('div.help-tooltip')).toBeHidden();
   });
 });

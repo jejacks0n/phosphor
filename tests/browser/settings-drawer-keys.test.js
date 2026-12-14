@@ -1,6 +1,6 @@
 // On a phone the settings are a drawer opened by the menu button (f2): opened from the keys, focus goes into it, so Tab
 // goes on through the settings; Escape shuts it and focus goes back to the menu button. Escape in a field you type in
-// is the field's (it puts back what was typed), and an open tip takes it first.
+// is the field's (it puts back what was typed).
 import { afterEach, expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { createApp, h, nextTick } from 'vue';
@@ -32,7 +32,7 @@ test('the settings drawer takes focus when opened from the keys, and Escape shut
   expect(workspace.settingsOpen).toBe(true);
   await expect.element(page.getByRole('button', { name: 'About Phosphor', exact: true })).toHaveFocus();
   // Tab goes on through the settings: the project's menu, Close project, Save and Export…, Dimensions' help, then
-  // Dimensions. An open tip takes the Escape: it shuts, the drawer stays.
+  // Dimensions.
   for (const name of ['gradient', 'Close project', 'Save project (.pho)', 'Export…']) {
     await userEvent.keyboard('{Tab}');
     await expect.element(page.getByRole('button', { name, exact: true })).toHaveFocus();
@@ -40,11 +40,6 @@ test('the settings drawer takes focus when opened from the keys, and Escape shut
   await userEvent.keyboard('{Tab}');
   const help = page.getByRole('button', { name: 'Help: Dimensions', exact: true });
   await expect.element(help).toHaveFocus();
-  await userEvent.keyboard('{Enter}');
-  await expect.element(help).toHaveAttribute('aria-expanded', 'true');
-  await userEvent.keyboard('{Escape}');
-  await expect.element(help).toHaveAttribute('aria-expanded', 'false');
-  expect(workspace.settingsOpen).toBe(true);
 
   // Escape in Dimensions puts back what was typed; the drawer stays.
   await userEvent.keyboard('{Tab}');
@@ -55,7 +50,7 @@ test('the settings drawer takes focus when opened from the keys, and Escape shut
   await expect.element(cols).toHaveFocus();
   expect(workspace.settingsOpen).toBe(true);
 
-  // Escape anywhere else in the drawer (here the help button, its tip shut) shuts it, and focus goes back to the menu
+  // Escape anywhere else in the drawer (here the help button) shuts it, and focus goes back to the menu
   // button.
   await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
   await expect.element(help).toHaveFocus();
