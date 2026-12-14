@@ -164,8 +164,10 @@ export const windowId = (app, page) => app.browserWindow(page).then((win) => win
 export const windowTitle = (app, page) => app.browserWindow(page).then((win) => win.evaluate((w) => w.getTitle()));
 // Focus as the app sees it: a window's own focus events drive the menu and where a file opens, and the system sends them
 // only to the app in front. On a Mac in use, an app launched in the background never comes to the front, and none of
-// its windows gets focus. So a window is focused as the system would, with its focus event sent when the system holds
-// it back; and the focused window is the one the system says, or else the one the app last asked to come forward.
+// its windows gets focus. So a window is focused as the system would, with its focus event sent every time: on CI's
+// xvfb (no window manager) a focus event for a window closed or left a step before can land after this window's own,
+// while the system already says this window is focused, and the app's menu stays on the other one. The focused window
+// is the one the system says, or else the one the app last asked to come forward.
 const watchFocus = (app) => app.evaluate(({ BrowserWindow }) => {
   if ('broughtForward' in globalThis) return;
   globalThis.broughtForward = null;
@@ -179,7 +181,7 @@ export const focusWindow = async (app, page) => {
   await watchFocus(app);
   await (await app.browserWindow(page)).evaluate((w) => {
     w.focus();
-    if (!w.isFocused()) w.emit('focus');
+    w.emit('focus');
   });
 };
 export const focusedId = async (app) => {
