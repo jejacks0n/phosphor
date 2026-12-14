@@ -1286,8 +1286,9 @@ the cursor, as one undo step, without leaving Edit Mode.
   background color instead of one color.
   - **Shape**: **Linear** (to start) or **Spherical**. You drag a line, which shows while you drag, and the fill lands
     when you let go.
-  - **The Area**: The Paint Bucket's usual one: the selection if there is one, otherwise what a click where the drag
-    starts would fill, by the same Tolerance, Contiguous, **All layers**, Feather and Match.
+  - **The Area**: The Paint Bucket's: what a click where the drag starts would fill, by the same Tolerance, Contiguous,
+    **All layers**, Feather and Match, kept inside the selection if there is one. Tolerance 100 fills the whole
+    selection, short of the text and lines that stop the Paint Bucket.
   - **Linear**: Foreground where you press and background where you let go, with the bands square to the line, so a
     diagonal drag makes a diagonal gradient. Before the press it stays foreground, and past the release it stays
     background.
