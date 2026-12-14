@@ -141,7 +141,7 @@
     "keys": {
       "heading": "Keyboard",
       "commands": "Run any command",
-      "shortcuts": "All keyboard shortcuts"
+      "help": "Open Help"
     }
   },
   "tabs": {
@@ -472,6 +472,7 @@
   },
   "help": {
     "search": "Search help",
+    "open": "Open Help",
     "whatsThis": "What's this?",
     "whatsThisBar": "What's this? Click anything to read about it",
     "noArticle": "No article for this yet",
@@ -1593,9 +1594,6 @@
     "notUtf8": "{name} isn't UTF-8, so it was read as CP437, as an .ans file is."
   },
   "shortcuts": {
-    "changeKeys": "Change keys…",
-    "pluginTools": "Plugin tools",
-    "title": "Keyboard shortcuts",
     "holdKey": "hold {key}",
     "holdSpace": "hold Space",
     "keyAgain": "its key again",
@@ -1683,7 +1681,7 @@
       "vectorStepIn": "Step into the selected group",
       "vectorStepOut": "Step out of the group",
       "doubleClick": "Double-click",
-      "thisList": "This list ({key} in Edit Mode)",
+      "openHelp": "Open Help ({key} in Edit Mode)",
       "undo": "Undo",
       "redo": "Redo",
       "saveProject": "Save the project",
@@ -2443,7 +2441,7 @@
     "fullScreen": "Toggle Full Screen",
     "window": "Window",
     "help": "Help",
-    "shortcuts": "Keyboard Shortcuts",
+    "phosphorHelp": "Phosphor Help",
     "github": "Phosphor on GitHub",
     "releaseNotes": "Release Notes",
     "reportIssue": "Report an Issue…",

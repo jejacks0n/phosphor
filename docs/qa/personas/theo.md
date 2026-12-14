@@ -200,7 +200,7 @@ narrow the window until the side panel comes in over the art instead.
 - Rated: yes, wants the tablist's arrows to move between ANSI and ROOM
 
 **Free time:** he'd look for the host's name on the art's tag and what it shows, try to select or copy cells from the
-ROOM tab, open ANSI to see whether his own art's view is still his, and read the shortcut list (`?`) on ROOM.
+ROOM tab, open ANSI to see whether his own art's view is still his, and open Help (`?`) on ROOM.
 
 ## Chatting
 
@@ -374,7 +374,7 @@ talking, read the Community Guidelines from the lobby, and look at what the host
 - Rated: yes, wants Tab to Follow, then Enter
 
 **Free time:** he'd count the people in the room from what the screen shows, open his own art beside it and paint, try
-the shortcut list, and see how the chat reads with the panel at its narrowest.
+the command list, and see how the chat reads with the panel at its narrowest.
 
 ## Reloads and leaving
 

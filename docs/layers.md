@@ -1394,7 +1394,7 @@ the cursor, as one undo step, without leaving Edit Mode.
   dialog, or Edit Mode while you type, where Option's digits type their characters on a Mac (on a British Mac Option+3
   is #). On Linux, where the browser switches its own tabs on Alt+1 to 4, they do nothing where they don't apply (while
   you type, mid-stroke, with the color box open), outside a text field.
-- **?**: Opens the full keyboard shortcut list ([All the Shortcuts](#all-the-shortcuts)).
+- **?**: Opens Help ([All the Shortcuts](#all-the-shortcuts)).
 - **Cmd + K** (Ctrl+K on Windows and Linux): Opens the command list, to find any command by name and run it
   ([The Command List](#the-command-list)).
 
@@ -1554,8 +1554,9 @@ About's Licenses tab credits the palettes to Lospec's Palette List and their aut
 
 ### All the Shortcuts
 
-- **The List**: Press **?** for the list of every keyboard shortcut (in Edit Mode, where ? types, press **Alt+?**,
-  Option+? on a Mac). It doesn't open from a text field.
+- **The List**: Every key is listed in Settings' **Keyboard** tab, those you can change and those you can't, and every
+  command with a key in the command list (**Cmd+K**). **?** opens Help (in Edit Mode, where ? types, press **Alt+?**,
+  Option+? on a Mac); it doesn't open from a text field, nor over a dialog.
 - **Opening a File**: **Cmd+O** (Ctrl+O) opens the file chooser, from anywhere in the app except while you type in a
   field; with the Text tool's caret placed too. What you pick opens as a dropped file does, asking first where a drop
   would. A new or opened drawing starts with the caret put away.
@@ -1587,8 +1588,8 @@ About's Licenses tab credits the palettes to Lospec's Palette List and their aut
 **Cmd+K** (Ctrl+K on Windows and Linux) opens a box for running a command by name, so the ones you use now and then
 don't need a key or a trip to their button. In the desktop app it's also **Help > Command List…**, and on a touch screen the round
 **Commands** button over the art's bottom right, or the start screen's, opens it (in Edit Mode, the typing pad's **Commands**). The start screen's
-**Keyboard** box, in its bottom right corner (under the list on a phone), shows this key and **?** for the shortcuts
-list, and opens either when clicked; it shows only with a mouse or trackpad, where there's likely a keyboard.
+**Keyboard** box, in its bottom right corner (under the list on a phone), shows this key and **?** for Help, and opens
+either when clicked; it shows only with a mouse or trackpad, where there's likely a keyboard.
 
 - **Finding**: Type a few letters of the command's words, in order but not necessarily together: **exa** finds
   **Export .ans**, and **save as** finds **Save the project as a new file**. Whole words you type come first, then the

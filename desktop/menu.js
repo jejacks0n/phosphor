@@ -88,7 +88,7 @@ export function menuTemplate({ labels: l, accelerators = {}, state, recent, act,
       label: l.help,
       submenu: [
         command(l.commandList, 'commandList'),
-        command(l.shortcuts, 'shortcuts'),
+        command(l.phosphorHelp, 'phosphorHelp'),
         sep,
         link(l.github, REPO),
         link(l.releaseNotes, `${REPO}/releases/tag/v${version}`),

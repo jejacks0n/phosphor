@@ -25,7 +25,7 @@ export const MENU_LABELS = [
   'edit', 'undo', 'redo', 'cut', 'copy', 'paste', 'selectAll',
   'room', 'hostRoom', 'joinRoom', 'copyAddress', 'leaveRoom', 'endRoom',
   'view', 'actualSize', 'zoomIn', 'zoomOut', 'fullScreen', 'window',
-  'help', 'commandList', 'shortcuts', 'github', 'releaseNotes', 'reportIssue', 'troubleshooting', 'devTools',
+  'help', 'commandList', 'phosphorHelp', 'github', 'releaseNotes', 'reportIssue', 'troubleshooting', 'devTools',
   'about', 'checkUpdates', 'plugins', 'preferences', 'startPluginsOff', 'services', 'hide', 'hideOthers', 'showAll',
   'openableFiles', 'projectFiles', 'leaveQuit', 'leaveClose', 'leaveDetail', 'leave', 'stay',
 ];
@@ -82,7 +82,7 @@ export function useDesktopMenu() {
     // New from Clipboard: what the app read at the click, in the page's place (it has no leave to read the clipboard here).
     newFromClipboard: (parts) => newFromClipboard(project, workspace, handedItems(parts)),
     about: () => { workspace.showAboutModal = true; },
-    shortcuts: () => { workspace.shortcutsOpen = true; },
+    phosphorHelp: () => workspace.openHelp(),
     reportIssue: () => { workspace.issueReportOpen = true; },   // Help > Report an Issue…, in every version (the banner's link is a pre-release's)   // always, as before: not the ? key's where (the color box open)
     checkUpdates: checkForUpdates,
   };

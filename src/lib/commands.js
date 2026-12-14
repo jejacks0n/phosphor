@@ -1,29 +1,29 @@
-// The editor's keyboard commands, one table that the keys, the ? list, the desktop menu and the command list read. A row:
+// The editor's keyboard commands, one table that the keys, Settings > Keyboard, the desktop menu and the command list read. A row:
 //   id         stable, dotted by area ('file.save', 'tool.pencil')
 //   keys       its keys in keymap.js's grammar: a string, a list, or { mac, other } where the platforms differ
-//   shown      what the ? list prints in place of keys, for keys the grammar can't write (the four arrows as one, Page Up,
+//   shown      what Settings > Keyboard prints in place of keys, for keys the grammar can't write (the four arrows as one, Page Up,
 //              a held key's words) or to print fewer of them: a list of words, or a function giving it (a platform's)
 //   menu       the desktop menu command that shows this key (useDesktopMenu's accelerators)
-//   group      the ? list's group it shows under (GROUPS)
+//   group      the group it shows under in Settings > Keyboard and the command list (GROUPS)
 //   label      () => its words (with .path, its i18n key)
 //   title      () => the command list's words, where they aren't label's: a button's (Export…), or one of a pair that
-//              shares the ? list's line (Zoom in, Zoom out)
+//              shares a line in Settings > Keyboard (Zoom in, Zoom out)
 //   name       () => VECTOR's rows': the words alone, as the right-click menu lists them (VectorContextMenu)
-//   menuKey    what that menu prints for its key, where it isn't the first the ? list prints
+//   menuKey    what that menu prints for its key, where it isn't the first Settings > Keyboard prints
 //   fixed      a key that stays where it's handled (an arrow that nudges, Escape's chain, Edit Mode's typing): shown in
-//              the ? list, never matched here, never remapped (a run on one is for the command list)
+//              Settings > Keyboard, never matched here, never remapped (a run on one is for the command list)
 //   where      (ctx) => whether the key is the app's here at all (not in a field, the right view, not mid-drag)
 //   available  (ctx) => true, or why it can't run now: an i18n key, or [key, values] (offReasons.js; reasonWords says it)
 //   run        (ctx) => what it does
 //   held       a fixed key that works while held down (Alt for the eyedropper, Space for the hand)
 //   once       a held key's repeats are taken and do nothing (without it they run again, as a held Cmd+Z does)
-//   hidden     a key taken to keep it from the browser that does nothing: left out of the ? list and the command list
+//   hidden     a key taken to keep it from the browser that does nothing: left out of Settings > Keyboard and the command list
 //   strictMod  Mod is only the platform's own (Cmd on a Mac), not Cmd or Ctrl as for the others
 //   tool       a tool's row (toolCommands): its id, so its key with the tool chosen steps the kind instead (takeKey)
 //   typing     the row runs while Edit Mode is typing, so typing gives up its keys (typingYields): true, or ({ mac }) =>
 //              whether it does on that platform
 // Its keys are read through the person's own (Settings, keyChanges.js's keysOf), never from keys directly.
-// A row with a run and no keys is the command list's alone (New project, Export .ans), and the ? list leaves it out.
+// A row with a run and no keys is the command list's alone (New project, Export .ans), and Settings > Keyboard leaves it out.
 // ctx = { project, workspace, event, view: workspace.editorTab, typing: Edit Mode's typing, uncommitted: focus is in a
 // field holding typing it hasn't committed (its own undo has it), linux: a test's stand-in for the platform (isLinux) }.
 import { markRaw, nextTick } from 'vue';
@@ -324,7 +324,7 @@ const inRoom = (host) => () => {
 // it shows and is on. Not while typing (Option's digits type on a Mac), mid-stroke, or over a dialog, but everywhere
 // else, SAUCE and ROOM too, and taken there even when the tab isn't: Alt+4 out of a room does nothing. TAB_KEYS is
 // where they live: should Linux's browsers switch their tab despite the preventDefault, the rows' keys become
-// { mac, other, linux } there (Ctrl+Alt+1–4 on Linux, keysFor learning the platform), and the ? list follows.
+// { mac, other, linux } there (Ctrl+Alt+1–4 on Linux, keysFor learning the platform), and Settings > Keyboard follows.
 const overNothing = (ctx) => shut(ctx) && !document.querySelector('dialog[open]');
 const TAB_KEYS = ['Alt+Digit1', 'Alt+Digit2', 'Alt+Digit3', 'Alt+Digit4'];
 const tabRow = (id, n, label, ids) => ({
@@ -364,11 +364,12 @@ const ARROWS = '← ↑ → ↓'; // the four, shown as one
 const shiftArrows = () => [shortcut('shift', ARROWS)];
 
 export const COMMANDS = [
-  // The shortcuts list: ?, or Alt+? while typing (where ? types; by physical key, as Option+? types ¿).
-  { id: 'general.help', group: 'general', keys: ['?', 'Shift+Alt+Slash'], shown: ['?'], typing: true, label: words('thisList', () => ({ key: shortcut('alt', '?') })),
-    title: said('shortcuts.title'),
-    where: (ctx) => (!ctx.typing || ctx.event.altKey) && free(ctx) && shut(ctx),
-    run: ({ workspace }) => { workspace.shortcutsOpen = true; } },
+  // Help: ?, or Alt+? while typing (where ? types; by physical key, as Option+? types ¿). Not over a dialog, which would
+  // hide it.
+  { id: 'general.help', group: 'general', keys: ['?', 'Shift+Alt+Slash'], shown: ['?'], typing: true, label: words('openHelp', () => ({ key: shortcut('alt', '?') })),
+    title: said('help.open'),
+    where: (ctx) => (!ctx.typing || ctx.event.altKey) && free(ctx) && overNothing(ctx),
+    run: ({ workspace }) => { workspace.openHelp(); } },
   // Not on SOCIAL's ROOM view, nor in a field with typing it hasn't committed: it undoes that itself.
   { id: 'general.undo', group: 'general', keys: 'Mod+Z', typing: true, menu: 'undo', label: words('undo'),
     where: (ctx) => !ctx.uncommitted && ctx.view !== 'room', run: ({ project }) => project.undo() },
@@ -677,7 +678,7 @@ export const commandById = (id) => BY_ID.get(id);
 
 // The tools as commands, one for each offered in the view that has keys (plugin brushes too): a letter chooses the
 // tool. Not while typing (Edit Mode with its cursor, a field), mid-drag, with a tool held by a key, or with the color
-// box or character palette open. The ? list's words where it has its own (the Eraser's says what E does to a selection).
+// box or character palette open. Settings > Keyboard's words where it has its own (the Eraser's says what E does to a selection).
 const TOOL_WORDS = { text: 'editMode' };
 const toolWhere = (ctx) => free(ctx) && !!ctx.project.image && ctx.workspace.editMode && !ctx.typing && !ctx.workspace.isPainting
   && !ctx.workspace.heldTool && shut(ctx);

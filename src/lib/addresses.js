@@ -23,7 +23,6 @@ export const DIALOGS = [
   ['terms', 'legalPage', 'terms'],
   ['privacy', 'legalPage', 'privacy'],
   ['guidelines', 'legalPage', 'guidelines'],
-  ['shortcuts', 'shortcutsOpen', true],
   ['settings', 'settingsDialog', 'general'],
   ['settings-plugins', 'settingsDialog', 'plugins'],
   ['settings-keyboard', 'settingsDialog', 'keys'],
@@ -36,7 +35,7 @@ export const dialogOf = (workspace) => DIALOGS.find(([, field, value]) => worksp
 // there. None, or one it doesn't know, closes them all.
 export function showDialog(workspace, name) {
   const [, field, value] = DIALOGS.find(([each]) => each === name) ?? [];
-  if (field !== 'legalPage') Object.assign(workspace, { legalPage: null, shortcutsOpen: false, settingsDialog: false, showAboutModal: false });
+  if (field !== 'legalPage') Object.assign(workspace, { legalPage: null, settingsDialog: false, showAboutModal: false });
   if (field) workspace[field] = value;
 }
 

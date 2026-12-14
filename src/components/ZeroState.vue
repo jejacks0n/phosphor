@@ -27,12 +27,11 @@ watch(() => props.ready, async (ready) => {
 // A drawing open elsewhere is in another tab on the web, and in another window in the desktop app.
 const elsewhere = import.meta.env.VITE_DESKTOP === '1' ? 'openElsewhereWindow' : 'openElsewhere';
 
-// The keys to the rest: the command list and the shortcuts list, each a button that opens it too.
+// The keys to the rest: the command list and Help, each a button that opens it too.
 const keys = computed(() => [
-  { label: 'zero.keys.commands', key: keyOf('ui.commandList'), open: 'commandListOpen' },
-  { label: 'zero.keys.shortcuts', key: shownKeys(commandById('general.help'))[0], open: 'shortcutsOpen' },
+  { id: 'commands', label: 'zero.keys.commands', key: keyOf('ui.commandList'), open: () => { useWorkspaceStore().commandListOpen = true; } },
+  { id: 'help', label: 'zero.keys.help', key: shownKeys(commandById('general.help'))[0], open: () => useWorkspaceStore().openHelp() },
 ]);
-const openList = (open) => { useWorkspaceStore()[open] = true; };
 
 const MAX_RECENT = 5;
 
@@ -94,7 +93,7 @@ const rows = computed(() => {
       <!-- Only with a mouse or trackpad, the nearest a page can come to knowing there's a keyboard. -->
       <section class="keys" aria-labelledby="keys-heading">
         <h2 id="keys-heading">{{ t('zero.keys.heading') }}</h2>
-        <button v-for="each in keys" :key="each.open" data-help-opens @click="openList(each.open)">
+        <button v-for="each in keys" :key="each.id" data-help-opens @click="each.open">
           <span>{{ t(each.label) }}</span><kbd>{{ each.key }}</kbd>
         </button>
       </section>
@@ -457,7 +456,7 @@ section.keys button:focus-visible {
   }
 }
 
-section.keys kbd { /* as the shortcuts list's keys */
+section.keys kbd { /* as the command list's keys */
   padding: 1px 6px;
   border-radius: 4px;
   background: var(--surface-3);

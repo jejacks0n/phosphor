@@ -37,7 +37,7 @@ again unchanged.
   Set BG ([The Select tool](../../layers.md#the-select-tool), [The Magic Wand](../../layers.md#the-magic-wand)).
 - Opening ANSI files, adding one to a drawing, Merge down and Flatten
   ([Opening ANSI and text files](../../layers.md#opening-ansi-and-text-files), [Flattening](../../layers.md#flattening)).
-- SAUCE, Export .ans, and the shortcut list (`?`).
+- SAUCE, Export .ans, and the keys listed in Settings > Keyboard.
 
 ## What makes them give up
 
@@ -105,7 +105,7 @@ script. Every section ends with Free time.
   the steps before it), then redo both; `interrupt`: shrink to 3 lines, then back to 200, and check the cut-off lines came back.
 - Rated: yes, wants Tab to Dimensions
 
-**Free time:** he'd press `?` and read the shortcut list, open the SAUCE tab to check the fields, open the Preview under
+**Free time:** he'd read every key in Settings > Keyboard, open the SAUCE tab to check the fields, open the Preview under
 LAYERS to see his whole piece at a glance, and zoom to 200% and back by the status bar.
 
 ## Drawing character by character
@@ -136,7 +136,7 @@ LAYERS to see his whole piece at a glance, and zoom to 200% and back by the stat
   palette edited makes his own copy and says so.
 - Probes: `back-out`: open Character palettes and press Escape; check focus comes back so his keys work;
   `extremes`: put an emoji on a slot and type it in the last column ("Two-column characters cannot fit in the last column."); `again`: Ctrl+. through every palette and round;
-  on a Mac, the shortcut list says he may need to hold Fn, and where in System Settings to change that.
+  on a Mac, Settings > Keyboard says he may need to hold Fn, and where in System Settings to change that.
 - Rated: yes, wants F1–F12 and Ctrl+.
 
 ### 6. Draw half blocks and shades
@@ -196,7 +196,7 @@ LAYERS to see his whole piece at a glance, and zoom to 200% and back by the stat
 - Rated: yes, wants M, Shift+arrows, then a key for Set FG
 
 **Free time:** he'd press D through every Draw with mode and round, try the Pencil's Single line and Double line
-with Connect, shade with the Brush at a few sizes and Lighter picked in the options row, type a box with the F-keys' line characters, and check the shortcut list names every key he used.
+with Connect, shade with the Brush at a few sizes and Lighter picked in the options row, type a box with the F-keys' line characters, and check Settings > Keyboard names every key he used.
 
 ## Blocks: select, copy, move
 
@@ -469,12 +469,12 @@ the terminal, try opening a `.xb`, and time the export of the 200-line piece.
 
 ### 34. Make Export his own key, and take it to his laptop
 - Does: opens **Settings…** from the panel's foot, **Keyboard**, clicks Export's ⌘E chip and presses Shift+Cmd+E
-  (Shift+Ctrl+E), then gives the Brush Alt+B and swaps when asked; closes Settings, presses Shift+Cmd+E, opens **?**; then
+  (Shift+Ctrl+E), then gives the Brush Alt+B and swaps when asked; closes Settings, presses Shift+Cmd+E, opens the command list; then
   **General**'s Import/export, **Export settings…**, and in a private window **Import settings…** with that file
   ([Settings](../../settings.md)).
 - Expects: the chip listens and takes the key pressed without opening anything; Alt+B says it's Background color's and
   Swap leaves Background color with no key (a bare B would type); Shift+Cmd+E opens Export and Cmd+E no longer does;
-  the ? list and Export's tooltip in the command list show the new key; the private window's import lists nothing it
+  Export's row and tooltip in the command list show the new key; the private window's import lists nothing it
   couldn't use but any plugins he had (one from the Marketplace with Find in the Marketplace, which opens Settings > Plugins
   searched for it), any fonts he loaded are in the Fonts page's Favorites, and Shift+Cmd+E opens Export there.
 - Probes: `out-of-order`: press S for Undo (refused: it needs Cmd, Ctrl or Alt), Cmd+W (the browser's), Escape while

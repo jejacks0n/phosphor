@@ -63,8 +63,8 @@ hash addresses instead, and the desktop app always has them. The end-to-end test
 - Settings ([docs/settings.md](docs/settings.md)): a person's own preferences, never a drawing's.
   `src/components/SettingsDialog.vue` (tabs General, Plugins, Keyboard, General ending with Import/export; `workspace.settingsDialog` is the tab showing)
   with `src/components/settings/` (`GeneralSettings.vue`, with `BackupSettings.vue` as its last row, `PluginsSettings.vue`, `KeysSettings.vue`); the keys a person
-  changed in `src/lib/keyChanges.js` (`phosphor.keys`, a Mac's apart; `keysOf` is how every key is read: takeKey, the ?
-  list, tooltips, the desktop menu, typing's `typingYields` in `src/lib/commands.js`, whose rows that run while typing
+  changed in `src/lib/keyChanges.js` (`phosphor.keys`, a Mac's apart; `keysOf` is how every key is read: takeKey,
+  Settings > Keyboard, the command list, tooltips, the desktop menu, typing's `typingYields` in `src/lib/commands.js`, whose rows that run while typing
   carry `typing`); the rules in `src/lib/remap.js` (what can change, the keys refused, a clash, a swap); the file in
   `src/lib/settingsFile.js` and what it holds in `src/store/preferences.js` (a new preference goes there too); the toast
   time in `src/composables/useToast.js`. Its tests are `keymap.test.js`, `settings-file.test.js` and `toast.test.js` in
@@ -73,7 +73,7 @@ hash addresses instead, and the desktop app always has them. The end-to-end test
 - `src/router.js` and `src/lib/addresses.js`: the address (which tab, SOCIAL page, room and dialog) and Back,
   Forward and reload. The stores are the truth; the router follows them, and `reconcile` is the one
   place that navigates. `addresses.js` is the table of paths, the dialogs `?dialog=` names (`DIALOGS`: Settings and its
-  tabs, About, the shortcuts, the legal pages), where an address may land, and the path an old hash address
+  tabs, About, the legal pages), where an address may land, and the path an old hash address
   (`/#/social`) means. Every other ModalDialog (`back` true) gets an entry of its own at the same address, counted in
   `src/lib/focus.js` (`dialogsOver`), so Back closes it; a new dialog a link should open goes in `DIALOGS`, with
   `:back="false"`.

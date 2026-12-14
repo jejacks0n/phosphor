@@ -1,5 +1,5 @@
 import { test, expect } from './support.js';
-import { openApp, store, chars, editAt, settled, cellPoint, drag, typingFocused, tool, projectMenu } from './support.js';
+import { openApp, store, chars, editAt, settled, cellPoint, drag, typingFocused, tool, projectMenu, ws } from './support.js';
 
 test.use({ displayFont: 'jetbrains' }); // the view's scrolling and sizes here were measured in its cells
 
@@ -216,7 +216,7 @@ test('Edit Mode keeps the keyboard: selections hand it back, and so do the color
     await expect(page.getByRole('dialog', { name: 'Color picker' })).toBeHidden();
     await seed.press('?');
     await expect(seed).toHaveValue(/^b.*\?$/);
-    await expect(page.getByRole('dialog', { name: 'Keyboard shortcuts' })).toBeHidden();
+    expect(await ws(page, (w) => w.sidePanelTab)).not.toBe('help');
     await seed.fill('');
     await seed.type('two words'); // the pointer still over the canvas
     await expect(seed).toHaveValue('two words');

@@ -22,6 +22,10 @@ under Unreleased.
 
 ### Changed
 
+- **?** opens **Help**, as the start screen's **Keyboard** box and the desktop app's **Help > Phosphor Help** do, and
+  the keyboard shortcuts list is gone: every key is in **Settings > Keyboard**, those you can change and those you can't,
+  and every command with a key in the command list (**Cmd+K**). On a Mac, **Settings > Keyboard** says when F1–F12 need
+  **Fn**.
 - The **Preview** at the foot of **LAYERS** is a small copy of the ANSI view: your drawing as you see it there, shrunk
   to fit. Its **Overlay** slider and **All cells** box are gone: **Pixels**, beside its title, shows the drawing as the
   Paint Bucket and the Magic Wand see it instead, the picture and paint as they are with the characters as they look.

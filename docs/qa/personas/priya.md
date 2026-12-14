@@ -87,10 +87,10 @@ script. Every section ends with Free time.
 - Does: on the start screen, presses "Start with a blank canvas", then turns on the Animate switch on the tab bar.
 - Expects: an 80 by 25 black canvas opens on ANSI with only Base in LAYERS, picked; with Animate on, the bar shows under the canvas
   with play and pause, the steps, "1 / 1", the scrubber, Add frame, Frame actions, frames per second (8), Hold and
-  Ghost ([The bar](../../animation.md#the-bar)); the shortcut list (`?`) gains its Animation keys (L, `,` and `.`, N).
+  Ghost ([The bar](../../animation.md#the-bar)); the command list (Cmd+K) gains its Animation keys (L, `,` and `.`, N).
 - Probes: `again`: turn Animate off and on twice and check nothing is lost; `out-of-order`: on the start screen, before
   anything is open, try the Animate switch (it says "Open an image or create a canvas to animate.");
-  `interrupt`: turn Animate off with the shortcut list open and check its Animation keys go.
+  `interrupt`: turn Animate off and check the command list's Animation keys go.
 - Rated: yes, wants a key for Animate (Tab to the switch, then Space, is the path today)
 
 ### 2. Draw the ball
@@ -396,7 +396,7 @@ ghost shows while playing (it doesn't).
   before it moves, so the lanes don't page on under it and the key lands a frame earlier; any other key pauses first,
   so the change lands on the frame showing; frames stay in the `frame` budget and frame swaps under 60 ms (the
   README's Budgets) ([The bar](../../animation.md#the-bar)).
-- Probes: `speed`: press L ten times quickly; `interrupt`: open the shortcut list (`?`) while it plays.
+- Probes: `speed`: press L ten times quickly; `interrupt`: open the command list (Cmd+K) while it plays.
 - Rated: yes, wants L
 
 ### 27. Change a setting while it plays

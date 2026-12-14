@@ -6,7 +6,6 @@ import { i18n } from '@/i18n';
 import { createTestApp, loadImage } from '../support/app.js';
 import { makeShape, rectShape } from '@/document/shapes.js';
 import ProjectMenu from '@/components/ProjectMenu.vue';
-import ShortcutsDialog from '@/components/ShortcutsDialog.vue';
 import VectorOverlay from '@/components/VectorOverlay.vue';
 import KeysPanel from '@/components/KeysPanel.vue';
 
@@ -46,17 +45,6 @@ test('the Export… button is always present; animated formats are inside the mo
   project.setAnimate(true);
   await nextTick();
   expect(labels()).toContain('Export…'); // still just one button; animated options are in the modal
-});
-
-test('the Animation shortcuts show only with Animate on', async () => {
-  const { project } = await framesKept();
-  await mount(ShortcutsDialog);
-  const text = () => document.body.textContent; // the dialog may sit outside its host
-  expect(text()).toContain('Tools');
-  expect(text()).not.toContain('Animation');
-  project.setAnimate(true);
-  await nextTick();
-  expect(text()).toContain('Animation');
 });
 
 test('a Blank frame\'s carried shapes are outlined only with Animate on', async () => {

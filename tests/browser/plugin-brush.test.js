@@ -8,7 +8,6 @@ import { createTestApp, settle } from '../support/app.js';
 import { onPlugin as onPluginIn } from '../support/pluginSolvers.js';
 import { i18n, locale } from '@/i18n';
 import EditToolbar from '@/components/EditToolbar.vue';
-import ShortcutsDialog from '@/components/ShortcutsDialog.vue';
 import { getTool, toolSlots, pluginTools } from '@/tools';
 import { usePluginStore } from '@/store/PluginStore';
 import { useRoomStore } from '@/store/RoomStore';
@@ -187,19 +186,6 @@ test('the toolbar draws the options, keeps changes, and ] steps the size to its 
   size.set(app.workspace, 4.5);
   window.dispatchEvent(new KeyboardEvent('keydown', { key: ']', code: 'BracketRight', shiftKey: true, bubbles: true }));
   expect(size.get(app.workspace)).toBe(4.5);
-});
-
-test('the shortcuts list has a Plugin tools group only with plugin keys', async () => {
-  await start();
-  await mount(ShortcutsDialog);
-  const titles = () => [...document.querySelectorAll('h4')].map((h) => h.textContent);
-  expect(titles()).not.toContain('Plugin tools');
-  mounted.unmount();
-  host.remove();
-  await onPlugin({ brushes: [brush()] });
-  await mount(ShortcutsDialog);
-  const group = [...document.querySelectorAll('section')].find((s) => s.querySelector('h4')?.textContent === 'Plugin tools');
-  expect(group.querySelector('kbd').textContent).toBe('J');
 });
 
 // Painting (pluginBrush.js): a brush's puts laid through the project's paint actions, one undo step a stroke.

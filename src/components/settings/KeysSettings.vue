@@ -9,7 +9,7 @@ import { clashesOf, lockedRows, remappableRows, swapKey, trySetKey } from '@/lib
 import { useProjectStore } from '@/store/ProjectStore';
 import { useWorkspaceStore } from '@/store/WorkspaceStore';
 
-// Settings > Keyboard: every command's keys by the ? list's groups, each a chip. A chip clicked listens for the key that
+// Settings > Keyboard: every command's keys by the command table's groups, each a chip. A chip clicked listens for the key that
 // replaces it, + Add for one more, × takes one away, Reset gives a changed row its own keys back. The key pressed while
 // one listens is caught before anything else hears it (no command runs, the dialog doesn't shut on Escape, which stops
 // listening, as does a click anywhere but the listening chip); a key refused says why, and one other commands have asks
@@ -111,6 +111,7 @@ const refusedWords = ({ key, refused }) => t(refused.path === 'preferences.keys.
 <template>
   <div class="keys-settings" data-help="key-remapping">
     <p class="intro">{{ t('preferences.keys.intro') }}</p>
+    <p v-if="isMac" class="intro">{{ t('shortcuts.macFnNote') }}</p>
     <div class="search">
       <input v-model="query" type="search" :placeholder="t('preferences.keys.search')" :aria-label="t('preferences.keys.search')">
       <button type="button" @click="resetAll">{{ t('preferences.keys.resetAll') }}</button>

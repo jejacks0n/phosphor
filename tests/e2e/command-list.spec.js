@@ -1,17 +1,18 @@
 import { test, expect } from './support.js';
-import { openApp, store, editAt, chars, cellPoint, typingFocused } from './support.js';
+import { openApp, store, ws, editAt, chars, cellPoint, typingFocused } from './support.js';
 
 // The command list's key on the runner: Cmd+K on a Mac, Ctrl+K on Windows and Linux (Chrome's and Firefox's search box
 // there), taken from the browser.
 const MOD_K = process.platform === 'darwin' ? 'Meta+K' : 'Control+K';
 const list = (page) => page.getByRole('dialog', { name: 'Commands' });
-const shortcuts = (page) => page.getByRole('dialog', { name: 'Keyboard shortcuts' });
+const helpShown = (page) => ws(page, (w) => w.sidePanelTab === 'help');
+const showLayers = (page) => ws(page, (w) => w.showLayers());
 
-// The keyboard's two lists, the commands and the shortcuts. The dialogs' steps go first, before Edit Mode: the Export the
-// first one opens is shut with Escape, and the shortcuts list left open by the third is too. The Edit Mode steps share
-// one cursor: the shortcuts' typing on row 2, then a click to row 4 for the command list's. Rename and Dimensions go
-// last, since they take focus out of the art.
-test('the command list and the shortcuts list: opened by their keys, over the browser\'s own and over typing, closed, and focus handed back or on', async ({ page }) => {
+// The keyboard's two ways in, the command list and Help. The dialogs' steps go first, before Edit Mode: the Export the
+// first one opens is shut with Escape, and so is the one the third opens. The Edit Mode steps share one cursor: Help's
+// typing on row 2, then a click to row 4 for the command list's. Rename and Dimensions go last, since they take focus out
+// of the art.
+test('the command list and Help: opened by their keys, over the browser\'s own and over typing, closed, and focus handed back or on', async ({ page }) => {
   await openApp(page);
   const exporting = page.getByRole('dialog', { name: 'Export' });
 
@@ -42,33 +43,33 @@ test('the command list and the shortcuts list: opened by their keys, over the br
   await page.keyboard.press('Escape');
   await expect(exporting).toBeHidden();
 
-  await test.step('? opens the shortcuts list; Escape and Done close it', async () => {
+  await test.step('? opens Help on its contents', async () => {
     await page.keyboard.press('?');
-    await expect(shortcuts(page)).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(shortcuts(page)).toBeHidden();
-    await page.keyboard.press('?');
-    await shortcuts(page).getByRole('button', { name: 'Done' }).click();
-    await expect(shortcuts(page)).toBeHidden();
+    await expect.poll(() => helpShown(page)).toBe(true);
+    await expect(page.locator('aside.help section.group').first()).toBeVisible();
+    await showLayers(page);
   });
 
-  await test.step('with a dialog open, Cmd+K (Ctrl+K) opens nothing', async () => {
-    await page.keyboard.press('?');
-    await expect(shortcuts(page)).toBeVisible();
+  await test.step('with a dialog open, Cmd+K (Ctrl+K) and ? open nothing', async () => {
     await page.keyboard.press(MOD_K);
+    await page.keyboard.type('exp png');
+    await page.keyboard.press('Enter');
+    await expect(exporting).toBeVisible();
+    await page.keyboard.press(MOD_K);
+    await page.keyboard.press('?');
     await expect(list(page)).toBeHidden();
-    await expect(shortcuts(page)).toBeVisible();
+    await expect(exporting).toBeVisible();
+    expect(await helpShown(page)).toBe(false);
   });
   await page.keyboard.press('Escape');
-  await expect(shortcuts(page)).toBeHidden();
+  await expect(exporting).toBeHidden();
 
   await editAt(page, 2, 2);
-  await test.step('in Edit Mode ? types, and Alt+? opens the list without typing; canceled with Escape, the text input has focus and Space types a space', async () => {
+  await test.step('in Edit Mode ? types, and Alt+? opens Help without typing; the text input keeps focus and Space types a space', async () => {
     await page.keyboard.type('a?');
-    await expect(shortcuts(page)).toBeHidden();
+    expect(await helpShown(page)).toBe(false);
     await page.keyboard.press('Alt+Shift+Slash');
-    await expect(shortcuts(page)).toBeVisible();
-    await page.keyboard.press('Escape');
+    await expect.poll(() => helpShown(page)).toBe(true);
     await page.keyboard.type(' b'); // right away
     await expect.poll(() => chars(page, 2, 2, 5)).toBe('a? b');
     await expect.poll(() => typingFocused(page)).toBe(true);

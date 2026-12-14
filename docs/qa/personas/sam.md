@@ -4,7 +4,7 @@
 
 Sam is a developer who makes login banners, MOTDs and splash screens for command-line tools. Sam lives in a terminal,
 knows ANSI escape codes and UTF-8 widths better than ANSI art history, and usually starts from text, not a picture.
-Sam knows little of Phosphor and picks it up from the screen and the shortcut list.
+Sam knows little of Phosphor and picks it up from the screen, Help and the command list.
 
 ## Why they're here
 
@@ -22,8 +22,8 @@ as a .cast. Done is an export the terminal check shows cell for cell as the scre
 - Copying out: Chromium's clipboard is readable once the context is given clipboard access
   (`context.grantPermissions(['clipboard-read', 'clipboard-write'])`, then `navigator.clipboard.readText()` in the page).
   Where it can't be read, note it and go on.
-- Habits: types fast, pastes a lot, sizes things in exact columns, reads the shortcut list once and expects it to be
-  right.
+- Habits: types fast, pastes a lot, sizes things in exact columns, reads the keys in Settings > Keyboard once and expects
+  them to be right.
 - A small laptop or a desktop, a trackpad or a mouse.
 
 ## What they lean on
@@ -218,7 +218,7 @@ check the file ends with the art and opens with an empty SAUCE tab.
 ### 17. Turn on Animate
 - Does: turns on the Animate switch on the tab bar.
 - Expects: the bar shows under the canvas: play, the steps, the frame, the scrubber, Add frame, Frame actions, frames
-  per second, Hold, Ghost; the shortcut list gains Animation (L, comma and period, N).
+  per second, Hold, Ghost; the command list gains Animation (L, comma and period, N).
 - Probes: `again`: off and on again (the frames stay); `out-of-order`: try L and N with Animate off (nothing).
 - Rated: yes, wants Cmd+K, then `animate` and Enter
 

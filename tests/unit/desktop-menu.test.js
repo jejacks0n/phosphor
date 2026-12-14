@@ -58,7 +58,7 @@ test('each app action sends its command, with the shortcuts the page also answer
     ['<file>', '<saveAs>', 'saveAs', 'Shift+CmdOrCtrl+S'], ['<file>', '<export>', 'export', 'CmdOrCtrl+E'], ['<file>', '<versions>', 'versions', undefined],
     ['<edit>', '<undo>', 'undo', 'CmdOrCtrl+Z'], ['<edit>', '<redo>', 'redo', 'Shift+CmdOrCtrl+Z'],
     ['<room>', '<hostRoom>', 'hostRoom', undefined], ['<room>', '<joinRoom>', 'joinRoom', undefined],
-    ['<help>', '<commandList>', 'commandList', 'CmdOrCtrl+K'], ['<help>', '<shortcuts>', 'shortcuts', undefined], ['Phosphor', '<about>', 'about', undefined], ['Phosphor', '<checkUpdates>', 'checkUpdates', undefined],
+    ['<help>', '<commandList>', 'commandList', 'CmdOrCtrl+K'], ['<help>', '<phosphorHelp>', 'phosphorHelp', undefined], ['Phosphor', '<about>', 'about', undefined], ['Phosphor', '<checkUpdates>', 'checkUpdates', undefined],
     ['Phosphor', '<plugins>', 'plugins', undefined],
   ];
   for (const [menuLabel, label, name, accelerator] of expected) {

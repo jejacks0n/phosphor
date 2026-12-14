@@ -3,9 +3,8 @@
 Settings holds your own preferences: how Phosphor works for you, never part of a drawing. They're kept in your browser
 (in the desktop app, on your computer), so a saved project (`.pho`), autosave and a room never carry them.
 
-Open it with **Settings…** at the foot of the settings panel. **Change keys…** in the keyboard
-shortcuts list (**?**) opens it on **Keyboard**, the command list (Cmd+K, Ctrl+K on Windows and Linux) has it as
-**Settings**, and in the desktop app it's **Preferences…** (in the Phosphor menu on a Mac, with Cmd+,; at the end of the
+Open it with **Settings…** at the foot of the settings panel. The command list (Cmd+K, Ctrl+K on Windows and Linux) has
+it as **Settings**, and in the desktop app it's **Preferences…** (in the Phosphor menu on a Mac, with Cmd+,; at the end of the
 Edit menu elsewhere). It has three tabs: **General**, **Plugins** and **Keyboard**. A link opens it on one: `?dialog=settings`,
 `?dialog=settings-plugins` or `?dialog=settings-keyboard` after the address ([Navigation and URLs](README.md#navigation-and-urls)).
 
@@ -57,7 +56,7 @@ The Marketplace and the plugins you have installed ([Plugins](plugins.md#setting
 
 ## Keyboard
 
-Every command's keys, in the groups the shortcuts list has. Each key is a chip:
+Every command's keys, in the command list's groups, and the keys that can't change. Each key is a chip:
 
 - **Click a key** to change it: the chip says **Press keys…**, and the next key you press (with any of Cmd, Ctrl, Alt and
   Shift) takes its place. Letters, digits and punctuation are read by where they are on the keyboard, so Option's
@@ -83,7 +82,7 @@ Preferences' own key (Cmd+, in the desktop app on a Mac) can change only where i
 
 Keys shown with a lock (the arrows that nudge, the held keys, a tool's amount on 0–9) stay where they are.
 
-Your keys are used everywhere a key is: the shortcuts list, the command list, the tooltips, the desktop app's menu, and
+Your keys are used everywhere a key is: the command list, the tooltips, the desktop app's menu, and
 Edit Mode's typing, which gives up a key you gave a command that works while typing, and types one you took off it. A
 Mac's keys and the other platforms' are kept apart, as the shortcuts are. A key you gave a plugin's brush is kept while
 the plugin is off or not installed, and works again once it's back.
