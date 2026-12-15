@@ -34,6 +34,8 @@ under Unreleased.
   Paint Bucket and the Magic Wand see it instead, the picture and paint as they are with the characters as they look.
 - A theme's button in **Settings > Plugins** says **Preview**, not Preview and the theme's name, so a long name no
   longer stretches it.
+- The animation bar calls the ghost the ghost, as Help does: **Add frame**'s menu and the **Ghost** button's tooltip no
+  longer say "onion skin", and **Blank** says it carries what earlier frames drew, not that it's an empty layer.
 
 ### Fixed
 

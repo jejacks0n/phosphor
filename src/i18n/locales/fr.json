@@ -1175,9 +1175,9 @@
     "toolbarAria": "Animation",
     "baseEveryFrame": "La base est la même sur chaque image. Ajoutez un calque pour animer ce que vous dessinez.",
     "kinds": {
-      "blank": "Vierge — calque de dessin vide (affiche le fantôme)",
+      "blank": "Vierge — reprend ce que les images précédentes ont dessiné (affiche le fantôme)",
       "duplicate": "Dupliquer — copier tous les dessins de l'image actuelle",
-      "wipe": "Effacement — image vierge sans pelure d'oignon"
+      "wipe": "Effacement — une page blanche, sans fantôme"
     },
     "tooLarge": "Le canevas est trop grand pour ajouter des images d'animation",
     "maxFrames": "Maximum {count} image pour cette taille de canevas | Maximum {count} images pour cette taille de canevas",
@@ -1217,13 +1217,13 @@
     "holdUnit": "s",
     "holdTitle": "Durée de maintien en secondes (0 = un pas d'image)",
     "ghost": "Fantôme",
-    "ghostTitle": "Pelure d'oignon : afficher les images précédentes estompées derrière les images vierges",
+    "ghostTitle": "Fantôme : afficher les images voisines estompées derrière les images vierges",
     "ghostStrength": "Opacité du fantôme",
     "ghostFramesBefore": "Images avant",
     "ghostFramesAfter": "Images après",
     "ghostOn": "Afficher le fantôme",
-    "ghostOnTitle": "Pelure d'oignon : activée, {percent} %",
-    "ghostOffTitle": "Pelure d'oignon : désactivée"
+    "ghostOnTitle": "Fantôme : activé, {percent} %",
+    "ghostOffTitle": "Fantôme : désactivé"
   },
   "keysPanel": {
     "aria": "Clés",

@@ -1175,9 +1175,9 @@
     "toolbarAria": "Animation",
     "baseEveryFrame": "The base is the same on every frame. Add a layer to animate what you draw.",
     "kinds": {
-      "blank": "Blank — empty drawing layer (shows onion skin)",
+      "blank": "Blank — carries what earlier frames drew (shows the ghost)",
       "duplicate": "Duplicate — copy all drawings from the current frame",
-      "wipe": "Wipe — blank frame with no onion skin"
+      "wipe": "Wipe — a clean slate, with no ghost"
     },
     "tooLarge": "Canvas is too large to add animation frames",
     "maxFrames": "Maximum {count} frame at this canvas size | Maximum {count} frames at this canvas size",
@@ -1217,13 +1217,13 @@
     "holdUnit": "s",
     "holdTitle": "Hold duration in seconds (0 = one frame tick)",
     "ghost": "Ghost",
-    "ghostTitle": "Onion skin: show previous frames dimmed behind Blank frames",
+    "ghostTitle": "Ghost: show nearby frames dimmed behind Blank frames",
     "ghostStrength": "Ghost opacity",
     "ghostFramesBefore": "Frames before",
     "ghostFramesAfter": "Frames after",
     "ghostOn": "Show ghost",
-    "ghostOnTitle": "Onion skin: on, {percent}%",
-    "ghostOffTitle": "Onion skin: off"
+    "ghostOnTitle": "Ghost: on, {percent}%",
+    "ghostOffTitle": "Ghost: off"
   },
   "keysPanel": {
     "aria": "Keys",
