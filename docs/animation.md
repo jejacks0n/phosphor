@@ -264,7 +264,7 @@ An [art layer](vector.md#art-layers) has only two parts, Transform and Stack (an
 
 ## The Ghost
 
-Onion skinning shows nearby frames dimmed so you can use them as drawing references:
+The ghost (onion skinning) shows nearby frames dimmed so you can use them as drawing references:
 
 - **Where it shows**: On a Blank frame, on the ANSI tab and in the Preview: pictures of the frames near it, dimmed, wherever this frame shows nothing. On VECTOR, the shapes a Blank frame carries show dimmed outlines (whether or not the ghost is on).
 - **What a frame inherits isn't a ghost**: A Blank frame's cells from the frames before are its own. They play and export, so they show solid, exactly as the frame before shows them.
