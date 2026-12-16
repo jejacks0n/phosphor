@@ -427,7 +427,7 @@ const focusIn = () => {
       </template>
     </div>
     <div v-if="shapeKey" class="rows">
-      <div v-for="row in rows" :key="row.part" class="row" :class="{ picked: selected.some(({ part }) => part === row.part) }" :data-part="row.part">
+      <div v-for="row in rows" :key="row.part" class="row" :class="{ picked: selected.some(({ part }) => part === row.part) }" :data-part="row.part" :data-help="row.part === 'start' || row.part === 'end' ? 'stroke-start-end' : null">
         <div class="lead">
           <DropdownMenu v-if="row.part === 'along' && follow" class="along" data-help="follow-path" :label="t('keysPanel.alongMenu')" align="left" up>
             <template #trigger><span class="name">{{ rowName('along') }}</span><ArrowIcon :turn="90" :size="12"/></template>

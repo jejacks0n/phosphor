@@ -17,7 +17,7 @@ These entries come from browser autosave, so clearing site data removes them. [S
 
 ## Keyboard
 
-With a mouse or trackpad, the **Keyboard** box in the corner has two buttons. **Run any command** opens the [command list](help:command-list), and **All keyboard shortcuts** opens the [shortcut list](help:keys).
+With a mouse or trackpad, the **Keyboard** box in the corner has two buttons. **Run any command** opens the [command list](help:command-list), and **Open Help** opens Help.
 
 ## Close project
 

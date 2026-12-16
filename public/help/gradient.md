@@ -13,7 +13,7 @@ The {{gradient}} **Gradient** ([[Shift+G]], sharing the [Paint Bucket](help:buck
 
 **Shape** picks **Linear** (the default) or **Spherical**. Press [[Shift+G]] again to switch between them. Hold [[Shift]] while dragging to snap the line to 45° steps.
 
-The gradient fills your [selection](help:selections) if one exists. Otherwise, it fills the same area a Paint Bucket click at your start point would fill, using **Tolerance**, **Contiguous**, **All layers**, **Feather**, and **Match**. A gradient counts as one [undo](help:undo) step.
+The gradient fills the same area a Paint Bucket click at your start point would fill, using **Tolerance**, **Contiguous**, **All layers**, **Feather**, and **Match**. With a [selection](help:selections), that area stays inside it. To fill the whole selection, raise **Tolerance** to 100; text and lines on the layer still stop it, as they stop the [Paint Bucket](help:bucket). A gradient counts as one [undo](help:undo) step.
 
 ## When it doesn't seem to work
 

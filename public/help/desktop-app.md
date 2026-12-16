@@ -11,7 +11,7 @@ Drawing in the desktop app works just like the web app. **SOCIAL** skips logins 
 
 ## Menus and windows
 
-**File** has **New Window**, **New from Clipboard**, **Open…**, **Open Recent**, **Save**, **Save As…**, **Export…**, **Versions…**, and **Close Project**. **Room** runs live rooms. **Help** holds the [command list](help:command-list), [shortcuts](help:keys), release notes, and [Report an Issue…](help:report-issue). **Plugins…** opens [Plugins settings](help:plugins).
+**File** has **New Window**, **New from Clipboard**, **Open…**, **Open Recent**, **Save**, **Save As…**, **Export…**, **Versions…**, and **Close Project**. **Room** runs live rooms. **Help** holds the [command list](help:command-list), **Phosphor Help**, release notes, and [Report an Issue…](help:report-issue). **Plugins…** opens [Plugins settings](help:plugins).
 
 **New Window** opens a fresh window on the start screen with its own art and room. Opening a file uses your start window if empty. If not, it opens a new window so your work stays safe. Files open elsewhere bring that window forward. Closing unsaved art asks **Close this window?**.
 
