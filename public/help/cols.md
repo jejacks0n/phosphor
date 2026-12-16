@@ -11,7 +11,7 @@ order: 5
 
 ## Resizing and aspect ratio
 
-When you have drawn anything or have [undo](help:undo) steps, resizing keeps your art in place. Columns and rows are added or cut at the right and bottom. Anything cut off comes back if you make the grid larger again. When nothing is drawn and there's nothing to undo, resizing converts the [base image](help:base-layer) again at the new size.
+When you have drawn anything or have a drawing step to [undo](help:undo), resizing keeps your art in place. Columns and rows are added or cut at the right and bottom. Anything cut off comes back if you make the grid larger again. When nothing is drawn and there's no drawing step to undo (a size change, a slider or a selection doesn't count), resizing converts the [base image](help:base-layer) again at the new size.
 
 Each size change is one undo step. Turn on {{lock}} **Lock aspect ratio** to keep the shape proportional. You can also [crop](help:crop) to a selection.
 

@@ -565,7 +565,7 @@ const SNAP_ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"
       <!-- VECTOR's Snap to: where points placed or dragged land (vectorSnap.js). -->
       <template v-if="workspace.editorTab === 'vector'">
         <div v-if="!phoneLayout" class="divider"/>
-        <DropdownMenu class="option-menu snap-menu" :class="{ on: phoneLayout && workspace.vectorSnap !== 'none' }" align="left" :label="t('vector.snapTo', { mode: t(`vector.snap.${workspace.vectorSnap}`) })">
+        <DropdownMenu class="option-menu snap-menu" data-help="vector-snap" :class="{ on: phoneLayout && workspace.vectorSnap !== 'none' }" align="left" :label="t('vector.snapTo', { mode: t(`vector.snap.${workspace.vectorSnap}`) })">
           <template v-if="phoneLayout" #trigger><span v-html="SNAP_ICON"></span></template><!-- a phone: a magnet, lit when it snaps -->
           <button v-for="mode in SNAP_MODES" :key="mode" class="choice" :class="{ on: workspace.vectorSnap === mode }" :title="t('vector.snapToTitle', { key: shortcut('mod') })" @click="workspace.vectorSnap = mode"><span>{{ t(`vector.snap.${mode}`) }}</span></button>
         </DropdownMenu>

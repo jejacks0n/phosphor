@@ -15,9 +15,13 @@ Type a few letters from the command's words in order, like **exa** for **Export 
 
 Use **Up** and **Down** to pick a row while typing, then press [[Enter]] to run it. Press [[Escape]] to close the box, or click any row to run it. The box closes before running the command, so dialogs open on their own.
 
+## Changing a key
+
+Click a command's key, or press [[Cmd+Enter]] ([[Ctrl+Enter]] on Windows and Linux) on the picked row, then press the new key. It takes the place of the command's first key. [[Esc]] stops listening. If another command has that key, Phosphor asks under the row: [[Enter]] swaps, [[Esc]] cancels. Only keys you can change in [Settings](help:key-remapping) change here.
+
 ## What's in it
 
-The list holds commands with [keys](help:keys) and button-only actions. You can run [Export](help:export) for each format, [Versions](help:versions), Close project, [Bake](help:bake), [Flatten](help:flatten-layers), [Merge down](help:merge-down), [Dimensions](help:cols), tool options, [vector groups](help:vector-groups), and [rooms](help:rooms). Commands that don't apply where you are stay hidden.
+The list holds commands with [keys](help:keys) and button-only actions. You can run [Export](help:export) for each format, [Versions](help:versions), [Close project](help:start-screen), [Bake](help:bake), [Flatten](help:flatten-layers), [Merge down](help:merge-down), [Dimensions](help:cols), tool options, [vector groups](help:vector-groups), and [rooms](help:rooms). Commands that don't apply where you are stay hidden.
 
 ## When it doesn't seem to work
 
