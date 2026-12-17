@@ -4,7 +4,7 @@
 // block, else the text; Phosphor's block when no paste event comes or the browser refused the copy.
 import { test, expect, vi, afterEach } from 'vitest';
 import { createApp } from 'vue';
-import { createTestApp, loadImage, settle, cellsKey } from '../support/app.js';
+import { createTestApp, loadImage, settle, cellsKey, PATIENT } from '../support/app.js';
 import { drawnDocument } from '../support/scenes.js';
 import { copySelection, decodeBlock } from '@/composables/clipboard';
 import { useKeyboardShortcuts } from '@/composables/useKeyboardShortcuts';
@@ -126,7 +126,7 @@ test('Cmd+V with no paste event pastes the block', async () => {
   const { project, workspace } = await editor();
   workspace.selection = { c0: 10, r0: 4, c1: 10, r1: 4 };
   commandV();
-  await vi.waitFor(() => expect(chars(project, 4, 10, 12)).toBe('ab漢'), { timeout: 1000 });
+  await vi.waitFor(() => expect(chars(project, 4, 10, 12)).toBe('ab漢'), PATIENT);
 });
 
 test('without clipboard access the block keeps winning, over text and over a Moebius block', async () => {

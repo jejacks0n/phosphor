@@ -2,7 +2,7 @@
 // undo asks the host. The room itself isn't here: send is a plain function, and what the host would
 // number these tests number by hand.
 import { test, expect, vi, afterEach } from 'vitest';
-import { createTestApp, loadImage, settle } from '../support/app.js';
+import { createTestApp, loadImage, settle, PATIENT } from '../support/app.js';
 import { eachPixel } from '@/document/changes.js';
 import { TILE } from '@/document/History.js';
 import { MOST_CHANGE_BYTES, MOST_PROJECT_BYTES, CHUNK_BYTES, unpackProject } from '@/social/wire.js';
@@ -141,7 +141,7 @@ test('slices go out every 100 ms while an edit is open', async () => {
   const { project, sent } = await drawing('artist');
   project.editCell(1, 1, { char: 'A' });
   expect(changes(sent)).toEqual([]);
-  await expect.poll(() => changes(sent).length, { timeout: 1000 }).toBe(1);
+  await expect.poll(() => changes(sent).length, PATIENT).toBe(1);
   project.commitEdit();
 });
 

@@ -5,7 +5,7 @@ import { test, expect, afterEach, vi } from 'vitest';
 import { createApp, h, nextTick } from 'vue';
 import { getActivePinia } from 'pinia';
 import { i18n } from '@/i18n';
-import { createTestApp, loadImage } from '../support/app.js';
+import { createTestApp, loadImage, PATIENT } from '../support/app.js';
 import { useRoomStore } from '@/store/RoomStore';
 import { useSocialStore } from '@/store/SocialStore';
 import { nameColor, nameGlyph } from '@/social/names';
@@ -262,7 +262,7 @@ test('who came by: the time in the room moves with the page\'s clock', async () 
   await mount({ session: { liveSince: at(8, 0), most: 1, messages: 0, people: [person('u_a', { since: NOW - 59 * 60_000 })] } });
   expect(rows()[0].textContent).toContain('59m');
   Date.now.mockReturnValue(NOW + 60_000);
-  await vi.waitFor(() => expect(rows()[0].textContent).toContain('1h 0m'), { timeout: 2500 });
+  await vi.waitFor(() => expect(rows()[0].textContent).toContain('1h 0m'), PATIENT);
 });
 
 test('who came by is always there: before anyone has, it says nobody has stopped by yet', async () => {

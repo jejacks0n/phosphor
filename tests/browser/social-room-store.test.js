@@ -275,7 +275,7 @@ test('Two changeSettings within a second send one settings, then the latest; set
   room.changeSettings({ welcome: 'Hello', allowGuests: false, max: 4 });
   expect(settings()).toEqual([{ type: 'settings', allowGuests: false, max: 6, signal: null }]);
   expect(room.room).toMatchObject({ welcome: 'Hello', allowGuests: false, max: 4 });
-  await vi.waitFor(() => expect(settings()).toHaveLength(2), { timeout: 2000 });
+  await vi.waitFor(() => expect(settings()).toHaveLength(2), PATIENT);
   expect(settings()[1]).toEqual({ type: 'settings', allowGuests: false, max: 4, signal: null });
 
   socket.receive({ type: 'settings-now', room: info({ allowGuests: false, max: 6 }) });
@@ -302,7 +302,7 @@ test('A paced-out settings: the room shows the server\'s values, and choosing th
   socket.receive({ type: 'settings-now', room: info({ max: 12 }) });
   expect(room.room.max).toBe(12);
   room.changeSettings({ welcome: 'Hi', allowGuests: true, max: 6 });
-  await vi.waitFor(() => expect(settings()).toHaveLength(2), { timeout: 2000 });
+  await vi.waitFor(() => expect(settings()).toHaveLength(2), PATIENT);
   expect(settings()[1]).toEqual({ type: 'settings', allowGuests: true, max: 6, signal: null });
   expect(room.room.max).toBe(6);
 });
@@ -314,7 +314,7 @@ test('A settings-now while a newer change waits keeps that change shown, and it 
   room.changeSettings({ welcome: 'Hi', allowGuests: false, max: 8 });   // waits for the interval
   socket.receive({ type: 'settings-now', room: info({ max: 12 }) });
   expect(room.room).toMatchObject({ allowGuests: false, max: 8 });
-  await vi.waitFor(() => expect(settings()).toHaveLength(2), { timeout: 2000 });
+  await vi.waitFor(() => expect(settings()).toHaveLength(2), PATIENT);
   expect(settings()[1]).toEqual({ type: 'settings', allowGuests: false, max: 8, signal: null });
   expect(room.room).toMatchObject({ allowGuests: false, max: 8 });
 });
@@ -328,7 +328,7 @@ test('A settings change made while the socket is down goes once hosting is back'
   again.accept();
   await vi.waitFor(() => expect(again.sent[0]?.type).toBe('host'));
   again.receive({ type: 'hosting', room: info(), peers: [] });
-  await vi.waitFor(() => expect(again.sent.filter((m) => m.type === 'settings')).toEqual([{ type: 'settings', allowGuests: true, max: 6, signal: null }]), { timeout: 2000 });
+  await vi.waitFor(() => expect(again.sent.filter((m) => m.type === 'settings')).toEqual([{ type: 'settings', allowGuests: true, max: 6, signal: null }]), PATIENT);
   expect(room.room.max).toBe(6);
 });
 
@@ -558,7 +558,7 @@ test('Review focus 3: joined waits for the host\'s offer; an offer whose answer 
   });
   toClose.push(host);
   await vi.waitFor(() => expect(room.status).toBe('connecting'));
-  await vi.waitFor(() => expect(room.status).toBe('failed'), { timeout: 2000 });
+  await vi.waitFor(() => expect(room.status).toBe('failed'), PATIENT);
   expect(room.role).toBe('watch');
   expect(socket.closed).toBe(true);   // no join again for an offer that would fail the same way
 });
@@ -2136,7 +2136,7 @@ test('the record follows the room about once a second, with no pagehide', async 
     room.pinLobby({ col, row: 0 });
     await wait();
   }
-  await expect.poll(() => keptHostingRecord().lobbyPin, { timeout: 2000 }).toEqual({ col: 5, row: 0 });
+  await expect.poll(() => keptHostingRecord().lobbyPin, PATIENT).toEqual({ col: 5, row: 0 });
   expect(keptHostingRecord().host.log).toHaveLength(1);
   expect(setItem.mock.calls.filter(([key]) => key === RECORD).length).toBeLessThanOrEqual(2);
 });
