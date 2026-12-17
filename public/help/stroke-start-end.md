@@ -9,7 +9,7 @@ order: 9
 ---
 **Start** and **End** control how much of a shape's outline is drawn, in percents from 0 to 100. Turn on [Animate](help:animation) and add them from **+ Add key** in the Keys panel ([Tweens](help:tweens)), right after Style. You can key and tween them just like any other part.
 
-A closed shape cut short keeps its fill. **VECTOR** still shows the full path, with the hidden stretch dashed in the shape's [stroke](help:fill-stroke) color.
+A closed shape cut short has its fill cut with it: the fill closes straight across from where the outline ends back to where it starts. **VECTOR** still shows the full path, with the hidden stretch dashed in the shape's [stroke](help:fill-stroke) color.
 
 ## Dragging the handles
 

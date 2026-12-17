@@ -13,7 +13,7 @@ An `.svg` file opens as editable shapes, never as a flat picture. You can move a
 
 From the [start screen](help:start-screen), drop an `.svg` file or click **Choose a file** ([Opening](help:opening)). It opens as a new drawing on [VECTOR](help:vector). Dropping an `.svg` over an open drawing asks what to do. **Add to this drawing** places shapes selected on the current frame, while **Open as new project** starts fresh. In a [shared room](help:drawing-together), only **Add to this drawing** shows.
 
-Art larger than the canvas scales down and centers to fit. Art that fits keeps its size at one SVG unit per grid pixel.
+Art that would come closer than 2 grid pixels to the canvas's edges scales down to fit inside them. Smaller art keeps its size at one SVG unit per grid pixel. Either way, it's centered.
 
 ## What comes in
 

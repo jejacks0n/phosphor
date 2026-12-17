@@ -232,7 +232,7 @@ The **Stroke** side of the color box also sets how the outline is drawn, for the
 
 New shapes start with round caps, round joins, centered strokes, and a miter limit of 4. Each change is one undo step; a Stroke width drag is one step when you let go.
 
-**Start** and **End** set how much of the outline is drawn: the stretch between them, measured along the outline from its first point, 0 to 100%. A trimmed closed shape keeps its fill with it, and VECTOR still shows the whole outline, with the part not drawn dashed. They're animation properties: with **Animate** on, set them in the [Keys panel](animation.md#the-keys-panel) or drag their handles along the outline with Vector select.
+**Start** and **End** set how much of the outline is drawn: the stretch between them, measured along the outline from its first point, 0 to 100%. A trimmed closed shape's fill is cut with it, closed straight across from where the outline ends back to where it starts, and VECTOR still shows the whole outline, with the part not drawn dashed. They're animation properties: with **Animate** on, set them in the [Keys panel](animation.md#the-keys-panel) or drag their handles along the outline with Vector select.
 
 ### Gradients
 

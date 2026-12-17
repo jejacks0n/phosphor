@@ -7,7 +7,7 @@ doc: https://github.com/jejacks0n/phosphor/blob/main/docs/vector.md#how-vector-s
 related: layers, vector, merging, art-layers
 order: 4
 ---
-A vector layer holds editable [shapes](help:vector) and [art layers](help:art-layers). Shapes draw at that layer's spot in the [stack](help:layers). New shapes go on the selected vector layer. Your first shape adds a vector layer right above the [base](help:base-layer).
+A vector layer holds editable [shapes](help:vector) and [art layers](help:art-layers). Shapes draw at that layer's spot in the [stack](help:layers). New shapes go on the selected vector layer. Click **Add vector layer** in **LAYERS** to add one right above the selected layer. Adding an [SVG](help:svg-import) to a drawing that has none brings one right above the [base](help:base-layer).
 
 ## How shapes convert
 
