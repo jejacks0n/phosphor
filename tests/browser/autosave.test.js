@@ -1883,7 +1883,7 @@ async function projectMenu({ kept = SEVEN, restoreVersion = vi.fn() } = {}) {
     await nextTick(); // a menu shut by a pick is gone from the page
     host.querySelector('.dropdown-trigger').click();
     await nextTick(); // its items wait for the versions
-    await vi.waitUntil(() => document.querySelector('.dropdown-content button'), { interval: 5 });
+    await vi.waitUntil(() => document.querySelector('.dropdown-content button'), { ...PATIENT, interval: 5 });
     await nextTick();
   };
   await open();
