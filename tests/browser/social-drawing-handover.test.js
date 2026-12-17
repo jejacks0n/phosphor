@@ -50,7 +50,7 @@ async function newHostIs(room, chosen, { planned, former = null } = {}) {
   chosen.drawing.takeOver(next.host, { planned });
   chosen.drawing.hostingAgain({ tookOver: true });
   next.host.setRoom({ name: 'Night shift', welcome: '' });
-  toStop.push(() => next.host.close());
+  toStop.push(() => { chosen.drawing.close(); next.host.close(); }); // its hosting too: a sharing left running keeps its ledger as 'room' every 10 s, over a later test's
   for (const person of others) {
     person.watch.close();
     person.drawing.connection('lost');
@@ -1245,7 +1245,7 @@ test('a new host\'s own waiting strokes stay when the list empties before they\'
   ann.project.commitEdit();
   ann.project._paused = true;
   const hosting2 = new Host({ config, passKey, roomId: 'room', send: async () => {}, ...ann.drawing.hostCallbacks() });
-  toStop.push(() => hosting2.close());
+  toStop.push(() => { ann.drawing.close(); hosting2.close(); });
   ann.watch.close();
   ann.drawing.hosted(hosting2, { me: () => 'ann' });
   ann.drawing.takeOver(hosting2, { planned: false });
@@ -2092,7 +2092,7 @@ test('named host before the room\'s art came, a former host isn\'t told later th
   await allMatch(room, ann);
   ann.drawing.noteFormerHost();
   const hosting2 = new Host({ config, passKey, roomId: 'room', send: async () => {}, ...ann.drawing.hostCallbacks() });
-  toStop.push(() => hosting2.close());
+  toStop.push(() => { ann.drawing.close(); hosting2.close(); });
   ann.watch.close();
   ann.drawing.hosted(hosting2, { me: () => 'ann' });
   ann.drawing.takeOver(hosting2, { planned: false });
