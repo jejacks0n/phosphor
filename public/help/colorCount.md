@@ -9,7 +9,7 @@ order: 8
 ---
 **Color count** shows under [Color palette](help:quantize) when you pick **Limited count**. It sets how many colors the palette uses, from 2 to 255.
 
-Limited count picks the best colors from what shows on screen. It reads the picture, base edits, paint, and cell colors. Any color you paint or type with gets a spot in the palette.
+Limited count picks the best colors from what shows on screen. It reads the picture, base edits, paint, and cell colors. Colors you paint or type with are counted along with everything else, so a small patch can end up sharing a close palette color rather than getting its own.
 
 ## Updating and keeping colors
 

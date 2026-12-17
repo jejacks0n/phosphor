@@ -11,7 +11,7 @@ Press [[Cmd+K]] (**Ctrl+K** on Windows and Linux) to open the **Commands** box. 
 
 ## Finding and running
 
-Type a few letters from the command's words in order, like **exa** for **Export .ans**. Whole words appear first, then word starts. With nothing typed, **Recent** lists your last commands, followed by all commands by group.
+Type the start of each of the command's words in order, like **exp ans** for **Export .ans**. Whole words appear first, then word starts. With nothing typed, **Recent** lists your last commands, followed by all commands by group.
 
 Use **Up** and **Down** to pick a row while typing, then press [[Enter]] to run it. Press [[Escape]] to close the box, or click any row to run it. The box closes before running the command, so dialogs open on their own.
 

@@ -623,13 +623,14 @@ before: [Tool Keys](#tool-keys)):
   every layer, so a `.ans` export always fits it. Paint and shapes take the palette's colors on every layer,
   so the fills and the Magic Wand read them in the color of the swatch you painted with.
 - **Limited Count**: The colors are picked from everything you see (the picture, your base edits, your paint and the
-  characters on your layers and the base, their color and background both), so a color you paint or type with gets a
-  place in the palette, and art opened to edit keeps its colors as it does drawn on top. A character's color that
-  doesn't show isn't counted: a space's color, or a full block's (`█`) background. The palette updates when you finish a
-  stroke, a shape or a run of typing: while you're painting, the picture holds still and your stroke shows in its own
-  colors, and while you type, a color the palette doesn't have yet shows as its nearest one until you pause. When the
-  picture has no more colors than the number you set, it keeps exactly its own; when there are more, a new color can
-  move some untouched cells to a neighboring palette color as the palette rebalances.
+  characters on your layers and the base, their color and background both), so a color you paint or type with is counted
+  with the rest (a small patch can share a near palette color rather than get its own), and art opened to edit keeps its
+  colors as it does drawn on top. A character's color that doesn't show isn't counted: a space's color, or a full
+  block's (`█`) background. The palette updates when you finish a stroke, a shape or a run of typing: while you're
+  painting, the picture holds still and your stroke shows in its own colors, and while you type, a color the palette
+  doesn't have yet shows as its nearest one until you pause. When the picture has no more colors than the number you
+  set, it keeps exactly its own; when there are more, a new color can move some untouched cells to a neighboring palette
+  color as the palette rebalances.
 - **Animation**: In an [animation](animation.md) there's one palette for the whole movie, picked from every frame, so
   colors stay put from frame to frame.
 

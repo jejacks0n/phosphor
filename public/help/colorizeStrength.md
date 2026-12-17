@@ -21,4 +21,4 @@ A full drag is one [undo](help:undo) step, and **Reset** puts the slider back ([
 
 ## When it doesn't seem to work
 
-At 0% strength, the tint color does nothing, so raise the slider first. Colorize only changes the picture: cells you typed or pinned keep their characters, and a [layer](help:layers) above can cover the change.
+At 0% strength, the tint color does nothing, so raise the slider first. Colorize changes colors, never characters: cells you typed or pinned keep their characters, and their colors take the tint along with the picture's, as paint on your [layers](help:layers) does.
