@@ -3,7 +3,7 @@
 import { test, expect, vi, afterEach } from 'vitest';
 import { createApp, nextTick } from 'vue';
 import { getActivePinia } from 'pinia';
-import { createTestApp } from '../support/app.js';
+import { createTestApp, PATIENT } from '../support/app.js';
 import { i18n } from '@/i18n';
 import ProjectMenu from '@/components/ProjectMenu.vue';
 
@@ -21,7 +21,7 @@ test('the project menu\'s All versions… and its × (Close project), off in a r
   project._sharing = { role: 'artist' };
   await nextTick();
   host.querySelector('.dropdown-trigger').click();
-  await vi.waitUntil(() => document.querySelector('.dropdown-content button'), { interval: 5 }); // once the versions are read
+  await vi.waitUntil(() => document.querySelector('.dropdown-content button'), { ...PATIENT, interval: 5 }); // once the versions are read
   const why = "Only the room's host can change this.";
   expect(off()).toEqual(expect.arrayContaining([['All versions…', why, true], ['Close project', why, true]]));
   expect(off()).toHaveLength(2);
