@@ -195,7 +195,7 @@ test('the sources draw as the Fonts page\'s sheet does, and a long press shows a
   const before = [...palettes.active.glyphs];
   const cell = glyphs()[65];
   cell.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
-  await vi.waitFor(() => expect(document.querySelector('.glyph-zoom')?.matches(':popover-open')).toBe(true), { timeout: 2000 });
+  await vi.waitFor(() => expect(document.querySelector('.glyph-zoom')?.matches(':popover-open')).toBe(true), PATIENT);
   expect(document.querySelector('.glyph-zoom .glyph').textContent).toBe('A');
   expect(getComputedStyle(document.querySelector('.glyph-zoom .glyph')).fontSize).toBe('96px');
   cell.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));

@@ -4,7 +4,7 @@
 // RTCPeerConnection instead.
 import { test, expect, afterEach, vi } from 'vitest';
 import { openPeer } from '@/social/peer';
-import { wait } from '../support/app.js';
+import { wait, PATIENT } from '../support/app.js';
 
 const open = [];
 afterEach(() => {
@@ -92,7 +92,7 @@ test('close() on one side brings onClose({ failed: false }) once on the other, a
 test('an answer that never arrives fails the initiator once, after waiting out connectWithinMs', async () => {
   const started = performance.now();
   const { log } = pair({ deliverAnswer: false, connectWithinMs: 300 });
-  await expect.poll(() => log.host.closed.length, { timeout: 2000 }).toBe(1);
+  await expect.poll(() => log.host.closed.length, PATIENT).toBe(1);
   expect(performance.now() - started).toBeGreaterThanOrEqual(250);
   expect(log.host.closed).toEqual([{ failed: true }]);
   await wait(400);

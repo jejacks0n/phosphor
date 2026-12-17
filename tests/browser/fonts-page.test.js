@@ -1517,7 +1517,7 @@ test('with a block or a line piece picked, a long press on a slot shows it large
   await press(tile('Lower'));
   const hold = async (cell) => {
     cell.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
-    await vi.waitFor(() => expect(document.querySelector('.glyph-zoom')?.getAttribute('aria-label')).toMatch(/^Slot 254 /), { timeout: 2000 });
+    await vi.waitFor(() => expect(document.querySelector('.glyph-zoom')?.getAttribute('aria-label')).toMatch(/^Slot 254 /), PATIENT);
     cell.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
     await press(cell); // the click that ends the press
   };
