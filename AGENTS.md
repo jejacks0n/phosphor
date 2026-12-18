@@ -129,6 +129,16 @@ hash addresses instead, and the desktop app always has them. The end-to-end test
   you host or watch), `src/store/DrawingStore.js` (who's an artist, invitations, cursors; a host's side in `src/store/drawing/host.js`, an artist's in `src/store/drawing/artist.js`) and `src/components/social/` (one component per page; the chat is `ChatPanel.vue`, `ChatFoot.vue` and `ReportDialog.vue`; the question asked before anything of SOCIAL runs is `ConsentDialog.vue`, with the wait in `SocialStore.boot` and its version in `src/social/consent.js`). Its tests are the
   `social-*` files in `tests/unit`, `tests/browser` and `tests/e2e`; the end-to-end fake server is
   `tests/e2e/social-support.js` ([docs/testing.md](docs/testing.md)).
+- The Orca plugin ([docs/orca.md](docs/orca.md)): Phosphor as Orca's editor for `.pho`. `orca/` is the plugin folder,
+  loaded as it is (`orca plugin dev load orca`): `orca-plugin.json`, and `editor/`, which `npm run build:orca` writes
+  (gitignored). The build is `VITE_ORCA=1`, its branches behind `import.meta.env.VITE_ORCA === '1'` (`phosphor-orca`,
+  `phoneMedia` and `orcaPage` in `vite.config.js`); its tests are `tests/browser/orca-*.test.js` (the `browser-orca`
+  project) and `tests/unit/orca-build.test.js`. It's always a phone's layout (`desktopQuery` and `phoneQuery` in
+  `src/social/config.js`), with the side panel pinnable beside the art (`sidePanelPinned`, SidePanel's `PINNABLE`).
+  `src/lib/orcaDocument.js` keeps the drawing in step with Orca's document (`orca.document.session`): each change goes
+  back as the whole file (the project store's `orcaFile`), held back when it would lose a plugin's `phPg` chunk the file
+  had. Plugins with scripts are the ones the build ships (`orcaPlugins`, from `PHOSPHOR_ORCA_PLUGINS`), each script a
+  file named for its hash, which `importScript` loads there: Orca's frame refuses a `blob:` script.
 - The desktop app ([docs/desktop.md](docs/desktop.md)): the web app in Electron, with rooms by address and no server.
   The build is `VITE_DESKTOP=1`, and its branches sit behind `import.meta.env.VITE_DESKTOP === '1'`, so the web build
   leaves them out. `desktop/` is the Electron side: `main.js` (the windows, the `app://phosphor/` origin it serves

@@ -9,8 +9,11 @@ export const wsOrigin = (origin) => origin.replace(/^http/, 'ws');   // https: -
 // The page's own origin: the callback URLs the server sends people back to.
 export const appOrigin = (location = globalThis.location) => location.origin;
 
-// The SOCIAL tab is desktop only; the app's mobile breakpoint is max-width: 768px.
-export const desktopQuery = '(min-width: 769px)';
+// The app's layout breakpoint: a phone's below 769px (the SOCIAL tab is desktop only). The Orca build (docs/orca.md) is
+// always laid out as a phone, whatever the frame's width; its CSS is rewritten to match (phoneMedia in vite.config.js).
+const ORCA = import.meta.env.VITE_ORCA === '1';
+export const desktopQuery = ORCA ? 'not all' : '(min-width: 769px)';
+export const phoneQuery = ORCA ? 'all' : '(max-width: 768px)';
 
 // The ICE servers for a room's connections: Cloudflare's STUN, no TURN. VITE_SOCIAL_STUN replaces the
 // URL; "none" means no servers (the end-to-end build, where nothing may reach the network).

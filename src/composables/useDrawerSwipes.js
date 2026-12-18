@@ -56,7 +56,7 @@ export function useDrawerSwipes(workspace, area) {
       if (panel && x <= panel.getBoundingClientRect().left + INNER && noSelection()) return swipe(sidePanelPull, -1, false, false, finger);
     } else if (inArea(target)) {
       const box = area.value.$el.getBoundingClientRect();
-      if (box.right - x <= EDGE) return swipe(sidePanelPull, -1, true, true, finger);
+      if (!workspace.sidePanelPinned && box.right - x <= EDGE) return swipe(sidePanelPull, -1, true, true, finger);   // pinned, it's out already
       if (x - box.left <= EDGE) return swipe(settingsPull, 1, true, true, finger);
     }
     return null;

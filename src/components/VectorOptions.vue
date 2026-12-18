@@ -11,6 +11,7 @@
 // Stroke too. The buttons are icons, named in their titles; a phone's rows have no label or hint.
 import { computed } from 'vue';
 import { useMediaQuery } from '@vueuse/core';
+import { phoneQuery } from '@/social/config';
 import { useI18n } from 'vue-i18n';
 import { TRASH } from '@/components/icons';
 import { useProjectStore } from '@/store/ProjectStore';
@@ -32,7 +33,7 @@ const { t } = useI18n();
 const project = useProjectStore();
 const drawing = useDrawingStore();
 const workspace = useWorkspaceStore();
-const phone = useMediaQuery('(max-width: 768px)');
+const phone = useMediaQuery(phoneQuery);
 const style = useVectorStyle(), { selected } = style;
 
 const editing = computed(() => workspace.activeTool === 'vselect' && selected.value.length > 0);

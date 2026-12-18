@@ -13,10 +13,25 @@ export async function toggleSidePanel(workspace, open) {
   if (!document.activeElement?.matches('[data-text-input]')) document.querySelector('button.panel')?.focus();
 }
 
-// Whether it shows: a wide screen's unless it's folded, a narrow screen's while it's open over the art.
+// Orca's editor (docs/orca.md) has no SOCIAL tab: its frame reaches no network. Always laid out as a phone, it can pin
+// the panel beside the art (sidePanelPinned), where a phone opens it over the art. Pinned, it always shows: the pin is
+// what puts it away, so it has no fold.
+const ORCA = import.meta.env.VITE_ORCA === '1';
+export const PINNABLE = ORCA;
+
+// Pin it or not. Unpinned, it's shut, and focus goes to the « that opens it (EditTabs).
+export async function pinSidePanel(workspace, pinned) {
+  workspace.pinSidePanel(pinned);
+  await nextTick();
+  if (!pinned) document.querySelector('button.panel')?.focus();
+}
+
+// Whether it's beside the art (a wide screen's, or pinned) or over it, and whether it shows: a wide screen's unless it's
+// folded, a pinned one always, a narrow screen's while it's open over the art.
 export function useSidePanelShown(workspace) {
   const wide = useMediaQuery(desktopQuery);
-  return { wide, shown: computed(() => (wide.value ? !workspace.sidePanelFolded : workspace.sidePanelOpen)) };
+  const beside = computed(() => wide.value || workspace.sidePanelPinned);
+  return { wide, beside, shown: computed(() => (wide.value ? !workspace.sidePanelFolded : workspace.sidePanelPinned || workspace.sidePanelOpen)) };
 }
 
 // A narrow screen's width for it.
@@ -31,7 +46,7 @@ export const sidePanelPull = drawerPull(() => overlayWidth(useWorkspaceStore()),
 </script>
 
 <script setup>
-import { computed, defineAsyncComponent, nextTick, useTemplateRef, watch } from 'vue';
+import { computed, defineAsyncComponent, nextTick, useTemplateRef, watch, watchEffect } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useMediaQuery, useSessionStorage } from '@vueuse/core';
 import { desktopQuery } from '@/social/config';
@@ -76,22 +91,31 @@ const panel = useTemplateRef('panel');
 
 const width = computed(() => clamp(workspace.sidePanelWidth));
 const tab = computed(() => workspace.sidePanelTab);
-const { wide, shown } = useSidePanelShown(workspace);
+const { wide, beside, shown } = useSidePanelShown(workspace);
 // Out over the art: open, or pulled out by a swipe (pulled), the part not yet out off the screen's edge.
 const { pulled } = sidePanelPull;
-const out = computed(() => shown.value || (!wide.value && pulled.value !== null));
+const out = computed(() => shown.value || (!beside.value && pulled.value !== null));
 const outStyle = computed(() => {
   if (!out.value) return null;
-  if (wide.value) return { width: `${width.value}px` };
+  if (beside.value) return { width: `${width.value}px` };
   const style = { width: `min(${width.value}px, calc(100vw - ${STRIP}px))` };
   return pulled.value === null ? style : { ...style, transform: `translateX(calc(100% - ${pulled.value}px))`, transition: 'none' };
 });
 const chatShown = computed(() => room.inRoom && shown.value && tab.value === 'social');
-watch(wide, () => { workspace.sidePanelOpen = false; });   // narrowed again, it starts shut
+// Pinned on a phone's layout, it's at the screen's right edge, as it is over the art, and the workspace (fixed there, the
+// whole screen's width) stops short of it by --pinned-panel (EditWorkspace).
+const pinnedOnPhone = computed(() => workspace.sidePanelPinned && !wide.value);
+watchEffect((onCleanup) => {
+  if (!pinnedOnPhone.value) return;
+  const root = document.documentElement.style;
+  root.setProperty('--pinned-panel', `${width.value}px`);
+  onCleanup(() => root.removeProperty('--pinned-panel'));
+});
+watch(beside, () => { workspace.sidePanelOpen = false; });   // narrowed again (or unpinned), it starts shut
 
 // On a narrow screen Escape shuts it (one in a dialog over it is the dialog's), as a tap on the art beside it does.
 function shut(event) {
-  if (wide.value || event.defaultPrevented || event.target.closest('dialog')) return;   // the chat box's own (ChatFoot) shut it already
+  if (beside.value || event.defaultPrevented || event.target.closest('dialog')) return;   // the chat box's own (ChatFoot) shut it already
   event.preventDefault();
   toggleSidePanel(workspace, false);
 }
@@ -123,7 +147,7 @@ watch(() => room.inRoom, async (inRoom, was) => {
     first = false;
     if (back) workspace.sidePanelTab = roomTab.value;
     else {
-      if (wide.value) workspace.showSocial();
+      if (beside.value) workspace.showSocial();
       else Object.assign(workspace, { sidePanelTab: 'social', sidePanelOpen: false });   // a narrow screen's shuts, for the art you came for: « counts what's said
       roomTab.value = 'social';   // (the tab may have been Social already, in the lobby)
     }
@@ -172,10 +196,10 @@ function key(e) {
 </script>
 
 <template>
-  <div v-if="!wide && out" class="scrim side-panel-scrim" @pointerdown.prevent="toggleSidePanel(workspace, false)" @touchstart.prevent></div>
-  <div ref="panel" class="side-panel" :class="{ folded: !out, overlay: !wide }" :style="outStyle" @keydown.esc="shut">
+  <div v-if="!beside && out" class="scrim side-panel-scrim" @pointerdown.prevent="toggleSidePanel(workspace, false)" @touchstart.prevent></div>
+  <div ref="panel" class="side-panel" :class="{ folded: !out, overlay: !beside, pinned: pinnedOnPhone }" :style="outStyle" @keydown.esc="shut">
     <div
-        v-if="shown && wide"
+        v-if="shown && beside"
         class="grip" role="separator" aria-orientation="vertical" tabindex="0" :aria-label="t('sidePanel.resizeAria')"
         :aria-valuenow="width" :aria-valuemin="SIDE_PANEL.min" :aria-valuemax="SIDE_PANEL.max"
         @pointerdown="grab" @pointermove="move" @pointerup="drop" @pointercancel="drop" @lostpointercapture="drop"
@@ -185,7 +209,7 @@ function key(e) {
       <div class="tabs">
         <div ref="tabList" class="tablist" role="tablist">
         <button role="tab" :aria-selected="tab === 'layers'" :class="{ on: tab === 'layers' }" @click="pick('layers')">{{ t('sidePanel.layers') }}</button>
-        <button role="tab" :aria-selected="tab === 'social'" :class="{ on: tab === 'social' }" :aria-description="room.inRoom ? null : t('tabs.beta')" @click="pick('social')">
+        <button v-if="!ORCA" role="tab" :aria-selected="tab === 'social'" :class="{ on: tab === 'social' }" :aria-description="room.inRoom ? null : t('tabs.beta')" @click="pick('social')">
           {{ room.inRoom ? t('sidePanel.chat') : t('sidePanel.social') }}
           <span v-if="unread" class="unread">{{ unread }}</span>
           <span v-else-if="!room.inRoom" class="beta" aria-hidden="true">{{ t('tabs.beta') }}</span>
@@ -209,8 +233,15 @@ function key(e) {
             <path v-else d="M17.25 9.75 21.75 14.25M21.75 9.75l-4.5 4.5"/>
           </svg>
         </button>
+        <!-- Orca's pin (PINNABLE), on a phone's layout: pinned, it puts the panel away, as the fold does. -->
+        <button v-if="PINNABLE && !wide" class="pin link" :aria-label="t(workspace.sidePanelPinned ? 'sidePanel.unpinAria' : 'sidePanel.pinAria')" :title="t(workspace.sidePanelPinned ? 'sidePanel.unpinAria' : 'sidePanel.pinAria')" :aria-pressed="workspace.sidePanelPinned" @click="pinSidePanel(workspace, !workspace.sidePanelPinned)">
+          <svg viewBox="0 0 24 24" width="16" height="16" :fill="workspace.sidePanelPinned ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 17v5"/>
+            <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>
+          </svg>
+        </button>
         <!-- The fold, at the row's right end: folded, EditTabs shows « at this same spot. -->
-        <button class="panel link" data-help-opens :aria-label="t('sidePanel.foldAria')" aria-expanded="true" @click="toggleSidePanel(workspace)"><ArrowIcon shape="double" :size="10"/></button>
+        <button v-if="wide || !workspace.sidePanelPinned" class="panel link" data-help-opens :aria-label="t('sidePanel.foldAria')" aria-expanded="true" @click="toggleSidePanel(workspace)"><ArrowIcon shape="double" :size="10"/></button>
       </div>
       <aside v-show="tab === 'layers'" class="layers" :aria-label="t('sidePanel.layers')">
         <div v-more class="list"><LayersList/></div>
@@ -256,6 +287,16 @@ div.side-panel.overlay {
   box-shadow: -4px 0 12px color-mix(in srgb, var(--shadow) 40%, transparent);
   transition: transform 0.2s ease;
 }
+/* Orca's editor's, pinned on its phone's layout: at the right edge as the overlay is, beside the art, not over it. */
+div.side-panel.pinned {
+  position: fixed;
+  z-index: 2001;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  margin: 0;
+  border-radius: 0;
+}
 @starting-style {
   div.side-panel.overlay {
     transform: translateX(100%);
@@ -266,7 +307,7 @@ div.side-panel.overlay {
     transition: none;
   }
 }
-div.side-panel.overlay div.tabs button.tone {   /* beside it, a finger's size too */
+div.side-panel.overlay div.tabs :is(button.tone, button.pin) {   /* beside it, a finger's size too */
   align-items: center;
   justify-content: center;
   min-width: 36px;
@@ -331,16 +372,16 @@ div.tablist {   /* cut at the speaker rather than push it and the fold off the p
   overflow-x: clip;
   align-items: stretch;
 }
-div.tabs button.tone {
+div.tabs :is(button.tone, button.pin) {
   display: flex;
   align-self: center;
   padding: 4px;
   color: var(--text-muted);
 }
-div.tabs button.tone[aria-pressed='false'] {
+div.tabs :is(button.tone, button.pin)[aria-pressed='false'] {
   color: var(--text-faint);
 }
-div.tabs button.tone:hover {
+div.tabs :is(button.tone, button.pin):hover {
   color: var(--text);
 }
 div.tabs button.panel {   /* as EditTabs' « folded, so it keeps its place */

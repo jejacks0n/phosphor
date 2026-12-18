@@ -1,0 +1,5 @@
+# Copy to .envrc (gitignored) and `direnv allow`. What differs by machine.
+
+# The Phosphor plugins the Orca build ships (npm run build:orca, docs/orca.md): their folders, separated by ':'.
+# Orca's editor can only run the scripts of plugins shipped with it.
+# export PHOSPHOR_ORCA_PLUGINS="$HOME/Projects/euphio/phosphor-plugins/euphio"

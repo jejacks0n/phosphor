@@ -363,7 +363,7 @@ const outOfRoom = () => (useRoomStore().role ? 'shortcuts.reasons.inRoom' : true
 const ARROWS = '← ↑ → ↓'; // the four, shown as one
 const shiftArrows = () => [shortcut('shift', ARROWS)];
 
-export const COMMANDS = [
+const ALL_COMMANDS = [
   // Help: ?, or Alt+? while typing (where ? types; by physical key, as Option+? types ¿). Not over a dialog, which would
   // hide it.
   { id: 'general.help', group: 'general', keys: ['?', 'Shift+Alt+Slash'], shown: ['?'], typing: true, label: words('openHelp', () => ({ key: shortcut('alt', '?') })),
@@ -672,6 +672,10 @@ export const COMMANDS = [
       drawing.showCursors = !drawing.showCursors;
     } },
 ];
+// Orca's editor (docs/orca.md) is the file Orca opened, with no network: no command opens, makes, saves or exports
+// another file (Versions stays), and there are no rooms.
+const inOrca = ({ id }) => !id.startsWith('rooms.') && (!id.startsWith('file.') || id === 'file.versions');
+export const COMMANDS = import.meta.env.VITE_ORCA === '1' ? ALL_COMMANDS.filter(inOrca) : ALL_COMMANDS;
 
 const BY_ID = new Map(COMMANDS.map((command) => [command.id, command]));
 export const commandById = (id) => BY_ID.get(id);

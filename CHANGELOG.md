@@ -24,6 +24,10 @@ under Unreleased.
 - The command list (**Cmd+K**) changes a command's key, as **Settings > Keyboard** does: click its key, or press
   **Cmd+Enter** (Ctrl+Enter on Windows and Linux) on the row picked, then the new key. A key another command has asks
   first, under the row.
+- A plugin for [Orca](https://github.com/stablyai/orca), in `orca/`, opens a `.pho` file in Phosphor inside Orca's tab,
+  laid out as on a phone, with a pin that keeps **LAYERS** beside the art. Each change goes into Orca's tab, which saves
+  it, plugins' parts of the file included; it follows the file as it changes outside, and ships the plugins a build names
+  ([Phosphor in Orca](docs/orca.md)).
 
 ### Changed
 

@@ -57,7 +57,9 @@ provide('autosave', autosave); // the panel's project menu: its versions, as the
 useScreenAwake();
 useDisabledReason();
 useFontSetup(); // a drawing whose font has no lower half says so until it's fixed
-const { ready, recent, openRecent } = autosave;
+const { ready, openRecent } = autosave;
+// Orca's editor (docs/orca.md) opens the file Orca has, and only that: its start screen, a moment's before the file opens, lists no others.
+const recent = import.meta.env.VITE_ORCA === '1' ? [] : autosave.recent;
 const drawing = useDrawingStore();
 drawing.autosavedBy(autosave.flush);
 onLaunchedFiles((file) => { workspace.fileRequest = file; }); // the installed web app, opening a file

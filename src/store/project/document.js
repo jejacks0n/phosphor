@@ -47,6 +47,7 @@ import { generateSlug } from 'random-word-slugs';
 import { markRaw, shallowRef } from 'vue';
 
 const DESKTOP = import.meta.env.VITE_DESKTOP === '1';
+const ORCA = import.meta.env.VITE_ORCA === '1';
 
 // A project's pictures, decoded: what can fail before anything has changed.
 const loadParts = async ({ imageBuffer, paintBuffer, baseBuffer, layerParts }) => ({
@@ -515,7 +516,7 @@ export const documentActions = {
   // a room's changes heard while the box is open are still unsaved. On the web where the browser savesInPlace, the same
   // with its handle (fileHandle) and save picker, which come first: the browser asks only straight after a key or click.
   async saveProject(filename = this.filename, { as = false } = {}) {
-    if (!this.image || !this.imageBuffer) return false;
+    if (!this.image || !this.imageBuffer || ORCA) return false;   // Orca saves its own file: orcaFile gives it the drawing
     const plugins = usePluginStore(); // before any await: this Pinia's
     this.ensureLayer(); // a grid change the render hasn't followed yet is its undo step before the save, not after
     this.commitPending(); // an open typing run counts as saved, not as an edit made after saving
@@ -552,6 +553,25 @@ export const documentActions = {
     this.markSaved();
     this.savedToFile = true;
     return true;
+  },
+
+  // Orca's editor (lib/orcaDocument.js): the drawing as Save would write it, with what marks it saved as of the moment
+  // it was made (saved), for when Orca has taken it; null when there are no changes. final: Orca is about to save, so an
+  // open stroke, typing run or slider is folded in first, as Save does; the edits sent as they're made leave them open.
+  async orcaFile({ final = false } = {}) {
+    if (!this.image || !this.imageBuffer) return null;
+    const plugins = usePluginStore();
+    if (final) {
+      this.ensureLayer();
+      this.commitPending();
+    }
+    if (!this.isDirty) return null;
+    const [settings, version] = [savedJson(this), this.editVersion];
+    const blob = await this.projectFile({ chunks: (moment) => pluginChunks(this, plugins, moment) });
+    return {
+      bytes: new Uint8Array(await blob.arrayBuffer()),
+      saved: () => Object.assign(this, { savedSettings: settings, savedEditVersion: version }),
+    };
   },
 
   // The drawing as its .pho file, as Save writes it, and nothing Save does besides: nothing is renamed, marked saved,

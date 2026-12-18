@@ -1,6 +1,6 @@
 import { defineConfig, configDefaults } from 'vitest/config';
 import { playwright } from '@vitest/browser-playwright';
-import { buildInfo, codePlugins, alias } from './vite.config.js';
+import { buildInfo, codePlugins, orcaPlugins, phoneLayout, alias } from './vite.config.js';
 import { SOFTWARE_GL, launchWithout } from './tests/support/chromiumArgs.js';
 import TimedSequencer from './tests/support/sequencer.js';
 
@@ -17,6 +17,7 @@ const unitOnly = projects.length > 0 && projects.every((name) => name === 'unit'
 const launchOptions = unitOnly ? {} : await launchWithout(['WebRtcHideLocalIpsWithMdns'], [...SOFTWARE_GL, '--disable-smooth-scrolling']);
 
 const DESKTOP_TESTS = 'tests/browser/desktop-*.test.js';
+const ORCA_TESTS = 'tests/browser/orca-*.test.js';
 const browserTests = () => ({  // (fresh each time: Vitest names a project's instances in place)
   testTimeout: 20_000, // software WebGL on a small CI runner
   browser: {
@@ -31,7 +32,7 @@ const browserTests = () => ({  // (fresh each time: Vitest names a project's ins
 if (process.env.CI && process.env.UPDATE_REFERENCES === '1') throw new Error('Refusing to update reference files in CI');
 
 export default defineConfig({
-  plugins: codePlugins(),
+  plugins: [...codePlugins(), orcaPlugins()],
   resolve: { alias },
   define: {
     __UPDATE_REFERENCES__: JSON.stringify(process.env.UPDATE_REFERENCES === '1'), // tests/support/references.js
@@ -49,13 +50,20 @@ export default defineConfig({
       },
       {
         extends: true,
-        test: { ...browserTests(), name: 'browser', include: ['tests/browser/**/*.test.js'], exclude: [...configDefaults.exclude, DESKTOP_TESTS], setupFiles: ['tests/support/noFilePickers.js'] },
+        test: { ...browserTests(), name: 'browser', include: ['tests/browser/**/*.test.js'], exclude: [...configDefaults.exclude, DESKTOP_TESTS, ORCA_TESTS], setupFiles: ['tests/support/noFilePickers.js'] },
       },
       // The desktop build's branches (import.meta.env.VITE_DESKTOP === '1'), in their own files.
       {
         extends: true,
         define: { 'import.meta.env.VITE_DESKTOP': JSON.stringify('1') },
         test: { ...browserTests(), name: 'browser-desktop', include: [DESKTOP_TESTS] },
+      },
+      // Orca's editor's (import.meta.env.VITE_ORCA === '1'), likewise, its CSS laid out as a phone's as the build's is.
+      {
+        extends: true,
+        define: { 'import.meta.env.VITE_ORCA': JSON.stringify('1') },
+        css: { postcss: { plugins: [phoneLayout] } },
+        test: { ...browserTests(), name: 'browser-orca', include: [ORCA_TESTS], setupFiles: ['tests/support/noFilePickers.js'] },
       },
     ],
   },

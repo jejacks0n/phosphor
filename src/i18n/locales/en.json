@@ -460,6 +460,10 @@
       "libraryUnreachable": "Phosphor couldn't fetch {name} from the font library. Check your connection and try again."
     }
   },
+  "orca": {
+    "chunkLost": "Not given to Orca: the file has a part from {plugins}, which didn't write it (not in this build, off, or it failed), and saving would lose it.",
+    "refused": "Orca didn't take the last change ({code}), so the file doesn't have it."
+  },
   "sidePanel": {
     "layers": "Layers",
     "lobby": "Lobby",
@@ -467,6 +471,8 @@
     "chat": "Chat",
     "help": "Help",
     "foldAria": "Collapse panel",
+    "pinAria": "Pin panel beside the art",
+    "unpinAria": "Unpin panel",
     "openAria": "Expand panel",
     "resizeAria": "Panel width"
   },

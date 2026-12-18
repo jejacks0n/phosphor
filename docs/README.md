@@ -12,6 +12,7 @@ Learn how to create art, edit layers, and animate in Phosphor.
 - [Social Rooms](social.md) — Use SOCIAL in the side panel: the lobby, accounts and guests, hosting a room or watching someone draw, drawing together, chat, and blocking and reporting.
 - [Plugins](plugins.md) — Install a plugin from a folder, a .zip or its manifest file, switch it on or off, remove it, pick the themes it adds, start with plugins off, and write a plugin of your own, a theme or a solver that chooses characters, and try it as you go.
 - [The .pho File](pho.md) — What a saved project is for anyone reading one: a PNG of the drawing with the project inside, where the project sits, and what the picture shows.
+- [Phosphor in Orca](orca.md) — Open a `.pho` in Phosphor inside the Orca editor, laid out as on a phone, with LAYERS pinned beside the art if you like; Orca saves what you draw.
 - [The Desktop App](desktop.md) — Download Phosphor for macOS, Windows, or Linux, host a room on your computer and share its address, join a room by address, let people in, and change hosts. No account needed, and nothing is sent to Phosphor on its own.
 
 ## Interface Basics

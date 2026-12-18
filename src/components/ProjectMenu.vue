@@ -17,6 +17,8 @@ import { busyMessage, busyWhile } from '@/composables/useBusy';
 // Drawing settings, out of their lock, so an artist in a room can still save and export. App provides the autosave
 // (flush, restoreVersion), as it hands them to the Versions dialog.
 const SHOWN = 5;
+// Orca's editor (docs/orca.md) has its file open, and saves and exports nothing yet: no Save, Export or close.
+const ORCA = import.meta.env.VITE_ORCA === '1';
 const { t } = useI18n();
 const project = useProjectStore();
 const { image } = storeToRefs(project);
@@ -81,6 +83,7 @@ async function restore(id) {
         </template>
       </DropdownMenu>
       <CloseButton
+          v-if="!ORCA"
           :label="t('actions.closeProject')"
           data-help="start-screen"
           :disabled="!!busyMessage || !!drawing.offWithOthers"
@@ -89,7 +92,7 @@ async function restore(id) {
           @click="workspace.newProject()"
       />
     </div>
-    <div class="actions">
+    <div v-if="!ORCA" class="actions">
       <button type="button" class="primary" data-help="saving" :aria-label="t('actions.saveProject')" :title="t('actions.saveProject')" @click="workspace.saveFile()">{{ t('project.save') }}</button>
       <button type="button" class="secondary" data-help-opens @click="workspace.exportModal = true">{{ t('actions.export') }}</button>
     </div>

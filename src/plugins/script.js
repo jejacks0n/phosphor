@@ -1,4 +1,4 @@
-// A plugin's script (docs/plugins.md): hashed, imported from a blob: address, and its default export's solvers, brushes,
+// A plugin's script (docs/plugins.md): hashed, imported from a blob: address (in Orca, a file of the build's), and its default export's solvers, brushes,
 // shapes, filters and formats checked and frozen. A script imports nothing, so one blob is the whole module.
 import { ManifestError, API_LEVEL, CELL_DATA_LEVEL, readWords, WORDS_LEVEL, plainText } from './manifest.js';
 import { isWideChar, MAX_COLS } from '@/lib/Cells';
@@ -18,14 +18,18 @@ export const ID = /^(?=.{1,40}$)[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/;
 const MOST_COPY = 1000; // a longer array is over every cap; not walked (undefined fills, which no check passes)
 export const OPTION_ID = /^[a-z](?:[a-z0-9]|_(?!_)){0,31}$/; // a GLSL identifier suffix (the shader's uniform is opt_<id>): no __, which GLSL reserves
 
+// Orca's frame (docs/orca.md) refuses a blob: script: there a script is the file the build shipped for it, named for
+// its hash (vite.config.js, orcaPlugins), so only a plugin the build shipped runs, and only as the build shipped it.
+const ORCA = import.meta.env.VITE_ORCA === '1';
+
 export async function importScript(text) {
-  const url = URL.createObjectURL(new Blob([text], { type: 'text/javascript' }));
+  const url = ORCA ? new URL(`plugins/${await sha256(text)}.js`, document.baseURI).href : URL.createObjectURL(new Blob([text], { type: 'text/javascript' }));
   try {
     return await import(/* @vite-ignore */ url);
   } catch (error) {
     throw new ManifestError('scriptLoad', { message: String(error?.message ?? error) });
   } finally {
-    URL.revokeObjectURL(url);
+    if (!ORCA) URL.revokeObjectURL(url);
   }
 }
 

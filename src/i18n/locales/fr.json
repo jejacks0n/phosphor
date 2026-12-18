@@ -460,6 +460,10 @@
       "libraryUnreachable": "Phosphor n'a pas pu récupérer {name} dans la bibliothèque de polices. Vérifiez votre connexion et réessayez."
     }
   },
+  "orca": {
+    "chunkLost": "Pas transmis à Orca : le fichier contient une partie de {plugins}, qui ne l'a pas écrite (absent de cette version, désactivé, ou en échec), et l'enregistrer la perdrait.",
+    "refused": "Orca n'a pas pris la dernière modification ({code}) : le fichier ne l'a pas."
+  },
   "sidePanel": {
     "layers": "Calques",
     "lobby": "Hall",
@@ -467,6 +471,8 @@
     "chat": "Chat",
     "help": "Aide",
     "foldAria": "Replier le panneau",
+    "pinAria": "Épingler le panneau à côté du dessin",
+    "unpinAria": "Détacher le panneau",
     "openAria": "Déplier le panneau",
     "resizeAria": "Largeur du panneau"
   },
