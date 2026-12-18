@@ -89,7 +89,9 @@ and a half, measured, and the files share one software WebGL):
   does a wait on IndexedDB (the project menu's versions, read after autosave's flush), one on a timer (a long press's half second)
   and one on a room's messages: a deadline of a second or two is one a loaded machine runs past. So does any wait
   for something to happen (`vi.waitUntil`, `vi.waitFor`, `expect.poll`), an event's own task included: the longer
-  deadline costs nothing when it happens.
+  deadline costs nothing when it happens. In the browser projects it's every wait's default (`expect.poll`'s in
+  `vitest.config.js`, `vi.waitFor`'s and `vi.waitUntil`'s in `tests/support/patience.js`), so a wait needs no
+  `PATIENT` of its own; one that should give up sooner says its own timeout.
 - A fixed time "past the transition" can pass with no frame drawn: wait for the transitions themselves (`hover` in
   `tests/browser/hover-looks.test.js`).
 - A box that's still sliding reads a hair off its size (279.99997 for 280): wait for the slide before measuring it.
