@@ -181,12 +181,13 @@ test('a color glyph (an emoji) draws in its own colors, not the cell\'s fg', asy
 test('shades are CP437\'s dot patterns: from 100% up 8 x 16 dots stretched over each cell, the same in every cell at every zoom; under it, even dots across the grid', async () => {
   await createTestApp();
   const { setDisplayFont } = await import('@/lib/displayFonts');
-  // ░ a quarter of the dots, ▒ a checkerboard, ▓ the inverse of ░ (CP437's 0xB0-0xB2). At 100% and up, the VGA's 8 x 16
+  // CP437's 0xB0-0xB2 as the VGA's font draws them, row by row from the top (bit 7 the left column): ░ 11 44, ▒ 55 AA,
+  // ▓ DD 77 (16colo.rs's renders of US-TWL.ANS, fire-47, agree to the pixel). At 100% and up, the VGA's 8 x 16
   // dots stretched over the cell, so zooming scales the pattern with the cell instead of sliding it. Drawn smaller (a
   // zoom under 100%, or a backing under 1 px a CSS px, as a lobby picture's), a cell's dots would come out uneven, so
   // they're whole pixels, a sixteenth of the cell high, laid across the whole grid.
-  const quarter = (x, y) => (y % 2 ? x % 4 === 0 : x % 4 === 2);
-  const patterns = { '░': quarter, '▒': (x, y) => (x + y) % 2 === 0, '▓': (x, y) => !quarter(x, y) };
+  const rows = (even, odd) => (x, y) => ((y % 2 ? odd : even) >> (7 - (x % 8))) & 1;
+  const patterns = { '░': rows(0x11, 0x44), '▒': rows(0x55, 0xaa), '▓': rows(0xdd, 0x77) };
   for (const font of ['jetbrains', 'vga']) {
     await setDisplayFont(font);
     for (const [dpr, zoom] of [[0.5, 1], [1, 1], [1.5, 1], [2, 1], [1, 0.75], [2, 0.5], [2, 0.75]]) {
@@ -198,7 +199,7 @@ test('shades are CP437\'s dot patterns: from 100% up 8 x 16 dots stretched over 
         let wrong = 0;
         for (let y = 0; y < height; y++) {
           for (let x = 0; x < width; x++) {
-            const on = shrunk ? inked(Math.floor(x / dot), Math.floor(y / dot)) : inked(Math.floor(((x % cw) * across) / cw), Math.floor(((y % ch) * down) / ch));
+            const on = !!(shrunk ? inked(Math.floor(x / dot), Math.floor(y / dot)) : inked(Math.floor(((x % cw) * across) / cw), Math.floor(((y % ch) * down) / ch)));
             wrong += (at(x, y)[0] === 255) !== on;
           }
         }
@@ -222,7 +223,7 @@ test('Letter spacing 9px: cells a ninth wider, the ninth column repeating the ei
     if (k < 3) expect(column(k, 8), char).toBe(column(k, 7)); // ─ ╬ ▀: joined to the next cell
     else expect(column(k, 8), char).toBe(blank);              // A ░ ┐ (191, before the range): a gap
   });
-  expect(column(4, 6)).not.toBe(blank); // ░'s own eight columns keep their dots
+  expect(column(4, 7)).not.toBe(blank); // ░'s own eight columns keep their dots (11 on even rows: the eighth)
   expect(column(0, 7)).not.toBe(blank);
 });
 

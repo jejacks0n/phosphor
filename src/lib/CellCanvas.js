@@ -185,13 +185,13 @@ ivec2 l;                    // this pixel in its cell, top-left origin
 vec3 over(vec4 t, vec3 ink, vec3 under) {
   int shade = t.a < .25 ? int(t.a * 255. + .5) / 16 : 0;
   if (shade > 0) {
-    // CP437's shades, the cell's dots stretched over it: ░ a quarter of the dots, ▒ a checkerboard,
-    // ▓ the inverse of ░. A cell holds whole repeats of the pattern, so neighbors' dots line up.
-    // Shrunk, the dots are whole pixels across the whole grid instead.
+    // CP437's shades as the VGA's font draws them, the cell's dots stretched over it, rows from the top (bit 7 the
+    // left column): ░ 11 44, ▒ 55 AA, ▓ DD 77 (not quite ░'s inverse). A cell holds whole repeats of the pattern, so
+    // neighbors' dots line up. Shrunk, the dots are whole pixels across the whole grid instead.
     if (l.x >= uGlyphW) return under; // a VGA's ninth column: blank
     ivec2 d = uDot > 0 ? (p + uOrigin) / uDot : l * uDots / ivec2(uGlyphW, uCell.y);
-    bool quarter = d.y % 2 == 1 ? d.x % 4 == 0 : d.x % 4 == 2;
-    bool on = shade == 1 ? quarter : shade == 2 ? (d.x + d.y) % 2 == 0 : !quarter;
+    int x = d.x % 4, odd = d.y % 2;
+    bool on = shade == 1 ? x == (odd == 1 ? 1 : 3) : shade == 2 ? (d.x + d.y) % 2 == 1 : x != (odd == 1 ? 0 : 2);
     return on ? ink : under;
   }
   return t.a > .75 ? mix(under, ink, t.r) : t.a > .25 ? t.rgb : under;
