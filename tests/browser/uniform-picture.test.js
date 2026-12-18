@@ -43,7 +43,7 @@ for (const [cols, rows] of [[24, 30], [24, 12], [10, 40]]) { // the picture's ow
       expect(one.samples?.data, JSON.stringify(settings)).toEqual(all.samples?.data);
       expect(!!one.samples).toBe(!!settings.charChoice);
     }
-  });
+  }, 60_000); // 34 renders, each read back: a second alone, but the GPU is one for every file running at once, and in a full run they wait their turn (over 25 s)
 }
 
 // A blank canvas reopened from its file is only pixels: replaceImage finds it one color all over and marks it again.
