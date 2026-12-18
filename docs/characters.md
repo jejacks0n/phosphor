@@ -158,7 +158,7 @@ In the **Drawing** section of the left panel, the **Font** dropdown sets the fon
 
 IBM VGA, Unscii, and Unifont are 8×16 pixel fonts that share one cell, so box drawing and blocks line up whichever of them draws a character. Pixel fonts look sharpest at their own size or a whole multiple of it (16 or 32). Wide characters (Chinese, Japanese, Korean) and emoji come from your system's fonts.
 
-- **Blocks and shades**: In the canvas view, block elements (`█`, `▀`, `▄`, `▌`, `▐`, and the quadrants) and shade blocks (`░`, `▒`, `▓`) aren't drawn from the font. Phosphor draws them itself, as most terminals do, so they fill their cells exactly and the shades' dots line up from cell to cell, in any font (the VGA's 8×16 dots stretched over the cell, so they stay put as you zoom).
+- **Blocks and shades**: In the canvas view, block elements (`█`, `▀`, `▄`, `▌`, `▐`, and the quadrants) and shade blocks (`░`, `▒`, `▓`) aren't drawn from the font. Phosphor draws them itself, as most terminals do, so they fill their cells exactly and the shades' dots line up from cell to cell, in any font (from 100% up, the VGA's 8×16 dots stretched over the cell, so they stay put as you zoom; under 100%, and in the lobby's small pictures, even dots a sixteenth of a cell high laid across the drawing, which stay clean that small).
 - **Smooth text**: Everything else is drawn from the font, either smoothed (anti-aliased) or pixel-sharp. Toggle **Smooth** in the ANSI view's status bar.
 
 ### Managing Fonts
