@@ -10,6 +10,7 @@ import { useFontSetup } from '@/composables/useFontSetup';
 import { desktopQuery } from '@/social/config';
 import { desktop } from '@/social/desktop';
 import { onLaunchedFiles } from '@/document/projectIO';
+import { renderRequest } from '@/document/renderRequest';
 import { useProjectStore } from '@/store/ProjectStore';
 import { useWorkspaceStore } from '@/store/WorkspaceStore';
 import { useRoomStore } from '@/store/RoomStore';
@@ -41,6 +42,9 @@ import AppToast from '@/components/AppToast.vue';
 import BusyNote from '@/components/BusyNote.vue';
 
 const DESKTOP = import.meta.env.VITE_DESKTOP === '1';
+// The render service's hidden window (desktop/render.js): it writes nothing and guards no unload, since the main process
+// reloads it after a request that ran too long.
+const RENDER = DESKTOP && !!desktop.renderMode;
 const project = useProjectStore();
 const workspace = useWorkspaceStore();
 const room = useRoomStore();
@@ -52,7 +56,7 @@ useTheme();
 
 watch(() => project.fileId, (id) => workspace.showGuidesFor(id), { immediate: true }); // each drawing has its own guides
 
-const autosave = useAutosave();
+const autosave = useAutosave({ writes: !RENDER });
 provide('autosave', autosave); // the panel's project menu: its versions, as the Versions dialog has them
 useScreenAwake();
 useDisabledReason();
@@ -70,7 +74,7 @@ function unsavedWork() {
   return !!(project.image && project.unsavedChanges && !(project.savedToFile && autosave.current.value));
 }
 // The desktop app asks each window before it closes or quits (a room hosted there is handed on after, not asked about).
-if (DESKTOP) desktop.onUnsaved(unsavedWork);
+if (DESKTOP && !RENDER) desktop.onUnsaved(unsavedWork);
 
 // Leaving with unsaved work asks first. A room you host always asks.
 function onBeforeUnload(e) {
@@ -152,7 +156,12 @@ watch(() => workspace.smoothText, (smooth) => {
   style.setProperty('--display-moz-font-smoothing', smooth ? 'grayscale' : 'unset');
 }, { immediate: true });
 
-onMounted(() => window.addEventListener('beforeunload', onBeforeUnload));
+onMounted(() => {
+  if (!RENDER) return window.addEventListener('beforeunload', onBeforeUnload);
+  // An Error crossing to the preload keeps only its message, so the words to show are put there.
+  desktop.onRenderRequest((request) => renderRequest(project, request).catch((error) => { throw new Error(error?.userMessage ?? error?.message); }));
+  desktop.renderReady();
+});
 onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload));
 </script>
 
