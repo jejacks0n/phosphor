@@ -127,7 +127,7 @@ test('the history cap: undo stops at the 50th step back, exactly there', async (
   const s = await snap(project, workspace);
   expect(undone).toBe(50);
   for (const k of ['editCells', 'pins', 'paint', 'base', 'sliders', 'full']) expect(s[k], k).toBe(states[n - 50][k]);
-});
+}, 60_000); // 61 full renders: 5 s alone, but the software WebGL is one for every file running at once (past 20 s in a full run)
 
 test('a canvas resize (with edits) is a step, and undo goes on past it to Merge into the image and Bake', async () => {
   const { project, workspace } = await createTestApp();
