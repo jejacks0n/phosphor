@@ -1,6 +1,7 @@
 // The desktop app's render service (desktop/render.js, docs/desktop.md's Rendering from the command line): Phosphor
 // run with --serve or --render draws a .pho with no window, as euphio runs it. The picture-only .pho is made here, by an
 // open app saving the gradient as a project, and that app stays open for the tests that need one beside the service.
+import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -10,6 +11,19 @@ import { fixture, settled, store } from './support.js';
 const VERSION = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).version;
 const NOT_A_PROJECT = 'Not a Phosphor project: open it in Phosphor and use Save project';
 const pngWidth = (bytes) => bytes.readUInt32BE(16);   // the IHDR's width
+
+// The service's page: the process under it (on Linux, under its zygote) started as a renderer for --phosphor-render.
+function rendererOf(pid) {
+  const rows = execFileSync('ps', ['-A', '-ww', '-o', 'pid=,ppid=,command=']).toString().trim().split('\n')
+    .map((line) => /^\s*(\d+)\s+(\d+)\s+(.*)$/.exec(line)).filter(Boolean)
+    .map(([, child, parent, command]) => ({ pid: Number(child), ppid: Number(parent), command }));
+  const under = new Set([pid]);
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const row of rows) if (under.has(row.ppid) && !under.has(row.pid)) grew = !!under.add(row.pid);
+  }
+  return rows.find((row) => under.has(row.pid) && row.command.includes('--type=renderer') && row.command.includes('--phosphor-render'))?.pid;
+}
 
 let ann, dir, picture;
 test.beforeAll(async () => {
@@ -33,13 +47,23 @@ test.afterEach(async () => {
   runs = [];
 });
 
-// First and alone: a hidden window that draws no frames shows here, not as a time limit in the tests after it.
-test('--serve answers a request within 10 s of being ready', async () => {
+// First and alone: a hidden window that draws no frames shows here, not as a time limit in the tests after it. Then its
+// page is killed, as a crash would end it, and a fresh one takes the next request.
+test('--serve answers a request within 10 s of being ready, and after its page is killed, the next', async () => {
   const service = run({ args: ['--serve'] });
   await expect.poll(() => service.lines().length, { timeout: 30_000 }).toBe(1);
   service.write({ id: 1, file: picture, cols: 80, format: 'utf8ans' });
   await expect.poll(() => service.lines().length, { timeout: 10_000 }).toBe(2);
   expect(JSON.parse(service.lines()[1])).toMatchObject({ id: 1, ok: true, cols: 80 });
+
+  const page = rendererOf(service.pid);
+  expect(page).toBeTruthy();
+  process.kill(page, 'SIGKILL');
+  await expect.poll(() => service.stderr()).toContain('The page stopped');
+  service.write({ id: 2, file: picture, cols: 80, format: 'utf8ans' });
+  // a whole page load first, as slow as a cold start on a loaded CI runner
+  await expect.poll(() => service.lines().length, { timeout: 30_000 }).toBe(3);
+  expect(JSON.parse(service.lines()[2])).toMatchObject({ id: 2, ok: true, cols: 80 });
 });
 
 test('--render writes the export to --out, or the same bytes alone on stdout', async () => {
@@ -119,21 +143,30 @@ test('--render while --serve runs answers at once, and each run\'s own folder go
   }
 });
 
-test('a request\'s utf8ans is what Export writes for that file at that size', async () => {
-  const { stdout } = await run({ args: ['--render', picture, '--cols', '100', '--format', 'utf8ans'] }).exited;
-  // The file opened in an app of its own, as a double-click opens it, at 100 columns, Exported.
+test('a request\'s utf8ans is what Export writes for that file at that size, by columns alone or with rows', async () => {
+  const by100 = (await run({ args: ['--render', picture, '--cols', '100', '--format', 'utf8ans'] }).exited).stdout;
+  const by60x20 = (await run({ args: ['--render', picture, '--cols', '60', '--rows', '20', '--format', 'utf8ans'] }).exited).stdout;
+  // The file opened in an app of its own, as a double-click opens it, sized as Dimensions sizes it and Exported.
   const bob = await launchApp({ name: 'bob', port: 31402, files: [picture] });
-  try {
-    await expect.poll(() => store(bob.page, 'project', (p) => p.filename)).toBe('picture');
+  const exported = async (size) => {
+    await store(bob.page, 'project', size);
     await settled(bob.page);
-    await store(bob.page, 'project', (p) => p.updateCols(100));
-    await settled(bob.page);
-    const exported = await store(bob.page, 'project', async (p) => {
+    return Buffer.from(await store(bob.page, 'project', async (p) => {
       let blob;
       await p.exportFile('utf8ans', { deliver: (made) => { blob = made; } });
       return Array.from(new Uint8Array(await blob.arrayBuffer()));
-    });
-    expect(stdout.toString()).toBe(Buffer.from(exported).toString());
+    })).toString();
+  };
+  try {
+    await expect.poll(() => store(bob.page, 'project', (p) => p.filename)).toBe('picture');
+    await settled(bob.page);
+    expect(by100.toString()).toBe(await exported((p) => p.updateCols(100)));
+    // Rows given: the aspect lock off, as a person would turn it off to set both.
+    expect(by60x20.toString()).toBe(await exported((p) => {
+      p.setAspectLock(false);
+      p.updateCols(60);
+      p.updateRows(40);
+    }));
   } finally {
     await bob.close();
   }

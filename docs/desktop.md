@@ -301,8 +301,13 @@ there.
 
 The app can draw a `.pho` with no window, for a program that wants a drawing made at a size it picks: a BBS sending
 each caller a screen made to their terminal, say. `--render` draws one and exits; `--serve` keeps running and draws
-one after another as it's asked. No window shows. On macOS the program to run is
-`/Applications/Phosphor.app/Contents/MacOS/Phosphor`.
+one after another as it's asked. No window shows. The program to run:
+
+- **macOS**: `/Applications/Phosphor.app/Contents/MacOS/Phosphor`.
+- **Windows**: `Phosphor.exe`, where the installer put it (`%LOCALAPPDATA%\Programs\phosphor\Phosphor.exe` by
+  default). Reading its output from another program hasn't been tried on Windows yet.
+- **Linux**: `phosphor` from the `.deb` (`/opt/Phosphor/phosphor`), or the `.AppImage` file itself. The app needs a
+  display even with no window, so on a server without one, run it under `xvfb-run -a` (`xvfb-run -a phosphor --serve`).
 
 ```bash
 Phosphor --render night.pho --cols 132 --rows 50 --format utf8ans --out night.utf8ans
