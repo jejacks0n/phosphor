@@ -450,8 +450,10 @@ const USAGE = `Usage: Phosphor --serve
        Phosphor --render <file.pho> --cols N [--rows N] --format ${FORMATS.join('|')} [--out <file>]
 `;
 // Everything written, before the app exits: a pipe on macOS is written asynchronously, and app.exit doesn't wait.
+let exiting = false;
 const flushed = (stream) => new Promise((resolve) => { stream.write('', resolve); });
 const exitWith = async (code) => {
+  exiting = true;
   await Promise.all([flushed(process.stdout), flushed(process.stderr)]);
   try {
     rmSync(renderRun, { recursive: true, force: true });
@@ -475,9 +477,16 @@ function renderService({ mode, request, out, error }) {
     return exitWith(2);
   }
   app.dock?.hide();
-  let win, pageReady, ready, sent = 0;
+  // Chromium's shader cache would still be writing as the run's folder goes, and say so on stderr.
+  app.commandLine.appendSwitch('disable-gpu-shader-disk-cache');
+  let win, pageReady, ready, starting = false, sent = 0, generation = 0;
   const answers = new Map();   // a request's number -> its answer's resolve
-  const loading = () => { ready = new Promise((resolve) => { pageReady = resolve; }); };
+  // A page starting: requests wait for its render-ready. One already waited for is kept, so whoever waits on it hears.
+  const loading = () => {
+    if (starting) return;
+    starting = true;
+    ready = new Promise((resolve) => { pageReady = () => { starting = false; resolve(); }; });
+  };
   // The page taking requests, within the limit: a page that doesn't start ends the service.
   const pageUp = () => within(ready, LIMIT_MS, `The page didn't start within ${LIMIT_MS / 1000} seconds`).catch(fail);
   ipcMain.handle('phosphor:service-info', () => null);   // the page asks on its start: it has no room service
@@ -488,14 +497,19 @@ function renderService({ mode, request, out, error }) {
     answers.delete(seq);
   });
   // A request: its file read here and handed to the page as bytes, and the page's answer, or its words as an error.
+  // A request outlived by its page (past the limit, or the page gone) stops there, so two never share one drawing.
   const render = async ({ file, cols, rows, format, sauce }) => {
+    const page = generation;
+    const current = () => { if (generation !== page) throw new Error('The page was restarted before this request reached it'); };
     let bytes;
     try {
       bytes = await readFile(file);
     } catch (failed) {
       throw new Error(failed.code === 'ENOENT' ? `No file at ${file}` : `Couldn't read ${file}: ${failed.message}`, { cause: failed });
     }
+    current();
     await pageUp();   // after a reload, the fresh page
+    current();
     const seq = ++sent;
     const answer = await new Promise((resolve) => {
       answers.set(seq, resolve);
@@ -504,14 +518,17 @@ function renderService({ mode, request, out, error }) {
     if (answer?.error) throw new Error(answer.error);
     return answer;
   };
-  // A request that ran too long may still be rendering in the page's one drawing: a fresh page takes the next.
-  const reload = () => {
+  // A fresh page for the next request: what the old one had is dropped.
+  const abandon = () => {
+    generation++;
     answers.clear();
     loading();
-    win.webContents.reload();
   };
+  // A request that ran too long may still be rendering in the page's one drawing, or be stuck where a reload can't
+  // reach: its page is stopped, and render-process-gone starts the fresh one.
   const afterTimeout = () => {
-    reload();
+    abandon();
+    win.webContents.forcefullyCrashRenderer();
     return pageUp();
   };
   app.whenReady().then(async () => {
@@ -538,11 +555,13 @@ function renderService({ mode, request, out, error }) {
     contents.on('render-process-gone', (_event, { reason }) => {
       process.stderr.write(`The page stopped: ${reason}\n`);
       for (const resolve of answers.values()) resolve({ error: `The page stopped while rendering (${reason})` });
-      reload();
+      abandon();
+      contents.reload();
     });
     loading();
-    // A load cut short (the page gone before it finished, say) is said; the page's start is held to the limit (pageUp).
-    win.loadURL(`${ORIGIN}/`).catch((failed) => process.stderr.write(`${failed.message}\n`));
+    // A load cut short (the page gone before it finished, say) is said, unless the app is exiting; the page's start is
+    // held to the limit (pageUp).
+    win.loadURL(`${ORIGIN}/`).catch((failed) => { if (!exiting) process.stderr.write(`${failed.message}\n`); });
     if (mode === 'serve') {
       await serveLines({ input: process.stdin, write: (line) => process.stdout.write(`${line}\n`), ready: pageUp(), render, afterTimeout, version: VERSION });
       return exitWith(0);

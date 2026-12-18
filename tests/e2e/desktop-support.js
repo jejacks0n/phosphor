@@ -60,7 +60,7 @@ export async function launchApp({ name = 'ann', port = 31401, env = {}, files = 
 // The render service (--serve, --render) run as euphio runs it: Electron spawned with desktop/main.js and `args`, its
 // user data folder its own unless `env` names one (an open app's, say). { write (a request as a line on stdin), end
 // (stdin closed), stdout (its bytes so far), lines (its lines so far), stderr, exited (resolves to { code, stdout, stderr }
-// once it's gone), kill }.
+// once it's gone), kill, pid }.
 export function runRender({ args, env = {} }) {
   const userData = mkdtempSync(join(tmpdir(), 'phosphor-render-'));
   const child = spawn(electron, [...SOFTWARE_GL, 'desktop/main.js', ...args], { env: { ...process.env, PHOSPHOR_USER_DATA: userData, ...env } });
@@ -81,6 +81,7 @@ export function runRender({ args, env = {} }) {
     stderr,
     exited,
     kill: () => { child.kill('SIGKILL'); return exited; },
+    pid: child.pid,
   };
 }
 
