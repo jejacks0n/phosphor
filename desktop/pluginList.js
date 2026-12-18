@@ -3,6 +3,10 @@
 // The packaged app carries only desktop/, so the cap is its own copy of MOST_SCRIPT_BYTES (src/plugins/manifest.js).
 export const MOST_LIST_BYTES = 4 * 1024 * 1024;
 export const MOST_FILE_BYTES = 1048576;
+import { createHash } from 'node:crypto';
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+
 const RAW = 'https://raw.githubusercontent.com';
 const TIMEOUT_MS = 15_000;
 
@@ -59,4 +63,36 @@ export async function fetchFile(url, most, { fetch }) {
   } catch (error) {
     return { failed: error.status === 404 || error.message === 'tooBig' ? 'changed' : 'unreachable' };
   }
+}
+
+// The render service's keeping (desktop/render.js): Marketplace fetches on disk in `dir`, so a run with no network, or a
+// second one, doesn't ask again. Each write goes to a name of its own, then is renamed into place.
+let writes = 0;
+async function keep(dir, name, text) {
+  await mkdir(dir, { recursive: true });
+  const tmp = path.join(dir, `${name}.${process.pid}.${writes++}.tmp`);
+  await writeFile(tmp, text);
+  await rename(tmp, path.join(dir, name));
+}
+
+// The list, fetched each time and kept; when it can't be fetched, the kept one (stale), or the fetch's own error.
+export async function keptList(dir, fetchList) {
+  try {
+    const text = await fetchList();
+    await keep(dir, 'plugins.json', text);
+    return { text, stale: false };
+  } catch (error) {
+    let text;
+    try { text = await readFile(path.join(dir, 'plugins.json'), 'utf8'); } catch { throw error; }
+    return { text, stale: true };
+  }
+}
+
+// A listed file, kept by its address (which carries the commit): fetched once, never when kept. A { failed } isn't kept.
+export async function keptFile(dir, url, most, fetchFileFn) {
+  const name = createHash('sha256').update(url).digest('hex') + '.txt';
+  try { return { text: await readFile(path.join(dir, name), 'utf8') }; } catch { /* not kept yet */ }
+  const got = await fetchFileFn(url, most);
+  if (typeof got.text === 'string') await keep(dir, name, got.text);
+  return got;
 }

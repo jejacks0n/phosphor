@@ -6,6 +6,9 @@ import { MAX_CELLS, MAX_COLS, MAX_LINES, charRowsOf, gridFits } from '../../src/
 import { EXPORT_FORMATS } from '../../src/document/projectIO.js';
 import { ID as scriptId } from '../../src/plugins/script.js';
 import path from 'node:path';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { readPluginSources } from '../../desktop/renderPlugins.js';
 import { goodPluginId as appPluginId } from '../../src/plugins/manifest.js';
 import { FORMATS, FORMAT_REF, LIMITS, checkRequest, goodPluginId, gridFits as copyFits, readRenderArgs, serveLines, within } from '../../desktop/render.js';
 
@@ -183,4 +186,32 @@ test('the ready line carries what ready gave, and an answer its missing plugins 
   assert.equal(withMissing[0], JSON.stringify({ ready: true, version: '9', plugins, formats: [] }));
   assert.deepEqual(JSON.parse(withMissing[1]).missing, ['a.b']);
   assert.equal('missing' in JSON.parse((await run([]))[1]), false);
+});
+
+test('plugin paths read from disk: a zip, a manifest, a plugin folder, a folder of plugins', async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'plugins-'));
+  const put = (name, text) => { mkdirSync(path.dirname(path.join(dir, name)), { recursive: true }); writeFileSync(path.join(dir, name), text); };
+  put('one.zip', 'ZIP'); put('lone.json', '{}');
+  put('plug/phosphor-plugin.json', '{"script":"main.js"}'); put('plug/main.js', 'js'); put('plug/notes.txt', 'n');
+  put('many/a.zip', 'A'); put('many/b/phosphor-plugin.json', '{"script":"gone.js"}'); put('many/.hidden.zip', 'H');
+  const at = (n) => ({ entry: n, path: path.join(dir, n) });
+  const got = await readPluginSources([at('one.zip'), at('lone.json'), at('plug'), at('many'), { entry: 'a.b', id: 'a.b' }]);
+  const text = (b) => new TextDecoder().decode(b);
+  assert.deepEqual(got.map((s) => Object.keys(s).join()), ['entry,zip', 'entry,manifest', 'entry,files', 'entry,zip', 'entry,files', 'entry,id']);
+  assert.deepEqual([got[0].zip.name, text(got[0].zip.bytes), got[1].manifest.name], ['one.zip', 'ZIP', 'lone.json']);
+  assert.deepEqual(got[2].files.map((f) => f.path), ['phosphor-plugin.json', 'main.js']);
+  assert.equal(text(got[2].files[1].bytes), 'js');
+  assert.equal(got[3].zip.name, 'a.zip');
+  assert.deepEqual(got[4].files.map((f) => f.path), ['phosphor-plugin.json']);
+  assert.deepEqual(got[5], { entry: 'a.b', id: 'a.b' });
+});
+
+test('plugin paths refused, naming the entry', async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'plugins-'));
+  writeFileSync(path.join(dir, 'x.txt'), '');
+  mkdirSync(path.join(dir, 'empty'));
+  const at = (n) => [{ entry: n, path: path.join(dir, n) }];
+  await assert.rejects(readPluginSources(at('nope.zip')), { message: 'No plugin at nope.zip' });
+  await assert.rejects(readPluginSources(at('x.txt')), { message: '"x.txt" is not a plugin: a .zip, a phosphor-plugin.json or a folder' });
+  await assert.rejects(readPluginSources(at('empty')), { message: 'empty has no plugin in it' });
 });
