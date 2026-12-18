@@ -6,6 +6,8 @@ keywords: draw with, colors only, half-block, single line, double line, ink only
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/layers.md#draw-with
 related: pencil, brush, shapes, bucket
 order: 21
+video: https://vimeo.com/1256011312
+poster: draw-with.jpg
 ---
 In the [ANSI](help:renderStyle) view, [Pencil](help:pencil), [Brush](help:brush), and [Shapes](help:shapes) show a **Draw with** menu in their options row. The [Paint Bucket](help:bucket) calls this menu **Fill**. Press [[D]] for the next choice or [[Shift+D]] for the previous one, or pick one from the [command list](help:command-list).
 

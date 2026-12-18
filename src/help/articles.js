@@ -34,9 +34,10 @@ export function parseArticle(id, text) {
   for (const key of ['title', 'group', 'summary']) if (!fields[key]) throw new Error(`${id}: no ${key}`);
   if (!HELP_GROUPS.some((g) => g.id === fields.group)) throw new Error(`${id}: unknown group "${fields.group}"`);
   const meta = { title: fields.title, group: fields.group, summary: fields.summary, keywords: list(fields.keywords), related: list(fields.related), order: Number(fields.order) || 0 };
-  if (fields.video) {
+  if (fields.video?.startsWith('https://')) meta.video = { url: fields.video }; // the article's own video, from its start
+  else if (fields.video) {
     const [name, clock] = fields.video.split('@');
-    if (!name || !/^\d+:[0-5]\d$/.test(clock ?? '')) throw new Error(`${id}: video "${fields.video}" is not name@m:ss`);
+    if (!name || !/^\d+:[0-5]\d$/.test(clock ?? '')) throw new Error(`${id}: video "${fields.video}" is not name@m:ss or an https:// address`);
     meta.video = { name, at: seconds(clock) };
   }
   if (fields.doc && !fields.doc.startsWith('https://')) throw new Error(`${id}: doc "${fields.doc}" is not an https:// address`);
@@ -68,6 +69,7 @@ export function buildIndex(files) {
 }
 
 export function videoUrl(video, videos = VIDEOS) {
+  if (video.url) return video.url;
   const url = videos[video.name];
   return url ? `${url}${url.includes('?') ? '&' : '?'}t=${video.at}` : null;
 }

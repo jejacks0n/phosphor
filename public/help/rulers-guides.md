@@ -6,6 +6,8 @@ keywords: rulers, guides, clear guides, zero, origin, measure, align, snap, opac
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/rulers.md
 related: hand, mirror-drawing, zoom
 order: 17
+video: https://vimeo.com/1256011365
+poster: rulers-guides.jpg
 ---
 Rulers measure characters along the top and left edges of the [ANSI](help:renderStyle) and [VECTOR](help:vector) views. Guides are reference lines you drag out of them. Neither ever shows in exports.
 

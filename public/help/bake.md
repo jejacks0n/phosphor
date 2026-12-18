@@ -6,6 +6,8 @@ keywords: bake, flame, sliders, reset sliders, keep full color, snap to CGA colo
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/layers.md#baking
 related: merging, flatten-layers, base-layer, sliders
 order: 9
+video: https://vimeo.com/1256011297
+poster: bake.jpg
 ---
 Click {{bake}} **Bake** in the toolbar, or under **Actions** on a narrow screen. It turns the current picture into your new [base image](help:base-layer). Then it resets the [Transforms](help:sliders), [Adjustments](help:sliders), and [Image filters](help:image-filters) sliders. The canvas looks the same, and you can start a fresh round of changes. Unlike {{flatten}} [Flatten](help:flatten-layers), Bake keeps a base image so your sliders and filters still work.
 

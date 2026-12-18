@@ -35,7 +35,8 @@ Your theme choice is saved in your browser. Plugins can add themes of their own,
 The **Help** tab, beside **LAYERS** and **SOCIAL** in the side panel, explains the tools, sliders and settings. Press **?**
 to open it (**Alt+?** while typing in Edit Mode; not from a text field or over a dialog). Its contents
 group every topic, a search finds an article by its title, summary, headings or keywords, and the articles link to each other. They're
-fetched from Phosphor itself, so they match the version you're running, and they're in English only.
+fetched from Phosphor itself, so they match the version you're running, and they're in English only. An article with a
+tutorial video has a card under its summary that opens the video on Vimeo, in a new tab or your browser.
 
 While Help shows, it follows what you're using: pick a tool or press a slider and its article opens. The pin keeps the article you're reading
 whatever you touch next.

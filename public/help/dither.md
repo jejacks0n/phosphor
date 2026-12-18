@@ -5,9 +5,9 @@ summary: Mixes palette colors in a fine dot pattern so blends stay smooth.
 keywords: dither, palette, gradient, bands
 related: sliders, ditherStyle, quantize
 order: 17
-video: walkthrough@11:41
-chapter: CGA and dithering
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/characters.md#dither
+video: https://vimeo.com/1256011296
+poster: dither.jpg
 ---
 **Dither** mixes palette colors in a fine dot pattern. That makes blends look smooth instead of banded. It shows in **Characters** once a [color palette](help:quantize) is active, and turns off at 0%.
 
