@@ -146,7 +146,7 @@ hash addresses instead, and the desktop app always has them. The end-to-end test
   (the room API on this computer: greetings, asks, channels, hand-overs), `addresses.js` (where others can join),
   `selfPass.js` (passes checked in Node), `lospec.js` (the Palettes page's Search Lospec: one palette asked of
   lospec.com by its slug), `issueReport.js` (an issue report's one post, checked first), `clipboard.js` (the clipboard read at the click of File > New from Clipboard, handed to the page, which has no leave to read it), `menu.js` (the menu bar, in the page's words), `files.js` (files opened,
-  saved and kept in Open Recent, and the user data folder, `work.phosphor.app`, with the render service's inside it), `windows.js` (where a file opens, where a new window sits, the two-phase leave of
+  saved and kept in Open Recent, and the user data folder, `work.phosphor.app`, with the render service's runs' folders inside it), `windows.js` (where a file opens, where a new window sits, the two-phase leave of
   a close or quit) and `render.js` (the render service, `--serve` and `--render`: the command line read, a request
   checked and the loop answering one JSON line at a time; [docs/desktop.md](docs/desktop.md), Rendering from the
   command line), whose page side is `src/document/renderRequest.js` (a `.pho`'s bytes opened, sized, rendered and
