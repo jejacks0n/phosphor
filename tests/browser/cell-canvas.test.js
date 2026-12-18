@@ -13,11 +13,11 @@ const rgb = (hex) => ({ hex, r: parseInt(hex.slice(1, 3), 16), g: parseInt(hex.s
 const cell = (char, fg, bg) => ({ char, fg: rgb(fg), bg: rgb(bg) });
 
 // Draw and read the pixels back, top row first, in the same task (the drawing buffer isn't kept).
-function drawAndRead(cols, rows, cells, dpr = 1, { smooth = true, font = null } = {}) {
+function drawAndRead(cols, rows, cells, dpr = 1, { smooth = true, font = null, zoom = 1 } = {}) {
   const canvas = document.createElement('canvas');
   const view = new CellCanvas(canvas, { font });
   view.smooth = smooth;
-  view.resize(cols, rows, dpr);
+  view.resize(cols, rows, dpr, zoom);
   view.draw(cells);
   const gl = canvas.getContext('webgl2'), { width, height } = canvas;
   const raw = new Uint8Array(width * height * 4);
@@ -178,26 +178,31 @@ test('a color glyph (an emoji) draws in its own colors, not the cell\'s fg', asy
   expect(colorsIn(2)).toEqual([BLUE]);
 });
 
-test('shades are CP437\'s dot patterns, 8 x 16 dots stretched over each cell, the same in every cell at every zoom', async () => {
+test('shades are CP437\'s dot patterns: from 100% up 8 x 16 dots stretched over each cell, the same in every cell at every zoom; under it, even dots across the grid', async () => {
   await createTestApp();
   const { setDisplayFont } = await import('@/lib/displayFonts');
-  // ░ a quarter of the dots, ▒ a checkerboard, ▓ the inverse of ░ (CP437's 0xB0-0xB2): the VGA's 8 x 16
-  // dots stretched over the cell, so zooming scales the pattern with the cell instead of sliding it
-  // (fewer dots in a cell under 8 x 16: whole repeats of the 4 x 2 pattern, so cells still tile).
+  // ░ a quarter of the dots, ▒ a checkerboard, ▓ the inverse of ░ (CP437's 0xB0-0xB2). At 100% and up, the VGA's 8 x 16
+  // dots stretched over the cell, so zooming scales the pattern with the cell instead of sliding it. Drawn smaller (a
+  // zoom under 100%, or a backing under 1 px a CSS px, as a lobby picture's), a cell's dots would come out uneven, so
+  // they're whole pixels, a sixteenth of the cell high, laid across the whole grid.
   const quarter = (x, y) => (y % 2 ? x % 4 === 0 : x % 4 === 2);
   const patterns = { '░': quarter, '▒': (x, y) => (x + y) % 2 === 0, '▓': (x, y) => !quarter(x, y) };
   for (const font of ['jetbrains', 'vga']) {
     await setDisplayFont(font);
-    for (const dpr of [0.5, 1, 1.5, 2]) {
+    for (const [dpr, zoom] of [[0.5, 1], [1, 1], [1.5, 1], [2, 1], [1, 0.75], [2, 0.5], [2, 0.75]]) {
       for (const [char, inked] of Object.entries(patterns)) {
         const cols = 3, rows = 3;
-        const { width, height, cw, ch, at } = drawAndRead(cols, rows, Array.from({ length: cols * rows }, () => cell(char, '#ffffff', '#000000')), dpr);
+        const { width, height, cw, ch, at } = drawAndRead(cols, rows, Array.from({ length: cols * rows }, () => cell(char, '#ffffff', '#000000')), dpr, { zoom });
         const across = Math.min(8, Math.max(4, cw - (cw % 4))), down = Math.min(16, Math.max(2, ch - (ch % 2)));
+        const dot = Math.max(1, Math.round(ch / 16)), shrunk = zoom < 1 || dpr < 1;
         let wrong = 0;
         for (let y = 0; y < height; y++) {
-          for (let x = 0; x < width; x++) wrong += (at(x, y)[0] === 255) !== inked(Math.floor(((x % cw) * across) / cw), Math.floor(((y % ch) * down) / ch));
+          for (let x = 0; x < width; x++) {
+            const on = shrunk ? inked(Math.floor(x / dot), Math.floor(y / dot)) : inked(Math.floor(((x % cw) * across) / cw), Math.floor(((y % ch) * down) / ch));
+            wrong += (at(x, y)[0] === 255) !== on;
+          }
         }
-        expect(wrong, `${char} in ${font} at dpr ${dpr}`).toBe(0);
+        expect(wrong, `${char} in ${font} at dpr ${dpr}, zoom ${zoom}`).toBe(0);
       }
     }
   }
@@ -234,7 +239,8 @@ function readView(view) {
 
 // A 24 x 12 grid with a wide character (漢) as lead and trail at (6, 3) and (7, 3), ﷽ at (2, 4),
 // drawing over eight columns, so it spills across the window's left edge, and ░▒▓ in the window's
-// first and last rows. The 10 x 6 window starts at (7, 2): an odd column and row.
+// first and last rows. The 10 x 6 window starts at (7, 2): an odd column and row, so a shade's dots across the grid (a
+// 4 x 2 pattern, under 100%) only line up with the whole grid's if the window's origin is added.
 const GRID_COLS = 24, GRID_ROWS = 12, WINDOW = { cols: GRID_COLS, rows: GRID_ROWS, col: 7, row: 2 };
 function windowGrid() {
   const cells = Array.from({ length: GRID_COLS * GRID_ROWS }, (_, i) => cell(GLYPHS[i % GLYPHS.length], COLORS[i % COLORS.length], COLORS[(i * 3 + 1) % COLORS.length]));
@@ -267,17 +273,17 @@ test('a window draws exactly the pixels the whole grid draws there', async () =>
   const cells = windowGrid();
   expect(cells[3 * GRID_COLS + 6].wide).toBe('lead');
   expect(cells[3 * GRID_COLS + WINDOW.col].wide).toBe('trail'); // the window's left edge
-  for (const dpr of [1, 2]) {
+  for (const [dpr, zoom] of [[1, 1], [2, 1], [2, 0.75]]) { // 75%: a shade's dots laid across the grid, the window's origin added
     const canvas = document.createElement('canvas');
     const view = new CellCanvas(canvas);
-    view.resize(GRID_COLS, GRID_ROWS, dpr);
+    view.resize(GRID_COLS, GRID_ROWS, dpr, zoom);
     view.draw(cells);
     const whole = readView(view), cw = canvas.width / GRID_COLS, ch = canvas.height / GRID_ROWS;
-    view.resize(10, 6, dpr);
+    view.resize(10, 6, dpr, zoom);
     view.draw(cells, WINDOW);
     const part = readView(view);
     expect(part.length).toBe(6 * ch);
-    for (let y = 0; y < part.length; y++) expect(part[y], `dpr ${dpr} row ${y}`).toEqual(whole[WINDOW.row * ch + y].slice(WINDOW.col * cw, (WINDOW.col + 10) * cw));
+    for (let y = 0; y < part.length; y++) expect(part[y], `dpr ${dpr} zoom ${zoom} row ${y}`).toEqual(whole[WINDOW.row * ch + y].slice(WINDOW.col * cw, (WINDOW.col + 10) * cw));
     view.destroy();
   }
 });

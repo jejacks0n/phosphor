@@ -11,6 +11,8 @@
  * Block elements (█▀▄▌▐ and the quadrants) and the shades (░▒▓) aren't the font's: they're drawn
  * exactly, as most terminals draw them, so they never seam; the shades as CP437's dot patterns, the
  * VGA's 8x16 dots stretched over each cell, so a zoom scales them with the cell and every cell is the same.
+ * Drawn smaller than 100% (shrunk), stretched dots come out uneven, so there they're whole pixels, a sixteenth of the
+ * cell high, laid across the whole grid wherever the window is.
  *
  * Cells snap to whole device pixels at a backing scale capped to stay under the browsers' canvas
  * limits (which only a huge viewport reaches); metrics is the cell size in CSS px that the editor's
@@ -107,6 +109,9 @@ const columnsOf = (char) => (BLOCKS.has(char) || SHADES.has(char) ? 1 : drawnCol
 // A shade's dots across and down a cell: the VGA's 8x16, or in a smaller cell as many whole repeats of
 // the 4x2 pattern as fit at a pixel a dot, so cells still tile.
 const shadeDots = (cw, ch) => [Math.min(8, Math.max(4, cw - (cw % 4))), Math.min(16, Math.max(2, ch - (ch % 2)))];
+// Drawn smaller (shrunk), a shade's dot in device px across the grid: a sixteenth of the cell's height, in whole pixels
+// so every dot is the same.
+const shadeDot = (ch) => Math.max(1, Math.round(ch / 16));
 
 // A block character's mask (cw x ch, 0 or 255), or null for any other character.
 export function blockMask(char, cw, ch) {
@@ -169,6 +174,9 @@ uniform int uHeight;        // canvas height in device px
 uniform int uAtlasCols;     // glyphs per atlas row
 uniform int uGlyphW;        // the cell's columns a shade covers: all, or with Letter spacing 9px the first eight's
 uniform ivec2 uDots;        // a shade's dots across and down a cell (shadeDots)
+uniform int uDot;           // shrunk: a shade's dot in device px across the grid (shadeDot); else 0
+uniform ivec2 uOrigin;      // the window's top-left in the grid, in device px
+ivec2 p;                    // this pixel, top-left origin
 out vec4 color;
 ivec2 l;                    // this pixel in its cell, top-left origin
 // An atlas texel over what's under it: ink in the character's color as much as its red says (alpha
@@ -179,8 +187,9 @@ vec3 over(vec4 t, vec3 ink, vec3 under) {
   if (shade > 0) {
     // CP437's shades, the cell's dots stretched over it: ░ a quarter of the dots, ▒ a checkerboard,
     // ▓ the inverse of ░. A cell holds whole repeats of the pattern, so neighbors' dots line up.
+    // Shrunk, the dots are whole pixels across the whole grid instead.
     if (l.x >= uGlyphW) return under; // a VGA's ninth column: blank
-    ivec2 d = l * uDots / ivec2(uGlyphW, uCell.y);
+    ivec2 d = uDot > 0 ? (p + uOrigin) / uDot : l * uDots / ivec2(uGlyphW, uCell.y);
     bool quarter = d.y % 2 == 1 ? d.x % 4 == 0 : d.x % 4 == 2;
     bool on = shade == 1 ? quarter : shade == 2 ? (d.x + d.y) % 2 == 0 : !quarter;
     return on ? ink : under;
@@ -188,7 +197,7 @@ vec3 over(vec4 t, vec3 ink, vec3 under) {
   return t.a > .75 ? mix(under, ink, t.r) : t.a > .25 ? t.rgb : under;
 }
 void main() {
-  ivec2 p = ivec2(int(gl_FragCoord.x), uHeight - 1 - int(gl_FragCoord.y));
+  p = ivec2(int(gl_FragCoord.x), uHeight - 1 - int(gl_FragCoord.y));
   ivec2 c = p / uCell;
   vec4 f = texelFetch(uFg, c, 0), b = texelFetch(uBg, c, 0);
   int g = int(f.a * 255. + .5) + 256 * int(b.a * 255. + .5);
@@ -280,14 +289,15 @@ export default class CellCanvas {
     const { cw, ch, gw = cw } = cellGeometry(this.#advance, scale, capped, font);
     const css = capped ? scale / zoom : dpr; // device px per CSS px (dpr itself, exactly, when not capped: cellSize divides by it)
     const g = this.#geom;
-    if (g && g.cols === cols && g.rows === rows && g.cw === cw && g.gw === gw && g.ch === ch && g.scale === scale && g.css === css) return false;
+    const shrunk = zoom < 1 || dpr < 1; // under 100%, or a picture smaller than the art (a lobby's)
+    if (g && g.cols === cols && g.rows === rows && g.cw === cw && g.gw === gw && g.ch === ch && g.scale === scale && g.css === css && g.shrunk === shrunk) return false;
     const sameCell = g && g.cw === cw && g.gw === gw && g.ch === ch && g.scale === scale; // the window's size moves on every frame of a viewport resize
 
     this.canvas.width = cols * cw;
     this.canvas.height = rows * ch;
     this.canvas.style.width = `${cols * cw / css}px`;
     this.canvas.style.height = `${rows * ch / css}px`;
-    this.#geom = { cols, rows, cw, gw, ch, scale, css };
+    this.#geom = { cols, rows, cw, gw, ch, scale, css, shrunk };
     this.#fg = new Uint8Array(cols * rows * 4);
     this.#bg = new Uint8Array(cols * rows * 4);
     this.#ov = new Uint8Array(cols * rows * 4);
@@ -346,6 +356,8 @@ export default class CellCanvas {
     gl.uniform2i(this.#uniforms.cell, g.cw, g.ch);
     gl.uniform2i(this.#uniforms.dots, ...shadeDots(g.gw, g.ch));
     gl.uniform1i(this.#uniforms.glyphW, g.gw);
+    gl.uniform1i(this.#uniforms.dot, g.shrunk ? shadeDot(g.ch) : 0);
+    gl.uniform2i(this.#uniforms.origin, col * g.cw, row * g.ch);
     gl.uniform1i(this.#uniforms.height, this.canvas.height);
     gl.viewport(0, 0, this.canvas.width, this.canvas.height);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -397,7 +409,7 @@ export default class CellCanvas {
     gl.uniform1i(at('uOv'), 3);
     gl.uniform1i(at('uOvHi'), 4);
     gl.uniform1i(at('uAtlasCols'), ATLAS_COLS);
-    this.#uniforms = { cell: at('uCell'), height: at('uHeight'), dots: at('uDots'), glyphW: at('uGlyphW') };
+    this.#uniforms = { cell: at('uCell'), height: at('uHeight'), dots: at('uDots'), glyphW: at('uGlyphW'), dot: at('uDot'), origin: at('uOrigin') };
     this.#allocated = false;
   }
 
