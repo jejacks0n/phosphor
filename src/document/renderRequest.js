@@ -1,13 +1,17 @@
 // The render service's page side (desktop/render.js reads the requests, the preload hands them here): a .pho's bytes
 // opened as the drawing, sized, rendered and exported, answered as { cols, rows (text lines), bytes }. It throws with a
-// userMessage for what isn't a project, and lets every other error throw: nothing on this path asks a person anything.
+// userMessage for what isn't a project or can't be read, and lets every other error throw: nothing on this path asks a person anything.
 import { nextTick } from 'vue';
 import { holdsProject, readProject, startsAsProject, PROJECT_EXTENSION } from '@/document/projectIO.js';
+import { nameOf } from '@/store/project/document.js';
 import { charRowsOf } from '@/lib/Cells.js';
 import { useWorkspaceStore } from '@/store/WorkspaceStore.js';
 
 const NOT_A_PROJECT = 'Not a Phosphor project: open it in Phosphor and use Save project';
 const notAProject = () => Object.assign(new Error(NOT_A_PROJECT), { userMessage: NOT_A_PROJECT });
+// A project that couldn't be read says so, with what went wrong.
+const unreadable = (why) => Object.assign(new Error(why), { userMessage: `This project couldn't be read: ${why}` });
+const DAMAGED = 'the file is damaged or cut short';
 
 // Rendered, as the end-to-end tests' settled says, in the display font the drawing asks for (a .pho with its own bitmap
 // font changes it, and App.vue loads it and renders again). Polled on the clock: a hidden window may draw no frames.
@@ -21,14 +25,15 @@ export async function renderRequest(project, { name, bytes, cols, rows, format, 
   const workspace = useWorkspaceStore();
   // Not loadProject: it says a failure in an alert and returns, which would leave the last request's drawing open.
   const file = new File([bytes], name);
-  if (!await holdsProject(file) && !startsAsProject(bytes.subarray(0, 41))) throw notAProject(); // by its name, or a .pho by another
-  let parts;
+  const starts = startsAsProject(bytes.subarray(0, 41)); // a .pho's head, whatever comes after it
+  if (!starts && !await holdsProject(file)) throw notAProject(); // a .pho by another name, or a project by its name
   try {
-    parts = await readProject(file);
+    const parts = await readProject(file);
+    await project.openParts(parts, { filename: nameOf(file).filename, fileExt: PROJECT_EXTENSION.slice(1) });
   } catch (error) {
-    throw error?.code === 'INVALID_PROJECT' ? notAProject() : error;
+    if (error?.code === 'INVALID_PROJECT') throw starts ? unreadable(DAMAGED) : notAProject(); // a .pho's head on a file that isn't one whole
+    throw error?.userMessage ? error : unreadable(error?.message || String(error));
   }
-  await project.openParts(parts, { filename: name.replace(/\.[^/.]+$/, ''), fileExt: PROJECT_EXTENSION.slice(1) });
 
   if (rows) {
     project.setAspectLock(false);

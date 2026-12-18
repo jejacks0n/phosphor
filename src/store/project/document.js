@@ -88,7 +88,7 @@ function newLayers(project, { baseOnly = false } = {}) {
 }
 
 // A file's name as the document's: its stem, and its extension apart, lowercase (null with none).
-const nameOf = ({ name }) => ({ filename: name.replace(/\.[^/.]+$/, ''), fileExt: name.match(/\.([^/.]+)$/)?.[1].toLowerCase() ?? null });
+export const nameOf = ({ name }) => ({ filename: name.replace(/\.[^/.]+$/, ''), fileExt: name.match(/\.([^/.]+)$/)?.[1].toLowerCase() ?? null });
 
 const PROJECT_EXT = PROJECT_EXTENSION.slice(1);
 const PROJECT_EXTS = [PROJECT_EXT, OLD_PROJECT_EXTENSION.slice(1)]; // a record written before .pho says phosphor
