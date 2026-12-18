@@ -60,13 +60,13 @@ export const HOST_ONLY_ACTIONS = [
   'eraseBase', 'eraseBasePixels', 'flipBase', 'writeBase', 'writeBaseCells', 'shiftBaseCells', 'shiftBaseLines', 'shiftBaseColumns', 'paintBasePixels', 'addPictureToLayer',
   'bake', 'flattenDrawing', 'mergeCellOf', 'mergeDown', 'mergeIntoPicture', 'mergeShapes', 'mergeShapesIntoPicture', 'clearEditLayer',
   'setSlider', 'commitSliders', 'resetSliders', 'resetGroup', 'randomizeSeed', 'setLayerChars', 'setDrawingFont', 'setDrawingFontWidth', 'setIceColors', 'putCellData',
-  'updateCols', 'updateRows', 'cropTo',
+  'updateCols', 'updateRows', 'updateSize', 'cropTo',
   'setImageFromFile', 'setBlankCanvas', 'replaceImage', 'newDocument', 'clearImage', 'loadProject', 'restoreDocument', 'openParts', 'openArtFile',
 ];
 
 // Refused while someone else is drawing in an art layer, with a toast saying who: a whole-layer action or a new grid
 // goes to the room as the project, which would step them out and lose what they hadn't sent.
-export const WHOLE_LAYER_ACTIONS = ['clearEditLayer', 'mergeDown', 'mergeIntoPicture', 'mergeShapes', 'mergeShapesIntoPicture', 'bake', 'flattenDrawing', 'updateCols', 'updateRows', 'cropTo', 'setDrawingFont'];
+export const WHOLE_LAYER_ACTIONS = ['clearEditLayer', 'mergeDown', 'mergeIntoPicture', 'mergeShapes', 'mergeShapesIntoPicture', 'bake', 'flattenDrawing', 'updateCols', 'updateRows', 'updateSize', 'cropTo', 'setDrawingFont'];
 export function lockedOut(project) {
   const words = anyoneInside(project);
   if (words) toast(words);

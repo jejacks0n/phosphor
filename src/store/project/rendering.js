@@ -16,7 +16,7 @@ import { cellKey, parseKey } from '@/document/editCells.js';
 import { isShapeKey, transformed, translation } from '@/document/shapes.js';
 import { fitCells } from '@/lib/BitmapFont.js';
 import { fitRect } from '@/lib/Canvas.js';
-import { charRowsOf, isWideChar, layoutWide, layoutWideRows, gridFits, lockedGrid, maxColsBeside, maxRowsBeside } from '@/lib/Cells.js';
+import { charRowsOf, isWideChar, layoutWide, layoutWideRows, gridFits, lockedGrid, maxColsBeside, maxRowsBeside, MAX_COLS } from '@/lib/Cells.js';
 import { isUniform, workingScale } from '@/lib/ImageProcessor.js';
 import { baseParams } from '@/store/settings.js';
 import { NUDGE_MS, boundsOf, bytesHeld, checkSlider, fitHeld, lowerEdits, lowerPaint, putStack, stackState, useBase, recordsKept } from '@/store/project/shared.js';
@@ -265,6 +265,16 @@ export const renderingActions = {
     } else {
       this.cols = Math.min(num, this.hasFrames ? this.maxCols : maxColsBeside(this.rows));
     }
+  },
+
+  // Both sides in one change (rows in pixel rows): the render service's size (renderRequest). One side at a time would
+  // hold the columns to what the old rows leave room for. Rows are held to what the columns allow; with the aspect lock
+  // on, it keeps the new shape (locked).
+  updateSize(cols, rows) {
+    if (!(cols >= 1 && rows >= 1)) return void toast(t('panel.sizeMin'));
+    this.cols = Math.min(Math.floor(cols), MAX_COLS);
+    this.rows = Math.min(Math.floor(rows), this.hasFrames ? this.maxRows : maxRowsBeside(this.cols));
+    locked(this);
   },
 
   // The aspect lock on or off. Turned on, it keeps the shape the grid has now (locked).

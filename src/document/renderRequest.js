@@ -35,14 +35,8 @@ export async function renderRequest(project, { name, bytes, cols, rows, format, 
     throw error?.userMessage ? error : unreadable(error?.message || String(error));
   }
 
-  if (rows) {
-    project.setAspectLock(false);
-    project.updateCols(cols);
-    project.updateRows(rows * 2);
-    project.updateCols(cols); // again: the first was held to what fits beside the file's own rows
-  } else {
-    project.updateCols(cols); // the aspect lock as the file has it
-  }
+  if (rows) project.updateSize(cols, rows * 2); // both sides in one change
+  else project.updateCols(cols); // the aspect lock as the file has it
   project.render(); // in the app a component renders on a size change (followParams), and none may be mounted
   await nextTick();
   await rendered(project, workspace);
