@@ -11,7 +11,8 @@ import SidePanel, { SIDE_PANEL } from '@/components/SidePanel.vue';
 import EditTabs from '@/components/EditTabs.vue';
 import EditWorkspace from '@/components/EditWorkspace.vue';
 import { COMMANDS } from '@/lib/commands';
-import { followOrcaDocument, goBack } from '@/lib/orcaDocument';
+import { followOrcaDocument, goBack, ASK_MS } from '@/lib/orcaDocument';
+import { isMac } from '@/lib/keyLabels.js';
 import { pluginChunkIds } from '@/document/phoTerminal.js';
 import { cellsAs } from '@/lib/BitmapFont.js';
 import { unregisterScript } from '@/plugins/solvers';
@@ -96,13 +97,13 @@ test('no command opens, makes, saves or exports another file (Versions stays), n
 // document, the edits sent (copied, as Orca keeps them), an outside change, and a save, which waits for every answer.
 function orcaHost(first, { refuse = null } = {}) {
   const edits = [], flushes = new Set();
-  let replaced = null;
+  let replaced = null, value = null;
   const orca = {
     document: {
       session: async ({ decode, encode }) => ({
-        value: decode({ kind: 'bytes', bytes: first }),
+        get value() { return value ?? decode({ kind: 'bytes', bytes: first }); },
         readOnly: false,
-        change: (value) => edits.push(new Uint8Array(encode(value).bytes).slice()),
+        change: (next) => { value = next; edits.push(new Uint8Array(encode(next).bytes).slice()); },
         flush: async () => { if (refuse) throw Object.assign(new Error(refuse), { code: refuse }); },
         onReplace: (handler) => { replaced = (bytes) => handler(decode({ kind: 'bytes', bytes })); return { dispose() {} }; },
         dispose() {},
@@ -158,6 +159,48 @@ test('a change goes to Orca as the file Save writes, and the drawing is saved as
   project.typeAt(1, 0, 'R', { fg: '#ff0000', bg: '#0000ff' });   // a typing run still open
   await host.save();
   expect([host.edits.length, project.isDirty]).toEqual([2, false]);
+});
+
+// Orca saves a binary file's draft, and with none (nothing new since its last save) takes a text file's way, which has
+// no text to compare and says the file changed on disk. So a save asked for in the frame always gives Orca the file.
+test('a save asked for with Orca\'s Save key gives Orca the file, the same again when nothing is new; any other flush sends nothing', async () => {
+  const { project } = await createTestApp();
+  const first = await pho(project, 12, 3);
+  project.clearImage();
+  const host = orcaHost(first);
+  const done = await followOrcaDocument(project, { orca: host.orca, list: [] });
+  const mod = isMac ? { metaKey: true } : { ctrlKey: true }, other = isMac ? { ctrlKey: true } : { metaKey: true };
+  const press = (keys) => window.dispatchEvent(new KeyboardEvent('keydown', { key: 's', ...keys }));
+  press(mod);
+  await host.save();
+  expect(host.edits).toEqual([new Uint8Array(first)]);
+  await host.save();   // a reload's or a shown tab's flush, not a save
+  expect(host.edits.length).toBe(1);
+
+  project.typeAt(0, 0, 'Q', { fg: '#ff0000', bg: '#0000ff' });
+  project.commitPending();
+  await expect.poll(() => host.edits.length, PATIENT).toBe(2);
+  press({ ...mod, key: 'S' });   // Caps Lock on
+  await host.save();
+  expect(host.edits.length).toBe(3);
+  expect(host.edits[2]).toEqual(host.edits[1]);
+
+  // Not Orca's Save: held down (Orca saves once), another letter, the other platform's key, with Shift or Alt.
+  for (const keys of [{ ...mod, repeat: true }, { ...mod, key: 'a' }, other, { ...mod, shiftKey: true }, { ...mod, altKey: true }]) press(keys);
+  await host.save();
+  expect(host.edits.length).toBe(3);
+
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  press(mod);   // Save rebound in Orca: this key started no save, and the next flush isn't one
+  vi.advanceTimersByTime(ASK_MS);
+  vi.useRealTimers();
+  await host.save();
+  expect(host.edits.length).toBe(3);
+
+  done.dispose();
+  press(mod);
+  await host.save();
+  expect(host.edits.length).toBe(3);
 });
 
 test('a plugin\'s part of the file is never lost: with no plugin to write it, nothing goes to Orca and the person is told', async () => {

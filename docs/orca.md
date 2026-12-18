@@ -10,6 +10,12 @@ Orca saves the file, as it saves any other: a moment after each change, the draw
 you're in the middle of too: a line of typing, a stroke, a slider. There's no **Save** or **Export** of Phosphor's own,
 and Orca keeps no undo of its own: **Cmd+Z** is Phosphor's undo.
 
+**Cmd+S** with nothing new writes the file again as it is. Orca saves a binary file only when its tab has a change
+waiting; with none, it treats the file as text, has no text to compare, and says the file changed on disk. So when you
+press **Cmd+S** (Ctrl+S on Windows and Linux) in the drawing, Phosphor hands Orca the file again, the same as it is,
+and Orca saves it. Phosphor can't see a save from Orca's menu, **Cmd+S** pressed outside the drawing, or Save on another
+key in Orca's settings, so those still say it when nothing is new (nothing is written, and the file is as it was).
+
 When the file changes outside (Phosphor saving it, or a script writing it), the drawing in the tab opens again from it,
 and its undo starts afresh. Orca's tab keeps unsaved changes only while it's open.
 
@@ -68,7 +74,12 @@ layout's breakpoint made to always hold: `desktopQuery` and `phoneQuery` in `src
 as the project, and again when the session says the file changed outside. A change (the project's `editVersion` or
 saved settings) makes the file half a second later with the project store's `orcaFile` (what Save writes, plugins'
 chunks included), hands it to the session, and marks the drawing saved as of the moment it was made; one at a time, never
-during a stroke. Orca's `editor.flush`, before it saves, makes one at once, with what's open folded in. A file without a
+during a stroke. Orca's `editor.flush`, before it saves, makes one at once, with what's open folded in; after Orca's
+default Save key in the frame (Cmd+S on a Mac, Ctrl+S elsewhere, seen by a keydown listener: Orca's shell forwards the
+key and doesn't stop it; it counts for `ASK_MS`, for the flush the save sends at once), a flush with
+nothing new hands the session its value again, so Orca's save of the binary file has a draft (without one it takes the
+text save, whose missing disk signature reads as "changed on disk"). Its other flushes (a reload, a tab shown) carry no
+reason and send only what's new. A file without a
 `phPg` chunk the opened one had, from a plugin that still has records on the drawing, isn't sent (`orca.chunkLost`, said
 at each save). An edit Orca refuses on its save leaves the drawing unsaved (`orca.refused`).
 In this build `saveProject` saves nothing, `src/lib/commands.js` has no command for another file or a room, there's no

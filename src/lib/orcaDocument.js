@@ -12,10 +12,12 @@ import { useWorkspaceStore } from '@/store/WorkspaceStore.js';
 import { charRowsOf } from '@/lib/Cells';
 import { toast } from '@/composables/useToast';
 import { t } from '@/i18n/index.js';
+import { isMac } from '@/lib/keyLabels.js';
 
 // After the last change, before the file is made: making it takes a moment on a large drawing, and Orca takes 60 edits
 // in 10 seconds.
 export const WAIT_MS = 500;
+export const ASK_MS = 2000;   // from a save's key to its flush: Orca sends it at once, after any save still writing
 
 // The plugins the build shipped (vite.config.js, orcaPlugins), installed or brought up to the build's copy; one that
 // can't be is said, and the drawing opens without it. A kept copy the build no longer has failed to load as the store
@@ -118,6 +120,7 @@ export async function followOrcaDocument(project, { orca = globalThis.orca, plug
     had = now;
     doc.change(made.bytes.buffer);
     made.saved();
+    return true;
   };
   // One file made at a time, in the order asked: each finds the drawing as it is then, and one with nothing new makes none.
   const queued = (options) => {
@@ -144,12 +147,30 @@ export async function followOrcaDocument(project, { orca = globalThis.orca, plug
   const stopPlace = watch(() => placeOf(project, workspace), (place) => {
     if (!loading && project.image && !workspace.viewToRestore) keepPlace(project.fileId, place);
   }, { deep: true });
+  // A save asked for in the frame (Orca's own Save keys, Cmd+S on a Mac and Ctrl+S elsewhere: its shell sends the key
+  // on to Orca, and Phosphor sees it too). Orca saves a binary file's draft, and with none (nothing new since its last
+  // save) it takes a text file's way, which has no text to compare and says the file changed on disk: so that save gets
+  // the file, the same again if nothing is new. Orca's other flushes (a reload, a tab shown) send only what's new: the
+  // same again would mark the tab unsaved. So the key counts for the flush it starts, which comes at once, and lapses
+  // after ASK_MS if none came (Save rebound in Orca's settings: Phosphor only knows its default).
+  let asked = false, lapse = null;
+  const ask = (event) => {
+    const mod = isMac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
+    if (event.repeat || !mod || event.altKey || event.shiftKey || event.key?.toLowerCase() !== 's') return;
+    asked = true;
+    clearTimeout(lapse);
+    lapse = setTimeout(() => { asked = false; }, ASK_MS);
+  };
+  window.addEventListener('keydown', ask, true);
   // Orca saves: what's waiting goes now, then the session sends it (Orca waits for every answer to editor.flush). An
   // edit Orca refused (the file changed outside, or it's past Orca's size) isn't in the file: said, and the drawing is
   // unsaved again (no save of it matches), so the next change sends it.
   const flushing = orca.on('editor.flush', async () => {
     clearTimeout(timer);
-    await queued({ final: true });
+    const save = asked;
+    asked = false;
+    clearTimeout(lapse);
+    if (!await queued({ final: true }) && save && !doc.readOnly) doc.change(doc.value);
     try {
       await doc.flush();
     } catch (error) {
@@ -158,5 +179,5 @@ export async function followOrcaDocument(project, { orca = globalThis.orca, plug
       throw error;
     }
   });
-  return { dispose: () => { stop(); stopPlace(); flushing.dispose(); clearTimeout(timer); doc.dispose(); } };
+  return { dispose: () => { stop(); stopPlace(); flushing.dispose(); window.removeEventListener('keydown', ask, true); clearTimeout(lapse); clearTimeout(timer); doc.dispose(); } };
 }
