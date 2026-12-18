@@ -5,11 +5,14 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { test, expect, launchApp, openImage, runRender } from './desktop-support.js';
 import { fixture, settled, store } from './support.js';
 
 const VERSION = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).version;
 const NOT_A_PROJECT = 'Not a Phosphor project: open it in Phosphor and use Save project';
+const OUTLINES_ZIP = fileURLToPath(new URL('../fixtures/plugins/outlines.zip', import.meta.url));
+const OUTLINES_REF = 'plugin:phosphor.outlines/outlines';
 const pngWidth = (bytes) => bytes.readUInt32BE(16);   // the IHDR's width
 
 // The service's page: the process under it (on Linux, under its zygote) started as a renderer for --phosphor-render.
@@ -25,7 +28,15 @@ function rendererOf(pid) {
   return rows.find((row) => under.has(row.pid) && row.command.includes('--type=renderer') && row.command.includes('--phosphor-render'))?.pid;
 }
 
-let ann, dir, picture;
+// Outlines installed from its zip in an open app, or taken out again (the plugin store, as Settings > Plugins does).
+const withOutlines = (page, zip, on) => page.evaluate(async ([bytes, on]) => {
+  const plugins = document.querySelector('#phosphor').__vue_app__.config.globalProperties.$pinia._s.get('plugins');
+  if (!on) return plugins.uninstall('phosphor.outlines');
+  const read = await plugins.read(new File([Uint8Array.from(bytes)], 'outlines.zip'));
+  await plugins.install(read.manifest, { script: read.script });
+}, [zip, on]);
+
+let ann, dir, picture, outlined;
 test.beforeAll(async () => {
   dir = mkdtempSync(join(tmpdir(), 'phosphor-render-files-'));
   picture = join(dir, 'picture.pho');
@@ -33,6 +44,15 @@ test.beforeAll(async () => {
   await openImage(ann.page);
   const bytes = await store(ann.page, 'project', async (p) => Array.from(new Uint8Array(await (await p.projectFile()).arrayBuffer())));
   writeFileSync(picture, Uint8Array.from(bytes));
+  // The same drawing with its characters on Outlines, which the app has only while it's installed.
+  outlined = join(dir, 'outlined.pho');
+  const zip = Array.from(readFileSync(OUTLINES_ZIP));
+  await withOutlines(ann.page, zip, true);
+  await store(ann.page, 'project', (p) => p.setLayerChars('base', { charChoice: OUTLINES_REF }));
+  await settled(ann.page);
+  const drawn = await store(ann.page, 'project', async (p) => Array.from(new Uint8Array(await (await p.projectFile()).arrayBuffer())));
+  writeFileSync(outlined, Uint8Array.from(drawn));
+  await withOutlines(ann.page, zip, false);
 });
 test.afterAll(async () => {
   await ann?.close();
@@ -104,7 +124,7 @@ test('--serve: ready with the version, then each request answered in order, a ba
   expect(lines.pop()).toBe('');   // every line ends with its newline
   const [ready, a, b, c] = lines.map((line) => JSON.parse(line));
   expect(lines).toHaveLength(4);
-  expect(ready).toEqual({ ready: true, version: VERSION });
+  expect(ready).toEqual({ ready: true, version: VERSION, plugins: [], formats: [] });
   expect(a).toMatchObject({ id: 'a', ok: true, cols: 80 });
   expect(Buffer.from(a.data, 'base64').toString()).toContain('\x1b[');
   expect(b).toEqual({ id: 'b', ok: false, error: NOT_A_PROJECT });
@@ -170,4 +190,55 @@ test('a request\'s utf8ans is what Export writes for that file at that size, by 
   } finally {
     await bob.close();
   }
+});
+
+// A utf8ans export of the drawing at 60 columns, from an app of its own: with Outlines installed in it, or not.
+async function exportedBy(file, { outlines }) {
+  const bob = await launchApp({ name: 'bob', port: 31402, files: [file] });
+  try {
+    await expect.poll(() => store(bob.page, 'project', (p) => p.filename)).toBe('outlined');
+    if (outlines) await withOutlines(bob.page, Array.from(readFileSync(OUTLINES_ZIP)), true);
+    await store(bob.page, 'project', (p) => p.updateCols(60));
+    await settled(bob.page);
+    return Buffer.from(await store(bob.page, 'project', async (p) => {
+      let blob;
+      await p.exportFile('utf8ans', { deliver: (made) => { blob = made; } });
+      return Array.from(new Uint8Array(await blob.arrayBuffer()));
+    })).toString();
+  } finally {
+    await bob.close();
+  }
+}
+
+test('--plugins with a zip: the ready line lists it, and the drawing is what Export writes with it on', async () => {
+  const service = run({ args: ['--serve', '--plugins', OUTLINES_ZIP] });
+  await expect.poll(() => service.lines().length, { timeout: 30_000 }).toBe(1);
+  expect(JSON.parse(service.lines()[0])).toMatchObject({ ready: true, plugins: [{ id: 'phosphor.outlines', version: '1.1.0', from: 'file' }] });
+  service.write({ id: 1, file: outlined, cols: 60, format: 'utf8ans' });
+  await expect.poll(() => service.lines().length, { timeout: 30_000 }).toBe(2);
+  const answer = JSON.parse(service.lines()[1]);
+  expect(answer).toMatchObject({ id: 1, ok: true, cols: 60 });
+  expect(answer.missing).toBeUndefined();
+  expect(Buffer.from(answer.data, 'base64').toString()).toBe(await exportedBy(outlined, { outlines: true }));
+});
+
+test('without the plugin: drawn as with it off, missing names it, on --serve and on --render\'s stderr', async () => {
+  const service = run({ args: ['--serve'] });
+  await expect.poll(() => service.lines().length, { timeout: 30_000 }).toBe(1);
+  service.write({ id: 1, file: outlined, cols: 60, format: 'utf8ans' });
+  await expect.poll(() => service.lines().length, { timeout: 30_000 }).toBe(2);
+  const answer = JSON.parse(service.lines()[1]);
+  expect(answer).toMatchObject({ id: 1, ok: true, missing: ['phosphor.outlines'] });
+  expect(Buffer.from(answer.data, 'base64').toString()).toBe(await exportedBy(outlined, { outlines: false }));
+
+  const { code, stderr } = await run({ args: ['--render', outlined, '--cols', '60', '--format', 'utf8ans'] }).exited;
+  expect(code).toBe(0);
+  expect(stderr).toContain('Not loaded, drawn as with it off: phosphor.outlines');
+});
+
+test('a --plugins path that is not there ends the start with exit 1, naming it', async () => {
+  const { code, stdout, stderr } = await run({ args: ['--serve', '--plugins', '/nope/x.zip'] }).exited;
+  expect(code).toBe(1);
+  expect(stderr).toContain('No plugin at /nope/x.zip');
+  expect(stdout.length).toBe(0);
 });

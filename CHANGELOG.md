@@ -33,6 +33,10 @@ under Unreleased.
 - The desktop app draws a `.pho` from the command line, with no window: `--render` writes one export at the size you
   give, and `--serve` keeps running and answers one request after another, so a program (a BBS, say) can have each
   screen made to its caller's terminal ([Rendering from the command line](docs/desktop.md#rendering-from-the-command-line)).
+- The desktop app's command-line rendering loads plugins named with `--plugins`, from the Marketplace by id or from a
+  file or folder (`--plugins phosphor.outlines,./my-plugins`), so a drawing that uses Outlines, or a format a plugin
+  adds, is drawn as it is in the app. It says which plugins a drawing used that it didn't have, and a plugin it can't
+  load ends the start with the reason.
 
 ### Changed
 

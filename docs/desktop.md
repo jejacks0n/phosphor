@@ -312,6 +312,7 @@ one after another as it's asked. No window shows. The program to run:
 ```bash
 Phosphor --render night.pho --cols 132 --rows 50 --format utf8ans --out night.utf8ans
 Phosphor --serve
+Phosphor --serve --plugins phosphor.outlines,./my-plugins
 ```
 
 A drawing is made the way Export makes it: the project opened, the grid set to the size asked, and the file written
@@ -322,7 +323,39 @@ new size, and with anything drawn the grid is resized as a canvas, at the right 
 columns and 5,000 lines, and 500,000 cells in all.
 
 The formats are the still exports Phosphor writes itself: `ans`, `utf8ans`, `txt`, `xb`, `bin` and `png`. Export's
-own refusals hold: an XBin needs a drawing in 16 colors or fewer, and a BinaryText file needs CGA's 16.
+own refusals hold: an XBin needs a drawing in 16 colors or fewer, and a BinaryText file needs CGA's 16. A plugin's
+format is asked for by its ref, `plugin:<plugin id>/<format id>`, when `--plugins` loads that plugin.
+
+### Plugins
+
+`--plugins <list>` loads plugins before the first drawing, on `--serve` and `--render`. The list is comma-separated, and
+the flag can be given again to add more. An entry is one of:
+
+- **A path**, if it has a `/` or `\` in it or ends in `.zip` or `.json`: a `.zip`, a lone `phosphor-plugin.json`, a
+  plugin's folder, or a folder of plugins (each folder in it with a manifest, sorted by name), from the folder the
+  program runs in.
+- **A Marketplace id** such as `phosphor.outlines`, anything else: the plugin as the Marketplace lists it, checked
+  against its hash as Settings > Plugins checks it.
+
+They load as **Install** loads them, so a drawing's Outlines, filters, shapes and formats are drawn as they are in the
+app. A plugin a drawing needs and the command line didn't name isn't loaded, and the drawing is drawn as it is with
+that plugin off.
+
+The Marketplace's list is fetched at each start, and each plugin's files once: both are kept in `render/plugins` in the
+user data folder, which a run's cleanup leaves alone. So a start that names plugins by id works offline after the first
+one; if the list can't be reached then, the kept one is used, and the error output says so. A path is read each time.
+
+Every plugin named has to load, or the app ends the start before it is ready: `--serve` and `--render` both exit with 1,
+and the error output names the entry as typed with the reason (no plugin at that path, not a plugin, an id the
+Marketplace doesn't list, a file that doesn't match its hash, a Marketplace that can't be reached with nothing kept, a
+script that fails). Nothing is written to the output first. A plugin the page turned off after it hung is not turned off
+here: the ones the command line names stay on.
+
+For a program that starts the app itself, such as euphio, the plugins go in its list of arguments:
+
+```yaml
+phosphor: [/Applications/Phosphor.app/Contents/MacOS/Phosphor, --plugins, "phosphor.outlines,./plugins"]
+```
 
 `--render` writes the file to `--out`, or with no `--out` to its output, the file's bytes and nothing else, with a
 SAUCE record where Export writes one by default. It exits 0 when the file is written, 1 when it couldn't be made (a
@@ -336,8 +369,11 @@ Its output carries only these lines; its error output is for logs. First, once i
 its version:
 
 ```json
-{"ready":true,"version":"0.9.1-beta.2"}
+{"ready":true,"version":"0.9.1-beta.2","plugins":[],"formats":[]}
 ```
+
+`plugins` lists what `--plugins` loaded (`{"id","version","from"}`, `from` being `marketplace` or `file`), and `formats`
+the refs of the formats those plugins add that write, to use as a request's `format`.
 
 A request names the project by its full path, and the size and format to make it in:
 
@@ -356,6 +392,10 @@ The answer gives back the `id`, the size the drawing was made at (`rows` in line
 {"id":7,"ok":true,"cols":80,"rows":25,"data":"G1swbRtbMzc7NDBt..."}
 ```
 
+When the drawing uses plugins that aren't loaded, the answer also has `"missing":["phosphor.outlines"]`: each id once,
+sorted. The drawing was made with them off. `--render` says the same on its error output (`Not loaded, drawn as with it
+off: phosphor.outlines`) and still exits with 0.
+
 A request that can't be made is answered with what went wrong, and the next one goes ahead: a file that's missing or
 isn't a project, a size past the limits, a format it doesn't write, a field it doesn't know, or one of Export's
 refusals. A line that isn't JSON is answered with `"id":null`; a blank line is skipped, with no answer.
@@ -372,8 +412,9 @@ was asked and exits with 0.
 
 Each run keeps a folder of its own under `render` in the app's user data folder, removed when it exits, so it runs
 beside an open Phosphor, or another run, without touching it: none of your autosaves, Versions, Open Recent, fonts,
-settings or plugins. A run that was killed leaves its folder, and the next run removes it. With no plugins, a drawing that
-uses a plugin's solver, filter or format is drawn as it is with that plugin off.
+settings or plugins. A run that was killed leaves its folder, and the next run removes it. Without `--plugins`, a
+drawing that uses a plugin's solver, filter or format is drawn as it is with that plugin off, and the answer says which
+([Plugins](#plugins)).
 
 ## Releasing
 
