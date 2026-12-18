@@ -110,11 +110,12 @@ const WIDE_NAMES = [undefined, 'lead', 'trail'];
 const HEX = /^#[0-9a-f]{6}$/i;
 
 // The host's displayFontSpec as sent: a drawing's bitmap font whole (its base64, blocks and character set, as the settings hold them),
-// its name held to MOST_NAME; one of Phosphor's by id; null for a TrueType font loaded from the host's computer, which
-// can't be sent.
+// its name held to MOST_NAME; one of Phosphor's by id (nine: Letter spacing 9px, its cells a ninth wider); for a
+// TrueType font loaded from the host's computer, which can't be sent, null, or just nine, so it's drawn 9 wide anyway.
 export function fontOnWire(spec) {
   if (spec.bitmap) return { bitmap: true, name: spec.name.slice(0, MOST_NAME), height: spec.height, size: spec.size, source: spec.source, blocks: spec.blocks, width: spec.width, lines: spec.lines, charset: spec.charset ?? '' };
-  return DISPLAY_FONTS.some((f) => f.id === spec.id) ? { id: spec.id, size: spec.size } : null;
+  const nine = spec.nine && { nine: true };
+  return DISPLAY_FONTS.some((f) => f.id === spec.id) ? { id: spec.id, size: spec.size, ...nine } : nine || null;
 }
 
 const MOST_FONT_SOURCE = Math.ceil((256 * MAX_FONT_HEIGHT) / 3) * 4;   // the base64 of the tallest bitmap font
@@ -125,9 +126,9 @@ const sizeOf = (sent, own) => (Number.isFinite(sent) ? Math.min(Math.max(Math.ro
 // decode. A bitmap font comes back as the host's displayFontSpec made it, so its face is the same.
 export function fontFor(onWire) {
   if (onWire?.bitmap === true) return bitmapFontFor(onWire) ?? { ...DEFAULT_FONT };
-  const font = DISPLAY_FONTS.find((f) => f.id === onWire?.id);
-  if (!font) return { ...DEFAULT_FONT };
-  return { ...font, size: sizeOf(onWire.size, font.size) };
+  const font = DISPLAY_FONTS.find((f) => f.id === onWire?.id), nine = onWire?.nine === true && { nine: true };
+  if (!font) return { ...DEFAULT_FONT, ...nine };
+  return { ...font, size: sizeOf(onWire.size, font.size), ...nine };
 }
 
 const MOST_FONT_LINES = 8192;   // the longest lines text a stranger sends

@@ -13,7 +13,7 @@ import { toRaw } from 'vue';
 
 // A cell's height as the lines count it, drawn at width (nine: Letter spacing 9px): the font's height at a cell 8 wide
 // (16 × pixelAspectOf), so a cell of another width is a taller or shorter one.
-const tallOf = (font, width, nine) => 16 * pixelAspectOf(font && { ...font, cellWidth: drawnWidthOf(font, width, nine) });
+const tallOf = (font, width, nine) => 16 * pixelAspectOf(font ? { ...font, cellWidth: drawnWidthOf(font, width, nine) } : nine ? { cellWidth: 9 } : null);
 // The settings that hold the drawing's font.
 // settings: the step's own, which may carry others along (the SAUCE font name, Letter spacing), so its before does too.
 const fontKeysOf = (project, settings = {}) => ({ fontBitmap: project.fontBitmap, fontName: project.fontName, fontWidth: project.fontWidth, fontBlocks: project.fontBlocks, fontLines: project.fontLines, fontSets: project.fontSets, fontCharset: project.fontCharset, ...Object.fromEntries(Object.keys(settings).map((key) => [key, project[key]])) });
@@ -144,14 +144,15 @@ export const fontActions = {
     return made instanceof Promise ? made.then(asked) : asked();
   },
 
-  // The drawing's font drawn at width: its own width (4-7: narrow), 8, or 9 (Letter spacing 9px). One undo step that
+  // The drawing's font drawn at width: its own width (4-7: narrow), 8, or 9 (Letter spacing 9px); with no bitmap font,
+  // the display font's cells at 8 or 9 (Letter spacing alone). One undo step that
   // never moves a drawn cell (fontStep), and the answer kept on this browser's copy of the font: its own width, or 8
   // for 8 and 9 (Letter spacing is the drawing's, and 8 or 9 sets it, so the export writes it, even at the width it's
   // drawn at). Settings it already has are no step; a width it can't take, nothing. notSet: 8 with Letter spacing Not
   // set (the SAUCE tab's), the same step.
   setDrawingFontWidth(width, { notSet = false } = {}) {
     const font = this.drawingFont, own = font && narrowWidthOf(font);
-    if (!font || !(width === own || width === 8 || width === 9)) return;
+    if (!(width === 8 || width === 9 || (own && width === own))) return;
     const unanswered = !!own && !useWorkspaceStore().userFonts?.find((f) => f.id === fontId(font))?.width; // keepCopy answers it below
     const spacing = notSet && width === 8 ? 'none' : String(width);
     const after = { ...fontKeysOf(this), ...(width === own ? { fontWidth: String(own) } : { fontWidth: '', sauceLetterSpacing: spacing }) };

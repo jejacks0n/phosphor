@@ -135,3 +135,16 @@ test('R14: an .ans exported without iCE colors writes paint steady (▀ and █ 
   expect(bytes.includes(0xdf)).toBe(true); // ▀
   expect(bytes.includes(0xdb)).toBe(true); // █
 });
+
+test('the DOM view draws Letter spacing 9px\'s cells a ninth wider, as the canvas does', async () => {
+  const { setDisplayFont, DISPLAY_FONT } = await import('@/lib/displayFonts');
+  const { first } = await mountBlue();
+  const width = () => first().getBoundingClientRect().width;
+  const eight = width();
+  try {
+    await setDisplayFont({ ...DISPLAY_FONT, nine: true });
+    await expect.poll(width, PATIENT).toBeCloseTo((eight * 9) / 8, 1);
+  } finally {
+    await setDisplayFont({ ...DISPLAY_FONT, nine: undefined });
+  }
+});

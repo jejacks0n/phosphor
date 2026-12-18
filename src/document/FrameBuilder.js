@@ -48,6 +48,7 @@ export default class FrameBuilder {
   #scratch = null;
   #paintScale = null;  // the drawing's paint scale (prepare)
   #font = null; // the drawing's bitmap font (prepare): its cells show only what it holds
+  #aspect = 1; // the drawing's pixelAspect (prepare): its shapes are drawn on screen
   #shapes = null; // its own ShapeLayer over the store's base layer: each frame has its own shapes
   #layers = layersFromOld(null, { hasShapes: false });
   #lower = lowerGroup(this.#layers, {}); // these layers have no chars of their own
@@ -59,10 +60,12 @@ export default class FrameBuilder {
   // are under every frame, and layers: the drawing's, bottom first, whose eyes say what's left out. baseChars: the
   // bottom's character settings, and layerParams each layer's params (the store's), when layers have their own.
   // paintScale: the drawing's paint layers' scale, which its upper vector layers draw at (syncShapeLayers), so a frame's
-  // shapes convert as the still's do (docs/model.md R7). font: the drawing's bitmap font, or null.
-  async prepare(image, params, { baseLayer, baseRecords, layers = this.#layers, baseChars, layerParams = null, paintScale = null, font = null }) {
+  // shapes convert as the still's do (docs/model.md R7). font: the drawing's bitmap font, or null; aspect: its
+  // pixelAspect (the font's, or with none the Letter spacing's).
+  async prepare(image, params, { baseLayer, baseRecords, layers = this.#layers, baseChars, layerParams = null, paintScale = null, font = null, aspect = pixelAspectOf(font) }) {
     this.#paintScale = paintScale;
     this.#font = font;
+    this.#aspect = aspect;
     this.#renderer.useFont(font);
     const shown = layers.filter((layer, at) => !at || !layer.hidden), hideBase = !!layers[0]?.hidden;
     this.#layers = layers;
@@ -91,7 +94,7 @@ export default class FrameBuilder {
   // position. A plain stack hands the frame over as it is, with nothing copied.
   // grouping: another split of the stack (#every), as { lower, upper }.
   #split(all, grouping = null) {
-    if (this.#plain && !grouping) return { states: all, shapes: shapesOf(all, pixelAspectOf(this.#font)), upper: null, every: null };
+    if (this.#plain && !grouping) return { states: all, shapes: shapesOf(all, this.#aspect), upper: null, every: null };
     const { lower: group, upper: above } = grouping ?? { lower: this.#lower, upper: this.#upper };
     const { cells: lowerId, vectors } = group, states = new Map(), shapes = new Map(), every = new Map();
     const upper = new Map(above.map(({ id }) => [id, new Map()]));
@@ -108,7 +111,7 @@ export default class FrameBuilder {
       else upper.get(id)?.set(at, state);
       if (state.cell && (id === lowerId || upper.has(id))) every.set(at, state.cell);
     }
-    const aspect = pixelAspectOf(this.#font);
+    const aspect = this.#aspect;
     for (const u of above) if (u.kind === 'vector') upper.set(u.id, shownShapes(upper.get(u.id), aspect));
     return { states, shapes: shownShapes(shapes, aspect), upper, every };
   }
@@ -119,7 +122,7 @@ export default class FrameBuilder {
   // The lower group composited for a frame: its paint and shapes in, the output drawn.
   #compositeLower(states, shapes, params) {
     this.#scratch.loadGrid(paintImage(states, params.cols, params.rows));
-    this.#shapes?.set(shapes, this.#rank, pixelAspectOf(this.#font));
+    this.#shapes?.set(shapes, this.#rank, this.#aspect);
     this.#renderer.composite(this.#scratch, params);
   }
 
@@ -161,7 +164,7 @@ export default class FrameBuilder {
   // A frame's layers, split by #every, as Renderer.everyLayer: the base with the lower group's shapes over it, the
   // group's paint, then each layer above it.
   #counted({ states, shapes, upper }, every, scratch, params) {
-    scratch.shapes?.set(shapes, this.#rank, pixelAspectOf(this.#font));
+    scratch.shapes?.set(shapes, this.#rank, this.#aspect);
     scratch.paint.loadGrid(paintImage(states, params.cols, params.rows));
     return [
       { layer: scratch.shapes?.drawsShapes ? scratch.shapes : this.#renderer.baseLayer },
@@ -169,7 +172,7 @@ export default class FrameBuilder {
       ...every.upper.map(({ id, kind }, at) => {
         const layer = scratch.upper[at], own = upper.get(id) ?? NO_SHAPES;
         if (kind === 'vector') {
-          layer.set(own, null, pixelAspectOf(this.#font));
+          layer.set(own, null, this.#aspect);
           return { layer };
         }
         layer.loadGrid(paintImage(own, params.cols, params.rows));
@@ -190,7 +193,7 @@ export default class FrameBuilder {
     let cells = renderer.composeAll(renderer.cellsFromOutput(params), editCells, params);
     renderer.upper = this.#upper.map((u) => {
       if (u.kind === 'vector') {
-        u.layer.set(upper.get(u.id) ?? NO_SHAPES, null, pixelAspectOf(this.#font));
+        u.layer.set(upper.get(u.id) ?? NO_SHAPES, null, this.#aspect);
         return { kind: 'vector', layer: u.layer, params: u.params };
       }
       const own = upper.get(u.id) ?? NO_SHAPES;

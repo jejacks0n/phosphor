@@ -123,6 +123,7 @@ export async function setDisplayFont(font) {
   style.setProperty('--display-font-family', DISPLAY_FONT.family);
   style.setProperty('--display-font-size', `${DISPLAY_FONT.size}px`);
   style.setProperty('--display-line-height', String(DISPLAY_FONT.lineHeight));
+  style.setProperty('--display-letter-spacing', DISPLAY_FONT.nine ? '0.125ch' : '0px'); // Letter spacing 9px: the DOM view's cells a ninth wider, as CellCanvas's
   await loadFontFaces(DISPLAY_FONT);
 }
 

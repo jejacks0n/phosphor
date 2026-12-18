@@ -705,13 +705,6 @@ test('the canvas view\u2019s cell is the drawn width', async () => {
   expect(await cellAt()).toBe(9);
 });
 
-test('with no bitmap font, the cell is the display font\u2019s', async () => {
-  const { project } = await blank();
-  project.$patch({ sauceLetterSpacing: '9' });
-  expect(project.drawingFont).toBeNull();
-  expect(project.pixelAspect).toBe(1);
-});
-
 test('undo of a width change keeps the browser\u2019s copy\u2019s width in step', async () => {
   const { project, workspace } = await blank();
   const f = narrow(), stored = await addBitmapFont(new File([f.bytes], 'Slim.F07'));
@@ -751,6 +744,25 @@ test('a width change is one undo step with Letter spacing', async () => {
   await project.setDrawingFontWidth(5); // not its own width: nothing
   expect(project.history.version).toBe(redone);
   expect(project.drawingFont.cellWidth).toBe(9);
+});
+
+test('with no bitmap font, Letter spacing 9px draws every font a ninth wider: one undo step that reshapes the cells', async () => {
+  const { project, workspace } = await blank();
+  expect(project.pixelAspect).toBe(1);
+  await project.setDrawingFontWidth(9);
+  expect(project.sauceLetterSpacing).toBe('9');
+  expect(project.pixelAspect).toBe(16 / 18); // a grid pixel 9 wide by 8 tall
+  expect(workspace.displayFontSpec.nine).toBe(true);
+  expect(project.history.last.gridOp).toBe(true); // nothing drawn: the lines refit, in the rescale's step
+  project.undo();
+  expect(project.pixelAspect).toBe(1);
+  expect(workspace.displayFontSpec.nine).toBeUndefined();
+  project.redo();
+  await project.setDrawingFontWidth(8, { notSet: true });
+  expect(project.sauceLetterSpacing).toBe('none');
+  expect(project.pixelAspect).toBe(1);
+  await project.setDrawingFontWidth(7); // only a bitmap font has a narrow width
+  expect(project.sauceLetterSpacing).toBe('none');
 });
 
 test('a font remembered narrow is drawn narrow; one remembered "keep 8" is drawn at 8 (9 with Letter spacing 9px)', async () => {

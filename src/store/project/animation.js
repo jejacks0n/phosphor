@@ -660,7 +660,7 @@ async function readyBuilder(project) {
       continue;
     }
     const builder = new FrameBuilder();
-    const preparing = builder.prepare(key.image, project.processParams, { baseLayer: project.baseLayer, baseRecords: project.baseRecords, layers: project.layers, baseChars: project.baseChars, layerParams: project.layerParams, paintScale: project.paintLayer?.scale ?? null, font: project.drawingFont });
+    const preparing = builder.prepare(key.image, project.processParams, { baseLayer: project.baseLayer, baseRecords: project.baseRecords, layers: project.layers, baseChars: project.baseChars, layerParams: project.layerParams, paintScale: project.paintLayer?.scale ?? null, font: project.drawingFont, aspect: project.pixelAspect });
     project._builder = markRaw({ key, builder, preparing });
     for (const frame of project.frames) frame.built = null;
     await preparing;

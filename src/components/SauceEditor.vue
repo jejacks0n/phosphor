@@ -48,15 +48,14 @@ const dateOff = computed(() => {
 
 // Letter spacing as the record will say it: an opened file's flags, or Phosphor's own, until one is chosen.
 const SPACINGS = computed(() => [['none', t('sauce.spacingNone')], ['8', '8px'], ['9', '9px']].map(([key, label]) => ({ key, label })));
-// With a bitmap font, 8px, 9px and Not set (8) are the drawing's width (setDrawingFontWidth, one undo step), so a narrow
-// drawing shows neither lit (it exports 8px, but it's drawn at its own width) and each one a click away.
+// 8px, 9px and Not set (8) are the drawing's width in any font (setDrawingFontWidth, one undo step), so a narrow drawing
+// shows neither lit (it exports 8px, but it's drawn at its own width) and each one a click away.
 const narrow = computed(() => (project.drawingFont?.cellWidth ?? 8) < 8);
 const spacing = computed({
   get: () => Object.fromEntries(['none', '8', '9'].map((key) => [key, !narrow.value && letterSpacingOf(project.sauceFields().flags) === key])),
   set: (picked) => {
     const key = Object.keys(picked).find((k) => picked[k]);
-    if (project.drawingFont) project.setDrawingFontWidth(key === 'none' ? 8 : Number(key), { notSet: key === 'none' });
-    else project.sauceLetterSpacing = key;
+    project.setDrawingFontWidth(key === 'none' ? 8 : Number(key), { notSet: key === 'none' });
   },
 });
 

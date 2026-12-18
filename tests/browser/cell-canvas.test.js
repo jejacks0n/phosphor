@@ -73,15 +73,18 @@ test('a wide character is drawn across its two cells', async () => {
   expect(inkIn(2)).toBe(0);
 });
 
-test('a 200×300 grid at dpr 2 stays under the backing cap', async () => {
+test('a 200×300 grid at dpr 2 stays under the backing cap, and a 300×300 one with its cells a ninth wider at Letter spacing 9px', async () => {
   await createTestApp();
-  const canvas = document.createElement('canvas');
-  const view = new CellCanvas(canvas);
-  view.resize(200, 300, 2);
-  expect(canvas.width * canvas.height).toBeLessThanOrEqual(MAX_BACKING_AREA);
-  expect(canvas.width % 200).toBe(0);
-  expect(canvas.height % 300).toBe(0);
-  view.destroy();
+  const { DISPLAY_FONT } = await import('@/lib/displayFonts');
+  for (const [font, cols, rows] of [[null, 200, 300], [{ ...DISPLAY_FONT, nine: true }, 300, 300]]) {
+    const canvas = document.createElement('canvas');
+    const view = new CellCanvas(canvas, { font });
+    view.resize(cols, rows, 2);
+    expect(canvas.width * canvas.height).toBeLessThanOrEqual(MAX_BACKING_AREA);
+    expect(canvas.width % cols).toBe(0);
+    expect(canvas.height % rows).toBe(0);
+    view.destroy();
+  }
 });
 
 test('a 1000-line grid is never taller than the GPU can draw', async () => {
@@ -199,6 +202,23 @@ test('shades are CP437\'s dot patterns, 8 x 16 dots stretched over each cell, th
     }
   }
   await setDisplayFont('jetbrains');
+});
+
+test('Letter spacing 9px: cells a ninth wider, the ninth column repeating the eighth for CP437\'s line and block characters (192 to 223) and blank for the rest, as a VGA draws them', async () => {
+  await createTestApp();
+  const { setDisplayFont, DISPLAY_FONTS } = await import('@/lib/displayFonts');
+  await setDisplayFont('vga');
+  const chars = ['─', '╬', '▀', 'A', '░', '┐'];
+  const { cw, ch, at } = drawAndRead(chars.length, 1, chars.map((c) => cell(c, '#ffffff', '#000000')), 1, { smooth: false, font: { ...DISPLAY_FONTS[0], nine: true } });
+  expect([cw, ch]).toEqual([9, 16]);
+  const column = (k, x) => Array.from({ length: ch }, (_, y) => at(k * cw + x, y)[0]).join();
+  const blank = Array(ch).fill(0).join();
+  chars.forEach((char, k) => {
+    if (k < 3) expect(column(k, 8), char).toBe(column(k, 7)); // ─ ╬ ▀: joined to the next cell
+    else expect(column(k, 8), char).toBe(blank);              // A ░ ┐ (191, before the range): a gap
+  });
+  expect(column(4, 6)).not.toBe(blank); // ░'s own eight columns keep their dots
+  expect(column(0, 7)).not.toBe(blank);
 });
 
 // The canvas's pixels as rows of "r,g,b" strings, read in the same task as the draw.
