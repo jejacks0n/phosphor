@@ -175,24 +175,24 @@ test('a color glyph (an emoji) draws in its own colors, not the cell\'s fg', asy
   expect(colorsIn(2)).toEqual([BLUE]);
 });
 
-test('shades are CP437\'s dot patterns, a dot a sixteenth of the cell high, seamless across cells and rows', async () => {
+test('shades are CP437\'s dot patterns, 8 x 16 dots stretched over each cell, the same in every cell at every zoom', async () => {
   await createTestApp();
   const { setDisplayFont } = await import('@/lib/displayFonts');
-  // ░ a quarter of the dots, ▒ a checkerboard, ▓ the inverse of ░ (CP437's 0xB0-0xB2), laid across
-  // the whole grid, not per cell; a dot is the cell's height / 16 (the VGA's rows) in whole pixels.
+  // ░ a quarter of the dots, ▒ a checkerboard, ▓ the inverse of ░ (CP437's 0xB0-0xB2): the VGA's 8 x 16
+  // dots stretched over the cell, so zooming scales the pattern with the cell instead of sliding it
+  // (fewer dots in a cell under 8 x 16: whole repeats of the 4 x 2 pattern, so cells still tile).
   const quarter = (x, y) => (y % 2 ? x % 4 === 0 : x % 4 === 2);
   const patterns = { '░': quarter, '▒': (x, y) => (x + y) % 2 === 0, '▓': (x, y) => !quarter(x, y) };
   for (const font of ['jetbrains', 'vga']) {
     await setDisplayFont(font);
-    for (const dpr of [1, 2]) {
+    for (const dpr of [0.5, 1, 1.5, 2]) {
       for (const [char, inked] of Object.entries(patterns)) {
         const cols = 3, rows = 3;
-        const { width, height, ch, at } = drawAndRead(cols, rows, Array.from({ length: cols * rows }, () => cell(char, '#ffffff', '#000000')), dpr);
-        const dot = Math.max(1, Math.round(ch / 16));
-        if (font === 'vga') expect(dot).toBe(dpr); // the VGA's own pixel: one CSS pixel
+        const { width, height, cw, ch, at } = drawAndRead(cols, rows, Array.from({ length: cols * rows }, () => cell(char, '#ffffff', '#000000')), dpr);
+        const across = Math.min(8, Math.max(4, cw - (cw % 4))), down = Math.min(16, Math.max(2, ch - (ch % 2)));
         let wrong = 0;
         for (let y = 0; y < height; y++) {
-          for (let x = 0; x < width; x++) wrong += (at(x, y)[0] === 255) !== inked(Math.floor(x / dot), Math.floor(y / dot));
+          for (let x = 0; x < width; x++) wrong += (at(x, y)[0] === 255) !== inked(Math.floor(((x % cw) * across) / cw), Math.floor(((y % ch) * down) / ch));
         }
         expect(wrong, `${char} in ${font} at dpr ${dpr}`).toBe(0);
       }
@@ -214,9 +214,7 @@ function readView(view) {
 
 // A 24 x 12 grid with a wide character (漢) as lead and trail at (6, 3) and (7, 3), ﷽ at (2, 4),
 // drawing over eight columns, so it spills across the window's left edge, and ░▒▓ in the window's
-// first and last rows. The 10 x 6 window starts at (7, 2): an odd column and row, so a shade's dots
-// (a 4 x 2 pattern) only line up with the whole grid's if the window's origin is added (at dpr 2 a
-// dot is 3 px and a cell 20 x 40, so no offset is a whole number of dots).
+// first and last rows. The 10 x 6 window starts at (7, 2): an odd column and row.
 const GRID_COLS = 24, GRID_ROWS = 12, WINDOW = { cols: GRID_COLS, rows: GRID_ROWS, col: 7, row: 2 };
 function windowGrid() {
   const cells = Array.from({ length: GRID_COLS * GRID_ROWS }, (_, i) => cell(GLYPHS[i % GLYPHS.length], COLORS[i % COLORS.length], COLORS[(i * 3 + 1) % COLORS.length]));
