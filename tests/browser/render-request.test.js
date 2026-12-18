@@ -1,12 +1,44 @@
 // The render service's page side (desktop/render.js asks, the hidden window answers): a .pho's bytes opened, sized,
 // rendered and exported, with nothing of the app around it.
-import { test, expect } from 'vitest';
+import { test, expect, beforeEach, afterEach, vi } from 'vitest';
+import { createPinia, setActivePinia } from 'pinia';
 import { createTestApp, loadImage } from '../support/app.js';
+import { ownDatabase } from '../support/socialDatabase.js';
+import { ownHangMark } from '../support/ownHangMark.js';
+import { serveMarket } from '../support/servedMarket.js';
 import { renderRequest } from '@/document/renderRequest.js';
+import { installRenderPlugins } from '@/document/renderPlugins.js';
 import { drawnCells } from '@/lib/GifFile.js';
+import { readManifest } from '@/plugins/manifest';
+import { solverRef } from '@/plugins/solvers';
+import { HANG_KEY } from '@/plugins/hangMark';
+import { usePluginStore } from '@/store/PluginStore';
+import { resetDesktop, useFakeDesktop } from '@/social/desktop';
+import outlinesManifest from '../../plugins/outlines/phosphor-plugin.json?raw';
+import outlinesScript from '../../plugins/outlines/outlines.js?raw';
+
+const OUTLINES = 'phosphor.outlines';
+const installOutlines = (plugins) => plugins.install(readManifest(outlinesManifest), { script: outlinesScript });
+
+// The plugin storage outlives a test: this file's own database, and its own hang mark, and what a test installs is gone after.
+let fetched;
+beforeEach(async () => {
+  await ownDatabase('phosphor-plugins', 'render-request')();
+  ownHangMark('render-request');
+  const real = globalThis.fetch;
+  let served;
+  ({ fetched, served } = serveMarket()); // the Marketplace as the page's own fetch has it (the desktop build's is desktop-plugin-market.test.js's)
+  fetched.mockImplementation(async (url, ...rest) => (url in served ? new Response(served[url]) : real(url, ...rest))); // the fixtures come from the server
+});
+afterEach(async () => {
+  resetDesktop();
+  const plugins = usePluginStore();
+  if (plugins.pluginState(OUTLINES) !== 'absent') await plugins.uninstall(OUTLINES);
+  vi.restoreAllMocks();
+});
 
 const NOT_A_PROJECT = 'Not a Phosphor project: open it in Phosphor and use Save project';
-const fetched = async (url) => new Uint8Array(await (await fetch(url)).arrayBuffer());
+const bytesOf = async (url) => new Uint8Array(await (await fetch(url)).arrayBuffer());
 const lines = (bytes) => new TextDecoder().decode(bytes).split('\n').slice(0, -1); // the last line ends with one
 
 // A project holding only a picture, as Save writes it: its own size 80 columns.
@@ -27,12 +59,13 @@ test('a picture-only project is rendered at the columns asked: every text line t
   for (const line of text) expect([...line]).toHaveLength(40);
   const wide = await renderRequest(project, { name: 'gradient.pho', bytes, cols: 80, rows: null, format: 'txt', sauce: false });
   expect(wide.bytes).not.toEqual(narrow.bytes);
+  expect(narrow.missing).toEqual([]); // an answer's fields: cols, rows, bytes and the plugins it used that aren't loaded
 });
 
 test('what isn\'t a project is refused, never answered with the drawing the last request opened', async () => {
   const { project, bytes } = await pictureProject();
   await renderRequest(project, { name: 'gradient.pho', bytes, cols: 40, rows: null, format: 'txt', sauce: false });
-  const ans = await fetched('/tests/fixtures/ansi/fixed-black-white.ans');
+  const ans = await bytesOf('/tests/fixtures/ansi/fixed-black-white.ans');
   await expect(renderRequest(project, { name: 'art.ans', bytes: ans, cols: 40, rows: null, format: 'txt', sauce: false }))
     .rejects.toMatchObject({ userMessage: NOT_A_PROJECT });
   await expect(renderRequest(project, { name: 'art.pho', bytes: ans, cols: 40, rows: null, format: 'txt', sauce: false })) // named as one
@@ -41,7 +74,7 @@ test('what isn\'t a project is refused, never answered with the drawing the last
 
 test('a project cut short says it couldn\'t be read, and why', async () => {
   const { project } = await createTestApp();
-  const bytes = await fetched('/tests/fixtures/projects/euphio.pho');
+  const bytes = await bytesOf('/tests/fixtures/projects/euphio.pho');
   await expect(renderRequest(project, { name: 'euphio.pho', bytes: bytes.slice(0, bytes.length >> 1), cols: 40, rows: null, format: 'txt', sauce: false }))
     .rejects.toMatchObject({ userMessage: 'This project couldn\'t be read: the file is damaged or cut short' });
 });
@@ -57,8 +90,65 @@ test('with rows the grid is that size whatever the aspect lock: a PNG that many 
 
 test('a drawn project (a canvas resize) answers at the columns asked', async () => {
   const { project } = await createTestApp();
-  const bytes = await fetched('/tests/fixtures/projects/euphio.pho');
+  const bytes = await bytesOf('/tests/fixtures/projects/euphio.pho');
   const answer = await renderRequest(project, { name: 'euphio.pho', bytes, cols: 100, rows: null, format: 'txt', sauce: false });
   expect(answer.cols).toBe(100);
   for (const line of lines(answer.bytes)) expect([...line]).toHaveLength(100);
+});
+
+test('a drawing on Outlines: drawn with it when it is installed, as with it off when not, and missing names it', async () => {
+  const { project, pinia } = await createTestApp();
+  const plugins = usePluginStore(pinia);
+  await installOutlines(plugins);
+  await loadImage(project, '/tests/fixtures/images/square.png', { cols: 24, rows: 32 });
+  project.charChoice = solverRef(OUTLINES, 'outlines');
+  const bytes = new Uint8Array(await (await project.projectFile()).arrayBuffer());
+  const request = { name: 'square.pho', bytes, cols: 60, rows: null, format: 'utf8ans', sauce: false };
+  const drawn = await renderRequest(project, request);
+  expect(drawn.missing).toEqual([]);
+  await plugins.uninstall(OUTLINES);
+  const without = await renderRequest(project, request);
+  expect(without.bytes).not.toEqual(drawn.bytes);
+  expect(without.missing).toEqual([OUTLINES]);
+}, 30_000);
+
+test('installRenderPlugins: a zip, a Marketplace id, the same plugin twice listed once', async () => {
+  const { pinia } = await createTestApp();
+  const plugins = usePluginStore(pinia);
+  const zip = await bytesOf('/tests/fixtures/plugins/outlines.zip');
+  const loaded = await installRenderPlugins(plugins, [
+    { entry: 'o.zip', zip: { name: 'outlines.zip', bytes: zip } },
+    { entry: OUTLINES, id: OUTLINES },
+  ]);
+  expect(loaded).toEqual([{ id: OUTLINES, version: '1.1.0', from: 'marketplace' }]);
+  expect(plugins.pluginState(OUTLINES)).toBe('on');
+}, 30_000);
+
+test('installRenderPlugins refuses naming the entry', async () => {
+  const { pinia } = await createTestApp();
+  const plugins = usePluginStore(pinia);
+  const refuses = (source) => installRenderPlugins(plugins, [source]);
+  await expect(refuses({ entry: 'phosphor.nope', id: 'phosphor.nope' })).rejects.toMatchObject({ userMessage: 'phosphor.nope: phosphor.nope isn\'t on the Marketplace' });
+  await expect(refuses({ entry: 'bad.zip', zip: { name: 'bad.zip', bytes: new Uint8Array([1, 2, 3]) } })).rejects.toMatchObject({ userMessage: expect.stringMatching(/^bad\.zip: /) });
+  const manifest = JSON.stringify({ phosphor: 4, id: 'kim.throws', name: 'Throws', version: '1.0.0', author: 'Kim', description: 'Throws.', script: 'throws.js' });
+  await expect(refuses({ entry: 'throws', files: [
+    { path: 'phosphor-plugin.json', bytes: new TextEncoder().encode(manifest) },
+    { path: 'throws.js', bytes: new TextEncoder().encode('throw new Error("boom");') },
+  ] })).rejects.toMatchObject({ userMessage: expect.stringMatching(/^throws: /) });
+  fetched.mockRejectedValue(new Error('offline'));
+  setActivePinia(createPinia()); // a store keeps one load of the list: the earlier success would answer
+  await expect(installRenderPlugins(usePluginStore(), [{ entry: OUTLINES, id: OUTLINES }])).rejects.toMatchObject({ userMessage: `${OUTLINES}: Couldn't reach the Marketplace` });
+}, 30_000);
+
+test('in render mode a plugin\'s hang mark leaves it on', async () => {
+  const { pinia } = await createTestApp();
+  await installOutlines(usePluginStore(pinia));
+  localStorage.setItem(HANG_KEY, JSON.stringify({ pluginId: OUTLINES, page: 'a page that has gone' })); // a hang left by another page
+  useFakeDesktop({ renderMode: true });
+  const fresh = createPinia();
+  setActivePinia(fresh);
+  const plugins = usePluginStore(fresh);
+  await plugins.load();
+  expect(plugins.pluginState(OUTLINES)).toBe('on');
+  expect(plugins.problems[OUTLINES]).toBeUndefined();
 });

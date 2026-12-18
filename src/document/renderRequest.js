@@ -1,11 +1,13 @@
 // The render service's page side (desktop/render.js reads the requests, the preload hands them here): a .pho's bytes
-// opened as the drawing, sized, rendered and exported, answered as { cols, rows (text lines), bytes }. It throws with a
+// opened as the drawing, sized, rendered and exported, answered as { cols, rows (text lines), bytes, missing (the plugins the drawing uses that aren't loaded) }. It throws with a
 // userMessage for what isn't a project or can't be read, and lets every other error throw: nothing on this path asks a person anything.
 import { nextTick } from 'vue';
 import { holdsProject, readProject, startsAsProject, PROJECT_EXTENSION } from '@/document/projectIO.js';
 import { nameOf } from '@/store/project/document.js';
 import { charRowsOf } from '@/lib/Cells.js';
 import { useWorkspaceStore } from '@/store/WorkspaceStore.js';
+import { usePluginStore } from '@/store/PluginStore.js';
+import { missingPlugins } from '@/document/renderPlugins.js';
 
 const NOT_A_PROJECT = 'Not a Phosphor project: open it in Phosphor and use Save project';
 const notAProject = () => Object.assign(new Error(NOT_A_PROJECT), { userMessage: NOT_A_PROJECT });
@@ -43,5 +45,5 @@ export async function renderRequest(project, { name, bytes, cols, rows, format, 
 
   let blob;
   await project.exportFile(format, { deliver: (exported) => { blob = exported; }, sauce });
-  return { cols: project.cols, rows: charRowsOf(project.rows), bytes: new Uint8Array(await blob.arrayBuffer()) };
+  return { cols: project.cols, rows: charRowsOf(project.rows), bytes: new Uint8Array(await blob.arrayBuffer()), missing: missingPlugins(project, usePluginStore()) };
 }
