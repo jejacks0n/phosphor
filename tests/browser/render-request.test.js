@@ -39,6 +39,13 @@ test('what isn\'t a project is refused, never answered with the drawing the last
     .rejects.toMatchObject({ userMessage: NOT_A_PROJECT });
 });
 
+test('a project cut short says it couldn\'t be read, and why', async () => {
+  const { project } = await createTestApp();
+  const bytes = await fetched('/tests/fixtures/projects/euphio.pho');
+  await expect(renderRequest(project, { name: 'euphio.pho', bytes: bytes.slice(0, bytes.length >> 1), cols: 40, rows: null, format: 'txt', sauce: false }))
+    .rejects.toMatchObject({ userMessage: 'This project couldn\'t be read: the file is damaged or cut short' });
+});
+
 test('with rows the grid is that size whatever the aspect lock: a PNG that many cells of the font', async () => {
   const { project, bytes } = await pictureProject();
   const cell = await drawnCells(1, 1, {}, ({ width, height }) => ({ width, height }));

@@ -34,7 +34,7 @@ let onRenderRequest = null;
 ipcRenderer.on('phosphor:render-request', async (_event, seq, request) => {
   let answer;
   try {
-    answer = await onRenderRequest(request);
+    answer = onRenderRequest ? await onRenderRequest(request) : { error: 'Not ready' };
   } catch (error) {
     answer = { error: error?.userMessage ?? error?.message ?? String(error) };
   }

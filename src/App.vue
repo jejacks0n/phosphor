@@ -159,7 +159,7 @@ watch(() => workspace.smoothText, (smooth) => {
 onMounted(() => {
   if (!RENDER) return window.addEventListener('beforeunload', onBeforeUnload);
   // An Error crossing to the preload keeps only its message, so the words to show are put there.
-  desktop.onRenderRequest((request) => renderRequest(project, request).catch((error) => { throw new Error(error?.userMessage ?? error?.message); }));
+  desktop.onRenderRequest((request) => renderRequest(project, request).catch((error) => { throw new Error(error?.userMessage || error?.message || String(error)); }));
   desktop.renderReady();
 });
 onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload));

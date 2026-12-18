@@ -58,12 +58,12 @@ async function pass(ms) {
   else await autosave.settled(); // the timers' write can be due behind one under way, and starts only once that one's done
 }
 
-// A store with the composable mounted, and no document yet.
-async function mounted() {
+// A store with the composable mounted (with its options), and no document yet.
+async function mounted(options) {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
   const { project, workspace, pinia } = await createTestApp();
   started = vi.spyOn(project, 'projectParts'); // a write's first step, the moment it's due
-  app = createApp({ setup() { autosave = useAutosave(); return () => null; } }).use(pinia);
+  app = createApp({ setup() { autosave = useAutosave(options); return () => null; } }).use(pinia);
   app.mount(document.createElement('div'));
   await vi.waitUntil(() => autosave.ready.value, { timeout: 3000, interval: 5 });
   return { project, workspace, pinia };
@@ -250,6 +250,16 @@ test('edits are written a second after they stop, and at least every 10 seconds 
   edit(project);
   await pass(step);
   expect(writeLatest).toHaveBeenCalledTimes(1);
+});
+
+test('with writes off (the render service\'s window), a document opened and edited is never stored, flushed or not', async () => {
+  const { project } = await mounted({ writes: false });
+  await project.setBlankCanvas({ withLayer: true });
+  edit(project);
+  await vi.advanceTimersByTimeAsync(SAVE_AT_LEAST_EVERY_MS);
+  await autosave.flush();
+  expect(writeLatest).not.toHaveBeenCalled();
+  expect(await listDocuments()).toEqual([]);
 });
 
 test('every kind of change is written: the name, a setting, the image', async () => {
