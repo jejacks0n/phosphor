@@ -20,6 +20,7 @@ const DESKTOP_TESTS = 'tests/browser/desktop-*.test.js';
 const ORCA_TESTS = 'tests/browser/orca-*.test.js';
 const browserTests = () => ({  // (fresh each time: Vitest names a project's instances in place)
   testTimeout: 20_000, // software WebGL on a small CI runner
+  expect: { poll: { timeout: 10_000 } }, // PATIENT's: a wait for something to happen, on a loaded machine (tests/support/patience.js)
   browser: {
     enabled: true,
     headless: true,
@@ -50,20 +51,20 @@ export default defineConfig({
       },
       {
         extends: true,
-        test: { ...browserTests(), name: 'browser', include: ['tests/browser/**/*.test.js'], exclude: [...configDefaults.exclude, DESKTOP_TESTS, ORCA_TESTS], setupFiles: ['tests/support/noFilePickers.js'] },
+        test: { ...browserTests(), name: 'browser', include: ['tests/browser/**/*.test.js'], exclude: [...configDefaults.exclude, DESKTOP_TESTS, ORCA_TESTS], setupFiles: ['tests/support/noFilePickers.js', 'tests/support/patience.js'] },
       },
       // The desktop build's branches (import.meta.env.VITE_DESKTOP === '1'), in their own files.
       {
         extends: true,
         define: { 'import.meta.env.VITE_DESKTOP': JSON.stringify('1') },
-        test: { ...browserTests(), name: 'browser-desktop', include: [DESKTOP_TESTS] },
+        test: { ...browserTests(), name: 'browser-desktop', include: [DESKTOP_TESTS], setupFiles: ['tests/support/patience.js'] },
       },
       // Orca's editor's (import.meta.env.VITE_ORCA === '1'), likewise, its CSS laid out as a phone's as the build's is.
       {
         extends: true,
         define: { 'import.meta.env.VITE_ORCA': JSON.stringify('1') },
         css: { postcss: { plugins: [phoneLayout] } },
-        test: { ...browserTests(), name: 'browser-orca', include: [ORCA_TESTS], setupFiles: ['tests/support/noFilePickers.js'] },
+        test: { ...browserTests(), name: 'browser-orca', include: [ORCA_TESTS], setupFiles: ['tests/support/noFilePickers.js', 'tests/support/patience.js'] },
       },
     ],
   },

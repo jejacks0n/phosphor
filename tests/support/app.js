@@ -1,5 +1,6 @@
 // The browser layer's harness: a fresh app state (Pinia stores, the display font, glyph
 // measurement) without mounting the UI, and helpers to load images and wait for renders.
+import { PATIENT_MS } from './patience.js';
 import { setActivePinia, createPinia } from 'pinia';
 import '@/assets/fonts.css';
 import { setLocale } from '@/i18n';
@@ -49,7 +50,7 @@ export async function createTestApp() {
 // The deadline for a wait on what comes with a frame, a render, an export, a file's read, IndexedDB or a room's
 // connection. On a machine busy with other test files these run past waitFor's and waitUntil's default second: Chromium
 // has drawn no frame for 1.3 s, and a tiny file's open took 4.9 s (measured).
-export const PATIENT = { timeout: 10_000 };
+export const PATIENT = { timeout: PATIENT_MS }; // every wait's default too (patience.js); a test may still say it
 
 // The next animation frame, or the next n; and a wait of ms on the clock (none: the next task).
 export const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
