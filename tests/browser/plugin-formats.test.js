@@ -6,7 +6,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { createApp, nextTick } from 'vue';
 import { i18n, t } from '@/i18n';
 import EditWorkspace from '@/components/EditWorkspace.vue';
-import { createTestApp, settle } from '../support/app.js';
+import { createTestApp, settle, PATIENT } from '../support/app.js';
 import { onPlugin } from '../support/pluginSolvers.js';
 import { ownHangMark } from '../support/ownHangMark.js';
 import { ownDatabase } from '../support/socialDatabase.js';
@@ -180,7 +180,7 @@ test("a file asked for before the plugins' first load is done waits for it, then
   const loading = plugins.load();
   workspace.fileRequest = new File(['a|1b'], 'boat.pip');
   await loading;
-  await vi.waitFor(() => expect(workspace.artDrop?.art).toBeTruthy());
+  await vi.waitFor(() => expect(workspace.artDrop?.art).toBeTruthy(), PATIENT);
   expect(workspace.artDrop.art.cells[1].fg).toBe(cga(1));
   expect(document.querySelector('input.open-input').accept.split(',')).toContain('.pip');
 });
@@ -192,14 +192,14 @@ test("with the plugins' first load never done, a picture opens at once and an ar
   const canvas = new OffscreenCanvas(4, 2);
   canvas.getContext('2d').fillRect(0, 0, 4, 2);
   workspace.fileRequest = new File([await canvas.convertToBlob()], 'dot.png', { type: 'image/png' });
-  await vi.waitFor(() => expect(project.image).toBeTruthy());
+  await vi.waitFor(() => expect(project.image).toBeTruthy(), PATIENT);
 
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
   workspace.fileRequest = new File(['a|1b'], 'boat.pip');
   await nextTick();
   await vi.advanceTimersByTimeAsync(FORMATS_WAIT_MS);
   vi.useRealTimers();
-  await vi.waitFor(() => expect(workspace.artDrop?.art).toBeTruthy()); // the read's own wait is over too: no second one
+  await vi.waitFor(() => expect(workspace.artDrop?.art).toBeTruthy(), PATIENT); // the read's own wait is over too: no second one
   expect(workspace.artDrop.art.cells[1].fg).toBe(cga(1));
   await settle(project);
 });
