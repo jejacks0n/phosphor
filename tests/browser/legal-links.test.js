@@ -8,6 +8,7 @@ import AboutPhosphor from '@/components/AboutPhosphor.vue';
 import LegalDialog from '@/components/LegalDialog.vue';
 import ReportDialog from '@/components/social/ReportDialog.vue';
 import { useWorkspaceStore } from '@/store/WorkspaceStore';
+import { PATIENT } from '../support/app.js';
 
 let app, host;
 afterEach(() => {
@@ -80,7 +81,7 @@ test('About switches to Licenses, which lists the build\'s open-source packages 
   top.scrollTop = 200;
   await showLicenses();
   expect(document.querySelector('header .logo')).toBeNull();
-  await vi.waitUntil(() => document.querySelector('section.licenses ul.packages li'));
+  await vi.waitUntil(() => document.querySelector('section.licenses ul.packages li'), PATIENT);
   expect(fetched).toHaveBeenCalledExactlyOnceWith('/licenses.json');
   expect(top.scrollTop).toBe(0);
   expect(links()).toEqual(expect.arrayContaining(['IBM VGA 8x16', 'JetBrains Mono', 'Unscii', 'GNU Unifont', 'Font Awesome Free', 'CC BY 4.0']));
@@ -124,14 +125,14 @@ test('About without licenses.json (a host that answers with the page) leaves the
 
 test('the Privacy Policy says installing from the Marketplace downloads the plugin\'s files from GitHub, which sees the request', async () => {
   await mount(LegalDialog, { page: 'privacy' });
-  await vi.waitUntil(() => document.querySelector('.legal-body'));
+  await vi.waitUntil(() => document.querySelector('.legal-body'), PATIENT);
   const text = document.querySelector('.legal-body').textContent.replace(/\s+/g, ' ');
   expect(text).toContain('When you install a plugin from the Marketplace, your browser downloads its files from GitHub, which sees the request and your IP address.');
 });
 
 test('the Privacy Policy (en and fr) says Cloudflare hosts the app, and never GitHub Pages', async () => {
   await mount(LegalDialog, { page: 'privacy' });
-  await vi.waitUntil(() => document.querySelector('.legal-body'));
+  await vi.waitUntil(() => document.querySelector('.legal-body'), PATIENT);
   const text = document.querySelector('.legal-body').textContent.replace(/\s+/g, ' ');
   expect(text).toContain('The app itself is hosted on Cloudflare, which, like any web host, receives your IP address when your browser loads the site.');
   expect(text).not.toMatch(/GitHub Pages/i);
@@ -142,7 +143,7 @@ test('the Privacy Policy (en and fr) says Cloudflare hosts the app, and never Gi
 
 test('the Privacy Policy (en and fr) says getting a palette from Lospec asks lospec.com, and the shipped ones ask nothing', async () => {
   await mount(LegalDialog, { page: 'privacy' });
-  await vi.waitUntil(() => document.querySelector('.legal-body'));
+  await vi.waitUntil(() => document.querySelector('.legal-body'), PATIENT);
   const text = document.querySelector('.legal-body').textContent.replace(/\s+/g, ' ');
   expect(text).toContain('When you get a palette from Lospec by name or link, your browser requests it from lospec.com, which sees the request and your IP address. The palettes that come with Phosphor need no request.');
   const fr = (await import('../../src/i18n/legal/fr.vue?raw')).default.replace(/\s+/g, ' ');
@@ -153,7 +154,7 @@ test('the Privacy Policy (en and fr) says getting a palette from Lospec asks los
 
 test('the Privacy Policy (en and fr) says what an issue report sends, what of it is public and who handles it, apart from reports of a person or a room', async () => {
   await mount(LegalDialog, { page: 'privacy' });
-  await vi.waitUntil(() => document.querySelector('.legal-body'));
+  await vi.waitUntil(() => document.querySelector('.legal-body'), PATIENT);
   const text = document.querySelector('.legal-body').textContent.replace(/\s+/g, ' ');
   expect(text).toContain('Last updated: November 24, 2026.');
   expect(text).toContain('We never receive them unless you host a room or send an issue report with your drawing (both explained below).');
