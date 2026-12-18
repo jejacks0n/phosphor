@@ -567,6 +567,7 @@ div.ansi-editor {
   font-family: var(--display-font-family);
   font-size: calc(var(--display-font-size) * var(--ansi-zoom));
   line-height: var(--display-line-height);
+  letter-spacing: var(--display-letter-spacing, 0px);
   -webkit-font-smoothing: var(--display-font-smoothing, antialiased);
   -moz-osx-font-smoothing: var(--display-moz-font-smoothing, grayscale);
   background: var(--surface-dark);

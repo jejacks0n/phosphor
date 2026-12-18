@@ -12,6 +12,7 @@ export function calcMetrics(el) {
   span.style.fontVariantNumeric = style.fontVariantNumeric;
   span.style.fontFeatureSettings = style.fontFeatureSettings;
   span.style.lineHeight = style.lineHeight;
+  span.style.letterSpacing = style.letterSpacing;
   span.style.visibility = 'hidden';
   span.style.position = 'absolute';
   span.style.whiteSpace = 'pre';

@@ -90,6 +90,14 @@ test('a font from a stranger that isn\'t an object is the default, not a throw',
   for (const onWire of [5, 'vga', true, [], undefined]) assert.deepEqual(fontFor(onWire), { ...DISPLAY_FONTS[0] });
 });
 
+test('Letter spacing 9px goes with an outline font, so a watcher draws its cells 9 wide too', () => {
+  assert.deepEqual(fontFor(fontOnWire({ ...DISPLAY_FONTS[1], nine: true })), { ...DISPLAY_FONTS[1], nine: true });
+  assert.equal(fontFor(fontOnWire(DISPLAY_FONTS[1])).nine, undefined);
+  assert.equal(fontFor({ id: 'vga', nine: 'yes' }).nine, undefined);
+  assert.deepEqual(fontFor(fontOnWire({ id: 'user-font', nine: true })), { ...DISPLAY_FONTS[0], nine: true }); // a font that can't be sent: the default, still 9 wide
+  assert.equal(fontOnWire({ id: 'user-font' }), null);
+});
+
 test('a size from a stranger is held to the font field\'s range, and a size that isn\'t a number is the font\'s own', () => {
   const size = (sent) => fontFor({ id: 'vga', size: sent }).size;
   assert.deepEqual([size(1e300), size(-5), size(0), size(6), size(64), size(20.4)], [64, 6, 6, 6, 64, 20]);

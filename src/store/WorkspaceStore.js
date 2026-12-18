@@ -237,8 +237,10 @@ export const useWorkspaceStore = defineStore('workspace', {
     // drawing's own bitmap font (at its height), else the one picked. A loaded font starts at 16px; an
     // unknown one (a loaded font since removed) is the default.
     displayFontSpec(state) {
-      if (state.roomFont) return state.roomFont;
       const project = useProjectStore(), drawn = project.drawingFont;
+      // A room's outline font takes nine from the host's Letter spacing, as the settings hold it, so its cells and
+      // pixelAspect agree.
+      if (state.roomFont) return state.roomFont.bitmap ? state.roomFont : { ...state.roomFont, nine: project.letterSpacing9 || undefined };
       if (drawn) {
         const id = fontId(drawn);
         return { id, name: drawn.name, family: familyOf(fontKey(drawn)), size: state.displayFontSizes[id] ?? drawn.height, lineHeight: 1, bitmap: true, height: drawn.height, source: project.fontBitmap, blocks: project.fontBlocks, width: drawn.cellWidth, lines: project.fontLines, charset: project.fontCharset };
@@ -249,7 +251,8 @@ export const useWorkspaceStore = defineStore('workspace', {
         : DISPLAY_FONTS.find((f) => f.id === state.displayFont) ?? DEFAULT_FONT;
       // blockChars: the characters its setup draws in place of the stock blocks (CellCanvas), { '▄': '⣤' }
       const blockChars = blockCharsOf(outlineFontOf(font.id, state.displayFontSetups[font.id]));
-      return { ...font, size: state.displayFontSizes[font.id] ?? font.size, blockChars };
+      // nine: Letter spacing 9px, which draws any font's cells a ninth wider (CellCanvas), as a bitmap font's width 9 does
+      return { ...font, size: state.displayFontSizes[font.id] ?? font.size, blockChars, ...(project.letterSpacing9 && { nine: true }) };
     },
     // The font in use when it isn't a bitmap one, with this browser's Blocks, Lines and Sets for it, as the helpers that
     // read a font's take it (charSetup.outlineFontOf); null for a bitmap font. A room's font is drawn as sent, with stock

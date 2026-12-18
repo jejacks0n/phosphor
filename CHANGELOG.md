@@ -45,6 +45,9 @@ under Unreleased.
 
 ### Fixed
 
+- **Letter spacing 9px** on the SAUCE tab now draws the cells 9 pixels wide in every font, not only bitmap fonts, so the
+  ANSI view and PNG and GIF exports match what 16colo.rs and other viewers show: line and block characters join across
+  the ninth column and everything else gets a gap. Changing it is one undo step.
 - The dots of shade blocks (`░`, `▒`, `▓`) no longer slide around as you zoom the ANSI view: each cell shows the same
   pattern at every zoom, growing and shrinking with the cell.
 - The note where **Image filters** would be, on a blank canvas, no longer says **Bake** turns the canvas into an image:

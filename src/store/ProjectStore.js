@@ -211,7 +211,7 @@ export const useProjectStore = defineStore('project', {
     // display font's own (an outline font, charSetup.js), kept in this browser.
     charFont() { return this.drawingFont ?? useWorkspaceStore().outlineFont; },
     // A grid pixel's height over its width in the drawing's font: 1 with none or an 8x16 one, 0.5 in 8x8.
-    pixelAspect() { return pixelAspectOf(this.drawingFont); },
+    pixelAspect() { return pixelAspectOf(this.drawingFont ?? (this.letterSpacing9 ? { cellWidth: 9 } : null)); }, // any font is 9 wide at 9px
     // Why paint is off, or null: paint is stored as pixels and shown as lower half blocks, so a drawing whose font has none can't show it.
     paintOff() {
       const font = this.drawingFont;

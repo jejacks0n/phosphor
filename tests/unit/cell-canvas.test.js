@@ -20,6 +20,10 @@ test("The ANSI view's canvas renderer: its backing size stays under the browsers
   assert.equal(cellGeometry(10.2, 1.601, false, jetbrains).ch % 2, 0);                            // even at any scale
   const capped = cellGeometry(10.2, backingScale(200 * 10.2, 300 * 20.4, 2), true, jetbrains); // rounded down under the cap
   assert.ok(200 * capped.cw * 300 * capped.ch <= MAX_BACKING_AREA);
+  const vga = DISPLAY_FONTS.find((f) => f.id === 'vga');                         // Letter spacing 9px: a ninth more wide, the glyph in the first eight
+  assert.deepEqual(cellGeometry(8, 1, false, { ...vga, nine: true }), { cw: 9, gw: 8, ch: 16, cellWidth: 9, lineHeight: 16 });
+  assert.deepEqual(cellGeometry(8, 2, false, { ...vga, nine: true }), { cw: 18, gw: 16, ch: 32, cellWidth: 9, lineHeight: 16 });
+  assert.equal(cellGeometry(10.2, 1, false, { ...jetbrains, nine: true }).cw, 11);
 
   const ink = (m, cw, x, y) => m[y * cw + x] === 255;
   const full = blockMask('█', 4, 4), top = blockMask('▀', 4, 4), bottom = blockMask('▄', 4, 4);

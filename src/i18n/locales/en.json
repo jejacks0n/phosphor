@@ -1377,7 +1377,7 @@
     "fontName": "Font name",
     "spacing": "Letter spacing",
     "spacingNone": "Not set",
-    "viewersHelp": "These tell other viewers how to show the file. Phosphor's view keeps your display font, except that with a bitmap font Letter spacing is the width it's drawn at.",
+    "viewersHelp": "These tell other viewers how to show the file. Phosphor's view keeps your display font, and draws its cells at the Letter spacing's width.",
     "iceColors": "iCE colors",
     "iceHelp": "On: bright backgrounds. Off: they blink, as on DOS.",
     "iceOnly16": "Only for 16-color drawings.",

@@ -23,6 +23,7 @@
  */
 import { DISPLAY_FONT, displayFontCss, drawGlyph } from './displayFonts.js';
 import { drawnColumns, layoutSpills } from './DrawnWidth.js';
+import { CP437 } from './Cp437.js';
 
 // Safari refuses 2D canvases of 16,777,216 pixels or more, and a WebGL drawing buffer past the GPU's
 // largest side (16384 px on most, 8192 on software WebGL) is quietly cut short.
@@ -59,11 +60,12 @@ export function cellGeometry(advance, scale, capped = false, font = DISPLAY_FONT
     // When none does (8×14: 4 by 7, an odd 7), it goes as any other font. Led by its width, its height gained 1.75 px
     // a step, rounded to an even 2, so every 8th step it couldn't grow (12×22 went 13×22).
   }
-  // Any other font's width follows its rounded height by its shape, so a zoom scales a cell both ways at once.
+  // Any other font's width follows its rounded height by its shape, so a zoom scales a cell both ways at once. With
+  // Letter spacing 9px (font.nine) it's a ninth wider, as a VGA's 9-dot cell is, its glyph in the first eight (gw).
   const unit = odd ? 1 : 2;
   const ch = Math.max(unit, round((line * scale) / unit) * unit);
-  const cw = Math.max(1, round((ch * advance) / line));
-  return { cw, ch, cellWidth: cw / scale, lineHeight: ch / scale };
+  const cw = Math.max(1, round((ch * advance * (font.nine ? 9 / 8 : 1)) / line));
+  return { cw, ch, cellWidth: cw / scale, lineHeight: ch / scale, ...(font.nine && { gw: Math.max(1, Math.round((cw * 8) / 9)) }) };
 }
 
 // An odd-height bitmap font's split for gridYAt, in CSS px: its top floor(height / 2) font rows are the top
@@ -94,6 +96,9 @@ const BLOCKS = new Map([
 // glyphs are dot patterns drawn for its own height, which a cell cuts off (a seam at every row) and
 // whose dots don't fall on whole pixels. Their atlas texels hold only this level (alpha 16, 32, 48).
 const SHADES = new Map([['░', 1], ['▒', 2], ['▓', 3]]);
+
+// CP437's line and block characters (192 to 223): with Letter spacing 9px their ninth column repeats the eighth.
+const NINTH = new Set([...CP437].slice(192, 224));
 
 // The columns a character draws over: blocks and shades are drawn here, in their own cell, however
 // wide the font draws them.
@@ -162,6 +167,7 @@ uniform sampler2D uFg, uBg, uAtlas, uOv, uOvHi;
 uniform ivec2 uCell;        // cw, ch in device px
 uniform int uHeight;        // canvas height in device px
 uniform int uAtlasCols;     // glyphs per atlas row
+uniform int uGlyphW;        // the cell's columns a shade covers: all, or with Letter spacing 9px the first eight's
 uniform ivec2 uDots;        // a shade's dots across and down a cell (shadeDots)
 out vec4 color;
 ivec2 l;                    // this pixel in its cell, top-left origin
@@ -173,7 +179,8 @@ vec3 over(vec4 t, vec3 ink, vec3 under) {
   if (shade > 0) {
     // CP437's shades, the cell's dots stretched over it: ░ a quarter of the dots, ▒ a checkerboard,
     // ▓ the inverse of ░. A cell holds whole repeats of the pattern, so neighbors' dots line up.
-    ivec2 d = l * uDots / uCell;
+    if (l.x >= uGlyphW) return under; // a VGA's ninth column: blank
+    ivec2 d = l * uDots / ivec2(uGlyphW, uCell.y);
     bool quarter = d.y % 2 == 1 ? d.x % 4 == 0 : d.x % 4 == 2;
     bool on = shade == 1 ? quarter : shade == 2 ? (d.x + d.y) % 2 == 0 : !quarter;
     return on ? ink : under;
@@ -268,19 +275,19 @@ export default class CellCanvas {
   resize(cols, rows, dpr, zoom = 1) {
     const font = this.#fontNow;
     if (this.#advance === null) this.#advance = measureAdvance(font);
-    const scale = backingScale(cols * this.#advance, rows * font.size * font.lineHeight, dpr * zoom, this.#maxSide);
+    const scale = backingScale(cols * this.#advance * (font.nine ? 9 / 8 : 1), rows * font.size * font.lineHeight, dpr * zoom, this.#maxSide); // 9px: a ninth wider
     const capped = scale < dpr * zoom;
-    const { cw, ch } = cellGeometry(this.#advance, scale, capped, font);
+    const { cw, ch, gw = cw } = cellGeometry(this.#advance, scale, capped, font);
     const css = capped ? scale / zoom : dpr; // device px per CSS px (dpr itself, exactly, when not capped: cellSize divides by it)
     const g = this.#geom;
-    if (g && g.cols === cols && g.rows === rows && g.cw === cw && g.ch === ch && g.scale === scale && g.css === css) return false;
-    const sameCell = g && g.cw === cw && g.ch === ch && g.scale === scale; // the window's size moves on every frame of a viewport resize
+    if (g && g.cols === cols && g.rows === rows && g.cw === cw && g.gw === gw && g.ch === ch && g.scale === scale && g.css === css) return false;
+    const sameCell = g && g.cw === cw && g.gw === gw && g.ch === ch && g.scale === scale; // the window's size moves on every frame of a viewport resize
 
     this.canvas.width = cols * cw;
     this.canvas.height = rows * ch;
     this.canvas.style.width = `${cols * cw / css}px`;
     this.canvas.style.height = `${rows * ch / css}px`;
-    this.#geom = { cols, rows, cw, ch, scale, css };
+    this.#geom = { cols, rows, cw, gw, ch, scale, css };
     this.#fg = new Uint8Array(cols * rows * 4);
     this.#bg = new Uint8Array(cols * rows * 4);
     this.#ov = new Uint8Array(cols * rows * 4);
@@ -337,7 +344,8 @@ export default class CellCanvas {
     }
 
     gl.uniform2i(this.#uniforms.cell, g.cw, g.ch);
-    gl.uniform2i(this.#uniforms.dots, ...shadeDots(g.cw, g.ch));
+    gl.uniform2i(this.#uniforms.dots, ...shadeDots(g.gw, g.ch));
+    gl.uniform1i(this.#uniforms.glyphW, g.gw);
     gl.uniform1i(this.#uniforms.height, this.canvas.height);
     gl.viewport(0, 0, this.canvas.width, this.canvas.height);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -389,7 +397,7 @@ export default class CellCanvas {
     gl.uniform1i(at('uOv'), 3);
     gl.uniform1i(at('uOvHi'), 4);
     gl.uniform1i(at('uAtlasCols'), ATLAS_COLS);
-    this.#uniforms = { cell: at('uCell'), height: at('uHeight'), dots: at('uDots') };
+    this.#uniforms = { cell: at('uCell'), height: at('uHeight'), dots: at('uDots'), glyphW: at('uGlyphW') };
     this.#allocated = false;
   }
 
@@ -420,10 +428,22 @@ export default class CellCanvas {
     const { cw, ch } = this.#geom;
     const own = this.#fontNow.bitmap; // a bitmap font draws its blocks and shades from its own pixels
     const given = !own && this.#fontNow.blockChars?.[char]; // an outline font's character for a block (charSetup.js)
-    if (given) return this.#store(char, this.#rasterize(given, 1));
+    if (given) return this.#store(char, this.#ninth(char, this.#rasterize(given, 1)));
     const block = !own && blockMask(char, cw, ch), shade = !own && SHADES.get(char);
     if (shade) return this.#store(char, shadeTexels(shade, cw, ch));
-    return this.#store(char, block ? inkTexels(block) : this.#rasterize(char, 1));
+    return this.#store(char, block ? inkTexels(block) : this.#ninth(char, this.#rasterize(char, 1)));
+  }
+
+  // A glyph's texels with Letter spacing 9px: the columns past its eight repeat the eighth for CP437's line and block
+  // characters (192 to 223), so they join the next cell, as a VGA draws them; the rest's are blank as drawn.
+  #ninth(char, texels) {
+    const { cw, gw, ch } = this.#geom;
+    if (gw === cw || !NINTH.has(char)) return texels;
+    for (let y = 0; y < ch; y++) {
+      const row = y * cw * 4, last = texels.subarray(row + (gw - 1) * 4, row + gw * 4);
+      for (let x = gw; x < cw; x++) texels.set(last, row + x * 4);
+    }
+    return texels;
   }
 
   // A character's shape at its full width (the columns it draws over), cut into one glyph per column.

@@ -86,8 +86,9 @@ export const SETTINGS = [
   // with no record; empty for another drawing, whose record and comment lines are Phosphor's own.
   { key: 'sauceRecord', default: '', group: 'sauce', storageKey: 'current_file.sauce.record' },
   // The SAUCE tab's Letter spacing: 'none', '8' or '9' once chosen (Sauce.js withLetterSpacing); '' until then, when the
-  // record's flags are an opened file's as they came, or Phosphor's own (sauceUse9pxFont's). With a bitmap font it is
-  // also the drawing's width, 8 or 9 (setDrawingFontWidth sets both), and an opened file's replaces the drawing's.
+  // record's flags are an opened file's as they came, or Phosphor's own (sauceUse9pxFont's). It is also the drawing's
+  // cell width in any font, 8 or 9 (setDrawingFontWidth; with a bitmap font it sets both), and an opened file's
+  // replaces the drawing's.
   { key: 'sauceLetterSpacing', default: '', group: 'sauce', most: 4, storageKey: 'current_file.sauce.letterSpacing' },
   // The SAUCE tab's iCE colors: on, a background of 8 to 15 shows bright; off, it's blink, as on DOS (the ANSI view
   // draws it on the color 8 below, its letter blinking). Only a 16-color drawing's (sixteenColors); kept in any other,
