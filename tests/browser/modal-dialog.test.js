@@ -10,6 +10,7 @@ import ModalDialog from '@/components/ModalDialog.vue';
 import AppToast from '@/components/AppToast.vue';
 import '@/assets/global.css'; // the app's buttons and titles
 import { toast, closeToast } from '@/composables/useToast';
+import { PATIENT } from '../support/app.js';
 import { cancelTopDialog } from '@/lib/focus';
 
 // The browser tests' window is a phone's (414 wide), where a big dialog is the whole window: a claim about one in its
@@ -208,12 +209,12 @@ test('closed by the browser, it cancels, and opens again when whoever shows it s
   const { refuse, cancels, dialog } = await mount();
   refuse.value = true;
   dialog().close(); // its close event comes as a task of its own
-  await vi.waitUntil(() => dialog().open, { interval: 5 });
+  await vi.waitUntil(() => dialog().open, { ...PATIENT, interval: 5 });
   expect(cancels.value).toBe(1);
   expect(dialog().matches(':modal')).toBe(true);
   refuse.value = false;
   dialog().close();
-  await vi.waitUntil(() => !dialog(), { interval: 5 });
+  await vi.waitUntil(() => !dialog(), { ...PATIENT, interval: 5 });
   expect(cancels.value).toBe(2);
 });
 

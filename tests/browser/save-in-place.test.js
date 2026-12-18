@@ -2,7 +2,7 @@
 // real handles in the origin's private file system, so what's written can be read back.
 import { test, expect, vi, afterEach } from 'vitest';
 import { createApp, markRaw } from 'vue';
-import { createTestApp } from '../support/app.js';
+import { createTestApp, PATIENT } from '../support/app.js';
 import { readProject, writeProject, pickFile } from '@/document/projectIO';
 import { toastMessage } from '@/composables/useToast';
 import DropZone from '@/components/DropZone.vue';
@@ -146,7 +146,7 @@ async function drop(file, getAsFileSystemHandle) {
   Object.defineProperty(event, 'dataTransfer', { value: { files: [file], items: [{ getAsFileSystemHandle }] } });
   await new Promise((resolve) => setTimeout(resolve, 5)); // Vue drops an event in the millisecond its listener was added
   host.querySelector('.drop-zone').dispatchEvent(event);
-  await vi.waitUntil(() => dropped.mock.calls.length, { interval: 5 });
+  await vi.waitUntil(() => dropped.mock.calls.length, { ...PATIENT, interval: 5 });
   app.unmount();
   host.remove();
   return dropped.mock.calls[0][0];

@@ -1,7 +1,7 @@
 // The screen kept on while you're in a room or an animation plays, with the browser's Screen Wake Lock standing in.
 import { test, expect, vi, afterEach } from 'vitest';
 import { createApp, nextTick } from 'vue';
-import { createTestApp } from '../support/app.js';
+import { createTestApp, PATIENT } from '../support/app.js';
 import { useRoomStore } from '@/store/RoomStore';
 import { useScreenAwake } from '@/composables/useScreenAwake';
 
@@ -30,7 +30,7 @@ async function mounted() {
 }
 
 const held = async (wakeLock, n) => {
-  await vi.waitUntil(() => wakeLock.request.mock.calls.length === n, { interval: 5 });
+  await vi.waitUntil(() => wakeLock.request.mock.calls.length === n, { ...PATIENT, interval: 5 });
   return wakeLock.request.mock.results[n - 1].value;
 };
 
@@ -44,7 +44,7 @@ test('playing keeps the screen on and stopping lets it go; so does being in a ro
   const playing = await held(wakeLock, 1);
   expect(wakeLock.request).toHaveBeenCalledWith('screen');
   workspace.playing = false;
-  await vi.waitUntil(() => playing.release.mock.calls.length, { interval: 5 });
+  await vi.waitUntil(() => playing.release.mock.calls.length, { ...PATIENT, interval: 5 });
 
   for (const [role, n] of [['host', 2], ['watch', 3]]) {
     room.role = role;
@@ -55,7 +55,7 @@ test('playing keeps the screen on and stopping lets it go; so does being in a ro
     await nextTick();
     expect(lock.release).not.toHaveBeenCalled();
     room.role = null;
-    await vi.waitUntil(() => lock.release.mock.calls.length, { interval: 5 });
+    await vi.waitUntil(() => lock.release.mock.calls.length, { ...PATIENT, interval: 5 });
   }
   expect(wakeLock.request).toHaveBeenCalledTimes(3);
 });
@@ -65,7 +65,7 @@ test('a browser that refuses leaves the screen to sleep, with only a warning', a
   const warned = vi.spyOn(console, 'warn').mockImplementation(() => {});
   const { workspace } = await mounted();
   workspace.playing = true;
-  await vi.waitUntil(() => warned.mock.calls.length, { interval: 5 });
+  await vi.waitUntil(() => warned.mock.calls.length, { ...PATIENT, interval: 5 });
   expect(wakeLock.request).toHaveBeenCalledTimes(1);
   expect(warned.mock.calls[0][0]).toBe('Could not keep the screen on');
 });

@@ -113,7 +113,7 @@ async function holdWrites() {
     await held;
     await real(row);
   });
-  return { release, reached: () => vi.waitUntil(() => waiting === 1, { interval: 5 }) };
+  return { release, reached: () => vi.waitUntil(() => waiting === 1, { ...PATIENT, interval: 5 }) };
 }
 
 const edit = (project, col = 0) => {
@@ -360,7 +360,7 @@ test('an edit during a write is written next, and writes never overlap', async (
 
   edit(project, 0);
   vi.advanceTimersByTime(SAVE_AFTER_MS);
-  await vi.waitUntil(() => inFlight === 1, { interval: 5 });
+  await vi.waitUntil(() => inFlight === 1, { ...PATIENT, interval: 5 });
   edit(project, 1);
   expect(autosave.current.value).toBe(false);
   vi.advanceTimersByTime(SAVE_AFTER_MS); // due, with the first still going
@@ -380,7 +380,7 @@ test('a host\'s ledger is kept before the document is written: a page gone betwe
   vi.spyOn(project, 'keepLedger').mockImplementation(() => new Promise((resolve) => { kept = resolve; }));
   edit(project);
   vi.advanceTimersByTime(SAVE_AFTER_MS);
-  await vi.waitUntil(() => kept, { interval: 5 });
+  await vi.waitUntil(() => kept, { ...PATIENT, interval: 5 });
   expect(writeLatest).not.toHaveBeenCalled();
   kept();
   await autosave.flush();
@@ -739,7 +739,7 @@ test('while a save is under way the dialog says so, and Cancel and Escape wait f
   try {
     const root = document.querySelector('.modal-dialog');
     root.querySelector('form').requestSubmit();
-    await vi.waitUntil(() => finish, { interval: 5 });
+    await vi.waitUntil(() => finish, { ...PATIENT, interval: 5 });
     await nextTick();
     expect(root.querySelector('button.primary').textContent).toBe('Saving…');
     expect(root.querySelector('button.cancel').getAttribute('aria-disabled')).toBe('true');
@@ -748,7 +748,7 @@ test('while a save is under way the dialog says so, and Cancel and Escape wait f
     expect(closed).not.toHaveBeenCalled();
 
     finish();
-    await vi.waitUntil(() => closed.mock.calls.length, { interval: 5 });
+    await vi.waitUntil(() => closed.mock.calls.length, { ...PATIENT, interval: 5 });
   } finally {
     dialog.unmount();
   }
@@ -1025,7 +1025,7 @@ test('the tab keeps its document\'s id and holds its lock for as long as it has 
   await pass(SAVE_AFTER_MS);
   const first = project.documentId;
   expect(sessionStorage.getItem(KEPT_ID)).toBe(first);
-  await vi.waitUntil(async () => (await heldNames()).includes(`phosphor-autosave:${first}`), { interval: 5 });
+  await vi.waitUntil(async () => (await heldNames()).includes(`phosphor-autosave:${first}`), { ...PATIENT, interval: 5 });
 
   await project.setBlankCanvas({ withLayer: true });
   await pass(SAVE_AFTER_MS);
@@ -1034,12 +1034,12 @@ test('the tab keeps its document\'s id and holds its lock for as long as it has 
   await vi.waitUntil(async () => {
     const names = await heldNames();
     return names.includes(`phosphor-autosave:${second}`) && !names.includes(`phosphor-autosave:${first}`);
-  }, { interval: 5 });
+  }, { ...PATIENT, interval: 5 });
 
   project.clearImage();
   expect(sessionStorage.getItem(KEPT_ID)).toBe(null);
-  await vi.waitUntil(async () => !(await heldNames()).includes(`phosphor-autosave:${second}`), { interval: 5 });
-  await vi.waitUntil(() => autosave.recent.value.length === 2, { interval: 5 }); // going back to nothing shows the old work
+  await vi.waitUntil(async () => !(await heldNames()).includes(`phosphor-autosave:${second}`), { ...PATIENT, interval: 5 });
+  await vi.waitUntil(() => autosave.recent.value.length === 2, { ...PATIENT, interval: 5 }); // going back to nothing shows the old work
   expect(autosave.recent.value.every((row) => !row.openElsewhere)).toBe(true);
 });
 
@@ -1124,11 +1124,11 @@ test('a held lock that is let go within the wait is a reload: the document keeps
   const id = project.documentId;
   await leave();
   const name = `phosphor-autosave:${id}`;
-  await vi.waitUntil(async () => !(await heldNames()).includes(name), { interval: 5 });
+  await vi.waitUntil(async () => !(await heldNames()).includes(name), { ...PATIENT, interval: 5 });
   const release = await otherTab(id);
 
   const coming = mounted();
-  await vi.waitUntil(async () => (await navigator.locks.query()).pending.some((lock) => lock.name === name), { interval: 5 });
+  await vi.waitUntil(async () => (await navigator.locks.query()).pending.some((lock) => lock.name === name), { ...PATIENT, interval: 5 });
   release();
   const back = await coming;
   expect(back.project.documentId).toBe(id);
@@ -1140,7 +1140,7 @@ test('a reload whose page is busy past the wait, its lock free, keeps the docume
   const { project } = await opened();
   const id = project.documentId;
   await leave();
-  await vi.waitUntil(async () => !(await heldNames()).includes(`phosphor-autosave:${id}`), { interval: 5 });
+  await vi.waitUntil(async () => !(await heldNames()).includes(`phosphor-autosave:${id}`), { ...PATIENT, interval: 5 });
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
   const { project: back, pinia } = await createTestApp();
   app = createApp({ setup() { autosave = useAutosave(); return () => null; } }).use(pinia);
@@ -1158,7 +1158,7 @@ test('a lock still held after the wait is a duplicated tab: a copy with its own 
   const { editedAt } = (await readLatest(id)).record;
   expect(await listVersions(id)).toHaveLength(1);
   await leave();
-  await vi.waitUntil(async () => !(await heldNames()).includes(`phosphor-autosave:${id}`), { interval: 5 });
+  await vi.waitUntil(async () => !(await heldNames()).includes(`phosphor-autosave:${id}`), { ...PATIENT, interval: 5 });
   const release = await otherTab(id);
   try {
     const back = await mounted();
@@ -1272,7 +1272,7 @@ test('openRecent on a document Start New Project just left brings it back', asyn
   await pass(SAVE_AFTER_MS);
   const { editedAt } = (await readLatest(id)).record;
   project.clearImage();
-  await vi.waitUntil(() => autosave.recent.value.length === 1, { interval: 5 });
+  await vi.waitUntil(() => autosave.recent.value.length === 1, { ...PATIENT, interval: 5 });
 
   await autosave.openRecent(id);
   expect(project.documentId).toBe(id);
@@ -1290,7 +1290,7 @@ test('a drawing picked up with unsaved changes doesn\'t ask before New project u
   await pass(SAVE_AFTER_MS);
   const pickUp = async () => {
     project.clearImage();
-    await vi.waitUntil(() => autosave.recent.value.length === 1, { interval: 5 });
+    await vi.waitUntil(() => autosave.recent.value.length === 1, { ...PATIENT, interval: 5 });
     await autosave.openRecent(id);
     expect(project.isDirty).toBe(true);
   };
@@ -1335,7 +1335,7 @@ test('a document let go of and then opened in another tab is marked once a click
   const { project } = await opened();
   const id = project.documentId;
   project.clearImage();
-  await vi.waitUntil(() => autosave.recent.value.length === 1, { interval: 5 });
+  await vi.waitUntil(() => autosave.recent.value.length === 1, { ...PATIENT, interval: 5 });
   const release = await otherTab(id);
   try {
     await autosave.openRecent(id);
@@ -1411,13 +1411,13 @@ test('a restore that answers after the wait still brings the document back', asy
   const { project, workspace } = await createTestApp();
   app = createApp({ setup() { autosave = useAutosave(); return () => null; } });
   app.mount(document.createElement('div'));
-  await vi.waitUntil(() => answer, { interval: 5 });
+  await vi.waitUntil(() => answer, { ...PATIENT, interval: 5 });
   await vi.advanceTimersByTimeAsync(READY_WAIT_MS);
   expect(autosave.ready.value).toBe(true);
   expect(project.image).toBe(null);
 
   answer();
-  await vi.waitUntil(() => project.image, { interval: 5 });
+  await vi.waitUntil(() => project.image, { ...PATIENT, interval: 5 });
   expect(project.documentId).toBe(id);
   expect(workspace.editorTab).toBe('output');
 });
@@ -1433,7 +1433,7 @@ test('openRecent on a record that fails to restore: a warning, a toast, the lock
   expect(toastMessage.value).toBe(COULD_NOT_OPEN);
   expect(listDocuments).toHaveBeenCalled();
   expect(sessionStorage.getItem(KEPT_ID)).toBe(null);
-  await vi.waitUntil(async () => !(await heldNames()).includes('phosphor-autosave:junk'), { interval: 5 });
+  await vi.waitUntil(async () => !(await heldNames()).includes('phosphor-autosave:junk'), { ...PATIENT, interval: 5 });
 });
 
 test('a record that fails to restore leaves alone a file opened while it was being read', async () => {
@@ -1642,7 +1642,7 @@ test('a restore that fails partway puts back what was open, and rethrows', async
   expect(project.documentId).toBe(id);
   expect(JSON.stringify([...project.editCells])).toBe(cells);
   expect(sessionStorage.getItem(KEPT_ID)).toBe(id);
-  await vi.waitUntil(async () => (await heldNames()).includes(`phosphor-autosave:${id}`), { interval: 5 });
+  await vi.waitUntil(async () => (await heldNames()).includes(`phosphor-autosave:${id}`), { ...PATIENT, interval: 5 });
   const { editedAt } = (await readLatest(id)).record;
   await pass(SAVE_AFTER_MS);
   expect(await writtenChars(id)).toHaveLength(2);
@@ -1735,7 +1735,7 @@ test('without Web Locks, every lock is available', async () => {
     const back = await mounted();
     expect(back.project.documentId).toBe(id);
     back.project.clearImage();
-    await vi.waitUntil(() => autosave.recent.value.length === 1, { interval: 5 });
+    await vi.waitUntil(() => autosave.recent.value.length === 1, { ...PATIENT, interval: 5 });
     expect(autosave.recent.value[0].openElsewhere).toBe(false);
   } finally {
     delete navigator.locks;
@@ -1788,9 +1788,9 @@ test('the versions dialog says so when a restore fails, and stays open with the 
   const dialog = createApp(VersionsDialog, { flush: autosave.flush, restoreVersion, onClose: closed }).use(pinia).use(i18n);
   dialog.mount(document.createElement('div'));
   try {
-    await vi.waitUntil(() => document.querySelector('.modal-dialog li button'), { interval: 5 });
+    await vi.waitUntil(() => document.querySelector('.modal-dialog li button'), { ...PATIENT, interval: 5 });
     document.querySelector('.modal-dialog li button').click();
-    await vi.waitUntil(() => document.querySelector('[role=alert]'), { interval: 5 });
+    await vi.waitUntil(() => document.querySelector('[role=alert]'), { ...PATIENT, interval: 5 });
     expect(document.querySelector('[role=alert]').textContent).toBe('Could not restore this version.');
     expect(restoreVersion).toHaveBeenCalledTimes(1);
     expect(closed).not.toHaveBeenCalled();
@@ -1808,7 +1808,7 @@ async function versionsDialog(props) {
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   const dialog = createApp(VersionsDialog, { flush: autosave.flush, restoreVersion: vi.fn(), ...props }).use(pinia).use(i18n);
   dialog.mount(document.createElement('div'));
-  await vi.waitUntil(() => document.querySelector('.modal-dialog [role=alert], .modal-dialog li button'), { interval: 5 });
+  await vi.waitUntil(() => document.querySelector('.modal-dialog [role=alert], .modal-dialog li button'), { ...PATIENT, interval: 5 });
   return {
     close: document.querySelector('.modal-dialog button.cancel'),
     restore: document.querySelector('.modal-dialog li button'),
@@ -1823,14 +1823,14 @@ test('the versions dialog can\'t be closed while a restore is under way', async 
   const { close, restore, unmount } = await versionsDialog({ restoreVersion, onClose: closed });
   try {
     restore.click();
-    await vi.waitUntil(() => restore.disabled, { interval: 5 });
+    await vi.waitUntil(() => restore.disabled, { ...PATIENT, interval: 5 });
     close.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     close.click();
     document.querySelector('dialog.modal-dialog').click();   // at 0, 0: the backdrop
     expect(closed).not.toHaveBeenCalled();
 
     finish();
-    await vi.waitUntil(() => closed.mock.calls.length, { interval: 5 });
+    await vi.waitUntil(() => closed.mock.calls.length, { ...PATIENT, interval: 5 });
     expect(closed).toHaveBeenCalledTimes(1);
   } finally {
     unmount();
@@ -1843,7 +1843,7 @@ test('after a failed restore, focus is on Close and the dialog closes again', as
   try {
     restore.focus();
     restore.click();
-    await vi.waitUntil(() => document.querySelector('[role=alert]'), { interval: 5 });
+    await vi.waitUntil(() => document.querySelector('[role=alert]'), { ...PATIENT, interval: 5 });
     expect(document.activeElement).toBe(close);
     close.click();
     expect(closed).toHaveBeenCalledTimes(1);
@@ -1908,13 +1908,13 @@ test('a version picked in the project\'s menu is restored; All versions… opens
   const { project, workspace, item, close, open, restoreVersion, unmount } = await projectMenu();
   try {
     item('18 mins ago').click();
-    await vi.waitUntil(() => restoreVersion.mock.calls.length, { interval: 5 });
+    await vi.waitUntil(() => restoreVersion.mock.calls.length, { ...PATIENT, interval: 5 });
     expect(restoreVersion).toHaveBeenCalledWith(101);
     await open();
     item('All versions…').click();
     expect(workspace.versionsOpen).toBe(true);
     close().click();
-    await vi.waitUntil(() => !project.image && autosave.recent.value.length, { interval: 5 }); // the start screen's list read, so nothing's left open
+    await vi.waitUntil(() => !project.image && autosave.recent.value.length, { ...PATIENT, interval: 5 }); // the start screen's list read, so nothing's left open
   } finally {
     unmount();
   }
@@ -1926,7 +1926,7 @@ test('a restore from the project\'s menu that fails says so', async () => {
   const image = project.image;
   try {
     item('2 mins ago').click();
-    await vi.waitUntil(() => toastMessage.value, { interval: 5 });
+    await vi.waitUntil(() => toastMessage.value, { ...PATIENT, interval: 5 });
     expect(toastMessage.value).toBe('Could not restore this version.');
     expect(project.image).toBe(image);
   } finally {
@@ -1942,12 +1942,12 @@ test('a restore from the project\'s menu holds the page until it lands', async (
   const { item, close, open, unmount } = await projectMenu({ restoreVersion });
   try {
     item('2 mins ago').click();
-    await vi.waitUntil(() => restoreVersion.mock.calls.length, { interval: 5 });
+    await vi.waitUntil(() => restoreVersion.mock.calls.length, { ...PATIENT, interval: 5 });
     expect(busyMessage.value).toBe('Restoring…');
     await open();
     expect([item('18 mins ago').disabled, close().disabled]).toEqual([true, true]);
     land();
-    await vi.waitUntil(() => !busyMessage.value, { interval: 5 });
+    await vi.waitUntil(() => !busyMessage.value, { ...PATIENT, interval: 5 });
     await nextTick();
     expect([item('18 mins ago').disabled, close().disabled]).toEqual([false, false]);
   } finally {
@@ -1965,7 +1965,7 @@ test('the project\'s menu shows its items once the versions are read, and only f
     let read;
     vi.mocked(listVersions).mockImplementationOnce(() => new Promise((resolve) => { read = resolve; }));
     host.querySelector('.dropdown-trigger').click();
-    await vi.waitUntil(() => read, { interval: 5 });
+    await vi.waitUntil(() => read, { ...PATIENT, interval: 5 });
     await nextTick();
     expect(rows()).toEqual([]);
     const id = project.documentId;

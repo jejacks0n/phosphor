@@ -2,7 +2,7 @@
 // picked, and says why; the others paint their palette colors. (Where the layer opens is color-layer.test.js's.)
 import { test, expect, vi } from 'vitest';
 import { createApp, nextTick } from 'vue';
-import { createTestApp, settle } from '../support/app.js';
+import { createTestApp, settle, PATIENT } from '../support/app.js';
 import ColorsPage from '@/components/ColorsPage.vue';
 import ColorPair from '@/components/ColorPair.vue';
 import { i18n } from '@/i18n';
@@ -95,7 +95,7 @@ test('Pick from the screen chooses the color the eyedropper gives for the slot o
   try {
     const button = host.querySelector('button[aria-label="Pick a color from anywhere on the screen"]');
     button.click();
-    await vi.waitUntil(() => workspace.editBgColor === '#12ab34', { interval: 5 });
+    await vi.waitUntil(() => workspace.editBgColor === '#12ab34', { ...PATIENT, interval: 5 });
     expect(workspace.recentColors[0]).toBe('#12ab34');
     answer = async () => { throw new DOMException('The user canceled the selection.', 'AbortError'); };
     button.click();
@@ -117,7 +117,7 @@ test('on VECTOR the eyedropper colors the Fill; with no eyedropper there is no b
   let box = await openBox({ slotName: 'fg' });
   try {
     box.host.querySelector('button.screen').click();
-    await vi.waitUntil(() => useVectorStyle().value('fill') === '#0088ff', { interval: 5 });
+    await vi.waitUntil(() => useVectorStyle().value('fill') === '#0088ff', { ...PATIENT, interval: 5 });
   } finally {
     box.close();
     restore();
