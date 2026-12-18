@@ -8,6 +8,8 @@ under Unreleased.
 
 ### Added
 
+- An **8px** / **9px** button in the ANSI view's status bar, before **iCE**: it shows the drawing's Letter spacing, and a
+  click switches it, updating the SAUCE tab, as one undo step.
 - A **Help** tab in the side panel, beside **LAYERS** and **SOCIAL**: every topic grouped on its contents page, a
   search that finds an article by its title, summary, headings or keywords, and short articles that link to each other.
   While Help shows, it follows the tool you pick and the controls you press, unless you pin the article. A

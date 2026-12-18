@@ -75,12 +75,12 @@ test('with Shift held, Dodge (no Alt pick of its own) says Shift draws a straigh
   expect(host.querySelector('footer').textContent).toContain(i18n.global.t('status.straightLine'));
 });
 
-test('the buttons go zoom, Overwrite or Insert, Canvas or DOM, then Smooth', async () => {
+test('the buttons go zoom, Overwrite or Insert, Canvas or DOM, Letter spacing, then Smooth', async () => {
   const { workspace } = await mount();
   workspace.setActiveTool('text');
   workspace.setAnsiZoom(0.5);
   await nextTick();
-  expect([...host.querySelectorAll('.strip button')].map((b) => b.textContent.trim())).toEqual(['50%', 'Overwrite', 'DOM', 'Smooth']);
+  expect([...host.querySelectorAll('.strip button')].map((b) => b.textContent.trim())).toEqual(['50%', 'Overwrite', 'DOM', '8px', 'Smooth']);
 });
 
 test('the typing mode button goes Overwrite, Insert, Partial and round again, its title saying what the mode moves', async () => {
@@ -224,13 +224,13 @@ test('a plain wheel over the buttons scrolls them sideways while there is more',
 });
 
 // iCE colors where the drawing shows: the SAUCE tab's checkbox as a button beside Smooth.
-test('a 16-color drawing has an iCE button before Smooth, lit while iCE colors is on; a click turns it off in one undo step, and any other drawing has none', async () => {
+test('a 16-color drawing has an iCE button after Letter spacing, before Smooth, lit while iCE colors is on; a click turns it off in one undo step, and any other drawing has none', async () => {
   const { project } = await mount();
   const buttons = () => [...host.querySelectorAll('.strip button')].map((b) => b.textContent), ice = () => [...host.querySelectorAll('.strip button')].find((b) => b.textContent === 'iCE');
   expect(ice()).toBeUndefined(); // full color
   project.quantize = 'cga';
   await nextTick();
-  expect(buttons().slice(-2)).toEqual(['iCE', 'Smooth']);
+  expect(buttons().slice(-3)).toEqual(['8px', 'iCE', 'Smooth']);
   expect([ice().getAttribute('aria-pressed'), ice().classList.contains('on'), ice().title]).toEqual(['true', true, 'iCE colors is on: bright backgrounds. Click to make them blink, as on DOS.']);
   ice().click();
   await nextTick();
@@ -241,4 +241,20 @@ test('a 16-color drawing has an iCE button before Smooth, lit while iCE colors i
   project.quantize = 'vga';
   await nextTick();
   expect(ice()).toBeUndefined();
+});
+
+// Letter spacing where the drawing shows: the SAUCE tab's 8px and 9px as one button that says which it is.
+test('the Letter spacing button says 8px and a click draws the cells 9 wide with the SAUCE tab at 9px, in one undo step; another click goes back', async () => {
+  const { project } = await mount();
+  const spacing = () => [...host.querySelectorAll('.strip button')].find((b) => /^\dpx$/.test(b.textContent));
+  expect(spacing().textContent).toBe('8px');
+  spacing().click();
+  await nextTick();
+  expect([spacing().textContent, project.sauceLetterSpacing, project.pixelAspect]).toEqual(['9px', '9', 16 / 18]);
+  spacing().click();
+  await nextTick();
+  expect([spacing().textContent, project.sauceLetterSpacing]).toEqual(['8px', '8']);
+  project.undo();
+  await nextTick();
+  expect([spacing().textContent, project.sauceLetterSpacing]).toEqual(['9px', '9']);
 });
