@@ -6,6 +6,8 @@ keywords: marketplace, plugins, install, update, replace, search, official, read
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/plugins.md#the-marketplace
 related: plugins, installing-plugins, plugin-themes, cant-open-file
 order: 9
+video: https://vimeo.com/1256011341
+poster: marketplace.jpg
 ---
 **Marketplace** is the first tab in **Settings…**, **Plugins**. It displays cards for listed [plugins](help:plugins), with **Official** plugins from Phosphor first.
 

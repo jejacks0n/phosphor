@@ -12,6 +12,8 @@ under Unreleased.
   search that finds an article by its title, summary, headings or keywords, and short articles that link to each other.
   While Help shows, it follows the tool you pick and the controls you press, unless you pin the article. A
   setting's or slider's ⓘ still shows its line when you hover it, and a click or tap on it opens its article.
+- Tutorial videos in Help: an article with one has a card under its summary that opens it on Vimeo. Bake, Dither,
+  Draw with, Eraser, The Marketplace, New from clipboard, Rulers and guides, and Versions have theirs so far.
 - **What's this?**: press **F1**, the **?** beside Help's search, or choose it in the command list, then click or tap
   any control to read about it in Help. The control itself does nothing meanwhile; the ☰, a section's title and a menu
   still open, so you can reach what's inside them. **Escape** or **Cancel** ends it.

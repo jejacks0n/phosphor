@@ -6,6 +6,8 @@ keywords: versions, autosave, restore, go back, undo, history, all versions, bef
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/characters.md#automatic-browser-backups
 related: saving, start-screen
 order: 12
+video: https://vimeo.com/1256011372
+poster: versions.jpg
 ---
 Phosphor autosaves your work in your browser as you draw. Click your project name at the top of the settings panel to see **Go back to**. It lists your five newest snapshots by age, like **18 mins ago**. Click **All versions…** to open **Versions**, showing each snapshot's time, size, and **Restore** button.
 

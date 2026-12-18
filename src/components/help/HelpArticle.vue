@@ -12,7 +12,7 @@ import { getTool, keyLabel, toolKeys } from '@/tools';
 import ArrowIcon from '@/components/ArrowIcon.vue';
 
 // An article in HELP: back to its group, its title (a tool's with its keys, as the person has them), the summary, the
-// video card while its video has an address (a link out to YouTube; nothing of YouTube's loads here), the body as text
+// video card while its video has an address (a link out to Vimeo, or YouTube for the walkthrough; nothing of theirs loads here), the body as text
 // (markdown.js's blocks, never markup), the related articles, and Full guide. At the top, when the last slider move
 // showed nothing and this is its slider's article, why (project.sliderFinding), with Show them and Hide <layer> when a
 // layer covers it. The pin keeps this article while the tool or slider in use changes.
@@ -94,7 +94,7 @@ Inline.props = ['parts'];
     <p class="lede">{{ meta.summary }}</p>
     <a v-if="video" class="video" :href="video" target="_blank" rel="noopener">
       <img v-if="meta.poster" :src="`${BASE}help/posters/${meta.poster}`" alt="">
-      <span class="cap"><span>{{ meta.chapter }}</span><i>{{ t('help.youtube', { at }) }}<ArrowIcon shape="out" :size="10"/></i></span>
+      <span class="cap"><span>{{ meta.chapter ?? t('help.tutorial') }}</span><i>{{ meta.video.url ? t('help.vimeo') : t('help.youtube', { at }) }}<ArrowIcon shape="out" :size="10"/></i></span>
     </a>
     <div class="body">
       <template v-for="(block, i) in article.blocks" :key="i">

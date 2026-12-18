@@ -6,6 +6,8 @@ keywords: clipboard, paste, new, copy, selection, shapes, text, picture, moebius
 doc: https://github.com/jejacks0n/phosphor/blob/main/docs/characters.md#saving-and-exporting
 related: select, opening, command-list
 order: 13
+video: https://vimeo.com/1256011349
+poster: new-from-clipboard.jpg
 ---
 **New from clipboard** makes a new drawing sized to what you last copied, with that art inside. Run it from the [command list](help:command-list) ([[Cmd+K]]), or click **File** then **New from Clipboard** in the [desktop app](help:desktop-app). With unsaved edits, Phosphor asks first like **Close project** ([The start screen](help:start-screen)).
 

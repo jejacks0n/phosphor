@@ -138,6 +138,18 @@ test('no video card while the walkthrough has no address', async () => {
   expect(help().querySelector('article .video')).toBeNull();
 });
 
+test('an article with its own video has a card that opens it in a new tab, with its poster', async () => {
+  failOnce('help/own.md', async () => new Response('---\ntitle: Own\ngroup: tools\nsummary: Filmed.\nvideo: https://vimeo.com/1\nposter: own.jpg\n---\nBody.\n'));
+  const workspace = await mount();
+  workspace.openHelp('own');
+  await vi.waitFor(() => expect(shown('article h2')).toEqual(['Own']));
+  const card = help().querySelector('article a.video');
+  expect(card.getAttribute('href')).toBe('https://vimeo.com/1');
+  expect(card.getAttribute('target')).toBe('_blank');
+  expect(card.querySelector('img').getAttribute('src')).toMatch(/help\/posters\/own\.jpg$/);
+  expect(card.textContent).toContain('Vimeo');
+});
+
 test('a failed index shows words and Retry', async () => {
   failOnce('help/index.json', () => Promise.reject(new TypeError('offline')));
   const workspace = await mount();

@@ -70,4 +70,11 @@ describe('help articles', () => {
     expect(videoUrl(video, { walkthrough: 'https://youtu.be/x' })).toBe('https://youtu.be/x?t=332');
     expect(videoUrl(video, { walkthrough: 'https://y.be/x?a=1' })).toBe('https://y.be/x?a=1&t=332');
   });
+
+  it('an article\'s own video is its https:// address, and no other address', () => {
+    const own = parseArticle('own', '---\ntitle: Own\ngroup: tools\nsummary: S.\nvideo: https://vimeo.com/1\n---\nBody.\n');
+    expect(own.meta.video).toEqual({ url: 'https://vimeo.com/1' });
+    expect(videoUrl(own.meta.video, {})).toBe('https://vimeo.com/1');
+    expect(() => parseArticle('bad', '---\ntitle: Bad\ngroup: tools\nsummary: S.\nvideo: http://vimeo.com/1\n---\n')).toThrow(/https/);
+  });
 });
