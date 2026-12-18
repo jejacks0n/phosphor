@@ -1,0 +1,117 @@
+// The desktop app's render service (desktop/render.js, docs/desktop.md's Rendering from the command line): Phosphor
+// run with --serve or --render draws a .pho with no window, as euphio runs it. The picture-only .pho is made here, by an
+// open app saving the gradient as a project, and that app stays open for the tests that need one beside the service.
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test, expect, launchApp, openImage, runRender } from './desktop-support.js';
+import { fixture, settled, store } from './support.js';
+
+const VERSION = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).version;
+const NOT_A_PROJECT = 'Not a Phosphor project: open it in Phosphor and use Save project';
+const pngWidth = (bytes) => bytes.readUInt32BE(16);   // the IHDR's width
+
+let ann, dir, picture;
+test.beforeAll(async () => {
+  dir = mkdtempSync(join(tmpdir(), 'phosphor-render-files-'));
+  picture = join(dir, 'picture.pho');
+  ann = await launchApp();
+  await openImage(ann.page);
+  const bytes = await store(ann.page, 'project', async (p) => Array.from(new Uint8Array(await (await p.projectFile()).arrayBuffer())));
+  writeFileSync(picture, Uint8Array.from(bytes));
+});
+test.afterAll(async () => {
+  await ann?.close();
+  rmSync(dir, { recursive: true, force: true });
+});
+
+// Every service a test starts is gone after it, whatever the test did.
+let runs = [];
+const run = (options) => { const started = runRender(options); runs.push(started); return started; };
+test.afterEach(async () => {
+  await Promise.all(runs.map((started) => started.kill()));
+  runs = [];
+});
+
+// First and alone: a hidden window that draws no frames shows here, not as a time limit in the tests after it.
+test('--serve answers a request within 10 s of being ready', async () => {
+  const service = run({ args: ['--serve'] });
+  await expect.poll(() => service.lines().length, { timeout: 30_000 }).toBe(1);
+  service.write({ id: 1, file: picture, cols: 80, format: 'utf8ans' });
+  await expect.poll(() => service.lines().length, { timeout: 10_000 }).toBe(2);
+  expect(JSON.parse(service.lines()[1])).toMatchObject({ id: 1, ok: true, cols: 80 });
+});
+
+test('--render writes the export to --out, or the same bytes alone on stdout', async () => {
+  const out = join(dir, 'picture.png');
+  const args = ['--render', picture, '--cols', '160', '--format', 'png'];
+  const written = await run({ args: [...args, '--out', out] }).exited;
+  expect(written.code, written.stderr).toBe(0);
+  expect(written.stdout.length).toBe(0);
+  const png = readFileSync(out);
+  expect(png.subarray(1, 4).toString()).toBe('PNG');
+  expect(pngWidth(png) % 160).toBe(0);
+  expect(pngWidth(png) / 160).toBeGreaterThanOrEqual(8);
+
+  // More than a pipe holds at once (64 KB), so an exit before stdout drained would cut it short.
+  const piped = await run({ args }).exited;
+  expect(piped.code, piped.stderr).toBe(0);
+  expect(png.length).toBeGreaterThan(65_536);
+  expect(piped.stdout.equals(png)).toBe(true);
+});
+
+test('--render with a bad command line says so and how to use it, and exits 2', async () => {
+  const { code, stdout, stderr } = await run({ args: ['--render', picture, '--cols'] }).exited;
+  expect(code).toBe(2);
+  expect(stdout.length).toBe(0);
+  expect(stderr).toContain('--cols needs a value');
+  expect(stderr).toContain('Usage: Phosphor --serve');
+});
+
+test('--serve: ready with the version, then each request answered in order, a bad one between, until stdin closes', async () => {
+  const service = run({ args: ['--serve'] });
+  service.write({ id: 'a', file: picture, cols: 80, format: 'utf8ans' });
+  service.write({ id: 'b', file: fixture('ansi/256-colors.ans'), cols: 80, format: 'utf8ans' });
+  service.write({ id: 'c', file: picture, cols: 132, rows: 50, format: 'png' });
+  service.end();
+  const { code, stdout } = await service.exited;
+  expect(code).toBe(0);
+  const lines = stdout.toString().split('\n');
+  expect(lines.pop()).toBe('');   // every line ends with its newline
+  const [ready, a, b, c] = lines.map((line) => JSON.parse(line));
+  expect(lines).toHaveLength(4);
+  expect(ready).toEqual({ ready: true, version: VERSION });
+  expect(a).toMatchObject({ id: 'a', ok: true, cols: 80 });
+  expect(Buffer.from(a.data, 'base64').toString()).toContain('\x1b[');
+  expect(b).toEqual({ id: 'b', ok: false, error: NOT_A_PROJECT });
+  expect(c).toMatchObject({ id: 'c', ok: true, cols: 132, rows: 50 });
+  expect(Buffer.from(c.data, 'base64').subarray(1, 4).toString()).toBe('PNG');
+});
+
+test('--render beside an open app renders on its own: the file goes to no window of the app\'s', async () => {
+  const { code, stdout } = await run({ args: ['--render', picture, '--cols', '80', '--format', 'txt'], env: { PHOSPHOR_USER_DATA: ann.userData } }).exited;
+  expect(code).toBe(0);
+  expect(stdout.toString().split('\n').length).toBeGreaterThan(10);
+  expect(ann.app.windows()).toHaveLength(1);
+  expect(await store(ann.page, 'project', (p) => p.cols)).toBe(80);
+});
+
+test('a request\'s utf8ans is what Export writes for that file at that size', async () => {
+  const { stdout } = await run({ args: ['--render', picture, '--cols', '100', '--format', 'utf8ans'] }).exited;
+  // The file opened in an app of its own, as a double-click opens it, at 100 columns, Exported.
+  const bob = await launchApp({ name: 'bob', port: 31402, files: [picture] });
+  try {
+    await expect.poll(() => store(bob.page, 'project', (p) => p.filename)).toBe('picture');
+    await settled(bob.page);
+    await store(bob.page, 'project', (p) => p.updateCols(100));
+    await settled(bob.page);
+    const exported = await store(bob.page, 'project', async (p) => {
+      let blob;
+      await p.exportFile('utf8ans', { deliver: (made) => { blob = made; } });
+      return Array.from(new Uint8Array(await blob.arrayBuffer()));
+    });
+    expect(stdout.toString()).toBe(Buffer.from(exported).toString());
+  } finally {
+    await bob.close();
+  }
+});

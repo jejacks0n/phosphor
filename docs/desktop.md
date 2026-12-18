@@ -297,6 +297,77 @@ only when it's pressed. The page can't reach lospec.com, so the app asks for it 
 page checks as the web app does. The app builds that address itself from the palette's name, and asks for nothing else
 there.
 
+## Rendering from the command line
+
+The app can draw a `.pho` with no window, for a program that wants a drawing made at a size it picks: a BBS sending
+each caller a screen made to their terminal, say. `--render` draws one and exits; `--serve` keeps running and draws
+one after another as it's asked. No window shows. On macOS the program to run is
+`/Applications/Phosphor.app/Contents/MacOS/Phosphor`.
+
+```bash
+Phosphor --render night.pho --cols 132 --rows 50 --format utf8ans --out night.utf8ans
+Phosphor --serve
+```
+
+A drawing is made the way Export makes it: the project opened, the grid set to the size asked, and the file written
+exactly as **Export** would write it at that size. `--cols` is the columns; `--rows`, the lines, is optional, and
+without it the lines follow as **Lock aspect ratio** has them in the project. The size changes as **Dimensions** changes
+it ([When the Grid Changes](layers.md#when-the-grid-changes)): with nothing drawn the picture is converted again at the
+new size, and with anything drawn the grid is resized as a canvas, at the right and bottom. The grid can be up to 300
+columns and 5,000 lines, and 500,000 cells in all.
+
+The formats are the still exports Phosphor writes itself: `ans`, `utf8ans`, `txt`, `xb`, `bin` and `png`. Export's
+own refusals hold: an XBin needs a drawing in 16 colors or fewer, and a BinaryText file needs CGA's 16.
+
+`--render` writes the file to `--out`, or with no `--out` to its output, the file's bytes and nothing else, with a
+SAUCE record where Export writes one by default. It exits 0 when the file is written, 1 when it couldn't be made (a
+file that's missing or isn't a project, say: what went wrong is on its error output), and 2 for a command line it can't
+read, with how to use it.
+
+### The requests
+
+With `--serve` the app reads requests on its input, one JSON object a line, and writes one answer a line on its output.
+Its output carries only these lines; its error output is for logs. First, once it can take requests, it says so, with
+its version:
+
+```json
+{"ready":true,"version":"0.9.1-beta.2"}
+```
+
+A request names the project by its full path, and the size and format to make it in:
+
+```json
+{"id":7,"file":"/home/bbs/art/welcome.pho","cols":80,"rows":25,"format":"utf8ans","sauce":false}
+```
+
+- `id`: a string or a number of your own, given back with the answer.
+- `cols`, `rows` and `format`: as on the command line; `rows` can be left out.
+- `sauce`: whether the file ends with its SAUCE record, as Export's choice; left out, it does. A `bin` file always
+  has it, since a BinaryText file's width is kept there.
+
+The answer gives back the `id`, the size the drawing was made at (`rows` in lines) and the file's bytes in base64:
+
+```json
+{"id":7,"ok":true,"cols":80,"rows":25,"data":"G1swbRtbMzc7NDBt..."}
+```
+
+A request that can't be made is answered with what went wrong, and the next one goes ahead: a file that's missing or
+isn't a project, a size past the limits, a format it doesn't write, a field it doesn't know, or one of Export's
+refusals. A line that isn't JSON is answered with `"id":null`; a blank line is skipped, with no answer.
+
+```json
+{"id":8,"ok":false,"error":"Not a Phosphor project: open it in Phosphor and use Save project"}
+```
+
+Requests are made one at a time, in the order they came, and answered in that order. Each opens its file again, so
+nothing of one carries into the next, and a project saved since is drawn as it is now. One that takes more than 30
+seconds is answered with an error, and the next starts afresh. When its input closes, the app answers what it was
+asked and exits with 0.
+
+It keeps its own folder, `render`, inside the app's user data folder, so it runs beside an open Phosphor without
+touching it: none of your autosaves, Versions, Open Recent, fonts, settings or plugins. With no plugins, a drawing that
+uses a plugin's solver, filter or format is drawn as it is with that plugin off.
+
 ## Releasing
 
 A version tag has one of three forms, and any other (`v1.2.3-rc.1`, say) is refused before anything builds:

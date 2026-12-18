@@ -1,9 +1,11 @@
 // The desktop end-to-end flows' helpers: the app as built by `npm run build:desktop`, launched in Electron from
 // desktop/main.js. Each instance gets its own user data folder (so several can run at once) and lists only
 // 127.0.0.1 as its address.
+import { spawn } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import electron from 'electron';
 import { _electron } from 'playwright';
 import { test, expect } from '@playwright/test';
 import { fixture, imageInput, tab, settled, store, pickLayer } from './support.js';
@@ -52,7 +54,34 @@ export async function launchApp({ name = 'ann', port = 31401, env = {}, files = 
     app.process().kill('SIGKILL');
     return exited;
   };
-  return { app, page, name, port, refused, close, kill };
+  return { app, page, name, port, userData, refused, close, kill };
+}
+
+// The render service (--serve, --render) run as euphio runs it: Electron spawned with desktop/main.js and `args`, its
+// user data folder its own unless `env` names one (an open app's, say). { write (a request as a line on stdin), end
+// (stdin closed), stdout (its bytes so far), lines (its lines so far), stderr, exited (resolves to { code, stdout, stderr }
+// once it's gone), kill }.
+export function runRender({ args, env = {} }) {
+  const userData = mkdtempSync(join(tmpdir(), 'phosphor-render-'));
+  const child = spawn(electron, [...SOFTWARE_GL, 'desktop/main.js', ...args], { env: { ...process.env, PHOSPHOR_USER_DATA: userData, ...env } });
+  const [out, err] = [[], []];
+  child.stdout.on('data', (chunk) => out.push(chunk));
+  child.stderr.on('data', (chunk) => err.push(chunk));
+  const stdout = () => Buffer.concat(out);
+  const stderr = () => Buffer.concat(err).toString();
+  const exited = new Promise((resolve) => child.on('close', (code) => {
+    rmSync(userData, { recursive: true, force: true });
+    resolve({ code, stdout: stdout(), stderr: stderr() });
+  }));
+  return {
+    write: (request) => child.stdin.write(`${JSON.stringify(request)}\n`),
+    end: () => child.stdin.end(),
+    stdout,
+    lines: () => stdout().toString().split('\n').filter(Boolean),
+    stderr,
+    exited,
+    kill: () => { child.kill('SIGKILL'); return exited; },
+  };
 }
 
 // The app's menu bar: its menus' labels, and an item by its labels down the menus (File, Save), clicked or its enabled

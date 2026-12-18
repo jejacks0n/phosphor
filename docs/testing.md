@@ -193,7 +193,8 @@ address, so two or three apps join each other's rooms by `127.0.0.1:<port>` (314
 test at a time. There's no server to fake: the rooms are the apps' own room services. The native
 Leave/Stay question before a reload or quit is answered Leave. `PHOSPHOR_RETURN_WITHIN_MS` in `env`
 shortens how long a guest waits for a host that's gone; only the tests set it. On Linux the apps need a
-display: `xvfb-run -a npm run test:e2e:desktop`.
+display: `xvfb-run -a npm run test:e2e:desktop`. `runRender({ args, env })` starts the app as the render service
+(`--serve` or `--render`) the way another program would, with its own user data folder, and reads its output.
 
 ### Rooms end to end
 

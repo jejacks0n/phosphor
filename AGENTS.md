@@ -146,8 +146,11 @@ hash addresses instead, and the desktop app always has them. The end-to-end test
   (the room API on this computer: greetings, asks, channels, hand-overs), `addresses.js` (where others can join),
   `selfPass.js` (passes checked in Node), `lospec.js` (the Palettes page's Search Lospec: one palette asked of
   lospec.com by its slug), `issueReport.js` (an issue report's one post, checked first), `clipboard.js` (the clipboard read at the click of File > New from Clipboard, handed to the page, which has no leave to read it), `menu.js` (the menu bar, in the page's words), `files.js` (files opened,
-  saved and kept in Open Recent, and the user data folder, `work.phosphor.app`) and `windows.js` (where a file opens, where a new window sits, the two-phase leave of
-  a close or quit). The page's side: `src/social/desktop.js` (the door to the preload),
+  saved and kept in Open Recent, and the user data folder, `work.phosphor.app`, with the render service's inside it), `windows.js` (where a file opens, where a new window sits, the two-phase leave of
+  a close or quit) and `render.js` (the render service, `--serve` and `--render`: the command line read, a request
+  checked and the loop answering one JSON line at a time; [docs/desktop.md](docs/desktop.md), Rendering from the
+  command line), whose page side is `src/document/renderRequest.js` (a `.pho`'s bytes opened, sized, rendered and
+  exported). The page's side: `src/social/desktop.js` (the door to the preload),
   `socketPeer.js` (a WebSocket in a data channel's shape), `address.js` (what someone types to join),
   `selfPass.js` (passes signed by their own key) and `windowKey.js` (a window's identity: the computer's key for one
   window at a time, its own for the others), with `src/components/social/DesktopStartPage.vue` in the lobby's
@@ -157,7 +160,9 @@ hash addresses instead, and the desktop app always has them. The end-to-end test
   commit main's tests passed, with every signing secret set unless it's an alpha: the same script's `signing`, and
   [docs/desktop.md](docs/desktop.md)'s Signing), which also publishes phosphor.work for a release or a beta (not an alpha, whose web side
   is next); every push to main publishes next.phosphor.work (`.github/workflows/deploy.yml`). Its
-  tests are the `desktop-*` files in `tests/unit`, `tests/browser` (the `browser-desktop` project) and `tests/e2e`.
+  tests are the `desktop-*` files in `tests/unit`, `tests/browser` (the `browser-desktop` project) and `tests/e2e`, the
+  render service's `tests/unit/desktop-render.test.js`, `tests/browser/render-request.test.js` and
+  `tests/e2e/desktop-render.spec.js`.
 - Plugins ([docs/plugins.md](docs/plugins.md)): `src/plugins/` (`manifest.js`, a stranger's `phosphor-plugin.json` read
   into a clean manifest, and the color slots; `zip.js` and `package.js`, a folder, a `.zip` or a lone manifest read into
   the manifest and the script it names; `script.js`, a script's export read into clean solvers, brushes, shapes, filters

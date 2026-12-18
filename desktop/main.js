@@ -8,7 +8,8 @@
 // (files.js): a page writes only to a file someone picked, opened or saved this session or before (Open Recent). A file
 // opens in a window of its own when the window it's for has a drawing (windows.js), and a project already open in a
 // window brings that window forward. The Plugins dialog's marketplace fetches through here too (pluginList.js), and so
-// do the color layer's Get from Lospec (lospec.js) and an issue report's one post (issueReport.js).
+// do the color layer's Get from Lospec (lospec.js) and an issue report's one post (issueReport.js). Run with --serve or
+// --render, it's the render service instead (render.js, renderService below): no window shown.
 import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, net, protocol, screen, session, shell } from 'electron';
 import { randomBytes } from 'node:crypto';
 import { existsSync, readFileSync, statSync } from 'node:fs';
@@ -18,7 +19,8 @@ import process from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createRoomService } from './roomService.js';
 import { reachableAddresses } from './addresses.js';
-import { OPENABLE, extraExtensions, filesIn, isOpenableIn, projectPath, recentFiles, saveBox, userDataPath, writeWhole } from './files.js';
+import { OPENABLE, extraExtensions, filesIn, isOpenableIn, projectPath, recentFiles, renderDataPath, saveBox, userDataPath, writeWhole } from './files.js';
+import { FORMATS, readRenderArgs, serveLines } from './render.js';
 import { REPO, menuTemplate } from './menu.js';
 import { clipboardParts } from './clipboard.js';
 import { cascade, fileTarget, leave } from './windows.js';
@@ -35,9 +37,11 @@ const LIST_URL = listUrl({ version: VERSION, site: process.env.PHOSPHOR_SITE });
 
 // The end-to-end tests' settings, which a packaged app doesn't take (they run the app unpackaged).
 if (app.isPackaged) for (const name of ['PHOSPHOR_USER_DATA', 'PHOSPHOR_ADDRESSES', 'PHOSPHOR_RETURN_WITHIN_MS']) delete process.env[name];
+// The render service's command line (render.js), or null for the app itself.
+const renderArgs = readRenderArgs(process.argv);
 // Before anything else (the lock, the session, recent.json): our own folder (files.js), or the end-to-end tests', which
-// run several instances, each with its own folder (and so its own lock).
-app.setPath('userData', userDataPath(app.getPath('appData'), process.env));
+// run several instances, each with its own folder (and so its own lock). The render service has its own inside it.
+app.setPath('userData', (renderArgs ? renderDataPath : userDataPath)(app.getPath('appData'), process.env));
 // Their shorter wait for a host gone: a number of milliseconds above 0, or the page's own wait.
 const returnWithinMs = Number(process.env.PHOSPHOR_RETURN_WITHIN_MS);
 // standard and secure: a stable origin for IndexedDB, and a secure context for crypto.subtle.
@@ -419,7 +423,105 @@ function openWindow({ files = [] } = {}) {
   return entry;
 }
 
-if (!app.requestSingleInstanceLock()) app.quit();
+// The render service (--serve, --render; docs/desktop.md has the protocol): no single-instance lock (it would hand the
+// request to an open window), no menu, no Dock icon and one hidden window, whose page renders each request. stdout
+// carries only the answers, or --render's bytes: logs, the page's console among them, go to stderr.
+const USAGE = `Usage: Phosphor --serve
+       Phosphor --render <file.pho> --cols N [--rows N] --format ${FORMATS.join('|')} [--out <file>]
+`;
+// Everything written, before the app exits: a pipe on macOS is written asynchronously, and app.exit doesn't wait.
+const flushed = (stream) => new Promise((resolve) => { stream.write('', resolve); });
+const exitWith = async (code) => {
+  await Promise.all([flushed(process.stdout), flushed(process.stderr)]);
+  app.exit(code);
+};
+function renderService({ mode, request, out, error }) {
+  console.log = console.info = (...args) => console.error(...args);
+  // What would otherwise be a box on the screen, or a wait with no end: said on stderr, and the service ends.
+  const fail = (failed) => {
+    process.stderr.write(`${failed?.stack ?? failed}\n`);
+    exitWith(1);
+  };
+  process.on('uncaughtException', fail);
+  if (error) {
+    process.stderr.write(`${error}\n${USAGE}`);
+    return exitWith(2);
+  }
+  app.dock?.hide();
+  let win, pageReady, ready, sent = 0;
+  const answers = new Map();   // a request's number -> its answer's resolve
+  const loading = () => { ready = new Promise((resolve) => { pageReady = resolve; }); };
+  ipcMain.handle('phosphor:service-info', () => null);   // the page asks on its start: it has no room service
+  ipcMain.on('phosphor:render-ready', (event) => { if (fromApp(event) && event.sender === win?.webContents) pageReady(); });
+  ipcMain.on('phosphor:render-answer', (event, seq, answer) => {
+    if (!fromApp(event) || event.sender !== win?.webContents) return;
+    answers.get(seq)?.(answer);
+    answers.delete(seq);
+  });
+  // A request: its file read here and handed to the page as bytes, and the page's answer, or its words as an error.
+  const render = async ({ file, cols, rows, format, sauce }) => {
+    let bytes;
+    try {
+      bytes = await readFile(file);
+    } catch (failed) {
+      throw new Error(failed.code === 'ENOENT' ? `No file at ${file}` : `Couldn't read ${file}: ${failed.message}`, { cause: failed });
+    }
+    const seq = ++sent;
+    const answer = await new Promise((resolve) => {
+      answers.set(seq, resolve);
+      win.webContents.send('phosphor:render-request', seq, { name: path.basename(file), bytes, cols, rows, format, sauce });
+    });
+    if (answer?.error) throw new Error(answer.error);
+    return answer;
+  };
+  // A request that ran too long may still be rendering in the page's one drawing: a fresh page takes the next.
+  const afterTimeout = async () => {
+    answers.clear();
+    loading();
+    win.webContents.reload();
+    await ready;
+  };
+  app.whenReady().then(async () => {
+    Menu.setApplicationMenu(null);
+    protocol.handle('app', serve);
+    session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
+    win = new BrowserWindow({
+      show: false,
+      webPreferences: {
+        preload: fileURLToPath(new URL('./preload.cjs', import.meta.url)),
+        contextIsolation: true,
+        sandbox: true,
+        nodeIntegration: false,
+        backgroundThrottling: false,   // the page waits on animation frames, which a hidden window would stop
+        additionalArguments: ['--phosphor-render'],
+      },
+    });
+    const contents = win.webContents;
+    contents.setWindowOpenHandler(() => ({ action: 'deny' }));
+    contents.on('will-navigate', (event, url) => { if (!url.startsWith(`${ORIGIN}/`)) event.preventDefault(); });
+    contents.on('will-prevent-unload', (event) => event.preventDefault());   // nothing asks: a reload goes ahead
+    contents.on('console-message', ({ level, message }) => process.stderr.write(`[page ${level}] ${message}\n`));
+    loading();
+    win.loadURL(`${ORIGIN}/`).catch(fail);
+    if (mode === 'serve') {
+      await serveLines({ input: process.stdin, write: (line) => process.stdout.write(`${line}\n`), ready, render, afterTimeout, version: VERSION });
+      return exitWith(0);
+    }
+    try {
+      await ready;
+      const { bytes } = await render(request);
+      if (out) await writeWhole(out, bytes);
+      else process.stdout.write(bytes);
+      await exitWith(0);
+    } catch (failed) {
+      process.stderr.write(`${failed.message}\n`);
+      await exitWith(1);
+    }
+  });
+}
+
+if (renderArgs) renderService(renderArgs);
+else if (!app.requestSingleInstanceLock()) app.quit();
 else {
   // A file double-clicked while the app is open: on Windows and Linux a second launch, naming it (or none: a new
   // window).

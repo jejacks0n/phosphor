@@ -10,6 +10,9 @@ import path from 'node:path';
 // any other app called Phosphor would share. The end-to-end tests' own folder (PHOSPHOR_USER_DATA) comes first.
 export const DATA_FOLDER = 'work.phosphor.app';
 export const userDataPath = (appData, env) => env.PHOSPHOR_USER_DATA || path.join(appData, DATA_FOLDER);
+// The render service's (--serve, --render): a folder of its own inside that one, so it never shares an open window's
+// profile, autosave, recent files or plugins.
+export const renderDataPath = (appData, env) => path.join(userDataPath(appData, env), 'render');
 
 // Pictures, projects, SVGs and art files (src/lib/ArtFile.js's ART_EXTENSIONS), as the page opens them.
 export const OPENABLE = ['pho', 'phosphor', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'avif', 'svg', 'ans', 'utf8ans', 'asc', 'msg', 'txt', 'nfo', 'diz', 'xb', 'bin'];
