@@ -4,7 +4,10 @@ import assert from 'node:assert/strict';
 import { PassThrough } from 'node:stream';
 import { MAX_CELLS, MAX_COLS, MAX_LINES, charRowsOf, gridFits } from '../../src/lib/Cells.js';
 import { EXPORT_FORMATS } from '../../src/document/projectIO.js';
-import { FORMATS, LIMITS, checkRequest, gridFits as copyFits, readRenderArgs, serveLines, within } from '../../desktop/render.js';
+import { ID as scriptId } from '../../src/plugins/script.js';
+import path from 'node:path';
+import { goodPluginId as appPluginId } from '../../src/plugins/manifest.js';
+import { FORMATS, FORMAT_REF, LIMITS, checkRequest, goodPluginId, gridFits as copyFits, readRenderArgs, serveLines, within } from '../../desktop/render.js';
 
 const good = { id: 1, file: '/a/b.pho', cols: 132, rows: 40, format: 'utf8ans', sauce: false };
 
@@ -15,13 +18,15 @@ test('the copies of the app\'s limits and still formats equal the originals', ()
     assert.equal(copyFits(cols, rows), gridFits(cols, rows), `${cols}x${rows}`);
   }
   assert.equal(charRowsOf(5), 2);
+  for (const id of ['phosphor.outlines', 'a.b', 'A.b', 'a', 'a.b.c', '-a.b', 'x'.repeat(63) + '.y']) assert.equal(goodPluginId(id), appPluginId(id), id);
+  for (const id of ['a', 'A', '-a', 'a-', 'x'.repeat(40), 'x'.repeat(41), 'a.b']) assert.equal(FORMAT_REF.test(`plugin:a.b/${id}`), scriptId.test(id), id);
 });
 
 test('the command line: no flag is no mode, --serve serves, --render reads one request', () => {
   assert.equal(readRenderArgs(['/x/Phosphor']), null);
-  assert.deepEqual(readRenderArgs(['electron', 'desktop/main.js', '--serve']), { mode: 'serve' });
+  assert.deepEqual(readRenderArgs(['electron', 'desktop/main.js', '--serve']), { mode: 'serve', plugins: [] });
   assert.deepEqual(readRenderArgs(['/x/Phosphor', '--render', '/a/b.pho', '--cols', '132', '--format', 'utf8ans']), {
-    mode: 'render', request: { id: 1, file: '/a/b.pho', cols: 132, rows: null, format: 'utf8ans', sauce: true }, out: null,
+    mode: 'render', request: { id: 1, file: '/a/b.pho', cols: 132, rows: null, format: 'utf8ans', sauce: true }, out: null, plugins: [],
   });
   const set = readRenderArgs(['/x/Phosphor', '--render', '/a/b.pho', '--cols', '80', '--rows', '40', '--format', 'txt', '--out', '/tmp/x.txt']);
   assert.equal(set.request.rows, 40);
@@ -35,6 +40,27 @@ test('the command line: no flag is no mode, --serve serves, --render reads one r
   assert.deepEqual(readRenderArgs([...base, '--format']), { mode: 'render', error: '--format needs a value' });
 });
 
+test('--plugins: paths and ids told apart, the flag repeated, on both modes', () => {
+  const list = [
+    { entry: 'phosphor.outlines', id: 'phosphor.outlines' },
+    { entry: './mine', path: path.resolve('./mine') },
+    { entry: 'x.zip', path: path.resolve('x.zip') },
+    { entry: 'C:\\p\\y.zip', path: path.resolve('C:\\p\\y.zip') },
+  ];
+  const flags = ['--plugins', 'phosphor.outlines,./mine', '--plugins', 'x.zip,C:\\p\\y.zip'];
+  assert.deepEqual(readRenderArgs(['--serve', ...flags]), { mode: 'serve', plugins: list });
+  assert.deepEqual(readRenderArgs(['--render', 'a.pho', '--cols', '80', '--format', 'txt', ...flags]).plugins, list);
+  assert.deepEqual(readRenderArgs(['--render', 'a.pho', '--cols', '80', '--format', 'txt']).plugins, []);
+});
+
+test('--plugins refused: no value, an empty entry, neither a path nor an id', () => {
+  for (const [args, error] of [
+    [['--plugins'], '--plugins needs a value'],
+    [['--plugins', 'a.b,,c.d'], '--plugins has an empty entry'],
+    [['--plugins', 'my plugins'], '--plugins: "my plugins" is neither a path nor a plugin id'],
+  ]) assert.deepEqual(readRenderArgs(['--serve', ...args]), { mode: 'serve', error });
+});
+
 test('a request is checked, each refusal naming its field', () => {
   assert.deepEqual(checkRequest(good), { request: { ...good } });
   assert.deepEqual(checkRequest({ id: 'a', file: '/a.pho', cols: 80, format: 'png' }).request, { id: 'a', file: '/a.pho', cols: 80, rows: null, format: 'png', sauce: true });
@@ -46,6 +72,8 @@ test('a request is checked, each refusal naming its field', () => {
   refused({ cols: 300, rows: 3334 }, 'rows');
   refused({ format: 'gif' }, 'format');
   refused({ format: 'synchronet:msg' }, 'format');
+  assert.ok(checkRequest({ ...good, format: 'plugin:phosphor.synchronet/msg' }).request);
+  assert.equal(checkRequest({ ...good, format: 'plugin:nope/x' }).error, "format must be one of ans, utf8ans, txt, xb, bin, png, or a plugin format's ref (plugin:<id>/<format>)");
   refused({ sauce: 'yes' }, 'sauce');
   refused({ x: 1 }, 'x');
   refused({ id: {} }, 'id');
@@ -141,4 +169,18 @@ test('a request starts only when the one before is answered', async () => {
   input.end([1, 2, 3].map((id) => JSON.stringify({ ...good, id })).join('\n') + '\n');
   await done;
   assert.equal(overlap, false);
+});
+
+test('the ready line carries what ready gave, and an answer its missing plugins when there are any', async () => {
+  const plugins = [{ id: 'a.b', version: '1', from: 'file' }];
+  const run = async (missing) => {
+    const { input, lines, done } = service(async () => ({ cols: 1, rows: 1, bytes: Uint8Array.of(1), missing }), { ready: Promise.resolve({ plugins, formats: [] }), version: '9' });
+    input.end(`${JSON.stringify(good)}\n`);
+    await done;
+    return lines;
+  };
+  const withMissing = await run(['a.b']);
+  assert.equal(withMissing[0], JSON.stringify({ ready: true, version: '9', plugins, formats: [] }));
+  assert.deepEqual(JSON.parse(withMissing[1]).missing, ['a.b']);
+  assert.equal('missing' in JSON.parse((await run([]))[1]), false);
 });
