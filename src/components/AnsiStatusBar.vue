@@ -156,6 +156,14 @@ const backTo100 = () => {
           :title="workspace.ansiRenderer === 'dom' ? t('status.domToCanvasTitle') : t('status.canvasToDomTitle')"
           @click="workspace.ansiRenderer = workspace.ansiRenderer === 'dom' ? 'canvas' : 'dom'"
       >{{ workspace.ansiRenderer === 'dom' ? t('status.canvas') : t('status.dom') }}</button>
+      <!-- Letter spacing, the SAUCE tab's 8px and 9px: the cells' width, the host's in a room; none in a narrow drawing -->
+      <button
+          v-if="(project.drawingFont?.cellWidth ?? 8) >= 8"
+          data-help="sauce"
+          :disabled="!!drawing.hostOnly"
+          :title="drawing.hostOnly ?? t(project.letterSpacing9 ? 'status.ninePxTitle' : 'status.eightPxTitle')"
+          @click="project.setDrawingFontWidth(project.letterSpacing9 ? 8 : 9)"
+      >{{ project.letterSpacing9 ? '9px' : '8px' }}</button>
       <!-- iCE colors, the SAUCE tab's checkbox, where the drawing shows: in a 16-color drawing only, the host's in a room -->
       <button
           v-if="project.sixteenColors"

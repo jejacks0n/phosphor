@@ -1169,6 +1169,8 @@
     "smoothOnTitle": "Smooth text is on (anti-aliased characters). Click for sharp pixel edges.",
     "smoothOffTitle": "Smooth text is off (sharp pixel edges). Click for anti-aliased characters.",
     "smooth": "Smooth",
+    "eightPxTitle": "Letter spacing 8px: cells 8 pixels wide. Click for 9px, as a VGA draws them.",
+    "ninePxTitle": "Letter spacing 9px: cells 9 pixels wide, as a VGA draws them. Click for 8px.",
     "ice": "iCE",
     "iceOnTitle": "iCE colors is on: bright backgrounds. Click to make them blink, as on DOS.",
     "iceOffTitle": "iCE colors is off: bright backgrounds blink, as on DOS. Click for bright backgrounds.",

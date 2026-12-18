@@ -1169,6 +1169,8 @@
     "smoothOnTitle": "Le texte lissé est activé (caractères avec anticrénelage). Cliquez pour des contours de pixels nets.",
     "smoothOffTitle": "Le texte lissé est désactivé (contours de pixels nets). Cliquez pour des caractères avec anticrénelage.",
     "smooth": "Lissé",
+    "eightPxTitle": "Espacement des lettres 8 px : cellules de 8 pixels de large. Cliquez pour 9 px, comme un écran VGA les dessine.",
+    "ninePxTitle": "Espacement des lettres 9 px : cellules de 9 pixels de large, comme un écran VGA les dessine. Cliquez pour 8 px.",
     "ice": "iCE",
     "iceOnTitle": "Les couleurs iCE sont activées : fonds clairs. Cliquez pour les faire clignoter, comme sous DOS.",
     "iceOffTitle": "Les couleurs iCE sont désactivées : les fonds clairs clignotent, comme sous DOS. Cliquez pour des fonds clairs.",
