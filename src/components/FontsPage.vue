@@ -63,6 +63,8 @@ const PAGE = 100;
 const TAG_GROUPS = ['machine', 'shape', 'chars', 'collection', 'other'];
 const index = shallowRef(null);
 const libraryState = ref('loading'); // 'loading' | 'ready' | 'failed'
+// Orca's editor (docs/orca.md) has no library: its fonts are more files than an Orca plugin may hold.
+const LIBRARY = import.meta.env.VITE_ORCA !== '1';
 const tags = ref([]); // the picked tags' keys
 const shownCount = ref(PAGE);
 // The Filters column's fold (null until « or » is pressed: folded till then), its groups' folds, and the list's folded
@@ -81,7 +83,7 @@ const fetchLibrary = async () => {
     libraryState.value = 'failed';
   }
 };
-onMounted(fetchLibrary);
+onMounted(() => LIBRARY && fetchLibrary());
 const libraryFilter = computed(() => ({ query: filter.value, tags: tags.value }));
 const matches = computed(() => (index.value ? searchLibrary(index.value, libraryFilter.value) : []));
 const libraryRows = computed(() => matches.value.slice(0, shownCount.value));
@@ -514,13 +516,13 @@ const exportPalettes = () => {
             <div class="sample" :style="rowStyle(f)">{{ samples[f.id] ?? SAMPLE }}</div>
           </div>
         </template>
-        <div class="group library-group">
+        <div v-if="LIBRARY" class="group library-group">
           <button class="group-head" :aria-expanded="listOpen('library')" @click="foldList('library')">
             <svg class="chevron" viewBox="0 0 448 512" aria-hidden="true"><path d="M201.4 342.6c12.5 12.5 32.8 12.5 45.3 0l160-160c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L224 274.7 86.6 137.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3l160 160z"/></svg>
             <span class="label">{{ libraryState === 'ready' ? t(narrowed ? 'palette.fonts.libraryFound' : 'palette.fonts.libraryCount', { n: matches.length }, matches.length) : t('palette.fonts.library') }}</span>
           </button>
         </div>
-        <template v-if="listOpen('library')">
+        <template v-if="LIBRARY && listOpen('library')">
         <p v-if="libraryState === 'loading'" class="library-note">{{ t('palette.fonts.libraryLoading') }}</p>
         <div v-else-if="libraryState === 'failed'" class="library-note">
           <p>{{ t('palette.fonts.libraryFailed') }}</p>

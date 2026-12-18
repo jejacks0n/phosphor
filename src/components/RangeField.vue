@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed } from 'vue';
 import { useMediaQuery } from '@vueuse/core';
+import { phoneQuery } from '@/social/config';
 import HelpInfo from '@/components/HelpInfo.vue';
 import { useProjectStore } from '@/store/ProjectStore';
 import { useWorkspaceStore } from '@/store/WorkspaceStore';
@@ -18,7 +19,7 @@ const emit = defineEmits(['update:modelValue', 'commit']); // commit({ nudge }):
 // went on to the art. (On the click, after the mousedown.)
 
 // On touch layouts, dragging only updates the readout; the value commits on release.
-const commitOnRelease = useMediaQuery('(max-width: 768px)');
+const commitOnRelease = useMediaQuery(phoneQuery);
 const draft = ref(null);
 let pointing = false; // a pointer drag, not a key
 

@@ -207,6 +207,7 @@ const charsetName = computed(() => {
 // drawer takes it first.
 const panel = useTemplateRef('panel');
 const wide = useMediaQuery(desktopQuery);
+const ORCA = import.meta.env.VITE_ORCA === '1';   // Orca's frame reaches no network: no issue report (docs/orca.md)
 watch(() => workspace.settingsOpen, (open) => {
   if (open && !wide.value && !document.activeElement?.matches('[data-text-input]')) panel.value?.querySelector(FOCUSABLE)?.focus({ preventScroll: true });
 }, { flush: 'post' }); // once App has taken the drawer's inert off
@@ -231,7 +232,7 @@ function onKeyDown(event) {
 <template>
   <aside v-more.bottom ref="panel" class="control-panel" @keydown="onKeyDown">
     <button class="logo" :aria-label="t('about.label')" :title="t('about.label')" @click="workspace.showAboutModal = true"></button>
-    <BetaBanner/>
+    <BetaBanner v-if="!ORCA"/>
     <ProjectMenu/><!-- before the lock: an artist in a room still saves and exports -->
     <fieldset class="drawing" :disabled="!!locked" :title="locked" :aria-label="t('panel.groups.drawing')">
 

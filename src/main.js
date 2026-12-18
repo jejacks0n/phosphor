@@ -50,6 +50,7 @@ followLayerPick({ workspace: useWorkspaceStore(), project: useProjectStore(), dr
 router.isReady().finally(() => {
   app.mount('#phosphor');
   if (import.meta.env.VITE_DESKTOP === '1') useDesktopMenu();   // once mounted: the files it's asked to open go to EditWorkspace
+  if (import.meta.env.VITE_ORCA === '1') import('./lib/orcaDocument').then(({ followOrcaDocument }) => followOrcaDocument(useProjectStore()));   // the file Orca opened, and each change back to it
 });
 
 // iOS Safari shows a button's :active (pressed) look on a tap only when the page listens for touches.

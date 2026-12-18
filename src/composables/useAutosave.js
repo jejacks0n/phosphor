@@ -351,7 +351,7 @@ export function useAutosave() {
   }
 
   async function start() {
-    const id = keptDocument();
+    const id = import.meta.env.VITE_ORCA === '1' ? null : keptDocument();   // Orca's tab is the file Orca opens, never the tab's last drawing
     const restored = id && await comeBack(id);
     if (!restored && !project.image) await loadRecent();
     ready.value = true;

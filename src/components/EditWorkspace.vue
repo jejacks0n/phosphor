@@ -48,6 +48,7 @@ const project = useProjectStore();
 const workspace = useWorkspaceStore();
 const drawing = useDrawingStore();
 const DESKTOP = import.meta.env.VITE_DESKTOP === '1';
+const ORCA = import.meta.env.VITE_ORCA === '1';   // the drawing is the file Orca opens (lib/orcaDocument.js): no start screen, even while it opens
 useKeyboardShortcuts(project, workspace);
 const playback = usePlayback();
 
@@ -303,7 +304,7 @@ async function addSvg(file) {
 <template>
   <section
       class="edit-workspace"
-      :class="{ 'settings-open': workspace.settingsOpen, 'settings-pulled': settingsPulled !== null, editing: workspace.editMode, image: !!project.image }"
+      :class="{ 'settings-open': workspace.settingsOpen, 'settings-pulled': settingsPulled !== null, editing: workspace.editMode, image: !!project.image, orca: ORCA }"
       :style="settingsPulled === null ? null : { '--pulled': settingsPulled / SETTINGS_SHIFT }"
       @click="workspace.settingsOpen && workspace.toggleSettings()"
   >
@@ -324,7 +325,7 @@ async function addSvg(file) {
           <SauceEditor v-if="workspace.editorTab === 'sauce'"/>
         </div>
 
-        <ZeroState v-else :ready="ready" :recent="recent" :open-recent="openRecent" @browse="browse" @start-blank="startBlank"/>
+        <ZeroState v-else-if="!ORCA" :ready="ready" :recent="recent" :open-recent="openRecent" @browse="browse" @start-blank="startBlank"/>
         <!-- The start screen's touch screen button (Commands) in the same corner, over the list as it scrolls. -->
         <TypingPad v-if="!project.image && workspace.touchButton"/>
       </DropZone>
@@ -394,7 +395,7 @@ div.viewport {
 @media (max-width: 768px) {
   section.edit-workspace {
     position: fixed;
-    width: 100vw;
+    width: calc(100vw - var(--pinned-panel, 0px));   /* Orca's editor's side panel pinned beside it (SidePanel) */
     height: var(--seen-height, 100dvh);
     top: var(--seen-top, 0px);
     left: 0;
@@ -408,17 +409,20 @@ div.viewport {
   /* The settings drawer open: the workspace shifts over and shrinks a little, a card with square top corners and
      the screen's own at its foot, tilted on its left edge with its right side toward you. No browser says how round a
      screen's corners are, so --screen-radius is a guess (a recent iPhone's); the shrink would shrink it too, so it's set
-     that much larger. Pulled by a swipe from the left (settings-pulled), it's that far along the way, --pulled of it, at
+     that much larger. Orca's editor is in a window, with square corners: none (--screen-corner). Pulled by a swipe from the left (settings-pulled), it's that far along the way, --pulled of it, at
      once, as the finger goes. */
   section.edit-workspace.settings-open,
   section.edit-workspace.settings-pulled {
     --pulled: 1;
     --shrink: calc(1 - 0.03 * var(--pulled));
     --tilt: calc(-6deg * var(--pulled));
-    --screen-radius: calc(48px * var(--pulled));
+    --screen-radius: calc(var(--screen-corner, 48px) * var(--pulled));
     transform: perspective(800px) translateX(calc(260px * var(--pulled))) scale(var(--shrink)) rotateY(var(--tilt));
     border-radius: 0 0 calc(var(--screen-radius) / var(--shrink)) calc(var(--screen-radius) / var(--shrink));
     box-shadow: 0 0 40px color-mix(in srgb, var(--shadow) calc(50% * var(--pulled)), transparent);
+  }
+  section.edit-workspace.orca {
+    --screen-corner: 0px;
   }
   section.edit-workspace.settings-pulled {
     --pull-transition: none;   /* what moves with it inside (EditTabs' ☰) follows the finger too */

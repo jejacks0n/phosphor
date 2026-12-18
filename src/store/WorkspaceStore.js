@@ -162,6 +162,7 @@ export const useWorkspaceStore = defineStore('workspace', {
     sidePanelWidth: useLocalStorage('phosphor.sidePanelWidth', 280, { serializer: StorageSerializers.number, listenToStorageChanges: false }), // the side panel's (SidePanel) width in px, as dragged: each tab its own, the last kept for the next
     sidePanelFolded: useLocalStorage('phosphor.sidePanelFolded', false, { listenToStorageChanges: false }), // the side panel folded away (it starts open; a fold is kept in the browser)
     chatTone: useLocalStorage('phosphor.chatTone', true), // a tone for someone else's chat message while you aren't in the chat (RoomStore.chime)
+    sidePanelPinned: useLocalStorage('phosphor.sidePanelPinned', false, { listenToStorageChanges: false }), // Orca's editor's side panel pinned beside the art, on its phone layout (SidePanel's PINNABLE; kept in the browser)
     sidePanelOpen: false,    // a narrow screen's side panel, over the art (not kept: each load starts with it shut); a wide one's is sidePanelFolded
     sidePanelUnread: 0,      // what was said while the chat wasn't showing (SidePanel counts it)
     sidePanelTab: 'layers',  // the side panel's tab: 'layers' | 'social' (Social out of a room, CHAT in one) | 'help' | 'history' (where it's shown: dev/historyTab.js)
@@ -457,6 +458,10 @@ export const useWorkspaceStore = defineStore('workspace', {
       if (matchMedia(desktopQuery).matches) this.sidePanelFolded = !open;
       else Object.assign(this, { sidePanelOpen: open, settingsOpen: open ? false : this.settingsOpen });
     },
+    // Orca's editor's side panel pinned beside the art, or a drawer over it again, shut (SidePanel's pinSidePanel).
+    pinSidePanel(pinned) {
+      Object.assign(this, { sidePanelPinned: pinned, sidePanelOpen: false });
+    },
     // A file asking how it comes in (artDrop). An art file (a plugin format's too) is read first, so one that can't open
     // (too big, empty, a format's refusal or failure) says so before anything's asked, and what's chosen opens what was
     // read; a .utf8ans read as CP437 says that too.
@@ -524,7 +529,7 @@ export const useWorkspaceStore = defineStore('workspace', {
     // the page, in a dialog that's shut, or in a narrow screen's panel, which shuts), and with no art showing (SAUCE,
     // ROOM) nowhere, so the keys are the app's again. A narrow screen's panel shuts too, as it's over the art.
     leaveChat() {
-      const back = this.chatReturn, box = document.activeElement, narrow = !matchMedia(desktopQuery).matches;
+      const back = this.chatReturn, box = document.activeElement, narrow = !matchMedia(desktopQuery).matches && !this.sidePanelPinned;
       this.chatReturn = null;
       if (narrow) this.toggleSidePanel(false);
       const gone = !back?.isConnected || back === document.body || back.closest('dialog:not([open])') || (narrow && back.closest('.side-panel'));

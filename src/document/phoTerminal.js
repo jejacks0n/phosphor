@@ -138,6 +138,11 @@ const chunksOf = (png) => {
   for (let at = 8; at + 12 <= png.length; at += 12 + view.getUint32(at)) out.push([typeOf(png, at), png.subarray(at + 8, at + 8 + view.getUint32(at))]);
   return out;
 };
+// The ids of the plugins whose chunks (phPg) a .pho holds, in its order; one that can't be read is left out.
+export const pluginChunkIds = (png) => chunksOf(png).filter(([type]) => type === PLUGIN_CHUNK).map(([, data]) => {
+  const raw = unescapeBytes(data);
+  return raw?.length ? new TextDecoder().decode(raw.subarray(1, 1 + raw[0])) : null;
+}).filter(Boolean);
 const through = async (bytes, stream) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
 
 // The first chunk: back up over what the terminal printed of the signature, IHDR and this chunk's own length and type

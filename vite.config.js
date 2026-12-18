@@ -3,8 +3,8 @@ import vue from '@vitejs/plugin-vue';
 import VueI18nPlugin from '@intlify/unplugin-vue-i18n/vite';
 import { fileURLToPath } from 'node:url';
 import { execSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { existsSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { delimiter, join, resolve } from 'node:path';
 import { createHash } from 'node:crypto';
 import { buildIndex } from './src/help/articles.js';
 
@@ -184,15 +184,85 @@ export const codePlugins = () => [
     strictMessage: false,
   }),
 ];
+// The Orca build (VITE_ORCA=1, docs/orca.md) is always laid out as a phone: a media query on the layout's breakpoint
+// (desktopQuery and phoneQuery in src/social/config.js) is made one that always or never holds. Any other form of
+// that breakpoint fails the build, so a new one can't be left following the frame's width. Other widths (a dialog's) stay.
+const PHONE_MEDIA = {
+  '(max-width: 768px)': 'all',
+  '(min-width: 769px)': 'not all',
+  '(any-pointer: fine) and (min-width: 769px)': 'not all',
+};
+export function phoneMedia(params) {
+  if (params in PHONE_MEDIA) return PHONE_MEDIA[params];
+  if (/76[89]px/.test(params)) throw new Error(`The Orca build can't lay out "@media ${params}" as a phone: add it to PHONE_MEDIA in vite.config.js.`);
+  return params;
+}
+export const phoneLayout = { postcssPlugin: 'phosphor-phone-layout', AtRule: { media: (rule) => { rule.params = phoneMedia(rule.params); } } };
+
+// The Orca build's page: it's always framed (Orca's editor), so the script that hides a framed page goes.
+const FRAME_GUARD = "if (window.top !== window.self) document.documentElement.style.display = 'none';";
+export function orcaPage(html) {
+  if (!html.includes(FRAME_GUARD)) throw new Error('index.html no longer has the frame guard the Orca build takes out.');
+  return html.replace(FRAME_GUARD, '');
+}
+
+// The plugins the Orca build ships (docs/orca.md), whose scripts Orca's frame can run: folders, each with its
+// phosphor-plugin.json, separated as PATH's are (PHOSPHOR_ORCA_PLUGINS, set in .envrc). The page has their manifests and
+// scripts as text (virtual:orca-plugins, which installs them), and each script is a file of its own named for its
+// hash (plugins/<sha256>.js), which importScript loads: the one form of script the frame doesn't refuse. Every other
+// build, and the tests, ship none. tell: the build says what it ships, none included.
+export function orcaPlugins(folders = '', { tell = false } = {}) {
+  const shipped = folders.split(delimiter).filter(Boolean).map((folder) => {
+    const read = (name) => {
+      try {
+        return readFileSync(join(folder, name), 'utf8');
+      } catch {
+        throw new Error(`PHOSPHOR_ORCA_PLUGINS names ${folder}, which has no ${name}.`);
+      }
+    };
+    const manifest = read('phosphor-plugin.json'), { script } = JSON.parse(manifest);
+    return { manifest, script: script ? read(script) : null };
+  });
+  const ID = 'virtual:orca-plugins';
+  return {
+    name: 'phosphor-orca-plugins',
+    resolveId: (id) => (id === ID ? `\0${ID}` : null),
+    load: (id) => (id === `\0${ID}` ? `export default ${JSON.stringify(shipped)};` : null),
+    configResolved({ logger }) {
+      if (!tell) return;
+      const named = shipped.map(({ manifest }) => { const { id, version } = JSON.parse(manifest); return `${id} ${version}`; });
+      logger.info(named.length ? `Orca: ships the plugins ${named.join(', ')}` : 'Orca: ships no plugins (PHOSPHOR_ORCA_PLUGINS names none; docs/orca.md)');
+    },
+    generateBundle() {
+      for (const { script } of shipped) {
+        if (script) this.emitFile({ type: 'asset', fileName: `plugins/${createHash('sha256').update(script, 'utf8').digest('hex')}.js`, source: script });
+      }
+    },
+  };
+}
+
 export const alias = { '@': fileURLToPath(new URL('./src', import.meta.url)) };
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   const build = buildInfo({ desktop: env.VITE_DESKTOP === '1' });
+  const orca = env.VITE_ORCA === '1';
 
   return {
     plugins: [
       ...codePlugins(),
+      orcaPlugins(orca ? env.PHOSPHOR_ORCA_PLUGINS ?? '' : '', { tell: orca }),
+      // The Orca build: the plugin's editor in orca/editor/ (orca/orca-plugin.json names it), loaded from there by relative
+      // addresses. No font library: its 2,400 files are past the 2,000 a plugin may hold (FontsPage leaves it out). Not
+      // minified: Orca's check of a plugin's scripts can't parse Vite's minified main chunk ("Invalid scope depth at end of
+      // file"), though browsers run it; unminified, it passes.
+      orca && {
+        name: 'phosphor-orca',
+        apply: 'build',
+        config: () => ({ base: './', build: { outDir: 'orca/editor', emptyOutDir: true, minify: false }, css: { postcss: { plugins: [phoneLayout] } } }),
+        transformIndexHtml: { order: 'pre', handler: orcaPage },
+        closeBundle() { rmSync(resolve('orca/editor/fonts/library'), { recursive: true, force: true }); },
+      },
       {
         name: 'phosphor-build',
         transformIndexHtml: () => [{ tag: 'meta', attrs: { name: 'phosphor-build', content: `v${build.version} ${build.sha}` }, injectTo: 'head' }],
@@ -212,7 +282,7 @@ export default defineConfig(({ mode }) => {
           }] : undefined,
         },
         generateBundle(options, bundle) {
-          if (env.VITE_DESKTOP === '1') return;
+          if (env.VITE_DESKTOP === '1' || orca) return;   // Orca's frame has its own policy
           const policy = contentSecurityPolicy(String(bundle['index.html'].source), env.VITE_SOCIAL_API || 'https://api.phosphor.work', { header: true });
           this.emitFile({ type: 'asset', fileName: '_headers', source: securityHeaders(policy) });
         },

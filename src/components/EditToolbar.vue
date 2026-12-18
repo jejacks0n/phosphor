@@ -1,6 +1,7 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onUpdated, ref, useTemplateRef, watch } from 'vue';
 import { useElementSize, useMediaQuery, useMutationObserver, useResizeObserver } from '@vueuse/core';
+import { phoneQuery } from '@/social/config';
 import { useI18n } from 'vue-i18n';
 import { useProjectStore } from '@/store/ProjectStore';
 import { useWorkspaceStore } from '@/store/WorkspaceStore';
@@ -290,7 +291,7 @@ const vectorRow = computed(() => workspace.editorTab === 'vector' && (workspace.
 // side panel a drawer) at any width.
 const toolbar = useTemplateRef('toolbar');
 const { width: toolbarWidth } = useElementSize(toolbar);
-const phoneLayout = useMediaQuery('(max-width: 768px)');
+const phoneLayout = useMediaQuery(phoneQuery);
 const narrowerThan = (px) => toolbarWidth.value > 0 && toolbarWidth.value <= px;   // 0: not measured yet
 const actionsFolded = computed(() => phoneLayout.value || narrowerThan(630));
 

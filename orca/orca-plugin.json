@@ -1,0 +1,29 @@
+{
+  "manifestVersion": 2,
+  "id": "phosphor",
+  "name": "Phosphor",
+  "version": "0.1.0",
+  "description": "Phosphor, the ANSI art editor, as the editor for .pho files.",
+  "license": "MIT",
+  "repository": "https://github.com/jejacks0n/phosphor/tree/main/orca",
+  "engines": {
+    "orca": ">=1.4.248"
+  },
+  "execution": "sandboxed-ui",
+  "pluginApi": 1,
+  "contributes": {
+    "customEditors": [
+      {
+        "id": "pho",
+        "title": "Phosphor",
+        "extensions": [
+          ".pho"
+        ],
+        "entry": "editor/index.html",
+        "priority": "default",
+        "contentKind": "bytes",
+        "frame": "isolated"
+      }
+    ]
+  }
+}

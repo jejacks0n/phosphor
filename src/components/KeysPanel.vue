@@ -1,5 +1,6 @@
 <script setup>
 import { useMediaQuery } from '@vueuse/core';
+import { phoneQuery } from '@/social/config';
 import { computed, onBeforeUnmount, onMounted, reactive, useTemplateRef, watch, watchEffect } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useProjectStore } from '@/store/ProjectStore';
@@ -26,7 +27,7 @@ const project = useProjectStore();
 const workspace = useWorkspaceStore();
 const playback = usePlayback();
 const root = useTemplateRef('root');
-const phone = useMediaQuery('(max-width: 768px)');
+const phone = useMediaQuery(phoneQuery);
 
 // Each easing's curve, as a graph of how far along against time; and No tween's cross.
 const CURVES = {
