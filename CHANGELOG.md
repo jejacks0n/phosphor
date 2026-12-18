@@ -54,6 +54,8 @@ under Unreleased.
   shows the same pattern at every zoom, growing with the cell. Under 100% they stay even, tiny dots across the drawing.
 - `░` and `▒` put their dots where the VGA font does, one column over from before, so they match 16colo.rs and other
   viewers dot for dot.
+- `▀` and `▄` split where the VGA font's do, 7 rows over 9 of 16, so a half-block drawing looks as it does on 16colo.rs
+  and in its PNG. The quadrants keep exact halves, and painting still covers each half of a cell.
 - The note where **Image filters** would be, on a blank canvas, no longer says **Bake** turns the canvas into an image:
   it doesn't. It points to Merge down's **Blend into source image**, which draws a layer into the picture.
 - Zooming in fast toward 800% no longer flickers: the ANSI and VECTOR views showed an empty strip for a frame as each

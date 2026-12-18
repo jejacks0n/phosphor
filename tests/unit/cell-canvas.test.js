@@ -30,6 +30,11 @@ test("The ANSI view's canvas renderer: its backing size stays under the browsers
   assert.ok(full.every(v => v === 255));
   assert.ok(ink(top, 4, 0, 0) && ink(top, 4, 3, 1) && !ink(top, 4, 0, 2));
   assert.ok(!ink(bottom, 4, 0, 1) && ink(bottom, 4, 3, 3));
+  const rowsOf = (m, cw) => m.filter((v, i) => v === 255 && i % cw === 0).length;   // ▀ and ▄ split as the VGA's 7 and 9 of 16
+  assert.deepEqual([16, 32, 18].map((ch) => rowsOf(blockMask('▀', 8, ch), 8)), [7, 14, 8]);
+  assert.deepEqual([16, 32, 18].map((ch) => rowsOf(blockMask('▄', 8, ch), 8)), [9, 18, 10]);
+  assert.equal(rowsOf(blockMask('▛', 8, 16), 8), 16);
+  assert.equal(blockMask('▜', 8, 16).slice(0, 8 * 8).filter((v) => v === 255).length, 64); // the quadrants keep halves
   assert.ok(blockMask(' ', 4, 4).every(v => v === 0));
   const left = blockMask('▌', 5, 2), right = blockMask('▐', 5, 2);               // odd width: they still tile
   assert.ok(left.every((v, i) => (v === 255) !== (right[i] === 255)));
