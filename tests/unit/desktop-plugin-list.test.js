@@ -2,7 +2,7 @@
 // or next.phosphor.work's for an alpha) and raw GitHub files, follows no redirect, and stops reading a body past its cap.
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, readdirSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { keptList, keptFile, listUrl, MOST_FILE_BYTES, allowedUrl, fetchText, fetchFile } from '../../desktop/pluginList.js';
@@ -144,4 +144,12 @@ test('two runs keeping the same file at once both get it whole', async () => {
   const files = readdirSync(dir);
   assert.equal(files.length, 1);
   assert.equal(readFileSync(path.join(dir, files[0]), 'utf8'), T);
+});
+
+test('a kept file or list that can\'t be written still gives what was fetched', async () => {
+  const base = mkdtempSync(path.join(tmpdir(), 'kept-'));
+  writeFileSync(path.join(base, 'file'), '');
+  const dir = path.join(base, 'file', 'under'); // under a regular file: nothing can be written there
+  assert.deepEqual(await keptList(dir, async () => 'fresh'), { text: 'fresh', stale: false });
+  assert.deepEqual(await keptFile(dir, RAW, 100, async () => ({ text: 'T' })), { text: 'T' });
 });
