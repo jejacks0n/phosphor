@@ -52,6 +52,8 @@ under Unreleased.
   the ninth column and everything else gets a gap. Changing it is one undo step.
 - The dots of shade blocks (`░`, `▒`, `▓`) no longer slide around as you zoom the ANSI view in: from 100% up, each cell
   shows the same pattern at every zoom, growing with the cell. Under 100% they stay even, tiny dots across the drawing.
+- `░` and `▒` put their dots where the VGA font does, one column over from before, so they match 16colo.rs and other
+  viewers dot for dot.
 - The note where **Image filters** would be, on a blank canvas, no longer says **Bake** turns the canvas into an image:
   it doesn't. It points to Merge down's **Blend into source image**, which draws a layer into the picture.
 - Zooming in fast toward 800% no longer flickers: the ANSI and VECTOR views showed an empty strip for a frame as each
