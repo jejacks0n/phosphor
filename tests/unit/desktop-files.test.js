@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { DATA_FOLDER, OPENABLE, filesIn, isOpenable, isProject, projectPath, recentFiles, saveBox, userDataPath, writeWhole } from '../../desktop/files.js';
+import { DATA_FOLDER, OPENABLE, filesIn, isOpenable, isProject, projectPath, recentFiles, renderDataPath, saveBox, userDataPath, writeWhole } from '../../desktop/files.js';
 import { ART_EXTENSIONS } from '../../src/lib/ArtFile.js';
 
 let dir;
@@ -87,4 +87,10 @@ test('the user data folder is the appId in the app data folder, not one named Ph
   assert.equal(userDataPath(appData, {}), path.join(appData, 'work.phosphor.app'));
   assert.equal(userDataPath(appData, { PHOSPHOR_USER_DATA: '' }), path.join(appData, 'work.phosphor.app'));
   assert.equal(userDataPath(appData, { PHOSPHOR_USER_DATA: '/tmp/e2e-1' }), '/tmp/e2e-1');
+});
+
+test('the render service keeps its own folder inside that one, so it never shares an open window\'s', () => {
+  const appData = path.join('/home', 'ann', '.config');
+  assert.equal(renderDataPath(appData, {}), path.join(appData, 'work.phosphor.app', 'render'));
+  assert.equal(renderDataPath(appData, { PHOSPHOR_USER_DATA: '/tmp/e2e-1' }), path.join('/tmp/e2e-1', 'render'));
 });

@@ -30,6 +30,9 @@ under Unreleased.
   laid out as on a phone, with a pin that keeps **LAYERS** beside the art. Each change goes into Orca's tab, which saves
   it, plugins' parts of the file included; it follows the file as it changes outside, and ships the plugins a build names
   ([Phosphor in Orca](docs/orca.md)).
+- The desktop app draws a `.pho` from the command line, with no window: `--render` writes one export at the size you
+  give, and `--serve` keeps running and answers one request after another, so a program (a BBS, say) can have each
+  screen made to its caller's terminal ([Rendering from the command line](docs/desktop.md#rendering-from-the-command-line)).
 
 ### Changed
 
