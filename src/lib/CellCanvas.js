@@ -9,9 +9,8 @@
  * (fillText anti-aliases; Path2D masks, a CPU blend and per-cell tinting were all far slower.)
  *
  * Block elements (█▀▄▌▐ and the quadrants) and the shades (░▒▓) aren't the font's: they're drawn
- * exactly, as most terminals draw them, so they never seam; the shades as CP437's dot patterns, a
- * dot a sixteenth of the cell high (the VGA's own pixel in its 8x16 cell), across the whole grid, wherever
- * the window is.
+ * exactly, as most terminals draw them, so they never seam; the shades as CP437's dot patterns, the
+ * VGA's 8x16 dots stretched over each cell, so a zoom scales them with the cell and every cell is the same.
  *
  * Cells snap to whole device pixels at a backing scale capped to stay under the browsers' canvas
  * limits (which only a huge viewport reaches); metrics is the cell size in CSS px that the editor's
@@ -100,9 +99,9 @@ const SHADES = new Map([['░', 1], ['▒', 2], ['▓', 3]]);
 // wide the font draws them.
 const columnsOf = (char) => (BLOCKS.has(char) || SHADES.has(char) ? 1 : drawnColumns(char));
 
-// A shade's dot in device px: a sixteenth of the cell's height, as the VGA's 8x16 cell has 16 rows of
-// pixels, in whole pixels so every dot is the same.
-const shadeDot = (ch) => Math.max(1, Math.round(ch / 16));
+// A shade's dots across and down a cell: the VGA's 8x16, or in a smaller cell as many whole repeats of
+// the 4x2 pattern as fit at a pixel a dot, so cells still tile.
+const shadeDots = (cw, ch) => [Math.min(8, Math.max(4, cw - (cw % 4))), Math.min(16, Math.max(2, ch - (ch % 2)))];
 
 // A block character's mask (cw x ch, 0 or 255), or null for any other character.
 export function blockMask(char, cw, ch) {
@@ -161,21 +160,20 @@ const FRAGMENT = `#version 300 es
 precision highp float; precision highp int;
 uniform sampler2D uFg, uBg, uAtlas, uOv, uOvHi;
 uniform ivec2 uCell;        // cw, ch in device px
-uniform ivec2 uOrigin;      // the window's top-left in the grid, in device px
 uniform int uHeight;        // canvas height in device px
 uniform int uAtlasCols;     // glyphs per atlas row
-uniform int uDot;           // a shade's dot in device px (shadeDot)
+uniform ivec2 uDots;        // a shade's dots across and down a cell (shadeDots)
 out vec4 color;
-ivec2 p;                    // this pixel, top-left origin
+ivec2 l;                    // this pixel in its cell, top-left origin
 // An atlas texel over what's under it: ink in the character's color as much as its red says (alpha
 // 1: the glyph's coverage there, anti-aliased), a color glyph's own color (alpha .5), a shade (alpha
 // 16/255, 32/255 or 48/255: ░▒▓), or nothing (0).
 vec3 over(vec4 t, vec3 ink, vec3 under) {
   int shade = t.a < .25 ? int(t.a * 255. + .5) / 16 : 0;
   if (shade > 0) {
-    // CP437's shades in dots across the whole grid, so neighboring cells' dots line up: ░ a quarter
-    // of the dots, ▒ a checkerboard, ▓ the inverse of ░.
-    ivec2 d = (p + uOrigin) / uDot;
+    // CP437's shades, the cell's dots stretched over it: ░ a quarter of the dots, ▒ a checkerboard,
+    // ▓ the inverse of ░. A cell holds whole repeats of the pattern, so neighbors' dots line up.
+    ivec2 d = l * uDots / uCell;
     bool quarter = d.y % 2 == 1 ? d.x % 4 == 0 : d.x % 4 == 2;
     bool on = shade == 1 ? quarter : shade == 2 ? (d.x + d.y) % 2 == 0 : !quarter;
     return on ? ink : under;
@@ -183,11 +181,11 @@ vec3 over(vec4 t, vec3 ink, vec3 under) {
   return t.a > .75 ? mix(under, ink, t.r) : t.a > .25 ? t.rgb : under;
 }
 void main() {
-  p = ivec2(int(gl_FragCoord.x), uHeight - 1 - int(gl_FragCoord.y));
+  ivec2 p = ivec2(int(gl_FragCoord.x), uHeight - 1 - int(gl_FragCoord.y));
   ivec2 c = p / uCell;
   vec4 f = texelFetch(uFg, c, 0), b = texelFetch(uBg, c, 0);
   int g = int(f.a * 255. + .5) + 256 * int(b.a * 255. + .5);
-  ivec2 l = p - c * uCell;
+  l = p - c * uCell;
   vec4 ink = texelFetch(uAtlas, ivec2((g % uAtlasCols) * uCell.x + l.x, (g / uAtlasCols) * uCell.y + l.y), 0);
   // A spill: part of an overflowing character to the left, drawn on top of this cell (its character
   // and background), as a terminal draws it.
@@ -339,8 +337,7 @@ export default class CellCanvas {
     }
 
     gl.uniform2i(this.#uniforms.cell, g.cw, g.ch);
-    gl.uniform2i(this.#uniforms.origin, col * g.cw, row * g.ch);
-    gl.uniform1i(this.#uniforms.dot, shadeDot(g.ch));
+    gl.uniform2i(this.#uniforms.dots, ...shadeDots(g.cw, g.ch));
     gl.uniform1i(this.#uniforms.height, this.canvas.height);
     gl.viewport(0, 0, this.canvas.width, this.canvas.height);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -392,7 +389,7 @@ export default class CellCanvas {
     gl.uniform1i(at('uOv'), 3);
     gl.uniform1i(at('uOvHi'), 4);
     gl.uniform1i(at('uAtlasCols'), ATLAS_COLS);
-    this.#uniforms = { cell: at('uCell'), origin: at('uOrigin'), height: at('uHeight'), dot: at('uDot') };
+    this.#uniforms = { cell: at('uCell'), height: at('uHeight'), dots: at('uDots') };
     this.#allocated = false;
   }
 
