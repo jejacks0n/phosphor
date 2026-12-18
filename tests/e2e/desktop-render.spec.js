@@ -48,7 +48,7 @@ test.beforeAll(async () => {
   outlined = join(dir, 'outlined.pho');
   const zip = Array.from(readFileSync(OUTLINES_ZIP));
   await withOutlines(ann.page, zip, true);
-  await store(ann.page, 'project', (p) => p.setLayerChars('base', { charChoice: OUTLINES_REF }));
+  await store(ann.page, 'project', `(p) => p.setLayerChars('base', { charChoice: '${OUTLINES_REF}' })`);   // store() runs the function's source in the page: nothing from here is in scope there
   await settled(ann.page);
   const drawn = await store(ann.page, 'project', async (p) => Array.from(new Uint8Array(await (await p.projectFile()).arrayBuffer())));
   writeFileSync(outlined, Uint8Array.from(drawn));
