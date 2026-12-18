@@ -11,6 +11,8 @@ import { desktopQuery } from '@/social/config';
 import { desktop } from '@/social/desktop';
 import { onLaunchedFiles } from '@/document/projectIO';
 import { renderRequest } from '@/document/renderRequest';
+import { installRenderPlugins, writableFormats } from '@/document/renderPlugins';
+import { usePluginStore } from '@/store/PluginStore';
 import { useProjectStore } from '@/store/ProjectStore';
 import { useWorkspaceStore } from '@/store/WorkspaceStore';
 import { useRoomStore } from '@/store/RoomStore';
@@ -160,7 +162,16 @@ onMounted(() => {
   if (!RENDER) return window.addEventListener('beforeunload', onBeforeUnload);
   // An Error crossing to the preload keeps only its message, so the words to show are put there.
   desktop.onRenderRequest((request) => renderRequest(project, request).catch((error) => { throw new Error(error?.userMessage || error?.message || String(error)); }));
-  desktop.renderReady();
+  (async () => {
+    try {
+      const plugins = usePluginStore();
+      await plugins.load();
+      const loaded = await installRenderPlugins(plugins, await desktop.renderPlugins());
+      desktop.renderReady({ plugins: loaded, formats: writableFormats(plugins) });
+    } catch (error) {
+      desktop.renderReady({ error: error?.userMessage ?? error?.message ?? String(error) });
+    }
+  })();
 });
 onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload));
 </script>

@@ -48,7 +48,8 @@ contextBridge.exposeInMainWorld('phosphorDesktop', {
   returnWithinMs: returnWithin ? Number(returnWithin.split('=')[1]) : undefined,
   renderMode: process.argv.includes('--phosphor-render'),
   onRenderRequest: (cb) => { onRenderRequest = cb; },
-  renderReady: () => ipcRenderer.send('phosphor:render-ready'),
+  renderPlugins: () => ipcRenderer.invoke('phosphor:render-plugins'), // what --plugins names, read from disk
+  renderReady: (info) => ipcRenderer.send('phosphor:render-ready', info), // { plugins, formats } or { error }
   startService: ({ port, mode, sub } = {}) => ipcRenderer.invoke('phosphor:start-service', { port, mode, sub }),
   serviceInfo: () => ipcRenderer.invoke('phosphor:service-info'),
   stopService: () => ipcRenderer.invoke('phosphor:stop-service'),

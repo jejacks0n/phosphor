@@ -22,6 +22,7 @@ import { loadPlugins, putPlugin, deletePlugin } from '@/plugins/storage';
 import { ListError, sameListing } from '@/plugins/listing';
 import { loadList, fetchListed } from '@/plugins/market';
 import { useWorkspaceStore } from '@/store/WorkspaceStore';
+import { desktop } from '@/social/desktop';
 
 // A refusal's words: the app's for its code (plugins.errors in the locales), never the error's own message.
 export const refusalWords = (error) => t(`plugins.errors.${error.code}`, error.detail);
@@ -128,7 +129,7 @@ function listen(store) {
 // A load: the records read, a plugin that hung last time switched off (on a store's first), and the scripts of those on
 // registered.
 async function readRecords(store, first) {
-  const hang = first ? hungLastTime() : null; // read alongside the records, not before them
+  const hang = first && !desktop?.renderMode ? hungLastTime() : null; // read alongside the records, not before them; never in the render service, whose plugins the command line named
   let records;
   try {
     records = await loadPlugins();
