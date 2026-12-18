@@ -2,7 +2,10 @@
 // or next.phosphor.work's for an alpha) and raw GitHub files, follows no redirect, and stops reading a body past its cap.
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { listUrl, MOST_FILE_BYTES, allowedUrl, fetchText, fetchFile } from '../../desktop/pluginList.js';
+import { mkdtempSync, readFileSync, readdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { keptList, keptFile, listUrl, MOST_FILE_BYTES, allowedUrl, fetchText, fetchFile } from '../../desktop/pluginList.js';
 import { MOST_SCRIPT_BYTES } from '../../src/plugins/manifest.js';
 
 const LIST_URL = 'https://phosphor.work/plugins.json';
@@ -108,4 +111,37 @@ test('a file is given as { text }, or why it failed in a word the page can tell 
     async () => { throw new DOMException('timed out', 'TimeoutError'); },
   ]) assert.deepEqual(await fetchFile(RAW, 100, { fetch }), { failed: 'unreachable' });
   assert.deepEqual(await fetchFile('https://phosphor.work/x', 100, { fetch: answering(new Response('')).fetch }), { failed: 'unreachable' });
+});
+
+test('render mode keeps the list: fetched each time, the kept one when it can\'t be', async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'kept-'));
+  assert.deepEqual(await keptList(dir, async () => 'L1'), { text: 'L1', stale: false });
+  assert.equal(readFileSync(path.join(dir, 'plugins.json'), 'utf8'), 'L1');
+  const down = async () => { throw new Error('offline'); };
+  assert.deepEqual(await keptList(dir, down), { text: 'L1', stale: true });
+  await assert.rejects(keptList(mkdtempSync(path.join(tmpdir(), 'kept-')), down), { message: 'offline' });
+});
+
+test('render mode keeps a listed file by its address, fetched once', async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'kept-'));
+  let calls = 0, answer = { text: 'T' };
+  const fetcher = async () => { calls++; return answer; };
+  assert.deepEqual(await keptFile(dir, RAW, 100, fetcher), { text: 'T' });
+  assert.deepEqual(await keptFile(dir, RAW, 100, fetcher), { text: 'T' });
+  assert.equal(calls, 1);
+  answer = { failed: 'changed' };
+  assert.deepEqual(await keptFile(dir, RAW + '2', 100, fetcher), { failed: 'changed' });
+  await keptFile(dir, RAW + '2', 100, fetcher);
+  assert.equal(calls, 3);
+});
+
+test('two runs keeping the same file at once both get it whole', async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'kept-'));
+  const T = 'x'.repeat(5000);
+  const fetcher = async () => { await new Promise((r) => setTimeout(r, 5)); return { text: T }; };
+  const both = await Promise.all([keptFile(dir, RAW, 100, fetcher), keptFile(dir, RAW, 100, fetcher)]);
+  assert.deepEqual(both, [{ text: T }, { text: T }]);
+  const files = readdirSync(dir);
+  assert.equal(files.length, 1);
+  assert.equal(readFileSync(path.join(dir, files[0]), 'utf8'), T);
 });
