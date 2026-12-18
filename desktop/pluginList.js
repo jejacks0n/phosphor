@@ -68,24 +68,28 @@ export async function fetchFile(url, most, { fetch }) {
 // The render service's keeping (desktop/render.js): Marketplace fetches on disk in `dir`, so a run with no network, or a
 // second one, doesn't ask again. Each write goes to a name of its own, then is renamed into place.
 let writes = 0;
+// Keeping is only a cache: a write that fails (a full or read-only folder) never fails the fetch it was keeping.
 async function keep(dir, name, text) {
-  await mkdir(dir, { recursive: true });
-  const tmp = path.join(dir, `${name}.${process.pid}.${writes++}.tmp`);
-  await writeFile(tmp, text);
-  await rename(tmp, path.join(dir, name));
+  try {
+    await mkdir(dir, { recursive: true });
+    const tmp = path.join(dir, `${name}.${process.pid}.${writes++}.tmp`);
+    await writeFile(tmp, text);
+    await rename(tmp, path.join(dir, name));
+  } catch { /* not kept */ }
 }
 
 // The list, fetched each time and kept; when it can't be fetched, the kept one (stale), or the fetch's own error.
 export async function keptList(dir, fetchList) {
+  let text;
   try {
-    const text = await fetchList();
-    await keep(dir, 'plugins.json', text);
-    return { text, stale: false };
+    text = await fetchList();
   } catch (error) {
-    let text;
-    try { text = await readFile(path.join(dir, 'plugins.json'), 'utf8'); } catch { throw error; }
-    return { text, stale: true };
+    let kept;
+    try { kept = await readFile(path.join(dir, 'plugins.json'), 'utf8'); } catch { throw error; }
+    return { text: kept, stale: true };
   }
+  await keep(dir, 'plugins.json', text);
+  return { text, stale: false };
 }
 
 // A listed file, kept by its address (which carries the commit): fetched once, never when kept. A { failed } isn't kept.
