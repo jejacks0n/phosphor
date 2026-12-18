@@ -95,7 +95,9 @@ of the plugin runs before you press Install: Phosphor reads the manifest and the
 Cancel leaves nothing behind. A script that fails its checks when it's loaded keeps nothing, and an older version of the
 plugin stays as it was. Once installed, a script runs in the page as Phosphor does, with what the page can reach: your
 drawings, what the browser keeps for Phosphor, SOCIAL as you, and on the desktop app the project files it has opened or
-saved. The
+saved. The desktop app's
+command-line rendering runs the plugins named with `--plugins` the same way
+([Rendering from the command line](desktop.md#rendering-from-the-command-line)). The
 wiki says it plainly: [What a plugin can reach](https://github.com/jejacks0n/phosphor/wiki/What-a-Plugin-Can-Reach).
 
 - **A folder**: `phosphor-plugin.json` at its top, and the script it names, relative to the folder. Nothing else in the

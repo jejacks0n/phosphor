@@ -24,7 +24,8 @@ import { FORMATS, LIMIT_MS, readRenderArgs, serveLines, within } from './render.
 import { REPO, menuTemplate } from './menu.js';
 import { clipboardParts } from './clipboard.js';
 import { cascade, fileTarget, leave } from './windows.js';
-import { listUrl, MOST_LIST_BYTES, fetchText, fetchFile } from './pluginList.js';
+import { listUrl, MOST_LIST_BYTES, fetchText, fetchFile, keptList, keptFile } from './pluginList.js';
+import { readPluginSources } from './renderPlugins.js';
 import { fetchPalette } from './lospec.js';
 import { sendIssueReport } from './issueReport.js';
 
@@ -50,14 +51,14 @@ const alive = (pid) => {
     return error.code === 'EPERM';
   }
 };
+const renderParent = renderArgs && renderDataPath(app.getPath('appData'), process.env);
 const renderRun = renderArgs && (() => {
-  const parent = renderDataPath(app.getPath('appData'), process.env);
-  mkdirSync(parent, { recursive: true });
-  for (const name of readdirSync(parent)) {
+  mkdirSync(renderParent, { recursive: true });
+  for (const name of readdirSync(renderParent)) {
     const pid = Number(/^run-(\d+)$/.exec(name)?.[1]);
-    if (pid && !alive(pid)) rmSync(path.join(parent, name), { recursive: true, force: true });
+    if (pid && !alive(pid)) rmSync(path.join(renderParent, name), { recursive: true, force: true });
   }
-  const run = path.join(parent, `run-${process.pid}`);
+  const run = path.join(renderParent, `run-${process.pid}`);
   mkdirSync(run, { recursive: true });
   return run;
 })();
@@ -446,8 +447,8 @@ function openWindow({ files = [] } = {}) {
 // The render service (--serve, --render; docs/desktop.md has the protocol): no single-instance lock (it would hand the
 // request to an open window), no menu, no Dock icon and one hidden window, whose page renders each request. stdout
 // carries only the answers, or --render's bytes: logs, the page's console among them, go to stderr.
-const USAGE = `Usage: Phosphor --serve
-       Phosphor --render <file.pho> --cols N [--rows N] --format ${FORMATS.join('|')} [--out <file>]
+const USAGE = `Usage: Phosphor --serve [--plugins <list>]
+       Phosphor --render <file.pho> --cols N [--rows N] --format ${FORMATS.join('|')}|plugin:<id>/<format> [--out <file>] [--plugins <list>]
 `;
 // Everything written, before the app exits: a pipe on macOS is written asynchronously, and app.exit doesn't wait.
 let exiting = false;
@@ -462,7 +463,7 @@ const exitWith = async (code) => {
   }
   app.exit(code);
 };
-function renderService({ mode, request, out, error }) {
+function renderService({ mode, request, out, error, plugins }) {
   console.log = console.info = console.debug = (...args) => console.error(...args);
   // What would otherwise be a box on the screen, or a wait with no end: said on stderr, and the service ends. Never
   // settles, so nothing waiting on it goes on meanwhile.
@@ -479,18 +480,44 @@ function renderService({ mode, request, out, error }) {
   app.dock?.hide();
   // Chromium's shader cache would still be writing as the run's folder goes, and say so on stderr.
   app.commandLine.appendSwitch('disable-gpu-shader-disk-cache');
-  let win, pageReady, ready, starting = false, sent = 0, generation = 0;
+  let win, pageReady, ready, starting = false, sent = 0, generation = 0, sources = [], info = null, staleSaid = false;
   const answers = new Map();   // a request's number -> its answer's resolve
   // A page starting: requests wait for its render-ready. One already waited for is kept, so whoever waits on it hears.
   const loading = () => {
     if (starting) return;
     starting = true;
-    ready = new Promise((resolve) => { pageReady = () => { starting = false; resolve(); }; });
+    ready = new Promise((resolve) => { pageReady = () => { starting = false; resolve(info); }; });
   };
   // The page taking requests, within the limit: a page that doesn't start ends the service.
   const pageUp = () => within(ready, LIMIT_MS, `The page didn't start within ${LIMIT_MS / 1000} seconds`).catch(fail);
   ipcMain.handle('phosphor:service-info', () => null);   // the page asks on its start: it has no room service
-  ipcMain.on('phosphor:render-ready', (event) => { if (fromApp(event) && event.sender === win?.webContents) pageReady(); });
+  // The page's start: its plugins are the command line's, and the Marketplace it reads is the one kept (plugins/, beside the runs).
+  const mine = (event) => fromApp(event) && event.sender === win?.webContents;
+  const kept = path.join(renderParent, 'plugins');
+  ipcMain.handle('phosphor:render-plugins', (event) => { if (!mine(event)) throw new Error('Not the app'); return sources; });
+  ipcMain.handle('phosphor:plugin-list', async (event) => {
+    if (!mine(event)) throw new Error('Not the app');
+    const { text, stale } = await keptList(kept, () => fetchText(LIST_URL, { fetch: net.fetch, most: MOST_LIST_BYTES, listUrl: LIST_URL }));
+    if (stale && !staleSaid) {
+      staleSaid = true;
+      process.stderr.write("The Marketplace couldn't be reached: using the list kept from an earlier start\n");
+    }
+    return text;
+  });
+  ipcMain.handle('phosphor:plugin-file', (event, url, most) => {
+    if (!mine(event)) throw new Error('Not the app');
+    return keptFile(kept, url, most, (address, limit) => fetchFile(address, limit, { fetch: net.fetch }));
+  });
+  ipcMain.on('phosphor:render-ready', (event, loaded) => {
+    if (!mine(event)) return;
+    if (loaded?.error) {
+      process.stderr.write(`Couldn't load the plugins: ${loaded.error}\n`);
+      exitWith(1);
+      return;
+    }
+    info ??= { plugins: loaded?.plugins ?? [], formats: loaded?.formats ?? [] };
+    pageReady();
+  });
   ipcMain.on('phosphor:render-answer', (event, seq, answer) => {
     if (!fromApp(event) || event.sender !== win?.webContents) return;
     answers.get(seq)?.(answer);
@@ -532,6 +559,12 @@ function renderService({ mode, request, out, error }) {
     return pageUp();
   };
   app.whenReady().then(async () => {
+    try {
+      sources = await readPluginSources(plugins);
+    } catch (failed) {
+      process.stderr.write(`${failed.message}\n`);
+      return exitWith(1);
+    }
     Menu.setApplicationMenu(null);
     protocol.handle('app', serve);
     session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
@@ -568,7 +601,8 @@ function renderService({ mode, request, out, error }) {
     }
     try {
       await pageUp();
-      const { bytes } = await within(render(request), LIMIT_MS, `The render took more than ${LIMIT_MS / 1000} seconds`);
+      const { bytes, missing } = await within(render(request), LIMIT_MS, `The render took more than ${LIMIT_MS / 1000} seconds`);
+      if (missing?.length) process.stderr.write(`Not loaded, drawn as with it off: ${missing.join(', ')}\n`);
       if (out) await writeWhole(out, bytes);
       else process.stdout.write(bytes);
       await exitWith(0);

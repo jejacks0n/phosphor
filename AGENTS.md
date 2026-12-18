@@ -148,9 +148,11 @@ hash addresses instead, and the desktop app always has them. The end-to-end test
   lospec.com by its slug), `issueReport.js` (an issue report's one post, checked first), `clipboard.js` (the clipboard read at the click of File > New from Clipboard, handed to the page, which has no leave to read it), `menu.js` (the menu bar, in the page's words), `files.js` (files opened,
   saved and kept in Open Recent, and the user data folder, `work.phosphor.app`, with the render service's runs' folders inside it), `windows.js` (where a file opens, where a new window sits, the two-phase leave of
   a close or quit) and `render.js` (the render service, `--serve` and `--render`: the command line read, a request
-  checked and the loop answering one JSON line at a time; [docs/desktop.md](docs/desktop.md), Rendering from the
-  command line), whose page side is `src/document/renderRequest.js` (a `.pho`'s bytes opened, sized, rendered and
-  exported). The page's side: `src/social/desktop.js` (the door to the preload),
+  checked and the loop answering one JSON line at a time), `renderPlugins.js` (the plugins `--plugins` names, read from
+  disk; the Marketplace's list and files they ask for are kept in `render/plugins` by `pluginList.js`;
+  [docs/desktop.md](docs/desktop.md), Rendering from the command line), whose page side is `src/document/renderRequest.js` (a `.pho`'s bytes opened, sized, rendered and
+  exported) and `src/document/renderPlugins.js` (those plugins installed, what loaded reported, and the ones a drawing used
+  that weren't there named). The page's side: `src/social/desktop.js` (the door to the preload),
   `socketPeer.js` (a WebSocket in a data channel's shape), `address.js` (what someone types to join),
   `selfPass.js` (passes signed by their own key) and `windowKey.js` (a window's identity: the computer's key for one
   window at a time, its own for the others), with `src/components/social/DesktopStartPage.vue` in the lobby's
