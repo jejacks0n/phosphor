@@ -1,7 +1,7 @@
 // The render service's plugins (desktop/renderPlugins.js reads what --plugins names; the page installs it here): each
 // source installed through the plugin store, what loaded reported, and what a drawing uses that isn't there named.
 import { offeredFormats } from '@/plugins/formats.js';
-import { pluginOfSolver } from '@/plugins/solvers.js';
+import { filterFor, pluginOfSolver, solverFor } from '@/plugins/solvers.js';
 
 const UNREACHABLE = 'Couldn\'t reach the Marketplace';
 const refused = (entry, error) => {
@@ -26,7 +26,7 @@ export async function installRenderPlugins(plugins, sources) {
       if (source.id) {
         from = 'marketplace';
         await plugins.loadMarket();
-        if (plugins.market.status !== 'ready') throw new Error(UNREACHABLE);
+        if (plugins.market.status !== 'ready') throw new Error(plugins.market.reason && plugins.market.reason !== 'unreachable' ? `The Marketplace's list can't be read (${plugins.market.reason})` : UNREACHABLE);
         const entry = plugins.market.entries.find(({ manifest }) => manifest.id === source.id);
         if (!entry) throw new Error(`${source.id} isn't on the Marketplace`);
         read = await plugins.readListed(entry);
@@ -45,7 +45,8 @@ export async function installRenderPlugins(plugins, sources) {
 // The refs of the formats on offer that write.
 export const writableFormats = (plugins) => offeredFormats(plugins).filter(([, , def]) => def.write).map(([ref]) => ref);
 
-// The ids of the plugins a drawing uses (a layer's solver, a filter) that aren't installed, sorted, each once.
+// The ids of the plugins a drawing uses (a layer's solver, a filter) that aren't there, sorted, each once: not on, or on
+// without that solver or filter (a drawing made with another version), as the app decides a stand-in.
 export function missingPlugins(project, plugins) {
   const refs = [
     ...project.pluginSolverLayers.map(({ id }) => {
@@ -54,5 +55,6 @@ export function missingPlugins(project, plugins) {
     }),
     ...Object.keys(project.filterOptions ?? {}),
   ];
-  return [...new Set(refs.map(pluginOfSolver).filter((id) => id && plugins.pluginState(id) === 'absent'))].sort();
+  const missing = (ref) => plugins.pluginState(pluginOfSolver(ref)) !== 'on' || !(solverFor(ref) || filterFor(ref));
+  return [...new Set(refs.filter((ref) => pluginOfSolver(ref) && missing(ref)).map(pluginOfSolver))].sort();
 }

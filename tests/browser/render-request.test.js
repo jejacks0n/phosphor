@@ -106,6 +106,10 @@ test('a drawing on Outlines: drawn with it when it is installed, as with it off 
   const request = { name: 'square.pho', bytes, cols: 60, rows: null, format: 'utf8ans', sauce: false };
   const drawn = await renderRequest(project, request);
   expect(drawn.missing).toEqual([]);
+  // on, but without the solver the drawing chose (made with another version): a stand-in, so missing too
+  project.charChoice = solverRef(OUTLINES, 'no-such-solver');
+  const other = new Uint8Array(await (await project.projectFile()).arrayBuffer());
+  expect((await renderRequest(project, { ...request, bytes: other })).missing).toEqual([OUTLINES]);
   await plugins.uninstall(OUTLINES);
   const without = await renderRequest(project, request);
   expect(without.bytes).not.toEqual(drawn.bytes);
@@ -135,6 +139,9 @@ test('installRenderPlugins refuses naming the entry', async () => {
     { path: 'phosphor-plugin.json', bytes: new TextEncoder().encode(manifest) },
     { path: 'throws.js', bytes: new TextEncoder().encode('throw new Error("boom");') },
   ] })).rejects.toMatchObject({ userMessage: expect.stringMatching(/^throws: /) });
+  fetched.mockImplementation(async () => new Response('<html>sign in</html>'));
+  setActivePinia(createPinia());
+  await expect(installRenderPlugins(usePluginStore(), [{ entry: OUTLINES, id: OUTLINES }])).rejects.toMatchObject({ userMessage: `${OUTLINES}: The Marketplace's list can't be read (notJson)` });
   fetched.mockRejectedValue(new Error('offline'));
   setActivePinia(createPinia()); // a store keeps one load of the list: the earlier success would answer
   await expect(installRenderPlugins(usePluginStore(), [{ entry: OUTLINES, id: OUTLINES }])).rejects.toMatchObject({ userMessage: `${OUTLINES}: Couldn't reach the Marketplace` });

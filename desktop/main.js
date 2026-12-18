@@ -480,7 +480,7 @@ function renderService({ mode, request, out, error, plugins }) {
   app.dock?.hide();
   // Chromium's shader cache would still be writing as the run's folder goes, and say so on stderr.
   app.commandLine.appendSwitch('disable-gpu-shader-disk-cache');
-  let win, pageReady, ready, starting = false, sent = 0, generation = 0, sources = [], info = null, staleSaid = false;
+  let win, pageReady, ready, starting = false, sent = 0, generation = 0, sources = [], info = null, listOnce = null;
   const answers = new Map();   // a request's number -> its answer's resolve
   // A page starting: requests wait for its render-ready. One already waited for is kept, so whoever waits on it hears.
   const loading = () => {
@@ -495,14 +495,15 @@ function renderService({ mode, request, out, error, plugins }) {
   const mine = (event) => fromApp(event) && event.sender === win?.webContents;
   const kept = path.join(renderParent, 'plugins');
   ipcMain.handle('phosphor:render-plugins', (event) => { if (!mine(event)) throw new Error('Not the app'); return sources; });
-  ipcMain.handle('phosphor:plugin-list', async (event) => {
+  // The list is fetched once a run: a page restarted after a time-out or crash gets the same text, so a Marketplace
+  // update never swaps a plugin's version mid-run, and a restart with its files kept never touches the network.
+  ipcMain.handle('phosphor:plugin-list', (event) => {
     if (!mine(event)) throw new Error('Not the app');
-    const { text, stale } = await keptList(kept, () => fetchText(LIST_URL, { fetch: net.fetch, most: MOST_LIST_BYTES, listUrl: LIST_URL }));
-    if (stale && !staleSaid) {
-      staleSaid = true;
-      process.stderr.write("The Marketplace couldn't be reached: using the list kept from an earlier start\n");
-    }
-    return text;
+    listOnce ??= keptList(kept, () => fetchText(LIST_URL, { fetch: net.fetch, most: MOST_LIST_BYTES, listUrl: LIST_URL })).then(({ text, stale }) => {
+      if (stale) process.stderr.write("The Marketplace couldn't be reached: using the list kept from an earlier start\n");
+      return text;
+    });
+    return listOnce;
   });
   ipcMain.handle('phosphor:plugin-file', (event, url, most) => {
     if (!mine(event)) throw new Error('Not the app');

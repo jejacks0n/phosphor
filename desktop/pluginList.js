@@ -78,18 +78,24 @@ async function keep(dir, name, text) {
   } catch { /* not kept */ }
 }
 
-// The list, fetched each time and kept; when it can't be fetched, the kept one (stale), or the fetch's own error.
+// The list, fetched each time and kept; when it can't be fetched, the kept one (stale), or the fetch's own error. A reply
+// that isn't JSON (a captive portal's page) isn't kept over a good one: with one kept it's the stale answer, with none
+// it's handed back as fetched, for the page to say what's wrong.
 export async function keptList(dir, fetchList) {
-  let text;
+  let text, error;
   try {
     text = await fetchList();
-  } catch (error) {
-    let kept;
-    try { kept = await readFile(path.join(dir, 'plugins.json'), 'utf8'); } catch { throw error; }
-    return { text: kept, stale: true };
+    JSON.parse(text);
+  } catch (caught) {
+    error = caught;
   }
-  await keep(dir, 'plugins.json', text);
-  return { text, stale: false };
+  if (!error) {
+    await keep(dir, 'plugins.json', text);
+    return { text, stale: false };
+  }
+  try { return { text: await readFile(path.join(dir, 'plugins.json'), 'utf8'), stale: true }; } catch { /* none kept */ }
+  if (typeof text === 'string') return { text, stale: false };
+  throw error;
 }
 
 // A listed file, kept by its address (which carries the commit): fetched once, never when kept. A { failed } isn't kept.

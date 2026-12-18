@@ -13,14 +13,15 @@ async function folderFiles(dir) {
   const files = [{ path: MANIFEST, bytes: await bytesOf(path.join(dir, MANIFEST)) }];
   try {
     const script = JSON.parse(new TextDecoder().decode(files[0].bytes)).script;
-    if (typeof script === 'string' && script) files.push({ path: script, bytes: await bytesOf(path.join(dir, script)) });
+    // A script outside the plugin's folder (absolute or with a .. in it) isn't read: the page says what's wrong.
+    if (typeof script === 'string' && script && !path.isAbsolute(script) && !script.split(/[\\/]/).includes('..')) files.push({ path: script, bytes: await bytesOf(path.join(dir, script)) });
   } catch { /* the page reads the manifest and says */ }
   return files;
 }
 
 const fileSource = async (entry, file) => {
   const name = path.basename(file);
-  return file.endsWith('.zip') ? { entry, zip: { name, bytes: await bytesOf(file) } } : { entry, manifest: { name, bytes: await bytesOf(file) } };
+  return /\.zip$/i.test(file) ? { entry, zip: { name, bytes: await bytesOf(file) } } : { entry, manifest: { name, bytes: await bytesOf(file) } };
 };
 
 const isFolder = async (p) => stat(p).then((s) => s.isDirectory(), () => false);
@@ -30,15 +31,15 @@ async function readEntry({ entry, path: p }) {
   let info;
   try { info = await stat(p); } catch { throw new Error(`No plugin at ${entry}`); }
   if (info.isFile()) {
-    if (!/\.(zip|json)$/.test(p)) throw new Error(`"${entry}" is not a plugin: a .zip, a phosphor-plugin.json or a folder`);
+    if (!/\.(zip|json)$/i.test(p)) throw new Error(`"${entry}" is not a plugin: a .zip, a phosphor-plugin.json or a folder`);
     return [await fileSource(entry, p)];
   }
   if (await hasManifest(p)) return [{ entry, files: await folderFiles(p) }];
   const found = [];
   for (const name of (await readdir(p)).filter((n) => !n.startsWith('.')).sort()) {
-    const sub = path.join(p, name);
-    if (/\.(zip|json)$/.test(name)) found.push(await fileSource(entry, sub));
-    else if (await isFolder(sub) && await hasManifest(sub)) found.push({ entry, files: await folderFiles(sub) });
+    const sub = path.join(p, name), inner = `${entry.replace(/[\\/]$/, '')}/${name}`;   // a failure inside names the file or folder, not the whole folder
+    if (/\.zip$/i.test(name)) found.push(await fileSource(inner, sub));
+    else if (await isFolder(sub) && await hasManifest(sub)) found.push({ entry: inner, files: await folderFiles(sub) });
   }
   if (!found.length) throw new Error(`${entry} has no plugin in it`);
   return found;

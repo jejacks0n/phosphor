@@ -115,11 +115,21 @@ test('a file is given as { text }, or why it failed in a word the page can tell 
 
 test('render mode keeps the list: fetched each time, the kept one when it can\'t be', async () => {
   const dir = mkdtempSync(path.join(tmpdir(), 'kept-'));
-  assert.deepEqual(await keptList(dir, async () => 'L1'), { text: 'L1', stale: false });
-  assert.equal(readFileSync(path.join(dir, 'plugins.json'), 'utf8'), 'L1');
+  assert.deepEqual(await keptList(dir, async () => '["L1"]'), { text: '["L1"]', stale: false });
+  assert.equal(readFileSync(path.join(dir, 'plugins.json'), 'utf8'), '["L1"]');
   const down = async () => { throw new Error('offline'); };
-  assert.deepEqual(await keptList(dir, down), { text: 'L1', stale: true });
+  assert.deepEqual(await keptList(dir, down), { text: '["L1"]', stale: true });
   await assert.rejects(keptList(mkdtempSync(path.join(tmpdir(), 'kept-')), down), { message: 'offline' });
+});
+
+test('render mode never keeps a reply that isn\'t JSON over a good list', async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'kept-'));
+  await keptList(dir, async () => '{"a":1}');
+  assert.deepEqual(await keptList(dir, async () => '<html>sign in</html>'), { text: '{"a":1}', stale: true });
+  assert.equal(readFileSync(path.join(dir, 'plugins.json'), 'utf8'), '{"a":1}');
+  const none = mkdtempSync(path.join(tmpdir(), 'kept-'));
+  assert.deepEqual(await keptList(none, async () => '<html>'), { text: '<html>', stale: false });
+  assert.equal(readdirSync(none).length, 0);
 });
 
 test('render mode keeps a listed file by its address, fetched once', async () => {
@@ -150,6 +160,6 @@ test('a kept file or list that can\'t be written still gives what was fetched', 
   const base = mkdtempSync(path.join(tmpdir(), 'kept-'));
   writeFileSync(path.join(base, 'file'), '');
   const dir = path.join(base, 'file', 'under'); // under a regular file: nothing can be written there
-  assert.deepEqual(await keptList(dir, async () => 'fresh'), { text: 'fresh', stale: false });
+  assert.deepEqual(await keptList(dir, async () => '["fresh"]'), { text: '["fresh"]', stale: false });
   assert.deepEqual(await keptFile(dir, RAW, 100, async () => ({ text: 'T' })), { text: 'T' });
 });
