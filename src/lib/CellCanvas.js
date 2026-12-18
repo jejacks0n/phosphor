@@ -9,7 +9,7 @@
  * (fillText anti-aliases; Path2D masks, a CPU blend and per-cell tinting were all far slower.)
  *
  * Block elements (█▀▄▌▐ and the quadrants) and the shades (░▒▓) aren't the font's: they're drawn
- * exactly, as most terminals draw them, so they never seam; the shades as CP437's dot patterns, the
+ * exactly, as most terminals draw them, so they never seam (▀ and ▄ split 7 rows over 9, as the VGA's do); the shades as CP437's dot patterns, the
  * VGA's 8x16 dots stretched over each cell, so a zoom scales them with the cell and every cell is the same.
  * Drawn smaller than 100% (shrunk), stretched dots come out uneven, so there they're whole pixels, a sixteenth of the
  * cell high, laid across the whole grid wherever the window is.
@@ -113,12 +113,14 @@ const shadeDots = (cw, ch) => [Math.min(8, Math.max(4, cw - (cw % 4))), Math.min
 // so every dot is the same.
 const shadeDot = (ch) => Math.max(1, Math.round(ch / 16));
 
-// A block character's mask (cw x ch, 0 or 255), or null for any other character.
+// A block character's mask (cw x ch, 0 or 255), or null for any other character. ▀ and ▄ split where the VGA font's do,
+// 7 of its 16 rows over 9, as 16colo.rs and the other viewers show them; the quadrants (not CP437's) keep exact halves.
 export function blockMask(char, cw, ch) {
   const quadrants = BLOCKS.get(char);
   if (quadrants === undefined) return null;
   const mask = new Uint8Array(cw * ch);
-  const hw = Math.floor(cw / 2), hh = Math.floor(ch / 2); // the left and top halves; the rest is right and bottom
+  const vga = char === '▀' || char === '▄';
+  const hw = Math.floor(cw / 2), hh = vga ? Math.round((ch * 7) / 16) : Math.floor(ch / 2); // the left and top parts; the rest is right and bottom
   for (let y = 0; y < ch; y++) {
     for (let x = 0; x < cw; x++) {
       const bit = (x < hw ? 1 : 2) * (y < hh ? 1 : 4);
