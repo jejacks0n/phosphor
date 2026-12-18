@@ -322,7 +322,7 @@ own refusals hold: an XBin needs a drawing in 16 colors or fewer, and a BinaryTe
 `--render` writes the file to `--out`, or with no `--out` to its output, the file's bytes and nothing else, with a
 SAUCE record where Export writes one by default. It exits 0 when the file is written, 1 when it couldn't be made (a
 file that's missing or isn't a project, say: what went wrong is on its error output), and 2 for a command line it can't
-read, with how to use it.
+read, with how to use it. It waits at most 30 seconds for the drawing, as `--serve` does.
 
 ### The requests
 
@@ -361,11 +361,13 @@ refusals. A line that isn't JSON is answered with `"id":null`; a blank line is s
 
 Requests are made one at a time, in the order they came, and answered in that order. Each opens its file again, so
 nothing of one carries into the next, and a project saved since is drawn as it is now. One that takes more than 30
-seconds is answered with an error, and the next starts afresh. When its input closes, the app answers what it was
-asked and exits with 0.
+seconds is answered with an error, and the next starts afresh; so is one whose page stopped (a crash), at once. A page
+that doesn't start within 30 seconds ends the service, with exit code 1. When its input closes, the app answers what it
+was asked and exits with 0.
 
-It keeps its own folder, `render`, inside the app's user data folder, so it runs beside an open Phosphor without
-touching it: none of your autosaves, Versions, Open Recent, fonts, settings or plugins. With no plugins, a drawing that
+Each run keeps a folder of its own under `render` in the app's user data folder, removed when it exits, so it runs
+beside an open Phosphor, or another run, without touching it: none of your autosaves, Versions, Open Recent, fonts,
+settings or plugins. A run that was killed leaves its folder, and the next run removes it. With no plugins, a drawing that
 uses a plugin's solver, filter or format is drawn as it is with that plugin off.
 
 ## Releasing

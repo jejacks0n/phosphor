@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { PassThrough } from 'node:stream';
 import { MAX_CELLS, MAX_COLS, MAX_LINES, charRowsOf, gridFits } from '../../src/lib/Cells.js';
 import { EXPORT_FORMATS } from '../../src/document/projectIO.js';
-import { FORMATS, LIMITS, checkRequest, gridFits as copyFits, readRenderArgs, serveLines } from '../../desktop/render.js';
+import { FORMATS, LIMITS, checkRequest, gridFits as copyFits, readRenderArgs, serveLines, within } from '../../desktop/render.js';
 
 const good = { id: 1, file: '/a/b.pho', cols: 132, rows: 40, format: 'utf8ans', sauce: false };
 
@@ -121,6 +121,12 @@ test('a render past its limit answers an error, is cleaned up after, and the nex
   assert.equal(answers[1].ok, false);
   assert.equal(answers[2].ok, true);
   assert.deepEqual(order, ['start 1', 'cleaned', 'start 2']);
+});
+
+test('within: what the promise gives in time, its own failure, or the words once the time is up', async () => {
+  assert.equal(await within(Promise.resolve(7), 50, 'late'), 7);
+  await assert.rejects(within(Promise.reject(new Error('broke')), 50, 'late'), (error) => error.message === 'broke' && !error.late);
+  await assert.rejects(within(new Promise(() => {}), 10, 'The page didn\'t start'), (error) => error.message === 'The page didn\'t start' && error.late);
 });
 
 test('a request starts only when the one before is answered', async () => {

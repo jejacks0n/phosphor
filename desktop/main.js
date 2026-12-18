@@ -12,7 +12,7 @@
 // --render, it's the render service instead (render.js, renderService below): no window shown.
 import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, net, protocol, screen, session, shell } from 'electron';
 import { randomBytes } from 'node:crypto';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
@@ -20,7 +20,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createRoomService } from './roomService.js';
 import { reachableAddresses } from './addresses.js';
 import { OPENABLE, extraExtensions, filesIn, isOpenableIn, projectPath, recentFiles, renderDataPath, saveBox, userDataPath, writeWhole } from './files.js';
-import { FORMATS, readRenderArgs, serveLines } from './render.js';
+import { FORMATS, LIMIT_MS, readRenderArgs, serveLines, within } from './render.js';
 import { REPO, menuTemplate } from './menu.js';
 import { clipboardParts } from './clipboard.js';
 import { cascade, fileTarget, leave } from './windows.js';
@@ -40,8 +40,28 @@ if (app.isPackaged) for (const name of ['PHOSPHOR_USER_DATA', 'PHOSPHOR_ADDRESSE
 // The render service's command line (render.js), or null for the app itself.
 const renderArgs = readRenderArgs(process.argv);
 // Before anything else (the lock, the session, recent.json): our own folder (files.js), or the end-to-end tests', which
-// run several instances, each with its own folder (and so its own lock). The render service has its own inside it.
-app.setPath('userData', (renderArgs ? renderDataPath : userDataPath)(app.getPath('appData'), process.env));
+// run several instances, each with its own folder (and so its own lock). Each run of the render service has a folder of
+// its own inside renderDataPath's, run-<pid>, so two at once share no storage: removed as it exits (exitWith), and one
+// left by a run that was killed, whose process is gone, removed by the next run.
+const alive = (pid) => {
+  try {
+    return process.kill(pid, 0);
+  } catch (error) {
+    return error.code === 'EPERM';
+  }
+};
+const renderRun = renderArgs && (() => {
+  const parent = renderDataPath(app.getPath('appData'), process.env);
+  mkdirSync(parent, { recursive: true });
+  for (const name of readdirSync(parent)) {
+    const pid = Number(/^run-(\d+)$/.exec(name)?.[1]);
+    if (pid && !alive(pid)) rmSync(path.join(parent, name), { recursive: true, force: true });
+  }
+  const run = path.join(parent, `run-${process.pid}`);
+  mkdirSync(run, { recursive: true });
+  return run;
+})();
+app.setPath('userData', renderRun || userDataPath(app.getPath('appData'), process.env));
 // Their shorter wait for a host gone: a number of milliseconds above 0, or the page's own wait.
 const returnWithinMs = Number(process.env.PHOSPHOR_RETURN_WITHIN_MS);
 // standard and secure: a stable origin for IndexedDB, and a secure context for crypto.subtle.
@@ -433,14 +453,21 @@ const USAGE = `Usage: Phosphor --serve
 const flushed = (stream) => new Promise((resolve) => { stream.write('', resolve); });
 const exitWith = async (code) => {
   await Promise.all([flushed(process.stdout), flushed(process.stderr)]);
+  try {
+    rmSync(renderRun, { recursive: true, force: true });
+  } catch {
+    // ponytail: a folder still held (Windows) stays behind, as does a run that was killed
+  }
   app.exit(code);
 };
 function renderService({ mode, request, out, error }) {
-  console.log = console.info = (...args) => console.error(...args);
-  // What would otherwise be a box on the screen, or a wait with no end: said on stderr, and the service ends.
+  console.log = console.info = console.debug = (...args) => console.error(...args);
+  // What would otherwise be a box on the screen, or a wait with no end: said on stderr, and the service ends. Never
+  // settles, so nothing waiting on it goes on meanwhile.
   const fail = (failed) => {
-    process.stderr.write(`${failed?.stack ?? failed}\n`);
+    process.stderr.write(`${failed?.late ? failed.message : failed?.stack ?? failed}\n`);
     exitWith(1);
+    return new Promise(() => {});
   };
   process.on('uncaughtException', fail);
   if (error) {
@@ -451,6 +478,8 @@ function renderService({ mode, request, out, error }) {
   let win, pageReady, ready, sent = 0;
   const answers = new Map();   // a request's number -> its answer's resolve
   const loading = () => { ready = new Promise((resolve) => { pageReady = resolve; }); };
+  // The page taking requests, within the limit: a page that doesn't start ends the service.
+  const pageUp = () => within(ready, LIMIT_MS, `The page didn't start within ${LIMIT_MS / 1000} seconds`).catch(fail);
   ipcMain.handle('phosphor:service-info', () => null);   // the page asks on its start: it has no room service
   ipcMain.on('phosphor:render-ready', (event) => { if (fromApp(event) && event.sender === win?.webContents) pageReady(); });
   ipcMain.on('phosphor:render-answer', (event, seq, answer) => {
@@ -466,6 +495,7 @@ function renderService({ mode, request, out, error }) {
     } catch (failed) {
       throw new Error(failed.code === 'ENOENT' ? `No file at ${file}` : `Couldn't read ${file}: ${failed.message}`, { cause: failed });
     }
+    await pageUp();   // after a reload, the fresh page
     const seq = ++sent;
     const answer = await new Promise((resolve) => {
       answers.set(seq, resolve);
@@ -475,11 +505,14 @@ function renderService({ mode, request, out, error }) {
     return answer;
   };
   // A request that ran too long may still be rendering in the page's one drawing: a fresh page takes the next.
-  const afterTimeout = async () => {
+  const reload = () => {
     answers.clear();
     loading();
     win.webContents.reload();
-    await ready;
+  };
+  const afterTimeout = () => {
+    reload();
+    return pageUp();
   };
   app.whenReady().then(async () => {
     Menu.setApplicationMenu(null);
@@ -501,15 +534,22 @@ function renderService({ mode, request, out, error }) {
     contents.on('will-navigate', (event, url) => { if (!url.startsWith(`${ORIGIN}/`)) event.preventDefault(); });
     contents.on('will-prevent-unload', (event) => event.preventDefault());   // nothing asks: a reload goes ahead
     contents.on('console-message', ({ level, message }) => process.stderr.write(`[page ${level}] ${message}\n`));
+    // A page gone (a crash, say): the request it had is answered as an error at once, and a fresh page takes the next.
+    contents.on('render-process-gone', (_event, { reason }) => {
+      process.stderr.write(`The page stopped: ${reason}\n`);
+      for (const resolve of answers.values()) resolve({ error: `The page stopped while rendering (${reason})` });
+      reload();
+    });
     loading();
-    win.loadURL(`${ORIGIN}/`).catch(fail);
+    // A load cut short (the page gone before it finished, say) is said; the page's start is held to the limit (pageUp).
+    win.loadURL(`${ORIGIN}/`).catch((failed) => process.stderr.write(`${failed.message}\n`));
     if (mode === 'serve') {
-      await serveLines({ input: process.stdin, write: (line) => process.stdout.write(`${line}\n`), ready, render, afterTimeout, version: VERSION });
+      await serveLines({ input: process.stdin, write: (line) => process.stdout.write(`${line}\n`), ready: pageUp(), render, afterTimeout, version: VERSION });
       return exitWith(0);
     }
     try {
-      await ready;
-      const { bytes } = await render(request);
+      await pageUp();
+      const { bytes } = await within(render(request), LIMIT_MS, `The render took more than ${LIMIT_MS / 1000} seconds`);
       if (out) await writeWhole(out, bytes);
       else process.stdout.write(bytes);
       await exitWith(0);

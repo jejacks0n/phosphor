@@ -53,11 +53,20 @@ export function readRenderArgs(argv) {
   return checked.error ? { mode: 'render', error: checked.error } : { mode: 'render', request: checked.request, out: after('--out') ?? null };
 }
 
+// How long a render, or the page's start, may take.
+export const LIMIT_MS = 30_000;
+// `promise`, or a rejection with `words` (and `late` set) once `ms` have gone by.
+export function within(promise, ms, words) {
+  let timer;
+  const late = new Promise((_, reject) => { timer = setTimeout(() => reject(Object.assign(new Error(words), { late: true })), ms); });
+  return Promise.race([promise, late]).finally(() => clearTimeout(timer));
+}
+
 // The loop: a ready line once `ready` resolves, then each line of `input` answered, one at a time, in order. `render`
 // takes a checked request and gives { cols, rows, bytes }; one that takes past limitMs is answered as an error, and
 // `afterTimeout` (the caller's cleanup of the render left running) finishes before the next request starts.
 // Resolves when input ends and the last answer is written. `write` takes one line, without its newline.
-export async function serveLines({ input, write, ready, render, version, limitMs = 30_000, afterTimeout = async () => {} }) {
+export async function serveLines({ input, write, ready, render, version, limitMs = LIMIT_MS, afterTimeout = async () => {} }) {
   const send = (object) => write(JSON.stringify(object));
   const answer = async (line) => {
     let value;
@@ -65,17 +74,13 @@ export async function serveLines({ input, write, ready, render, version, limitMs
     const checked = checkRequest(value);
     const id = value && typeof value === 'object' && (typeof value.id === 'string' || Number.isFinite(value.id)) ? value.id : null;
     if (checked.error) return send({ id, ok: false, error: checked.error });
-    let timer, timedOut = false;
+    let timedOut = false;
     try {
-      const drawn = await Promise.race([
-        render(checked.request),
-        new Promise((_, reject) => { timer = setTimeout(() => { timedOut = true; reject(new Error(`The render took more than ${limitMs / 1000} seconds`)); }, limitMs); }),
-      ]);
+      const drawn = await within(render(checked.request), limitMs, `The render took more than ${limitMs / 1000} seconds`);
       send({ id, ok: true, cols: drawn.cols, rows: drawn.rows, data: Buffer.from(drawn.bytes).toString('base64') });
     } catch (error) {
+      timedOut = !!error?.late;
       send({ id, ok: false, error: error?.userMessage ?? error?.message ?? String(error) });
-    } finally {
-      clearTimeout(timer);
     }
     if (timedOut) await afterTimeout();
   };

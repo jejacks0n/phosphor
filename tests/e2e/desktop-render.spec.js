@@ -1,7 +1,7 @@
 // The desktop app's render service (desktop/render.js, docs/desktop.md's Rendering from the command line): Phosphor
 // run with --serve or --render draws a .pho with no window, as euphio runs it. The picture-only .pho is made here, by an
 // open app saving the gradient as a project, and that app stays open for the tests that need one beside the service.
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, expect, launchApp, openImage, runRender } from './desktop-support.js';
@@ -88,12 +88,35 @@ test('--serve: ready with the version, then each request answered in order, a ba
   expect(Buffer.from(c.data, 'base64').subarray(1, 4).toString()).toBe('PNG');
 });
 
+// The app takes no single-instance lock in render mode, so a second launch never reaches the open app: this holds that
+// no file is delivered to its window (no second window, its drawing untouched), which a lock taken would do.
 test('--render beside an open app renders on its own: the file goes to no window of the app\'s', async () => {
   const { code, stdout } = await run({ args: ['--render', picture, '--cols', '80', '--format', 'txt'], env: { PHOSPHOR_USER_DATA: ann.userData } }).exited;
   expect(code).toBe(0);
   expect(stdout.toString().split('\n').length).toBeGreaterThan(10);
   expect(ann.app.windows()).toHaveLength(1);
   expect(await store(ann.page, 'project', (p) => p.cols)).toBe(80);
+});
+
+// Each run keeps its storage in a folder of its own, so a second beside a first doesn't wait on the first's (it did,
+// about 8 s, when they shared one), and each folder goes as its run exits.
+test('--render while --serve runs answers at once, and each run\'s own folder goes with it', async () => {
+  const userData = mkdtempSync(join(tmpdir(), 'phosphor-render-shared-'));
+  try {
+    const env = { PHOSPHOR_USER_DATA: userData };
+    const service = run({ args: ['--serve'], env });
+    await expect.poll(() => service.lines().length, { timeout: 30_000 }).toBe(1);
+    const started = Date.now();
+    const { code } = await run({ args: ['--render', picture, '--cols', '80', '--format', 'ans'], env }).exited;
+    expect(code).toBe(0);
+    expect(Date.now() - started).toBeLessThan(5_000);
+    expect(readdirSync(join(userData, 'render'))).toHaveLength(1);   // the service's, still running
+    service.end();
+    expect((await service.exited).code).toBe(0);
+    expect(readdirSync(join(userData, 'render'))).toEqual([]);
+  } finally {
+    rmSync(userData, { recursive: true, force: true });
+  }
 });
 
 test('a request\'s utf8ans is what Export writes for that file at that size', async () => {
