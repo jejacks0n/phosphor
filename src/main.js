@@ -49,7 +49,7 @@ followAddress(router);
 followLayerPick({ workspace: useWorkspaceStore(), project: useProjectStore(), drawing: useDrawingStore() });
 router.isReady().finally(() => {
   app.mount('#phosphor');
-  if (import.meta.env.VITE_DESKTOP === '1') useDesktopMenu();   // once mounted: the files it's asked to open go to EditWorkspace
+  if (import.meta.env.VITE_DESKTOP === '1' && !desktop.renderMode) useDesktopMenu();   // once mounted: the files it's asked to open go to EditWorkspace (the render service's window has no menu, and opens only what it's asked to render)
   if (import.meta.env.VITE_ORCA === '1') import('./lib/orcaDocument').then(({ followOrcaDocument }) => followOrcaDocument(useProjectStore()));   // the file Orca opened, and each change back to it
 });
 

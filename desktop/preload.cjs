@@ -1,5 +1,5 @@
 // The page's one way into the main process (desktop/main.js), as window.phosphorDesktop: the room service, quitting and
-// closing (whether there's unsaved work), the menu bar (its words and state out, with the window's drawing, and its commands back), files opened and saved, the releases to update to, the marketplace's plugin list and files, a palette from Lospec, and an issue report sent. Sandboxed, so CommonJS, with only Electron's renderer modules.
+// closing (whether there's unsaved work), the menu bar (its words and state out, with the window's drawing, and its commands back), files opened and saved, the releases to update to, the marketplace's plugin list and files, a palette from Lospec, an issue report sent, and the render service's requests. Sandboxed, so CommonJS, with only Electron's renderer modules.
 const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
 let onQuit = null;
@@ -28,11 +28,27 @@ let onOpenedFile = null;
 ipcRenderer.on('phosphor:menu', (_event, name, data) => onMenu?.(name, data)); // data: what a command brings (New from Clipboard's clipboard)
 ipcRenderer.on('phosphor:opened-file', (_event, file) => onOpenedFile?.(file));
 
+// The render service's hidden window (desktop/render.js; main.js passes --phosphor-render): a request from the main
+// process, answered by the page as { cols, rows, bytes }, or { error } with what it threw.
+let onRenderRequest = null;
+ipcRenderer.on('phosphor:render-request', async (_event, seq, request) => {
+  let answer;
+  try {
+    answer = await onRenderRequest(request);
+  } catch (error) {
+    answer = { error: error?.userMessage ?? error?.message ?? String(error) };
+  }
+  ipcRenderer.send('phosphor:render-answer', seq, answer);
+});
+
 // The end-to-end tests' shorter wait for a host gone (PHOSPHOR_RETURN_WITHIN_MS, passed on by main.js); undefined otherwise.
 const returnWithin = process.argv.find((arg) => arg.startsWith('--phosphor-return-within-ms='));
 
 contextBridge.exposeInMainWorld('phosphorDesktop', {
   returnWithinMs: returnWithin ? Number(returnWithin.split('=')[1]) : undefined,
+  renderMode: process.argv.includes('--phosphor-render'),
+  onRenderRequest: (cb) => { onRenderRequest = cb; },
+  renderReady: () => ipcRenderer.send('phosphor:render-ready'),
   startService: ({ port, mode, sub } = {}) => ipcRenderer.invoke('phosphor:start-service', { port, mode, sub }),
   serviceInfo: () => ipcRenderer.invoke('phosphor:service-info'),
   stopService: () => ipcRenderer.invoke('phosphor:stop-service'),

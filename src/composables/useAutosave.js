@@ -47,7 +47,8 @@ async function openDocuments() {
   return held.map((lock) => lock.name).filter((name) => name.startsWith(LOCK_PREFIX)).map((name) => name.slice(LOCK_PREFIX.length));
 }
 
-export function useAutosave() {
+// writes: false (the render service's hidden window) stores nothing: every write, a reload's too, is none.
+export function useAutosave({ writes = true } = {}) {
   const project = useProjectStore();
   const workspace = useWorkspaceStore();
   const current = ref(false); // the last write finished and nothing has changed since
@@ -200,6 +201,7 @@ export function useAutosave() {
 
   function write() {
     clearTimers();
+    if (!writes) return running;
     if (running) again = true;
     else running = drain();
     return running;
