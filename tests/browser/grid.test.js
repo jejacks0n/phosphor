@@ -161,6 +161,23 @@ test('a narrow grid runs to the line limit; a wider one stops at the cell budget
   expect([project.cols, project.rows]).toEqual([MAX_CELLS / MAX_LINES, 2 * MAX_LINES]);
 });
 
+// The render service's size (renderRequest): both sides in one change, so a tall grid can be made wide, which one side
+// at a time can't (the columns would be held to what the old rows leave room for). With the lock on, it keeps the shape.
+test('both sides at once: a tall grid made wide in one change, and the lock keeps the new shape', async () => {
+  const { project } = await grid(80, 40);
+  project.aspectLock = false;
+  project.updateRows(2 * MAX_LINES);
+  project.updateSize(300, 100);
+  expect([project.cols, project.rows]).toEqual([300, 100]);
+  project.updateSize(300, 50_000); // rows held to what 300 columns allow
+  expect(project.rows).toBe(2 * Math.floor(MAX_CELLS / 300));
+  project.setAspectLock(true);
+  project.updateSize(120, 30);
+  expect([project.cols, project.rows]).toEqual([120, 30]);
+  project.updateCols(60);
+  expect([project.cols, project.rows]).toEqual([60, 15]);
+});
+
 test('a tall picture opens at the current width, and can grow as large as the limits allow', async () => {
   const { project } = await createTestApp();
   await loadImage(project, '/tests/fixtures/images/tall.png'); // 40x1200, at the default 80 columns
