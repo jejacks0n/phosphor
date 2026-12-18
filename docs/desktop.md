@@ -332,7 +332,7 @@ format is asked for by its ref, `plugin:<plugin id>/<format id>`, when `--plugin
 the flag can be given again to add more. An entry is one of:
 
 - **A path**, if it has a `/` or `\` in it or ends in `.zip` or `.json`: a `.zip`, a lone `phosphor-plugin.json`, a
-  plugin's folder, or a folder of plugins (each folder in it with a manifest, sorted by name), from the folder the
+  plugin's folder, or a folder of plugins (each `.zip` in it, and each folder in it with a `phosphor-plugin.json`, sorted by name; anything else in it is left alone), from the folder the
   program runs in.
 - **A Marketplace id** such as `phosphor.outlines`, anything else: the plugin as the Marketplace lists it, checked
   against its hash as Settings > Plugins checks it.
@@ -341,8 +341,9 @@ They load as **Install** loads them, so a drawing's Outlines, filters, shapes an
 app. A plugin a drawing needs and the command line didn't name isn't loaded, and the drawing is drawn as it is with
 that plugin off.
 
-The Marketplace's list is fetched at each start, and each plugin's files once: both are kept in `render/plugins` in the
-user data folder, which a run's cleanup leaves alone. So a start that names plugins by id works offline after the first
+The Marketplace's list is fetched once a run, at its start (a `--serve` whose page restarts keeps using it), and each
+plugin's files once: both are kept in `render/plugins` in the user data folder, which a run's cleanup leaves alone;
+deleting that folder clears what's kept. So a start that names plugins by id works offline after the first
 one; if the list can't be reached then, the kept one is used, and the error output says so. A path is read each time.
 
 Every plugin named has to load, or the app ends the start before it is ready: `--serve` and `--render` both exit with 1,

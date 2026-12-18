@@ -222,6 +222,22 @@ test('--plugins with a zip: the ready line lists it, and the drawing is what Exp
   expect(Buffer.from(answer.data, 'base64').toString()).toBe(await exportedBy(outlined, { outlines: true }));
 });
 
+// A page restarted after a crash installs the same plugins again from the same list, so the run's plugins don't change.
+test('--plugins with a zip: after the page is killed, the next answer is still drawn with it', async () => {
+  const service = run({ args: ['--serve', '--plugins', OUTLINES_ZIP] });
+  await expect.poll(() => service.lines().length, { timeout: 30_000 }).toBe(1);
+  service.write({ id: 1, file: outlined, cols: 60, format: 'utf8ans' });
+  await expect.poll(() => service.lines().length, { timeout: 30_000 }).toBe(2);
+  process.kill(rendererOf(service.pid), 'SIGKILL');
+  await expect.poll(() => service.stderr()).toContain('The page stopped');
+  service.write({ id: 2, file: outlined, cols: 60, format: 'utf8ans' });
+  await expect.poll(() => service.lines().length, { timeout: 30_000 }).toBe(3);
+  const [first, again] = [JSON.parse(service.lines()[1]), JSON.parse(service.lines()[2])];
+  expect(again).toMatchObject({ id: 2, ok: true });
+  expect(again.missing).toBeUndefined();
+  expect(again.data).toBe(first.data);
+});
+
 test('without the plugin: drawn as with it off, missing names it, on --serve and on --render\'s stderr', async () => {
   const service = run({ args: ['--serve'] });
   await expect.poll(() => service.lines().length, { timeout: 30_000 }).toBe(1);

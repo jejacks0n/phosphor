@@ -129,7 +129,7 @@ function listen(store) {
 // A load: the records read, a plugin that hung last time switched off (on a store's first), and the scripts of those on
 // registered.
 async function readRecords(store, first) {
-  const hang = first && !desktop?.renderMode ? hungLastTime() : null; // read alongside the records, not before them; never in the render service, whose plugins the command line named
+  const hang = first && !desktop?.renderMode ? hungLastTime() : null; // read alongside the records, not before them; never in the render service, whose plugins the command line named (the mark is still written there, but nothing in render mode reads it: each run's storage is its own)
   let records;
   try {
     records = await loadPlugins();

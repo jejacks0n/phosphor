@@ -191,19 +191,21 @@ test('the ready line carries what ready gave, and an answer its missing plugins 
 test('plugin paths read from disk: a zip, a manifest, a plugin folder, a folder of plugins', async () => {
   const dir = mkdtempSync(path.join(tmpdir(), 'plugins-'));
   const put = (name, text) => { mkdirSync(path.dirname(path.join(dir, name)), { recursive: true }); writeFileSync(path.join(dir, name), text); };
-  put('one.zip', 'ZIP'); put('lone.json', '{}');
+  put('one.zip', 'ZIP'); put('UP.ZIP', 'U'); put('lone.json', '{}');
   put('plug/phosphor-plugin.json', '{"script":"main.js"}'); put('plug/main.js', 'js'); put('plug/notes.txt', 'n');
-  put('many/a.zip', 'A'); put('many/b/phosphor-plugin.json', '{"script":"gone.js"}'); put('many/.hidden.zip', 'H');
+  put('many/a.zip', 'A'); put('many/b/phosphor-plugin.json', '{"script":"gone.js"}'); put('many/.hidden.zip', 'H'); put('many/package.json', '{}'); put('many/C.ZIP', 'C'); put('esc/phosphor-plugin.json', '{"script":"../one.zip"}');
   const at = (n) => ({ entry: n, path: path.join(dir, n) });
-  const got = await readPluginSources([at('one.zip'), at('lone.json'), at('plug'), at('many'), { entry: 'a.b', id: 'a.b' }]);
+  const got = await readPluginSources([at('one.zip'), at('lone.json'), at('plug'), { entry: './many', path: path.join(dir, 'many') }, { entry: 'a.b', id: 'a.b' }, at('UP.ZIP'), at('esc')]);
   const text = (b) => new TextDecoder().decode(b);
-  assert.deepEqual(got.map((s) => Object.keys(s).join()), ['entry,zip', 'entry,manifest', 'entry,files', 'entry,zip', 'entry,files', 'entry,id']);
+  assert.deepEqual(got.map((s) => Object.keys(s).join()), ['entry,zip', 'entry,manifest', 'entry,files', 'entry,zip', 'entry,zip', 'entry,files', 'entry,id', 'entry,zip', 'entry,files']);
   assert.deepEqual([got[0].zip.name, text(got[0].zip.bytes), got[1].manifest.name], ['one.zip', 'ZIP', 'lone.json']);
   assert.deepEqual(got[2].files.map((f) => f.path), ['phosphor-plugin.json', 'main.js']);
   assert.equal(text(got[2].files[1].bytes), 'js');
-  assert.equal(got[3].zip.name, 'a.zip');
-  assert.deepEqual(got[4].files.map((f) => f.path), ['phosphor-plugin.json']);
-  assert.deepEqual(got[5], { entry: 'a.b', id: 'a.b' });
+  // a folder of plugins: each .zip (any case) and each folder with a manifest, never a stray .json, each named by its own path
+  assert.deepEqual(got.slice(3, 6).map((g) => g.entry), ['./many/C.ZIP', './many/a.zip', './many/b']);
+  assert.deepEqual(got[6], { entry: 'a.b', id: 'a.b' });
+  assert.equal(got[7].zip.name, 'UP.ZIP');
+  assert.deepEqual(got[8].files.map((f) => f.path), ['phosphor-plugin.json']);   // a script outside the folder isn't read
 });
 
 test('plugin paths refused, naming the entry', async () => {
