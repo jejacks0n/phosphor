@@ -73,18 +73,19 @@ function fieldOption(ref, def, field) {
   const option = toolOption('celldata', ref, def, field), runs = field.kind === 'slider' || field.kind === 'color';
   const regionKeys = (workspace, records) => (workspace.cellDataMode === 'select' && workspace.cellDataRegion ? keysIn(records, workspace.cellDataRegion) : []);
   const changed = (records, keys, value) => Object.fromEntries(keys.map((key) => [key, { ...records[key], [field.id]: value }]));
+  // A drag's layer, shown and written till it ends: the one its first tick was on, whatever LAYERS picks meanwhile.
+  const layerOf = (project) => (cellDataDraft.value?.ref === ref ? cellDataDraft.value.layer : cellDataLayer(project));
   return {
     ...option,
     get: (workspace) => {
-      const project = useProjectStore(), records = standing(project, ref, cellDataLayer(project)), keys = regionKeys(workspace, records);
+      const project = useProjectStore(), records = standing(project, ref, layerOf(project)), keys = regionKeys(workspace, records);
       if (!keys.length) return option.get(workspace);
       const [first, ...rest] = keys.map((key) => fieldValues(def, records[key])[field.id]);
       return rest.every((value) => value === first) ? first : undefined;
     },
     set: (workspace, value) => {
       option.set(workspace, value);
-      // A drag's later ticks stay on the layer its first one was on.
-      const project = useProjectStore(), layer = cellDataDraft.value?.ref === ref ? cellDataDraft.value.layer : cellDataLayer(project);
+      const project = useProjectStore(), layer = layerOf(project);
       const records = recordsOf(project, ref, layer), keys = regionKeys(workspace, records);
       if (!keys.length) return;
       if (runs) cellDataDraft.value = { ref, layer, records: withDraft(records, changed(records, keys, value)) };

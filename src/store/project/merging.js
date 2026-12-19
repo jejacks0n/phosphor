@@ -677,9 +677,7 @@ export const mergingActions = {
       workspace.pickLayer(layer); // the layer it's on now
       const step = this.history.version;
       this.pushWholeLayer(() => apply(before, after), () => apply(after, before), bytesHeld(before.base, before.image, before.imageBuffer, after.base, after.image, after.imageBuffer, editCells), { everyFrame: true, layerOp: true });
-      // Every layer's, the one left too, a hidden one's under the shown ones': its art didn't go into the cells.
-      const order = [...stack.layers.filter(({ hidden }) => hidden), ...stack.layers.filter(({ hidden }) => !hidden)];
-      joinRecords(this, step, order.map(({ id }) => id), 'base');
+      joinRecords(this, step, stack.layers.map(({ id }) => id), 'base'); // every layer's, the one left and a hidden one's too
       return true;
     } catch (e) {
       if (base) this.baseLayer.restore(base); // written before the step was recorded: the drawing stays as it was

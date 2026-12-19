@@ -337,7 +337,8 @@ Afterward:
 
 - **Your Layers**: Every other layer goes, its content now in those cells. A hidden layer goes too, with what's on
   it, since it doesn't show; the dialog says so first. The layer that's left shows, with the base's character
-  settings.
+  settings. A plugin's records on every layer's cells go on the base, a higher layer's winning a cell, a hidden
+  layer's too.
 - **Settings**: The Transforms, Adjustments and Image filters sliders are back at neutral, the Art style stays
   as it was (Monochrome ASCII stays Monochrome ASCII), Dither is off and Choose characters is back to its default. The **Image filters** section no longer shows, since
   there's no image. Transforms and Adjustments still work, tinting what you draw.
@@ -701,7 +702,7 @@ the canvas changes. Undo brings it back, selected if it was.
   where both layers have one on a cell, the merged layer's is kept, as its art is what showed there. A selection's
   merge brings only the records inside it, and merging only some of a vector layer's shapes leaves its records where
   they are. **Blend into source image** and **Flatten** put them on the base: Flatten every layer's, a higher layer's
-  winning a cell, but a hidden layer's (kept, though its art goes) never wins over a shown layer's.
+  winning a cell, a hidden layer's too (kept, though its art goes).
 
 - **Where It Is**: The toolbar, a row's **⋯** menu in LAYERS, and the Select tool's row. The toolbar and ⋯ always merge
   the whole layer. The Select tool's row merges only what's drawn inside the selection while there is one (the layer
