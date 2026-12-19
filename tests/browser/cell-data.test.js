@@ -289,6 +289,28 @@ test('Delete takes a layer\'s records with it and undo brings them back; a layer
   expect(marks(project, project.addLayer('cells'))).toEqual({});
 });
 
+test('in a room, a record step from before going live can\'t put back a deleted or merged layer\'s records', async () => {
+  for (const change of [(project, top) => project.deleteLayer(top), (project, top) => project.mergeDown(top)]) {
+    const { project } = await drawing();
+    const top = project.addLayer('cells');
+    type(project, top, 1, 1);
+    project.putCellData(MARK, top, { '1,1': { h: 1 } });
+    project.putCellData(MARK, 'edit', { '2,2': { h: 2 } });
+    project.shareWholeDocument = vi.fn();
+    project.startSharing({ send: () => {}, role: 'host', me: 'mine' });
+    try {
+      expect(change(project, top)).toBe(true);
+      const after = project.cellData;
+      project.undo(); // the records' steps went with the change: nothing of theirs to undo
+      expect(project.cellData).toBe(after);
+      expect(marks(project, top)).toEqual({});
+    } finally {
+      project.stopSharing();
+    }
+    expect(marks(project, project.addLayer('cells'))).toEqual({});
+  }
+});
+
 test('a layer the room\'s stack no longer has (applyLayers: a host\'s reload replaying its tail) takes its records with it', async () => {
   const { project } = await drawing();
   const top = project.addLayer('cells');
