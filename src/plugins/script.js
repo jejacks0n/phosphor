@@ -1,6 +1,6 @@
 // A plugin's script (docs/plugins.md): hashed, imported from a blob: address (in Orca, a file of the build's), and its default export's solvers, brushes,
 // shapes, filters and formats checked and frozen. A script imports nothing, so one blob is the whole module.
-import { ManifestError, API_LEVEL, CELL_DATA_LEVEL, readWords, WORDS_LEVEL, plainText } from './manifest.js';
+import { ManifestError, API_LEVEL, CELL_DATA_LEVEL, FILE_LEVEL, readWords, WORDS_LEVEL, plainText } from './manifest.js';
 import { isWideChar, MAX_COLS } from '@/lib/Cells';
 import { ART_EXTENSIONS } from '@/lib/ArtFile';
 import { sha256 } from './hash.js';
@@ -304,8 +304,24 @@ function readCannot(cannot, at) {
   return chars;
 }
 
+// A writer with file (level 6) writes the whole file itself, so it takes none of a cell writer's fields.
+const CELL_WRITER = ['text', 'blink', 'sauce', 'chars', 'cannot', 'start', 'color', 'lineEnd', 'end'];
+
 function readWriter(raw, at, level) {
-  const fields = pick(raw, ['colors', 'text', 'blink', 'sauce', 'chars', 'cannot', 'start', 'color', 'lineEnd', 'end', 'notes', 'options'], at);
+  const fields = pick(raw, ['colors', 'notes', 'options', ...CELL_WRITER, ...(level >= FILE_LEVEL ? ['file'] : [])], at);
+  if (fields.file !== undefined) {
+    for (const key of CELL_WRITER) if (fields[key] !== undefined) throw shape(`${at}.${key}`);
+    const options = readOptions(fields.options, at, level);
+    options.forEach((option, i) => {
+      if (option.kind !== 'checkbox' && option.kind !== 'choice') throw shape(`${at}.options[${i}]`);
+    });
+    return Object.freeze({
+      colors: oneOf(fields.colors, ['cga', 'vga', 'any'], `${at}.colors`), file: fn(fields.file, `${at}.file`),
+      notes: fn(fields.notes, `${at}.notes`, true), options,
+      text: null, blink: false, sauce: null, chars: Object.freeze({}), cannot: Object.freeze([]),
+      start: null, color: null, lineEnd: null, end: null,
+    });
+  }
   const encoding = oneOf(fields.text, ['cp437', 'utf8'], `${at}.text`);
   if (fields.blink !== undefined && typeof fields.blink !== 'boolean') throw shape(`${at}.blink`);
   const sauce = fields.sauce == null ? null : oneOf(fields.sauce, ['ascii', 'ansi'], `${at}.sauce`);
@@ -340,8 +356,9 @@ function readFormat(raw, index, level) {
     const { id, name: rawName, extensions: rawExtensions, claims, read, write } = pick(raw, ['id', 'name', 'extensions', 'claims', 'read', 'write'], at);
     if (typeof id !== 'string' || !ID.test(id)) throw shape(`${at}.id`);
     const name = words(rawName, `${at}.name`, level);
-    const extensions = copy(rawExtensions);
-    if (!extensions || !extensions.length || extensions.length > MOST_EXTENSIONS || new Set(extensions).size < extensions.length
+    const wholeFile = level >= FILE_LEVEL && !!write && isObject(write) && write.file !== undefined && read == null; // may have no extensions
+    const extensions = wholeFile && rawExtensions === undefined ? [] : copy(rawExtensions);
+    if (!extensions || (!extensions.length && !wholeFile) || extensions.length > MOST_EXTENSIONS || new Set(extensions).size < extensions.length
       || !extensions.every(goodExtension)) throw shape(`${at}.extensions`);
     const kept = fn(claims, `${at}.claims`, true);
     if (!kept && extensions.some((ext) => ART_EXTENSIONS.includes(ext))) throw shape(`${at}.claims`); // an extension Phosphor reads itself needs a say
