@@ -143,21 +143,26 @@ test('--render beside an open app renders on its own: the file goes to no window
 });
 
 // Each run keeps its storage in a folder of its own, so a second beside a first doesn't wait on the first's (it did,
-// about 8 s, when they shared one), and each folder goes as its run exits.
-test('--render while --serve runs answers at once, and each run\'s own folder goes with it', async () => {
+// about 8 s, when they shared one). A run removes its folder as it exits, but Chromium's last writes on the way out can
+// put it back (on Linux they do), so the next run removes every folder whose run is gone.
+test('--render while --serve runs answers at once, and a finished run\'s folder is gone by the next run', async () => {
   const userData = mkdtempSync(join(tmpdir(), 'phosphor-render-shared-'));
   try {
     const env = { PHOSPHOR_USER_DATA: userData };
+    const folders = () => readdirSync(join(userData, 'render')).filter((name) => name.startsWith('run-'));
     const service = run({ args: ['--serve'], env });
     await expect.poll(() => service.lines().length, { timeout: 30_000 }).toBe(1);
     const started = Date.now();
-    const { code } = await run({ args: ['--render', picture, '--cols', '80', '--format', 'ans'], env }).exited;
-    expect(code).toBe(0);
+    const first = run({ args: ['--render', picture, '--cols', '80', '--format', 'ans'], env });
+    expect((await first.exited).code).toBe(0);
     expect(Date.now() - started).toBeLessThan(5_000);
-    expect(readdirSync(join(userData, 'render'))).toHaveLength(1);   // the service's, still running
+    expect(folders()).toContain(`run-${service.pid}`);   // the service's, still running
     service.end();
     expect((await service.exited).code).toBe(0);
-    expect(readdirSync(join(userData, 'render'))).toEqual([]);
+    const next = run({ args: ['--render', picture, '--cols', '80', '--format', 'ans'], env });
+    expect((await next.exited).code).toBe(0);
+    expect(folders()).not.toContain(`run-${service.pid}`);
+    expect(folders()).not.toContain(`run-${first.pid}`);
   } finally {
     rmSync(userData, { recursive: true, force: true });
   }

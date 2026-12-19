@@ -411,9 +411,10 @@ seconds is answered with an error, and the next starts afresh; so is one whose p
 that doesn't start within 30 seconds ends the service, with exit code 1. When its input closes, the app answers what it
 was asked and exits with 0.
 
-Each run keeps a folder of its own under `render` in the app's user data folder, removed when it exits, so it runs
-beside an open Phosphor, or another run, without touching it: none of your autosaves, Versions, Open Recent, fonts,
-settings or plugins. A run that was killed leaves its folder, and the next run removes it. Without `--plugins`, a
+Each run keeps a folder of its own under `render` in the app's user data folder, so it runs beside an open Phosphor,
+or another run, without touching it: none of your autosaves, Versions, Open Recent, fonts, settings or plugins. A run
+removes its folder as it exits, though what the app writes in its last moment can leave a small one behind (on Linux it
+does), as can a run that was killed: the next run removes every folder whose run is gone. Without `--plugins`, a
 drawing that uses a plugin's solver, filter or format is drawn as it is with that plugin off, and the answer says which
 ([Plugins](#plugins)).
 
