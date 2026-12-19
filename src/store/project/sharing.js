@@ -30,7 +30,7 @@ import { isShapeKey } from '@/document/shapes.js';
 import { charRowsOf } from '@/lib/Cells.js';
 import { Pending } from '@/social/pending.js';
 import { MOST_CHANGE_BYTES, readChange, readLayers } from '@/social/wire.js';
-import { ALONE, SAVED_KEYS, anyoneInside, dropFromSums, emptyFields, putSettings, randomId, runsPatch, stackKinds } from '@/store/project/shared.js';
+import { ALONE, SAVED_KEYS, anyoneInside, dropFromSums, dropRecordSteps, emptyFields, putSettings, randomId, runsPatch, stackKinds } from '@/store/project/shared.js';
 import { layerChars, nextNumber, withChars } from '@/document/layerInfo.js';
 import { useWorkspaceStore } from '@/store/WorkspaceStore.js';
 import { toast } from '@/composables/useToast';
@@ -454,12 +454,14 @@ export const sharingActions = {
         this._sharing.removed?.add(id);
       }
     }
+    const records = this.cellData;
     for (const id of gone) {
       this.cellData = withLayerRecords(this.cellData, id, null); // a host's own, as its delete's (layers.js takeOut): the id's used again
       if (had.get(id).kind === 'vector') this.shapes = new Map([...this.shapes].filter(([, shape]) => (shape.layer ?? 'vector') !== id));
       else if (id !== this.editId) this._layerData.delete(id);
       else emptyFields(this);
     }
+    if (this.cellData !== records) dropRecordSteps(this);
     for (const { id, kind } of layers.slice(1)) if (kind === 'cells' && had.get(id)?.kind !== kind) this._layerData.set(id, { editCells: new Map(), paintLayer: null, hasPaint: false });
     const drawn = (list) => JSON.stringify(list.map(({ id, kind, chars }) => [id, kind, chars]));
     const redraw = drawn(layers) !== drawn(this.layers);

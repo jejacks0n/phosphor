@@ -22,7 +22,7 @@ import { rgb2hex, hex2rgb, sharedIndex } from '@/lib/ColorUtils.js';
 import { findUniform, processedImage, workingScale, fittingScale } from '@/lib/ImageProcessor.js';
 import { bakedCanvas, getEffectiveColor } from '@/lib/PixelTransforms.js';
 import { useWorkspaceStore } from '@/store/WorkspaceStore.js';
-import { afterPress, copyOf, over, bytesHeld, blackPicture, layerName, levelCells, paintFrom, putLayer, putSettings, putStack, readsOf, refusedHidden, stackState } from '@/store/project/shared.js';
+import { afterPress, copyOf, over, bytesHeld, dropRecordSteps, blackPicture, layerName, levelCells, paintFrom, putLayer, putSettings, putStack, readsOf, refusedHidden, stackState } from '@/store/project/shared.js';
 import { layerChars, lowerGroup, sameChars } from '@/document/layerInfo.js';
 import { placedShapes } from '@/document/followers.js';
 import { overlapBounds } from '@/document/clips.js';
@@ -107,14 +107,14 @@ const onLayerId = (id) => ([, shape]) => (shape.layer ?? 'vector') === id;
 
 // The plugins' records on the layers ids (bottom first), inside rect when it's given, joined onto the layer to, a higher
 // layer's winning a cell they share (joinedCellData), as part of the merge just made: in its step, the one recorded since
-// version (none in a room, where a merge is no one's undo step). A layer that left the stack leaves none on its id, which
+// version (none in a room, where a merge is no one's undo step: dropRecordSteps). A layer that left the stack leaves none on its id, which
 // the next new layer would have (newLayerId).
 function joinRecords(project, version, ids, to, rect = null) {
   const before = project.cellData, after = joinedCellData(before, ids, to, rect);
   if (after === before) return;
   project.cellData = after;
   const entry = project.history.version !== version && project.history.last;
-  if (!entry) return;
+  if (!entry) return dropRecordSteps(project);
   const { undo, redo } = entry;
   entry.undo = () => {
     undo();

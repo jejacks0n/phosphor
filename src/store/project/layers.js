@@ -16,7 +16,7 @@ import { loadImage } from '@/document/projectIO.js';
 import { ctx2d, fitRect } from '@/lib/Canvas.js';
 import PaintLayer from '@/document/PaintLayer.js';
 import { MOST_SHAPES, copyShapes, isShapeKey, shapeFromStranger } from '@/document/shapes.js';
-import { NUDGE_MS, bytesHeld, dropFromSums, emptyFields, layerName, putLayer, putSettings, randomId, recordsKept, swapLayer, refusedInRoom } from '@/store/project/shared.js';
+import { NUDGE_MS, bytesHeld, dropFromSums, dropRecordSteps, emptyFields, layerName, putLayer, putSettings, randomId, recordsKept, swapLayer, refusedInRoom } from '@/store/project/shared.js';
 import { useWorkspaceStore } from '@/store/WorkspaceStore.js';
 import { t } from '@/i18n';
 import { toast } from '@/composables/useToast';
@@ -292,7 +292,7 @@ export const layerActions = {
     if (this._sharing) {
       dropFromSums(this, id);
       (this._sharing.removed ??= new Set()).add(id);
-      takeOut(this, id);
+      if (takeOut(this, id).records) dropRecordSteps(this);
       this.render();
       this.sendLayers({ by: askedBy(this), gone: [id] });
       return true;
