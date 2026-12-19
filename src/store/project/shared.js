@@ -593,6 +593,15 @@ export function boundsOf(pixels) {
   return { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
 }
 
+// In a room, a layer left the stack or was merged with no undo step (a delete, a merge, the stack as the host says it):
+// the plugins' record steps from before going live go, as each puts the whole map back as it was (cellData.js
+// putCellData), records on a layer that's gone among them, which the next new layer would have (newLayerId). Whether or
+// not the change moved a record: a step can hold one the layer no longer has (put, then erased).
+export function dropRecordSteps(project) {
+  project.history.retain((entry) => !entry.cellDataOp);
+  project.historyVersion = project.history.version;
+}
+
 // Undo keeps steps up to this many bytes of pixels in all (History drops the oldest past it): a merge,
 // a Clear or a Bake on a large grid holds whole copies of the layers.
 export const MAX_HISTORY_BYTES = 256 * 2 ** 20;
@@ -600,14 +609,6 @@ export const MAX_HISTORY_BYTES = 256 * 2 ** 20;
 // About how many bytes an undo step holds, for that budget: stroke patches ({ tiles }), layer
 // snapshots ({ canvas }), decoded images, encoded image bytes, and maps of edit cells (a merge or a Clear holds a
 // whole layer's). Missing ones count nothing.
-// The plugins' records changed with no undo step (in a room: a delete, a merge, the stack as the host says it): the record
-// steps from before going live go, as each puts the whole map back as it was (cellData.js putCellData), records on a
-// layer that's gone among them, which the next new layer would have (newLayerId).
-export function dropRecordSteps(project) {
-  project.history.retain((entry) => !entry.cellDataOp);
-  project.historyVersion = project.history.version;
-}
-
 export function bytesHeld(...held) {
   let bytes = 0;
   for (const it of held) {

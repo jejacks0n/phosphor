@@ -701,7 +701,7 @@ the canvas changes. Undo brings it back, selected if it was.
   where both layers have one on a cell, the merged layer's is kept, as its art is what showed there. A selection's
   merge brings only the records inside it, and merging only some of a vector layer's shapes leaves its records where
   they are. **Blend into source image** and **Flatten** put them on the base: Flatten every layer's, a higher layer's
-  winning a cell.
+  winning a cell, but a hidden layer's (kept, though its art goes) never wins over a shown layer's.
 
 - **Where It Is**: The toolbar, a row's **⋯** menu in LAYERS, and the Select tool's row. The toolbar and ⋯ always merge
   the whole layer. The Select tool's row merges only what's drawn inside the selection while there is one (the layer

@@ -292,7 +292,8 @@ export const layerActions = {
     if (this._sharing) {
       dropFromSums(this, id);
       (this._sharing.removed ??= new Set()).add(id);
-      if (takeOut(this, id).records) dropRecordSteps(this);
+      takeOut(this, id);
+      dropRecordSteps(this);
       this.render();
       this.sendLayers({ by: askedBy(this), gone: [id] });
       return true;

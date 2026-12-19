@@ -105,16 +105,17 @@ function mergeStep(project, before, after, bytes) {
 }
 const onLayerId = (id) => ([, shape]) => (shape.layer ?? 'vector') === id;
 
-// The plugins' records on the layers ids (bottom first), inside rect when it's given, joined onto the layer to, a higher
-// layer's winning a cell they share (joinedCellData), as part of the merge just made: in its step, the one recorded since
-// version (none in a room, where a merge is no one's undo step: dropRecordSteps). A layer that left the stack leaves none on its id, which
-// the next new layer would have (newLayerId).
+// The plugins' records on the layers ids (in order, the last winning a cell they share), inside rect when it's given,
+// joined onto the layer to (joinedCellData), as part of the merge just made: in its step, the one recorded since version.
+// In a room a merge is no one's undo step, and the record steps from before going live go (dropRecordSteps). A layer
+// that left the stack leaves none on its id, which the next new layer would have (newLayerId).
 function joinRecords(project, version, ids, to, rect = null) {
   const before = project.cellData, after = joinedCellData(before, ids, to, rect);
+  const entry = project.history.version !== version && project.history.last;
+  if (!entry) dropRecordSteps(project);
   if (after === before) return;
   project.cellData = after;
-  const entry = project.history.version !== version && project.history.last;
-  if (!entry) return dropRecordSteps(project);
+  if (!entry) return;
   const { undo, redo } = entry;
   entry.undo = () => {
     undo();
@@ -676,7 +677,9 @@ export const mergingActions = {
       workspace.pickLayer(layer); // the layer it's on now
       const step = this.history.version;
       this.pushWholeLayer(() => apply(before, after), () => apply(after, before), bytesHeld(before.base, before.image, before.imageBuffer, after.base, after.image, after.imageBuffer, editCells), { everyFrame: true, layerOp: true });
-      joinRecords(this, step, stack.layers.map(({ id }) => id), 'base'); // every layer's, the one left too
+      // Every layer's, the one left too, a hidden one's under the shown ones': its art didn't go into the cells.
+      const order = [...stack.layers.filter(({ hidden }) => hidden), ...stack.layers.filter(({ hidden }) => !hidden)];
+      joinRecords(this, step, order.map(({ id }) => id), 'base');
       return true;
     } catch (e) {
       if (base) this.baseLayer.restore(base); // written before the step was recorded: the drawing stays as it was

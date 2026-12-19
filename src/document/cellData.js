@@ -192,8 +192,9 @@ export function withLayerRecords(cellData, layerId, records) {
   return next;
 }
 
-// A merge: the records of the layers ids (bottom first) inside rect ({ c0, r0, c1, r1 }; all of them with none) joined
-// onto the layer to, a higher layer's winning a cell they share, as what shows there is its art. Itself when nothing moves.
+// A merge: the records of the layers ids inside rect ({ c0, r0, c1, r1 }; all of them with none) joined onto the layer
+// to (one of ids), a later one's winning a cell they share: ids bottom first, as what shows there is the higher one's art.
+// Itself when nothing moves.
 export function joinedCellData(cellData, ids, to, rect = null) {
   const inside = (key) => {
     const [col, row] = placeOf(key);

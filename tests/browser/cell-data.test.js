@@ -290,12 +290,14 @@ test('Delete takes a layer\'s records with it and undo brings them back; a layer
 });
 
 test('in a room, a record step from before going live can\'t put back a deleted or merged layer\'s records', async () => {
-  for (const change of [(project, top) => project.deleteLayer(top), (project, top) => project.mergeDown(top)]) {
+  const changes = [(project, top) => project.deleteLayer(top), (project, top) => project.mergeDown(top)];
+  for (const [change, erased] of changes.flatMap((change) => [[change, false], [change, true]])) {
     const { project } = await drawing();
     const top = project.addLayer('cells');
     type(project, top, 1, 1);
     project.putCellData(MARK, top, { '1,1': { h: 1 } });
     project.putCellData(MARK, 'edit', { '2,2': { h: 2 } });
+    if (erased) project.putCellData(MARK, top, { '1,1': null }); // a step whose undo would bring it back, with the layer having none
     project.shareWholeDocument = vi.fn();
     project.startSharing({ send: () => {}, role: 'host', me: 'mine' });
     try {
@@ -396,4 +398,9 @@ test('Into the image and Flatten put the layers\' records on the base, the upper
     await settle(project);
     expect(project.cellData).toEqual(before);
   }
+
+  project.setLayerHidden(top, true); // its art doesn't go into the cells: its records go under the shown layers'
+  project.putCellData(MARK, top, { '5,5': { h: 6 }, '7,7': { h: 7 } });
+  expect(await project.flattenDrawing({ layer: 'edit' })).toBe(true);
+  expect(all(project)).toEqual({ base: { '1,1': { h: 1 }, '2,2': { h: 2 }, '5,5': { h: 5 }, '7,7': { h: 7 } } });
 });
