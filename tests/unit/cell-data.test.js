@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { cellDataOnLayers, cleanCellData, croppedCellData, hasCellData, isPlace, kindRecords, placeKey, placeOf, withChanges } from '@/document/cellData.js';
+import { cellDataOnLayers, cleanCellData, croppedCellData, hasCellData, isPlace, joinedCellData, kindRecords, layerRecords, placeKey, placeOf, withChanges, withLayerRecords } from '@/document/cellData.js';
 
 const good = { 'jane.marks': { mark: { edit: { '2,3': { h: 1, v: 0 } } } } };
 const one = (record, key = '2,3', plugin = 'jane.marks', kind = 'mark', layer = 'edit') => ({ [plugin]: { [kind]: { [layer]: { [key]: record } } } });
@@ -114,6 +114,31 @@ describe('cell data', () => {
     expect(two['jane.marks'].mark).toEqual({ edit: { '2,3': { h: 1, v: 0 } }, base: { '2,3': { h: 9 } } });
     expect(two['jane.marks'].mark.edit).toBe(good['jane.marks'].mark.edit);
     expect(withChanges(two, 'jane.marks', 'mark', 'base', { '2,3': null })).toEqual(good);
+  });
+
+  it('layerRecords takes a layer\'s records out and withLayerRecords puts them on a layer, itself when nothing changes', () => {
+    const a = { n: 1 }, b = { n: 2 };
+    const m = { p: { k: { L1: { '0,0': a }, edit: { '1,1': b } }, j: { L1: { '2,2': b } } }, q: { k: { edit: { '0,0': a } } } };
+    const held = layerRecords(m, 'L1');
+    expect(held).toEqual({ p: { k: { '0,0': a }, j: { '2,2': b } } });
+    expect(layerRecords(m, 'L2')).toBe(null);
+    const out = withLayerRecords(m, 'L1', null);
+    expect(out).toEqual({ p: { k: { edit: { '1,1': b } } }, q: { k: { edit: { '0,0': a } } } });
+    expect(out.q).toBe(m.q);
+    expect(withLayerRecords(out, 'L1', held)).toEqual(m);
+    expect(withLayerRecords(out, 'L3', held)).toEqual({ p: { k: { L3: { '0,0': a }, edit: { '1,1': b } }, j: { L3: { '2,2': b } } }, q: m.q });
+    expect(withLayerRecords(m, 'L1', held)).toBe(m);
+    expect(withLayerRecords(m, 'L2', null)).toBe(m);
+  });
+
+  it('joinedCellData joins layers\' records onto one, a higher layer\'s winning a shared cell, inside a rect when given', () => {
+    const a = { n: 1 }, b = { n: 2 }, c = { n: 3 };
+    const m = { p: { k: { base: { '0,0': a, '4,4': a }, edit: { '0,0': b, '1,1': b }, L1: { '0,0': c, '5,5': c } } } };
+    expect(joinedCellData(m, ['edit', 'L1'], 'edit')).toEqual({ p: { k: { base: { '0,0': a, '4,4': a }, edit: { '0,0': c, '1,1': b, '5,5': c } } } });
+    expect(joinedCellData(m, ['base', 'edit', 'L1'], 'base')).toEqual({ p: { k: { base: { '0,0': c, '1,1': b, '4,4': a, '5,5': c } } } });
+    expect(joinedCellData(m, ['edit', 'L1'], 'edit', { c0: 0, r0: 0, c1: 2, r1: 2 })).toEqual({ p: { k: { base: m.p.k.base, edit: { '0,0': c, '1,1': b }, L1: { '5,5': c } } } });
+    expect(joinedCellData(m, ['edit', 'L2'], 'edit')).toBe(m);
+    expect(joinedCellData(m, ['edit', 'L1'], 'edit', { c0: 8, r0: 8, c1: 9, r1: 9 })).toBe(m);
   });
 
   it('croppedCellData moves every layer\'s and drops, a layer left with none gone', () => {

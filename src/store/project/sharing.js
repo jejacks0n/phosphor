@@ -21,6 +21,7 @@
 // and sends an artist's change at once, and its paint goes on the layer then, but the cells wait in heardCells,
 // where the ledger reads them (readCell) and a slice of the host's, numbered after, takes them back.
 import { markRaw } from 'vue';
+import { withLayerRecords } from '@/document/cellData.js';
 import { deserializeBase } from '@/document/baseRecords.js';
 import { cellChanges, exactly, keepBaseline, pixelRuns, splitChange, pack, Tail } from '@/document/changes.js';
 import { TILE } from '@/document/History.js';
@@ -454,6 +455,7 @@ export const sharingActions = {
       }
     }
     for (const id of gone) {
+      this.cellData = withLayerRecords(this.cellData, id, null); // a host's own, as its delete's (layers.js takeOut): the id's used again
       if (had.get(id).kind === 'vector') this.shapes = new Map([...this.shapes].filter(([, shape]) => (shape.layer ?? 'vector') !== id));
       else if (id !== this.editId) this._layerData.delete(id);
       else emptyFields(this);

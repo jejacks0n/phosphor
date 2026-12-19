@@ -490,13 +490,18 @@ row has a mode, the kind (when there's more than one) and the kind's fields: the
 
 Either half of a two-column character is both columns: a record set, erased or edited on one is on the other too.
 Each drag that sets, erases or moves records is one undo step, as is each change in the row or a box. The records are
-the drawing's, not the art: typing, moving a selection and merging never move them, and a crop moves them with the
-art. A new drawing starts with none.
+the drawing's, not the art: typing and moving a selection never move them, and a crop moves them with the art. A new
+drawing starts with none.
 
 A record is on a layer: the one it was put on, the base included. The tool shows and writes the records of the cells
 layer in use. A drawing saved before records were on layers has them on the grid alone; opened, each goes to the topmost
 cells layer with something of its own at its cell (a character, or paint at either half; a hidden layer too), so it
 stays with the art it marks, and to the base where no layer has anything.
+
+Records go with their layer. **Duplicate** copies them onto the copy, and **Delete** takes them away with the layer
+(Undo brings them back). **Merge down** joins them into the layer under it, a merged layer's record winning a cell
+both have; **Blend into source image** and **Flatten** put them on the base, a higher layer's winning. Each is in the
+same undo step as the layer's change.
 
 A record's box opens beside its cell. It has the kind's fields, then the record's other values, one row each with its
 name, its value as JSON and **Remove**. **Add** puts a value under a name that isn't empty or one of the fields': what

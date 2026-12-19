@@ -1,6 +1,6 @@
 // Cell data in the drawing (the cellData setting, src/store/project/cellData.js): records a plugin keeps on grid cells,
-// each change an undo step, kept through a canvas resize, moved by a crop, saved with the drawing whether or not the
-// plugin is there, and left alone by every edit of the art.
+// each on a layer and going with it (copied, deleted, merged), each change an undo step, kept through a canvas resize,
+// moved by a crop, saved with the drawing whether or not the plugin is there, and left alone by every edit of the art.
 import { test, expect, afterEach, vi } from 'vitest';
 import { createTestApp, settle } from '../support/app.js';
 import { onPlugin } from '../support/pluginSolvers.js';
@@ -8,6 +8,7 @@ import { readScript } from '@/plugins/script';
 import { unregisterScript } from '@/plugins/solvers';
 import { writeProject } from '@/document/projectIO.js';
 import { cellDataLayer } from '@/tools/cellData.js';
+import { rectShape } from '@/document/shapes.js';
 
 const PLUGIN = 'jane.marks', MARK = `plugin:${PLUGIN}/mark`;
 const [KIND] = readScript({ default: { cellData: [{
@@ -225,7 +226,7 @@ test('kept in memory, not in localStorage, and brought back by autosave\'s resto
   expect(project.cellData).toEqual(before);
 });
 
-test('art edits leave records alone: typing in Insert mode, a moved selection, Merge down', async () => {
+test('art edits leave records alone: typing in Insert mode, a moved selection', async () => {
   const { project } = await drawing();
   project.putCellData(MARK, 'edit', { '3,0': { h: 4 } });
   const kept = project.cellData;
@@ -239,6 +240,138 @@ test('art edits leave records alone: typing in Insert mode, a moved selection, M
   project.commitPending();
   expect(project.editCellAt(7, 1)?.char).toBe('b');
   expect(project.cellData).toBe(kept);
-  expect(project.mergeDown('edit')).toBe(true);
-  expect(project.cellData).toBe(kept);
+});
+
+const type = (project, id, col, row) => {
+  project.useLayer(id);
+  project.typeAt(col, row, 'x', { fg: '#ffffff' });
+  project.commitPending();
+};
+const all = (project) => project.cellData[PLUGIN]?.mark ?? {};
+
+test('Duplicate copies a layer\'s records onto the copy, in its undo step', async () => {
+  const { project } = await drawing();
+  const top = project.addLayer('cells');
+  project.putCellData(MARK, top, { '1,1': { h: 1 } });
+  project.putCellData(MARK, 'edit', { '2,2': { h: 2 } });
+  const before = project.cellData, copy = project.duplicateLayer(top);
+  expect(all(project)).toEqual({ [top]: { '1,1': { h: 1 } }, [copy]: { '1,1': { h: 1 } }, edit: { '2,2': { h: 2 } } });
+  project.undo();
+  expect(project.cellData).toEqual(before);
+  project.redo();
+  expect(marks(project, copy)).toEqual({ '1,1': { h: 1 } });
+});
+
+test('Delete takes a layer\'s records with it and undo brings them back; a layer added in its place has none', async () => {
+  const { project } = await drawing();
+  const top = project.addLayer('cells');
+  project.putCellData(MARK, top, { '1,1': { h: 1 } });
+  project.putCellData(MARK, 'edit', { '2,2': { h: 2 } });
+  const before = project.cellData;
+  expect(project.deleteLayer(top)).toBe(true);
+  expect(all(project)).toEqual({ edit: { '2,2': { h: 2 } } });
+  expect(project.addLayer('cells')).toBe(top); // its id used again
+  expect(marks(project, top)).toEqual({});
+  project.undo(); // the add
+  project.undo(); // the delete
+  expect(project.cellData).toEqual(before);
+  project.redo();
+  expect(all(project)).toEqual({ edit: { '2,2': { h: 2 } } });
+  project.undo();
+
+  project.startSharing({ send: () => {}, role: 'host', me: 'mine' }); // in a room, with no undo step, they go too
+  try {
+    expect(project.deleteLayer(top)).toBe(true);
+    expect(all(project)).toEqual({ edit: { '2,2': { h: 2 } } });
+  } finally {
+    project.stopSharing();
+  }
+  expect(marks(project, project.addLayer('cells'))).toEqual({});
+});
+
+test('a layer the room\'s stack no longer has (applyLayers: a host\'s reload replaying its tail) takes its records with it', async () => {
+  const { project } = await drawing();
+  const top = project.addLayer('cells');
+  project.putCellData(MARK, top, { '1,1': { h: 1 } });
+  project.putCellData(MARK, 'edit', { '2,2': { h: 2 } });
+  project.applyLayers({ stack: project.layers.filter(({ id }) => id !== top).map(({ id, kind, name }) => ({ id, kind, name })) });
+  expect(project.layerById(top)).toBe(undefined);
+  expect(all(project)).toEqual({ edit: { '2,2': { h: 2 } } });
+});
+
+test('Merge down joins the upper layer\'s records into the lower\'s, the upper\'s winning a cell both have, in its undo step', async () => {
+  const { project } = await drawing();
+  const top = project.addLayer('cells');
+  type(project, top, 1, 1);
+  project.putCellData(MARK, top, { '1,1': { h: 1 }, '5,5': { h: 5 } });
+  project.putCellData(MARK, 'edit', { '1,1': { h: 9 }, '4,4': { h: 4 } });
+  project.putCellData(MARK, 'base', { '4,4': { h: 0 } });
+  const before = project.cellData;
+  expect(project.mergeDown(top)).toBe(true);
+  expect(all(project)).toEqual({ edit: { '1,1': { h: 1 }, '4,4': { h: 4 }, '5,5': { h: 5 } }, base: { '4,4': { h: 0 } } });
+  project.undo();
+  expect(project.cellData).toEqual(before);
+  project.redo();
+  expect(marks(project, 'edit')).toEqual({ '1,1': { h: 1 }, '4,4': { h: 4 }, '5,5': { h: 5 } });
+  project.undo();
+
+  expect(project.mergeDown(top, { c0: 0, r0: 0, c1: 2, r1: 2 })).toBe(true); // a selection's: those inside it
+  expect(all(project)).toEqual({ [top]: { '5,5': { h: 5 } }, edit: { '1,1': { h: 1 }, '4,4': { h: 4 } }, base: { '4,4': { h: 0 } } });
+  project.undo();
+  expect(project.cellData).toEqual(before);
+
+  type(project, 'edit', 4, 4);
+  expect(project.mergeDown('edit')).toBe(true); // onto the base
+  expect(all(project)).toEqual({ [top]: { '1,1': { h: 1 }, '5,5': { h: 5 } }, base: { '1,1': { h: 9 }, '4,4': { h: 4 } } });
+});
+
+test('a vector layer\'s records go onto the base with its shapes, by way of a cells layer too, and undo leaves none behind', async () => {
+  const { project, workspace } = await drawing();
+  const vector = project.addLayer('vector', 'base');
+  workspace.pickLayer(vector);
+  project.addShape(rectShape(2, 2, 6, 6, { fill: '#ff0000' }));
+  project.commitEdit();
+  project.setLayerChars(vector, { chars: '#' }); // its own characters: merged through a cells layer made for it
+  project.commitLayerChars();
+  await settle(project);
+  project.putCellData(MARK, vector, { '1,1': { h: 1 } });
+  project.putCellData(MARK, 'base', { '1,1': { h: 0 }, '3,3': { h: 3 } });
+  const before = project.cellData;
+  for (const merge of [() => project.mergeDown(vector), () => project.mergeShapesIntoPicture(vector)]) {
+    expect(await merge()).toBe(true);
+    await settle(project);
+    expect(project.layerById(vector)).toBe(undefined);
+    expect(all(project)).toEqual({ base: { '1,1': { h: 1 }, '3,3': { h: 3 } } });
+    project.undo();
+    await settle(project);
+    expect(project.cellData).toEqual(before);
+    const added = project.addLayer('cells'); // the id the cells layer between had
+    expect(marks(project, added)).toEqual({});
+    project.undo();
+  }
+});
+
+test('Into the image and Flatten put the layers\' records on the base, the upper\'s winning, and undo puts them back', async () => {
+  const { project } = await drawing();
+  const top = project.addLayer('cells');
+  type(project, 'edit', 2, 2);
+  project.putCellData(MARK, 'base', { '1,1': { h: 0 }, '5,5': { h: 5 } });
+  project.putCellData(MARK, 'edit', { '1,1': { h: 1 }, '2,2': { h: 2 } });
+  project.putCellData(MARK, top, { '2,2': { h: 3 } });
+  const before = project.cellData;
+  await project.mergeIntoPicture();
+  await settle(project);
+  expect(project.layerById('edit')).toBe(undefined);
+  expect(all(project)).toEqual({ base: { '1,1': { h: 1 }, '2,2': { h: 2 }, '5,5': { h: 5 } }, [top]: { '2,2': { h: 3 } } });
+  project.undo();
+  await settle(project);
+  expect(project.cellData).toEqual(before);
+
+  for (const layer of ['edit', 'base']) {
+    expect(await project.flattenDrawing({ layer })).toBe(true);
+    expect(all(project)).toEqual({ base: { '1,1': { h: 1 }, '2,2': { h: 3 }, '5,5': { h: 5 } } });
+    project.undo();
+    await settle(project);
+    expect(project.cellData).toEqual(before);
+  }
 });

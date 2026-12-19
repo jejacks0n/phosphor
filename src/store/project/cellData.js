@@ -1,6 +1,7 @@
 // The drawing's cell data (src/document/cellData.js), the records plugins keep on grid cells, as undo steps. The map is
 // replaced on every change, never changed in place, so a record nothing touched stays the same object. Nothing that
-// edits the art moves or drops a record: only a crop does (rendering.js cropTo). In a room nobody does these: the room
+// edits the art moves or drops a record but a crop (rendering.js cropTo); they go with their layer, copied, taken out
+// (layers.js takeOut, putBack) or joined into another (merging.js joinRecords). In a room nobody does these: the room
 // never gets the host's records, and no plugin's script runs there; it's in HOST_ONLY_ACTIONS too.
 import { cleanRecord, isPlace, kindIdOf, kindRecords, withChanges } from '@/document/cellData.js';
 import { cellKindFor } from '@/plugins/solvers.js';

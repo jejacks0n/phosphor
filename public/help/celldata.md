@@ -19,4 +19,4 @@ Each drag that sets, clears, or moves records is one [undo](help:undo) step.
 
 ## When it doesn't seem to work
 
-The tool stays hidden until an active plugin defines a record kind. Typing, moving a selection, and merging leave cell data in place, though [Crop](help:crop) moves it.
+The tool stays hidden until an active plugin defines a record kind. Typing and moving a selection leave cell data in place, though [Crop](help:crop) moves it. Records belong to a layer: duplicating it copies them, deleting it removes them, and merging it brings them into the layer under it.

@@ -29,6 +29,7 @@ import { overlapBounds } from '@/document/clips.js';
 import { CHAR_KEYS, RESET_GROUPS, getSetting, groupDefaults } from '@/store/settings.js';
 import { shallowRef, toRaw } from 'vue';
 import { solverFor } from '@/plugins/solvers.js';
+import { joinedCellData } from '@/document/cellData.js';
 
 const meets = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
@@ -103,6 +104,27 @@ function mergeStep(project, before, after, bytes) {
   return true;
 }
 const onLayerId = (id) => ([, shape]) => (shape.layer ?? 'vector') === id;
+
+// The plugins' records on the layers ids (bottom first), inside rect when it's given, joined onto the layer to, a higher
+// layer's winning a cell they share (joinedCellData), as part of the merge just made: in its step, the one recorded since
+// version (none in a room, where a merge is no one's undo step). A layer that left the stack leaves none on its id, which
+// the next new layer would have (newLayerId).
+function joinRecords(project, version, ids, to, rect = null) {
+  const before = project.cellData, after = joinedCellData(before, ids, to, rect);
+  if (after === before) return;
+  project.cellData = after;
+  const entry = project.history.version !== version && project.history.last;
+  if (!entry) return;
+  const { undo, redo } = entry;
+  entry.undo = () => {
+    undo();
+    project.cellData = before;
+  };
+  entry.redo = () => {
+    project.cellData = after;
+    redo();
+  };
+}
 
 // Merge down of the cells layer with the id into the base layer's pixels exactly as it shows: each entry as its background
 // (top) and foreground (bottom) pixels with its character pinned (a cell that showed a different character, ▄ for a solid
@@ -652,7 +674,9 @@ export const mergingActions = {
       };
       apply(after, before);
       workspace.pickLayer(layer); // the layer it's on now
+      const step = this.history.version;
       this.pushWholeLayer(() => apply(before, after), () => apply(after, before), bytesHeld(before.base, before.image, before.imageBuffer, after.base, after.image, after.imageBuffer, editCells), { everyFrame: true, layerOp: true });
+      joinRecords(this, step, stack.layers.map(({ id }) => id), 'base'); // every layer's, the one left too
       return true;
     } catch (e) {
       if (base) this.baseLayer.restore(base); // written before the step was recorded: the drawing stays as it was
@@ -902,8 +926,9 @@ export const mergingActions = {
         this.render();
       };
       apply(after);
-      const bytes = bytesHeld(before.base, before.image, before.imageBuffer, after.base, left, after.image, after.imageBuffer, kept);
+      const bytes = bytesHeld(before.base, before.image, before.imageBuffer, after.base, left, after.image, after.imageBuffer, kept), step = this.history.version;
       this.pushWholeLayer(() => apply(before), () => apply(after), bytes, { layerOp: true });
+      joinRecords(this, step, ['base', id], 'base', rect);
     } catch (e) {
       console.error('Failed to merge into the image', e);
       alert(t('document.mergeIntoImageFailed'));
@@ -950,7 +975,7 @@ export const mergingActions = {
       return this.mergeDown(id);
     }
     const shapes = this.shapes; // without the layer's, as redo leaves them
-    const doc = this._document, paused = this._paused;
+    const doc = this._document, paused = this._paused, step = this.history.version;
     this._paused = true;
     try {
       await this.mergeIntoPicture(null, made.id);
@@ -972,6 +997,7 @@ export const mergingActions = {
       this.shapes = shapes;
       redo();
     };
+    joinRecords(this, step, ['base', id], 'base');
     return true;
   },
 
@@ -1008,9 +1034,12 @@ export const mergingActions = {
     this.ensureLayer();
     this.commitPending();
     this.settle(); // the picture it reads as a full walk shows it
-    if (ontoVector) return shapesOnVector(this, id, below.id, keys);
-    if (ownOntoBase) return throughCells(this, id);
-    if (layer.kind === 'vector') return below.id === 'base' ? pressLayer(this, id, rect, keys) : shapesOnCells(this, id, below.id);
-    return below.id === 'base' ? onBase(this, id, rect) : onCells(this, id, below.id, rect);
+    const step = this.history.version;
+    const merged = ontoVector ? shapesOnVector(this, id, below.id, keys)
+      : ownOntoBase ? throughCells(this, id)
+        : layer.kind === 'vector' ? (below.id === 'base' ? pressLayer(this, id, rect, keys) : shapesOnCells(this, id, below.id))
+          : below.id === 'base' ? onBase(this, id, rect) : onCells(this, id, below.id, rect);
+    if (merged && !keys) joinRecords(this, step, [below.id, id], below.id, rect); // some of its shapes (keys): its records stay
+    return merged;
   },
 };

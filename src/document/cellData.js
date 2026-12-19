@@ -170,3 +170,46 @@ export function croppedCellData(cellData, dc, dr, cols, lines) {
   }
   return next;
 }
+
+// A layer's records, { plugin id: { kind id: { 'col,row': record } } }, or null when it has none: what a layer leaving the
+// stack takes with it (layers.js takeOut).
+export function layerRecords(cellData, layerId) {
+  let out = null;
+  for (const [pluginId, kinds] of Object.entries(cellData)) {
+    for (const [kindId, layers] of Object.entries(kinds)) if (layers[layerId]) ((out ??= {})[pluginId] ??= {})[kindId] = layers[layerId];
+  }
+  return out;
+}
+
+// The map with the layer's records made records (layerRecords', or null for none). Itself when nothing changes.
+export function withLayerRecords(cellData, layerId, records) {
+  let next = cellData;
+  const put = (pluginId, kindId) => {
+    const had = Object.keys(kindRecords(cellData, pluginId, kindId, layerId)).map((key) => [key, null]);
+    next = withChanges(next, pluginId, kindId, layerId, { ...Object.fromEntries(had), ...records?.[pluginId]?.[kindId] });
+  };
+  for (const map of [cellData, records ?? {}]) for (const [pluginId, kinds] of Object.entries(map)) for (const kindId of Object.keys(kinds)) put(pluginId, kindId);
+  return next;
+}
+
+// A merge: the records of the layers ids (bottom first) inside rect ({ c0, r0, c1, r1 }; all of them with none) joined
+// onto the layer to, a higher layer's winning a cell they share, as what shows there is its art. Itself when nothing moves.
+export function joinedCellData(cellData, ids, to, rect = null) {
+  const inside = (key) => {
+    const [col, row] = placeOf(key);
+    return !rect || (col >= rect.c0 && col <= rect.c1 && row >= rect.r0 && row <= rect.r1);
+  };
+  let next = cellData;
+  for (const [pluginId, kinds] of Object.entries(cellData)) {
+    for (const [kindId, layers] of Object.entries(kinds)) {
+      const joined = {};
+      for (const id of ids) {
+        const taken = Object.entries(layers[id] ?? {}).filter(([key]) => inside(key));
+        Object.assign(joined, Object.fromEntries(taken));
+        if (id !== to) next = withChanges(next, pluginId, kindId, id, Object.fromEntries(taken.map(([key]) => [key, null])));
+      }
+      next = withChanges(next, pluginId, kindId, to, joined);
+    }
+  }
+  return next;
+}
