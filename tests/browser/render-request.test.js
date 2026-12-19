@@ -165,10 +165,12 @@ test('in render mode a plugin\'s hang mark leaves it on', async () => {
 });
 
 // A format that writes the whole file is handed the size asked and makes the drawing at it itself: the grid stays as drawn.
+// The drawing has a record of the plugin's on a cell, which the project file keeps and the format is handed.
 async function wholeFile(request) {
   const { project, pinia } = await createTestApp();
   await usePluginStore(pinia).install(readManifest(marksManifest), { script: marksScript });
   await project.setBlankCanvas({ withLayer: true, cols: 4, rows: 4 }); // 4 columns, 2 lines
+  expect(project.putCellData(solverRef(MARKS, 'mark'), { '1,0': { weight: 3, note: 'hi' } })).toBe(true);
   const bytes = new Uint8Array(await (await project.projectFile()).arrayBuffer());
   const answer = await renderRequest(project, { name: 'small.pho', bytes, format: `plugin:${MARKS}/json`, sauce: false, ...request });
   return { answer, file: JSON.parse(new TextDecoder().decode(answer.bytes)) };
@@ -178,6 +180,7 @@ test('a whole-file format gets the size asked and the grid stays as drawn', asyn
   const { answer, file } = await wholeFile({ cols: 10, rows: 5 });
   expect(file.size).toEqual({ cols: 10, rows: 5 });
   expect([file.cols, file.rows]).toEqual([4, 2]);
+  expect(file.data).toEqual({ mark: { '1,0': { weight: 3, note: 'hi' } } }); // the record, through the .pho and the render
   expect([answer.cols, answer.rows]).toEqual([4, 2]);
 }, 30_000);
 
