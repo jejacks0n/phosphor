@@ -86,9 +86,10 @@ hash addresses instead, and the desktop app always has them. The end-to-end test
   drawing's `cellData` setting (in `src/store/settings.js`, so files and autosave carry it; never a room: `ROOM_KEYS`
   and `roomParts` in `src/store/project/shared.js` leave it out of what a host sends, and `settingsFromStranger` never
   takes it).
-  `src/document/cellData.js` is the data alone (cleaned from outside, changed, cropped), read without any plugin, so a
+  `src/document/cellData.js` is the data alone (cleaned from outside, changed, cropped, a layer's taken out or joined), read without any plugin, so a
   drawing opened with the plugin off or missing keeps them; `putCellData` in `src/store/project/cellData.js` writes it on a layer,
-  and a crop (`cropTo`) moves it; nothing that edits the art touches it. A script's kinds are read in
+  a crop (`cropTo`) moves it, and a layer's go with it (`takeOut`/`putBack` in `layers.js` for Duplicate and Delete,
+  `joinRecords` in `merging.js` for Merge down, Into the image and Flatten); nothing else that edits the art touches it. A script's kinds are read in
   `src/plugins/script.js` (level 5) and kept in `src/plugins/solvers.js` (`cellKindFor`, `fieldValues`, `recordValues`, `saverFor`);
   `src/plugins/cellData.js` is what a plugin's `save` writes into a saved drawing, `src/tools/cellData.js` the Cell data
   tool, and `src/components/CellDataOverlay.vue` the records drawn over the art and the edit box. Its tests are

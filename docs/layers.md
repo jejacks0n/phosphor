@@ -52,8 +52,9 @@ shows while your art is showing. With nothing open, or on SAUCE, it says "Layers
   - **Duplicate**: Puts a copy directly above the original, named after it ("Layer 2 copy"), and selects it. A
     drawing layer's copy has its cells and paint. A vector layer's copy has its shapes as new shapes that move on
     their own (a shape following a path on the same layer follows the path's copy, and an art layer's drawing comes
-    with it).
-  - **Delete**: Deletes the layer and all its contents. Deleting the selected layer selects the one under it.
+    with it). Plugins' records on the layer's cells (its [cell data](plugins.md#keeping-data-on-cells)) are copied too.
+  - **Delete**: Deletes the layer and all its contents, its plugins' records among them. Deleting the selected layer
+    selects the one under it.
   - **Merge down**: See [Moving Things Between Layers](#moving-things-between-layers).
   - **Move up / Move down**: Shifts the layer one position up or down.
 - **Undoing Duplicate and Delete**: Each is one undo step. In an animation, each works on every frame at once.
@@ -695,6 +696,12 @@ The engineering rules behind these, with where each lives in the code and the te
 
 **Merge down** puts the selected layer into the layer under it, and the merged layer leaves the stack, so nothing on
 the canvas changes. Undo brings it back, selected if it was.
+
+- **Plugins' Records**: A plugin's records on the merged layer's cells join the layer under it, in the same undo step;
+  where both layers have one on a cell, the merged layer's is kept, as its art is what showed there. A selection's
+  merge brings only the records inside it, and merging only some of a vector layer's shapes leaves its records where
+  they are. **Blend into source image** and **Flatten** put them on the base: Flatten every layer's, a higher layer's
+  winning a cell.
 
 - **Where It Is**: The toolbar, a row's **⋯** menu in LAYERS, and the Select tool's row. The toolbar and ⋯ always merge
   the whole layer. The Select tool's row merges only what's drawn inside the selection while there is one (the layer
@@ -1658,8 +1665,9 @@ the grid's size. The stepper arrows and the **↑** and **↓** keys change the 
   the project. **Lock aspect ratio** still works: on, the other number follows to keep the shape.
 - **Plugins' Records**: What a plugin keeps on cells (its cell data) stays on its cells. Any record makes a resize a
   canvas resize, and one past the edge of a shrink is kept, as cells are, for when the grid grows back. A
-  [Crop](#crop) moves the records with the art and cuts those outside it, and its undo brings them back. Typing,
-  moving a selection, merging and every other edit of the art leave them where they are.
+  [Crop](#crop) moves every layer's records with the art and cuts those outside it, and its undo brings them back.
+  Typing, moving a selection and every other edit of the art leave them where they are; they go with their layer when
+  it's duplicated, deleted or merged ([Merge Down](#merge-down)).
 - **Rescale**: With nothing drawn, no plugin's records on any cell, and no drawing step to undo (slider, settings and
   selection steps don't count, nor adding or reordering layers), resizing rescales: the image is converted again at the
   new size. Not while the picture runs past the grid's edge (after a [Crop](#crop), or a shrink), even once it's saved
