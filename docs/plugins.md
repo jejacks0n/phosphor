@@ -500,7 +500,7 @@ stays with the art it marks, and to the base where no layer has anything.
 
 Records go with their layer. **Duplicate** copies them onto the copy, and **Delete** takes them away with the layer
 (Undo brings them back). **Merge down** joins them into the layer under it, a merged layer's record winning a cell
-both have; **Blend into source image** and **Flatten** put them on the base, a higher layer's winning. Each is in the
+both have; **Blend into source image** and **Flatten** put them on the base, a higher layer's winning (in Flatten, a shown layer's over a hidden one's). Each is in the
 same undo step as the layer's change.
 
 A record's box opens beside its cell. It has the kind's fields, then the record's other values, one row each with its
