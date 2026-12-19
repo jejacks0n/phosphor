@@ -1,9 +1,9 @@
 // Which plugin format opens a file (plugins/formats.js): the formats that name its extension, in the Plugins dialog's
 // order and then the script's; claims on Phosphor's own extensions, a refusal's words, and a claims that fails; what a
 // format's notes are handed, and their failures.
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { FORMATS_WAIT_MS, chooseFormat, formatNotes, formatsReady } from '@/plugins/formats.js';
-import { fail } from '@/lib/Terminal.js';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { FORMATS_WAIT_MS, chooseFormat, fileBytes, formatNotes, formatsReady } from '@/plugins/formats.js';
+import { FormatError, fail } from '@/lib/Terminal.js';
 import { PALETTES } from '@/lib/ColorUtils.js';
 import { allOf, registerScript, solverRef, unregisterScript } from '@/plugins/solvers.js';
 import { closeToast, toastMessage } from '@/composables/useToast.js';
@@ -161,5 +161,18 @@ describe('formatsReady', () => {
     finish();
     await vi.advanceTimersByTimeAsync(0);
     expect([file.done, vi.getTimerCount()]).toEqual([true, 0]);
+  });
+});
+
+describe('fileBytes', () => {
+  // file is synchronous: an async one's promise is its failure at file, and its own rejection is not left unhandled.
+  it('fails at file on an async file that throws, with no unhandled rejection', async () => {
+    const unhandled = vi.fn();
+    process.on('unhandledRejection', unhandled);
+    onTestFinished(() => process.off('unhandledRejection', unhandled));
+    const file = async () => { throw new Error('no ink'); };
+    expect(() => fileBytes(file())).toThrow(expect.objectContaining({ field: 'file', constructor: FormatError }));
+    await new Promise((resolve) => setImmediate(resolve)); // Node says a rejection is unhandled once the microtasks of its turn are done
+    expect(unhandled).not.toHaveBeenCalled();
   });
 });

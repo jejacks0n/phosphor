@@ -39,7 +39,8 @@ under Unreleased.
   load ends the start with the reason.
 - A plugin's format can write the whole file itself (plugin API level 6), handed the drawing's cells and the plugin's
   records on its cells ([Writing the whole file](docs/plugins.md#writing-the-whole-file)). In the command line's
-  `--render` such a format is handed `--cols` and `--rows` as the size asked, and the drawing's grid is left as drawn.
+  `--render` and `--serve` such a format is handed the columns and rows asked as the size, and the drawing's grid is
+  left as drawn.
 
 ### Changed
 
