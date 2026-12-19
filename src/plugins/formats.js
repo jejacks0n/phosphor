@@ -1,6 +1,7 @@
 // Opening and exporting a file with a plugin's format (docs/plugins.md, Writing a format): the formats on offer, the
 // extensions they add to what Phosphor opens, which one claims a file, the file read through it, and a drawing written
-// through it with what the Export dialog shows first (its palette refusal, its notes). A refusal is the format's words; a
+// through it with what the Export dialog shows first (its palette refusal, its notes): its cells, or the whole file its
+// write.file answers (fileBytes). A refusal is the format's words; a
 // call that throws or answers badly is the plugin's failure, said in Phosphor's words and kept on its row; Phosphor's
 // own errors (too big, empty) stay its own, whichever call they came out of. Every claims, read, write and notes runs
 // under the hang mark. Nothing here gates formats in a room: a file is read in this browser, into ordinary cells.
@@ -20,6 +21,7 @@ import { locale, t } from '@/i18n';
 
 const MOST_WORDS = 300; // a refusal's words, as long as a note may be
 const MOST_NOTES = 4;
+const MOST_FILE_BYTES = 16 * 2 ** 20; // a whole file's
 // How long a file that a format may read waits for the plugins' first load: a script whose import never ends (a
 // top-level await) mustn't stop every open, so after this the file opens with the formats that are there.
 export const FORMATS_WAIT_MS = 3000;
@@ -34,6 +36,10 @@ export function offeredFormats(plugins) {
     .filter(([ref, pluginId]) => pluginId === id && slice[ref])
     .map(([ref, pluginId, def]) => [ref, pluginId, def, registeredHash(pluginId)]));
 }
+
+// The formats the Export dialog offers, and the command list opens it on: those on offer that write and have an
+// extension. One with none writes for the render service alone (exportFile by its ref).
+export const exportFormats = (plugins) => offeredFormats(plugins).filter(([, , def]) => def.write && def.extensions.length);
 
 // The extensions Phosphor opens as art: its own and those of every format on offer that reads, each once.
 export const openableExtensions = (plugins) =>
@@ -148,7 +154,8 @@ export function paletteRefusal(def, quantize) {
 export const writeArt = (format, name, options, write, plugins) =>
   run(plugins, 'plugins.errors.formatWrite', format, name, () => write(format.def.write, Object.freeze(optionValues(format.def, options))));
 
-// A color as notes are handed it: a palette index for 'cga' and 'vga' (the c of a palette's color), { r, g, b } for 'any'.
+// A color as a format's cells have it: a palette index for 'cga' and 'vga' (the c of a palette's color), { r, g, b }
+// for 'any'.
 const BLANK_FG = PALETTES.cga[7], BLANK_BG = PALETTES.cga[0];
 const indexOf = (color) => (Number.isInteger(Number(color.c)) ? Number(color.c) : 0);
 const rgbOf = (color) => {
@@ -156,21 +163,37 @@ const rgbOf = (color) => {
   return Object.freeze({ r, g, b });
 };
 
+// A drawing's cells (one after another, the characters as text) as a format is handed them, in notes and in a whole
+// file's drawing: rows of { char, fg, bg }, colors as its colors say, every row, cell and color frozen. A wide
+// character's second column is a copy of its first, so it has the character again in notes; with blankTrail (a whole
+// file's) its character is '', as save's cells and draw's look have it.
+export function cellRows(cells, cols, rows, colors, { blankTrail = false } = {}) {
+  const colorOf = colors === 'any' ? rgbOf : indexOf;
+  return Object.freeze(Array.from({ length: rows }, (_, row) => Object.freeze(Array.from({ length: cols }, (_, col) => {
+    const cell = cells[row * cols + col];
+    return Object.freeze({ char: blankTrail && cell?.wide === 'trail' ? '' : cell?.char ?? ' ', fg: colorOf(cell?.fg ?? BLANK_FG), bg: colorOf(cell?.bg ?? BLANK_BG) });
+  }))));
+}
+
+// What a write.file answered, as the file's bytes: a Uint8Array or an ArrayBuffer, 16 MB at most. Anything else (a
+// promise: file is synchronous) is the plugin's failure at file.
+export function fileBytes(answer) {
+  const bytes = answer instanceof ArrayBuffer ? new Uint8Array(answer) : answer;
+  if (!(bytes instanceof Uint8Array) || bytes.length > MOST_FILE_BYTES) throw new FormatError('file');
+  return bytes;
+}
+
 // What a format's notes say of a drawing ({ cols, rows, cells, iceColors }, cells its steady cells one after another, the
-// characters as text, every row, cell and color frozen), under the hang mark: up to 4 words. None when it has no notes,
-// or when it fails: then it's kept on its plugin's row and nothing is said, as the dialog shows no note (Phosphor's own
-// error, which isn't the plugin's, is warned of in the console).
+// characters as text), under the hang mark: up to 4 words. None when it has no notes, or when it fails: then it's kept
+// on its plugin's row and nothing is said, as the dialog shows no note (Phosphor's own error, which isn't the plugin's,
+// is warned of in the console).
 export function formatNotes(format, { cols, rows, cells, iceColors }, plugins) {
   const { notes, colors } = format.def.write;
   if (!notes) return [];
-  const colorOf = colors === 'any' ? rgbOf : indexOf;
-  const lines = Array.from({ length: rows }, (_, row) => Object.freeze(Array.from({ length: cols }, (_, col) => {
-    const cell = cells[row * cols + col];
-    return Object.freeze({ char: cell?.char ?? ' ', fg: colorOf(cell?.fg ?? BLANK_FG), bg: colorOf(cell?.bg ?? BLANK_BG) });
-  })));
+  const lines = cellRows(cells, cols, rows, colors);
   try {
     return run(plugins, 'plugins.errors.formatNotes', format, '', () => {
-      const answer = notes(Object.freeze({ cols, rows, cells: Object.freeze(lines), iceColors, language: locale.value }));
+      const answer = notes(Object.freeze({ cols, rows, cells: lines, iceColors, language: locale.value }));
       const words = Array.isArray(answer) ? [...answer] : null;
       if (!words || words.length > MOST_NOTES || !words.every((said) => plainText(said) && said.length <= MOST_WORDS)) throw new FormatError('notes');
       return words.filter(Boolean);

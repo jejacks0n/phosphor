@@ -1,7 +1,8 @@
 // Exporting through a plugin's format (plugins/formats.js): its row in the Export dialog after Phosphor's own still
 // formats, with the PLUGIN chip, its extensions, SAUCE, replacements, palette refusal, notes and options; exportFile
 // writing through its hooks under the hang mark, a failure said in the dialog and kept on its plugin's row; and its row
-// in the command list. Real IndexedDB, a database of this file's own; the registry outlives a Pinia, so each test drops
+// in the command list. A format that writes the whole file (write.file, level 6) is handed the drawing's cells and its
+// plugin's records, and one with no extensions is exportFile's alone (the render service's). Real IndexedDB, a database of this file's own; the registry outlives a Pinia, so each test drops
 // what it registered.
 import { afterEach, beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 import { createApp, nextTick } from 'vue';
@@ -16,6 +17,8 @@ import { readScript } from '@/plugins/script';
 import { usePluginStore } from '@/store/PluginStore';
 import { commandContext, listedCommands, runCommand } from '@/lib/commands';
 import { closeToast } from '@/composables/useToast';
+import cellMarks from '../fixtures/plugins/cell-marks/cell-marks.js';
+import cellMarksManifest from '../fixtures/plugins/cell-marks/phosphor-plugin.json';
 
 const ID = 'jane.pipes', REF = `plugin:${ID}/pipe`;
 const marked = () => JSON.parse(localStorage.getItem(HANG_KEY))?.pluginId ?? null;
@@ -32,6 +35,11 @@ const pipe = ({ write = {}, ...over } = {}) => ({
   },
   ...over,
 });
+
+// A format that writes the whole file: file answers its bytes.
+const whole = (file, { colors = 'any', ...over } = {}) => ({ id: 'page', name: 'Pages', extensions: ['pag'], write: { colors, file }, ...over });
+const PAGE = `plugin:${ID}/page`;
+const MARKS = cellMarksManifest.id, JSON_REF = `plugin:${MARKS}/json`;
 
 let pinia = null, app = null;
 // A CGA drawing of one character row, A and B in red on black, with the format on (manifest: fields over the plugin's).
@@ -81,7 +89,7 @@ afterEach(() => {
   app?.unmount();
   app = null;
   document.body.replaceChildren();
-  if (pinia) usePluginStore(pinia).dropScript(ID);
+  if (pinia) [ID, MARKS].forEach((id) => usePluginStore(pinia).dropScript(id));
   closeToast();
   localStorage.removeItem(HANG_KEY);
   vi.restoreAllMocks();
@@ -370,4 +378,105 @@ test('the command list has a row that opens the dialog on the format; a format w
   usePluginStore(pinia).dropScript(ID);
   await onPlugin(readScript({ default: { formats: [{ id: 'pipe', name: 'Pipes', extensions: ['pip'], read: { text: 'cp437', width: 0, starts: [0x7c], code: (file, at) => at + 1 } }] } }, 3), { pluginId: ID, pinia });
   expect(listedCommands(ctx).some((c) => c.id === `file.export.${REF}`)).toBe(false);
+});
+
+// A drawing of 4 columns and 2 lines, an A in red on black at its first cell, with the formats on at level 6: the
+// cell-marks plugin as its folder has it (a mark at 1,0, and its json format), and those given as jane.pipes'.
+async function filing(...formats) {
+  const made = await createTestApp();
+  ({ pinia } = made);
+  await onPlugin(readScript({ default: cellMarks }, cellMarksManifest.phosphor), { pluginId: MARKS, pinia, manifest: { phosphor: cellMarksManifest.phosphor } });
+  if (formats.length) await onPlugin(readScript({ default: { formats } }, 6), { pluginId: ID, pinia, manifest: { phosphor: 6 } });
+  await made.project.setBlankCanvas({ withLayer: true, cols: 4, rows: 4 });
+  made.project.typeAt(0, 0, 'A', { fg: '#aa0000', bg: '#000000' });
+  made.project.commitEdit();
+  made.project.putCellData(`plugin:${MARKS}/mark`, { '1,0': { weight: 3, note: 'hi' } });
+  await settle(made.project);
+  return made;
+}
+const exporting = async (project, ref, opts = {}) => {
+  const sent = [];
+  await project.exportFile(ref, { filename: 'boat', ...opts, deliver: (blob, name) => sent.push([blob, name]) });
+  return sent;
+};
+const json = async (blob) => JSON.parse(await blob.text());
+
+test('a whole-file format writes what file answers', async () => {
+  const { project } = await filing();
+  const [[blob, name]] = await exporting(project, JSON_REF, { size: { cols: 10, rows: 5 } });
+  expect(name).toBe('boat.json');
+  expect(await json(blob)).toEqual({
+    size: { cols: 10, rows: 5 }, cols: 4, rows: 2,
+    data: { mark: { '1,0': { weight: 3, note: 'hi' } } },
+    first: { char: 'A', fg: { r: 170, g: 0, b: 0 }, bg: { r: 0, g: 0, b: 0 } },
+  });
+});
+
+test("without a size, file gets the drawing's own", async () => {
+  const { project } = await filing();
+  const [[blob]] = await exporting(project, JSON_REF);
+  expect((await json(blob)).size).toEqual({ cols: 4, rows: 2 });
+});
+
+test("file is handed frozen parts under the hang mark, and a wide character's second column has '' for its character", async () => {
+  const seen = [];
+  const { project } = await filing(whole((drawing, info) => {
+    seen.push([marked(), Object.isFrozen(drawing), Object.isFrozen(drawing.cells[0][1]), Object.isFrozen(info.size), drawing, info]);
+    return new ArrayBuffer(2);
+  }, { colors: 'cga' }));
+  project.quantize = 'cga';
+  project.typeAt(1, 0, '中', { fg: '#aa0000', bg: '#000000' });
+  project.commitEdit();
+  await settle(project);
+  const [[, name]] = await exporting(project, PAGE);
+  expect(name).toBe('boat.pag');
+  const [[mark, frozen, cellFrozen, sizeFrozen, drawing, info]] = seen;
+  expect([mark, frozen, cellFrozen, sizeFrozen]).toEqual([ID, true, true, true]);
+  expect(drawing.cells[0].slice(0, 3).map(({ char }) => char)).toEqual(['A', '中', '']);
+  expect(drawing.cells[0][0]).toEqual({ char: 'A', fg: 1, bg: 0 }); // 'cga': palette indexes, as notes get them
+  expect([drawing.data, drawing.iceColors, drawing.language, info.options, info.language]).toEqual([{}, true, 'en', {}, 'en']);
+  expect(localStorage.getItem(HANG_KEY)).toBe(null);
+});
+
+test.each([
+  ['is a promise', async () => new Uint8Array(1)],
+  ['is text', () => 'text'],
+  ['is over 16 MB', () => new Uint8Array(16 * 2 ** 20 + 1)],
+])("a file answer that %s fails at file: nothing is delivered, and it's kept on its plugin's row", async (_, file) => {
+  const { project } = await filing(whole(file));
+  const words = t('plugins.errors.formatWrite', { name: 'Pages', message: t('plugins.errors.scriptShape', { field: 'file' }) });
+  const sent = [];
+  await expect(project.exportFile(PAGE, { filename: 'boat', deliver: (blob) => sent.push(blob) })).rejects.toMatchObject({ userMessage: words });
+  expect(sent).toEqual([]);
+  expect(usePluginStore(pinia).problems[ID]).toBe(words);
+});
+
+test('a file answer of 16 MB is written', async () => {
+  const { project } = await filing(whole(() => new Uint8Array(16 * 2 ** 20)));
+  const [[blob]] = await exporting(project, PAGE);
+  expect(blob.size).toBe(16 * 2 ** 20);
+});
+
+test('a whole-file format in the dialog says nothing of steady cells, and has no Include SAUCE', async () => {
+  const { project } = await filing();
+  project.quantize = 'cga';
+  project.typeAt(0, 0, 'A', { fg: '#aa0000', bg: '#ff5555' }); // a bright background
+  project.commitEdit();
+  project.sauceIceColors = false;
+  await settle(project);
+  const modal = mountModal();
+  await pick(modal, 'JSON');
+  expect(modal.querySelector('.note.steady')).toBeNull();
+  expect(modal.querySelector('label.sauce-choice')).toBeNull();
+});
+
+test("a format with no extensions isn't in the Export dialog or the command list, and exportFile writes through it by ref", async () => {
+  const { project, workspace } = await filing(whole(() => new Uint8Array([104, 105]), { extensions: undefined }));
+  const modal = mountModal();
+  expect(rowOf(modal, 'Pages')).toBeUndefined();
+  expect(rowOf(modal, 'JSON')).toBeDefined();
+  expect(listedCommands(commandContext(project, workspace, usePluginStore(pinia))).some((c) => c.id === `file.export.${PAGE}`)).toBe(false);
+  const [[blob, name]] = await exporting(project, PAGE);
+  expect(name).toBe('boat'); // no extension to name
+  expect(await blob.text()).toBe('hi');
 });

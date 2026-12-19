@@ -1,6 +1,7 @@
 // What plugins write into a saved drawing (docs/pho.md, Plugins' chunks; docs/plugins.md, save): each plugin that's on,
 // has a save and keeps records of its kinds is handed the drawing, frozen, and what it answers is its chunk. Only Save
-// asks (projectFile's chunks); autosave, Versions, exports and a room's project have none.
+// asks (projectFile's chunks); autosave, Versions, exports and a room's project have none. A plugin's records as it's
+// handed them (pluginRecords) are a whole-file format's export's too (docs/plugins.md, Writing the whole file).
 import { cellsAs } from '@/lib/BitmapFont.js';
 import { charRowsOf } from '@/lib/Cells.js';
 import { hasCellData, kindRecords } from '@/document/cellData.js';
@@ -39,6 +40,18 @@ function bytesOf(answer) {
 
 const NO_CELLS = Object.freeze([]);
 
+// A plugin's records in cellData (plugins: the plugin store), for the kinds its script declares now:
+// { [kind id]: { 'col,row': values } }, frozen, a kind with none left out. Each record as draw's values have it: its
+// fields held to the kind's, a color as { r, g, b }, the rest as stored.
+export function pluginRecords(cellData, pluginId, plugins) {
+  const data = {};
+  for (const [ref, kind] of Object.entries(plugins.cellKinds)) {
+    const def = kind.pluginId === pluginId && cellKindFor(ref)?.def, records = def && kindRecords(cellData, pluginId, def.id);
+    if (records && Object.keys(records).length) data[def.id] = Object.freeze(Object.fromEntries(Object.entries(records).map(([key, record]) => [key, scriptOptions({ options: def.fields }, recordValues(def, record))])));
+  }
+  return Object.freeze(data);
+}
+
 // Every chunk Save writes, in the plugins' order. moment: the drawing as the file holds it (projectFile's), its records
 // (cellData) and, for a still, its cells as the picture's (still), so an edit made while a save runs reaches neither
 // the file nor a chunk; by default the drawing's now. Who's asked, and their records, are read before the first await,
@@ -52,13 +65,8 @@ export async function pluginChunks(project, plugins, { cellData = project.cellDa
   for (const { id: pluginId, enabled, manifest } of plugins.plugins) {
     const saver = enabled && saverFor(pluginId);
     if (!saver) continue;
-    const data = {};
-    for (const [ref, kind] of Object.entries(plugins.cellKinds)) {
-      const def = kind.pluginId === pluginId && cellKindFor(ref)?.def, records = def && kindRecords(cellData, pluginId, def.id);
-      // Each record as draw's values have it: its fields held to the kind's, a color as { r, g, b }, the rest as stored.
-      if (records && Object.keys(records).length) data[def.id] = Object.freeze(Object.fromEntries(Object.entries(records).map(([key, record]) => [key, scriptOptions({ options: def.fields }, recordValues(def, record))])));
-    }
-    if (Object.keys(data).length) asked.push({ pluginId, manifest, saver, data: Object.freeze(data) });
+    const data = pluginRecords(cellData, pluginId, plugins);
+    if (Object.keys(data).length) asked.push({ pluginId, manifest, saver, data });
   }
   if (!asked.length) return [];
   // As Save's picture shows them: a still's inside an art layer is the whole drawing, a movie's every frame.

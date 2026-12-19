@@ -177,7 +177,8 @@ hash addresses instead, and the desktop app always has them. The end-to-end test
   brushes, shapes, filters and formats by ref), the layer's options and the stand-ins; `filters.js`, a filter's values
   as a drawing keeps them (`filterOptions`) and the settings column's groups; `formats.js`, the formats on offer and the
   extensions they add, the wait for the plugins' first load before a file is asked about (`formatsReady`), which format
-  claims a file, the file read and the drawing written through it, and the Export dialog's palette refusal and notes;
+  claims a file, the file read and the drawing written through it (or the bytes a whole-file writer answers,
+  `fileBytes`), and the Export dialog's formats (`exportFormats`), palette refusal and notes;
   `hangMark.js`, the mark a script leaves while it runs, so a plugin that froze the page starts off next time;
   `words.js`, a plugin's words by language shown in the app's language (`shownWords`; `readWords`, which reads them, is
   in `manifest.js` beside `plainText`); `about.js`, a manifest's `about` read into headings, lists and paragraphs for a

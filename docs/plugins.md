@@ -325,7 +325,7 @@ JavaScript's `Intl.PluralRules` and `Intl.ListFormat` do plurals and lists.
 
 `phosphor` is the level of the plugin API a plugin needs. Everything on this page is level 1 but a theme's `fonts` and the
 `checkerboard` slot, which came in at level 2, a script's `formats`, the manifest's `opens` and [words by
-language](#words-by-language), which came in at level 3, the manifest's `about`, which came in at level 4, and a script's `cellData` and `save` and the `text` and `number` fields, which came in at level 5. When a later Phosphor adds
+language](#words-by-language), which came in at level 3, the manifest's `about`, which came in at level 4, a script's `cellData` and `save` and the `text` and `number` fields, which came in at level 5, and a format's `write.file` ([Writing the whole file](#writing-the-whole-file)), which came in at level 6. When a later Phosphor adds
 something a plugin can use (a field in the manifest, a color slot, a new kind of option, a call a script is handed), the
 level goes up by one, and this page says which level each thing came in at. Name the lowest level that has everything
 your plugin uses:
@@ -336,7 +336,7 @@ your plugin uses:
 - A script that has `formats` and names a level below 3 is refused at `formats`, as any field Phosphor doesn't know is.
   A manifest with `opens` below level 3 is refused at `opens`, and one with `about` below level 4 at `about`.
   Words by language below level 3 are refused at their field. A script's `cellData` or `save` below level 5 is refused at
-  that name.
+  that name, and a format's `write.file` below level 6 at `file`.
 - A field Phosphor doesn't know refuses the plugin at any level, in the manifest and in the script, naming it. So a
   misspelled field is told, not ignored, and something from a newer level can't be used under an older number.
 
@@ -1011,9 +1011,10 @@ running has nothing to bake. **Flatten** clears every filter's values, and undo 
 A format is a kind of file Phosphor opens, exports, or both. The file is text with codes in it, as an `.ans` is: the
 bytes of the art, and here and there a byte that starts a code. Phosphor does the reading and the writing. It decodes the
 text, follows the escape codes, wraps the lines, keeps the size limits and writes the cells; your format says which bytes
-start a code and what each does, and how colors and line ends are written. It isn't for a file that is a grid of cells
-with its own font or palette: that's for a later level. A format's files open to ordinary cells, so nothing of a format
-is kept in a drawing.
+start a code and what each does, and how colors and line ends are written. Reading a file that is a grid of cells with
+its own font or palette is for a later level; a format can write any file, from level 6, by [writing the whole
+file](#writing-the-whole-file) itself. A format's files open to ordinary cells, so nothing of a format is kept in a
+drawing.
 
 In the desktop app a format's extensions open with File > Open, Open Recent and a drop, but a double-click in the
 file manager stays Phosphor's own.
@@ -1057,7 +1058,7 @@ export default {
 | Field | What it is | Rules |
 |---|---|---|
 | `id`, `name` | Its own name in the plugin, and the name the Export dialog shows. | Required ([Writing a script](#writing-a-script)). |
-| `extensions` | The files it's for: `msg`, `asc`. | 1 to 8, each 1 to 10 lowercase letters and digits, none twice. The first is the one an export uses unless the person picks another. |
+| `extensions` | The files it's for: `msg`, `asc`. | 1 to 8, each 1 to 10 lowercase letters and digits, none twice. The first is the one an export uses unless the person picks another. A format that [writes the whole file](#writing-the-whole-file) and doesn't read may have none. |
 | `claims` | Says whether a file is its own. | A function. Required when an extension is one Phosphor already opens as text art: `ans`, `utf8ans`, `asc`, `txt`, `nfo` and `diz`. |
 | `read` | How its files open. | Optional, but a format has a `read`, a `write` or both. |
 | `write` | How it exports. | Optional. |
@@ -1228,9 +1229,11 @@ every palette.
 
 `notes(drawing)` gets `{ cols, rows, cells, iceColors, language }`, frozen, each row, cell and color in it too. `cells`
 is rows of `{ char, fg, bg }`, the cells as the export writes them, a color being a palette index for `'cga'` and
-`'vga'` and `{ r, g, b }` for `'any'`. It's called when the format is picked, and again when the language, the palette,
-iCE colors or the cells change while it is, unless the palette is refused, and answers a list of at most 4 notes, each
-plain text, 300 characters at most (`[]` for none). Each shows as a note of its own.
+`'vga'` and `{ r, g, b }` for `'any'`. A wide character's second column is a copy of its first, its character too
+(where `draw`'s `look` and `save`'s cells have `''`), so a row's characters joined would have it twice. It's called when
+the format is picked, and again when the language, the palette, iCE colors or the cells change while it is, unless the
+palette is refused, and answers a list of at most 4 notes, each plain text, 300 characters at most (`[]` for none). Each
+shows as a note of its own.
 
 A plugin's formats show in the Export dialog after Phosphor's own still formats, each with a PLUGIN chip, and "From the
 plugin" and the plugin's name under it. Picked, it brings what its `write` says:
@@ -1245,10 +1248,56 @@ plugin" and the plugin's name under it. Picked, it brings what its `write` says:
 
 Each one is also in the command list, as "Export as" and its name, opening the dialog on it.
 
+### Writing the whole file
+
+From level 6 a format can write the whole file itself, for a file that isn't text with codes in it: a grid of cells in
+a layout of its own, say. Its `write` has `file` in place of the fields Phosphor writes the cells with:
+
+```js
+write: {
+  colors: 'any',
+  file: (drawing, info) => new TextEncoder().encode(JSON.stringify({ size: info.size, cells: drawing.cells })),
+},
+```
+
+| Field | What it is | Rules |
+|---|---|---|
+| `colors` | The palette it can write, as [Writing](#writing) says. | `'cga'`, `'vga'` or `'any'`. Required. |
+| `file(drawing, info)` | The file's bytes. | A function. Required. |
+| `notes(drawing)` | Notes the Export dialog shows when the format is picked, as [Writing](#writing) says. | Optional. |
+| `options` | What the person can set in the Export dialog. | Up to 12, `checkbox` or `choice` only ([Options](#options)). Not kept. |
+
+Those are all it takes: a `write` with `file` and `text`, `blink`, `sauce`, `chars`, `cannot`, `start`, `color`,
+`lineEnd` or `end` is refused at that field.
+
+`file(drawing, info)` is called once for each export, with both frozen, each row, cell, record and color in them too:
+
+- `drawing` is `{ cols, rows, cells, data, iceColors, language }`. `cols` and `rows` are the grid's size in columns and
+  lines. `cells` is rows of `{ char, fg, bg }` as `notes` gets them: a color is a palette index for `'cga'` and `'vga'`
+  and `{ r, g, b }` for `'any'`, but a wide character's second column has `''` for its character, as in `save` and
+  `draw`: the first column carries it. `data` is the plugin's own records on cells, `{ [kind id]: { 'col,row': record } }`,
+  as [`save`](#save) gets them (`{}` when it has none). `iceColors` says whether iCE colors are on.
+- `info` is `{ size, options, language }`. `size` is `{ cols, rows }`, in columns and lines: the size the file is asked
+  for. In the Export dialog it is the drawing's own; when the desktop app [renders from the command
+  line](desktop.md#rendering-from-the-command-line) it is the size asked, with the grid left as drawn, so a format that
+  grows a drawing to fit reads it here. `options` is the person's values by id, as a cell writer's `info.options`.
+
+It answers the file's bytes, a `Uint8Array` or an `ArrayBuffer`, 16 MB at most, and Phosphor writes them as they are:
+no SAUCE record, nothing before or after. `file` is synchronous: a promise (an `async` function's answer), text,
+anything else, or more than 16 MB is a failure at `file` ([When a format fails](#when-a-format-fails)).
+
+Picked in the Export dialog, it shows its extensions, palette refusal, notes and options as any format does, and no
+**Include SAUCE**, no list of replaced characters, and no note about blinking cells coming out steady: what the file
+holds is the format's to say.
+
+A format with `file` and no `read` may leave out `extensions`. It's then for rendering from the command line alone,
+asked for by its ref, `plugin:<plugin id>/<format id>`: it isn't in the Export dialog or the command list, and the file
+it writes has no extension.
+
 ### When a format fails
 
 A call whose answer Phosphor checks is one of these: `code`'s index, `end`'s object (`iceColors` true or false, and a
-`note` of plain text, 300 characters at most), `claims`' true, false or words, and `notes`' list. Every call of a
+`note` of plain text, 300 characters at most), `claims`' true, false or words, `notes`' list, and `file`'s bytes. Every call of a
 format runs under the same hang mark as a plugin's first call ([When a script stops Phosphor](#when-a-script-stops-phosphor)),
 so a file that freezes a reader switches the plugin off next time.
 
@@ -1272,7 +1321,8 @@ layer on a plugin solver is refused the same way ([Characters](characters.md#plu
 affected.
 
 A format works in a room, as the host or an artist: opening a file happens in your own browser and gives ordinary cells,
-and an export changes nothing in the drawing.
+and an export changes nothing in the drawing. A format that [writes the whole file](#writing-the-whole-file) gets the
+records your own drawing holds: the host's, and none for an artist, since records never go into a room.
 
 ## Trying it as you write
 
