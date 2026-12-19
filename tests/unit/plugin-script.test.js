@@ -309,6 +309,40 @@ describe('readScript: formats', () => {
     [{ options: [CHECKBOX, CHECKBOX] }, 'options'], [{ margin: 1 }, 'margin'],
   ])('refuses a writer with %o at write.%s', (change, field) => expect(() => withWrite(change)).toThrow(shape(`formats[0].write.${field}`)));
 
+  describe('a whole-file writer (level 6)', () => {
+    const file = () => new Uint8Array();
+    const whole = (write, extra = {}, level = 6) => readScript({ default: { formats: [{ id: 'screen', name: 'Screen', write, ...extra }] } }, level).formats;
+    const FILE_EXT = { extensions: ['xyz'] };
+
+    it('is read, with the cell writer fields null', () => {
+      const [def] = whole({ colors: 'any', file }, FILE_EXT);
+      expect(def.write).toMatchObject({ colors: 'any', file, text: null, color: null, lineEnd: null, start: null, end: null, blink: false, sauce: null, chars: {}, cannot: [] });
+      expect(Object.isFrozen(def.write)).toBe(true);
+    });
+    it('is refused below level 6, at write.file', () => {
+      expect(() => whole({ colors: 'any', file }, FILE_EXT, 5)).toThrow(shape('formats[0].write.file'));
+    });
+    it('is refused beside a cell writer field, at that field', () => {
+      expect(() => whole({ colors: 'any', file, color() {} }, FILE_EXT)).toThrow(shape('formats[0].write.color'));
+    });
+    it('is a function or nothing', () => {
+      expect(() => whole({ colors: 'any', file: 1 }, FILE_EXT)).toThrow(shape('formats[0].write.file'));
+    });
+    it('leaves a writer without file needing text, color and lineEnd', () => {
+      expect(() => whole({ colors: 'any' }, FILE_EXT)).toThrow(shape('formats[0].write.text'));
+    });
+    it('may leave out extensions, which are then an empty frozen list', () => {
+      const [def] = whole({ colors: 'any', file });
+      expect(def.extensions).toEqual([]);
+      expect(Object.isFrozen(def.extensions)).toBe(true);
+    });
+    it('still needs extensions without file, or with read', () => {
+      const cell = { colors: 'any', text: 'utf8', color() {}, lineEnd() {} };
+      expect(() => whole(cell)).toThrow(shape('formats[0].extensions'));
+      expect(() => whole({ colors: 'any', file }, { read: FORMAT.read })).toThrow(shape('formats[0].extensions'));
+    });
+  });
+
   it("a format's cannot with a wide character is refused in words that name no solver, in English and French", () => {
     let refused = null;
     try { withWrite({ cannot: 'a中' }); } catch (error) { refused = error; }
