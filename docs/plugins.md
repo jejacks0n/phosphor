@@ -196,7 +196,7 @@ The fields:
 
 | Field | What it is | Rules |
 |---|---|---|
-| `phosphor` | The plugin API level the plugin needs ([Levels](#levels)). | `1`, `2` for a theme with `fonts`, `3` for words by language, a script's `formats` or `opens`, `4` for `about`, or `5` for a script's `cellData` and `save`. A level higher than this Phosphor's is refused: "This plugin was made for a newer Phosphor." |
+| `phosphor` | The plugin API level the plugin needs ([Levels](#levels)). | `1`, `2` for a theme with `fonts`, `3` for words by language, a script's `formats` or `opens`, `4` for `about`, `5` for a script's `cellData` and `save`, `6` for a format's `write.file`, or `7` for `drawing.layers`. A level higher than this Phosphor's is refused: "This plugin was made for a newer Phosphor." |
 | `id` | Who made it and what it is: `author.name`. The same id installed again replaces the plugin. | Lowercase letters, digits and hyphens on each side of one dot, each side beginning and ending with a letter or a digit; 64 characters at most. |
 | `name` | The plugin's name, as the dialog shows it. | Required; 60 characters at most. May be [words by language](#words-by-language). |
 | `version` | Its version, in [semver](https://semver.org) (`1.0.0`, `1.1.0-beta`). | Required, without a `v` and without build metadata (`1.0.0+5` is refused). |
@@ -325,7 +325,7 @@ JavaScript's `Intl.PluralRules` and `Intl.ListFormat` do plurals and lists.
 
 `phosphor` is the level of the plugin API a plugin needs. Everything on this page is level 1 but a theme's `fonts` and the
 `checkerboard` slot, which came in at level 2, a script's `formats`, the manifest's `opens` and [words by
-language](#words-by-language), which came in at level 3, the manifest's `about`, which came in at level 4, a script's `cellData` and `save` and the `text` and `number` fields, which came in at level 5, and a format's `write.file` ([Writing the whole file](#writing-the-whole-file)), which came in at level 6. When a later Phosphor adds
+language](#words-by-language), which came in at level 3, the manifest's `about`, which came in at level 4, a script's `cellData` and `save` and the `text` and `number` fields, which came in at level 5, a format's `write.file` ([Writing the whole file](#writing-the-whole-file)), which came in at level 6, and `layers` in the `drawing` that [`save`](#save) and `write.file` are handed, which came in at level 7. When a later Phosphor adds
 something a plugin can use (a field in the manifest, a color slot, a new kind of option, a call a script is handed), the
 level goes up by one, and this page says which level each thing came in at. Name the lowest level that has everything
 your plugin uses:
@@ -493,6 +493,11 @@ Each drag that sets, erases or moves records is one undo step, as is each change
 the drawing's, not the art: typing, moving a selection and merging never move them, and a crop moves them with the
 art. A new drawing starts with none.
 
+A record is on a layer: the one it was put on, the base included. The tool shows and writes the records of the cells
+layer in use. A drawing saved before records were on layers has them on the grid alone; opened, each goes to the topmost
+cells layer with something of its own at its cell (a character, or paint at either half; a hidden layer too), so it
+stays with the art it marks, and to the base where no layer has anything.
+
 A record's box opens beside its cell. It has the kind's fields, then the record's other values, one row each with its
 name, its value as JSON and **Remove**. **Add** puts a value under a name that isn't empty or one of the fields': what
 you type is read as JSON when it's a value a record may hold (`[1, 2]`, `12`, `true`, `"12"` for the text), and as
@@ -532,10 +537,15 @@ nothing for it to save.
 - `cells(i)`: a promise of frame `i`'s cells (from 0), frozen, row by row: `{ char, fg, bg }` each, its character as
   text and its two colors `{ r, g, b }`, as `draw`'s `look` gives them, so a wide character's second column has `''`
   for its character. A frame past the last has none (`[]`).
-- `data`: the records, `{ [kind id]: { 'col,row': record } }`, for the kinds the script declares now. Each record is
-  frozen, as `draw`'s `values` give it: its fields held to the declaration (a value that no longer fits is the field's
-  default; a color is `{ r, g, b }`, 0 to 255), and its other values as stored. Every record is there, those past the
-  grid's edge too (a grid made smaller keeps them), so compare with `cols` and `rows`.
+- `data`: the records, `{ [kind id]: { 'col,row': record } }`, for the kinds the script declares now, every layer's
+  together: where two layers have a record on one cell, the higher layer's is there, as its art shows over the lower's.
+  Each record is frozen, as `draw`'s `values` give it: its fields held to the declaration (a value that no longer fits
+  is the field's default; a color is `{ r, g, b }`, 0 to 255), and its other values as stored. Every record is there,
+  those past the grid's edge too (a grid made smaller keeps them), so compare with `cols` and `rows`.
+- `layers` (level 7): the drawing's layers, bottom first, each `{ id, kind, name, data }`. `kind` is `'base'` for the
+  bottom, else `'cells'` or `'vector'`; `name` is the layer's name as LAYERS shows it; `data` is that layer's records,
+  as `data` has them, `{}` when it has none. Every layer is there, with records or not. A record in `data` is the same
+  object as in its layer's.
 
 The records, and a still's cells, are the drawing as the file holds it, as of the moment Save began: an edit made
 while `save` runs is in neither, and the next Save has it. A movie's frames are built for `cells(i)` while `save` runs,
@@ -1272,11 +1282,11 @@ Those are all it takes: a `write` with `file` and `text`, `blink`, `sauce`, `cha
 
 `file(drawing, info)` is called once for each export, with both frozen, each row, cell, record and color in them too:
 
-- `drawing` is `{ cols, rows, cells, data, iceColors, language }`. `cols` and `rows` are the grid's size in columns and
+- `drawing` is `{ cols, rows, cells, data, layers, iceColors, language }`. `cols` and `rows` are the grid's size in columns and
   lines. `cells` is rows of `{ char, fg, bg }` as `notes` gets them: a color is a palette index for `'cga'` and `'vga'`
   and `{ r, g, b }` for `'any'`, but a wide character's second column has `''` for its character, as in `save` and
   `draw`: the first column carries it. `data` is the plugin's own records on cells, `{ [kind id]: { 'col,row': record } }`,
-  as [`save`](#save) gets them (`{}` when it has none). `iceColors` says whether iCE colors are on.
+  and `layers` the same layer by layer (level 7), as [`save`](#save) gets them (`data` is `{}` when it has none). `iceColors` says whether iCE colors are on.
 - `info` is `{ size, options, language }`. `size` is `{ cols, rows }`, in columns and lines: the size the file is asked
   for. In the Export dialog it is the drawing's own; when the desktop app [renders from the command
   line](desktop.md#rendering-from-the-command-line) it is the size asked, with the grid left as drawn, so a format that

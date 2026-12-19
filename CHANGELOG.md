@@ -41,6 +41,10 @@ under Unreleased.
   records on its cells ([Writing the whole file](docs/plugins.md#writing-the-whole-file)). In the command line's
   `--render` and `--serve` such a format is handed the columns and rows asked as the size, and the drawing's grid is
   left as drawn.
+- A plugin's records on cells are each on a layer, the one they were put on, and a plugin's `save` and whole-file format
+  are handed them layer by layer as `drawing.layers` (plugin API level 7), with `drawing.data` all of them together as
+  before ([`save`](docs/plugins.md#save)). A drawing saved before this has each record put on the topmost layer with
+  something at its cell as it opens, else on the base.
 
 ### Changed
 

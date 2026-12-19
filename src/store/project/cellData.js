@@ -8,27 +8,27 @@ import { cellKindFor } from '@/plugins/solvers.js';
 const sameRecord = (a, b) => !!a && !!b && JSON.stringify(a) === JSON.stringify(b);
 
 export const cellDataActions = {
-  // A kind's records set, changed or (null) removed: changes is { 'col,row': values | null }, each values a whole
+  // A kind's records on the layer with the id set, changed or (null) removed: changes is { 'col,row': values | null }, each values a whole
   // record, stored as it's given (cleaned and frozen), so a value that no longer fits its field stays what it was until
   // that field is changed; whatever reads a record holds its fields to the kind (recordValues). One undo step: true; false
-  // with no such kind registered, in a room, a key that isn't a place as placeKey writes it or values that aren't a
+  // with no such kind registered, a layer the drawing hasn't, in a room, a key that isn't a place as placeKey writes it or values that aren't a
   // record (cleanRecord; nothing written), or when nothing changes. Not settingsOnly: a record sits on a cell, so it
   // holds the grid as a drawn cell does (resizesCanvas).
-  putCellData(ref, changes) {
+  putCellData(ref, layerId, changes) {
     const kind = cellKindFor(ref);
-    if (!kind || this._sharing) return false;
+    if (!kind || !this.layerById(layerId) || this._sharing) return false;
     const records = {};
     for (const [key, values] of Object.entries(changes)) {
       const record = values === null ? null : cleanRecord(values);
       if (!isPlace(key) || record === undefined) return false;
       records[key] = record;
     }
-    const kindId = kindIdOf(ref), before = this.cellData, had = kindRecords(before, kind.pluginId, kindId);
+    const kindId = kindIdOf(ref), before = this.cellData, had = kindRecords(before, kind.pluginId, kindId, layerId);
     const made = {};
     for (const [key, record] of Object.entries(records)) {
       if (record === null ? key in had : !sameRecord(record, had[key])) made[key] = record;
     }
-    const after = withChanges(before, kind.pluginId, kindId, made);
+    const after = withChanges(before, kind.pluginId, kindId, layerId, made);
     if (after === before) return false;
     this.commitPending();
     this.cellData = after;

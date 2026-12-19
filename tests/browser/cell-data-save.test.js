@@ -6,7 +6,7 @@ import { onPlugin } from '../support/pluginSolvers.js';
 import { readScript } from '@/plugins/script';
 import { unregisterScript } from '@/plugins/solvers';
 import { usePluginStore } from '@/store/PluginStore';
-import { readProject } from '@/document/projectIO.js';
+import { readProject, writeProject } from '@/document/projectIO.js';
 import { unescapeBytes } from '@/document/phoTerminal.js';
 import { pluginChunks } from '@/plugins/cellData.js';
 import { toastMessage } from '@/composables/useToast';
@@ -68,7 +68,7 @@ test('Save writes the plugin\'s chunk with its records and cells', async () => {
   const { project } = await drawing();
   project.typeAt(0, 0, 'Q', { fg: '#ff0000', bg: '#0000ff' });
   project.commitPending();
-  project.putCellData(MARK, { '2,1': { h: 5, tint: '#ff8000', extra: [1, { a: 'b' }] }, '3,1': { h: 6, other: '#ff8000' } });
+  project.putCellData(MARK, 'edit', { '2,1': { h: 5, tint: '#ff8000', extra: [1, { a: 'b' }] }, '3,1': { h: 6, other: '#ff8000' } });
   answer = async (drawing) => JSON.stringify({ data: drawing.data, first: (await drawing.cells(0))[0], frozen: Object.isFrozen(drawing) && Object.isFrozen(drawing.data.mark['2,1']) });
   const [chunk, ...more] = pluginChunksOf(await saved(project));
   expect(more).toEqual([]);
@@ -80,13 +80,50 @@ test('Save writes the plugin\'s chunk with its records and cells', async () => {
   expect(frozen).toBe(true);
 });
 
+test('save is handed every layer\'s records together as data, a higher layer\'s winning a cell, and each layer\'s as layers, bottom first', async () => {
+  const { project } = await drawing();
+  const top = project.addLayer('vector');
+  project.renameLayer('edit', 'Ink');
+  project.putCellData(MARK, 'base', { '1,1': { h: 1 }, '2,1': { h: 2 } });
+  project.putCellData(MARK, 'edit', { '2,1': { h: 3 } });
+  project.putCellData(MARK, top, { '0,0': { h: 4 } });
+  let seen;
+  answer = (drawing) => { seen = drawing; return null; };
+  await saved(project);
+  const mark = (h) => ({ h, tint: TINT });
+  expect(seen.data).toEqual({ mark: { '0,0': mark(4), '1,1': mark(1), '2,1': mark(3) } });
+  expect(seen.layers).toEqual([
+    { id: 'base', kind: 'base', name: t('layers.base'), data: { mark: { '1,1': mark(1), '2,1': mark(2) } } },
+    { id: 'edit', kind: 'cells', name: 'Ink', data: { mark: { '2,1': mark(3) } } },
+    { id: top, kind: 'vector', name: t('layers.vectorDefault', { n: 1 }), data: { mark: { '0,0': mark(4) } } },
+  ]);
+  expect([seen.layers, seen.layers[0], seen.layers[0].data, seen.layers[0].data.mark['1,1']].every(Object.isFrozen)).toBe(true);
+  expect(seen.layers[0].data.mark['1,1']).toBe(seen.data.mark['1,1']);
+});
+
+test('an older drawing opened and saved again is in the new shape, and save\'s data is the records as they were', async () => {
+  const { project } = await drawing();
+  project.typeAt(2, 1, 'Q', { fg: '#ff0000' });
+  project.commitPending();
+  const old = { '2,1': { h: 5 }, '5,0': { h: 6 } }; // before records were on layers: a kind's places straight under it
+  const parts = await project.projectParts();
+  const rest = await (await writeProject({ ...parts, settings: { ...parts.settings, cellData: { [PLUGIN]: { mark: old } } }, imageBuffer: new ArrayBuffer(0) })).arrayBuffer();
+  await project.restoreDocument({ record: { rest, filename: 'older', savedToFile: false, dirty: false }, imageBuffer: project.imageBuffer }, { documentId: 'older' });
+  await settle(project);
+  let seen;
+  answer = (drawing) => { seen = drawing.data; return null; };
+  const file = await saved(project);
+  expect(seen).toEqual({ mark: { '2,1': { h: 5, tint: TINT }, '5,0': { h: 6, tint: TINT } } });
+  expect((await readProject(new Blob([file]))).settings.cellData).toEqual({ [PLUGIN]: { mark: { edit: { '2,1': { h: 5 } }, base: { '5,0': { h: 6 } } } } });
+});
+
 test('an edit made while a save is pending reaches neither the chunk nor the file: all three are the moment Save began', async () => {
   const { project } = await drawing();
   project.typeAt(0, 0, 'Q', { fg: '#ff0000', bg: '#0000ff' });
   project.commitPending();
-  project.putCellData(MARK, { '2,1': { h: 5 } });
+  project.putCellData(MARK, 'edit', { '2,1': { h: 5 } });
   answer = async (drawing) => {
-    project.putCellData(MARK, { '5,0': { h: 9 } });
+    project.putCellData(MARK, 'edit', { '5,0': { h: 9 } });
     project.typeAt(0, 0, 'Z', { fg: '#ff0000', bg: '#0000ff' });
     project.commitPending();
     return JSON.stringify({ data: drawing.data, first: (await drawing.cells(0))[0].char });
@@ -95,13 +132,13 @@ test('an edit made while a save is pending reaches neither the chunk nor the fil
   const { data, first } = JSON.parse(new TextDecoder().decode(pluginChunksOf(file)[0].bytes));
   expect(data).toEqual({ mark: { '2,1': { h: 5, tint: TINT } } });
   expect(first).toBe('Q');
-  expect((await readProject(new Blob([file]))).settings.cellData).toEqual({ [PLUGIN]: { mark: { '2,1': { h: 5 } } } });
-  expect(project.cellData[PLUGIN].mark['5,0']).toEqual({ h: 9 }); // the drawing has it, for the next Save
+  expect((await readProject(new Blob([file]))).settings.cellData).toEqual({ [PLUGIN]: { mark: { edit: { '2,1': { h: 5 } } } } });
+  expect(project.cellData[PLUGIN].mark.edit['5,0']).toEqual({ h: 9 }); // the drawing has it, for the next Save
 });
 
 test('a string is written as UTF-8, and a frame past the last has no cells', async () => {
   const { project } = await drawing();
-  project.putCellData(MARK, { '1,1': { h: 2 } });
+  project.putCellData(MARK, 'edit', { '1,1': { h: 2 } });
   let past;
   answer = async (drawing) => { past = await drawing.cells(1); return 'é✓'; };
   const [chunk] = pluginChunksOf(await saved(project));
@@ -114,7 +151,7 @@ test('a wide character\'s second column is \'\' in cells(i)', async () => {
   const { project } = await drawing();
   expect(project.typeAt(4, 0, '漢', { fg: '#ffffff', bg: '#000000' })).toBe(true);
   project.commitPending();
-  project.putCellData(MARK, { '4,0': { h: 2 } });
+  project.putCellData(MARK, 'edit', { '4,0': { h: 2 } });
   answer = async (drawing) => JSON.stringify((await drawing.cells(0)).slice(4, 6).map(({ char }) => char));
   const [chunk] = pluginChunksOf(await saved(project));
   expect(JSON.parse(new TextDecoder().decode(chunk.bytes))).toEqual(['漢', '']);
@@ -122,7 +159,7 @@ test('a wide character\'s second column is \'\' in cells(i)', async () => {
 
 test('save is handed records past the edge, and the grid\'s size', async () => {
   const { project } = await drawing();
-  project.putCellData(MARK, { '15,0': { h: 3 } });
+  project.putCellData(MARK, 'edit', { '15,0': { h: 3 } });
   project.updateCols(10);
   await settle(project);
   let seen;
@@ -137,7 +174,7 @@ test('no records, no save, an off plugin, a room: no chunk', async () => {
   const plugins = usePluginStore(pinia);
   answer = () => 'x';
   expect(await pluginChunks(project, plugins)).toEqual([]); // no records
-  project.putCellData(MARK, { '1,1': { h: 2 } });
+  project.putCellData(MARK, 'edit', { '1,1': { h: 2 } });
   expect(await pluginChunks(project, plugins)).toHaveLength(1);
   plugins.plugins.find(({ id }) => id === PLUGIN).enabled = false;
   expect(await pluginChunks(project, plugins)).toEqual([]);
@@ -155,7 +192,7 @@ test('no records, no save, an off plugin, a room: no chunk', async () => {
 
 test('a Save while hosting, with records, says plugins\' parts weren\'t written', async () => {
   const { project } = await drawing();
-  project.putCellData(MARK, { '1,1': { h: 2 } });
+  project.putCellData(MARK, 'edit', { '1,1': { h: 2 } });
   answer = () => 'x';
   project.startSharing({ send: () => {}, role: 'host', me: 'mine' });
   try {
@@ -163,7 +200,7 @@ test('a Save while hosting, with records, says plugins\' parts weren\'t written'
     expect(pluginChunksOf(file)).toEqual([]);
     expect(save).not.toHaveBeenCalled();
     expect(toastMessage.value).toBe(t('plugins.saveInRoom'));
-    expect((await readProject(new Blob([file]))).settings.cellData).toEqual({ [PLUGIN]: { mark: { '1,1': { h: 2 } } } }); // the records are kept
+    expect((await readProject(new Blob([file]))).settings.cellData).toEqual({ [PLUGIN]: { mark: { edit: { '1,1': { h: 2 } } } } }); // the records are kept
   } finally {
     project.stopSharing();
   }
@@ -176,7 +213,7 @@ for (const [what, give] of [
 ]) {
   test(`a save that ${what} writes no chunk, says so and the file is saved`, async () => {
     const { project } = await drawing();
-    project.putCellData(MARK, { '1,1': { h: 2 } });
+    project.putCellData(MARK, 'edit', { '1,1': { h: 2 } });
     answer = give;
     if (what === 'never settles') vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     const saving = saved(project);
@@ -187,7 +224,7 @@ for (const [what, give] of [
     const file = await saving;
     expect(pluginChunksOf(file)).toEqual([]);
     expect(toastMessage.value).toContain('Marks');
-    expect((await readProject(new Blob([file]))).settings.cellData).toEqual({ [PLUGIN]: { mark: { '1,1': { h: 2 } } } });
+    expect((await readProject(new Blob([file]))).settings.cellData).toEqual({ [PLUGIN]: { mark: { edit: { '1,1': { h: 2 } } } } });
   });
 }
 
@@ -195,7 +232,7 @@ test('a movie\'s cells are built once', async () => {
   const { project, pinia } = await drawing();
   project.addFrame('duplicate');
   await settle(project);
-  project.putCellData(MARK, { '1,1': { h: 2 } });
+  project.putCellData(MARK, 'edit', { '1,1': { h: 2 } });
   const built = vi.spyOn(project, 'animationCells');
   let frames;
   answer = async (drawing) => { frames = [drawing.frames, (await drawing.cells(0)).length, (await drawing.cells(1)).length]; return null; };

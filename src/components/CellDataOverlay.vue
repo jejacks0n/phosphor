@@ -23,7 +23,7 @@ import { goodValue, kindIdOf, kindRecords, placeKey } from '@/document/cellData.
 import { cellKindFor, fieldValues, pluginOfSolver, recordValues, scriptOptions } from '@/plugins/solvers.js';
 import { lookOf } from '@/plugins/cellData.js';
 import { shownWords } from '@/plugins/words';
-import { cellDataDraft, shownKind, widePartner } from '@/tools/cellData.js';
+import { cellDataDraft, cellDataLayer, shownKind, widePartner } from '@/tools/cellData.js';
 import { firstUnderMark, sayFailed } from '@/tools/pluginTool.js';
 import { usePluginStore } from '@/store/PluginStore';
 import { useProjectStore } from '@/store/ProjectStore';
@@ -41,7 +41,7 @@ const canvasRef = useTemplateRef('canvas'), boxRef = useTemplateRef('box');
 // The kind drawn: the tool's, while it's the tool on the ANSI tab and a kind is offered.
 const shown = computed(() => (workspace.editorTab === 'output' && workspace.activeTool === 'celldata' ? shownKind(workspace, plugins) : null));
 // A kind's records as they stand: the tool's gesture's while there's one.
-const recordsOf = (kind) => (cellDataDraft.value?.ref === kind ? cellDataDraft.value.records : kindRecords(project.cellData, pluginOfSolver(kind), kindIdOf(kind)));
+const recordsOf = (kind) => (cellDataDraft.value?.ref === kind ? cellDataDraft.value.records : kindRecords(project.cellData, pluginOfSolver(kind), kindIdOf(kind), cellDataLayer(project)));
 
 let frame = 0;
 function draw() {
@@ -91,7 +91,7 @@ function draw() {
 }
 const queue = () => { frame ||= requestAnimationFrame(draw); };
 watch([
-  shown, () => plugins.cellKinds, () => project.cellData, cellDataDraft, () => project.shownCells, () => project.charFont, () => project.cols, () => project.rows,
+  shown, () => plugins.cellKinds, () => project.cellData, () => project.editId, cellDataDraft, () => project.shownCells, () => project.charFont, () => project.cols, () => project.rows,
   () => workspace.ansiViewOrigin.col, () => workspace.ansiViewOrigin.row, () => workspace.ansiViewSize.cols, () => workspace.ansiViewSize.rows,
   () => props.cell?.width, () => props.cell?.height,
 ], queue);
@@ -118,7 +118,7 @@ watch(() => `${project.documentId} ${project.cols} ${project.rows}`, (on) => {
 // The box: the record at workspace.cellDataBox, of the kind shown.
 const opened = computed(() => {
   const at = workspace.cellDataBox, kind = shown.value, found = kind && cellKindFor(kind);
-  const record = found && at && kindRecords(project.cellData, found.pluginId, kindIdOf(kind))[placeKey(at.col, at.row)];
+  const record = found && at && kindRecords(project.cellData, found.pluginId, kindIdOf(kind), cellDataLayer(project))[placeKey(at.col, at.row)];
   return record ? { ...at, kind, def: found.def, record } : null;
 });
 const close = () => { workspace.cellDataBox = null; };
@@ -145,7 +145,7 @@ const others = computed(() => Object.entries(opened.value.record).filter(([name]
 // The whole record, written on its cell and a wide character's other column: one step.
 function write(record) {
   const { col, row, kind } = opened.value, partner = widePartner(project, col, row);
-  project.putCellData(kind, { [placeKey(col, row)]: record, ...(partner !== null && { [placeKey(partner, row)]: record }) });
+  project.putCellData(kind, cellDataLayer(project), { [placeKey(col, row)]: record, ...(partner !== null && { [placeKey(partner, row)]: record }) });
 }
 // The record as stored, with the fields changed: a value that no longer fits its field stays till that field is changed.
 // A change heard after the record went (an undo before the box is drawn again) writes nothing.
@@ -166,7 +166,7 @@ async function remove(name) {
 }
 function deleteRecord() {
   const { col, row, kind } = opened.value, partner = widePartner(project, col, row);
-  project.putCellData(kind, { [placeKey(col, row)]: null, ...(partner !== null && { [placeKey(partner, row)]: null }) });
+  project.putCellData(kind, cellDataLayer(project), { [placeKey(col, row)]: null, ...(partner !== null && { [placeKey(partner, row)]: null }) });
   close();
 }
 

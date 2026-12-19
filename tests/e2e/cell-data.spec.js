@@ -5,7 +5,8 @@ import { readFile } from 'node:fs/promises';
 import { test, expect, openApp, openPlugins, saveAs, store, cellPoint, drag, fixture, settled } from './support.js';
 
 const FOLDER = fixture('plugins/cell-marks');
-const records = (page) => store(page, 'project', (p) => p.cellData?.['test.cell-marks']?.mark ?? {});
+// Every layer's, bottom first, a higher layer's winning a cell, as save's drawing.data has them.
+const records = (page) => store(page, 'project', (p) => Object.assign({}, ...p.layers.map(({ id }) => p.cellData?.['test.cell-marks']?.mark?.[id] ?? {})));
 const dialog = (page) => page.getByRole('dialog').last();
 
 // The bytes escapeBytes wrote (src/document/phoTerminal.js, which this spec can't import): 0xFE, then the byte xor 0x40.

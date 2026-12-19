@@ -4,9 +4,9 @@ import { locale, t } from '@/i18n';
 import { EMPTY_BASE } from '@/document/baseRecords.js';
 import { layersFromOld, savedLayers, legacySlots, keyLayer, withChars } from '@/document/layerInfo.js';
 import PaintLayer from '@/document/PaintLayer.js';
-import { parseKey, withCellEdit } from '@/document/editCells.js';
+import { cellKey, parseKey, withCellEdit } from '@/document/editCells.js';
 import { frameDuration, serializeFrames } from '@/document/frames.js';
-import { hasCellData } from '@/document/cellData.js';
+import { cellDataOnLayers, hasCellData } from '@/document/cellData.js';
 import { loadImage, readProject, writeProject, phoFile, gzipped, downloadBlob, PROJECT_EXTENSION, OLD_PROJECT_EXTENSION, projectTarget, savesInPlace, writeFileHandle, EXPORT_FORMATS } from '@/document/projectIO.js';
 import { cellsPng } from '@/lib/PngFile.js';
 import { AnsiFile } from '@/lib/AnsiFile.js';
@@ -31,7 +31,7 @@ import { pngBlob } from '@/lib/PngFile.js';
 import { videoFile } from '@/lib/VideoFile.js';
 import { findUniform, gpuMaxSide, MOST_SCALE } from '@/lib/ImageProcessor.js';
 
-import { charRowsOf, lockedGrid, selectionText } from '@/lib/Cells.js';
+import { charRowsOf, isWideChar, lockedGrid, selectionText } from '@/lib/Cells.js';
 import { PALETTES, rgb2hex } from '@/lib/ColorUtils.js';
 import { commentLines, keptFields, keptRecord, letterSpacingOf, withLetterSpacing } from '@/lib/Sauce.js';
 import { BLINK_MS, blinkCell, lessMotion } from '@/lib/blink.js';
@@ -41,7 +41,7 @@ import { askFontWidth } from '@/composables/useFontWidth.js';
 import { busyWhile } from '@/composables/useBusy.js';
 import { useWorkspaceStore } from '@/store/WorkspaceStore.js';
 import { settingDefaults, sauceDefaults, sliderDefaults } from '@/store/settings.js';
-import { DEFAULT_COLS, DEFAULT_ROWS, BLANK_CANVAS_SCALE, SAVED_KEYS, savedJson, randomId, blackPicture, putSettings, drawingFontOf } from '@/store/project/shared.js';
+import { DEFAULT_COLS, DEFAULT_ROWS, BLANK_CANVAS_SCALE, SAVED_KEYS, savedJson, randomId, blackPicture, cellsLayerHas, putSettings, drawingFontOf } from '@/store/project/shared.js';
 import { desktop } from '@/social/desktop.js';
 import { generateSlug } from 'random-word-slugs';
 import { markRaw, shallowRef } from 'vue';
@@ -137,6 +137,22 @@ function sayBlinkSteady() {
 
 const withBlocks = (font, text) => { const set = decodeBlocks(text); return font && set ? { ...font, blocks: set } : font; };
 
+// The drawing's records on cells (cellData) as it opens: an older drawing's, a kind's places straight under it, each
+// moved onto the topmost cells layer with something of its own at the cell on the frame open (a character, paint at
+// either half, or a wide character the cell is the second column of), hidden or not, so a record stays with the art it
+// marks; else onto the base. Vector layers aren't asked: their shapes aren't drawn until the first render
+// (syncShapeLayers). Records on a layer the drawing hasn't go (cellDataOnLayers). A drawing's already on its layers is
+// as it was.
+function recordsOnLayers(project) {
+  const cells = project.layers.filter(({ id, kind }) => kind === 'cells' && id !== 'base').reverse();
+  const wideFrom = (id, col, row) => {
+    const char = col > 0 && project.cellsOf(id).get(cellKey(col - 1, row))?.char;
+    return !!char && isWideChar(char);
+  };
+  const layerAt = (col, row) => cells.find(({ id }) => cellsLayerHas(project, id, col, row) || wideFrom(id, col, row))?.id ?? 'base';
+  project.cellData = cellDataOnLayers(project.cellData, project.layers.map(({ id }) => id), layerAt);
+}
+
 // A project's parts as the open document, with its pictures decoded. As `this`, the store.
 // A stack file's layers (stack) come with each cells layer's parts (layerParts) and paint (layerPaint), by id.
 function showParts({ settings, imageBuffer, editCells, baseRecords, shapes, layers, stack, layerParts, erasedCells, migrated, animation, framesLost }, { image, paint, basePixels, layerPaint }, { filename, fileExt = null, documentId, fileId }) {
@@ -226,6 +242,7 @@ function showParts({ settings, imageBuffer, editCells, baseRecords, shapes, laye
     }
     if (animation?.frames.length > 1 && !this.inRoom && !this._takingProject) this.openFrames(animation); // a room holds a still: the file's still is what's open
     if (framesLost && !this.inRoom && !this._takingProject) toast(t('document.framesLost'));
+    recordsOnLayers(this); // once every layer's cells and paint are in, the frame open's
     this.render();
     this.markSaved();
   } catch (error) {
@@ -837,7 +854,7 @@ export const documentActions = {
           }
           const drawing = Object.freeze({
             cols: this.cols, rows: lines, cells: cellRows(cellsAs(cells, this.drawingFont, 'text'), this.cols, lines, write.colors, { blankTrail: true }),
-            data: pluginRecords(this.cellData, format.pluginId, plugins), iceColors: this.sauceIceColors, language: locale.value,
+            ...pluginRecords(this.cellData, format.pluginId, plugins, this.layers), iceColors: this.sauceIceColors, language: locale.value,
           });
           const asked = Object.freeze({ cols: size?.cols ?? this.cols, rows: size?.rows ?? lines });
           return new Blob([fileBytes(write.file(drawing, Object.freeze({ size: asked, options: values, language: locale.value })))]);

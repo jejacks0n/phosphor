@@ -7,6 +7,7 @@ import { onPlugin } from '../support/pluginSolvers.js';
 import { readScript } from '@/plugins/script';
 import { unregisterScript } from '@/plugins/solvers';
 import { writeProject } from '@/document/projectIO.js';
+import { cellDataLayer } from '@/tools/cellData.js';
 
 const PLUGIN = 'jane.marks', MARK = `plugin:${PLUGIN}/mark`;
 const [KIND] = readScript({ default: { cellData: [{
@@ -27,13 +28,13 @@ async function drawing() {
   return app;
 }
 
-const marks = (project) => project.cellData[PLUGIN]?.mark ?? {};
+const marks = (project, layer = 'edit') => project.cellData[PLUGIN]?.mark?.[layer] ?? {};
 
 test('a record set, changed and removed is one undo step each', async () => {
   const { project } = await drawing();
-  expect(project.putCellData(MARK, { '2,3': { h: 5 } })).toBe(true);
-  expect(project.putCellData(MARK, { '2,3': { h: 6 } })).toBe(true);
-  expect(project.putCellData(MARK, { '2,3': null })).toBe(true);
+  expect(project.putCellData(MARK, 'edit', { '2,3': { h: 5 } })).toBe(true);
+  expect(project.putCellData(MARK, 'edit', { '2,3': { h: 6 } })).toBe(true);
+  expect(project.putCellData(MARK, 'edit', { '2,3': null })).toBe(true);
   expect(project.cellData).toEqual({});
   project.undo();
   expect(marks(project)).toEqual({ '2,3': { h: 6 } });
@@ -50,41 +51,42 @@ test('a record set, changed and removed is one undo step each', async () => {
 
 test('a record is stored as given, a value past its field kept, and the same values again are no step', async () => {
   const { project } = await drawing();
-  expect(project.putCellData(MARK, { '2,3': { h: 500, junk: [1, 2] } })).toBe(true);
+  expect(project.putCellData(MARK, 'edit', { '2,3': { h: 500, junk: [1, 2] } })).toBe(true);
   expect(marks(project)['2,3']).toEqual({ h: 500, junk: [1, 2] }); // read as the default, kept as it is till it's changed
   expect(Object.isFrozen(marks(project)['2,3'].junk)).toBe(true);
-  expect(project.putCellData(MARK, { '2,3': { h: 500, junk: [1, 2] } })).toBe(false);
-  expect(project.putCellData(MARK, { '2,3': { h: 1 } })).toBe(true); // a value left out is gone
-  expect(project.putCellData(MARK, { '2,3': { h: 1, bad: NaN } })).toBe(false); // nothing written
+  expect(project.putCellData(MARK, 'edit', { '2,3': { h: 500, junk: [1, 2] } })).toBe(false);
+  expect(project.putCellData(MARK, 'edit', { '2,3': { h: 1 } })).toBe(true); // a value left out is gone
+  expect(project.putCellData(MARK, 'edit', { '2,3': { h: 1, bad: NaN } })).toBe(false); // nothing written
   expect(marks(project)['2,3']).toEqual({ h: 1 });
   const version = project.history.version, before = project.cellData;
-  expect(project.putCellData(MARK, { '2,3': { h: 1 } })).toBe(false);
-  expect(project.putCellData(MARK, { '9,9': null })).toBe(false);
+  expect(project.putCellData(MARK, 'edit', { '2,3': { h: 1 } })).toBe(false);
+  expect(project.putCellData(MARK, 'edit', { '9,9': null })).toBe(false);
   expect(project.history.version).toBe(version);
   expect(project.cellData).toBe(before);
 });
 
-test('refused without the kind, at a key that isn\'t a place, and in a room; a large change is written', async () => {
+test('refused without the kind, on a layer the drawing hasn\'t, at a key that isn\'t a place, and in a room; a large change is written', async () => {
   const { project } = await drawing();
-  expect(project.putCellData('plugin:nobody.x/mark', { '1,1': { h: 2 } })).toBe(false);
-  expect(project.putCellData(`plugin:${PLUGIN}/other`, { '1,1': { h: 2 } })).toBe(false);
-  for (const key of ['x,y', '01,1', '-1,0']) expect(project.putCellData(MARK, { '1,1': { h: 2 }, [key]: { h: 3 } })).toBe(false); // nothing written, the good key either
+  expect(project.putCellData('plugin:nobody.x/mark', 'edit', { '1,1': { h: 2 } })).toBe(false);
+  expect(project.putCellData(`plugin:${PLUGIN}/other`, 'edit', { '1,1': { h: 2 } })).toBe(false);
+  for (const layer of ['L1', 'vector', 'nope', undefined]) expect(project.putCellData(MARK, layer, { '1,1': { h: 2 } })).toBe(false); // a layer the stack hasn't
+  for (const key of ['x,y', '01,1', '-1,0']) expect(project.putCellData(MARK, 'edit', { '1,1': { h: 2 }, [key]: { h: 3 } })).toBe(false); // nothing written, the good key either
   expect(project.cellData).toEqual({});
 
   const note = 'x'.repeat(200), many = {};
   for (let i = 0; i < 1500; i++) many[`${i % 100},${Math.floor(i / 100)}`] = { h: 2, note };
   expect(JSON.stringify(many).length).toBeGreaterThan(300 * 1024);
-  expect(project.putCellData(MARK, many)).toBe(true);
+  expect(project.putCellData(MARK, 'edit', many)).toBe(true);
   expect(marks(project)).toEqual(many);
   const pushed = vi.spyOn(project.history, 'push');
-  expect(project.putCellData(MARK, { '0,0': { h: 3 } })).toBe(true);
+  expect(project.putCellData(MARK, 'edit', { '0,0': { h: 3 } })).toBe(true);
   expect(pushed.mock.calls[0][0].bytes).toBeLessThan(500); // the step holds one record's before and after, not the map
   project.undo();
   project.undo();
 
   project.startSharing({ send: () => {}, role: 'host', me: 'mine' });
   try {
-    expect(project.putCellData(MARK, { '1,1': { h: 2 } })).toBe(false);
+    expect(project.putCellData(MARK, 'edit', { '1,1': { h: 2 } })).toBe(false);
     expect(project.cellData).toEqual({});
   } finally {
     project.stopSharing();
@@ -93,7 +95,7 @@ test('refused without the kind, at a key that isn\'t a place, and in a room; a l
 
 test('records make a Dimensions change a canvas resize and are kept past the edge', async () => {
   const { project } = await drawing();
-  project.putCellData(MARK, { '15,5': { h: 3 } });
+  project.putCellData(MARK, 'edit', { '15,5': { h: 3 } });
   project.clearHistory(); // as a drawing reopened: nothing to undo holds the grid
   const kept = project.cellData;
   expect(project.resizesCanvas).toBe(true);
@@ -107,28 +109,99 @@ test('records make a Dimensions change a canvas resize and are kept past the edg
   expect(marks(project)).toEqual({ '15,5': { h: 3 } });
 });
 
-test('a crop moves records and cuts the rest, and undo brings them back', async () => {
+test('a crop moves every layer\'s records and cuts the rest, and undo brings them back', async () => {
   const { project } = await drawing();
-  project.putCellData(MARK, { '1,1': { h: 2 }, '5,5': { h: 7 } });
+  project.putCellData(MARK, 'edit', { '1,1': { h: 2 }, '5,5': { h: 7 } });
+  project.putCellData(MARK, 'base', { '6,4': { h: 8 }, '0,0': { h: 9 } });
   const both = project.cellData;
   project.cropTo({ c0: 4, r0: 4, c1: 9, r1: 9 });
-  expect(marks(project)).toEqual({ '1,1': { h: 7 } });
+  expect(project.cellData[PLUGIN].mark).toEqual({ edit: { '1,1': { h: 7 } }, base: { '2,0': { h: 8 } } });
   project.undo();
   expect(project.cellData).toBe(both);
   project.redo();
   expect(marks(project)).toEqual({ '1,1': { h: 7 } });
 });
 
+test('a record is on the layer it was put on, each layer\'s apart', async () => {
+  const { project } = await drawing();
+  expect(project.putCellData(MARK, 'base', { '2,3': { h: 1 } })).toBe(true);
+  expect(project.putCellData(MARK, 'edit', { '2,3': { h: 2 } })).toBe(true);
+  expect(project.cellData[PLUGIN].mark).toEqual({ base: { '2,3': { h: 1 } }, edit: { '2,3': { h: 2 } } });
+  expect(project.putCellData(MARK, 'base', { '2,3': null })).toBe(true);
+  expect(project.cellData[PLUGIN].mark).toEqual({ edit: { '2,3': { h: 2 } } });
+  project.undo();
+  expect(marks(project, 'base')).toEqual({ '2,3': { h: 1 } });
+});
+
+// An older drawing's records, a kind's keys its places, as cellData was before records were on layers.
+async function reopened(project, cellData) {
+  const parts = await project.projectParts();
+  const rest = await (await writeProject({ ...parts, settings: { ...parts.settings, cellData }, imageBuffer: new ArrayBuffer(0) })).arrayBuffer();
+  await project.restoreDocument({ record: { rest, filename: 'older', savedToFile: false, dirty: false }, imageBuffer: project.imageBuffer }, { documentId: 'older' });
+  await settle(project);
+}
+
+test('an older drawing\'s records each go to the topmost layer with something at the cell, hidden or not, else the base', async () => {
+  const { project } = await drawing();
+  const top = project.addLayer('cells');
+  project.useLayer('edit');
+  for (const [col, char] of [[1, 'a'], [2, 'b'], [6, '漢']]) project.typeAt(col, 0, char, { fg: '#ffffff' });
+  project.commitPending();
+  expect(project.editCells.has('7,0')).toBe(true); // typed, the wide character's second column has the layer's space
+  project.editCells = new Map([...project.editCells].filter(([key]) => key !== '7,0')); // and without it, the lead alone
+  project.paintStroke([{ x: 3, y: 1, alpha: 1 }], '#ff0000'); // paint alone, under the cell's lower half
+  project.commitPending();
+  project.useLayer(top);
+  project.typeAt(2, 0, 'c', { fg: '#ffffff' });
+  project.commitPending();
+  project.setLayerHidden(top, true);
+  const record = (h) => ({ h });
+  await reopened(project, { [PLUGIN]: { mark: { '1,0': record(1), '2,0': record(2), '3,0': record(3), '5,0': record(5), '6,0': record(6), '7,0': record(7), '25,30': record(8), L9: { '0,0': record(9) } } } });
+  expect(project.cellData).toEqual({ [PLUGIN]: { mark: {
+    edit: { '1,0': record(1), '3,0': record(3), '6,0': record(6), '7,0': record(7) }, // a wide character's two columns together
+    [top]: { '2,0': record(2) },
+    base: { '5,0': record(5), '25,30': record(8) }, // past the grid's edge: nothing's there
+  } } });
+  expect(project.isDirty).toBe(false);
+  const moved = project.cellData;
+  await reopened(project, moved); // on layers already: as they are
+  expect(project.cellData).toEqual(moved);
+});
+
+test('in a movie, an older drawing\'s records go by the frame it opens on', async () => {
+  const { project } = await drawing();
+  project.addFrame('duplicate');
+  project.showFrame(1);
+  project.typeAt(8, 0, 'z', { fg: '#ffffff' });
+  project.commitPending();
+  await settle(project);
+  await reopened(project, { [PLUGIN]: { mark: { '8,0': { h: 1 } } } });
+  expect(project.frame).toBe(1);
+  expect(project.cellData).toEqual({ [PLUGIN]: { mark: { edit: { '8,0': { h: 1 } } } } });
+});
+
+test('an older drawing with no cells layer over the base: its records go to the base, where the Cell data tool puts more', async () => {
+  const { project } = await drawing();
+  await project.setBlankCanvas({ cols: 20, rows: 20 });
+  project.addLayer('vector');
+  await settle(project);
+  await reopened(project, { [PLUGIN]: { mark: { '1,1': { h: 4 } } } });
+  expect(project.layers.map(({ id }) => id)).toEqual(['base', 'vector']);
+  expect(project.cellData).toEqual({ [PLUGIN]: { mark: { base: { '1,1': { h: 4 } } } } });
+  expect(cellDataLayer(project)).toBe('base');
+  expect(project.putCellData(MARK, cellDataLayer(project), { '2,2': { h: 5 } })).toBe(true);
+});
+
 test('a new drawing starts with none', async () => {
   const { project } = await drawing();
-  project.putCellData(MARK, { '1,1': { h: 2 } });
+  project.putCellData(MARK, 'edit', { '1,1': { h: 2 } });
   await project.setBlankCanvas({ withLayer: true, cols: 20, rows: 20 });
   expect(project.cellData).toEqual({});
 });
 
 test('kept through save and reopen without the plugin', async () => {
   const { project } = await drawing();
-  project.putCellData(MARK, { '1,1': { h: 2, note: 'hi' }, '4,0': { h: 9 } });
+  project.putCellData(MARK, 'edit', { '1,1': { h: 2, note: 'hi' }, '4,0': { h: 9 } });
   const before = project.cellData;
   const file = await project.projectFile();
   unregisterScript(PLUGIN);
@@ -140,7 +213,7 @@ test('kept through save and reopen without the plugin', async () => {
 
 test('kept in memory, not in localStorage, and brought back by autosave\'s restore', async () => {
   const { project } = await drawing();
-  project.putCellData(MARK, { '1,1': { h: 2, extra: [1, { a: 'b' }] } });
+  project.putCellData(MARK, 'edit', { '1,1': { h: 2, extra: [1, { a: 'b' }] } });
   const before = project.cellData;
   expect(Object.keys(localStorage).some((key) => key.includes('cellData'))).toBe(false);
   const rest = await (await writeProject({ ...await project.projectParts(), imageBuffer: new ArrayBuffer(0) })).arrayBuffer();
@@ -154,7 +227,7 @@ test('kept in memory, not in localStorage, and brought back by autosave\'s resto
 
 test('art edits leave records alone: typing in Insert mode, a moved selection, Merge down', async () => {
   const { project } = await drawing();
-  project.putCellData(MARK, { '3,0': { h: 4 } });
+  project.putCellData(MARK, 'edit', { '3,0': { h: 4 } });
   const kept = project.cellData;
   project.typeAt(4, 0, 'b', { fg: '#ffffff' });
   project.commitPending();

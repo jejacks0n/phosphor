@@ -207,7 +207,7 @@ test('a plugin\'s part of the file is never lost: with no plugin to write it, no
   const { project, pinia } = await createTestApp();
   await project.setBlankCanvas({ cols: 12, rows: 3 });
   await onPlugin({ cellData: [KIND], save: () => 'marks' }, { pluginId: PLUGIN, pinia, manifest: { phosphor: 5, name: 'Marks', version: '1.0.0' } });
-  project.putCellData(MARK, { '1,1': { h: 5 } });
+  project.putCellData(MARK, 'base', { '1,1': { h: 5 } });
   const { bytes } = await project.orcaFile();
   expect(pluginChunkIds(bytes)).toEqual([PLUGIN]);
   unregisterScript(PLUGIN);   // the build doesn't ship it

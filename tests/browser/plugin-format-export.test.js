@@ -390,7 +390,7 @@ async function filing(...formats) {
   await made.project.setBlankCanvas({ withLayer: true, cols: 4, rows: 4 });
   made.project.typeAt(0, 0, 'A', { fg: '#aa0000', bg: '#000000' });
   made.project.commitEdit();
-  made.project.putCellData(`plugin:${MARKS}/mark`, { '1,0': { weight: 3, note: 'hi' } });
+  made.project.putCellData(`plugin:${MARKS}/mark`, 'edit', { '1,0': { weight: 3, note: 'hi' } });
   await settle(made.project);
   return made;
 }
@@ -408,6 +408,10 @@ test('a whole-file format writes what file answers', async () => {
   expect(await json(blob)).toEqual({
     size: { cols: 10, rows: 5 }, cols: 4, rows: 2,
     data: { mark: { '1,0': { weight: 3, note: 'hi' } } },
+    layers: [
+      { id: 'base', kind: 'base', name: t('layers.base'), data: {} },
+      { id: 'edit', kind: 'cells', name: t('layers.editDefault', { n: 1 }), data: { mark: { '1,0': { weight: 3, note: 'hi' } } } },
+    ],
     first: { char: 'A', fg: { r: 170, g: 0, b: 0 }, bg: { r: 0, g: 0, b: 0 } },
   });
 });
@@ -435,6 +439,7 @@ test("file is handed frozen parts under the hang mark, and a wide character's se
   expect(drawing.cells[0].slice(0, 3).map(({ char }) => char)).toEqual(['A', '中', '']);
   expect(drawing.cells[0][0]).toEqual({ char: 'A', fg: 1, bg: 0 }); // 'cga': palette indexes, as notes get them
   expect([drawing.data, drawing.iceColors, drawing.language, info.options, info.language]).toEqual([{}, true, 'en', {}, 'en']);
+  expect(drawing.layers.map(({ id, data }) => [id, data])).toEqual([['base', {}], ['edit', {}]]); // jane.pipes keeps no records
   expect(localStorage.getItem(HANG_KEY)).toBe(null);
 });
 

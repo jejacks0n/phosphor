@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { cleanCellData, croppedCellData, hasCellData, isPlace, kindRecords, placeKey, placeOf, withChanges } from '@/document/cellData.js';
+import { cellDataOnLayers, cleanCellData, croppedCellData, hasCellData, isPlace, kindRecords, placeKey, placeOf, withChanges } from '@/document/cellData.js';
 
-const good = { 'jane.marks': { mark: { '2,3': { h: 1, v: 0 } } } };
-const one = (record, key = '2,3', plugin = 'jane.marks', kind = 'mark') => ({ [plugin]: { [kind]: { [key]: record } } });
+const good = { 'jane.marks': { mark: { edit: { '2,3': { h: 1, v: 0 } } } } };
+const one = (record, key = '2,3', plugin = 'jane.marks', kind = 'mark', layer = 'edit') => ({ [plugin]: { [kind]: { [layer]: { [key]: record } } } });
 
 describe('cell data', () => {
   it('isPlace takes a key only as placeKey writes it', () => {
@@ -18,7 +18,20 @@ describe('cell data', () => {
   it('cleanCellData keeps good records and freezes them', () => {
     const out = cleanCellData(good);
     expect(out).toEqual(good);
-    expect(Object.isFrozen(out['jane.marks'].mark['2,3'])).toBe(true);
+    expect(Object.isFrozen(out['jane.marks'].mark.edit['2,3'])).toBe(true);
+  });
+
+  it('cleanCellData reads an older drawing\'s records, a kind\'s keys its places, and keeps them there for the layers to take', () => {
+    const old = { 'jane.marks': { mark: { '2,3': { h: 1 }, '4,0': { h: 2 } } } };
+    expect(cleanCellData(old)).toEqual(old);
+    const both = { 'jane.marks': { mark: { '2,3': { h: 1 }, base: { '4,0': { h: 2 } }, L3: { '0,0': { h: 3 } } } } };
+    expect(cleanCellData(both)).toEqual(both);
+  });
+
+  it('cleanCellData drops a key that\'s neither a place nor a layer id, a layer that isn\'t a map of places, and a layer left empty', () => {
+    for (const layer of ['Base', 'L', 'L-1', 'layer', '__proto__', '2']) expect(cleanCellData(one({ h: 1 }, '2,3', 'jane.marks', 'mark', layer))).toEqual({});
+    for (const places of [null, [], 'x', { '2,3': 'x' }, { base: { '2,3': { h: 1 } } }, {}]) expect(cleanCellData({ 'jane.marks': { mark: { edit: places } } })).toEqual({});
+    expect(cleanCellData({ 'jane.marks': { mark: { edit: { '2,3': { h: 1 }, x: { h: 2 } }, vector: {} } } })).toEqual(one({ h: 1 }));
   });
 
   it("cleanCellData drops what isn't the shape", () => {
@@ -32,8 +45,8 @@ describe('cell data', () => {
     const record = { h: 1, tags: ['a', 2, true], at: { x: [1, { y: 'z' }] }, 'Any name': 'line\nbreak' };
     const out = cleanCellData(one(record));
     expect(out).toEqual(one(record));
-    expect(Object.isFrozen(out['jane.marks'].mark['2,3'].tags)).toBe(true);
-    expect(Object.isFrozen(out['jane.marks'].mark['2,3'].at.x[1])).toBe(true);
+    expect(Object.isFrozen(out['jane.marks'].mark.edit['2,3'].tags)).toBe(true);
+    expect(Object.isFrozen(out['jane.marks'].mark.edit['2,3'].at.x[1])).toBe(true);
     expect(cleanCellData(one(Object.assign(Object.create(null), { h: 1 })))).toEqual(one({ h: 1 }));
   });
 
@@ -52,7 +65,7 @@ describe('cell data', () => {
     for (let i = 0; i < 10_000; i++) deep = [deep];
     const shared = [1, 2], record = { long, deep, a: shared, b: { c: shared } };
     Object.defineProperty(record, '__proto__', { value: 7, enumerable: true });
-    const kept = cleanCellData(one(record))['jane.marks'].mark['2,3'];
+    const kept = cleanCellData(one(record))['jane.marks'].mark.edit['2,3'];
     expect(kept.long).toEqual(long);
     let depth = 0;
     for (let at = kept.deep; Array.isArray(at); at = at[0]) depth++; // not JSON.stringify: Node's worker stack is smaller than a browser's
@@ -78,34 +91,55 @@ describe('cell data', () => {
     const marks = {};
     for (let i = 0; i < 1200; i++) marks[`${i % 300},${Math.floor(i / 300)}`] = { t: 'y'.repeat(250) };
     expect(JSON.stringify(marks).length).toBeGreaterThan(300 * 1024);
-    expect(cleanCellData({ 'jane.marks': { mark: marks } })['jane.marks'].mark).toEqual(marks);
+    expect(cleanCellData({ 'jane.marks': { mark: { L2: marks } } })['jane.marks'].mark.L2).toEqual(marks);
   });
 
-  it('withChanges sets, replaces and removes, and returns the same object for no change', () => {
-    const set = withChanges({}, 'jane.marks', 'mark', { '1,1': { h: 2 } });
+  it('withChanges sets, replaces and removes on a layer, and returns the same object for no change', () => {
+    const set = withChanges({}, 'jane.marks', 'mark', 'edit', { '1,1': { h: 2 } });
     expect(set).toEqual(one({ h: 2 }, '1,1'));
-    expect(withChanges(set, 'jane.marks', 'mark', { '1,1': { h: 3 } })).toEqual(one({ h: 3 }, '1,1'));
-    expect(withChanges(set, 'jane.marks', 'mark', { '1,1': null })).toEqual({});
+    expect(withChanges(set, 'jane.marks', 'mark', 'edit', { '1,1': { h: 3 } })).toEqual(one({ h: 3 }, '1,1'));
+    expect(withChanges(set, 'jane.marks', 'mark', 'edit', { '1,1': null })).toEqual({});
     const m = good;
-    expect(withChanges(m, 'jane.marks', 'mark', { '1,1': null })).toBe(m);
-    const other = withChanges(m, 'al.other', 'k', { '0,0': { a: 1 } });
+    expect(withChanges(m, 'jane.marks', 'mark', 'edit', { '1,1': null })).toBe(m);
+    expect(withChanges(m, 'jane.marks', 'mark', 'base', { '2,3': null })).toBe(m);
+    const other = withChanges(m, 'al.other', 'k', 'edit', { '0,0': { a: 1 } });
     expect(other['jane.marks']).toBe(m['jane.marks']);
-    const sibling = withChanges(other, 'jane.marks', 'mark', { '2,3': null });
+    const sibling = withChanges(other, 'jane.marks', 'mark', 'edit', { '2,3': null });
     expect(sibling['al.other']).toBe(other['al.other']);
     expect(sibling['jane.marks']).toBeUndefined();
   });
 
-  it('croppedCellData moves and drops', () => {
-    const a = { n: 1 }, b = { n: 2 };
-    const m = { p: { k: { '0,0': a, '5,2': b } } };
-    expect(croppedCellData(m, -4, -1, 3, 3)).toEqual({ p: { k: { '1,1': b } } });
+  it('withChanges keeps each layer\'s records apart, a layer left with none gone and the others untouched', () => {
+    const two = withChanges(good, 'jane.marks', 'mark', 'base', { '2,3': { h: 9 } });
+    expect(two['jane.marks'].mark).toEqual({ edit: { '2,3': { h: 1, v: 0 } }, base: { '2,3': { h: 9 } } });
+    expect(two['jane.marks'].mark.edit).toBe(good['jane.marks'].mark.edit);
+    expect(withChanges(two, 'jane.marks', 'mark', 'base', { '2,3': null })).toEqual(good);
+  });
+
+  it('croppedCellData moves every layer\'s and drops, a layer left with none gone', () => {
+    const a = { n: 1 }, b = { n: 2 }, c = { n: 3 };
+    const m = { p: { k: { base: { '0,0': a, '5,2': b }, L2: { '6,3': c }, edit: { '0,1': a } } } };
+    expect(croppedCellData(m, -4, -1, 3, 3)).toEqual({ p: { k: { base: { '1,1': b }, L2: { '2,2': c } } } });
     expect(croppedCellData(m, 0, 0, 10, 10)).toBe(m);
+    expect(croppedCellData(m, 0, 0, 6, 10)).toEqual({ p: { k: { base: { '0,0': a, '5,2': b }, edit: { '0,1': a } } } });
+  });
+
+  it('cellDataOnLayers moves an older drawing\'s records onto the layer each one\'s cell is on, and drops a layer the stack hasn\'t', () => {
+    const a = { n: 1 }, b = { n: 2 }, c = { n: 3 };
+    const at = (col) => (col === 1 ? 'edit' : col === 2 ? 'L2' : 'base');
+    const old = { p: { k: { '1,0': a, '2,0': b, '3,0': c, L2: { '5,5': c }, L7: { '0,0': a } } } };
+    expect(cellDataOnLayers(old, ['base', 'edit', 'L2'], at)).toEqual({ p: { k: { edit: { '1,0': a }, L2: { '2,0': b, '5,5': c }, base: { '3,0': c } } } });
+    expect(cellDataOnLayers({ p: { k: { L7: { '0,0': a } } } }, ['base', 'edit'], at)).toEqual({});
+    const now = { p: { k: { base: { '3,0': c } } } };
+    expect(cellDataOnLayers(now, ['base', 'edit'], at)).toBe(now); // already on layers: the same object
+    expect(cellDataOnLayers({ p: { k: { '2,0': b, L2: { '2,0': c } } } }, ['base', 'L2'], at)).toEqual({ p: { k: { L2: { '2,0': c } } } }); // the layer's own stays
   });
 
   it('kindRecords and hasCellData', () => {
-    expect(kindRecords(good, 'jane.marks', 'mark')).toBe(good['jane.marks'].mark);
-    expect(kindRecords(good, 'x.y', 'z')).toBe(kindRecords({}, 'a.b', 'c'));
-    expect(Object.isFrozen(kindRecords({}, 'a.b', 'c'))).toBe(true);
+    expect(kindRecords(good, 'jane.marks', 'mark', 'edit')).toBe(good['jane.marks'].mark.edit);
+    expect(kindRecords(good, 'jane.marks', 'mark', 'base')).toBe(kindRecords({}, 'a.b', 'c', 'edit'));
+    expect(kindRecords(good, 'x.y', 'z', 'edit')).toBe(kindRecords({}, 'a.b', 'c', 'edit'));
+    expect(Object.isFrozen(kindRecords({}, 'a.b', 'c', 'edit'))).toBe(true);
     expect(hasCellData(good)).toBe(true);
     expect(hasCellData({})).toBe(false);
     expect(hasCellData(null)).toBe(false);
