@@ -43,7 +43,8 @@ const renderArgs = readRenderArgs(process.argv);
 // Before anything else (the lock, the session, recent.json): our own folder (files.js), or the end-to-end tests', which
 // run several instances, each with its own folder (and so its own lock). Each run of the render service has a folder of
 // its own inside renderDataPath's, run-<pid>, so two at once share no storage: removed as it exits (exitWith), and one
-// left by a run that was killed, whose process is gone, removed by the next run.
+// whose process is gone removed by the next run: a run that was killed leaves its folder, and Chromium's last writes as
+// a run exits can put it back after it was removed (they do on Linux).
 const alive = (pid) => {
   try {
     return process.kill(pid, 0);
@@ -459,7 +460,7 @@ const exitWith = async (code) => {
   try {
     rmSync(renderRun, { recursive: true, force: true });
   } catch {
-    // ponytail: a folder still held (Windows) stays behind, as does a run that was killed
+    // a folder still held (Windows) stays behind for the next run to remove
   }
   app.exit(code);
 };
