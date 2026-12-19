@@ -493,21 +493,23 @@ Each drag that sets, erases or moves records is one undo step, as is each change
 the drawing's, not the art: typing and moving a selection never move them, and a crop moves them with the art. A new
 drawing starts with none.
 
-A record is on a layer: the one it was put on, the base included. The tool shows and writes the records of the cells
-layer in use. A drawing saved before records were on layers has them on the grid alone; opened, each goes to the topmost
-cells layer with something of its own at its cell (a character, or paint at either half; a hidden layer too), so it
-stays with the art it marks, and to the base where no layer has anything.
+A record is on a layer: the one it was put on, the base included. The tool shows and writes the records of the layer
+selected in LAYERS (inside an art layer, its vector layer), the one selected when a drag began; every other shown
+layer's records show faint, and a click on one doesn't open its box. A hidden layer's don't show. A drawing saved
+before records were on layers has them on the grid alone; opened, each goes to the topmost cells layer with something
+of its own at its cell (a character, or paint at either half; a hidden layer too), so it stays with the art it marks,
+and to the base where no layer has anything.
 
 Records go with their layer. **Duplicate** copies them onto the copy, and **Delete** takes them away with the layer
 (Undo brings them back). **Merge down** joins them into the layer under it, a merged layer's record winning a cell
-both have; **Blend into source image** and **Flatten** put them on the base, a higher layer's winning (in Flatten, a shown layer's over a hidden one's). Each is in the
-same undo step as the layer's change.
+both have; **Blend into source image** and **Flatten** put them on the base, a higher layer's winning (in Flatten, a
+shown layer's over a hidden one's). Each is in the same undo step as the layer's change.
 
 A record's box opens beside its cell. It has the kind's fields, then the record's other values, one row each with its
 name, its value as JSON and **Remove**. **Add** puts a value under a name that isn't empty or one of the fields': what
 you type is read as JSON when it's a value a record may hold (`[1, 2]`, `12`, `true`, `"12"` for the text), and as
 the text you typed otherwise. **Delete** takes the record away, and **Escape** or **Close** closes the box. The box
-closes too when its record goes (an undo, an erase), or with another tool, tab or kind.
+closes too when its record goes (an undo, an erase), or with another tool, tab, kind or layer selected.
 
 ### `draw`
 

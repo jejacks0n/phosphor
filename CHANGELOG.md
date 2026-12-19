@@ -49,7 +49,7 @@ under Unreleased.
 ### Changed
 
 - A plugin's records on cells, such as stretch marks, belong to the layer they're put on and go with it: duplicated,
-  deleted, merged and cropped with it.
+  deleted, merged and cropped with it. Other layers' show faint.
 - **?** opens **Help**, as the start screen's **Keyboard** box and the desktop app's **Help > Phosphor Help** do, and
   the keyboard shortcuts list is gone: every key is in **Settings > Keyboard**, those you can change and those you can't,
   and every command with a key in the command list (**Cmd+K**). On a Mac, **Settings > Keyboard** says when F1–F12 need

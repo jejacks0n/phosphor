@@ -14,10 +14,12 @@ import { toolOption, valuesOf } from './pluginTool.js';
 // row, in one of three modes. Paint puts the row's values on every cell a drag crosses (a click on a record opens its box
 // instead), Erase takes them away, and Select drags a region (workspace.cellDataRegion, { c0, r0, c1, r1 } in cells,
 // inclusive, as a selection is) and then moves its records, clears them (Delete) or sets a field on all of them. Each
-// gesture is one putCellData, so one undo step. It lays no paint, so a hidden layer, the font and the colors don't
-// matter to it (guardBegin leaves it alone), and mirror mode doesn't mirror it.
+// gesture is one putCellData, so one undo step, on the layer selected when it began (cellDataLayer). It lays no paint,
+// so a hidden layer, the font and the colors don't matter to it (guardBegin leaves it alone), and mirror mode doesn't
+// mirror it.
 
-// The kind's records as the gesture going on has them, { ref, records }, or null: drawn in place of the drawing's.
+// The kind's records on a layer as the gesture going on has them, { ref, layer, records }, or null: drawn in place of
+// that layer's.
 export const cellDataDraft = shallowRef(null);
 
 // The kinds on offer, by the plugins' order in Settings > Plugins and then each plugin's own.
@@ -36,15 +38,20 @@ export function widePartner(project, col, row) {
   return wide === 'lead' ? col + 1 : wide === 'trail' ? col - 1 : null;
 }
 
-// The layer whose records the tool shows and writes: the cells layer in use, or the base when that isn't in the stack
-// (a drawing opened with no cells layer over the base).
-export const cellDataLayer = (project) => (project.layerById(project.editId) ? project.editId : 'base');
+// The layer whose records the tool shows and writes: the one selected in LAYERS (inside an art layer, its vector layer),
+// or the base when that isn't in the stack.
+export function cellDataLayer(project) {
+  const id = useWorkspaceStore().shownPick;
+  return project.layerById(id) ? id : 'base';
+}
 
-const recordsOf = (project, ref) => kindRecords(project.cellData, pluginOfSolver(ref), kindIdOf(ref), cellDataLayer(project));
-// The kind's records on the tool's layer set, changed or (null) removed: one undo step.
-const put = (project, ref, changes) => project.putCellData(ref, cellDataLayer(project), changes);
-// The records as they stand: the draft's while there's one of this kind.
-const standing = (project, ref) => (cellDataDraft.value?.ref === ref ? cellDataDraft.value.records : recordsOf(project, ref));
+// A kind's records on a layer, as stored.
+export const recordsOf = (project, ref, layer) => kindRecords(project.cellData, pluginOfSolver(ref), kindIdOf(ref), layer);
+// The records as they stand: the draft's while there's one of this kind on the layer.
+export const standing = (project, ref, layer) => {
+  const draft = cellDataDraft.value;
+  return draft?.ref === ref && draft.layer === layer ? draft.records : recordsOf(project, ref, layer);
+};
 const inRegion = (region, col, row) => col >= region.c0 && col <= region.c1 && row >= region.r0 && row <= region.r1;
 const keysIn = (records, region) => Object.keys(records).filter((key) => inRegion(region, ...placeOf(key)));
 
@@ -69,30 +76,32 @@ function fieldOption(ref, def, field) {
   return {
     ...option,
     get: (workspace) => {
-      const records = standing(useProjectStore(), ref), keys = regionKeys(workspace, records);
+      const project = useProjectStore(), records = standing(project, ref, cellDataLayer(project)), keys = regionKeys(workspace, records);
       if (!keys.length) return option.get(workspace);
       const [first, ...rest] = keys.map((key) => fieldValues(def, records[key])[field.id]);
       return rest.every((value) => value === first) ? first : undefined;
     },
     set: (workspace, value) => {
       option.set(workspace, value);
-      const project = useProjectStore(), records = recordsOf(project, ref), keys = regionKeys(workspace, records);
+      // A drag's later ticks stay on the layer its first one was on.
+      const project = useProjectStore(), layer = cellDataDraft.value?.ref === ref ? cellDataDraft.value.layer : cellDataLayer(project);
+      const records = recordsOf(project, ref, layer), keys = regionKeys(workspace, records);
       if (!keys.length) return;
-      if (runs) cellDataDraft.value = { ref, records: withDraft(records, changed(records, keys, value)) };
-      else put(project, ref, changed(records, keys, value));
+      if (runs) cellDataDraft.value = { ref, layer, records: withDraft(records, changed(records, keys, value)) };
+      else project.putCellData(ref, layer, changed(records, keys, value));
     },
-    // The drag ended, or the color was picked: what the draft holds is written.
+    // The drag ended, or the color was picked: what the draft holds is written, on the layer it began on.
     commit: () => {
       const draft = cellDataDraft.value;
       if (draft?.ref !== ref) return;
       cellDataDraft.value = null;
-      const workspace = useWorkspaceStore(), project = useProjectStore(), keys = regionKeys(workspace, recordsOf(project, ref));
-      if (keys.length) put(project, ref, Object.fromEntries(keys.map((key) => [key, draft.records[key]])));
+      const workspace = useWorkspaceStore(), project = useProjectStore(), keys = regionKeys(workspace, recordsOf(project, ref, draft.layer));
+      if (keys.length) project.putCellData(ref, draft.layer, Object.fromEntries(keys.map((key) => [key, draft.records[key]])));
     },
   };
 }
 
-// The gesture going on, one at a time: { ref, mode, ... }.
+// The gesture going on, one at a time: { ref, layer, mode, ... }.
 let stroke = null;
 
 // Paint or Erase: the values (null to erase) put on a cell and its wide partner. A record painted over keeps the values
@@ -103,7 +112,7 @@ function mark(project, cell) {
     const key = placeKey(col, cell.row);
     stroke.changes[key] = stroke.values && { ...stroke.before[key], ...stroke.values };
   }
-  cellDataDraft.value = { ref: stroke.ref, records: withDraft(stroke.before, stroke.changes) };
+  cellDataDraft.value = { ref: stroke.ref, layer: stroke.layer, records: withDraft(stroke.before, stroke.changes) };
 }
 
 // Select's move: the region's records by (dc, dr), the ones landing off the grid dropped; old places first, so a record
@@ -157,17 +166,17 @@ export default {
     const cell = found && cellAt(pos.x, pos.y, project.cols, project.rows);
     if (!cell) return false;
     workspace.cellDataBox = null; // a press elsewhere closes a record's box
-    const before = recordsOf(project, ref), mode = workspace.cellDataMode;
+    const layer = cellDataLayer(project), before = recordsOf(project, ref, layer), mode = workspace.cellDataMode;
     if (mode === 'select') {
       const region = workspace.cellDataRegion;
-      if (region && inRegion(region, cell.col, cell.row)) stroke = { ref, mode: 'move', before, keys: keysIn(before, region), from: cell, region, dc: 0, dr: 0 };
+      if (region && inRegion(region, cell.col, cell.row)) stroke = { ref, layer, mode: 'move', before, keys: keysIn(before, region), from: cell, region, dc: 0, dr: 0 };
       else {
         stroke = { ref, mode: 'region', from: cell, region };
         workspace.cellDataRegion = { c0: cell.col, r0: cell.row, c1: cell.col, r1: cell.row };
       }
       return true;
     }
-    stroke = { ref, mode, before, changes: {}, first: cell, last: cell, left: false, values: mode === 'erase' ? null : valuesOf(workspace, 'celldata', ref, found.def) };
+    stroke = { ref, layer, mode, before, changes: {}, first: cell, last: cell, left: false, values: mode === 'erase' ? null : valuesOf(workspace, 'celldata', ref, found.def) };
     mark(project, cell);
     if (mode === 'paint' && before[placeKey(cell.col, cell.row)]) cellDataDraft.value = null; // a click there opens its box: shown as it is until the drag leaves
     return true;
@@ -184,7 +193,7 @@ export default {
       const dc = cell.col - stroke.from.col, dr = cell.row - stroke.from.row;
       if (dc === stroke.dc && dr === stroke.dr) return;
       Object.assign(stroke, { dc, dr });
-      cellDataDraft.value = { ref: stroke.ref, records: withDraft(stroke.before, moved(project, stroke, dc, dr)) };
+      cellDataDraft.value = { ref: stroke.ref, layer: stroke.layer, records: withDraft(stroke.before, moved(project, stroke, dc, dr)) };
       workspace.cellDataRegion = shifted(stroke.region, dc, dr);
       return;
     }
@@ -201,7 +210,7 @@ export default {
     if (!done || done.mode === 'region') return;
     if (done.mode === 'move') {
       if (!done.dc && !done.dr) return;
-      put(project, done.ref, moved(project, done, done.dc, done.dr));
+      project.putCellData(done.ref, done.layer, moved(project, done, done.dc, done.dr));
       return;
     }
     // A click on a record (Paint) opens its box, and writes nothing.
@@ -210,7 +219,7 @@ export default {
       workspace.cellDataBox = { col, row };
       return;
     }
-    put(project, done.ref, done.changes);
+    project.putCellData(done.ref, done.layer, done.changes);
   },
   cancel({ workspace }) {
     if (stroke?.mode === 'move' || stroke?.mode === 'region') workspace.cellDataRegion = stroke.region;
@@ -226,9 +235,9 @@ export default {
       return true;
     }
     if (event.key !== 'Delete' && event.key !== 'Backspace') return false;
-    const ref = shownKind(workspace, usePluginStore());
-    const keys = ref ? keysIn(recordsOf(project, ref), region) : [];
-    if (keys.length) put(project, ref, Object.fromEntries(keys.map((key) => [key, null])));
+    const ref = shownKind(workspace, usePluginStore()), layer = cellDataLayer(project);
+    const keys = ref ? keysIn(recordsOf(project, ref, layer), region) : [];
+    if (keys.length) project.putCellData(ref, layer, Object.fromEntries(keys.map((key) => [key, null])));
     return true;
   },
 };

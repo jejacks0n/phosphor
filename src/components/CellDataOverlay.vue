@@ -10,7 +10,8 @@ let seenOn = null;
 <script setup>
 // The records a plugin keeps on grid cells (docs/plugins.md, Keeping data on cells), over the ANSI view while the Cell
 // data tool is the tool: each record in view drawn by its kind's draw, clipped to its cell, on a canvas over the cells in
-// view (one more each way, so a scroll inside a cell needs no redraw); the tool's region as a marquee; and a record's box
+// view (one more each way, so a scroll inside a cell needs no redraw), the selected layer's (cellDataLayer) as they are
+// and every other shown layer's faint, on a canvas of their own under it; the tool's region as a marquee; and a record's box
 // (workspace.cellDataBox), which edits its fields, adds and removes its other values, and deletes it, each one
 // putCellData with the whole record on its cell and a wide character's other column, so one undo step.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue';
@@ -19,11 +20,11 @@ import { cellsAs } from '@/lib/BitmapFont.js';
 import { charRowsOf } from '@/lib/Cells';
 import { ctx2d } from '@/lib/Canvas';
 import { vMore } from '@/lib/vMore';
-import { goodValue, kindIdOf, kindRecords, placeKey } from '@/document/cellData.js';
-import { cellKindFor, fieldValues, pluginOfSolver, recordValues, scriptOptions } from '@/plugins/solvers.js';
+import { goodValue, placeKey } from '@/document/cellData.js';
+import { cellKindFor, fieldValues, recordValues, scriptOptions } from '@/plugins/solvers.js';
 import { lookOf } from '@/plugins/cellData.js';
 import { shownWords } from '@/plugins/words';
-import { cellDataDraft, cellDataLayer, shownKind, widePartner } from '@/tools/cellData.js';
+import { cellDataDraft, cellDataLayer, recordsOf, shownKind, standing, widePartner } from '@/tools/cellData.js';
 import { firstUnderMark, sayFailed } from '@/tools/pluginTool.js';
 import { usePluginStore } from '@/store/PluginStore';
 import { useProjectStore } from '@/store/ProjectStore';
@@ -36,62 +37,69 @@ const props = defineProps({
 });
 const { t } = useI18n();
 const project = useProjectStore(), workspace = useWorkspaceStore(), plugins = usePluginStore();
-const canvasRef = useTemplateRef('canvas'), boxRef = useTemplateRef('box');
+const canvasRef = useTemplateRef('canvas'), faintRef = useTemplateRef('faint'), boxRef = useTemplateRef('box');
 
 // The kind drawn: the tool's, while it's the tool on the ANSI tab and a kind is offered.
 const shown = computed(() => (workspace.editorTab === 'output' && workspace.activeTool === 'celldata' ? shownKind(workspace, plugins) : null));
-// A kind's records as they stand: the tool's gesture's while there's one.
-const recordsOf = (kind) => (cellDataDraft.value?.ref === kind ? cellDataDraft.value.records : kindRecords(project.cellData, pluginOfSolver(kind), kindIdOf(kind), cellDataLayer(project)));
+// The selected layer, whose records the tool writes and the box edits; and the other layers that show, whose records are
+// drawn faint and never opened. A hidden layer's aren't drawn.
+const layer = computed(() => cellDataLayer(project));
+const faintLayers = computed(() => project.layers.filter(({ id, hidden }) => id !== layer.value && !hidden).map(({ id }) => id));
 
 let frame = 0;
 function draw() {
   frame = 0;
-  const canvas = canvasRef.value, kind = shown.value, found = kind && cellKindFor(kind), { cell } = props;
-  if (!canvas) return;
+  const kind = shown.value, found = kind && cellKindFor(kind), { cell } = props;
+  if (!canvasRef.value || !faintRef.value) return;
+  const canvases = [[canvasRef.value, [layer.value]], [faintRef.value, faintLayers.value]];
+  const hide = () => canvases.forEach(([canvas]) => { canvas.style.display = 'none'; });
   const run = found && `${kind}\u0000${found.hash}`;
-  if (!found || !cell || failed.has(run)) {
-    canvas.style.display = 'none';
-    return;
-  }
+  if (!found || !cell || failed.has(run)) return hide();
   const { col, row } = workspace.ansiViewOrigin, { cols, rows } = workspace.ansiViewSize, lines = charRowsOf(project.rows);
   const c0 = Math.max(0, col - 1), r0 = Math.max(0, row - 1), c1 = Math.min(project.cols, col + cols + 1), r1 = Math.min(lines, row + rows + 1);
   const dpr = window.devicePixelRatio, w = Math.max(0, c1 - c0) * cell.width, h = Math.max(0, r1 - r0) * cell.height;
-  const width = Math.ceil(w * dpr), height = Math.ceil(h * dpr), ctx = ctx2d(canvas);
-  // A new size makes a new bitmap, cleared; the same size keeps it, cleared here.
-  if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height });
-  else ctx.clearRect(0, 0, width, height);
-  Object.assign(canvas.style, { display: 'block', width: `${w}px`, height: `${h}px`, ...props.place(c0, r0) });
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const { def, hash, pluginId } = found, records = recordsOf(kind), fields = { options: def.fields };
+  const width = Math.ceil(w * dpr), height = Math.ceil(h * dpr);
+  const { def, hash, pluginId } = found, fields = { options: def.fields };
   // The rows in view, their characters as text as save's cells have them (a Latin-1 font's own); and the cells in view,
   // not every record: a drawing may hold far more records than the view shows.
   const cells = cellsAs(project.shownCells.slice(r0 * project.cols, r1 * project.cols), project.charFont, 'text');
-  for (let r = r0; r < r1; r++) {
-    for (let c = c0; c < c1; c++) {
-      const record = records[placeKey(c, r)], shownCell = cells[(r - r0) * project.cols + c];
-      if (!record || !shownCell) continue; // no cell yet: a grid grown before its cells are made
-      const box = Object.freeze({ x: (c - c0) * cell.width, y: (r - r0) * cell.height, width: cell.width, height: cell.height });
-      const values = scriptOptions(fields, recordValues(def, record)), look = lookOf(shownCell);
-      ctx.save();
-      try {
-        ctx.beginPath();
-        ctx.rect(box.x, box.y, box.width, box.height);
-        ctx.clip();
-        firstUnderMark('celldata', kind, hash, pluginId, () => def.draw(ctx, values, box, look));
-      } catch (error) {
-        failed.add(run);
-        canvas.style.display = 'none';
-        sayFailed('tools.cellData.drawFailed', shownWords(def.name), pluginId, error, plugins);
-        return;
-      } finally {
-        ctx.restore();
+  for (const [canvas, ids] of canvases) {
+    const ctx = ctx2d(canvas);
+    // A new size makes a new bitmap, cleared; the same size keeps it, cleared here.
+    if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height });
+    else ctx.clearRect(0, 0, width, height);
+    Object.assign(canvas.style, { display: 'block', width: `${w}px`, height: `${h}px`, ...props.place(c0, r0) });
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    for (const id of ids) {
+      const records = standing(project, kind, id);
+      for (let r = r0; r < r1; r++) {
+        for (let c = c0; c < c1; c++) {
+          const record = records[placeKey(c, r)], shownCell = cells[(r - r0) * project.cols + c];
+          if (!record || !shownCell) continue; // no cell yet: a grid grown before its cells are made
+          const box = Object.freeze({ x: (c - c0) * cell.width, y: (r - r0) * cell.height, width: cell.width, height: cell.height });
+          const values = scriptOptions(fields, recordValues(def, record)), look = lookOf(shownCell);
+          ctx.save();
+          try {
+            ctx.beginPath();
+            ctx.rect(box.x, box.y, box.width, box.height);
+            ctx.clip();
+            firstUnderMark('celldata', kind, hash, pluginId, () => def.draw(ctx, values, box, look));
+          } catch (error) {
+            failed.add(run);
+            hide();
+            sayFailed('tools.cellData.drawFailed', shownWords(def.name), pluginId, error, plugins);
+            return;
+          } finally {
+            ctx.restore();
+          }
+        }
       }
     }
   }
 }
 const queue = () => { frame ||= requestAnimationFrame(draw); };
 watch([
-  shown, () => plugins.cellKinds, () => project.cellData, () => project.editId, cellDataDraft, () => project.shownCells, () => project.charFont, () => project.cols, () => project.rows,
+  shown, () => plugins.cellKinds, () => project.cellData, layer, faintLayers, cellDataDraft, () => project.shownCells, () => project.charFont, () => project.cols, () => project.rows,
   () => workspace.ansiViewOrigin.col, () => workspace.ansiViewOrigin.row, () => workspace.ansiViewSize.cols, () => workspace.ansiViewSize.rows,
   () => props.cell?.width, () => props.cell?.height,
 ], queue);
@@ -118,13 +126,13 @@ watch(() => `${project.documentId} ${project.cols} ${project.rows}`, (on) => {
 // The box: the record at workspace.cellDataBox, of the kind shown.
 const opened = computed(() => {
   const at = workspace.cellDataBox, kind = shown.value, found = kind && cellKindFor(kind);
-  const record = found && at && kindRecords(project.cellData, found.pluginId, kindIdOf(kind), cellDataLayer(project))[placeKey(at.col, at.row)];
+  const record = found && at && recordsOf(project, kind, layer.value)[placeKey(at.col, at.row)];
   return record ? { ...at, kind, def: found.def, record } : null;
 });
 const close = () => { workspace.cellDataBox = null; };
-// It closes when the tool, the tab or the kind changes, or its record goes (an undo, an erase). A tab that leaves no ANSI
-// view unmounts this before the watch on shown would run.
-watch(shown, close);
+// It closes when the tool, the tab, the kind or the selected layer changes, or its record goes (an undo, an erase). A tab
+// that leaves no ANSI view unmounts this before the watch on shown would run.
+watch([shown, layer], close);
 onBeforeUnmount(close);
 watch(() => !!workspace.cellDataBox && !opened.value, (gone) => { if (gone) close(); });
 
@@ -145,7 +153,7 @@ const others = computed(() => Object.entries(opened.value.record).filter(([name]
 // The whole record, written on its cell and a wide character's other column: one step.
 function write(record) {
   const { col, row, kind } = opened.value, partner = widePartner(project, col, row);
-  project.putCellData(kind, cellDataLayer(project), { [placeKey(col, row)]: record, ...(partner !== null && { [placeKey(partner, row)]: record }) });
+  project.putCellData(kind, layer.value, { [placeKey(col, row)]: record, ...(partner !== null && { [placeKey(partner, row)]: record }) });
 }
 // The record as stored, with the fields changed: a value that no longer fits its field stays till that field is changed.
 // A change heard after the record went (an undo before the box is drawn again) writes nothing.
@@ -166,7 +174,7 @@ async function remove(name) {
 }
 function deleteRecord() {
   const { col, row, kind } = opened.value, partner = widePartner(project, col, row);
-  project.putCellData(kind, cellDataLayer(project), { [placeKey(col, row)]: null, ...(partner !== null && { [placeKey(partner, row)]: null }) });
+  project.putCellData(kind, layer.value, { [placeKey(col, row)]: null, ...(partner !== null && { [placeKey(partner, row)]: null }) });
   close();
 }
 
@@ -217,6 +225,7 @@ watch(() => (opened.value ? others.value.length : null), (rows, was) => { if (ro
 </script>
 
 <template>
+  <canvas ref="faint" class="cell-data-overlay faint" data-cell-data-faint></canvas>
   <canvas ref="canvas" class="cell-data-overlay" data-cell-data-overlay></canvas>
   <div v-if="marquee" class="marquee" :style="marquee"></div>
   <!-- Inside the art's viewport, whose press starts a stroke and whose wheel scrolls the art: a press, a touch, a wheel
@@ -251,6 +260,11 @@ canvas.cell-data-overlay {
   position: absolute;
   pointer-events: none;
   z-index: 1001;
+}
+
+/* Other layers' records: there to see, not the ones the tool works on. */
+canvas.cell-data-overlay.faint {
+  opacity: 0.35;
 }
 
 .marquee {

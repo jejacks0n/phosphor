@@ -15,6 +15,8 @@ The {{celldata}} **Cell data** tool appears in the [ANSI](help:renderStyle) tool
 - **Erase** removes records from every cell you drag over.
 - **Select** drags a box over cells. Drag inside the box to move records by whole cells. Press **Delete** or **Backspace** to clear them.
 
+Records go on the layer selected in [LAYERS](help:layers), the base included, and the tool works on that layer's alone. Other shown layers' records show faint, and a hidden layer's don't show.
+
 Each drag that sets, clears, or moves records is one [undo](help:undo) step.
 
 ## When it doesn't seem to work
