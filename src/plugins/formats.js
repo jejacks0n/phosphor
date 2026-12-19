@@ -176,11 +176,15 @@ export function cellRows(cells, cols, rows, colors, { blankTrail = false } = {})
 }
 
 // What a write.file answered, as the file's bytes: a Uint8Array or an ArrayBuffer, 16 MB at most. Anything else (a
-// promise: file is synchronous) is the plugin's failure at file.
+// promise: file is synchronous) is the plugin's failure at file; a promise's own rejection is let go, as that failure
+// says it, and isn't left unhandled.
 export function fileBytes(answer) {
   const bytes = answer instanceof ArrayBuffer ? new Uint8Array(answer) : answer;
-  if (!(bytes instanceof Uint8Array) || bytes.length > MOST_FILE_BYTES) throw new FormatError('file');
-  return bytes;
+  if (bytes instanceof Uint8Array && bytes.length <= MOST_FILE_BYTES) return bytes;
+  try {
+    if (typeof answer?.then === 'function') answer.then(null, () => {});
+  } catch { /* a stranger's then: the failure is at file all the same */ }
+  throw new FormatError('file');
 }
 
 // What a format's notes say of a drawing ({ cols, rows, cells, iceColors }, cells its steady cells one after another, the

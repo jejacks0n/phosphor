@@ -356,7 +356,7 @@ function readFormat(raw, index, level) {
     const { id, name: rawName, extensions: rawExtensions, claims, read, write } = pick(raw, ['id', 'name', 'extensions', 'claims', 'read', 'write'], at);
     if (typeof id !== 'string' || !ID.test(id)) throw shape(`${at}.id`);
     const name = words(rawName, `${at}.name`, level);
-    const wholeFile = level >= FILE_LEVEL && !!write && isObject(write) && write.file !== undefined && read == null; // may have no extensions
+    const wholeFile = !!write && isObject(write) && write.file !== undefined && read == null; // may have no extensions (below level 6, file is refused at write.file)
     const extensions = wholeFile && rawExtensions === undefined ? [] : copy(rawExtensions);
     if (!extensions || (!extensions.length && !wholeFile) || extensions.length > MOST_EXTENSIONS || new Set(extensions).size < extensions.length
       || !extensions.every(goodExtension)) throw shape(`${at}.extensions`);

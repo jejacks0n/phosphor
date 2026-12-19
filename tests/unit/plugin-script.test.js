@@ -322,6 +322,9 @@ describe('readScript: formats', () => {
     it('is refused below level 6, at write.file', () => {
       expect(() => whole({ colors: 'any', file }, FILE_EXT, 5)).toThrow(shape('formats[0].write.file'));
     });
+    it('is refused below level 6 at write.file with no extensions too: a manifest left at 5 is the slip, not the extensions', () => {
+      expect(() => whole({ colors: 'any', file }, {}, 5)).toThrow(shape('formats[0].write.file'));
+    });
     it('is refused beside a cell writer field, at that field', () => {
       expect(() => whole({ colors: 'any', file, color() {} }, FILE_EXT)).toThrow(shape('formats[0].write.color'));
     });
