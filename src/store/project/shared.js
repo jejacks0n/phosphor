@@ -371,6 +371,12 @@ export function putSettings(store, values) {
   for (const key of OBJECT_KEYS) if (values[key]) store[key] = values[key];
 }
 
+// Whether the cells layer with the id has something of its own at col, row: a cell, or paint at either half.
+export const cellsLayerHas = (project, id, col, row) => {
+  const paint = project.paintOf(id);
+  return project.cellsOf(id).has(cellKey(col, row)) || !!paint?.pixelAt(col, 2 * row) || !!paint?.pixelAt(col, 2 * row + 1);
+};
+
 // A layer's name as shown (useLayerName's, in the store): its own, else "Base", "Layer n" or "Vector n".
 export const layerName = (layer) => layer.name ?? (layer.id === 'base' ? t('layers.base') : t(layer.kind === 'vector' ? 'layers.vectorDefault' : 'layers.editDefault', { n: layer.n }));
 

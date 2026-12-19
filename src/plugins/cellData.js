@@ -5,6 +5,7 @@
 import { cellsAs } from '@/lib/BitmapFont.js';
 import { charRowsOf } from '@/lib/Cells.js';
 import { hasCellData, kindRecords } from '@/document/cellData.js';
+import { layerName } from '@/store/project/shared.js';
 import { cellKindFor, recordValues, saverFor, scriptOptions } from '@/plugins/solvers.js';
 import { shownWords } from '@/plugins/words.js';
 import { firstUnderMark, sayFailed } from '@/tools/pluginTool.js';
@@ -40,16 +41,27 @@ function bytesOf(answer) {
 
 const NO_CELLS = Object.freeze([]);
 
-// A plugin's records in cellData (plugins: the plugin store), for the kinds its script declares now:
-// { [kind id]: { 'col,row': values } }, frozen, a kind with none left out. Each record as draw's values have it: its
-// fields held to the kind's, a color as { r, g, b }, the rest as stored.
-export function pluginRecords(cellData, pluginId, plugins) {
+// A plugin's records in cellData (plugins: the plugin store), for the kinds its script declares now, on the drawing's
+// layers (stack, bottom first): { data, layers }, frozen through. layers is each layer, { id, kind: 'base' | 'cells' |
+// 'vector', name (as LAYERS shows it), data: that layer's { [kind id]: { 'col,row': values } } }; data is every layer's
+// together, a higher layer's winning a cell two share, as its art shows over the lower's. A kind with none is left out
+// of a data. Each record as draw's values have it: its fields held to the kind's, a color as { r, g, b }, the rest as
+// stored.
+export function pluginRecords(cellData, pluginId, plugins, stack) {
+  const kinds = Object.entries(plugins.cellKinds).map(([ref, kind]) => kind.pluginId === pluginId && cellKindFor(ref)?.def).filter(Boolean);
   const data = {};
-  for (const [ref, kind] of Object.entries(plugins.cellKinds)) {
-    const def = kind.pluginId === pluginId && cellKindFor(ref)?.def, records = def && kindRecords(cellData, pluginId, def.id);
-    if (records && Object.keys(records).length) data[def.id] = Object.freeze(Object.fromEntries(Object.entries(records).map(([key, record]) => [key, scriptOptions({ options: def.fields }, recordValues(def, record))])));
-  }
-  return Object.freeze(data);
+  const layers = stack.map((layer) => {
+    const own = {};
+    for (const def of kinds) {
+      const records = Object.entries(kindRecords(cellData, pluginId, def.id, layer.id));
+      if (!records.length) continue;
+      own[def.id] = Object.freeze(Object.fromEntries(records.map(([key, record]) => [key, scriptOptions({ options: def.fields }, recordValues(def, record))])));
+      data[def.id] = { ...data[def.id], ...own[def.id] };
+    }
+    return Object.freeze({ id: layer.id, kind: layer.id === 'base' ? 'base' : layer.kind, name: layerName(layer), data: Object.freeze(own) });
+  });
+  for (const id of Object.keys(data)) Object.freeze(data[id]);
+  return Object.freeze({ data: Object.freeze(data), layers: Object.freeze(layers) });
 }
 
 // Every chunk Save writes, in the plugins' order. moment: the drawing as the file holds it (projectFile's), its records
@@ -65,8 +77,8 @@ export async function pluginChunks(project, plugins, { cellData = project.cellDa
   for (const { id: pluginId, enabled, manifest } of plugins.plugins) {
     const saver = enabled && saverFor(pluginId);
     if (!saver) continue;
-    const data = pluginRecords(cellData, pluginId, plugins);
-    if (Object.keys(data).length) asked.push({ pluginId, manifest, saver, data });
+    const records = pluginRecords(cellData, pluginId, plugins, project.layers);
+    if (Object.keys(records.data).length) asked.push({ pluginId, manifest, saver, records });
   }
   if (!asked.length) return [];
   // As Save's picture shows them: a still's inside an art layer is the whole drawing, a movie's every frame.
@@ -81,8 +93,8 @@ export async function pluginChunks(project, plugins, { cellData = project.cellDa
     return (shown[i] ??= Object.freeze(cellsAs(all[i], project.charFont, 'text').map((cell) => (cell ? lookOf(cell) : BLANK))));
   };
   const out = [];
-  for (const { pluginId, manifest, saver, data } of asked) {
-    const drawing = Object.freeze({ cols, rows, frames, cells, data });
+  for (const { pluginId, manifest, saver, records } of asked) {
+    const drawing = Object.freeze({ cols, rows, frames, cells, ...records });
     let timer;
     try {
       const answer = await Promise.race([

@@ -1,6 +1,6 @@
 // A kind of cell data for the tests: a mark with a weight and a note, drawn as a bar on its cell's left half with the
 // weight written over it, and saved as the records' JSON; and a format that writes the whole file, json, as JSON of
-// what file is handed (the size asked, the grid's, the records and the first cell).
+// what file is handed (the size asked, the grid's, the records, each layer's and the first cell).
 export default {
   cellData: [
     {
@@ -26,7 +26,7 @@ export default {
       extensions: ['json'],
       write: {
         colors: 'any',
-        file: (drawing, info) => new TextEncoder().encode(JSON.stringify({ size: info.size, cols: drawing.cols, rows: drawing.rows, data: drawing.data, first: drawing.cells[0][0] })),
+        file: (drawing, info) => new TextEncoder().encode(JSON.stringify({ size: info.size, cols: drawing.cols, rows: drawing.rows, data: drawing.data, layers: drawing.layers, first: drawing.cells[0][0] })),
       },
     },
   ],

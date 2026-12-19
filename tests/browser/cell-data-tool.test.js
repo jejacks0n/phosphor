@@ -51,7 +51,7 @@ const drag = (app, ...cells) => {
   tool().end(ctx);
   return true;
 };
-const marks = (project) => project.cellData[PLUGIN]?.mark ?? {};
+const marks = (project) => project.cellData[PLUGIN]?.mark?.edit ?? {};
 const field = (id) => tool().options.find((option) => option.key === `${MARK}/${id}`);
 
 test('offered only with a declared kind, out of a room, plugins on', async () => {
@@ -91,7 +91,7 @@ test('a drag paints the row\'s values on every cell crossed, one step', async ()
 
 test('painting over a record sets the row\'s fields and keeps its other values', async () => {
   const app = await drawing();
-  app.project.putCellData(MARK, { '1,1': { h: 1, extra: 'x' } });
+  app.project.putCellData(MARK, 'edit', { '1,1': { h: 1, extra: 'x' } });
   field('h').set(app.workspace, 4);
   drag(app, [0, 1], [2, 1]);
   expect(marks(app.project)).toEqual({ '0,1': { h: 4, note: '', w: 2 }, '1,1': { h: 4, note: '', w: 2, extra: 'x' }, '2,1': { h: 4, note: '', w: 2 } });
@@ -154,7 +154,7 @@ test('select, drag, delete', async () => {
 
 test('a move keeps a record as stored, a value past its field too', async () => {
   const app = await drawing();
-  app.project.cellData = { [PLUGIN]: { mark: { '1,1': Object.freeze({ h: 500 }) } } }; // a plugin's update narrowed h
+  app.project.cellData = { [PLUGIN]: { mark: { edit: { '1,1': Object.freeze({ h: 500 }) } } } }; // a plugin's update narrowed h
   app.workspace.cellDataMode = 'select';
   drag(app, [1, 1]);
   drag(app, [1, 1], [2, 1]);
@@ -179,14 +179,14 @@ test('a field set with a region sets it on every record there, and shows blank w
   expect(field('h').get(app.workspace)).toBe(9);
   field('note').set(app.workspace, 'hi');
   expect(marks(app.project)['1,1']).toEqual({ h: 9, note: 'hi', w: 2 });
-  app.project.putCellData(MARK, { '2,1': { h: 9, note: 'hi', extra: [1] } }); // a value the kind doesn't declare stays
+  app.project.putCellData(MARK, 'edit', { '2,1': { h: 9, note: 'hi', extra: [1] } }); // a value the kind doesn't declare stays
   field('h').set(app.workspace, 2);
   field('h').commit({ nudge: false });
   field('note').set(app.workspace, 'yo');
   expect(marks(app.project)).toMatchObject({ '1,1': { h: 2, note: 'yo' }, '2,1': { h: 2, note: 'yo', extra: [1] } });
   expect(field('note')).toMatchObject({ type: 'text', most: 200 });
   // A value that no longer fits the field (a plugin's update narrowed it) reads as its default.
-  app.project.cellData = { [PLUGIN]: { mark: { '1,1': { h: 500, note: '', w: 2 }, '2,1': { h: 1, note: '', w: 2 } } } };
+  app.project.cellData = { [PLUGIN]: { mark: { edit: { '1,1': { h: 500, note: '', w: 2 }, '2,1': { h: 1, note: '', w: 2 } } } } };
   expect(field('h').get(app.workspace)).toBe(1);
 });
 

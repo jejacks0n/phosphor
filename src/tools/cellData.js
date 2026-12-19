@@ -36,7 +36,13 @@ export function widePartner(project, col, row) {
   return wide === 'lead' ? col + 1 : wide === 'trail' ? col - 1 : null;
 }
 
-const recordsOf = (project, ref) => kindRecords(project.cellData, pluginOfSolver(ref), kindIdOf(ref));
+// The layer whose records the tool shows and writes: the cells layer in use, or the base when that isn't in the stack
+// (a drawing opened with no cells layer over the base).
+export const cellDataLayer = (project) => (project.layerById(project.editId) ? project.editId : 'base');
+
+const recordsOf = (project, ref) => kindRecords(project.cellData, pluginOfSolver(ref), kindIdOf(ref), cellDataLayer(project));
+// The kind's records on the tool's layer set, changed or (null) removed: one undo step.
+const put = (project, ref, changes) => project.putCellData(ref, cellDataLayer(project), changes);
 // The records as they stand: the draft's while there's one of this kind.
 const standing = (project, ref) => (cellDataDraft.value?.ref === ref ? cellDataDraft.value.records : recordsOf(project, ref));
 const inRegion = (region, col, row) => col >= region.c0 && col <= region.c1 && row >= region.r0 && row <= region.r1;
@@ -73,7 +79,7 @@ function fieldOption(ref, def, field) {
       const project = useProjectStore(), records = recordsOf(project, ref), keys = regionKeys(workspace, records);
       if (!keys.length) return;
       if (runs) cellDataDraft.value = { ref, records: withDraft(records, changed(records, keys, value)) };
-      else project.putCellData(ref, changed(records, keys, value));
+      else put(project, ref, changed(records, keys, value));
     },
     // The drag ended, or the color was picked: what the draft holds is written.
     commit: () => {
@@ -81,7 +87,7 @@ function fieldOption(ref, def, field) {
       if (draft?.ref !== ref) return;
       cellDataDraft.value = null;
       const workspace = useWorkspaceStore(), project = useProjectStore(), keys = regionKeys(workspace, recordsOf(project, ref));
-      if (keys.length) project.putCellData(ref, Object.fromEntries(keys.map((key) => [key, draft.records[key]])));
+      if (keys.length) put(project, ref, Object.fromEntries(keys.map((key) => [key, draft.records[key]])));
     },
   };
 }
@@ -195,7 +201,7 @@ export default {
     if (!done || done.mode === 'region') return;
     if (done.mode === 'move') {
       if (!done.dc && !done.dr) return;
-      project.putCellData(done.ref, moved(project, done, done.dc, done.dr));
+      put(project, done.ref, moved(project, done, done.dc, done.dr));
       return;
     }
     // A click on a record (Paint) opens its box, and writes nothing.
@@ -204,7 +210,7 @@ export default {
       workspace.cellDataBox = { col, row };
       return;
     }
-    project.putCellData(done.ref, done.changes);
+    put(project, done.ref, done.changes);
   },
   cancel({ workspace }) {
     if (stroke?.mode === 'move' || stroke?.mode === 'region') workspace.cellDataRegion = stroke.region;
@@ -222,7 +228,7 @@ export default {
     if (event.key !== 'Delete' && event.key !== 'Backspace') return false;
     const ref = shownKind(workspace, usePluginStore());
     const keys = ref ? keysIn(recordsOf(project, ref), region) : [];
-    if (keys.length) project.putCellData(ref, Object.fromEntries(keys.map((key) => [key, null])));
+    if (keys.length) put(project, ref, Object.fromEntries(keys.map((key) => [key, null])));
     return true;
   },
 };

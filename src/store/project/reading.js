@@ -14,7 +14,7 @@ import { effectiveColor, paletteChoices, shownColors, storedShowingAs } from '@/
 import { resolves } from '@/lib/CharResolver.js';
 import { paintCell } from '@/lib/blink.js';
 import { fontChars } from '@/lib/BitmapFont.js';
-import { layerSum, levelCells, over } from '@/store/project/shared.js';
+import { cellsLayerHas, layerSum, levelCells, over } from '@/store/project/shared.js';
 
 // For each palette color, a stored color that shows as it under the adjustments (paletteChoices), kept while
 // the palette and the settings stay the same: asked once a cell by a merge over a whole layer (baseCellAt,
@@ -35,11 +35,11 @@ function storedOf(palette, params) {
 // levels }: the cells asked for together and each layer's walk over them, kept as it's made), or the one cell.
 function levelAt(project, id, col, row, through, shown, batch) {
   if (id === through) return shown;
-  const { upper } = project.lowerGroup, key = cellKey(col, row), i = cellIndex(col, row, project.cols);
+  const { upper } = project.lowerGroup, i = cellIndex(col, row, project.cols);
   const above = upper.slice(upper.indexOf(id) + 1, through ? upper.indexOf(through) + 1 : upper.length);
   const reached = above.some((each) => (project.layerById(each).kind === 'vector'
     ? project._upperShapes.get(each)?.charAt(col, row) !== undefined
-    : project.cellsOf(each).has(key) || !!project.paintOf(each)?.pixelAt(col, 2 * row) || !!project.paintOf(each)?.pixelAt(col, 2 * row + 1)));
+    : cellsLayerHas(project, each, col, row)));
   if (!reached) return shown;
   if (!batch) return levelCells(project, id, [i])[i];
   let level = batch.levels.get(id);

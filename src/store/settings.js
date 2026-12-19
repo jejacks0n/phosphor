@@ -94,7 +94,7 @@ export const SETTINGS = [
   // draws it on the color 8 below, its letter blinking). Only a 16-color drawing's (sixteenColors); kept in any other,
   // for when it's one again. The record's flag (bit 0) and an .ans's ESC[?33h, an XBin's NON_BLINK, follow it.
   { key: 'sauceIceColors', default: true, group: 'sauce', storageKey: 'current_file.sauce.iceColors' },
-  // The records plugins keep on grid cells, { plugin id: { kind id: { 'col,row': record } } } (src/document/cellData.js),
+  // The records plugins keep on grid cells, { plugin id: { kind id: { layer id: { 'col,row': record } } } } (src/document/cellData.js),
   // written by putCellData. In the sauce group so a new drawing starts with none (sauceDefaults). room: false, as it never
   // goes into a room (ROOM_KEYS): it stays in the host's drawing, and no host's is taken (settingsFromStranger). local:
   // false, as it has no limit and localStorage has one: it's in memory alone, and autosave (IndexedDB) brings it back.

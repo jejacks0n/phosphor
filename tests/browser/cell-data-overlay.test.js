@@ -66,7 +66,7 @@ function unmount() {
   host.remove();
   mounted = host = null;
 }
-const marks = (project) => project.cellData[PLUGIN]?.mark ?? {};
+const marks = (project) => project.cellData[PLUGIN]?.mark?.edit ?? {};
 const box = () => host.querySelector('[role="dialog"]');
 async function change(el, value, type = 'change') {
   el.value = value;
@@ -84,7 +84,7 @@ test('draw is called once per record in view, clipped, with values, box and look
   const app = await drawing();
   app.project.typeAt(2, 1, 'A', { fg: '#ffffff', bg: '#000000' });
   app.project.commitEdit();
-  app.project.putCellData(MARK, { '2,1': { h: 3 }, '12,1': { h: 4 } }); // the second is out of view
+  app.project.putCellData(MARK, 'edit', { '2,1': { h: 3 }, '12,1': { h: 4 } }); // the second is out of view
   await settle(app.project);
   calls.length = 0;
   app.workspace.ansiViewSize = { cols: 5, rows: 4 }; // drawn again
@@ -103,7 +103,7 @@ test('draw is called once per record in view, clipped, with values, box and look
   expect(alphaAt(2, 1)).toBe(255);
   expect(alphaAt(1, 1)).toBe(0);
   expect(alphaAt(2, 0)).toBe(0);
-  app.project.putCellData(MARK, { '2,1': null }); // drawn again at the same size: what was there is cleared
+  app.project.putCellData(MARK, 'edit', { '2,1': null }); // drawn again at the same size: what was there is cleared
   await frames(2);
   expect(alphaAt(2, 1)).toBe(0);
 });
@@ -112,7 +112,7 @@ test('a value that no longer fits reaches draw as the default, and other values 
   const calls = [];
   onMark = (ctx, values) => calls.push(values);
   const app = await drawing();
-  app.project.cellData = { [PLUGIN]: { mark: { '1,1': Object.freeze({ h: 500, tags: Object.freeze([1, 2]) }) } } };
+  app.project.cellData = { [PLUGIN]: { mark: { edit: { '1,1': Object.freeze({ h: 500, tags: Object.freeze([1, 2]) }) } } } };
   await frames(2);
   expect(calls.at(-1).h).toBe(1);
   expect(calls.at(-1).tags).toEqual([1, 2]);
@@ -123,11 +123,11 @@ test('nothing is drawn while the tool is off, or for another kind', async () => 
   onMark = () => { marked++; };
   onPin = () => { pinned++; };
   const app = await drawing();
-  app.project.putCellData(PIN, { '1,1': {} });
+  app.project.putCellData(PIN, 'edit', { '1,1': {} });
   await frames(2);
   expect(pinned).toBe(0); // Mark is the kind chosen
   app.workspace.setActiveTool('brush');
-  app.project.putCellData(MARK, { '2,1': { h: 3 } });
+  app.project.putCellData(MARK, 'edit', { '2,1': { h: 3 } });
   await frames(2);
   expect(marked).toBe(0);
   expect(host.querySelector('canvas').style.display).toBe('none');
@@ -144,12 +144,12 @@ test('a draw that throws is said once and the kind stops drawing', async () => {
   };
   const app = await drawing({ hash: 'throws' }); // a hash of its own: a failure is remembered for the visit
   toastMessage.value = null;
-  app.project.putCellData(MARK, { '1,1': { h: 2 }, '2,1': { h: 3 } });
+  app.project.putCellData(MARK, 'edit', { '1,1': { h: 2 }, '2,1': { h: 3 } });
   await frames(2);
   expect(calls).toBe(1);
   expect(toastMessage.value).toBe(t('tools.cellData.drawFailed', { name: 'Mark', message: 'no ink' }));
   toastMessage.value = null;
-  app.project.putCellData(MARK, { '3,1': { h: 4 } });
+  app.project.putCellData(MARK, 'edit', { '3,1': { h: 4 } });
   await frames(2);
   expect(calls).toBe(1);
   expect(toastMessage.value).toBe(null);
@@ -161,7 +161,7 @@ test('a draw that throws is said once and the kind stops drawing', async () => {
 
 test('the box edits and deletes, each one step, and a press or a wheel in it stays in it', async () => {
   const app = await drawing();
-  app.project.putCellData(MARK, { '2,1': { h: 3, extra: 'x' } });
+  app.project.putCellData(MARK, 'edit', { '2,1': { h: 3, extra: 'x' } });
   app.workspace.cellDataBox = { col: 2, row: 1 };
   await nextTick();
   await nextTick();
@@ -197,7 +197,7 @@ test('the box adds and removes other values, and Escape closes it', async () => 
   const calls = [];
   onMark = (ctx, values) => calls.push(values);
   const app = await drawing();
-  app.project.putCellData(MARK, { '2,1': { h: 3 } });
+  app.project.putCellData(MARK, 'edit', { '2,1': { h: 3 } });
   app.workspace.cellDataBox = { col: 2, row: 1 };
   await nextTick();
   const [name, value] = box().querySelectorAll('.add input');
@@ -237,7 +237,7 @@ test('the box adds and removes other values, and Escape closes it', async () => 
 
 test('the box\'s add, remove and a field\'s change keep a value past its field as stored', async () => {
   const app = await drawing();
-  app.project.cellData = { [PLUGIN]: { mark: { '2,1': Object.freeze({ h: 500, extra: 'x' }) } } }; // a plugin's update narrowed h
+  app.project.cellData = { [PLUGIN]: { mark: { edit: { '2,1': Object.freeze({ h: 500, extra: 'x' }) } } } }; // a plugin's update narrowed h
   app.workspace.cellDataBox = { col: 2, row: 1 };
   await nextTick();
   await nextTick();
@@ -256,7 +256,7 @@ test('the box\'s add, remove and a field\'s change keep a value past its field a
 
 test('a text field takes a pasted tab or other control character as a space, never the field\'s default', async () => {
   const app = await drawing();
-  app.project.putCellData(MARK, { '2,1': { h: 3 } });
+  app.project.putCellData(MARK, 'edit', { '2,1': { h: 3 } });
   app.workspace.cellDataBox = { col: 2, row: 1 };
   await nextTick();
   await nextTick();
@@ -268,7 +268,7 @@ test('a text field takes a pasted tab or other control character as a space, nev
 
 test('a number field is typed, and held to its range', async () => {
   const app = await drawing();
-  app.project.putCellData(MARK, { '2,1': { h: 3 } });
+  app.project.putCellData(MARK, 'edit', { '2,1': { h: 3 } });
   app.workspace.cellDataBox = { col: 2, row: 1 };
   await nextTick();
   await nextTick();
@@ -289,7 +289,7 @@ test('a number field is typed, and held to its range', async () => {
 
 test('a field\'s change heard after its record went writes nothing', async () => {
   const app = await drawing();
-  app.project.putCellData(MARK, { '2,1': { h: 3 } });
+  app.project.putCellData(MARK, 'edit', { '2,1': { h: 3 } });
   app.workspace.cellDataBox = { col: 2, row: 1 };
   await nextTick();
   await nextTick();
@@ -304,12 +304,12 @@ test('a field\'s change heard after its record went writes nothing', async () =>
 
 test('the box closes when its record goes, and a new drawing or a grid size drops the region and the box', async () => {
   const app = await drawing();
-  app.project.putCellData(MARK, { '2,1': { h: 3 } });
+  app.project.putCellData(MARK, 'edit', { '2,1': { h: 3 } });
   app.workspace.cellDataBox = { col: 2, row: 1 };
   app.project.undo();
   await nextTick();
   expect(app.workspace.cellDataBox).toBe(null);
-  app.project.putCellData(MARK, { '2,1': { h: 3 } });
+  app.project.putCellData(MARK, 'edit', { '2,1': { h: 3 } });
   app.workspace.cellDataBox = { col: 2, row: 1 };
   app.workspace.cellDataRegion = { c0: 0, r0: 0, c1: 3, r1: 3 };
   await nextTick();
@@ -333,7 +333,7 @@ test('a wide character\'s second column reaches draw as \'\'', async () => {
   expect(app.project.typeAt(3, 0, '漢', { fg: '#ffffff', bg: '#000000' })).toBe(true);
   app.project.commitEdit();
   await settle(app.project);
-  app.project.putCellData(MARK, { '3,0': { h: 3 }, '4,0': { h: 3 } });
+  app.project.putCellData(MARK, 'edit', { '3,0': { h: 3 }, '4,0': { h: 3 } });
   await frames(2);
   expect(looks).toEqual({ 3: '漢', 4: '' });
 });
@@ -343,7 +343,7 @@ test('the box writes and deletes both columns of a wide character', async () => 
   expect(app.project.typeAt(4, 0, '漢', { fg: '#ffffff', bg: '#000000' })).toBe(true);
   app.project.commitEdit();
   await settle(app.project);
-  app.project.putCellData(MARK, { '4,0': { h: 3 }, '5,0': { h: 3 } });
+  app.project.putCellData(MARK, 'edit', { '4,0': { h: 3 }, '5,0': { h: 3 } });
   app.workspace.cellDataBox = { col: 5, row: 0 };
   await nextTick();
   await change(box().querySelector('select'), '1');
@@ -355,7 +355,7 @@ test('the box writes and deletes both columns of a wide character', async () => 
 
 test('the box closes with another tool or when the view goes, and a grid changed meanwhile drops the region', async () => {
   const app = await drawing();
-  app.project.putCellData(MARK, { '2,1': { h: 3 } });
+  app.project.putCellData(MARK, 'edit', { '2,1': { h: 3 } });
   app.workspace.cellDataBox = { col: 2, row: 1 };
   await nextTick();
   app.workspace.setActiveTool('brush');

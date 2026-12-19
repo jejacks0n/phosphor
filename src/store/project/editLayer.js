@@ -14,7 +14,7 @@ import { slotIn } from '@/lib/BitmapFont.js';
 import { cellWidth } from '@/lib/CharWidth.js';
 import { hex2rgb, rgb2hex } from '@/lib/ColorUtils.js';
 import { useWorkspaceStore } from '@/store/WorkspaceStore.js';
-import { TYPING_PAUSE_MS, bytesHeld, forgetPastEdge, lineMoves, onBottom, over, ownHalves, pastEdge, readsOf, refusedHidden, refusedNoCells, takePins, ownColored } from '@/store/project/shared.js';
+import { TYPING_PAUSE_MS, bytesHeld, cellsLayerHas, forgetPastEdge, lineMoves, onBottom, over, ownHalves, pastEdge, readsOf, refusedHidden, refusedNoCells, takePins, ownColored } from '@/store/project/shared.js';
 import { toast } from '@/composables/useToast';
 import { t } from '@/i18n';
 
@@ -574,11 +574,11 @@ function unfreeze(project, pixels, { painted = false } = {}) {
 // judges a cell by what shows, so it recolors only these (R17): elsewhere it would write a look that doesn't show.
 function showsOwnLook(project, col, row) {
   if (project._artInside) return true;
-  const { layers } = project, at = layers.findIndex((layer) => layer.id === project.editId), upper = project._upperShapes, key = cellKey(col, row);
+  const { layers } = project, at = layers.findIndex((layer) => layer.id === project.editId), upper = project._upperShapes;
   return !layers.some(({ id, kind, hidden }, i) => {
     if (!i || i === at || hidden) return false;
     if (kind === 'vector') return upper.has(id) && upper.get(id)?.charAt(col, row) !== undefined; // the lower group's are the picture's
-    return i > at && (project.cellsOf(id).has(key) || !!project.paintOf(id)?.pixelAt(col, 2 * row) || !!project.paintOf(id)?.pixelAt(col, 2 * row + 1));
+    return i > at && cellsLayerHas(project, id, col, row);
   });
 }
 
@@ -589,14 +589,14 @@ function showsOwnLook(project, col, row) {
 // (docs/model.md R5).
 function shapeUnder(project, col, row) {
   if (onBottom(project) || project._artInside) return false;
-  const { layers } = project, lower = project.lowerGroup.vectors, key = cellKey(col, row);
+  const { layers } = project, lower = project.lowerGroup.vectors;
   for (let i = layers.findIndex((layer) => layer.id === project.editId) - 1; i > 0; i--) {
     const { id, kind, hidden } = layers[i];
     if (hidden) continue;
     if (kind === 'vector') {
       const char = (lower.includes(id) ? project._shapeLayer : project._upperShapes.get(id))?.charAt(col, row);
       if (char !== undefined) return char === null;
-    } else if (project.cellsOf(id).has(key) || project.paintOf(id)?.pixelAt(col, 2 * row) || project.paintOf(id)?.pixelAt(col, 2 * row + 1)) return false;
+    } else if (cellsLayerHas(project, id, col, row)) return false;
   }
   return false;
 }

@@ -185,7 +185,7 @@ test('going live with cell data says the room won\'t get it; with none, nothing'
   expect(await startPublic()).toBe(true);
   expect(toastMessage.value).toBe(null);
   room.leave();
-  project.cellData = { 'jane.marks': { mark: { '2,3': { h: 4 } } } };
+  project.cellData = { 'jane.marks': { mark: { edit: { '2,3': { h: 4 } } } } };
   expect(await startPublic()).toBe(true);
   expect(toastMessage.value).toBe(t('room.cellDataStays'));
 });

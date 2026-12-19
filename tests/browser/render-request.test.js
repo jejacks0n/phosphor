@@ -170,7 +170,7 @@ async function wholeFile(request) {
   const { project, pinia } = await createTestApp();
   await usePluginStore(pinia).install(readManifest(marksManifest), { script: marksScript });
   await project.setBlankCanvas({ withLayer: true, cols: 4, rows: 4 }); // 4 columns, 2 lines
-  expect(project.putCellData(solverRef(MARKS, 'mark'), { '1,0': { weight: 3, note: 'hi' } })).toBe(true);
+  expect(project.putCellData(solverRef(MARKS, 'mark'), 'edit', { '1,0': { weight: 3, note: 'hi' } })).toBe(true);
   const bytes = new Uint8Array(await (await project.projectFile()).arrayBuffer());
   const answer = await renderRequest(project, { name: 'small.pho', bytes, format: `plugin:${MARKS}/json`, sauce: false, ...request });
   return { answer, file: JSON.parse(new TextDecoder().decode(answer.bytes)) };
@@ -181,6 +181,7 @@ test('a whole-file format gets the size asked and the grid stays as drawn', asyn
   expect(file.size).toEqual({ cols: 10, rows: 5 });
   expect([file.cols, file.rows]).toEqual([4, 2]);
   expect(file.data).toEqual({ mark: { '1,0': { weight: 3, note: 'hi' } } }); // the record, through the .pho and the render
+  expect(file.layers.map(({ id, data }) => [id, data])).toEqual([['base', {}], ['edit', { mark: { '1,0': { weight: 3, note: 'hi' } } }]]); // on its layer
   expect([answer.cols, answer.rows]).toEqual([4, 2]);
 }, 30_000);
 

@@ -1148,11 +1148,11 @@ test('a host\'s iCE colors goes out with its settings, and an artist\'s drawing 
 // grid. The host keeps its own.
 test('an artist never gets the host\'s cell data: not in the project, a settings message or after the host\'s undo', async () => {
   const kind = { id: 'mark', name: 'Mark', fields: [{ id: 'h', kind: 'slider', name: 'H', min: 0, max: 9, step: 1, default: 0 }], draw() {} };
-  const marked = { 'jane.marks': { mark: { '2,3': { h: 4 } } } };
+  const marked = { 'jane.marks': { mark: { edit: { '2,3': { h: 4 } } } } };
   registerScript('jane.marks', 'h', { cellData: [kind] });
   try {
     const { project: host } = await drawing();
-    expect(host.putCellData('plugin:jane.marks/mark', { '2,3': { h: 4 } })).toBe(true);
+    expect(host.putCellData('plugin:jane.marks/mark', 'edit', { '2,3': { h: 4 } })).toBe(true);
     const sent = [];
     host.startSharing({ send: (message) => sent.push(message), role: 'host', me: 'mine' });
     open.push(host);

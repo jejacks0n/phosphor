@@ -155,8 +155,8 @@ test('after a planned handover, the new host has no cell data and the old host k
   const kind = { id: 'mark', name: 'Mark', fields: [{ id: 'h', kind: 'slider', name: 'H', min: 0, max: 9, step: 1, default: 0 }], draw() {} };
   registerScript('jane.marks', 'h', { cellData: [kind] });
   try {
-    const marked = { 'jane.marks': { mark: { '2,3': { h: 4 } } } };
-    const room = await hostingWithSocket({ before: (project) => expect(project.putCellData('plugin:jane.marks/mark', { '2,3': { h: 4 } })).toBe(true) });
+    const marked = { 'jane.marks': { mark: { edit: { '2,3': { h: 4 } } } } };
+    const room = await hostingWithSocket({ before: (project) => expect(project.putCellData('plugin:jane.marks/mark', 'edit', { '2,3': { h: 4 } })).toBe(true) });
     const ann = await artist(room, 'ann');
     expect(ann.project.cellData).toEqual({});
     const { n } = room.project._ledger;
@@ -1205,7 +1205,7 @@ test('a catch-up answer is taken only if it\'s what was asked for, with nothing 
 test('a returning host taking an artist\'s project keeps its own drawing\'s file id and cell data', async () => {
   const room = await hostingWithSocket();
   const { project } = room, { n, epoch } = project._ledger;
-  const id = project.fileId, marked = { 'jane.marks': { mark: { '2,3': { h: 4 } } } };
+  const id = project.fileId, marked = { 'jane.marks': { mark: { edit: { '2,3': { h: 4 } } } } };
   expect(id).toBeTruthy();
   const parts = { ...await project.projectParts(), imageBuffer: project.imageBuffer };
   project.cellData = marked; // its own, which no artist has

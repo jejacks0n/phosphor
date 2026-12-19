@@ -1,4 +1,6 @@
-// Cell data: records plugins keep on grid cells, { plugin id: { kind id: { 'col,row': record } } }. A record is a plain
+// Cell data: records plugins keep on grid cells, each on a layer, { plugin id: { kind id: { layer id: { 'col,row': record } } } }
+// (a layer id has no comma, a place always one). A drawing saved before records were on layers has a kind's places
+// straight under it; cleanCellData keeps them there, and the drawing opened moves them onto its layers (cellDataOnLayers). A record is a plain
 // object of values under any names: numbers, booleans, text, and lists and objects of those. This is the data alone,
 // checked without any plugin, so a drawing opened with a plugin off or missing keeps what it kept; whether a plugin likes
 // a record is its own question. It has no limits of its own, and isn't kept in localStorage (the setting's local: false):
@@ -6,6 +8,7 @@
 import { MAX_COLS, maxRowsBeside } from '../lib/Cells.js';
 import { ID } from '../plugins/script.js';
 import { goodPluginId } from '../plugins/manifest.js';
+import { isLayerId } from './layerInfo.js';
 
 export const placeKey = (col, row) => `${col},${row}`;
 export const placeOf = (key) => key.split(',').map(Number);
@@ -67,35 +70,67 @@ export const goodValue = (value) => cleanValue(value) !== undefined;
 export const cleanRecord = (record) => (plain(record) ? cleanValue(record) : undefined);
 
 // A map from outside (a file, the browser's storage) as a drawing may hold it: what isn't a record of a plugin's kind at
-// a place is left out. Anything else is {}.
+// a place on a layer, or at a place straight under its kind (an older drawing's, for cellDataOnLayers), is left out, and
+// a layer, kind or plugin left with none. Anything else is {}. It can't know which layers the drawing has.
 export function cleanCellData(value) {
   const clean = {};
   if (!plain(value)) return clean;
+  const put = (pluginId, kindId, layerId, key, record) => {
+    const kept = isPlace(key) ? cleanRecord(record) : undefined;
+    if (!kept) return;
+    const kind = ((clean[pluginId] ??= {})[kindId] ??= {});
+    if (layerId) (kind[layerId] ??= {})[key] = kept;
+    else kind[key] = kept;
+  };
   for (const [pluginId, kinds] of Object.entries(value)) {
     if (!goodPluginId(pluginId) || !plain(kinds)) continue;
-    for (const [kindId, places] of Object.entries(kinds)) {
-      if (!ID.test(kindId) || !plain(places)) continue;
-      for (const [key, record] of Object.entries(places)) {
-        const kept = isPlace(key) ? cleanRecord(record) : undefined;
-        if (kept) ((clean[pluginId] ??= {})[kindId] ??= {})[key] = kept;
+    for (const [kindId, keys] of Object.entries(kinds)) {
+      if (!ID.test(kindId) || !plain(keys)) continue;
+      for (const [key, held] of Object.entries(keys)) {
+        if (!isLayerId(key)) put(pluginId, kindId, null, key, held);
+        else if (plain(held)) for (const [place, record] of Object.entries(held)) put(pluginId, kindId, key, place, record);
       }
     }
   }
   return clean;
 }
 
+// An older drawing's records (a kind's places straight under it, as cleanCellData keeps them) moved onto the layer
+// layerAt(col, row) names, and the records on a layer not in ids (the drawing's layers) dropped: a layer id is used
+// again (newLayerId), so they'd land on the next new layer. A layer's own record stays where an older one would land on
+// it. Itself when nothing moves or goes.
+export function cellDataOnLayers(cellData, ids, layerAt) {
+  const has = new Set(ids);
+  const stays = (kind) => Object.keys(kind).every((key) => has.has(key));
+  if (Object.values(cellData).every((kinds) => Object.values(kinds).every(stays))) return cellData;
+  const next = {};
+  for (const [pluginId, kinds] of Object.entries(cellData)) {
+    for (const [kindId, kind] of Object.entries(kinds)) {
+      const out = {};
+      for (const [key, held] of Object.entries(kind)) if (has.has(key)) out[key] = { ...held };
+      for (const [key, record] of Object.entries(kind)) {
+        if (!isPlace(key)) continue;
+        const layer = (out[layerAt(...placeOf(key))] ??= {});
+        layer[key] ??= record;
+      }
+      if (Object.keys(out).length) (next[pluginId] ??= {})[kindId] = out;
+    }
+  }
+  return next;
+}
+
 // A kind's ref's own id, after its plugin's ('plugin:jane.marks/mark' is 'mark'); its plugin is pluginOfSolver's.
 export const kindIdOf = (ref) => ref.slice(ref.lastIndexOf('/') + 1);
 
-// A kind's map of places, or one frozen empty object.
-export const kindRecords = (cellData, pluginId, kindId) => cellData[pluginId]?.[kindId] ?? EMPTY;
+// A kind's map of places on a layer, or one frozen empty object.
+export const kindRecords = (cellData, pluginId, kindId, layerId) => cellData[pluginId]?.[kindId]?.[layerId] ?? EMPTY;
 
 export const hasCellData = (cellData) => !!cellData && Object.keys(cellData).length > 0;
 
-// The map with changes ({ place key: record, or null to remove }) made to one plugin's kind. Itself when nothing
-// changes; a plugin or kind left with nothing is gone, and the ones not touched keep their objects.
-export function withChanges(cellData, pluginId, kindId, changes) {
-  const before = kindRecords(cellData, pluginId, kindId);
+// The map with changes ({ place key: record, or null to remove }) made to one plugin's kind on a layer. Itself when
+// nothing changes; a layer, kind or plugin left with nothing is gone, and the ones not touched keep their objects.
+export function withChanges(cellData, pluginId, kindId, layerId, changes) {
+  const before = kindRecords(cellData, pluginId, kindId, layerId);
   const after = { ...before };
   for (const [key, record] of Object.entries(changes)) {
     if (record === null) delete after[key];
@@ -103,8 +138,11 @@ export function withChanges(cellData, pluginId, kindId, changes) {
   }
   const keys = Object.keys(after);
   if (keys.length === Object.keys(before).length && keys.every((key) => after[key] === before[key])) return cellData;
+  const layers = { ...cellData[pluginId]?.[kindId] };
+  if (keys.length) layers[layerId] = after;
+  else delete layers[layerId];
   const kinds = { ...cellData[pluginId] };
-  if (keys.length) kinds[kindId] = after;
+  if (Object.keys(layers).length) kinds[kindId] = layers;
   else delete kinds[kindId];
   const next = { ...cellData };
   if (Object.keys(kinds).length) next[pluginId] = kinds;
@@ -112,21 +150,21 @@ export function withChanges(cellData, pluginId, kindId, changes) {
   return next;
 }
 
-// A crop: every record moved by dc, dr and dropped outside cols by lines. Itself when nothing moves or goes.
+// A crop: every layer's records moved by dc, dr and dropped outside cols by lines. Itself when nothing moves or goes.
 export function croppedCellData(cellData, dc, dr, cols, lines) {
-  if (!dc && !dr) {
-    const inside = Object.values(cellData).every((kinds) => Object.values(kinds).every((places) => Object.keys(places).every((key) => {
-      const [col, row] = placeOf(key);
-      return col < cols && row < lines;
-    })));
-    if (inside) return cellData;
-  }
+  const everyPlace = (test) => Object.values(cellData).every((kinds) => Object.values(kinds).every((layers) => Object.values(layers).every((places) => Object.keys(places).every(test))));
+  if (!dc && !dr && everyPlace((key) => {
+    const [col, row] = placeOf(key);
+    return col < cols && row < lines;
+  })) return cellData;
   const next = {};
   for (const [pluginId, kinds] of Object.entries(cellData)) {
-    for (const [kindId, places] of Object.entries(kinds)) {
-      for (const [key, record] of Object.entries(places)) {
-        const [col, row] = placeOf(key).map((v, i) => v + (i ? dr : dc));
-        if (col >= 0 && col < cols && row >= 0 && row < lines) ((next[pluginId] ??= {})[kindId] ??= {})[placeKey(col, row)] = record;
+    for (const [kindId, layers] of Object.entries(kinds)) {
+      for (const [layerId, places] of Object.entries(layers)) {
+        for (const [key, record] of Object.entries(places)) {
+          const [col, row] = placeOf(key).map((v, i) => v + (i ? dr : dc));
+          if (col >= 0 && col < cols && row >= 0 && row < lines) (((next[pluginId] ??= {})[kindId] ??= {})[layerId] ??= {})[placeKey(col, row)] = record;
+        }
       }
     }
   }
