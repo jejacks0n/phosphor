@@ -16,8 +16,11 @@ import { usePluginStore } from '@/store/PluginStore';
 import { resetDesktop, useFakeDesktop } from '@/social/desktop';
 import outlinesManifest from '../../plugins/outlines/phosphor-plugin.json?raw';
 import outlinesScript from '../../plugins/outlines/outlines.js?raw';
+import marksManifest from '../fixtures/plugins/cell-marks/phosphor-plugin.json?raw';
+import marksScript from '../fixtures/plugins/cell-marks/cell-marks.js?raw';
 
 const OUTLINES = 'phosphor.outlines';
+const MARKS = 'test.cell-marks';
 const installOutlines = (plugins) => plugins.install(readManifest(outlinesManifest), { script: outlinesScript });
 
 // The plugin storage outlives a test: this file's own database, and its own hang mark, and what a test installs is gone after.
@@ -34,6 +37,7 @@ afterEach(async () => {
   resetDesktop();
   const plugins = usePluginStore();
   if (plugins.pluginState(OUTLINES) !== 'absent') await plugins.uninstall(OUTLINES);
+  if (plugins.pluginState(MARKS) !== 'absent') await plugins.uninstall(MARKS);
   vi.restoreAllMocks();
 });
 
@@ -159,3 +163,25 @@ test('in render mode a plugin\'s hang mark leaves it on', async () => {
   expect(plugins.pluginState(OUTLINES)).toBe('on');
   expect(plugins.problems[OUTLINES]).toBeUndefined();
 });
+
+// A format that writes the whole file is handed the size asked and makes the drawing at it itself: the grid stays as drawn.
+async function wholeFile(request) {
+  const { project, pinia } = await createTestApp();
+  await usePluginStore(pinia).install(readManifest(marksManifest), { script: marksScript });
+  await project.setBlankCanvas({ withLayer: true, cols: 4, rows: 4 }); // 4 columns, 2 lines
+  const bytes = new Uint8Array(await (await project.projectFile()).arrayBuffer());
+  const answer = await renderRequest(project, { name: 'small.pho', bytes, format: `plugin:${MARKS}/json`, sauce: false, ...request });
+  return { answer, file: JSON.parse(new TextDecoder().decode(answer.bytes)) };
+}
+
+test('a whole-file format gets the size asked and the grid stays as drawn', async () => {
+  const { answer, file } = await wholeFile({ cols: 10, rows: 5 });
+  expect(file.size).toEqual({ cols: 10, rows: 5 });
+  expect([file.cols, file.rows]).toEqual([4, 2]);
+  expect([answer.cols, answer.rows]).toEqual([4, 2]);
+}, 30_000);
+
+test("a whole-file format with no rows gets the drawing's own lines", async () => {
+  const { file } = await wholeFile({ cols: 10, rows: null });
+  expect(file.size).toEqual({ cols: 10, rows: 2 });
+}, 30_000);
