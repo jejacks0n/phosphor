@@ -458,13 +458,15 @@ test('a file answer of 16 MB is written', async () => {
 });
 
 test('a whole-file format in the dialog says nothing of steady cells, and has no Include SAUCE', async () => {
-  const { project } = await filing();
+  const { project } = await filing(pipe());
   project.quantize = 'cga';
   project.typeAt(0, 0, 'A', { fg: '#aa0000', bg: '#ff5555' }); // a bright background
   project.commitEdit();
   project.sauceIceColors = false;
   await settle(project);
   const modal = mountModal();
+  await pick(modal, 'Pipes'); // a cell format with no blink: the same drawing's note
+  expect(modal.querySelector('.note.steady')).not.toBeNull();
   await pick(modal, 'JSON');
   expect(modal.querySelector('.note.steady')).toBeNull();
   expect(modal.querySelector('label.sauce-choice')).toBeNull();
