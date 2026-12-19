@@ -326,6 +326,11 @@ The formats are the still exports Phosphor writes itself: `ans`, `utf8ans`, `txt
 own refusals hold: an XBin needs a drawing in 16 colors or fewer, and a BinaryText file needs CGA's 16. A plugin's
 format is asked for by its ref, `plugin:<plugin id>/<format id>`, when `--plugins` loads that plugin.
 
+A plugin format that writes the whole file ([Writing the whole file](plugins.md#writing-the-whole-file)) is handed
+`--cols` and `--rows` as the size asked (`--rows` left out, the drawing's own lines) and makes the drawing at that size
+itself: Phosphor's own resize isn't used, the grid is left as drawn, and the answer's `cols` and `rows` are the
+drawing's own.
+
 ### Plugins
 
 `--plugins <list>` loads plugins before the first drawing, on `--serve` and `--render`. The list is comma-separated, and

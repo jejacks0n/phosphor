@@ -7,6 +7,7 @@ import { nameOf } from '@/store/project/document.js';
 import { charRowsOf } from '@/lib/Cells.js';
 import { useWorkspaceStore } from '@/store/WorkspaceStore.js';
 import { usePluginStore } from '@/store/PluginStore.js';
+import { writingFormat } from '@/plugins/formats.js';
 import { missingPlugins } from '@/document/renderPlugins.js';
 
 const NOT_A_PROJECT = 'Not a Phosphor project: open it in Phosphor and use Save project';
@@ -37,13 +38,16 @@ export async function renderRequest(project, { name, bytes, cols, rows, format, 
     throw error?.userMessage ? error : unreadable(error?.message || String(error));
   }
 
-  if (rows) project.updateSize(cols, rows * 2); // both sides in one change
-  else project.updateCols(cols); // the aspect lock as the file has it
+  // A format that writes the whole file makes the drawing at the size itself: the grid stays as drawn, and it's handed the size.
+  const whole = !!writingFormat(format, usePluginStore())?.def.write.file;
+  if (!whole && rows) project.updateSize(cols, rows * 2); // both sides in one change
+  else if (!whole) project.updateCols(cols); // the aspect lock as the file has it
   project.render(); // in the app a component renders on a size change (followParams), and none may be mounted
   await nextTick();
   await rendered(project, workspace);
 
   let blob;
-  await project.exportFile(format, { deliver: (exported) => { blob = exported; }, sauce });
+  const size = whole ? { cols, rows: rows ?? charRowsOf(project.rows) } : undefined;
+  await project.exportFile(format, { deliver: (exported) => { blob = exported; }, sauce, size });
   return { cols: project.cols, rows: charRowsOf(project.rows), bytes: new Uint8Array(await blob.arrayBuffer()), missing: missingPlugins(project, usePluginStore()) };
 }
