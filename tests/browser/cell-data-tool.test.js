@@ -253,3 +253,69 @@ test('either half of a wide character marks both columns', async () => {
   drag(app, [5, 0]);
   expect(Object.keys(marks(app.project)).sort()).toEqual(['4,0', '5,0']);
 });
+
+// Records on a layer: the one picked in LAYERS, or inside an art layer its vector layer.
+const on = (project, layer) => project.cellData[PLUGIN]?.mark?.[layer] ?? {};
+
+test('Paint puts records on the selected layer: the base, and inside an art layer its vector layer', async () => {
+  const app = await drawing();
+  expect(app.workspace.pickLayer('base')).toBe(true);
+  drag(app, [1, 1]);
+  expect(Object.keys(on(app.project, 'base'))).toEqual(['1,1']);
+  expect(on(app.project, 'edit')).toEqual({});
+  app.workspace.pickLayer('edit');
+  app.project.typeAt(2, 1, 'H', { fg: '#ff0000' });
+  app.project.commitEdit();
+  app.workspace.selection = { c0: 1, r0: 0, c1: 6, r1: 2 };
+  const key = app.project.makeArtLayer();
+  expect(app.project.enterArt(key)).toBe(true);
+  app.workspace.editorTab = 'output';
+  app.workspace.setActiveTool('celldata');
+  expect(app.workspace.shownPick).toBe('vector');
+  drag(app, [3, 1]);
+  expect(Object.keys(on(app.project, 'vector'))).toEqual(['3,1']);
+  expect(on(app.project, 'edit')).toEqual({});
+});
+
+test('a gesture writes the layer picked when it began', async () => {
+  const app = await drawing();
+  const ctx = ctxOf(app);
+  tool().begin(ctx, at(1, 1), {});
+  app.workspace.pickLayer('base');
+  tool().end(ctx);
+  expect(Object.keys(on(app.project, 'edit'))).toEqual(['1,1']);
+  expect(on(app.project, 'base')).toEqual({});
+  app.workspace.pickLayer('edit');
+  app.workspace.cellDataMode = 'select';
+  drag(app, [1, 1]);
+  tool().begin(ctx, at(1, 1), {});
+  tool().move(ctx, at(1, 1), at(3, 1));
+  app.workspace.pickLayer('base');
+  tool().end(ctx);
+  expect(Object.keys(on(app.project, 'edit'))).toEqual(['3,1']);
+  expect(on(app.project, 'base')).toEqual({});
+});
+
+test('Erase, Select\'s move, Delete and a field set leave another layer\'s records, and a click there paints', async () => {
+  const app = await drawing();
+  const theirs = { '1,1': { h: 8 }, '2,1': { h: 8 }, '5,5': { h: 8 } };
+  app.project.putCellData(MARK, 'base', theirs);
+  drag(app, [1, 1], [2, 1]);
+  app.workspace.cellDataMode = 'erase';
+  drag(app, [2, 1]);
+  expect(Object.keys(on(app.project, 'edit'))).toEqual(['1,1']);
+  app.workspace.cellDataMode = 'select';
+  drag(app, [0, 0], [3, 2]);
+  drag(app, [1, 1], [1, 2]);
+  expect(Object.keys(on(app.project, 'edit'))).toEqual(['1,2']);
+  field('note').set(app.workspace, 'x');
+  expect(on(app.project, 'edit')['1,2'].note).toBe('x');
+  tool().keydown(ctxOf(app), new KeyboardEvent('keydown', { key: 'Delete' }));
+  expect(on(app.project, 'edit')).toEqual({});
+  expect(on(app.project, 'base')).toEqual(theirs);
+  app.workspace.cellDataMode = 'paint';
+  drag(app, [5, 5]); // only the base has a record here: no box, a record painted
+  expect(app.workspace.cellDataBox).toBe(null);
+  expect(Object.keys(on(app.project, 'edit'))).toEqual(['5,5']);
+  expect(on(app.project, 'base')).toEqual(theirs);
+});

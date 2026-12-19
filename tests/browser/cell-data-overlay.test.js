@@ -98,7 +98,7 @@ test('draw is called once per record in view, clipped, with values, box and look
   expect(look.char).toBe('A');
   expect(look.fg).toEqual({ r: 255, g: 255, b: 255 });
   expect(Object.isFrozen(look) && Object.isFrozen(look.fg)).toBe(true);
-  const canvas = host.querySelector('canvas'), dpr = devicePixelRatio, ctx = canvas.getContext('2d');
+  const canvas = host.querySelector('[data-cell-data-overlay]'), dpr = devicePixelRatio, ctx = canvas.getContext('2d');
   const alphaAt = (col, row) => ctx.getImageData(Math.floor((col + 0.5) * CELL.width * dpr), Math.floor((row + 0.5) * CELL.height * dpr), 1, 1).data[3];
   expect(alphaAt(2, 1)).toBe(255);
   expect(alphaAt(1, 1)).toBe(0);
@@ -130,7 +130,7 @@ test('nothing is drawn while the tool is off, or for another kind', async () => 
   app.project.putCellData(MARK, 'edit', { '2,1': { h: 3 } });
   await frames(2);
   expect(marked).toBe(0);
-  expect(host.querySelector('canvas').style.display).toBe('none');
+  expect(host.querySelector('[data-cell-data-overlay]').style.display).toBe('none');
   app.workspace.setActiveTool('celldata');
   await frames(2);
   expect(marked).toBe(1);
@@ -375,4 +375,49 @@ test('the box closes with another tool or when the view goes, and a grid changed
   expect(app.workspace.cellDataRegion).not.toBe(null);
   await mount(app);
   expect(app.workspace.cellDataRegion).toBe(null);
+});
+
+test('the selected layer\'s records are drawn as they are, every other shown layer\'s faint, and a hidden layer\'s not at all', async () => {
+  onMark = (ctx) => {
+    ctx.fillStyle = '#ff0000';
+    ctx.fillRect(0, 0, 1000, 1000);
+  };
+  const app = await drawing();
+  const top = app.project.addLayer('cells', 'edit');
+  app.workspace.pickLayer('edit');
+  app.project.putCellData(MARK, 'base', { '1,1': { h: 3 } });
+  app.project.putCellData(MARK, 'edit', { '2,1': { h: 3 } });
+  app.project.putCellData(MARK, top, { '3,1': { h: 3 } });
+  app.project.setLayerHidden(top, true);
+  await settle(app.project);
+  await frames(2);
+  const selected = host.querySelector('[data-cell-data-overlay]'), faint = host.querySelector('[data-cell-data-faint]');
+  expect(Number(getComputedStyle(faint).opacity)).toBeLessThan(1);
+  expect(getComputedStyle(faint).pointerEvents).toBe('none');
+  const alphaAt = (canvas, col, row) => canvas.getContext('2d').getImageData(Math.floor((col + 0.5) * CELL.width * devicePixelRatio), Math.floor((row + 0.5) * CELL.height * devicePixelRatio), 1, 1).data[3];
+  expect([1, 2, 3].map((col) => alphaAt(selected, col, 1))).toEqual([0, 255, 0]);
+  expect([1, 2, 3].map((col) => alphaAt(faint, col, 1))).toEqual([255, 0, 0]);
+  app.workspace.pickLayer('base');
+  await frames(2);
+  expect([1, 2, 3].map((col) => alphaAt(selected, col, 1))).toEqual([255, 0, 0]);
+  expect([1, 2, 3].map((col) => alphaAt(faint, col, 1))).toEqual([0, 255, 0]);
+  app.project.setLayerHidden(top, false);
+  await settle(app.project);
+  await frames(2);
+  expect([1, 2, 3].map((col) => alphaAt(faint, col, 1))).toEqual([0, 255, 255]);
+});
+
+test('the box is the selected layer\'s record\'s, and closes when another layer is selected', async () => {
+  const app = await drawing();
+  app.project.putCellData(MARK, 'base', { '2,1': { h: 7 }, '3,1': { h: 7 } });
+  app.project.putCellData(MARK, 'edit', { '2,1': { h: 3 } });
+  app.workspace.cellDataBox = { col: 3, row: 1 }; // only the base has one here
+  await nextTick();
+  expect(app.workspace.cellDataBox).toBe(null);
+  app.workspace.cellDataBox = { col: 2, row: 1 };
+  await nextTick();
+  expect(box()).not.toBe(null);
+  app.workspace.pickLayer('base');
+  await nextTick();
+  expect(app.workspace.cellDataBox).toBe(null);
 });

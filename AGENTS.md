@@ -92,7 +92,8 @@ hash addresses instead, and the desktop app always has them. The end-to-end test
   `joinRecords` in `merging.js` for Merge down, Into the image and Flatten); nothing else that edits the art touches it. A script's kinds are read in
   `src/plugins/script.js` (level 5) and kept in `src/plugins/solvers.js` (`cellKindFor`, `fieldValues`, `recordValues`, `saverFor`);
   `src/plugins/cellData.js` is what a plugin's `save` writes into a saved drawing, `src/tools/cellData.js` the Cell data
-  tool, and `src/components/CellDataOverlay.vue` the records drawn over the art and the edit box. Its tests are
+  tool (on the layer selected: `cellDataLayer`), and `src/components/CellDataOverlay.vue` the records drawn over the art
+  (the selected layer's, every other shown layer's faint) and the edit box. Its tests are
   `tests/unit/cell-data.test.js`, `cell-data.test.js`, `cell-data-tool.test.js`, `cell-data-overlay.test.js` and
   `cell-data-save.test.js` in `tests/browser`, and `tests/e2e/cell-data.spec.js`, with the test plugin in
   `tests/fixtures/plugins/cell-marks/`.
