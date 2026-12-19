@@ -296,6 +296,23 @@ test('a gesture writes the layer picked when it began', async () => {
   expect(on(app.project, 'base')).toEqual({});
 });
 
+test('a slider dragged while another layer is picked shows and writes the layer it began on', async () => {
+  const app = await drawing();
+  app.workspace.cellDataMode = 'select';
+  app.workspace.cellDataRegion = { c0: 1, r0: 1, c1: 2, r1: 1 };
+  app.project.putCellData(MARK, 'edit', { '1,1': { h: 5 }, '2,1': { h: 5 } });
+  app.project.putCellData(MARK, 'base', { '1,1': { h: 7 }, '2,1': { h: 7 } });
+  const base = on(app.project, 'base');
+  for (const h of [10, 20]) field('h').set(app.workspace, h);
+  app.workspace.pickLayer('base'); // mid-drag
+  expect(field('h').get(app.workspace)).toBe(20);
+  field('h').set(app.workspace, 30);
+  expect(field('h').get(app.workspace)).toBe(30);
+  field('h').commit({ nudge: false });
+  expect(on(app.project, 'edit')).toEqual({ '1,1': { h: 30 }, '2,1': { h: 30 } });
+  expect(on(app.project, 'base')).toBe(base);
+});
+
 test('Erase, Select\'s move, Delete and a field set leave another layer\'s records, and a click there paints', async () => {
   const app = await drawing();
   const theirs = { '1,1': { h: 8 }, '2,1': { h: 8 }, '5,5': { h: 8 } };

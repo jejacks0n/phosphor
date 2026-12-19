@@ -313,14 +313,32 @@ test('in a room, a record step from before going live can\'t put back a deleted 
   }
 });
 
-test('a layer the room\'s stack no longer has (applyLayers: a host\'s reload replaying its tail) takes its records with it', async () => {
-  const { project } = await drawing();
-  const top = project.addLayer('cells');
-  project.putCellData(MARK, top, { '1,1': { h: 1 } });
-  project.putCellData(MARK, 'edit', { '2,2': { h: 2 } });
-  project.applyLayers({ stack: project.layers.filter(({ id }) => id !== top).map(({ id, kind, name }) => ({ id, kind, name })) });
-  expect(project.layerById(top)).toBe(undefined);
-  expect(all(project)).toEqual({ edit: { '2,2': { h: 2 } } });
+test('a layer the room\'s stack no longer has (applyLayers: a host\'s reload replaying its tail) takes its records with it, and undo brings none back', async () => {
+  const gone = (project, top) => project.applyLayers({ stack: project.layers.filter(({ id }) => id !== top).map(({ id, kind, name }) => ({ id, kind, name })) });
+  for (const live of [false, true]) {
+    const { project } = await drawing();
+    const top = project.addLayer('cells');
+    project.putCellData(MARK, top, { '1,1': { h: 1 } });
+    project.putCellData(MARK, 'edit', { '2,2': { h: 2 } });
+    if (!live) { // before sharing starts: the adding's step is still there, for undo to trip on
+      gone(project, top);
+      expect(project.layerById(top)).toBe(undefined);
+      expect(all(project)).toEqual({ edit: { '2,2': { h: 2 } } });
+      continue;
+    }
+    project.shareWholeDocument = vi.fn();
+    project.startSharing({ send: () => {}, role: 'host', me: 'mine' }); // the record steps stay; the layer's own went
+    try {
+      gone(project, top);
+      expect(all(project)).toEqual({ edit: { '2,2': { h: 2 } } });
+      const after = project.cellData;
+      project.undo(); // the records' steps went with the layer (dropRecordSteps): none puts its records back on its id
+      expect(project.cellData).toBe(after);
+    } finally {
+      project.stopSharing();
+    }
+    expect(marks(project, project.addLayer('cells'))).toEqual({});
+  }
 });
 
 test('Merge down joins the upper layer\'s records into the lower\'s, the upper\'s winning a cell both have, in its undo step', async () => {
@@ -399,8 +417,8 @@ test('Into the image and Flatten put the layers\' records on the base, the upper
     expect(project.cellData).toEqual(before);
   }
 
-  project.setLayerHidden(top, true); // its art doesn't go into the cells: its records go under the shown layers'
+  project.setLayerHidden(top, true); // its art doesn't go into the cells, but its records are kept, a higher layer's winning as ever
   project.putCellData(MARK, top, { '5,5': { h: 6 }, '7,7': { h: 7 } });
   expect(await project.flattenDrawing({ layer: 'edit' })).toBe(true);
-  expect(all(project)).toEqual({ base: { '1,1': { h: 1 }, '2,2': { h: 2 }, '5,5': { h: 5 }, '7,7': { h: 7 } } });
+  expect(all(project)).toEqual({ base: { '1,1': { h: 1 }, '2,2': { h: 3 }, '5,5': { h: 6 }, '7,7': { h: 7 } } });
 });

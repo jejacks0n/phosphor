@@ -42,7 +42,7 @@ const canvasRef = useTemplateRef('canvas'), faintRef = useTemplateRef('faint'), 
 // The kind drawn: the tool's, while it's the tool on the ANSI tab and a kind is offered.
 const shown = computed(() => (workspace.editorTab === 'output' && workspace.activeTool === 'celldata' ? shownKind(workspace, plugins) : null));
 // The selected layer, whose records the tool writes and the box edits; and the other layers that show, whose records are
-// drawn faint and never opened. A hidden layer's aren't drawn.
+// drawn faint and never opened. Another hidden layer's aren't drawn.
 const layer = computed(() => cellDataLayer(project));
 const faintLayers = computed(() => project.layers.filter(({ id, hidden }) => id !== layer.value && !hidden).map(({ id }) => id));
 
