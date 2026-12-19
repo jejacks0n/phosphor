@@ -42,7 +42,7 @@ import { usePaletteStore } from '@/store/PaletteStore';
 import { useVectorStyle } from '@/composables/useVectorStyle.js';
 import { useDrawingStore } from '@/store/DrawingStore';
 import { usePluginStore } from '@/store/PluginStore';
-import { offeredFormats } from '@/plugins/formats';
+import { exportFormats } from '@/plugins/formats';
 import { shownWords } from '@/plugins/words';
 import { EXPORT_FORMATS } from '@/document/projectIO';
 import { canExportVideo } from '@/lib/VideoFile';
@@ -767,8 +767,8 @@ export function takeKey(event, ctx, ids, { mac = isMac } = {}) {
   return false;
 }
 
-// Export with a plugin's format chosen, one row for each on offer that writes, as Phosphor's own formats have.
-export const formatCommands = (plugins) => offeredFormats(plugins).filter(([, , def]) => def.write).map(([ref, , def]) => ({
+// Export with a plugin's format chosen, one row for each the Export dialog offers, as Phosphor's own formats have.
+export const formatCommands = (plugins) => exportFormats(plugins).map(([ref, , def]) => ({
   id: `file.export.${ref}`, group: 'file', label: said('export.commandPlugin', () => ({ name: shownWords(def.name) })), available: drawn,
   run: ({ workspace }) => { workspace.exportModal = ref; },
 }));

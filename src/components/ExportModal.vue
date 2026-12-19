@@ -9,7 +9,7 @@ import SolverOptions from '@/components/SolverOptions.vue';
 import { useProjectStore } from '@/store/ProjectStore';
 import { useWorkspaceStore } from '@/store/WorkspaceStore';
 import { usePluginStore } from '@/store/PluginStore';
-import { formatNotes, offeredFormats, paletteRefusal } from '@/plugins/formats';
+import { exportFormats, formatNotes, paletteRefusal } from '@/plugins/formats';
 import { optionValues } from '@/plugins/solvers';
 import { useLayerName } from '@/composables/useLayerName';
 import { formatList } from '@/i18n/format';
@@ -26,9 +26,9 @@ import { vMore } from '@/lib/vMore';
 
 // All export formats in one modal: ANS, UTF-8 ANS, ASCII (plain text), XBin, BinaryText, PNG (Still),
 // GIF, Video (where the browser encodes video), Animated ANS, Animated UTF-8 ANS, Cast (Animated), and after the still
-// ones each plugin format on offer that writes (plugins/formats.js), with a PLUGIN chip. Opened by Cmd/Ctrl+E or the
-// Export… button at the top of the settings panel (ProjectMenu), or from the command list with a format chosen (the
-// workspace's exportModal is its id then, a plugin format's ref).
+// ones each plugin format on offer that writes and has an extension (plugins/formats.js exportFormats), with a PLUGIN
+// chip. Opened by Cmd/Ctrl+E or the Export… button at the top of the settings panel (ProjectMenu), or from the command
+// list with a format chosen (the workspace's exportModal is its id then, a plugin format's ref).
 
 const emit = defineEmits(['close']);
 const { t } = useI18n();
@@ -39,7 +39,7 @@ const plugins = usePluginStore();
 // A row: Phosphor's own (its words by id), or a plugin's format { id: its ref, ext, exts, group, plugin, name, def }.
 const builtIn = FORMATS.filter((f) => f.id !== 'mp4' || canExportVideo());
 const pluginName = (pluginId) => shownWords(plugins.plugins.find(({ id }) => id === pluginId)?.manifest.name) ?? pluginId;
-const pluginRows = computed(() => offeredFormats(plugins).filter(([, , def]) => def.write).map(([ref, pluginId, def]) => ({
+const pluginRows = computed(() => exportFormats(plugins).map(([ref, pluginId, def]) => ({
   id: ref, ext: def.extensions[0], exts: def.extensions.length > 1 ? def.extensions : undefined, group: 'still',
   plugin: { id: pluginId, name: pluginName(pluginId) }, name: shownWords(def.name), def, // in the app's language: the computed runs again when it changes
 })));
@@ -109,9 +109,9 @@ const filtersLeftOut = computed(() => project.filterGroups.filter(({ ref, state 
 // Without iCE colors the ANSI view blinks bright backgrounds; only .ans, .xb and .bin have blink to
 // write, so every other format shows those cells steady, their backgrounds bright, and says so.
 // A still drawing in which something blinks has a GIF too: two frames, the letters on and off.
-// A plugin's format keeps it when its write says blink.
+// A plugin's format keeps it when its write says blink, and one that writes the whole file (write.file) says for itself.
 const BLINK_FORMATS = ['ans', 'ansimation', 'xb', 'bin'];
-const keepsBlink = (row) => (row.plugin ? row.def.write.blink : BLINK_FORMATS.includes(row.id));
+const keepsBlink = (row) => (row.plugin ? row.def.write.blink || !!row.def.write.file : BLINK_FORMATS.includes(row.id));
 const moving = computed(() => project.hasFrames && project.animate);
 const blinkGif = computed(() => selectedId.value === 'gif' && !moving.value && project.blinks);
 const losesBlink = computed(() => !!project.blinkingBackgrounds && !keepsBlink(selected.value) && !blinkGif.value && selectedId.value !== 'txt'); // (plain text has no backgrounds)

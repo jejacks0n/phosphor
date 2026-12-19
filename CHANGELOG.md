@@ -37,6 +37,8 @@ under Unreleased.
   file or folder (`--plugins phosphor.outlines,./my-plugins`), so a drawing that uses Outlines, or a format a plugin
   adds, is drawn as it is in the app. It says which plugins a drawing used that it didn't have, and a plugin it can't
   load ends the start with the reason.
+- A plugin's format can write the whole file itself (plugin API level 6), handed the drawing's cells and the plugin's
+  records on its cells ([Writing the whole file](docs/plugins.md#writing-the-whole-file)).
 
 ### Changed
 
