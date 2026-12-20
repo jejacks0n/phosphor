@@ -38,7 +38,8 @@ export async function renderRequest(project, { name, bytes, cols, rows, format, 
     throw error?.userMessage ? error : unreadable(error?.message || String(error));
   }
 
-  // A format that writes the whole file makes the drawing at the size itself: the grid stays as drawn, and it's handed the size.
+  // A format that writes the whole file makes the drawing at the size itself: the grid stays as drawn (unless its layout
+  // moves it, below), and it's handed the size.
   const whole = !!writingFormat(format, usePluginStore())?.def.write.file;
   if (!whole && rows) project.updateSize(cols, rows * 2); // both sides in one change
   else if (!whole) project.updateCols(cols); // the aspect lock as the file has it

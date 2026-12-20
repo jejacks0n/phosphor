@@ -3,8 +3,9 @@
 // what file is handed (the size asked, the grid's, the records, each layer's, the first cell, each line's characters
 // and info.layout). Its layout grows each base or cells layer with a mark noted grow at that mark, to the larger of
 // the drawn size and the size asked: the mark's column and line repeated, what's before them kept, what's after
-// moved on. A layer without one stays as drawn, and with none anywhere it answers null. And a layer setting, Side, which
-// every layer but a vector one takes; a layer set to Right takes no marks.
+// moved on. A layer set to Scale Double with a picture (its box) is scaled to a box twice its size from the same corner,
+// the grid grown to hold it. A layer with neither stays as drawn, and with none anywhere it answers null. And two layer
+// settings, Side and Scale, which every layer but a vector one takes; a layer set to Right takes no marks.
 export default {
   layerSettings: [
     {
@@ -12,6 +13,12 @@ export default {
       name: 'Side',
       fields: [{ id: 'side', kind: 'choice', name: 'Side', choices: ['Left', 'Right'], default: 0 }],
       accepts: (layer) => (layer.kind === 'vector' ? 'No side on a vector layer' : true),
+    },
+    {
+      id: 'scale',
+      name: 'Scale',
+      fields: [{ id: 'scale', kind: 'choice', name: 'Scale', choices: ['None', 'Double'], default: 0 }],
+      accepts: (layer) => (layer.kind === 'vector' ? 'No scale on a vector layer' : true),
     },
   ],
   cellData: [
@@ -40,12 +47,15 @@ export default {
       write: {
         colors: 'any',
         layout(drawing, { size }) {
-          const cols = Math.max(drawing.cols, size.cols), rows = Math.max(drawing.rows, size.rows);
+          const doubled = drawing.layers.filter(({ settings, box }) => settings.scale.scale === 1 && box);
+          const cols = Math.max(drawing.cols, size.cols, ...doubled.map(({ box }) => box.col + 2 * box.cols));
+          const rows = Math.max(drawing.rows, size.rows, ...doubled.map(({ box }) => Math.ceil(box.row + 2 * box.rows)));
           const grown = (to, at, extra) => (to <= at ? to : Math.max(at, to - extra));
           const layers = {};
+          for (const { id, box } of doubled) layers[id] = { scale: { col: box.col, row: box.row, cols: 2 * box.cols, rows: 2 * box.rows } };
           for (const { id, kind, data } of drawing.layers) {
             const at = Object.keys(data.mark ?? {}).find((key) => data.mark[key].note === 'grow');
-            if (!at || (kind !== 'base' && kind !== 'cells')) continue;
+            if (!at || layers[id] || (kind !== 'base' && kind !== 'cells')) continue;
             const [col, row] = at.split(',').map(Number);
             layers[id] = Array.from({ length: cols * rows }, (_, i) =>
               grown(Math.floor(i / cols), row, rows - drawing.rows) * drawing.cols + grown(i % cols, col, cols - drawing.cols));
@@ -55,7 +65,7 @@ export default {
         file: (drawing, info) => new TextEncoder().encode(JSON.stringify({
           size: info.size, cols: drawing.cols, rows: drawing.rows, data: drawing.data, layers: drawing.layers, first: drawing.cells[0][0],
           text: drawing.cells.map((line) => line.map(({ char }) => char).join('')),
-          layout: info.layout && { ...info.layout, layers: Object.fromEntries(Object.entries(info.layout.layers).map(([id, map]) => [id, [...map]])) },
+          layout: info.layout && { ...info.layout, layers: Object.fromEntries(Object.entries(info.layout.layers).map(([id, map]) => [id, map.scale ? map : [...map]])) },
         })),
       },
     },

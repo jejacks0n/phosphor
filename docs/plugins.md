@@ -1400,13 +1400,28 @@ line](desktop.md#rendering-from-the-command-line). `drawing` and `info` are what
 size. It answers `null` for no layout, or:
 
 ```js
-{ cols, rows, layers: { [layer id]: map } }
+{ cols, rows, layers: { [layer id]: map or { scale: box } } }
 ```
 
-`cols` and `rows` are the grid to lay out, in columns and lines (cells, not pixel rows). A `map` is an array or
-`Int32Array` with `cols × rows` entries: for each cell of the new grid, the drawn cell it copies (`row × drawn cols +
-col`), or -1 for none. `layers` names base or cells layers by the ids in `drawing.layers`; a layer it leaves out stays
-as drawn. A vector layer can't be named, because its shapes only translate.
+`cols` and `rows` are the grid to lay out, in columns and lines (cells, not pixel rows), smaller than drawn or larger.
+A `map` is an array or `Int32Array` with `cols × rows` entries: for each cell of the new grid, the drawn cell it copies
+(`row × drawn cols + col`), or -1 for none. `layers` names base or cells layers by the ids in `drawing.layers`; a layer
+it leaves out stays as drawn from the top left, cut at the right and bottom when the grid is smaller (its records with
+it). A vector layer can't be named, because its shapes only translate.
+
+A layer's answer can be `{ scale: box }` instead of a map, to refit its picture rather than move its cells. `box` is
+`{ col, row, cols, rows }`, where the picture goes in the new grid, in columns and lines as a layer's own `box` is
+(`drawing.layers[i].box`, where it is as drawn): it may start left of or above the grid and run past it, as a picture
+that fills a grid of another shape does. Phosphor rounds it to the grid's pixels, `col` and `cols` to whole columns,
+`row` and `rows` to half lines, and a size that rounds to nothing is a column wide or half a line tall. Then:
+
+- **The base:** its picture is converted again from the original into the box, so it stays sharp at any size; the
+  base's own painted pixels scale with it, hard-edged; its pinned characters stay in their cells.
+- **A cells layer:** its paint, as its `box` has it, is resampled into the box; its characters stay in their cells.
+- A layer with no picture (its `box` `null`) stays as drawn.
+
+The records on a scaled layer stay where they were drawn, as its characters do, and go with them past a smaller
+grid's edge. A layer's records under a map stay as drawn, where the map points.
 
 Phosphor checks the answer before anything moves, under the same hang mark as `file`. It is a failure at `layout`
 ([When a format fails](#when-a-format-fails)) when:
@@ -1416,16 +1431,19 @@ Phosphor checks the answer before anything moves, under the same hang mark as `f
   lines, 500,000 cells);
 - a map is not an array or `Int32Array` of exactly `cols × rows` entries, or an entry is not a whole number from -1 to
   the drawn cell count minus 1;
+- a layer's answer is an object other than `{ scale: box }`, or a box's `col`, `row`, `cols` or `rows` is not a
+  finite number, `cols` or `rows` is not above 0, or one is past 500,000 either way (a hundred times the tallest grid);
 - an id is a vector layer, or is not a layer the drawing has.
 
 `layout` is refused at `write.layout` below level 7, and in a `write` without `file`.
 
-When `layout` answers, Phosphor moves each layer it names by its map, sets the grid to `cols × rows` and draws the
+When `layout` answers, Phosphor moves each layer it names by its map or scales it to its box, sets the grid to `cols × rows` and draws the
 drawing again (the lower layers converted afresh, so a picture's or soft paint's cells can come out a little different
 from the drawn ones; typed characters and an upper layer's paint copy exactly). The render service's answer then gives
 that size. `file` gets the drawing laid out at `cols × rows`, and `info.layout` is `{ cols, rows, layers }`: `cols`
 and `rows` there are the drawn size the maps point into, and `layers` holds the maps as answered, each an `Int32Array`
-copy, so `file` can move what it keeps itself (its records, say) the same way. `file` is called as it is without
+copy, so `file` can move what it keeps itself (its records, say) the same way, and each box as `{ scale: box }`,
+rounded as Phosphor laid it out. `file` is called as it is without
 `layout`, with the drawing as drawn and no `info.layout`, when the format has no `layout`, when `layout` answers
 `null`, when the drawing has frames, and when the size isn't the render service's, as in the Export dialog.
 

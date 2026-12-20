@@ -8,7 +8,7 @@
 import PaintLayer, { resizeTransform } from '@/document/PaintLayer.js';
 import ShapeLayer from '@/document/ShapeLayer.js';
 import { remapBaseRecords, remapPins, trailFollows } from '@/document/baseRecords.js';
-import { croppedCellData } from '@/document/cellData.js';
+import { croppedCellData, layerRecords, withLayerRecords } from '@/document/cellData.js';
 import { shownShapes } from '@/document/followers.js';
 import { parentOf } from '@/document/groups.js';
 import { lowerGroup } from '@/document/layerInfo.js';
@@ -19,7 +19,7 @@ import { ctx2d, fitRect } from '@/lib/Canvas.js';
 import { charRowsOf, isWideChar, layoutWide, layoutWideRows, gridFits, lockedGrid, maxColsBeside, maxRowsBeside, MAX_COLS } from '@/lib/Cells.js';
 import { isUniform, workingScale } from '@/lib/ImageProcessor.js';
 import { baseParams } from '@/store/settings.js';
-import { NUDGE_MS, boundsOf, bytesHeld, checkSlider, fitHeld, lowerEdits, lowerPaint, putStack, stackState, useBase, recordsKept } from '@/store/project/shared.js';
+import { NUDGE_MS, boundsOf, bytesHeld, checkSlider, fitHeld, layerBox, lowerEdits, lowerPaint, putStack, stackState, useBase, recordsKept } from '@/store/project/shared.js';
 import { useWorkspaceStore } from '@/store/WorkspaceStore.js';
 import { toast } from '@/composables/useToast.js';
 import { busyMessage, busyWhile } from '@/composables/useBusy.js';
@@ -496,33 +496,59 @@ export const renderingActions = {
   },
 
   // The render service's layout (a format's write.layout, checked by formatLayout): the grid set to cols x rows (rows in
-  // lines) and each base or cells layer maps names (by String(id)) moved onto it, each cell copying the drawn cell its
-  // map gives (row × drawn cols + col), or nothing for -1. A cells layer's entry and paint block copy exactly (a wide
-  // lead its trail doesn't follow is a space: remappedCells), a -1 left empty; the base's pixels as they show
-  // (basePixelsOf, so after a render at the drawn size) copy as its own, opaque, with their pins and indexes, a -1 black
-  // and unpinned. Every other layer (a vector layer's shapes too) stays as drawn, extended as a canvas resize extends it;
-  // the picture's fit and the plugins' records (cellData) are left alone. No undo step, and the history goes, so nothing
-  // undoes onto moved layers. False, with nothing moved, with no picture, with frames or in a room. The caller renders.
+  // lines) and each base or cells layer maps names (by String(id)) moved onto it, by its map or to its box. By a map,
+  // each cell copies the drawn cell its map gives (row × drawn cols + col), or nothing for -1: a cells layer's entry and
+  // paint block copy exactly (a wide lead its trail doesn't follow is a space: remappedCells), a -1 left empty; the
+  // base's pixels as they show (basePixelsOf, so after a render at the drawn size) copy as its own, opaque, with their
+  // pins and indexes, a -1 black and unpinned. To a box ({ scale: { col, row, cols, rows } }, in cells, rows in lines,
+  // whole grid pixels), the layer's picture as drawn (layerBox, what the format was handed) is scaled into it: the base's
+  // fit becomes the box, so the caller's render converts the picture again there, its own pixels scaled with it
+  // hard-edged; a cells layer's paint is resampled; characters, pins and records stay in their cells. Every other layer
+  // (a vector layer's shapes too) stays as drawn, extended as a canvas resize extends it, and on a smaller grid cut at
+  // its right and bottom, its records too (a mapped layer's stay as drawn, as its map points into them); the picture's
+  // fit is left alone but for a box. No undo step, and the history goes, so nothing undoes onto moved layers. False,
+  // with nothing moved, with no picture, with frames or in a room. The caller renders.
   remapLayers(cols, rows, maps) {
     if (!this.image || this.hasFrames || this._sharing) return false;
     if (this._artInside) this.leaveArt();
     this.ensureLayer();
     this.commitPending();
     const drawnCols = this.cols, drawnLines = charRowsOf(this.rows), grid = { cols, rows: 2 * rows };
-    const mapOf = (id) => (Object.hasOwn(maps, String(id)) ? maps[String(id)] : null);
+    const answerOf = (id) => (Object.hasOwn(maps, String(id)) ? maps[String(id)] : null);
+    const mapOf = (id) => (answerOf(id)?.scale ? null : answerOf(id));
+    const pixels = ({ col, row, cols: w, rows: h }) => ({ dx: col, dy: 2 * row, dw: w, dh: 2 * h }); // a box in grid pixels, as a fit
+    const smaller = cols < drawnCols || rows < drawnLines; // what's left as drawn is cut to the grid
+    const cut = (paint) => paint.putGrid(paint.croppedState(0, 0, grid.cols, grid.rows));
+    const boxes = new Map(this.layers.filter(({ id }) => answerOf(id)?.scale).map(({ id }) => [id, layerBox(this, id)])); // before anything moves
     for (const paint of gridPaints(this)) paint.extend(grid.cols, grid.rows); // the scale drops here, past MAX_LAYER_DIM
-    const base = mapOf('base');
-    if (base) {
+    const base = answerOf('base');
+    if (base?.scale) {
+      const fit = pixels(base.scale);
+      this.baseLayer.resize(grid.cols, grid.rows, pixels(boxes.get('base')), fit);
+      this.fit = fit;
+    } else if (base) {
       const shown = this.basePixelsOf({ c0: 0, r0: 0, c1: drawnCols - 1, r1: drawnLines - 1 });
       this.baseLayer.putGrid(remappedGrid(shown, this.baseLayer.scale, base, drawnCols, grid, true));
       this.setBaseRecords(remapPins(this.baseRecords, base, drawnCols, cols));
-    }
+    } else if (smaller) cut(this.baseLayer);
+    if (smaller && !mapOf('base')) this.setBaseRecords(remapBaseRecords(this.baseRecords, { offsetX: 0, offsetY: 0, scaleX: 1, scaleY: 1 }, cols, grid.rows));
     const { data } = stackState(this);
     for (const [id, { editCells, paintLayer, hasPaint }] of data) {
-      const map = mapOf(id);
-      if (!map) continue;
-      if (paintLayer) paintLayer.putGrid(remappedGrid(paintLayer.canvas, paintLayer.scale, map, drawnCols, grid, false));
-      data.set(id, { editCells: remappedCells(editCells, map, drawnCols, cols), paintLayer, hasPaint: paintLayer ? paintLayer.hasPaint : hasPaint });
+      const map = mapOf(id), box = answerOf(id)?.scale, drawn = boxes.get(id);
+      if (map) {
+        if (paintLayer) paintLayer.putGrid(remappedGrid(paintLayer.canvas, paintLayer.scale, map, drawnCols, grid, false));
+        data.set(id, { editCells: remappedCells(editCells, map, drawnCols, cols), paintLayer, hasPaint: paintLayer ? paintLayer.hasPaint : hasPaint });
+        continue;
+      }
+      if (!box && !smaller) continue;
+      if (paintLayer && box && drawn) paintLayer.refit(grid.cols, grid.rows, pixels(drawn), pixels(box));
+      else if (paintLayer && smaller) cut(paintLayer);
+      const cells = smaller ? croppedCells(editCells, 0, 0, cols, rows, translation(0, 0), this.shapes) : editCells;
+      data.set(id, { editCells: cells, paintLayer, hasPaint: paintLayer ? paintLayer.hasPaint : hasPaint });
+    }
+    if (smaller) {
+      const kept = this.cellData, mapped = Object.keys(maps).filter((id) => !maps[id].scale);
+      this.cellData = mapped.reduce((cellData, id) => withLayerRecords(cellData, id, layerRecords(kept, id)), croppedCellData(kept, 0, 0, cols, rows));
     }
     putGridSize(this, grid);
     putStack(this, { data });

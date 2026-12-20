@@ -2,7 +2,7 @@
 // rendered and exported, with nothing of the app around it.
 import { test, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
-import { createTestApp, loadImage } from '../support/app.js';
+import { cellsKey, createTestApp, loadImage, settle } from '../support/app.js';
 import { ownDatabase } from '../support/socialDatabase.js';
 import { ownHangMark } from '../support/ownHangMark.js';
 import { serveMarket } from '../support/servedMarket.js';
@@ -228,6 +228,41 @@ test('a whole-file format with layout: the layer it maps grows to the size it an
   const base = [0, 1, 2, 2, 2, 3, 4, 5, 6, 6, 6, 7, 4, 5, 6, 6, 6, 7]; // the base's (moved after its render at the drawn size)
   expect(file.layout).toEqual({ cols: 4, rows: 2, layers: { base, edit } });
   expect(file.layers.find(({ id }) => id === 'edit').data).toEqual({ mark: { '1,0': { weight: 3, note: 'grow' } } }); // the records where they were drawn
+}, 30_000);
+
+test('a whole-file format with layout: a layer set to Scale Double has its paint resampled into a box twice its size, its characters left where they were drawn', async () => {
+  const { project, pinia } = await createTestApp();
+  await usePluginStore(pinia).install(readManifest(marksManifest), { script: marksScript });
+  await project.setBlankCanvas({ withLayer: true, cols: 4, rows: 4 });
+  await settle(project); // the layers its render makes, to paint on
+  project.typeAt(0, 0, 'A', { fg: '#aaaaaa', bg: '#000000' });
+  project.commitEdit();
+  project.paintStroke([1, 2].flatMap((x) => [{ x, y: 0, alpha: 1 }, { x, y: 1, alpha: 1 }]), '#00ff00'); // cells 1,0 and 2,0
+  project.commitEdit();
+  expect(project.putLayerSetting(solverRef(MARKS, 'scale'), 'edit', { scale: 1 })).toBe(true);
+  const bytes = new Uint8Array(await (await project.projectFile()).arrayBuffer());
+  const answer = await renderRequest(project, { ...LAID, bytes });
+  const file = fileOf(answer), box = { col: 1, row: 0, cols: 4, rows: 2 };
+  expect([answer.cols, answer.rows]).toEqual([6, 3]); // the size asked holds the doubled box
+  expect(file.layout).toEqual({ cols: 4, rows: 2, layers: { edit: { scale: box } } });
+  expect(file.layers.find(({ id }) => id === 'edit').box).toEqual(box); // the paint as laid out: in the box
+  expect([...project.cellsOf('edit').keys()]).toEqual(['0,0']);
+  expect(file.text[0][0]).toBe('A');
+}, 30_000);
+
+test('a whole-file format with layout: a base set to Scale Double is its picture converted again at twice the size, as a drawing made there', async () => {
+  const large = (await createTestApp()).project;
+  await loadImage(large, '/tests/fixtures/images/gradient.png', { cols: 8, rows: 8 });
+  const want = { fit: { ...large.fit }, cells: cellsKey(large) };
+  const { project, pinia } = await createTestApp();
+  await usePluginStore(pinia).install(readManifest(marksManifest), { script: marksScript });
+  await loadImage(project, '/tests/fixtures/images/gradient.png', { cols: 4, rows: 4 });
+  expect(project.putLayerSetting(solverRef(MARKS, 'scale'), 'base', { scale: 1 })).toBe(true);
+  const bytes = new Uint8Array(await (await project.projectFile()).arrayBuffer());
+  const file = fileOf(await renderRequest(project, { ...LAID, bytes })), box = { col: 0, row: 0, cols: 8, rows: 4 };
+  expect([file.cols, file.rows, file.layout.layers]).toEqual([8, 4, { base: { scale: box } }]);
+  expect(file.layers.find(({ id }) => id === 'base').box).toEqual(box);
+  expect([{ ...project.fit }, cellsKey(project)]).toEqual([want.fit, want.cells]);
 }, 30_000);
 
 // The cell-marks plugin's script with its format's layout taken out: the file as 2a wrote it.

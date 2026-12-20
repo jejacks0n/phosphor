@@ -148,7 +148,7 @@ test('a plugin\'s layer setting is in ⋯ on each layer it accepts, the base\'s 
   expect(itemsOf(1)).not.toContain('Side…'); // refused: no side on a vector layer
   menuOf(1).click();
   await openMenu(2);
-  expect(itemsOf(2)).toEqual(['Side…']);
+  expect(itemsOf(2)).toEqual(['Side…', 'Scale…']);
   menuOf(2).click();
   await usePluginStore(pinia).setEnabled(MARKS, false);
   await nextTick();
