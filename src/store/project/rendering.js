@@ -7,7 +7,7 @@
 // and never runs the pipeline.
 import PaintLayer, { resizeTransform } from '@/document/PaintLayer.js';
 import ShapeLayer from '@/document/ShapeLayer.js';
-import { remapBaseRecords } from '@/document/baseRecords.js';
+import { remapBaseRecords, remapPins, trailFollows } from '@/document/baseRecords.js';
 import { croppedCellData } from '@/document/cellData.js';
 import { shownShapes } from '@/document/followers.js';
 import { parentOf } from '@/document/groups.js';
@@ -15,7 +15,7 @@ import { lowerGroup } from '@/document/layerInfo.js';
 import { cellKey, parseKey } from '@/document/editCells.js';
 import { isShapeKey, transformed, translation } from '@/document/shapes.js';
 import { fitCells } from '@/lib/BitmapFont.js';
-import { fitRect } from '@/lib/Canvas.js';
+import { ctx2d, fitRect } from '@/lib/Canvas.js';
 import { charRowsOf, isWideChar, layoutWide, layoutWideRows, gridFits, lockedGrid, maxColsBeside, maxRowsBeside, MAX_COLS } from '@/lib/Cells.js';
 import { isUniform, workingScale } from '@/lib/ImageProcessor.js';
 import { baseParams } from '@/store/settings.js';
@@ -252,6 +252,41 @@ function croppedGuides({ guides, rulerZero }, dc, dr, cols, lines) {
   return { guides: kept, zero: { x: zero(rulerZero.x, dc, cols), y: zero(rulerZero.y, dr, lines) } };
 }
 
+// remapLayers' parts. A map gives each cell of a cols-wide grid the drawn cell (row × drawnCols + col) it copies, or -1.
+// A cells layer's entries moved by it: a wide character's lead its trail doesn't follow (trailFollows) is a space, as it
+// can't show whole.
+function remappedCells(cells, map, drawnCols, cols) {
+  const out = new Map();
+  map.forEach((from, i) => {
+    const entry = from < 0 ? null : cells.get(cellKey(from % drawnCols, Math.floor(from / drawnCols)));
+    if (!entry) return;
+    const whole = !entry.char || !isWideChar(entry.char) || trailFollows(map, i, drawnCols, cols);
+    out.set(cellKey(i % cols, Math.floor(i / cols)), whole ? entry : Object.freeze({ ...entry, char: ' ' }));
+  });
+  return out;
+}
+
+// A layer's state (putGrid's) on grid, at scale k: each cell's k x 2k pixels copied from source's (a canvas holding the
+// drawn grid at k) cell its map names, read once and written once. A -1 is clear, or black when opaque (the base's).
+function remappedGrid(source, k, map, drawnCols, { cols, rows }, opaque) {
+  const sw = source.width, from = ctx2d(source).getImageData(0, 0, sw, source.height).data;
+  const w = cols * k, out = new ImageData(w, rows * k), to = out.data, run = 4 * k;
+  if (opaque) for (let i = 3; i < to.length; i += 4) to[i] = 255;
+  map.forEach((cell, i) => {
+    if (cell < 0) return;
+    const sx = (cell % drawnCols) * k, sy = Math.floor(cell / drawnCols) * 2 * k, tx = (i % cols) * k, ty = Math.floor(i / cols) * 2 * k;
+    for (let y = 0; y < 2 * k; y++) {
+      const at = 4 * ((sy + y) * sw + sx);
+      to.set(from.subarray(at, at + run), 4 * ((ty + y) * w + tx));
+    }
+  });
+  let hasPaint = opaque;
+  for (let i = 3; i < to.length && !hasPaint; i += 4) hasPaint = to[i] > 0;
+  const canvas = Object.assign(document.createElement('canvas'), { width: w, height: out.height });
+  ctx2d(canvas).putImageData(out, 0, 0);
+  return { cols, rows, scale: k, canvas, hasPaint };
+}
+
 export const renderingActions = {
   updateCols(val) {
     let num = parseInt(val);
@@ -458,6 +493,44 @@ export const renderingActions = {
     if (this._sharing) this.dropEdits();
     const bytes = bytesHeld(...before.grid.paints.values(), ...paints.values(), ...[...after.stack.data.values()].map(({ editCells }) => editCells), ...(after.frames || []).map(({ changes }) => changes));
     this.pushWholeLayer(() => apply(before, after), () => apply(after, before), bytes, { everyFrame: true, layerOp: true }); // layerOp: put back by the layers themselves
+  },
+
+  // The render service's layout (a format's write.layout, checked by formatLayout): the grid set to cols x rows (rows in
+  // lines) and each base or cells layer maps names (by String(id)) moved onto it, each cell copying the drawn cell its
+  // map gives (row × drawn cols + col), or nothing for -1. A cells layer's entry and paint block copy exactly (a wide
+  // lead its trail doesn't follow is a space: remappedCells), a -1 left empty; the base's pixels as they show
+  // (basePixelsOf, so after a render at the drawn size) copy as its own, opaque, with their pins and indexes, a -1 black
+  // and unpinned. Every other layer (a vector layer's shapes too) stays as drawn, extended as a canvas resize extends it;
+  // the picture's fit and the plugins' records (cellData) are left alone. No undo step, and the history goes, so nothing
+  // undoes onto moved layers. False, with nothing moved, with no picture, with frames or in a room. The caller renders.
+  remapLayers(cols, rows, maps) {
+    if (!this.image || this.hasFrames || this._sharing) return false;
+    if (this._artInside) this.leaveArt();
+    this.ensureLayer();
+    this.commitPending();
+    const drawnCols = this.cols, drawnLines = charRowsOf(this.rows), grid = { cols, rows: 2 * rows };
+    const mapOf = (id) => (Object.hasOwn(maps, String(id)) ? maps[String(id)] : null);
+    for (const paint of gridPaints(this)) paint.extend(grid.cols, grid.rows); // the scale drops here, past MAX_LAYER_DIM
+    const base = mapOf('base');
+    if (base) {
+      const shown = this.basePixelsOf({ c0: 0, r0: 0, c1: drawnCols - 1, r1: drawnLines - 1 });
+      this.baseLayer.putGrid(remappedGrid(shown, this.baseLayer.scale, base, drawnCols, grid, true));
+      this.setBaseRecords(remapPins(this.baseRecords, base, drawnCols, cols));
+    }
+    const { data } = stackState(this);
+    for (const [id, { editCells, paintLayer, hasPaint }] of data) {
+      const map = mapOf(id);
+      if (!map) continue;
+      if (paintLayer) paintLayer.putGrid(remappedGrid(paintLayer.canvas, paintLayer.scale, map, drawnCols, grid, false));
+      data.set(id, { editCells: remappedCells(editCells, map, drawnCols, cols), paintLayer, hasPaint: paintLayer ? paintLayer.hasPaint : hasPaint });
+    }
+    putGridSize(this, grid);
+    putStack(this, { data });
+    this.baseScale = this.baseLayer.scale;
+    this._pastEdge = null;
+    useWorkspaceStore().selection = null;
+    this.clearHistory();
+    return true;
   },
 
   // The pipeline's own processing scale for the grid (not the base layer's), or 1 when the image is

@@ -11,7 +11,7 @@
  * convert (Renderer.pinAt); one of these was a laid or typed ▄ and shows as ▄ in every style. docs/model.md R15.
  */
 import { cellKey, moveCells, parseKey } from './editCells.js';
-import { cellAt } from '../lib/Cells.js';
+import { cellAt, isWideChar } from '../lib/Cells.js';
 import { usableChar } from '../lib/CharWidth.js';
 
 const make = (pins, indexes = new Map(), chars = new Map()) => Object.freeze({ pins, indexes, chars });
@@ -79,6 +79,26 @@ export function remapBaseRecords(records, { offsetX, offsetY, scaleX, scaleY }, 
     else chars.delete(at);
   }
   return make(pins, indexes, chars);
+}
+
+// Whether a layout map (rendering.js remapLayers: for each cell of a cols-wide grid, the drawn cell, row × drawnCols +
+// col, it copies, or -1) has the cell after target i, on its row, copy the cell after i's, on that one's: where a wide
+// character copied to i shows whole. One it doesn't follow is a space.
+export const trailFollows = (map, i, drawnCols, cols) => (i + 1) % cols !== 0 && map[i] % drawnCols < drawnCols - 1 && map[i + 1] === map[i] + 1;
+
+// The records laid out by a map (trailFollows'). A pin goes with its indexes to every cell that copies it, a wide one a
+// space where its trail doesn't follow; a -1 has none.
+export function remapPins(records, map, drawnCols, cols) {
+  const pins = new Map(), indexes = new Map(), chars = new Map();
+  map.forEach((from, i) => {
+    const key = from < 0 ? null : cellKey(from % drawnCols, Math.floor(from / drawnCols)), pin = key && records.pins.get(key);
+    if (pin == null) return;
+    const at = cellKey(i % cols, Math.floor(i / cols));
+    pins.set(at, isWideChar(pin) && !trailFollows(map, i, drawnCols, cols) ? ' ' : pin);
+    if (records.indexes.has(key)) indexes.set(at, records.indexes.get(key));
+    if (records.chars.has(key)) chars.set(at, true);
+  });
+  return pins.size ? make(pins, indexes, chars) : EMPTY_BASE;
 }
 
 // For the project file: null when there's nothing to save.
