@@ -12,7 +12,7 @@ import { croppedCellData, layerRecords, withLayerRecords } from '@/document/cell
 import { shownShapes } from '@/document/followers.js';
 import { parentOf } from '@/document/groups.js';
 import { lowerGroup } from '@/document/layerInfo.js';
-import { cellKey, parseKey } from '@/document/editCells.js';
+import { cellKey, isFrozen, isPaintBlock, parseKey } from '@/document/editCells.js';
 import { isShapeKey, transformed, translation } from '@/document/shapes.js';
 import { fitCells } from '@/lib/BitmapFont.js';
 import { ctx2d, fitRect } from '@/lib/Canvas.js';
@@ -266,6 +266,26 @@ function remappedCells(cells, map, drawnCols, cols) {
   return out;
 }
 
+// A scaled cells layer's entries (remapLayers' box: its paint refit from from into to, grid pixels as fits) on a cols x
+// lines grid. A character of someone's own stays in its cell; paint's (docs/model.md R1) go as Resize's (selection.js
+// scaleBlock): a frozen cell's pin drops with the paint it stood over, and a paint block goes to each cell of the box
+// whose pixels under their middles come from its cell, where the paint shows (paint, already refit).
+function scaledCells(cells, from, to, paint, cols, lines) {
+  const out = new Map([...cells].filter(([, entry]) => !isPaintBlock(entry) && !isFrozen(entry)));
+  if (out.size === cells.size) return cells;
+  const sx = (X) => from.dx + Math.min(from.dw - 1, Math.floor(((X - to.dx + 0.5) * from.dw) / to.dw));
+  const sy = (Y) => from.dy + Math.min(from.dh - 1, Math.floor(((Y - to.dy + 0.5) * from.dh) / to.dh));
+  for (let row = Math.max(0, Math.floor(to.dy / 2)); row < Math.min(lines, Math.ceil((to.dy + to.dh) / 2)); row++) {
+    for (let col = Math.max(0, to.dx); col < Math.min(cols, to.dx + to.dw); col++) {
+      const key = cellKey(col, row);
+      if (out.has(key) || !(paint.pixelAt(col, 2 * row) || paint.pixelAt(col, 2 * row + 1))) continue;
+      const entry = [2 * row, 2 * row + 1].filter((Y) => Y >= to.dy && Y < to.dy + to.dh).map((Y) => cells.get(cellKey(sx(col), Math.floor(sy(Y) / 2)))).find(Boolean);
+      if (isPaintBlock(entry)) out.set(key, entry);
+    }
+  }
+  return out;
+}
+
 // A layer's state (putGrid's) on grid, at scale k: each cell's k x 2k pixels copied from source's (a canvas holding the
 // drawn grid at k) cell its map names, read once and written once. A -1 is clear, or black when opaque (the base's).
 function remappedGrid(source, k, map, drawnCols, { cols, rows }, opaque) {
@@ -503,7 +523,8 @@ export const renderingActions = {
   // pins and indexes, a -1 black and unpinned. To a box ({ scale: { col, row, cols, rows } }, in cells, rows in lines,
   // whole grid pixels), the layer's picture as drawn (layerBox, what the format was handed) is scaled into it: the base's
   // fit becomes the box, so the caller's render converts the picture again there, its own pixels scaled with it
-  // hard-edged; a cells layer's paint is resampled; characters, pins and records stay in their cells. Every other layer
+  // hard-edged; a cells layer's paint is resampled, its paint blocks and frozen cells going as paint (scaledCells);
+  // characters of someone's own, pins and records stay in their cells. Every other layer
   // (a vector layer's shapes too) stays as drawn, extended as a canvas resize extends it, and on a smaller grid cut at
   // its right and bottom, its records too (a mapped layer's stay as drawn, as its map points into them); the picture's
   // fit is left alone but for a box. No undo step, and the history goes, so nothing undoes onto moved layers. False,
@@ -543,7 +564,8 @@ export const renderingActions = {
       if (!box && !smaller) continue;
       if (paintLayer && box && drawn) paintLayer.refit(grid.cols, grid.rows, pixels(drawn), pixels(box));
       else if (paintLayer && smaller) cut(paintLayer);
-      const cells = smaller ? croppedCells(editCells, 0, 0, cols, rows, translation(0, 0), this.shapes) : editCells;
+      let cells = paintLayer && box && drawn ? scaledCells(editCells, pixels(drawn), pixels(box), paintLayer, cols, rows) : editCells;
+      if (smaller) cells = croppedCells(cells, 0, 0, cols, rows, translation(0, 0), this.shapes);
       data.set(id, { editCells: cells, paintLayer, hasPaint: paintLayer ? paintLayer.hasPaint : hasPaint });
     }
     if (smaller) {

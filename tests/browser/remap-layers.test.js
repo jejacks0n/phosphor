@@ -182,6 +182,16 @@ test('a scaled cells layer: its paint resampled from its bounds into the box, it
   expect([own(1, 1), project.editCells.size]).toEqual(['A', 1]);
 });
 
+test('R1: a scaled cells layer\'s paint blocks go with its paint into the box and a frozen cell\'s pin drops, as Resize\'s do; a character of someone\'s own stays', async () => {
+  const { project, type, paint } = await scene();
+  type(1, 1, 'A');
+  for (const col of [2, 3]) paint(col, 1);
+  project.editCells = new Map([...project.editCells, ['2,1', { char: '▄' }], ['3,1', { char: 'X', fg: '#ffffff', bg: '#000000', frozen: true }]]);
+  project.remapLayers(10, 5, { edit: boxed(4, 2, 4, 2) });
+  // each cell of the box takes the entry under its middle: columns 4 and 5 come from column 2, 6 and 7 from the frozen 3
+  expect([...project.cellsOf('edit')].sort()).toEqual([['1,1', expect.objectContaining({ char: 'A' })], ...['4,2', '4,3', '5,2', '5,3'].map((key) => [key, { char: '▄' }])]);
+});
+
 test('a smaller grid: a scaled base refits it, a layer left as drawn is cut at its right and bottom, mapped records stay', async () => {
   const { project, type, paint, own } = await scene();
   project.writeBaseCells([{ col: 0, row: 1, char: 'P', fg: '#ffffff', bg: '#000000' }, { col: 6, row: 2, char: 'Q', fg: '#ffffff', bg: '#000000' }]);
