@@ -239,7 +239,8 @@ function croppedCells(cells, dc, dr, cols, lines, m, records) {
 }
 // remapLayers' vector layers with a box: the shapes, each vector layer's records in no group moved from its box as drawn
 // (drawn, its layerBox) to the box answered (both as pixels, a fit in grid pixels), by a scale on each axis and a move;
-// a group's members come along in its space, and a follower stays, placed on its path. A layer with an art layer in it
+// a group's members come along in its space, and a follower scaled with the rest, its place still its path's (as a
+// crop moves one). A layer with an art layer in it
 // only moves, by whole cells, to the box's corner, as the Select tool moves one (its size isn't taken). Stroke widths
 // stay as they are, as they do when shapes are scaled. null when no vector layer has a box.
 function vectorsBoxed(project, drawn, answerOf, pixels) {
@@ -253,7 +254,7 @@ function vectorsBoxed(project, drawn, answerOf, pixels) {
     const sx = to.dw / from.dw, sy = to.dh / from.dh;
     const w = cells ? translation(to.dx - from.dx, 2 * Math.round((to.dy - from.dy) / 2) + 0)
       : [sx, 0, 0, sy, to.dx - from.dx * sx + 0, to.dy - from.dy * sy + 0];
-    for (const [key, record] of mine) if (!record.follow) next.set(key, transformed(record, w));
+    for (const [key, record] of mine) next.set(key, transformed(record, w));
   }
   return next;
 }
@@ -537,7 +538,8 @@ export const renderingActions = {
   },
 
   // The render service's layout (a format's write.layout, checked by formatLayout): the grid set to cols x rows (rows in
-  // lines) and each base or cells layer maps names (by String(id)) moved onto it, by its map or to its box. By a map,
+  // lines) and each layer maps names (by String(id)) moved onto it, a base or cells layer by its map or to its box, a
+  // vector layer to its box. By a map,
   // each cell copies the drawn cell its map gives (row × drawn cols + col), or nothing for -1: a cells layer's entry and
   // paint block copy exactly (a wide lead its trail doesn't follow is a space: remappedCells), a -1 left empty; the
   // base's pixels as they show (basePixelsOf, so after a render at the drawn size) copy as its own, opaque, with their

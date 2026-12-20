@@ -258,7 +258,7 @@ test('a vector layer\'s box is what its shapes draw, out to whole grid pixels; a
   expect(layerBox(project, v)).toEqual({ col: 2, row: 1, cols: 4, rows: 1 }); // grid pixels 2..6 across, 2..4 down
 });
 
-test('a vector layer scaled to a box: each shape in no group moved there, a group\'s members and a follower with it; its own box moves nothing', async () => {
+test('a vector layer scaled to a box: each shape in no group moved there, a follower too, a group\'s members with it; its own box moves nothing', async () => {
   const { project } = await scene();
   const v = vectorLayer(project);
   const rect = project.addShape(rectShape(2, 2, 6, 4, { fill: '#ff0000' }));
@@ -275,7 +275,8 @@ test('a vector layer scaled to a box: each shape in no group moved there, a grou
   project.remapLayers(16, 8, { [v]: { scale: { col: 2, row: 0, cols: 3, rows: 4 } } }); // half as wide, twice as tall, a column right
   const w = [0.5, 0, 0, 2, 1.5, -2]; // grid pixels: x 1..7 to 2..5, y 1..5 to 0..8
   expect([rect, path, group].map((key) => project.shapes.get(key).m)).toEqual([w, w, w]);
-  expect([rider, a, b].map((key) => project.shapes.get(key).m)).toEqual([rider, a, b].map((key) => drawn.get(key).m));
+  expect(project.shapes.get(rider).m.slice(0, 4)).toEqual([0.5, 0, 0, 2]); // its size scaled; its place is its path's
+  expect([a, b].map((key) => project.shapes.get(key).m)).toEqual([a, b].map((key) => drawn.get(key).m));
 });
 
 test('a vector layer with an art layer in it only moves, by whole cells, to its box\'s corner, as the Select tool moves one', async () => {
