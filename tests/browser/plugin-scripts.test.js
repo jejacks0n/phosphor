@@ -5,7 +5,8 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { HANG_KEY, beginRun, endRun } from '@/plugins/hangMark';
 import { sha256 } from '@/plugins/script';
-import { solverRef } from '@/plugins/solvers';
+import { layerSettingFor, solverRef } from '@/plugins/solvers';
+import { acceptsLayer } from '@/tools/pluginTool.js';
 import { loadPlugins, putPlugin } from '@/plugins/storage';
 import { usePluginStore } from '@/store/PluginStore';
 import { useWorkspaceStore } from '@/store/WorkspaceStore';
@@ -294,6 +295,27 @@ test('a changed script of a plugin already running code is taken by Reload as be
     expect(await store.reload(ID)).toBe(false);
     expect(store.problems[ID]).toContain('couldn\'t be loaded');
     expect(store.solvers[solverRef(ID, 'lines')]).toBeDefined(); // the last good one stays
+  } finally {
+    await remove();
+  }
+});
+
+test('Reload of the same script forgets a layer setting\'s failed accepts as it clears the row: it\'s asked again', async () => {
+  const side = `export default { layerSettings: [{ id: 'side', name: 'Side', fields: [],
+    accepts: () => { globalThis.ran++; throw new Error('no layers today'); } }] };`;
+  const { dir, remove } = await folder({ 'phosphor-plugin.json': manifest((m) => { m.phosphor = 7; }), 'outlines.js': side });
+  try {
+    window.showDirectoryPicker = vi.fn(async () => dir);
+    const picked = await store.pickFolder();
+    await store.install(picked.manifest, { script: picked.script, handle: picked.handle });
+    const ref = solverRef(ID, 'side'), layer = Object.freeze({ id: 'edit', kind: 'cells', name: 'Layer 1', settings: {} });
+    const ask = () => acceptsLayer('layerSettings', ref, layerSettingFor(ref), layer, store);
+    expect([ask(), ask(), globalThis.ran]).toEqual([null, null, 1]); // failed, said on the row, not asked again
+    expect(store.problems[ID]).toContain('no layers today');
+    expect(await store.reload(ID)).toBe(true);
+    expect(store.problems[ID]).toBeUndefined();
+    expect([ask(), globalThis.ran]).toEqual([null, 2]);
+    expect(store.problems[ID]).toContain('no layers today');
   } finally {
     await remove();
   }
