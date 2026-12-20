@@ -32,7 +32,7 @@ hash addresses instead, and the desktop app always has them. The end-to-end test
     (`openParts`), restoring what autosave kept (`restoreDocument`), and `layOut` (the render service's: a whole-file
     format's `write.layout` asked, and the layers moved by `remapLayers`)
   - `rendering.js`: the grid's size, renders and recomposites, the cells the views show, and `remapLayers` (the render
-    service's alone: each base or cells layer moved by its own map from a format's `write.layout`, no undo step; pins and wide characters follow their map with `remapPins` and `trailFollows` in `src/document/baseRecords.js`)
+    service's alone: each base or cells layer moved by its own map, or scaled to its own box (`PaintLayer.refit`; the base's fit set to it), from a format's `write.layout`, no undo step; pins and wide characters follow their map with `remapPins` and `trailFollows` in `src/document/baseRecords.js`)
   - `reading.js`: colors and cells under a point, without changing anything
   - `editLayer.js`: paint, typing, flipping, clearing the edit layer
   - `baseLayer.js`: the base layer's own pixels and pins
@@ -172,7 +172,7 @@ hash addresses instead, and the desktop app always has them. The end-to-end test
   checked and the loop answering one JSON line at a time), `renderPlugins.js` (the plugins `--plugins` names, read from
   disk; the Marketplace's list and files they ask for are kept in `render/plugins` by `pluginList.js`;
   [docs/desktop.md](docs/desktop.md), Rendering from the command line), whose page side is `src/document/renderRequest.js` (a `.pho`'s bytes opened, sized, rendered and
-  exported; laid out first by a whole-file format's `write.layout` through `layOut` in `src/store/project/document.js`, each layer grown by its own map by `remapLayers` in `src/store/project/rendering.js`) and `src/document/renderPlugins.js` (those plugins installed, what loaded reported, and the ones a drawing used
+  exported; laid out first by a whole-file format's `write.layout` through `layOut` in `src/store/project/document.js`, each layer grown by its own map or scaled to its own box by `remapLayers` in `src/store/project/rendering.js`) and `src/document/renderPlugins.js` (those plugins installed, what loaded reported, and the ones a drawing used
   that weren't there named). The page's side: `src/social/desktop.js` (the door to the preload),
   `socketPeer.js` (a WebSocket in a data channel's shape), `address.js` (what someone types to join),
   `selfPass.js` (passes signed by their own key) and `windowKey.js` (a window's identity: the computer's key for one

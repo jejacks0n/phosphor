@@ -1,16 +1,18 @@
-// remapLayers (the render service's, rendering.js): each base or cells layer named moved cell by cell by its map onto a
-// new grid, the others left as drawn; no undo step, the history cleared, refused in a room.
+// remapLayers (the render service's, rendering.js): each base or cells layer named moved cell by cell by its map, or
+// scaled to its box, onto a new grid, the others left as drawn (cropped when the grid is smaller); no undo step, the
+// history cleared, refused in a room.
 import { test, expect } from 'vitest';
-import { createTestApp, loadImage, settle } from '../support/app.js';
+import { toRaw } from 'vue';
+import { cellsKey, createTestApp, loadImage, settle } from '../support/app.js';
 import { rectShape } from '@/document/shapes.js';
 
 const INK = { fg: '#ffffff', bg: '#000000' };
 const GREEN = '#00ff00';
 const COLS = 8, LINES = 4; // drawn: 8 x 4 cells
 
-async function scene() {
+async function scene({ cols = COLS, lines = LINES } = {}) {
   const { project, workspace } = await createTestApp();
-  await loadImage(project, '/tests/fixtures/images/gradient.png', { cols: COLS, rows: 2 * LINES });
+  await loadImage(project, '/tests/fixtures/images/gradient.png', { cols, rows: 2 * lines });
   workspace.editorTab = 'output';
   const type = (col, row, char) => { project.typeAt(col, row, char, INK); project.commitEdit(); };
   const paint = (col, row) => { project.paintStroke([{ x: col, y: 2 * row, alpha: 1 }, { x: col, y: 2 * row + 1, alpha: 1 }], GREEN); project.commitEdit(); };
@@ -126,4 +128,79 @@ test('the records stay as they are, nothing is left to undo, and in a room it is
   } finally {
     project.stopSharing();
   }
+});
+
+// A layer's box answer: { scale: { col, row, cols, rows } } in cells, rows in lines (formatLayout's, rounded).
+const boxed = (col, row, cols, rows) => Object.freeze({ scale: Object.freeze({ col, row, cols, rows }) });
+
+test('a base scaled to a box twice its size is its picture converted again there, as a drawing made at that size is', async () => {
+  const large = (await scene({ cols: 2 * COLS, lines: 2 * LINES })).project;
+  const want = { fit: { ...large.fit }, scale: large.baseScale, cells: cellsKey(large) };
+  const { project } = await scene();
+  expect(toRaw(project.fit)).toEqual({ dx: 0, dy: 0, dw: COLS, dh: 2 * LINES }); // the picture fills the grid as drawn
+  expect(project.remapLayers(2 * COLS, 2 * LINES, { base: boxed(0, 0, 2 * COLS, 2 * LINES) })).toBe(true);
+  expect([toRaw(project.fit), project.baseScale]).toEqual([want.fit, want.scale]);
+  project.render();
+  await settle(project);
+  expect(cellsKey(project)).toEqual(want.cells);
+});
+
+test('a base scaled to a box far wider than the grid and far to its left shows the part of its picture over the grid', async () => {
+  const { project } = await scene();
+  project.remapLayers(COLS, LINES, { base: boxed(-7 * COLS, 0, 8 * COLS, 8 * COLS / 2) }); // 8 times as wide, its right end on the grid
+  project.render();
+  await settle(project);
+  expect(project.cells.some(({ fg, bg }) => fg.hex !== '#000000' || bg.hex !== '#000000')).toBe(true);
+});
+
+test('a scaled base: its pins stay in their cells, its own pixels scale with the picture hard-edged, nothing refits it', async () => {
+  const { project } = await scene();
+  project.writeBaseCells([{ col: 1, row: 1, char: 'Q', fg: '#ff0000', bg: '#0000ff' }]);
+  project.commitEdit();
+  project.useLayer('base');
+  project.paintStroke([{ x: 3, y: 1, alpha: 1 }], GREEN);
+  project.commitEdit();
+  await settle(project);
+  project.remapLayers(12, 6, { base: boxed(2, 0.5, 2 * COLS, 2 * LINES) }); // from column 2, half a line down
+  expect([...project.baseRecords.pins]).toEqual([['1,1', 'Q']]);
+  const green = (x, y) => project.baseLayer.pixelAt(x, y)?.g === 255;
+  expect([green(8, 3), green(9, 4), green(7, 3), green(8, 2), green(10, 3)]).toEqual([true, true, false, false, false]); // grid pixel (3, 1) is (8..9, 3..4)
+  project.render();
+  await settle(project);
+  expect(toRaw(project.fit)).toEqual({ dx: 2, dy: 1, dw: 2 * COLS, dh: 4 * LINES });
+  expect(project.cells[1 * 12 + 1].char).toBe('Q');
+});
+
+test('a scaled cells layer: its paint resampled from its bounds into the box, its characters where they were drawn', async () => {
+  const { project, type, paint, own } = await scene();
+  type(1, 1, 'A');
+  for (const col of [2, 3]) paint(col, 1);
+  expect(project.paintLayer.paintBounds()).toEqual({ x: 2, y: 2, w: 2, h: 2 });
+  project.remapLayers(10, 5, { edit: boxed(4, 2, 4, 2) });
+  expect(project.paintLayer.paintBounds()).toEqual({ x: 4, y: 4, w: 4, h: 4 });
+  expect([5, 6].map((x) => project.paintLayer.pixelAt(x, 5))).toEqual([expect.objectContaining({ g: 255, a: 1 }), expect.objectContaining({ g: 255, a: 1 })]);
+  expect([own(1, 1), project.editCells.size]).toEqual(['A', 1]);
+});
+
+test('a smaller grid: a scaled base refits it, a layer left as drawn is cut at its right and bottom, mapped records stay', async () => {
+  const { project, type, paint, own } = await scene();
+  project.writeBaseCells([{ col: 0, row: 1, char: 'P', fg: '#ffffff', bg: '#000000' }, { col: 6, row: 2, char: 'Q', fg: '#ffffff', bg: '#000000' }]);
+  project.commitEdit();
+  type(1, 0, 'A');
+  type(6, 3, 'Z');
+  paint(0, 0);
+  paint(5, 3);
+  const top = project.addLayer('cells');
+  project.useLayer(top);
+  type(7, 3, 'T');
+  project.cellData = { 'jane.marks': { mark: { edit: { '1,0': { h: 1 }, '6,3': { h: 2 } }, [top]: { '7,3': { h: 3 } } } } };
+  await settle(project);
+  expect(project.remapLayers(4, 2, { base: boxed(0, 0, 4, 2), [top]: mapOf(4, 2, pairs([[3, 1, [7, 3]]])) })).toBe(true);
+  expect([project.cols, project.rows, toRaw(project.fit)]).toEqual([4, 4, { dx: 0, dy: 0, dw: 4, dh: 4 }]);
+  expect([...project.cellsOf('edit').keys(), ...project.cellsOf(top).keys()]).toEqual(['1,0', '3,1']);
+  expect([own(1, 0), own(3, 1, top)]).toEqual(['A', 'T']);
+  const edit = project.paintOf('edit');
+  expect([edit.cols, edit.rows, edit.pixelAt(0, 0)?.g, edit.paintBounds()]).toEqual([4, 4, 255, { x: 0, y: 0, w: 1, h: 2 }]);
+  expect([...project.baseRecords.pins.keys()]).toEqual(['0,1']);
+  expect(project.cellData).toEqual({ 'jane.marks': { mark: { edit: { '1,0': { h: 1 } }, [top]: { '7,3': { h: 3 } } } } }); // the mapped layer's as drawn, which its map points into
 });

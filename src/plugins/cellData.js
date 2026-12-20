@@ -89,7 +89,7 @@ export async function pluginChunks(project, plugins, { cellData = project.cellDa
   const asked = [], shapeOf = layerShapes(project);
   for (const { id: pluginId, enabled, manifest } of plugins.plugins) {
     const saver = enabled && saverFor(pluginId);
-    if (!saver) continue;
+    if (!saver || !(cellData[pluginId] || layerSettings[pluginId])) continue; // nothing of its own: no layer's area or box worked out for it
     const records = pluginRecords({ cellData, layerSettings }, pluginId, plugins, project.layers, shapeOf);
     if (Object.keys(records.data).length || layerSettings[pluginId]) asked.push({ pluginId, manifest, saver, records });
   }

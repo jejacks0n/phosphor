@@ -332,9 +332,11 @@ itself: Phosphor's own resize isn't used, the grid is left as drawn (unless the 
 drawing's own.
 
 A whole-file format with a layout ([Growing each layer](plugins.md#growing-each-layer-layout)) is asked first how
-each layer moves for that size. When it answers, each layer it names is moved by its own map, the grid is set to the
-size it answers, the drawing is drawn again, and then the file is written; the answer's `cols` and `rows` are the size
-laid out. When it answers `null`, or the drawing has frames, the file is made as above, the same bytes as a format
+each layer moves for that size. When it answers, each layer it names is moved by its own map or scaled to its own box
+(the base's picture converted again there, a cells layer's paint resampled, characters left in their cells), the grid
+is set to the size it answers, which may be smaller than drawn, the drawing is drawn again, and then the file is
+written; the answer's `cols` and `rows` are the size laid out. The layers it doesn't name stay as drawn from the top
+left, cut at the right and bottom when the grid is smaller. When it answers `null`, or the drawing has frames, the file is made as above, the same bytes as a format
 without a layout.
 
 ### Plugins

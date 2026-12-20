@@ -253,4 +253,36 @@ describe('formatLayout', () => {
     expect(ask({ cols: 3, rows: 1, layers: { base: map } }).layers.base).toEqual(new Int32Array([0, -1, 1]));
     expect(reads).toBe(1);
   });
+
+  // A scale box: { scale: { col, row, cols, rows } } in cells, rows in lines, rounded to grid pixels.
+  const boxed = (scale, id = 'l1') => ({ cols: 3, rows: 1, layers: { [id]: { scale } } });
+  it('answers a box rounded to grid pixels (a column, half a line), frozen, beside a map', () => {
+    const answer = ask({ cols: 3, rows: 1, layers: { base: { scale: { col: -2.4, row: 0.3, cols: 5.6, rows: 1.2 } }, l1: [0, 1, -1] } });
+    expect(answer.layers).toEqual({ base: { scale: { col: -2, row: 0.5, cols: 6, rows: 1 } }, l1: new Int32Array([0, 1, -1]) });
+    expect([answer.layers.base, answer.layers.base.scale].map(Object.isFrozen)).toEqual([true, true]);
+  });
+  it('holds a box that rounds to nothing to one grid pixel', () => {
+    expect(ask(boxed({ col: 0, row: 0, cols: 0.2, rows: 0.1 })).layers.l1.scale).toEqual({ col: 0, row: 0, cols: 1, rows: 0.5 });
+  });
+  it('lets a box far past the grid through, up to 500,000 columns or lines', () => {
+    const scale = { col: -500_000, row: -500_000, cols: 500_000, rows: 500_000 };
+    expect(ask(boxed(scale)).layers.l1.scale).toEqual(scale);
+  });
+  it('reads each of a box\'s numbers once', () => {
+    let reads = 0;
+    const scale = { col: 0, row: 0, get cols() { return reads++ ? 0 : 2; }, rows: 1 };
+    expect(ask(boxed(scale)).layers.l1.scale.cols).toBe(2);
+    expect(reads).toBe(1);
+  });
+  it.each([
+    ['a box on a vector layer', boxed({ col: 0, row: 0, cols: 1, rows: 1 }, 'v1')], ['a box on an id the drawing lacks', boxed({ col: 0, row: 0, cols: 1, rows: 1 }, 'zz')],
+    ['a box not an object', { ...good(), layers: { l1: { scale: [0, 0, 1, 1] } } }], ['a box beside another key', { ...good(), layers: { l1: { scale: { col: 0, row: 0, cols: 1, rows: 1 }, at: 1 } } }],
+    ['an object with no box', { ...good(), layers: { l1: {} } }], ['a box missing a number', boxed({ col: 0, row: 0, cols: 1 })],
+    ['a box with a string', boxed({ col: '0', row: 0, cols: 1, rows: 1 })], ['a box with NaN', boxed({ col: 0, row: NaN, cols: 1, rows: 1 })],
+    ['a box with Infinity', boxed({ col: 0, row: 0, cols: Infinity, rows: 1 })], ['a box of no width', boxed({ col: 0, row: 0, cols: 0, rows: 1 })],
+    ['a box of negative height', boxed({ col: 0, row: 0, cols: 1, rows: -1 })], ['a box one past the most wide', boxed({ col: 0, row: 0, cols: 500_001, rows: 1 })],
+    ['a box one past the most to the left', boxed({ col: -500_001, row: 0, cols: 1, rows: 1 })],
+  ])('refuses %s at layout', (_, answer) => {
+    expect(() => ask(answer)).toThrow(/“layout”/);
+  });
 });

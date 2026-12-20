@@ -887,7 +887,8 @@ export const documentActions = {
   // The render service's layout, before it renders again and exports with what this answers: the format ref names that
   // writes the whole file asked by its write.layout (formatLayout, under the hang mark) how each layer moves for size
   // ({ cols, rows }, rows in lines), handed the drawing and info file would get at the drawn size (the options at their
-  // defaults, as the render service writes), and the layers moved (remapLayers). The answer is { cols, rows, layers }, the drawn size the maps point into and the maps, as file's
+  // defaults, as the render service writes), and the layers moved by their maps or scaled to their boxes (remapLayers).
+  // The answer is { cols, rows, layers }, the drawn size the maps point into and the maps and boxes, as file's
   // info.layout; null, with nothing asked or moved, for a format without layout, a drawing with frames and a palette the
   // format refuses, and when
   // layout answers null. A bad answer throws with the plugin's words, kept on its row, as a bad file answer does.

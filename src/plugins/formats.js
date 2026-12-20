@@ -6,7 +6,7 @@
 // own errors (too big, empty) stay its own, whichever call they came out of. Every claims, read, write and notes runs
 // under the hang mark. Nothing here gates formats in a room: a file is read in this browser, into ordinary cells.
 import { ART_EXTENSIONS, extensionOf, isArtFile, readArtFile } from '@/lib/ArtFile';
-import { gridFits } from '@/lib/Cells';
+import { gridFits, MAX_LINES } from '@/lib/Cells';
 import { FormatError, fail, isAppError } from '@/lib/Terminal';
 import { isXBin } from '@/lib/XBinFile';
 import { allOf, optionValues, registeredHash } from '@/plugins/solvers';
@@ -188,9 +188,25 @@ export function fileBytes(answer) {
   throw new FormatError('file');
 }
 
-// What a write.layout answered, checked: null, or { cols, rows, layers: { [layer id]: Int32Array } }, frozen (the maps
-// are copies). cols and rows are whole and fit the grid; each map is cols × rows whole numbers from -1 to the drawn cell
-// count minus 1; each id is a base or cells layer of the drawing. Anything else is the plugin's failure at layout.
+// The most a scale box's numbers reach either way, in columns or lines: a hundred times the tallest grid, so a picture
+// many times wider than the grid filling it (a panorama in a tall grid) fits, and nothing past that is asked for.
+const MOST_BOX = 100 * MAX_LINES;
+
+// A scale box ({ col, row, cols, rows } in cells, rows in lines) checked and rounded to grid pixels: col and cols to
+// whole columns, row and rows to half lines, a size that rounds to nothing held to one grid pixel. Each number is read
+// once, finite and within MOST_BOX, cols and rows above 0; anything else is the plugin's failure at layout.
+function scaleBox(box) {
+  if (box === null || typeof box !== 'object' || Array.isArray(box)) throw new FormatError('layout');
+  const [col, row, cols, rows] = ['col', 'row', 'cols', 'rows'].map((key) => box[key]);
+  if (![col, row, cols, rows].every((n) => Number.isFinite(n) && Math.abs(n) <= MOST_BOX) || cols <= 0 || rows <= 0) throw new FormatError('layout');
+  const half = (n) => Math.round(2 * n) / 2 + 0; // + 0: never -0
+  return Object.freeze({ col: Math.round(col) + 0, row: half(row), cols: Math.max(1, Math.round(cols)), rows: Math.max(0.5, half(rows)) });
+}
+
+// What a write.layout answered, checked: null, or { cols, rows, layers: { [layer id]: Int32Array | { scale } } }, frozen
+// (the maps are copies). cols and rows are whole and fit the grid; each map is cols × rows whole numbers from -1 to the
+// drawn cell count minus 1; a layer's other answer is { scale: box } and nothing else (scaleBox's, rounded); each id is a
+// base or cells layer of the drawing. Anything else is the plugin's failure at layout.
 function layoutAnswer(answer, { cols: drawnCols, rows: drawnRows, layers: stack }) {
   if (answer === null) return null;
   const own = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -201,7 +217,14 @@ function layoutAnswer(answer, { cols: drawnCols, rows: drawnRows, layers: stack 
   for (const id of Object.keys(layers)) {
     const map = layers[id];
     const kind = stack.find((layer) => layer.id === id)?.kind;
-    if ((kind !== 'base' && kind !== 'cells') || !(Array.isArray(map) || map instanceof Int32Array) || map.length !== size) throw new FormatError('layout');
+    if (kind !== 'base' && kind !== 'cells') throw new FormatError('layout');
+    if (own(map) && !(map instanceof Int32Array)) {
+      const keys = Object.keys(map);
+      if (keys.length !== 1 || keys[0] !== 'scale') throw new FormatError('layout');
+      maps[id] = Object.freeze({ scale: scaleBox(map.scale) });
+      continue;
+    }
+    if (!(Array.isArray(map) || map instanceof Int32Array) || map.length !== size) throw new FormatError('layout');
     const out = new Int32Array(size); // each entry is read once: a getter or a Proxy can't pass the check and hand other values
     for (let i = 0; i < size; i++) {
       const value = map[i];
