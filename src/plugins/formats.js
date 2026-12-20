@@ -190,6 +190,9 @@ export function fileBytes(answer) {
 
 // The most a scale box's numbers reach either way, in columns or lines: a hundred times the tallest grid, so a picture
 // many times wider than the grid filling it (a panorama in a tall grid) fits, and nothing past that is asked for.
+// ponytail: bounds each side, not the work: a base box thousands of grid pixels each way is its picture processed that
+// large at the grid's scale, seconds to render (capped by the GPU's longest side); bound the box's area against the
+// grid's if that matters.
 const MOST_BOX = 100 * MAX_LINES;
 
 // A scale box ({ col, row, cols, rows } in cells, rows in lines) checked and rounded to grid pixels: col and cols to
