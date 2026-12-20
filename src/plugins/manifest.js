@@ -17,6 +17,7 @@ import { goodExtension } from './extensions.js';
 export const API_LEVEL = 7;
 export const CELL_DATA_LEVEL = 5;
 export const FILE_LEVEL = 6;
+export const LAYOUT_LEVEL = 7;
 export const MOST_MANIFEST_BYTES = 65536;
 export const MOST_SCRIPT_BYTES = 1048576;
 export const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;

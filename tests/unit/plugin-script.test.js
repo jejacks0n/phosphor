@@ -339,6 +339,20 @@ describe('readScript: formats', () => {
       expect(def.extensions).toEqual([]);
       expect(Object.isFrozen(def.extensions)).toBe(true);
     });
+    describe('layout (level 7)', () => {
+      const layout = () => null;
+      it('is read beside file, a function, null when absent', () => {
+        expect(whole({ colors: 'any', file, layout }, FILE_EXT, 7)[0].write.layout).toBe(layout);
+        expect(whole({ colors: 'any', file }, FILE_EXT, 7)[0].write.layout).toBe(null);
+      });
+      it('is refused below level 7, at write.layout', () => {
+        expect(() => whole({ colors: 'any', file, layout }, FILE_EXT, 6)).toThrow(shape('formats[0].write.layout'));
+      });
+      it('is refused without file, and when not a function', () => {
+        expect(() => whole({ colors: 'any', text: 'utf8', color() {}, lineEnd() {}, layout }, FILE_EXT, 7)).toThrow(shape('formats[0].write.layout'));
+        expect(() => whole({ colors: 'any', file, layout: 1 }, FILE_EXT, 7)).toThrow(shape('formats[0].write.layout'));
+      });
+    });
     it('still needs extensions without file, or with read', () => {
       const cell = { colors: 'any', text: 'utf8', color() {}, lineEnd() {} };
       expect(() => whole(cell)).toThrow(shape('formats[0].extensions'));
