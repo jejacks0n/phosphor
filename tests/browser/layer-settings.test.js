@@ -14,6 +14,7 @@ import { writeProject } from '@/document/projectIO.js';
 import { missingPlugins } from '@/document/renderPlugins.js';
 import { roomParts } from '@/store/project/shared.js';
 import { usePluginStore } from '@/store/PluginStore';
+import { makeShape, rectShape } from '@/document/shapes.js';
 
 const PLUGIN = 'jane.marks', RESIZE = `plugin:${PLUGIN}/resize`;
 const [KIND] = readScript({ default: { layerSettings: [{
@@ -167,7 +168,7 @@ test('in a room, a setting step from before going live goes when a layer does, a
   expect(all(project)[project.addLayer('cells')]).toBe(undefined);
 });
 
-test('Merge down keeps the lower layer\'s settings and drops the upper\'s, in its undo step; a selection\'s leaves the upper its own', async () => {
+test('Merge down keeps the lower layer\'s settings and drops the upper\'s, in its undo step; an upper layer left in the stack (a selection\'s merge, a guide) keeps its own', async () => {
   const { project } = await drawing();
   const top = project.addLayer('cells');
   type(project, top, 1, 1);
@@ -186,6 +187,15 @@ test('Merge down keeps the lower layer\'s settings and drops the upper\'s, in it
   expect(project.mergeDown(top, { c0: 0, r0: 0, c1: 2, r1: 2 })).toBe(true); // the layer stays, with (5,5) on it
   expect(project.layerById(top)).toBeTruthy();
   expect(project.layerSettings).toEqual(before);
+
+  const vector = project.addLayer('vector'); // a whole merge its guide keeps in the stack: its settings stay with it
+  project.useLayer(vector);
+  project.addShape(rectShape(2, 2, 6, 6, { fill: '#ff0000' }));
+  project.addShape(makeShape({ points: [[2, 10, 0, 0, 0, 0, 0], [18, 10, 0, 0, 0, 0, 0]], closed: false, stroke: '#00ff00', width: 1, guide: true }));
+  project.putLayerSetting(RESIZE, vector, { mode: 1 });
+  expect(project.mergeDown(vector)).toBe(true);
+  expect(project.layerById(vector)).toBeTruthy();
+  expect(all(project)[vector]).toEqual({ mode: 1 });
 });
 
 test('Into the image and Flatten keep the base\'s settings alone, and undo puts the rest back', async () => {

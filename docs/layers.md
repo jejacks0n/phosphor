@@ -713,8 +713,8 @@ the canvas changes. Undo brings it back, selected if it was.
   they are. **Blend into source image** and **Flatten** put them on the base: Flatten every layer's, a higher layer's
   winning a cell, a hidden layer's too (kept, though its art goes).
 - **Plugins' Settings**: A plugin's settings on a layer aren't joined: the layer under keeps its own, and the merged
-  layer's go with it, in the same undo step. A selection's merge that leaves the layer in the stack leaves its settings
-  on it. **Blend into source image** and **Flatten** keep the base's.
+  layer's go with it, in the same undo step. A merge that leaves the layer in the stack (a selection's, or a vector layer's
+  that keeps its guides) leaves its settings on it. **Blend into source image** and **Flatten** keep the base's.
 
 - **Where It Is**: The toolbar, a row's **⋯** menu in LAYERS, and the Select tool's row. The toolbar and ⋯ always merge
   the whole layer. The Select tool's row merges only what's drawn inside the selection while there is one (the layer
