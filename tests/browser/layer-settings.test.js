@@ -224,7 +224,7 @@ test('a drawing with a plugin\'s settings uses it: missing when it isn\'t on or 
   expect(missingPlugins(project, plugins)).toEqual([PLUGIN]);
 });
 
-test('accepts takes a layer, refuses it in the plugin\'s words, or fails: a throw or a bad answer, said once and kept on the plugin\'s row', async () => {
+test('accepts takes a layer, refuses it in the plugin\'s words, or fails: a throw or a bad answer, said once and kept on the plugin\'s row till its script is registered again', async () => {
   const { project, pinia } = await drawing();
   const plugins = usePluginStore(pinia), handed = [];
   let answer = true;
@@ -232,9 +232,10 @@ test('accepts takes a layer, refuses it in the plugin\'s words, or fails: a thro
     { ...KIND, accepts: (layer) => { handed.push(layer); if (answer instanceof Error) throw answer; return answer; } },
     { id: 'plain', name: 'Plain', fields: KIND.fields }, // no accepts: every layer takes it
   ] } }, 7).layerSettings;
-  const asked = (hash, layerId = 'edit') => {
+  const ask = (layerId = 'edit') => acceptsLayer('layerSettings', RESIZE, layerSettingFor(RESIZE), pluginLayer(project, plugins, PLUGIN, project.layerById(layerId)), plugins);
+  const asked = (hash, layerId) => {
     plugins.useScript(PLUGIN, hash, { layerSettings: kinds });
-    return acceptsLayer('layerSettings', RESIZE, layerSettingFor(RESIZE), pluginLayer(project, plugins, PLUGIN, project.layerById(layerId)), plugins);
+    return ask(layerId);
   };
   project.putLayerSetting(RESIZE, 'edit', { mode: 1, extra: 'kept' });
   expect(asked('yes')).toBe(true);
@@ -257,7 +258,12 @@ test('accepts takes a layer, refuses it in the plugin\'s words, or fails: a thro
     expect([toastMessage.value, plugins.problems[PLUGIN]]).toEqual([words, words]);
     const calls = handed.length;
     toastMessage.value = null;
-    expect(asked(`bad-${i}`)).toBe(null); // not asked again, nor said, till a new script
+    expect(ask()).toBe(null); // not asked again, nor said, till its script is registered again
     expect([handed.length, toastMessage.value]).toEqual([calls, null]);
   }
+  // the same script registered again, as Reload and Follow file do (install's dropScript and useScript): asked again
+  delete plugins.problems[PLUGIN];
+  answer = true;
+  plugins.dropScript(PLUGIN);
+  expect(asked('bad-0')).toBe(true);
 });
