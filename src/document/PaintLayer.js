@@ -488,13 +488,13 @@ export default class PaintLayer {
 
   // Remap paint to a new grid size so it stays on the same part of the image, at `scale` layer pixels
   // per grid pixel (the base layer follows the pipeline's processing scale).
-  resize(cols, rows, oldFit, newFit, scale = this.scale) {
+  resize(cols, rows, oldFit, newFit, scale = this.scale, smooth = this.smooth) {
     // Keep the scale unless the bigger grid would exceed MAX_LAYER_DIM (an infinitely large source hits only the cap)
     scale = Math.min(scale, editScaleFor(Infinity, Infinity, cols, rows));
     const { offsetX, offsetY, scaleX, scaleY } = resizeTransform(oldFit, newFit);
     const next = newCanvas(cols * scale, rows * scale);
     const ctx = ctx2d(next);
-    ctx.imageSmoothingEnabled = this.smooth;
+    ctx.imageSmoothingEnabled = smooth;
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(
       this.canvas,
@@ -509,13 +509,13 @@ export default class PaintLayer {
   }
 
   // The layer made cols x rows grid pixels holding the grid pixels of from ({ dx, dy, dw, dh }, as a fit) scaled into to,
-  // smoothly or hard-edged as resize draws, and nothing else: a layout's box (rendering.js remapLayers). Only from is
-  // read, copied out first, so the smoothing doesn't reach past its edge.
-  refit(cols, rows, from, to) {
+  // smoothly or hard-edged as resize draws (or as smooth says), and nothing else: a layout's box (rendering.js
+  // remapLayers). Only from is read, copied out first, so the smoothing doesn't reach past its edge.
+  refit(cols, rows, from, to, smooth = this.smooth) {
     const k = this.scale, scale = Math.min(k, editScaleFor(Infinity, Infinity, cols, rows));
     const part = newCanvas(from.dw * k, from.dh * k), next = newCanvas(cols * scale, rows * scale), ctx = ctx2d(next);
     ctx2d(part).drawImage(this.canvas, -from.dx * k, -from.dy * k);
-    ctx.imageSmoothingEnabled = this.smooth;
+    ctx.imageSmoothingEnabled = smooth;
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(part, Math.round(to.dx * scale), Math.round(to.dy * scale), Math.round(to.dw * scale), Math.round(to.dh * scale));
     Object.assign(this, { cols, rows, scale, canvas: next });

@@ -521,7 +521,8 @@ export const renderingActions = {
   // paint block copy exactly (a wide lead its trail doesn't follow is a space: remappedCells), a -1 left empty; the
   // base's pixels as they show (basePixelsOf, so after a render at the drawn size) copy as its own, opaque, with their
   // pins and indexes, a -1 black and unpinned. To a box ({ scale: { col, row, cols, rows } }, in cells, rows in lines,
-  // whole grid pixels), the layer's picture as drawn (layerBox, what the format was handed) is scaled into it: the base's
+  // whole grid pixels, with smooth if the format said how paint resamples), the layer's picture as drawn (layerBox, what the
+  // format was handed) is scaled into it: the base's
   // fit becomes the box, so the caller's render converts the picture again there, its own pixels scaled with it
   // hard-edged, and its ▄ pins that are pixels with them (scaledPins); a cells layer's paint is resampled, its paint
   // blocks and frozen cells going as paint (scaledCells); characters of someone's own, the base's too, and records stay
@@ -546,7 +547,7 @@ export const renderingActions = {
     const base = answerOf('base');
     if (base?.scale) {
       const fit = pixels(base.scale), drawn = pixels(boxes.get('base'));
-      this.baseLayer.resize(grid.cols, grid.rows, drawn, fit);
+      this.baseLayer.resize(grid.cols, grid.rows, drawn, fit, undefined, base.smooth);
       this.setBaseRecords(scaledPins(this.baseRecords, resizeTransform(drawn, fit), cols, grid.rows));
       this.fit = fit;
     } else if (base) {
@@ -564,7 +565,7 @@ export const renderingActions = {
         continue;
       }
       if (!box && !smaller) continue;
-      if (paintLayer && box && drawn) paintLayer.refit(grid.cols, grid.rows, pixels(drawn), pixels(box));
+      if (paintLayer && box && drawn) paintLayer.refit(grid.cols, grid.rows, pixels(drawn), pixels(box), answerOf(id).smooth);
       else if (paintLayer && smaller) cut(paintLayer);
       let cells = paintLayer && box && drawn ? scaledCells(editCells, pixels(drawn), pixels(box), paintLayer, cols, rows) : editCells;
       if (smaller) cells = croppedCells(cells, 0, 0, cols, rows, translation(0, 0), this.shapes);

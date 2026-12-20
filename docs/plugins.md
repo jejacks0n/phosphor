@@ -1400,7 +1400,7 @@ line](desktop.md#rendering-from-the-command-line). `drawing` and `info` are what
 size. It answers `null` for no layout, or:
 
 ```js
-{ cols, rows, layers: { [layer id]: map or { scale: box } } }
+{ cols, rows, layers: { [layer id]: map or { scale: box, smooth } } }
 ```
 
 `cols` and `rows` are the grid to lay out, in columns and lines (cells, not pixel rows), smaller than drawn or larger.
@@ -1419,8 +1419,12 @@ that fills a grid of another shape does. Phosphor rounds it to the grid's pixels
   base's own painted pixels scale with it, hard-edged, and the `▄`s a merge or Colors only left there, which are pixels
   too, move with them as a resize moves them, each to the cell over its middle; its pinned characters stay in their
   cells.
-- **A cells layer:** its paint, as its `box` has it, is resampled into the box, what's paint in a cell going with it
-  (a Half-block's `▄`, and a merged cell's character, which goes); the characters typed or drawn stay in their cells.
+- **A cells layer:** its paint, as its `box` has it, is resampled into the box, smoothly, what's paint in a cell going
+  with it (a Half-block's `▄`, and a merged cell's character, which goes); the characters typed or drawn stay in their
+  cells.
+
+`smooth` is optional, `true` or `false`: how paint is resampled into the box, a cells layer's and the base's own painted
+pixels. Without it, a cells layer's paint is smooth and the base's own pixels hard-edged, as above.
 - A layer with no picture (its `box` `null`) stays as drawn.
 
 The records on a scaled layer stay where they were drawn, as its characters do, and go with them past a smaller
@@ -1434,7 +1438,8 @@ Phosphor checks the answer before anything moves, under the same hang mark as `f
   lines, 500,000 cells);
 - a map is not an array or `Int32Array` of exactly `cols × rows` entries, or an entry is not a whole number from -1 to
   the drawn cell count minus 1;
-- a layer's answer is an object other than `{ scale: box }`, or a box's `col`, `row`, `cols` or `rows` is not a
+- a layer's answer is an object other than `{ scale: box }` with or without `smooth`, `smooth` is not `true` or
+  `false`, or a box's `col`, `row`, `cols` or `rows` is not a
   finite number, `cols` or `rows` is not above 0, or one is past 500,000 either way (a hundred times the tallest grid);
 - an id is a vector layer, or is not a layer the drawing has.
 
@@ -1445,8 +1450,8 @@ drawing again (the lower layers converted afresh, so a picture's or soft paint's
 from the drawn ones; typed characters and an upper layer's paint copy exactly). The render service's answer then gives
 that size. `file` gets the drawing laid out at `cols × rows`, and `info.layout` is `{ cols, rows, layers }`: `cols`
 and `rows` there are the drawn size the maps point into, and `layers` holds the maps as answered, each an `Int32Array`
-copy, so `file` can move what it keeps itself (its records, say) the same way, and each box as `{ scale: box }`,
-rounded as Phosphor laid it out. `file` is called as it is without
+copy, so `file` can move what it keeps itself (its records, say) the same way, and each box as `{ scale: box }`
+(with `smooth` when it was answered), rounded as Phosphor laid it out. `file` is called as it is without
 `layout`, with the drawing as drawn and no `info.layout`, when the format has no `layout`, when `layout` answers
 `null`, when the drawing has frames, and when the size isn't the render service's, as in the Export dialog.
 

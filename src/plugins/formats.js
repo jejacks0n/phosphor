@@ -208,7 +208,8 @@ function scaleBox(box) {
 
 // What a write.layout answered, checked: null, or { cols, rows, layers: { [layer id]: Int32Array | { scale } } }, frozen
 // (the maps are copies). cols and rows are whole and fit the grid; each map is cols × rows whole numbers from -1 to the
-// drawn cell count minus 1; a layer's other answer is { scale: box } and nothing else (scaleBox's, rounded); each id is a
+// drawn cell count minus 1; a layer's other answer is { scale: box } (scaleBox's, rounded), with smooth, true or false, if
+// it says how the paint is resampled, and nothing else; each id is a
 // base or cells layer of the drawing. Anything else is the plugin's failure at layout.
 function layoutAnswer(answer, { cols: drawnCols, rows: drawnRows, layers: stack }) {
   if (answer === null) return null;
@@ -222,9 +223,10 @@ function layoutAnswer(answer, { cols: drawnCols, rows: drawnRows, layers: stack 
     const kind = stack.find((layer) => layer.id === id)?.kind;
     if (kind !== 'base' && kind !== 'cells') throw new FormatError('layout');
     if (own(map) && !(map instanceof Int32Array)) {
-      const keys = Object.keys(map);
-      if (keys.length !== 1 || keys[0] !== 'scale') throw new FormatError('layout');
-      maps[id] = Object.freeze({ scale: scaleBox(map.scale) });
+      const keys = Object.keys(map), smooth = keys.includes('smooth') ? map.smooth : undefined;
+      if (!keys.includes('scale') || keys.some((key) => key !== 'scale' && key !== 'smooth')) throw new FormatError('layout');
+      if (smooth !== undefined && typeof smooth !== 'boolean') throw new FormatError('layout');
+      maps[id] = Object.freeze({ scale: scaleBox(map.scale), ...(smooth === undefined ? {} : { smooth }) });
       continue;
     }
     if (!(Array.isArray(map) || map instanceof Int32Array) || map.length !== size) throw new FormatError('layout');
