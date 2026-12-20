@@ -549,10 +549,12 @@ nothing for it to save.
   Each record is frozen, as `draw`'s `values` give it: its fields held to the declaration (a value that no longer fits
   is the field's default; a color is `{ r, g, b }`, 0 to 255), and its other values as stored. Every record is there,
   those past the grid's edge too (a grid made smaller keeps them), so compare with `cols` and `rows`.
-- `layers` (level 7): the drawing's layers, bottom first, each `{ id, kind, name, data }`. `kind` is `'base'` for the
-  bottom, else `'cells'` or `'vector'`; `name` is the layer's name as LAYERS shows it; `data` is that layer's records,
-  as `data` has them, `{}` when it has none. Every layer is there, with records or not. A record in `data` is the same
-  object as in its layer's.
+- `layers` (level 7): the drawing's layers, bottom first, each `{ id, kind, name, area, data }`. `kind` is `'base'` for
+  the bottom, else `'cells'` or `'vector'`; `name` is the layer's name as LAYERS shows it; `area` is `{ col, row, cols,
+  rows }`, in cells, the bounds of what a cells layer has of its own (a character, paint at either half, a wide
+  character's second column), and `null` when it has nothing; the base's is the whole grid, and a vector layer's is
+  `null`. `data` is that layer's records, as `data` has them, `{}` when it has none. Every layer is there, with records
+  or not. A record in `data` is the same object as in its layer's.
 
 The records, and a still's cells, are the drawing as the file holds it, as of the moment Save began: an edit made
 while `save` runs is in neither, and the next Save has it. A movie's frames are built for `cells(i)` while `save` runs,

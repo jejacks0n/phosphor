@@ -5,7 +5,7 @@
 import { cellsAs } from '@/lib/BitmapFont.js';
 import { charRowsOf } from '@/lib/Cells.js';
 import { hasCellData, kindRecords } from '@/document/cellData.js';
-import { layerName } from '@/store/project/shared.js';
+import { layerArea, layerName } from '@/store/project/shared.js';
 import { cellKindFor, recordValues, saverFor, scriptOptions } from '@/plugins/solvers.js';
 import { shownWords } from '@/plugins/words.js';
 import { firstUnderMark, sayFailed } from '@/tools/pluginTool.js';
@@ -43,11 +43,12 @@ const NO_CELLS = Object.freeze([]);
 
 // A plugin's records in cellData (plugins: the plugin store), for the kinds its script declares now, on the drawing's
 // layers (stack, bottom first): { data, layers }, frozen through. layers is each layer, { id, kind: 'base' | 'cells' |
-// 'vector', name (as LAYERS shows it), data: that layer's { [kind id]: { 'col,row': values } } }; data is every layer's
+// 'vector', name (as LAYERS shows it), area (areaOf's for its id: layerArea), data: that layer's { [kind id]: { 'col,row':
+// values } } }; data is every layer's
 // together, a higher layer's winning a cell two share, as its art shows over the lower's. A kind with none is left out
 // of a data. Each record as draw's values have it: its fields held to the kind's, a color as { r, g, b }, the rest as
 // stored.
-export function pluginRecords(cellData, pluginId, plugins, stack) {
+export function pluginRecords(cellData, pluginId, plugins, stack, areaOf) {
   const kinds = Object.entries(plugins.cellKinds).map(([ref, kind]) => kind.pluginId === pluginId && cellKindFor(ref)?.def).filter(Boolean);
   const data = {};
   const layers = stack.map((layer) => {
@@ -58,7 +59,7 @@ export function pluginRecords(cellData, pluginId, plugins, stack) {
       own[def.id] = Object.freeze(Object.fromEntries(records.map(([key, record]) => [key, scriptOptions({ options: def.fields }, recordValues(def, record))])));
       data[def.id] = { ...data[def.id], ...own[def.id] };
     }
-    return Object.freeze({ id: layer.id, kind: layer.id === 'base' ? 'base' : layer.kind, name: layerName(layer), data: Object.freeze(own) });
+    return Object.freeze({ id: layer.id, kind: layer.id === 'base' ? 'base' : layer.kind, name: layerName(layer), area: areaOf(layer.id), data: Object.freeze(own) });
   });
   for (const id of Object.keys(data)) Object.freeze(data[id]);
   return Object.freeze({ data: Object.freeze(data), layers: Object.freeze(layers) });
@@ -73,11 +74,12 @@ export async function pluginChunks(project, plugins, { cellData = project.cellDa
   if (project._sharing && hasCellData(cellData)) toast(t('plugins.saveInRoom'));
   if (project._sharing || plugins.off) return [];
   const { cols, hasFrames: movie } = project, rows = charRowsOf(project.rows), frames = movie ? project.frames.length : 1;
-  const asked = [];
+  const asked = [], areas = new Map();
+  const areaOf = (id) => (areas.has(id) ? areas.get(id) : areas.set(id, layerArea(project, id)).get(id)); // once a save
   for (const { id: pluginId, enabled, manifest } of plugins.plugins) {
     const saver = enabled && saverFor(pluginId);
     if (!saver) continue;
-    const records = pluginRecords(cellData, pluginId, plugins, project.layers);
+    const records = pluginRecords(cellData, pluginId, plugins, project.layers, areaOf);
     if (Object.keys(records.data).length) asked.push({ pluginId, manifest, saver, records });
   }
   if (!asked.length) return [];

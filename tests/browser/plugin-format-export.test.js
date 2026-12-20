@@ -410,8 +410,8 @@ test('a whole-file format writes what file answers', async () => {
     size: { cols: 10, rows: 5 }, cols: 4, rows: 2,
     data: { mark: { '1,0': { weight: 3, note: 'hi' } } },
     layers: [
-      { id: 'base', kind: 'base', name: t('layers.base'), data: {} },
-      { id: 'edit', kind: 'cells', name: t('layers.editDefault', { n: 1 }), data: { mark: { '1,0': { weight: 3, note: 'hi' } } } },
+      { id: 'base', kind: 'base', name: t('layers.base'), area: { col: 0, row: 0, cols: 4, rows: 2 }, data: {} },
+      { id: 'edit', kind: 'cells', name: t('layers.editDefault', { n: 1 }), area: { col: 0, row: 0, cols: 1, rows: 1 }, data: { mark: { '1,0': { weight: 3, note: 'hi' } } } },
     ],
     first: { char: 'A', fg: { r: 170, g: 0, b: 0 }, bg: { r: 0, g: 0, b: 0 } },
     text: expect.any(Array), // each line's characters: the blank base's are whatever its black cells convert to
