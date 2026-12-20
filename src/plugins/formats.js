@@ -196,7 +196,7 @@ function layoutAnswer(answer, { cols: drawnCols, rows: drawnRows, layers: stack 
   const own = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
   if (!own(answer)) throw new FormatError('layout');
   const { cols, rows, layers } = answer;
-  if (!Number.isInteger(cols) || !Number.isInteger(rows) || cols < 1 || rows < 1 || !gridFits(cols, rows) || !own(layers)) throw new FormatError('layout');
+  if (!Number.isInteger(cols) || !Number.isInteger(rows) || cols < 1 || rows < 1 || !gridFits(cols, 2 * rows) || !own(layers)) throw new FormatError('layout');
   const drawn = drawnCols * drawnRows, size = cols * rows, maps = Object.create(null);
   for (const id of Object.keys(layers)) {
     const map = layers[id];

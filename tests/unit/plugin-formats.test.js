@@ -197,6 +197,9 @@ describe('formatLayout', () => {
     formatLayout({ pluginId: 'jane.a', def }, DRAWING, INFO, { problems: {} });
     expect(args).toEqual([DRAWING, INFO]);
   });
+  it.each([{ cols: 100, rows: 5000 }, { cols: 300, rows: 1666 }])('lets the largest grid through: %o', (size) => {
+    expect(ask({ ...size, layers: {} })).toEqual({ ...size, layers: {} });
+  });
   it('lets null pass', () => expect(ask(null)).toBe(null));
   it('answers a good one frozen, its maps as Int32Arrays by layer id', () => {
     const answer = ask(good());
@@ -230,7 +233,8 @@ describe('formatLayout', () => {
   it.each([
     ['undefined', undefined], ['a string', 'x'], ['an array', []], ['a number', 3], ['no layers', { cols: 3, rows: 1 }], ['layers an array', { cols: 3, rows: 1, layers: [] }],
     ['cols not whole', { ...good(), cols: 2.5 }], ['rows not a number', { ...good(), rows: '1' }], ['cols zero', { ...good(), cols: 0 }],
-    ['a grid past gridFits', { cols: 100000, rows: 1, layers: {} }],
+    ['a grid wider than the most', { cols: 301, rows: 1, layers: {} }], ['a grid past the most lines', { cols: 100, rows: 5001, layers: {} }],
+    ['a grid past the most cells', { cols: 300, rows: 1667, layers: {} }],
     ['a map too short', { ...good(), layers: { base: [0, 1] } }], ['a map too long', { ...good(), layers: { base: [0, 1, 0, 1] } }],
     ['a map not an array', { ...good(), layers: { base: { length: 3 } } }], ['a map a string', { ...good(), layers: { base: '012' } }],
     ['an index below -1', { ...good(), layers: { base: [0, -2, 1] } }], ['an index past the drawn cells', { ...good(), layers: { base: [0, 2, 1] } }],
