@@ -108,13 +108,14 @@ const onLayerId = (id) => ([, shape]) => (shape.layer ?? 'vector') === id;
 
 // The plugins' records on the layers ids (in order, the last winning a cell they share), inside rect when it's given,
 // joined onto the layer to (joinedCellData), as part of the merge just made: in its step, the one recorded since version.
-// Their settings on layers aren't joined: to keeps its own, and the others' go, but a layer a selection's merge left in
-// the stack keeps its (Flatten leaves an edit layer, which is new art, not the one it was). In a room a merge is no one's
-// undo step, and the record steps from before going live go (dropRecordSteps). A layer that left the stack leaves none
-// on its id, which the next new layer would have (newLayerId).
-function joinRecords(project, version, ids, to, rect = null) {
+// Their settings on layers aren't joined: to keeps its own, and those of the others that left the stack go; one a merge
+// left there (a selection's, a vector layer's guides) keeps its. With all, every other layer's go: Flatten's leaves an
+// edit layer, which is new art, not the one it was. In a room a merge is no one's undo step, and the record steps from
+// before going live go (dropRecordSteps). A layer that left the stack leaves none on its id, which the next new layer
+// would have (newLayerId).
+function joinRecords(project, version, ids, to, rect = null, all = false) {
   const before = { cellData: project.cellData, layerSettings: project.layerSettings };
-  const gone = ids.filter((id) => id !== to && (!rect || !project.layerById(id)));
+  const gone = ids.filter((id) => id !== to && (all || !project.layerById(id)));
   const after = { cellData: joinedCellData(before.cellData, ids, to, rect), layerSettings: gone.reduce((settings, id) => withLayerSettings(settings, id, null), before.layerSettings) };
   const entry = project.history.version !== version && project.history.last;
   if (!entry) dropRecordSteps(project);
@@ -686,7 +687,7 @@ export const mergingActions = {
       workspace.pickLayer(layer); // the layer it's on now
       const step = this.history.version;
       this.pushWholeLayer(() => apply(before, after), () => apply(after, before), bytesHeld(before.base, before.image, before.imageBuffer, after.base, after.image, after.imageBuffer, editCells), { everyFrame: true, layerOp: true });
-      joinRecords(this, step, stack.layers.map(({ id }) => id), 'base'); // every layer's, the one left and a hidden one's too
+      joinRecords(this, step, stack.layers.map(({ id }) => id), 'base', null, true); // every layer's, the one left and a hidden one's too
       return true;
     } catch (e) {
       if (base) this.baseLayer.restore(base); // written before the step was recorded: the drawing stays as it was
