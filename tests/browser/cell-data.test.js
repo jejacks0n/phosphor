@@ -9,6 +9,10 @@ import { unregisterScript } from '@/plugins/solvers';
 import { writeProject } from '@/document/projectIO.js';
 import { cellDataLayer } from '@/tools/cellData.js';
 import { rectShape } from '@/document/shapes.js';
+import { usePluginStore } from '@/store/PluginStore';
+import { toastMessage } from '@/composables/useToast';
+import { t } from '@/i18n';
+import cellMarks from '../fixtures/plugins/cell-marks/cell-marks.js';
 
 const PLUGIN = 'jane.marks', MARK = `plugin:${PLUGIN}/mark`;
 const [KIND] = readScript({ default: { cellData: [{
@@ -421,4 +425,50 @@ test('Into the image and Flatten put the layers\' records on the base, the upper
   project.putCellData(MARK, top, { '5,5': { h: 6 }, '7,7': { h: 7 } });
   expect(await project.flattenDrawing({ layer: 'edit' })).toBe(true);
   expect(all(project)).toEqual({ base: { '1,1': { h: 1 }, '2,2': { h: 3 }, '5,5': { h: 6 }, '7,7': { h: 7 } } });
+});
+
+// The test plugin (tests/fixtures/plugins/cell-marks/): its mark refuses a layer whose Side setting is Right.
+const MARKS = 'test.cell-marks', SIDE = `plugin:${MARKS}/side`, MARKS_MARK = `plugin:${MARKS}/mark`;
+
+test('a setting a layer\'s records are refused on removes them in its step, said with a count; undo brings both back', async () => {
+  const { project, pinia } = await drawing();
+  await onPlugin(readScript({ default: cellMarks }, 7), { pluginId: MARKS, pinia, manifest: { phosphor: 7 } });
+  try {
+    const on = (layer) => project.cellData[MARKS]?.mark?.[layer] ?? {};
+    project.putCellData(MARKS_MARK, 'edit', { '1,1': { weight: 2 }, '2,1': { weight: 3 }, '3,1': { weight: 4 } });
+    project.putCellData(MARKS_MARK, 'base', { '1,1': { weight: 5 } });
+    project.putCellData(MARK, 'edit', { '4,4': { h: 1 } }); // another plugin's: its kind isn't asked
+    const [records, settings, version] = [project.cellData, project.layerSettings, project.history.version];
+    expect(project.putLayerSetting(SIDE, 'edit', { side: 1 })).toBe(true); // Right
+    expect(project.history.version).toBe(version + 1);
+    expect(on('edit')).toEqual({});
+    expect(Object.keys(on('base'))).toEqual(['1,1']);
+    expect(marks(project)).toEqual({ '4,4': { h: 1 } });
+    expect(toastMessage.value).toBe(t('plugins.recordsRemoved', { count: 3, name: 'Mark', words: 'No marks on a right side' }, 3));
+    expect(project.resizesCanvas).toBe(true); // the step moved records: it holds the grid as their step would
+    project.undo();
+    expect([project.cellData, project.layerSettings]).toEqual([records, settings]);
+    project.redo();
+    expect([on('edit'), project.layerSettings[MARKS].side.edit]).toEqual([{}, { side: 1 }]);
+
+    toastMessage.value = null;
+    project.putCellData(MARKS_MARK, 'base', { '2,2': { weight: 1 } });
+    expect(project.putLayerSetting(SIDE, 'base', { side: 0 })).toBe(true); // Left: taken, nothing removed
+    expect(project.putLayerSetting(SIDE, 'edit', null)).toBe(true); // removed: back to Left, its defaults
+    expect(Object.keys(on('base'))).toEqual(['1,1', '2,2']);
+    expect(toastMessage.value).toBe(null);
+  } finally {
+    unregisterScript(MARKS);
+  }
+});
+
+test('a failing accepts keeps a layer\'s records when its setting changes: a plugin\'s fault never takes a person\'s marks', async () => {
+  const { project, pinia } = await drawing();
+  const [kind] = readScript({ default: { cellData: [{ ...KIND, accepts: () => { throw new Error('no layers today'); } }] } }, 7).cellData;
+  const [setting] = readScript({ default: { layerSettings: cellMarks.layerSettings } }, 7).layerSettings;
+  await onPlugin({ cellData: [kind], layerSettings: [setting] }, { pluginId: PLUGIN, hash: 'accepts-throws-on-change', pinia, manifest: { phosphor: 7 } });
+  project.putCellData(MARK, 'edit', { '1,1': { h: 2 } });
+  expect(project.putLayerSetting(`plugin:${PLUGIN}/side`, 'edit', { side: 1 })).toBe(true);
+  expect(marks(project)).toEqual({ '1,1': { h: 2 } });
+  expect(usePluginStore(pinia).problems[PLUGIN]).toBe(t('plugins.acceptsFailed', { name: 'Mark', message: 'no layers today' }));
 });

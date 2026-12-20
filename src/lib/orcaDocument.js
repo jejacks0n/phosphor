@@ -87,8 +87,8 @@ export function goBack(project, workspace, place = readPlaces()[project.fileId])
 // save with the last one, and leaves out a document that's what it already has, such as the file Orca just saved).
 // A document from outside (Phosphor or a script saving the file) is opened again, which starts its undo afresh.
 // What a change sends is held back when a plugin's chunk (phPg) the file had would be lost while the plugin still has
-// records on the drawing: its plugin isn't shipped, is off, or failed to save. The drawing is left unsaved and the
-// person told: once while they draw, and at each save.
+// records or layer settings on the drawing: its plugin isn't shipped, is off, or failed to save. The drawing is left
+// unsaved and the person told: once while they draw, and at each save.
 export async function followOrcaDocument(project, { orca = globalThis.orca, plugins = usePluginStore(), list = shipped, workspace = useWorkspaceStore() } = {}) {
   await installShipped(plugins, list);
   const doc = await orca.document.session({ decode: ({ bytes }) => bytes, encode: (bytes) => ({ kind: 'bytes', bytes }), debounceMs: 0 });
@@ -110,7 +110,7 @@ export async function followOrcaDocument(project, { orca = globalThis.orca, plug
     await loading;
     const mine = opened, made = await project.orcaFile({ final });
     if (!made || mine !== opened) return;
-    const now = pluginChunkIds(made.bytes), lost = had.filter((id) => !now.includes(id) && project.cellData?.[id]);
+    const now = pluginChunkIds(made.bytes), lost = had.filter((id) => !now.includes(id) && (project.cellData?.[id] || project.layerSettings?.[id]));
     if (lost.length) {
       if (final || !told) toast(t('orca.chunkLost', { plugins: lost.join(', ') }));
       told = true;

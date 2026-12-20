@@ -73,6 +73,22 @@ test('a setting put on a layer, changed and removed is one undo step each; refus
   }
 });
 
+test('a setting\'s step that removed no records leaves them alone: undone after a grid change dropped the record steps', async () => {
+  const { project, pinia } = await drawing();
+  await onPlugin({ cellData: readScript({ default: { cellData: [{ id: 'mark', name: 'Mark', draw() {}, fields: KIND.fields }] } }, 7).cellData }, { pluginId: 'jane.dots', pinia, manifest: { phosphor: 7 } });
+  try {
+    project.putLayerSetting(RESIZE, 'edit', { mode: 1 });
+    project.putCellData('plugin:jane.dots/mark', 'edit', { '1,1': { mode: 0 } });
+    const records = project.cellData;
+    project.dropEdits(); // a room's grid change: the setting's step stays, the record's goes
+    project.undo();
+    expect(all(project)).toEqual({});
+    expect(project.cellData).toBe(records);
+  } finally {
+    unregisterScript('jane.dots');
+  }
+});
+
 test('a setting is no Dimensions change\'s reason to resize the canvas', async () => {
   const { project } = await drawing();
   project.clearHistory();
@@ -202,6 +218,9 @@ test('a drawing with a plugin\'s settings uses it: missing when it isn\'t on or 
   project.putLayerSetting(RESIZE, 'edit', { mode: 1 });
   expect(missingPlugins(project, plugins)).toEqual([]);
   unregisterScript(PLUGIN);
+  expect(missingPlugins(project, plugins)).toEqual([PLUGIN]);
+  const solver = { id: 'resize', name: 'Resize', styles: ['ansi'], reach: 0, chars: '-', solve: () => ({ char: '-', fg: 0, bg: 0 }) };
+  plugins.useScript(PLUGIN, 'a-solver', readScript({ default: { solvers: [solver] } }, 7)); // a solver of the setting's id is no setting kind
   expect(missingPlugins(project, plugins)).toEqual([PLUGIN]);
 });
 

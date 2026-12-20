@@ -4,7 +4,7 @@
 // and info.layout). Its layout grows each base or cells layer with a mark noted grow at that mark, to the larger of
 // the drawn size and the size asked: the mark's column and line repeated, what's before them kept, what's after
 // moved on. A layer without one stays as drawn, and with none anywhere it answers null. And a layer setting, Side, which
-// every layer but a vector one takes.
+// every layer but a vector one takes; a layer set to Right takes no marks.
 export default {
   layerSettings: [
     {
@@ -22,6 +22,7 @@ export default {
         { id: 'weight', kind: 'slider', name: 'Weight', min: 1, max: 9, step: 1, default: 5 },
         { id: 'note', kind: 'text', name: 'Note', default: '', most: 40 },
       ],
+      accepts: (layer) => (layer.settings.side.side === 1 ? 'No marks on a right side' : true),
       draw(ctx, values, box) {
         ctx.fillStyle = 'rgba(255, 0, 255, 0.6)';
         ctx.fillRect(box.x, box.y, box.width / 2, box.height);

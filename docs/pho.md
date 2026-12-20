@@ -13,7 +13,7 @@ Autosave, Versions and rooms keep the project on its own, with no picture.
 
 ## Plugins' chunks
 
-A plugin that keeps data on the drawing's cells ([Plugins](plugins.md#save)) can write a part of the file of its own.
+A plugin that keeps data on the drawing's cells or layers ([Plugins](plugins.md#save)) can write a part of the file of its own.
 Each is a chunk named `phPg`, right after the project's chunk (`phPr`, or `phPc` in the form a terminal shows), one a
 plugin, in the order Settings > Plugins lists them. Its data is escaped in both forms as `phPc`'s is: each of the bytes
 0x05, 0x07, 0x18, 0x1A, 0x1B, 0xC2 and 0xFE is written as 0xFE and the byte xor 0x40. Unescaped, it is:

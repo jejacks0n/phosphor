@@ -452,12 +452,22 @@ describe('cell data', () => {
     expect(readScript(cell({}), 5).save).toBe(null);
   });
 
+  it('a level-7 kind may say which layers take it: accepts, read and not called', () => {
+    let calls = 0;
+    const accepts = () => { calls++; return true; };
+    expect(readScript(cell({ accepts }), 7).cellData[0].accepts).toBe(accepts);
+    expect(readScript(cell({}), 7).cellData[0].accepts).toBe(null);
+    expect(calls).toBe(0);
+  });
+
   it.each([
     ['cellData at level 4', () => readScript(cell({}), 4), 'cellData'],
     ['save at level 4', () => readScript({ default: { solvers: [OUTLINE_LIKE], save() {} } }, 4), 'save'],
     ['save with no cellData', () => readScript({ default: { solvers: [OUTLINE_LIKE], save() {} } }, 5), 'save'],
     ['save with an empty cellData', () => readScript({ default: { solvers: [OUTLINE_LIKE], cellData: [], save() {} } }, 5), 'save'],
     ['a kind without draw', () => readScript(cell({ draw: undefined }), 5), 'cellData[0].draw'],
+    ['accepts at level 6', () => readScript(cell({ accepts: () => true }), 6), 'cellData[0].accepts'],
+    ['accepts not a function', () => readScript(cell({ accepts: true }), 7), 'cellData[0].accepts'],
     ['a text field in a brush', () => readScript({ default: { brushes: [{ ...BRUSH, options: [TEXT] }] } }, 5), 'brushes[0].options[0]'],
     ['most 0', () => readScript(cell({ fields: [{ ...TEXT, most: 0 }] }), 5), 'cellData[0].fields[0]'],
     ['most 1.5', () => readScript(cell({ fields: [{ ...TEXT, most: 1.5 }] }), 5), 'cellData[0].fields[0]'],
