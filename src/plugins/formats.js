@@ -6,6 +6,7 @@
 // own errors (too big, empty) stay its own, whichever call they came out of. Every claims, read, write and notes runs
 // under the hang mark. Nothing here gates formats in a room: a file is read in this browser, into ordinary cells.
 import { ART_EXTENSIONS, extensionOf, isArtFile, readArtFile } from '@/lib/ArtFile';
+import { gridFits } from '@/lib/Cells';
 import { FormatError, fail, isAppError } from '@/lib/Terminal';
 import { isXBin } from '@/lib/XBinFile';
 import { allOf, optionValues, registeredHash } from '@/plugins/solvers';
@@ -185,6 +186,33 @@ export function fileBytes(answer) {
     if (typeof answer?.then === 'function') answer.then(null, () => {});
   } catch { /* a stranger's then: the failure is at file all the same */ }
   throw new FormatError('file');
+}
+
+// What a write.layout answered, checked: null, or { cols, rows, layers: { [layer id]: Int32Array } }, frozen (the maps
+// are copies). cols and rows are whole and fit the grid; each map is cols × rows whole numbers from -1 to the drawn cell
+// count minus 1; each id is a base or cells layer of the drawing. Anything else is the plugin's failure at layout.
+function layoutAnswer(answer, { cols: drawnCols, rows: drawnRows, layers: stack }) {
+  if (answer === null) return null;
+  const { cols, rows, layers } = answer ?? {};
+  const own = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
+  if (!own(answer) || !Number.isInteger(cols) || !Number.isInteger(rows) || cols < 1 || rows < 1 || !gridFits(cols, rows) || !own(layers)) throw new FormatError('layout');
+  const drawn = drawnCols * drawnRows, size = cols * rows, maps = {};
+  for (const id of Object.keys(layers)) {
+    const map = layers[id];
+    const kind = stack.find((layer) => layer.id === id)?.kind;
+    if ((kind !== 'base' && kind !== 'cells') || !(Array.isArray(map) || map instanceof Int32Array) || map.length !== size) throw new FormatError('layout');
+    for (let i = 0; i < size; i++) if (!Number.isInteger(map[i]) || map[i] < -1 || map[i] >= drawn) throw new FormatError('layout');
+    maps[id] = Int32Array.from(map);
+  }
+  return Object.freeze({ cols, rows, layers: Object.freeze(maps) });
+}
+
+// What a format's write.layout says of a drawing (the one write.file would be handed, at the drawn size) and info
+// ({ size, options, language }), under the hang mark: null, or the checked answer. A failure of the plugin's own is kept
+// on its row and thrown with its words; a bad answer is a FormatError('layout'), for the caller's run to say.
+export function formatLayout(format, drawing, info, plugins) {
+  const answer = run(plugins, 'plugins.errors.formatWrite', format, '', () => format.def.write.layout(drawing, info));
+  return layoutAnswer(answer, drawing);
 }
 
 // What a format's notes say of a drawing ({ cols, rows, cells, iceColors }, cells its steady cells one after another, the

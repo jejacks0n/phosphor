@@ -325,7 +325,7 @@ JavaScript's `Intl.PluralRules` and `Intl.ListFormat` do plurals and lists.
 
 `phosphor` is the level of the plugin API a plugin needs. Everything on this page is level 1 but a theme's `fonts` and the
 `checkerboard` slot, which came in at level 2, a script's `formats`, the manifest's `opens` and [words by
-language](#words-by-language), which came in at level 3, the manifest's `about`, which came in at level 4, a script's `cellData` and `save` and the `text` and `number` fields, which came in at level 5, a format's `write.file` ([Writing the whole file](#writing-the-whole-file)), which came in at level 6, and `layers` in the `drawing` that [`save`](#save) and `write.file` are handed, which came in at level 7. When a later Phosphor adds
+language](#words-by-language), which came in at level 3, the manifest's `about`, which came in at level 4, a script's `cellData` and `save` and the `text` and `number` fields, which came in at level 5, a format's `write.file` ([Writing the whole file](#writing-the-whole-file)), which came in at level 6, and `layers` in the `drawing` that [`save`](#save) and `write.file` are handed and a format's `write.layout` ([Growing each layer](#growing-each-layer-layout)), which came in at level 7. When a later Phosphor adds
 something a plugin can use (a field in the manifest, a color slot, a new kind of option, a call a script is handed), the
 level goes up by one, and this page says which level each thing came in at. Name the lowest level that has everything
 your plugin uses:
@@ -336,7 +336,7 @@ your plugin uses:
 - A script that has `formats` and names a level below 3 is refused at `formats`, as any field Phosphor doesn't know is.
   A manifest with `opens` below level 3 is refused at `opens`, and one with `about` below level 4 at `about`.
   Words by language below level 3 are refused at their field. A script's `cellData` or `save` below level 5 is refused at
-  that name, and a format's `write.file` below level 6 at `file`.
+  that name, a format's `write.file` below level 6 at `file`, and its `write.layout` below level 7 at `layout`.
 - A field Phosphor doesn't know refuses the plugin at any level, in the manifest and in the script, naming it. So a
   misspelled field is told, not ignored, and something from a newer level can't be used under an older number.
 
@@ -1302,6 +1302,39 @@ Those are all it takes: a `write` with `file` and `text`, `blink`, `sauce`, `cha
 It answers the file's bytes, a `Uint8Array` or an `ArrayBuffer`, 16 MB at most, and Phosphor writes them as they are:
 no SAUCE record, nothing before or after. `file` is synchronous: a promise (an `async` function's answer), text,
 anything else, or more than 16 MB is a failure at `file` ([When a format fails](#when-a-format-fails)).
+
+#### Growing each layer: `layout`
+
+From level 7 a `write` with `file` may also have `layout(drawing, info)`, to say how each layer is moved before `file`
+is called. It is asked only of the format being written, and only when the [desktop app renders from the command
+line](desktop.md#rendering-from-the-command-line). `drawing` and `info` are what `file` would be handed at the drawn
+size. It answers `null` for no layout, or:
+
+```js
+{ cols, rows, layers: { [layer id]: map } }
+```
+
+`cols` and `rows` are the grid to lay out, in columns and lines. A `map` is an array or `Int32Array` with `cols × rows`
+entries: for each cell of the new grid, the drawn cell it copies (`row × drawn cols + col`), or -1 for none. `layers`
+names base or cells layers by the ids in `drawing.layers`; a layer it leaves out stays as drawn. A vector layer can't be
+named, because its shapes only translate.
+
+Phosphor checks the answer before anything moves, under the same hang mark as `file`. It is a failure at `layout`
+([When a format fails](#when-a-format-fails)) when:
+
+- the answer is not `null` or an object with `layers`;
+- `cols` or `rows` is not a whole number from 1 up, or the grid is bigger than Phosphor draws;
+- a map is not an array or `Int32Array` of exactly `cols × rows` entries, or an entry is not a whole number from -1 to
+  the drawn cell count minus 1;
+- an id is a vector layer, or is not a layer the drawing has.
+
+`layout` is refused at `write.layout` below level 7, and in a `write` without `file`.
+
+When `layout` answers, `file` gets the drawing laid out at `cols × rows`, and `info.layout` is `{ cols, rows, layers }`:
+`cols` and `rows` there are the drawn size the maps point into, and `layers` holds the maps as answered, so `file` can
+move what it keeps itself (its records, say) the same way. `file` is called as it is without `layout`, with the drawing as
+drawn and no `info.layout`, when the format has no `layout`, when `layout` answers `null`, when the drawing has frames,
+and when the size isn't the render service's, as in the Export dialog.
 
 Picked in the Export dialog, it shows its extensions, palette refusal, notes and options as any format does, and no
 **Include SAUCE**, no list of replaced characters, and no note about blinking cells coming out steady: what the file

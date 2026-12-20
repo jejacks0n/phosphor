@@ -1,6 +1,6 @@
 // A plugin's script (docs/plugins.md): hashed, imported from a blob: address (in Orca, a file of the build's), and its default export's solvers, brushes,
 // shapes, filters and formats checked and frozen. A script imports nothing, so one blob is the whole module.
-import { ManifestError, API_LEVEL, CELL_DATA_LEVEL, FILE_LEVEL, readWords, WORDS_LEVEL, plainText } from './manifest.js';
+import { ManifestError, API_LEVEL, CELL_DATA_LEVEL, FILE_LEVEL, LAYOUT_LEVEL, readWords, WORDS_LEVEL, plainText } from './manifest.js';
 import { isWideChar, MAX_COLS } from '@/lib/Cells';
 import { ART_EXTENSIONS } from '@/lib/ArtFile';
 import { sha256 } from './hash.js';
@@ -308,7 +308,8 @@ function readCannot(cannot, at) {
 const CELL_WRITER = ['text', 'blink', 'sauce', 'chars', 'cannot', 'start', 'color', 'lineEnd', 'end'];
 
 function readWriter(raw, at, level) {
-  const fields = pick(raw, ['colors', 'notes', 'options', ...CELL_WRITER, ...(level >= FILE_LEVEL ? ['file'] : [])], at);
+  const fields = pick(raw, ['colors', 'notes', 'options', ...CELL_WRITER, ...(level >= FILE_LEVEL ? ['file'] : []), ...(level >= LAYOUT_LEVEL ? ['layout'] : [])], at);
+  if (fields.layout !== undefined && fields.file === undefined) throw shape(`${at}.layout`); // layout (level 7) lays out what file writes
   if (fields.file !== undefined) {
     for (const key of CELL_WRITER) if (fields[key] !== undefined) throw shape(`${at}.${key}`);
     const options = readOptions(fields.options, at, level);
@@ -316,7 +317,7 @@ function readWriter(raw, at, level) {
       if (option.kind !== 'checkbox' && option.kind !== 'choice') throw shape(`${at}.options[${i}]`);
     });
     return Object.freeze({
-      colors: oneOf(fields.colors, ['cga', 'vga', 'any'], `${at}.colors`), file: fn(fields.file, `${at}.file`),
+      colors: oneOf(fields.colors, ['cga', 'vga', 'any'], `${at}.colors`), file: fn(fields.file, `${at}.file`), layout: fn(fields.layout, `${at}.layout`, true),
       notes: fn(fields.notes, `${at}.notes`, true), options,
       text: null, blink: false, sauce: null, chars: Object.freeze({}), cannot: Object.freeze([]),
       start: null, color: null, lineEnd: null, end: null,

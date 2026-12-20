@@ -2,7 +2,7 @@
 // order and then the script's; claims on Phosphor's own extensions, a refusal's words, and a claims that fails; what a
 // format's notes are handed, and their failures.
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
-import { FORMATS_WAIT_MS, chooseFormat, fileBytes, formatNotes, formatsReady } from '@/plugins/formats.js';
+import { FORMATS_WAIT_MS, chooseFormat, fileBytes, formatLayout, formatNotes, formatsReady } from '@/plugins/formats.js';
 import { FormatError, fail } from '@/lib/Terminal.js';
 import { PALETTES } from '@/lib/ColorUtils.js';
 import { allOf, registerScript, solverRef, unregisterScript } from '@/plugins/solvers.js';
@@ -174,5 +174,52 @@ describe('fileBytes', () => {
     expect(() => fileBytes(file())).toThrow(expect.objectContaining({ field: 'file', constructor: FormatError }));
     await new Promise((resolve) => setImmediate(resolve)); // Node says a rejection is unhandled once the microtasks of its turn are done
     expect(unhandled).not.toHaveBeenCalled();
+  });
+});
+
+describe('formatLayout', () => {
+  // A drawn 2 × 1 grid with a base, a cells layer and a vector layer.
+  const DRAWING = Object.freeze({
+    cols: 2, rows: 1, cells: [], data: {}, iceColors: false, language: 'en',
+    layers: [{ id: 'base', kind: 'base' }, { id: 'l1', kind: 'cells' }, { id: 'v1', kind: 'vector' }],
+  });
+  const INFO = Object.freeze({ size: { cols: 3, rows: 1 }, options: {}, language: 'en' });
+  const ask = (answer, drawing = DRAWING) => {
+    const plugins = { problems: {} };
+    const def = { id: 'n', name: 'Layout', write: { colors: 'any', file() {}, layout: () => answer } };
+    return formatLayout({ pluginId: 'jane.a', def }, drawing, INFO, plugins);
+  };
+  const good = () => ({ cols: 3, rows: 1, layers: { base: [0, -1, 1], l1: new Int32Array([1, 1, -1]) } });
+
+  it('hands layout the drawing and info', () => {
+    let args;
+    const def = { id: 'n', name: 'Layout', write: { colors: 'any', file() {}, layout: (...given) => { args = given; return null; } } };
+    formatLayout({ pluginId: 'jane.a', def }, DRAWING, INFO, { problems: {} });
+    expect(args).toEqual([DRAWING, INFO]);
+  });
+  it('lets null pass', () => expect(ask(null)).toBe(null));
+  it('answers a good one frozen, its maps as Int32Arrays by layer id', () => {
+    const answer = ask(good());
+    expect(answer).toEqual({ cols: 3, rows: 1, layers: { base: new Int32Array([0, -1, 1]), l1: new Int32Array([1, 1, -1]) } });
+    expect(answer.layers.base).toBeInstanceOf(Int32Array);
+    expect([answer, answer.layers].map(Object.isFrozen)).toEqual([true, true]);
+  });
+  it('lets a plugin\'s own failure be kept on its row', () => {
+    const plugins = { problems: {} };
+    const def = { id: 'n', name: 'Layout', write: { colors: 'any', file() {}, layout() { throw new Error('no ink'); } } };
+    expect(() => formatLayout({ pluginId: 'jane.a', def }, DRAWING, INFO, plugins)).toThrow('no ink');
+    expect(plugins.problems['jane.a']).toMatch(/no ink/);
+  });
+  it.each([
+    ['undefined', undefined], ['a string', 'x'], ['an array', []], ['a number', 3], ['no layers', { cols: 3, rows: 1 }], ['layers an array', { cols: 3, rows: 1, layers: [] }],
+    ['cols not whole', { ...good(), cols: 2.5 }], ['rows not a number', { ...good(), rows: '1' }], ['cols zero', { ...good(), cols: 0 }],
+    ['a grid past gridFits', { cols: 100000, rows: 1, layers: {} }],
+    ['a map too short', { ...good(), layers: { base: [0, 1] } }], ['a map too long', { ...good(), layers: { base: [0, 1, 0, 1] } }],
+    ['a map not an array', { ...good(), layers: { base: { length: 3 } } }], ['a map a string', { ...good(), layers: { base: '012' } }],
+    ['an index below -1', { ...good(), layers: { base: [0, -2, 1] } }], ['an index past the drawn cells', { ...good(), layers: { base: [0, 2, 1] } }],
+    ['an index not whole', { ...good(), layers: { base: [0, 0.5, 1] } }], ['an index a string', { ...good(), layers: { base: [0, '1', 1] } }],
+    ['a vector layer', { ...good(), layers: { v1: [0, 0, 0] } }], ['an id the drawing lacks', { ...good(), layers: { zz: [0, 0, 0] } }],
+  ])('refuses %s at layout', (_, answer) => {
+    expect(() => ask(answer)).toThrow(expect.objectContaining({ field: 'layout', constructor: FormatError }));
   });
 });
