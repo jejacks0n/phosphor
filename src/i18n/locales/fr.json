@@ -2585,6 +2585,7 @@
     "filters": "{n} filtre | {n} filtres",
     "formats": "{n} format | {n} formats",
     "cellData": "{n} type de données de cellule | {n} types de données de cellule",
+    "layerSettings": "{n} réglage de calque | {n} réglages de calque",
     "runsCode": "Exécute du code",
     "on": "Activé",
     "off": "Désactivé",
