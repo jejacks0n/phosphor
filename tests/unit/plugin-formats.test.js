@@ -227,8 +227,8 @@ describe('formatLayout', () => {
   });
   it('keeps a bad answer on the plugin\'s row too', () => {
     const plugins = { problems: {} };
-    expect(() => ask('x', DRAWING, plugins)).toThrow(FormatError);
-    expect(plugins.problems['jane.a']).toBeTruthy();
+    expect(() => ask('x', DRAWING, plugins)).toThrow(/“layout”/);
+    expect(plugins.problems['jane.a']).toMatch(/layout/);
   });
   it.each([
     ['undefined', undefined], ['a string', 'x'], ['an array', []], ['a number', 3], ['no layers', { cols: 3, rows: 1 }], ['layers an array', { cols: 3, rows: 1, layers: [] }],
@@ -241,6 +241,16 @@ describe('formatLayout', () => {
     ['an index not whole', { ...good(), layers: { base: [0, 0.5, 1] } }], ['an index a string', { ...good(), layers: { base: [0, '1', 1] } }],
     ['a vector layer', { ...good(), layers: { v1: [0, 0, 0] } }], ['an id the drawing lacks', { ...good(), layers: { zz: [0, 0, 0] } }],
   ])('refuses %s at layout', (_, answer) => {
-    expect(() => ask(answer)).toThrow(expect.objectContaining({ field: 'layout', constructor: FormatError }));
+    const plugins = { problems: {} };
+    let thrown;
+    try { ask(answer, DRAWING, plugins); } catch (error) { thrown = error; }
+    expect(thrown.userMessage).toBe(plugins.problems['jane.a']);
+    expect(thrown.userMessage).toMatch(/“layout”/);
+  });
+  it('reads each map entry once', () => {
+    let reads = 0;
+    const map = new Proxy([0, -1, 1], { get: (target, key) => (key === '1' ? (reads++ ? 99 : -1) : target[key]) });
+    expect(ask({ cols: 3, rows: 1, layers: { base: map } }).layers.base).toEqual(new Int32Array([0, -1, 1]));
+    expect(reads).toBe(1);
   });
 });

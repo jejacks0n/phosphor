@@ -11,7 +11,6 @@ import { loadImage, readProject, writeProject, phoFile, gzipped, downloadBlob, P
 import { cellsPng } from '@/lib/PngFile.js';
 import { AnsiFile } from '@/lib/AnsiFile.js';
 import { cellRows, fileBytes, formatLayout, paletteRefusal, readArt, writeArt, writingFormat } from '@/plugins/formats.js';
-import { FormatError } from '@/lib/FormatError.js';
 import { isSolverRef, optionValues } from '@/plugins/solvers.js';
 import { pluginChunks, pluginRecords } from '@/plugins/cellData.js';
 import { usePluginStore } from '@/store/PluginStore.js';
@@ -901,14 +900,7 @@ export const documentActions = {
     this.settle();
     const drawing = wholeDrawing(this, this.steadyCells(), format.def.write.colors, format.pluginId, plugins);
     const info = Object.freeze({ size: Object.freeze({ ...size }), options: Object.freeze(optionValues(format.def, {})), language: locale.value });
-    let answer;
-    try {
-      answer = formatLayout(format, drawing, info, plugins);
-    } catch (error) {
-      if (!(error instanceof FormatError)) throw error;
-      const words = plugins.problems[format.pluginId];
-      throw Object.assign(new Error(words), { userMessage: words });
-    }
+    const answer = formatLayout(format, drawing, info, plugins);
     if (!answer || !this.remapLayers(answer.cols, answer.rows, answer.layers)) return null;
     return Object.freeze({ cols: drawing.cols, rows: drawing.rows, layers: answer.layers });
   },
