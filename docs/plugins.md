@@ -1425,7 +1425,7 @@ that fills a grid of another shape does. Phosphor rounds it to the grid's pixels
   cells.
 - **A vector layer:** its shapes are moved from its `box` into the box, scaled on each axis, and drawn again there, so
   they stay sharp; stroke widths stay as they are, as when you scale shapes. A group's shapes go with the group, and a
-  shape following a path stays on its path. A layer with an [art layer](vector.md) in it only moves, by whole cells, to
+  shape following a path is scaled too and stays on its path. A layer with an [art layer](vector.md) in it only moves, by whole cells, to
   the box's corner, as the Select tool moves one: the box's size isn't taken. `smooth` does nothing here.
 - A layer with no picture (its `box` `null`) stays as drawn.
 
