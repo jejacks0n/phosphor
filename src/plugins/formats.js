@@ -202,26 +202,22 @@ function layoutAnswer(answer, { cols: drawnCols, rows: drawnRows, layers: stack 
     const map = layers[id];
     const kind = stack.find((layer) => layer.id === id)?.kind;
     if ((kind !== 'base' && kind !== 'cells') || !(Array.isArray(map) || map instanceof Int32Array) || map.length !== size) throw new FormatError('layout');
-    for (let i = 0; i < size; i++) if (!Number.isInteger(map[i]) || map[i] < -1 || map[i] >= drawn) throw new FormatError('layout');
-    maps[id] = Int32Array.from(map);
+    const out = new Int32Array(size); // each entry is read once: a getter or a Proxy can't pass the check and hand other values
+    for (let i = 0; i < size; i++) {
+      const value = map[i];
+      if (!Number.isInteger(value) || value < -1 || value >= drawn) throw new FormatError('layout');
+      out[i] = value;
+    }
+    maps[id] = out;
   }
   return Object.freeze({ cols, rows, layers: Object.freeze(maps) });
 }
 
 // What a format's write.layout says of a drawing (the one write.file would be handed, at the drawn size) and info
-// ({ size, options, language }), under the hang mark: null, or the checked answer. A failure of the plugin's own is kept
-// on its row and thrown with its words; a bad answer is a FormatError('layout'), for the caller's run to say.
-export function formatLayout({ pluginId, def }, drawing, info, plugins) {
-  const mark = beginRun(pluginId); // the answer is read under it too: a getter or a Proxy in it is the plugin's code
-  try {
-    return layoutAnswer(def.write.layout(drawing, info), drawing);
-  } catch (error) {
-    if (isAppError(error)) throw error;
-    const words = failed(plugins, 'plugins.errors.formatWrite', pluginId, def, '', error);
-    throw error instanceof FormatError ? error : Object.assign(new Error(words), { userMessage: words });
-  } finally {
-    endRun(mark);
-  }
+// ({ size, options, language }), under the hang mark: null, or the checked answer. A failure, a bad answer included, is
+// kept on the plugin's row and thrown with its words, as a bad file answer is.
+export function formatLayout(format, drawing, info, plugins) {
+  return run(plugins, 'plugins.errors.formatWrite', format, '', () => layoutAnswer(format.def.write.layout(drawing, info), drawing));
 }
 
 // What a format's notes say of a drawing ({ cols, rows, cells, iceColors }, cells its steady cells one after another, the
