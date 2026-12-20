@@ -1314,7 +1314,7 @@ size. It answers `null` for no layout, or:
 { cols, rows, layers: { [layer id]: map } }
 ```
 
-`cols` and `rows` are the grid to lay out, in columns and lines. A `map` is an array or `Int32Array` with `cols × rows`
+`cols` and `rows` are the grid to lay out, in columns and lines (cells, not pixel rows). A `map` is an array or `Int32Array` with `cols × rows`
 entries: for each cell of the new grid, the drawn cell it copies (`row × drawn cols + col`), or -1 for none. `layers`
 names base or cells layers by the ids in `drawing.layers`; a layer it leaves out stays as drawn. A vector layer can't be
 named, because its shapes only translate.
@@ -1323,7 +1323,7 @@ Phosphor checks the answer before anything moves, under the same hang mark as `f
 ([When a format fails](#when-a-format-fails)) when:
 
 - the answer is not `null` or an object with `layers`;
-- `cols` or `rows` is not a whole number from 1 up, or the grid is bigger than Phosphor draws;
+- `cols` or `rows` is not a whole number from 1 up, or the grid is bigger than Phosphor draws (300 columns, 5000 lines, 500,000 cells);
 - a map is not an array or `Int32Array` of exactly `cols × rows` entries, or an entry is not a whole number from -1 to
   the drawn cell count minus 1;
 - an id is a vector layer, or is not a layer the drawing has.
