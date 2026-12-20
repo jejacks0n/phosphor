@@ -3,8 +3,17 @@
 // what file is handed (the size asked, the grid's, the records, each layer's, the first cell, each line's characters
 // and info.layout). Its layout grows each base or cells layer with a mark noted grow at that mark, to the larger of
 // the drawn size and the size asked: the mark's column and line repeated, what's before them kept, what's after
-// moved on. A layer without one stays as drawn, and with none anywhere it answers null.
+// moved on. A layer without one stays as drawn, and with none anywhere it answers null. And a layer setting, Side, which
+// every layer but a vector one takes.
 export default {
+  layerSettings: [
+    {
+      id: 'side',
+      name: 'Side',
+      fields: [{ id: 'side', kind: 'choice', name: 'Side', choices: ['Left', 'Right'], default: 0 }],
+      accepts: (layer) => (layer.kind === 'vector' ? 'No side on a vector layer' : true),
+    },
+  ],
   cellData: [
     {
       id: 'mark',

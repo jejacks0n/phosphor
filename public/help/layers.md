@@ -19,7 +19,7 @@ Every tool acts on the selected layer. Picking a vector layer switches the view 
 
 ## Managing the list
 
-Click {{add-cells}} **Add layer** or {{add-vector}} **Add vector layer** to place a new layer above the one picked. A drawing holds up to 64 layers. Drag a layer row to reorder it, or open its {{more}} menu to **Rename**, **Duplicate**, **Delete**, [Merge down](help:merge-down), **Move up**, or **Move down**. See [Adding and managing layers](help:layer-actions).
+Click {{add-cells}} **Add layer** or {{add-vector}} **Add vector layer** to place a new layer above the one picked. A drawing holds up to 64 layers. Drag a layer row to reorder it, or open its {{more}} menu to **Rename**, **Duplicate**, **Delete**, [Merge down](help:merge-down), **Move up**, or **Move down**, and to a [plugin](help:plugins)'s settings on it. See [Adding and managing layers](help:layer-actions).
 
 Click {{eye}} on a row to hide or show that layer. Hidden layers drop out of the screen and exports without losing any art.
 

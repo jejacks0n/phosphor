@@ -1,11 +1,15 @@
 // Layer settings in the drawing (the layerSettings setting, putLayerSetting in src/store/project/cellData.js): records a
 // plugin keeps on a layer, going with it as cell data does (copied, deleted, dropped by a merge) minus the joining, each
-// change an undo step, saved with the drawing whether or not the plugin is there, and never in a room.
+// change an undo step, saved with the drawing whether or not the plugin is there, and never in a room; and what a kind's
+// accepts says of a layer (acceptsLayer, pluginLayer in src/tools/pluginTool.js).
 import { test, expect, afterEach, vi } from 'vitest';
 import { createTestApp, settle } from '../support/app.js';
 import { onPlugin } from '../support/pluginSolvers.js';
 import { readScript } from '@/plugins/script';
-import { unregisterScript } from '@/plugins/solvers';
+import { layerSettingFor, unregisterScript } from '@/plugins/solvers';
+import { acceptsLayer, pluginLayer } from '@/tools/pluginTool.js';
+import { toastMessage } from '@/composables/useToast';
+import { t } from '@/i18n';
 import { writeProject } from '@/document/projectIO.js';
 import { missingPlugins } from '@/document/renderPlugins.js';
 import { roomParts } from '@/store/project/shared.js';
@@ -199,4 +203,42 @@ test('a drawing with a plugin\'s settings uses it: missing when it isn\'t on or 
   expect(missingPlugins(project, plugins)).toEqual([]);
   unregisterScript(PLUGIN);
   expect(missingPlugins(project, plugins)).toEqual([PLUGIN]);
+});
+
+test('accepts takes a layer, refuses it in the plugin\'s words, or fails: a throw or a bad answer, said once and kept on the plugin\'s row', async () => {
+  const { project, pinia } = await drawing();
+  const plugins = usePluginStore(pinia), handed = [];
+  let answer = true;
+  const kinds = readScript({ default: { layerSettings: [
+    { ...KIND, accepts: (layer) => { handed.push(layer); if (answer instanceof Error) throw answer; return answer; } },
+    { id: 'plain', name: 'Plain', fields: KIND.fields }, // no accepts: every layer takes it
+  ] } }, 7).layerSettings;
+  const asked = (hash, layerId = 'edit') => {
+    plugins.useScript(PLUGIN, hash, { layerSettings: kinds });
+    return acceptsLayer('layerSettings', RESIZE, layerSettingFor(RESIZE), pluginLayer(project, plugins, PLUGIN, project.layerById(layerId)), plugins);
+  };
+  project.putLayerSetting(RESIZE, 'edit', { mode: 1, extra: 'kept' });
+  expect(asked('yes')).toBe(true);
+  expect(handed[0]).toEqual({ id: 'edit', kind: 'cells', name: 'Layer 1', settings: { resize: { mode: 1, extra: 'kept' }, plain: { mode: 0 } } }); // a kind with no record, its defaults
+  expect(Object.isFrozen(handed[0]) && Object.isFrozen(handed[0].settings) && Object.isFrozen(handed[0].settings.resize)).toBe(true);
+  expect(asked('base', 'base')).toBe(true);
+  expect(handed[1]).toMatchObject({ id: 'base', kind: 'base', name: 'Base', settings: { resize: { mode: 0 } } });
+  const plain = `plugin:${PLUGIN}/plain`;
+  expect(acceptsLayer('layerSettings', plain, layerSettingFor(plain), pluginLayer(project, plugins, PLUGIN, project.layerById('edit')), plugins)).toBe(true);
+  answer = 'Not on this one';
+  expect(asked('no')).toBe('Not on this one');
+  expect(plugins.problems[PLUGIN]).toBeUndefined();
+
+  const bad = [new Error('no layers today'), false, 1, '', 'two\nlines', 'x'.repeat(301), { words: 'no' }];
+  for (const [i, each] of bad.entries()) {
+    answer = each;
+    delete plugins.problems[PLUGIN];
+    expect(asked(`bad-${i}`)).toBe(null);
+    const words = t('plugins.acceptsFailed', { name: 'Resize', message: each instanceof Error ? each.message : t('plugins.acceptsAnswer') });
+    expect([toastMessage.value, plugins.problems[PLUGIN]]).toEqual([words, words]);
+    const calls = handed.length;
+    toastMessage.value = null;
+    expect(asked(`bad-${i}`)).toBe(null); // not asked again, nor said, till a new script
+    expect([handed.length, toastMessage.value]).toEqual([calls, null]);
+  }
 });

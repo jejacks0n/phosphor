@@ -106,8 +106,12 @@ hash addresses instead, and the desktop app always has them. The end-to-end test
   layer's taken out, those on a layer the drawing hasn't dropped as it opens, in `recordsOnLayers`), `putLayerSetting`
   in `src/store/project/cellData.js` writing one, and a layer's going with it (`takeOut`/`putBack` in `layers.js`;
   `joinRecords` in `merging.js` drops a merged layer's, the base's and the lower layer's kept). A script's kinds are its
-  `layerSettings` (level 7, with `accepts`), kept in `src/plugins/solvers.js` (`layerSettingFor`), and counted by the
-  render service's `missingPlugins`. Its tests are `tests/browser/layer-settings.test.js`, with the reading in
+  `layerSettings` (level 7, with `accepts`), kept in `src/plugins/solvers.js` (`layerSettingFor`) and the plugin store's
+  `layerKinds`, and counted by the render service's `missingPlugins`. They're edited from a row's ⋯ in
+  `src/components/LayersList.vue` (`settingsOffered`; the base's ⋯ holds only them), in a box of `SolverOptions`, where a
+  kind's `accepts` takes the layer: `acceptsLayer` in `src/tools/pluginTool.js` asks it (taken, refused in the plugin's
+  words, or failed and said once a script) of the layer as `pluginLayer` hands it. Its tests
+  are `tests/browser/layer-settings.test.js` and the ⋯'s in `tests/browser/layers-list.test.js`, with the reading in
   `tests/unit/plugin-script.test.js` and the cleaning in `tests/unit/project-io.test.js`.
 - Vector groups ([docs/vector.md](docs/vector.md), Groups): `src/document/groups.js` (a group's record, the tree its
   records' `in` makes, and `resolveGroups`, which gives what draws and hits shapes their places in grid pixels), the

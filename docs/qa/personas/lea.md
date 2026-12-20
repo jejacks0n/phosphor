@@ -258,7 +258,7 @@ change, switch the theme there, and open About.
 - Does: in the Layers dialog, long-presses a layer's row, then taps its ⋯.
 - Expects: a long press doesn't select page text or open the browser's menu (dragging to reorder is the mouse's); ⋯
   offers Rename, Duplicate, Delete, Move up and Move down, inside the screen.
-- Probes: `out-of-order`: long-press Base (it has no ⋯); `undo-redo`: Delete a layer from ⋯, then undo from Actions.
+- Probes: `out-of-order`: long-press Base (it has no ⋯ without a plugin's layer settings); `undo-redo`: Delete a layer from ⋯, then undo from Actions.
 - Rated: no (touch only: no keyboard shows here)
 
 ### 15b. Make a painted heart bigger

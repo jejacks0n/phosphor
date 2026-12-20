@@ -1,5 +1,7 @@
-import { fieldValues, optionValues } from '@/plugins/solvers.js';
+import { fieldValues, layerSettingFor, optionValues, recordValues, scriptOptions } from '@/plugins/solvers.js';
+import { plainText } from '@/plugins/manifest.js';
 import { shownWords } from '@/plugins/words.js';
+import { layerName } from '@/store/project/shared.js';
 import { beginRun, endRun } from '@/plugins/hangMark';
 import { usePluginStore } from '@/store/PluginStore';
 import { toast } from '@/composables/useToast';
@@ -76,4 +78,40 @@ export function sayFailed(key, name, pluginId, error, plugins = usePluginStore()
   const words = failedWords(key, name, error);
   toast(words);
   plugins.problems[pluginId] = words;
+}
+
+// A layer as a plugin's accepts is handed it: frozen { id, kind: 'base' | 'cells' | 'vector', name (as LAYERS shows it),
+// settings: the plugin's layer settings on it by kind id, each record's fields held to its kind (a kind with no record
+// there, its defaults), a color as { r, g, b }, the rest as stored }, for the kinds its script declares now. plugins:
+// the plugin store.
+const own = (map, key) => (map && Object.hasOwn(map, key) ? map[key] : undefined); // a kind may be named constructor
+export function pluginLayer(project, plugins, pluginId, layer) {
+  const settings = {};
+  for (const [ref, kind] of Object.entries(plugins.layerKinds)) {
+    const def = kind.pluginId === pluginId && layerSettingFor(ref)?.def;
+    if (def) settings[def.id] = scriptOptions({ options: def.fields }, recordValues(def, own(own(own(project.layerSettings, pluginId), def.id), layer.id)));
+  }
+  return Object.freeze({ id: layer.id, kind: layer.id === 'base' ? 'base' : layer.kind, name: layerName(layer), settings: Object.freeze(settings) });
+}
+
+const MOST_REFUSAL = 300; // a refusal's words, as long as a format's claims may say
+const failedAccepts = new Set(); // the kinds whose accepts failed, by list, ref and script hash: not asked again till a new script
+// What a kind's accepts says of a layer (pluginLayer's): true when it takes it (a kind without accepts takes every
+// layer), the plugin's words when it refuses it (plain text, as a format's claims refuses a file), or null when it
+// failed: it threw or answered anything else, which is said and kept on the plugin's row, once a script. list: the
+// script's list the kind is in ('layerSettings', 'cellData'), found what layerSettingFor or cellKindFor gives for ref.
+export function acceptsLayer(list, ref, { def, hash, pluginId }, layer, plugins = usePluginStore()) {
+  if (!def.accepts) return true;
+  const run = `${list}\u0000${ref}\u0000${hash}`;
+  if (failedAccepts.has(run)) return null;
+  try {
+    const answer = firstUnderMark(`accepts ${list}`, ref, hash, pluginId, () => def.accepts(layer));
+    if (answer === true) return true;
+    if (plainText(answer) && answer !== '' && answer.length <= MOST_REFUSAL) return answer;
+    throw new Error(t('plugins.acceptsAnswer'));
+  } catch (error) {
+    failedAccepts.add(run);
+    sayFailed('plugins.acceptsFailed', shownWords(def.name), pluginId, error, plugins);
+    return null;
+  }
 }

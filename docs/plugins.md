@@ -611,6 +611,23 @@ limits and refusals, and a record is open in the same way: its fields and any ot
 from JSON. `accepts`, if it's there, is a function; anything else is refused at `accepts`. A script whose only list is
 `layerSettings` is a good script, and it may have `save`.
 
+Each kind is edited from a layer row's **⋯** menu in LAYERS, the base's included, by its name ("Resize…"): a box
+with its fields, showing their defaults while the layer has no record. Each change there writes the whole record,
+the values a plugin added and those its fields don't name kept, and is one undo step. With no plugin's script running
+(in a room, or with plugins off) none is offered.
+
+`accepts(layer)` says whether a layer takes the kind. It's handed the layer, frozen:
+
+- `id`, the layer's id, and `kind`, `'base'`, `'cells'` or `'vector'`;
+- `name`, as LAYERS shows it;
+- `settings`, this plugin's settings on that layer by kind id, each as a cell data record is handed: its fields held to
+  the kind (a field's default where the layer has no record), a color as `{ r, g, b }`, any other value as stored.
+
+It answers `true` to take the layer, or the words of a refusal (plain text, one line, up to 300 characters), and a
+layer it refuses has no menu item for the kind. A kind without `accepts` takes every layer. It's called under the hang
+mark; a throw or any other answer is the plugin's failure, said in a toast and on its row in Settings > Plugins, and
+the kind isn't offered anywhere until the plugin's script changes.
+
 A layer holds one record of each kind at most. Each change to one is an undo step. They're kept as records on cells
 are: with the drawing in the browser's autosave and in a saved file, not in local storage, read without the plugin, so
 a drawing opened with the plugin off or missing keeps them, and never in a room. A layer's settings go with it:

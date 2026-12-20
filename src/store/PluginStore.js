@@ -187,6 +187,7 @@ export const usePluginStore = defineStore('plugins', {
     problems: {},                            // { [id]: words } for a file that couldn't be taken; not kept
     solvers: {},                             // { [ref]: { pluginId, name, styles, reach, chars, options } }, data only; not kept
     cellKinds: {},                           // { [ref]: { pluginId, name, index, fields } }, data only; not kept
+    layerKinds: {},                          // { [ref]: { pluginId, name, index, fields } }, a script's layerSettings, data only; not kept
     brushes: {},                             // { [ref]: { pluginId, name, index, options, icon, key, size } }, data only; not kept
     shapes: {},                              // { [ref]: { pluginId, name, index, options, icon } }, data only; not kept
     filters: {},                             // { [ref]: { pluginId, name, index, options } }, data only; not kept
@@ -256,6 +257,8 @@ export const usePluginStore = defineStore('plugins', {
       this.formats = Object.fromEntries(allOf('formats').map(([ref, pluginId, { name, extensions }, index]) =>
         [ref, { pluginId, name: shownWords(name), index, extensions }]));
       this.cellKinds = Object.fromEntries(allOf('cellData').map(([ref, pluginId, { name, fields }, index]) =>
+        [ref, { pluginId, name: shownWords(name), index, fields }]));
+      this.layerKinds = Object.fromEntries(allOf('layerSettings').map(([ref, pluginId, { name, fields }, index]) =>
         [ref, { pluginId, name: shownWords(name), index, fields }]));
       for (const ref of Object.keys(this.filterFailures)) if (!this.filters[ref]) delete this.filterFailures[ref];
       this.solverStamp++;

@@ -1,6 +1,6 @@
 // The LAYERS list (LayersList.vue): the drawing's layers top first, a row picked to decide the tabs, an eye to hide one,
-// a click on the picked row's name (or a double-click) to rename it, ⋯ to rename or move it, and a header over it counting
-// the layers, with Add layer and Add vector layer.
+// a click on the picked row's name (or a double-click) to rename it, ⋯ to rename or move it and edit a plugin's settings
+// on it, and a header over it counting the layers, with Add layer and Add vector layer.
 import { test, expect, afterEach, vi } from 'vitest';
 import { createApp, nextTick, ref } from 'vue';
 import { i18n } from '@/i18n';
@@ -12,12 +12,22 @@ import { MOST_LAYERS } from '@/document/layerInfo.js';
 import { ownsKey } from '@/lib/fields';
 import { useTextTool } from '@/composables/useTextTool';
 import { userEvent } from 'vitest/browser';
+import { readScript } from '@/plugins/script';
+import { unregisterScript } from '@/plugins/solvers';
+import { usePluginStore } from '@/store/PluginStore';
+import { onPlugin } from '../support/pluginSolvers.js';
+import cellMarks from '../fixtures/plugins/cell-marks/cell-marks.js';
+
+// The cell-marks test plugin on: its layer setting Side, which every layer but a vector one takes.
+const MARKS = 'test.cell-marks';
+const marks = (pinia) => onPlugin(readScript({ default: cellMarks }, 7), { pluginId: MARKS, hash: 'marks', pinia, manifest: { phosphor: 7 } });
 
 let app = null, host = null;
 afterEach(() => {
   app?.unmount();
   host?.remove();
   app = host = null;
+  unregisterScript(MARKS); // the registry outlives a Pinia
 });
 
 async function mount(before = () => {}, { withLayer = true } = {}) {
@@ -121,6 +131,59 @@ test('Move up and Move down in ⋯ reorder; the bottom row has no ⋯', async ()
   await settle(project);
   expect(names()).toEqual(['Layer 2', 'Layer 1', 'Base']);
   expect(project.canUndo).toBe(true);
+});
+
+test('a plugin\'s layer setting is in ⋯ on each layer it accepts, the base\'s too, whose ⋯ holds only such settings', async () => {
+  const { pinia } = await mount(({ project }) => project.addShape(rectShape(0, 0, 4, 4, { fill: '#ff0000' })));
+  expect(names()).toEqual(['Layer 1', 'Vector 1', 'Base']);
+  expect(menuOf(2)).toBeNull(); // nothing offered on it: no ⋯
+  await marks(pinia);
+  await nextTick();
+  const itemsOf = (i) => [...rows()[i].querySelectorAll('.dropdown-content button')].map((b) => b.textContent.trim());
+  await openMenu(0);
+  expect(itemsOf(0)).toContain('Side…');
+  menuOf(0).click();
+  await openMenu(1);
+  expect(itemsOf(1)).toContain('Rename');
+  expect(itemsOf(1)).not.toContain('Side…'); // refused: no side on a vector layer
+  menuOf(1).click();
+  await openMenu(2);
+  expect(itemsOf(2)).toEqual(['Side…']);
+  menuOf(2).click();
+  await usePluginStore(pinia).setEnabled(MARKS, false);
+  await nextTick();
+  expect(menuOf(2)).toBeNull(); // its plugin off
+});
+
+test('a setting opened from ⋯ shows its defaults with no record, and each change in it is one undo step', async () => {
+  const { project, pinia } = await mount();
+  await marks(pinia);
+  await nextTick();
+  const item = (await openMenu(1))('Side…');
+  item.focus();
+  item.click(); // Enter on a focused item
+  await nextTick();
+  const box = document.querySelector('dialog.modal-dialog'), select = box.querySelector('select');
+  expect(select.value).toBe('0'); // Left, the default
+  select.dispatchEvent(new Event('change')); // chosen again: nothing changed, no empty record
+  await nextTick();
+  expect(project.layerSettings).toEqual({});
+  select.value = '1';
+  select.dispatchEvent(new Event('change'));
+  await nextTick();
+  expect(project.layerSettings).toEqual({ [MARKS]: { side: { base: { side: 1 } } } });
+  project.undo();
+  await nextTick();
+  expect(project.layerSettings).toEqual({});
+  expect(select.value).toBe('0');
+  project.redo();
+  await nextTick();
+  expect(select.value).toBe('1');
+  [...box.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Done').click();
+  await nextTick();
+  await nextTick();
+  expect(document.querySelector('dialog.modal-dialog')).toBeNull();
+  expect(document.activeElement).toBe(menuOf(1)); // back on the base's ⋯, not the page
 });
 
 test('Duplicate and Delete in ⋯: the copy goes directly above and is picked, and Delete takes it away', async () => {
