@@ -7,6 +7,7 @@ import { ownDatabase } from '../support/socialDatabase.js';
 import { ownHangMark } from '../support/ownHangMark.js';
 import { serveMarket } from '../support/servedMarket.js';
 import { renderRequest } from '@/document/renderRequest.js';
+import { rectShape } from '@/document/shapes.js';
 import { installRenderPlugins } from '@/document/renderPlugins.js';
 import { drawnCells } from '@/lib/GifFile.js';
 import { readManifest } from '@/plugins/manifest';
@@ -248,6 +249,23 @@ test('a whole-file format with layout: a layer set to Scale Double has its paint
   expect(file.layers.find(({ id }) => id === 'edit').box).toEqual(box); // the paint as laid out: in the box
   expect([...project.cellsOf('edit').keys()]).toEqual(['0,0']);
   expect(file.text[0][0]).toBe('A');
+}, 30_000);
+
+test('a whole-file format with layout: a vector layer set to Scale Double has its shapes moved into a box twice its size', async () => {
+  const { project, pinia } = await createTestApp();
+  await usePluginStore(pinia).install(readManifest(marksManifest), { script: marksScript });
+  await project.setBlankCanvas({ withLayer: true, cols: 4, rows: 4 });
+  await settle(project);
+  const v = project.addLayer('vector');
+  project.useLayer(v);
+  const key = project.addShape(rectShape(0, 0, 2, 2, { fill: '#ff0000' })); // grid pixels 0..2 each way: a cell's column, a line
+  project.commitEdit();
+  expect(project.putLayerSetting(solverRef(MARKS, 'scale'), v, { scale: 1 })).toBe(true);
+  const bytes = new Uint8Array(await (await project.projectFile()).arrayBuffer());
+  const file = fileOf(await renderRequest(project, { ...LAID, bytes })), box = { col: 0, row: 0, cols: 4, rows: 2 };
+  expect(file.layout.layers).toEqual({ [v]: { scale: box } });
+  expect(file.layers.find(({ id }) => id === v).box).toEqual(box); // its shapes as laid out: in the box
+  expect(project.shapes.get(key).m).toEqual([2, 0, 0, 2, 0, 0]);
 }, 30_000);
 
 test('a whole-file format with layout: a base set to Scale Double is its picture converted again at twice the size, as a drawing made there', async () => {

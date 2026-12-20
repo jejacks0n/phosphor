@@ -5,7 +5,8 @@
 // the drawn size and the size asked: the mark's column and line repeated, what's before them kept, what's after
 // moved on. A layer set to Scale Double with a picture (its box) is scaled to a box twice its size from the same corner,
 // the grid grown to hold it. A layer with neither stays as drawn, and with none anywhere it answers null. And two layer
-// settings, Side and Scale, which every layer but a vector one takes; a layer set to Right takes no marks.
+// settings: Side, which every layer but a vector one takes (a layer set to Right takes no marks), and Scale, which every
+// layer takes, a vector layer's shapes scaled too.
 export default {
   layerSettings: [
     {
@@ -18,7 +19,6 @@ export default {
       id: 'scale',
       name: 'Scale',
       fields: [{ id: 'scale', kind: 'choice', name: 'Scale', choices: ['None', 'Double'], default: 0 }],
-      accepts: (layer) => (layer.kind === 'vector' ? 'No scale on a vector layer' : true),
     },
   ],
   cellData: [
