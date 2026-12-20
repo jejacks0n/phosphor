@@ -12,10 +12,10 @@ under Unreleased.
   cell data: the Cell data tool puts none on a layer that refuses it, and a setting change that makes a layer refuse it
   removes what's there, in one undo step.
 - A plugin's format that writes the whole file can lay the drawing out first, moving each layer by its own map or
-  refitting its picture to a box: the base's picture converted again at the new size, its own painted pixels and the
-  `▄`s a merge left there scaled with it, a cells layer's paint resampled with its half blocks, and characters left
-  where they were drawn. The layout can make the grid smaller than drawn, and a layer it leaves alone is then cut at
-  the right and bottom.
+  refitting its picture to a box: the base's picture converted again at the new size, its own painted pixels scaled
+  with it and the `▄`s a merge left there moved with them, a cells layer's paint resampled with its half blocks, and
+  characters left where they were drawn. The layout can make the grid smaller than drawn, and a layer it leaves alone
+  is then cut at the right and bottom.
 - An **8px** / **9px** button in the ANSI view's status bar, before **iCE**: it shows the drawing's Letter spacing, and a
   click switches it, updating the SAUCE tab, as one undo step.
 - A **Help** tab in the side panel, beside **LAYERS** and **SOCIAL**: every topic grouped on its contents page, a
