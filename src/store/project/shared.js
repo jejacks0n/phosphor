@@ -9,7 +9,7 @@ import { ctx2d, canvasPng } from '@/lib/Canvas.js';
 import { loadImage } from '@/document/projectIO.js';
 import { markUniform } from '@/lib/ImageProcessor.js';
 import { MOST_CHANGE_BYTES, cellsFitAnyGrid } from '@/social/wire.js';
-import { MAX_CELLS, cellIndex, charRowsOf, halfColors, mix, opensToPaint } from '@/lib/Cells.js';
+import { MAX_CELLS, cellIndex, charRowsOf, halfColors, isWideChar, mix, opensToPaint } from '@/lib/Cells.js';
 import { cellWidth } from '@/lib/CharWidth.js';
 import { hex2rgb, rgb2hex } from '@/lib/ColorUtils.js';
 import { CHARSETS, decodeBlocks, decodeFont, drawnWidthOf } from '@/lib/BitmapFont.js';
@@ -376,6 +376,29 @@ export const cellsLayerHas = (project, id, col, row) => {
   const paint = project.paintOf(id);
   return project.cellsOf(id).has(cellKey(col, row)) || !!paint?.pixelAt(col, 2 * row) || !!paint?.pixelAt(col, 2 * row + 1);
 };
+
+// Whether col, row on the cells layer with the id is a wide character's second column: the cell before it holds one.
+export const wideTrailAt = (project, id, col, row) => {
+  const char = col > 0 && project.cellsOf(id).get(cellKey(col - 1, row))?.char;
+  return !!char && isWideChar(char);
+};
+
+// A layer's own area, { col, row, cols, rows } in cells: the bounds of what a cells layer has of its own (cellsLayerHas,
+// or a wide character's second column), null for none. The base's is the whole grid; a vector layer's is null, its
+// shapes being no cells of its own.
+export function layerArea(project, id) {
+  const cols = project.cols, rows = charRowsOf(project.rows);
+  if (id === 'base') return Object.freeze({ col: 0, row: 0, cols, rows });
+  if (project.layerById(id)?.kind !== 'cells') return null;
+  let c0 = cols, r0 = rows, c1 = -1, r1 = -1;
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < cols; col++) {
+      if (!cellsLayerHas(project, id, col, row) && !wideTrailAt(project, id, col, row)) continue;
+      c0 = Math.min(c0, col); c1 = Math.max(c1, col); r0 = Math.min(r0, row); r1 = row;
+    }
+  }
+  return c1 < 0 ? null : Object.freeze({ col: c0, row: r0, cols: c1 - c0 + 1, rows: r1 - r0 + 1 });
+}
 
 // A layer's name as shown (useLayerName's, in the store): its own, else "Base", "Layer n" or "Vector n".
 export const layerName = (layer) => layer.name ?? (layer.id === 'base' ? t('layers.base') : t(layer.kind === 'vector' ? 'layers.vectorDefault' : 'layers.editDefault', { n: layer.n }));

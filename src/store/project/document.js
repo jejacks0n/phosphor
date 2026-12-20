@@ -4,7 +4,7 @@ import { locale, t } from '@/i18n';
 import { EMPTY_BASE } from '@/document/baseRecords.js';
 import { layersFromOld, savedLayers, legacySlots, keyLayer, withChars } from '@/document/layerInfo.js';
 import PaintLayer from '@/document/PaintLayer.js';
-import { cellKey, parseKey, withCellEdit } from '@/document/editCells.js';
+import { parseKey, withCellEdit } from '@/document/editCells.js';
 import { frameDuration, serializeFrames } from '@/document/frames.js';
 import { cellDataOnLayers, hasCellData } from '@/document/cellData.js';
 import { loadImage, readProject, writeProject, phoFile, gzipped, downloadBlob, PROJECT_EXTENSION, OLD_PROJECT_EXTENSION, projectTarget, savesInPlace, writeFileHandle, EXPORT_FORMATS } from '@/document/projectIO.js';
@@ -31,7 +31,7 @@ import { pngBlob } from '@/lib/PngFile.js';
 import { videoFile } from '@/lib/VideoFile.js';
 import { findUniform, gpuMaxSide, MOST_SCALE } from '@/lib/ImageProcessor.js';
 
-import { charRowsOf, isWideChar, lockedGrid, selectionText } from '@/lib/Cells.js';
+import { charRowsOf, lockedGrid, selectionText } from '@/lib/Cells.js';
 import { PALETTES, rgb2hex } from '@/lib/ColorUtils.js';
 import { commentLines, keptFields, keptRecord, letterSpacingOf, withLetterSpacing } from '@/lib/Sauce.js';
 import { BLINK_MS, blinkCell, lessMotion } from '@/lib/blink.js';
@@ -41,7 +41,7 @@ import { askFontWidth } from '@/composables/useFontWidth.js';
 import { busyWhile } from '@/composables/useBusy.js';
 import { useWorkspaceStore } from '@/store/WorkspaceStore.js';
 import { settingDefaults, sauceDefaults, sliderDefaults } from '@/store/settings.js';
-import { DEFAULT_COLS, DEFAULT_ROWS, BLANK_CANVAS_SCALE, SAVED_KEYS, savedJson, randomId, blackPicture, cellsLayerHas, putSettings, drawingFontOf } from '@/store/project/shared.js';
+import { DEFAULT_COLS, DEFAULT_ROWS, BLANK_CANVAS_SCALE, SAVED_KEYS, savedJson, randomId, blackPicture, cellsLayerHas, layerArea, wideTrailAt, putSettings, drawingFontOf } from '@/store/project/shared.js';
 import { desktop } from '@/social/desktop.js';
 import { generateSlug } from 'random-word-slugs';
 import { markRaw, shallowRef } from 'vue';
@@ -103,10 +103,10 @@ function exported(filename, ext) {
 }
 
 // What a format that writes the whole file is handed as the drawing, in layout and in file: the cells (steadyCells') as
-// colors says, the plugin's records and each layer's, at the grid's size, rows in lines.
+// colors says, the plugin's records and each layer's with its area, at the grid's size, rows in lines.
 const wholeDrawing = (project, cells, colors, pluginId, plugins) => Object.freeze({
   cols: project.cols, rows: charRowsOf(project.rows), cells: cellRows(cellsAs(cells, project.drawingFont, 'text'), project.cols, charRowsOf(project.rows), colors, { blankTrail: true }),
-  ...pluginRecords(project.cellData, pluginId, plugins, project.layers), iceColors: project.sauceIceColors, language: locale.value,
+  ...pluginRecords(project.cellData, pluginId, plugins, project.layers, (id) => layerArea(project, id)), iceColors: project.sauceIceColors, language: locale.value,
 });
 
 // The note shown while it takes a while (useBusy).
@@ -152,11 +152,7 @@ const withBlocks = (font, text) => { const set = decodeBlocks(text); return font
 // as it was.
 function recordsOnLayers(project) {
   const cells = project.layers.filter(({ id, kind }) => kind === 'cells' && id !== 'base').reverse();
-  const wideFrom = (id, col, row) => {
-    const char = col > 0 && project.cellsOf(id).get(cellKey(col - 1, row))?.char;
-    return !!char && isWideChar(char);
-  };
-  const layerAt = (col, row) => cells.find(({ id }) => cellsLayerHas(project, id, col, row) || wideFrom(id, col, row))?.id ?? 'base';
+  const layerAt = (col, row) => cells.find(({ id }) => cellsLayerHas(project, id, col, row) || wideTrailAt(project, id, col, row))?.id ?? 'base';
   project.cellData = cellDataOnLayers(project.cellData, project.layers.map(({ id }) => id), layerAt);
 }
 

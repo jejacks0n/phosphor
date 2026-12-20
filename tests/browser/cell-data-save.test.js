@@ -93,12 +93,32 @@ test('save is handed every layer\'s records together as data, a higher layer\'s 
   const mark = (h) => ({ h, tint: TINT });
   expect(seen.data).toEqual({ mark: { '0,0': mark(4), '1,1': mark(1), '2,1': mark(3) } });
   expect(seen.layers).toEqual([
-    { id: 'base', kind: 'base', name: t('layers.base'), data: { mark: { '1,1': mark(1), '2,1': mark(2) } } },
-    { id: 'edit', kind: 'cells', name: 'Ink', data: { mark: { '2,1': mark(3) } } },
-    { id: top, kind: 'vector', name: t('layers.vectorDefault', { n: 1 }), data: { mark: { '0,0': mark(4) } } },
+    { id: 'base', kind: 'base', name: t('layers.base'), area: { col: 0, row: 0, cols: 20, rows: 2 }, data: { mark: { '1,1': mark(1), '2,1': mark(2) } } },
+    { id: 'edit', kind: 'cells', name: 'Ink', area: null, data: { mark: { '2,1': mark(3) } } },
+    { id: top, kind: 'vector', name: t('layers.vectorDefault', { n: 1 }), area: null, data: { mark: { '0,0': mark(4) } } },
   ]);
   expect([seen.layers, seen.layers[0], seen.layers[0].data, seen.layers[0].data.mark['1,1']].every(Object.isFrozen)).toBe(true);
   expect(seen.layers[0].data.mark['1,1']).toBe(seen.data.mark['1,1']);
+});
+
+test('each layer save is handed has its area: the bounds of what it has of its own, the base\'s the whole grid', async () => {
+  const { project } = await drawing();
+  project.typeAt(5, 1, '中', { fg: '#ff0000', bg: '#000000' }); // its second column, 6, is the layer's too
+  project.commitPending();
+  project.paintStroke([{ x: 2, y: 3, alpha: 1 }], '#ffffff'); // the lower half of 2, 1
+  project.commitEdit();
+  const empty = project.addLayer('cells'), top = project.addLayer('vector');
+  project.putCellData(MARK, 'edit', { '5,1': { h: 3 } });
+  let seen;
+  answer = (drawing) => { seen = drawing; return null; };
+  await saved(project);
+  expect(seen.layers.map(({ id, area }) => [id, area])).toEqual([
+    ['base', { col: 0, row: 0, cols: 20, rows: 2 }],
+    ['edit', { col: 2, row: 1, cols: 5, rows: 1 }],
+    [empty, null],
+    [top, null],
+  ]);
+  expect(Object.isFrozen(seen.layers[1].area)).toBe(true);
 });
 
 test('an older drawing opened and saved again is in the new shape, and save\'s data is the records as they were', async () => {
