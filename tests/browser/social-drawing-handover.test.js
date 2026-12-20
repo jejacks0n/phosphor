@@ -1202,16 +1202,19 @@ test('a catch-up answer is taken only if it\'s what was asked for, with nothing 
   expect(char(project, 2, 2)).toBe('z');
 });
 
-test('a returning host taking an artist\'s project keeps its own drawing\'s file id and cell data', async () => {
+test('a returning host taking an artist\'s project keeps its own drawing\'s file id, cell data and layer settings', async () => {
   const room = await hostingWithSocket();
   const { project } = room, { n, epoch } = project._ledger;
   const id = project.fileId, marked = { 'jane.marks': { mark: { edit: { '2,3': { h: 4 } } } } };
   expect(id).toBeTruthy();
   const parts = { ...await project.projectParts(), imageBuffer: project.imageBuffer };
+  const set = { 'jane.marks': { resize: { edit: { mode: 1 } } } };
   project.cellData = marked; // its own, which no artist has
+  project.layerSettings = set;
   expect(await project.takeCatchUp({ n: n + 1, epoch, kind: 'project', parts }, n + 1)).toBe(true);
   expect(project.fileId).toBe(id);
   expect(project.cellData).toEqual(marked);
+  expect(project.layerSettings).toEqual(set);
 });
 
 test('the list emptying while a returning host gathers leaves it drawing, and strokes from anyone asked later aren\'t held', async () => {

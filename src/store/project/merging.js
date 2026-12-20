@@ -30,6 +30,7 @@ import { CHAR_KEYS, RESET_GROUPS, getSetting, groupDefaults } from '@/store/sett
 import { shallowRef, toRaw } from 'vue';
 import { solverFor } from '@/plugins/solvers.js';
 import { joinedCellData } from '@/document/cellData.js';
+import { withLayerSettings } from '@/document/layerSettings.js';
 
 const meets = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
@@ -107,22 +108,30 @@ const onLayerId = (id) => ([, shape]) => (shape.layer ?? 'vector') === id;
 
 // The plugins' records on the layers ids (in order, the last winning a cell they share), inside rect when it's given,
 // joined onto the layer to (joinedCellData), as part of the merge just made: in its step, the one recorded since version.
-// In a room a merge is no one's undo step, and the record steps from before going live go (dropRecordSteps). A layer
-// that left the stack leaves none on its id, which the next new layer would have (newLayerId).
+// Their settings on layers aren't joined: to keeps its own, and the others' go, but a layer a selection's merge left in
+// the stack keeps its (Flatten leaves an edit layer, which is new art, not the one it was). In a room a merge is no one's
+// undo step, and the record steps from before going live go (dropRecordSteps). A layer that left the stack leaves none
+// on its id, which the next new layer would have (newLayerId).
 function joinRecords(project, version, ids, to, rect = null) {
-  const before = project.cellData, after = joinedCellData(before, ids, to, rect);
+  const before = { cellData: project.cellData, layerSettings: project.layerSettings };
+  const gone = ids.filter((id) => id !== to && (!rect || !project.layerById(id)));
+  const after = { cellData: joinedCellData(before.cellData, ids, to, rect), layerSettings: gone.reduce((settings, id) => withLayerSettings(settings, id, null), before.layerSettings) };
   const entry = project.history.version !== version && project.history.last;
   if (!entry) dropRecordSteps(project);
-  if (after === before) return;
-  project.cellData = after;
+  if (after.cellData === before.cellData && after.layerSettings === before.layerSettings) return;
+  const put = (state) => { // set, not patched: a patch would merge into the maps
+    project.cellData = state.cellData;
+    project.layerSettings = state.layerSettings;
+  };
+  put(after);
   if (!entry) return;
   const { undo, redo } = entry;
   entry.undo = () => {
     undo();
-    project.cellData = before;
+    put(before);
   };
   entry.redo = () => {
-    project.cellData = after;
+    put(after);
     redo();
   };
 }

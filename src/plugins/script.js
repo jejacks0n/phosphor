@@ -270,6 +270,19 @@ function readCellKind(raw, index, level) {
   });
 }
 
+// A layer setting kind (level 7): a record a plugin keeps on a layer, with fields as a cell data kind's, and accepts, which
+// says which layers take it (read here, never called while reading).
+function readLayerSetting(raw, index, level) {
+  const at = `layerSettings[${index}]`;
+  return guarded(at, () => {
+    if (!isObject(raw)) throw shape(at);
+    const { id, name: rawName, fields, accepts } = pick(raw, ['id', 'name', 'fields', 'accepts'], at);
+    if (typeof id !== 'string' || !ID.test(id)) throw shape(`${at}.id`);
+    const name = words(rawName, `${at}.name`, level);
+    return Object.freeze({ id, name, fields: readOptions(fields, at, level, { text: true, name: 'fields' }), accepts: fn(accepts, `${at}.accepts`, true) });
+  });
+}
+
 const MOST_STARTS = 16, MOST_EXTENSIONS = 8, MOST_CHAR_BYTES = 8;
 
 // An optional object of a format (read, write): null when left out.
@@ -373,14 +386,14 @@ function readFormat(raw, index, level) {
   });
 }
 
-// A script's default export read into frozen parts: { solvers, brushes, shapes, filters, formats, cellData }, each possibly
+// A script's default export read into frozen parts: { solvers, brushes, shapes, filters, formats, cellData, layerSettings }, each possibly
 // empty, never all, and save, a function or null. `level` is the manifest's: a list or field of a later level is a field this one doesn't know, and words by
 // language below level 3 are refused at their field.
 export function readScript(namespace, level = API_LEVEL) {
   const exported = guarded('default', () => {
     const value = namespace?.default;
     if (!isObject(value)) throw shape('default');
-    onlyKnown(Object.keys(value), [...(level >= 3 ? ['solvers', 'brushes', 'shapes', 'filters', 'formats'] : ['solvers', 'brushes', 'shapes', 'filters']), ...(level >= CELL_DATA_LEVEL ? ['cellData', 'save'] : [])], '');
+    onlyKnown(Object.keys(value), [...(level >= 3 ? ['solvers', 'brushes', 'shapes', 'filters', 'formats'] : ['solvers', 'brushes', 'shapes', 'filters']), ...(level >= CELL_DATA_LEVEL ? ['cellData', 'save'] : []), ...(level >= LAYOUT_LEVEL ? ['layerSettings'] : [])], '');
     return value;
   });
   const lists = Object.freeze({
@@ -390,10 +403,12 @@ export function readScript(namespace, level = API_LEVEL) {
     filters: readKind(exported, 'filters', readFilter, level),
     formats: readKind(exported, 'formats', readFormat, level),
     cellData: readKind(exported, 'cellData', readCellKind, level),
+    layerSettings: readKind(exported, 'layerSettings', readLayerSetting, level),
   });
-  // save is the script's one hook on the Save, for the data its kinds keep: without a kind there's nothing for it to save.
+  // save is the script's one hook on the Save, for the data its kinds keep (on cells or layers): without a kind there's
+  // nothing for it to save.
   const save = guarded('save', () => fn(exported.save, 'save', true));
-  if (save && !lists.cellData.length) throw shape('save');
+  if (save && !lists.cellData.length && !lists.layerSettings.length) throw shape('save');
   if (!Object.values(lists).some((list) => list.length)) throw shape('default');
   return Object.freeze({ ...lists, save });
 }

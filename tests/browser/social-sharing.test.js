@@ -1340,7 +1340,7 @@ test('an action added to the edit layer or selection is listed or known to only 
     expect([name, DRAWING_ACTIONS.includes(name) || HOST_ONLY_ACTIONS.includes(name) || ['setShapes', 'refreshShapes', 'syncShapeLayers', 'finishPen', 'leaveArt', 'commitArt', 'loadArt', 'artDrawingCells', 'pressedKeys', 'pressShapes', 'stepIntoGroup', 'stepOutOfGroup'].includes(name)]).toEqual([name, true]);
   }
   expect(HOST_ONLY_ACTIONS).toContain('mergeShapes');
-  for (const name of [...Object.keys(mergingActions), ...Object.keys(baseLayerActions), 'clearEditLayer', 'setSlider', 'commitSliders', 'resetSliders', 'resetGroup', 'updateCols', 'updateRows', 'updateSize', 'cropTo', 'setImageFromFile', 'setBlankCanvas', 'loadProject', 'restoreDocument', 'openParts', 'replaceImage', 'newDocument', 'clearImage', 'setDrawingFont', 'setDrawingFontWidth', 'putCellData']) {
+  for (const name of [...Object.keys(mergingActions), ...Object.keys(baseLayerActions), 'clearEditLayer', 'setSlider', 'commitSliders', 'resetSliders', 'resetGroup', 'updateCols', 'updateRows', 'updateSize', 'cropTo', 'setImageFromFile', 'setBlankCanvas', 'loadProject', 'restoreDocument', 'openParts', 'replaceImage', 'newDocument', 'clearImage', 'setDrawingFont', 'setDrawingFontWidth', 'putCellData', 'putLayerSetting']) {
     expect([name, HOST_ONLY_ACTIONS.includes(name)]).toEqual([name, true]);
   }
 });

@@ -1,7 +1,7 @@
 // The render service's plugins (desktop/renderPlugins.js reads what --plugins names; the page installs it here): each
 // source installed through the plugin store, what loaded reported, and what a drawing uses that isn't there named.
 import { offeredFormats } from '@/plugins/formats.js';
-import { filterFor, pluginOfSolver, solverFor } from '@/plugins/solvers.js';
+import { filterFor, layerSettingFor, pluginOfSolver, solverFor, solverRef } from '@/plugins/solvers.js';
 
 const UNREACHABLE = 'Couldn\'t reach the Marketplace';
 const refused = (entry, error) => {
@@ -45,8 +45,9 @@ export async function installRenderPlugins(plugins, sources) {
 // The refs of the formats on offer that write.
 export const writableFormats = (plugins) => offeredFormats(plugins).filter(([, , def]) => def.write).map(([ref]) => ref);
 
-// The ids of the plugins a drawing uses (a layer's solver, a filter) that aren't there, sorted, each once: not on, or on
-// without that solver or filter (a drawing made with another version), as the app decides a stand-in.
+// The ids of the plugins a drawing uses (a layer's solver, a filter, a setting on a layer) that aren't there, sorted, each
+// once: not on, or on without that solver, filter or setting kind (a drawing made with another version), as the app
+// decides a stand-in.
 export function missingPlugins(project, plugins) {
   const refs = [
     ...project.pluginSolverLayers.map(({ id }) => {
@@ -54,7 +55,8 @@ export function missingPlugins(project, plugins) {
       return project.renderStyle === 'ansi' ? chars.charChoice : chars.charChoiceAscii;
     }),
     ...Object.keys(project.filterOptions ?? {}),
+    ...Object.entries(project.layerSettings ?? {}).flatMap(([pluginId, kinds]) => Object.keys(kinds).map((kindId) => solverRef(pluginId, kindId))),
   ];
-  const missing = (ref) => plugins.pluginState(pluginOfSolver(ref)) !== 'on' || !(solverFor(ref) || filterFor(ref));
+  const missing = (ref) => plugins.pluginState(pluginOfSolver(ref)) !== 'on' || !(solverFor(ref) || filterFor(ref) || layerSettingFor(ref));
   return [...new Set(refs.filter((ref) => pluginOfSolver(ref) && missing(ref)).map(pluginOfSolver))].sort();
 }

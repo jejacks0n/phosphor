@@ -8,8 +8,8 @@ export const solverRef = (pluginId, solverId) => `${PREFIX}${pluginId}/${solverI
 export const isSolverRef = (value) => typeof value === 'string' && value.startsWith(PREFIX) && value.includes('/');
 export const pluginOfSolver = (ref) => (isSolverRef(ref) ? ref.slice(PREFIX.length, ref.lastIndexOf('/')) : null);
 
-const KINDS = ['solvers', 'brushes', 'shapes', 'filters', 'formats', 'cellData'];
-const plugins = new Map();   // pluginId -> { hash, save, kinds: { solvers: Map(id -> def), brushes, shapes, filters, formats, cellData } }
+const KINDS = ['solvers', 'brushes', 'shapes', 'filters', 'formats', 'cellData', 'layerSettings'];
+const plugins = new Map();   // pluginId -> { hash, save, kinds: { solvers: Map(id -> def), brushes, shapes, filters, formats, cellData, layerSettings } }
 const failures = new Map();  // ref -> message
 const listeners = new Set();
 const filterListeners = new Set();
@@ -26,7 +26,7 @@ export function onScriptDropped(listener) {
 }
 const dropped = (pluginId) => { for (const listener of dropListeners) listener(pluginId); };
 
-// A plugin's script registered: parts has any of { solvers, brushes, shapes, filters, formats, cellData } (defs) and save; a missing one is none.
+// A plugin's script registered: parts has any of { solvers, brushes, shapes, filters, formats, cellData, layerSettings } (defs) and save; a missing one is none.
 export function registerScript(pluginId, hash, parts) {
   clearFailures(pluginId);
   if (plugins.has(pluginId)) dropped(pluginId);
@@ -55,6 +55,7 @@ export const pluginShapeFor = (ref) => found('shapes', ref);
 export const filterFor = (ref) => found('filters', ref);
 export const formatFor = (ref) => found('formats', ref);
 export const cellKindFor = (ref) => found('cellData', ref);
+export const layerSettingFor = (ref) => found('layerSettings', ref);
 // A plugin's save function and the hash of the script it came from, or null when it has none.
 export const saverFor = (pluginId) => {
   const entry = plugins.get(pluginId);
