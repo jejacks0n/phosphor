@@ -328,7 +328,7 @@ format is asked for by its ref, `plugin:<plugin id>/<format id>`, when `--plugin
 
 A plugin format that writes the whole file ([Writing the whole file](plugins.md#writing-the-whole-file)) is handed
 `--cols` and `--rows` as the size asked (`--rows` left out, the drawing's own lines) and makes the drawing at that size
-itself: Phosphor's own resize isn't used, the grid is left as drawn, and the answer's `cols` and `rows` are the
+itself: Phosphor's own resize isn't used, the grid is left as drawn (unless the format lays it out, below), and the answer's `cols` and `rows` are the
 drawing's own.
 
 A whole-file format with a layout ([Growing each layer](plugins.md#growing-each-layer-layout)) is asked first how

@@ -1294,10 +1294,12 @@ Those are all it takes: a `write` with `file` and `text`, `blink`, `sauce`, `cha
   and `{ r, g, b }` for `'any'`, but a wide character's second column has `''` for its character, as in `save` and
   `draw`: the first column carries it. `data` is the plugin's own records on cells, `{ [kind id]: { 'col,row': record } }`,
   and `layers` the same layer by layer (level 7), as [`save`](#save) gets them (`data` is `{}` when it has none). `iceColors` says whether iCE colors are on.
-- `info` is `{ size, options, language }`. `size` is `{ cols, rows }`, in columns and lines: the size the file is asked
-  for. In the Export dialog it is the drawing's own; when the desktop app [renders from the command
-  line](desktop.md#rendering-from-the-command-line) it is the size asked, with the grid left as drawn, so a format that
-  grows a drawing to fit reads it here. `options` is the person's values by id, as a cell writer's `info.options`.
+- `info` is `{ size, options, language }`, with `layout` too when the format laid the drawing out ([Growing each
+  layer](#growing-each-layer-layout)). `size` is `{ cols, rows }`, in columns and lines: the size the file is asked for.
+  In the Export dialog it is the drawing's own; when the desktop app [renders from the command
+  line](desktop.md#rendering-from-the-command-line) it is the size asked, and the grid is left as drawn unless the
+  format lays it out, so a format that grows a drawing to fit reads it here. `options` is the person's values by id, as
+  a cell writer's `info.options`.
 
 It answers the file's bytes, a `Uint8Array` or an `ArrayBuffer`, 16 MB at most, and Phosphor writes them as they are:
 no SAUCE record, nothing before or after. `file` is synchronous: a promise (an `async` function's answer), text,
@@ -1314,16 +1316,17 @@ size. It answers `null` for no layout, or:
 { cols, rows, layers: { [layer id]: map } }
 ```
 
-`cols` and `rows` are the grid to lay out, in columns and lines (cells, not pixel rows). A `map` is an array or `Int32Array` with `cols × rows`
-entries: for each cell of the new grid, the drawn cell it copies (`row × drawn cols + col`), or -1 for none. `layers`
-names base or cells layers by the ids in `drawing.layers`; a layer it leaves out stays as drawn. A vector layer can't be
-named, because its shapes only translate.
+`cols` and `rows` are the grid to lay out, in columns and lines (cells, not pixel rows). A `map` is an array or
+`Int32Array` with `cols × rows` entries: for each cell of the new grid, the drawn cell it copies (`row × drawn cols +
+col`), or -1 for none. `layers` names base or cells layers by the ids in `drawing.layers`; a layer it leaves out stays
+as drawn. A vector layer can't be named, because its shapes only translate.
 
 Phosphor checks the answer before anything moves, under the same hang mark as `file`. It is a failure at `layout`
 ([When a format fails](#when-a-format-fails)) when:
 
 - the answer is not `null` or an object with `layers`;
-- `cols` or `rows` is not a whole number from 1 up, or the grid is bigger than Phosphor draws (300 columns, 5000 lines, 500,000 cells);
+- `cols` or `rows` is not a whole number from 1 up, or the grid is bigger than Phosphor draws (300 columns, 5,000
+  lines, 500,000 cells);
 - a map is not an array or `Int32Array` of exactly `cols × rows` entries, or an entry is not a whole number from -1 to
   the drawn cell count minus 1;
 - an id is a vector layer, or is not a layer the drawing has.
@@ -1333,12 +1336,11 @@ Phosphor checks the answer before anything moves, under the same hang mark as `f
 When `layout` answers, Phosphor moves each layer it names by its map, sets the grid to `cols × rows` and draws the
 drawing again (the lower layers converted afresh, so a picture's or soft paint's cells can come out a little different
 from the drawn ones; typed characters and an upper layer's paint copy exactly). The render service's answer then gives
-that size. `file` gets the drawing laid out at `cols × rows`, and `info.layout` is `{ cols, rows, layers }`:
-`cols` and `rows` there are the drawn size the maps point into, and `layers` holds the maps as answered, each an
-`Int32Array` copy, so `file` can
-move what it keeps itself (its records, say) the same way. `file` is called as it is without `layout`, with the drawing as
-drawn and no `info.layout`, when the format has no `layout`, when `layout` answers `null`, when the drawing has frames,
-and when the size isn't the render service's, as in the Export dialog.
+that size. `file` gets the drawing laid out at `cols × rows`, and `info.layout` is `{ cols, rows, layers }`: `cols`
+and `rows` there are the drawn size the maps point into, and `layers` holds the maps as answered, each an `Int32Array`
+copy, so `file` can move what it keeps itself (its records, say) the same way. `file` is called as it is without
+`layout`, with the drawing as drawn and no `info.layout`, when the format has no `layout`, when `layout` answers
+`null`, when the drawing has frames, and when the size isn't the render service's, as in the Export dialog.
 
 Picked in the Export dialog, it shows its extensions, palette refusal, notes and options as any format does, and no
 **Include SAUCE**, no list of replaced characters, and no note about blinking cells coming out steady: what the file

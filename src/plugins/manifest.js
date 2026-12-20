@@ -13,7 +13,7 @@ import { goodExtension } from './extensions.js';
 // it's a slip, not something newer.
 // Level 2 added a theme's fonts and the checkerboard slot. Level 3 added a script's formats, words by language, and opens.
 // Level 4 added about. Level 5 added a script's cellData and save, and the text field. Level 6 added a format writer's file, which writes a whole file itself.
-// Level 7 added drawing.layers, a plugin's records on cells layer by layer, handed to save and to a format writer's file.
+// Level 7 added drawing.layers, a plugin's records on cells layer by layer, handed to save and to a format writer's file, and a format writer's layout, which says how each layer is moved before file.
 export const API_LEVEL = 7;
 export const CELL_DATA_LEVEL = 5;
 export const FILE_LEVEL = 6;

@@ -32,7 +32,7 @@ hash addresses instead, and the desktop app always has them. The end-to-end test
     (`openParts`), restoring what autosave kept (`restoreDocument`), and `layOut` (the render service's: a whole-file
     format's `write.layout` asked, and the layers moved by `remapLayers`)
   - `rendering.js`: the grid's size, renders and recomposites, the cells the views show, and `remapLayers` (the render
-    service's alone: each base or cells layer moved by its own map from a format's `write.layout`, no undo step)
+    service's alone: each base or cells layer moved by its own map from a format's `write.layout`, no undo step; pins and wide characters follow their map with `remapPins` and `trailFollows` in `src/document/baseRecords.js`)
   - `reading.js`: colors and cells under a point, without changing anything
   - `editLayer.js`: paint, typing, flipping, clearing the edit layer
   - `baseLayer.js`: the base layer's own pixels and pins
@@ -169,7 +169,7 @@ hash addresses instead, and the desktop app always has them. The end-to-end test
   [docs/desktop.md](docs/desktop.md)'s Signing), which also publishes phosphor.work for a release or a beta (not an alpha, whose web side
   is next); every push to main publishes next.phosphor.work (`.github/workflows/deploy.yml`). Its
   tests are the `desktop-*` files in `tests/unit`, `tests/browser` (the `browser-desktop` project) and `tests/e2e`, the
-  render service's `tests/unit/desktop-render.test.js`, `tests/browser/render-request.test.js` and
+  render service's `tests/unit/desktop-render.test.js`, `tests/browser/render-request.test.js`, `tests/browser/remap-layers.test.js` and
   `tests/e2e/desktop-render.spec.js`.
 - Plugins ([docs/plugins.md](docs/plugins.md)): `src/plugins/` (`manifest.js`, a stranger's `phosphor-plugin.json` read
   into a clean manifest, and the color slots; `zip.js` and `package.js`, a folder, a `.zip` or a lone manifest read into
@@ -184,7 +184,7 @@ hash addresses instead, and the desktop app always has them. The end-to-end test
   as a drawing keeps them (`filterOptions`) and the settings column's groups; `formats.js`, the formats on offer and the
   extensions they add, the wait for the plugins' first load before a file is asked about (`formatsReady`), which format
   claims a file, the file read and the drawing written through it (or the bytes a whole-file writer answers,
-  `fileBytes`), and the Export dialog's formats (`exportFormats`), palette refusal and notes;
+  `fileBytes`; a whole-file format's layout answer, checked, `formatLayout`), and the Export dialog's formats (`exportFormats`), palette refusal and notes;
   `hangMark.js`, the mark a script leaves while it runs, so a plugin that froze the page starts off next time;
   `words.js`, a plugin's words by language shown in the app's language (`shownWords`; `readWords`, which reads them, is
   in `manifest.js` beside `plainText`); `about.js`, a manifest's `about` read into headings, lists and paragraphs for a
