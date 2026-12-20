@@ -1330,8 +1330,12 @@ Phosphor checks the answer before anything moves, under the same hang mark as `f
 
 `layout` is refused at `write.layout` below level 7, and in a `write` without `file`.
 
-When `layout` answers, `file` gets the drawing laid out at `cols × rows`, and `info.layout` is `{ cols, rows, layers }`:
-`cols` and `rows` there are the drawn size the maps point into, and `layers` holds the maps as answered, so `file` can
+When `layout` answers, Phosphor moves each layer it names by its map, sets the grid to `cols × rows` and draws the
+drawing again (the lower layers converted afresh, so a picture's or soft paint's cells can come out a little different
+from the drawn ones; typed characters and an upper layer's paint copy exactly). The render service's answer then gives
+that size. `file` gets the drawing laid out at `cols × rows`, and `info.layout` is `{ cols, rows, layers }`:
+`cols` and `rows` there are the drawn size the maps point into, and `layers` holds the maps as answered, each an
+`Int32Array` copy, so `file` can
 move what it keeps itself (its records, say) the same way. `file` is called as it is without `layout`, with the drawing as
 drawn and no `info.layout`, when the format has no `layout`, when `layout` answers `null`, when the drawing has frames,
 and when the size isn't the render service's, as in the Export dialog.

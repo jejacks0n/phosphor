@@ -331,6 +331,12 @@ A plugin format that writes the whole file ([Writing the whole file](plugins.md#
 itself: Phosphor's own resize isn't used, the grid is left as drawn, and the answer's `cols` and `rows` are the
 drawing's own.
 
+A whole-file format with a layout ([Growing each layer](plugins.md#growing-each-layer-layout)) is asked first how
+each layer moves for that size. When it answers, each layer it names is moved by its own map, the grid is set to the
+size it answers, the drawing is drawn again, and then the file is written; the answer's `cols` and `rows` are the size
+laid out. When it answers `null`, or the drawing has frames, the file is made as above, the same bytes as a format
+without a layout.
+
 ### Plugins
 
 `--plugins <list>` loads plugins before the first drawing, on `--serve` and `--render`. The list is comma-separated, and

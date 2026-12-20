@@ -1,5 +1,5 @@
 // The render service's page side (desktop/render.js reads the requests, the preload hands them here): a .pho's bytes
-// opened as the drawing, sized, rendered and exported, answered as { cols, rows (text lines), bytes, missing (the plugins the drawing uses that aren't loaded) }. It throws with a
+// opened as the drawing, sized (or, through a whole-file format's layout, laid out), rendered and exported, answered as { cols, rows (text lines, the size made at), bytes, missing (the plugins the drawing uses that aren't loaded) }. It throws with a
 // userMessage for what isn't a project or can't be read, and lets every other error throw: nothing on this path asks a person anything.
 import { nextTick } from 'vue';
 import { holdsProject, readProject, startsAsProject, PROJECT_EXTENSION } from '@/document/projectIO.js';
@@ -46,8 +46,15 @@ export async function renderRequest(project, { name, bytes, cols, rows, format, 
   await nextTick();
   await rendered(project, workspace);
 
-  let blob;
+  // Laid out first when the format has a layout that answers (a still alone), and drawn again at the size laid out.
   const size = whole ? { cols, rows: rows ?? charRowsOf(project.rows) } : undefined;
-  await project.exportFile(format, { deliver: (exported) => { blob = exported; }, sauce, size });
+  const layout = whole ? project.layOut(format, size) : null;
+  if (layout) {
+    project.render();
+    await nextTick();
+    await rendered(project, workspace);
+  }
+  let blob;
+  await project.exportFile(format, { deliver: (exported) => { blob = exported; }, sauce, size, layout });
   return { cols: project.cols, rows: charRowsOf(project.rows), bytes: new Uint8Array(await blob.arrayBuffer()), missing: missingPlugins(project, usePluginStore()) };
 }

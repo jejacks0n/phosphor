@@ -10,8 +10,9 @@ import { cellDataOnLayers, hasCellData } from '@/document/cellData.js';
 import { loadImage, readProject, writeProject, phoFile, gzipped, downloadBlob, PROJECT_EXTENSION, OLD_PROJECT_EXTENSION, projectTarget, savesInPlace, writeFileHandle, EXPORT_FORMATS } from '@/document/projectIO.js';
 import { cellsPng } from '@/lib/PngFile.js';
 import { AnsiFile } from '@/lib/AnsiFile.js';
-import { cellRows, fileBytes, paletteRefusal, readArt, writeArt, writingFormat } from '@/plugins/formats.js';
-import { isSolverRef } from '@/plugins/solvers.js';
+import { cellRows, fileBytes, formatLayout, paletteRefusal, readArt, writeArt, writingFormat } from '@/plugins/formats.js';
+import { FormatError } from '@/lib/FormatError.js';
+import { isSolverRef, optionValues } from '@/plugins/solvers.js';
 import { pluginChunks, pluginRecords } from '@/plugins/cellData.js';
 import { usePluginStore } from '@/store/PluginStore.js';
 import { knownBlocksOf, loadFonts, addBitmapFont, storedBitmapFont } from '@/lib/userFonts.js';
@@ -101,6 +102,13 @@ function exported(filename, ext) {
   this.rename(filename);
   this.fileExt = ext;
 }
+
+// What a format that writes the whole file is handed as the drawing, in layout and in file: the cells (steadyCells') as
+// colors says, the plugin's records and each layer's, at the grid's size, rows in lines.
+const wholeDrawing = (project, cells, colors, pluginId, plugins) => Object.freeze({
+  cols: project.cols, rows: charRowsOf(project.rows), cells: cellRows(cellsAs(cells, project.drawingFont, 'text'), project.cols, charRowsOf(project.rows), colors, { blankTrail: true }),
+  ...pluginRecords(project.cellData, pluginId, plugins, project.layers), iceColors: project.sauceIceColors, language: locale.value,
+});
 
 // The note shown while it takes a while (useBusy).
 const opening = (name) => t('document.opening', { name });
@@ -830,8 +838,9 @@ export const documentActions = {
   // hang mark with options (its values by id, each left out at its default), refusing a palette it can't write; a failure
   // throws with the plugin's words, kept on its row. One whose write has file writes the whole file itself, handed the
   // cells, its plugin's records and size ({ cols, rows }, rows in lines: the drawing's own unless the render service asks
-  // another); one with no extensions (the render service's alone) names the file with none.
-  async exportFile(id, { filename = this.filename, smooth = false, deliver = downloadBlob, sauce = true, extension, options = {}, size, ...opts } = {}) {
+  // another) and, once layOut has laid the drawing out, its answer as info.layout; one with no extensions (the render
+  // service's alone) names the file with none.
+  async exportFile(id, { filename = this.filename, smooth = false, deliver = downloadBlob, sauce = true, extension, options = {}, size, layout = null, ...opts } = {}) {
     const plugins = usePluginStore(); // before any await: this Pinia's
     const format = isSolverRef(id) ? writingFormat(id, plugins) : null;
     if (isSolverRef(id) && !format) throw new Error(`No format ${id} on offer`);
@@ -852,12 +861,9 @@ export const documentActions = {
             return new AnsiFile(this.cols, lines, cellsAs(cells, this.drawingFont, write.text === 'utf8' ? 'text' : 'bytes'))
               .toBlob({ format: write, iceColors: this.sauceIceColors, sauce: sauce && !!write.sauce && this.sauceFields(), options: values, language: locale.value });
           }
-          const drawing = Object.freeze({
-            cols: this.cols, rows: lines, cells: cellRows(cellsAs(cells, this.drawingFont, 'text'), this.cols, lines, write.colors, { blankTrail: true }),
-            ...pluginRecords(this.cellData, format.pluginId, plugins, this.layers), iceColors: this.sauceIceColors, language: locale.value,
-          });
           const asked = Object.freeze({ cols: size?.cols ?? this.cols, rows: size?.rows ?? lines });
-          return new Blob([fileBytes(write.file(drawing, Object.freeze({ size: asked, options: values, language: locale.value })))]);
+          const info = Object.freeze({ size: asked, options: values, language: locale.value, ...(layout && { layout }) });
+          return new Blob([fileBytes(write.file(wholeDrawing(this, cells, write.colors, format.pluginId, plugins), info))]);
         }, plugins);
       }
       if (id === 'txt') return new Blob([`${selectionText(cellsAs(cells, this.charFont, 'text'), this.cols, { c0: 0, r0: 0, c1: this.cols - 1, r1: lines - 1 })}\n`], { type: 'text/plain;charset=utf-8' });
@@ -878,6 +884,33 @@ export const documentActions = {
     });
     exported.call(this, filename, extension);
     await deliver(blob, named(filename.trim() || this.filename));
+  },
+
+  // The render service's layout, before it renders again and exports with what this answers: the format ref names that
+  // writes the whole file asked by its write.layout (formatLayout, under the hang mark) how each layer moves for size
+  // ({ cols, rows }, rows in lines), handed the drawing and info file would get at the drawn size (the options at their
+  // defaults, as the render service writes), and the layers moved (remapLayers). The answer is { cols, rows, layers }, the drawn size the maps point into and the maps, as file's
+  // info.layout; null, with nothing asked or moved, for a format without layout, a drawing with frames and a palette the
+  // format refuses, and when
+  // layout answers null. A bad answer throws with the plugin's words, kept on its row, as a bad file answer does.
+  layOut(ref, size) {
+    const plugins = usePluginStore();
+    const format = writingFormat(ref, plugins);
+    if (!format?.def.write.layout || this.hasFrames || paletteRefusal(format.def, this.quantize)) return null; // exportFile refuses the palette
+    if (this._artInside) this.leaveArt();
+    this.settle();
+    const drawing = wholeDrawing(this, this.steadyCells(), format.def.write.colors, format.pluginId, plugins);
+    const info = Object.freeze({ size: Object.freeze({ ...size }), options: Object.freeze(optionValues(format.def, {})), language: locale.value });
+    let answer;
+    try {
+      answer = formatLayout(format, drawing, info, plugins);
+    } catch (error) {
+      if (!(error instanceof FormatError)) throw error;
+      const words = plugins.problems[format.pluginId];
+      throw Object.assign(new Error(words), { userMessage: words });
+    }
+    if (!answer || !this.remapLayers(answer.cols, answer.rows, answer.layers)) return null;
+    return Object.freeze({ cols: drawing.cols, rows: drawing.rows, layers: answer.layers });
   },
 
   // Files from before the cell layer drew char edits over paint; now paint draws over edit
