@@ -209,8 +209,8 @@ function scaleBox(box) {
 // What a write.layout answered, checked: null, or { cols, rows, layers: { [layer id]: Int32Array | { scale } } }, frozen
 // (the maps are copies). cols and rows are whole and fit the grid; each map is cols × rows whole numbers from -1 to the
 // drawn cell count minus 1; a layer's other answer is { scale: box } (scaleBox's, rounded), with smooth, true or false, if
-// it says how the paint is resampled, and nothing else; each id is a
-// base or cells layer of the drawing. Anything else is the plugin's failure at layout.
+// it says how the paint is resampled, and nothing else; each id is a base or cells layer of the drawing, or a vector
+// layer with a box. Anything else is the plugin's failure at layout.
 function layoutAnswer(answer, { cols: drawnCols, rows: drawnRows, layers: stack }) {
   if (answer === null) return null;
   const own = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -221,7 +221,7 @@ function layoutAnswer(answer, { cols: drawnCols, rows: drawnRows, layers: stack 
   for (const id of Object.keys(layers)) {
     const map = layers[id];
     const kind = stack.find((layer) => layer.id === id)?.kind;
-    if (kind !== 'base' && kind !== 'cells') throw new FormatError('layout');
+    if (kind !== 'base' && kind !== 'cells' && kind !== 'vector') throw new FormatError('layout');
     if (own(map) && !(map instanceof Int32Array)) {
       const keys = Object.keys(map), smooth = keys.includes('smooth') ? map.smooth : undefined;
       if (!keys.includes('scale') || keys.some((key) => key !== 'scale' && key !== 'smooth')) throw new FormatError('layout');
@@ -229,7 +229,7 @@ function layoutAnswer(answer, { cols: drawnCols, rows: drawnRows, layers: stack 
       maps[id] = Object.freeze({ scale: scaleBox(map.scale), ...(smooth === undefined ? {} : { smooth }) });
       continue;
     }
-    if (!(Array.isArray(map) || map instanceof Int32Array) || map.length !== size) throw new FormatError('layout');
+    if (kind === 'vector' || !(Array.isArray(map) || map instanceof Int32Array) || map.length !== size) throw new FormatError('layout'); // a vector layer's shapes have no cells to map
     const out = new Int32Array(size); // each entry is read once: a getter or a Proxy can't pass the check and hand other values
     for (let i = 0; i < size; i++) {
       const value = map[i];

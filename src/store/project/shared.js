@@ -14,7 +14,7 @@ import { cellWidth } from '@/lib/CharWidth.js';
 import { hex2rgb, rgb2hex } from '@/lib/ColorUtils.js';
 import { CHARSETS, decodeBlocks, decodeFont, drawnWidthOf } from '@/lib/BitmapFont.js';
 import { decodeLines, decodeSets } from '@/lib/FontLines.js';
-import { isShapeKey, shapeFromStranger } from '@/document/shapes.js';
+import { isShapeKey, shapeBounds, shapeFromStranger } from '@/document/shapes.js';
 import { EMPTY_STATE, cellState } from '@/document/frames.js';
 import { withKey } from '@/document/keys.js';
 import { tweenReach } from '@/document/tweens.js';
@@ -401,11 +401,23 @@ export function layerArea(project, id) {
 }
 
 // A layer's picture as drawn, { col, row, cols, rows } in cells, rows in lines (a grid pixel row is half a line): the
-// base's picture as fitted (its fit, the whole grid for a blank canvas's), a cells layer's paint (paintBounds), null for
-// a layer with none and for a vector layer.
+// base's picture as fitted (its fit, the whole grid for a blank canvas's), a cells layer's paint (paintBounds), a vector
+// layer's shapes as they draw (shownShapes, guides and clips' own shapes left out; shapeBounds, strokes included) out to
+// whole grid pixels; null for a layer with none.
 export function layerBox(project, id) {
   const box = (x, y, w, h) => Object.freeze({ col: x, row: y / 2, cols: w, rows: h / 2 });
   if (id === 'base') return project.image && project.fit ? box(project.fit.dx, project.fit.dy, project.fit.dw, project.fit.dh) : null;
+  if (project.layerById(id)?.kind === 'vector') {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const shape of shownShapes(project.shapes, project.pixelAspect).values()) {
+      if ((shape.layer ?? 'vector') !== id) continue;
+      const { x, y, w, h } = shapeBounds(shape, project.pixelAspect);
+      x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + w); y1 = Math.max(y1, y + h);
+    }
+    if (x1 < x0) return null;
+    const [left, top] = [Math.floor(x0), Math.floor(y0)];
+    return box(left, top, Math.max(1, Math.ceil(x1) - left), Math.max(1, Math.ceil(y1) - top));
+  }
   const paint = project.layerById(id)?.kind === 'cells' && project.paintOf(id)?.paintBounds();
   return paint ? box(paint.x, paint.y, paint.w, paint.h) : null;
 }

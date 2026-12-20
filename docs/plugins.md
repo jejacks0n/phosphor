@@ -583,8 +583,9 @@ settings on a layer ([Keeping settings on layers](#keeping-settings-on-layers)).
   column), and `null` when it has nothing; the base's is the whole grid, and a vector layer's is `null`. `box` is the
   layer's picture as drawn, `{ col, row, cols, rows }` in cells, its rows in lines, half lines allowed (a line is two
   pixel rows): for the base, where its picture is fitted (the whole grid for a blank canvas, past it after a crop); for
-  a cells layer, the bounds of its paint, whole columns and half lines; `null` for a cells layer with no paint and for
-  a vector layer. Characters aren't in a `box`. `data` is that layer's records, as `data` has them, `{}` when it has
+  a cells layer, the bounds of its paint, whole columns and half lines; for a vector layer, the bounds of what its
+  shapes draw (strokes included, guides not), out to whole columns and half lines; `null` for a layer with none of
+  these. Characters aren't in a `box`. `data` is that layer's records, as `data` has them, `{}` when it has
   none. Every layer is there, with records or not. A record in `data` is the same object as in its layer's.
 
 The records, and a still's cells, are the drawing as the file holds it, as of the moment Save began: an edit made
@@ -1405,9 +1406,9 @@ size. It answers `null` for no layout, or:
 
 `cols` and `rows` are the grid to lay out, in columns and lines (cells, not pixel rows), smaller than drawn or larger.
 A `map` is an array or `Int32Array` with `cols × rows` entries: for each cell of the new grid, the drawn cell it copies
-(`row × drawn cols + col`), or -1 for none. `layers` names base or cells layers by the ids in `drawing.layers`; a layer
-it leaves out stays as drawn from the top left, cut at the right and bottom when the grid is smaller (its records with
-it). A vector layer can't be named, because its shapes only translate.
+(`row × drawn cols + col`), or -1 for none. `layers` names layers by the ids in `drawing.layers`; a layer it leaves
+out stays as drawn from the top left, cut at the right and bottom when the grid is smaller (its records with it). A
+vector layer takes a box, not a map: its shapes have no cells to move.
 
 A layer's answer can be `{ scale: box }` instead of a map, to refit its picture rather than move its cells. `box` is
 `{ col, row, cols, rows }`, where the picture goes in the new grid, in columns and lines as a layer's own `box` is
@@ -1422,10 +1423,14 @@ that fills a grid of another shape does. Phosphor rounds it to the grid's pixels
 - **A cells layer:** its paint, as its `box` has it, is resampled into the box, smoothly, what's paint in a cell going
   with it (a Half-block's `▄`, and a merged cell's character, which goes); the characters typed or drawn stay in their
   cells.
+- **A vector layer:** its shapes are moved from its `box` into the box, scaled on each axis, and drawn again there, so
+  they stay sharp; stroke widths stay as they are, as when you scale shapes. A group's shapes go with the group, and a
+  shape following a path stays on its path. A layer with an [art layer](vector.md) in it only moves, by whole cells, to
+  the box's corner, as the Select tool moves one: the box's size isn't taken. `smooth` does nothing here.
+- A layer with no picture (its `box` `null`) stays as drawn.
 
 `smooth` is optional, `true` or `false`: how paint is resampled into the box, a cells layer's and the base's own painted
 pixels. Without it, a cells layer's paint is smooth and the base's own pixels hard-edged, as above.
-- A layer with no picture (its `box` `null`) stays as drawn.
 
 The records on a scaled layer stay where they were drawn, as its characters do, and go with them past a smaller
 grid's edge. A layer's records under a map stay as drawn, where the map points.
@@ -1441,7 +1446,7 @@ Phosphor checks the answer before anything moves, under the same hang mark as `f
 - a layer's answer is an object other than `{ scale: box }` with or without `smooth`, `smooth` is not `true` or
   `false`, or a box's `col`, `row`, `cols` or `rows` is not a
   finite number, `cols` or `rows` is not above 0, or one is past 500,000 either way (a hundred times the tallest grid);
-- an id is a vector layer, or is not a layer the drawing has.
+- a vector layer's answer is a map, or an id is not a layer the drawing has.
 
 `layout` is refused at `write.layout` below level 7, and in a `write` without `file`.
 

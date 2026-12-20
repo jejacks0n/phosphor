@@ -10,7 +10,8 @@ import ShapeLayer from '@/document/ShapeLayer.js';
 import { remapBaseRecords, remapPins, scaledPins, trailFollows } from '@/document/baseRecords.js';
 import { croppedCellData, layerRecords, withLayerRecords } from '@/document/cellData.js';
 import { shownShapes } from '@/document/followers.js';
-import { parentOf } from '@/document/groups.js';
+import { hasArtWithin, isGroup, parentOf } from '@/document/groups.js';
+import { isArt } from '@/document/artLayers.js';
 import { lowerGroup } from '@/document/layerInfo.js';
 import { cellKey, isFrozen, isPaintBlock, parseKey } from '@/document/editCells.js';
 import { isShapeKey, transformed, translation } from '@/document/shapes.js';
@@ -235,6 +236,26 @@ function croppedCells(cells, dc, dr, cols, lines, m, records) {
     if (c >= 0 && r >= 0 && c < cols && r < lines) out.set(cellKey(c, r), value);
   }
   return out;
+}
+// remapLayers' vector layers with a box: the shapes, each vector layer's records in no group moved from its box as drawn
+// (drawn, its layerBox) to the box answered (both as pixels, a fit in grid pixels), by a scale on each axis and a move;
+// a group's members come along in its space, and a follower stays, placed on its path. A layer with an art layer in it
+// only moves, by whole cells, to the box's corner, as the Select tool moves one (its size isn't taken). Stroke widths
+// stay as they are, as they do when shapes are scaled. null when no vector layer has a box.
+function vectorsBoxed(project, drawn, answerOf, pixels) {
+  const records = project.shapes, layers = project.layers.filter(({ id, kind }) => kind === 'vector' && answerOf(id)?.scale && drawn.get(id));
+  if (!layers.length) return null;
+  const next = new Map(records);
+  for (const { id } of layers) {
+    const from = pixels(drawn.get(id)), to = pixels(answerOf(id).scale);
+    const mine = [...records].filter(([key, record]) => (record.layer ?? 'vector') === id && !parentOf(records, key));
+    const cells = mine.some(([key, record]) => isArt(record) || (isGroup(record) && hasArtWithin(records, key)));
+    const sx = to.dw / from.dw, sy = to.dh / from.dh;
+    const w = cells ? translation(to.dx - from.dx, 2 * Math.round((to.dy - from.dy) / 2) + 0)
+      : [sx, 0, 0, sy, to.dx - from.dx * sx + 0, to.dy - from.dy * sy + 0];
+    for (const [key, record] of mine) if (!record.follow) next.set(key, transformed(record, w));
+  }
+  return next;
 }
 const croppedShapes = (shapes, m) => new Map([...shapes].map(([key, shape]) => [key, parentOf(shapes, key) ? shape : transformed(shape, m)]));
 
@@ -526,8 +547,8 @@ export const renderingActions = {
   // fit becomes the box, so the caller's render converts the picture again there, its own pixels scaled with it
   // hard-edged, and its ▄ pins that are pixels with them (scaledPins); a cells layer's paint is resampled, its paint
   // blocks and frozen cells going as paint (scaledCells); characters of someone's own, the base's too, and records stay
-  // in their cells. Every other layer
-  // (a vector layer's shapes too) stays as drawn, extended as a canvas resize extends it, and on a smaller grid cut at
+  // in their cells; a vector layer's shapes are moved into it (vectorsBoxed). Every other layer
+  // stays as drawn, extended as a canvas resize extends it, and on a smaller grid cut at
   // its right and bottom, its records too (a mapped layer's stay as drawn, as its map points into them); the picture's
   // fit is left alone but for a box. No undo step, and the history goes, so nothing undoes onto moved layers. False,
   // with nothing moved, with no picture, with frames or in a room. The caller renders.
@@ -575,8 +596,13 @@ export const renderingActions = {
       const kept = this.cellData, mapped = Object.keys(maps).filter((id) => !maps[id].scale);
       this.cellData = mapped.reduce((cellData, id) => withLayerRecords(cellData, id, layerRecords(kept, id)), croppedCellData(kept, 0, 0, cols, rows));
     }
+    const shapes = vectorsBoxed(this, boxes, answerOf, pixels);
     putGridSize(this, grid);
     putStack(this, { data });
+    if (shapes) {
+      this.shapes = shapes;
+      this.syncShapeLayers();
+    }
     this.baseScale = this.baseLayer.scale;
     this._pastEdge = null;
     useWorkspaceStore().selection = null;

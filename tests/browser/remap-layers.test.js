@@ -4,7 +4,9 @@
 import { test, expect } from 'vitest';
 import { toRaw } from 'vue';
 import { cellsKey, createTestApp, loadImage, settle } from '../support/app.js';
-import { rectShape } from '@/document/shapes.js';
+import { ellipseShape, rectShape } from '@/document/shapes.js';
+import { makeArt } from '@/document/artLayers.js';
+import { layerBox } from '@/store/project/shared.js';
 import { withPins } from '@/document/baseRecords.js';
 
 const INK = { fg: '#ffffff', bg: '#000000' };
@@ -238,4 +240,51 @@ test('a smaller grid: a scaled base refits it, a layer left as drawn is cut at i
   expect([edit.cols, edit.rows, edit.pixelAt(0, 0)?.g, edit.paintBounds()]).toEqual([4, 4, 255, { x: 0, y: 0, w: 1, h: 2 }]);
   expect([...project.baseRecords.pins.keys()]).toEqual(['0,1']);
   expect(project.cellData).toEqual({ 'jane.marks': { mark: { edit: { '1,0': { h: 1 } }, [top]: { '7,3': { h: 3 } } } } }); // the mapped layer's as drawn, which its map points into
+});
+
+// A vector layer of its own, picked, so new shapes go on it.
+function vectorLayer(project) {
+  const id = project.addLayer('vector');
+  project.useLayer(id);
+  return id;
+}
+
+test('a vector layer\'s box is what its shapes draw, out to whole grid pixels; a guide isn\'t in it, and with none it\'s null', async () => {
+  const { project } = await scene();
+  const v = vectorLayer(project);
+  expect(layerBox(project, v)).toBe(null);
+  project.addShape(rectShape(2.5, 2, 6, 3.2, { fill: '#ff0000' }));
+  project.addShape(rectShape(0, 0, 8, 8, { stroke: '#00ff00', width: 1, guide: true }));
+  expect(layerBox(project, v)).toEqual({ col: 2, row: 1, cols: 4, rows: 1 }); // grid pixels 2..6 across, 2..4 down
+});
+
+test('a vector layer scaled to a box: each shape in no group moved there, a group\'s members and a follower with it; its own box moves nothing', async () => {
+  const { project } = await scene();
+  const v = vectorLayer(project);
+  const rect = project.addShape(rectShape(2, 2, 6, 4, { fill: '#ff0000' }));
+  const path = project.addShape(ellipseShape(2, 2, 6, 4, { stroke: '#00ff00', width: 1 }));
+  const rider = project.addShape(rectShape(3, 3, 4, 4, { fill: '#0000ff' }));
+  expect(project.followPath(rider, path)).toBe(true);
+  const [a, b] = [rectShape(3, 2, 4, 3, { fill: '#ffffff' }), rectShape(5, 3, 6, 4, { fill: '#ffffff' })].map((shape) => project.addShape(shape));
+  const group = project.groupShapes([a, b]);
+  project.commitEdit();
+  const drawn = project.shapes, box = layerBox(project, v);
+  expect(box).toEqual({ col: 1, row: 0.5, cols: 6, rows: 2 }); // the follower's stroke reaches past the rest
+  expect(project.remapLayers(COLS, LINES, { [v]: { scale: box } })).toBe(true);
+  for (const key of [rect, path, rider, group, a, b]) expect(project.shapes.get(key).m).toEqual(drawn.get(key).m);
+  project.remapLayers(16, 8, { [v]: { scale: { col: 2, row: 0, cols: 3, rows: 4 } } }); // half as wide, twice as tall, a column right
+  const w = [0.5, 0, 0, 2, 1.5, -2]; // grid pixels: x 1..7 to 2..5, y 1..5 to 0..8
+  expect([rect, path, group].map((key) => project.shapes.get(key).m)).toEqual([w, w, w]);
+  expect([rider, a, b].map((key) => project.shapes.get(key).m)).toEqual([rider, a, b].map((key) => drawn.get(key).m));
+});
+
+test('a vector layer with an art layer in it only moves, by whole cells, to its box\'s corner, as the Select tool moves one', async () => {
+  const { project } = await scene();
+  const v = vectorLayer(project);
+  const art = project.addShape(makeArt({ m: [1, 0, 0, 1, 4, 4], art: { cols: 2, rows: 1, cells: [[0, 'A', null, '#ff0000']] } }));
+  const rect = project.addShape(rectShape(0, 0, 2, 2, { fill: '#ff0000', m: [1, 0, 0, 1, 4, 4] }));
+  project.commitEdit();
+  expect(layerBox(project, v)).toEqual({ col: 4, row: 2, cols: 2, rows: 1 });
+  project.remapLayers(16, 8, { [v]: { scale: { col: 1, row: 1, cols: 6, rows: 3 } } }); // its size isn't taken
+  expect([art, rect].map((key) => project.shapes.get(key).m)).toEqual([[1, 0, 0, 1, 1, 2], [1, 0, 0, 1, 1, 2]]); // 3 left, a cell up
 });
