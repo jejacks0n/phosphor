@@ -45,7 +45,7 @@ hash addresses instead, and the desktop app always has them. The end-to-end test
   - `sliders.js`: slider moves as undo steps, and iCE colors as one (`setIceColors`)
   - `font.js`: the drawing's bitmap font (`setDrawingFont`), the width it's drawn at (`setDrawingFontWidth`) and its character set (`setDrawingFontCharset`)
   - `cellData.js`: the records plugins keep on grid cells set, changed and removed (`putCellData`), and on layers
-    (`putLayerSetting`), one undo step each
+    (`putLayerSetting`, which removes the layer's records a kind's `accepts` now refuses in its step), one undo step each
   - `history.js`: recording edits, undo and redo
   - `animation.js`: frames: moving between them, adding, deleting, reordering, timing, a whole movie's palette
   - `sharing.js`: the document shared with a room: slices of an edit going out, changes heard, undo asking the host
@@ -93,9 +93,10 @@ hash addresses instead, and the desktop app always has them. The end-to-end test
   drawing opened with the plugin off or missing keeps them; `putCellData` in `src/store/project/cellData.js` writes it on a layer,
   a crop (`cropTo`) moves it, and a layer's go with it (`takeOut`/`putBack` in `layers.js` for Duplicate and Delete,
   `joinRecords` in `merging.js` for Merge down, Into the image and Flatten); nothing else that edits the art touches it. A script's kinds are read in
-  `src/plugins/script.js` (level 5) and kept in `src/plugins/solvers.js` (`cellKindFor`, `fieldValues`, `recordValues`, `saverFor`);
-  `src/plugins/cellData.js` is what a plugin's `save` writes into a saved drawing, `src/tools/cellData.js` the Cell data
-  tool (on the layer selected: `cellDataLayer`), and `src/components/CellDataOverlay.vue` the records drawn over the art
+  `src/plugins/script.js` (level 5; `accepts` level 7, asked by `acceptsLayer`) and kept in `src/plugins/solvers.js` (`cellKindFor`, `fieldValues`, `recordValues`, `saverFor`);
+  `src/plugins/cellData.js` is what a plugin's `save` writes into a saved drawing (`pluginRecords`: each layer's
+  `settings`, `area` and `box`, with `layerArea` and `layerBox` in `shared.js`), `src/tools/cellData.js` the Cell data
+  tool (on the layer selected: `cellDataLayer`; Paint asks the kind's `accepts` first), and `src/components/CellDataOverlay.vue` the records drawn over the art
   (the selected layer's, every other shown layer's faint) and the edit box. Its tests are
   `tests/unit/cell-data.test.js`, `cell-data.test.js`, `cell-data-tool.test.js`, `cell-data-overlay.test.js` and
   `cell-data-save.test.js` in `tests/browser`, and `tests/e2e/cell-data.spec.js`, with the test plugin in

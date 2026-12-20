@@ -7,8 +7,9 @@ import { usePluginStore } from '@/store/PluginStore';
 import { useProjectStore } from '@/store/ProjectStore';
 import { useWorkspaceStore } from '@/store/WorkspaceStore';
 import { useRoomStore } from '@/store/RoomStore';
+import { toast } from '@/composables/useToast';
 import { t } from '@/i18n/index.js';
-import { toolOption, valuesOf } from './pluginTool.js';
+import { acceptsLayer, pluginLayer, toolOption, valuesOf } from './pluginTool.js';
 
 // The Cell data tool: it writes the records a plugin keeps on grid cells (docs/plugins.md), of the kind chosen in its
 // row, in one of three modes. Paint puts the row's values on every cell a drag crosses (a click on a record opens its box
@@ -176,6 +177,13 @@ export default {
         workspace.cellDataRegion = { c0: cell.col, r0: cell.row, c1: cell.col, r1: cell.row };
       }
       return true;
+    }
+    // Paint asks the kind's accepts first: a layer it refuses takes no record (its words said), nor one when it failed
+    // (said by acceptsLayer). Erase and Select still clear what's there.
+    if (mode === 'paint') {
+      const plugins = usePluginStore(), answer = acceptsLayer('cellData', ref, found, pluginLayer(project, plugins, found.pluginId, project.layerById(layer)), plugins);
+      if (typeof answer === 'string') toast(answer);
+      if (answer !== true) return false;
     }
     stroke = { ref, layer, mode, before, changes: {}, first: cell, last: cell, left: false, values: mode === 'erase' ? null : valuesOf(workspace, 'celldata', ref, found.def) };
     mark(project, cell);

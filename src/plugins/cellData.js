@@ -1,14 +1,15 @@
 // What plugins write into a saved drawing (docs/pho.md, Plugins' chunks; docs/plugins.md, save): each plugin that's on,
-// has a save and keeps records of its kinds is handed the drawing, frozen, and what it answers is its chunk. Only Save
+// has a save and keeps records of its kinds or settings on a layer is handed the drawing, frozen, and what it answers is
+// its chunk. Only Save
 // asks (projectFile's chunks); autosave, Versions, exports and a room's project have none. A plugin's records as it's
 // handed them (pluginRecords) are a whole-file format's export's too (docs/plugins.md, Writing the whole file).
 import { cellsAs } from '@/lib/BitmapFont.js';
 import { charRowsOf } from '@/lib/Cells.js';
 import { hasCellData, kindRecords } from '@/document/cellData.js';
-import { layerArea, layerName } from '@/store/project/shared.js';
+import { layerArea, layerBox } from '@/store/project/shared.js';
 import { cellKindFor, recordValues, saverFor, scriptOptions } from '@/plugins/solvers.js';
 import { shownWords } from '@/plugins/words.js';
-import { firstUnderMark, sayFailed } from '@/tools/pluginTool.js';
+import { firstUnderMark, pluginLayer, sayFailed } from '@/tools/pluginTool.js';
 import { toast } from '@/composables/useToast';
 import { t } from '@/i18n/index.js';
 
@@ -43,12 +44,12 @@ const NO_CELLS = Object.freeze([]);
 
 // A plugin's records in cellData (plugins: the plugin store), for the kinds its script declares now, on the drawing's
 // layers (stack, bottom first): { data, layers }, frozen through. layers is each layer, { id, kind: 'base' | 'cells' |
-// 'vector', name (as LAYERS shows it), area (areaOf's for its id: layerArea), data: that layer's { [kind id]: { 'col,row':
-// values } } }; data is every layer's
-// together, a higher layer's winning a cell two share, as its art shows over the lower's. A kind with none is left out
-// of a data. Each record as draw's values have it: its fields held to the kind's, a color as { r, g, b }, the rest as
-// stored.
-export function pluginRecords(cellData, pluginId, plugins, stack, areaOf) {
+// 'vector', name (as LAYERS shows it), settings (the plugin's layer settings on it in layerSettings, as accepts is handed
+// them: pluginLayer), area and box (shapeOf's for its id: layerArea and layerBox), data: that layer's { [kind id]:
+// { 'col,row': values } } }; data is every layer's together, a higher layer's winning a cell two share, as its art shows
+// over the lower's. A kind with none is left out of a data. Each record as draw's values have it: its fields held to the
+// kind's, a color as { r, g, b }, the rest as stored.
+export function pluginRecords({ cellData, layerSettings }, pluginId, plugins, stack, shapeOf) {
   const kinds = Object.entries(plugins.cellKinds).map(([ref, kind]) => kind.pluginId === pluginId && cellKindFor(ref)?.def).filter(Boolean);
   const data = {};
   const layers = stack.map((layer) => {
@@ -59,28 +60,38 @@ export function pluginRecords(cellData, pluginId, plugins, stack, areaOf) {
       own[def.id] = Object.freeze(Object.fromEntries(records.map(([key, record]) => [key, scriptOptions({ options: def.fields }, recordValues(def, record))])));
       data[def.id] = { ...data[def.id], ...own[def.id] };
     }
-    return Object.freeze({ id: layer.id, kind: layer.id === 'base' ? 'base' : layer.kind, name: layerName(layer), area: areaOf(layer.id), data: Object.freeze(own) });
+    return Object.freeze({ ...pluginLayer({ layerSettings }, plugins, pluginId, layer), ...shapeOf(layer.id), data: Object.freeze(own) });
   });
   for (const id of Object.keys(data)) Object.freeze(data[id]);
   return Object.freeze({ data: Object.freeze(data), layers: Object.freeze(layers) });
 }
 
-// Every chunk Save writes, in the plugins' order. moment: the drawing as the file holds it (projectFile's), its records
-// (cellData) and, for a still, its cells as the picture's (still), so an edit made while a save runs reaches neither
-// the file nor a chunk; by default the drawing's now. Who's asked, and their records, are read before the first await,
-// and a movie's frames are started building then, once, when anyone is.
-export async function pluginChunks(project, plugins, { cellData = project.cellData, still = null } = {}) {
+// A layer's area and box, { area, box } (layerArea, layerBox), worked out once each layer for as long as the function
+// lasts: a save, or what a whole-file format is handed at once.
+export function layerShapes(project) {
+  const shapes = new Map();
+  return (id) => {
+    if (!shapes.has(id)) shapes.set(id, { area: layerArea(project, id), box: layerBox(project, id) });
+    return shapes.get(id);
+  };
+}
+
+// Every chunk Save writes, in the plugins' order: each plugin with records of its kinds, or settings on a layer, is asked.
+// moment: the drawing as the file holds it (projectFile's), its records (cellData), layer settings (layerSettings) and,
+// for a still, its cells as the picture's (still), so an edit made while a save runs reaches neither the file nor a
+// chunk; by default the drawing's now. Who's asked, and their records, are read before the first await, and a movie's
+// frames are started building then, once, when anyone is.
+export async function pluginChunks(project, plugins, { cellData = project.cellData, layerSettings = project.layerSettings, still = null } = {}) {
   // In a room no plugin's script runs: a host's Save keeps the records in the file, and says no plugin wrote its part.
-  if (project._sharing && hasCellData(cellData)) toast(t('plugins.saveInRoom'));
+  if (project._sharing && (hasCellData(cellData) || hasCellData(layerSettings))) toast(t('plugins.saveInRoom'));
   if (project._sharing || plugins.off) return [];
   const { cols, hasFrames: movie } = project, rows = charRowsOf(project.rows), frames = movie ? project.frames.length : 1;
-  const asked = [], areas = new Map();
-  const areaOf = (id) => (areas.has(id) ? areas.get(id) : areas.set(id, layerArea(project, id)).get(id)); // once a save
+  const asked = [], shapeOf = layerShapes(project);
   for (const { id: pluginId, enabled, manifest } of plugins.plugins) {
     const saver = enabled && saverFor(pluginId);
     if (!saver) continue;
-    const records = pluginRecords(cellData, pluginId, plugins, project.layers, areaOf);
-    if (Object.keys(records.data).length) asked.push({ pluginId, manifest, saver, records });
+    const records = pluginRecords({ cellData, layerSettings }, pluginId, plugins, project.layers, shapeOf);
+    if (Object.keys(records.data).length || layerSettings[pluginId]) asked.push({ pluginId, manifest, saver, records });
   }
   if (!asked.length) return [];
   // As Save's picture shows them: a still's inside an art layer is the whole drawing, a movie's every frame.

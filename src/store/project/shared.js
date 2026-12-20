@@ -400,6 +400,16 @@ export function layerArea(project, id) {
   return c1 < 0 ? null : Object.freeze({ col: c0, row: r0, cols: c1 - c0 + 1, rows: r1 - r0 + 1 });
 }
 
+// A layer's picture as drawn, { col, row, cols, rows } in cells, rows in lines (a grid pixel row is half a line): the
+// base's picture as fitted (its fit, the whole grid for a blank canvas's), a cells layer's paint (paintBounds), null for
+// a layer with none and for a vector layer.
+export function layerBox(project, id) {
+  const box = (x, y, w, h) => Object.freeze({ col: x, row: y / 2, cols: w, rows: h / 2 });
+  if (id === 'base') return project.image && project.fit ? box(project.fit.dx, project.fit.dy, project.fit.dw, project.fit.dh) : null;
+  const paint = project.layerById(id)?.kind === 'cells' && project.paintOf(id)?.paintBounds();
+  return paint ? box(paint.x, paint.y, paint.w, paint.h) : null;
+}
+
 // A layer's name as shown (useLayerName's, in the store): its own, else "Base", "Layer n" or "Vector n".
 export const layerName = (layer) => layer.name ?? (layer.id === 'base' ? t('layers.base') : t(layer.kind === 'vector' ? 'layers.vectorDefault' : 'layers.editDefault', { n: layer.n }));
 

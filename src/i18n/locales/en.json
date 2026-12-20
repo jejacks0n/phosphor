@@ -2251,7 +2251,7 @@
     }
   },
   "room": {
-    "cellDataStays": "This drawing's plugin data on cells isn't sent to the room. Save it to a file to keep it: if you hand the room over, this drawing loses it.",
+    "cellDataStays": "This drawing's plugin data on cells and layers isn't sent to the room. Save it to a file to keep it: if you hand the room over, this drawing loses it.",
     "pluginFilters": "This drawing holds settings for the plugin filter {names}, which rooms don't use. Reset it first. | This drawing holds settings for the plugin filters {names}, which rooms don't use. Reset them first.",
     "pluginSolvers": "{names} is on a plugin solver, which rooms don't use. Choose a built-in solver for it, or Flatten the drawing first. | {names} are on plugin solvers, which rooms don't use. Choose built-in solvers for them, or Flatten the drawing first."
   },
@@ -2569,6 +2569,7 @@
     "saveFailed": "{name} couldn't save its data: {message}",
     "acceptsFailed": "{name} couldn't say which layers take it: {message}",
     "acceptsAnswer": "its accepts answered neither true nor a refusal's words",
+    "recordsRemoved": "{count} {name} record removed: {words} | {count} {name} records removed: {words}",
     "saveAnswer": "its save answered neither text nor bytes",
     "saveSlow": "its save took longer than {seconds} seconds",
     "saveInRoom": "Saved without plugins' parts: plugins don't run in a room.",

@@ -61,8 +61,10 @@ shows while your art is showing. With nothing open, or on SAUCE, it says "Layers
   - **A plugin's settings**: After those, each setting a plugin keeps on layers ([layer
     settings](plugins.md#keeping-settings-on-layers)) that takes this layer, by its name ("Resize…"). It opens a box
     with the setting's fields, showing their defaults until one is changed, and each change is one undo step. A
-    plugin can say a setting isn't for some layers (a vector layer, say), and then it isn't in their menus. Not in a
-    room, where no plugin runs.
+    plugin can say a setting isn't for some layers (a vector layer, say), and then it isn't in their menus. A change
+    can make the layer refuse a kind of the plugin's cell data ([which layers take a
+    kind](plugins.md#which-layers-take-a-kind)): its records on the layer are removed in the same undo step, and a
+    message counts them. Not in a room, where no plugin runs.
 - **Undoing Duplicate and Delete**: Each is one undo step. In an animation, each works on every frame at once.
   Undoing a delete brings the layer back with its name and everything on every frame, selected again if it was, and
   the strokes you made on it before can then be undone too.

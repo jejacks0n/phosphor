@@ -1,7 +1,7 @@
 // A plugin's chunk on Save (src/plugins/cellData.js, docs/pho.md, Plugins' chunks): its save handed the drawing, its
 // answer written as a phPg chunk after the project's, and nothing written (the file still saved) when it can't be.
 import { test, expect, afterEach, vi } from 'vitest';
-import { createTestApp, settle } from '../support/app.js';
+import { createTestApp, loadImage, settle } from '../support/app.js';
 import { onPlugin } from '../support/pluginSolvers.js';
 import { readScript } from '@/plugins/script';
 import { unregisterScript } from '@/plugins/solvers';
@@ -93,9 +93,9 @@ test('save is handed every layer\'s records together as data, a higher layer\'s 
   const mark = (h) => ({ h, tint: TINT });
   expect(seen.data).toEqual({ mark: { '0,0': mark(4), '1,1': mark(1), '2,1': mark(3) } });
   expect(seen.layers).toEqual([
-    { id: 'base', kind: 'base', name: t('layers.base'), area: { col: 0, row: 0, cols: 20, rows: 2 }, data: { mark: { '1,1': mark(1), '2,1': mark(2) } } },
-    { id: 'edit', kind: 'cells', name: 'Ink', area: null, data: { mark: { '2,1': mark(3) } } },
-    { id: top, kind: 'vector', name: t('layers.vectorDefault', { n: 1 }), area: null, data: { mark: { '0,0': mark(4) } } },
+    { id: 'base', kind: 'base', name: t('layers.base'), settings: {}, area: { col: 0, row: 0, cols: 20, rows: 2 }, box: { col: 0, row: 0, cols: 20, rows: 2 }, data: { mark: { '1,1': mark(1), '2,1': mark(2) } } },
+    { id: 'edit', kind: 'cells', name: 'Ink', settings: {}, area: null, box: null, data: { mark: { '2,1': mark(3) } } },
+    { id: top, kind: 'vector', name: t('layers.vectorDefault', { n: 1 }), settings: {}, area: null, box: null, data: { mark: { '0,0': mark(4) } } },
   ]);
   expect([seen.layers, seen.layers[0], seen.layers[0].data, seen.layers[0].data.mark['1,1']].every(Object.isFrozen)).toBe(true);
   expect(seen.layers[0].data.mark['1,1']).toBe(seen.data.mark['1,1']);
@@ -119,6 +119,45 @@ test('each layer save is handed has its area: the bounds of what it has of its o
     [top, null],
   ]);
   expect(Object.isFrozen(seen.layers[1].area)).toBe(true);
+});
+
+test('each layer save is handed has its box: the base\'s picture as fitted, a cells layer\'s paint, rows in lines and half lines', async () => {
+  const { project } = await drawing();
+  await loadImage(project, '/tests/fixtures/images/gradient.png', { cols: 6, rows: 20 }); // square, in a tall grid
+  project.typeAt(4, 1, 'Q', { fg: '#ff0000' }); // a character: no paint, so no box
+  project.commitPending();
+  const painted = project.addLayer('cells');
+  project.useLayer(painted);
+  project.paintStroke([{ x: 2, y: 3, alpha: 1 }, { x: 4, y: 6, alpha: 0.5 }], '#ffffff'); // the lower half of 2, 1 to the upper of 4, 3
+  project.commitEdit();
+  project.putCellData(MARK, 'edit', { '0,0': { h: 1 } });
+  let seen;
+  answer = (drawing) => { seen = drawing; return null; };
+  await saved(project);
+  expect(project.fit).toEqual({ dx: 0, dy: 7, dw: 6, dh: 6 });
+  expect(seen.layers.map(({ id, box }) => [id, box])).toEqual([
+    ['base', { col: 0, row: 3.5, cols: 6, rows: 3 }],
+    ['edit', null],
+    [painted, { col: 2, row: 1.5, cols: 3, rows: 2 }],
+  ]);
+  expect(Object.isFrozen(seen.layers[2].box)).toBe(true);
+});
+
+test('a plugin with layer settings and no records is asked too, each layer handed its settings as accepts is', async () => {
+  const app = await createTestApp();
+  await app.project.setBlankCanvas({ withLayer: true, cols: 20, rows: 4 });
+  await settle(app.project);
+  const parts = readScript({ default: { layerSettings: [{ id: 'side', name: 'Side', fields: [{ id: 'side', kind: 'choice', name: 'Side', choices: ['Left', 'Right'], default: 0 }] }], save } }, 7);
+  await onPlugin(parts, { pluginId: PLUGIN, pinia: app.pinia, manifest: { phosphor: 7, name: 'Marks', version: '1.2.0' } });
+  let seen = null;
+  answer = (drawing) => { seen = drawing; return 'sides'; };
+  await saved(app.project);
+  expect(seen).toBe(null); // no records and no settings: not asked
+  app.project.putLayerSetting(`plugin:${PLUGIN}/side`, 'edit', { side: 1 });
+  const [chunk] = pluginChunksOf(await saved(app.project, 'sides.pho'));
+  expect(new TextDecoder().decode(chunk.bytes)).toBe('sides');
+  expect(seen.data).toEqual({});
+  expect(seen.layers.map(({ id, settings }) => [id, settings])).toEqual([['base', { side: { side: 0 } }], ['edit', { side: { side: 1 } }]]);
 });
 
 test('an older drawing opened and saved again is in the new shape, and save\'s data is the records as they were', async () => {

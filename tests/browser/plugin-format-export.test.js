@@ -404,14 +404,15 @@ const json = async (blob) => JSON.parse(await blob.text());
 
 test('a whole-file format writes what file answers', async () => {
   const { project } = await filing();
+  project.putLayerSetting(`plugin:${MARKS}/side`, 'base', { side: 1 }); // each layer's settings as accepts has them: the edit layer's its defaults
   const [[blob, name]] = await exporting(project, JSON_REF, { size: { cols: 10, rows: 5 } });
   expect(name).toBe('boat.json');
   expect(await json(blob)).toEqual({
     size: { cols: 10, rows: 5 }, cols: 4, rows: 2,
     data: { mark: { '1,0': { weight: 3, note: 'hi' } } },
     layers: [
-      { id: 'base', kind: 'base', name: t('layers.base'), area: { col: 0, row: 0, cols: 4, rows: 2 }, data: {} },
-      { id: 'edit', kind: 'cells', name: t('layers.editDefault', { n: 1 }), area: { col: 0, row: 0, cols: 1, rows: 1 }, data: { mark: { '1,0': { weight: 3, note: 'hi' } } } },
+      { id: 'base', kind: 'base', name: t('layers.base'), settings: { side: { side: 1 } }, area: { col: 0, row: 0, cols: 4, rows: 2 }, box: { col: 0, row: 0, cols: 4, rows: 2 }, data: {} },
+      { id: 'edit', kind: 'cells', name: t('layers.editDefault', { n: 1 }), settings: { side: { side: 0 } }, area: { col: 0, row: 0, cols: 1, rows: 1 }, box: null, data: { mark: { '1,0': { weight: 3, note: 'hi' } } } },
     ],
     first: { char: 'A', fg: { r: 170, g: 0, b: 0 }, bg: { r: 0, g: 0, b: 0 } },
     text: expect.any(Array), // each line's characters: the blank base's are whatever its black cells convert to

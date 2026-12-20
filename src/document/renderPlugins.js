@@ -49,14 +49,15 @@ export const writableFormats = (plugins) => offeredFormats(plugins).filter(([, ,
 // once: not on, or on without that solver, filter or setting kind (a drawing made with another version), as the app
 // decides a stand-in.
 export function missingPlugins(project, plugins) {
-  const refs = [
+  const solverOrFilter = (ref) => solverFor(ref) || filterFor(ref);
+  const uses = [ // [ref, whether what it names is there]: a setting is there as a setting kind alone
     ...project.pluginSolverLayers.map(({ id }) => {
       const chars = project.charsOf(id);
-      return project.renderStyle === 'ansi' ? chars.charChoice : chars.charChoiceAscii;
+      return [project.renderStyle === 'ansi' ? chars.charChoice : chars.charChoiceAscii, solverOrFilter];
     }),
-    ...Object.keys(project.filterOptions ?? {}),
-    ...Object.entries(project.layerSettings ?? {}).flatMap(([pluginId, kinds]) => Object.keys(kinds).map((kindId) => solverRef(pluginId, kindId))),
+    ...Object.keys(project.filterOptions ?? {}).map((ref) => [ref, solverOrFilter]),
+    ...Object.entries(project.layerSettings ?? {}).flatMap(([pluginId, kinds]) => Object.keys(kinds).map((kindId) => [solverRef(pluginId, kindId), layerSettingFor])),
   ];
-  const missing = (ref) => plugins.pluginState(pluginOfSolver(ref)) !== 'on' || !(solverFor(ref) || filterFor(ref) || layerSettingFor(ref));
-  return [...new Set(refs.filter((ref) => pluginOfSolver(ref) && missing(ref)).map(pluginOfSolver))].sort();
+  const missing = ([ref, there]) => pluginOfSolver(ref) && (plugins.pluginState(pluginOfSolver(ref)) !== 'on' || !there(ref));
+  return [...new Set(uses.filter(missing).map(([ref]) => pluginOfSolver(ref)))].sort();
 }

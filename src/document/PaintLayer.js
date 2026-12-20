@@ -154,6 +154,20 @@ export default class PaintLayer {
     return out;
   }
 
+  // The bounds of the grid pixels with paint, as gridPixels has them, { x, y, w, h } in grid pixels, or null for none.
+  paintBounds() {
+    if (!this.hasPaint) return null;
+    const { data } = this.gridPixels();
+    let x0 = this.cols, y0 = this.rows, x1 = -1, y1 = -1;
+    for (let y = 0; y < this.rows; y++) {
+      for (let x = 0; x < this.cols; x++) {
+        if (!data[(y * this.cols + x) * 4 + 3]) continue;
+        x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = y;
+      }
+    }
+    return x1 < 0 ? null : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+  }
+
   // Replace the layer with gridPixels' kind of image, each grid pixel a whole block. Unlike load, never smooths.
   loadGrid(image) {
     const grid = newCanvas(image.width, image.height);

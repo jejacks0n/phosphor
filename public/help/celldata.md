@@ -15,10 +15,10 @@ The {{celldata}} **Cell data** tool appears in the [ANSI](help:renderStyle) tool
 - **Erase** removes records from every cell you drag over.
 - **Select** drags a box over cells. Drag inside the box to move records by whole cells. Press **Delete** or **Backspace** to clear them.
 
-Records go on the layer selected in [LAYERS](help:layers), the base included, and the tool works on that layer's alone. Other shown layers' records show faint, and other hidden layers' don't show.
+Records go on the layer selected in [LAYERS](help:layers), the base included, and the tool works on that layer's alone. Other shown layers' records show faint, and other hidden layers' don't show. A plugin can refuse its records on some layers, often by a setting in the layer's {{more}} menu: **Paint** puts nothing there and a message gives the plugin's reason. A setting change that makes a layer refuse them removes the ones it has, in the same undo step.
 
 Each drag that sets, clears, or moves records is one [undo](help:undo) step.
 
 ## When it doesn't seem to work
 
-The tool stays hidden until an active plugin defines a record kind. Typing and moving a selection leave cell data in place, though [Crop](help:crop) moves it. Records belong to a layer: duplicating it copies them, deleting it removes them, and merging it brings them into the layer under it.
+The tool stays hidden until an active plugin defines a record kind. If **Paint** puts nothing and a message appears, the selected layer doesn't take that kind: pick another layer, or change the plugin's setting on it. Typing and moving a selection leave cell data in place, though [Crop](help:crop) moves it. Records belong to a layer: duplicating it copies them, deleting it removes them, and merging it brings them into the layer under it.

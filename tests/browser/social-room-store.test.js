@@ -180,11 +180,17 @@ test('startRoom POSTs the room with the draft\'s signal and no password; a priva
   expect(server.sent('POST', '/api/rooms')[1].body).toEqual({ name: 'Back room', public: false, password: 'sesame', allowGuests: false, max: 3, signal: null });
 });
 
-test('going live with cell data says the room won\'t get it; with none, nothing', async () => {
+test('going live with cell data or layer settings says the room won\'t get them; with none, nothing', async () => {
   await social.boot();
   expect(await startPublic()).toBe(true);
   expect(toastMessage.value).toBe(null);
   room.leave();
+  project.layerSettings = { 'jane.marks': { side: { edit: { side: 1 } } } };
+  expect(await startPublic()).toBe(true);
+  expect(toastMessage.value).toBe(t('room.cellDataStays'));
+  room.leave();
+  toastMessage.value = null;
+  project.layerSettings = {};
   project.cellData = { 'jane.marks': { mark: { edit: { '2,3': { h: 4 } } } } };
   expect(await startPublic()).toBe(true);
   expect(toastMessage.value).toBe(t('room.cellDataStays'));

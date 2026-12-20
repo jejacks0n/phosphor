@@ -9,10 +9,13 @@ import { unregisterScript } from '@/plugins/solvers';
 import { usePluginStore } from '@/store/PluginStore';
 import { useRoomStore } from '@/store/RoomStore';
 import { getTool, offeredTools } from '@/tools';
-import { i18n } from '@/i18n';
+import { i18n, t } from '@/i18n';
+import { toastMessage } from '@/composables/useToast';
 import EditToolbar from '@/components/EditToolbar.vue';
+import cellMarks from '../fixtures/plugins/cell-marks/cell-marks.js';
 
 const PLUGIN = 'jane.marks', MARK = `plugin:${PLUGIN}/mark`;
+const MARKS = 'test.cell-marks'; // the test plugin (tests/fixtures/plugins/cell-marks/): its mark refuses a layer set to the Right side
 const KIND_DEF = {
   id: 'mark', name: 'Mark', draw() {},
   fields: [
@@ -29,6 +32,8 @@ afterEach(() => {
   mounted?.host.remove();
   mounted = null;
   unregisterScript(PLUGIN);
+  unregisterScript(MARKS);
+  toastMessage.value = null;
 });
 
 async function drawing({ cols = 20, rows = 20, plugin = true } = {}) {
@@ -335,4 +340,36 @@ test('Erase, Select\'s move, Delete and a field set leave another layer\'s recor
   expect(app.workspace.cellDataBox).toBe(null);
   expect(Object.keys(on(app.project, 'edit'))).toEqual(['5,5']);
   expect(on(app.project, 'base')).toEqual(theirs);
+});
+
+test('Paint places nothing on a layer the kind refuses, in the plugin\'s words; Erase still clears it', async () => {
+  const app = await drawing({ plugin: false });
+  await onPlugin(readScript({ default: cellMarks }, 7), { pluginId: MARKS, pinia: app.pinia, manifest: { phosphor: 7 } });
+  app.workspace.setActiveTool('celldata');
+  const marksOn = (layer) => app.project.cellData[MARKS]?.mark?.[layer] ?? {};
+  expect(app.project.putLayerSetting(`plugin:${MARKS}/side`, 'edit', { side: 1 })).toBe(true); // Right
+  app.project.putCellData(`plugin:${MARKS}/mark`, 'edit', { '5,5': { weight: 2 } }); // one there anyway
+  const version = app.project.history.version;
+  expect(drag(app, [1, 1], [3, 1])).toBe(false);
+  expect(toastMessage.value).toBe('No marks on a right side');
+  expect(marksOn('edit')).toEqual({ '5,5': { weight: 2 } });
+  expect(app.project.history.version).toBe(version);
+  app.workspace.pickLayer('base'); // Left, by default: taken
+  expect(drag(app, [1, 1])).toBe(true);
+  expect(Object.keys(marksOn('base'))).toEqual(['1,1']);
+  app.workspace.pickLayer('edit');
+  app.workspace.cellDataMode = 'erase';
+  expect(drag(app, [5, 5])).toBe(true);
+  expect(marksOn('edit')).toEqual({});
+});
+
+test('Paint places nothing when the kind\'s accepts throws, said and kept on the plugin\'s row', async () => {
+  const app = await drawing({ plugin: false });
+  const [kind] = readScript({ default: { cellData: [{ ...KIND_DEF, accepts: () => { throw new Error('no layers today'); } }] } }, 7).cellData;
+  await onPlugin({ cellData: [kind] }, { pluginId: PLUGIN, hash: 'accepts-throws', pinia: app.pinia, manifest: { phosphor: 7 } });
+  app.workspace.setActiveTool('celldata');
+  expect(drag(app, [1, 1])).toBe(false);
+  const words = t('plugins.acceptsFailed', { name: 'Mark', message: 'no layers today' });
+  expect([toastMessage.value, usePluginStore(app.pinia).problems[PLUGIN]]).toEqual([words, words]);
+  expect(app.project.cellData).toEqual({});
 });

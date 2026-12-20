@@ -2251,7 +2251,7 @@
     }
   },
   "room": {
-    "cellDataStays": "Les données de plugin sur les cellules de ce dessin ne sont pas envoyées à la salle. Enregistrez le dessin dans un fichier pour les garder : si vous passez la salle à quelqu'un d'autre, ce dessin les perd.",
+    "cellDataStays": "Les données de plugin sur les cellules et les calques de ce dessin ne sont pas envoyées à la salle. Enregistrez le dessin dans un fichier pour les garder : si vous passez la salle à quelqu'un d'autre, ce dessin les perd.",
     "pluginFilters": "Ce dessin contient des réglages du filtre de plugin {names}, que les salles n'utilisent pas. Réinitialisez-le d'abord. | Ce dessin contient des réglages des filtres de plugin {names}, que les salles n'utilisent pas. Réinitialisez-les d'abord.",
     "pluginSolvers": "{names} utilise un solveur de plugin, que les salles n'utilisent pas. Choisissez-lui un solveur intégré, ou aplatissez le dessin d'abord. | {names} utilisent des solveurs de plugin, que les salles n'utilisent pas. Choisissez-leur des solveurs intégrés, ou aplatissez le dessin d'abord."
   },
@@ -2569,6 +2569,7 @@
     "saveFailed": "{name} n'a pas pu enregistrer ses données : {message}",
     "acceptsFailed": "{name} n'a pas pu dire quels calques le prennent : {message}",
     "acceptsAnswer": "son accepts n'a rendu ni true ni les mots d'un refus",
+    "recordsRemoved": "{count} donnée {name} retirée : {words} | {count} données {name} retirées : {words}",
     "saveAnswer": "sa sauvegarde n'a rendu ni texte ni octets",
     "saveSlow": "sa sauvegarde a pris plus de {seconds} secondes",
     "saveInRoom": "Enregistré sans les parties des plugins : les plugins ne fonctionnent pas dans une salle.",

@@ -196,7 +196,7 @@ The fields:
 
 | Field | What it is | Rules |
 |---|---|---|
-| `phosphor` | The plugin API level the plugin needs ([Levels](#levels)). | `1`, `2` for a theme with `fonts`, `3` for words by language, a script's `formats` or `opens`, `4` for `about`, `5` for a script's `cellData` and `save`, `6` for a format's `write.file`, or `7` for `drawing.layers`. A level higher than this Phosphor's is refused: "This plugin was made for a newer Phosphor." |
+| `phosphor` | The plugin API level the plugin needs ([Levels](#levels)). | `1`, `2` for a theme with `fonts`, `3` for words by language, a script's `formats` or `opens`, `4` for `about`, `5` for a script's `cellData` and `save`, `6` for a format's `write.file`, or `7` for `drawing.layers`, `write.layout`, `layerSettings` or a cell data kind's `accepts`. A level higher than this Phosphor's is refused: "This plugin was made for a newer Phosphor." |
 | `id` | Who made it and what it is: `author.name`. The same id installed again replaces the plugin. | Lowercase letters, digits and hyphens on each side of one dot, each side beginning and ending with a letter or a digit; 64 characters at most. |
 | `name` | The plugin's name, as the dialog shows it. | Required; 60 characters at most. May be [words by language](#words-by-language). |
 | `version` | Its version, in [semver](https://semver.org) (`1.0.0`, `1.1.0-beta`). | Required, without a `v` and without build metadata (`1.0.0+5` is refused). |
@@ -325,7 +325,7 @@ JavaScript's `Intl.PluralRules` and `Intl.ListFormat` do plurals and lists.
 
 `phosphor` is the level of the plugin API a plugin needs. Everything on this page is level 1 but a theme's `fonts` and the
 `checkerboard` slot, which came in at level 2, a script's `formats`, the manifest's `opens` and [words by
-language](#words-by-language), which came in at level 3, the manifest's `about`, which came in at level 4, a script's `cellData` and `save` and the `text` and `number` fields, which came in at level 5, a format's `write.file` ([Writing the whole file](#writing-the-whole-file)), which came in at level 6, and `layers` in the `drawing` that [`save`](#save) and `write.file` are handed, a format's `write.layout` ([Growing each layer](#growing-each-layer-layout)) and a script's `layerSettings` ([Keeping settings on layers](#keeping-settings-on-layers)), which came in at level 7. When a later Phosphor adds
+language](#words-by-language), which came in at level 3, the manifest's `about`, which came in at level 4, a script's `cellData` and `save` and the `text` and `number` fields, which came in at level 5, a format's `write.file` ([Writing the whole file](#writing-the-whole-file)), which came in at level 6, and `layers` in the `drawing` that [`save`](#save) and `write.file` are handed, a format's `write.layout` ([Growing each layer](#growing-each-layer-layout)), a script's `layerSettings` ([Keeping settings on layers](#keeping-settings-on-layers)) and a cell data kind's `accepts` ([Which layers take a kind](#which-layers-take-a-kind)), which came in at level 7. When a later Phosphor adds
 something a plugin can use (a field in the manifest, a color slot, a new kind of option, a call a script is handed), the
 level goes up by one, and this page says which level each thing came in at. Name the lowest level that has everything
 your plugin uses:
@@ -336,8 +336,8 @@ your plugin uses:
 - A script that has `formats` and names a level below 3 is refused at `formats`, as any field Phosphor doesn't know is.
   A manifest with `opens` below level 3 is refused at `opens`, and one with `about` below level 4 at `about`.
   Words by language below level 3 are refused at their field. A script's `cellData` or `save` below level 5 is refused at
-  that name, a format's `write.file` below level 6 at `file`, its `write.layout` below level 7 at `layout`, and a script's
-  `layerSettings` below level 7 at that name.
+  that name, a format's `write.file` below level 6 at `file`, its `write.layout` below level 7 at `layout`, a script's
+  `layerSettings` below level 7 at that name, and a cell data kind's `accepts` below level 7 at `accepts`.
 - A field Phosphor doesn't know refuses the plugin at any level, in the manifest and in the script, naming it. So a
   misspelled field is told, not ignored, and something from a newer level can't be used under an older number.
 
@@ -368,14 +368,14 @@ export default {
 | `filters` | An effect on the picture. | A group of its own in the settings column, after Image filters. | GLSL only ([Writing a filter](#writing-a-filter)). |
 | `formats` | A kind of file to open, to export, or both. | **File > Open** and the open box's list of files, and the Export dialog, after Phosphor's own. | JavaScript ([Writing a format](#writing-a-format)). Level 3. |
 | `cellData` | A kind of record kept on grid cells. | Nowhere by itself: the records are drawn by your `draw` ([Keeping data on cells](#keeping-data-on-cells)). | JavaScript. Level 5. |
-| `layerSettings` | A kind of record kept on a layer. | Nowhere yet ([Keeping settings on layers](#keeping-settings-on-layers)). | JavaScript. Level 7. |
+| `layerSettings` | A kind of record kept on a layer. | A layer row's **⋯** menu in LAYERS, by its name ([Keeping settings on layers](#keeping-settings-on-layers)). | JavaScript. Level 7. |
 
 A script holds 8 of each kind at most. (`save` is not a list: it's one function, and only with `cellData` or `layerSettings`.) Each has an `id` (lowercase letters, digits and hyphens, beginning and ending
 with a letter or a digit, 40 characters at most, one of its kind in the script: a brush and a shape may share one) and a
 `name` (plain text, 40 characters at most). Everything is
 read once, when the script is loaded, and anything that isn't the shape refuses the plugin, naming the field ("The
 plugin's script has a problem at “brushes[0].icon”."). A field Phosphor doesn't know is refused the same way, wherever
-it is: a list beside the five (“tools”), a field of a solver, brush, shape, filter or format (“brushes[0].cursor”), of an option
+it is: a list beside the seven (“tools”), a field of a solver, brush, shape, filter or format (“brushes[0].cursor”), of an option
 (“solvers[0].options[0].help”, or a slider's `choices`) or of a shader (“solvers[0].shader.common”). A plugin's words are shown as you wrote them, as text, and never
 translated by Phosphor; a `name`, an option's `name` and a choice may be given in several languages ([Words by
 language](#words-by-language)).
@@ -430,7 +430,9 @@ Draw it in `currentColor`, so it takes the toolbar's colors in every theme.
 ## Keeping data on cells
 
 Level 5. A plugin can keep a record on any grid cell: a kind of record, declared in the script's `cellData`, up to 8
-of them. Each has an `id` and a `name` like any other part, the `fields` a record holds and a `draw` that paints it:
+of them. Each has an `id` and a `name` like any other part, the `fields` a record holds and a `draw` that paints it,
+and from level 7 optionally `accepts`, which says which layers take its records ([Which layers take a
+kind](#which-layers-take-a-kind)):
 
 ```js
 export default {
@@ -443,6 +445,7 @@ export default {
         { id: 'note', kind: 'text', name: 'Note', default: '', most: 40 },
       ],
       draw(ctx, values, box, look) { /* paint the record in its cell's box */ },
+      accepts(layer) { /* which layers take it: level 7 */ },
     },
   ],
   save(drawing) { /* bytes for the plugin's chunk in a saved file */ },
@@ -485,7 +488,8 @@ While a plugin that's on declares a kind, the ANSI view's toolbar has the **Cell
 row has a mode, the kind (when there's more than one) and the kind's fields: the values a new record gets.
 
 - **Paint** puts the row's values on every cell a drag crosses. Over a record, it sets the row's fields and keeps the
-  record's other values. A click on a record opens its box instead.
+  record's other values. A click on a record opens its box instead. On a layer the kind doesn't take (its
+  [`accepts`](#which-layers-take-a-kind)), it puts nothing, and a toast gives the plugin's words.
 - **Erase** takes the records away from every cell a drag crosses.
 - **Select** drags a region over the cells. A drag inside it moves its records by whole cells (those moved off the grid
   are dropped), **Delete** or **Backspace** clears them, **Escape** drops the region, and a field changed in the row is
@@ -514,6 +518,24 @@ you type is read as JSON when it's a value a record may hold (`[1, 2]`, `12`, `t
 the text you typed otherwise. **Delete** takes the record away, and **Escape** or **Close** closes the box. The box
 closes too when its record goes (an undo, an erase), or with another tool, tab, kind or layer selected.
 
+### Which layers take a kind
+
+Level 7. `accepts(layer)` says whether a layer takes the kind's records. It's handed the layer as a [layer setting's
+`accepts`](#keeping-settings-on-layers) is, frozen, `{ id, kind, name, settings }`, `settings` being this plugin's
+layer settings on it, and answers the same way: `true` to take it, or the words of a refusal (plain text, one line, up
+to 300 characters). A kind without `accepts` takes every layer.
+
+- The Cell data tool's **Paint** puts nothing on a layer the kind refuses, and a toast gives the words. **Erase** and
+  **Select** still work there, so records put there before can be cleared.
+- When one of the plugin's settings changes on a layer (set, changed or removed), each of its kinds with records on that
+  layer is asked again, with the layer as the change leaves it. A kind that refuses it loses its records there, in the
+  same undo step as the setting: undo brings both back. A toast counts them, with the plugin's words: "3 Mark records
+  removed: No marks on a right side".
+
+It's called under the hang mark. A throw or any other answer is the plugin's failure, said in a toast and on its row
+in Settings > Plugins: **Paint** puts nothing for the kind until the plugin's script changes, and a setting's change
+removes nothing, so a plugin's mistake never takes records away.
+
 ### `draw`
 
 `draw` is required, and is a function. While the Cell data tool is the tool, `draw(ctx, values, box, look)` is called
@@ -540,7 +562,8 @@ plugin's row in Settings > Plugins says so too. Its records are kept.
 and it relies on that alone. A script with `save` and neither `cellData` nor `layerSettings` (or only empty ones) is
 refused at `save`: there's nothing for it to save.
 
-**Save** calls `save(drawing)` when the plugin is on and the drawing holds records of its kinds. `drawing` holds:
+**Save** calls `save(drawing)` when the plugin is on and the drawing holds records of its kinds, or any of its
+settings on a layer ([Keeping settings on layers](#keeping-settings-on-layers)). `drawing` holds:
 
 - `cols` and `rows`: the grid's size, in columns and lines.
 - `frames`: how many frames it has, 1 for a still.
@@ -552,12 +575,17 @@ refused at `save`: there's nothing for it to save.
   Each record is frozen, as `draw`'s `values` give it: its fields held to the declaration (a value that no longer fits
   is the field's default; a color is `{ r, g, b }`, 0 to 255), and its other values as stored. Every record is there,
   those past the grid's edge too (a grid made smaller keeps them), so compare with `cols` and `rows`.
-- `layers` (level 7): the drawing's layers, bottom first, each `{ id, kind, name, area, data }`. `kind` is `'base'` for
-  the bottom, else `'cells'` or `'vector'`; `name` is the layer's name as LAYERS shows it; `area` is `{ col, row, cols,
-  rows }`, in cells, the bounds of what a cells layer has of its own (a character, paint at either half, a wide
-  character's second column), and `null` when it has nothing; the base's is the whole grid, and a vector layer's is
-  `null`. `data` is that layer's records, as `data` has them, `{}` when it has none. Every layer is there, with records
-  or not. A record in `data` is the same object as in its layer's.
+- `layers` (level 7): the drawing's layers, bottom first, each `{ id, kind, name, settings, area, box, data }`. `kind`
+  is `'base'` for the bottom, else `'cells'` or `'vector'`; `name` is the layer's name as LAYERS shows it; `settings`
+  is this plugin's layer settings on it, as `accepts` is handed them ([Keeping settings on
+  layers](#keeping-settings-on-layers)), `{}` for a plugin with none. `area` is `{ col, row, cols, rows }`, in cells,
+  the bounds of what a cells layer has of its own (a character, paint at either half, a wide character's second
+  column), and `null` when it has nothing; the base's is the whole grid, and a vector layer's is `null`. `box` is the
+  layer's picture as drawn, `{ col, row, cols, rows }` in cells, its rows in lines, half lines allowed (a line is two
+  pixel rows): for the base, where its picture is fitted (the whole grid for a blank canvas, past it after a crop); for
+  a cells layer, the bounds of its paint, whole columns and half lines; `null` for a cells layer with no paint and for
+  a vector layer. Characters aren't in a `box`. `data` is that layer's records, as `data` has them, `{}` when it has
+  none. Every layer is there, with records or not. A record in `data` is the same object as in its layer's.
 
 The records, and a still's cells, are the drawing as the file holds it, as of the moment Save began: an edit made
 while `save` runs is in neither, and the next Save has it. A movie's frames are built for `cells(i)` while `save` runs,
@@ -583,7 +611,7 @@ saved file opens only up to 256 MB unzipped, so a drawing past that saves but wo
 
 Records never go into a room. While you host, your drawing keeps its records, and autosave and Save keep them, but
 the room doesn't get them: no artist has them, and if you hand the room over, your drawing loses them. Going live with
-records, you're told so, and to save the drawing to a file to keep them. No plugin's script runs in a room, so the
+records, or settings on layers, you're told so, and to save the drawing to a file to keep them. No plugin's script runs in a room, so the
 Cell data tool isn't there either, and a Save while you host writes the records into the file but no plugin's own part:
 a toast says "Saved without plugins' parts: plugins don't run in a room."
 
@@ -624,7 +652,9 @@ the values a plugin added and those its fields don't name kept, and is one undo 
   the kind (a field's default where the layer has no record), a color as `{ r, g, b }`, any other value as stored.
 
 It answers `true` to take the layer, or the words of a refusal (plain text, one line, up to 300 characters), and a
-layer it refuses has no menu item for the kind. A kind without `accepts` takes every layer. It's called under the hang
+layer it refuses has no menu item for the kind. A cell data kind's `accepts` is handed the same layer ([Which layers
+take a kind](#which-layers-take-a-kind)), so a setting can decide which layers take a kind's records: a change that
+makes a layer refuse them removes them, in the setting's undo step. A kind without `accepts` takes every layer. It's called under the hang
 mark; a throw or any other answer is the plugin's failure, said in a toast and on its row in Settings > Plugins, and
 the kind isn't offered anywhere until the plugin's script changes.
 

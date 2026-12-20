@@ -258,15 +258,16 @@ function readKind(exported, kind, read, level) {
   return Object.freeze(defs);
 }
 
-// A cell data kind (level 5): the records a plugin keeps on grid cells, with the fields each has and how it draws.
+// A cell data kind (level 5): the records a plugin keeps on grid cells, with the fields each has and how it draws; and
+// from level 7, accepts, which says which layers take them (read here, never called while reading).
 function readCellKind(raw, index, level) {
   const at = `cellData[${index}]`;
   return guarded(at, () => {
     if (!isObject(raw)) throw shape(at);
-    const { id, name: rawName, fields, draw } = pick(raw, ['id', 'name', 'fields', 'draw'], at);
+    const { id, name: rawName, fields, draw, accepts } = pick(raw, ['id', 'name', 'fields', 'draw', ...(level >= LAYOUT_LEVEL ? ['accepts'] : [])], at);
     if (typeof id !== 'string' || !ID.test(id)) throw shape(`${at}.id`);
     const name = words(rawName, `${at}.name`, level);
-    return Object.freeze({ id, name, fields: readOptions(fields, at, level, { text: true, name: 'fields' }), draw: fn(draw, `${at}.draw`) });
+    return Object.freeze({ id, name, fields: readOptions(fields, at, level, { text: true, name: 'fields' }), draw: fn(draw, `${at}.draw`), accepts: fn(accepts, `${at}.accepts`, true) });
   });
 }
 

@@ -13,7 +13,7 @@ import { cellsPng } from '@/lib/PngFile.js';
 import { AnsiFile } from '@/lib/AnsiFile.js';
 import { cellRows, fileBytes, formatLayout, paletteRefusal, readArt, writeArt, writingFormat } from '@/plugins/formats.js';
 import { isSolverRef, optionValues } from '@/plugins/solvers.js';
-import { pluginChunks, pluginRecords } from '@/plugins/cellData.js';
+import { layerShapes, pluginChunks, pluginRecords } from '@/plugins/cellData.js';
 import { usePluginStore } from '@/store/PluginStore.js';
 import { knownBlocksOf, loadFonts, addBitmapFont, storedBitmapFont } from '@/lib/userFonts.js';
 import { bytesAsCells, cellsAs, charsetOf, decodeBlocks, decodeFont, fontChars, fontId, fromText } from '@/lib/BitmapFont.js';
@@ -42,7 +42,7 @@ import { askFontWidth } from '@/composables/useFontWidth.js';
 import { busyWhile } from '@/composables/useBusy.js';
 import { useWorkspaceStore } from '@/store/WorkspaceStore.js';
 import { settingDefaults, sauceDefaults, sliderDefaults } from '@/store/settings.js';
-import { DEFAULT_COLS, DEFAULT_ROWS, BLANK_CANVAS_SCALE, SAVED_KEYS, savedJson, randomId, blackPicture, cellsLayerHas, layerArea, wideTrailAt, putSettings, drawingFontOf } from '@/store/project/shared.js';
+import { DEFAULT_COLS, DEFAULT_ROWS, BLANK_CANVAS_SCALE, SAVED_KEYS, savedJson, randomId, blackPicture, cellsLayerHas, wideTrailAt, putSettings, drawingFontOf } from '@/store/project/shared.js';
 import { desktop } from '@/social/desktop.js';
 import { generateSlug } from 'random-word-slugs';
 import { markRaw, shallowRef } from 'vue';
@@ -104,10 +104,10 @@ function exported(filename, ext) {
 }
 
 // What a format that writes the whole file is handed as the drawing, in layout and in file: the cells (steadyCells') as
-// colors says, the plugin's records and each layer's with its area, at the grid's size, rows in lines.
+// colors says, the plugin's records and each layer's with its settings, area and box, at the grid's size, rows in lines.
 const wholeDrawing = (project, cells, colors, pluginId, plugins) => Object.freeze({
   cols: project.cols, rows: charRowsOf(project.rows), cells: cellRows(cellsAs(cells, project.drawingFont, 'text'), project.cols, charRowsOf(project.rows), colors, { blankTrail: true }),
-  ...pluginRecords(project.cellData, pluginId, plugins, project.layers, (id) => layerArea(project, id)), iceColors: project.sauceIceColors, language: locale.value,
+  ...pluginRecords(project, pluginId, plugins, project.layers, layerShapes(project)), iceColors: project.sauceIceColors, language: locale.value,
 });
 
 // The note shown while it takes a while (useBusy).
@@ -611,8 +611,8 @@ export const documentActions = {
     if (!this.image || !this.imageBuffer) return null;
     const { cols } = this, lines = charRowsOf(this.rows), terminal = useWorkspaceStore().saveForTerminal;
     // The steady cells for the terminal's art and a still's chunk, made only when one of them is.
-    const picture = this.artDrawingCells(), steady = (terminal || (chunks && hasCellData(this.cellData))) ? this.artDrawingCells({ steady: true }) : null;
-    const made = this.projectParts({ forFile: true }), chunksMade = chunks ? chunks({ cellData: this.cellData, still: steady }) : [];
+    const picture = this.artDrawingCells(), steady = (terminal || (chunks && (hasCellData(this.cellData) || hasCellData(this.layerSettings)))) ? this.artDrawingCells({ steady: true }) : null;
+    const made = this.projectParts({ forFile: true }), chunksMade = chunks ? chunks({ cellData: this.cellData, layerSettings: this.layerSettings, still: steady }) : [];
     const parts = await made;
     const project = new Uint8Array(await (await gzipped(await writeProject({ imageBuffer: this.imageBuffer, ...parts, settings: { ...parts.settings, fileId: this.fileId } }))).arrayBuffer());
     // The drawing as its .utf8ans export with no SAUCE, for a terminal the file is printed in (docs/pho.md, In a

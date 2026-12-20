@@ -80,7 +80,7 @@ key and doesn't stop it; it counts for `ASK_MS`, for the flush the save sends at
 nothing new hands the session its value again, so Orca's save of the binary file has a draft (without one it takes the
 text save, whose missing disk signature reads as "changed on disk"). Its other flushes (a reload, a tab shown) carry no
 reason and send only what's new. A file without a
-`phPg` chunk the opened one had, from a plugin that still has records on the drawing, isn't sent (`orca.chunkLost`, said
+`phPg` chunk the opened one had, from a plugin that still has records or layer settings on the drawing, isn't sent (`orca.chunkLost`, said
 at each save). An edit Orca refuses on its save leaves the drawing unsaved (`orca.refused`).
 In this build `saveProject` saves nothing, `src/lib/commands.js` has no command for another file or a room, there's no
 start screen (the work area is empty until the file opens), and autosave brings no earlier drawing back at start. Where you were in each drawing is `phosphor.orcaPlaces` in
