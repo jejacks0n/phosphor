@@ -675,18 +675,21 @@ The base's records now mark which `▄` pins are characters (`chars`): a laid or
 typed or written there with colors of its own, a pasted one that was marked. A marked `▄` shows as `▄` in every
 style. A paint block, a frozen cell and the base's own block (`baseBlock`) aren't marked. Writing `▄` over a marked `▄`
 with no word either way (a recolor, a flip) keeps the mark; any other character drops it. The mark goes where the pin
-goes: undo, a move of lines and columns, a resize, the project file and a room's base, copy and paste on the base. A
+goes: undo, a move of lines and columns, a resize, the project file and a room's base, copy and paste on the base.
+A format's layout scaling the base to a box (`scaledPins` in `src/document/baseRecords.js`) moves the unmarked `▄` pins
+with the pixels, as a resize does, and leaves the marked ones and every other character in their cells. A
 file from before the mark has none, so its `▄` pins are pixels as they were. Monochrome ASCII's paint takes a marked
 `▄` as it takes any pin (R13).
 
-- Lives in: `chars` and `isCharPin` (`src/document/baseRecords.js`, with `withPins`' `glyph`); `#pinOf`
+- Lives in: `chars`, `isCharPin` and `scaledPins` (`src/document/baseRecords.js`, with `withPins`' `glyph`); `#pinOf`
   (`src/document/Renderer.js`); `onBase` (`src/store/project/merging.js`); `writeOnBottom` and `baseBlock`
   (`src/store/project/editLayer.js`); `takePins` (`src/store/project/shared.js`); `shiftBaseCells`
   (`src/store/project/baseLayer.js`); the base's copy, turn and paste (`src/store/project/selection.js`,
   `src/lib/clipboardBlocks.js`, `src/composables/clipboard.js`); `applyBase` (`src/store/project/sharing.js`).
 - Checked by: `tests/unit/base-records.test.js › … R15 …` (the mark set, kept, dropped, moved, saved and read back only
   beside a `▄`); `tests/browser/merge.test.js › R15: the report: …` (Keep crisp cells in Color ASCII and Monochrome
-  ASCII keeping a laid and a typed `▄`, Half-block's still pixels, Undo, a style change, and `▄` typed on the base).
+  ASCII keeping a laid and a typed `▄`, Half-block's still pixels, Undo, a style change, and `▄` typed on the base);
+  `tests/browser/remap-layers.test.js › R15: a scaled base's ▄ pins …`.
 
 ### R16. Shade writes characters of someone's own, one step a cell a stroke, from what the cell shows.
 

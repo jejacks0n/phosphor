@@ -5,6 +5,7 @@ import { test, expect } from 'vitest';
 import { toRaw } from 'vue';
 import { cellsKey, createTestApp, loadImage, settle } from '../support/app.js';
 import { rectShape } from '@/document/shapes.js';
+import { withPins } from '@/document/baseRecords.js';
 
 const INK = { fg: '#ffffff', bg: '#000000' };
 const GREEN = '#00ff00';
@@ -169,6 +170,20 @@ test('a scaled base: its pins stay in their cells, its own pixels scale with the
   await settle(project);
   expect(toRaw(project.fit)).toEqual({ dx: 2, dy: 1, dw: 2 * COLS, dh: 4 * LINES });
   expect(project.cells[1 * 12 + 1].char).toBe('Q');
+});
+
+test('R15: a scaled base\'s ▄ pins that are its pixels go with them as Resize moves them; its characters stay in their cells', async () => {
+  const { project } = await scene();
+  // a merge's ▄ pins at (0, 0), with its 256-color index, and (1, 1); a ▄ that's a character at (2, 1); a Q at (3, 3)
+  project.setBaseRecords(withPins(project.baseRecords, [
+    { col: 0, row: 0, char: '▄', fgIndex: 16, glyph: false }, { col: 1, row: 1, char: '▄', glyph: false },
+    { col: 2, row: 1, char: '▄', glyph: true }, { col: 3, row: 3, char: 'Q' },
+  ]));
+  project.remapLayers(2 * COLS, 2 * LINES, { base: boxed(0, 0, 2 * COLS, 2 * LINES) }); // twice the size, from the corner
+  // (0, 0) goes to the cell over its middle at twice the size, (1, 1); (1, 1)'s lands on the Q, which stays
+  const { pins, indexes, chars } = project.baseRecords;
+  expect([...pins].sort()).toEqual([['1,1', '▄'], ['2,1', '▄'], ['3,3', 'Q']]);
+  expect([[...indexes], [...chars.keys()]]).toEqual([[['1,1', { fgIndex: 16 }]], ['2,1']]);
 });
 
 test('a scaled cells layer: its paint resampled from its bounds into the box, its characters where they were drawn', async () => {
