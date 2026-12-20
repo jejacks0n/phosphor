@@ -6,6 +6,7 @@ import { FORMATS_WAIT_MS, chooseFormat, fileBytes, formatLayout, formatNotes, fo
 import { FormatError, fail } from '@/lib/Terminal.js';
 import { PALETTES } from '@/lib/ColorUtils.js';
 import { allOf, registerScript, solverRef, unregisterScript } from '@/plugins/solvers.js';
+import { HANG_KEY } from '@/plugins/hangMark.js';
 import { closeToast, toastMessage } from '@/composables/useToast.js';
 
 const READ = Object.freeze({ text: 'cp437', width: 0, starts: [0x7c], begin: null, code: (file, at) => at, end: null });
@@ -184,8 +185,7 @@ describe('formatLayout', () => {
     layers: [{ id: 'base', kind: 'base' }, { id: 'l1', kind: 'cells' }, { id: 'v1', kind: 'vector' }],
   });
   const INFO = Object.freeze({ size: { cols: 3, rows: 1 }, options: {}, language: 'en' });
-  const ask = (answer, drawing = DRAWING) => {
-    const plugins = { problems: {} };
+  const ask = (answer, drawing = DRAWING, plugins = { problems: {} }) => {
     const def = { id: 'n', name: 'Layout', write: { colors: 'any', file() {}, layout: () => answer } };
     return formatLayout({ pluginId: 'jane.a', def }, drawing, INFO, plugins);
   };
@@ -209,6 +209,23 @@ describe('formatLayout', () => {
     const def = { id: 'n', name: 'Layout', write: { colors: 'any', file() {}, layout() { throw new Error('no ink'); } } };
     expect(() => formatLayout({ pluginId: 'jane.a', def }, DRAWING, INFO, plugins)).toThrow('no ink');
     expect(plugins.problems['jane.a']).toMatch(/no ink/);
+  });
+  it('reads the answer under the hang mark, and keeps a failing getter in it on the plugin\'s row', () => {
+    const kept = new Map();
+    vi.stubGlobal('localStorage', { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v), removeItem: (k) => kept.delete(k) });
+    onTestFinished(() => vi.unstubAllGlobals());
+    const marks = [];
+    const answer = { get cols() { marks.push(localStorage.getItem(HANG_KEY)); throw new Error('no ink'); }, rows: 1, layers: {} };
+    const plugins = { problems: {} };
+    expect(() => ask(answer, DRAWING, plugins)).toThrow('no ink');
+    expect(marks).toEqual([expect.stringContaining('jane.a')]);
+    expect(plugins.problems['jane.a']).toMatch(/no ink/);
+    expect(localStorage.getItem(HANG_KEY)).toBe(null);
+  });
+  it('keeps a bad answer on the plugin\'s row too', () => {
+    const plugins = { problems: {} };
+    expect(() => ask('x', DRAWING, plugins)).toThrow(FormatError);
+    expect(plugins.problems['jane.a']).toBeTruthy();
   });
   it.each([
     ['undefined', undefined], ['a string', 'x'], ['an array', []], ['a number', 3], ['no layers', { cols: 3, rows: 1 }], ['layers an array', { cols: 3, rows: 1, layers: [] }],
