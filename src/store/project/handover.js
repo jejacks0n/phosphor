@@ -133,7 +133,7 @@ export const handoverActions = {
   },
 
   // The former host, on as an artist with the document as it is: its undo stays, and now asks. A slider step can't
-  // come along, as a slider is the host's to send, nor a cell data step (putCellData): the records stay here, as the
+  // come along, as a slider is the host's to send, nor a cell data or layer setting step (putCellData, putLayerSetting): the records stay here, as the
   // room never had them, but an artist's undo is the room's.
   continueAsArtist({ send, me }) {
     const sharing = this._sharing;
@@ -205,7 +205,7 @@ export const handoverActions = {
     const settings = settingsFromStranger(parts.settings);
     if (!settings || !cellsFit(parts)) return false;
     await this.openFromHost(
-      { ...parts, settings: { ...settings, cellData: this.cellData }, erasedCells: [], migrated: false }, // the records are this drawing's own, never the room's
+      { ...parts, settings: { ...settings, cellData: this.cellData, layerSettings: this.layerSettings }, erasedCells: [], migrated: false }, // the records and settings are this drawing's own, never the room's
       { filename: this.filename, fileExt: this.fileExt, documentId: this.documentId, fileId: this.fileId, sameDocument: true },
     );
     this.ensureLayer();

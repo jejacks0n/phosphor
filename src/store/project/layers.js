@@ -22,6 +22,7 @@ import { t } from '@/i18n';
 import { toast } from '@/composables/useToast';
 import { isSolverRef, optionValues, pluginOfSolver, solverFor } from '@/plugins/solvers.js';
 import { layerRecords, withLayerRecords } from '@/document/cellData.js';
+import { withLayerSettings } from '@/document/layerSettings.js';
 import { shownWords } from '@/plugins/words.js';
 
 // id's layer with changes made, or no change when there's no such layer.
@@ -51,7 +52,7 @@ function nameSolver(store, ref) {
 // The layer with the id out of the stack, and what's on it, for putBack: { layer, below, data } for a cells layer (its
 // cells and paint), { layer, below, shapes } for a vector layer (the shapes on it showing; a movie's other frames keep
 // theirs, layerFrames'). below: the id of the layer it sat on; picked: it was the picked layer; records: its plugins' records
-// on cells (layerRecords'), which go with it, as its id is used again by the next new layer (newLayerId). The layer in use hands the
+// on cells (layerRecords'), and settings: their settings on it, which go with it, as its id is used again by the next new layer (newLayerId). The layer in use hands the
 // edit layer's fields to the cells layer nearest under it, else the topmost, else they start empty (a drawing with no cells
 // layer still has them).
 function takeOut(store, id) {
@@ -73,13 +74,15 @@ function takeOut(store, id) {
   store.layers = store.layers.filter((each) => each !== layer);
   held.records = layerRecords(store.cellData, id);
   if (held.records) store.cellData = withLayerRecords(store.cellData, id, null);
+  held.settings = layerRecords(store.layerSettings, id); // as its records: { plugin id: { kind id: record } }
+  if (held.settings) store.layerSettings = withLayerSettings(store.layerSettings, id, null);
   return held;
 }
 
 // What takeOut took, back in the stack directly above the layer it sat on (on top when that's gone): its data where it
 // waits, or in the edit layer's fields when it's still their layer (none left when it went), its shapes and its records.
 // Picked again when it was picked as it went.
-function putBack(store, { layer, below, data, shapes, picked, records }) {
+function putBack(store, { layer, below, data, shapes, picked, records, settings }) {
   if (data) {
     if (store.paintLayer) data.paintLayer?.extend(store.paintLayer.cols, store.paintLayer.rows); // the grid can have grown since
     if (layer.id === store.editId) {
@@ -89,6 +92,7 @@ function putBack(store, { layer, below, data, shapes, picked, records }) {
   }
   if (shapes?.size) store.shapes = new Map([...store.shapes, ...shapes]);
   if (records) store.cellData = withLayerRecords(store.cellData, layer.id, records);
+  if (settings) store.layerSettings = withLayerSettings(store.layerSettings, layer.id, settings);
   const rest = store.layers.filter((each) => each.id !== layer.id), at = rest.findIndex((each) => each.id === below) + 1 || rest.length;
   store.layers = [...rest.slice(0, at), layer, ...rest.slice(at)];
   if (picked) useWorkspaceStore().pickLayer(layer.id);
@@ -322,7 +326,7 @@ export const layerActions = {
       return null;
     }
     const copy = Object.freeze({ ...layer, id: to, n: nextNumber(this.layers, layer.kind), name: goodLayerName(t('layers.copyName', { name: layerName(layer) })) });
-    let held = { layer: copy, below: id, records: layerRecords(this.cellData, id) }; // a room's copy has none: shareCopy leaves them out
+    let held = { layer: copy, below: id, records: layerRecords(this.cellData, id), settings: layerRecords(this.layerSettings, id) }; // a room's copy has none: shareCopy leaves them out
     if (keyMap) held.shapes = copyShapes(new Map([...this.shapes].filter(([key]) => keyMap.has(key))), to, keyMap).shapes;
     else {
       const paint = this.paintOf(id), own = paint?.hasPaint ? markRaw(new PaintLayer({ cols: paint.cols, rows: paint.rows, scale: paint.scale })) : null;

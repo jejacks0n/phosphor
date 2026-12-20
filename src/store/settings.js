@@ -99,6 +99,9 @@ export const SETTINGS = [
   // goes into a room (ROOM_KEYS): it stays in the host's drawing, and no host's is taken (settingsFromStranger). local:
   // false, as it has no limit and localStorage has one: it's in memory alone, and autosave (IndexedDB) brings it back.
   { key: 'cellData', default: () => ({}), object: true, group: 'sauce', room: false, local: false },
+  // The records plugins keep on layers, { plugin id: { kind id: { layer id: record } } } (src/document/layerSettings.js),
+  // written by putLayerSetting; kept as cellData is, and never in a room either.
+  { key: 'layerSettings', default: () => ({}), object: true, group: 'sauce', room: false, local: false },
 ];
 
 const BY_KEY = new Map(SETTINGS.map(s => [s.key, s]));

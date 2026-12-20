@@ -325,7 +325,7 @@ JavaScript's `Intl.PluralRules` and `Intl.ListFormat` do plurals and lists.
 
 `phosphor` is the level of the plugin API a plugin needs. Everything on this page is level 1 but a theme's `fonts` and the
 `checkerboard` slot, which came in at level 2, a script's `formats`, the manifest's `opens` and [words by
-language](#words-by-language), which came in at level 3, the manifest's `about`, which came in at level 4, a script's `cellData` and `save` and the `text` and `number` fields, which came in at level 5, a format's `write.file` ([Writing the whole file](#writing-the-whole-file)), which came in at level 6, and `layers` in the `drawing` that [`save`](#save) and `write.file` are handed and a format's `write.layout` ([Growing each layer](#growing-each-layer-layout)), which came in at level 7. When a later Phosphor adds
+language](#words-by-language), which came in at level 3, the manifest's `about`, which came in at level 4, a script's `cellData` and `save` and the `text` and `number` fields, which came in at level 5, a format's `write.file` ([Writing the whole file](#writing-the-whole-file)), which came in at level 6, and `layers` in the `drawing` that [`save`](#save) and `write.file` are handed, a format's `write.layout` ([Growing each layer](#growing-each-layer-layout)) and a script's `layerSettings` ([Keeping settings on layers](#keeping-settings-on-layers)), which came in at level 7. When a later Phosphor adds
 something a plugin can use (a field in the manifest, a color slot, a new kind of option, a call a script is handed), the
 level goes up by one, and this page says which level each thing came in at. Name the lowest level that has everything
 your plugin uses:
@@ -336,7 +336,8 @@ your plugin uses:
 - A script that has `formats` and names a level below 3 is refused at `formats`, as any field Phosphor doesn't know is.
   A manifest with `opens` below level 3 is refused at `opens`, and one with `about` below level 4 at `about`.
   Words by language below level 3 are refused at their field. A script's `cellData` or `save` below level 5 is refused at
-  that name, a format's `write.file` below level 6 at `file`, and its `write.layout` below level 7 at `layout`.
+  that name, a format's `write.file` below level 6 at `file`, its `write.layout` below level 7 at `layout`, and a script's
+  `layerSettings` below level 7 at that name.
 - A field Phosphor doesn't know refuses the plugin at any level, in the manifest and in the script, naming it. So a
   misspelled field is told, not ignored, and something from a newer level can't be used under an older number.
 
@@ -344,7 +345,7 @@ your plugin uses:
 
 A script is a JavaScript module that imports nothing: everything it needs comes in its calls. It's one file, the one
 the manifest names; a plugin written in several files is bundled into one first. Its default export lists
-what it adds, in six lists. Each is optional, and at least one has something in it:
+what it adds, in seven lists. Each is optional, and at least one has something in it:
 
 ```js
 export default {
@@ -354,7 +355,8 @@ export default {
   filters: [ /* … */ ],
   formats: [ /* … */ ],   // level 3
   cellData: [ /* … */ ],  // level 5
-  save(drawing) { /* … */ }, // level 5, with cellData
+  layerSettings: [ /* … */ ], // level 7
+  save(drawing) { /* … */ }, // level 5, with cellData or layerSettings
 };
 ```
 
@@ -366,8 +368,9 @@ export default {
 | `filters` | An effect on the picture. | A group of its own in the settings column, after Image filters. | GLSL only ([Writing a filter](#writing-a-filter)). |
 | `formats` | A kind of file to open, to export, or both. | **File > Open** and the open box's list of files, and the Export dialog, after Phosphor's own. | JavaScript ([Writing a format](#writing-a-format)). Level 3. |
 | `cellData` | A kind of record kept on grid cells. | Nowhere by itself: the records are drawn by your `draw` ([Keeping data on cells](#keeping-data-on-cells)). | JavaScript. Level 5. |
+| `layerSettings` | A kind of record kept on a layer. | Nowhere yet ([Keeping settings on layers](#keeping-settings-on-layers)). | JavaScript. Level 7. |
 
-A script holds 8 of each kind at most. (`save` is not a list: it's one function, and only with `cellData`.) Each has an `id` (lowercase letters, digits and hyphens, beginning and ending
+A script holds 8 of each kind at most. (`save` is not a list: it's one function, and only with `cellData` or `layerSettings`.) Each has an `id` (lowercase letters, digits and hyphens, beginning and ending
 with a letter or a digit, 40 characters at most, one of its kind in the script: a brush and a shape may share one) and a
 `name` (plain text, 40 characters at most). Everything is
 read once, when the script is loaded, and anything that isn't the shape refuses the plugin, naming the field ("The
@@ -534,8 +537,8 @@ plugin's row in Settings > Plugins says so too. Its records are kept.
 ### `save`
 
 `save` is the script's one function for what the plugin writes into a saved drawing. It is handed a frozen `drawing`,
-and it relies on that alone. A script with `save` and no `cellData` (or an empty one) is refused at `save`: there's
-nothing for it to save.
+and it relies on that alone. A script with `save` and neither `cellData` nor `layerSettings` (or only empty ones) is
+refused at `save`: there's nothing for it to save.
 
 **Save** calls `save(drawing)` when the plugin is on and the drawing holds records of its kinds. `drawing` holds:
 
@@ -583,6 +586,41 @@ the room doesn't get them: no artist has them, and if you hand the room over, yo
 records, you're told so, and to save the drawing to a file to keep them. No plugin's script runs in a room, so the
 Cell data tool isn't there either, and a Save while you host writes the records into the file but no plugin's own part:
 a toast says "Saved without plugins' parts: plugins don't run in a room."
+
+## Keeping settings on layers
+
+Level 7. A plugin can keep a record on a layer, the base included: a kind of setting, declared in the script's
+`layerSettings`, up to 8 of them. Each has an `id` and a `name` like any other part, the `fields` a record holds, and
+optionally `accepts`:
+
+```js
+export default {
+  layerSettings: [
+    {
+      id: 'resize',
+      name: 'Resize',
+      fields: [{ id: 'mode', kind: 'choice', name: 'Mode', choices: ['Grow', 'Scale'], default: 0 }],
+      accepts(layer) { /* which layers take it */ },
+    },
+  ],
+};
+```
+
+`fields` are read as a cell data kind's are ([Keeping data on cells](#keeping-data-on-cells)), with the same kinds,
+limits and refusals, and a record is open in the same way: its fields and any other values that come back the same
+from JSON. `accepts`, if it's there, is a function; anything else is refused at `accepts`. A script whose only list is
+`layerSettings` is a good script, and it may have `save`.
+
+A layer holds one record of each kind at most. Each change to one is an undo step. They're kept as records on cells
+are: with the drawing in the browser's autosave and in a saved file, not in local storage, read without the plugin, so
+a drawing opened with the plugin off or missing keeps them, and never in a room. A layer's settings go with it:
+
+- **Duplicate** copies them onto the copy; **Delete** takes them, and its undo brings them back. A layer added later
+  in a deleted one's place starts with none.
+- **Merge down** keeps the lower layer's and drops the merged layer's, in its undo step. A selection's merge that
+  leaves the layer leaves them on it.
+- **Blend into source image** and **Flatten** keep the base's alone.
+- A crop or a change of the grid's size leaves them as they are.
 
 ## Writing a solver
 

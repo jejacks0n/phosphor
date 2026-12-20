@@ -7,6 +7,7 @@ import PaintLayer from '@/document/PaintLayer.js';
 import { parseKey, withCellEdit } from '@/document/editCells.js';
 import { frameDuration, serializeFrames } from '@/document/frames.js';
 import { cellDataOnLayers, hasCellData } from '@/document/cellData.js';
+import { settingsOnLayers } from '@/document/layerSettings.js';
 import { loadImage, readProject, writeProject, phoFile, gzipped, downloadBlob, PROJECT_EXTENSION, OLD_PROJECT_EXTENSION, projectTarget, savesInPlace, writeFileHandle, EXPORT_FORMATS } from '@/document/projectIO.js';
 import { cellsPng } from '@/lib/PngFile.js';
 import { AnsiFile } from '@/lib/AnsiFile.js';
@@ -148,12 +149,14 @@ const withBlocks = (font, text) => { const set = decodeBlocks(text); return font
 // moved onto the topmost cells layer with something of its own at the cell on the frame open (a character, paint at
 // either half, or a wide character the cell is the second column of), hidden or not, so a record stays with the art it
 // marks; else onto the base. Vector layers aren't asked: their shapes aren't drawn until the first render
-// (syncShapeLayers). Records on a layer the drawing hasn't go (cellDataOnLayers). A drawing's already on its layers is
-// as it was.
+// (syncShapeLayers). Records on a layer the drawing hasn't go (cellDataOnLayers), and settings on one (settingsOnLayers).
+// A drawing's already on its layers is as it was.
 function recordsOnLayers(project) {
   const cells = project.layers.filter(({ id, kind }) => kind === 'cells' && id !== 'base').reverse();
   const layerAt = (col, row) => cells.find(({ id }) => cellsLayerHas(project, id, col, row) || wideTrailAt(project, id, col, row))?.id ?? 'base';
-  project.cellData = cellDataOnLayers(project.cellData, project.layers.map(({ id }) => id), layerAt);
+  const ids = project.layers.map(({ id }) => id);
+  project.cellData = cellDataOnLayers(project.cellData, ids, layerAt);
+  project.layerSettings = settingsOnLayers(project.layerSettings, ids);
 }
 
 // A project's parts as the open document, with its pictures decoded. As `this`, the store.

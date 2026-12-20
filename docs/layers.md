@@ -52,8 +52,9 @@ shows while your art is showing. With nothing open, or on SAUCE, it says "Layers
   - **Duplicate**: Puts a copy directly above the original, named after it ("Layer 2 copy"), and selects it. A
     drawing layer's copy has its cells and paint. A vector layer's copy has its shapes as new shapes that move on
     their own (a shape following a path on the same layer follows the path's copy, and an art layer's drawing comes
-    with it). Plugins' records on the layer's cells (its [cell data](plugins.md#keeping-data-on-cells)) are copied too.
-  - **Delete**: Deletes the layer and all its contents, its plugins' records among them. Deleting the selected layer
+    with it). Plugins' records on the layer's cells (its [cell data](plugins.md#keeping-data-on-cells)) and plugins'
+    settings on the layer itself ([layer settings](plugins.md#keeping-settings-on-layers)) are copied too.
+  - **Delete**: Deletes the layer and all its contents, its plugins' records and settings among them. Deleting the selected layer
     selects the one under it.
   - **Merge down**: See [Moving Things Between Layers](#moving-things-between-layers).
   - **Move up / Move down**: Shifts the layer one position up or down.
@@ -338,7 +339,7 @@ Afterward:
 - **Your Layers**: Every other layer goes, its content now in those cells. A hidden layer goes too, with what's on
   it, since it doesn't show; the dialog says so first. The layer that's left shows, with the base's character
   settings. A plugin's records on every layer's cells go on the base, a higher layer's winning a cell, a hidden
-  layer's too.
+  layer's too. Plugins' settings on layers stay only on the base: the other layers' go, the one left included.
 - **Settings**: The Transforms, Adjustments and Image filters sliders are back at neutral, the Art style stays
   as it was (Monochrome ASCII stays Monochrome ASCII), Dither is off and Choose characters is back to its default. The **Image filters** section no longer shows, since
   there's no image. Transforms and Adjustments still work, tinting what you draw.
@@ -703,6 +704,9 @@ the canvas changes. Undo brings it back, selected if it was.
   merge brings only the records inside it, and merging only some of a vector layer's shapes leaves its records where
   they are. **Blend into source image** and **Flatten** put them on the base: Flatten every layer's, a higher layer's
   winning a cell, a hidden layer's too (kept, though its art goes).
+- **Plugins' Settings**: A plugin's settings on a layer aren't joined: the layer under keeps its own, and the merged
+  layer's go with it, in the same undo step. A selection's merge that leaves the layer in the stack leaves its settings
+  on it. **Blend into source image** and **Flatten** keep the base's.
 
 - **Where It Is**: The toolbar, a row's **⋯** menu in LAYERS, and the Select tool's row. The toolbar and ⋯ always merge
   the whole layer. The Select tool's row merges only what's drawn inside the selection while there is one (the layer
@@ -1668,7 +1672,8 @@ the grid's size. The stepper arrows and the **↑** and **↓** keys change the 
   canvas resize, and one past the edge of a shrink is kept, as cells are, for when the grid grows back. A
   [Crop](#crop) moves every layer's records with the art and cuts those outside it, and its undo brings them back.
   Typing, moving a selection and every other edit of the art leave them where they are; they go with their layer when
-  it's duplicated, deleted or merged ([Merge Down](#merge-down)).
+  it's duplicated, deleted or merged ([Merge Down](#merge-down)). A plugin's settings on a layer sit on no cell: they
+  don't make a resize a canvas resize, and a crop leaves them as they are.
 - **Rescale**: With nothing drawn, no plugin's records on any cell, and no drawing step to undo (slider, settings and
   selection steps don't count, nor adding or reordering layers), resizing rescales: the image is converted again at the
   new size. Not while the picture runs past the grid's edge (after a [Crop](#crop), or a shrink), even once it's saved

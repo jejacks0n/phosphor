@@ -22,6 +22,7 @@
 // where the ledger reads them (readCell) and a slice of the host's, numbered after, takes them back.
 import { markRaw } from 'vue';
 import { withLayerRecords } from '@/document/cellData.js';
+import { withLayerSettings } from '@/document/layerSettings.js';
 import { deserializeBase } from '@/document/baseRecords.js';
 import { cellChanges, exactly, keepBaseline, pixelRuns, splitChange, pack, Tail } from '@/document/changes.js';
 import { TILE } from '@/document/History.js';
@@ -60,7 +61,7 @@ export const DRAWING_ACTIONS = [
 export const HOST_ONLY_ACTIONS = [
   'eraseBase', 'eraseBasePixels', 'flipBase', 'writeBase', 'writeBaseCells', 'shiftBaseCells', 'shiftBaseLines', 'shiftBaseColumns', 'paintBasePixels', 'addPictureToLayer',
   'bake', 'flattenDrawing', 'mergeCellOf', 'mergeDown', 'mergeIntoPicture', 'mergeShapes', 'mergeShapesIntoPicture', 'clearEditLayer',
-  'setSlider', 'commitSliders', 'resetSliders', 'resetGroup', 'randomizeSeed', 'setLayerChars', 'setDrawingFont', 'setDrawingFontWidth', 'setIceColors', 'putCellData',
+  'setSlider', 'commitSliders', 'resetSliders', 'resetGroup', 'randomizeSeed', 'setLayerChars', 'setDrawingFont', 'setDrawingFontWidth', 'setIceColors', 'putCellData', 'putLayerSetting',
   'updateCols', 'updateRows', 'updateSize', 'cropTo',
   'setImageFromFile', 'setBlankCanvas', 'replaceImage', 'newDocument', 'clearImage', 'loadProject', 'restoreDocument', 'openParts', 'openArtFile',
 ];
@@ -456,6 +457,7 @@ export const sharingActions = {
     }
     for (const id of gone) {
       this.cellData = withLayerRecords(this.cellData, id, null); // a host's own, as its delete's (layers.js takeOut): the id's used again
+      this.layerSettings = withLayerSettings(this.layerSettings, id, null);
       if (had.get(id).kind === 'vector') this.shapes = new Map([...this.shapes].filter(([, shape]) => (shape.layer ?? 'vector') !== id));
       else if (id !== this.editId) this._layerData.delete(id);
       else emptyFields(this);

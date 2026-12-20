@@ -23,7 +23,7 @@ export function isPlace(key) {
 }
 
 // An object as a stranger may have made it: plain, or made without a prototype.
-const plain = (value) => {
+export const plain = (value) => {
   if (value === null || typeof value !== 'object') return false;
   const proto = Object.getPrototypeOf(value);
   return proto === Object.prototype || proto === null;

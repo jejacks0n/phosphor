@@ -44,7 +44,8 @@ hash addresses instead, and the desktop app always has them. The end-to-end test
   - `layers.js`: the layers' names, eyes and own character settings (`setLayerChars`), layers added, moved, deleted and duplicated, and the cells layer in use (`useLayer`)
   - `sliders.js`: slider moves as undo steps, and iCE colors as one (`setIceColors`)
   - `font.js`: the drawing's bitmap font (`setDrawingFont`), the width it's drawn at (`setDrawingFontWidth`) and its character set (`setDrawingFontCharset`)
-  - `cellData.js`: the records plugins keep on grid cells set, changed and removed (`putCellData`), one undo step each
+  - `cellData.js`: the records plugins keep on grid cells set, changed and removed (`putCellData`), and on layers
+    (`putLayerSetting`), one undo step each
   - `history.js`: recording edits, undo and redo
   - `animation.js`: frames: moving between them, adding, deleting, reordering, timing, a whole movie's palette
   - `sharing.js`: the document shared with a room: slices of an edit going out, changes heard, undo asking the host
@@ -99,6 +100,15 @@ hash addresses instead, and the desktop app always has them. The end-to-end test
   `tests/unit/cell-data.test.js`, `cell-data.test.js`, `cell-data-tool.test.js`, `cell-data-overlay.test.js` and
   `cell-data-save.test.js` in `tests/browser`, and `tests/e2e/cell-data.spec.js`, with the test plugin in
   `tests/fixtures/plugins/cell-marks/`.
+- Layer settings ([docs/plugins.md](docs/plugins.md), Keeping settings on layers): records a plugin keeps on a layer,
+  `{ plugin id: { kind id: { layer id: record } } }`, kept as cell data is, minus places and joining: the drawing's
+  `layerSettings` setting (`room: false`), `src/document/layerSettings.js` the data alone (cleaned from outside, set, a
+  layer's taken out, those on a layer the drawing hasn't dropped as it opens, in `recordsOnLayers`), `putLayerSetting`
+  in `src/store/project/cellData.js` writing one, and a layer's going with it (`takeOut`/`putBack` in `layers.js`;
+  `joinRecords` in `merging.js` drops a merged layer's, the base's and the lower layer's kept). A script's kinds are its
+  `layerSettings` (level 7, with `accepts`), kept in `src/plugins/solvers.js` (`layerSettingFor`), and counted by the
+  render service's `missingPlugins`. Its tests are `tests/browser/layer-settings.test.js`, with the reading in
+  `tests/unit/plugin-script.test.js` and the cleaning in `tests/unit/project-io.test.js`.
 - Vector groups ([docs/vector.md](docs/vector.md), Groups): `src/document/groups.js` (a group's record, the tree its
   records' `in` makes, and `resolveGroups`, which gives what draws and hits shapes their places in grid pixels), the
   group actions in `src/store/project/vector.js` and `src/components/VectorContextMenu.vue` (VECTOR's right-click menu).

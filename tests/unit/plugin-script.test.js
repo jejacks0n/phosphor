@@ -511,3 +511,37 @@ describe('cell data', () => {
     expect(fieldValues(def, { h: 7, note: 'abc' })).toEqual({ h: 7, note: 'abc' });
   });
 });
+
+// Layer settings (level 7): kinds of record a plugin keeps on a layer, with fields as a cell data kind's, and accepts.
+describe('layer settings', () => {
+  const MODE = { id: 'mode', kind: 'choice', name: 'Mode', choices: ['Grow', 'Scale'], default: 0 };
+  const NOTE = { id: 'note', kind: 'text', name: 'Note', default: '' };
+  const KIND = { id: 'resize', name: 'Resize', fields: [MODE, NOTE] };
+  const setting = (change = {}, extra = {}) => ({ default: { layerSettings: [{ ...KIND, ...change }], ...extra } });
+
+  it('a level-7 script declares them, alone or with save, and accepts is read, not called', () => {
+    let calls = 0;
+    const accepts = () => { calls++; return true; };
+    const parts = readScript(setting({ accepts }, { save() {} }), 7);
+    expect(parts.layerSettings[0]).toEqual({ ...KIND, accepts });
+    expect(Object.isFrozen(parts.layerSettings[0])).toBe(true);
+    expect(typeof parts.save).toBe('function');
+    expect(calls).toBe(0);
+    expect(readScript(setting()).layerSettings[0].accepts).toBe(null);
+    expect(readScript(setting()).cellData).toEqual([]);
+  });
+
+  it.each([
+    ['layerSettings at level 6', () => readScript(setting(), 6), 'layerSettings'],
+    ['a kind that isn\'t an object', () => readScript({ default: { layerSettings: ['x'] } }, 7), 'layerSettings[0]'],
+    ['a bad id', () => readScript(setting({ id: 'Bad id' }), 7), 'layerSettings[0].id'],
+    ['no name', () => readScript(setting({ name: undefined }), 7), 'layerSettings[0].name'],
+    ['a bad field', () => readScript(setting({ fields: [{ ...NOTE, most: 0 }] }), 7), 'layerSettings[0].fields[0]'],
+    ['accepts not a function', () => readScript(setting({ accepts: true }), 7), 'layerSettings[0].accepts'],
+    ['a field it doesn\'t know', () => readScript(setting({ draw() {} }), 7), 'layerSettings[0].draw'],
+    ['two kinds with one id', () => readScript({ default: { layerSettings: [KIND, KIND] } }, 7), 'layerSettings[1].id'],
+    ['save with an empty layerSettings', () => readScript({ default: { solvers: [OUTLINE_LIKE], layerSettings: [], save() {} } }, 7), 'save'],
+  ])('refuses %s', (_, run, field) => {
+    expect(run).toThrow(shape(field));
+  });
+});

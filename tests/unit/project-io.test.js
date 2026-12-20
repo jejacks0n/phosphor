@@ -273,6 +273,17 @@ test('a file\'s cell data opens cleaned: a bad place, layer or record dropped, t
   assert.deepEqual(settings.cellData, { 'jane.marks': { mark: { '2,3': { h: 4 }, L2: { '0,0': { h: 5 } } } } });
 });
 
+test('a file\'s layer settings open cleaned: a bad plugin, kind, layer or record dropped, the rest kept', async () => {
+  const layerSettings = {
+    'jane.marks': { resize: { base: { mode: 'scale' }, L2: { mode: 'grow', at: [1, { a: 2 }] }, Nope: { mode: 'scale' }, L3: { mode: null }, L4: 'x' }, 'Bad kind': { base: {} }, constructor: { edit: { n: 1 } } },
+    'Not a plugin!': { resize: { base: {} } },
+  };
+  const { settings } = await readProject(await writeProject({ settings: { cols: 80, layerSettings }, imageBuffer: new ArrayBuffer(4), editCells: new Map() }));
+  assert.deepEqual(settings.layerSettings, { 'jane.marks': { resize: { base: { mode: 'scale' }, L2: { mode: 'grow', at: [1, { a: 2 }] } }, constructor: { edit: { n: 1 } } } });
+  assert.ok(Object.isFrozen(settings.layerSettings['jane.marks'].resize.L2.at));
+  for (const bad of ['x', [], null]) assert.deepEqual((await readProject(await writeProject({ settings: { cols: 80, layerSettings: bad }, imageBuffer: new ArrayBuffer(4), editCells: new Map() }))).settings.layerSettings, {});
+});
+
 test('a saved file is gzipped, and opening takes it gzipped or not; a broken gzip is no project', async () => {
   const editCells = new Map(Array.from({ length: 2000 }, (_, i) => [`${i % 80},${Math.floor(i / 80)}`, { char: '░', fg: '#aa0000', bg: '#aaaaaa' }]));
   const plain = await writeProject({ settings: { cols: 80, rows: 50 }, imageBuffer: new ArrayBuffer(8), paintBlob: null, editCells });
