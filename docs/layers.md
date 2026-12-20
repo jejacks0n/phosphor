@@ -58,10 +58,16 @@ shows while your art is showing. With nothing open, or on SAUCE, it says "Layers
     selects the one under it.
   - **Merge down**: See [Moving Things Between Layers](#moving-things-between-layers).
   - **Move up / Move down**: Shifts the layer one position up or down.
+  - **A plugin's settings**: After those, each setting a plugin keeps on layers ([layer
+    settings](plugins.md#keeping-settings-on-layers)) that takes this layer, by its name ("Resize…"). It opens a box
+    with the setting's fields, showing their defaults until one is changed, and each change is one undo step. A
+    plugin can say a setting isn't for some layers (a vector layer, say), and then it isn't in their menus. Not in a
+    room, where no plugin runs.
 - **Undoing Duplicate and Delete**: Each is one undo step. In an animation, each works on every frame at once.
   Undoing a delete brings the layer back with its name and everything on every frame, selected again if it was, and
   the strokes you made on it before can then be undone too.
-- **The Base**: The base has no ⋯ menu. It can't be deleted, duplicated or moved.
+- **The Base**: The base can't be deleted, duplicated or moved. It has a ⋯ menu only when a plugin's setting takes
+  it, and then the menu holds only those settings.
 - **No Drawing Layer Left**: A new drawing starts this way, and deleting the last drawing layer comes back to it:
   the base is selected, so the tools draw there. In a room an artist can't draw on the base, so a stroke or typing
   says "Add a drawing layer before drawing." until a drawing layer is added. With a

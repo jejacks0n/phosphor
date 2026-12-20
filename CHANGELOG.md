@@ -9,6 +9,7 @@ under Unreleased.
 ### Added
 
 - A plugin's format that writes the whole file can lay the drawing out first, moving each layer by its own map.
+- A plugin can keep settings on a layer, edited from the layer's ⋯ menu (the base's too).
 - An **8px** / **9px** button in the ANSI view's status bar, before **iCE**: it shows the drawing's Letter spacing, and a
   click switches it, updating the SAUCE tab, as one undo step.
 - A **Help** tab in the side panel, beside **LAYERS** and **SOCIAL**: every topic grouped on its contents page, a
