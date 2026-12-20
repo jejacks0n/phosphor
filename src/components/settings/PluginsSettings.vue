@@ -256,7 +256,7 @@ const update = (record) => {
                   <span v-if="record.manifest.themes.length" class="swatches" aria-hidden="true">
                     <i v-for="(color, i) in swatches(record.manifest)" :key="i" :style="{ background: color }"/>
                   </span>
-                  <template v-for="kind in ['solvers', 'brushes', 'shapes', 'filters', 'formats', 'cellData']" :key="kind">
+                  <template v-for="kind in ['solvers', 'brushes', 'shapes', 'filters', 'formats', 'cellData', 'layerSettings']" :key="kind">
                     <span v-if="plugins.partsOf(record.id)[kind]">{{ t(`plugins.${kind}`, plugins.partsOf(record.id)[kind]) }}</span>
                   </template>
                     <span v-if="record.manifest.script">{{ t('plugins.runsCode') }}</span>

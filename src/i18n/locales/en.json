@@ -2585,6 +2585,7 @@
     "filters": "{n} filter | {n} filters",
     "formats": "{n} format | {n} formats",
     "cellData": "{n} cell data kind | {n} cell data kinds",
+    "layerSettings": "{n} layer setting | {n} layer settings",
     "runsCode": "Runs code",
     "on": "On",
     "off": "Off",

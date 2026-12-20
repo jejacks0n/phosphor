@@ -211,7 +211,7 @@ export const usePluginStore = defineStore('plugins', {
     // How many of each a plugin's registered script adds.
     partsOf: (state) => (pluginId) => {
       const count = (slice) => Object.values(slice).filter((item) => item.pluginId === pluginId).length;
-      return { solvers: count(state.solvers), brushes: count(state.brushes), shapes: count(state.shapes), filters: count(state.filters), formats: count(state.formats), cellData: count(state.cellKinds) };
+      return { solvers: count(state.solvers), brushes: count(state.brushes), shapes: count(state.shapes), filters: count(state.filters), formats: count(state.formats), cellData: count(state.cellKinds), layerSettings: count(state.layerKinds) };
     },
     // The loaded list's entry with that id, or null.
     marketFor: (state) => (id) => state.market.entries.find(({ manifest }) => manifest.id === id) ?? null,

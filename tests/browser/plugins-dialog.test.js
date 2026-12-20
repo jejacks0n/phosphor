@@ -91,10 +91,13 @@ const installed = async (text = midnight) => {
 test("a loaded plugin's row counts what its script adds", async () => {
   const store = await mount();
   await store.install(readManifest(midnight));
-  store.useScript('phosphor.midnight', 'h', { brushes: [{ id: 'a' }], shapes: [{ id: 'b' }], filters: [{ id: 'c' }], formats: [{ id: 'd', extensions: ['pip'] }] });
+  store.useScript('phosphor.midnight', 'h', {
+    brushes: [{ id: 'a' }], shapes: [{ id: 'b' }], filters: [{ id: 'c' }], formats: [{ id: 'd', extensions: ['pip'] }],
+    cellData: [{ id: 'e', name: 'Mark', fields: [] }], layerSettings: [{ id: 'f', name: 'Side', fields: [] }, { id: 'g', name: 'Scale', fields: [] }],
+  });
   await expect.element(page.getByText('1 brush')).toBeVisible();
   const row = document.querySelector('dialog li').textContent;
-  for (const words of ['1 theme', '1 brush', '1 shape', '1 filter', '1 format']) expect(row).toContain(words);
+  for (const words of ['1 theme', '1 brush', '1 shape', '1 filter', '1 format', '1 cell data kind', '2 layer settings']) expect(row).toContain(words);
   expect(row).not.toContain('solver');
 });
 
