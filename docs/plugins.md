@@ -1416,7 +1416,8 @@ that fills a grid of another shape does. Phosphor rounds it to the grid's pixels
 `row` and `rows` to half lines, and a size that rounds to nothing is a column wide or half a line tall. Then:
 
 - **The base:** its picture is converted again from the original into the box, so it stays sharp at any size; the
-  base's own painted pixels scale with it, hard-edged; its pinned characters stay in their cells.
+  base's own painted pixels scale with it, hard-edged, and so do the `▄`s a merge or Colors only left there, which are
+  pixels too; its pinned characters stay in their cells.
 - **A cells layer:** its paint, as its `box` has it, is resampled into the box, what's paint in a cell going with it
   (a Half-block's `▄`, and a merged cell's character, which goes); the characters typed or drawn stay in their cells.
 - A layer with no picture (its `box` `null`) stays as drawn.

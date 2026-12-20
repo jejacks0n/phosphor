@@ -81,6 +81,16 @@ export function remapBaseRecords(records, { offsetX, offsetY, scaleX, scaleY }, 
   return make(pins, indexes, chars);
 }
 
+// The records of a base scaled to a layout's box (rendering.js remapLayers, transform resizeTransform's): a ▄ pin that's
+// its cell's two pixels (R15) goes with them as remapBaseRecords moves it in a resize; every other pin is a character
+// of someone's own and stays in its cell, over a moved pin that lands there.
+export function scaledPins(records, transform, cols, rows) {
+  const own = [...records.pins.keys()].filter((key) => records.pins.get(key) !== '▄' || records.chars.has(key));
+  if (own.length === records.pins.size) return records;
+  const moved = remapBaseRecords(withoutPins(records, own.map(parseKey)), transform, cols, rows);
+  return withPins(moved, own.map((key) => ({ ...parseKey(key), char: records.pins.get(key), ...records.indexes.get(key), glyph: records.chars.has(key) })));
+}
+
 // Whether a layout map (rendering.js remapLayers: for each cell of a cols-wide grid, the drawn cell, row × drawnCols +
 // col, it copies, or -1) has the cell after target i, on its row, copy the cell after i's, on that one's: where a wide
 // character copied to i shows whole. One it doesn't follow is a space.

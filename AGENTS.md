@@ -32,7 +32,7 @@ hash addresses instead, and the desktop app always has them. The end-to-end test
     (`openParts`), restoring what autosave kept (`restoreDocument`), and `layOut` (the render service's: a whole-file
     format's `write.layout` asked, and the layers moved by `remapLayers`)
   - `rendering.js`: the grid's size, renders and recomposites, the cells the views show, and `remapLayers` (the render
-    service's alone: each base or cells layer moved by its own map, or scaled to its own box (`PaintLayer.refit`; the base's fit set to it), from a format's `write.layout`, no undo step; pins and wide characters follow their map with `remapPins` and `trailFollows` in `src/document/baseRecords.js`)
+    service's alone: each base or cells layer moved by its own map, or scaled to its own box (`PaintLayer.refit`; the base's fit set to it), from a format's `write.layout`, no undo step; pins and wide characters follow their map with `remapPins` and `trailFollows` in `src/document/baseRecords.js`, and a scaled base's `▄` pins that are pixels go with its own pixels by `scaledPins` there)
   - `reading.js`: colors and cells under a point, without changing anything
   - `editLayer.js`: paint, typing, flipping, clearing the edit layer
   - `baseLayer.js`: the base layer's own pixels and pins

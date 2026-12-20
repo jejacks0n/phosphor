@@ -7,7 +7,7 @@
 // and never runs the pipeline.
 import PaintLayer, { resizeTransform } from '@/document/PaintLayer.js';
 import ShapeLayer from '@/document/ShapeLayer.js';
-import { remapBaseRecords, remapPins, trailFollows } from '@/document/baseRecords.js';
+import { remapBaseRecords, remapPins, scaledPins, trailFollows } from '@/document/baseRecords.js';
 import { croppedCellData, layerRecords, withLayerRecords } from '@/document/cellData.js';
 import { shownShapes } from '@/document/followers.js';
 import { parentOf } from '@/document/groups.js';
@@ -523,8 +523,9 @@ export const renderingActions = {
   // pins and indexes, a -1 black and unpinned. To a box ({ scale: { col, row, cols, rows } }, in cells, rows in lines,
   // whole grid pixels), the layer's picture as drawn (layerBox, what the format was handed) is scaled into it: the base's
   // fit becomes the box, so the caller's render converts the picture again there, its own pixels scaled with it
-  // hard-edged; a cells layer's paint is resampled, its paint blocks and frozen cells going as paint (scaledCells);
-  // characters of someone's own, pins and records stay in their cells. Every other layer
+  // hard-edged, and its ▄ pins that are pixels with them (scaledPins); a cells layer's paint is resampled, its paint
+  // blocks and frozen cells going as paint (scaledCells); characters of someone's own, the base's too, and records stay
+  // in their cells. Every other layer
   // (a vector layer's shapes too) stays as drawn, extended as a canvas resize extends it, and on a smaller grid cut at
   // its right and bottom, its records too (a mapped layer's stay as drawn, as its map points into them); the picture's
   // fit is left alone but for a box. No undo step, and the history goes, so nothing undoes onto moved layers. False,
@@ -544,8 +545,9 @@ export const renderingActions = {
     for (const paint of gridPaints(this)) paint.extend(grid.cols, grid.rows); // the scale drops here, past MAX_LAYER_DIM
     const base = answerOf('base');
     if (base?.scale) {
-      const fit = pixels(base.scale);
-      this.baseLayer.resize(grid.cols, grid.rows, pixels(boxes.get('base')), fit);
+      const fit = pixels(base.scale), drawn = pixels(boxes.get('base'));
+      this.baseLayer.resize(grid.cols, grid.rows, drawn, fit);
+      this.setBaseRecords(scaledPins(this.baseRecords, resizeTransform(drawn, fit), cols, grid.rows));
       this.fit = fit;
     } else if (base) {
       const shown = this.basePixelsOf({ c0: 0, r0: 0, c1: drawnCols - 1, r1: drawnLines - 1 });
