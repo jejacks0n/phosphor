@@ -261,6 +261,11 @@ describe('formatLayout', () => {
     expect(answer.layers).toEqual({ base: { scale: { col: -2, row: 0.5, cols: 6, rows: 1 } }, l1: new Int32Array([0, 1, -1]) });
     expect([answer.layers.base, answer.layers.base.scale].map(Object.isFrozen)).toEqual([true, true]);
   });
+  it('keeps a box\'s smooth, true or false, and leaves it out when it isn\'t there', () => {
+    const scale = { col: 0, row: 0, cols: 1, rows: 1 };
+    expect(ask({ cols: 3, rows: 1, layers: { l1: { scale, smooth: false }, base: { scale, smooth: true } } }).layers).toEqual({ l1: { scale, smooth: false }, base: { scale, smooth: true } });
+    expect(ask(boxed(scale)).layers.l1).not.toHaveProperty('smooth');
+  });
   it('holds a box that rounds to nothing to one grid pixel', () => {
     expect(ask(boxed({ col: 0, row: 0, cols: 0.2, rows: 0.1 })).layers.l1.scale).toEqual({ col: 0, row: 0, cols: 1, rows: 0.5 });
   });
@@ -277,6 +282,7 @@ describe('formatLayout', () => {
   it.each([
     ['a box on a vector layer', boxed({ col: 0, row: 0, cols: 1, rows: 1 }, 'v1')], ['a box on an id the drawing lacks', boxed({ col: 0, row: 0, cols: 1, rows: 1 }, 'zz')],
     ['a box not an object', { ...good(), layers: { l1: { scale: [0, 0, 1, 1] } } }], ['a box beside another key', { ...good(), layers: { l1: { scale: { col: 0, row: 0, cols: 1, rows: 1 }, at: 1 } } }],
+    ['a smooth that isn\'t true or false', { ...good(), layers: { l1: { scale: { col: 0, row: 0, cols: 1, rows: 1 }, smooth: 0 } } }], ['a smooth with no box', { ...good(), layers: { l1: { smooth: false } } }],
     ['an object with no box', { ...good(), layers: { l1: {} } }], ['a box missing a number', boxed({ col: 0, row: 0, cols: 1 })],
     ['a box with a string', boxed({ col: '0', row: 0, cols: 1, rows: 1 })], ['a box with NaN', boxed({ col: 0, row: NaN, cols: 1, rows: 1 })],
     ['a box with Infinity', boxed({ col: 0, row: 0, cols: Infinity, rows: 1 })], ['a box of no width', boxed({ col: 0, row: 0, cols: 0, rows: 1 })],

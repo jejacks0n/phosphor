@@ -197,6 +197,16 @@ test('a scaled cells layer: its paint resampled from its bounds into the box, it
   expect([own(1, 1), project.editCells.size]).toEqual(['A', 1]);
 });
 
+test('a box with smooth false scales a cells layer\'s paint hard-edged: two colors side by side stay unmixed', async () => {
+  const { project, paint } = await scene();
+  paint(2, 1);
+  project.paintStroke([{ x: 3, y: 2, alpha: 1 }, { x: 3, y: 3, alpha: 1 }], '#ff0000');
+  project.commitEdit();
+  project.remapLayers(10, 5, { edit: { ...boxed(4, 2, 4, 2), smooth: false } });
+  const colors = [4, 5, 6, 7].map((x) => project.paintLayer.pixelAt(x, 5)).map(({ r, g, a }) => [r, g, a]);
+  expect(colors).toEqual([[0, 255, 1], [0, 255, 1], [255, 0, 1], [255, 0, 1]]);
+});
+
 test('R1: a scaled cells layer\'s paint blocks go with its paint into the box and a frozen cell\'s pin drops, as Resize\'s do; a character of someone\'s own stays', async () => {
   const { project, type, paint } = await scene();
   type(1, 1, 'A');
