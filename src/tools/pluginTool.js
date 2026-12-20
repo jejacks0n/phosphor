@@ -1,4 +1,4 @@
-import { fieldValues, layerSettingFor, optionValues, recordValues, scriptOptions } from '@/plugins/solvers.js';
+import { fieldValues, layerSettingFor, onScriptDropped, optionValues, pluginOfSolver, recordValues, scriptOptions } from '@/plugins/solvers.js';
 import { plainText } from '@/plugins/manifest.js';
 import { shownWords } from '@/plugins/words.js';
 import { layerName } from '@/store/project/shared.js';
@@ -95,11 +95,17 @@ export function pluginLayer(project, plugins, pluginId, layer) {
 }
 
 const MOST_REFUSAL = 300; // a refusal's words, as long as a format's claims may say
-const failedAccepts = new Set(); // the kinds whose accepts failed, by list, ref and script hash: not asked again till a new script
+// The kinds whose accepts failed, by list, ref and script hash: not asked again till the plugin's script is registered
+// again (a Reload, Follow file, a new script, off and on), when they're forgotten as its row's words are.
+const failedAccepts = new Set();
+onScriptDropped((pluginId) => {
+  for (const run of failedAccepts) if (pluginOfSolver(run.split('\u0000')[1]) === pluginId) failedAccepts.delete(run);
+});
 // What a kind's accepts says of a layer (pluginLayer's): true when it takes it (a kind without accepts takes every
 // layer), the plugin's words when it refuses it (plain text, as a format's claims refuses a file), or null when it
-// failed: it threw or answered anything else, which is said and kept on the plugin's row, once a script. list: the
-// script's list the kind is in ('layerSettings', 'cellData'), found what layerSettingFor or cellKindFor gives for ref.
+// failed: it threw or answered anything else, which is said and kept on the plugin's row, once a registered script.
+// list: the script's list the kind is in ('layerSettings', 'cellData'), found what layerSettingFor or cellKindFor gives
+// for ref.
 export function acceptsLayer(list, ref, { def, hash, pluginId }, layer, plugins = usePluginStore()) {
   if (!def.accepts) return true;
   const run = `${list}\u0000${ref}\u0000${hash}`;
