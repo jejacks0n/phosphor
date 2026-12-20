@@ -30,7 +30,8 @@ hash addresses instead, and the desktop app always has them. The end-to-end test
   refuses a name defined twice):
   - `document.js`: new image or canvas, open, save, export, the filename, opening a project's parts
     (`openParts`), restoring what autosave kept (`restoreDocument`)
-  - `rendering.js`: the grid's size, renders and recomposites, the cells the views show
+  - `rendering.js`: the grid's size, renders and recomposites, the cells the views show, and `remapLayers` (the render
+    service's alone: each base or cells layer moved by its own map from a format's `write.layout`, no undo step)
   - `reading.js`: colors and cells under a point, without changing anything
   - `editLayer.js`: paint, typing, flipping, clearing the edit layer
   - `baseLayer.js`: the base layer's own pixels and pins
@@ -155,7 +156,7 @@ hash addresses instead, and the desktop app always has them. The end-to-end test
   checked and the loop answering one JSON line at a time), `renderPlugins.js` (the plugins `--plugins` names, read from
   disk; the Marketplace's list and files they ask for are kept in `render/plugins` by `pluginList.js`;
   [docs/desktop.md](docs/desktop.md), Rendering from the command line), whose page side is `src/document/renderRequest.js` (a `.pho`'s bytes opened, sized, rendered and
-  exported) and `src/document/renderPlugins.js` (those plugins installed, what loaded reported, and the ones a drawing used
+  exported; each layer grown by its own map is `remapLayers` in `src/store/project/rendering.js`) and `src/document/renderPlugins.js` (those plugins installed, what loaded reported, and the ones a drawing used
   that weren't there named). The page's side: `src/social/desktop.js` (the door to the preload),
   `socketPeer.js` (a WebSocket in a data channel's shape), `address.js` (what someone types to join),
   `selfPass.js` (passes signed by their own key) and `windowKey.js` (a window's identity: the computer's key for one
