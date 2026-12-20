@@ -1,6 +1,9 @@
 // A kind of cell data for the tests: a mark with a weight and a note, drawn as a bar on its cell's left half with the
 // weight written over it, and saved as the records' JSON; and a format that writes the whole file, json, as JSON of
-// what file is handed (the size asked, the grid's, the records, each layer's and the first cell).
+// what file is handed (the size asked, the grid's, the records, each layer's, the first cell, each line's characters
+// and info.layout). Its layout grows each base or cells layer with a mark noted grow at that mark, to the larger of
+// the drawn size and the size asked: the mark's column and line repeated, what's before them kept, what's after
+// moved on. A layer without one stays as drawn, and with none anywhere it answers null.
 export default {
   cellData: [
     {
@@ -26,7 +29,24 @@ export default {
       extensions: ['json'],
       write: {
         colors: 'any',
-        file: (drawing, info) => new TextEncoder().encode(JSON.stringify({ size: info.size, cols: drawing.cols, rows: drawing.rows, data: drawing.data, layers: drawing.layers, first: drawing.cells[0][0] })),
+        layout(drawing, { size }) {
+          const cols = Math.max(drawing.cols, size.cols), rows = Math.max(drawing.rows, size.rows);
+          const grown = (to, at, extra) => (to <= at ? to : Math.max(at, to - extra));
+          const layers = {};
+          for (const { id, kind, data } of drawing.layers) {
+            const at = Object.keys(data.mark ?? {}).find((key) => data.mark[key].note === 'grow');
+            if (!at || (kind !== 'base' && kind !== 'cells')) continue;
+            const [col, row] = at.split(',').map(Number);
+            layers[id] = Array.from({ length: cols * rows }, (_, i) =>
+              grown(Math.floor(i / cols), row, rows - drawing.rows) * drawing.cols + grown(i % cols, col, cols - drawing.cols));
+          }
+          return Object.keys(layers).length ? { cols, rows, layers } : null;
+        },
+        file: (drawing, info) => new TextEncoder().encode(JSON.stringify({
+          size: info.size, cols: drawing.cols, rows: drawing.rows, data: drawing.data, layers: drawing.layers, first: drawing.cells[0][0],
+          text: drawing.cells.map((line) => line.map(({ char }) => char).join('')),
+          layout: info.layout && { ...info.layout, layers: Object.fromEntries(Object.entries(info.layout.layers).map(([id, map]) => [id, [...map]])) },
+        })),
       },
     },
   ],

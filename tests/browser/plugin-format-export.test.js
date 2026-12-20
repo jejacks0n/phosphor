@@ -380,13 +380,14 @@ test('the command list has a row that opens the dialog on the format; a format w
   expect(listedCommands(ctx).some((c) => c.id === `file.export.${REF}`)).toBe(false);
 });
 
-// A drawing of 4 columns and 2 lines, an A in red on black at its first cell, with the formats on at level 6: the
+// A drawing of 4 columns and 2 lines, an A in red on black at its first cell, with the formats on at level 6 (7 for a layout): the
 // cell-marks plugin as its folder has it (a mark at 1,0, and its json format), and those given as jane.pipes'.
 async function filing(...formats) {
   const made = await createTestApp();
   ({ pinia } = made);
   await onPlugin(readScript({ default: cellMarks }, cellMarksManifest.phosphor), { pluginId: MARKS, pinia, manifest: { phosphor: cellMarksManifest.phosphor } });
-  if (formats.length) await onPlugin(readScript({ default: { formats } }, 6), { pluginId: ID, pinia, manifest: { phosphor: 6 } });
+  const level = formats.some(({ write }) => write?.layout) ? 7 : 6;
+  if (formats.length) await onPlugin(readScript({ default: { formats } }, level), { pluginId: ID, pinia, manifest: { phosphor: level } });
   await made.project.setBlankCanvas({ withLayer: true, cols: 4, rows: 4 });
   made.project.typeAt(0, 0, 'A', { fg: '#aa0000', bg: '#000000' });
   made.project.commitEdit();
@@ -413,6 +414,7 @@ test('a whole-file format writes what file answers', async () => {
       { id: 'edit', kind: 'cells', name: t('layers.editDefault', { n: 1 }), data: { mark: { '1,0': { weight: 3, note: 'hi' } } } },
     ],
     first: { char: 'A', fg: { r: 170, g: 0, b: 0 }, bg: { r: 0, g: 0, b: 0 } },
+    text: expect.any(Array), // each line's characters: the blank base's are whatever its black cells convert to
   });
 });
 
@@ -454,6 +456,69 @@ test.each([
   await expect(project.exportFile(PAGE, { filename: 'boat', deliver: (blob) => sent.push(blob) })).rejects.toMatchObject({ userMessage: words });
   expect(sent).toEqual([]);
   expect(usePluginStore(pinia).problems[ID]).toBe(words);
+});
+
+// A whole-file format with a layout, counting its calls: what it answers (the edit layer laid out on 6 x 3, each cell
+// copying the drawn first cell, the A) or does, and what it's handed.
+const laying = (answer = () => ({ cols: 6, rows: 3, layers: { edit: new Array(18).fill(0) } })) => {
+  const asked = [], filed = [];
+  const format = whole((drawing, info) => { filed.push(info); return new Uint8Array(1); });
+  format.write.layout = (...given) => { asked.push(given); return answer(); };
+  return { format, asked, filed };
+};
+
+test("the app's Export never asks layout, with a size or without, and file gets no info.layout", async () => {
+  const { format, asked, filed } = laying();
+  const { project } = await filing(format);
+  await exporting(project, PAGE);
+  await exporting(project, PAGE, { size: { cols: 10, rows: 5 } });
+  expect(asked).toEqual([]);
+  expect(filed.map(Object.keys)).toEqual([['size', 'options', 'language'], ['size', 'options', 'language']]);
+  expect([project.cols, project.rows]).toEqual([4, 4]);
+});
+
+test('layOut hands layout what file would get, moves the layers it maps, and answers the drawn size with the maps', async () => {
+  const { format, asked } = laying();
+  const { project } = await filing(format);
+  const laid = project.layOut(PAGE, { cols: 6, rows: 3 });
+  const [[drawing, info]] = asked;
+  expect([drawing.cols, drawing.rows, drawing.cells[0][0].char, drawing.layers.map(({ id }) => id)]).toEqual([4, 2, 'A', ['base', 'edit']]);
+  expect(info).toEqual({ size: { cols: 6, rows: 3 }, options: {}, language: 'en' });
+  expect(laid).toEqual({ cols: 4, rows: 2, layers: { edit: new Int32Array(18) } });
+  expect([project.cols, project.rows, project.cellsOf('edit').size, project.cellsOf('edit').get('5,2')?.char]).toEqual([6, 6, 18, 'A']);
+});
+
+test('layOut asks nothing of a format that refuses the palette, as exportFile refuses it', async () => {
+  const { format, asked } = laying();
+  format.write.colors = 'cga';
+  const { project } = await filing(format);
+  expect(project.layOut(PAGE, { cols: 6, rows: 3 })).toBe(null);
+  expect(asked).toEqual([]);
+  expect([project.cols, project.rows]).toEqual([4, 4]);
+});
+
+test('layOut answers null, moving nothing, for a format without layout, a null answer and a drawing with frames (layout not asked)', async () => {
+  const nothing = laying(() => null);
+  const { project } = await filing(nothing.format);
+  expect(project.layOut(PAGE, { cols: 6, rows: 3 })).toBe(null);
+  expect(project.layOut(JSON_REF, { cols: 6, rows: 3 })).toBe(null); // cell-marks' layout, with no mark noted grow
+  expect(nothing.asked).toHaveLength(1);
+  project.addFrame('duplicate');
+  expect(project.layOut(PAGE, { cols: 6, rows: 3 })).toBe(null);
+  expect(nothing.asked).toHaveLength(1);
+  usePluginStore(pinia).useScript(ID, 'h2', readScript({ default: { formats: [whole(() => new Uint8Array(1))] } }, 7)); // no layout
+  expect(project.layOut(PAGE, { cols: 6, rows: 3 })).toBe(null);
+  expect([project.cols, project.rows]).toEqual([4, 4]);
+});
+
+test.each([
+  ['answers badly', () => 'x', t('plugins.errors.formatWrite', { name: 'Pages', message: t('plugins.errors.scriptShape', { field: 'layout' }) })],
+  ['throws', () => { throw new Error('no ink'); }, t('plugins.errors.formatWrite', { name: 'Pages', message: 'no ink' })],
+])("a layout that %s fails with the plugin's words, kept on its row, and nothing moves", async (_, answer, words) => {
+  const { project } = await filing(laying(answer).format);
+  expect(() => project.layOut(PAGE, { cols: 6, rows: 3 })).toThrow(expect.objectContaining({ userMessage: words }));
+  expect(usePluginStore(pinia).problems[ID]).toBe(words);
+  expect([project.cols, project.rows]).toEqual([4, 4]);
 });
 
 test('a file answer of 16 MB is written', async () => {

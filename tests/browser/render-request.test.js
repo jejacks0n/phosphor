@@ -18,6 +18,8 @@ import outlinesManifest from '../../plugins/outlines/phosphor-plugin.json?raw';
 import outlinesScript from '../../plugins/outlines/outlines.js?raw';
 import marksManifest from '../fixtures/plugins/cell-marks/phosphor-plugin.json?raw';
 import marksScript from '../fixtures/plugins/cell-marks/cell-marks.js?raw';
+import cellMarks from '../fixtures/plugins/cell-marks/cell-marks.js';
+import { readScript } from '@/plugins/script';
 
 const OUTLINES = 'phosphor.outlines';
 const MARKS = 'test.cell-marks';
@@ -189,3 +191,55 @@ test("a whole-file format with no rows gets the drawing's own lines", async () =
   const { file } = await wholeFile({ cols: 10, rows: null });
   expect(file.size).toEqual({ cols: 10, rows: 2 });
 }, 30_000);
+
+// Two cells layers on 4 columns and 2 lines: A at 0,0 and B at 3,1 on the edit layer, Z at 2,0 on one above it, and a
+// mark on the edit layer at 1,0 with the note given (grow: the cell-marks format's layout grows that layer at it), and
+// with base, one on the base at 2,1 too.
+async function twoLayers(note, { frames = false, base = false } = {}) {
+  const { project, pinia } = await createTestApp();
+  await usePluginStore(pinia).install(readManifest(marksManifest), { script: marksScript });
+  await project.setBlankCanvas({ withLayer: true, cols: 4, rows: 4 });
+  const type = (col, row, char) => { project.typeAt(col, row, char, { fg: '#aaaaaa', bg: '#000000' }); project.commitEdit(); };
+  type(0, 0, 'A');
+  type(3, 1, 'B');
+  const top = project.addLayer('cells', 'edit');
+  project.useLayer(top);
+  type(2, 0, 'Z');
+  expect(project.putCellData(solverRef(MARKS, 'mark'), 'edit', { '1,0': { weight: 3, note } })).toBe(true);
+  if (base) expect(project.putCellData(solverRef(MARKS, 'mark'), 'base', { '2,1': { weight: 1, note } })).toBe(true);
+  if (frames) project.addFrame('duplicate');
+  const bytes = new Uint8Array(await (await project.projectFile()).arrayBuffer());
+  return { project, pinia, top, bytes };
+}
+const LAID = { name: 'two.pho', cols: 6, rows: 3, format: `plugin:${MARKS}/json`, sauce: false };
+const fileOf = (answer) => JSON.parse(new TextDecoder().decode(answer.bytes));
+
+test('a whole-file format with layout: the layer it maps grows to the size it answers, the other stays as drawn, and file is told how', async () => {
+  const { project, top, bytes } = await twoLayers('grow', { base: true });
+  const answer = await renderRequest(project, { ...LAID, bytes });
+  const file = fileOf(answer);
+  expect([answer.cols, answer.rows]).toEqual([6, 3]); // the laid-out size
+  expect([file.cols, file.rows, file.size]).toEqual([6, 3, { cols: 6, rows: 3 }]);
+  // the edit layer's column 1 and line 0 repeated; Z, on the layer above, where it was drawn
+  expect([...project.cellsOf('edit').keys()].sort()).toEqual(['0,0', '0,1', '5,2']);
+  expect([...project.cellsOf(top).keys()]).toEqual(['2,0']);
+  expect([file.text[0][0], file.text[1][0], file.text[0][2], file.text[2][5]]).toEqual(['A', 'A', 'Z', 'B']);
+  const edit = [0, 1, 1, 1, 2, 3, 0, 1, 1, 1, 2, 3, 4, 5, 5, 5, 6, 7];
+  const base = [0, 1, 2, 2, 2, 3, 4, 5, 6, 6, 6, 7, 4, 5, 6, 6, 6, 7]; // the base's (moved after its render at the drawn size)
+  expect(file.layout).toEqual({ cols: 4, rows: 2, layers: { base, edit } });
+  expect(file.layers.find(({ id }) => id === 'edit').data).toEqual({ mark: { '1,0': { weight: 3, note: 'grow' } } }); // the records where they were drawn
+}, 30_000);
+
+// The cell-marks plugin's script with its format's layout taken out: the file as 2a wrote it.
+const withoutLayout = readScript({ default: { ...cellMarks, formats: cellMarks.formats.map(({ write: { layout, ...write }, ...format }) => ({ ...format, write })) } }, 7); // eslint-disable-line no-unused-vars
+
+test('layout answering null, or a drawing with frames, gives the file a format without layout gives, byte for byte', async () => {
+  for (const [note, frames] of [['hi', false], ['grow', true]]) {
+    const { project, pinia, bytes } = await twoLayers(note, { frames });
+    const asked = await renderRequest(project, { ...LAID, bytes });
+    usePluginStore(pinia).useScript(MARKS, 'without-layout', withoutLayout);
+    expect(asked).toEqual(await renderRequest(project, { ...LAID, bytes }));
+    expect([asked.cols, asked.rows]).toEqual([4, 2]);
+    expect('layout' in fileOf(asked)).toBe(false);
+  }
+}, 60_000);
