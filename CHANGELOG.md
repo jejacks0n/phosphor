@@ -6,6 +6,12 @@ under Unreleased.
 
 ## Unreleased
 
+### Fixed
+
+- In ANSI, a vector layer's shapes over a drawing layer's characters (one with its own character settings) blend their
+  soft edges with those characters as they look, not with the picture under that layer. A white shape over a logo
+  drawn on black showed a black ring around it, and the ring went away when the logo's layer was merged down.
+
 ## 0.9.3-beta (2026-12-20)
 
 ### Added

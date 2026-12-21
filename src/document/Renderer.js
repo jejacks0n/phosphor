@@ -101,6 +101,7 @@ export default class Renderer {
   #solvedUpper = new Map(); // an upper vector layer -> its plugin solver's cells over a box, worked out whole for the walk going on (#solveUpper)
   #solveRaw = null;     // the box's samples as RGBA for #solveUpper, kept for the next walk (31 MB for a 300 x 200 box)
   #exact = false;       // whether the cell #upperCell made last holds a character that's someone's own
+  #look = null;         // and when an upper layer's: its look there, { halves, from: the first layer laid over it } (#upperCell)
   #fineSamples = null;  // #fineUnder's one cell of samples, reused
   #lowerPaint = null;   // the lower group's paint layer, from the last composite() (#fineUnder samples it finely)
   #lowerPx = null;      // the lower group's pixels under the cells a composeUpper walks, before the palette (#pixelsUnder)
@@ -1220,7 +1221,7 @@ export default class Renderer {
   // composeUpper's walk with a Floyd–Steinberg layer in it (settles): the layers between two such are laid cell by cell
   // as ever (#upperCell), and each such layer over every visited cell (in order) at once (#ditherLayer).
   *#composeSettling(out, lower, visited, palette, reads, settles, cols) {
-    const n = visited.length, last = this.upper.length, exact = new Uint8Array(n);
+    const n = visited.length, last = this.upper.length, exact = new Uint8Array(n), looks = new Array(n).fill(null);
     for (let k = 0; k < n; k++) {
       const i = visited[k], col = i % cols;
       exact[k] = this.#exactUnder(col, (i - col) / cols) ? 1 : 0;
@@ -1235,11 +1236,12 @@ export default class Renderer {
         const cell = from ? out[i] : lower[i];
         if (from === at) out[i] = cell;
         else {
-          out[i] = this.#upperCell(cell, col, row, palette, reads, from, at, exact[k] === 1);
+          out[i] = this.#upperCell(cell, col, row, palette, reads, from, at, exact[k] === 1, looks[k]);
           exact[k] = this.#exact ? 1 : 0;
+          looks[k] = this.#look;
         }
       }
-      if (at < last) yield* this.#ditherLayer(out, lower, visited, exact, at, reads, palette, cols);
+      if (at < last) yield* this.#ditherLayer(out, lower, visited, exact, looks, at, reads, palette, cols);
       from = at + 1;
     }
   }
@@ -1255,7 +1257,7 @@ export default class Renderer {
   // ponytail: an error buffer the size of the grid per such layer per compose (5 MB at the limit); keep two rows of it
   // if that shows.
   // A generator: it yields after each line, so settleOwed can slice it.
-  *#ditherLayer(out, lower, visited, exact, at, reads, palette, cols) {
+  *#ditherLayer(out, lower, visited, exact, looks, at, reads, palette, cols) {
     const u = this.upper[at], { params } = u, data = reads[at].data, width = this.outputCanvas.width, height = this.outputCanvas.height;
     const strength = params.dither / 100, n = visited.length, resolver = resolves(params);
     const err = resolver ? null : new Float32Array(width * height * 3);
@@ -1272,12 +1274,13 @@ export default class Renderer {
       for (k1 = k0; k1 < n && Math.floor(visited[k1] / cols) === row; k1++) {
         const i = visited[k1], col = i - row * cols, char = lower[i] ? u.layer.charAt(col, row) : undefined;
         if (char === undefined) continue;
-        const halves = resolver && char === null ? this.#pixelsUnder(out[i], col, row, reads, at) : halfColors(out[i]);
+        const look = params.renderStyle === 'ansi' && looks[k1]; // an upper layer's own character under it (R7, as #upperCell)
+        const halves = resolver && char === null ? (look ? this.#laidOver(look.halves, col, row, reads, look.from, at) : this.#pixelsUnder(out[i], col, row, reads, at)) : halfColors(out[i]);
         const sides = halves.map((half, h) => {
           const o = ((2 * row + h) * width + col) * 4;
           return data[o + 3] ? mix(half, { r: data[o], g: data[o + 1], b: data[o + 2] }, data[o + 3] / 255) : null;
         });
-        line.push({ k: k1, i, col, char, halves, sides });
+        line.push({ k: k1, i, col, char, look, halves, sides });
       }
       for (let h = 0; h < 2 && !resolver; h++) {
         const y = 2 * row + h;
@@ -1292,17 +1295,18 @@ export default class Renderer {
           pass(x + 1, y, er, eg, eb, 7 / 16); pass(x - 1, y + 1, er, eg, eb, 3 / 16); pass(x, y + 1, er, eg, eb, 5 / 16); pass(x + 1, y + 1, er, eg, eb, 1 / 16);
         }
       }
-      for (const { k, i, col, char, halves, sides } of line) {
+      for (const { k, i, col, char, look, halves, sides } of line) {
         const [top, bottom] = sides.map((side, h) => side ?? halves[h]);
         if (char !== null) out[i] = buildCell(snap(top), snap(bottom), char, params.renderStyle, colorOf, palette);
         else if (!resolver) out[i] = this.#upperChar(halves, top, bottom, col, row, params, u.layer, palette);
         else {
           const pixel = (h) => { const o = ((2 * row + h) * width + col) * 4; return data[o + 3] ? { r: data[o], g: data[o + 1], b: data[o + 2], a: data[o + 3] / 255 } : null; };
           const cell = carry.cell(col);
-          out[i] = this.#upperChar(halves, top, bottom, col, row, params, u.layer, palette, 0, () => this.#fineUnder(col, row, reads, at, [pixel(0), pixel(1)], params), cell);
+          out[i] = this.#upperChar(halves, top, bottom, col, row, params, u.layer, palette, 0, () => (look ? null : this.#fineUnder(col, row, reads, at, [pixel(0), pixel(1)], params)), cell);
           carry.pass(col, cell);
         }
         exact[k] = char !== null ? 1 : 0;
+        looks[k] = char !== null ? { halves: halfColors(out[i]), from: at + 1 } : null;
       }
       yield;
     }
@@ -1444,9 +1448,11 @@ export default class Renderer {
   }
 
   // reads: each upper layer's pixels at grid resolution (composeUpper), or null for one with nothing to lay. Only the
-  // layers from `from` up to (not with) `to`, over a cell whose character is exact or not; whether it is after them is
-  // left in #exact.
-  #upperCell(cell, col, row, palette, reads, from = 0, to = this.upper.length, exact = this.#exactUnder(col, row)) {
+  // layers from `from` up to (not with) `to`, over a cell whose character is exact or not (look: an upper layer's own
+  // character's, as #look); whether it is after them is left in #exact, and its look in #look.
+  // In ANSI a vector layer converts over a character of someone's own as it looks (docs/model.md R7): a pin's look is
+  // #lowerPx's, and an upper layer's, which no pixels hold, is its halves where it's drawn, with the layers since laid over.
+  #upperCell(cell, col, row, palette, reads, from = 0, to = this.upper.length, exact = this.#exactUnder(col, row), look = null) {
     const key = cellKey(col, row);
     const snap = (c) => (palette?.length ? nearestColor(c, palette) : c);
     const width = this.outputCanvas.width;
@@ -1464,7 +1470,8 @@ export default class Renderer {
           if (line) cell = line;
           continue;
         }
-        const { data } = read, halves = this.#pixelsUnder(cell, col, row, reads, at), size = char === null ? this.#bayerOf(params) : 0;
+        const over = renderStyle === 'ansi' && look;
+        const { data } = read, halves = over ? this.#laidOver(look.halves, col, row, reads, look.from, at) : this.#pixelsUnder(cell, col, row, reads, at), size = char === null ? this.#bayerOf(params) : 0;
         const ordered = size && !resolves(params); // each half it covers nudged by its own place, then snapped
         const [top, bottom] = halves.map((half, k) => {
           const o = ((2 * row + k) * width + col) * 4;
@@ -1475,8 +1482,9 @@ export default class Renderer {
           return palette[paletteIndex(byte(c.r + v), byte(c.g + v), byte(c.b + v), palette)];
         });
         const pixel = (k) => { const o = ((2 * row + k) * width + col) * 4; return data[o + 3] ? { r: data[o], g: data[o + 1], b: data[o + 2], a: data[o + 3] / 255 } : null; };
-        cell = char === null ? this.#upperChar(halves, top, bottom, col, row, params, u.layer, palette, ordered ? 0 : bayerNudge(col, row, size, 1), () => this.#fineUnder(col, row, reads, at, [pixel(0), pixel(1)], params)) : buildCell(snap(top), snap(bottom), char, renderStyle, colorOf, palette);
+        cell = char === null ? this.#upperChar(halves, top, bottom, col, row, params, u.layer, palette, ordered ? 0 : bayerNudge(col, row, size, 1), () => (over ? null : this.#fineUnder(col, row, reads, at, [pixel(0), pixel(1)], params))) : buildCell(snap(top), snap(bottom), char, renderStyle, colorOf, palette);
         exact = char !== null;
+        look = exact ? { halves: halfColors(cell), from: at + 1 } : null;
         continue;
       }
       const entry = shownEntry(u.cells.get(key), renderStyle);
@@ -1490,6 +1498,7 @@ export default class Renderer {
         // A paint block over a character of someone's own takes its place (blockOver), as it does on the character's layer.
         cell = isPaintBlock(entry) && exact ? blockOver(cell) : composeCell(cell, entry, renderStyle, (hex, index) => this.effective(hex, params, index));
         exact = !isFrozen(entry); // a frozen cell shows its character, and is paint to what's over it (docs/model.md R3)
+        look = exact ? { halves: halfColors(cell), from: at } : null; // its own paint, tinting it, laid over its look as over a pin's
         if (!exact) continue; // its own paint under it is what it stands for: not laid over it
       }
       // In ANSI a layer's paint over someone else's open character (opensToPaint: a pin, a lower layer's) converts with
@@ -1500,6 +1509,7 @@ export default class Renderer {
       if (entry) cell = ownCovered(cell); // the layer's own letter, hidden by its own paint
     }
     this.#exact = exact;
+    this.#look = look;
     return cell;
   }
 
@@ -1555,8 +1565,14 @@ export default class Renderer {
   #pixelsUnder(cell, col, row, reads, upTo) {
     const px = this.#lowerPx, top = px?.(col, 2 * row), bottom = px?.(col, 2 * row + 1);
     if (!top || !bottom) return halfColors(cell);
+    return this.#laidOver([top, bottom], col, row, reads, 0, upTo);
+  }
+
+  // Two halves ([top, bottom], { r, g, b }) with each upper layer from `from` up to (not with) `upTo` laid over them by its
+  // alpha: #pixelsUnder's, from the bottom, or an upper layer's own character's look from that layer (#upperCell).
+  #laidOver([top, bottom], col, row, reads, from, upTo) {
     const under = [{ r: top.r, g: top.g, b: top.b }, { r: bottom.r, g: bottom.g, b: bottom.b }], width = this.outputCanvas.width;
-    for (let at = 0; at < upTo; at++) {
+    for (let at = from; at < upTo; at++) {
       const bytes = this.upper[at].kind === 'cells' ? reads[at] : reads[at]?.data;
       if (!bytes) continue;
       for (const k of [0, 1]) {

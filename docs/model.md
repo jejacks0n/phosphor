@@ -334,7 +334,11 @@ halves (those are ink on black, far darker than the pixels, so a faint stroke on
 under a character of someone's own (a pin, the lower cells layer's), the Preview shows the character's look (R11), so
 that's what's under: its halves, not the two pixels the base stores under it (its background over its foreground). A
 circle's soft edge over an opened file's red box lines mixed into black on every top half and red on every bottom one,
-olive and black stripes by turns. A vector layer right on the base draws its shapes into the converter's input, so
+olive and black stripes by turns. An upper cells layer's character of its own under a vector layer is the same: the
+shapes convert over its look, with the layers between laid over it by their alpha as over a pin's, not the picture
+under that layer, which has no pixels of it. A white ellipse's soft edge
+over such a layer's logo, on a black picture, showed a black ring, and merging the layer into the base took the ring
+away. A vector layer right on the base draws its shapes into the converter's input, so
 there each cell a shape takes holds the pin's look in place of its two pixels (each half the background and foreground
 mixed by the glyph's ink in it), before the color settings, as the pixels would be; Merge down and Bake press them
 into the base over that look, so nothing changes. Right on the base means in the whole stack, eyes aside: the lower
@@ -373,7 +377,9 @@ halfway between two palette colors snapped to one on a Mac and to the other on L
   `FrameBuilder.prepare`; `Renderer.#pixelsUnder` and `#fineUnder` (`src/document/Renderer.js`), used by `#upperCell` for shapes and
   for `#paintOver`'s convert path (its snap under Best match), with `pictureUnder` for the lower group (`#shown`, a
   resolved cell under paint); the picture under a converted cell is `#lowerPx`'s, from `#underData`; the look under a character of someone's own
-  comes from `composeUpper`'s reader (`#lowerPx`), and `#fineUnder` steps aside there; on the bottom, `ShapeLayer`'s
+  comes from `composeUpper`'s reader (`#lowerPx`), and `#fineUnder` steps aside there; an upper layer's, which
+  `#lowerPx` doesn't see, is its halves where it's drawn with the layers since laid over (`#look`, `#laidOver`), for
+  `#upperCell`'s and `#ditherLayer`'s shapes; on the bottom, `ShapeLayer`'s
   `#looks` (in `#draw` and `pressed`, turned on by `lookUnder` in ANSI), which draws a cell again when its pin changes
   alone (`#pinsChanged`), and `writeBaseCells` composites again after its pins; `storedLookAt` (`src/store/project/reading.js`)
   tracks the stored pixels under the same way.
@@ -381,7 +387,9 @@ halfway between two palette colors snapped to one on a Mac and to the other on L
   shape and in ANSI; a faint stroke over a soft one on the lower group, the same as their composite painted on it, cells and the
   Preview, in both ASCII styles and ANSI on Random, on CGA and VGA, Dither 0 and 3; the report's file; a soft edge over pinned blocks, on a layer above or on the base, then Merge
   down; a pin changed alone under a shape, and its undo; the report `projects/vector-edge-over-pins.phosphor`; the report
-  `projects/vector-strokes-ascii.phosphor`, a cells layer hidden under a vector layer); `tests/browser/paint-scale.test.js ›
+  `projects/vector-strokes-ascii.phosphor`, a cells layer hidden under a vector layer; the report
+  `projects/euphio-blacktype.pho`, a vector layer's edge over an upper cells layer's characters, Merge down changing
+  nothing, with Dither 0 and Floyd–Steinberg); `tests/browser/paint-scale.test.js ›
   R7: moving a cells layer under a vector layer …` (one scale for a new drawing's layers, and the rule's cases);
   `tests/unit/layer-info.test.js ›
   lowerGroup: a hidden layer is left out of its part …`; `tests/browser/layer-hide.test.js › a cells layer with no paint
@@ -810,6 +818,9 @@ entries and paint with their kinds, frozen cells included; a layer moved up or d
 - A frozen cell merged onto the base goes in as its pin's colors (R3), which an upper layer converting over the cell (a
   vector layer's soft shape edge) then converts over instead of the paint it saw there: that cell can show otherwise.
   The base holds a pin's colors as its pixels, so it can't keep both.
+- A vector layer on a plugin solver that reads past its own cell (R12) is solved whole for the walk (`#solveUpper`)
+  over `#pixelsUnder`, so over an upper cells layer's character of its own it still matches the picture under that
+  layer, not the character's look (R7). The fix is the cells as composed up to the layer handed to `#solveUpper`.
 - `lookUnder` (`completeAt`'s look under a layer) lays only the cells layers under it, not an upper vector layer between
   them, as `underlyingAt` does; a BG None cell typed over such a shape merges down with the wrong background.
 - `drawnIn` (`src/store/project/vector.js`, Make art layer) takes a frozen cell's paint halves over its pinned colors.
