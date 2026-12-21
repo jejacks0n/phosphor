@@ -135,12 +135,13 @@ label.check {
   gap: 6px;
 }
 
-/* A number with an off: its checkbox, named in plain words, and its box beside it. */
+/* A number with an off: its checkbox, named in plain words, and its box beside it, the row as tall as the box
+   whether it shows or not, so ticking moves nothing below. */
 div.off {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 28px;
+  min-height: 34px;
 }
 
 div.off label.check {
