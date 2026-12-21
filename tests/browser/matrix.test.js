@@ -7,12 +7,16 @@
 // that differ.
 import { describe, test, expect, afterEach } from 'vitest';
 import { createTestApp, settle, cellsKey } from '../support/app.js';
+import { onSolver } from '../support/pluginSolvers.js';
 import { matchImage } from '../support/references.js';
 import { cellsPng } from '@/lib/PngFile.js';
-import { shapeBounds } from '@/document/shapes.js';
+import { shapeBounds, makeShape } from '@/document/shapes.js';
 import { bitmapOf, setDisplayFont } from '@/lib/displayFonts.js';
 import { useBitmapCoverage, setGlyphRasterizer, rasterizeCoverage } from '@/lib/GlyphCoverage.js';
 import { blur } from '@/tools/retouch';
+import { readScript } from '@/plugins/script';
+import { usePluginStore } from '@/store/PluginStore';
+import outlines from '../../plugins/outlines/outlines.js';
 
 afterEach(async () => { // the harness's font again (createTestApp's)
   await setDisplayFont('jetbrains');
@@ -26,6 +30,12 @@ async function opened(foundation) {
   const app = await createTestApp();
   const bytes = await (await fetch(`/tests/fixtures/matrix/setup-${foundation}.pho`)).arrayBuffer();
   await app.project.loadProject(new File([bytes], `setup-${foundation}.pho`));
+  await inBitmapFont(app);
+  const layer = (kind) => app.project.layers.find((l) => l.kind === kind && l.id !== 'base').id;
+  return { ...app, L1: layer('cells'), V: layer('vector') };
+}
+
+async function inBitmapFont(app) {
   await settle(app.project);
   // Drawn in a bitmap font, whose glyphs are its bits on every machine: a font of outlines is drawn by the system's own
   // rasterizer, which edges a glyph otherwise on macOS than on Linux, so a reference made on one would fail on the other.
@@ -36,14 +46,12 @@ async function opened(foundation) {
   useBitmapCoverage(bitmapOf(spec));
   app.project.render();
   await settle(app.project);
-  const layer = (kind) => app.project.layers.find((l) => l.kind === kind && l.id !== 'base').id;
-  return { ...app, L1: layer('cells'), V: layer('vector') };
 }
 
 // The ANSI view's cells as Export › PNG draws them, against matrix/{foundation}/{step}.png. A picture that differs fails
 // the test and the test carries on, so one run names every picture a change moved, each with the picture made beside
 // it (tests/matrix/README.md, Showing a change).
-async function picture(project, foundation, step) {
+async function picture(project, foundation, step) { // foundation: the folder, a foundation's slug or a case's
   await settle(project);
   const lines = project.cells.length / project.cols;
   const png = await cellsPng(project.cols, lines, project.cells);
@@ -141,6 +149,75 @@ describe.each(FOUNDATIONS)('%s', (foundation) => {
       expect(project.mergeDown(L1)).toBe(true);
       await picture(project, foundation, `${style}-crisp`);
       expect(circles(project)).toEqual(before);
+    });
+  });
+});
+
+// Reported cases, each on a drawing of its own, their pictures in matrix/{case}/. vector-over-characters: a vector
+// layer's soft edge over a cells layer's characters converts over them as they show (in ANSI their look, in the ASCII
+// styles the colors Merge down writes for them), so merging that layer into the base changes nothing there
+// (docs/model.md R7, R12). Before, it converted over the picture under the layer: a black ring around the report's
+// ellipse in ANSI, and the edge's cells changed when the layer was merged. A space or ▄ on a background of its own color
+// stays a box of it in Color ASCII once merged too: its pin is backed (R8).
+
+describe('vector-over-characters', () => {
+  let pinia = null;
+  afterEach(() => usePluginStore(pinia).dropScript('phosphor.outlines'));
+
+  // The report (projects/euphio-blacktype.pho): a white ellipse on a vector layer over Euphio, a logo of characters
+  // with settings of their own, on a black picture; with the vector layer on Outlines too.
+  for (const solver of ['', 'outlines']) describe.each(['ansi', 'colorAscii', 'ascii'])(`the report${solver && ', on Outlines'}, in %s`, (style) => {
+    test('Euphio merged into Base: nothing changes', async () => {
+      const app = await createTestApp(), { project } = app;
+      ({ pinia } = app);
+      await project.loadProject(new File([await (await fetch('/tests/fixtures/projects/euphio-blacktype.pho')).arrayBuffer()], 'euphio-blacktype.pho'));
+      project.renderStyle = style;
+      if (solver) {
+        const ref = await onSolver(readScript({ default: outlines }).solvers[0], { pinia });
+        project.setLayerChars('vector', { charChoice: ref, charChoiceAscii: ref });
+        project.commitLayerChars();
+      }
+      await inBitmapFont(app);
+      const step = `euphio${solver && `-${solver}`}-${style}`;
+      await picture(project, 'vector-over-characters', `${step}-opened`);
+      const before = cellsKey(project);
+      expect(project.mergeDown('L6')).toBe(true);
+      await picture(project, 'vector-over-characters', `${step}-merged`);
+      expect(cellsKey(project)).toEqual(before);
+    });
+  });
+
+  // A white ellipse over a red block of █ on black: the case made small, the block on a layer with the base's settings
+  // (in the lower group, converted with the picture) and on one with settings of its own (an upper layer).
+  for (const own of [false, true]) describe.each(['ansi', 'colorAscii', 'ascii'])(`an ellipse over a block${own ? ' with settings of its own' : ''}, in %s`, (style) => {
+    test('the block merged into Base', async () => {
+      const app = await createTestApp(), { project, workspace } = app;
+      await project.setBlankCanvas({ cols: 40, rows: 40 });
+      project.renderStyle = style;
+      const block = project.addLayer('cells', 'base');
+      if (own) {
+        project.setLayerChars(block, { seed: 'its own' });
+        project.commitLayerChars();
+      }
+      workspace.pickLayer(block);
+      const cells = [];
+      for (let row = 3; row < 8; row++) for (let col = 4; col < 20; col++) cells.push({ col, row, attrs: { char: '█', fg: '#ff5555', bg: '#ff5555' } });
+      project.writeEditCells(cells);
+      project.commitEdit();
+      const vector = project.addLayer('vector');
+      project.setLayerChars(vector, { seed: 'its own' }); // converted as an upper layer after the merge too
+      project.commitLayerChars();
+      workspace.pickLayer(vector);
+      project.addShape(makeShape({ closed: true, fill: '#ffffff', points: [[20, 10, -6.63, 0, 6.63, 0, 1], [32, 20, 0, -5.52, 0, 5.52, 1], [20, 30, 6.63, 0, -6.63, 0, 1], [8, 20, 0, 5.52, 0, -5.52, 1]] }));
+      project.commitEdit();
+      await inBitmapFont(app);
+      expect(project.lowerGroup.upper).toEqual(own ? [block, vector] : [vector]);
+      const step = `block${own ? '-own' : ''}-${style}`;
+      await picture(project, 'vector-over-characters', `${step}-opened`);
+      const before = cellsKey(project);
+      expect(project.mergeDown(block)).toBe(true);
+      await picture(project, 'vector-over-characters', `${step}-merged`);
+      expect(cellsKey(project)).toEqual(before);
     });
   });
 });

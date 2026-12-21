@@ -397,7 +397,8 @@ halfway between two palette colors snapped to one on a Mac and to the other on L
   `projects/euphio-blacktype.pho`, a vector layer's edge over an upper cells layer's characters, Merge down changing
   nothing, with Dither 0 and Floyd–Steinberg; and in both ASCII styles a shape's soft edge over a block of characters,
   on the lower group's layer or one of its own, the same before and after the block's merged, and in Color ASCII
-  over a pin that shows a background, a letter with none); `tests/browser/paint-scale.test.js ›
+  over a pin that shows a background, a letter with none); `tests/browser/matrix.test.js ›
+  vector-over-characters` (the report and an ellipse over a block, in ANSI and both ASCII styles, the pictures locked); `tests/browser/paint-scale.test.js ›
   R7: moving a cells layer under a vector layer …` (one scale for a new drawing's layers, and the rule's cases);
   `tests/unit/layer-info.test.js ›
   lowerGroup: a hidden layer is left out of its part …`; `tests/browser/layer-hide.test.js › a cells layer with no paint
@@ -456,7 +457,7 @@ comes back as ink on black.
   typed cell with and without a background, and Set FG's two equal pixels; a space and a `▄` on a background of their own
   color merged in Color ASCII and in ANSI, through Undo, Redo and the project file, moved, turned, then Ink only, Set FG
   and Erase on them; Into the image, and paint on a backed letter); `tests/browser/flatten.test.js › R8: …`;
-  `tests/browser/plugin-render.test.js` (Euphio merged into
+  `tests/browser/matrix.test.js › vector-over-characters` and `tests/browser/plugin-render.test.js` (Euphio merged into
   the base in Color ASCII changes no cell); `tests/unit/cells.test.js › Cell model …`
   (the ink's snap, its rounding and a tie); `tests/browser/art-files.test.js › R8: Color ASCII on CGA shows a palette ink
   …` (By intensity and By shape, a pin, a letter tinted on its own layer and on one above, a vector layer of its own
