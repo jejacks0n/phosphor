@@ -368,9 +368,10 @@ export function putCellPixels(data, cols, i, cell) {
 // Color ASCII, where a converted cell is the pair's average on black, a pin keeps a background: two pixels that differ
 // show as the top on the bottom, as ANSI shows them (a typed cell's background and ink merged onto the base keep
 // showing), and two that are one color as that color's ink on black (what Merge down wrote before pins kept a
-// background there, and still writes for a cell with none).
-export function pinnedCell(top, bottom, char, renderStyle, color = colorOf, palette = null) {
-  if (renderStyle === 'colorAscii' && (top.r !== bottom.r || top.g !== bottom.g || top.b !== bottom.b)) return { char, bg: color(top), fg: color(bottom) };
+// background there, and still writes for a cell with none), unless the pin is backed (baseRecords.js): a character on a
+// background of its own color, a box of it.
+export function pinnedCell(top, bottom, char, renderStyle, color = colorOf, palette = null, backed = false) {
+  if (renderStyle === 'colorAscii' && (backed || top.r !== bottom.r || top.g !== bottom.g || top.b !== bottom.b)) return { char, bg: color(top), fg: color(bottom) };
   return buildCell(top, bottom, char, renderStyle, color, palette);
 }
 

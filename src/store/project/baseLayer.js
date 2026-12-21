@@ -1,7 +1,7 @@
 // The base layer's own pixels and pins: erasing (black, with a pinned space), flipping a cell's
 // halves, and writing pixels. Base edits are exact: over the image as the pipeline shows it, never
 // resampled or put through the effects. Each is part of the current edit; the caller commits it.
-import { isCharPin, movePins, withPins, withoutPins } from '@/document/baseRecords.js';
+import { isBackedPin, isCharPin, movePins, withPins, withoutPins } from '@/document/baseRecords.js';
 import { BLANK, cellKey, parseKey } from '@/document/editCells.js';
 import { ctx2d } from '@/lib/Canvas.js';
 import { hex2rgb } from '@/lib/ColorUtils.js';
@@ -13,7 +13,7 @@ export const baseLayerActions = {
     if (!cells.length) return;
     const pixels = cells.flatMap(({ col, row }) => [{ x: col, y: 2 * row, hex: BLANK.bg }, { x: col, y: 2 * row + 1, hex: BLANK.bg }]);
     this.writeBase(pixels);
-    this.setBaseRecords(withPins(this.baseRecords, cells.map(({ col, row }) => ({ col, row, char: ' ' }))));
+    this.setBaseRecords(withPins(this.baseRecords, cells.map(({ col, row }) => ({ col, row, char: ' ', backed: false }))));
     const { cols, rows } = this;
     this.recompose(pixels.filter(({ x, y }) => x < cols && y < rows)); // with their pins (the cells were rebuilt before them)
   },
@@ -23,8 +23,9 @@ export const baseLayerActions = {
   writeBaseCells(cells) {
     if (!cells.length) return;
     const pixels = cells.flatMap(({ col, row, fg, bg }) => [{ x: col, y: 2 * row, hex: bg }, { x: col, y: 2 * row + 1, hex: fg }]);
+    const was = this.baseRecords; // the marks as they were: writeBase drops them (dropIndexes), and a cell here says its own
     this.writeBase(pixels);
-    this.setBaseRecords(withPins(this.baseRecords, cells));
+    this.setBaseRecords(withPins(was, cells));
     const { cols, rows } = this, inGrid = pixels.filter(({ x, y }) => x < cols && y < rows);
     // Shapes on the bottom draw a pin's look under them (docs/model.md R7), and writeBase drew them before the pins changed.
     if (this._shapeLayer?.drawsShapes) this.refreshCells(inGrid);
@@ -50,7 +51,7 @@ export const baseLayerActions = {
     const pixelAt = this.baseLayer.pixelsIn(c0, 2 * r0, c1, Math.min(rows - 1, 2 * r1 + 1));
     const black = (x, y) => { const p = pixelAt(x, y); return !!p && !p.r && !p.g && !p.b; };
     const spaces = pinned.filter(([, { col, row }]) => black(col, 2 * row) && (2 * row + 1 >= rows || black(col, 2 * row + 1)))
-      .map(([, cell]) => ({ ...cell, char: ' ' }));
+      .map(([, cell]) => ({ ...cell, char: ' ', backed: false }));
     if (!spaces.length) return;
     this.setBaseRecords(withPins(this.baseRecords, spaces));
     this.recompose(spaces.flatMap(({ col, row }) => [{ x: col, y: 2 * row }, { x: col, y: 2 * row + 1 }]).filter(({ x, y }) => x < cols && y < rows));
@@ -117,7 +118,7 @@ export const baseLayerActions = {
         if (col < fromCol || !left.includes(col)) return null;
         const pixels = Object.assign(document.createElement('canvas'), { width: k, height: 2 * k });
         ctx2d(pixels).drawImage(shown, (col - c0) * k, 0, k, 2 * k, 0, 0, k, 2 * k);
-        return { pin: pins.get(key(col)) ?? null, index: indexes.get(key(col)), glyph: isCharPin(this.baseRecords, key(col)), pixels };
+        return { pin: pins.get(key(col)) ?? null, index: indexes.get(key(col)), glyph: isCharPin(this.baseRecords, key(col)), backed: isBackedPin(this.baseRecords, key(col)), pixels };
       }), ...was]);
     }
     for (const col of left) ctx.clearRect((col - c0) * k, 0, k, 2 * k);
@@ -131,8 +132,8 @@ export const baseLayerActions = {
     }
     this.baseLayer.pasteCells(own, c0, row, cols - c0, 1);
     const moved = [
-      ...landed.filter(([, col]) => pins.has(key(col))).map(([to, col]) => ({ col: to, row, char: pins.get(key(col)), glyph: isCharPin(this.baseRecords, key(col)), ...indexes.get(key(col)) })),
-      ...back.filter(({ pin }) => pin != null).map(({ col, pin, index, glyph = false }) => ({ col, row, char: pin, glyph, ...index })),
+      ...landed.filter(([, col]) => pins.has(key(col))).map(([to, col]) => ({ col: to, row, char: pins.get(key(col)), glyph: isCharPin(this.baseRecords, key(col)), backed: isBackedPin(this.baseRecords, key(col)), ...indexes.get(key(col)) })),
+      ...back.filter(({ pin }) => pin != null).map(({ col, pin, index, glyph = false, backed = false }) => ({ col, row, char: pin, glyph, backed, ...index })),
     ];
     const lands = new Set([...landed.map(([to]) => to), ...back.map(({ col }) => col)]);
     const touched = [...new Set([...left, ...lands])];
@@ -205,14 +206,18 @@ function shiftBase(project, moves) {
 }
 
 // Pixels written over a pinned cell's half drop that color's 256-color index: it's the pixel's own color now (the Brush
-// paints 0's black, never 16's).
+// paints 0's black, never 16's). They drop its backed mark too (R8): painted to one color, a pin shows that color's ink on
+// black, as paint brings a letter with a background on a layer to one color (coverCell); while the two differ it shows
+// its background anyway.
 function dropIndexes(project, pixels) {
-  const { pins, indexes } = project.baseRecords;
-  if (!indexes.size) return;
+  const { pins, indexes, backed } = project.baseRecords;
+  if (!indexes.size && !backed.size) return;
   const left = new Map();
   for (const { x, y } of pixels) {
-    const key = cellKey(x, y >> 1), kept = left.get(key) ?? indexes.get(key);
-    if (kept) left.set(key, { ...kept, [y % 2 ? 'fgIndex' : 'bgIndex']: undefined });
+    const key = cellKey(x, y >> 1);
+    if (!pins.has(key) || (!indexes.has(key) && !backed.has(key))) continue;
+    const kept = left.get(key) ?? indexes.get(key) ?? {};
+    left.set(key, { ...kept, [y % 2 ? 'fgIndex' : 'bgIndex']: undefined });
   }
-  if (left.size) project.setBaseRecords(withPins(project.baseRecords, [...left].map(([key, kept]) => ({ ...parseKey(key), char: pins.get(key), ...kept }))));
+  if (left.size) project.setBaseRecords(withPins(project.baseRecords, [...left].map(([key, kept]) => ({ ...parseKey(key), char: pins.get(key), ...kept, backed: false }))));
 }

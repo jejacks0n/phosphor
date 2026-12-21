@@ -364,6 +364,100 @@ describe('exactly', () => {
     expect([c.char, c.fg.hex, c.bg.hex]).toEqual(['C', '#00ff00', '#000000']);
   });
 
+  // docs/model.md R8: a cell whose character is its own background's color (a space on magenta, a ▄ on its own gray) is a
+  // box of that color. On the base its two pixels are one color, which Color ASCII shows as ink on black, so the merge
+  // marks the pin backed and it stays a box: the space went black and the ▄ lost its top half before (the report,
+  // projects/euphio-blacktype.pho, in Color ASCII). Merged in ANSI it's marked too, so Color ASCII shows it after.
+  for (const style of ['colorAscii', 'ansi']) test(`R8: in ${style}, a character on a background of its own color merges onto the base as a box that Color ASCII keeps`, async () => {
+    const { project, workspace } = await createTestApp();
+    await project.setBlankCanvas({ withLayer: true, cols: 20, rows: 20 });
+    project.renderStyle = style;
+    await settle(project);
+    workspace.pickLayer('edit');
+    project.writeEditCells([
+      { col: 4, row: 4, attrs: { char: ' ', fg: '#ff55ff', bg: '#ff55ff' } }, { col: 6, row: 4, attrs: { char: '▄', fg: '#aaaaaa', bg: '#aaaaaa' } },
+      { col: 8, row: 4, attrs: { char: 'A', fg: '#ffffff', bg: '#000000' } }, // black is no background: ink on black
+    ]);
+    project.commitEdit();
+    project.renderStyle = 'colorAscii';
+    await settle(project);
+    const before = cellsKey(project), at = (col) => cellsKey(project)[4 * 20 + col];
+    expect([at(4), at(6)]).toEqual([' #ff55ff#ff55ff', '▄#aaaaaa#aaaaaa']);
+    project.renderStyle = style;
+    await settle(project);
+    expect(project.mergeDown('edit')).toBe(true);
+    project.renderStyle = 'colorAscii';
+    await settle(project);
+    expect(cellsKey(project)).toEqual(before);
+    expect([...project.baseRecords.backed.keys()].sort()).toEqual(['4,4', '6,4']);
+    project.undo();
+    await settle(project);
+    expect(project.baseRecords.backed.size).toBe(0);
+    project.redo();
+    await settle(project);
+    expect(cellsKey(project)).toEqual(before);
+    await project.loadProject(new File([await project.projectFile()], 'x.pho'));
+    project.renderStyle = 'colorAscii';
+    await settle(project);
+    expect(cellsKey(project)).toEqual(before);
+    if (style !== 'colorAscii') return;
+    // The mark goes where the pin goes: moved, turned, and Set FG's step undone and redone redraws the cell.
+    project.moveSelection({ c0: 4, r0: 4, c1: 6, r1: 4 }, ['base'], 0, 2);
+    project.turnSelection({ c0: 4, r0: 6, c1: 6, r1: 6 }, ['base'], 'h');
+    await settle(project);
+    expect([at(4), at(6)]).toEqual([' #000000#000000', ' #000000#000000']);
+    expect([cellsKey(project)[6 * 20 + 6], cellsKey(project)[6 * 20 + 4]]).toEqual([' #ff55ff#ff55ff', '▄#aaaaaa#aaaaaa']);
+    project.undo();
+    project.undo();
+    await settle(project);
+    expect(cellsKey(project)).toEqual(before);
+    project.recolorSelection({ c0: 4, r0: 4, c1: 4, r1: 4 }, 'output', ['base'], { fg: '#ff55ff' }); // its own color: only the mark changes
+    project.commitEdit();
+    await settle(project);
+    expect(at(4)).toBe(' #ff55ff#000000');
+    project.undo();
+    await settle(project);
+    expect(at(4)).toBe(' #ff55ff#ff55ff');
+    // Ink only keeps the background and the mark; Set FG on the base writes ink on black and drops it, as Erase does.
+    project.beginEdit();
+    project.recolorCells([{ x: 6, y: 4 }], ['base'], { fg: '#55ff55' }, { keepShownBg: true });
+    project.commitEdit();
+    await settle(project);
+    expect(at(6)).toBe('▄#55ff55#aaaaaa'); // the background read from the mark: its two pixels were one color
+    expect(project.baseRecords.backed.has('6,4')).toBe(true);
+    project.recolorSelection({ c0: 4, r0: 4, c1: 4, r1: 4 }, 'output', ['base'], { fg: '#55ff55' });
+    project.commitEdit();
+    project.eraseBase([{ col: 6, row: 4 }]);
+    await settle(project);
+    expect([...project.baseRecords.backed.keys()]).toEqual([]);
+    expect(at(4)).toBe(' #55ff55#000000');
+  });
+
+  // docs/model.md R8: Into the image pins a character of someone's own exactly, backed too. Paint on the base over a
+  // backed pin drops the mark: brought to one color it's that color's ink on black, as paint brings a letter with a
+  // background on a layer to one color (coverCell); a white A on blue painted red over was a red box, the letter gone.
+  test('R8: in Color ASCII Into the image keeps a box of one color, and paint over a backed letter makes it ink on black', async () => {
+    const { project, workspace } = await createTestApp();
+    await project.setBlankCanvas({ withLayer: true, cols: 20, rows: 20 });
+    project.renderStyle = 'colorAscii';
+    await settle(project);
+    workspace.pickLayer('edit');
+    project.writeEditCells([{ col: 4, row: 4, attrs: { char: 'A', fg: '#ffffff', bg: '#0000aa' } }, { col: 6, row: 4, attrs: { char: ' ', fg: '#ff55ff', bg: '#ff55ff' } }]);
+    project.commitEdit();
+    await settle(project);
+    const before = cellsKey(project);
+    await project.mergeIntoPicture();
+    await settle(project);
+    expect(cellsKey(project)).toEqual(before);
+    expect([...project.baseRecords.backed.keys()].sort()).toEqual(['4,4', '6,4']);
+    workspace.pickLayer('base');
+    project.paintBasePixels([{ x: 4, y: 8, r: 255, g: 0, b: 0, alpha: 1 }, { x: 4, y: 9, r: 255, g: 0, b: 0, alpha: 1 }]);
+    project.commitEdit();
+    await settle(project);
+    expect(cellsKey(project)[4 * 20 + 4]).toBe('A#ff0000#000000');
+    expect([...project.baseRecords.backed.keys()]).toEqual(['6,4']);
+  });
+
   test('a selection: only what is inside merges; edits and paint outside stay', async () => {
     const { project, workspace } = await createTestApp();
     await drawnDocument(project, workspace);

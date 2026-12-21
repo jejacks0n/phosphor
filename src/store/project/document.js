@@ -32,7 +32,7 @@ import { pngBlob } from '@/lib/PngFile.js';
 import { videoFile } from '@/lib/VideoFile.js';
 import { findUniform, gpuMaxSide, MOST_SCALE } from '@/lib/ImageProcessor.js';
 
-import { charRowsOf, lockedGrid, selectionText } from '@/lib/Cells.js';
+import { ASCII_BG, charRowsOf, lockedGrid, selectionText } from '@/lib/Cells.js';
 import { PALETTES, rgb2hex } from '@/lib/ColorUtils.js';
 import { commentLines, keptFields, keptRecord, letterSpacingOf, withLetterSpacing } from '@/lib/Sauce.js';
 import { BLINK_MS, blinkCell, lessMotion } from '@/lib/blink.js';
@@ -398,7 +398,7 @@ export const documentActions = {
       if (layer !== 'picture') {
         const cells = art.cells.map((cell, i) => ({ col: i % art.cols, row: Math.floor(i / art.cols), ...cell }));
         if (layer === 'edit') this.writeEditCells(cells.map(({ col, row, ...attrs }) => ({ col, row, attrs }))); // char, fg, bg and any 256-color index
-        else this.writeBaseCells(cells);
+        else this.writeBaseCells(cells.map((cell) => ({ ...cell, backed: !!cell.bg && cell.bg.toLowerCase() !== ASCII_BG.hex.toLowerCase() }))); // a background kept in Color ASCII (R8)
         // Alone, the ledger needn't record it (every cell, at 500k cells half a second): clearHistory would drop it next. In a
         // room it goes out numbered, as any host's edit does.
         if (this._stroke && !this._sharing) this._stroke.unrecorded = true;

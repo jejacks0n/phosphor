@@ -1476,13 +1476,19 @@ export default class Renderer {
     return !!this.#lowerOwn(col, row) || this.pinAt(col, row) !== undefined;
   }
 
-  // Whether the base's pin at col, row shows a background in Color ASCII: its top pixel not black and the two unlike, as
-  // pinnedCell shows it and mergeCellOf's showsBg reads it (docs/model.md R8).
+  // Whether the base's pin at col, row shows a background in Color ASCII: its top pixel not black and the two unlike, or
+  // the pin backed, as pinnedCell shows it and mergeCellOf's showsBg reads it (docs/model.md R8).
   #pinShowsBg(col, row) {
     const data = this.pinAt(col, row) !== undefined && this.#lowerParams && this.#underData(this.#lowerParams);
     if (!data || 2 * row + 1 >= data.height) return false;
     const t = (2 * row * data.width + col) * 4, b = t + data.width * 4, px = data.data;
-    return px[t] + px[t + 1] + px[t + 2] > 0 && (px[t] !== px[b] || px[t + 1] !== px[b + 1] || px[t + 2] !== px[b + 2]);
+    return px[t] + px[t + 1] + px[t + 2] > 0 && (this.#backedAt(col, row) || px[t] !== px[b] || px[t + 1] !== px[b + 1] || px[t + 2] !== px[b + 2]);
+  }
+
+  // Whether the base's pin at col, row is backed: its top pixel a background even where the bottom is its color (R8).
+  #backedAt(col, row) {
+    const { backed } = this.hideBase ? EMPTY_BASE : this.baseRecords;
+    return backed.size > 0 && backed.has(cellKey(col, row));
   }
 
   // The lower cells layer's entry at col, row where it's a character of someone's own (tintedEntry), or null.
@@ -1983,7 +1989,7 @@ export default class Renderer {
       const entry = this.#lowerEdits?.size ? shownEntry(this.#lowerEdits.get(key ??= cellKey(col, row)), this.#lowerStyle) : undefined;
       if (!isFrozen(entry)) {
         const block = isPaintBlock(entry);
-        cell = over || overBelow || block ? this.underCell(col, row, params, []) : pinnedCell(top, bottom, pin, renderStyle, asIs);
+        cell = over || overBelow || block ? this.underCell(col, row, params, []) : pinnedCell(top, bottom, pin, renderStyle, asIs, null, this.#backedAt(col, row));
         if (cell && block) cell = blockOver(cell);
         if (cell) cell = this.#lookPainted(cell, over, overBelow, renderStyle, block, (under) => this.#paintOver(under, renderStyle === 'ansi' ? () => halfColors(under) : () => this.pictureUnder(under, col, row, params), over, overBelow, false, col, row, params, palette, renderStyle === 'ansi' ? null : () => this.#fineUnder(col, row, null, 0, null, params)));
       }
@@ -2118,14 +2124,14 @@ export default class Renderer {
 
   // A converted cell with the base layer's pin (if any) as its character, and the 256-color indexes kept beside the pin
   // (16 and 231, which 0 and 15 share the colors of) as its colors' c while the pin is what shows and so are the colors.
-  // In Color ASCII a pin shows its two pixels as its background and ink where they differ (pinnedCell, docs/model.md R8):
+  // In Color ASCII a pin shows its two pixels as its background and ink where they differ or it's backed (pinnedCell, R8):
   // pixels, the two the cell was built from, else the picture's (composeAll's cells come without them).
   #onBase(col, row, cell, params, pixels = null) {
     const pin = this.pinAt(col, row);
     if (pin === undefined) return cell;
     if (params?.renderStyle === 'colorAscii') {
       const [top, bottom] = pixels ?? (this.#baseData && 2 * row + 1 < this.#baseData.height ? [this.#pictureAt(col, 2 * row), this.#pictureAt(col, 2 * row + 1)] : [null, null]);
-      if (top && bottom) cell = pinnedCell(top, bottom, cell.char, 'colorAscii');
+      if (top && bottom) cell = pinnedCell(top, bottom, cell.char, 'colorAscii', undefined, null, this.#backedAt(col, row));
     }
     const { indexes } = this.hideBase ? EMPTY_BASE : this.baseRecords, kept = indexes.size ? indexes.get(cellKey(col, row)) : undefined;
     if (!kept || (this.shapes?.hasArt && this.shapes.charAt(col, row) !== undefined)) return { ...cell, char: pin }; // an art layer's character

@@ -7,7 +7,7 @@
 // layer's cells and paint (stored apart but one thing to the user), and the base's colors and pins (the converter's own
 // characters belong to their cells and stay). Block = { w, h, px?, parts: [{ id, cells: (Entry | null)[], paint?: canvas }],
 // base?: { pixels: canvas (at scale, basePixelsOf), scale, colors: canvas (its stored colors, a grid pixel each), pins:
-// (char | null)[], indexes?: ({ fgIndex?, bgIndex? } | undefined)[] (beside the pins: baseRecords.js), chars?: (true | null)[] (a ▄ pin that's a character, R15) }, looks?: Entry[] (with base: each cell as the base showed it, completeAt), shown?: (Entry | null)[],
+// (char | null)[], indexes?: ({ fgIndex?, bgIndex? } | undefined)[] (beside the pins: baseRecords.js), chars?: (true | null)[] (a ▄ pin that's a character, R15), backed?: (true | null)[] (a pin that shows a background, R8) }, looks?: Entry[] (with base: each cell as the base showed it, completeAt), shown?: (Entry | null)[],
 // shownAt?: number }: a part per cells layer; shown (Copy's) is what shapes on shown vector layers show there, as exact
 // cells, laid over the parts before shownAt. A move, Delete, a flip or turn and a recolor act on each layer as itself, in
 // one selectionEdit (one undo step) and through onLayer (one swap in and out of each layer that isn't in use): each part
@@ -18,14 +18,14 @@
 import { cellKey, withoutCells, rectCells, pasteBlock, mergeEntry, isPaintBlock, isFrozen } from '@/document/editCells.js';
 import { overwritesAll } from '@/document/wideChars.js';
 import { ctx2d } from '@/lib/Canvas.js';
-import { cellIndex, cellsOfPixels, charRowsOf } from '@/lib/Cells.js';
+import { ASCII_BG, cellIndex, cellsOfPixels, charRowsOf } from '@/lib/Cells.js';
 import { cellWidth } from '@/lib/CharWidth.js';
 import { hex2rgb, rgb2hex } from '@/lib/ColorUtils.js';
 import { useWorkspaceStore } from '@/store/WorkspaceStore.js';
 import { toast } from '@/composables/useToast';
 import { t } from '@/i18n';
 import { boundsOf, onBottom, over, refusedNoCells } from '@/store/project/shared.js';
-import { isCharPin, withPins, withoutPins } from '@/document/baseRecords.js';
+import { isBackedPin, isCharPin, withPins, withoutPins } from '@/document/baseRecords.js';
 import { turnChar } from '@/lib/TurnChars.js';
 import { toRaw } from 'vue';
 import { unitsOf, wandIn } from '@/lib/MagicWand.js';
@@ -75,6 +75,7 @@ export const selectionActions = {
           pins: inside(cells.map(({ col, row }) => this.baseRecords.pins.get(cellKey(col, row)) ?? null)),
           indexes: inside(cells.map(({ col, row }) => this.baseRecords.indexes.get(cellKey(col, row)))).map((kept) => kept ?? undefined),
           ...(this.baseRecords.chars.size && { chars: inside(cells.map(({ col, row }) => isCharPin(this.baseRecords, cellKey(col, row)) || null)) }),
+          ...(this.baseRecords.backed.size && { backed: inside(cells.map(({ col, row }) => isBackedPin(this.baseRecords, cellKey(col, row)) || null)) }),
         };
         block.looks = cells.map(({ col, row }) => this.completeAt(col, row, undefined, 'base'));
         continue;
@@ -335,7 +336,8 @@ export const selectionActions = {
   // Set FG's and Set BG's write in the ANSI view (recolorSelection's), and Ink only's along a stroke (inkCells), inside
   // the open edit: each cell of units ({ x: col, y: row }) on the topmost of the layers (ids) with an edit cell or paint of
   // its own there, else the base (else the topmost layer), as recolorSelection says. keepShownBg (Ink only's, R17): on the
-  // base in Color ASCII a pin that shows a background (R8: its two pixels differ) keeps it, only its lower pixel recolored.
+  // base in Color ASCII a pin that shows a background (R8: its two pixels differ, or it's backed) keeps it, only its lower
+  // pixel recolored; otherwise both pixels take the ink, which is ink on black, so the pin isn't backed after (R8).
   recolorCells(units, ids, { fg, bg, fgIndex, bgIndex }, { keepShownBg = false } = {}) {
     const colors = { ...(fg && { fg, fgIndex }), ...(bg && { bg, bgIndex }) }, ascii = this.renderStyle === 'ascii' || this.renderStyle === 'colorAscii';
     const layered = ids.filter((id) => !isBase(this, id)), base = ids.find((id) => isBase(this, id));
@@ -350,8 +352,8 @@ export const selectionActions = {
       if (!isBase(this, id)) return this.writeEditCells(mine.map(({ x, y }) => ({ col: x, row: y, attrs: { ...shownLook(this, x, y), ...colors } })), { clearPaint: true });
       this.writeBaseCells((ascii && !fg ? [] : mine).map(({ x, y }) => {
         const look = this.completeAt(x, y, undefined, 'base');
-        const both = ascii && !(keepShownBg && this.renderer.pinAt(x, y) !== undefined && look.bg?.toLowerCase() !== look.fg?.toLowerCase());
-        return { col: x, row: y, char: look.char, fg: fg ?? look.fg, bg: both ? fg : bg ?? look.bg, fgIndex: fg ? fgIndex : look.fgIndex, bgIndex: both ? fgIndex : bg ? bgIndex : look.bgIndex };
+        const both = ascii && !(keepShownBg && this.renderer.pinAt(x, y) !== undefined && (look.bg?.toLowerCase() !== look.fg?.toLowerCase() || isBackedPin(this.baseRecords, cellKey(x, y))));
+        return { col: x, row: y, char: look.char, fg: fg ?? look.fg, bg: both ? fg : bg ?? look.bg, fgIndex: fg ? fgIndex : look.fgIndex, bgIndex: both ? fgIndex : bg ? bgIndex : look.bgIndex, ...(both && { backed: false }) };
       }));
     });
   },
@@ -595,7 +597,7 @@ function landOnBottom(project, block, col, row) {
   const at = ({ col: c, row: r }) => (r - row) * block.w + (c - col);
   project.writeBaseCells(rectCells(rect).flatMap((cell) => {
     const entry = block.cells?.[at(cell)];
-    return entry ? [{ ...cell, ...project.completeAt(cell.col, cell.row, entry, 'base'), glyph: entry.char === '▄' && !isPaintBlock(entry) && !isFrozen(entry) }] : []; // R15
+    return entry ? [{ ...cell, ...project.completeAt(cell.col, cell.row, entry, 'base'), glyph: entry.char === '▄' && !isPaintBlock(entry) && !isFrozen(entry), ...(typeof entry.bg === 'string' && !isPaintBlock(entry) && !isFrozen(entry) && { backed: entry.bg.toLowerCase() !== ASCII_BG.hex.toLowerCase() }) }] : []; // R15, R8
   }));
   if (!block.paint) return;
   const grid = document.createElement('canvas');
@@ -643,9 +645,9 @@ function turnBlock(block, op, aspect = 1, font = null) {
   if (block.looks) out.looks = turned(block.looks, (e) => ({ ...e, char: turnChar(e.char, op, font) }));
   if (block.mask) out.mask = Uint8Array.from(turned([...block.mask], (bit) => bit));
   if (block.base) {
-    const { pixels, scale, colors, pins, indexes, chars } = block.base;
+    const { pixels, scale, colors, pins, indexes, chars, backed } = block.base;
     const swapped = (kept) => (kept && op === 'v' ? { fgIndex: kept.bgIndex, bgIndex: kept.fgIndex } : kept); // the halves swap
-    out.base = { pixels: turnCanvas(pixels, op), scale, colors: turnCanvas(colors, op), pins: turned(pins, (char) => char && turnChar(char, op, font)), ...(indexes && { indexes: turned(indexes, swapped) }), ...(chars && { chars: turned(chars, (mark) => mark) }) };
+    out.base = { pixels: turnCanvas(pixels, op), scale, colors: turnCanvas(colors, op), pins: turned(pins, (char) => char && turnChar(char, op, font)), ...(indexes && { indexes: turned(indexes, swapped) }), ...(chars && { chars: turned(chars, (mark) => mark) }), ...(backed && { backed: turned(backed, (mark) => mark) }) };
   }
   return out;
 }
@@ -741,8 +743,8 @@ function reshaped(block, out, canvas, from, indexes) {
   if (block.parts) out.parts = block.parts.map((part) => ({ id: part.id, ...reshapedLayer(part) }));
   if (block.mask) out.mask = Uint8Array.from(from([...block.mask].map((bit) => bit || null)), (bit) => (bit ? 1 : 0));
   if (block.base) {
-    const { pixels, scale, colors, pins, indexes: kept, chars } = block.base;
-    out.base = { pixels: canvas(pixels, false), scale, colors: canvas(colors, false), pins: from(pins), ...(chars && { chars: from(chars) }) };
+    const { pixels, scale, colors, pins, indexes: kept, chars, backed } = block.base;
+    out.base = { pixels: canvas(pixels, false), scale, colors: canvas(colors, false), pins: from(pins), ...(chars && { chars: from(chars) }), ...(backed && { backed: from(backed) }) };
     if (kept) out.base.indexes = indexes(kept);
   }
   return out;
@@ -812,6 +814,7 @@ function withHalfRowUnder(project, block, col, row) {
     const { pixels, colors, pins, indexes } = block.base, below = (i) => Math.floor(i / block.w) === block.h - 1;
     out.base = { ...block.base, pixels: fill(pixels, project.basePixelsOf(last)), colors: fill(colors, project.baseColorsOf(last)), pins: keep(pins, (key) => project.baseRecords.pins.get(key)) };
     if (block.base.chars || project.baseRecords.chars.size) out.base.chars = keep(block.base.chars ?? pins.map(() => null), (key) => isCharPin(project.baseRecords, key) || null);
+    if (block.base.backed || project.baseRecords.backed.size) out.base.backed = keep(block.base.backed ?? pins.map(() => null), (key) => isBackedPin(project.baseRecords, key) || null);
     if (indexes) out.base.indexes = indexes.map((kept, i) => (pins[i] == null && below(i) ? project.baseRecords.indexes.get(cellKey(col + (i % block.w), r)) : kept));
   }
   return out;
@@ -838,7 +841,7 @@ function pasteOnBase(project, { w, h, base, mask }, col, row) {
     ctx.drawImage(cut, 0, 0, pixels.width, pixels.height);
   }
   project.baseLayer.pasteCells(pixels, col, row, w, h, rect);
-  project.setBaseRecords(withPins(withoutPins(project.baseRecords, cells), cells.filter((cell) => pin(cell) != null).map((cell) => ({ ...cell, char: pin(cell), glyph: !!base.chars?.[at(cell)], ...base.indexes?.[at(cell)] }))));
+  project.setBaseRecords(withPins(withoutPins(project.baseRecords, cells), cells.filter((cell) => pin(cell) != null).map((cell) => ({ ...cell, char: pin(cell), glyph: !!base.chars?.[at(cell)], backed: !!base.backed?.[at(cell)], ...base.indexes?.[at(cell)] }))));
   project.refreshCells(cells.flatMap(({ col: c, row: r }) => [{ x: c, y: 2 * r }, { x: c, y: 2 * r + 1 }]));
 }
 
@@ -894,7 +897,7 @@ function covered(project, rect) {
   const area = { ...rect, c0: Math.max(0, rect.c0 - 1), c1: Math.min(project.cols - 1, rect.c1 + 1) };
   if (onBottom(project)) {
     const { pins, indexes } = project.baseRecords, cells = rectCells(area);
-    return { rect: area, base: { pixels: project.baseLayer.copyCells(area), pins: cells.map(({ col, row }) => pins.get(cellKey(col, row)) ?? null), indexes: cells.map(({ col, row }) => indexes.get(cellKey(col, row))), chars: cells.map(({ col, row }) => isCharPin(project.baseRecords, cellKey(col, row)) || null) } };
+    return { rect: area, base: { pixels: project.baseLayer.copyCells(area), pins: cells.map(({ col, row }) => pins.get(cellKey(col, row)) ?? null), indexes: cells.map(({ col, row }) => indexes.get(cellKey(col, row))), chars: cells.map(({ col, row }) => isCharPin(project.baseRecords, cellKey(col, row)) || null), backed: cells.map(({ col, row }) => isBackedPin(project.baseRecords, cellKey(col, row)) || null) } };
   }
   return { rect: area, entries: rectCells(area).map(({ col, row }) => project.editCells.get(cellKey(col, row)) ?? null), paint: project.paintLayer.copyCells(area) };
 }

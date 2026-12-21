@@ -3,13 +3,13 @@
 // are handed back for the store to apply.)
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { EMPTY_BASE, withPins, withoutPins, movePins, remapBaseRecords, serializeBase, deserializeBase, isCharPin } from '../../src/document/baseRecords.js';
+import { EMPTY_BASE, withPins, withoutPins, movePins, remapBaseRecords, remapPins, scaledPins, serializeBase, deserializeBase, isCharPin, isBackedPin } from '../../src/document/baseRecords.js';
 import { resizeTransform } from '../../src/document/PaintLayer.js';
 
 test("The base layer's records: pinned characters, moved with the picture on a grid resize, and saved with the project", async () => {
   const b = withPins(EMPTY_BASE, [{ col: 2, row: 1, char: 'Q' }, { col: 1, row: 1, char: ' ' }]);
   assert.equal(b.pins.get('2,1'), 'Q'); assert.equal(b.pins.get('1,1'), ' ');
-  assert.deepEqual(Object.keys(b), ['pins', 'indexes', 'chars']);                     // pins, their colors' indexes, the ▄ that are characters
+  assert.deepEqual(Object.keys(b), ['pins', 'indexes', 'chars', 'backed']);           // pins, their colors' indexes, the ▄ that are characters, the backgrounds
   assert.equal(withoutPins(b, [{ col: 2, row: 1 }]).pins.size, 1);
   assert.equal(withoutPins(b, [{ col: 9, row: 9 }]), b);
   assert.equal(withPins(b, [{ col: 2, row: 1, char: 'Q' }]), b);                      // the same pin again: same object
@@ -82,4 +82,33 @@ test("The base layer's records: R15, a ▄ pin marked a character goes where the
   const read = deserializeBase({ pins: [['0,0', '▄'], ['1,0', 'A']], chars: ['0,0', '1,0', '5,5', 7, null] });
   assert.deepEqual([...read.records.chars.keys()], ['0,0']);                             // only beside a ▄ pin
   assert.equal(deserializeBase({ pins: [['0,0', '▄']] }).records.chars.size, 0);        // from before the mark: pixels
+});
+
+// docs/model.md R8: a pin marked backed shows its top pixel as a background in Color ASCII even where its two pixels are
+// one color (a space or ▄ on a background of its own color merged down). The mark is set and cleared with backed, kept by
+// the same character written over it with backed left out (a recolor, a flip), dropped by any other, and goes where the
+// pin goes: cleared, moved, remapped, laid out, saved, and read back only beside a pin.
+test("The base layer's records: R8, a pin marked backed goes where the pin goes", () => {
+  const b = withPins(EMPTY_BASE, [{ col: 0, row: 0, char: ' ', backed: true }, { col: 1, row: 0, char: 'A' }, { col: 2, row: 0, char: '▄', glyph: true, backed: true }]);
+  assert.deepEqual([...b.backed.keys()], ['0,0', '2,0']);
+  assert.ok(isBackedPin(b, '0,0')); assert.ok(!isBackedPin(b, '1,0'));
+  assert.equal(withPins(b, [{ col: 0, row: 0, char: ' ' }]), b);                        // the same character, backed left out: kept, same object
+  assert.equal(withPins(b, [{ col: 0, row: 0, char: ' ', backed: true }]), b);
+  assert.ok(!isBackedPin(withPins(b, [{ col: 0, row: 0, char: ' ', backed: false }]), '0,0')); // ink on black now
+  assert.ok(isBackedPin(withPins(b, [{ col: 1, row: 0, char: 'A', backed: true }]), '1,0')); // a mark alone is a change
+  assert.ok(!isBackedPin(withPins(b, [{ col: 0, row: 0, char: 'B' }]), '0,0'));          // another character: no mark
+  assert.ok(!isBackedPin(withoutPins(b, [{ col: 0, row: 0 }]), '0,0'));
+
+  assert.deepEqual([...movePins(b, [{ span: { c0: 0, c1: 5, r0: 0, r1: 0 }, from: { c0: 0, c1: 4, r0: 0, r1: 0 }, dx: 1, dy: 0 }]).backed.keys()], ['1,0', '3,0']);
+  const t = resizeTransform({ dx: 0, dy: 0, dw: 40, dh: 50 }, { dx: 0, dy: 0, dw: 80, dh: 100 });
+  assert.deepEqual([...remapBaseRecords(b, t, 80, 100).backed.keys()], ['1,1', '5,1']);
+  assert.deepEqual([...scaledPins(b, t, 80, 100).backed.keys()].sort(), ['0,0', '2,0']);  // characters of someone's own stay in their cells
+  assert.deepEqual([...remapPins(b, [2, 0, -1], 3, 3).backed.keys()].sort(), ['0,0', '1,0']);
+
+  assert.deepEqual(serializeBase(b).backed, ['0,0', '2,0']);
+  assert.equal(serializeBase(withPins(EMPTY_BASE, [{ col: 0, row: 0, char: ' ' }])).backed, undefined); // none: not written
+  assert.deepEqual(deserializeBase(serializeBase(b)), { records: b, erased: [] });
+  const read = deserializeBase({ pins: [['0,0', ' ']], backed: ['0,0', '5,5', 7, null] });
+  assert.deepEqual([...read.records.backed.keys()], ['0,0']);                            // only beside a pin
+  assert.equal(deserializeBase({ pins: [['0,0', ' ']] }).records.backed.size, 0);       // from before the mark: ink on black
 });

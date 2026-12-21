@@ -271,7 +271,8 @@ generating a new seed or changing the character set doesn't change them.
   cell's two pixels' average), but a pinned character whose two pixels differ shows them
   as its background and ink, as ANSI does, so a typed cell with a background keeps it when it's merged onto the base
   with **Keep crisp cells**. A pin whose two pixels are one color shows that color's ink on black (what **Set FG** on
-  the base writes, and what older merges left).
+  the base writes, and what older merges left), unless it came from a cell of yours on a background of that color: a
+  space or `▄` on its own color stays a box of it.
 
 ### The Sliders and Undo
 
