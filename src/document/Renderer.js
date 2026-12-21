@@ -28,7 +28,7 @@
  */
 import { processImage, processedImage, adjustedPixels, getPaletteColors, workingScale, fittingScale } from '../lib/ImageProcessor.js';
 import { applyTransforms, transformsOn } from '../lib/PixelTransforms.js';
-import { nearestColor, paletteIndex, withIndex } from '../lib/ColorUtils.js';
+import { hex2rgb, nearestColor, paletteIndex, withIndex } from '../lib/ColorUtils.js';
 import { effectiveColor } from '../lib/PixelTransforms.js';
 import Canvas, { ctx2d, fitRect } from '../lib/Canvas.js';
 import { blockOver, buildCellsFromBytes, buildCell, keepsSeed, seededChar, weightedChar, cellIndex, cellOfPixel, charRowsOf, colorOf, composeCell, coverCell, glyphsOf, halfColors, mix, opensToPaint, opensToPaintAbove, ownCovered, pinnedCell } from '../lib/Cells.js';
@@ -42,6 +42,13 @@ import { pluginMatcher, resolvePlugin, grownArea, SolverError } from '../lib/Plu
 import { solverFor, failSolver, faultSolver, failureOf, offShader } from '../plugins/solvers.js';
 import { beginRun, endRun } from '../plugins/hangMark.js';
 import { drawnMaskOf, fontChars, fontKey, inkOf, slotOf } from '../lib/BitmapFont.js';
+
+// In the ASCII styles, the stored color a character of someone's own stands for in a half of its cell (0 top, 1 bottom),
+// as Merge down writes it into the base's pixels (mergeCellOf): its background over its foreground, and in Color ASCII,
+// with no background, its ink in both halves, unless it's over a pin that shows one (backed), which it keeps, as R8 has
+// it. Null for a half it leaves to the pixels under it. A shape over the character converts over these, so it converts
+// the same once the character is merged (docs/model.md R7).
+const mergedColor = (entry, half, renderStyle, backed) => (renderStyle === 'colorAscii' && !entry.bg && !backed ? entry.fg : half ? entry.fg : entry.bg) || null;
 
 export default class Renderer {
   pipelineCanvas = null;
@@ -1036,7 +1043,8 @@ export default class Renderer {
     // In ANSI, under a character of someone's own (a pin, the lower cells layer's) the pixels are the character as the
     // Preview shows it, its look (R11), not the two stored under it: a pinned █ is its color in both halves, not its
     // background over its foreground, which a soft shape's edge mixed into by turns, a stripe a row (docs/model.md R7).
-    // Not in the ASCII styles, whose looks are ink on black.
+    // Not in the ASCII styles, whose looks are ink on black: there a character of the lower cells layer's own is the two
+    // colors Merge down will write for it (mergedColor), with the layer's paint over them, as the base's pixels will be.
     // Under a converted character it's the picture, with the lower group's paint over it, as the lower group's own paint
     // converts over (#shown), so a layer's paint converts the same in the group and above it: not the output, which holds
     // the palette's snap of the two (a faint stroke over a soft one below came out a palette color off), or where it
@@ -1048,7 +1056,12 @@ export default class Renderer {
       const o = (y * picture.width + x) * 4, p = { r: picture.data[o], g: picture.data[o + 1], b: picture.data[o + 2] }, paint = this.#noPaint ? null : this.paintAt(x, y);
       return paint ? mix(p, paint, paint.a) : p;
     };
-    this.#lowerPx = read && !ansi ? unconverted : read && ((x, y) => {
+    this.#lowerPx = read && !ansi ? (x, y) => { // the lower cells layer's own characters as Merge down will write them
+      const entry = this.#lowerOwn(x, y >> 1), own = entry && mergedColor(entry, y & 1, this.#lowerStyle, this.#pinShowsBg(x, y >> 1));
+      if (!own) return unconverted(x, y);
+      const p = hex2rgb(own), paint = this.#noPaint ? null : this.paintAt(x, y);
+      return paint ? mix(p, paint, paint.a) : p;
+    } : read && ((x, y) => {
       const row = y >> 1, cell = lower[row * cols + x];
       return cell && this.#exactUnder(x, row) ? halfColors(cell)[y & 1] : unconverted(x, y);
     });
@@ -1134,8 +1147,8 @@ export default class Renderer {
   // grown by what the solver reads (reach, twice that with a pass 2), each cell's samples made as #upperCell makes them
   // (#fillSamples: a cells layer's paint isn't nudged, as #paintOver's isn't), so a cell's answer is the one a whole walk
   // gives. A solver that throws stands the layer in with By shape (failSolver), and its cells are matched one at a time.
-  // In ANSI a vector layer's cell over an upper layer's character of its own is sampled over the character's look, as
-  // #upperCell converts it (#lookUnder; docs/model.md R7).
+  // A vector layer's cell over an upper layer's character of its own is sampled over the character's look (in ASCII, its
+  // merged colors), as #upperCell converts it (#lookUnder; docs/model.md R7).
   // ponytail: the box's every cell is sampled, so two shapes far apart on one layer sample the grid between them; solve
   // each reach's island apart if that shows in profiles.
   #solveUpper(lower, visited, reads, cols, palette) {
@@ -1164,7 +1177,7 @@ export default class Renderer {
       for (let row = y0; row <= y1; row++) {
         for (let col = x0; col <= x1; col++) {
           const pixel = (k) => { const o = ((2 * row + k) * width + col) * 4; return data[o + 3] ? { r: data[o], g: data[o + 1], b: data[o + 2], a: data[o + 3] / 255 } : null; };
-          const under = lower[row * cols + col], look = !cells && under && params.renderStyle === 'ansi' && this.#lookUnder(under, col, row, palette, reads, at);
+          const under = lower[row * cols + col], look = !cells && under && this.#lookUnder(under, col, row, palette, reads, at);
           const halves = look ? this.#laidOver(look.halves, col, row, reads, look.from, at) : this.#pixelsUnder(under ?? EMPTY_CELL, col, row, reads, at), [top, bottom] = halves.map((half, k) => { const p = pixel(k); return p ? mix(half, p, p.a) : half; });
           this.#fillSamples(s, halves, top, bottom, this.#samplesAt(layer, params, col, row), look ? null : this.#fineUnder(col, row, reads, at, [pixel(0), pixel(1)], params), size ? bayerNudge(col, row, size, 1) : 0);
           for (let j = 0; j < s.length; j += 3) {
@@ -1277,7 +1290,7 @@ export default class Renderer {
       for (k1 = k0; k1 < n && Math.floor(visited[k1] / cols) === row; k1++) {
         const i = visited[k1], col = i - row * cols, char = lower[i] ? u.layer.charAt(col, row) : undefined;
         if (char === undefined) continue;
-        const look = params.renderStyle === 'ansi' && looks[k1]; // an upper layer's own character under it (R7, as #upperCell)
+        const look = looks[k1]; // an upper layer's own character under it (R7, as #upperCell)
         const halves = resolver && char === null ? (look ? this.#laidOver(look.halves, col, row, reads, look.from, at) : this.#pixelsUnder(out[i], col, row, reads, at)) : halfColors(out[i]);
         const sides = halves.map((half, h) => {
           const o = ((2 * row + h) * width + col) * 4;
@@ -1309,7 +1322,7 @@ export default class Renderer {
           carry.pass(col, cell);
         }
         exact[k] = char !== null ? 1 : 0;
-        looks[k] = char !== null ? { halves: halfColors(out[i]), from: at + 1 } : null;
+        looks[k] = char !== null && params.renderStyle === 'ansi' ? { halves: halfColors(out[i]), from: at + 1 } : null;
       }
       yield;
     }
@@ -1460,14 +1473,30 @@ export default class Renderer {
   // cells layer's entry (tintedEntry: shown, and not one Merge down froze, which is paint to the layers above) or the
   // base's pin.
   #exactUnder(col, row) {
-    return (!!this.#lowerEdits?.size && !!tintedEntry(this.#lowerEdits.get(cellKey(col, row)), this.#lowerStyle)) || this.pinAt(col, row) !== undefined;
+    return !!this.#lowerOwn(col, row) || this.pinAt(col, row) !== undefined;
+  }
+
+  // Whether the base's pin at col, row shows a background in Color ASCII: its top pixel not black and the two unlike, as
+  // pinnedCell shows it and mergeCellOf's showsBg reads it (docs/model.md R8).
+  #pinShowsBg(col, row) {
+    const data = this.pinAt(col, row) !== undefined && this.#lowerParams && this.#underData(this.#lowerParams);
+    if (!data || 2 * row + 1 >= data.height) return false;
+    const t = (2 * row * data.width + col) * 4, b = t + data.width * 4, px = data.data;
+    return px[t] + px[t + 1] + px[t + 2] > 0 && (px[t] !== px[b] || px[t + 1] !== px[b + 1] || px[t + 2] !== px[b + 2]);
+  }
+
+  // The lower cells layer's entry at col, row where it's a character of someone's own (tintedEntry), or null.
+  #lowerOwn(col, row) {
+    const entry = this.#lowerEdits?.size ? this.#lowerEdits.get(cellKey(col, row)) : null;
+    return entry && tintedEntry(entry, this.#lowerStyle) ? entry : null;
   }
 
   // reads: each upper layer's pixels at grid resolution (composeUpper), or null for one with nothing to lay. Only the
   // layers from `from` up to (not with) `to`, over a cell whose character is exact or not (look: an upper layer's own
   // character's, as #look); whether it is after them is left in #exact, and its look in #look.
-  // In ANSI a vector layer converts over a character of someone's own as it looks (docs/model.md R7): a pin's look is
-  // #lowerPx's, and an upper layer's, which no pixels hold, is its halves where it's drawn, with the layers since laid over.
+  // A vector layer converts over a character of someone's own as it looks in ANSI, and in ASCII as Merge down will write
+  // it into the base (docs/model.md R7): a pin's and the lower cells layer's are #lowerPx's, and an upper layer's, which
+  // no pixels hold, is its halves (or merged colors) where it's drawn, with the layers since laid over.
   #upperCell(cell, col, row, palette, reads, from = 0, to = this.upper.length, exact = this.#exactUnder(col, row), look = null) {
     const key = cellKey(col, row);
     const snap = (c) => (palette?.length ? nearestColor(c, palette) : c);
@@ -1486,7 +1515,7 @@ export default class Renderer {
           if (line) cell = line;
           continue;
         }
-        const over = renderStyle === 'ansi' && look;
+        const over = look;
         const { data } = read, halves = over ? this.#laidOver(look.halves, col, row, reads, look.from, at) : this.#pixelsUnder(cell, col, row, reads, at), size = char === null ? this.#bayerOf(params) : 0;
         const ordered = size && !resolves(params); // each half it covers nudged by its own place, then snapped
         const [top, bottom] = halves.map((half, k) => {
@@ -1500,7 +1529,7 @@ export default class Renderer {
         const pixel = (k) => { const o = ((2 * row + k) * width + col) * 4; return data[o + 3] ? { r: data[o], g: data[o + 1], b: data[o + 2], a: data[o + 3] / 255 } : null; };
         cell = char === null ? this.#upperChar(halves, top, bottom, col, row, params, u.layer, palette, ordered ? 0 : bayerNudge(col, row, size, 1), () => (over ? null : this.#fineUnder(col, row, reads, at, [pixel(0), pixel(1)], params))) : buildCell(snap(top), snap(bottom), char, renderStyle, colorOf, palette);
         exact = char !== null;
-        look = exact ? { halves: halfColors(cell), from: at + 1 } : null;
+        look = exact && renderStyle === 'ansi' ? { halves: halfColors(cell), from: at + 1 } : null; // an art layer's character
         continue;
       }
       const entry = shownEntry(u.cells.get(key), renderStyle);
@@ -1514,7 +1543,13 @@ export default class Renderer {
         // A paint block over a character of someone's own takes its place (blockOver), as it does on the character's layer.
         cell = isPaintBlock(entry) && exact ? blockOver(cell) : composeCell(cell, entry, renderStyle, (hex, index) => this.effective(hex, params, index));
         exact = !isFrozen(entry); // a frozen cell shows its character, and is paint to what's over it (docs/model.md R3)
-        look = exact ? { halves: halfColors(cell), from: at } : null; // its own paint, tinting it, laid over its look as over a pin's
+        // Its look, or in ASCII the colors Merge down will write for it over what's under it, with its own paint, tinting it,
+        // laid over them as over a pin's.
+        if (exact && renderStyle !== 'ansi') {
+          const under = look ? this.#laidOver(look.halves, col, row, reads, look.from, at) : this.#pixelsUnder(cell, col, row, reads, at);
+          const backed = this.#pinShowsBg(col, row);
+          look = { halves: under.map((half, k) => { const own = mergedColor(entry, k, renderStyle, backed); return own ? hex2rgb(own) : half; }), from: at };
+        } else look = exact ? { halves: halfColors(cell), from: at } : null;
         if (!exact) continue; // its own paint under it is what it stands for: not laid over it
       }
       // In ANSI a layer's paint over someone else's open character (opensToPaint: a pin, a lower layer's) converts with
@@ -1540,7 +1575,7 @@ export default class Renderer {
   // above convert over what the lower group's would, finer samples included.
   #fineUnder(col, row, reads, upTo, over, params) {
     const base = this.#baseData, picture = this.#picture, n = SAMPLES.w;
-    if (params.renderStyle === 'ansi' && this.#exactUnder(col, row)) return null; // a character of someone's own: its look's halves (#pixelsUnder)
+    if (params.renderStyle === 'ansi' ? this.#exactUnder(col, row) : this.#lowerOwn(col, row)) return null; // a character of someone's own: its look's halves, or in ASCII its merged colors (#pixelsUnder)
     if (!base || !picture || picture.width !== base.width * n || picture.height !== base.height * n || 2 * row + 1 >= base.height) return null;
     const samples = this.#samples?.picture === picture ? this.#samples.data : picture, width = picture.width, src = samples.data;
     const out = this.#fineSamples ??= new Float64Array(SAMPLES.w * SAMPLES.h * 3);

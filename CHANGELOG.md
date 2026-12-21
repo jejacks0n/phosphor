@@ -8,10 +8,11 @@ under Unreleased.
 
 ### Fixed
 
-- In ANSI, a vector layer's shapes over a drawing layer's characters (one with its own character settings) blend their
-  soft edges with those characters as they look, not with the picture under that layer, with any character settings,
-  a plugin's solver too. A white shape over a logo drawn on black showed a black ring around it (Outlines traced one
-  in lines), and the ring went away when the logo's layer was merged down.
+- A vector layer's shapes over a drawing layer's characters blend their soft edges with those characters, not with the
+  picture under that layer, with any character settings, a plugin's solver too. In ANSI they blend with the characters
+  as they look: a white shape over a logo drawn on black showed a black ring around it (Outlines traced one in lines),
+  and the ring went away when the logo's layer was merged down. In ASCII and Color ASCII they blend with the colors the
+  characters merge into the base as, so a shape's edge over them no longer changes when their layer is merged.
 
 ## 0.9.3-beta (2026-12-20)
 

@@ -1263,6 +1263,87 @@ test('R7: the report: a vector layer\'s edge over an upper cells layer\'s charac
   }
 });
 
+// docs/model.md R7: in the ASCII styles a shape over a cells layer's character of someone's own converts over the two
+// colors Merge down would write into the base for it (mergeCellOf), not the picture under the layer: the ellipse's soft
+// edge over a red block came out as dim characters on the black picture, and dense ones once the block was merged.
+// In the lower group and above it, for a █ with a background, a letter with one and a letter with none. The vector layer
+// has settings of its own: one that shares the base's joins the lower group once it's right on the base, and its shapes
+// are drawn into the converter's input there, which rounds a soft edge a step otherwise (R3 lets it).
+for (const style of ['colorAscii', 'ascii']) test(`R7: in ${style} a shape's soft edge over a cells layer's characters converts as it will once they're merged into the base`, async () => {
+  for (const own of [false, true]) for (const attrs of [{ char: '█', fg: '#ff5555', bg: '#ff5555' }, { char: 'A', fg: '#ffffff', bg: '#ff5555' }, { char: 'A', fg: '#ff5555', bg: null }]) {
+    const { project, workspace } = await createTestApp();
+    await project.setBlankCanvas({ cols: 40, rows: 40 });
+    project.renderStyle = style;
+    const block = project.addLayer('cells', 'base');
+    if (own) {
+      project.setLayerChars(block, { seed: 'its own' });
+      project.commitLayerChars();
+    }
+    workspace.pickLayer(block);
+    const cells = [];
+    for (let row = 3; row < 8; row++) for (let col = 4; col < 20; col++) cells.push({ col, row, attrs });
+    project.writeEditCells(cells);
+    project.commitEdit();
+    const vector = project.addLayer('vector');
+    project.setLayerChars(vector, { seed: 'its own' }); // so it's converted as an upper layer after the merge too, not drawn into the base's input
+    project.commitLayerChars();
+    workspace.pickLayer(vector);
+    project.addShape(makeShape({ closed: true, fill: '#ffffff', points: [[20, 10, -6.63, 0, 6.63, 0, 1], [32, 20, 0, -5.52, 0, 5.52, 1], [20, 30, 6.63, 0, -6.63, 0, 1], [8, 20, 0, 5.52, 0, -5.52, 1]] }));
+    project.commitEdit();
+    await settle(project);
+    expect(project.lowerGroup.upper).toEqual(own ? [block, vector] : [vector]);
+    const shapes = project._upperShapes.get(vector), drawn = [];
+    for (let row = 3; row < 8; row++) for (let col = 4; col < 20; col++) if (shapes.charAt(col, row) !== undefined) drawn.push(cellIndex(col, row, 40));
+    expect(drawn.length).toBeGreaterThan(5); // the ellipse's edge over the block
+    const shown = () => drawn.map((i) => `${i % 40},${Math.floor(i / 40)} ${project.cells[i].char}${project.cells[i].fg.hex}${project.cells[i].bg.hex}`);
+    const before = shown();
+    expect(project.mergeDown(block)).toBe(true);
+    await settle(project);
+    expect(shown(), `${own ? 'its own settings' : 'the lower group'}, ${attrs.char} on ${attrs.bg}`).toEqual(before);
+  }
+});
+
+// docs/model.md R7, R8: in Color ASCII a letter with no background over a pin that shows one merges as the pin's
+// background over the letter's ink, so a shape's edge over it converts over those, not the ink in both halves (the
+// ellipse's edge over green letters on red pins turned from green to pink when the letters were merged).
+test('R7: in colorAscii a shape\'s soft edge over a letter with no background on a pin with one converts as it will once merged', async () => {
+  for (const own of [false, true]) {
+    const { project, workspace } = await createTestApp();
+    await project.setBlankCanvas({ cols: 40, rows: 40 });
+    project.renderStyle = 'colorAscii';
+    const area = [];
+    for (let row = 3; row < 8; row++) for (let col = 4; col < 20; col++) area.push([col, row]);
+    const pins = project.addLayer('cells', 'base');
+    workspace.pickLayer(pins);
+    project.writeEditCells(area.map(([col, row]) => ({ col, row, attrs: { char: 'A', fg: '#ffffff', bg: '#ff5555' } })));
+    project.commitEdit();
+    await settle(project);
+    expect(project.mergeDown(pins)).toBe(true);
+    const block = project.addLayer('cells', 'base');
+    if (own) {
+      project.setLayerChars(block, { seed: 'its own' });
+      project.commitLayerChars();
+    }
+    workspace.pickLayer(block);
+    project.writeEditCells(area.map(([col, row]) => ({ col, row, attrs: { char: 'B', fg: '#55ff55', bg: null } })));
+    project.commitEdit();
+    const vector = project.addLayer('vector');
+    project.setLayerChars(vector, { seed: 'its own' });
+    project.commitLayerChars();
+    workspace.pickLayer(vector);
+    project.addShape(makeShape({ closed: true, fill: '#ffffff', points: [[20, 10, -6.63, 0, 6.63, 0, 1], [32, 20, 0, -5.52, 0, 5.52, 1], [20, 30, 6.63, 0, -6.63, 0, 1], [8, 20, 0, 5.52, 0, -5.52, 1]] }));
+    project.commitEdit();
+    await settle(project);
+    const shapes = project._upperShapes.get(vector), drawn = area.filter(([col, row]) => shapes.charAt(col, row) !== undefined);
+    expect(drawn.length).toBeGreaterThan(5);
+    const shown = () => drawn.map(([col, row]) => { const { char, fg, bg } = project.cells[cellIndex(col, row, 40)]; return `${col},${row} ${char}${fg.hex}${bg.hex}`; });
+    const before = shown();
+    expect(project.mergeDown(block)).toBe(true);
+    await settle(project);
+    expect(shown(), own ? 'its own settings' : 'the lower group').toEqual(before);
+  }
+});
+
 // docs/model.md R7: which layers convert with the picture is the whole stack's, eyes aside. The report
 // (projects/vector-strokes-ascii.phosphor, Layer 1 moved under Vector 1): hiding Layer 1 put the vector layer right on the
 // base, drawn at the base's scale in place of the paint's, so its 1.5-pixel strokes came out as other characters.
