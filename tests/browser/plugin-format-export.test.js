@@ -325,18 +325,17 @@ test("its options show under its notes, start at their defaults each time it's p
   delivering(project);
   const modal = mountModal();
   await pick(modal, 'Pipes');
-  const box = () => modal.querySelector('.format-options input[type=checkbox]'), select = () => modal.querySelector('.format-options select');
+  const box = () => modal.querySelector('.format-options input[type=checkbox]'), modes = () => [...modal.querySelectorAll('.format-options [aria-label=Mode] button')];
   expect(modal.querySelector('.note.format-note').compareDocumentPosition(box()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   box().click();
   await nextTick();
-  select().value = '1';
-  select().dispatchEvent(new Event('change'));
+  modes()[1].click();
   await nextTick();
   await submit(modal, project);
   expect(seen).toEqual([{ tight: true, mode: 1 }]);
   await pick(modal, 'ANS');
   await pick(modal, 'Pipes');
-  expect([box().checked, select().value]).toEqual([false, '0']);
+  expect([box().checked, modes().map((b) => b.getAttribute('aria-pressed'))]).toEqual([false, ['true', 'false']]);
 });
 
 test('exportFile(ref) delivers name.pip with the bytes the hooks wrote, under the hang mark', async () => {

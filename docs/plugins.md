@@ -400,6 +400,8 @@ other id takes hyphens; one of its kind among the item's options), a
 - `slider`: `min`, `max`, `step` and `default`.
 - `checkbox`: `default`, true or false.
 - `choice`: `choices` (up to 20, each 40 characters at most) and `default`, the number of the choice (the first is 0).
+  Two or three choices are drawn as a row of buttons, more as a menu (a brush's or a shape's, in the options row, are
+  always a menu).
 - `color`: `default`, a color as `'#rrggbb'` (kept in lowercase). JavaScript gets it as `{ r, g, b }`, each 0 to 255,
   and a shader as a `vec3` in the scale of that shader's other colors: 0 to 255 a channel in a solver's, 0 to 1 in a
   filter's. It shows as a swatch; in the settings column the colors that come right

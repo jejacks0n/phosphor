@@ -73,6 +73,10 @@ async function change(el, value, type = 'change') {
   el.dispatchEvent(new Event(type, { bubbles: true }));
   await nextTick();
 }
+async function press(button) {
+  button.click();
+  await nextTick();
+}
 
 test('draw is called once per record in view, clipped, with values, box and look', async () => {
   const calls = [];
@@ -172,7 +176,7 @@ test('the box edits and deletes, each one step, and a press or a wheel in it sta
   box().dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
   box().dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: 40 }));
   expect(reached).toEqual([]); // the art's viewport would start a stroke, and scroll the art in place of the box
-  await change(box().querySelector('select'), '1');
+  await press(box().querySelectorAll('[aria-label=Shape] button')[1]); // Square
   expect(marks(app.project)['2,1']).toEqual({ h: 3, shape: 1, extra: 'x' });
   const slider = box().querySelector('input[type="range"]');
   for (const value of ['10', '20', '30']) await change(slider, value, 'input'); // a drag
@@ -250,7 +254,7 @@ test('the box\'s add, remove and a field\'s change keep a value past its field a
   box().querySelector('button[aria-label="' + t('tools.cellData.removeNamed', { name: 'extra' }) + '"]').click();
   await nextTick();
   expect(marks(app.project)['2,1']).toEqual({ h: 500, tags: [1] });
-  await change(box().querySelector('select'), '1');
+  await press(box().querySelectorAll('[aria-label=Shape] button')[1]); // Square
   expect(marks(app.project)['2,1']).toEqual({ h: 500, shape: 1, tags: [1] });
 });
 
@@ -346,7 +350,7 @@ test('the box writes and deletes both columns of a wide character', async () => 
   app.project.putCellData(MARK, 'edit', { '4,0': { h: 3 }, '5,0': { h: 3 } });
   app.workspace.cellDataBox = { col: 5, row: 0 };
   await nextTick();
-  await change(box().querySelector('select'), '1');
+  await press(box().querySelectorAll('[aria-label=Shape] button')[1]); // Square
   expect(marks(app.project)).toEqual({ '4,0': { h: 3, shape: 1 }, '5,0': { h: 3, shape: 1 } });
   [...box().querySelectorAll('button')].find((el) => el.textContent.trim() === t('tools.cellData.delete')).click();
   await nextTick();
