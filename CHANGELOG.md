@@ -6,6 +6,8 @@ under Unreleased.
 
 ## Unreleased
 
+## 0.9.3-beta (2026-12-20)
+
 ### Added
 
 - A plugin can keep settings on a layer, edited from the layer's ⋯ menu (the base's too), and say which layers take its
