@@ -369,7 +369,7 @@ export default {
 | `filters` | An effect on the picture. | A group of its own in the settings column, after Image filters. | GLSL only ([Writing a filter](#writing-a-filter)). |
 | `formats` | A kind of file to open, to export, or both. | **File > Open** and the open box's list of files, and the Export dialog, after Phosphor's own. | JavaScript ([Writing a format](#writing-a-format)). Level 3. |
 | `cellData` | A kind of record kept on grid cells. | Nowhere by itself: the records are drawn by your `draw` ([Keeping data on cells](#keeping-data-on-cells)). | JavaScript. Level 5. |
-| `layerSettings` | A kind of record kept on a layer. | A layer row's **⋯** menu in LAYERS, by its name ([Keeping settings on layers](#keeping-settings-on-layers)). | JavaScript. Level 7. |
+| `layerSettings` | A kind of record kept on a layer. | A section of its own in the settings column, after Layer, for the layer picked; a layer row's **⋯** menu in LAYERS opens it ([Keeping settings on layers](#keeping-settings-on-layers)). | JavaScript. Level 7. |
 
 A script holds 8 of each kind at most. (`save` is not a list: it's one function, and only with `cellData` or `layerSettings`.) Each has an `id` (lowercase letters, digits and hyphens, beginning and ending
 with a letter or a digit, 40 characters at most, one of its kind in the script: a brush and a shape may share one) and a
@@ -400,8 +400,8 @@ other id takes hyphens; one of its kind among the item's options), a
 - `slider`: `min`, `max`, `step` and `default`.
 - `checkbox`: `default`, true or false.
 - `choice`: `choices` (up to 20, each 40 characters at most) and `default`, the number of the choice (the first is 0).
-  Two or three choices are drawn as a row of buttons, more as a menu (a brush's or a shape's, in the options row, are
-  always a menu).
+  Two or three choices are drawn as a row of buttons, more as a menu (a brush's, a shape's or a cell data kind's, in
+  the options row, are always a menu).
 - `color`: `default`, a color as `'#rrggbb'` (kept in lowercase). JavaScript gets it as `{ r, g, b }`, each 0 to 255,
   and a shader as a `vec3` in the scale of that shader's other colors: 0 to 255 a channel in a solver's, 0 to 1 in a
   filter's. It shows as a swatch; in the settings column the colors that come right
@@ -643,10 +643,14 @@ limits and refusals, and from level 8 a few of their own ([Fields only a layer s
 from JSON. `accepts`, if it's there, is a function; anything else is refused at `accepts`. A script whose only list is
 `layerSettings` is a good script, and it may have `save`.
 
-Each kind is edited from a layer row's **⋯** menu in LAYERS, the base's included, by its name ("Resize…"): a box
-with its fields, showing their defaults while the layer has no record. Each change there writes the whole record,
-the values a plugin added and those its fields don't name kept, and is one undo step. With no plugin's script running
-(in a room, or with plugins off) none is offered.
+Each kind the picked layer takes is a section of its own in the settings column, after Layer, titled with the kind's
+name and the layer's, with the plugin's name beside them: its fields, showing their defaults while the layer has no
+record (only those shown, with `when`). It starts folded and, folded, counts its shown fields off their defaults.
+Each change there writes the whole record, the values a plugin added and those its fields don't name kept, and is one
+undo step. A layer row's **⋯** menu in LAYERS, the base's included, names each kind that layer takes ("Resize…"):
+chosen, it picks the layer and opens its section, its first field focused (on a phone, in the settings drawer).
+Inside an art layer, where the settings column shows the art layer's vector layer, only that layer's row has them.
+With no plugin's script running (in a room, or with plugins off) none is offered.
 
 `accepts(layer)` says whether a layer takes the kind. It's handed the layer, frozen:
 
@@ -656,7 +660,7 @@ the values a plugin added and those its fields don't name kept, and is one undo 
   the kind (a field's default where the layer has no record), a color as `{ r, g, b }`, any other value as stored.
 
 It answers `true` to take the layer, or the words of a refusal (plain text, one line, up to 300 characters), and a
-layer it refuses has no menu item for the kind. A cell data kind's `accepts` is handed the same layer ([Which layers
+layer it refuses has no section or menu item for the kind. A cell data kind's `accepts` is handed the same layer ([Which layers
 take a kind](#which-layers-take-a-kind)), so a setting can decide which layers take a kind's records: a change that
 makes a layer refuse them removes them, in the setting's undo step. A kind without `accepts` takes every layer. It's called under the hang
 mark; a throw or any other answer is the plugin's failure, said in a toast and on its row in Settings > Plugins, and

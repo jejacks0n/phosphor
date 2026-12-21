@@ -16,6 +16,8 @@ under Unreleased.
 
 - A plugin's choice of two or three (a solver's, a filter's, a format's, a cell data record's or a layer setting's) is
   a row of buttons, one lit, in place of a menu.
+- A plugin's settings on a layer are a section of their own in the settings column, after Layer, for the layer picked,
+  in place of a box; the layer's ⋯ menu opens it. Only the fields that apply show.
 
 ### Fixed
 

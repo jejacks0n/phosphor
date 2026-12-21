@@ -1,5 +1,5 @@
 // The LAYERS list (LayersList.vue): the drawing's layers top first, a row picked to decide the tabs, an eye to hide one,
-// a click on the picked row's name (or a double-click) to rename it, ⋯ to rename or move it and edit a plugin's settings
+// a click on the picked row's name (or a double-click) to rename it, ⋯ to rename or move it and open a plugin's settings
 // on it, and a header over it counting the layers, with Add layer and Add vector layer.
 import { test, expect, afterEach, vi } from 'vitest';
 import { createApp, nextTick, ref } from 'vue';
@@ -155,35 +155,44 @@ test('a plugin\'s layer setting is in ⋯ on each layer it accepts, the base\'s 
   expect(menuOf(2)).toBeNull(); // its plugin off
 });
 
-test('a setting opened from ⋯ shows its defaults with no record, and each change in it is one undo step', async () => {
-  const { project, pinia } = await mount();
+test('a setting in ⋯ picks the layer and asks for its section', async () => {
+  const { workspace, pinia } = await mount();
   await marks(pinia);
   await nextTick();
-  const item = (await openMenu(1))('Side…');
-  item.focus();
-  item.click(); // Enter on a focused item
+  (await openMenu(1))('Scale…').click();
   await nextTick();
-  const box = document.querySelector('dialog.modal-dialog'), sides = () => [...box.querySelectorAll('[aria-label=Side] button')];
-  const lit = () => sides().findIndex((b) => b.getAttribute('aria-pressed') === 'true');
-  expect(lit()).toBe(0); // Left, the default
-  sides()[0].click(); // chosen again: nothing changed, no empty record
+  expect(workspace.pickedLayer).toBe('base');
+  expect(workspace.settingRequest).toEqual({ ref: `plugin:${MARKS}/scale`, n: 1 });
+  (await openMenu(0))('Side…').click();
   await nextTick();
-  expect(project.layerSettings).toEqual({});
-  sides()[1].click();
+  expect(workspace.pickedLayer).toBe('edit');
+  expect(workspace.settingRequest).toEqual({ ref: `plugin:${MARKS}/side`, n: 2 });
+  expect(document.querySelector('dialog.modal-dialog')).toBeNull(); // the section, in the settings column: no box
+});
+
+test('inside an art layer only its vector layer\'s row has a setting in ⋯, which leaves you inside', async () => {
+  const { project, workspace, pinia } = await mount();
+  await marks(pinia);
+  project.typeAt(2, 1, 'H', { fg: '#ff0000' });
+  project.commitEdit();
+  workspace.selection = { c0: 1, r0: 0, c1: 6, r1: 2 };
+  expect(project.enterArt(project.makeArtLayer())).toBe(true);
+  workspace.editorTab = 'output'; // as entering one does (VectorOptions, the Select tool)
   await nextTick();
-  expect(project.layerSettings).toEqual({ [MARKS]: { side: { base: { side: 1 } } } });
-  project.undo();
+  expect(names()).toEqual(['Vector 1', 'Layer 1', 'Base']);
+  const itemsOf = (i) => [...rows()[i].querySelectorAll('.dropdown-content button')].map((b) => b.textContent.trim());
+  await openMenu(0);
+  expect(itemsOf(0)).toContain('Scale…');
+  menuOf(0).click();
+  await openMenu(1);
+  expect(itemsOf(1)).not.toContain('Side…');
+  expect(itemsOf(1)).not.toContain('Scale…');
+  menuOf(1).click();
+  expect(menuOf(2)).toBeNull(); // the base's ⋯ holds only settings: none here
+  (await openMenu(0))('Scale…').click();
   await nextTick();
-  expect(project.layerSettings).toEqual({});
-  expect(lit()).toBe(0);
-  project.redo();
-  await nextTick();
-  expect(lit()).toBe(1);
-  [...box.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Done').click();
-  await nextTick();
-  await nextTick();
-  expect(document.querySelector('dialog.modal-dialog')).toBeNull();
-  expect(document.activeElement).toBe(menuOf(1)); // back on the base's ⋯, not the page
+  expect(project.artInside).not.toBeNull(); // still inside: the panel shows this layer's already
+  expect(workspace.settingRequest.ref).toBe(`plugin:${MARKS}/scale`);
 });
 
 test('Duplicate and Delete in ⋯: the copy goes directly above and is picked, and Delete takes it away', async () => {

@@ -21,7 +21,9 @@ import RangeField from '@/components/RangeField.vue';
 import CharsetField from '@/components/CharsetField.vue';
 import FontField from '@/components/FontField.vue';
 import SolverOptions from '@/components/SolverOptions.vue';
-import { isSolverRef } from '@/plugins/solvers';
+import LayerSetting from '@/components/LayerSetting.vue';
+import { fieldShown, fieldValues, isSolverRef } from '@/plugins/solvers';
+import { layerSettingOn, layerSettingsOffered } from '@/tools/pluginTool.js';
 import { filterEntry } from '@/plugins/filters';
 import { ANSI_CHARSETS, ASCII_CHARSETS, charsetPresetsFor } from '@/lib/charsetPresets';
 import { resolves } from '@/lib/CharResolver';
@@ -114,7 +116,7 @@ const charsNote = computed(() => {
 });
 // The sections under Drawing, in order: the picked layer's, Layer and its name (every layer converts something: the base
 // its picture, a cells layer its paint, a vector layer its shapes: its character settings, and with the base picked the
-// picture's own Smoothing, where it changes something), the drawing's slider groups, and with the base picked Image filters (only with a real image: not a blank canvas's or a
+// picture's own Smoothing, where it changes something), then each plugin's setting it takes, the drawing's slider groups, and with the base picked Image filters (only with a real image: not a blank canvas's or a
 // flattened drawing's stand-in; a working copy, after Bake or Blend into source image, is one the filters work on).
 // Every slider back at once (Reset all) is the command list's (drawing.resetSliders).
 const hasRealImage = computed(() => !!store.image && !isUniform(store.image));
@@ -127,7 +129,11 @@ const sections = computed(() => {
   // After Image filters, and only where they show, a group per plugin filter (store.filterGroups), titled with its name;
   // none in a room, where none applies.
   const filters = room.inRoom ? [] : store.filterGroups.map((filter) => ({ id: filter.ref, title: filter.name, filter }));
-  return [layer, transform, adjust, ...(base && hasRealImage.value ? [effects, ...filters] : [])];
+  // After Layer, a group per plugin setting the picked layer takes (layerSettingsOffered), titled with its name, the
+  // layer's beside it and its plugin's in the chip; none with no drawing open.
+  const settings = store.image ? layerSettingsOffered(store, plugins, room, store.layerById(picked.value)).map(({ ref, name, pluginName }) =>
+    ({ id: `layer-setting:${ref}`, title: name, sub: layer.sub, chip: pluginName, setting: ref })) : [];
+  return [layer, ...settings, transform, adjust, ...(base && hasRealImage.value ? [effects, ...filters] : [])];
 });
 
 const help = (key) => getSetting(key).help;
@@ -155,8 +161,17 @@ const setSolverOptions = (values) => store.setLayerChars(picked.value, { solverO
 const opened = useLocalStorage('phosphor.panel.open', []);
 const isFolded = (id) => !opened.value.includes(id);
 const toggleFold = (id) => { opened.value = isFolded(id) ? [...opened.value, id] : opened.value.filter((f) => f !== id); };
-// A plugin filter's group counts its options off their defaults (with no def, those saved).
-const onCount = (group) => (group.filter ? filterOnCount(group.filter) : (group.sliders ?? []).filter((s) => Number(store[s.key]) !== s.default).length);
+// A plugin filter's group counts its options off their defaults (with no def, those saved), a layer setting's its fields
+// shown off theirs.
+const onCount = (group) => {
+  if (group.filter) return filterOnCount(group.filter);
+  if (group.setting) return settingOnCount(group.setting);
+  return (group.sliders ?? []).filter((s) => Number(store[s.key]) !== s.default).length;
+};
+function settingOnCount(ref) {
+  const { def, record } = layerSettingOn(store, ref, picked.value), values = fieldValues(def, record);
+  return def.fields.filter((field) => fieldShown(field, values) && values[field.id] !== field.default).length;
+}
 const filterOnCount = ({ def, values }) => (def ? def.options.filter((option) => values[option.id] !== option.default).length : Object.keys(values).length);
 
 // A plugin filter's group: its options drawn as a solver's are (SolverOptions), each change the drawing's filterOptions
@@ -219,6 +234,19 @@ watch(() => workspace.dimensionsRequest, async () => {
   const field = panel.value?.querySelector('#cols');
   field?.focus();
   field?.select();
+}, { flush: 'post' });
+// A layer's setting chosen in LAYERS' ⋯ (which picked the layer): its section unfolded and brought into view, its first
+// control focused (on a narrow screen, in the drawer, opened first).
+watch(() => workspace.settingRequest, async (request) => {
+  if (!request) return;
+  if (!wide.value && !workspace.settingsOpen) workspace.toggleSettings();
+  const id = `layer-setting:${request.ref}`;
+  if (isFolded(id)) toggleFold(id);
+  await nextTick();
+  const body = document.getElementById(`group-${id}`);
+  if (!panel.value?.contains(body)) return;
+  body.closest('fieldset').scrollIntoView({ block: 'nearest' });
+  body.querySelector(FOCUSABLE)?.focus({ preventScroll: true });
 }, { flush: 'post' });
 function onKeyDown(event) {
   if (event.key !== 'Escape' || event.defaultPrevented || wide.value || !workspace.settingsOpen || ownsKey(event.target, event)) return;
@@ -309,13 +337,13 @@ function onKeyDown(event) {
       <!-- Under a folded group its title's line is the separator; Characters, the first, follows Drawing with none. -->
       <hr v-if="i > 0 && !isFolded(sections[i - 1].id)"/>
 
-      <fieldset :class="[group.filter ? 'plugin-filter' : group.id, { folded: isFolded(group.id), dim: dimmed(group) }]" :data-help="group.id === 'effects' || group.filter ? 'image-filters' : null" :disabled="!!locked" :title="lockedFor(group)">
+      <fieldset :class="[group.filter ? 'plugin-filter' : group.setting ? 'layer-setting' : group.id, { folded: isFolded(group.id), dim: dimmed(group) }]" :data-help="group.setting ? 'layer-actions' : group.id === 'effects' || group.filter ? 'image-filters' : null" :disabled="!!locked" :title="lockedFor(group)">
         <legend class="folds">
           <button class="fold" data-help-opens :aria-expanded="!isFolded(group.id)" :aria-controls="`group-${group.id}`" @click="toggleFold(group.id)">
             <svg class="chevron" viewBox="0 0 448 512" aria-hidden="true"><path d="M201.4 342.6c12.5 12.5 32.8 12.5 45.3 0l160-160c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L224 274.7 86.6 137.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3l160 160z"/></svg>
             <span class="title" :title="group.sub ? `${group.title} ${group.sub}` : group.title">{{ group.title }}<span v-if="group.sub" class="sub">{{ ` ${group.sub}` }}</span></span>
             <span v-if="isFolded(group.id) && onCount(group)" class="on">{{ t('panel.onCount', onCount(group)) }}</span>
-            <span v-if="group.filter" class="chip">{{ t('panel.pluginChip') }}</span>
+            <span v-if="group.chip || group.filter" class="chip">{{ group.chip ?? t('panel.pluginChip') }}</span>
           </button>
           <button v-if="group.sliders" data-help="reset-sliders" :disabled="!!locked" @click="store.resetGroup(group.id)" tabindex="-1">{{ t('panel.reset') }}</button>
           <button v-else-if="group.filter" data-help="reset-sliders" :disabled="!!locked" @click="resetFilter(group.id)" tabindex="-1">{{ t('panel.reset') }}</button>
@@ -394,6 +422,8 @@ function onKeyDown(event) {
                 @change="setFilter(group.filter, $event)" @commit="store.commitSliders(`filterOptions:${group.id}`, $event)"
             />
           </template>
+
+          <LayerSetting v-else-if="group.setting" :layer-id="picked" :setting-ref="group.setting"/>
 
           <template v-else>
           <!-- Undoable: each drag, nudge or color pick is one step (setSlider, then commitSliders). -->
@@ -567,7 +597,7 @@ legend button.fold[aria-expanded="false"] svg.chevron {
   transform: rotate(-90deg);
 }
 
-/* A plugin filter's group: a small PLUGIN chip after its name, and dimmed (its title and options) while it isn't running. */
+/* A plugin filter's group: a small PLUGIN chip after its name (a layer setting's names its plugin), and dimmed (its title and options) while it isn't running. */
 legend button.fold span.chip {
   flex-shrink: 0;
   padding: 0 4px;

@@ -108,11 +108,15 @@ hash addresses instead, and the desktop app always has them. The end-to-end test
   in `src/store/project/cellData.js` writing one, and a layer's going with it (`takeOut`/`putBack` in `layers.js`;
   `joinRecords` in `merging.js` drops a merged layer's, the base's and the lower layer's kept). A script's kinds are its
   `layerSettings` (level 7, with `accepts`), kept in `src/plugins/solvers.js` (`layerSettingFor`) and the plugin store's
-  `layerKinds`, and counted by the render service's `missingPlugins`. They're edited from a row's ⋯ in
-  `src/components/LayersList.vue` (`settingsOffered`; the base's ⋯ holds only them), in a box of `SolverOptions`, where a
-  kind's `accepts` takes the layer: `acceptsLayer` in `src/tools/pluginTool.js` asks it (taken, refused in the plugin's
-  words, or failed and said once a script) of the layer as `pluginLayer` hands it. Its tests
-  are `tests/browser/layer-settings.test.js` and the ⋯'s in `tests/browser/layers-list.test.js`, with the reading in
+  `layerKinds`, and counted by the render service's `missingPlugins`. They're offered where a kind's `accepts` takes the
+  layer (`layerSettingsOffered` in `src/tools/pluginTool.js`: `acceptsLayer` there asks it, taken, refused in the
+  plugin's words, or failed and said once a script, of the layer as `pluginLayer` hands it), and edited in a section of
+  their own in the settings column, after Layer: `src/components/ControlPanel.vue`'s `sections`, each drawn by
+  `src/components/LayerSetting.vue` (`SolverOptions` over the record). A row's ⋯ in `src/components/LayersList.vue`
+  (`settingsOffered`; the base's ⋯ holds only them; inside an art layer only its vector layer's row) picks the layer and
+  asks for the section (`workspace.settingRequest`, which ControlPanel unfolds and focuses, in the drawer on a phone). Its
+  tests are `tests/browser/layer-settings.test.js`, `tests/browser/layer-setting-section.test.js`, the ⋯'s in
+  `tests/browser/layers-list.test.js` and `tests/e2e/cell-data.spec.js`'s, with the reading in
   `tests/unit/plugin-script.test.js` and the cleaning in `tests/unit/project-io.test.js`.
 - Vector groups ([docs/vector.md](docs/vector.md), Groups): `src/document/groups.js` (a group's record, the tree its
   records' `in` makes, and `resolveGroups`, which gives what draws and hits shapes their places in grid pixels), the
