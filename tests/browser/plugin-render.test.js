@@ -227,6 +227,28 @@ test('R12: a shape moved on an upper vector layer redraws the cells within reach
   expect(moved[2 * 30 + 10]).not.toMatch(/^\//);
 });
 
+// R7 and R12: in ANSI an upper layer's character of its own under a vector layer is its look to the shapes, and to a solver
+// that reads past its cell too, which solves the layer whole for the walk (#solveUpper): it read the picture under the
+// character instead. The report (projects/euphio-blacktype.pho: a white ellipse over Euphio, a logo of characters with
+// settings of its own, on a black picture) with the ellipse's layer on Outlines: its lines traced a white ring on black
+// around the ellipse, and merging Euphio into the base changed 37 cells.
+test('R12: on an upper vector layer the solver reads an upper cells layer\'s characters as they look, so Merge down of that layer changes nothing', async () => {
+  const app = await createTestApp(), { project } = app;
+  ({ pinia } = app);
+  const ref = await onSolver(readScript({ default: outlines }).solvers[0]);
+  await project.loadProject(new File([await (await fetch('/tests/fixtures/projects/euphio-blacktype.pho')).arrayBuffer()], 'x.pho'));
+  project.setLayerChars('vector', { charChoice: ref });
+  project.commitLayerChars();
+  await settle(project);
+  expect(project.lowerGroup.upper).toEqual(['L6', 'edit', 'vector']);
+  const before = cellsKey(project);
+  expect(before.filter((cell) => '-|/\\'.includes(cell[0])).length).toBeGreaterThan(10); // Outlines drew its lines
+  expect(before[6 * 80 + 33]).not.toMatch(/#000000$/); // the ellipse's soft edge over the logo: it was a black block
+  expect(project.mergeDown('L6')).toBe(true);
+  await settle(project);
+  expect(cellsKey(project)).toEqual(before);
+});
+
 test('R12: Merge down of an upper vector layer under a plugin solver keeps what its cells showed, their traced edges too', async () => {
   const { project, id } = await vectorEdges(true);
   const before = square(cellsKey(project));

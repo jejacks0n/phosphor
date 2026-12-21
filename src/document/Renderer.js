@@ -1052,7 +1052,7 @@ export default class Renderer {
       const row = y >> 1, cell = lower[row * cols + x];
       return cell && this.#exactUnder(x, row) ? halfColors(cell)[y & 1] : unconverted(x, y);
     });
-    this.#solveUpper(lower, visited, reads, cols);
+    this.#solveUpper(lower, visited, reads, cols, palette);
     if (settles.includes(true)) yield* this.#composeSettling(out, lower, visited, palette, reads, settles, cols);
     else {
       for (let k = 0; k < n; k++) {
@@ -1134,9 +1134,11 @@ export default class Renderer {
   // grown by what the solver reads (reach, twice that with a pass 2), each cell's samples made as #upperCell makes them
   // (#fillSamples: a cells layer's paint isn't nudged, as #paintOver's isn't), so a cell's answer is the one a whole walk
   // gives. A solver that throws stands the layer in with By shape (failSolver), and its cells are matched one at a time.
+  // In ANSI a vector layer's cell over an upper layer's character of its own is sampled over the character's look, as
+  // #upperCell converts it (#lookUnder; docs/model.md R7).
   // ponytail: the box's every cell is sampled, so two shapes far apart on one layer sample the grid between them; solve
   // each reach's island apart if that shows in profiles.
-  #solveUpper(lower, visited, reads, cols) {
+  #solveUpper(lower, visited, reads, cols, palette) {
     this.#solvedUpper.clear();
     if (!this.#fontReady) return;
     const lines = Math.ceil(lower.length / cols), width = this.outputCanvas.width;
@@ -1162,8 +1164,9 @@ export default class Renderer {
       for (let row = y0; row <= y1; row++) {
         for (let col = x0; col <= x1; col++) {
           const pixel = (k) => { const o = ((2 * row + k) * width + col) * 4; return data[o + 3] ? { r: data[o], g: data[o + 1], b: data[o + 2], a: data[o + 3] / 255 } : null; };
-          const halves = this.#pixelsUnder(lower[row * cols + col] ?? EMPTY_CELL, col, row, reads, at), [top, bottom] = halves.map((half, k) => { const p = pixel(k); return p ? mix(half, p, p.a) : half; });
-          this.#fillSamples(s, halves, top, bottom, this.#samplesAt(layer, params, col, row), this.#fineUnder(col, row, reads, at, [pixel(0), pixel(1)], params), size ? bayerNudge(col, row, size, 1) : 0);
+          const under = lower[row * cols + col], look = !cells && under && params.renderStyle === 'ansi' && this.#lookUnder(under, col, row, palette, reads, at);
+          const halves = look ? this.#laidOver(look.halves, col, row, reads, look.from, at) : this.#pixelsUnder(under ?? EMPTY_CELL, col, row, reads, at), [top, bottom] = halves.map((half, k) => { const p = pixel(k); return p ? mix(half, p, p.a) : half; });
+          this.#fillSamples(s, halves, top, bottom, this.#samplesAt(layer, params, col, row), look ? null : this.#fineUnder(col, row, reads, at, [pixel(0), pixel(1)], params), size ? bayerNudge(col, row, size, 1) : 0);
           for (let j = 0; j < s.length; j += 3) {
             const sx = (j / 3) % SAMPLES.w, sy = (j / 3 - sx) / SAMPLES.w, o = (((row - y0) * SAMPLES.h + sy) * sw + (col - x0) * SAMPLES.w + sx) * 4;
             raw[o] = s[j]; raw[o + 1] = s[j + 1]; raw[o + 2] = s[j + 2]; raw[o + 3] = 255;
@@ -1438,6 +1441,19 @@ export default class Renderer {
     kept.version = paint.version;
     this.#upperPaints.set(paint, kept);
     return kept.data;
+  }
+
+  // The look of an upper layer's character of its own at col, row under the upper layer at `at` ({ halves, from }, as
+  // #upperCell's #look), or null where there's none: the cell laid through the layers below by #upperCell, only where one
+  // of them has a character there.
+  #lookUnder(cell, col, row, palette, reads, at) {
+    const key = cellKey(col, row);
+    const own = (u) => (u.kind === 'cells' ? !!tintedEntry(u.cells.get(key), u.params.renderStyle) : typeof u.layer.charAt(col, row) === 'string');
+    let any = false;
+    for (let k = 0; k < at && !any; k++) any = own(this.upper[k]);
+    if (!any) return null;
+    this.#upperCell(cell, col, row, palette, reads, 0, at);
+    return this.#look;
   }
 
   // Whether the cell at col, row holds a character the upper layers' paint tints rather than converts over: the lower
