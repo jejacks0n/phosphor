@@ -1,6 +1,6 @@
 {
   "name": "phosphor",
-  "version": "0.9.1-beta.2",
+  "version": "0.9.3-beta",
   "description": "Turn images into ANSI art in your browser, then paint, type and export .ans or .utf8ans.",
   "license": "MIT",
   "repository": {
