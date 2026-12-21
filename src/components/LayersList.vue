@@ -11,11 +11,8 @@ import { useMergeDown } from '@/composables/useMergeDown';
 import { useStandIn } from '@/composables/useStandIn';
 import { MOST_LAYERS } from '@/document/layerInfo.js';
 import { addOff as addWhy, pausedOff as pausedWhy, reasonWords } from '@/lib/offReasons';
-import { fieldValues, layerSettingFor } from '@/plugins/solvers.js';
-import { acceptsLayer, pluginLayer } from '@/tools/pluginTool.js';
+import { layerSettingsOffered } from '@/tools/pluginTool.js';
 import DropdownMenu from '@/components/DropdownMenu.vue';
-import ModalDialog from '@/components/ModalDialog.vue';
-import SolverOptions from '@/components/SolverOptions.vue';
 
 // The drawing's layers, top of the stack first (project.layers, reversed), the base at the bottom. Picking a row
 // decides the tabs and what the tools act on; its eye hides or shows the layer; a click on the picked row's name, a
@@ -115,53 +112,16 @@ const moveOff = (layer, by) => pausedOff.value ?? ((by > 0 ? layer.at === projec
 const move = (layer, by) => project.moveLayer(layer.id, layer.at + by);
 
 // A plugin's settings on a layer (docs/plugins.md, Keeping settings on layers), in its ⋯ after the rest: { [layer id]:
-// [{ ref, name }] }, each kind of a plugin that's on whose accepts takes the layer (acceptsLayer: one that refuses it or
-// fails isn't offered), in the plugins' order and each script's. None in a room, where no plugin's script runs, nor with
-// plugins off.
-const settingsOffered = computed(() => {
-  if (room.inRoom || plugins.off) return {};
-  const kinds = plugins.plugins.flatMap(({ id, enabled }) => (enabled ? Object.entries(plugins.layerKinds).filter(([, kind]) => kind.pluginId === id).sort(([, a], [, b]) => a.index - b.index) : []));
-  return Object.fromEntries(project.layers.map((layer) => [layer.id, kinds.filter(([ref, { pluginId }]) => {
-    const found = layerSettingFor(ref);
-    return found && acceptsLayer('layerSettings', ref, found, pluginLayer(project, plugins, pluginId, layer), plugins) === true;
-  }).map(([ref, { name }]) => ({ ref, name }))]));
-});
-// The setting open in its box: its fields, the record's values or (with none) their defaults, each change written whole by
-// putLayerSetting, one undo step (a slider's drag once it commits). It closes when the setting's no longer offered there
-// (the layer's gone, the plugin's off, a room).
-const editing = ref(null);   // { ref, id }
-const setting = computed(() => {
-  const at = editing.value, found = at && settingsOffered.value[at.id]?.some(({ ref }) => ref === at.ref) && layerSettingFor(at.ref);
-  if (!found) return null;
-  const record = project.layerSettings[found.pluginId]?.[found.def.id]?.[at.id] ?? {};
-  return { ...at, def: found.def, record, title: t('layers.settingTitle', { name: plugins.layerKinds[at.ref].name, layer: layerName(at.id) }) };
-});
-watch(() => !!editing.value && !setting.value, (gone) => { if (gone) editing.value = null; });
-// Closed, the box leaves focus on its row's ⋯ (or, with the row gone, the row picked now) rather than the page.
-watch(editing, async (now, was) => {
-  if (now || !was) return;
-  await nextTick();
-  if (document.activeElement && document.activeElement !== document.body) return;
-  const trigger = list.value?.querySelector(`li[data-id="${was.id}"] button.dropdown-trigger`);
-  if (trigger) trigger.focus();
-  else backToRow(workspace.pickedLayer);
-});
-const settingEdits = ref(null);   // the fields as a slider's drag has them, till it commits
-const settingShown = computed(() => settingEdits.value ?? fieldValues(setting.value.def, setting.value.record));
+// [{ ref, name, pluginName }] }, those layerSettingsOffered gives, on a row only where picking it makes it the layer the
+// settings column shows: inside an art layer, only that art layer's vector layer's.
+const settingsOffered = computed(() => Object.fromEntries(project.layers
+  .filter((layer) => !project.artInside || layer.id === project.drawsOn)
+  .map((layer) => [layer.id, layerSettingsOffered(project, plugins, room, layer)])));
+// Chosen, the layer's picked and its section in the settings column shown (ControlPanel's settingRequest). A row that
+// already shows as picked isn't picked again: inside an art layer, that would step out of it.
 function openSetting(layer, ref) {
-  settingEdits.value = null;
-  editing.value = { ref, id: layer.id };
-}
-// The record as stored with the fields changed, as the Cell data tool's box writes one: a value that no longer fits its
-// field stays till that field is changed. Nothing changed (a slider dragged back to where it was) writes nothing, so a
-// layer with no record doesn't get an empty one.
-function commitSetting() {
-  const values = settingEdits.value;
-  settingEdits.value = null;
-  if (!values || !setting.value) return;
-  const { ref, id, def, record } = setting.value, now = fieldValues(def, record);
-  const changed = Object.entries(values).filter(([field, value]) => value !== now[field]);
-  if (changed.length) project.putLayerSetting(ref, id, { ...record, ...Object.fromEntries(changed) });
+  if (workspace.shownPick !== layer.id) workspace.pickLayer(layer.id);
+  workspace.settingRequest = { ref, n: (workspace.settingRequest?.n ?? 0) + 1 };
 }
 
 // Dragging a row (pointer events on it, with the mouse; a touch scrolls) moves its layer to where it's dropped: between
@@ -301,22 +261,10 @@ function cancel() {
         </li>
       </ul>
     </template>
-    <ModalDialog v-if="setting" :title="setting.title" closable @cancel="editing = null">
-      <div class="setting" data-help="layer-actions">
-        <SolverOptions
-            :options="setting.def.fields" :values="settingShown" id-prefix="layer-setting"
-            @change="settingEdits = $event" @commit="commitSetting"
-        />
-        <div class="actions">
-          <button type="button" @click="editing = null">{{ t('common.done') }}</button>
-        </div>
-      </div>
-    </ModalDialog>
   </div>
 </template>
 
 <style scoped src="./unseen.css"></style>
-<style scoped src="./dialogActions.css"></style>
 <style scoped>
 div.layers-list {
   font-size: var(--ui-12, 12px);
@@ -452,19 +400,6 @@ div.head {
 span.count {
   flex: 1;
   color: var(--text-muted);
-}
-/* A setting's box: its fields one under another, as a plugin format's options in Export, then Done. */
-div.setting {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  font-size: var(--ui-13, 13px);
-  color: var(--text);
-}
-div.setting :deep(div.field) {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
 }
 button.add {
   display: flex;

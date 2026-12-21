@@ -518,7 +518,6 @@
     "count": "{n} calque sur {most} | {n} calques sur {most}",
     "full": "Un dessin peut contenir jusqu'à {n} calques.",
     "settingItem": "{name}…",
-    "settingTitle": "{name} : {layer}",
     "menuAria": "Options de {name}",
     "moveUp": "Monter",
     "moveDown": "Descendre",

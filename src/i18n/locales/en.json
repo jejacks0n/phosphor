@@ -518,7 +518,6 @@
     "count": "{n} of {most} layers",
     "full": "A drawing can have up to {n} layers.",
     "settingItem": "{name}…",
-    "settingTitle": "{name}: {layer}",
     "menuAria": "{name} options",
     "moveUp": "Move up",
     "moveDown": "Move down",

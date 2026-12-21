@@ -19,7 +19,7 @@ Click a picked row's name, double-click any name, or press [[F2]] to **Rename**.
 
 Every row except the base has a {{more}} menu with **Rename**, **Duplicate** (adds "Layer 2 copy" above and selects it), **Delete**, [Merge down](help:merge-down), **Move up**, and **Move down**. Adding, moving, duplicating, and deleting are undo steps, while renaming isn't.
 
-A [plugin](help:plugins) can keep settings on a layer. Each one that takes the layer is listed at the end of its {{more}} menu ("Resize…"), and opens a box of its fields; each change there is an undo step. The base gets a {{more}} menu only for these.
+A [plugin](help:plugins) can keep settings on a layer. Each one that takes the picked layer has its own section in the settings column, right after **Layer**, named for the plugin; each change there is an undo step. It's also at the end of the layer's {{more}} menu ("Resize…"), which picks the layer and opens its section. The base gets a {{more}} menu only for these.
 
 Click {{clear}} **Clear layer** in the toolbar to wipe everything drawn on the picked drawing layer after confirming "Clear Layer 1?". It hides when the base is picked or on [VECTOR](help:vector).
 
@@ -29,4 +29,4 @@ Click {{clear}} **Clear layer** in the toolbar to wipe everything drawn on the p
 - **Move up** is off on the top layer, and **Move down** is off right above the base.
 - In a [shared room](help:drawing-together), **Delete** asks "Delete Layer 1 for everyone?", and layers another artist is editing can't be deleted. Clear layer belongs to the host and turns off while others draw.
 - Stack changes turn off while a room's drawing is paused.
-- A plugin's setting is missing from a layer's {{more}} menu when the plugin says it isn't for that layer, when the plugin is off, or in a shared room, where plugins don't run.
+- A plugin's setting is missing from a layer's {{more}} menu and the settings column when the plugin says it isn't for that layer, when the plugin is off, or in a shared room, where plugins don't run.

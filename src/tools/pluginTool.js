@@ -121,3 +121,21 @@ export function acceptsLayer(list, ref, { def, hash, pluginId }, layer, plugins 
     return null;
   }
 }
+
+// A plugin's settings a layer takes (docs/plugins.md, Keeping settings on layers): [{ ref, name, pluginName }], each kind
+// of a plugin that's on whose accepts takes the layer (acceptsLayer: one that refuses it or fails isn't offered), in the
+// plugins' order and each script's, with its plugin's name. None in a room (room: the room store), where no plugin's
+// script runs, nor with plugins off. LAYERS' ⋯ and the settings column's sections both offer these.
+export function layerSettingsOffered(project, plugins, room, layer) {
+  if (room.inRoom || plugins.off) return [];
+  return plugins.plugins.flatMap(({ id, enabled, manifest }) => (enabled ? Object.entries(plugins.layerKinds)
+    .filter(([ref, kind]) => kind.pluginId === id && layerSettingFor(ref))
+    .sort(([, a], [, b]) => a.index - b.index)
+    .filter(([ref]) => acceptsLayer('layerSettings', ref, layerSettingFor(ref), pluginLayer(project, plugins, id, layer), plugins) === true)
+    .map(([ref, { name }]) => ({ ref, name, pluginName: shownWords(manifest.name) })) : []));
+}
+// The record a layer holds of a setting, as stored ({} with none), and its kind's def: { def, record }.
+export function layerSettingOn(project, ref, layerId) {
+  const { pluginId, def } = layerSettingFor(ref);
+  return { def, record: own(own(own(project.layerSettings, pluginId), def.id), layerId) ?? {} };
+}

@@ -31,20 +31,27 @@ function pluginChunks(file) {
   return out;
 }
 
-test('cell data: marks painted by a drag are one undo step, a click opens a box kept in view, Delete takes one away, and Save writes the plugin\'s chunk', async ({ page, context }) => {
-  await context.addInitScript(() => Object.defineProperty(window, 'showDirectoryPicker', { value: undefined, writable: true, configurable: true }));
+// Install from a folder takes a file chooser, as where the browser has no folder picker.
+test.beforeEach(({ context }) => context.addInitScript(() => Object.defineProperty(window, 'showDirectoryPicker', { value: undefined, writable: true, configurable: true })));
+
+// The plugin installed from its folder in Settings > Plugins, open on its Installed tab, and Settings closed.
+async function install(page) {
+  await dialog(page).getByRole('tab', { name: /^Installed/ }).click();
+  const chooser = page.waitForEvent('filechooser');
+  await dialog(page).getByRole('button', { name: 'Install from a folder…' }).click();
+  await (await chooser).setFiles(FOLDER);
+  await expect(dialog(page).getByRole('heading', { name: 'Install Cell marks 1.0.0?' })).toBeVisible();
+  await dialog(page).getByRole('button', { name: /^Install Adds a script/ }).click();
+  await expect(dialog(page).getByRole('switch', { name: 'Cell marks' })).toBeVisible();
+  await dialog(page).getByRole('button', { name: 'Close' }).click();
+}
+
+test('cell data: marks painted by a drag are one undo step, a click opens a box kept in view, Delete takes one away, and Save writes the plugin\'s chunk', async ({ page }) => {
   await openApp(page);
 
   await test.step('the plugin installed from its folder gives the Cell data tool', async () => {
     await openPlugins(page);
-    await dialog(page).getByRole('tab', { name: /^Installed/ }).click();
-    const chooser = page.waitForEvent('filechooser');
-    await dialog(page).getByRole('button', { name: 'Install from a folder…' }).click();
-    await (await chooser).setFiles(FOLDER);
-    await expect(dialog(page).getByRole('heading', { name: 'Install Cell marks 1.0.0?' })).toBeVisible();
-    await dialog(page).getByRole('button', { name: /^Install Adds a script/ }).click();
-    await expect(dialog(page).getByRole('switch', { name: 'Cell marks' })).toBeVisible();
-    await dialog(page).getByRole('button', { name: 'Close' }).click();
+    await install(page);
     await page.getByRole('button', { name: 'Cell data' }).click();
     expect(await store(page, 'workspace', (w) => w.activeTool)).toBe('celldata');
   });
@@ -107,5 +114,44 @@ test('cell data: marks painted by a drag are one undo step, a click opens a box 
     const data = JSON.parse(chunk.bytes);
     expect(Object.keys(data.mark).sort()).toEqual([`4,${last}`, `5,${last}`]);
     expect(data.mark[`5,${last}`].note).toBe('hello');
+  });
+});
+
+// A layer setting chosen from a row's ⋯ in LAYERS: its section in the settings column unfolded, in view, its first
+// control focused; on a phone, the settings drawer opened on it (LAYERS' drawer shut).
+const scaleSection = (page) => page.locator('fieldset.layer-setting').filter({ has: page.locator('span.title', { hasText: /^Scale/ }) });
+async function chooseScale(page) {
+  const panel = page.locator('.side-panel'), open = page.getByRole('button', { name: 'Expand panel' });
+  if (await open.isVisible()) await open.click();
+  await panel.getByRole('tab', { name: 'Layers' }).click();
+  await panel.getByRole('button', { name: 'Base options' }).click();
+  await panel.getByRole('button', { name: 'Scale…' }).click();
+}
+async function expectScaleFocused(page) {
+  await expect(scaleSection(page).locator('button.fold')).toHaveAttribute('aria-expanded', 'true');
+  await expect(scaleSection(page)).toBeInViewport();
+  await expect(scaleSection(page).getByRole('button', { name: 'None', exact: true })).toBeFocused();
+}
+
+test('a layer setting from ⋯ opens its section in the panel', async ({ page }) => {
+  await openApp(page);
+  await openPlugins(page);
+  await install(page);
+  await chooseScale(page);
+  await expectScaleFocused(page);
+  expect(await store(page, 'workspace', (w) => w.pickedLayer)).toBe('base');
+});
+
+test.describe('phone', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+
+  test('a layer setting from ⋯ opens the settings drawer on its section', async ({ page }) => {
+    await openApp(page);
+    await store(page, 'workspace', (w) => { w.settingsDialog = 'plugins'; });
+    await install(page);
+    await chooseScale(page);
+    await expect(page.locator('section.edit-workspace')).toHaveClass(/settings-open/);
+    expect(await store(page, 'workspace', (w) => w.sidePanelOpen)).toBe(false);
+    await expectScaleFocused(page);
   });
 });

@@ -144,6 +144,7 @@ export const useWorkspaceStore = defineStore('workspace', {
     renameRequest: null,     // a layer's id whose row LAYERS turns into its name box (LayersList takes it): the command list's Rename
     cropRequest: 0,          // bumped to crop to the selection (EditToolbar, which asks a room's host first): the command list's Crop
     dimensionsRequest: 0,    // bumped to put the cursor in Dimensions (ControlPanel): the command list's canvas size
+    settingRequest: null,    // { ref, n }: a plugin's setting on the picked layer chosen in LAYERS' ⋯, its section shown (ControlPanel); n counts asks
 
     // Scroll state persistence
     ansiScrollX: null,
