@@ -12,6 +12,11 @@ under Unreleased.
   number a value meaning none, drawn as a checkbox beside its box (`off`), and keep a place in a box, picked from a
   grid of dots or typed (`position`).
 
+### Changed
+
+- A plugin's choice of two or three (a solver's, a filter's, a format's, a cell data record's or a layer setting's) is
+  a row of buttons, one lit, in place of a menu.
+
 ### Fixed
 
 - A vector layer's shapes over a drawing layer's characters blend their soft edges with those characters, not with the

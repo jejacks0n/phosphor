@@ -163,22 +163,22 @@ test('a setting opened from ⋯ shows its defaults with no record, and each chan
   item.focus();
   item.click(); // Enter on a focused item
   await nextTick();
-  const box = document.querySelector('dialog.modal-dialog'), select = box.querySelector('select');
-  expect(select.value).toBe('0'); // Left, the default
-  select.dispatchEvent(new Event('change')); // chosen again: nothing changed, no empty record
+  const box = document.querySelector('dialog.modal-dialog'), sides = () => [...box.querySelectorAll('[aria-label=Side] button')];
+  const lit = () => sides().findIndex((b) => b.getAttribute('aria-pressed') === 'true');
+  expect(lit()).toBe(0); // Left, the default
+  sides()[0].click(); // chosen again: nothing changed, no empty record
   await nextTick();
   expect(project.layerSettings).toEqual({});
-  select.value = '1';
-  select.dispatchEvent(new Event('change'));
+  sides()[1].click();
   await nextTick();
   expect(project.layerSettings).toEqual({ [MARKS]: { side: { base: { side: 1 } } } });
   project.undo();
   await nextTick();
   expect(project.layerSettings).toEqual({});
-  expect(select.value).toBe('0');
+  expect(lit()).toBe(0);
   project.redo();
   await nextTick();
-  expect(select.value).toBe('1');
+  expect(lit()).toBe(1);
   [...box.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Done').click();
   await nextTick();
   await nextTick();

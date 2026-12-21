@@ -2557,6 +2557,17 @@
     }
   },
   "plugins": {
+    "position": {
+      "topLeft": "Top left",
+      "top": "Top",
+      "topRight": "Top right",
+      "left": "Left",
+      "center": "Center",
+      "right": "Right",
+      "bottomLeft": "Bottom left",
+      "bottom": "Bottom",
+      "bottomRight": "Bottom right"
+    },
     "preview": "Preview",
     "previewNamed": "Preview {name}",
     "keep": "Keep",

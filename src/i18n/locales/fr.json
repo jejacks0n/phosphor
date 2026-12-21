@@ -2557,6 +2557,17 @@
     }
   },
   "plugins": {
+    "position": {
+      "topLeft": "En haut à gauche",
+      "top": "En haut",
+      "topRight": "En haut à droite",
+      "left": "À gauche",
+      "center": "Au centre",
+      "right": "À droite",
+      "bottomLeft": "En bas à gauche",
+      "bottom": "En bas",
+      "bottomRight": "En bas à droite"
+    },
     "preview": "Essayer",
     "previewNamed": "Essayer {name}",
     "keep": "Garder",

@@ -2,8 +2,8 @@
 // (SolverOptions.vue), and a layer whose solver can't run saying so: in the section's note and in its row of the layers
 // list (LayersList.vue).
 import { test, expect, afterEach, onTestFinished } from 'vitest';
-import { page } from 'vitest/browser';
-import { createApp, nextTick } from 'vue';
+import { page, userEvent } from 'vitest/browser';
+import { createApp, h, nextTick, ref } from 'vue';
 import { i18n, locale } from '@/i18n';
 import { createTestApp, settle } from '../support/app.js';
 import { readScript } from '@/plugins/script';
@@ -110,7 +110,7 @@ test('options are drawn from what the solver declares, in its own words, and eac
   expect(options.querySelector('b, i')).toBe(null); // plugin words are text
   expect(options.textContent).toContain('Threshold');
   expect(options.textContent).toContain('<b>Thin</b>');
-  expect(choices(host.querySelector('#solver-look'))).toEqual(['Soft', 'Hard', '<i>Odd</i>']);
+  expect([...host.querySelectorAll('#solver-look button')].map((b) => b.textContent)).toEqual(['Soft', 'Hard', '<i>Odd</i>']);
   expect(host.querySelector('#solver-threshold').value).toBe('40');
   expect(host.querySelector('#solver-thin').checked).toBe(false);
 
@@ -125,7 +125,8 @@ test('options are drawn from what the solver declares, in its own words, and eac
   thin.click();
   await nextTick();
   expect(steps()).toBe(3);
-  await change(host.querySelector('#solver-look'), '2');
+  host.querySelectorAll('#solver-look button')[2].click();
+  await nextTick();
   expect(steps()).toBe(4);
   expect(project.charsOf('edit').solverOptions[ref]).toEqual({ threshold: 75, thin: true, look: 2 });
   expect(project.layerParams.get('edit').solverOptions).toEqual({ threshold: 75, thin: true, look: 2 });
@@ -272,4 +273,112 @@ test('a text field takes up to its most, changes as it is typed and commits when
   expect([changes, commits]).toEqual([[{ note: 'abc' }], []]);
   await change(input, 'abc');
   expect(commits).toHaveLength(1);
+});
+
+// Level 8's fields, read as a layer setting's are: a Mode of two, a Spot and a Cap (a number, off at 0) shown while it's
+// Grow, and a Fit of four while it's Scale.
+const RESIZE = readScript({ default: { layerSettings: [{ id: 'resize', name: 'Resize', fields: [
+  { id: 'mode', kind: 'choice', name: 'Mode', choices: ['Grow', 'Scale'], default: 0 },
+  { id: 'spot', kind: 'position', name: 'Spot', default: '0% 0%', when: { mode: 0 } },
+  { id: 'cap', kind: 'number', name: 'Cap', min: 1, max: 300, step: 1, default: 0, off: 0, when: { mode: 0 } },
+  { id: 'fit', kind: 'choice', name: 'Fit', choices: ['Fit', 'Fill', 'Stretch', 'None'], default: 0, when: { mode: 1 } },
+] }] } }, 8).layerSettings[0].fields;
+const [SPOT, CAP] = RESIZE.slice(1, 3).map((field) => ({ ...field, when: undefined })); // alone, always shown
+// SolverOptions as its container holds it: each change kept as its values, so it draws again with them.
+async function drawn(options, start) {
+  const values = ref(start), changes = [], commits = [];
+  const host = document.createElement('div');
+  document.body.append(host);
+  const app = createApp({ render: () => h(SolverOptions, {
+    options, values: values.value, onChange: (v) => { changes.push(v); values.value = v; }, onCommit: (v) => commits.push(v),
+  }) }).use(i18n);
+  app.mount(host);
+  apps.push({ app, host });
+  await nextTick();
+  return { host, values, changes, commits };
+}
+const pressed = (group) => [...group.querySelectorAll('button')].map((b) => b.getAttribute('aria-pressed'));
+
+test('a field with when shows only while the field it names has that value, and keeps its value while hidden', async () => {
+  const { host, changes, commits } = await drawn(RESIZE, { mode: 0, spot: '100% 0%', cap: 0, fit: 2 });
+  const shown = () => ['spot', 'cap', 'fit'].filter((id) => host.querySelector(`[id^=solver-${id}]`));
+  expect(shown()).toEqual(['spot', 'cap']);
+  host.querySelectorAll('[aria-label=Mode] button')[1].click(); // Scale
+  await nextTick();
+  expect([changes, commits]).toEqual([[{ mode: 1, spot: '100% 0%', cap: 0, fit: 2 }], [{}]]);
+  expect(shown()).toEqual(['fit']);
+  expect(host.querySelector('#solver-fit').value).toBe('2');
+
+  // A color after a slider is drawn in its slot while both show, on its own while the slider's hidden, not at all hidden.
+  const [, , , , amount, tint] = readScript({ default: { layerSettings: [{ id: 'k', name: 'K', fields: [...RESIZE,
+    { id: 'amount', kind: 'slider', name: 'Amount', min: 0, max: 9, step: 1, default: 0, when: { mode: 0 } },
+    { id: 'tint', kind: 'color', name: 'Tint', default: '#ffffff', when: { mode: 1 } },
+  ] }] } }, 8).layerSettings[0].fields;
+  const tinted = await drawn([RESIZE[0], amount, tint], { mode: 0, amount: 0, tint: '#ffffff' });
+  expect(tinted.host.querySelector('#solver-tint')).toBe(null);
+  tinted.host.querySelectorAll('[aria-label=Mode] button')[1].click();
+  await nextTick();
+  expect([tinted.host.querySelector('#solver-amount'), tinted.host.querySelector('#solver-tint')?.closest('.field')?.querySelector('label')?.textContent]).toEqual([null, 'Tint']);
+});
+
+test('a choice of two or three is a toggle; four or more stay a select', async () => {
+  const { host, changes, commits } = await drawn(OUTLINES.options, { threshold: 40, thin: false, look: 1 });
+  const look = host.querySelector('[role=group][aria-label=Look]');
+  expect([...look.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Soft', 'Hard', '<i>Odd</i>']);
+  expect(pressed(look)).toEqual(['false', 'true', 'false']);
+  expect(host.querySelector('select')).toBe(null);
+  look.querySelectorAll('button')[2].click();
+  await nextTick();
+  expect([changes, commits]).toEqual([[{ threshold: 40, thin: false, look: 2 }], [{}]]);
+  expect(pressed(look)).toEqual(['false', 'false', 'true']);
+
+  const four = await drawn(RESIZE, { mode: 1, spot: '0% 0%', cap: 0, fit: 0 });
+  expect(choices(four.host.querySelector('select#solver-fit'))).toEqual(['Fit', 'Fill', 'Stretch', 'None']);
+});
+
+test('a number with off is a checkbox, its box shown only while ticked', async () => {
+  const { host, changes, commits } = await drawn([CAP], { cap: 80 });
+  const tick = () => host.querySelector('input[type=checkbox]#solver-cap'), box = () => host.querySelector('input[type=number]');
+  expect([tick().checked, box().value]).toEqual([true, '80']);
+  await change(box(), '500');
+  expect(changes.at(-1)).toEqual({ cap: 300 }); // held to its max, never off
+  tick().click();
+  await nextTick();
+  expect([changes.at(-1), tick().checked, box()]).toEqual([{ cap: 0 }, false, null]);
+
+  tick().click(); // its default is its off: its min
+  await expect.poll(() => box() !== null && document.activeElement === box()).toBe(true);
+  expect(changes.at(-1)).toEqual({ cap: 1 });
+  await userEvent.keyboard('7'); // the text selected: what's typed replaces it
+  await change(box(), box().value);
+  expect(changes.at(-1)).toEqual({ cap: 7 });
+  expect(commits).toHaveLength(4);
+
+  const other = await drawn([{ ...CAP, default: 120 }], { cap: 0 });
+  other.host.querySelector('input[type=checkbox]').click();
+  await nextTick();
+  expect(other.changes).toEqual([{ cap: 120 }]);
+});
+
+test('a position is a grid of nine and two boxes', async () => {
+  const { host, values, changes, commits } = await drawn([SPOT], { spot: '0% 0%' });
+  const grid = host.querySelector('[role=group][aria-label=Spot]');
+  expect(pressed(grid)).toEqual(['true', 'false', 'false', 'false', 'false', 'false', 'false', 'false', 'false']);
+  const x = host.querySelector('input#solver-spot-x');
+  expect([x.value, host.querySelector('input#solver-spot-y').value]).toEqual(['0%', '0%']);
+
+  await change(x, '10');
+  expect([changes, commits]).toEqual([[{ spot: '10 0%' }], [{}]]);
+  expect(pressed(grid).includes('true')).toBe(false);
+  await change(x, 'left'); // no keywords: the box goes back
+  expect([x.value, changes.length]).toEqual(['10', 1]);
+
+  grid.querySelector('button[aria-label=Center]').click();
+  await nextTick();
+  expect([changes.at(-1), commits.length]).toEqual([{ spot: '50% 50%' }, 2]);
+  expect(pressed(grid)[4]).toBe('true');
+
+  values.value = { spot: '10 100%' };
+  await nextTick();
+  expect(pressed(grid).includes('true')).toBe(false);
 });
