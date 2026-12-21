@@ -21,6 +21,8 @@ under Unreleased.
 
 ### Fixed
 
+- A plugin's number and text boxes in the tool options row are as short as the row's buttons and menus, not as tall as
+  the settings column's fields.
 - A vector layer's shapes over a drawing layer's characters blend their soft edges with those characters, not with the
   picture under that layer, with any character settings, a plugin's solver too. In ANSI they blend with the characters
   as they look: a white shape over a logo drawn on black showed a black ring around it (Outlines traced one in lines),

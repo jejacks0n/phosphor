@@ -1108,6 +1108,13 @@ input.option-number {
   width: 64px;
 }
 
+/* A text or number option is as tall as the row's menus, not the page's 34px fields. */
+input.option-text,
+input.option-number {
+  height: 26px;
+  padding: 4px 8px;
+}
+
 /* A color option's swatch: the page's color field, a little smaller to sit in the row. */
 input.option-color {
   flex-shrink: 0;
