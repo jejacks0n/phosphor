@@ -68,6 +68,12 @@ cells, and one circle over the end of stroke 7, the one place the two layers ove
 - **A scenario** (Flatten, Bake, a selection's merge): a `describe` inside the foundations' loop, a
   `picture(project, foundation, step)` after each step, and a plain assertion wherever a step should change nothing.
   Its references are written and looked at the same way.
+- **A reported case** (a bug fixed that a picture should keep fixed): a `describe` after the foundations', on a
+  drawing of its own (a file from `tests/fixtures/projects/`, or one the test makes), drawn in the same bitmap font
+  (`inBitmapFont`), with its pictures in `tests/fixtures/reference/matrix/{case}/`. `vector-over-characters` is the
+  first: a vector layer's soft edge over a cells layer's characters, in ANSI and both ASCII styles, before and after
+  that layer's merged into the base (docs/model.md R7, R12). Shown to the owner as before the fix, fixed and merged
+  before its pictures are committed; once they are, they're locked like the rest.
 - **Rebuilding a setup that's already there** changes every picture of that foundation: only when the setup itself
   should change.
 - **A stored picture is locked in.** None is rewritten without the owner's go-ahead. A change that breaks one is
