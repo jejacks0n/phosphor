@@ -1239,6 +1239,30 @@ test('R7: the report: a vector circle\'s edge over a file\'s pinned blocks shows
   expect(black).toEqual([]);
 });
 
+// The report (projects/euphio-blacktype.pho): a white ellipse on a vector layer over Euphio, a cells layer of its own
+// characters with its own character settings (an upper layer), on a black picture. The ellipse's edge converted over the
+// picture under Euphio, not Euphio's characters as they look, so it showed a black ring, and merging Euphio into the base
+// took the ring away. With Floyd–Steinberg on the vector layer too (#ditherLayer).
+test('R7: the report: a vector layer\'s edge over an upper cells layer\'s characters converts over their look, so Merge down changes nothing', async () => {
+  for (const dither of [0, 40]) {
+    const { project } = await createTestApp();
+    await project.loadProject(new File([await (await fetch('/tests/fixtures/projects/euphio-blacktype.pho')).arrayBuffer()], 'x.pho'));
+    await settle(project);
+    if (dither) {
+      project.setLayerChars('vector', { dither });
+      project.commitLayerChars();
+      await settle(project);
+    }
+    expect(project.lowerGroup.upper).toEqual(['L6', 'edit', 'vector']);
+    const shown = () => project.cells.map(({ char, fg, bg }) => char + fg.hex + bg.hex);
+    const before = shown();
+    expect(before[cellIndex(33, 6, project.cols)]).not.toBe('▄#000000#000000'); // just outside the ellipse, over the logo: the ring was black there
+    expect(project.mergeDown('L6')).toBe(true);
+    await settle(project);
+    expect(shown()).toEqual(before);
+  }
+});
+
 // docs/model.md R7: which layers convert with the picture is the whole stack's, eyes aside. The report
 // (projects/vector-strokes-ascii.phosphor, Layer 1 moved under Vector 1): hiding Layer 1 put the vector layer right on the
 // base, drawn at the base's scale in place of the paint's, so its 1.5-pixel strokes came out as other characters.
