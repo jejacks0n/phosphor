@@ -417,13 +417,26 @@ halfway between two palette colors snapped to one on a Mac and to the other on L
 
 Color ASCII converts the picture to ink on black, but a typed cell with a background shows it, in Color ASCII as in
 ANSI. The base holds a cell as two pixels and a pin, so a pin in Color ASCII shows its two pixels as background and ink
-where they differ (`pinnedCell`), and Keep crisp cells writes a cell that shows a background (its own, or a pin's under
+where they differ or the pin is backed (`pinnedCell`), and Keep crisp cells writes a cell that shows a background (its own, or a pin's under
 it) as its two colors, so the look survives the merge. Two pixels of one color show as that color's ink on black: what a
 converted cell is, what Merge down wrote before pins kept a background, and what Set FG on the base writes (the base
 can't easily be given a background by hand; a merge gives it one). A cell on black stays on black: the paint over it
 is folded into its ink (the ink tinted in each half, averaged, as it showed) rather than laid over each pixel, which would
-make them differ. A pin whose top pixel is black is on black too: black is no background in Color ASCII (`coverCell`). The one cost: a cell whose character is its own background's color (a plain colored box) merges as
-that color's ink on black. Under a palette (CGA, VGA, a Custom color list, Limited count) a cell's ink, the average of
+make them differ. A pin whose top pixel is black is on black too: black is no background in Color ASCII (`coverCell`). A cell whose
+character is its own background's color (a space on magenta, a `▄` on its own gray: a plain colored box) has two pixels
+of one color as well, so its pin is marked backed (the base's records' `backed`): its top pixel is a background even
+where the bottom is its color, and it stays a box. Unmarked, it merged as that color's ink on black: a space went black
+and a `▄` lost its top half (the report, `projects/euphio-blacktype.pho`, in Color ASCII); a drawing merged before the
+mark keeps its pins unmarked. Merge down and Into the image mark a character of someone's own whose background (its own, or a
+backed pin's under it) isn't black, in any style, so Color ASCII shows it after a switch; a character typed on the base
+with a background, a cells layer's block landing there and an art file opened onto it are marked the same way, and
+Flatten onto the base in Color ASCII marks every cell that showed a background. A paint block and a frozen cell are
+pixels and aren't marked. Paint on the base over a pin drops the mark (painted to one color it's that color's ink on
+black, as `coverCell` brings a letter with a background on a layer to one color; while its pixels differ it shows its
+background anyway), as Erase and Set FG on the base do (Set FG writes ink on black); Ink only keeps the background and
+the mark; the same character written over it with no word either way keeps it, and another drops it. The
+mark goes where the pin goes, as R15's does: undo, a move of lines and columns, a resize and a layout, the project file
+and a room's base, copy, turn and paste on the base. Under a palette (CGA, VGA, a Custom color list, Limited count) a cell's ink, the average of
 its two halves, is snapped to the palette's nearest color, rounded first as a mixed color is and a tie going to the
 first, as the base's own pixels snap: averaged and left as it was, white over light gray showed #d5d5d5 on CGA while the
 cell kept its bottom half's index, and the `.ans` wrote light gray. So a cell shows a palette color and its index is the
@@ -431,12 +444,20 @@ one an export writes, the converter's, a pin's and a tinted one's alike (Flatten
 glyph (R3), and the converter's cells are ink on black, so the background goes into the picture's pixels and the cell
 comes back as ink on black.
 
-- Lives in: `pinnedCell` in `src/lib/Cells.js`, used by `Renderer.#onBase`; the ink's snap in `buildCell` there, handed
+- Lives in: `pinnedCell` in `src/lib/Cells.js`, used by `Renderer.#onBase` and `#lookAt` (a backed pin's mark read by
+  `#backedAt`); the mark in `src/document/baseRecords.js` (`backed`, `isBackedPin`), set by `mergeCellOf`,
+  `writeOnBottom`, `landOnBottom`, `flattenDrawing` and an art file's `writeBaseCells`, dropped by `dropIndexes` (paint),
+  `recolorCells` and the Eraser's; the ink's snap in `buildCell` there, handed
   the palette by every caller (`coverCell`, `buildCells`, the Renderer's); `baseLook` (`src/store/project/reading.js`)
-  completes an entry against such a pin with its background; `mergeCellOf` (`src/store/project/merging.js`) writes the
+  completes an entry against such a pin, backed or with two pixels that differ, with its background; `mergeCellOf` (`src/store/project/merging.js`) writes the
   pixels, a pin's under paint on black too (`onBase`).
-- Checked by: `tests/unit/compose.test.js › R8: …`; `tests/browser/merge.test.js › R8: …` (the report's file, and a
-  typed cell with and without a background, and Set FG's two equal pixels); `tests/unit/cells.test.js › Cell model …`
+- Checked by: `tests/unit/compose.test.js › R8: …` (a backed pin of one color too); `tests/unit/base-records.test.js ›
+  … R8, a pin marked backed goes where the pin goes`; `tests/browser/merge.test.js › R8: …` (the report's file, and a
+  typed cell with and without a background, and Set FG's two equal pixels; a space and a `▄` on a background of their own
+  color merged in Color ASCII and in ANSI, through Undo, Redo and the project file, moved, turned, then Ink only, Set FG
+  and Erase on them; Into the image, and paint on a backed letter); `tests/browser/flatten.test.js › R8: …`;
+  `tests/browser/plugin-render.test.js` (Euphio merged into
+  the base in Color ASCII changes no cell); `tests/unit/cells.test.js › Cell model …`
   (the ink's snap, its rounding and a tie); `tests/browser/art-files.test.js › R8: Color ASCII on CGA shows a palette ink
   …` (By intensity and By shape, a pin, a letter tinted on its own layer and on one above, a vector layer of its own
   characters, and the `.ans` written cell for cell as it shows); `tests/browser/merge.test.js › R8: the report: Keep crisp

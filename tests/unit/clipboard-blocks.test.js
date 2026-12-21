@@ -60,6 +60,9 @@ test('a Phosphor block is recognized by its version, and only what a block can h
   const moebius = { columns: 2, rows: 1, data: [{ code: 97, fg: 7, bg: 0 }, { code: 98, fg: 7, bg: 0 }] };
   const read = readClipboardHtml(clipboardHtml({ ...moebius, phosphor }));
   assert.deepEqual(read.phosphor, { ...phosphor, cells: [{ char: 'a', fg: '#ff0000' }, { bg: '#00ff00' }], base: { ...phosphor.base, pins: ['▄', null] } });
+  // A pin's marks only beside a pin that can carry them: a ▄ that's a character (R15), one that shows a background (R8).
+  const marked = readClipboardHtml(clipboardHtml({ ...moebius, phosphor: { ...phosphor, base: { ...phosphor.base, chars: [true, true], backed: [true, true] } } })).phosphor;
+  assert.deepEqual([marked.base.chars, marked.base.backed], [[true, null], [true, null]]);
   assert.ok(readClipboardHtml(clipboardHtml({ ...moebius, phosphor: { ...phosphor, version: 2 } })).moebius, 'a later Phosphor\'s block: its Moebius cells');
   assert.ok(readClipboardHtml(clipboardHtml({ ...moebius, phosphor: { ...phosphor, paint: 'javascript:alert(1)' } })).moebius, 'not a PNG: not ours');
   assert.ok(readClipboardHtml(clipboardHtml({ ...moebius, phosphor: { ...phosphor, cells: [null] } })).moebius, 'cells the wrong length');

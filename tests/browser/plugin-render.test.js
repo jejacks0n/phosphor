@@ -248,10 +248,7 @@ for (const style of ['ansi', 'colorAscii', 'ascii']) test(`R12: on an upper vect
   if (style === 'ansi') expect(before[6 * 80 + 33]).not.toMatch(/#000000$/); // the ellipse's soft edge over the logo: it was a black block
   expect(project.mergeDown('L6')).toBe(true);
   await settle(project);
-  // R8's one cost: in Color ASCII a cell whose character is its own background's color (Euphio's spaces and ▄ with FG
-  // and BG alike) merges as that color's ink on black.
-  const box = (was, cell) => style === 'colorAscii' && was.slice(-7) === was.slice(-14, -7) && was.slice(-7) !== '#000000' && cell === `${was.slice(0, -7)}#000000`;
-  expect(cellsKey(project).map((cell, i) => (box(before[i], cell) ? before[i] : cell))).toEqual(before);
+  expect(cellsKey(project)).toEqual(before); // Euphio's spaces and ▄ on a background of their own color too: backed pins (R8)
 });
 
 test('R12: Merge down of an upper vector layer under a plugin solver keeps what its cells showed, their traced edges too', async () => {

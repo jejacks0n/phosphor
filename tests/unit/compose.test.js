@@ -83,7 +83,8 @@ test('Composition of edit cells: glyph coverage, half-cell colors, edit-cell att
 });
 
 // docs/model.md R8: how a pinned cell shows its two pixels. In Color ASCII a pin keeps a background where its pixels
-// differ; one color is ink on black, as a converted cell and as pins merged before this were written.
+// differ, or where it's marked backed; one color unmarked is ink on black, as a converted cell and as pins merged before
+// this were written.
 test('R8: pinnedCell shows a pin\'s two pixels as ANSI does, and in Color ASCII as background and ink where they differ, else ink on black', () => {
   const px = (r, g, b) => ({ r, g, b }), gray = px(150, 150, 150), black = px(0, 0, 0);
   const typed = pinnedCell(gray, black, 'A', 'colorAscii');
@@ -93,6 +94,10 @@ test('R8: pinnedCell shows a pin\'s two pixels as ANSI does, and in Color ASCII 
   const ansi = pinnedCell(gray, black, 'A', 'ansi');
   assert.deepEqual([ansi.bg.hex, ansi.fg.hex], ['#969696', '#000000']);
   assert.deepEqual([pinnedCell(gray, black, 'A', 'ascii').bg.hex, pinnedCell(gray, black, 'A', 'ascii').fg.hex], ['#000000', '#FFFFFF']);
+  const box = pinnedCell(gray, gray, ' ', 'colorAscii', undefined, null, true); // backed: a space on a background of its own color
+  assert.deepEqual([box.char, box.bg.hex, box.fg.hex], [' ', '#969696', '#969696']);
+  const boxAnsi = pinnedCell(gray, gray, ' ', 'ansi', undefined, null, true);
+  assert.deepEqual([boxAnsi.bg.hex, boxAnsi.fg.hex], ['#969696', '#969696']);
 });
 
 test('a recent color stands for its palette index: its own kept index, else the first with its color, else the nearest', () => {

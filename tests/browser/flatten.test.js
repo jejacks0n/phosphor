@@ -129,6 +129,25 @@ test('ASCII styles stay as they are, the cells as they showed', async () => {
   }
 });
 
+// docs/model.md R8: a character on a background of its own color (a space on magenta) is a box of it, and Flatten stamps
+// it onto the base backed, so Color ASCII keeps it: unmarked, its two pixels of one color showed black.
+test('R8: in Color ASCII a space on a background of its own color stays a box, flattened onto the base', async () => {
+  const { project, workspace } = await createTestApp();
+  await project.setBlankCanvas({ withLayer: true, cols: 12, rows: 8 });
+  project.renderStyle = 'colorAscii';
+  workspace.pickLayer('edit');
+  project.writeEditCells([{ col: 2, row: 2, attrs: { char: ' ', fg: '#ff55ff', bg: '#ff55ff' } }]);
+  project.commitEdit();
+  project.render();
+  await settle(project);
+  const before = shown(project);
+  expect(before[2 * 12 + 2]).toBe(' #ff55ff#ff55ff');
+  await project.flattenDrawing({ layer: 'base' });
+  project.render();
+  await settle(project);
+  expect(shown(project)).toEqual(before);
+});
+
 test('a wide character keeps its layout', async () => {
   const { project } = await createTestApp();
   await project.setBlankCanvas({ withLayer: true, cols: 12, rows: 8 });

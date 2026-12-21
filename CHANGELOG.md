@@ -13,6 +13,9 @@ under Unreleased.
   as they look: a white shape over a logo drawn on black showed a black ring around it (Outlines traced one in lines),
   and the ring went away when the logo's layer was merged down. In ASCII and Color ASCII they blend with the colors the
   characters merge into the base as, so a shape's edge over them no longer changes when their layer is merged.
+- In Color ASCII, a character on a background of its own color (a space on magenta, a `▄` on gray) stays that colored
+  box when it's merged onto the base. Before, the space went black and the `▄` lost its top half. Cells merged before
+  this stay as they are.
 
 ## 0.9.3-beta (2026-12-20)
 

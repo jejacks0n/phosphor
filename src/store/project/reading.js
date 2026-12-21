@@ -4,6 +4,7 @@ import { wholeTile } from '@/document/PaintLayer.js';
 import { hashCell } from '@/document/changes.js';
 import { cellKey, parseKey, mergeEntry, tintedEntry, shownEntry, isFrozen, isPaintBlock, ownIndexes } from '@/document/editCells.js';
 import { isShapeKey } from '@/document/shapes.js';
+import { isBackedPin } from '@/document/baseRecords.js';
 import { snapCursor } from '@/document/wideChars.js';
 import { ctx2d } from '@/lib/Canvas.js';
 import { keyLayer } from '@/document/layerInfo.js';
@@ -99,8 +100,9 @@ function reaching(project, target) {
 // shows as the base's does.
 function baseLook(project, col, row) {
   const base = project.baseCellAt(col, row);
-  // Color ASCII: a pin whose two pixels differ shows them as its background and ink, as ANSI does (Cells.js pinnedCell, R8).
-  const pinnedBg = project.renderStyle === 'colorAscii' && project.renderer.pinAt(col, row) !== undefined && base.bg.toLowerCase() !== base.fg.toLowerCase();
+  // Color ASCII: a pin whose two pixels differ, or that's backed, shows them as its background and ink, as ANSI does
+  // (Cells.js pinnedCell, R8).
+  const pinnedBg = project.renderStyle === 'colorAscii' && project.renderer.pinAt(col, row) !== undefined && (base.bg.toLowerCase() !== base.fg.toLowerCase() || isBackedPin(project.baseRecords, cellKey(col, row)));
   const look = bakedEntry(pinnedBg ? 'ansi' : project.renderStyle, base);
   if (project.renderStyle !== 'colorAscii' || pinnedBg) return look;
   const shown = project.renderer.underCell(col, row, project.processParams, project.renderedCells);

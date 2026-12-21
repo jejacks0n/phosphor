@@ -9,7 +9,7 @@ import { EMPTY_STATE, cutKey } from '@/document/frames.js';
 import { isShapeKey } from '@/document/shapes.js';
 import { keyLayer } from '@/document/layerInfo.js';
 import { ctx2d } from '@/lib/Canvas.js';
-import { bakedEntry, blockOver, cellIndex, cellsOfPixels, isSolidGlyph, opensToPaint, shadeStep, showsChar } from '@/lib/Cells.js';
+import { ASCII_BG, bakedEntry, blockOver, cellIndex, cellsOfPixels, isSolidGlyph, opensToPaint, shadeStep, showsChar } from '@/lib/Cells.js';
 import { slotIn } from '@/lib/BitmapFont.js';
 import { cellWidth } from '@/lib/CharWidth.js';
 import { hex2rgb, rgb2hex } from '@/lib/ColorUtils.js';
@@ -626,13 +626,15 @@ function baseBlock(project, col, row) {
 // Cells written on the base ([{ col, row, attrs }], attrs as writeEditCells takes them: undefined keeps, null clears):
 // each as it then shows, its own attributes over the base's look (completeAt), its character pinned; the half of a wide
 // character one breaks becomes a space, as on a cells layer. A ▄ written is a character (typed, laid) unless attrs say
-// glyph: false (baseBlock's, which is its pixels): docs/model.md R15.
+// glyph: false (baseBlock's, which is its pixels): docs/model.md R15. One with a background of its own that isn't black
+// is backed, so Color ASCII shows it (R8); a paint block's is its pixels.
 function writeOnBottom(project, list) {
   const own = (attrs) => Object.fromEntries(Object.entries(attrs).filter(([key, value]) => value != null && key !== 'glyph'));
   const glyph = (attrs) => attrs.glyph ?? (attrs.char === '▄' || undefined);
+  const backed = (attrs) => (typeof attrs.bg === 'string' && attrs.glyph !== false ? attrs.bg.toLowerCase() !== ASCII_BG.hex.toLowerCase() : undefined);
   const blanks = overwritesAll(project.cells, project.cols, list.map(({ col, row, attrs }) => ({ col, row, char: attrs.char })));
   const reads = readsOf(project); // the looks, all read before any is written
-  project.writeBaseCells([...list, ...blanks.map((cell) => ({ ...cell, attrs: { char: ' ' } }))].map(({ col, row, attrs }) => ({ col, row, ...colored(reads, col, row, reads.completeAt(col, row, own(attrs))), glyph: glyph(attrs) })));
+  project.writeBaseCells([...list, ...blanks.map((cell) => ({ ...cell, attrs: { char: ' ' } }))].map(({ col, row, attrs }) => ({ col, row, ...colored(reads, col, row, reads.completeAt(col, row, own(attrs))), glyph: glyph(attrs), backed: backed(attrs) })));
 }
 
 // Monochrome ASCII's look of a base cell is its character alone (reading.js baseLook), so a cell written there with no

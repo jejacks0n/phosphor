@@ -7,7 +7,7 @@
 // meanwhile is in it; Into the image reads them before, so a host holds artists' changes until the project's gone.
 import { t } from '@/i18n';
 import { toast } from '@/composables/useToast';
-import { EMPTY_BASE, withPins, withoutPins } from '@/document/baseRecords.js';
+import { EMPTY_BASE, isBackedPin, withPins, withoutPins } from '@/document/baseRecords.js';
 import { cellState } from '@/document/frames.js';
 import { makeArt, isArt } from '@/document/artLayers.js';
 import { finerStops, isGradient, isShape, shapeFromStranger, stacked, withShape } from '@/document/shapes.js';
@@ -193,7 +193,7 @@ function onBase(project, id, rect) {
   const left = paint && paintFrom(paint, rect ? paint.snapshot() : null);
   if (rect) left?.clearCells(rect);
   const unpainted = (col, y, index) => (drawn?.colorAt(col, y) ? undefined : index);
-  const pins = [...merged.map(({ col, row, char, fgIndex, bgIndex, glyph }) => ({ col, row, char, glyph, fgIndex: unpainted(col, 2 * row + 1, fgIndex), bgIndex: unpainted(col, 2 * row, bgIndex) })), ...paintedPins];
+  const pins = [...merged.map(({ col, row, char, fgIndex, bgIndex, glyph, backed }) => ({ col, row, char, glyph, backed, fgIndex: unpainted(col, 2 * row + 1, fgIndex), bgIndex: unpainted(col, 2 * row, bgIndex) })), ...paintedPins];
   const after = {
     base: project.baseLayer.snapshot(), baseRecords: withPins(before.baseRecords, pins),
     stack: leftOn(project, before.stack, id, rect, { editCells: kept, paintLayer: left, hasPaint: !!left?.hasPaint }),
@@ -206,7 +206,9 @@ function onBase(project, id, rect) {
     const exact = shifted.flatMap(({ col, row, fg, bg }) => [{ x: col, y: 2 * row, ...hex2rgb(bg ?? fg), alpha: 1 }, { x: col, y: 2 * row + 1, ...hex2rgb(fg), alpha: 1 }]);
     project.baseLayer.erase(exact);
     project.baseLayer.paint(exact);
-    Object.assign(after, { base: project.baseLayer.snapshot(), baseRecords: withPins(after.baseRecords, shifted.map(({ col, row, char }) => ({ col, row, char }))) }); // a ▄ character's mark kept (withPins)
+    // A ▄ character's mark kept (withPins); in Color ASCII one that showed a background is backed, its two colors maybe one (R8).
+    const backed = project.renderStyle === 'colorAscii' ? (bg) => !!bg && bg.toLowerCase() !== ASCII_BG.hex.toLowerCase() : () => undefined;
+    Object.assign(after, { base: project.baseLayer.snapshot(), baseRecords: withPins(after.baseRecords, shifted.map(({ col, row, char, bg }) => ({ col, row, char, backed: backed(bg) }))) });
   }
   return mergeStep(project, before, after, bytesHeld(before.base, after.base, left, kept));
 }
@@ -625,12 +627,14 @@ export const mergingActions = {
       const { cols } = this, rows = charRowsOf(this.rows);
       // { col, row, char, fg, bg, fgIndex?, bgIndex? }: each cell as it shows, a wide character's trail a space in its
       // colors, a 256-color index a lower one shares (16, 231) kept
-      const grid = [], shownPalette = this.renderer.palette;
+      const grid = [], shownPalette = this.renderer.palette, colorAscii = this.renderStyle === 'colorAscii';
       for (let row = 0; row < rows; row++) {
         for (let col = 0; col < cols; col++) {
           const cell = this.cells[row * cols + col];
           const fgIndex = sharedIndex(cell.fg.c, shownPalette), bgIndex = sharedIndex(cell.bg.c, shownPalette);
-          grid.push({ col, row, char: cell.wide === 'trail' ? ' ' : cell.char, fg: cell.fg.hex, bg: cell.bg.hex, ...(fgIndex !== undefined && { fgIndex }), ...(bgIndex !== undefined && { bgIndex }) });
+          // In Color ASCII a cell that shows a background is backed, so it stays a box of one color (R8).
+          const backed = colorAscii && cell.bg.hex.toLowerCase() !== ASCII_BG.hex.toLowerCase();
+          grid.push({ col, row, char: cell.wide === 'trail' ? ' ' : cell.char, fg: cell.fg.hex, bg: cell.bg.hex, ...(fgIndex !== undefined && { fgIndex }), ...(bgIndex !== undefined && { bgIndex }), ...(backed && { backed }) });
         }
       }
       const stack = stackState(this);
@@ -713,29 +717,33 @@ export const mergingActions = {
   mergeCellOf(col, row, entry = this.editCellAt(col, row), shown = levelCells(this, this.editId)[cellIndex(col, row, this.cols)]?.char, paint = this.paintLayer) {
     const cell = entry ? mergeEntry(this.baseCellAt(col, row), entry) : this.baseCellAt(col, row);
     const char = shown ?? cell.char;
-    // Color ASCII: a cell that shows a background (its own, or a pin's under it whose two pixels differ) goes in as its
-    // two colors, which a pin keeps showing (Cells.js pinnedCell, docs/model.md R8). One on black shows one ink, the
-    // average of its two halves, each the ink with the paint over it (coverCell, then buildCell), and goes in as that ink
-    // twice.
-    const ascii = this.renderStyle === 'colorAscii';
+    // Color ASCII: a cell that shows a background (its own, or a pin's under it whose two pixels differ or that's backed)
+    // goes in as its two colors, which a pin keeps showing (Cells.js pinnedCell, docs/model.md R8), backed where the
+    // background isn't black, so one of the ink's own color stays a box of it. One on black shows one ink, the average of
+    // its two halves, each the ink with the paint over it (coverCell, then buildCell), and goes in as that ink twice.
+    const ascii = this.renderStyle === 'colorAscii', black = ASCII_BG.hex.toLowerCase();
     const pinTop = this.baseColorAt(col, 2 * row).toLowerCase(); // a pin's black top is no background (coverCell's backed)
-    const showsBg = ascii && (!!entry?.bg || (this.renderer.pinAt(col, row) !== undefined && pinTop !== ASCII_BG.hex.toLowerCase() && pinTop !== this.baseColorAt(col, 2 * row + 1).toLowerCase()));
+    const pinBg = this.renderer.pinAt(col, row) !== undefined && pinTop !== black && (isBackedPin(this.baseRecords, cellKey(col, row)) || pinTop !== this.baseColorAt(col, 2 * row + 1).toLowerCase());
+    const showsBg = ascii && (!!entry?.bg || pinBg);
     if (ascii && !showsBg) {
       const fg = hex2rgb(cell.fg), pTop = paint?.pixelAt(col, 2 * row), pBottom = paint?.pixelAt(col, 2 * row + 1);
       const ink = pTop || pBottom ? coverCell({ char, fg: { ...fg, hex: cell.fg }, bg: ASCII_BG }, pTop, pBottom, { renderStyle: 'colorAscii', palette: this.renderer.palette }).fg : fg;
-      return { col, row, top: ink, bottom: { ...ink }, char, folded: !!(pTop || pBottom) };
+      return { col, row, top: ink, bottom: { ...ink }, char, folded: !!(pTop || pBottom), backed: false };
     }
     const [top, bottom] = ascii ? [hex2rgb(cell.bg), hex2rgb(cell.fg)]
       : char === cell.char ? [hex2rgb(cell.bg), hex2rgb(cell.fg)]
         : halfColors({ char: cell.char, fg: hex2rgb(cell.fg), bg: hex2rgb(cell.bg) });
     const exact = !ascii && char === cell.char;
+    // Backed (R8): a character of someone's own whose background (its own, or a pin's that shows one) isn't black, in any
+    // style, so Color ASCII shows it then.
+    const backed = (showsBg || (exact && (!!entry?.bg || pinBg))) && !isPaintBlock(entry) && !isFrozen(entry) && cell.bg.toLowerCase() !== black;
     // A half the entry leaves to the base (a typed letter's with no BG), with no paint over it, keeps the base's own pixels
     // (kept: [top, bottom]), which show as they showed. Written as a stored color instead, the base's snap of it (on the
     // graphics card) can land a palette step off (a tie broken the other way) or never make it at all (the picture's cell
     // can show a mix of its pixels' snaps, as under Posterize). docs/model.md R3.
     const leaves = (y) => exact && !paint?.pixelAt(col, y);
     const kept = [!entry?.bg && leaves(2 * row), !entry?.fg && leaves(2 * row + 1)];
-    return { col, row, top, bottom, char, kept, ...(exact && { fgIndex: cell.fgIndex, bgIndex: cell.bgIndex }) };
+    return { col, row, top, bottom, char, kept, backed, ...(exact && { fgIndex: cell.fgIndex, bgIndex: cell.bgIndex }) };
   },
 
   // Merge into the picture: the cells layer with the id (the one in use by default; another is picked first), inside rect
@@ -866,7 +874,7 @@ export const mergingActions = {
           ({ top, bottom, folded = false, kept = [] } = merged); // none on black in Color ASCII: its ink goes in twice
           // its indexes as onBase keeps them, where no paint is over that half
           const fgIndex = paintAt(col, 2 * row + 1).a ? undefined : merged.fgIndex, bgIndex = paintAt(col, 2 * row).a ? undefined : merged.bgIndex;
-          if (entry || pin) pins.push({ col, row, char: entry ? merged.char : level[cellIndex(col, row, reads.cols)]?.char ?? pin, fgIndex, bgIndex });
+          if (entry || pin) pins.push({ col, row, char: entry ? merged.char : level[cellIndex(col, row, reads.cols)]?.char ?? pin, fgIndex, bgIndex, backed: merged.backed });
         } else {
           const cell = entry ? mergeEntry(reads.baseCellAt(col, row), entry) : reads.baseCellAt(col, row);
           [top, bottom] = kind === 'picture' ? [hex2rgb(cell.bg), hex2rgb(cell.fg)]
