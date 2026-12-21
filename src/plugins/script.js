@@ -1,6 +1,7 @@
 // A plugin's script (docs/plugins.md): hashed, imported from a blob: address (in Orca, a file of the build's), and its default export's solvers, brushes,
 // shapes, filters and formats checked and frozen. A script imports nothing, so one blob is the whole module.
-import { ManifestError, API_LEVEL, CELL_DATA_LEVEL, FILE_LEVEL, LAYOUT_LEVEL, readWords, WORDS_LEVEL, plainText } from './manifest.js';
+import { ManifestError, API_LEVEL, CELL_DATA_LEVEL, FILE_LEVEL, LAYOUT_LEVEL, PANEL_LEVEL, readWords, WORDS_LEVEL, plainText } from './manifest.js';
+import { positionParts, valid } from './solvers.js';
 import { isWideChar, MAX_COLS } from '@/lib/Cells';
 import { ART_EXTENSIONS } from '@/lib/ArtFile';
 import { sha256 } from './hash.js';
@@ -10,7 +11,7 @@ import { RESERVED_EXTENSIONS, goodExtension } from './extensions.js';
 export { sha256, RESERVED_EXTENSIONS };
 
 export const MOST_REACH = 4;
-const MOST_EACH = 8, MOST_OUTLINES = 200, MOST_POINTS = 500, MOST_OPTIONS = 12, MOST_CHOICES = 20, MOST_NAME = 40, MOST_CHARS = 32, MOST_SHADER = 64 * 1024;
+const MOST_EACH = 8, MOST_WHEN = 8, MOST_OUTLINES = 200, MOST_POINTS = 500, MOST_OPTIONS = 12, MOST_CHOICES = 20, MOST_NAME = 40, MOST_CHARS = 32, MOST_SHADER = 64 * 1024;
 const STYLES = ['ansi', 'colorAscii', 'ascii'];
 // A solver's, brush's, shape's, filter's or format's id in its plugin: 1 to 40 lowercase letters, digits and hyphens, the first and
 // the last a letter or a digit.
@@ -77,37 +78,60 @@ const guarded = (field, read) => {
 const OPTION_FIELDS = { slider: ['min', 'max', 'step'], checkbox: [], color: [], choice: ['choices'] };
 
 // text and number (level 5) are a cell data kind's fields alone: in any other list they're no kind of option, refused as
-// one. A number is a slider's numbers typed in a box.
-function readOption(raw, field, level, { text = false } = {}) {
+// one. A number is a slider's numbers typed in a box. panel (level 8, a layer setting's fields alone) adds a field's
+// when, a number's off and the position kind.
+function readOption(raw, field, level, { text = false, panel = false } = {}) {
   if (!isObject(raw)) throw shape(field);
   const keys = Object.keys(raw);
-  const option = Object.fromEntries(['id', 'kind', 'name', 'min', 'max', 'step', 'default', 'choices', 'most'].map((key) => [key, raw[key]]));
+  const option = Object.fromEntries(['id', 'kind', 'name', 'min', 'max', 'step', 'default', 'choices', 'most', 'off', 'when'].map((key) => [key, raw[key]]));
   if (typeof option.id !== 'string' || !OPTION_ID.test(option.id)) throw shape(field);
   const name = words(option.name, `${field}.name`, level, field);
-  const { id, kind, min, max, step, default: value } = option;
-  if (typeof kind !== 'string' || !(Object.hasOwn(OPTION_FIELDS, kind) || (text && (kind === 'text' || kind === 'number')))) throw shape(field); // the text itself: an object that reads as a kind's name isn't one
-  onlyKnown(keys, ['id', 'kind', 'name', 'default', ...(kind === 'text' ? ['most'] : OPTION_FIELDS[kind === 'number' ? 'slider' : kind])], field);
+  const { id, kind, min, max, step, off, default: value } = option;
+  if (typeof kind !== 'string' || !(Object.hasOwn(OPTION_FIELDS, kind) || (text && (kind === 'text' || kind === 'number')) || (panel && kind === 'position'))) throw shape(field); // the text itself: an object that reads as a kind's name isn't one
+  const own = kind === 'text' ? ['most'] : kind === 'position' ? [] : kind === 'number' ? [...OPTION_FIELDS.slider, ...(panel ? ['off'] : [])] : OPTION_FIELDS[kind];
+  onlyKnown(keys, ['id', 'kind', 'name', 'default', ...own, ...(panel ? ['when'] : [])], field);
+  const when = option.when === undefined ? {} : { when: readWhen(option.when, field) };
   if (kind === 'text') {
     const { most } = option;
     if ((most !== undefined && (!Number.isInteger(most) || most < 1)) || typeof value !== 'string' || (most !== undefined && value.length > most) || !plainText(value)) throw shape(field);
-    return Object.freeze({ id, kind, name, default: value, ...(most !== undefined && { most }) });
+    return Object.freeze({ id, kind, name, default: value, ...(most !== undefined && { most }), ...when });
+  }
+  if (kind === 'position') {
+    if (positionParts(value) === null) throw shape(field);
+    return Object.freeze({ id, kind, name, default: value, ...when });
   }
   if (kind === 'slider' || kind === 'number') {
-    if (![min, max, step, value].every(num) || !(min < max) || !(step > 0) || value < min || value > max) throw shape(field);
-    return Object.freeze({ id, kind, name, min, max, step, default: value });
+    // off (a number's, level 8): the value that means none, outside min..max; the default is in range or it.
+    if (![min, max, step].every(num) || !(min < max) || !(step > 0) || (off !== undefined && (!num(off) || (off >= min && off <= max)))) throw shape(field);
+    if (!num(value) || ((value < min || value > max) && value !== off)) throw shape(field);
+    return Object.freeze({ id, kind, name, min, max, step, default: value, ...(off !== undefined && { off }), ...when });
   }
   if (kind === 'checkbox') {
     if (typeof value !== 'boolean') throw shape(field);
-    return Object.freeze({ id, kind, name, default: value });
+    return Object.freeze({ id, kind, name, default: value, ...when });
   }
   if (kind === 'color') {
     if (typeof value !== 'string' || !/^#[0-9a-f]{6}$/i.test(value)) throw shape(field);
-    return Object.freeze({ id, kind, name, default: value.toLowerCase() });
+    return Object.freeze({ id, kind, name, default: value.toLowerCase(), ...when });
   }
   // a choice
   const choices = copy(option.choices);
   if (!choices || choices.length < 1 || choices.length > MOST_CHOICES || !Number.isInteger(value) || value < 0 || value >= choices.length) throw shape(field);
-  return Object.freeze({ id, kind, name, choices: Object.freeze(choices.map((choice, i) => words(choice, `${field}.choices[${i}]`, level, field))), default: value });
+  return Object.freeze({ id, kind, name, choices: Object.freeze(choices.map((choice, i) => words(choice, `${field}.choices[${i}]`, level, field))), default: value, ...when });
+}
+
+// A field's when (level 8), { field id: value or [values] }, as { field id: [values] }, frozen: at least one field, and
+// 1 to MOST_WHEN values each. What it names is checked by readOptions, once every field is read.
+function readWhen(raw, field) {
+  if (!isObject(raw)) throw shape(field);
+  const ids = Object.keys(raw);
+  if (!ids.length || ids.length > MOST_OPTIONS) throw shape(field);
+  return Object.freeze(Object.fromEntries(ids.map((id) => {
+    const value = raw[id];
+    const list = Array.isArray(value) ? copy(value) : [value];
+    if (!list.length || list.length > MOST_WHEN) throw shape(field);
+    return [id, Object.freeze(list)];
+  })));
 }
 
 function readChars(chars, field) {
@@ -159,11 +183,20 @@ function readSolver(raw, index, level) {
 
 // A list of options, checked (at most MOST_OPTIONS, unique ids) and frozen. name: the list's field (a cell data kind's
 // are its `fields`); text: whether the list may hold text fields.
-function readOptions(raw, at, level, { text = false, name = 'options' } = {}) {
+// panel: whether a field may have a when (level 8, a layer setting's), each naming another field of the list, one with
+// no when of its own, by values good for it.
+function readOptions(raw, at, level, { text = false, panel = false, name = 'options' } = {}) {
   const list = raw === undefined ? [] : copy(raw);
   if (!list || list.length > MOST_OPTIONS) throw shape(`${at}.${name}`);
-  const options = list.map((option, i) => readOption(option, `${at}.${name}[${i}]`, level, { text }));
+  const options = list.map((option, i) => readOption(option, `${at}.${name}[${i}]`, level, { text, panel }));
   if (new Set(options.map((option) => option.id)).size < options.length) throw shape(`${at}.${name}`);
+  options.forEach((option, i) => {
+    if (!option.when) return;
+    for (const [id, values] of Object.entries(option.when)) {
+      const named = options.find((other) => other.id === id);
+      if (!named || named === option || named.when || !values.every((value) => valid(named, value))) throw shape(`${at}.${name}[${i}]`);
+    }
+  });
   return Object.freeze(options);
 }
 
@@ -280,7 +313,7 @@ function readLayerSetting(raw, index, level) {
     const { id, name: rawName, fields, accepts } = pick(raw, ['id', 'name', 'fields', 'accepts'], at);
     if (typeof id !== 'string' || !ID.test(id)) throw shape(`${at}.id`);
     const name = words(rawName, `${at}.name`, level);
-    return Object.freeze({ id, name, fields: readOptions(fields, at, level, { text: true, name: 'fields' }), accepts: fn(accepts, `${at}.accepts`, true) });
+    return Object.freeze({ id, name, fields: readOptions(fields, at, level, { text: true, panel: level >= PANEL_LEVEL, name: 'fields' }), accepts: fn(accepts, `${at}.accepts`, true) });
   });
 }
 

@@ -196,7 +196,7 @@ The fields:
 
 | Field | What it is | Rules |
 |---|---|---|
-| `phosphor` | The plugin API level the plugin needs ([Levels](#levels)). | `1`, `2` for a theme with `fonts`, `3` for words by language, a script's `formats` or `opens`, `4` for `about`, `5` for a script's `cellData` and `save`, `6` for a format's `write.file`, or `7` for `drawing.layers`, `write.layout`, `layerSettings` or a cell data kind's `accepts`. A level higher than this Phosphor's is refused: "This plugin was made for a newer Phosphor." |
+| `phosphor` | The plugin API level the plugin needs ([Levels](#levels)). | `1`, `2` for a theme with `fonts`, `3` for words by language, a script's `formats` or `opens`, `4` for `about`, `5` for a script's `cellData` and `save`, `6` for a format's `write.file`, `7` for `drawing.layers`, `write.layout`, `layerSettings` or a cell data kind's `accepts`, or `8` for a layer setting field's `when`, a number's `off` or the `position` field. A level higher than this Phosphor's is refused: "This plugin was made for a newer Phosphor." |
 | `id` | Who made it and what it is: `author.name`. The same id installed again replaces the plugin. | Lowercase letters, digits and hyphens on each side of one dot, each side beginning and ending with a letter or a digit; 64 characters at most. |
 | `name` | The plugin's name, as the dialog shows it. | Required; 60 characters at most. May be [words by language](#words-by-language). |
 | `version` | Its version, in [semver](https://semver.org) (`1.0.0`, `1.1.0-beta`). | Required, without a `v` and without build metadata (`1.0.0+5` is refused). |
@@ -325,7 +325,7 @@ JavaScript's `Intl.PluralRules` and `Intl.ListFormat` do plurals and lists.
 
 `phosphor` is the level of the plugin API a plugin needs. Everything on this page is level 1 but a theme's `fonts` and the
 `checkerboard` slot, which came in at level 2, a script's `formats`, the manifest's `opens` and [words by
-language](#words-by-language), which came in at level 3, the manifest's `about`, which came in at level 4, a script's `cellData` and `save` and the `text` and `number` fields, which came in at level 5, a format's `write.file` ([Writing the whole file](#writing-the-whole-file)), which came in at level 6, and `layers` in the `drawing` that [`save`](#save) and `write.file` are handed, a format's `write.layout` ([Growing each layer](#growing-each-layer-layout)), a script's `layerSettings` ([Keeping settings on layers](#keeping-settings-on-layers)) and a cell data kind's `accepts` ([Which layers take a kind](#which-layers-take-a-kind)), which came in at level 7. When a later Phosphor adds
+language](#words-by-language), which came in at level 3, the manifest's `about`, which came in at level 4, a script's `cellData` and `save` and the `text` and `number` fields, which came in at level 5, a format's `write.file` ([Writing the whole file](#writing-the-whole-file)), which came in at level 6, and `layers` in the `drawing` that [`save`](#save) and `write.file` are handed, a format's `write.layout` ([Growing each layer](#growing-each-layer-layout)), a script's `layerSettings` ([Keeping settings on layers](#keeping-settings-on-layers)) and a cell data kind's `accepts` ([Which layers take a kind](#which-layers-take-a-kind)), which came in at level 7, and in a layer setting's fields a field's `when`, a number's `off` and the `position` field ([Fields only a layer setting has](#fields-only-a-layer-setting-has)), which came in at level 8. When a later Phosphor adds
 something a plugin can use (a field in the manifest, a color slot, a new kind of option, a call a script is handed), the
 level goes up by one, and this page says which level each thing came in at. Name the lowest level that has everything
 your plugin uses:
@@ -337,7 +337,8 @@ your plugin uses:
   A manifest with `opens` below level 3 is refused at `opens`, and one with `about` below level 4 at `about`.
   Words by language below level 3 are refused at their field. A script's `cellData` or `save` below level 5 is refused at
   that name, a format's `write.file` below level 6 at `file`, its `write.layout` below level 7 at `layout`, a script's
-  `layerSettings` below level 7 at that name, and a cell data kind's `accepts` below level 7 at `accepts`.
+  `layerSettings` below level 7 at that name, a cell data kind's `accepts` below level 7 at `accepts`, and a layer setting
+  field's `when` or a number's `off` below level 8 at that name, a `position` field below it at the field.
 - A field Phosphor doesn't know refuses the plugin at any level, in the manifest and in the script, naming it. So a
   misspelled field is told, not ignored, and something from a newer level can't be used under an older number.
 
@@ -636,7 +637,7 @@ export default {
 ```
 
 `fields` are read as a cell data kind's are ([Keeping data on cells](#keeping-data-on-cells)), with the same kinds,
-limits and refusals, and a record is open in the same way: its fields and any other values that come back the same
+limits and refusals, and from level 8 a few of their own ([Fields only a layer setting has](#fields-only-a-layer-setting-has)); a record is open in the same way: its fields and any other values that come back the same
 from JSON. `accepts`, if it's there, is a function; anything else is refused at `accepts`. A script whose only list is
 `layerSettings` is a good script, and it may have `save`.
 
@@ -669,6 +670,36 @@ a drawing opened with the plugin off or missing keeps them, and never in a room.
   leaves the layer leaves them on it.
 - **Blend into source image** and **Flatten** keep the base's alone.
 - A crop or a change of the grid's size leaves them as they are.
+
+### Fields only a layer setting has
+
+Level 8. A layer setting's fields can say when they show, a number can have a value meaning none, and a field can be a
+position. All three are a layer setting's alone: below level 8, and in any other list (a solver's options, a cell data
+kind's fields) at any level, they're refused as a field or a kind Phosphor doesn't know is.
+
+```js
+fields: [
+  { id: 'mode', kind: 'choice', name: 'Mode', choices: ['Grow', 'Scale'], default: 0 },
+  { id: 'anchor', kind: 'position', name: 'Anchor', default: '0% 0%', when: { mode: 0 } },
+  { id: 'max_width', kind: 'number', name: 'Max width', min: 1, max: 300, step: 1, default: 0, off: 0, when: { mode: 0 } },
+],
+```
+
+- **`when`**, on any field: `{ <field id>: value }` or `{ <field id>: [value, …] }`. The field shows while every field
+  it names holds the value given, or one of the list (1 to 8 values). Each name has to be another field of the same
+  list, one with no `when` of its own, and each value one that field can hold: a choice's index, a checkbox's `true`
+  or `false`, a number in its range or its `off`, a string for a text or a position, a color's `#rrggbb`. An empty
+  object, an empty list or anything else is refused at the field. A field that's hidden keeps its value in the record,
+  and `accepts`, `save`, `draw` and `layout` are handed every field, shown or not.
+- **`off`**, on a `number`: the value that means none, outside `min`..`max`. `default` may be `off` or in the range. A
+  stored value is good when it's in the range or is `off`. It's drawn as a checkbox with the field's name, ticked while
+  the value isn't `off`, with the number's box beside it while ticked: unticking it writes `off`, and ticking it writes
+  `default` (or `min`, when `default` is `off`).
+- **`position`**: `{ id, kind: 'position', name, default }`, a place in a box as a string: an x and a y apart by
+  spaces, each a percentage or a plain number (`50%`, `-2.5`, `10`), as CSS's `object-position` has them but with no
+  words like `left`. One part alone is the x, with the y `50%`. `default` has to read so; a stored value that doesn't is
+  the default. It's drawn as a 3×3 grid of dots, each a corner, an edge's middle or the center, with an X and a Y box
+  for any other place.
 
 ## Writing a solver
 

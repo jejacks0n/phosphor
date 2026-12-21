@@ -344,7 +344,7 @@ test('Erase, Select\'s move, Delete and a field set leave another layer\'s recor
 
 test('Paint places nothing on a layer the kind refuses, in the plugin\'s words; Erase still clears it', async () => {
   const app = await drawing({ plugin: false });
-  await onPlugin(readScript({ default: cellMarks }, 7), { pluginId: MARKS, pinia: app.pinia, manifest: { phosphor: 7 } });
+  await onPlugin(readScript({ default: cellMarks }, 8), { pluginId: MARKS, pinia: app.pinia, manifest: { phosphor: 8 } });
   app.workspace.setActiveTool('celldata');
   const marksOn = (layer) => app.project.cellData[MARKS]?.mark?.[layer] ?? {};
   expect(app.project.putLayerSetting(`plugin:${MARKS}/side`, 'edit', { side: 1 })).toBe(true); // Right

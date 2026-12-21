@@ -14,10 +14,12 @@ import { goodExtension } from './extensions.js';
 // Level 2 added a theme's fonts and the checkerboard slot. Level 3 added a script's formats, words by language, and opens.
 // Level 4 added about. Level 5 added a script's cellData and save, and the text field. Level 6 added a format writer's file, which writes a whole file itself.
 // Level 7 added drawing.layers, a plugin's records on cells layer by layer, handed to save and to a format writer's file, a format writer's layout, which says how each layer is moved before file, and a script's layerSettings, records a plugin keeps on a layer.
-export const API_LEVEL = 7;
+// Level 8 added, in a layer setting's fields alone, a field's when, a number's off and the position kind.
+export const API_LEVEL = 8;
 export const CELL_DATA_LEVEL = 5;
 export const FILE_LEVEL = 6;
 export const LAYOUT_LEVEL = 7;
+export const PANEL_LEVEL = 8;
 export const MOST_MANIFEST_BYTES = 65536;
 export const MOST_SCRIPT_BYTES = 1048576;
 export const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;

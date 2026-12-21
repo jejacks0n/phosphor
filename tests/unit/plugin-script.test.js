@@ -554,4 +554,48 @@ describe('layer settings', () => {
   ])('refuses %s', (_, run, field) => {
     expect(run).toThrow(shape(field));
   });
+
+  // Level 8: a layer setting's fields may say when they show (when), a number may have a value meaning none (off), and
+  // a field may be a position.
+  const SPOT = { id: 'spot', kind: 'position', name: 'Spot', default: '0% 0%', when: { mode: 0 } };
+  const CAP = { id: 'cap', kind: 'number', name: 'Cap', min: 1, max: 300, step: 1, default: 0, off: 0, when: { mode: [0] } };
+  const FLAG = { id: 'flag', kind: 'checkbox', name: 'Flag', default: false };
+  const fields = (...list) => setting({ fields: list });
+
+  it('a layer setting\'s fields take when, a number\'s off and a position at level 8', () => {
+    const [def] = readScript(fields(MODE, SPOT, CAP), 8).layerSettings;
+    expect(def.fields).toEqual([MODE, { ...SPOT, when: { mode: [0] } }, CAP]);
+    expect(Object.isFrozen(def.fields[1].when) && Object.isFrozen(def.fields[1].when.mode) && Object.isFrozen(def.fields[2].when)).toBe(true);
+  });
+
+  it.each([
+    ['when at level 7', () => readScript(fields(MODE, { ...FLAG, when: { mode: 0 } }), 7), 'layerSettings[0].fields[1].when'],
+    ['a position at level 7', () => readScript(fields(MODE, SPOT), 7), 'layerSettings[0].fields[1]'],
+    ['off at level 7', () => readScript(fields(MODE, { ...CAP, when: undefined, default: 1 }), 7), 'layerSettings[0].fields[1].off'],
+    ['when in a cell data kind', () => readScript({ default: { cellData: [{ id: 'k', name: 'K', fields: [{ ...FLAG, when: { x: 0 } }, { ...FLAG, id: 'x' }], draw() {} }] } }, 8), 'cellData[0].fields[0].when'],
+    ['a position in a solver\'s options', () => readScript({ default: { solvers: [{ ...OUTLINE_LIKE, options: [{ ...SPOT, when: undefined }] }] } }, 8), 'solvers[0].options[0]'],
+    ['when naming no field', () => readScript(fields(MODE, { ...FLAG, when: { nope: 0 } }), 8), 'layerSettings[0].fields[1]'],
+    ['when naming itself', () => readScript(fields(MODE, { ...FLAG, when: { flag: true } }), 8), 'layerSettings[0].fields[1]'],
+    ['when naming a field with a when', () => readScript(fields(MODE, SPOT, { ...FLAG, when: { spot: '0% 0%' } }), 8), 'layerSettings[0].fields[2]'],
+    ['an empty when', () => readScript(fields(MODE, { ...FLAG, when: {} }), 8), 'layerSettings[0].fields[1]'],
+    ['an empty list', () => readScript(fields(MODE, { ...FLAG, when: { mode: [] } }), 8), 'layerSettings[0].fields[1]'],
+    ['a when that isn\'t an object', () => readScript(fields(MODE, { ...FLAG, when: [0] }), 8), 'layerSettings[0].fields[1]'],
+    ['a choice out of range', () => readScript(fields(MODE, { ...FLAG, when: { mode: 2 } }), 8), 'layerSettings[0].fields[1]'],
+    ['a checkbox\'s value not a boolean', () => readScript(fields(MODE, FLAG, { ...SPOT, when: { flag: 'yes' } }), 8), 'layerSettings[0].fields[2]'],
+    ['9 values', () => readScript(fields(MODE, { ...FLAG, when: { mode: [0, 1, 0, 1, 0, 1, 0, 1, 0] } }), 8), 'layerSettings[0].fields[1]'],
+    ['off inside min..max', () => readScript(fields(MODE, { ...CAP, off: 5 }), 8), 'layerSettings[0].fields[1]'],
+    ['a default neither in range nor off', () => readScript(fields(MODE, { ...CAP, default: 400 }), 8), 'layerSettings[0].fields[1]'],
+    ['a position\'s default left', () => readScript(fields(MODE, { ...SPOT, default: 'left' }), 8), 'layerSettings[0].fields[1]'],
+    ['a position\'s default of three parts', () => readScript(fields(MODE, { ...SPOT, default: '1 2 3' }), 8), 'layerSettings[0].fields[1]'],
+  ])('refuses %s', (_, run, field) => {
+    expect(run).toThrow(shape(field));
+  });
+
+  it('a when may name a number by its off, a text, a position and a color', () => {
+    const NOTE8 = { ...NOTE, id: 'words' };
+    const COLOR = { id: 'tint', kind: 'color', name: 'Tint', default: '#000000' };
+    const when = { cap: [0, 7], words: 'x', spot: '10 20%', tint: '#ffffff' };
+    const [def] = readScript(fields({ ...CAP, when: undefined }, NOTE8, { ...SPOT, when: undefined }, COLOR, { ...FLAG, when }), 8).layerSettings;
+    expect(def.fields[4].when).toEqual({ cap: [0, 7], words: ['x'], spot: ['10 20%'], tint: ['#ffffff'] });
+  });
 });
