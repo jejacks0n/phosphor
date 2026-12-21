@@ -1,8 +1,8 @@
 // The solver registry: refs, stand-in reasons, option values and failures.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  allOf, brushFor, failFilter, failSolver, failureOf, filterFor, onFilterFailure, onScriptDropped, pluginShapeFor,
-  isSolverRef, onSolverFailure, optionValues, pluginOfSolver, registerScript, scriptOptions, solverFor,
+  allOf, brushFor, failFilter, failSolver, failureOf, fieldShown, fieldValues, filterFor, onFilterFailure, onScriptDropped,
+  pluginShapeFor, isSolverRef, onSolverFailure, optionValues, pluginOfSolver, positionParts, registerScript, scriptOptions, solverFor,
   solverRef, standInOf, unregisterScript,
 } from '@/plugins/solvers';
 
@@ -63,6 +63,37 @@ describe('optionValues', () => {
     expect(optionValues(def, { threshold: 70, thin: false, set: 2 })).toEqual({ threshold: 70, thin: false, set: 0 });
     expect(optionValues(def, { set: 0.5 }).set).toBe(0);
     expect(optionValues(def, undefined)).toEqual({ threshold: 40, thin: true, set: 0 });
+  });
+});
+
+// Level 8's layer setting fields: a position's parts, a number's off, and whether a field with a when shows.
+describe('positions, off and when', () => {
+  const setting = {
+    fields: [
+      { id: 'mode', kind: 'choice', choices: ['Grow', 'Scale'], default: 0 },
+      { id: 'cap', kind: 'number', min: 1, max: 300, step: 1, default: 0, off: 0, when: { mode: [0] } },
+      { id: 'spot', kind: 'position', default: '0% 0%', when: { mode: [0] } },
+    ],
+  };
+
+  it('positionParts reads one or two parts, x then y, y 50% when left out', () => {
+    expect(positionParts('50% 0%')).toEqual(['50%', '0%']);
+    expect(positionParts('10')).toEqual(['10', '50%']);
+    expect(positionParts(' -2.5  100% ')).toEqual(['-2.5', '100%']);
+    for (const bad of ['left', '1 2 3', 7, '', '5%%', '.']) expect(positionParts(bad)).toBe(null);
+  });
+
+  it('fieldValues keeps a number at its off or in range and a position that reads', () => {
+    expect(fieldValues(setting, { cap: 0, spot: '10 100%' })).toEqual({ mode: 0, cap: 0, spot: '10 100%' });
+    expect(fieldValues(setting, { cap: 80 }).cap).toBe(80);
+    expect(fieldValues(setting, { cap: 500, spot: 'left' })).toEqual({ mode: 0, cap: 0, spot: '0% 0%' });
+  });
+
+  it('fieldShown: a field with no when always, one with a when while every named field is one of its values', () => {
+    const [mode, cap] = setting.fields;
+    expect(fieldShown(mode, { mode: 1 })).toBe(true);
+    expect(fieldShown(cap, { mode: 0 })).toBe(true);
+    expect(fieldShown(cap, { mode: 1 })).toBe(false);
   });
 });
 

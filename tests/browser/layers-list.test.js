@@ -20,7 +20,7 @@ import cellMarks from '../fixtures/plugins/cell-marks/cell-marks.js';
 
 // The cell-marks test plugin on: its layer setting Side, which every layer but a vector one takes.
 const MARKS = 'test.cell-marks';
-const marks = (pinia) => onPlugin(readScript({ default: cellMarks }, 7), { pluginId: MARKS, hash: 'marks', pinia, manifest: { phosphor: 7 } });
+const marks = (pinia) => onPlugin(readScript({ default: cellMarks }, 8), { pluginId: MARKS, hash: 'marks', pinia, manifest: { phosphor: 8 } });
 
 let app = null, host = null;
 afterEach(() => {

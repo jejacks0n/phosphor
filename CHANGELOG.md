@@ -6,6 +6,12 @@ under Unreleased.
 
 ## Unreleased
 
+### Added
+
+- A plugin's layer settings (plugin API level 8) can show a field only while another holds a value (`when`), give a
+  number a value meaning none, drawn as a checkbox beside its box (`off`), and keep a place in a box, picked from a
+  grid of dots or typed (`position`).
+
 ### Fixed
 
 - A vector layer's shapes over a drawing layer's characters blend their soft edges with those characters, not with the

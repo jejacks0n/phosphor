@@ -6,7 +6,8 @@
 // moved on. A layer set to Scale Double with a picture (its box) is scaled to a box twice its size from the same corner,
 // the grid grown to hold it. A layer with neither stays as drawn, and with none anywhere it answers null. And two layer
 // settings: Side, which every layer but a vector one takes (a layer set to Right takes no marks), and Scale, which every
-// layer takes, a vector layer's shapes scaled too.
+// layer takes, a vector layer's shapes scaled too, with a Gap (a number, off at 0) and a Spot (a position) shown while
+// it's Double (level 8), which nothing reads.
 export default {
   layerSettings: [
     {
@@ -18,7 +19,11 @@ export default {
     {
       id: 'scale',
       name: 'Scale',
-      fields: [{ id: 'scale', kind: 'choice', name: 'Scale', choices: ['None', 'Double'], default: 0 }],
+      fields: [
+        { id: 'scale', kind: 'choice', name: 'Scale', choices: ['None', 'Double'], default: 0 },
+        { id: 'gap', kind: 'number', name: 'Gap', min: 1, max: 9, step: 1, default: 0, off: 0, when: { scale: 1 } },
+        { id: 'spot', kind: 'position', name: 'Spot', default: '50% 50%', when: { scale: 1 } },
+      ],
     },
   ],
   cellData: [

@@ -432,7 +432,7 @@ const MARKS = 'test.cell-marks', SIDE = `plugin:${MARKS}/side`, MARKS_MARK = `pl
 
 test('a setting a layer\'s records are refused on removes them in its step, said with a count; undo brings both back', async () => {
   const { project, pinia } = await drawing();
-  await onPlugin(readScript({ default: cellMarks }, 7), { pluginId: MARKS, pinia, manifest: { phosphor: 7 } });
+  await onPlugin(readScript({ default: cellMarks }, 8), { pluginId: MARKS, pinia, manifest: { phosphor: 8 } });
   try {
     const on = (layer) => project.cellData[MARKS]?.mark?.[layer] ?? {};
     project.putCellData(MARKS_MARK, 'edit', { '1,1': { weight: 2 }, '2,1': { weight: 3 }, '3,1': { weight: 4 } });
@@ -465,7 +465,7 @@ test('a setting a layer\'s records are refused on removes them in its step, said
 test('a failing accepts keeps a layer\'s records when its setting changes: a plugin\'s fault never takes a person\'s marks', async () => {
   const { project, pinia } = await drawing();
   const [kind] = readScript({ default: { cellData: [{ ...KIND, accepts: () => { throw new Error('no layers today'); } }] } }, 7).cellData;
-  const [setting] = readScript({ default: { layerSettings: cellMarks.layerSettings } }, 7).layerSettings;
+  const [setting] = readScript({ default: { layerSettings: cellMarks.layerSettings } }, 8).layerSettings;
   await onPlugin({ cellData: [kind], layerSettings: [setting] }, { pluginId: PLUGIN, hash: 'accepts-throws-on-change', pinia, manifest: { phosphor: 7 } });
   project.putCellData(MARK, 'edit', { '1,1': { h: 2 } });
   expect(project.putLayerSetting(`plugin:${PLUGIN}/side`, 'edit', { side: 1 })).toBe(true);

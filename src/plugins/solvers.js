@@ -141,21 +141,32 @@ export function standInOf({ ref, renderStyle, inRoom, pluginsOff, pluginState })
 }
 
 const HEX = /^#[0-9a-f]{6}$/;
-const valid = (option, value) => {
-  if (option.kind === 'slider' || option.kind === 'number') return typeof value === 'number' && value >= option.min && value <= option.max;
+const POSITION_PART = /^[+-]?(?:\d+\.?\d*|\.\d+)%?$/;
+// A position's value (level 8) as its x and y: one or two parts apart by spaces, each a percentage or a plain number
+// (CSS object-position's lengths, no keywords), a missing y 50%; null for anything else.
+export function positionParts(text) {
+  if (typeof text !== 'string') return null;
+  const parts = text.trim().split(/\s+/);
+  if (parts.length > 2 || !parts.every((part) => POSITION_PART.test(part))) return null;
+  return [parts[0], parts[1] ?? '50%'];
+}
+// Whether a value is good for an option or a field: a number's in its range or its off (level 8), a text's one line
+// that fits its most, if it has one, a position's one that reads.
+export const valid = (option, value) => {
+  if (option.kind === 'slider' || option.kind === 'number') return typeof value === 'number' && ((value >= option.min && value <= option.max) || value === option.off);
   if (option.kind === 'checkbox') return typeof value === 'boolean';
   if (option.kind === 'color') return typeof value === 'string' && HEX.test(value);
+  if (option.kind === 'text') return typeof value === 'string' && plainText(value) && (option.most === undefined || value.length <= option.most);
+  if (option.kind === 'position') return positionParts(value) !== null;
   return Number.isInteger(value) && value >= 0 && value < option.choices.length;
 };
 export const optionValues = (def, stored) => Object.fromEntries(def.options.map((option) =>
   [option.id, valid(option, stored?.[option.id]) ? stored[option.id] : option.default]));
-// A cell data kind's values: optionValues over its fields, where a text value is good when it's one line that fits its
-// field's most, if it has one.
-export const fieldValues = (def, stored) => Object.fromEntries(def.fields.map((field) => {
-  const value = stored?.[field.id];
-  const good = field.kind === 'text' ? typeof value === 'string' && plainText(value) && (field.most === undefined || value.length <= field.most) : valid(field, value);
-  return [field.id, good ? value : field.default];
-}));
+// A cell data kind's or a layer setting's values: optionValues over its fields.
+export const fieldValues = (def, stored) => Object.fromEntries(def.fields.map((field) =>
+  [field.id, valid(field, stored?.[field.id]) ? stored[field.id] : field.default]));
+// Whether a field shows (level 8): always without a when, else while every field it names holds one of its values.
+export const fieldShown = (field, values) => !field.when || Object.entries(field.when).every(([id, list]) => list.includes(values[id]));
 // What's typed in a number field, as its value: held to its range and to its step from min; null for nothing a number.
 export function fieldNumber(field, typed) {
   const value = typeof typed === 'string' && typed.trim() ? Number(typed) : NaN;

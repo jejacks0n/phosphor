@@ -284,7 +284,7 @@ test('a whole-file format with layout: a base set to Scale Double is its picture
 }, 30_000);
 
 // The cell-marks plugin's script with its format's layout taken out: the file as 2a wrote it.
-const withoutLayout = readScript({ default: { ...cellMarks, formats: cellMarks.formats.map(({ write: { layout, ...write }, ...format }) => ({ ...format, write })) } }, 7); // eslint-disable-line no-unused-vars
+const withoutLayout = readScript({ default: { ...cellMarks, formats: cellMarks.formats.map(({ write: { layout, ...write }, ...format }) => ({ ...format, write })) } }, 8); // eslint-disable-line no-unused-vars
 
 test('layout answering null, or a drawing with frames, gives the file a format without layout gives, byte for byte', async () => {
   for (const [note, frames] of [['hi', false], ['grow', true]]) {
