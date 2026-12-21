@@ -379,7 +379,7 @@ halfway between two palette colors snapped to one on a Mac and to the other on L
   resolved cell under paint); the picture under a converted cell is `#lowerPx`'s, from `#underData`; the look under a character of someone's own
   comes from `composeUpper`'s reader (`#lowerPx`), and `#fineUnder` steps aside there; an upper layer's, which
   `#lowerPx` doesn't see, is its halves where it's drawn with the layers since laid over (`#look`, `#laidOver`), for
-  `#upperCell`'s and `#ditherLayer`'s shapes; on the bottom, `ShapeLayer`'s
+  `#upperCell`'s and `#ditherLayer`'s shapes and a plugin solver's whole solve (`#solveUpper`, by `#lookUnder`, R12); on the bottom, `ShapeLayer`'s
   `#looks` (in `#draw` and `pressed`, turned on by `lookUnder` in ANSI), which draws a cell again when its pin changes
   alone (`#pinsChanged`), and `writeBaseCells` composites again after its pins; `storedLookAt` (`src/store/project/reading.js`)
   tracks the stored pixels under the same way.
@@ -589,7 +589,8 @@ same, the paint over the samples of every cell it reads: each cell within what i
 cells beside it too, and a stroke redraws the cells within that distance of it. On a layer above the lower group (a
 vector layer's shapes, a cells layer's paint) it reads the same: the layer is solved whole for each walk over it, over
 the box of the cells it converts grown by reach (twice that with a pass 2), each cell's samples its shapes or paint over
-what's under them as R7 has them, so an outline drawn on its own layer is traced as it is on the lower group, and a
+what's under them as R7 has them (in ANSI, a vector layer's over an upper layer's character of its own: the character's
+look, `#lookUnder`), so an outline drawn on its own layer is traced as it is on the lower group, and a
 change there redraws the cells within that distance of it, as the lower group's area grows. The cells the layer draws in
 take its answer, and a cell within reach of them takes it only where it's one of the solver's own characters (`chars`): a
 line it traced there (`#besideLine`). An edge on a cell's border is traced on its darker side (Outlines), which for light
@@ -610,7 +611,8 @@ layer (a stand-in), and so the same rules.
 - Lives in: `resolvePlugin` and `pluginMatcher` in `src/lib/PluginSolve.js` (`alone` is the own-cell case, and `origin`
   tells the solver the cell's place in the drawing); in the Renderer, `#resolveShapes` (the lower group: reach, pass 2,
   `resolvePluginBy`), `#resolvePainted` (paint over the picture, the cells within reach of it), `#solveUpper` and
-  `#withinReach` (an upper layer solved whole for a walk, and a partial walk grown by what it reads), `#besideLine` and
+  `#withinReach` (an upper layer solved whole for a walk, and a partial walk grown by what it reads, with `#lookUnder` for
+  an upper layer's character under a vector layer), `#besideLine` and
   `#touched` (a line beside what an upper layer draws, and a whole walk visiting those cells), `besideCells` in
   `src/store/project/merging.js` (Merge down keeping them), and `#upperChar` /
   `#pluginCell` (a cell alone: a solver of reach 0 with no pass 2, or a cell outside the walk's box).
@@ -620,7 +622,9 @@ layer (a stand-in), and so the same rules.
   paint, on the lower group or an upper cells layer, the solver reads its neighbors and their paint`, `› R12: Outlines
   traces a light paint on a layer of its own on every side, in ansi, and Merge down keeps it` (and in colorAscii, and a
   shape on a vector layer), `› R12: through paint, a solver with a pass 2 draws two strokes as a whole resolve does`, `› R12: on an upper vector layer the solver reads its
-  neighbors and pass 1's characters, as in the lower group`, `› R12: a shape moved on an upper vector layer redraws the
+  neighbors and pass 1's characters, as in the lower group`, `› R12: on an upper vector layer the solver reads an upper
+  cells layer's characters as they look, so Merge down of that layer changes nothing` (the report
+  `projects/euphio-blacktype.pho` on Outlines), `› R12: a shape moved on an upper vector layer redraws the
   cells within reach of it, as a whole walk would`, `› R12: Merge down of an upper vector layer under a plugin solver
   keeps what its cells showed, their traced edges too`, `› R12: Outlines traces a star on its own
   vector layer in Monochrome ASCII, as on the base, and Merge down keeps every cell`, `› a stroke recomputes only the grown area, and the result
@@ -818,9 +822,10 @@ entries and paint with their kinds, frozen cells included; a layer moved up or d
 - A frozen cell merged onto the base goes in as its pin's colors (R3), which an upper layer converting over the cell (a
   vector layer's soft shape edge) then converts over instead of the paint it saw there: that cell can show otherwise.
   The base holds a pin's colors as its pixels, so it can't keep both.
-- A vector layer on a plugin solver that reads past its own cell (R12) is solved whole for the walk (`#solveUpper`)
-  over `#pixelsUnder`, so over an upper cells layer's character of its own it still matches the picture under that
-  layer, not the character's look (R7). The fix is the cells as composed up to the layer handed to `#solveUpper`.
+- In the ASCII styles a vector layer over an upper layer's character of its own converts over the picture under that
+  layer (`#pixelsUnder`), not the character, which no pixels hold; R7's look is ANSI's alone. Merged into the base, the
+  character's two colors are the base's pixels there, so the vector layer's soft edge over it converts otherwise: the
+  report `projects/euphio-blacktype.pho` on Outlines changes 21 cells in Monochrome ASCII and 37 in Color ASCII.
 - `lookUnder` (`completeAt`'s look under a layer) lays only the cells layers under it, not an upper vector layer between
   them, as `underlyingAt` does; a BG None cell typed over such a shape merges down with the wrong background.
 - `drawnIn` (`src/store/project/vector.js`, Make art layer) takes a frozen cell's paint halves over its pinned colors.
