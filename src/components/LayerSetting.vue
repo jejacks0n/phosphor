@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
 import { useProjectStore } from '@/store/ProjectStore';
+import { usePluginStore } from '@/store/PluginStore';
 import { fieldValues } from '@/plugins/solvers.js';
 import { layerSettingOn } from '@/tools/pluginTool.js';
 import SolverOptions from '@/components/SolverOptions.vue';
@@ -12,9 +13,10 @@ const props = defineProps({
   layerId: { type: String, required: true },
   settingRef: { type: String, required: true },
 });
-const project = useProjectStore();
+const project = useProjectStore(), plugins = usePluginStore();
 
-const setting = computed(() => layerSettingOn(project, props.settingRef, props.layerId));
+// plugins.layerKinds is read so a Reload or Follow file (the script registered again) draws the new fields.
+const setting = computed(() => (plugins.layerKinds[props.settingRef], layerSettingOn(project, props.settingRef, props.layerId)));
 const edits = ref(null);   // the fields as a slider's drag or typing has them, till it commits
 watch(() => [props.layerId, props.settingRef], () => { edits.value = null; });   // another layer's, or another setting's
 const shown = computed(() => edits.value ?? fieldValues(setting.value.def, setting.value.record));

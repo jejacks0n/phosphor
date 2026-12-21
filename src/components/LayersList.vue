@@ -120,7 +120,7 @@ const settingsOffered = computed(() => Object.fromEntries(project.layers
 // Chosen, the layer's picked and its section in the settings column shown (ControlPanel's settingRequest). A row that
 // already shows as picked isn't picked again: inside an art layer, that would step out of it.
 function openSetting(layer, ref) {
-  if (workspace.shownPick !== layer.id) workspace.pickLayer(layer.id);
+  if (workspace.shownPick !== layer.id && workspace.pickLayer(layer.id) === false) return;
   workspace.settingRequest = { ref, n: (workspace.settingRequest?.n ?? 0) + 1 };
 }
 

@@ -127,8 +127,8 @@ test('none in a room or with plugins off', async () => {
   expect(titles()).not.toContain('Scale');
 });
 
-test('inside an art layer, it\'s the art layer\'s vector layer\'s', async () => {
-  const { project, workspace } = await mount();
+test('inside an art layer, it\'s the art layer\'s vector layer\'s, and not locked with the drawing\'s settings', async () => {
+  const { project, workspace } = await mount([`layer-setting:${SCALE}`]);
   workspace.pickLayer('edit');
   project.typeAt(2, 1, 'H', { fg: '#ff0000' });
   project.commitEdit();
@@ -139,4 +139,22 @@ test('inside an art layer, it\'s the art layer\'s vector layer\'s', async () => 
   expect(titles().slice(0, 3)).toEqual(['Layer', 'Scale', 'Transforms']);
   expect(section('Scale').querySelector('span.sub').textContent.trim()).toBe(section('Layer').querySelector('span.sub').textContent.trim());
   expect(section('Scale').querySelector('span.sub').textContent.trim()).toMatch(/^Vector/);
+  // The drawing's settings are off in there; this one is the layer's own, so it takes a change, one undo step.
+  expect(section('Scale').disabled).toBe(false);
+  const version = project.history.version;
+  section('Scale').querySelectorAll('[aria-label=Scale] button')[1].click();
+  await nextTick();
+  expect(project.layerSettings[MARKS].scale[project.drawsOn].scale).toBe(1);
+  expect(project.history.version - version).toBe(1);
+});
+
+test('a plugin loaded again with other fields draws them in the open section', async () => {
+  const { pinia } = await mount();
+  const note = (id) => readScript({ default: { layerSettings: [{ id: 'note', name: 'Note', fields: [{ id, kind: 'text', name: id, default: '', most: 20 }] }] } }, 8).layerSettings;
+  await onPlugin({ layerSettings: note('first') }, { pluginId: NOTES, hash: 'notes', pinia, manifest: { phosphor: 8, name: 'Notes' } });
+  await nextTick();
+  expect(section('Note').querySelector('input[type=text]').id).toContain('first');
+  await onPlugin({ layerSettings: note('second') }, { pluginId: NOTES, hash: 'notes2', pinia, manifest: { phosphor: 8, name: 'Notes' } });
+  await nextTick();
+  expect(section('Note').querySelector('input[type=text]').id).toContain('second');
 });
