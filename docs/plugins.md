@@ -696,7 +696,8 @@ fields: [
   list, one with no `when` of its own, and each value one that field can hold: a choice's index, a checkbox's `true`
   or `false`, a number in its range or its `off`, a string for a text or a position, a color's `#rrggbb`. An empty
   object, an empty list or anything else is refused at the field. A field that's hidden keeps its value in the record,
-  and `accepts`, `save`, `draw` and `layout` are handed every field, shown or not.
+  and `accepts`, `save`, `draw` and `layout` are handed every field, shown or not. A `when` compares values exactly, and a
+  position field always writes both parts, so one naming a position field gives both (`'10 50%'`, not `'10'`).
 - **`off`**, on a `number`: the value that means none, outside `min`..`max`. `default` may be `off` or in the range. A
   stored value is good when it's in the range or is `off`. It's drawn as a checkbox with the field's name, ticked while
   the value isn't `off`, with the number's box beside it while ticked: unticking it writes `off`, and ticking it writes

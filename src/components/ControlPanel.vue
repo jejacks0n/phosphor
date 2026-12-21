@@ -80,7 +80,8 @@ function answerSize(yes) {
 }
 const SIZE_CHOICE = computed(() => [{ id: 'resize', title: t('panel.sizeDialog.choice'), text: t('panel.sizeDialog.choiceText') }]);
 // Characters in a room are the host's alone, and each layer has its own: an artist sees the picked layer's, with that reason.
-const lockedFor = (group) => (group.id === 'characters' && drawing.hostOnly ? t('layers.charsHostOnly') : locked.value);
+// A layer's plugin setting is its own record, not the drawing's snapshot or the host's, so the lock leaves it be.
+const lockedFor = (group) => (group.setting ? null : group.id === 'characters' && drawing.hostOnly ? t('layers.charsHostOnly') : locked.value);
 
 // The slider groups: Transforms and Adjustments are the whole drawing's, Image filters the picture's.
 const sliderGroups = computed(() => [
@@ -120,6 +121,8 @@ const charsNote = computed(() => {
 // flattened drawing's stand-in; a working copy, after Bake or Blend into source image, is one the filters work on).
 // Every slider back at once (Reset all) is the command list's (drawing.resetSliders).
 const hasRealImage = computed(() => !!store.image && !isUniform(store.image));
+// The plugin settings the picked layer takes (a plugin's `accepts` runs here), apart from `sections` so a slider drag doesn't ask again.
+const offered = computed(() => (store.image ? layerSettingsOffered(store, plugins, room, store.layerById(picked.value)) : []));
 const sections = computed(() => {
   const [transform, adjust, effects] = sliderGroups.value;
   const base = workspace.pickedLayer === 'base';
@@ -131,8 +134,8 @@ const sections = computed(() => {
   const filters = room.inRoom ? [] : store.filterGroups.map((filter) => ({ id: filter.ref, title: filter.name, filter }));
   // After Layer, a group per plugin setting the picked layer takes (layerSettingsOffered), titled with its name, the
   // layer's beside it and its plugin's in the chip; none with no drawing open.
-  const settings = store.image ? layerSettingsOffered(store, plugins, room, store.layerById(picked.value)).map(({ ref, name, pluginName }) =>
-    ({ id: `layer-setting:${ref}`, title: name, sub: layer.sub, chip: pluginName, setting: ref })) : [];
+  const settings = offered.value.map(({ ref, name, pluginName }) =>
+    ({ id: `layer-setting:${ref}`, title: name, sub: layer.sub, chip: pluginName, setting: ref }));
   return [layer, ...settings, transform, adjust, ...(base && hasRealImage.value ? [effects, ...filters] : [])];
 });
 
@@ -337,7 +340,7 @@ function onKeyDown(event) {
       <!-- Under a folded group its title's line is the separator; Characters, the first, follows Drawing with none. -->
       <hr v-if="i > 0 && !isFolded(sections[i - 1].id)"/>
 
-      <fieldset :class="[group.filter ? 'plugin-filter' : group.setting ? 'layer-setting' : group.id, { folded: isFolded(group.id), dim: dimmed(group) }]" :data-help="group.setting ? 'layer-actions' : group.id === 'effects' || group.filter ? 'image-filters' : null" :disabled="!!locked" :title="lockedFor(group)">
+      <fieldset :class="[group.filter ? 'plugin-filter' : group.setting ? 'layer-setting' : group.id, { folded: isFolded(group.id), dim: dimmed(group) }]" :data-help="group.setting ? 'layer-actions' : group.id === 'effects' || group.filter ? 'image-filters' : null" :disabled="!!lockedFor(group)" :title="lockedFor(group)">
         <legend class="folds">
           <button class="fold" data-help-opens :aria-expanded="!isFolded(group.id)" :aria-controls="`group-${group.id}`" @click="toggleFold(group.id)">
             <svg class="chevron" viewBox="0 0 448 512" aria-hidden="true"><path d="M201.4 342.6c12.5 12.5 32.8 12.5 45.3 0l160-160c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L224 274.7 86.6 137.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3l160 160z"/></svg>
