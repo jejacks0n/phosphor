@@ -19,7 +19,7 @@ Click a picked row's name, double-click any name, or press [[F2]] to **Rename**.
 
 Every row except the base has a {{more}} menu with **Rename**, **Duplicate** (adds "Layer 2 copy" above and selects it), **Delete**, [Merge down](help:merge-down), **Move up**, and **Move down**. Adding, moving, duplicating, and deleting are undo steps, while renaming isn't.
 
-A [plugin](help:plugins) can keep settings on a layer. Each one that takes the picked layer has its own section in the settings column, right after **Layer**, named for the plugin; each change there is an undo step. It's also at the end of the layer's {{more}} menu ("Resize…"), which picks the layer and opens its section. The base gets a {{more}} menu only for these.
+A [plugin](help:plugins) can keep settings on a layer. Each one that takes the picked layer has its own section in the settings column, right after **Layer**, titled with the setting's name and the layer's, with the plugin's name beside them; each change there is an undo step. It's also at the end of the layer's {{more}} menu ("Resize…"), which picks the layer and opens its section. The base gets a {{more}} menu only for these.
 
 Click {{clear}} **Clear layer** in the toolbar to wipe everything drawn on the picked drawing layer after confirming "Clear Layer 1?". It hides when the base is picked or on [VECTOR](help:vector).
 
