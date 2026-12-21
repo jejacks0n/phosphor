@@ -129,9 +129,11 @@ export function acceptsLayer(list, ref, { def, hash, pluginId }, layer, plugins 
 export function layerSettingsOffered(project, plugins, room, layer) {
   if (room.inRoom || plugins.off) return [];
   return plugins.plugins.flatMap(({ id, enabled, manifest }) => (enabled ? Object.entries(plugins.layerKinds)
-    .filter(([ref, kind]) => kind.pluginId === id && layerSettingFor(ref))
+    .filter(([ref, kind]) => {
+      const found = kind.pluginId === id && layerSettingFor(ref);
+      return found && acceptsLayer('layerSettings', ref, found, pluginLayer(project, plugins, id, layer), plugins) === true;
+    })
     .sort(([, a], [, b]) => a.index - b.index)
-    .filter(([ref]) => acceptsLayer('layerSettings', ref, layerSettingFor(ref), pluginLayer(project, plugins, id, layer), plugins) === true)
     .map(([ref, { name }]) => ({ ref, name, pluginName: shownWords(manifest.name) })) : []));
 }
 // The record a layer holds of a setting, as stored ({} with none), and its kind's def: { def, record }.
